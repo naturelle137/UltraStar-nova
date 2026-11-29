@@ -67,10 +67,10 @@ status: source  # do not edit; supersede only via ADR
 | HKS-32 | Trigger F1 "Karaoke- und Spielerlebnis": when different scoring models, game concepts or interaction forms require independent, longer-term strategic decisions. | trigger | recommendation | p21 |
 | HKS-33 | Trigger F2 "Musikzugang und Songbibliothek": when local library, videos and lawfully usable online sources form an independent integration programme with several strategic alternatives. | trigger | recommendation | p21 |
 | HKS-34 | Trigger F4 "Technische Zugänglichkeit": when hardware optimization and porting to further platforms make several independent development programmes with competing priorities necessary. | trigger | recommendation | p22 |
-| HKS-35 | These triggers are not yet additionally decided development goals. | not-specified | not-specified | p22 |
+| HKS-35 | These triggers are not yet additionally decided development goals. | delimitation | not-specified | p22 |
 | HKS-36 | Especially for technical accessibility (F4), the decision should be reviewed as soon as robust results on the ASUS NUC reference system are available. | trigger | recommendation | p22 |
 | HKS-37 | The current first target system has 16 GB RAM. | matrix-structure | binding | p22 |
-| HKS-38 | 8 GB remain a longer-term ambition, not an already verified minimum requirement (see chapter 3). | hypothesis-note | not-specified | p22 |
+| HKS-38 | 8 GB remain a longer-term ambition, not an already verified minimum requirement (see chapter 3). | delimitation | recommendation | p22 |
 
 ## What explicitly needs no own X-matrices ("Was ausdrücklich keine eigenen X-Matrizen benötigt")
 
@@ -100,26 +100,42 @@ status: source  # do not edit; supersede only via ADR
 
 | From | Relation | To | Note |
 |---|---|---|---|
-| HKS-04 | subordinate to | HKS-03 | |
-| HKS-03 | contains | BZ-08 | |
-| HKS-03 | contains | BZ-13 | |
-| HKS-04 | covers field | FLD-09 | |
-| HKS-27 | assigns detail matrix to | BZ-08 | via HKS-28 (automatic playability of own songs) |
-| HKS-27 | assigns detail matrix to | BZ-13 | via HKS-29 (synchronicity, local processing, compact hardware) |
-| HKS-07 | not congruent with | HKS-03 | fields ≠ matrices; reaffirms FLD-130 |
+| HKS-04 | subordinate to | HKS-03 |  |
+| HKS-03 | contains | BZ-08 |  |
+| HKS-03 | contains | BZ-13 |  |
+| HKS-04 | covers field | FLD-09 |  |
+| HKS-27 | assigns detail matrix to | BZ-08 | automatic playability of own songs |
+| HKS-27 | assigns detail matrix to | BZ-13 | synchronicity, local processing, compact hardware |
+| HKS-28 | contributes to | BZ-08 |  |
+| HKS-29 | contributes to | BZ-13 |  |
+| HKS-07 | not congruent with | HKS-03 | fields ≠ matrices |
+| HKS-07 | restates | FLD-130 |  |
 | HKS-08 | linked to | BZ-13 | F1 currently closely linked to second breakthrough goal |
-| HKS-08 | assesses | FLD-07 | no detail matrix for now; trigger HKS-32 |
-| HKS-09 | assesses | FLD-08 | no detail matrix; trigger HKS-33 |
-| HKS-10 | assesses | FLD-09 | detail matrix yes → HKS-04 |
-| HKS-11 | assesses | FLD-10 | no detail matrix for now; trigger HKS-34; review HKS-36 |
-| HKS-46 | implemented by | HKS-03 | |
-| HKS-47 | implemented by | HKS-04 | |
-| HKS-48 | implements | FLD-07 | operational planning implements all four fields F1–F4 |
+| HKS-08 | assesses | FLD-07 | no detail matrix for now |
+| HKS-09 | assesses | FLD-08 | no detail matrix |
+| HKS-10 | assesses | FLD-09 | detail matrix yes |
+| HKS-10 | leads to | HKS-04 |  |
+| HKS-11 | assesses | FLD-10 | no detail matrix for now |
+| HKS-32 | trigger for | FLD-07 |  |
+| HKS-33 | trigger for | FLD-08 |  |
+| HKS-34 | trigger for | FLD-10 |  |
+| HKS-36 | review condition for | HKS-11 | ASUS NUC results |
+| HKS-35 | qualifies | HKS-32 |  |
+| HKS-35 | qualifies | HKS-33 |  |
+| HKS-35 | qualifies | HKS-34 |  |
+| HKS-46 | implemented by | HKS-03 |  |
+| HKS-47 | implemented by | HKS-04 |  |
+| HKS-48 | implements | FLD-07 | operational planning |
+| HKS-48 | implements | FLD-08 | operational planning |
+| HKS-48 | implements | FLD-09 | operational planning |
+| HKS-48 | implements | FLD-10 | operational planning |
 | HKS-40 | consistent with | FLD-55 | ch4: offline/real-time not separate fields |
 | HKS-25 | differs from | FLD-136 | ch4 example strands: vocal separation, musical transcription, real-time capability |
-| HKS-25 | differs from | FLD-57 | ch4: vocal separation not an independent field; ch6 strand list names instrumental generation, not vocal separation |
+| HKS-25 | compare | FLD-57 | ch6 strands name instrumental generation (incl. vocal separation per HKS-13) |
 | HKS-37 | consistent with | BZ-26 | 16 GB first target system, same in ch5 |
+| HKS-37 | restates | SYS-09 |  |
 | HKS-38 | rewords | BZ-25 | ch5 "long-term intended reference class" vs ch6 "longer-term ambition, not verified minimum requirement" |
+| HKS-38 | restates | ANA-78 |  |
 | HKS-42 | differs from | FLD-11 | ch6 principle list vs ch4 guardrail list |
 
 ## Translation notes

@@ -13,10 +13,10 @@ status: source  # do not edit; supersede only via ADR
 
 | ID | Statement | Kind | Binding | Ref |
 |---|---|---|---|---|
-| FLD-01 | The review is based on vision and mission, the previous working analysis ("Arbeitsanalyse") and the target systems ("Zielsysteme"). | provenance | historical | p12 |
-| FLD-02 | The working analysis covers automatic song preparation, the game system and technical accessibility well. | rationale | historical | p12 |
-| FLD-03 | Music access, song library and spontaneous song selection are underrepresented in the working analysis. | rationale | historical | p12 |
-| FLD-04 | Explicitly named capabilities such as lyrics recognition, videos and lawfully usable online sources are missing from the working analysis. | rationale | historical | p12 |
+| FLD-01 | The review is based on vision and mission, the previous working analysis ("Arbeitsanalyse") and the target systems ("Zielsysteme"). | provenance | analysis | p12 |
+| FLD-02 | The working analysis covers automatic song preparation, the game system and technical accessibility well. | rationale | analysis | p12 |
+| FLD-03 | Music access, song library and spontaneous song selection are underrepresented in the working analysis. | rationale | analysis | p12 |
+| FLD-04 | Explicitly named capabilities such as lyrics recognition, videos and lawfully usable online sources are missing from the working analysis. | rationale | analysis | p12 |
 | FLD-05 | Recommendation: four strategic development fields with a content-based rather than purely technical separation logic. | recommendation | recommendation | p12 |
 | FLD-06 | The previous analysis had three overarching goal complexes ("Zielkomplexe"), but no conclusively defined four fields. | provenance | historical | p12 |
 | FLD-07 | F1 = field 01 "Karaoke- und Spielerlebnis" = Karaoke and player experience. Guiding question: What do the players experience? | field | recommendation | p12 |
@@ -58,7 +58,7 @@ status: source  # do not edit; supersede only via ADR
 | FLD-33 | F2 includes: organization by artists, genres, languages and decades. | field-scope | recommendation | p13 |
 | FLD-34 | F2 includes: freely definable collections. | field-scope | recommendation | p13 |
 | FLD-35 | F2 includes: convenient search, also in large music collections. | field-scope | recommendation | p13 |
-| FLD-36 | F2 includes: spontaneous song selection and compilation of game evenings. | field-scope | recommendation | p13 |
+| FLD-36 | F2 includes: spontaneous song selection and compilation of game (singing) evenings. | field-scope | recommendation | p13 |
 | FLD-37 | F2 includes: prospective ("perspektivisch") use of music videos. | field-scope | recommendation | p13 |
 | FLD-38 | F2 includes: in the long term, support of lawfully usable online sources. | field-scope | recommendation | p13 |
 | FLD-39 | The music source and its availability are to be distinguished from its automatic musical analysis. | delimitation | recommendation | p13 |
@@ -221,25 +221,53 @@ status: source  # do not edit; supersede only via ADR
 
 | From | Relation | To | Note |
 |---|---|---|---|
-| FLD-77 | feeds (impact chain) | FLD-78 | F2 → F3; logical, not temporal (FLD-82) |
+| FLD-77 | feeds (impact chain) | FLD-78 | F2 → F3 |
 | FLD-78 | feeds (impact chain) | FLD-79 | F3 → F1 |
 | FLD-79 | produces (impact chain) | FLD-80 | F1 → user effect |
+| FLD-82 | qualifies | FLD-77 | logical structure, no mandatory temporal order |
+| FLD-82 | qualifies | FLD-78 | logical structure, no mandatory temporal order |
+| FLD-82 | qualifies | FLD-79 | logical structure, no mandatory temporal order |
+| FLD-82 | qualifies | FLD-80 | logical structure, no mandatory temporal order |
+| FLD-82 | qualifies | FLD-81 | logical structure, no mandatory temporal order |
 | FLD-81 | enables and limits | FLD-07 | F4 → F1 on target systems |
 | FLD-81 | enables and limits | FLD-08 | F4 → F2 on target systems |
 | FLD-81 | enables and limits | FLD-09 | F4 → F3 on target systems |
-| FLD-84 | interface between | FLD-07 | with FLD-09; question FLD-85; emphasis FLD-96, FLD-97, FLD-98 |
-| FLD-86 | interface between | FLD-08 | with FLD-09; question FLD-87 |
-| FLD-88 | interface between | FLD-07 | with FLD-08; question FLD-89 |
-| FLD-90 | interface between | FLD-09 | with FLD-10; question FLD-91 |
-| FLD-92 | interface between | FLD-07 | with FLD-10; question FLD-93 |
-| FLD-94 | interface between | FLD-08 | with FLD-10; question FLD-95 |
+| FLD-84 | interface between | FLD-07 |  |
+| FLD-84 | interface between | FLD-09 |  |
+| FLD-85 | clarification question of | FLD-84 |  |
+| FLD-86 | interface between | FLD-08 |  |
+| FLD-86 | interface between | FLD-09 |  |
+| FLD-87 | clarification question of | FLD-86 |  |
+| FLD-88 | interface between | FLD-07 |  |
+| FLD-88 | interface between | FLD-08 |  |
+| FLD-89 | clarification question of | FLD-88 |  |
+| FLD-90 | interface between | FLD-09 |  |
+| FLD-90 | interface between | FLD-10 |  |
+| FLD-91 | clarification question of | FLD-90 |  |
+| FLD-92 | interface between | FLD-07 |  |
+| FLD-92 | interface between | FLD-10 |  |
+| FLD-93 | clarification question of | FLD-92 |  |
+| FLD-94 | interface between | FLD-08 |  |
+| FLD-94 | interface between | FLD-10 |  |
+| FLD-95 | clarification question of | FLD-94 |  |
+| FLD-96 | emphasizes | FLD-84 |  |
+| FLD-97 | elaborates | FLD-84 | F3 side: analysis must serve karaoke scoring/display |
+| FLD-98 | elaborates | FLD-84 | F1 side: no tacit assumption of unreliable reference data |
 | FLD-26 | assigned to | FLD-07 | scoring quality |
 | FLD-27 | assigned to | FLD-09 | reference melody extraction |
 | FLD-41 | delimits | FLD-40 | F2 provides source; F3 derives information and accompaniment |
-| FLD-144 | groups | FLD-07 | F1 + F2 = user value; F3 + F4 = technical enablement |
-| FLD-130 | not congruent with | FLD-132 | fields (FLD-131) ≠ matrices; number of X-matrices not fixed by number of fields (FLD-133) |
-| FLD-59 | may lead to | FLD-136 | F3 may need several matrices/programmes or tactical strands; no top-level split (FLD-60) |
-| FLD-11 | constrains | FLD-07 | applies to all fields F1–F4 |
+| FLD-144 | groups | FLD-07 | user value |
+| FLD-144 | groups | FLD-08 | user value |
+| FLD-144 | groups | FLD-09 | technical enablement |
+| FLD-144 | groups | FLD-10 | technical enablement |
+| FLD-130 | not congruent with | FLD-132 | fields ≠ matrices |
+| FLD-133 | consequence of | FLD-130 | number of X-matrices not fixed by number of fields |
+| FLD-59 | may lead to | FLD-136 | F3 may need several matrices/programmes or tactical strands |
+| FLD-60 | qualifies | FLD-59 | no automatic top-level split |
+| FLD-11 | constrains | FLD-07 | overarching guardrails |
+| FLD-11 | constrains | FLD-08 | overarching guardrails |
+| FLD-11 | constrains | FLD-09 | overarching guardrails |
+| FLD-11 | constrains | FLD-10 | overarching guardrails |
 | FLD-111 | refines | FLD-108 | open source spans all fields, not only F4 |
 | FLD-138 | restates | FLD-07 | final wording of F1 |
 | FLD-139 | restates | FLD-08 | final wording of F2 |

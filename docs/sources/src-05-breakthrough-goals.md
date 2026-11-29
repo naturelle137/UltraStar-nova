@@ -55,8 +55,8 @@ status: source  # do not edit; supersede only via ADR
 
 | ID | Statement | Kind | Binding | Ref |
 |---|---|---|---|---|
-| BZ-23 | For the matrix the existing cornerstone platform order applies: Linux → Windows → macOS → Mobile → Raspberry Pi. | matrix-structure | binding | p19 |
-| BZ-24 | For the matrix the existing cornerstone "local processing" applies. | matrix-structure | binding | p19 |
+| BZ-23 | For the matrix the existing cornerstone platform order applies: Linux → Windows → macOS → Mobile → Raspberry Pi. | recommendation | recommendation | p19 |
+| BZ-24 | For the matrix the existing cornerstone "local processing" applies. | recommendation | recommendation | p19 |
 | BZ-25 | A mini-PC with 8 GB RAM remains the long-term intended reference class. | target-state | recommendation | p19 |
 | BZ-26 | The first concrete reference system has 16 GB RAM (see chapter 3). | matrix-structure | binding | p19 |
 | BZ-27 | The discussed lead time ("Vorlauf") of about five seconds is a technical working hypothesis. | hypothesis-note | hypothesis | p19 |
@@ -76,26 +76,48 @@ status: source  # do not edit; supersede only via ADR
 |---|---|---|---|
 | BZ-02 | is | BZ-08 | first goal = BZ1 |
 | BZ-03 | is | BZ-13 | second goal = BZ2 |
-| BZ-09 | target state of | BZ-08 | |
-| BZ-10 | target state of | BZ-08 | |
-| BZ-11 | success criterion of | BZ-08 | |
-| BZ-12 | success criterion of | BZ-08 | waiting time defined by BZ-28 |
-| BZ-14 | target state of | BZ-13 | |
-| BZ-15 | target state of | BZ-13 | |
-| BZ-16 | success criterion of | BZ-13 | |
-| BZ-17 | success criterion of | BZ-13 | |
-| BZ-18 | success criterion of | BZ-13 | |
-| BZ-19 | measurement condition for | BZ-13 | applies to BZ-16, BZ-17, BZ-18 |
-| BZ-20 | justifies separation of | BZ-08 | quick start (BZ1) does not imply playability (BZ2) |
-| BZ-21 | justifies separation of | BZ-13 | playability (BZ2) does not imply instant start (BZ1) |
-| BZ-22 | links | BZ-13 | offline step tests game quality (BZ2) early; direct entry (BZ1) stays separate goal |
-| BZ-04 | horizon of | BZ-01 | 3–5 years for both BZ1 and BZ2 |
+| BZ-09 | target state of | BZ-08 |  |
+| BZ-10 | target state of | BZ-08 |  |
+| BZ-11 | success criterion of | BZ-08 |  |
+| BZ-12 | success criterion of | BZ-08 |  |
+| BZ-28 | defines measurement of | BZ-12 | waiting time from song selection to first singable line |
+| BZ-14 | target state of | BZ-13 |  |
+| BZ-15 | target state of | BZ-13 |  |
+| BZ-16 | success criterion of | BZ-13 |  |
+| BZ-17 | success criterion of | BZ-13 |  |
+| BZ-18 | success criterion of | BZ-13 |  |
+| BZ-19 | measurement condition for | BZ-16 |  |
+| BZ-19 | measurement condition for | BZ-17 |  |
+| BZ-19 | measurement condition for | BZ-18 |  |
+| BZ-20 | justifies separation of | BZ-08 | quick start (BZ1) does not imply playability |
+| BZ-20 | justifies separation of | BZ-13 | playability (BZ2) needed beyond quick start |
+| BZ-21 | justifies separation of | BZ-13 | playability (BZ2) possible without instant start |
+| BZ-21 | justifies separation of | BZ-08 | instant start (BZ1) stays a separate goal |
+| BZ-22 | links | BZ-13 | offline step tests game quality early |
+| BZ-22 | links | BZ-08 | direct entry stays an independent goal |
+| BZ-04 | horizon of | BZ-08 | 3–5 years |
+| BZ-04 | horizon of | BZ-13 | 3–5 years |
 | BZ-05 | frames | BZ-29 | breakthrough goals frame annual goals |
-| BZ-27 | relates to | FLD-53 | short lead time during play; hypothesis only |
+| BZ-23 | restates | ANA-67 | platform order ANA-67..72; also FLD-62 |
+| BZ-24 | restates | ANA-88 | local processing principle |
 | BZ-25 | contrasts with | BZ-26 | long-term reference class vs first concrete reference system |
-| BZ-14 | reference system defined by | BZ-26 | "defined Linux reference mini-PC" not named in ch5 |
+| BZ-25 | restates | ANA-77 |  |
+| BZ-26 | restates | SYS-09 |  |
+| BZ-27 | relates to | FLD-53 | short lead time during play; hypothesis only |
+| BZ-27 | restates | ANA-82 |  |
+| BZ-27 | restates | ANA-85 |  |
+| BZ-14 | reference system not named in source | BZ-25 | ch5 names 8 GB class long-term |
+| BZ-14 | reference system not named in source | BZ-26 | 16 GB first concrete system; which one BZ2 targets is open |
 | FLD-134 | example resembles | BZ-08 | ch4 example "immediate playability of any suitable music file"; identity with BZ1 not stated in source |
-| BZ-31 | consistent with | FLD-100 | ch4 non-field topics handled within goals/tactics |
+| BZ-31 | consistent with | FLD-99 | ch4 non-field topic handled within goals/tactics |
+| BZ-31 | consistent with | FLD-101 | ch4 non-field topic handled within goals/tactics |
+| BZ-31 | consistent with | FLD-102 | ch4 non-field topic handled within goals/tactics |
+| BZ-31 | consistent with | FLD-103 | ch4 non-field topic handled within goals/tactics |
+| BZ-31 | consistent with | FLD-104 | ch4 non-field topic handled within goals/tactics |
+| BZ-31 | consistent with | FLD-105 | ch4 non-field topic handled within goals/tactics |
+| BZ-31 | consistent with | FLD-106 | ch4 non-field topic handled within goals/tactics |
+| BZ-31 | consistent with | FLD-107 | ch4 non-field topic handled within goals/tactics |
+| BZ-31 | consistent with | FLD-108 | ch4 non-field topic handled within goals/tactics |
 | BZ-01 | defines | HKS-03 | overall X-matrix detailed in ch6 |
 
 ## Translation notes

@@ -43,7 +43,7 @@ status: source  # do not edit; supersede only via ADR
 | PRV-18 | This historical caveat is retained. | meta | binding | p23 |
 | PRV-19 | The later review of the development fields (chapter 4) supplements the analysis with music access, lyrics, videos and online sources. | provenance | historical | p23 |
 | PRV-20 | The later documented 16 GB reference hardware concretizes the first target system. | provenance | binding | p23 |
-| PRV-21 | 8 GB remain a long-term ambition. | hypothesis-note | not-specified | p23 |
+| PRV-21 | 8 GB remain a long-term ambition. | delimitation | binding | p23 |
 | PRV-22 | The proposed two X-matrices are described in the sources as structure and content cut, not as completed (filled-in) X-matrices. | not-specified | not-specified | p23 |
 | PRV-23 | Annual goals, roadmap, concrete KPI target values and technical selection decisions were not added. | not-specified | not-specified | p23 |
 | PRV-24 | An internal reference to an external Hoshin source in the original draft was not available as an independently resolvable bibliographic reference. | provenance | historical | p23 |
@@ -57,11 +57,17 @@ status: source  # do not edit; supersede only via ADR
 | PRV-13 | source of | FLD-05 | src-04 (pp. 12–18) |
 | PRV-14 | source of | BZ-01 | src-05 (p19) |
 | PRV-15 | source of | HKS-01 | src-06 (pp. 20–22) |
-| PRV-06 | qualifies | FLD-05 | all Binding=recommendation/hypothesis/open entries in src-04..src-06 are not decisions per this note |
+| PRV-06 | qualifies | FLD-05 | recommendation, not a new decision |
+| PRV-06 | qualifies | BZ-01 | recommendation, not a new decision |
+| PRV-06 | qualifies | HKS-01 | recommendation, not a new decision |
 | PRV-17 | corresponds to | BZ-06 | ch5 own classification of the draft basis |
 | PRV-19 | corresponds to | FLD-04 | ch4 adds music access, lyrics, videos, online sources |
-| PRV-20 | consistent with | BZ-26 | also HKS-37 |
-| PRV-21 | consistent with | HKS-38 | ch5 BZ-25 words it as "long-term intended reference class" |
+| PRV-20 | consistent with | BZ-26 |  |
+| PRV-20 | consistent with | HKS-37 |  |
+| PRV-20 | restates | SYS-09 |  |
+| PRV-21 | consistent with | HKS-38 |  |
+| PRV-21 | rewords | BZ-25 | ch5 "long-term intended reference class" |
+| PRV-21 | restates | ANA-78 |  |
 | PRV-22 | qualifies | HKS-51 | two X-matrices exist only as structure/cut |
 | PRV-23 | qualifies | BZ-05 | annual goals referenced in ch5/ch6 are not defined in the document |
 | PRV-08 | qualifies | BZ-07 | ch5 text references the ch6 decision despite one-source-per-chapter mapping |

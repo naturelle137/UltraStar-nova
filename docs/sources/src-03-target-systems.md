@@ -62,10 +62,20 @@ status: source  # do not edit; supersede only via ADR
 
 | From | Relation | To | Note |
 |---|---|---|---|
-| SYS-02 | restates | ANA-74 | SYS-02..SYS-07 detail the chapter-2 "Entwicklungsrechner" row |
-| SYS-08 | restates | ANA-75 | SYS-08..SYS-13 detail the chapter-2 "Erstes Optimierungsziel" row |
-| SYS-14 | qualifies | SYS-08 | NUC CPU/GPU unverified; also affects SYS-10 |
-| SYS-15 | depends-on | SYS-14 | performance budget set by a not-yet-verified configuration |
+| SYS-02 | restates | ANA-74 |  |
+| SYS-03 | restates | ANA-74 |  |
+| SYS-04 | restates | ANA-74 | ch2 omits 16 GB VRAM |
+| SYS-05 | restates | ANA-74 |  |
+| SYS-08 | restates | ANA-75 | ch2 gives model number RNUC14MLK2500002 |
+| SYS-09 | restates | ANA-75 |  |
+| SYS-11 | restates | ANA-75 |  |
+| SYS-12 | restates | ANA-75 | ch2 omits "Gamescope" |
+| SYS-09 | restated-by | BZ-26 |  |
+| SYS-09 | restated-by | HKS-37 |  |
+| SYS-09 | restated-by | PRV-20 |  |
+| SYS-14 | qualifies | SYS-08 | NUC CPU unverified |
+| SYS-14 | qualifies | SYS-10 | NUC GPU unverified |
+| SYS-14 | qualifies | SYS-15 | budget-defining NUC config still unverified (inferred) |
 | SYS-16 | qualifies | SYS-04 | dev GPU is not a minimum requirement |
 | SYS-17 | consequence-of | SYS-15 | |
 | SYS-19 | elaborates | SYS-18 | |
@@ -73,15 +83,17 @@ status: source  # do not edit; supersede only via ADR
 | SYS-22 | elaborates | SYS-21 | |
 | SYS-21 | derived-from | SYS-12 | Gamescope = interface of first target system |
 | SYS-24 | elaborates | SYS-23 | example only ("Beispielsweise") |
-| SYS-24 | relates | ANA-35 | background/advance analysis vs later real-time = decoupling of preparation and playback (ANA-40: not yet binding) |
+| SYS-24 | relates | ANA-35 | background/advance analysis vs later real-time = decoupling of preparation and playback |
+| SYS-24 | relates | ANA-40 | decoupling is not yet a binding architecture decision |
 | SYS-26 | elaborates | SYS-25 | |
+| SYS-26 | restates | SYS-11 | |
 | SYS-27 | elaborates | SYS-25 | |
 | SYS-25 | refines | ANA-93 | "Linux-first, aber nicht Linux-only" -> "... nicht Bazzite-only" |
 | SYS-27 | relates | ANA-69 | Windows = priority 2, "later" |
-| SYS-29 | applies-to | SYS-02 | development computer as development platform (implied by SYS-32 wording, not stated as mapping) |
-| SYS-30 | applies-to | SYS-08 | first target system as reference platform (implied by SYS-13 role, not stated as mapping) |
-| SYS-32 | consequence-of | SYS-29 | separation SYS-29/SYS-30 |
-| SYS-32 | consequence-of | SYS-30 | |
+| SYS-29 | applies-to (inferred) | SYS-02 | development computer as development platform (implied by SYS-32 wording, not stated as mapping) |
+| SYS-30 | applies-to (inferred) | SYS-08 | first target system as reference platform (implied by SYS-13 role, not stated as mapping) |
+| SYS-32 | consequence-of | SYS-29 | development vs reference platform separation |
+| SYS-32 | consequence-of | SYS-30 | development vs reference platform separation |
 
 ## Translation notes
 

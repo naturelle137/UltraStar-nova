@@ -133,8 +133,8 @@ status: source  # do not edit; supersede only via ADR
 | ANA-74 | Start system, function "Entwicklungsrechner" (development computer): Linux/Bazzite-dx, Intel i9-10900K, 32 GB RAM, Radeon RX 6900 XT. | reference-system | analysis | p7 |
 | ANA-75 | Start system, function "Erstes Optimierungsziel" (first optimization target): ASUS NUC RNUC14MLK2500002, 16 GB RAM, Bazzite with Steam Deck interface ("Steam-Deck-Oberfläche"). | reference-system | analysis | p7 |
 | ANA-76 | Start system, function "Langfristiges Hardwareziel" (long-term hardware goal): simple mini PCs. | reference-system | analysis | p7 |
-| ANA-77 | Long-term hardware goal: perspectively from 8 GB RAM, as far as technologically feasible ("perspektivisch ab 8 GB RAM, soweit technologisch machbar"). | reference-system | hypothesis | p7 |
-| ANA-78 | The RAM figure of 8 GB is a targeted target range, not an already proven technical minimum. | delimitation | hypothesis | p7 |
+| ANA-77 | Long-term hardware goal: perspectively from 8 GB RAM, as far as technologically feasible ("perspektivisch ab 8 GB RAM, soweit technologisch machbar"). | reference-system | analysis | p7 |
+| ANA-78 | The RAM figure of 8 GB is a targeted target range, not an already proven technical minimum. | delimitation | analysis | p7 |
 
 ### Content and technical limits ("Inhalte und technische Grenzen")
 
@@ -211,15 +211,16 @@ status: source  # do not edit; supersede only via ADR
 | ANA-127 | Key insight for the next strategy level ("Wesentliche Erkenntnis"): the three goal complexes are connected but not congruent ("nicht deckungsgleich"). | rationale | analysis | p10 |
 | ANA-128 | In particular, AI-based song preparation is a means to achieve the desired karaoke experience and at the same time an independent technological development subject. | rationale | analysis | p10 |
 | ANA-129 | This distinction is important for the later strategic decomposition so that technical solutions are not confused with actual impact goals. | rationale | analysis | p10 |
-| ANA-130 | The classification is a first working structure; the supplements documented in chapter 4 must be considered for its further use. | meta | historical | p10 |
-| ANA-131 | A final, complete renewed extraction was not decided ("nicht beschlossen"). | meta | historical | p10 |
+| ANA-130 | The classification is a first working structure; the supplements documented in chapter 4 must be considered for its further use. | constraint | analysis | p10 |
+| ANA-131 | A final, complete renewed extraction was not decided ("nicht beschlossen"). | meta | not-specified | p10 |
 
 ## Relations
 
 | From | Relation | To | Note |
 |---|---|---|---|
-| ANA-03 | superseded-in-part-by | src-04 | chapter 4 supplementary review uses full vision text (other agent's file) |
-| ANA-130 | superseded-in-part-by | src-04 | chapter 4 supplements must be considered |
+| ANA-03 | supplemented-by | FLD-04 | ch4 adds music access, lyrics, videos, online sources; analysis retained (p4, p23) |
+| ANA-03 | supplemented-by | PRV-19 | |
+| ANA-130 | supplemented-by | FLD-04 | ch4 adds music access, lyrics, videos, online sources; analysis retained (p4, p23) |
 | ANA-20 | alternative-to | ANA-23 | alternative processing paths, not cumulative mandatory functions (ANA-26) |
 | ANA-22 | different-time-than | ANA-24 | precomputed vs live song description = different processing points in time (ANA-27) |
 | ANA-35 | derived-from | ANA-20 | offline variant |
@@ -231,7 +232,12 @@ status: source  # do not edit; supersede only via ADR
 | ANA-52 | qualifies | ANA-42 | no tolerances defined |
 | ANA-52 | qualifies | ANA-43 | no tolerances defined |
 | ANA-52 | qualifies | ANA-47 | no tolerances defined |
-| ANA-48 | derived-from | ANA-67 | per ANA-53: platform independence follows from platform strategy (ANA-67..ANA-72) |
+| ANA-48 | derived-from | ANA-67 | per ANA-53: platform independence follows from platform strategy |
+| ANA-48 | derived-from | ANA-68 | per ANA-53: platform independence follows from platform strategy |
+| ANA-48 | derived-from | ANA-69 | per ANA-53: platform independence follows from platform strategy |
+| ANA-48 | derived-from | ANA-70 | per ANA-53: platform independence follows from platform strategy |
+| ANA-48 | derived-from | ANA-71 | per ANA-53: platform independence follows from platform strategy |
+| ANA-48 | derived-from | ANA-72 | per ANA-53: platform independence follows from platform strategy |
 | ANA-49 | derived-from | ANA-62 | via ANA-54 (new development with long-term vision) |
 | ANA-50 | depends-on | ANA-23 | only with successful real-time separation |
 | ANA-55 | qualifies | ANA-50 | not a general optimization goal for all data |
@@ -240,8 +246,25 @@ status: source  # do not edit; supersede only via ADR
 | ANA-78 | qualifies | ANA-77 | 8 GB = target range, not proven minimum |
 | ANA-96 | qualifies | ANA-92 | approach, not additional product goal |
 | ANA-57 | governs | ANA-56 | must not be tacitly added |
-| ANA-119 | governs | ANA-111 | applies to ANA-111..ANA-118 |
-| ANA-97 | governs | ANA-98 | do not double-count; applies to all clusters ANA-98..ANA-108 |
+| ANA-119 | governs | ANA-111 | not to be treated as decided project goals |
+| ANA-119 | governs | ANA-112 | not to be treated as decided project goals |
+| ANA-119 | governs | ANA-113 | not to be treated as decided project goals |
+| ANA-119 | governs | ANA-114 | not to be treated as decided project goals |
+| ANA-119 | governs | ANA-115 | not to be treated as decided project goals |
+| ANA-119 | governs | ANA-116 | not to be treated as decided project goals |
+| ANA-119 | governs | ANA-117 | not to be treated as decided project goals |
+| ANA-119 | governs | ANA-118 | not to be treated as decided project goals |
+| ANA-97 | governs | ANA-98 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-99 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-100 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-101 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-102 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-103 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-104 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-105 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-106 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-107 | do not double-count as independent goals |
+| ANA-97 | governs | ANA-108 | do not double-count as independent goals |
 | ANA-98 | leads-to | ANA-99 | diagram arrow (A): impact goal -> local analysis |
 | ANA-98 | leads-to | ANA-100 | diagram arrow (A): impact goal -> live analysis |
 | ANA-99 | parallel-to | ANA-100 | side-by-side boxes in diagram A |
@@ -254,12 +277,26 @@ status: source  # do not edit; supersede only via ADR
 | ANA-106 | parallel-to | ANA-107 | side-by-side boxes in diagram C |
 | ANA-106 | leads-to | ANA-108 | diagram arrow (C) |
 | ANA-107 | leads-to | ANA-108 | diagram arrow (C) |
-| ANA-109 | qualifies | ANA-98 | clusters A-C are content clusters, not Hoshin Kanri matrix decision |
+| ANA-109 | qualifies | ANA-98 | content cluster, not Hoshin Kanri matrix decision |
+| ANA-109 | qualifies | ANA-102 | content cluster, not Hoshin Kanri matrix decision |
+| ANA-109 | qualifies | ANA-105 | content cluster, not Hoshin Kanri matrix decision |
 | ANA-122 | qualifies | ANA-120 | working count, not independent goals |
-| ANA-127 | relates | ANA-123 | goal complexes 1-3 (ANA-123..ANA-125) connected, not congruent |
-| ANA-128 | means-to | ANA-123 | AI song preparation (complex 2, ANA-124) is a means to the karaoke experience (complex 1) and also its own subject |
-| ANA-74 | restates | SYS-02 | development system detailed in chapter 3 (SYS-02..SYS-07) |
-| ANA-75 | restates | SYS-08 | first target system detailed in chapter 3 (SYS-08..SYS-14) |
+| ANA-127 | relates | ANA-123 | goal complexes connected, not congruent |
+| ANA-127 | relates | ANA-124 | goal complexes connected, not congruent |
+| ANA-127 | relates | ANA-125 | goal complexes connected, not congruent |
+| ANA-124 | means-to | ANA-123 | per ANA-128; AI song preparation is also an independent technological development subject |
+| ANA-74 | restates | SYS-02 |  |
+| ANA-74 | restates | SYS-03 |  |
+| ANA-74 | restates | SYS-05 |  |
+| ANA-74 | restates | SYS-04 | ch2 omits 16 GB VRAM |
+| ANA-75 | restates | SYS-08 | via model number RNUC14MLK2500002 |
+| ANA-75 | restates | SYS-09 |  |
+| ANA-75 | restates | SYS-11 |  |
+| ANA-75 | restates | SYS-12 | ch2 omits "Gamescope" |
+| ANA-79 | subordinate-to | VIS-43 | ch1 binding orientation; ch2 wording "preferably legally" is weaker |
+| ANA-80 | consistent-with | VIS-42 | |
+| ANA-82 | restated-by | BZ-27 | |
+| ANA-85 | restated-by | BZ-27 | |
 
 ## Translation notes
 

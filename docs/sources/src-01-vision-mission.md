@@ -17,7 +17,7 @@ status: source  # do not edit; supersede only via ADR
 |---|---|---|---|---|
 | VIS-01 | Document: "UltraStar nova – Projektvision und Strategie" (project vision and strategy); subtitle "Next Generation Karaoke"; "Vision, technische Rahmenbedingungen und Hoshin-Kanri-Ausrichtung" (vision, technical framework conditions and Hoshin Kanri alignment). | meta | binding | p1 |
 | VIS-02 | Private open-source project; source state ("Quellenstand") November 2026. | meta | binding | p1 |
-| VIS-03 | Consolidated project documentation: the six sources are merged with their subject-matter content; conversational wording was editorially cleaned up. | meta | historical | p1 |
+| VIS-03 | Consolidated project documentation: the six sources are merged with their subject-matter content; conversational wording was editorially cleaned up. | meta | binding | p1 |
 | VIS-04 | Recommendations, working assumptions and open questions are not new decisions ("keine neuen Beschlüsse"). | meta | binding | p1 |
 
 ## Mission – Why does this project exist? ("Mission – Warum gibt es dieses Projekt?")
@@ -48,7 +48,7 @@ status: source  # do not edit; supersede only via ADR
 | VIS-21 | Proven game principles shall be retained where they convince – but shall not define the limits of what is possible. | principle | binding | p2 |
 | VIS-22 | New scoring methods, game modes and forms of musical interaction may further develop the classic karaoke scoring game. | vision | binding | p2 |
 | VIS-23 | The user's own music collection becomes a directly usable karaoke library. | vision | binding | p2 |
-| VIS-24 | Thousands of songs can be comfortably searched, organized by genres, decades, languages, artists or freely definable collections, and spontaneously compiled into individual singing evenings ("Spielabende"). | capability | binding | p2 |
+| VIS-24 | Thousands of songs can be comfortably searched, organized by genres, decades, languages, artists or freely definable collections, and spontaneously compiled into individual game (singing) evenings ("Spielabende"). | capability | binding | p2 |
 | VIS-25 | Long-term it shall no longer matter whether music is present locally as an audio file or video or comes from a lawfully usable ("rechtmäßig nutzbar") online source. | vision | binding | p2 |
 | VIS-26 | Even a music video could directly become the basis of a complete karaoke experience – without prior conversion, manual synchronization or a separate karaoke version. | vision | binding | p2 |
 | VIS-27 | The system shall function as independently as possible of platforms, proprietary services and powerful special-purpose hardware. | vision | binding | p2 |
@@ -104,19 +104,44 @@ status: source  # do not edit; supersede only via ADR
 | VIS-42 | delimits | VIS-41 | the free/open/free-of-charge promise excludes music files |
 | VIS-43 | consequence-of | VIS-42 | users obtain songs themselves |
 | VIS-44 | delimits | VIS-13 | software openness does not make protected music free |
-| VIS-47 | grouped-with | VIS-48 | VIS-47..VIS-50 form one "LEITGEDANKE" box |
+| VIS-47 | grouped-with | VIS-48 | one "LEITGEDANKE" box |
+| VIS-47 | grouped-with | VIS-49 | one "LEITGEDANKE" box |
+| VIS-47 | grouped-with | VIS-50 | one "LEITGEDANKE" box |
 | VIS-49 | restates | VIS-41 | |
-| VIS-51 | qualifies | VIS-14 | applies to the whole vision section (VIS-14..VIS-31) |
+| VIS-51 | qualifies | VIS-14 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-15 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-16 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-17 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-18 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-19 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-20 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-21 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-22 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-23 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-24 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-25 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-26 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-27 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-28 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-29 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-30 | vision = targeted end state, not assured feasibility |
+| VIS-51 | qualifies | VIS-31 | vision = targeted end state, not assured feasibility |
 | VIS-52 | qualifies | VIS-19 | "nahezu verzögerungsfreie Analyse beliebiger Songs" |
 | VIS-52 | qualifies | VIS-25 | "direkte Verwendung von Streamingquellen" |
 | VIS-52 | qualifies | VIS-31 | |
 | VIS-53 | qualifies | VIS-52 | in vision, not a precondition for first product success |
 | VIS-04 | governs | VIS-39 | open questions are not decisions (document-wide rule) |
+| VIS-01 | restates | PRV-01 | |
+| VIS-02 | restates | PRV-02 | |
+| VIS-03 | restates | PRV-03 | |
+| VIS-03 | restates | PRV-04 | |
+| VIS-03 | restates | PRV-05 | |
+| VIS-04 | restates | PRV-06 | |
 
 ## Translation notes
 
 - "frei" → "free (libre)"; "kostenlos" → "free of charge"; "quelloffen"/"Open Source" → "open source".
 - "Karaoke-Punktespiele" → "karaoke scoring games" (point-based karaoke games such as UltraStar).
 - "für alle zugänglich" → "accessible to all" (general availability; not necessarily accessibility in the a11y sense).
-- "Spielabende" → "singing evenings" (literally "game evenings").
+- "Spielabende" → "game (singing) evenings".
 - "unmittelbar" → "immediately/directly" (no latency figure implied).
