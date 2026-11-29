@@ -43,7 +43,7 @@ Legend for all correlation tables: ● strong · ○ medium · △ weak · blank
 | SP-I2 | F2↔F3 (processing) | Readiness state per song (not prepared / preparing / playable with flags / fallback / failed); progress. | Source audio; optional classic .txt, lyrics text, user instrumental; trigger for background preparation. | OQ-12 | [SOURCE FLD-86/87] |
 | SP-I3 | F3↔F4 (inference) | Resource profile per method (RAM, compute, time per audio minute, real-time factor). | Budget per performance class; runtime capability (CPU, iGPU, optional acceleration); NUC simulation profile. | OQ-09 | [SOURCE FLD-90/91, SYS-19/20/23/24, ADR-0009] |
 
-Interface contracts are architecture artefacts of Task 5; only content is fixed here. [DERIVED CEO-55]
+Interface contracts: development-roadmap.md §2 (DR-IF*); only content is fixed here. [DERIVED CEO-55]
 
 ## 2. Strands and uniform maturity ladder
 
@@ -144,7 +144,7 @@ Ladder ST5: L0 on-demand precompute (user waits for full processing) · L1 backg
 | SP-G4.1 | Assemble ST1–ST3 outputs into song data that F1 can play and score. | [SOURCE ANA-22, FLD-51] |
 | SP-G4.2 | Export classic UltraStar .txt as starting point and interop path without locking the internal representation. | [SOURCE ANA-22, ANA-38, ANA-83, ANA-115, VIS-36] |
 | SP-G4.3 | Confidence/quality flags, readiness state, fallback chain and minimal manual correction. | [DERIVED FLD-87, BZ-11, VIS-10] |
-| Data model | Classic .txt as native representation vs own representation with .txt import/export: [OPEN] OQ-14; decided by ADR after ST4 L1 evidence (Task 5). Same representation for all operating modes not presumed (ANA-113). | [OPEN] OQ-14 |
+| Data model | Classic .txt as native representation vs own representation with .txt import/export: [OPEN] OQ-14; decided by ADR after ST4 L1 evidence (development-roadmap.md DR-AD07). Same representation for all operating modes not presumed (ANA-113). | [OPEN] OQ-14 |
 | Path | (sketch notation, see maturity-levels.md §3) L0 classic play → L1 assembly + export → L2 flags + fallback + scoring fit → L3 auto-playable share in budget → L4/L5 segment-wise/streamed. | [PROPOSAL] |
 | SP-A4.1 | Classic .txt as native model, extended only where needed. | [PROPOSAL] |
 | SP-A4.2 | Own internal model; classic .txt import/export as compatibility layer. | [PROPOSAL] |
@@ -419,7 +419,7 @@ SSOT for the policy: ADR-0012. Storage and commit rules: ADR-0006, docs/legal/th
 
 | HKS | Question | Strands | Evidence required | Unblocks | OQ |
 |---|---|---|---|---|---|
-| HKS-16 | Which methods are sufficiently accurate and robust? | ST1, ST2, ST3, ST4 | SP-K1..K5 on held-out subset per candidate; SP-K6 scoring fit; robustness across strata (SP-C3). | Technology selection ADR per strand (Task 5); SP-M2 exit; F1 scoring requirements (FLD-85). | OQ-07 |
+| HKS-16 | Which methods are sufficiently accurate and robust? | ST1, ST2, ST3, ST4 | SP-K1..K5 on held-out subset per candidate; SP-K6 scoring fit; robustness across strata (SP-C3). | Technology selection ADR per strand (development-roadmap.md DR-AD05); SP-M2 exit; F1 scoring requirements (FLD-85). | OQ-07 |
 | HKS-17 | Which processing steps can be combined? | ST1→ST2/ST3, ST2↔ST3, ST4 | Pipeline comparisons: mix vs stem input, sequential vs joint methods, note-informed alignment; summed resource profile (SP-K9). | Pipeline architecture ADR; data model OQ-14. | OQ-08 |
 | HKS-18 | Which functions offline, which at runtime? | ST5 × ST1–ST4 | SP-K8..K10 per method in NUC simulation profile and dev-PC class, standalone and under BZ-19 concurrency. | ST5 path; preparation/playback decoupling (C-12); performance classes (SYS-23); FLD-91. | OQ-09 |
 | HKS-19 | Which quality losses / resource demands are acceptable? | all | Quality-vs-resource curves per candidate; sensitivity of SP-K6 to degraded SP-K2/K3/K4; owner acceptance sample at gate. | Thresholds in metrics.md; CEO product-quality acceptance. | OQ-10 |

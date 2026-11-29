@@ -2,7 +2,7 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.2
+version: 0.3
 date: 2026-11-29
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32, OQ-06, OQ-15]
@@ -74,11 +74,12 @@ Mechanisms verified on the dev PC on 2026-11-29: the user systemd instance deleg
 | Optional clock cap | Per-CPU `scaling_max_freq` on CPUs 2–5 via a one-time owner sudo rule; non-blocking (OQ-21). If granted, it complements or replaces the ballast; the profile version changes. | sudo rule (owner) | ADR-0009 "clock cap" | [PROPOSAL]; [OPEN] OQ-21 |
 | CPU clock cap | Not applied. | Quota approximation (ADR-0009 "clock cap or quota"). | root-only | [DERIVED] |
 | RAM | `MemoryMax=12G`, `MemorySwapMax=0` for the whole product process tree (game + preparation workers). | `-p MemoryMax=12G -p MemorySwapMax=0` | 16 GB (SYS-09) minus about 4 GiB reserve for the Bazzite gaming-mode stack (OS, Gamescope, Steam client). Reserve measured in RC-SIM-CAL step 1. | reserve [HYPOTHESIS]; 16 GB [SOURCE SYS-09] |
-| GPU (rendering) | iGPU UHD 630 only; dGPU hidden from the product. | Mesa device selection of the Intel render node (env var per graphics API; exact variables fixed by the Task 5 stack ADR). Enumeration test in KPI-11. | SYS-10, SYS-16; OQ-04 answered | [DERIVED] |
-| GPU (compute) | CPU-only by default; RC-SIM-iGPU variant per §2.1. | Runtime device restriction (Task 5). | UHD 630 (Gen9.5) is not the NUC's iGPU generation, so iGPU numbers are indicative only. | [HYPOTHESIS] |
+| GPU (rendering) | iGPU UHD 630 only; dGPU hidden from the product. | Mesa device selection of the Intel render node (env var per graphics API; variables recorded by DR-EX01 (DR-N07a), fixed by DR-AD01). Enumeration test in KPI-11. | SYS-10, SYS-16; OQ-04 answered | [DERIVED] |
+| GPU (compute) | CPU-only by default; RC-SIM-iGPU variant per §2.1. | Runtime device restriction (DR-AD06). | UHD 630 (Gen9.5) is not the NUC's iGPU generation, so iGPU numbers are indicative only. | [HYPOTHESIS] |
 | Display / UI | Nested Gamescope window 1920×1080 at 60 Hz for runtime load conditions. | `gamescope -W 1920 -H 1080 -r 60 -- <game>` inside the scope | SYS-12, SYS-21, ML-F3 | [PROPOSAL] |
 | Audio | Dev-PC PipeWire, 48 kHz; product-chosen quantum recorded (AT-01). | — | — | [DERIVED observation] |
 | Storage I/O | Not limited. | — | NUC storage type unknown; revisit after OQ-01. | [PROPOSAL] |
+| Scope membership | Every measured process runs on the host inside the scope for the whole run; membership sampled via /proc/<pid>/cgroup (KPI-11 (a)). | host execution, PID check | Container-exec (distrobox) and sandbox launchers (Flatpak) place processes outside the scope (observed 2026-11-29; R-25). | [DECISION ADR-0021] |
 | Harness placement | Harness and loggers outside the scope on CPUs 6–9. | `taskset -c 6-9` | Avoid perturbing measured workload. | [PROPOSAL] |
 | Host hygiene | No job exclusivity: agent work on the dev PC continues. Non-scope CPU use is sampled during the run (per-process accounting). The run is invalid and is repeated if non-scope use averages > 10 % of the host's 20 CPUs, or > 10 % on CPUs 2–5 or their siblings 12–15 (no cpuset, so host processes can use CPUs 2–5; R-19). Long exposures (TL-K5 Q, SP-K10 Q) may be split across runs; exposures and counts add. Long runs are scheduled overnight. | /proc sampling by the harness | Reproducibility (KPI-11) without locking the dev PC | [PROPOSAL] |
 
@@ -220,7 +221,7 @@ measures: Share of the representative song stock that becomes actually playable 
 unit: share [0..1]; Wilson 95% CI; reported per lyrics variant V0/V1/V2 and per stratum; split into full (verdict playable) and reduced (verdict playable-reduced).
 procedure:
   - Input DS-RSS (RSS-0: DS-HO audio only, .txt withheld; RSS-U per KPI-G18). Lyrics input per variant (KPI-G15).
-  - Drive the product through its normal flow via the test-automation interface (Task 5); no per-song parameters (KPI-G20..G22). Mode and conditions per `conditions`.
+  - Drive the product through its normal flow via the test-automation interface (development-roadmap.md DR-IF10); no per-song parameters (KPI-G20..G22). Mode and conditions per `conditions`.
   - Record the readiness verdict per song (playable / playable-reduced / fallback / failed; SP-A4.5).
   - Actually-playable oracle AP for RSS-0 songs. AP holds iff (a) SP-K6.S perfect-performance score ratio >= theta_a, and (b) for variants with lyrics, the SP-K4 line-level share (line starts within ±0.5 s) >= theta_b, and (c) no blocking defect (accompaniment present and decodable, data covers the whole song).
   - For RSS-U songs, AP = the owner spot-check verdict (OA-15).
@@ -855,12 +856,14 @@ marker: "[PROPOSAL] basis ANA-29, ANA-47"
 
 ```yaml
 id: KPI-11
-version: 1
+version: 2
 name: Simulation profile fidelity and reproducibility
 measures: (a) limits effective; (b) run-to-run noise; (c) calibration status; (d) single-thread fidelity and ballast effect; (e) quota-period sensitivity of TL-K5.
 procedure: >
   (a) Inside RC-SIM: an allocation test is OOM-killed at MemoryMax; product CPU time / wall time is
-  <= CPUQuota +5%; affinity = CPUs 2-5; dGPU absent from device enumeration; iGPU present.
+  <= CPUQuota +5%; affinity = CPUs 2-5; dGPU absent from device enumeration; iGPU present; every
+  process of the measured tree (product, workers, ballast) is in the scope cgroup for the whole run
+  (sampled /proc/<pid>/cgroup); any PID outside -> run invalid.
   (b) B-CAL (v0 until ML-C16 >= L1, then v1; §2.3), 5 runs: coefficient of variation.
   (c) Profile version and calibration stamp recorded.
   (d) Single-thread reference kernel: time in RC-SIM with and without ballast vs RC-DEV; ratio compared with 1/f_core.
@@ -911,7 +914,7 @@ Threshold for every suite at F and Q: suite green on main (all cases pass). The 
 | ID | Method | Content | Data / RC | Output | Marker |
 |---|---|---|---|---|---|
 | VM-01 | CI regression | VM-01 suites (§6.4: KPI-03, 06..09, 12, 14..16), KPI-10 F, and metric known-answer tests on DS-FIX. No corpus in CI. Numerical metric regressions on fixtures with recorded tolerances. Gate `ci-ok`. | DS-FIX, CI | ML-E5 | [SOURCE ADR-0006, ADR-0010] |
-| VM-02 | Local corpus evaluation run | Harness run on DS-DEV or DS-HO under the stated RC. Per-song outputs under USN_WORK_DIR; an aggregated, lyric-free report is committed (location per Task 5) with the stamps of KPI-G42. | DS-DEV/HO/GATE-C | ML-E2, ML-E3 | [SOURCE ADR-0006, ADR-0012] |
+| VM-02 | Local corpus evaluation run | Harness run on DS-DEV or DS-HO under the stated RC. Per-song outputs under USN_WORK_DIR; an aggregated, lyric-free report is committed (location: docs/evidence/reports/, ADR-0022) with the stamps of KPI-G42. | DS-DEV/HO/GATE-C | ML-E2, ML-E3 | [SOURCE ADR-0006, ADR-0012] |
 | VM-03 | Profile benchmark | Automated run in RC-SIM (§2.2) under an LC (§2.4); cgroup and DRM readouts; host-hygiene check; RC-SIM-STRESS only when triggered (§2.1). Long exposures may be split across runs and scheduled overnight. | RC-SIM | ML-E4 | [SOURCE ADR-0009] |
 | VM-04 | Audio loopback measurement | AT-02 always, AT-03 when available. Stimuli: clicks, tones, DS-REC-R. For TL-K5, TL-K6, TL-K7, KPI-01, TL-K3.S, TL-K4.S. | RC-DEV / RC-SIM | ML-E2, ML-E4 | [PROPOSAL] |
 | VM-05 | Listening test | Owner rates DS-LISTEN excerpts (20 × 30 s) blind to candidate, randomised order. Attributes: residual lead vocal, artefacts (5-point ACR, ITU-T P.800 labels), "suitable to sing along" (yes/no). Two hidden anchors: original mix (low anchor) and, if DS-MT is admitted, a true instrumental (high anchor). Anchor ratings validate the session; low anchor rated ≥ 3 for "residual vocal" invalidates it. About 15 min. Headphones recommended. Any playback device. Not a NUC check (CEO-61 unaffected). | DS-LISTEN | ML-E6 (at gate) or ML-E2 (threshold setting) | [PROPOSAL] basis SP-K1 |
@@ -1105,3 +1108,4 @@ Change log
 |---|---|---|
 | 0.1 | 2026-11-29 | Initial version (Task 3), including independent-review fixes (judgement forms, VM-01 suites, RC-SIM ballast and hygiene, B-CAL v0, held-out cap, triggered items). |
 | 0.2 | 2026-11-29 | Task 4 consistency fixes: AC-V3 checklist (ML-V3); AC-T1 row 5 (ML-F4 before screening, ML-D29); VM-08 fallback clarification (provisional values at ML-T1 exit, replaceable before ML-T2 judging). No threshold changed. |
+| 0.3 | 2026-11-30 | Task 5 review: editorial pointer replacements (VM-02 report location, TL-K1 test-automation interface, §2.2 GPU rendering/compute pointers), no semantic change. KPI-11 version 2: procedure (a) adds a scope-membership check (every measured PID in the scope cgroup, else the run is invalid); §2.2 row "Scope membership" (ADR-0021, R-25). No threshold changed. |

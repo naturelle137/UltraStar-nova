@@ -9,9 +9,11 @@ Licence scopes of project material: docs/legal/licensing.md.
 
 (empty: no third-party components admitted yet)
 
+Candidates under evaluation (not admitted, no register rows): docs/development/development-roadmap.md §4.2 (DR-TE*) and §4.3 (DR-DS*). A candidate gets a row only after it passes the checklist below, before any use beyond reading its documentation; named candidates and indicative licences: docs/development/research/technology-candidates.md; licences are indicative until verified (DR-N09).
+
 ## Admission checklist
 Every item must pass before a register entry is made and the item is used:
-1. Licence is known, and OSI/FSF-free or explicitly allowed by an ADR.
+1. Licence is known, and OSI/FSF-free or explicitly allowed by an ADR (non-commercial / research-only items for local evaluation only: ADR-0023).
 2. EUPL-1.2 compatible (Appendix of EUPL-1.2 compatibility list: GPL-2.0/3.0, AGPL-3.0, LGPL, MPL-2.0, EPL-1.0/2.0, CeCILL, OSL-2.1/3.0, LiLiQ-R/R+, CC-BY-SA-3.0 for content) or only used as separate tool/process; note the result in the register.
 3. Model weights: check the licence of the weights AND the terms of the training data.
 4. No non-commercial (NC), no-derivative (ND) or research-only weights/data in the shipped product. Eval-only use is recorded as such.

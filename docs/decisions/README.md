@@ -33,3 +33,7 @@ Rules:
 | [0017](0017-operational-readings-of-bz-success-criteria.md) | Operational readings of the BZ success criteria | accepted | agent | high |
 | [0018](0018-nuc-simulation-profile-v0-1.md) | NUC simulation profile RC-SIM v0.1 (rootless) | accepted | agent | high |
 | [0019](0019-integrated-strategic-roadmap-structure.md) | Integrated strategic roadmap: maturity-defined horizons, strand ownership, milestone sync, trade-off order | accepted | agent | high |
+| [0020](0020-tooling-language-and-conformance-pattern.md) | Evaluation/experiment tooling in Python (uv); shared logic pinned by conformance suites | accepted | agent | high |
+| [0021](0021-dev-environment-and-host-execution.md) | Dev environment (distrobox usn-dev, uv), data dirs by env var, host execution of measured runs | accepted | agent | high |
+| [0022](0022-repository-layout-tooling-evidence.md) | Repository layout for tooling, experiments, fixtures and evidence | accepted | agent | high |
+| [0023](0023-noncommercial-items-eval-only.md) | Non-commercial / research-only datasets and weights only for local evaluation | accepted | agent | high |
