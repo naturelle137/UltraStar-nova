@@ -1,0 +1,29 @@
+name: Decision request
+description: Escalation to the project owner
+labels: [decision]
+body:
+  - type: textarea
+    id: decision
+    attributes: {label: Decision needed}
+    validations: {required: true}
+  - type: textarea
+    id: context
+    attributes: {label: Context}
+    validations: {required: true}
+  - type: textarea
+    id: options
+    attributes: {label: Options and consequences, description: One option per item with its consequences}
+    validations: {required: true}
+  - type: textarea
+    id: recommendation
+    attributes: {label: Recommendation and reasoning}
+    validations: {required: true}
+  - type: input
+    id: reversibility
+    attributes: {label: Reversibility, description: "Easy / costly / irreversible, and why"}
+  - type: input
+    id: deadline
+    attributes: {label: Deadline / impact of delay}
+  - type: input
+    id: affected
+    attributes: {label: Affected docs / IDs}

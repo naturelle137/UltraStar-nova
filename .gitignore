@@ -1,0 +1,51 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*~
+*.swp
+.idea/
+.vscode/
+*.iml
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Build and tooling output (generic)
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+target/
+node_modules/
+dist/
+build/
+.cache/
+
+# --- Protective block: never commit copyrighted media, corpus data or model weights ---
+# Deliberate exceptions use "!" patterns AND a docs/legal/third-party.md register entry.
+# Audio / video / song files
+*.mp3
+*.flac
+*.wav
+*.ogg
+*.opus
+*.m4a
+*.aac
+*.mp4
+*.mkv
+*.webm
+*.avi
+*.mov
+# Local corpus, datasets, run outputs
+corpus/
+data/
+runs/
+# Model weights
+*.onnx
+*.pt
+*.safetensors
+*.ckpt

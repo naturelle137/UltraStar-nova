@@ -1,0 +1,51 @@
+---
+id: sources-index
+status: living (register and contradiction log only; src-* files are read-only)
+---
+
+# Project sources
+
+Rules:
+- `src-*.md` files and the PDF are **read-only**. They change only by a new source (new file) or an ADR that supersedes an entry. Never edit entries in place.
+- Cite entries by ID in all planning docs. Prefixes: `CEO-` (src-00), `VIS-` (src-01), `ANA-` (src-02), `SYS-` (src-03), `FLD-` (src-04), `BZ-` (src-05), `HKS-` (src-06), `PRV-` (src-07).
+- Short labels: F1–F4 = FLD-07..10 (strategic fields), BZ1 = BZ-08 (target state BZ-09/10, success criteria BZ-11/12), BZ2 = BZ-13 (target state BZ-14/15, success criteria BZ-16..19), top-level X-matrix = HKS-03, song-preparation detail matrix = HKS-04.
+- Precedence when entries conflict: (1) a newer source prevails over an older one (src-00 of 2026-11-29 is newest), (2) binding > recommendation > analysis > hypothesis, (3) more specific > more general. Every applied resolution is listed below. Unresolved conflicts go to docs/registers/open-questions.md.
+
+## Register
+
+| File | Content | Origin | Date | Binding character |
+|---|---|---|---|---|
+| 2026-11-projektvision-und-strategie.pdf | Original consolidated German source (6 source texts, see src-07) | project owner | 2026-11 | original, authoritative for wording |
+| src-00-ceo-brief.md | CEO order of 2026-11-29 and session decisions | project owner | 2026-11-29 | binding; newest |
+| src-01-vision-mission.md | Ch. 1 Vision and mission (+ cover-page notes VIS-01..04) | PDF p1–3 | 2026-11 | binding orientation |
+| src-02-vision-analysis.md | Ch. 2 Analysis of vision and mission (incl. platform priorities, hardware table p7) | PDF p4–10 | 2026-11 | working analysis |
+| src-03-target-systems.md | Ch. 3 Target systems and platform strategy | PDF p11 | 2026-11 | systems fixed; consequences recommended |
+| src-04-strategic-fields.md | Ch. 4 Strategic development fields | PDF p12–18 | 2026-11 | recommendation, adopted by CEO-04 |
+| src-05-breakthrough-goals.md | Ch. 5 Breakthrough goals of the top-level matrix | PDF p19 | 2026-11 | recommendation, adopted by CEO-04 |
+| src-06-hoshin-structure.md | Ch. 6 Hoshin strategy detailing (matrix structure) | PDF p20–22 | 2026-11 | recommendation, adopted by CEO-04, ADR-0004 |
+| src-07-provenance.md | Appendix A sources and reading notes (+ p1) | PDF p1, p23 | 2026-11 | provenance |
+
+Duplicate capture: VIS-01..04 and PRV-01..06 both capture the cover page p1 (VIS-04 = PRV-06). The content is identical; either ID may be cited.
+
+## Contradiction and tension log
+
+| ID | Tension | Entries | Resolution | Ref |
+|---|---|---|---|---|
+| C-01 | Recommendations in ch. 4–6 vs. their treatment as existing decisions | FLD-07..10, BZ-08, BZ-13, HKS-03/04 vs PRV-06 | CEO-04 adopts the four fields, BZ1/BZ2 and the two-matrix structure, so they are binding from 2026-11-29. | CEO-04, ADR-0004 |
+| C-02 | "Annual goals" are referenced but never defined; the CEO now requires maturity levels instead of calendar goals | BZ-05, BZ-29, BZ-31, HKS-09, HKS-48, PRV-23 vs CEO-11 | The newer source prevails: maturity objectives replace annual objectives. | ADR-0005 |
+| C-03 | RAM classes: first system 16 GB vs long-term 8 GB "reference class" vs "ambition, not verified minimum" | SYS-09, ANA-75, BZ-25, BZ-26, HKS-37, HKS-39, PRV-20/21, ANA-77/78 | 16 GB (NUC) is the binding first reference system. 8 GB is a long-term [HYPOTHESIS] target class with no requirement status until it is measured. | metrics/maturity docs |
+| C-04 | BZ1 names a "prioritized Linux system" and BZ2 a "defined Linux reference mini-PC", but the dev PC and the NUC have different roles | BZ-09, BZ-14, FLD-73/74, SYS-29/30 | [DERIVED] Both goals are judged on the reference platform (NUC class, SYS-30). Per CEO-60/61 the evidence comes from the NUC simulation profile on the dev PC, plus manual owner acceptance on the real NUC only where simulation cannot replace it. | ADR-0009 |
+| C-05 | The NUC is the system on which AI functions must be evaluated, vs the owner rule that the NUC never blocks development | SYS-15, SYS-16, SYS-22 vs CEO-60, CEO-61 | The newer source prevails: measurements run on the dev PC in the NUC simulation profile, and the real NUC is used only for checks that cannot be simulated. | ADR-0009 |
+| C-06 | NUC CPU/GPU configuration unverified, yet it defines the performance budget; model naming varies (NUC14MLK vs RNUC14MLK2500002) | SYS-08, SYS-14, SYS-15, ANA-75 | [OPEN] OQ-01. Until resolved, the simulation profile uses the published spec of the model number, marked as an assumption. | OQ-01 |
+| C-07 | The ch. 2 analysis and the ch. 5 draft were made without the full vision text; ch. 2 rejects "Karaoke für alle" and "revolutionieren" | ANA-02/03, ANA-14/15, ANA-130/131, BZ-06, PRV-17/18 vs VIS-05, VIS-34, VIS-37 | Ch. 1 (binding, complete) prevails over the ch. 2 analysis. Ch. 4 already supplemented the analysis (music access, lyrics, video, online sources). | src-04 |
+| C-08 | Ch. 2 covers only audio files and thin library features; the vision includes video, lawful online sources and rich library organisation | ANA-18, ANA-32 vs VIS-23..26, VIS-29, FLD (F2 scope) | Same as C-07: the vision and F2 scope prevail. Video and online sources are long-term and their feasibility is open (VIS-52). | src-04 |
+| C-09 | Legal wording: "in compliance with the respective rights" vs "preferably legally" | VIS-43 vs ANA-79 | Ch. 1 prevails: users must respect the rights. The project ships no songs (CEO-34, ADR-0006). | ADR-0006 |
+| C-10 | Song-preparation strands are cut differently | HKS-25, HKS-13, FLD-47, FLD-57, FLD-136 vs CEO-10 | CEO-10 (newest) defines the five strands used in the detail matrix: separation & instrumental; transcription; lyrics & sync; integration into song data; offline → live. | hoshin-song-processing |
+| C-11 | Guardrail lists differ between ch. 4 and ch. 6 | FLD-11 vs HKS-42 | No conflict. The union applies: free/open source, free of charge, local processing, lawful music use, technology openness, evolutionary development, resource realism. | — |
+| C-12 | Decoupling preparation and playback is "not binding", yet the ch. 3 performance-class recommendation presupposes it | ANA-35/40 vs SYS-23/24 | Both stay non-binding. Architecture is decided via ADR after the feasibility work in the development roadmap. | development roadmap |
+| C-13 | "One click / near real-time" (vision) vs ~5 s lead time as an idea only and real-time as a long-term vision | VIS-14, VIS-19, VIS-31, VIS-52 vs ANA-24, ANA-82/85, BZ-27 | Vision = end state. The 5 s lead is a [HYPOTHESIS], and the time-to-first-singable-line target comes from metrics.md. | metrics |
+| C-14 | Platform independence vs ranked platform order and "Linux-first" | VIS-15, VIS-27 vs ANA-67..72, ANA-93, SYS-25 | No conflict: the priority order governs sequencing and independence governs architecture (avoid lock-in). | — |
+| C-15 | "für alle zugänglich" vs accessibility (Barrierefreiheit) explicitly not specified | VIS-05 vs ANA-56 | VIS-05 means general access (free, no hurdles). Accessibility requirements are not a project requirement unless decided later. | — |
+| C-16 | "Reference system" is used for both machines vs "reference platform" = usage scenario (NUC only) | SYS-01 vs SYS-30 | Terminology: "reference platform" = NUC class, "development platform" = dev PC. | glossary in docs/README.md |
+| C-17 | Licence: "no licence decision" vs CEO decision | ANA-118 vs CEO-30 | The newer source prevails: EUPL-1.2 for code, CC BY-SA 4.0 for docs. | ADR-0001 |
+| C-18 | "Responsibilities" in matrices vs a solo project | FLD-132 vs FLD-102 | Responsibilities map to agent roles (Agent HQ) plus the CEO. | governance |

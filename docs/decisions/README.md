@@ -1,0 +1,26 @@
+---
+id: decisions-index
+status: living
+---
+
+# Decision records (ADR)
+
+Rules:
+- Every `[DECISION]` in a project document has exactly one ADR here. The ADR is the SSOT for that decision; other documents reference `ADR-NNNN`.
+- File name `NNNN-kebab-title.md`, numbers are never reused. Template: `0000-template.md`.
+- Status: `proposed` | `accepted` | `superseded by ADR-NNNN` | `rejected`. Accepted ADRs are immutable except for the status line and a `superseded_by` field; changes require a new ADR.
+- `authority`: `CEO` (owner decided) | `agent` (decided within delegated authority, see docs/governance/governance.md).
+- `reversibility`: `high` (cheap to change) | `medium` | `low` (costly/irreversible).
+
+| ADR | Title | Status | Authority | Reversibility |
+|---|---|---|---|---|
+| [0001](0001-licensing.md) | Licensing: EUPL-1.2 code, CC BY-SA 4.0 docs | accepted | CEO | low |
+| [0002](0002-language-concept.md) | Language concept (product and development) | accepted | CEO | medium |
+| [0003](0003-central-agent-instructions.md) | AGENTS.md as single agent instruction source | accepted | CEO | high |
+| [0004](0004-hoshin-two-matrix-structure.md) | Two Hoshin X-matrices (top-level + song preparation) | accepted | CEO | medium |
+| [0005](0005-maturity-levels-instead-of-annual-goals.md) | Maturity levels instead of calendar annual goals | accepted | CEO | high |
+| [0006](0006-corpus-outside-repository.md) | Song corpus outside the public repository | accepted | CEO | low |
+| [0007](0007-brand-kit-cc-by-sa.md) | Brand kit under CC BY-SA 4.0 | accepted | CEO | low |
+| [0008](0008-agent-optimized-documentation.md) | Agent-optimized documentation and source artefact | accepted | CEO | high |
+| [0009](0009-nuc-simulation-profile.md) | Measure on dev PC with NUC simulation profile; NUC never blocks | accepted | CEO | high |
+| [0010](0010-bootstrap-delivery-and-hq-handover.md) | Bootstrap directly on main, then Agent HQ PR flow | accepted | CEO | high |

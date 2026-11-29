@@ -1,0 +1,25 @@
+# Third-party register and admission rules (SSOT)
+
+Licence scopes of project material: docs/legal/licensing.md.
+
+## Register
+
+| Component | Type (library/model weights/dataset/asset/tool) | Version | Licence (SPDX) | Source URL | Use (build/runtime/eval-only/training) | Distribution (bundled/downloaded at runtime/not distributed) | EUPL-compatible? | Reviewed by/date |
+|---|---|---|---|---|---|---|---|---|
+
+(empty: no third-party components admitted yet)
+
+## Admission checklist
+Every item must pass before a register entry is made and the item is used:
+1. Licence is known, and OSI/FSF-free or explicitly allowed by an ADR.
+2. EUPL-1.2 compatible (Appendix of EUPL-1.2 compatibility list: GPL-2.0/3.0, AGPL-3.0, LGPL, MPL-2.0, EPL-1.0/2.0, CeCILL, OSL-2.1/3.0, LiLiQ-R/R+, CC-BY-SA-3.0 for content) or only used as separate tool/process; note the result in the register.
+3. Model weights: check the licence of the weights AND the terms of the training data.
+4. No non-commercial (NC), no-derivative (ND) or research-only weights/data in the shipped product. Eval-only use is recorded as such.
+5. Attribution/notice obligations recorded and satisfied.
+6. Register row complete (all columns), reviewer and date set.
+
+## Music and media rule
+- Copyrighted songs, lyrics, UltraStar song .txt files, audio, video and covers are NEVER committed.
+- The local evaluation corpus (~500 UltraStar songs owned by the project owner) lives outside the repo (env var USN_CORPUS_DIR).
+- Only tooling, lyric-free manifests (hashes, durations, metadata without lyrics) and aggregated metrics may be committed.
+- .gitignore and scripts/check.sh block media and model-weight extensions; exceptions need a `!` pattern and a register entry.

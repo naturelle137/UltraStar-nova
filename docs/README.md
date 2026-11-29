@@ -1,0 +1,49 @@
+---
+id: docs-index
+status: living
+audience: autonomous agents (human readability not a criterion, ADR-0008)
+---
+
+# UltraStar nova – documentation map
+
+## Reading path (agents)
+1. `sources/README.md` → source register, ID prefixes, contradiction log. `sources/src-*.md` = facts (read-only).
+2. `strategy/` → Hoshin matrices → maturity levels → metrics → strategic roadmap.
+3. `development/development-roadmap.md` → subsystems, experiments, decision points, releases.
+4. `governance/` → roles, decision authority, process, gates.
+5. `planning/` → current milestone and work packages (start here when executing work).
+6. `decisions/` (ADRs), `registers/` (open questions, risks, technical debt), `legal/` (licensing, third-party).
+
+## Document map (SSOT per topic)
+
+| Topic | SSOT | State |
+|---|---|---|
+| Vision, mission, guiding idea | sources/src-01-vision-mission.md | source |
+| Analysis of vision and mission | sources/src-02-vision-analysis.md | source |
+| Target systems, platform priorities | sources/src-03-target-systems.md (+ src-02 §platforms) | source |
+| Four strategic fields F1–F4 | sources/src-04-strategic-fields.md | source (adopted, CEO-04) |
+| Breakthrough goals BZ1, BZ2 | sources/src-05-breakthrough-goals.md | source (adopted, CEO-04) |
+| Hoshin matrix structure decision | sources/src-06-hoshin-structure.md, decisions/0004 | source + ADR |
+| CEO brief, language, licensing, principles | sources/src-00-ceo-brief.md | source |
+| Source conflicts and their handling | sources/README.md | living |
+| Licence scopes | legal/licensing.md | living |
+| Third-party components and admission | legal/third-party.md | living |
+| Decisions | decisions/README.md | living |
+| Open questions, risks, technical debt | registers/ | living |
+
+## Status markers
+`[SOURCE]` existing project decision (cite ID) · `[DERIVED]` consequence of SOURCE/DECISION · `[DECISION]` new decision (ADR required) · `[PROPOSAL]` suggestion · `[HYPOTHESIS]` assumption to validate · `[OPEN]` unresolved (register row required).
+
+## ID scheme
+Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV- (see sources/README.md). Labels: F1–F4, BZ1, BZ2. Decisions: ADR-NNNN. Registers: OQ-, R-, TD-. Contradictions: C-NN.
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Development platform / dev PC | Linux Bazzite-DX, i9-10900K, 32 GB, RX 6900 XT (SYS-02..06). Runs all autonomous work and measurements. |
+| Reference platform | ASUS NUC RNUC14MLK2500002 class, 16 GB, Intel iGPU, Bazzite + Gamescope (SYS-08..13, SYS-30). Product goals are judged against it. |
+| NUC simulation profile | Resource-restricted execution profile on the dev PC that approximates the reference platform (ADR-0009). |
+| Corpus | ~500 owner-provided UltraStar songs outside the repo (`USN_CORPUS_DIR`, ADR-0006). |
+| Classic song | Song with a manually authored UltraStar .txt (existing format). |
+| Song data | Everything the game needs to play and score a song (accompaniment, notes/pitch, timing, lyrics), in whatever format is chosen. |
