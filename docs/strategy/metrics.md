@@ -2,7 +2,7 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.1
+version: 0.2
 date: 2026-11-29
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32, OQ-06, OQ-15]
@@ -917,7 +917,7 @@ Threshold for every suite at F and Q: suite green on main (all cases pass). The 
 | VM-05 | Listening test | Owner rates DS-LISTEN excerpts (20 × 30 s) blind to candidate, randomised order. Attributes: residual lead vocal, artefacts (5-point ACR, ITU-T P.800 labels), "suitable to sing along" (yes/no). Two hidden anchors: original mix (low anchor) and, if DS-MT is admitted, a true instrumental (high anchor). Anchor ratings validate the session; low anchor rated ≥ 3 for "residual vocal" invalidates it. About 15 min. Headphones recommended. Any playback device. Not a NUC check (CEO-61 unaffected). | DS-LISTEN | ML-E6 (at gate) or ML-E2 (threshold setting) | [PROPOSAL] basis SP-K1 |
 | VM-06 | Owner acceptance protocol | OA checklist (§8) on RC-NUC at release gates, bundled per gate (ML-R7). The agent prepares the gate package (build, install guide, checklist file, songs). The owner fills pass/fail, ratings and notes; findings become issues. Target owner effort about 1–2 h per gate. | RC-NUC | ML-E6 | [SOURCE ADR-0009, CEO-61]; effort [PROPOSAL] |
 | VM-07 | Recorded performance protocol (DS-REC-I) | Consent recorded per singer (scope: local evaluation only). Recording: 48 kHz mono WAV, dry, singer hears the original song on closed headphones (no bleed), start aligned to song time via a count-in click from the recording tool. ≥ 2 takes per singer-song plus ≥ 4 deliberately poor takes. Storage under USN_WORK_DIR, never committed, never used for training. Owner effort about 3 h for 40 takes. | DS-REC-I | data set | [SOURCE ADR-0006]; [DERIVED OQ-16]; protocol [PROPOSAL] |
-| VM-08 | Degradation sensitivity (threshold derivation) | On DS-DEV classic .txt, inject controlled errors (pitch errors on x % of notes; onset jitter σ; global offset; syllable shift). Score DS-SYN perfect performances (and DS-REC-R) against degraded vs clean data → SP-K6.S as a function of SP-K2/SP-K3/SP-K4 values. F/Q of SP-K2..K4 = the method-KPI level at which SP-K6.S stays within the F / Q margin (SP-K6.S median ratio ≥ 0.90 F / ≥ 0.95 Q [HYPOTHESIS], replaced by the sigma_take-anchored margins once VM-09 has run). Runs once ML-C3 has a scoring module (ML-C3 L1). Results are recorded in this document before ML-T2 evidence is judged (ML-R5). | DS-DEV, RC-DEV | threshold values | [PROPOSAL] basis FLD-97, HKS-19 |
+| VM-08 | Degradation sensitivity (threshold derivation) | On DS-DEV classic .txt, inject controlled errors (pitch errors on x % of notes; onset jitter σ; global offset; syllable shift). Score DS-SYN perfect performances (and DS-REC-R) against degraded vs clean data → SP-K6.S as a function of SP-K2/SP-K3/SP-K4 values. F/Q of SP-K2..K4 = the method-KPI level at which SP-K6.S stays within the F / Q margin (SP-K6.S median ratio ≥ 0.90 F / ≥ 0.95 Q [HYPOTHESIS], replaced by the sigma_take-anchored margins once VM-09 has run). Runs once ML-C3 has a scoring module (ML-C3 L1). Results are recorded in this document before ML-T2 evidence is judged (ML-R5). If ML-C3 L1 is not available at the ML-T1 exit, provisional values per AC-T1 row 4 apply; a later VM-08 run may replace them before ML-T2 evidence is judged (ML-R5; ADR-0016). | DS-DEV, RC-DEV | threshold values | [PROPOSAL] basis FLD-97, HKS-19 |
 | VM-09 | Baseline and ceiling measurement | (a) Classic baseline: TL-K6, KPI-10, sigma_take, rho_take on classic data (ADR-0015 c). (b) Only when triggered (a proposed Q of SP-K2..K4 lies above every observed candidate value, or ground-truth noise is suspected in outlier review). Ground-truth ceiling: SP-K2/K3/K4 between two independent community .txt versions of the same recording (duplicates found by audio hash/duration). Q thresholds of SP-K2..K4 must not exceed the ceiling. Skipped with a note if fewer than 5 duplicate pairs exist. | DS-REC-R/I, corpus duplicates | anchors | [PROPOSAL] |
 | VM-10 | TH-X threshold setting | Generic procedure: (1) the cto names the KPI, procedure and data (dev data or owner judgement, never held-out results of the evaluated method); (2) run; (3) the cto writes the value into the KPI block (version bump, change log) before the judged evidence (ML-R5); (4) Q of a release milestone → CEO confirmation (KPI-G31). Includes oracle calibration for TL-K1 (owner labels ≥ 20 DS-DEV songs, OQ-20). | dev data, owner | KPI value | [DECISION ADR-0016] |
 | VM-11 | Statistical rules | KPI-G06..G09; sample sizes per §3 (n_HO, DS-GATE-C 30, ≥ 20 songs for time KPIs, 10 replays, ≥ 10 h exposure for zero-event Q). Selection among K candidates on DS-DEV only; held-out confirms the chosen one. Held-out discipline KPI-G40/G41. | — | — | [DECISION ADR-0016] |
@@ -961,6 +961,7 @@ Thresholds by class F/Q per §6; "→" = data set; all corpus gate measurements 
 | 2 | Profile operational and reproducible; version stamped; assumptions listed (OQ-01) | KPI-11 F: (a), (b) with B-CAL v0, (d); (e) follows once ML-C18 ≥ L1 | RC-SIM | ML-E4 |
 | 3 | First values per strand, no threshold | SP-K1 (VLI, a), SP-K2, SP-K3, SP-K4 measured | RC-DEV → DS-DEV | ML-E1 + ML-E2 |
 | 4 | ML-T2 F thresholds recorded: SP-K1 baseline method fixed; VM-08 run or provisional SP-K2..K4 values confirmed by the cto | VM-10 | — | change log |
+| 5 | Classic parse coverage and variant catalogue before the DS-CUR screening (ML-F4, ML-D29) | KPI-02 measured (no threshold at ML-T1) | RC-DEV → full corpus | ML-E2 |
 
 ### AC-T2 (ML-T2 offline feasibility)
 
@@ -1024,6 +1025,15 @@ Thresholds by class F/Q per §6; "→" = data set; all corpus gate measurements 
 | 6 | Strand budget fit (L4@MD2) | SP-K2..K4 F on held-out in RC-SIM; TL-K1 F (NI vs ML-P3) | RC-SIM LC-0 → DS-HO | ML-E3 + ML-E4 |
 | 7 | Organisation; metadata; English | KPI-05 Q; KPI-04 Q; KPI-09 suite green (en) | RC-SIM LC-U | ML-E4, ML-E5 |
 | 8 | Owner acceptance | OA items marked P4 ● | RC-NUC | ML-E6 |
+
+### AC-V3 (ML-V3 first regular release, alternative: ML-P2 + English + organisation)
+
+| # | Check | KPI / threshold | RC / LC / DS | Evidence |
+|---|---|---|---|---|
+| 1 | All AC-P2 rows sustained (ML-P2 levels current, ML-R1/R3) | as AC-P2 | RC-SIM LC-1 / LC-U | ML-E4, ML-E5 |
+| 2 | English UI (ML-C22 L5:en) | KPI-09 suite green (en) | CI | ML-E5 |
+| 3 | Organisation and collections (ML-C8 L5) | KPI-05 Q; KPI-04 Q | RC-SIM LC-U → DS-LIB-SCALE 5,000 | ML-E4 |
+| 4 | Owner acceptance | OA items marked P2 ● plus OA-11, OA-16 | RC-NUC | ML-E6 |
 
 ### AC-P5 (ML-P5 progressive start)
 
@@ -1094,3 +1104,4 @@ Change log
 | metrics.md version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-11-29 | Initial version (Task 3), including independent-review fixes (judgement forms, VM-01 suites, RC-SIM ballast and hygiene, B-CAL v0, held-out cap, triggered items). |
+| 0.2 | 2026-11-29 | Task 4 consistency fixes: AC-V3 checklist (ML-V3); AC-T1 row 5 (ML-F4 before screening, ML-D29); VM-08 fallback clarification (provisional values at ML-T1 exit, replaceable before ML-T2 judging). No threshold changed. |

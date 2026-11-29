@@ -2,7 +2,7 @@
 id: maturity-levels
 title: Maturity levels – capability ladder, capability inventory, dependencies, product milestones, feasibility proofs, alternative paths
 status: approved
-version: 0.1
+version: 0.2
 date: 2026-11-29
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, ADR-0002, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015]
 traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53, OQ-05]
@@ -209,6 +209,7 @@ Per-capability meaning of L1–L5 [PROPOSAL; ladder semantics ADR-0014]. KPI IDs
 | ML-D26 | ML-C20 L2 | At least one of ML-C11..C13 at L2 (runtime needs known) | soft | [DERIVED SP-I3] |
 | ML-D27 | ML-C19 L1 | OQ-01 assumption recorded; OQ-04 answered for the iGPU part | soft | [DERIVED C-06, ADR-0009] |
 | ML-D28 | ML-C2 ↔ ML-C12 | No dependency. Shared pitch-estimation technology may be reused [HYPOTHESIS]; evaluate jointly under HKS-17. | — | [HYPOTHESIS] basis HKS-17 |
+| ML-D29 | ML-C23 L2 | ML-F4 evidence (classic .txt parse coverage + variant catalogue; parser shared with ML-C5 [PROPOSAL]) | hard | [DERIVED ML-F4, SP-C2/C3] |
 
 ### 6.3 Graph (overview of main edges only; tables ML-D* in §6.1–6.2 are authoritative; edge label = prerequisite level → enabled level)
 
@@ -317,8 +318,8 @@ Milestone structure (split of TL-M1, re-cut of TL-M2..M4): [DECISION ADR-0014]. 
 
 | ID | Required capability levels | Exit evidence | Unblocks | Marker |
 |---|---|---|---|---|
-| ML-T1 | ML-C23≥L2; ML-C19≥L2; ML-C11, ML-C12, ML-C13≥L1; ML-C15 = L0 | ML-E2 harness self-consistency report; ML-E4 profile sanity report; ML-E1 + first ML-E2 per strand | Credit of ML-C15 L1 and of L2 in ML-PT3; every L4 credit | [PROPOSAL] basis SP-M1, ADR-0012, ADR-0009 |
-| ML-T2 | ML-C11, ML-C12, ML-C13≥L2; ML-C14≥L1; ML-C15≥L1 | ML-E2 at F thresholds per strand; ML-F6, ML-F8 answered (ML-F9 iff OQ-13); ML-F7 judged on the proxies SP-K2/K3 (R-13 mitigation; SP-K6 confirmation, ML-F10 and the OQ-14 data-model ADR follow at ML-C15 L2 / ML-P3); ML-E7 technology selection ADR per strand (with third-party register rows); strand part of OQ-07 (HKS-16) answered | Credit of ML-P3; ML-F11; decision on ML-A2..A4 | [PROPOSAL] basis SP-M2, HKS-16 |
+| ML-T1 | ML-C23≥L2; ML-C19≥L2; ML-C11, ML-C12, ML-C13≥L1; ML-C15 = L0 | ML-E2 harness self-consistency report; ML-F4 report (ML-D29); ML-E4 profile sanity report; ML-E1 + first ML-E2 per strand | Credit of ML-C15 L1 and of L2 in ML-PT3; every L4 credit | [PROPOSAL] basis SP-M1, ADR-0012, ADR-0009 |
+| ML-T2 | ML-C11, ML-C12, ML-C13≥L2; ML-C14≥L1; ML-C15≥L1 (transitively ML-C1 L1, ML-C5 L1 via ML-D15) | ML-E2 at F thresholds per strand; ML-F6, ML-F8 answered (ML-F9 iff OQ-13); ML-F7 judged on the proxies SP-K2/K3 (R-13 mitigation; SP-K6 confirmation, ML-F10 and the OQ-14 data-model ADR follow at ML-C15 L2 / ML-P3); ML-E7 technology selection ADR per strand (with third-party register rows); strand part of OQ-07 (HKS-16) answered | Credit of ML-P3; ML-F11; decision on ML-A2..A4 | [PROPOSAL] basis SP-M2, HKS-16 |
 
 ### 7.3 Product milestones
 
@@ -498,7 +499,7 @@ Rule: the first release after the MVP is the first regular release and must incl
 |---|---|---|---|---|---|
 | ML-V1 | MVP | ML-P2 | German UI; i18n in place (ML-C22 L5[P2]:de) | First release with real user value on the reference platform, independent of F3 (ML-X5); validates BZ2 game quality | [PROPOSAL] basis CEO-20, ADR-0002 |
 | ML-V2 | First regular release (if no earlier post-MVP release ships) | ML-P4 | German + English (ML-C22 L5[P4]:en) | First release that delivers BZ1 on the reference platform and BZ2 under concurrent model processing | [PROPOSAL] basis CEO-20 |
-| ML-V3 | First regular release (alternative) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | German + English | Used when ML-A1 applies, or when any release ships between ML-P2 and ML-P4 (cto proposes, CEO decides) | [PROPOSAL] |
+| ML-V3 | First regular release (alternative) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | German + English | Used when ML-A1 applies, or when any release ships between ML-P2 and ML-P4 (cto proposes, CEO decides). L5 credits evidenced under the ML-P2 load condition (LC-1; LC-U for library KPIs); checklist metrics.md AC-V3 | [PROPOSAL] |
 | ML-V4 | Later releases | ML-P5, ML-P6 | de + en | Live steps; long-term | [PROPOSAL] |
 
 ML-P1 and ML-P3 are internal milestones, not releases. English localisation (ML-C22:en) is independent of F3. [PROPOSAL]

@@ -32,3 +32,4 @@ Rules:
 | [0016](0016-metric-governance-and-acceptance-statistics.md) | Metric governance, threshold classes and acceptance statistics | accepted | agent | high |
 | [0017](0017-operational-readings-of-bz-success-criteria.md) | Operational readings of the BZ success criteria | accepted | agent | high |
 | [0018](0018-nuc-simulation-profile-v0-1.md) | NUC simulation profile RC-SIM v0.1 (rootless) | accepted | agent | high |
+| [0019](0019-integrated-strategic-roadmap-structure.md) | Integrated strategic roadmap: maturity-defined horizons, strand ownership, milestone sync, trade-off order | accepted | agent | high |
