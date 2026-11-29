@@ -24,3 +24,6 @@ Rules:
 | [0008](0008-agent-optimized-documentation.md) | Agent-optimized documentation and source artefact | accepted | CEO | high |
 | [0009](0009-nuc-simulation-profile.md) | Measure on dev PC with NUC simulation profile; NUC never blocks | accepted | CEO | high |
 | [0010](0010-bootstrap-delivery-and-hq-handover.md) | Bootstrap directly on main, then Agent HQ PR flow | accepted | CEO | high |
+| [0011](0011-reuse-first-training-as-fallback.md) | Song preparation reuse-first; training only as triggered fallback | accepted | agent | high |
+| [0012](0012-owner-corpus-evaluation-first.md) | Owner corpus as evaluation ground truth; curated subset, held-out split | accepted | agent | high |
+| [0013](0013-f3-experiment-guardrail.md) | F3 experiment guardrail: capability trace, stop/redirect criteria | accepted | agent | high |
