@@ -1,29 +1,39 @@
 name: Decision request
-description: Escalation to the project owner
-labels: [decision]
+description: Escalation to the project owner (CEO classes only, docs/governance/governance.md GOV-DR1..DR8)
+labels: [decision, "hq:hold"]
 body:
   - type: textarea
     id: decision
-    attributes: {label: Decision needed}
+    attributes: {label: Decision needed, description: "One sentence. For a bundle: numbered items, blocking items first."}
+    validations: {required: true}
+  - type: dropdown
+    id: class
+    attributes:
+      label: Decision class
+      options: [GOV-DR1 strategic direction, GOV-DR2 product requirement / release, GOV-DR3 binding principle, GOV-DR4 legal / licence / external, GOV-DR5 external cost, GOV-DR6 irreversible, GOV-DR7 significant risk, GOV-DR8 owner time / hardware, bundle (several classes)]
     validations: {required: true}
   - type: textarea
-    id: context
-    attributes: {label: Context}
+    id: impact
+    attributes: {label: Impact, description: What changes and what is affected; link evidence instead of explaining it}
     validations: {required: true}
   - type: textarea
     id: options
-    attributes: {label: Options and consequences, description: One option per item with its consequences}
+    attributes: {label: Alternatives, description: One option per item with its consequences}
     validations: {required: true}
   - type: textarea
     id: recommendation
     attributes: {label: Recommendation and reasoning}
     validations: {required: true}
-  - type: input
+  - type: textarea
+    id: default
+    attributes: {label: Default if unanswered, description: "Reversible option applied on timeout (blocking items: hold)"}
+    validations: {required: true}
+  - type: textarea
     id: reversibility
     attributes: {label: Reversibility, description: "Easy / costly / irreversible, and why"}
   - type: input
     id: deadline
-    attributes: {label: Deadline / impact of delay}
+    attributes: {label: Deadline / impact of delay, description: "Incl. owner effort if the item asks for owner time"}
   - type: input
     id: affected
     attributes: {label: Affected docs / IDs}

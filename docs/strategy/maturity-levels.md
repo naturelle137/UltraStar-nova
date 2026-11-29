@@ -2,7 +2,7 @@
 id: maturity-levels
 title: Maturity levels – capability ladder, capability inventory, dependencies, product milestones, feasibility proofs, alternative paths
 status: approved
-version: 0.3
+version: 0.4
 date: 2026-11-29
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, ADR-0002, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015]
 traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53, OQ-05]
@@ -78,7 +78,7 @@ Mode rules [DECISION ADR-0014]:
 | ML-R5 | Thresholds are fixed before evaluation. For a threshold that metrics.md defines as "determined experimentally", run the procedure and record the value in metrics.md before producing the evidence that is judged against it. | [DECISION ADR-0014] basis CEO-12, ADR-0012 |
 | ML-R6 | L5 is milestone-scoped (L5[Pn]). A later milestone with a stronger load condition (e.g. ML-P4 adds background model processing) requires re-evidence. | [DECISION ADR-0014] |
 | ML-R7 | ML-E6 is collected only at release gates, bundled per gate. It never blocks L1–L4, ML-T* or internal milestones (ML-P1, ML-P3). | [SOURCE ADR-0009, CEO-61] |
-| ML-R8 | Crediting process. The producing role (qa, engineer or researcher) produces the evidence. L2, L4 and L5 credits and milestone exits get an independent reviewer check against this document before the cto updates "Current level" (§4) and "State" (§7.1). L1 and L3 are credited by the cto with an evidence link, and the reviewer batch-checks them at the next milestone exit. The CEO records ML-E6 and confirms Q thresholds (OQ-10). Final process: docs/governance/ (Task 6). | [PROPOSAL] basis CEO-16, AGENTS.md |
+| ML-R8 | Crediting process. The producing role (qa, engineer or researcher) produces the evidence. L2, L4 and L5 credits and milestone exits get an independent reviewer check against this document before the cto updates "Current level" (§4) and "State" (§7.1). L1 and L3 are credited by the cto with an evidence link, and the reviewer batch-checks them at the next milestone exit. The CEO records ML-E6 and confirms Q thresholds (OQ-10). Final process: docs/governance/process.md GOV-V1, GOV-V2, GOV-RV2, GOV-RV3 (ADR-0025). | [PROPOSAL] basis CEO-16, AGENTS.md |
 | ML-R9 | A milestone (ML-P/ML-T) is reached when all required capability levels are credited and its exit evidence exists. It is lost under ML-R3 until re-evidenced. | [DECISION ADR-0014] |
 
 ### 2.4 Scope qualifiers

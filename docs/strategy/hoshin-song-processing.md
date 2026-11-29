@@ -2,7 +2,7 @@
 id: hoshin-song-processing
 title: Level-2 Hoshin X-matrix – automatic song preparation (F3)
 status: approved
-version: 0.1
+version: 0.2
 date: 2026-11-29
 depends_on: [src-00, src-02, src-04, src-05, src-06, hoshin-top-level, ADR-0004, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013]
 traces: [HKS-04, HKS-13, HKS-14, HKS-16..30, CEO-10, C-10, FLD-45..58, FLD-84..91, FLD-96..98, BZ-08..19, BZ-27, ANA-19..27, ANA-38, ANA-83]
@@ -427,7 +427,7 @@ SSOT for the policy: ADR-0012. Storage and commit rules: ADR-0006, docs/legal/th
 
 ## 13. Anti-research guardrail
 
-SSOT: ADR-0013. Governance process detail: `docs/governance/` (Task 6).
+SSOT: ADR-0013. Governance process detail: `docs/governance/process.md` (GOV-DOR2, GOV-FB*).
 
 | ID | Rule | Marker |
 |---|---|---|

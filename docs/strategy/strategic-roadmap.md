@@ -2,7 +2,7 @@
 id: strategic-roadmap
 title: Integrated strategic roadmap – four synchronised strands (F1–F4), maturity-defined horizons, decision points, alternative paths
 status: approved
-version: 0.1
+version: 0.2
 date: 2026-11-29
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, ADR-0002, ADR-0004, ADR-0005, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019]
 traces: [CEO-13, CEO-16, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-61, FLD-07..FLD-10, FLD-13, FLD-14, FLD-42, FLD-77..FLD-98, FLD-144, BZ-04, BZ-08..BZ-19, BZ-22..BZ-29, HKS-20, HKS-31..HKS-38, VIS-21..VIS-31, VIS-52, VIS-53, ANA-67..ANA-72, ANA-77, ANA-78, SYS-23..SYS-27, OQ-11, OQ-17]
@@ -172,7 +172,7 @@ Cell = required strand state for the milestone (maturity-levels.md §7 is SSOT; 
 
 ## 6. Decision points
 
-Authority per CEO-16 (CEO: strategic direction, fundamental product requirements, binding principles, significant risks, external costs, irreversible consequences; agents: routine and reversible decisions) and the change-authority table of ADR-0016. Defaults if evidence is missing always pick the reversible option (CEO-55). Final escalation process: docs/governance/ (Task 6).
+Authority per CEO-16 (CEO: strategic direction, fundamental product requirements, binding principles, significant risks, external costs, irreversible consequences; agents: routine and reversible decisions) and the change-authority table of ADR-0016. Defaults if evidence is missing always pick the reversible option (CEO-55). Final escalation process: docs/governance/governance.md GOV-ES1..ES7.
 
 | ID | Position | What is decided | Evidence required | Decides | Options | Default if evidence missing | Links | Marker |
 |---|---|---|---|---|---|---|---|---|
@@ -222,7 +222,7 @@ Switch criteria and product effects: maturity-levels.md §10 (SSOT). This sectio
 
 | ID | Release | Milestone | UI language | Content | Gate | Marker |
 |---|---|---|---|---|---|---|
-| SR-R0 | Release-candidate rule | any release milestone | — | A release milestone is a release candidate when every AC row except the ML-E6 row passes in RC-SIM and all required levels are credited except those needing ML-E6. Then the gate package (VM-06) goes to the owner; release after gate pass and CEO go (SR-DP06 pattern). To be adopted or replaced by docs/governance/ (Task 6). | AC-Px, ML-E6 | [PROPOSAL] basis ML-R7, VM-06 |
+| SR-R0 | Release-candidate rule | any release milestone | — | A release milestone is a release candidate when every AC row except the ML-E6 row passes in RC-SIM and all required levels are credited except those needing ML-E6. Then the gate package (VM-06) goes to the owner; release after gate pass and CEO go (SR-DP06 pattern). Adopted and extended by docs/governance/process.md GOV-RG1..RG4 (ADR-0025). | AC-Px, ML-E6 | [PROPOSAL] basis ML-R7, VM-06 |
 | SR-R1 | MVP (ML-V1) | ML-P2 | German; i18n in place | Classic play on the reference platform; independent of F3 (ML-X5). OQ-02 needed if published. | AC-P2, SR-DP06 | [SOURCE ML-V1, ADR-0002]; [OPEN] OQ-17 |
 | SR-R2 | First regular release (ML-V2) | ML-P4 | German + English (required) | BZ1 on the reference platform; BZ2 under concurrent model processing; organisation. | AC-P4, SR-DP06 pattern | [SOURCE CEO-20, ADR-0002]; [PROPOSAL ML-V2] |
 | SR-R2a | First regular release, alternative (ML-V3) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | German + English (required) | Used on SR-B1 or when any release ships between ML-P2 and ML-P4 (SR-DP08). ML-P4 then becomes a later regular release. | AC-V3 (metrics.md §9): ML-C22 L5:en and ML-C8 L5 credited per maturity-levels.md §5, plus OA-11, OA-16 | [SOURCE maturity-levels.md §11] |
@@ -277,6 +277,6 @@ Two kinds [DECISION ADR-0019]: (a) constraints, never traded: SR-PR1, SR-PR2, SR
 | SR-U3 | Failed feasibility proof (ML-F*) or ADR-0013 stop | Mark the active branch (§7); adjust affected strand rows and sync cells; open the DP of §6 | cto; CEO where §6 names CEO | [PROPOSAL] basis SP-R6 |
 | SR-U4 | CEO decision or OQ answer (OQ-01, OQ-11, OQ-13, OQ-14, OQ-17, OQ-22..24) | Replace defaults by the decision; update branches and releases | cto | [PROPOSAL] |
 | SR-U5 | Change of an ML milestone cut, release role or level-2 trigger (ML-91, SR-DP07) | Re-derive sync matrix and traceability; changes to release roles or horizon target states that change S/P need CEO approval | cto; CEO per TL-11, ML-91 | [PROPOSAL] basis TL-11, ML-91 |
-| SR-U6 | — | Full feedback process (findings → development roadmap → this roadmap → Hoshin): docs/governance/ (Task 6) | — | [SOURCE CEO-15] |
+| SR-U6 | — | Full feedback process (findings → development roadmap → this roadmap → Hoshin): docs/governance/process.md GOV-FB1..FB6 | — | [SOURCE CEO-15] |
 
 Registers touched by this document: OQ-22, OQ-23, OQ-24 (new); R-22, R-23 (new); ADR-0019 (new); OQ-11, OQ-17 (roadmap pointers added).

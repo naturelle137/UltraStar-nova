@@ -2,7 +2,7 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.2
+version: 0.3
 date: 2026-11-29
 depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023]
 traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14, OQ-17]
@@ -292,7 +292,7 @@ flowchart LR
 
 ### 3.3 Architecture decision sequence
 
-Rule: an ADR in this table is taken only after its preceding evidence exists, and at the latest at its LRM; until then the default applies. Owner per CEO-16 and ADR-0016 change authority; escalation format: docs/governance/ (Task 6). All rows [PROPOSAL basis DR-AP01, SR-PR6, SR-PR9] unless marked.
+Rule: an ADR in this table is taken only after its preceding evidence exists, and at the latest at its LRM; until then the default applies. Owner per CEO-16 and ADR-0016 change authority; escalation format: docs/governance/governance.md GOV-ES5, GOV-T1. All rows [PROPOSAL basis DR-AP01, SR-PR6, SR-PR9] unless marked.
 
 | ID | Decision (ADR to write) | Preceded by | LRM (latest responsible moment) | Owner | Reversibility / cost of later change | Default until decided |
 |---|---|---|---|---|---|---|
@@ -527,7 +527,7 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 
 | ID | Release engineering rule | Marker |
 |---|---|---|
-| DR-REL-R1 | Version scheme 0.x until the first regular release; release artefacts built by CI from a tag; changelog from Conventional Commits; release candidate per SR-R0; gate package per VM-06. | [PROPOSAL] |
+| DR-REL-R1 | Version scheme 0.x until the first regular release; release artefacts built by CI from a tag; changelog from Conventional Commits; release candidate per SR-R0 / docs/governance/process.md GOV-RG1; gate package per VM-06. | [PROPOSAL] |
 | DR-REL-R2 | A public release (any channel beyond owner install) requires OQ-02 (name) and OQ-26 (channel). | [DERIVED OQ-02, SR-DP06] |
 | DR-REL-R3 | Every release lists third-party notices from the register (checklist item 5). | [SOURCE docs/legal/third-party.md] |
 
@@ -642,4 +642,4 @@ Parallel start set (P0, no dependency between them except DR-N01 first): DR-N01,
 |---|---|---|
 | DR-U1 | Update when: an experiment concludes (§5 row → result link), an ADR of §3.3 is taken (row → ADR link, default removed), a capability level changes the critical path, a horizon becomes active (SR-U2: refine §13 rows to §12 grain), an OQ in §11 is answered. Owner: cto. | [PROPOSAL] basis SR-U1..U4 |
 | DR-U2 | Near-term rows (§12) are consumed by the milestone plan (docs/planning/, Task 7); the plan references DR-N IDs and does not restate content. | [DERIVED ADR-0008] |
-| DR-U3 | Feedback of experiment findings: DR-EX result → this document (§3.3/§5) → strategic-roadmap.md / maturity-levels.md / hoshin matrices per SR-U3 and catchball SP-91; process detail docs/governance/ (Task 6). | [SOURCE CEO-15]; [PROPOSAL] |
+| DR-U3 | Feedback of experiment findings: DR-EX result → this document (§3.3/§5) → strategic-roadmap.md / maturity-levels.md / hoshin matrices per SR-U3 and catchball SP-91; process detail docs/governance/process.md GOV-FB1..FB6. | [SOURCE CEO-15]; [PROPOSAL] |

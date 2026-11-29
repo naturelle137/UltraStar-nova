@@ -1,7 +1,7 @@
 Follow CONTRIBUTING.md (shared rules). This file adds agent-specific rules only. CLAUDE.md imports this file.
 
 ## Orientation
-Reading path: [docs/README.md](docs/README.md) → strategy → roadmaps → governance → current milestone (all under docs/, created by the coordinator).
+Reading path per job (GOV-KM1): this file → [docs/README.md](docs/README.md) → current milestone plan (docs/planning/) and your work package → only the IDs they reference.
 
 ## Status markers (all project docs)
 - [SOURCE] existing project decision
@@ -27,7 +27,10 @@ Project docs (everything except README.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, 
 Measure performance autonomously on the development PC using the NUC simulation profile (limited cores/RAM/clock, iGPU if available). Real NUC hardware is never a blocker; use it only for checks that cannot be simulated, bundled as manual owner acceptance at release gates.
 
 ## Decision authority and escalation
-See docs/governance/ (to be created).
+Roles, decision rights, escalation: [docs/governance/governance.md](docs/governance/governance.md). DoR/DoD, validation, release gates, feedback loop: [docs/governance/process.md](docs/governance/process.md).
+- Classify each decision (GOV-DR). Decide agent classes yourself. For CEO classes open a decision request (GOV-ES3) and keep working on the reversible default; never take the irreversible option by default.
+- A PR that credits a maturity level, exits a milestone or prepares a release declares that scope in its description; reviewers then apply GOV-RV2..RV4. Evidence-validity breaches block the merge.
+- Put the handover (IDs, evidence links, assumptions, follow-up) in the PR description (GOV-HO1). Job-directory notes are not kept.
 
 ## Delivery (Agent HQ)
 - HQ owns agent scheduling; do not enable competing GitHub automation workers.

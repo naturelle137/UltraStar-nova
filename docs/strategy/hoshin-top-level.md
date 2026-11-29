@@ -2,7 +2,7 @@
 id: hoshin-top-level
 title: Top-level Hoshin X-matrix (level 1, BZ1 + BZ2)
 status: approved
-version: 0.1
+version: 0.2
 date: 2026-11-29
 depends_on: [src-00, src-03, src-04, src-05, src-06, ADR-0004, ADR-0005, ADR-0009]
 traces: [HKS-03, HKS-46, BZ-08, BZ-13, BZ-11, BZ-12, BZ-16, BZ-17, BZ-18, BZ-19, FLD-07, FLD-08, FLD-09, FLD-10, CEO-04, CEO-10]
@@ -77,14 +77,14 @@ All target values, tolerances, procedures and reference conditions: `docs/strate
 | ID | Role | Responsibility in this matrix | Marker |
 |---|---|---|---|
 | TL-R0 | CEO (owner) | Owns BZ1/BZ2 and strategic direction; approves this matrix; decides product-quality acceptance, legal/licence escalations, corpus permissions; performs bundled manual NUC acceptance. | [SOURCE CEO-16, CEO-61, C-18] |
-| TL-R1 | cto | Maintains both matrices; prioritises TL-P; triage; architecture/technology ADRs. | [DERIVED C-18]; role set per Agent HQ (fixed in docs/governance/, Task 6) |
-| TL-R2 | engineer | Implements/fixes. | [DERIVED C-18]; role set per Agent HQ (fixed in docs/governance/, Task 6) |
-| TL-R3 | reviewer | One independent review per change. | [DERIVED C-18]; role set per Agent HQ (fixed in docs/governance/, Task 6) |
-| TL-R4 | researcher | Technology evaluation, feasibility experiments. | [DERIVED C-18]; role set per Agent HQ (fixed in docs/governance/, Task 6) |
-| TL-R5 | writer | Documentation. | [DERIVED C-18]; role set per Agent HQ (fixed in docs/governance/, Task 6) |
-| TL-R6 | qa | Measurement, validation, KPI reports. | [DERIVED C-18]; role set per Agent HQ (fixed in docs/governance/, Task 6) |
+| TL-R1 | cto | Maintains both matrices; prioritises TL-P; triage; architecture/technology ADRs. | [DERIVED C-18]; role set per Agent HQ (docs/governance/governance.md GOV-R1..GOV-R6) |
+| TL-R2 | engineer | Implements/fixes. | [DERIVED C-18]; role set per Agent HQ (docs/governance/governance.md GOV-R1..GOV-R6) |
+| TL-R3 | reviewer | One independent review per change. | [DERIVED C-18]; role set per Agent HQ (docs/governance/governance.md GOV-R1..GOV-R6) |
+| TL-R4 | researcher | Technology evaluation, feasibility experiments. | [DERIVED C-18]; role set per Agent HQ (docs/governance/governance.md GOV-R1..GOV-R6) |
+| TL-R5 | writer | Documentation. | [DERIVED C-18]; role set per Agent HQ (docs/governance/governance.md GOV-R1..GOV-R6) |
+| TL-R6 | qa | Measurement, validation, KPI reports. | [DERIVED C-18]; role set per Agent HQ (docs/governance/governance.md GOV-R1..GOV-R6) |
 
-Role definitions and authority: `docs/governance/` (Task 6).
+Role definitions and authority: `docs/governance/governance.md` (GOV-R*, GOV-DR*).
 
 ## 6. Correlation matrices
 

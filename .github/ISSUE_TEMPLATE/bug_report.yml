@@ -10,6 +10,13 @@ body:
     id: steps
     attributes: {label: Steps to reproduce}
     validations: {required: true}
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: "blocker = release gate / main broken; critical = core flow broken; major; minor"
+      options: [blocker, critical, major, minor]
+    validations: {required: true}
   - type: input
     id: version
     attributes: {label: Version / commit}

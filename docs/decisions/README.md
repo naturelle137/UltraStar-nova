@@ -37,3 +37,5 @@ Rules:
 | [0021](0021-dev-environment-and-host-execution.md) | Dev environment (distrobox usn-dev, uv), data dirs by env var, host execution of measured runs | accepted | agent | high |
 | [0022](0022-repository-layout-tooling-evidence.md) | Repository layout for tooling, experiments, fixtures and evidence | accepted | agent | high |
 | [0023](0023-noncommercial-items-eval-only.md) | Non-commercial / research-only datasets and weights only for local evaluation | accepted | agent | high |
+| [0024](0024-governance-model-on-agent-hq.md) | Governance model mapped onto Agent HQ: decision rights, escalation, owner input bundles, feedback loop | accepted | agent | high |
+| [0025](0025-validation-and-release-gates.md) | Independent validation inside the single PR review; release gate process (replaces SR-R0 proposal) | accepted | agent | high |
