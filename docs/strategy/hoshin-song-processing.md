@@ -148,7 +148,7 @@ Ladder ST5: L0 on-demand precompute (user waits for full processing) · L1 backg
 | Path | (sketch notation, see maturity-levels.md §3) L0 classic play → L1 assembly + export → L2 flags + fallback + scoring fit → L3 auto-playable share in budget → L4/L5 segment-wise/streamed. | [PROPOSAL] |
 | SP-A4.1 | Classic .txt as native model, extended only where needed. | [PROPOSAL] |
 | SP-A4.2 | Own internal model; classic .txt import/export as compatibility layer. | [PROPOSAL] |
-| SP-A4.3 | Correction: minimal in-game adjustments (global offset, tempo/gap) by F1. Counts as manual intervention: song is outside the BZ1 share, like SP-F2/SP-F8; final counting rule in metrics.md (OQ-06, OQ-13). | [PROPOSAL]; counting [OPEN] OQ-06 |
+| SP-A4.3 | Correction: minimal in-game adjustments (global offset, tempo/gap) by F1. Counts as manual intervention: song is outside the BZ1 share, like SP-F2/SP-F8; counting rule: metrics.md KPI-G20..G22 (ADR-0017); lyrics part OQ-13. | [PROPOSAL]; counting [DECISION ADR-0017] |
 | SP-A4.4 | Correction: export to classic .txt, edit in existing external editors, re-import. | [PROPOSAL] basis ANA-37 |
 | SP-A4.5 | Confidence aggregation: per-segment flags from ST1–ST3 → song readiness verdict (playable / playable-reduced / fallback). | [PROPOSAL] |
 | Depends on | ST1, ST2, ST3 (strong); SP-I1 (F1 data needs), SP-I2 (readiness). Feeds F1, ST5. | [DERIVED] |
@@ -192,7 +192,7 @@ Ladder ST5: L0 on-demand precompute (user waits for full processing) · L1 backg
 
 ## 8. Success criteria (K quadrant)
 
-Numeric targets, tolerances, sample sizes, reference conditions: [OPEN] Task 3 (`docs/strategy/metrics.md`, OQ-06). Type: F = proof of technical feasibility, Q = proof of sufficient product quality (CEO-12). Type = primary use; thresholds per ML-04, maturity-levels.md.
+Numeric targets, tolerances, sample sizes, reference conditions: `docs/strategy/metrics.md` (SSOT; OQ-06 closed). Type: F = proof of technical feasibility, Q = proof of sufficient product quality (CEO-12). Type = primary use; thresholds per ML-04, maturity-levels.md.
 
 | ID | KPI | Qualitative criterion | Measurement idea | Type | Feeds | Marker |
 |---|---|---|---|---|---|---|
@@ -413,7 +413,7 @@ SSOT for the policy: ADR-0012. Storage and commit rules: ADR-0006, docs/legal/th
 | SP-C7 | Separation (ST1) has no stem ground truth in the corpus → proxies per SP-K1 (downstream accuracy, listening sample, licence-checked multitrack eval set). | [DERIVED CEO-05 corpus content] |
 | SP-C8 | Ground truth quality varies (community-authored timing) → metrics use tolerances and report per-song distributions; outlier songs reviewed before blaming the method. | [DERIVED]; risk R-07 |
 | SP-C9 | Outputs: per-song artefacts with lyrics/audio under USN_WORK_DIR; repo receives tooling, lyric-free manifests, aggregated metrics only; CI uses synthetic/freely licensed fixtures. | [SOURCE ADR-0006] |
-| SP-C10 | Representative song stock for BZ-11/TL-K1 is not automatically the corpus; definition in metrics.md. | [OPEN] OQ-06 |
+| SP-C10 | Representative song stock for BZ-11/TL-K1 is not automatically the corpus; definition in metrics.md §3.1 (RSS-0/RSS-U). | [DECISION ADR-0017] |
 
 ## 12. Feasibility questions
 
@@ -434,7 +434,7 @@ SSOT: ADR-0013. Governance process detail: `docs/governance/` (Task 6).
 | SP-R1 | Every SP-P, experiment and research job names: served capability (TL-P + BZ criterion), hypothesis, SP-K metric, decision rule/threshold (or the procedure to set it), timebox, fallback. Missing field = job not ready. | [DECISION ADR-0013] basis HKS-30, CEO-50 |
 | SP-R2 | Primary judgement metric is the product-level KPI (SP-K6, SP-K7, SP-K8..K10); isolated method metrics (SP-K1..K5) are diagnostics. | [DERIVED FLD-97, FLD-128] |
 | SP-R3 | Stop when: timebox exhausted without decision-grade evidence (one extension max, by cto); improvement over two consecutive iterations below measurement noise; candidate fails licence admission; resource demand exceeds the metrics.md budget with no identified reduction path; method-metric gains do not transfer to SP-K6/SP-K7; current fallback already satisfies the active maturity objective. | [DECISION ADR-0013] |
-| SP-R4 | Redirect order on stop: next alternative of the strand (SP-A*) → fallback (SP-F*) → training fallback (SP-F11) only if a candidate is within the per-KPI margin defined in metrics.md (Task 3, OQ-06), the cto records the estimated achievable gain in the plan job, and the other ADR-0011 conditions hold. | [DECISION ADR-0011, ADR-0013] |
+| SP-R4 | Redirect order on stop: next alternative of the strand (SP-A*) → fallback (SP-F*) → training fallback (SP-F11) only if a candidate is within the per-KPI margin defined in metrics.md (KPI-G30), the cto records the estimated achievable gain in the plan job, and the other ADR-0011 conditions hold. | [DECISION ADR-0011, ADR-0013] |
 | SP-R5 | Long-term items (SP-P11 full live) get no standing effort; reassessed only at maturity gates. | [DERIVED CEO-53, VIS-53] |
 | SP-R6 | Results (positive and negative) are recorded and feed back into this matrix (§14) and the roadmaps. | [DERIVED CEO-15, VIS-40] |
 

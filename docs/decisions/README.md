@@ -29,3 +29,6 @@ Rules:
 | [0013](0013-f3-experiment-guardrail.md) | F3 experiment guardrail: capability trace, stop/redirect criteria | accepted | agent | high |
 | [0014](0014-capability-maturity-model.md) | Capability maturity model: ladder L0–L5, processing modes, evidence, crediting | accepted | agent | high |
 | [0015](0015-classic-first-product-path.md) | Classic-first product path with parallel song-preparation evidence track | accepted | agent | high |
+| [0016](0016-metric-governance-and-acceptance-statistics.md) | Metric governance, threshold classes and acceptance statistics | accepted | agent | high |
+| [0017](0017-operational-readings-of-bz-success-criteria.md) | Operational readings of the BZ success criteria | accepted | agent | high |
+| [0018](0018-nuc-simulation-profile-v0-1.md) | NUC simulation profile RC-SIM v0.1 (rootless) | accepted | agent | high |

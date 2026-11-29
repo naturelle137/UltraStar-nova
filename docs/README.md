@@ -27,7 +27,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | Top-level Hoshin X-matrix (BZ1, BZ2) | strategy/hoshin-top-level.md (TL-) | approved |
 | Song-preparation Hoshin X-matrix (F3) | strategy/hoshin-song-processing.md (SP-) | approved |
 | Maturity levels / intermediate goals | strategy/maturity-levels.md (ML-) | approved |
-| KPIs, targets, measurement, acceptance | strategy/metrics.md | planned (Task 3) |
+| KPIs, targets, measurement, acceptance | strategy/metrics.md (KPI-, TL-K, SP-K SSOT) | approved |
 | Integrated strategic roadmap | strategy/strategic-roadmap.md | planned (Task 4) |
 | Development roadmap | development/development-roadmap.md | planned (Task 5) |
 | Governance and process | governance/ | planned (Task 6) |

@@ -1,0 +1,55 @@
+---
+id: ADR-0018
+title: NUC simulation profile RC-SIM v0.1 (rootless approximation on the dev PC)
+status: accepted
+date: 2026-11-29
+authority: agent
+reversibility: high
+traces: [ADR-0009, CEO-60, CEO-61, SYS-08..SYS-16, OQ-01, OQ-04, C-06, ML-C19, ML-F1, R-18, R-19, R-20, RC-SIM]
+supersedes: []
+superseded_by: null
+---
+
+## Context
+ADR-0009 requires measurements in a NUC simulation profile (cores, RAM, clock cap or quota, iGPU if available, no dGPU) and leaves the parameters to metrics/roadmap.
+
+Dev-PC facts checked on 2026-11-29:
+- The user systemd delegates the cgroup controllers cpu/io/memory/pids but not cpuset: CPUQuota and MemoryMax are enforced, AllowedCPUs is not.
+- CPU frequency limits are root-only.
+- The UHD 630 is enabled (renderD128).
+- Topology: physical cores 0–9, SMT siblings 10–19.
+
+The NUC SKU RNUC14MLK2500002 is not in published listings. The nearest published SKU RNUC14MNK2500002 is a NUC 14 Essential with Intel N250 (4C/4T E-cores, up to 3.8 GHz, 6 W).
+
+## Decision
+Define RC-SIM v0.1 (uncalibrated) as in metrics.md §2.2:
+- `taskset -c 2-5` (4 physical cores, no SMT).
+- `systemd-run --user --scope` with CPUQuota = 4 × f_core × 100 % (f_core = 0.5 → 200 %) and CPUQuotaPeriodSec = 10 ms.
+- MemoryMax = 12G and MemorySwapMax = 0 for the whole product.
+- iGPU-only rendering; CPU-only compute by default; dGPU hidden.
+- Ballast: 4 SCHED_IDLE busy-loop processes (one per CPU 2–5) inside the scope. A quota alone does not slow a single thread until the group quota is exhausted; the ballast consumes unused quota, so product threads get the throttled duty cycle. Its effect is measured in KPI-11 (d).
+- Nested Gamescope 1080p60 for runtime loads; harness on CPUs 6–9.
+- No exclusive measurement jobs. A run is valid if non-scope CPU use stays ≤ 10 % (host and CPUs 2–5 / 12–15). Long exposures may be split across runs and scheduled overnight.
+- Benchmark B-CAL v0 (strand-candidate inference plus CPU micro-benchmarks) until ML-C16 ≥ L1, then v1 (product pipeline).
+- Optional, non-blocking: a one-time owner sudo rule for a per-CPU scaling_max_freq cap on CPUs 2–5 (OQ-21).
+- Guard (KPI-G33): strategic or irreversible redirects based on RC-SIM evidence (ML-A5 permanent, ML-A6 performance-class split, dropping ML-P5/P6) require OQ-01 answered or RC-SIM-CAL done.
+
+All NUC-derived values are [HYPOTHESIS] (OQ-01). Add an RC-SIM-STRESS variant (f_core × 0.8) as a sensitivity check while uncalibrated, run only when triggered. Add an RC-SIM-iGPU variant only next to CPU-only results. dGPU-accelerated accuracy runs on RC-DEV count only for reference-platform-executable variants. Calibration stays optional (ADR-0009) via owner script RC-SIM-CAL; it adjusts f_core and the RAM reserve.
+
+## Alternatives considered
+| Option | Why not |
+|---|---|
+| Clock cap via cpupower / scaling_max_freq | Needs root on the dev PC; would require an owner sudo rule; a quota gives comparable throughput approximation without it. |
+| A VM with 4 vCPUs and 12 GB | Heavier, distorts audio/GPU access, still no clock cap; harder for agents to automate. |
+| Wait for the owner to confirm the NUC spec before defining the profile | Would block ML-C19/ML-T1, contradicting CEO-61 and ADR-0009 (published-spec assumption suffices, OQ-01). |
+| AllowedCPUs in the scope | Not enforced without cpuset delegation (checked). |
+| Quota without ballast | Single threads would run at full dev-PC speed while the group quota is not exhausted, so single-thread work would be optimistic. |
+| Exclusive measurement jobs | Would lock the dev PC for agent work; the measured hygiene criterion suffices. |
+
+## Consequences
+Known fidelity limits (R-19):
+- Quota throttling makes real-time behaviour burstier than a slow CPU would, which can produce pessimistic dropout results.
+- Single-thread speed depends on the ballast.
+- Memory bandwidth and cache differences are not modelled.
+- iGPU allocations are not charged to MemoryMax.
+- Without cpuset, host processes may use CPUs 2–5; the hygiene check partly covers this. If the NUC proves to be N-series class, F3 budgets are much tighter than a dev-PC impression suggests (R-20). Revisit: when OQ-01 is answered, after RC-SIM-CAL, or if KPI-11 shows the limits are not effective.

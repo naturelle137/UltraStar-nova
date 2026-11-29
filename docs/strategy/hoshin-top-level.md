@@ -59,13 +59,13 @@ All TL-M are specified in [maturity-levels.md](maturity-levels.md), which is the
 
 ## 4. (K) KPIs / targets to improve
 
-All target values, tolerances, procedures and reference conditions: [OPEN] defined by Task 3 in `docs/strategy/metrics.md` (OQ-06). Rows here fix only the KPI identity and source.
+All target values, tolerances, procedures and reference conditions: `docs/strategy/metrics.md` (SSOT; OQ-06 closed). Rows here fix only the KPI identity and source.
 
 | ID | KPI | Measurement idea | Basis | Marker |
 |---|---|---|---|---|
-| TL-K1 | Auto-playable share | Share of a representative song stock reaching "playable" without manual intervention. Definition of "representative" and of "manual intervention" (lyrics input, OQ-13) open. | BZ-11 | [SOURCE] |
+| TL-K1 | Auto-playable share | Share of a representative song stock reaching "playable" without manual intervention. "Representative" and "manual intervention": metrics.md §3.1/§3.2 (ADR-0017); lyrics input variant open (OQ-13). | BZ-11 | [SOURCE] |
 | TL-K2 | Time to first singable line | From song selection to first singable line; reported separately for prepared and first-loaded songs. | BZ-12, BZ-28 | [SOURCE] |
-| TL-K3 | Timing deviation vs reference | Deviation of note/line timing vs reference data. Interpretation (generated song data vs reference data and/or detected sung input vs reference) open (OQ-06). | BZ-16 | [SOURCE] |
+| TL-K3 | Timing deviation vs reference | Deviation of note/line timing vs reference data. Both readings defined as TL-K3.G (generated song data) and TL-K3.S (detected sung input): metrics.md §4 (ADR-0017). | BZ-16 | [SOURCE] |
 | TL-K4 | Pitch deviation vs reference | As TL-K3 for pitch. | BZ-16 | [SOURCE] |
 | TL-K5 | Audio dropouts | Count/rate of playback/recording dropouts per song under BZ-19 load. | BZ-17, BZ-19 | [SOURCE] |
 | TL-K6 | Scoring reproducibility | Score deviation on repeated playback of the same vocal recording. | BZ-18, BZ-19 | [SOURCE] |
