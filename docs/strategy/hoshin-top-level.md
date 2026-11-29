@@ -35,16 +35,16 @@ Rationale for two objectives (fast start ≠ good playability): [SOURCE BZ-20..2
 
 ## 2. (M) Maturity objectives (placeholders)
 
-All TL-M: [OPEN] specified by Task 2 in `docs/strategy/maturity-levels.md` (OQ-05). Intent lines are [PROPOSAL]. Order is not forced linear (CEO-11); TL-M1 and TL-M2 run in parallel.
+All TL-M are specified in [maturity-levels.md](maturity-levels.md), which is the SSOT for required capability levels and exit evidence (OQ-05 closed; ADR-0014). Intent lines are [PROPOSAL]. Order is not forced linear (CEO-11); TL-M1 and TL-M2 run in parallel (ADR-0015).
 
-| ID | One-line intent | Marker |
-|---|---|---|
-| TL-M1 | Classic play: classic UltraStar songs (audio + .txt) play and score end-to-end on the dev PC and in the NUC simulation profile; German UI with i18n. Product value independent of AI maturity. | [PROPOSAL] basis CEO-05, VIS-36, BZ-22, ADR-0002 |
-| TL-M2 | Evidence baseline: measurement harness for TL-K/SP-K, curated reference subset, NUC simulation profile operational; offline feasibility evidence per F3 strand. | [PROPOSAL] basis CEO-52, ADR-0009, ADR-0012 |
-| TL-M3 | Auto-prepared offline play: an unprepared audio file in the song folder becomes playable via precomputed automatic preparation without manual intervention for a measured share; fallbacks defined. | [PROPOSAL] basis BZ-09/10, BZ-29 |
-| TL-M4 | Reference-platform reliability: classic and auto-prepared songs play synchronously with reproducible scoring within the reference-platform budget (NUC simulation + owner acceptance at gate). | [PROPOSAL] basis BZ-14, BZ-16..19, ADR-0009 |
-| TL-M5 | Partial live: first-loaded songs start after a lead time while preparation continues during play. | [PROPOSAL] basis BZ-12, BZ-27, BZ-29 |
-| TL-M6 | Full live: all required data generated locally during play over the whole song on the reference platform. | [PROPOSAL] basis BZ-15, FLD-54; long-term, feasibility open (VIS-52, HKS-20) |
+| ID | One-line intent | Marker | Specified by |
+|---|---|---|---|
+| TL-M1 | Classic play: classic UltraStar songs (audio + .txt) play and score end-to-end on the dev PC and in the NUC simulation profile; German UI with i18n. Product value independent of AI maturity. | [PROPOSAL] basis CEO-05, VIS-36, BZ-22, ADR-0002 | ML-P1 (dev PC) + ML-P2 (reference platform) |
+| TL-M2 | Evidence baseline: measurement harness for TL-K/SP-K, curated reference subset, NUC simulation profile operational; offline feasibility evidence per F3 strand. | [PROPOSAL] basis CEO-52, ADR-0009, ADR-0012 | ML-T1 + ML-T2 |
+| TL-M3 | Auto-prepared offline play: an unprepared audio file in the song folder becomes playable via precomputed automatic preparation without manual intervention for a measured share; fallbacks defined. | [PROPOSAL] basis BZ-09/10, BZ-29 | ML-P3 (dev PC); budget part in ML-P4 |
+| TL-M4 | Reference-platform reliability: classic and auto-prepared songs play synchronously with reproducible scoring within the reference-platform budget (NUC simulation + owner acceptance at gate). | [PROPOSAL] basis BZ-14, BZ-16..19, ADR-0009 | ML-P2 (classic songs) + ML-P4 (auto-prepared songs) |
+| TL-M5 | Partial live: first-loaded songs start after a lead time while preparation continues during play. | [PROPOSAL] basis BZ-12, BZ-27, BZ-29 | ML-P5 |
+| TL-M6 | Full live: all required data generated locally during play over the whole song on the reference platform. | [PROPOSAL] basis BZ-15, FLD-54; long-term, feasibility open (VIS-52, HKS-20) | ML-P6 |
 
 ## 3. (P) Improvement priorities / strategic initiatives
 
@@ -172,7 +172,7 @@ Assignments: [PROPOSAL]; CEO △ = acceptance/escalation only (CEO-16).
 | TL-P3 | fed by SP-P6, SP-P8, SP-P9 (readiness, fallback, background preparation) | [DERIVED FLD-87] |
 | TL-P5 | fed by SP-P9, SP-P10, SP-P11 (resource profiles, live feasibility) | [DERIVED FLD-91] |
 | TL-P6 | fed by SP-P1 (corpus ground truth, evaluation harness) | [DERIVED ADR-0012] |
-| TL-M2..TL-M6 | refined by SP-M1..SP-M6 | [PROPOSAL] |
+| TL-M2..TL-M6 | refined by SP-M1..SP-M6: SP-M1, SP-M2 → TL-M2; SP-M3 → TL-M3; SP-M4 → TL-M3, TL-M4; SP-M5 → TL-M5; SP-M6 → TL-M6. Mapping via ML IDs in maturity-levels.md §7.4 | [DERIVED] |
 | TL-K1, TL-K2, TL-K3, TL-K4, TL-K5, TL-K8 | fed by SP-K7 (+SP-K1, SP-K5, SP-K6); SP-K8, SP-K10; SP-K3, SP-K4, SP-K6; SP-K2, SP-K6; SP-K10; SP-K9 | [DERIVED HKS-26] |
 
 Full SP↔TL correlation tables: [hoshin-song-processing.md](hoshin-song-processing.md) §10.10–10.13.

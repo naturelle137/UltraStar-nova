@@ -27,3 +27,5 @@ Rules:
 | [0011](0011-reuse-first-training-as-fallback.md) | Song preparation reuse-first; training only as triggered fallback | accepted | agent | high |
 | [0012](0012-owner-corpus-evaluation-first.md) | Owner corpus as evaluation ground truth; curated subset, held-out split | accepted | agent | high |
 | [0013](0013-f3-experiment-guardrail.md) | F3 experiment guardrail: capability trace, stop/redirect criteria | accepted | agent | high |
+| [0014](0014-capability-maturity-model.md) | Capability maturity model: ladder L0–L5, processing modes, evidence, crediting | accepted | agent | high |
+| [0015](0015-classic-first-product-path.md) | Classic-first product path with parallel song-preparation evidence track | accepted | agent | high |

@@ -57,7 +57,7 @@ Strand cut per CEO-10 (resolves C-10). [SOURCE CEO-10, C-10]
 | SP-ST4 | Integration into playable song data | Song data model, classic .txt export, confidence/quality flags, manual-correction fallback, scoring fit | [SOURCE CEO-10, FLD-51, ANA-22] |
 | SP-ST5 | Transition offline → live | Precomputed, partial live with lead time, full live | [SOURCE CEO-10, HKS-14, FLD-52..54] |
 
-### 2.1 Maturity ladder sketch [PROPOSAL; levels defined by Task 2, OQ-05]
+### 2.1 Maturity ladder sketch [PROPOSAL; not normative: levels defined in maturity-levels.md §2 (ADR-0014), sketch translated in maturity-levels.md §3]
 
 Ladder for ST1, ST2, ST3-A, ST3-R (uniform):
 
@@ -81,7 +81,7 @@ Ladder ST5: L0 on-demand precompute (user waits for full processing) · L1 backg
 | SP-G1.1 | Provide karaoke accompaniment for any suitable song without a separately supplied instrumental. | [SOURCE BZ-10, ANA-19/20] |
 | SP-G1.2 | Provide a lead-vocal stem good enough to drive ST2 and ST3. | [DERIVED FLD-58, HKS-13] |
 | SP-G1.3 | Move from stored precomputed accompaniment towards live generation where hardware allows; stored file dispensable on success. | [SOURCE ANA-23, ANA-26, ANA-50/55] |
-| Path | L1 evaluate candidates → L2 select per quality → L3 lighter variant/optimisation for reference budget → L4 chunked processing → L5 live. | [PROPOSAL] |
+| Path | (sketch notation, see maturity-levels.md §3) L1 evaluate candidates → L2 select per quality → L3 lighter variant/optimisation for reference budget → L4 chunked processing → L5 live. | [PROPOSAL] |
 | SP-A1.1 | Pretrained general-purpose source-separation model (quality-oriented). | [PROPOSAL] |
 | SP-A1.2 | Lighter / low-latency separation model variant (speed-oriented; trades quality). | [PROPOSAL] |
 | SP-A1.3 | Classical signal-processing vocal reduction (e.g. stereo-centre/spectral masking) as low-resource fallback. | [PROPOSAL] |
@@ -102,7 +102,7 @@ Ladder ST5: L0 on-demand precompute (user waits for full processing) · L1 backg
 | SP-G2.2 | Derive note segmentation and timing on a tempo/beat grid usable for display and timing scoring. | [SOURCE FLD-49, ANA-42] |
 | SP-G2.3 | Optimise for scoring fitness (SP-K6), not isolated transcription metrics. | [SOURCE FLD-97] |
 | Scope start | Single lead voice; duets, backing vocals, rap/freestyle sections later. | [PROPOSAL] basis CEO-53 |
-| Path | L1 frame-level pitch contour on vocal stem → L2 note events + tempo/beat grid, quantised, scoring fit validated → L3 reference budget → L4/L5 incremental/live. | [PROPOSAL] |
+| Path | (sketch notation, see maturity-levels.md §3) L1 frame-level pitch contour on vocal stem → L2 note events + tempo/beat grid, quantised, scoring fit validated → L3 reference budget → L4/L5 incremental/live. | [PROPOSAL] |
 | SP-A2.1 | Pretrained monophonic pitch estimator on the vocal stem + segmentation heuristics. | [PROPOSAL] |
 | SP-A2.2 | Pretrained end-to-end vocal-to-note transcription model. | [PROPOSAL] |
 | SP-A2.3 | Classical signal-processing pitch estimation + rule-based segmentation (low resource). | [PROPOSAL] |
@@ -145,7 +145,7 @@ Ladder ST5: L0 on-demand precompute (user waits for full processing) · L1 backg
 | SP-G4.2 | Export classic UltraStar .txt as starting point and interop path without locking the internal representation. | [SOURCE ANA-22, ANA-38, ANA-83, ANA-115, VIS-36] |
 | SP-G4.3 | Confidence/quality flags, readiness state, fallback chain and minimal manual correction. | [DERIVED FLD-87, BZ-11, VIS-10] |
 | Data model | Classic .txt as native representation vs own representation with .txt import/export: [OPEN] OQ-14; decided by ADR after ST4 L1 evidence (Task 5). Same representation for all operating modes not presumed (ANA-113). | [OPEN] OQ-14 |
-| Path | L0 classic play → L1 assembly + export → L2 flags + fallback + scoring fit → L3 auto-playable share in budget → L4/L5 segment-wise/streamed. | [PROPOSAL] |
+| Path | (sketch notation, see maturity-levels.md §3) L0 classic play → L1 assembly + export → L2 flags + fallback + scoring fit → L3 auto-playable share in budget → L4/L5 segment-wise/streamed. | [PROPOSAL] |
 | SP-A4.1 | Classic .txt as native model, extended only where needed. | [PROPOSAL] |
 | SP-A4.2 | Own internal model; classic .txt import/export as compatibility layer. | [PROPOSAL] |
 | SP-A4.3 | Correction: minimal in-game adjustments (global offset, tempo/gap) by F1. Counts as manual intervention: song is outside the BZ1 share, like SP-F2/SP-F8; final counting rule in metrics.md (OQ-06, OQ-13). | [PROPOSAL]; counting [OPEN] OQ-06 |
@@ -192,7 +192,7 @@ Ladder ST5: L0 on-demand precompute (user waits for full processing) · L1 backg
 
 ## 8. Success criteria (K quadrant)
 
-Numeric targets, tolerances, sample sizes, reference conditions: [OPEN] Task 3 (`docs/strategy/metrics.md`, OQ-06). Type: F = proof of technical feasibility, Q = proof of sufficient product quality (CEO-12).
+Numeric targets, tolerances, sample sizes, reference conditions: [OPEN] Task 3 (`docs/strategy/metrics.md`, OQ-06). Type: F = proof of technical feasibility, Q = proof of sufficient product quality (CEO-12). Type = primary use; thresholds per ML-04, maturity-levels.md.
 
 | ID | KPI | Qualitative criterion | Measurement idea | Type | Feeds | Marker |
 |---|---|---|---|---|---|---|
@@ -238,16 +238,16 @@ Coverage of HKS-26 success evidence: auto-playable share → SP-K7; quality of s
 
 ### 10.2 (M) Maturity objectives (placeholders)
 
-[OPEN] specified by Task 2 (OQ-05); content [PROPOSAL] using the ladders of §2.1. Not forced linear (CEO-11).
+Specified in maturity-levels.md §7 (OQ-05 closed). Intent lines below use the §2.1 sketch notation; the binding ML requirements are in maturity-levels.md §7.4. Not forced linear (CEO-11).
 
-| ID | Intent (strand levels) | Refines |
-|---|---|---|
-| SP-M1 | Measured baseline: evaluation harness live; ST1, ST2, ST3-A ≥ L1; ST4 = L0. | TL-M2 |
-| SP-M2 | Offline feasibility proven: ST1, ST2, ST3-A ≥ L2; ST3-R ≥ L1; ST4 ≥ L1. | TL-M2 |
-| SP-M3 | Auto-playable offline: ST4 ≥ L2; ST5 ≥ L0; ST3-R ≥ L2 if OQ-13 requires recognition for BZ1. | TL-M3 |
-| SP-M4 | Offline within reference budget: ST1, ST2, ST3-A ≥ L3; ST3-R ≥ L3 only if OQ-13 requires recognition; ST4 ≥ L3; ST5 ≥ L1. | TL-M3, TL-M4 |
-| SP-M5 | Partial live: ST1, ST2, ST3-A, ST4 ≥ L4; ST3-R ≥ L4 only if OQ-13 requires recognition; ST5 ≥ L2. | TL-M5 |
-| SP-M6 | Full live: ST1, ST2, ST3-A, ST4 = L5; ST3-R = L5 only if OQ-13 requires recognition; ST5 = L3. | TL-M6 |
+| ID | Intent (strand levels) | Refines | Specified by |
+|---|---|---|---|
+| SP-M1 | (sketch notation, see maturity-levels.md §3) Measured baseline: evaluation harness live; ST1, ST2, ST3-A ≥ L1; ST4 = L0. | TL-M2 | ML-T1 |
+| SP-M2 | (sketch notation, see maturity-levels.md §3) Offline feasibility proven: ST1, ST2, ST3-A ≥ L2; ST3-R ≥ L1; ST4 ≥ L1. | TL-M2 | ML-T2 |
+| SP-M3 | (sketch notation, see maturity-levels.md §3) Auto-playable offline: ST4 ≥ L2; ST5 ≥ L0; ST3-R ≥ L2 if OQ-13 requires recognition for BZ1. | TL-M3 | ML-P3 |
+| SP-M4 | (sketch notation, see maturity-levels.md §3) Offline within reference budget: ST1, ST2, ST3-A ≥ L3; ST3-R ≥ L3 only if OQ-13 requires recognition; ST4 ≥ L3; ST5 ≥ L1. | TL-M3, TL-M4 | ML-P4 |
+| SP-M5 | (sketch notation, see maturity-levels.md §3) Partial live: ST1, ST2, ST3-A, ST4 ≥ L4; ST3-R ≥ L4 only if OQ-13 requires recognition; ST5 ≥ L2. | TL-M5 | ML-P5 |
+| SP-M6 | (sketch notation, see maturity-levels.md §3) Full live: ST1, ST2, ST3-A, ST4 = L5; ST3-R = L5 only if OQ-13 requires recognition; ST5 = L3. | TL-M6 | ML-P6 |
 
 ### 10.3 (P) Measures / initiatives
 

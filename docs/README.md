@@ -24,9 +24,9 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | Four strategic fields F1–F4 | sources/src-04-strategic-fields.md | source (adopted, CEO-04) |
 | Breakthrough goals BZ1, BZ2 | sources/src-05-breakthrough-goals.md | source (adopted, CEO-04) |
 | Hoshin matrix structure decision | sources/src-06-hoshin-structure.md, decisions/0004 | source + ADR |
-| Top-level Hoshin X-matrix (BZ1, BZ2) | strategy/hoshin-top-level.md (TL-) | draft |
-| Song-preparation Hoshin X-matrix (F3) | strategy/hoshin-song-processing.md (SP-) | draft |
-| Maturity levels / intermediate goals | strategy/maturity-levels.md | planned (Task 2) |
+| Top-level Hoshin X-matrix (BZ1, BZ2) | strategy/hoshin-top-level.md (TL-) | approved |
+| Song-preparation Hoshin X-matrix (F3) | strategy/hoshin-song-processing.md (SP-) | approved |
+| Maturity levels / intermediate goals | strategy/maturity-levels.md (ML-) | approved |
 | KPIs, targets, measurement, acceptance | strategy/metrics.md | planned (Task 3) |
 | Integrated strategic roadmap | strategy/strategic-roadmap.md | planned (Task 4) |
 | Development roadmap | development/development-roadmap.md | planned (Task 5) |
