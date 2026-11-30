@@ -1,0 +1,558 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""usn-rcsim: run a host command inside RC-SIM v0.1 (metrics.md §2.2, ADR-0018, ADR-0021).
+
+Mechanism: harness (pinned outside the scope) -> `systemd-run --user --scope` ->
+inner wrapper (ballast + `taskset` product). Runs with a measured process outside the
+scope, a container launcher inside it, or invalid host hygiene are invalid (R-25, M1-R2).
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+import tomllib
+from datetime import UTC, datetime
+from pathlib import Path
+
+from usn.paths import PathError, fail_json, resolve
+from usn.work import new_run
+
+CONFIG = Path(__file__).with_name("rcsim-v0.1.toml")
+TOOLS_DIR = Path(__file__).resolve().parents[2]
+MARKER = "USN_RCSIM_RUN"
+LC_RE = re.compile(r"^LC-[0-9A-Z]+(/MD[0-9])?$")
+EXIT_INVALID = 3
+SPIN = (
+    "import ctypes;ctypes.CDLL(None).prctl(1,15)\n"  # PDEATHSIG=SIGTERM
+    "while True: pass"
+)
+
+
+def load_config(path: Path = CONFIG) -> dict:
+    return tomllib.loads(path.read_text())
+
+
+def cpulist(cpus: list[int]) -> str:
+    return ",".join(map(str, cpus))
+
+
+def quota_percent(cfg: dict) -> int:
+    return round(cfg["scope"]["cores"] * cfg["scope"]["f_core"] * 100)
+
+
+def scope_argv(cfg: dict, unit: str, inner: list[str]) -> list[str]:
+    s = cfg["scope"]
+    return [
+        "systemd-run", "--user", "--scope", "--quiet", f"--unit={unit}",
+        "-p", f"CPUQuota={quota_percent(cfg)}%",
+        "-p", f"CPUQuotaPeriodSec={s['quota_period']}",
+        "-p", f"MemoryMax={s['memory_max']}",
+        "-p", f"MemorySwapMax={s['memory_swap_max']}",
+        "--", *inner,
+    ]  # fmt: skip
+
+
+def in_container(env=os.environ, containerenv: Path = Path("/run/.containerenv")) -> bool:
+    return containerenv.exists() or bool(env.get("container"))
+
+
+def reexec_argv(argv: list[str], env=os.environ) -> list[str]:
+    """Host re-execution from inside usn-dev (ADR-0021); USN_* data paths are forwarded."""
+    fwd = [f"{k}={v}" for k, v in sorted(env.items()) if k.startswith("USN_")]
+    return ["distrobox-host-exec", "env", *fwd, "uv", "run", "--project", str(TOOLS_DIR),
+            "usn-rcsim", *argv]  # fmt: skip
+
+
+# ---------- /proc readers (proc_root is injectable for fakes) ----------
+
+
+def _read(p: Path) -> str | None:
+    try:
+        return p.read_text(errors="ignore")
+    except OSError:
+        return None
+
+
+def parse_stat(text: str) -> tuple[int, int, int]:
+    """(ppid, utime+stime ticks, starttime) from /proc/<pid>/stat."""
+    f = text.rsplit(")", 1)[1].split()
+    return int(f[1]), int(f[11]) + int(f[12]), int(f[19])
+
+
+def cgroup_of(text: str) -> str:
+    for line in text.splitlines():
+        if line.startswith("0::"):
+            return line[3:]
+    return ""
+
+
+def in_scope(cgroup: str, unit: str) -> bool:
+    return f"{unit}.scope" in cgroup.removesuffix(" (deleted)").split("/")
+
+
+def scan_scope(
+    proc_root: Path,
+    root_pid: int,
+    unit: str,
+    run_id: str,
+    launchers,
+    harness: int,
+    since_ticks: int = 0,
+):
+    """Return violations for processes of the measured tree (descendants of root_pid or
+    carrying the run marker in their environment). Pure function of the /proc contents.
+    Environments are read only for processes started at/after since_ticks (orphans of the
+    tree are younger than the run; /proc/<pid>/environ of huge old processes can block)."""
+    procs = {}
+    for d in proc_root.iterdir():
+        if not d.name.isdigit():
+            continue
+        st, cg = _read(d / "stat"), _read(d / "cgroup")
+        if st is None or cg is None:
+            continue
+        try:
+            ppid, _, started = parse_stat(st)
+        except (IndexError, ValueError):
+            continue
+        env = (_read(d / "environ") or "") if started >= since_ticks else ""
+        procs[int(d.name)] = {
+            "ppid": ppid,
+            "cgroup": cgroup_of(cg),
+            "marked": f"{MARKER}={run_id}\0" in env,
+            "comm": st[st.find("(") + 1 : st.rfind(")")],
+        }
+    members = {root_pid} if root_pid in procs else set()
+    grew = True
+    while grew:
+        grew = False
+        for pid, p in procs.items():
+            if pid not in members and p["ppid"] in members:
+                members.add(pid)
+                grew = True
+    members |= {pid for pid, p in procs.items() if p["marked"]}
+    members.discard(harness)
+    out = []
+    for pid in sorted(members):
+        p = procs[pid]
+        # cmdline only for members: reading it can block for seconds on some foreign processes
+        argv = [a for a in (_read(proc_root / str(pid) / "cmdline") or "").split("\0") if a]
+        names = {Path(a).name for a in argv[:2]}
+        if "systemd-run" in names:  # before it moved itself into the scope
+            continue
+        base = {"pid": pid, "comm": p["comm"], "cgroup": p["cgroup"]}
+        if not in_scope(p["cgroup"], unit):
+            out.append({**base, "reason": "outside_scope"})
+        elif names & set(launchers):
+            out.append({**base, "reason": "container_launcher"})
+    return out
+
+
+def cpu_ticks(stat_text: str) -> dict[str, int]:
+    """Busy ticks per 'cpu'/'cpuN' line of /proc/stat (user nice system irq softirq steal)."""
+    res = {}
+    for line in stat_text.splitlines():
+        if line.startswith("cpu"):
+            f = line.split()
+            v = list(map(int, f[1:9]))
+            res[f[0]] = v[0] + v[1] + v[2] + v[5] + v[6] + v[7]
+    return res
+
+
+def hygiene_verdict(start, end, wall_s, scope_cpu_s, harness_cpu_s, cfg, hz=None) -> dict:
+    """metrics.md §2.2 rule: non-scope use > max_pct of all host CPUs, or of the group
+    (CPUs 2-5 and siblings), invalidates the run. Scope and harness usage are subtracted."""
+    hz = hz or os.sysconf("SC_CLK_TCK")
+    h = cfg["hygiene"]
+    n = len([k for k in end if k != "cpu"])
+    total = (end["cpu"] - start["cpu"]) / hz
+    grp = sum(end[f"cpu{c}"] - start[f"cpu{c}"] for c in h["group_cpus"]) / hz
+    host_pct = max(0.0, total - scope_cpu_s - harness_cpu_s) / (n * wall_s) * 100
+    grp_pct = max(0.0, grp - scope_cpu_s) / (len(h["group_cpus"]) * wall_s) * 100
+    return {
+        "ok": host_pct <= h["max_pct"] and grp_pct <= h["max_pct"],
+        "host_nonscope_pct": round(host_pct, 2),
+        "group_nonscope_pct": round(grp_pct, 2),
+        "max_pct": h["max_pct"],
+        "host_cpus": n,
+    }
+
+
+# ---------- GPU ----------
+
+
+def drm_enumerate(drm_root: Path = Path("/sys/class/drm")) -> list[dict]:
+    out = []
+    for d in sorted(drm_root.glob("renderD*")):
+        vendor = (_read(d / "device/vendor") or "").strip()
+        dev = (_read(d / "device/device") or "").strip()
+        slot = ""
+        uevent = _read(d / "device/uevent") or ""
+        if m := re.search(r"^PCI_SLOT_NAME=(.+)$", uevent, re.M):
+            slot = m.group(1)
+        out.append({"node": d.name, "vendor": vendor, "device": dev, "pci": slot})
+    return out
+
+
+def igpu_env(nodes: list[dict], vendor: str) -> dict[str, str]:
+    """Device-selection variables for the Intel render node (recorded; fixed by DR-AD01)."""
+    for n in nodes:
+        if n["vendor"] == vendor and n["pci"]:
+            return {
+                "DRI_PRIME": "pci-" + re.sub(r"[:.]", "_", n["pci"]),
+                "MESA_VK_DEVICE_SELECT": f"{vendor[2:]}:{n['device'][2:]}",
+            }
+    return {}
+
+
+# ---------- inner wrapper (runs inside the scope) ----------
+
+
+def own_cgroup_dir() -> Path:
+    return Path("/sys/fs/cgroup") / cgroup_of(_read(Path("/proc/self/cgroup")) or "").lstrip("/")
+
+
+def _kv(text: str | None) -> dict[str, int]:
+    return {k: int(v) for k, v in (line.split() for line in (text or "").splitlines())}
+
+
+def inner_main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="usn-rcsim _inner")
+    ap.add_argument("--report", required=True)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--no-ballast", action="store_true")
+    i = argv.index("--")
+    a, cmd = ap.parse_args(argv[:i]), argv[i + 1 :]
+    cfg = load_config(Path(a.config))
+    cpus = cfg["scope"]["product_cpus"]
+    os.sched_setaffinity(0, cpus)
+    nodes = drm_enumerate()
+    gpu = igpu_env(nodes, cfg["gpu"]["vendor"])
+    env = {**os.environ, **(gpu if cfg["gpu"]["apply_env"] else {})}
+    ballast = []
+    if cfg["ballast"]["enabled"] and not a.no_ballast:
+        for c in cpus:
+            ballast.append(
+                subprocess.Popen(
+                    ["chrt", "--idle", "0", "taskset", "-c", str(c), sys.executable, "-c", SPIN]
+                )
+            )
+    t0 = time.monotonic()
+    try:
+        rc = subprocess.run(["taskset", "-c", cpulist(cpus), *cmd], env=env).returncode
+    except OSError as e:
+        print(f"usn-rcsim: cannot start command: {e}", file=sys.stderr)
+        rc = 127
+    wall = time.monotonic() - t0
+    for b in ballast:
+        b.terminate()
+    for b in ballast:
+        b.wait()
+    cg = own_cgroup_dir()
+    stat, ev = _kv(_read(cg / "cpu.stat")), _kv(_read(cg / "memory.events"))
+    Path(a.report).write_text(
+        json.dumps(
+            {
+                "exit_code": 128 - rc if rc < 0 else rc,
+                "product_wall_s": round(wall, 3),
+                "cpu_usage_s": stat.get("usage_usec", 0) / 1e6,
+                "nr_throttled": stat.get("nr_throttled", 0),
+                "oom_kill": ev.get("oom_kill", 0),
+                "memory_peak": int(_read(cg / "memory.peak") or 0),
+                "affinity": sorted(cpus),
+                "ballast": len(ballast),
+                "drm": nodes,
+                "gpu_env": gpu,
+                "gpu_env_applied": bool(cfg["gpu"]["apply_env"]),
+            }
+        )
+    )
+    return 128 - rc if rc < 0 else rc
+
+
+# ---------- harness ----------
+
+
+def uptime_ticks() -> int:
+    return int(float(Path("/proc/uptime").read_text().split()[0]) * os.sysconf("SC_CLK_TCK"))
+
+
+def host_ticks() -> dict[str, int]:
+    return cpu_ticks(Path("/proc/stat").read_text())
+
+
+def self_cpu_s(hz: int) -> float:
+    t = os.times()
+    return t.user + t.system + t.children_user + t.children_system if hz else 0.0
+
+
+def run(
+    cfg: dict,
+    lc: str,
+    command: list[str],
+    work: Path,
+    *,
+    run_id: str | None = None,
+    ballast: bool = True,
+    capture: bool = False,
+    proc_root: Path = Path("/proc"),
+) -> dict:
+    """Run `command` in the scope; write and return the run record (valid or not)."""
+    if not LC_RE.match(lc):
+        raise ValueError(f"invalid load condition: {lc!r}")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    run_id = run_id or f"rcsim-{stamp}-{os.getpid()}"
+    unit = f"usn-rcsim-{run_id}"
+    rdir = new_run(work, run_id, command)
+    report = rdir / "scope-report.json"
+    inner = [sys.executable, "-m", "usn.rcsim", "_inner", "--report", str(report),
+             "--config", str(CONFIG)]  # fmt: skip
+    if not ballast:
+        inner.append("--no-ballast")
+    argv = scope_argv(cfg, unit, [*inner, "--", *command])
+    os.sched_setaffinity(0, cfg["scope"]["harness_cpus"])  # harness outside the product CPUs
+    hz = os.sysconf("SC_CLK_TCK")
+    out = open(rdir / "stdout.txt", "w") if capture else None  # noqa: SIM115
+    since = uptime_ticks() - 1
+    h0, c0, t0 = host_ticks(), self_cpu_s(hz), time.monotonic()
+    proc = subprocess.Popen(argv, env={**os.environ, MARKER: run_id}, stdout=out)
+    viol, live, n = {}, {}, 0
+    while proc.poll() is None:
+        cg = cgroup_of(_read(proc_root / str(proc.pid) / "cgroup") or "")
+        if in_scope(cg, unit):  # last readout survives a scope-wide OOM kill (no inner report)
+            d = Path("/sys/fs/cgroup") / cg.lstrip("/")
+            live = {
+                "oom_kill": _kv(_read(d / "memory.events")).get(
+                    "oom_kill", live.get("oom_kill", 0)
+                ),
+                "memory_peak": int(_read(d / "memory.peak") or live.get("memory_peak", 0)),
+            }
+        for v in scan_scope(proc_root, proc.pid, unit, run_id, cfg["scope_check"]["launchers"],
+                            os.getpid(), since):  # fmt: skip
+            viol.setdefault((v["pid"], v["reason"]), v)
+        n += 1
+        time.sleep(cfg["scope_check"]["interval_s"])
+    wall = time.monotonic() - t0
+    h1, c1 = host_ticks(), self_cpu_s(hz)
+    if out:
+        out.close()
+    rep = json.loads(report.read_text()) if report.exists() else {}
+    hyg = hygiene_verdict(h0, h1, wall, rep.get("cpu_usage_s", 0.0), c1 - c0, cfg, hz)
+    violations = list(viol.values())
+    valid = bool(rep) and not violations and hyg["ok"] and n > 0
+    rec = {
+        "run_id": run_id,
+        "profile": cfg["profile"],
+        "lc": lc,
+        "command": command,
+        "scope_unit": f"{unit}.scope",
+        "quota_percent": quota_percent(cfg),
+        "valid": valid,
+        "exit_code": rep.get("exit_code", proc.returncode),
+        "wall_s": round(wall, 3),
+        "scope_samples": n,
+        "violations": violations,
+        "hygiene": hyg,
+        "scope": rep,
+        "scope_live": live,
+        "created": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    (rdir / "rcsim.json").write_text(json.dumps(rec, indent=2) + "\n")
+    rec["run_dir"] = str(rdir)
+    return rec
+
+
+# ---------- KPI-11 (a)/(d) checks ----------
+
+
+def _py(*args: str) -> list[str]:
+    return [sys.executable, "-m", "usn.rcsim", *args]
+
+
+def kernel_main(argv: list[str]) -> int:
+    """Reference kernel: SHA-256 over a 64 KiB buffer (releases the GIL; scales with threads)."""
+    ap = argparse.ArgumentParser(prog="usn-rcsim _kernel")
+    ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--iters", type=int, required=True)
+    a = ap.parse_args(argv)
+    buf = os.urandom(65536)
+
+    def work():
+        for _ in range(a.iters):
+            hashlib.sha256(buf).digest()
+
+    ts = [threading.Thread(target=work) for _ in range(a.threads)]
+    t0 = time.perf_counter()
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    print(json.dumps({"wall_s": time.perf_counter() - t0, "threads": a.threads}))
+    return 0
+
+
+def burn_main(argv: list[str]) -> int:
+    """Saturate with busy processes for N seconds, print the wall time."""
+    secs, procs = float(argv[0]), int(argv[1])
+    spin = f"import time;e=time.monotonic()+{secs}\nwhile time.monotonic()<e: pass"
+    ps = [subprocess.Popen([sys.executable, "-c", spin]) for _ in range(procs)]
+    t0 = time.monotonic()
+    for p in ps:
+        p.wait()
+    print(json.dumps({"wall_s": time.monotonic() - t0}))
+    return 0
+
+
+def alloc_main(argv: list[str]) -> int:
+    """Touch memory in 128 MiB steps until `argv[0]` GiB are held (OOM kill expected)."""
+    held = []
+    for _ in range(int(float(argv[0]) * 8)):
+        held.append(bytearray(b"\1") * (128 << 20))
+    print(json.dumps({"allocated_gib": len(held) / 8}))
+    return 0
+
+
+def _stdout_json(rec: dict) -> dict:
+    try:
+        return json.loads(
+            (Path(rec["run_dir"]) / "stdout.txt").read_text().strip().splitlines()[-1]
+        )
+    except (OSError, IndexError, ValueError):
+        return {}
+
+
+def _unscoped_kernel(cfg: dict, threads: int) -> float:
+    cpus = cpulist(cfg["scope"]["product_cpus"])
+    it = cfg["fidelity"]["kernel_iters"]
+    p = subprocess.run(
+        ["taskset", "-c", cpus, *_py("_kernel", "--threads", str(threads), "--iters", str(it))],
+        capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    return json.loads(p.stdout)["wall_s"]
+
+
+def check_a(cfg: dict, work: Path) -> dict:
+    """KPI-11 (a): scope membership/hygiene, affinity, CPU quota, OOM kill."""
+    f = cfg["fidelity"]
+    tag = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
+    res = {}
+    r = run(cfg, "LC-0", ["sleep", "0.5"], work, run_id=f"chk-a-pid-{tag}")
+    res["pid_in_scope"] = {"ok": r["valid"], "run_id": r["run_id"], "violations": r["violations"]}
+    r = run(cfg, "LC-0", _py("_burn", "3", str(cfg["scope"]["cores"] + 2)), work,
+            run_id=f"chk-a-cpu-{tag}", capture=True)  # fmt: skip
+    ratio = r["scope"].get("cpu_usage_s", 0) * 100 / max(r["scope"].get("product_wall_s", 1), 1e-9)
+    want = quota_percent(cfg)
+    res["cpu_quota"] = {
+        "ok": r["valid"] and abs(ratio - want) <= want * f["quota_tolerance"],
+        "measured_percent": round(ratio, 1), "expected_percent": want, "run_id": r["run_id"],
+        "nr_throttled": r["scope"].get("nr_throttled"),
+    }  # fmt: skip
+    code = "import os,json;print(json.dumps(sorted(os.sched_getaffinity(0))))"
+    r = run(
+        cfg, "LC-0", [sys.executable, "-c", code], work, run_id=f"chk-a-aff-{tag}", capture=True
+    )
+    got = (Path(r["run_dir"]) / "stdout.txt").read_text().strip()
+    res["affinity"] = {
+        "ok": r["valid"] and json.loads(got or "[]") == cfg["scope"]["product_cpus"],
+        "got": got, "expected": cfg["scope"]["product_cpus"], "run_id": r["run_id"],
+    }  # fmt: skip
+    gib_cap = float(cfg["scope"]["memory_max"].rstrip("G"))
+    gib = gib_cap + 1
+    r = run(cfg, "LC-0", _py("_alloc", str(gib)), work, run_id=f"chk-a-oom-{tag}", ballast=False)
+    kills = max(r["scope"].get("oom_kill", 0), r["scope_live"].get("oom_kill", 0))
+    peak = max(r["scope"].get("memory_peak", 0), r["scope_live"].get("memory_peak", 0))
+    res["oom"] = {  # scope-wide kill also takes the inner wrapper and may fall between polls
+        "ok": (kills >= 1 or r["exit_code"] in (-9, -15, 137))
+        and not r["violations"]
+        and 0.9 * gib_cap * 2**30 <= peak <= gib_cap * 2**30,
+        "exit_code": r["exit_code"], "oom_kill": kills,
+        "peak_gib": round(peak / 2**30, 2), "run_id": r["run_id"],
+    }  # fmt: skip
+    return {"ok": all(c["ok"] for c in res.values()), "checks": res}
+
+
+def check_d(cfg: dict, work: Path) -> dict:
+    """KPI-11 (d): single-thread kernel and multi-thread micro-benchmark vs dev PC (1/f_core)."""
+    f = cfg["fidelity"]
+    tag = datetime.now(UTC).strftime("%Y%m%dT%H%M%S")
+    want = 1 / cfg["scope"]["f_core"]
+    res = {}
+    for name, threads in (("single_thread", 1), ("multi_thread", cfg["scope"]["cores"])):
+        ref = _unscoped_kernel(cfg, threads)
+        entry = {"threads": threads, "t_ref_s": round(ref, 3), "expected_slowdown": want}
+        for label, ballast in (("ballast", True), ("no_ballast", False)):
+            r = run(cfg, "LC-0", _py("_kernel", "--threads", str(threads), "--iters",
+                    str(f["kernel_iters"])), work, run_id=f"chk-d-{name}-{label}-{tag}",
+                    ballast=ballast, capture=True)  # fmt: skip
+            t = _stdout_json(r).get("wall_s", float("nan"))
+            entry[label] = {"t_s": round(t, 3), "slowdown": round(t / ref, 2),
+                            "valid": r["valid"], "run_id": r["run_id"]}  # fmt: skip
+        b = entry["ballast"]
+        entry["ok"] = b["valid"] and abs(b["slowdown"] / want - 1) <= f["slowdown_tolerance"]
+        res[name] = entry
+    return {"ok": all(c["ok"] for c in res.values()), "checks": res}
+
+
+# ---------- CLI ----------
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    hidden = {
+        "_inner": inner_main,
+        "_kernel": kernel_main,
+        "_burn": burn_main,
+        "_alloc": alloc_main,
+    }
+    if argv and argv[0] in hidden:
+        return hidden[argv[0]](argv[1:])
+    if in_container():
+        os.execvp("distrobox-host-exec", reexec_argv(argv))
+    ap = argparse.ArgumentParser(prog="usn-rcsim")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="usn-rcsim run --lc LC [--no-ballast] -- COMMAND...")
+    r.add_argument("--lc", required=True)
+    r.add_argument("--run-id")
+    r.add_argument("--no-ballast", action="store_true")
+    c = sub.add_parser("check", help="usn-rcsim check --kpi11 a,d")
+    c.add_argument("--kpi11", default="a,d")
+    cmd: list[str] = []
+    if "--" in argv:
+        i = argv.index("--")
+        argv, cmd = argv[:i], argv[i + 1 :]
+    a = ap.parse_args(argv)
+    try:
+        work = resolve("USN_WORK_DIR")
+    except PathError as e:
+        return fail_json(e)
+    cfg = load_config()
+    if a.cmd == "run":
+        if not cmd:
+            ap.error("command required after --")
+        try:
+            rec = run(cfg, a.lc, cmd, work, run_id=a.run_id, ballast=not a.no_ballast)
+        except (ValueError, FileExistsError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}))
+            return 1
+        print(json.dumps({"ok": rec["valid"], **rec}))
+        return rec["exit_code"] if rec["valid"] else EXIT_INVALID
+    sel = {k.strip() for k in a.kpi11.split(",")}
+    if not sel <= {"a", "d"}:
+        ap.error("--kpi11 accepts a,d")
+    out = {"profile": cfg["profile"]}
+    if "a" in sel:
+        out["a"] = check_a(cfg, work)
+    if "d" in sel:
+        out["d"] = check_d(cfg, work)
+    out["ok"] = all(out[k]["ok"] for k in sel)
+    print(json.dumps(out))
+    return 0 if out["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
