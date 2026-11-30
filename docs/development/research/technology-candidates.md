@@ -59,40 +59,86 @@ Project Fluent (fluent-rs, python-fluent, fluent.js; Apache-2.0), GNU gettext (.
 
 ## TCN-05 Live pitch detection (DR-TE06)
 
-| Candidate | Class | Indicative licence | Note |
-|---|---|---|---|
-| YIN / pYIN, McLeod Pitch Method, autocorrelation/cepstrum | classical | own implementation or permissive library | baseline |
-| CREPE-tiny / torchcrepe | neural f0 | MIT | CPU cost in RC-SIM |
-| SPICE, FCPE, RMVPE, SwiftF0 | neural f0 | verify | — |
-| PESTO | neural f0 | LGPL-3.0 (verify) | — |
-| aubio | library | GPL-3.0-or-later | admissible (ADR-0001) |
+Pre-screen 2026-11-30 (DR-N09, WP-M1-29). Status: ADM = passes DR-TC01 pre-screen (still needs the register row before use); EVAL = eval-only (ADR-0023); EXC = excluded; UNV = a required fact is unverified (not usable until closed). Sources: repository licence files and READMEs on GitHub (default branch), Zenodo/Hugging Face records; checked 2026-11-30. [SOURCE primary pages]
+
+| Candidate | Code licence | Weights licence | Training-data terms | Size / CPU | Status |
+|---|---|---|---|---|---|
+| YIN / pYIN, McLeod, autocorrelation (own implementation; librosa pYIN) | own code EUPL-1.2 / librosa ISC | none | none | no weights; CPU trivial | ADM (baseline) |
+| aubio (yin, yinfft, mcomp, schmitt) | GPL-3.0 (GitHub licence file; last push 2026-04-10) | none | none | C library, no weights | ADM (GPL admissible, ADR-0001; v3-bound check at register row) |
+| CREPE (marl/crepe, Keras) | MIT | in repo, MIT | MIR-1K, Bach10, RWC-Synth, MedleyDB, MDB-STEM-Synth, NSynth (README); MIR-1K is research-only, MedleyDB is NC | size not measured; CPU cost for LC-1 to be measured [HYPOTHESIS] | EVAL (training data) |
+| torchcrepe | MIT | MIT (same weights) | as CREPE | PyTorch CPU; size not measured | EVAL (training data) |
+| PESTO | LGPL-3.0 | in repo, LGPL-3.0 | single model trained on MIR-1K (README) = research-only | very small; streaming support | EVAL (training data) |
+| SwiftF0 | MIT | MIT (model.onnx in package, 135 KB) | training corpora published as CC BY-NC-SA 4.0 research compilation (swift-f0-training README, HF dataset card) | 14 386 parameters (README), ONNX Runtime CPU; streaming needs 176 ms lookahead (README) = algorithmic delay to weigh against live latency | EVAL (training data) |
+| FCPE (CNChTu/FCPE) | MIT | not verified | README states nothing on weights/training data | — | UNV |
+| RMVPE (yxlllc/RMVPE) | no licence file (GitHub: none) | not stated | not stated | — | EXC (no licence) |
+| SPICE | not verified (google-research/spice not found on GitHub) | not verified | not verified | TF Hub model | UNV |
+
+Gap: no neural f0 model with admissible weights AND training-data terms found. The admissible set is the classical family; a neural model enters only through DR-EX04 as eval-only comparison or after own training (dormant, ADR-0011). [DERIVED DR-TC01]
 
 ## TCN-06 Vocal separation (DR-TE07)
 
-| Candidate | Class | Indicative licence | Note |
-|---|---|---|---|
-| Demucs v4 / HTDemucs | quality-oriented | MIT code; weights and training data to check | — |
-| BS-RoFormer / Mel-RoFormer community weights | quality-oriented | often unclear | admission risk (R-02) |
-| MDX-Net / UVR model zoo | mixed | varied | per-model check |
-| Spleeter | speed-oriented | MIT (code and models) | quality vs newer models |
-| Open-Unmix | speed-oriented | MIT code; weights trained on MUSDB18 (NC terms) | weights eval-only per ADR-0023 if NC |
-| Classical centre-channel / spectral masking, REPET/NMF (librosa) | baseline SP-A1.3 | ISC (librosa) | always evaluated |
+| Candidate | Code licence | Weights licence | Training-data terms | Size / CPU | Status |
+|---|---|---|---|---|---|
+| Classical centre-channel / REPET / NMF (librosa) | ISC | none | none | none | ADM (baseline SP-A1.3) |
+| Spleeter 2/4/5 stems (deezer/spleeter v1.4.0) | MIT (LICENSE file) | no separate weights licence stated; release assets sit in the MIT repository; README names none | Deezer-internal data (not in README; not verified in this job) | 2stems.tar.gz 73 109 797 B, 4stems 146 MB, 5stems 183 MB; TensorFlow, CPU-capable | ADM (conditional: weights licence implicit; confirm in register row, GOV-DR4) |
+| Demucs v4 / HTDemucs (adefossez/demucs, repo MIT; facebookresearch/demucs archived 2024-04-24) | MIT | "not clear" (README License section) | MUSDB HQ + 800 extra songs; 6-source variant on Meta-internal data, "likely CC-NC-BY"; MUSDB has research-only parts | size not measured; CPU cost to be measured (DR-EX07) | EVAL (provisional; weights not admissible while terms unclear) |
+| Open-Unmix umxhq | MIT | MIT (Zenodo 3370489) | MUSDB18-HQ (Zenodo 1117372: other-NC) | size not measured | EVAL (training data) |
+| Open-Unmix umxl | MIT | CC BY-NC-SA 4.0 (README) | private stems dataset | — | EVAL (NC weights) |
+| BS-RoFormer (lucidrains) / ZFTurbo Music-Source-Separation-Training | MIT / MIT | none shipped in the code repos; community checkpoints carry no checked terms | unknown | size not measured | UNV (per-checkpoint check; R-02) |
+| MDX-Net / UVR model zoo (Anjok07/ultimatevocalremovergui) | MIT (GitHub licence) | per model, not checked | unknown | — | UNV (R-02) |
+| demucs.cpp (sevagh) | MIT | converts Demucs weights | as Demucs | C++ runtime option | follows Demucs weights |
+
+Gap: no separation model with fully verified weights AND training-data terms. Spleeter is the only admissible-conditional candidate; residual risk: Deezer data terms unstated. [DERIVED DR-TC01]
 
 ## TCN-07 Transcription (DR-TE08)
 
-f0 on stem: pYIN (librosa, ISC), CREPE/torchcrepe (MIT), RMVPE, FCPE (verify). Note models: basic-pitch (Apache-2.0); singing-specific note extractors such as SOME, ROSVOT (verify). Beat/tempo: librosa (ISC), Beat This! (verify), BeatNet (verify); madmom (code BSD, models CC BY-NC-SA → eval-only per ADR-0023); essentia (AGPL-3.0-or-later → admissible, ADR-0001). Classic .txt as reference (SP-A2.5).
+| Candidate | Code licence | Weights licence | Training-data terms | Size / CPU | Status |
+|---|---|---|---|---|---|
+| pYIN on stem (librosa) + heuristic segmentation | ISC | none | none | none | ADM (baseline) |
+| basic-pitch (spotify/basic-pitch) | Apache-2.0 | model files ship in the repository under the repository licence | not verified (paper arXiv 2203.09893 names the datasets) | small CNN, CPU/ONNX | ADM (conditional: training data unchecked) |
+| Beat This! (CPJKU/beat_this) beat/downbeat | MIT | MIT ("published model weights", README) | 16 beat datasets; README: "some of the training files are fully copyrighted or under limited Creative Commons licenses", user must assess | small 8.1 MB, final 78 MB per model | ADM (conditional: README disclaims training-data terms; GOV-RV1) |
+| SOME (OpenVPI/SOME) singing note extraction | MIT | not stated in README | not stated | — | UNV |
+| ROSVOT | not verified (no canonical repository found) | — | — | — | UNV |
+| madmom | code BSD; models CC BY-NC-SA (existing note) | CC BY-NC-SA | — | — | EVAL (models) |
+| essentia | AGPL-3.0 (GitHub) | per model, not checked | per model | C++ | ADM for code (ADR-0001); models UNV |
+| Classic .txt as reference (SP-A2.5) | — | — | — | — | corpus, not a candidate |
 
 ## TCN-08 Known-lyrics alignment (DR-TE09)
 
-Whisper family with word timestamps (MIT); WhisperX (BSD-2; wav2vec2 alignment models with per-language licences); NeMo Forced Aligner (Apache-2.0); Montreal Forced Aligner (MIT; acoustic-model licences vary); torchaudio MMS_FA (weights CC BY-NC → eval-only per ADR-0023); aeneas (AGPL-3.0 → admissible, ADR-0001). Syllabification: hyphenation patterns (pyphen/Hyphen, LGPL/MPL).
+| Candidate | Code licence | Weights licence | Training-data terms | Size / CPU | Status |
+|---|---|---|---|---|---|
+| WhisperX (m-bain/whisperX) + wav2vec2 CTC aligners | BSD-2-Clause | facebook/wav2vec2-base-960h Apache-2.0; jonatasgrosman/wav2vec2-large-xlsr-53-german Apache-2.0 (HF cards) | LibriSpeech (en); Common Voice (de); XLSR-53 pre-training data not verified | size not measured | ADM (en conditional on LibriSpeech terms; de conditional on XLSR-53 pre-training) |
+| NeMo Forced Aligner (NVIDIA-NeMo/NeMo) | Apache-2.0 [existing note; repository moved, licence file not re-read] | nvidia/stt_en_fastconformer_hybrid_large_pc CC-BY-4.0 (HF card) | card lists LibriSpeech, Fisher, Common Voice, National Singapore Corpus, VCTK, SPGI, VoxPopuli, Europarl, MLS; Fisher/SPGI terms not verified | large dependency tree | UNV (training data) |
+| Montreal Forced Aligner | MIT | acoustic-model licences not checked | not checked | CPU OK | UNV |
+| aeneas (ReadBeyond/aeneas) | AGPL-3.0 | none | none | DTW on synthetic speech; speech-oriented | ADM (AGPL admissible, ADR-0001) |
+| torchaudio MMS_FA | BSD-3 | CC BY-NC | — | — | EVAL (existing note) |
+| Hyphenation (pyphen etc.) | LGPL/MPL | none | none | trivial | ADM (not re-verified) |
 
 ## TCN-09 Lyrics recognition / ASR (DR-TE10)
 
-Whisper (MIT) via faster-whisper / CTranslate2 (MIT) or whisper.cpp (MIT); Vosk (Apache-2.0; per-model licences); wav2vec2-CTC models (per-model licences).
+| Candidate | Code licence | Weights licence | Training-data terms | Size / CPU | Status |
+|---|---|---|---|---|---|
+| Whisper (openai/whisper) tiny/base/small | MIT | MIT ("model weights are released under the MIT License", README; HF card of whisper-tiny says Apache-2.0) | 680 k h weakly supervised web audio, not itemised (model card) | base.pt 145 262 807 B, SHA-256 in release URL; CPU OK for tiny/base | ADM (conditional: training data undisclosed; GOV-RV1) |
+| faster-whisper + CTranslate2 | MIT / MIT | Systran/faster-whisper-* MIT (HF) | as Whisper | CT2 int8 CPU; base model.bin 145 217 532 B | ADM (same condition) |
+| whisper.cpp (ggml) | MIT | converts Whisper weights | as Whisper | CPU, no Python | ADM (same condition) |
+| Vosk | Apache-2.0 | per model (not checked) | per model | small offline models | UNV (per model) |
+| wav2vec2-CTC per language | — | see TCN-08 | see TCN-08 | — | see TCN-08 |
 
 ## TCN-10 Inference runtime (DR-TE11)
 
-ONNX Runtime (MIT) CPU EP, optional OpenVINO EP (Apache-2.0) for Intel CPU/iGPU; Vulkan-based: ncnn (BSD-3), IREE (Apache-2.0 with LLVM exceptions), ggml (MIT); Rust-native: tract (MIT/Apache-2.0), burn (MIT/Apache-2.0, wgpu); CTranslate2 (MIT) for ASR; PyTorch CPU (BSD-3) for experiments only.
+| Candidate | Code licence | Notes | Status |
+|---|---|---|---|
+| ONNX Runtime CPU EP | MIT (PyPI metadata 1.32.0; github.com/microsoft/onnxruntime returned HTTP 404 on 2026-11-30, repository licence file not read) | de facto exchange format; SwiftF0 ships ONNX | ADM (licence re-check when the repository is reachable) |
+| OpenVINO EP / OpenVINO | Apache-2.0 (GitHub) | Intel CPU/iGPU path; DR-TC10 vendor neutrality partial | ADM |
+| CTranslate2 | MIT (GitHub) | ASR only; int8 CPU | ADM |
+| ggml / whisper.cpp | MIT (GitHub) | ASR; Vulkan backend optional | ADM |
+| ncnn | BSD-3-Clause (LICENSE.txt) | Vulkan; model conversion needed | ADM |
+| tract | Apache-2.0 OR MIT (LICENSE) | Rust-native ONNX subset | ADM |
+| burn | MIT (LICENSE-MIT) and Apache-2.0 (GitHub API) | Rust, wgpu | ADM |
+| IREE | Apache-2.0 with LLVM exceptions [existing note, not re-read] | — | UNV |
+| PyTorch CPU / TensorFlow | BSD-3 / Apache-2.0 [existing note] | experiments only; Spleeter needs TensorFlow | ADM (experiments) |
+
+CPU throughput and iGPU paths are measured in DR-EX11, not here. [DERIVED DR-TE11]
 
 ## TCN-11 Packaging (DR-TE13)
 
@@ -104,8 +150,13 @@ SQLite (public domain) with FTS5 (diacritics-insensitive tokenizer); embedded ke
 
 ## TCN-13 Evaluation datasets (DR-DS01..03)
 
-| Need | Candidates | Indicative terms | Rule |
+Findings per need: DR-DS01 multitrack below; DR-DS02 songs and DR-DS03 singing datasets in free-songs-shortlist.md (SSOT for the song list, hashes and the OQ-16 finding). [DERIVED WP-M1-29]
+
+| Need | Candidate | Terms found (primary) | Status |
 |---|---|---|---|
-| DR-DS01 multitrack | MUSDB18 / MUSDB18-HQ, MedleyDB, MoisesDB, ccMixter stems | NC / NC-SA / research terms / CC BY or BY-SA per item | NC items eval-only (ADR-0023) |
-| DR-DS02 free vocal songs | ccMixter, Free Music Archive, Jamendo items under CC BY / BY-SA / CC0 | per item | register row; no NC/ND; fetched by hash |
-| DR-DS03 singing data | public singing datasets | per dataset | eval-only per ADR-0023 if NC |
+| DR-DS01 | MUSDB18 / MUSDB18-HQ | Zenodo 1117372: licence other-NC (research/education) | EVAL |
+| DR-DS01 | MoisesDB (240 tracks) | moises-ai/moises-db README: cc-by-nc-sa-4.0; the Zenodo record 10265363 is the paper PDF (CC BY 4.0), not the data | EVAL |
+| DR-DS01 | MedleyDB 2.0 | Zenodo 1715175: restricted access; terms not read in this job | UNV (eval-only expected) |
+| DR-DS01 | ccMixter stems / a cappella pairs | per upload CC BY / BY-SA / CC0 (see free-songs-shortlist.md) | ADM per item, after register row |
+| DR-DS02 | free vocal songs | free-songs-shortlist.md | see there |
+| DR-DS03 | vocadito, VocalSet, NUS-48E, SingStyle111, MIR-1K, Choral Singing Dataset, ESMUC Choir Dataset, DALI | free-songs-shortlist.md | none fits OQ-16 |
