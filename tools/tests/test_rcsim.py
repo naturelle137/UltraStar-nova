@@ -3,8 +3,11 @@
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
+import time
+import types
 
 import pytest
 
@@ -235,3 +238,91 @@ def test_host_clean_run_record_and_ballast_stops(tmp_path):
     assert (tmp_path / "work/runs" / rec["run_id"] / "rcsim.json").exists()
     left = subprocess.run(["pgrep", "-f", rec["scope_unit"]], capture_output=True)
     assert left.returncode == 1  # no process of the scope survives the product
+
+
+# ---------- host-wide lock (issue #86) ----------
+
+_HOLD = (
+    "import sys,time;from pathlib import Path;from usn import rcsim\n"
+    "with rcsim.host_lock(5, Path(sys.argv[1])):\n"
+    "    print('held',flush=True);time.sleep(float(sys.argv[2]))\n"
+)
+
+
+def _spawn(lock, secs, env=None):
+    return subprocess.Popen([sys.executable, "-c", _HOLD, str(lock), str(secs)],
+                            stdout=subprocess.PIPE, text=True, env=env)  # fmt: skip
+
+
+def test_lock_serializes_and_warns(tmp_path, capsys):
+    lock = tmp_path / "l"
+    p = _spawn(lock, 1.0)
+    assert p.stdout.readline().strip() == "held"
+    t0 = time.monotonic()
+    with rcsim.host_lock(10, lock, poll_s=0.05):
+        assert time.monotonic() - t0 >= 0.5
+    assert capsys.readouterr().err.count("waiting for host lock") == 1
+    p.wait()
+
+
+def test_lock_timeout_is_distinct(tmp_path):
+    lock = tmp_path / "l"
+    p = _spawn(lock, 2.0)
+    p.stdout.readline()
+    with pytest.raises(rcsim.LockTimeout), rcsim.host_lock(0.2, lock, poll_s=0.05):
+        pass
+    p.kill()
+    p.wait()
+
+
+def test_lock_released_after_kill_and_reentrant(tmp_path):
+    lock = tmp_path / "l"
+    p = _spawn(lock, 60)
+    p.stdout.readline()
+    p.send_signal(signal.SIGTERM)  # handler raises SystemExit -> finally frees the lock
+    p.wait()
+    assert p.returncode == 128 + signal.SIGTERM
+    p = _spawn(lock, 60)
+    p.stdout.readline()
+    p.kill()  # no cleanup at all: kernel drops the flock
+    p.wait()
+    with rcsim.host_lock(1, lock), rcsim.host_lock(0.1, lock):  # nested: no deadlock
+        pass
+
+
+def test_lock_inherited_env_is_nested(tmp_path):
+    lock = tmp_path / "l"
+    with rcsim.host_lock(1, lock):
+        p = _spawn(lock, 0.1, env={**os.environ})  # child of holder inherits LOCK_ENV
+        assert p.stdout.readline().strip() == "held"
+        p.wait()
+
+
+def test_run_serializes_and_stops_scope_on_exception(tmp_path, monkeypatch):
+    cfg = rcsim.load_config()
+    lock = tmp_path / "l"
+    monkeypatch.setattr(rcsim, "lock_path", lambda: lock)
+    stopped = []
+
+    class P:
+        pid = 1
+
+        def poll(self):
+            return None if not stopped else 0
+
+        def terminate(self):
+            stopped.append("term")
+
+        def wait(self, t=None):
+            return 0
+
+    monkeypatch.setattr(rcsim, "subprocess", types.SimpleNamespace(
+        Popen=lambda *a, **k: P(), run=lambda a, **k: stopped.append(a[:3]),
+        TimeoutExpired=subprocess.TimeoutExpired))  # fmt: skip
+    monkeypatch.setattr(rcsim, "_watch", lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
+    monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None)
+    with pytest.raises(KeyboardInterrupt):
+        rcsim.run(cfg, "LC-0", ["true"], tmp_path, run_id="x")
+    assert stopped[0] == ["systemctl", "--user", "stop"]
+    with rcsim.host_lock(0.1, lock):  # released after the exception
+        pass
