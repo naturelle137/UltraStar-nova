@@ -1,0 +1,77 @@
+{
+  "schema": "usn.song-model/0",
+  "metadata": {
+    "title": "Synthetic Song scoring",
+    "artist": "USN Fixture Generator",
+    "language": null,
+    "year": null,
+    "genre": null
+  },
+  "media": {
+    "audio": "scoring.wav",
+    "accompaniment": null,
+    "video": null,
+    "cover": null
+  },
+  "timing": {
+    "bpm": 120.0,
+    "beat_s": 0.125,
+    "gap_s": 1.0,
+    "start_s": null,
+    "end_s": null,
+    "video_gap_s": null,
+    "preview_start_s": null,
+    "medley": null
+  },
+  "voices": [
+    {
+      "id": "P1",
+      "lines": [
+        {
+          "notes": [
+            {
+              "start_s": 1.0,
+              "duration_s": 0.5,
+              "start_beat": 0,
+              "duration_beat": 4,
+              "pitch": 60,
+              "kind": "normal",
+              "text": "la",
+              "confidence": null
+            },
+            {
+              "start_s": 1.5,
+              "duration_s": 0.5,
+              "start_beat": 4,
+              "duration_beat": 4,
+              "pitch": 63,
+              "kind": "rap",
+              "text": "la",
+              "confidence": null
+            },
+            {
+              "start_s": 2.0,
+              "duration_s": 0.5,
+              "start_beat": 8,
+              "duration_beat": 4,
+              "pitch": 60,
+              "kind": "rap-golden",
+              "text": "la",
+              "confidence": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "segments": [],
+  "provenance": {
+    "origin": "classic",
+    "stamp": null,
+    "source": {
+      "format": "ultrastar-txt",
+      "format_version": "1.0.0",
+      "encoding": "utf-8"
+    }
+  }
+}
