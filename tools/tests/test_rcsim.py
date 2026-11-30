@@ -123,9 +123,31 @@ def test_igpu_env_picks_intel_node():
     ]
     assert rcsim.igpu_env(nodes, "0x8086") == {
         "DRI_PRIME": "pci-0000_00_02_0",
-        "MESA_VK_DEVICE_SELECT": "8086:9bc5",
+        "MESA_VK_DEVICE_SELECT": "8086:9bc5!",
     }
     assert rcsim.igpu_env(nodes[1:], "0x8086") == {}
+
+
+def _vk(*devs):
+    return "Devices:\n" + "".join(
+        f"GPU{i}:\n\tvendorID = {v}\n\tdeviceID = 0x1\n\tdeviceType = {t}\n"
+        for i, (v, t) in enumerate(devs)
+    )
+
+
+def test_vulkan_dgpu_absent():
+    igpu = ("0x8086", "PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU")
+    dgpu = ("0x1002", "PHYSICAL_DEVICE_TYPE_DISCRETE_GPU")
+    cpu = ("0x10005", "PHYSICAL_DEVICE_TYPE_CPU")
+    ok = rcsim.vulkan_gpus(_vk(igpu, cpu))
+    assert ok == [("0x8086", igpu[1])] and rcsim._enumerate_ok(ok, "0x8086")
+    both = rcsim.vulkan_gpus(_vk(igpu, dgpu, cpu))
+    assert not rcsim._enumerate_ok(both, "0x8086")
+    assert not rcsim._enumerate_ok(rcsim.vulkan_gpus(_vk(dgpu)), "0x8086")
+    same = ("0x8086", "PHYSICAL_DEVICE_TYPE_DISCRETE_GPU")  # dGPU from the iGPU's vendor
+    assert not rcsim._enumerate_ok(rcsim.vulkan_gpus(_vk(igpu, same, cpu)), "0x8086")
+    assert not rcsim._enumerate_ok(rcsim.vulkan_gpus(_vk(same)), "0x8086")
+    assert not rcsim._enumerate_ok([], "0x8086")
 
 
 def test_drm_enumerate_fake(tmp_path):
