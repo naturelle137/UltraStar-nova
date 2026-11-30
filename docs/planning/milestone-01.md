@@ -2,7 +2,7 @@
 id: milestone-01
 title: Operational plan M1 – evidence baseline (ML-T1), product-stack decision and walking skeleton
 status: approved
-version: 0.6
+version: 0.7
 date: 2026-11-30
 depends_on: [src-00, maturity-levels, metrics, strategic-roadmap, development-roadmap, governance, process, technology-candidates, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027]
 traces: [CEO-01, CEO-16, CEO-17, CEO-34, CEO-35, CEO-50, CEO-52, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ML-T1, ML-P1, ML-F1..ML-F8, AC-T1, AC-P1, SR-H1, SR-SY-T1, SR-SY-P1, SR-PR4, SR-PR10, SR-LA1..SR-LA5, DR-N01..DR-N32, DR-EX01..DR-EX11, DR-AD01, DR-AD02, DR-U2, GOV-P2, GOV-P5..GOV-P7, GOV-OB1, GOV-HQ9, GOV-TD3]
@@ -27,7 +27,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 | M1-R1 | Corpus: read `USN_CORPUS_DIR` read-only; per-song outputs (stems, annotations, lyrics text, recordings) only under `USN_WORK_DIR`; commit only lyric-free manifests, split/gate ID lists and aggregated reports; no song text, audio, video or covers in the repo, CI or CI artefacts. A WP needing the corpus waits for OQ-03 (blocking); fixture work proceeds (DR-DEP01). | [SOURCE ADR-0006, CEO-34, GOV-DOD2]; [DERIVED DR-DEP01] |
 | M1-R2 | Host execution: every RC-SIM-measured process runs on the host inside `usn-rcsim` (WP-M1-23), never via `distrobox enter`; tooling through host `uv`; product/slice dev builds host-runnable. A run with any measured PID outside the scope or with an invalid host-hygiene verdict does not count. Jobs running inside `usn-dev` call the host via `distrobox-host-exec`. Long exposures are scheduled overnight (DR-DX11; none planned in M1). | [SOURCE ADR-0021, ADR-0018, KPI-11 (a), DR-DX02] |
 | M1-R3 | Third-party: register rows per the scope of ADR-0027 in the PR that first uses the item (shipped/runtime components, model weights incl. training-data terms, datasets/songs/media incl. eval-only, assets, evidence-relevant external programs with strong-copyleft/NC/unknown licence); dev/build/test tools are covered by the committed lockfile and the automated licence check of WP-M1-02. NC/research-only items are eval-only (ADR-0023) and never enter CI; GPL/AGPL admissible in product and tools (ADR-0001; AGPL-3.0 compatibility required, copied/ported code per licensing.md §Third-party code); weights pinned by URL + SHA-256 in a committed model manifest, never committed (DR-DX07). | [DECISION ADR-0027]; [SOURCE ADR-0023]; [DECISION ADR-0001] |
-| M1-R4 | Delivery and gating: implement/docs WPs whose DoR is confirmed in this plan are created without `hq:hold`, backlog `planned` (P2 `deferred`) and sequenced only by GitHub blocked-by links; the issue puller delivers them. `hq:hold` stays only on decision issues, research/qa WPs (enqueued by the cto; PR `Refs #N`; cto closes after merge, GOV-HQ9), WP-M1-41 (until the cto writes the VM-10 values) and the skeleton WPs 52/54/56/57 (until the cto writes the DR-AD01 file paths, once for all). Docs backlog rows set `issue_kind: docs` (R-32). Stack slices are `implement` WPs with disposable code under `experiments/` (ADR-0022), so the PR monitor delivers them. One independent review per PR; PR description = GOV-HO1; credit PRs declare scope `credit` (GOV-RV2), the exit PR `exit` (GOV-RV3). | [DERIVED GOV-HQ9, hq/issue_pull.py, GOV-HO1]; gating [DECISION ADR-0026] |
+| M1-R4 | Delivery and gating: WPs of every kind whose DoR is confirmed in this plan are created without `hq:hold`, backlog `planned` (P2 `deferred`) and sequenced only by GitHub blocked-by links; the issue puller delivers them and their PR closes the issue (`Closes #N` when complete; GOV-HQ9). `hq:hold` stays only on decision issues, WP-M1-41 (until the cto writes the VM-10 values), the skeleton WPs 52/54/56/57 (until the cto writes the DR-AD01 file paths, once for all), WP-M1-37 (until OQ-25 is answered or its 168 h default elapsed) and the corpus-dependent WPs 14, 22, 40, 47, 49, 50 (until OQ-03 is answered). Docs, research and qa backlog rows set `issue_kind: docs`, `research` or `qa` (R-32, R-34). Stack slices are `implement` WPs with disposable code under `experiments/` (ADR-0022). One independent review per PR; PR description = GOV-HO1; credit PRs declare scope `credit` (GOV-RV2), the exit PR `exit` (GOV-RV3). | [DERIVED GOV-HQ9, hq/issue_pull.py, GOV-HO1]; gating [DECISION ADR-0026] |
 | M1-R5 | Evidence: all M1 evidence uses RC-DEV, RC-SIM, DS-FIX/DS-SYN or DS-DEV/DS-GATE-C; no held-out (DS-HO) evaluation in M1 (AC-T1 needs none; KPI-G41 budget untouched). L1 credits carry no threshold; the L2 credits of M1 (ML-C23 via KPI-12 suite, ML-C19 via KPI-11 F) use thresholds already on `main` (GOV-DOR3, ML-R5). F3 research WPs carry ADR-0013 fields (GOV-DOR2). | [SOURCE ML-R5, KPI-G40, KPI-G41, ADR-0013]; [DERIVED AC-T1] |
 | M1-R6 | Done: GOV-DOD1..DOD8 for every WP (not repeated per WP). Code under `experiments/` is disposable and never imported (ADR-0022); kept shortcuts become TD rows (GOV-TD1). | [SOURCE process.md §3, ADR-0022] |
 
@@ -81,10 +81,8 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 |---|---|---|---|---|
 | M1-A1 | Project registered in Agent HQ with status `paused` and the GOV-H1 settings | coordinator / HQ flow | CEO-35, ADR-0010, GOV-H1 | [SOURCE ADR-0010] |
 | M1-A2 | Repository setup GOV-H5 (labels `work-package`, `hq:hold`, `decision` among others; no further labels needed) | maintainer action | GOV-H5 | [SOURCE GOV-H5] |
-| M1-A3 | GOV-H3: `docs` jobs touching docs/strategy, docs/governance, docs/planning not local-first (WP-M1-01, WP-M1-41) | HQ flow | GOV-H3, R-29 | [SOURCE GOV-H3] |
-| M1-A4 | 37 WP issues created idempotently from milestone-01-issues.yaml (labels, blocked-by links via the issue-dependencies API), mapping recorded in `docs/planning/milestone-01-issue-map.md`, backlog rows written (`state`, `next_action`, `issue_kind` for docs). | coordinator | GOV-HQ9, GOV-P2 | [DERIVED GOV-HQ9]; procedure [DECISION ADR-0026] |
+| M1-A4 | 37 WP issues created idempotently from milestone-01-issues.yaml (labels, blocked-by links via the issue-dependencies API), mapping recorded in `docs/planning/milestone-01-issue-map.md`, backlog rows written (`state`, `next_action`, `issue_kind` for docs, research and qa). | coordinator | GOV-HQ9, GOV-P2 | [DERIVED GOV-HQ9]; procedure [DECISION ADR-0026] |
 | M1-A5 | CEO sets the HQ project status `active` (project go) | CEO | CEO-35, GOV-DR21 | [SOURCE CEO-35] |
-| M1-A6 | Recommended precondition for the ML-T1 research/qa wave (WP-M1-14 onward): GOV-H2 (issue puller supports research/qa kinds) and GOV-H8 (PR-monitor ownership of research/qa/docs PRs). This is an HQ change outside this repository. Fallback without it: GOV-HQ9 interim path, expected latency about 3 cto cycles per research/qa WP (enqueue, review, merge/close; §5 M1-CP-L), R-34 | HQ flow (cto proposes) | GOV-H2, GOV-H8 | [PROPOSAL]; latency [HYPOTHESIS] |
 | M1-A7 | After WP-M1-03 merges: HQ docs job adds `usn-dev` to agent-hq `org/environment.md`; `toolbox = "usn-dev"` in portfolio.toml | cto (HQ) | ADR-0021, GOV-H1 | [SOURCE ADR-0021] |
 
 ## 3. Owner inputs: bundle OB-01 (prepared and sent by WP-M1-01)
@@ -115,35 +113,35 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 | WP-M1-09 | Define the song-model schema v0 and codec conformance suite, and implement the reference .txt parser/validator | implement | P0 | yes | F2 | DR-N03, DR-AD03 default | 05 | 10 | planned; blocked-by sequences |
 | WP-M1-11 | Implement the reference .txt writer and the KPI-16 round-trip suite | implement | P0 | yes | F2 | DR-N03 | 09 | — | planned; blocked-by sequences |
 | WP-M1-12 | Implement the lyric-free corpus manifest and stratified frozen gate-list/split selection | implement | P0 | yes | F2 | DR-N04, DR-N06 | 09, 03 | 13 | planned; blocked-by sequences |
-| WP-M1-14 | Measure classic corpus coverage (ML-F4) and freeze gate-c/v1 | qa | P0 | yes | F2 | DR-N04, DR-EX05, DR-AD03, DR-AD07 | 12 · owner: OQ-03 | — | hq:hold; cto enqueues (GOV-HQ9) |
+| WP-M1-14 | Measure classic corpus coverage (ML-F4) and freeze gate-c/v1 | qa | P0 | yes | F2 | DR-N04, DR-EX05, DR-AD03, DR-AD07 | 12 · owner: OQ-03 | — | hq:hold until OQ-03 answered |
 | WP-M1-15 | Implement the evidence report builder, evaluation run driver, held-out ledger and recompute command | implement | P0 | yes | F3 | DR-N05 | 03, 16 | 20 | planned; blocked-by sequences |
 | WP-M1-16 | Implement ground-truth derivation from classic .txt (SP-C2) | implement | P0 | yes | F3 | DR-N05 | 11 | — | planned; blocked-by sequences |
 | WP-M1-17 | Implement the SP-K1 (a), SP-K2, SP-K3 and SP-K4 metrics with known-answer tests | implement | P0 | yes | F3 | DR-N05 | 16, 05 | 18, 19 | planned; blocked-by sequences |
 | WP-M1-21 | Implement the DS-CUR structural screening procedure (SP-C3) | implement | P0 | yes | F3 | DR-N06 | 12, 16 | — | planned; blocked-by sequences |
-| WP-M1-22 | Screen the corpus, freeze split/v1 and report harness self-consistency (ML-C23 L1/L2) | qa | P0 | yes | F3 | DR-N06 | 14, 15, 17, 21 | — | hq:hold; cto enqueues (GOV-HQ9) |
+| WP-M1-22 | Screen the corpus, freeze split/v1 and report harness self-consistency (ML-C23 L1/L2) | qa | P0 | yes | F3 | DR-N06 | 14, 15, 17, 21 | — | hq:hold until OQ-03 answered |
 | WP-M1-23 | Implement the usn-rcsim wrapper with PID-in-scope check, host-hygiene sampling and KPI-11 (a)/(d) checks | implement | P0 | yes | F4 | DR-N07a, DR-EX01 part 1 | 03 | 24 | planned; blocked-by sequences |
-| WP-M1-25 | Measure KPI-11 (a) and (d) on the host and propose ML-C19 L1 (DR-EX01 part 1) | qa | P0 | yes | F4 | DR-N07a, DR-EX01 | 23 | — | hq:hold; cto enqueues (GOV-HQ9) |
+| WP-M1-25 | Measure KPI-11 (a) and (d) on the host and propose ML-C19 L1 (DR-EX01 part 1) | qa | P0 | yes | F4 | DR-N07a, DR-EX01 | 23 | — | planned; blocked-by sequences |
 | WP-M1-26 | Admit free DS-FIX/B-CAL songs, fetch them by hash and implement the B-CAL v0 workload | implement | P0 | no | F4 | DR-N07b, DR-DS02, DR-DX06, DR-DX07 | 23, 29 | 31 | planned; blocked-by sequences |
-| WP-M1-27 | Measure KPI-11 (b) with B-CAL v0 and propose ML-C19 L2 (DR-EX01 part 2) | qa | P0 | yes | F4 | DR-N07b, DR-EX01 part 2 | 25, 26 | — | hq:hold; cto enqueues (GOV-HQ9) |
-| WP-M1-28 | Scan product-stack candidates, pre-screen licences and shortlist two stack bundles | research | P0 | no | X | DR-N09 | — · owner: OQ-25 | — | hq:hold; cto enqueues (GOV-HQ9) |
-| WP-M1-29 | Scan F3, live-pitch and runtime candidates, evaluation datasets and free vocal songs; pre-screen licences | research | P0 | no | X | DR-N09, DR-DS01..DR-DS03 | — | 30 | hq:hold; cto enqueues (GOV-HQ9) |
+| WP-M1-27 | Measure KPI-11 (b) with B-CAL v0 and propose ML-C19 L2 (DR-EX01 part 2) | qa | P0 | yes | F4 | DR-N07b, DR-EX01 part 2 | 25, 26 | — | planned; blocked-by sequences |
+| WP-M1-28 | Scan product-stack candidates, pre-screen licences and shortlist two stack bundles | research | P0 | no | X | DR-N09 | — · owner: OQ-25 | — | planned; blocked-by sequences |
+| WP-M1-29 | Scan F3, live-pitch and runtime candidates, evaluation datasets and free vocal songs; pre-screen licences | research | P0 | no | X | DR-N09, DR-DS01..DR-DS03 | — | 30 | planned; blocked-by sequences |
 | WP-M1-32 | Implement AT-02 virtual-loopback audio test tooling | implement | P0 | no | F4 | DR-EX03 | 03 | — | planned; blocked-by sequences |
 | WP-M1-33 | Build stack slice A end to end: highway, duplex audio, live pitch, Gamescope, controller, translated screen (DR-EX02/EX03) | implement | P0 | yes | F1 | DR-N10, DR-EX02, DR-EX03 | 28, 32, 05, 23 | 34 | planned; blocked-by sequences |
 | WP-M1-35 | Build stack slice B end to end: highway, duplex audio, live pitch, Gamescope, controller, translated screen (DR-EX02/EX03) | implement | P0 | yes | F1 | DR-N10, DR-EX02, DR-EX03 | 28, 32, 05, 23 | 36 | planned; blocked-by sequences |
-| WP-M1-37 | Compare the stack slices and draft the DR-AD01 product-stack ADR | research | P0 | yes | F1 | DR-N10, DR-AD01 | 33, 35 · owner: OQ-25 answered or its 168 h default elapsed | — | hq:hold; cto enqueues (GOV-HQ9) |
+| WP-M1-37 | Compare the stack slices and draft the DR-AD01 product-stack ADR | research | P0 | yes | F1 | DR-N10, DR-AD01 | 33, 35 · owner: OQ-25 answered or its 168 h default elapsed | — | hq:hold until OQ-25 answered or 168 h default elapsed |
 | WP-M1-38 | Specify scoring rules v0 with golden vectors and implement the scoring reference with batch interface and KPI-10 suite | implement | P0 | no | F1 | DR-N12, DR-AD04 default (rules v0) | 09, 07, 11 | 39 | planned; blocked-by sequences |
-| WP-M1-40 | Run VM-08 degradation sensitivity and derive candidate SP-K2..SP-K4 F values (DR-EX06 part) | qa | P1 | no | F1 | DR-N12, DR-EX06 | 38, 22, 07 | — | hq:hold; cto enqueues (GOV-HQ9) |
+| WP-M1-40 | Run VM-08 degradation sensitivity and derive candidate SP-K2..SP-K4 F values (DR-EX06 part) | qa | P1 | no | F1 | DR-N12, DR-EX06 | 38, 22, 07 | — | hq:hold until OQ-03 answered |
 | WP-M1-41 | Record the ML-T2 F thresholds and the SP-K1 baseline method in metrics.md (VM-10) | docs | P0 | no | F1 | DR-N12 | 47 | — | hq:hold until cto VM-10 values |
 | WP-M1-42 | Implement TL-K4.S and TL-K3.S measurement procedures with known-answer tests | implement | P0 | no | F1 | DR-N11, DR-N18 | 15, 07 | — | planned; blocked-by sequences |
-| WP-M1-43 | Evaluate classical live-pitch methods on DS-SYN offline and streaming (DR-EX04 part 1) | research | P1 | no | F1 | DR-N11, DR-EX04 | 42, 29, 25, 32 | — | hq:hold; cto enqueues (GOV-HQ9) |
-| WP-M1-47 | Measure the ST1 baseline and pretrained separation candidates on DS-DEV and propose ML-C11 L1 (DR-EX07 L1) | research | P0 | yes | F3 | DR-N13, DR-EX07 | 22, 17, 29, 25 | 48 | hq:hold; cto enqueues (GOV-HQ9) |
-| WP-M1-49 | Measure the ST2 transcription baseline on L1 stems and propose ML-C12 L1 (DR-EX08 L1) | research | P0 | yes | F3 | DR-N14, DR-EX08 | 47, 17 | — | hq:hold; cto enqueues (GOV-HQ9) |
-| WP-M1-50 | Measure ST3-A known-lyrics alignment on L1 stems and propose ML-C13 L1 (DR-EX09 L1) | research | P0 | yes | F3 | DR-N15, DR-EX09 | 47, 17 | — | hq:hold; cto enqueues (GOV-HQ9) |
+| WP-M1-43 | Evaluate classical live-pitch methods on DS-SYN offline and streaming (DR-EX04 part 1) | research | P1 | no | F1 | DR-N11, DR-EX04 | 42, 29, 25, 32 | — | planned; blocked-by sequences |
+| WP-M1-47 | Measure the ST1 baseline and pretrained separation candidates on DS-DEV and propose ML-C11 L1 (DR-EX07 L1) | research | P0 | yes | F3 | DR-N13, DR-EX07 | 22, 17, 29, 25 | 48 | hq:hold until OQ-03 answered |
+| WP-M1-49 | Measure the ST2 transcription baseline on L1 stems and propose ML-C12 L1 (DR-EX08 L1) | research | P0 | yes | F3 | DR-N14, DR-EX08 | 47, 17 | — | hq:hold until OQ-03 answered |
+| WP-M1-50 | Measure ST3-A known-lyrics alignment on L1 stems and propose ML-C13 L1 (DR-EX09 L1) | research | P0 | yes | F3 | DR-N15, DR-EX09 | 47, 17 | — | hq:hold until OQ-03 answered |
 | WP-M1-52 | Create the product app shell with build, CI job, i18n, platform boundary, event log and test-automation interface | implement | P0 | yes | F1 | DR-N18, DR-AD01 | 37 | 53 | hq:hold until cto writes DR-AD01 paths |
 | WP-M1-54 | Play a classic fixture song through the product song model on the audio clock with lyrics and note highway | implement | P0 | yes | F1 | DR-N18 | 52, 11 | 55 | hq:hold until cto writes DR-AD01 paths |
 | WP-M1-56 | Capture the microphone and show live pitch with the simplest classical method | implement | P0 | yes | F1 | DR-N18, DR-AD02 default | 54, 32 | — | hq:hold until cto writes DR-AD01 paths |
 | WP-M1-57 | Close the playable loop with naive score, result screen and CI end-to-end test, and propose the skeleton L1 credits | implement | P0 | yes | F1 | DR-N18 | 56 | 58 | hq:hold until cto writes DR-AD01 paths |
-| WP-M1-61 | Assemble the M1 exit pack: exit report, ML-T1 state update and register review | qa | P0 | yes | X | DR-N29 pattern | 01, 14, 22, 27, 37, 41, 47, 49, 50, 57 | — | hq:hold; cto enqueues (GOV-HQ9) |
+| WP-M1-61 | Assemble the M1 exit pack: exit report, ML-T1 state update and register review | qa | P0 | yes | X | DR-N29 pattern | 01, 14, 22, 27, 37, 41, 47, 49, 50, 57 | — | planned; blocked-by sequences |
 
 ### 4.2 WP details
 
@@ -1310,7 +1308,7 @@ The `Depends on` column of §4.1 (= `depends_on` in §4.2) is authoritative; the
 |---|---|---|---|
 | M1-CP-A | Product path (stack → playable loop) | 02 → 03 → {23, 32, 05} → {33 ∥ 35} → 37 → 52 → 54 → 56 → 57 → 61; feeders 28 → 33/35; 11 → 54. Slices need the usable wrapper (23), not the KPI-11 evidence run (25). | [HYPOTHESIS] 8 edges to the playable loop (57) |
 | M1-CP-B | ML-T1 path | 02 → 03 → 05 → 09 → 11 → 16 → {15, 17, 21} → 22 → 47 → {49 ∥ 50}; 12 → 14 (OQ-03) → 22; B-CAL branch 03 → 23 → 25 → 27 and {23, 29} → 26 → 27 (independent of 47); 47 → 41; → 61 | [HYPOTHESIS] 10 edges to 61 via 47 → 49/50; dominated by OQ-03 timing and research/qa latency |
-| M1-CP-L | Research/qa latency (R-34) | 13 of the 37 WPs are research/qa, 7 of them on CP-B (14, 22, 25, 27, 47, 49, 50). Without GOV-H2/GOV-H8 each waits about 3 cto cycles (enqueue after dependency merge, review via cto-cycle step 3, merge/close) instead of being pulled and monitored automatically. | [HYPOTHESIS] |
+| M1-CP-L | Research/qa latency (R-34) | 13 of the 37 WPs are research/qa, 7 of them on CP-B (14, 22, 25, 27, 47, 49, 50). Each is pulled by the issue puller after its dependencies merge and its PR is monitored automatically, so latency is the job and review time, not cto cycles. | [HYPOTHESIS] |
 | M1-CP-U | Largest uncertainties | OQ-03 answer (CP-B); DR-EX02 gates and the OQ-25 window (CP-A); KPI-11 (a) on the host (B-CAL path) | [HYPOTHESIS] |
 
 ```mermaid
@@ -1355,7 +1353,7 @@ flowchart LR
 | M1-E1 | Order is dependency-driven, not calendar-driven. `priority_rank_in_project` (issues YAML) orders WPs by critical > P0 > P1 > P2 > number; the cto supplies the next ready WP by that rank (cto-cycle step 5). | [DERIVED HQ cto-cycle]; rank [DECISION ADR-0026] |
 | M1-E2 | WIP (SR-PR10): at most one active milestone-critical DR initiative per strand F1..F4. WPs of the same DR-N row run in parallel (slices A ∥ B). DR-N14 and DR-N15 (WP-M1-49, 50) are exempt from serialisation: both consume the same stems and are S. Strand X and non-critical WPs fill capacity. | [DECISION ADR-0026] basis SR-PR10 |
 | M1-E3 | `issue_buffer` counts only executable planned rows (no open blocker, no hold label); planned rows still blocked by a GitHub dependency and research/qa rows (label hold) do not count, so the cto does not under-supply. | [DERIVED hq/issue_pull.py, cto-cycle step 5] |
-| M1-E4 | P0 start set at activation (no open dependency): WP-M1-01 (docs), WP-M1-02 (implement), WP-M1-28 and WP-M1-29 (research, enqueued by the cto). | [DERIVED §4.1] |
+| M1-E4 | P0 start set at activation (no open dependency): WP-M1-01 (docs), WP-M1-02 (implement), WP-M1-28 and WP-M1-29 (research). | [DERIVED §4.1] |
 
 | Lane | Sequence (→ = after merge; ∥ = parallel) | Critical initiative(s) | Marker |
 |---|---|---|---|
@@ -1372,7 +1370,7 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 | Role | M1 responsibilities | WPs | Ref |
 |---|---|---|---|
 | CEO | Answer OB-01 (OQ-03 blocking); set the project `active`; veto window on DR-AD01 (GOV-T3). No NUC session in M1. | 01 (answers), 37 (veto) | GOV-R0, GOV-DR1..DR8 |
-| cto | Plan cycle: enqueue research/qa jobs as dependencies merge (GOV-HQ9) and integrate their PRs (cto-cycle step 3); record escalation answers/defaults (GOV-ES6) and apply re-plan triggers (§11); write the VM-10 values into the WP-M1-41 row; after WP-M1-37: GOV-T3 notice and the DR-AD01 file paths once into the rows of 52/54/56/57, then remove their hold; WIP per M1-E2; M2 plan job after DR-AD01 (RP-07); HQ-side M1-A6/A7. | all (supply), 37, 41, 52..57 | GOV-R1, GOV-DR10..DR21 |
+| cto | Plan cycle: set backlog rows (`issue_kind`, `planned`) and remove `hq:hold` per the §4.1 gate column (GOV-HQ9); record escalation answers/defaults (GOV-ES6) and apply re-plan triggers (§11); write the VM-10 values into the WP-M1-41 row; after WP-M1-37: GOV-T3 notice and the DR-AD01 file paths once into the rows of 52/54/56/57, then remove their hold; WIP per M1-E2; M2 plan job after DR-AD01 (RP-07); HQ-side M1-A7. | all (supply), 37, 41, 52..57 | GOV-R1, GOV-DR10..DR21 |
 | engineer | 22 implement WPs incl. the two stack slices (experiments/), TD rows for deliberate shortcuts, L1 credit proposals (WP-M1-38, WP-M1-57) | 02, 03, 05, 07, 09, 11, 12, 15, 16, 17, 21, 23, 26, 32, 33, 35, 38, 42, 52, 54, 56, 57 | GOV-R2 |
 | researcher | 7 research WPs: scans and licence pre-screens, stack comparison and DR-AD01 ADR draft, live-pitch part 1, strand L1 experiments, register rows, technology-candidates.md updates | 28, 29, 37, 43, 47, 49, 50 | GOV-R3 |
 | qa | 6 qa WPs: corpus and RC-SIM evidence runs on the host, credit PRs ML-C19/ML-C23, VM-08, exit pack | 14, 22, 25, 27, 40, 61 | GOV-R4 |
@@ -1396,9 +1394,9 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 | R-25 scope escape | false RC-SIM evidence | 23, 25, 26, 27, 33, 35, 43, 47 | PID-in-scope check built first (WP-M1-23); invalid runs never count (M1-R2) | any invalid run |
 | R-26 stack mismatch | DR-AD01 | 28, 33, 35, 37, 52 | two slices + reserve; DR-TC05 weighted high; OQ-25 + veto window; skeleton tests the choice while small | DR-AD01; M1 exit review |
 | R-27 reference/product drift | codec and scoring | 09, 38, 54, 57 | conformance suites before product code; TD rows | conformance subset gaps |
-| R-29, R-32 HQ misrouting | research/qa/docs WPs | all non-implement | `delivery`, `backlog_issue_kind`; GOV-HQ9 issue_kind rule; M1-A3, M1-A6 | first misrouted job |
+| R-29, R-32 HQ misrouting | research/qa/docs WPs | all non-implement | `delivery`, `backlog_issue_kind`; GOV-HQ9 issue_kind rule | first misrouted job |
 | R-33 DR-AD01 slips | CP-A blocked | 33, 35, 37, 52..57 | timeboxes per slice; reserve bundle; RP-02; ML-T1 track unaffected | slice timebox extension used |
-| R-34 research/qa latency | 7 research/qa WPs on CP-B | 14, 22, 25, 27, 47, 49, 50 | M1-A6 (GOV-H2/H8); fallback about 3 cto cycles per WP (M1-CP-L) | ready research/qa WP waits > 1 cto cycle |
+| R-34 research/qa latency | 7 research/qa WPs on CP-B | 14, 22, 25, 27, 47, 49, 50 | backlog `issue_kind` research/qa (GOV-HQ9, M1-A4); M1-CP-L | ready research/qa WP waits > 1 cto cycle |
 | R-07 residual bias | DS-CUR | 21, 22 | screening parameters frozen before any candidate run | — |
 | R-10 research drift | strand L1 work | 43, 47, 49, 50 | ADR-0013 fields per F3 WP; L1 without thresholds; one-job timeboxes | timebox extension requested |
 | R-02 licence | candidates, songs, datasets | 26, 28, 29, 33, 35, 37, 43, 47, 49, 50 | M1-R3 / ADR-0027; eval-only marking; licence check in WP-M1-02 | unregistered in-scope item in a PR |
@@ -1463,6 +1461,6 @@ Absorbed IDs (merged WP keeps the lowest ID): 04→03, 06→05, 10→09, 13→12
 | Item | Reference |
 |---|---|
 | Decisions | ADR-0026 (M1 scope, WP cut and gating conventions), ADR-0027 (third-party register scope) |
-| New risks | R-32 (docs WPs pulled as implement), R-33 (DR-AD01 slip), R-34 (research/qa latency under GOV-HQ9), R-35 (DS-REC-R realism; M2) |
+| New risks | R-32 (docs WPs pulled as implement), R-33 (DR-AD01 slip), R-34 (research/qa on the critical path), R-35 (DS-REC-R realism; M2) |
 | Open questions | none added; OB-01 bundles existing OQ rows |
 | Pointer edits | docs/README.md planning row; docs/planning/README.md; governance.md GOV-HQ9 (issue_kind rule); process.md GOV-DOD3 and docs/legal/third-party.md (ADR-0027); development-roadmap.md DR-N30 kind |
