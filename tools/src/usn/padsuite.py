@@ -64,6 +64,16 @@ CATALOGUE = frozenset(
 )
 
 
+def validate(index, responses, requests):
+    response = responses[index]
+    if (
+        not isinstance(response, dict)
+        or response.get("version") != flow.VERSION
+        or response.get("ok") is not True
+    ):
+        raise ValueError(f"{requests[index]['op']}: rejected or invalid response")
+
+
 def run(impl, scripts=None, timeout=5):
     scripts = SCRIPTS if scripts is None else scripts
     failures = {
@@ -94,17 +104,8 @@ def run(impl, scripts=None, timeout=5):
             if len(responses) != len(requests):
                 raise ValueError("response count mismatch")
 
-            def validate(index):
-                response = responses[index]
-                if (
-                    not isinstance(response, dict)
-                    or response.get("version") != flow.VERSION
-                    or response.get("ok") is not True
-                ):
-                    raise ValueError(f"{requests[index]['op']}: rejected or invalid response")
-
-            validate(0)
-            validate(1)
+            validate(0, responses, requests)
+            validate(1, responses, requests)
             initial = responses[1].get("state")
             if (
                 not isinstance(initial, dict)
@@ -114,8 +115,8 @@ def run(impl, scripts=None, timeout=5):
             ):
                 raise ValueError("invalid initial state")
             for index, (button, screen, focus) in enumerate(steps):
-                validate(2 + index * 2)
-                validate(3 + index * 2)
+                validate(2 + index * 2, responses, requests)
+                validate(3 + index * 2, responses, requests)
                 state = responses[3 + index * 2].get("state")
                 connected = button != "disconnect"
                 if not isinstance(state, dict) or state.get("connected") is not connected:
