@@ -72,6 +72,7 @@ def test_generated_library(tmp_path):
     doc = rss.build(manifest, split, out, root, work)
     assert len(doc["songs"]) == 11 and doc["v1_n"] == 0 and rss.BIAS in doc["bias"]
     assert all(e["strata"]["language"] == "english" for e in doc["songs"])
+    assert rss.build(manifest, split, work / "again", root, work) == doc
     assert not list((out / "inputs").rglob("*.txt"))
     assert len(list((out / "inputs" / "V2").rglob("*.lyrics"))) == 11
     assert all(p.read_text() == "la\n" for p in (out / "inputs" / "V2").rglob("*.lyrics"))
