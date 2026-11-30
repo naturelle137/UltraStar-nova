@@ -53,3 +53,11 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 | `usn-codec parse FILE.txt` | reference classic-codec verdict as JSON (`status`, `reasons[]`, song model v0 or null); exit 0 ok/warning, 1 fatal, 2 I/O error. CLI contract: `tests/conformance/codec/README.md` |
 | `usn-conformance codec --impl "CMD"` | run all `tests/conformance/codec/cases` against any command implementing that contract; exit 1 on any failure |
 | `usn-conformance seed [--seed S]` | rewrite the codec cases from the DS-FIX generator (a test fails on drift) |
+
+| Command | Purpose |
+|---|---|
+| `usn-corpus manifest [--out FILE] [--commit-copy NAME]` | WP-M1-12: walk `USN_CORPUS_DIR` (read-only; unset → exit 2), parse every `.txt` with `usn-codec`, write JSON lines (header line + one record per song) to `$USN_WORK_DIR/manifests/corpus.jsonl`. Record: `id` (sha256 of `.txt` hash + audio hash; path-independent), relative `txt`/`audio`, hashes, `audio_duration_s` (WAV only), `notes_end_s`, `status`, `reasons[]` (`code, severity, line` only; codec messages can quote lyrics and are dropped), `bpm, language, year, genre, voices, encoding`. No title/artist/lyrics. Manifest reasons: `RC-MAN-TXT-UNREADABLE`, `-AUDIO-MISSING`, `-AUDIO-UNREADABLE`, `-AUDIO-OUTSIDE-CORPUS`, `-DURATION-UNKNOWN`, `-DUPLICATE-ID`. `--commit-copy NAME` also writes `docs/evidence/manifests/NAME.jsonl` (fails if it exists) |
+| `usn-corpus gate-c --version vN --seed S [--manifest FILE]` | DS-GATE-C: 30 songs, proportional (largest remainder) over duration × decade × tempo cells; eligible = non-fatal `.txt` with audio, unique id. Writes `docs/evidence/splits/gate-c-vN.json` (ids, seed, procedure `gate-c/1`, manifest sha256, per-cell counts) |
+| `usn-corpus split --version vN --seed S [--manifest FILE] [--ids FILE]` | DS-DEV/DS-HO: n_HO = min(max(100, round(0.3 n)), round(0.5 n)); stratified by language × decade × tempo × solo/duet; `--ids` restricts to the DS-CUR id list. Writes `docs/evidence/splits/split-vN.json` (`ho_ids`, `dev_ids`, procedure `split/1`) |
+
+Selection is a pure function of (manifest, seed, procedure version); written versions are created exclusively, so a frozen version cannot be overwritten. Class edges (duration 150/240/330 s) are `[PROPOSAL]`; tempo classes follow KPI-G16.
