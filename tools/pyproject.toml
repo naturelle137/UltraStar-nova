@@ -17,6 +17,7 @@ usn-audio = "usn.audio:main"
 usn-fixtures = "usn.fixtures:main"
 usn-codec = "usn.codec:main"
 usn-conformance = "usn.conformance:main"
+usn-corpus = "usn.corpus:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
