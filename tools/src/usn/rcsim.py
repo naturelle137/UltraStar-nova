@@ -205,9 +205,27 @@ def igpu_env(nodes: list[dict], vendor: str) -> dict[str, str]:
         if n["vendor"] == vendor and n["pci"]:
             return {
                 "DRI_PRIME": "pci-" + re.sub(r"[:.]", "_", n["pci"]),
-                "MESA_VK_DEVICE_SELECT": f"{vendor[2:]}:{n['device'][2:]}",
+                # "!": Mesa enumerates only this device, so the dGPU is absent from Vulkan
+                "MESA_VK_DEVICE_SELECT": f"{vendor[2:]}:{n['device'][2:]}!",
             }
     return {}
+
+
+def vulkan_gpus(text: str) -> list[tuple[str, str]]:
+    """(vendorID, deviceType) per physical GPU in `vulkaninfo --summary`; CPU devices excluded."""
+    out = []
+    for blk in re.split(r"(?=vendorID\s*=)", text)[1:]:
+        vendor = re.match(r"vendorID\s*=\s*(0x[0-9a-fA-F]+)", blk)
+        dtype = re.search(r"deviceType\s*=\s*(\S+)", blk)
+        kind = dtype.group(1) if dtype else ""
+        if vendor and kind != "PHYSICAL_DEVICE_TYPE_CPU":
+            out.append((vendor.group(1).lower(), kind))
+    return out
+
+
+def _enumerate_ok(gpus: list[tuple[str, str]], igpu_vendor: str) -> bool:
+    """Exactly one GPU is visible: the integrated one (vendor alone cannot tell iGPU from dGPU)."""
+    return gpus == [(igpu_vendor, "PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU")]
 
 
 # ---------- inner wrapper (runs inside the scope) ----------
@@ -472,6 +490,18 @@ def check_a(cfg: dict, work: Path) -> dict:
     res["affinity"] = {
         "ok": r["valid"] and json.loads(got or "[]") == cfg["scope"]["product_cpus"],
         "got": got, "expected": cfg["scope"]["product_cpus"], "run_id": r["run_id"],
+    }  # fmt: skip
+    code = (
+        "import subprocess as s;"
+        "print(s.run(['vulkaninfo','--summary'],capture_output=1,text=1).stdout)"
+    )
+    r = run(
+        cfg, "LC-0", [sys.executable, "-c", code], work, run_id=f"chk-a-gpu-{tag}", capture=True
+    )
+    vendors = vulkan_gpus((Path(r["run_dir"]) / "stdout.txt").read_text())
+    res["dgpu_absent"] = {  # node stays visible (rootless); the API hides it
+        "ok": r["valid"] and _enumerate_ok(vendors, cfg["gpu"]["vendor"]),
+        "vulkan_gpus": vendors, "expected": cfg["gpu"]["vendor"], "run_id": r["run_id"],
     }  # fmt: skip
     gib_cap = float(cfg["scope"]["memory_max"].rstrip("G"))
     gib = gib_cap + 1
