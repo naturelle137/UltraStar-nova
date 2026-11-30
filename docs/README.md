@@ -31,7 +31,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | Integrated strategic roadmap | strategy/strategic-roadmap.md (SR-) | approved |
 | Development roadmap | development/development-roadmap.md (DR-) | approved |
 | Governance and process | governance/governance.md, governance/process.md (GOV-) | approved |
-| Operational plan (current milestone M1; WP-M1-) | planning/README.md → planning/milestone-01.md (+ milestone-01-issues.yaml) | draft |
+| Operational plan (current milestone M1; WP-M1-) | planning/README.md → planning/milestone-01.md (+ milestone-01-issues.yaml) | approved |
 | CEO brief, language, licensing, principles | sources/src-00-ceo-brief.md | source |
 | Source conflicts and their handling | sources/README.md | living |
 | Licence scopes | legal/licensing.md | living |
