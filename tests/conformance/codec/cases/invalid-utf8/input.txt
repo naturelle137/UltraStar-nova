@@ -1,0 +1,20 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song invalid-utf8
+#ARTIST:USN Fixture Generator
+#AUDIO:invalid-utf8.wav
+#BPM:240
+#GAP:1360
+: 2 5 4 so
+: 7 3 7 so
+: 10 6 5 ra 
+- 16
+: 20 6 2 vu
+: 27 6 -1 ho
+: 33 4 2 ne
+: 37 5 1 ko 
+- 42
+: 47 4 -2 da
+: 52 4 -3 ti
+: 56 6 -4 so 
+E
+#COMMENT:ÿþ

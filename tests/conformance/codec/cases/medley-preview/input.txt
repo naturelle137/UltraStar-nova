@@ -1,0 +1,21 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song medley-preview
+#ARTIST:USN Fixture Generator
+#AUDIO:medley-preview.wav
+#BPM:180
+#GAP:1290
+#PREVIEWSTART:2.5
+#MEDLEYSTARTBEAT:8
+#MEDLEYENDBEAT:40
+: 6 2 7 ko 
+: 9 4 10 vu
+: 13 4 8 gi 
+- 17
+: 22 4 5 ne 
+: 26 2 5 ba 
+: 29 5 2 pa 
+- 34
+: 38 6 5 lu 
+: 44 3 5 gi 
+: 47 3 7 ne 
+E

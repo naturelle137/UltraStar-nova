@@ -1,0 +1,155 @@
+{
+  "schema": "usn.song-model/0",
+  "metadata": {
+    "title": "Synthetic Song timing-tags",
+    "artist": "USN Fixture Generator",
+    "language": null,
+    "year": null,
+    "genre": null
+  },
+  "media": {
+    "audio": "timing-tags.wav",
+    "accompaniment": null,
+    "video": "timing-tags.mp4",
+    "cover": null
+  },
+  "timing": {
+    "bpm": 180.0,
+    "beat_s": 0.08333333333333333,
+    "gap_s": 0.4,
+    "start_s": 1.5,
+    "end_s": 9.0,
+    "video_gap_s": -0.5,
+    "preview_start_s": null,
+    "medley": null
+  },
+  "voices": [
+    {
+      "id": "P1",
+      "lines": [
+        {
+          "notes": [
+            {
+              "start_s": 0.566667,
+              "duration_s": 0.416667,
+              "start_beat": 2,
+              "duration_beat": 5,
+              "pitch": 65,
+              "kind": "normal",
+              "text": "pa ",
+              "confidence": null
+            },
+            {
+              "start_s": 0.983333,
+              "duration_s": 0.5,
+              "start_beat": 7,
+              "duration_beat": 6,
+              "pitch": 68,
+              "kind": "normal",
+              "text": "ra",
+              "confidence": null
+            },
+            {
+              "start_s": 1.483333,
+              "duration_s": 0.166667,
+              "start_beat": 13,
+              "duration_beat": 2,
+              "pitch": 66,
+              "kind": "normal",
+              "text": "gi ",
+              "confidence": null
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "start_s": 2.066667,
+              "duration_s": 0.25,
+              "start_beat": 20,
+              "duration_beat": 3,
+              "pitch": 64,
+              "kind": "normal",
+              "text": "ho",
+              "confidence": null
+            },
+            {
+              "start_s": 2.316667,
+              "duration_s": 0.5,
+              "start_beat": 23,
+              "duration_beat": 6,
+              "pitch": 67,
+              "kind": "normal",
+              "text": "ne",
+              "confidence": null
+            },
+            {
+              "start_s": 2.9,
+              "duration_s": 0.25,
+              "start_beat": 30,
+              "duration_beat": 3,
+              "pitch": 64,
+              "kind": "normal",
+              "text": "pa ",
+              "confidence": null
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "start_s": 3.566667,
+              "duration_s": 0.333333,
+              "start_beat": 38,
+              "duration_beat": 4,
+              "pitch": 64,
+              "kind": "normal",
+              "text": "ho",
+              "confidence": null
+            },
+            {
+              "start_s": 3.983333,
+              "duration_s": 0.333333,
+              "start_beat": 43,
+              "duration_beat": 4,
+              "pitch": 66,
+              "kind": "normal",
+              "text": "da",
+              "confidence": null
+            },
+            {
+              "start_s": 4.4,
+              "duration_s": 0.5,
+              "start_beat": 48,
+              "duration_beat": 6,
+              "pitch": 69,
+              "kind": "normal",
+              "text": "mi",
+              "confidence": null
+            },
+            {
+              "start_s": 4.983333,
+              "duration_s": 0.166667,
+              "start_beat": 55,
+              "duration_beat": 2,
+              "pitch": 68,
+              "kind": "normal",
+              "text": "mi ",
+              "confidence": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "segments": [],
+  "provenance": {
+    "origin": "classic",
+    "stamp": null,
+    "source": {
+      "format": "ultrastar-txt",
+      "format_version": "1.0.0",
+      "encoding": "utf-8"
+    }
+  }
+}

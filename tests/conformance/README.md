@@ -1,3 +1,6 @@
 # tests/conformance/
 
 Language-neutral conformance suites (inputs + expected JSON + reason codes) for the classic codec, scoring rules and song-model invariants (ADR-0022). Consumed by `tools/` and the product. Text only; no media.
+
+- `song-model/schema-v0.json`: song model v0 (DR-IF01) as JSON Schema; its `x-usn-invariants` list the checks the schema cannot express (`usn.songmodel.INVARIANTS`).
+- `codec/`: classic `.txt` codec cases, variant and reason-code catalogues, CLI contract (README there).

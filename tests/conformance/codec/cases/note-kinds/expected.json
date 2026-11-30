@@ -1,0 +1,219 @@
+{
+  "schema": "usn.song-model/0",
+  "metadata": {
+    "title": "Synthetic Song note-kinds",
+    "artist": "USN Fixture Generator",
+    "language": null,
+    "year": null,
+    "genre": null
+  },
+  "media": {
+    "audio": "note-kinds.wav",
+    "accompaniment": null,
+    "video": null,
+    "cover": null
+  },
+  "timing": {
+    "bpm": 180.0,
+    "beat_s": 0.08333333333333333,
+    "gap_s": 0.45,
+    "start_s": null,
+    "end_s": null,
+    "video_gap_s": null,
+    "preview_start_s": null,
+    "medley": null
+  },
+  "voices": [
+    {
+      "id": "P1",
+      "lines": [
+        {
+          "notes": [
+            {
+              "start_s": 0.45,
+              "duration_s": 0.333333,
+              "start_beat": 0,
+              "duration_beat": 4,
+              "pitch": 67,
+              "kind": "normal",
+              "text": "pa",
+              "confidence": null
+            },
+            {
+              "start_s": 0.783333,
+              "duration_s": 0.333333,
+              "start_beat": 4,
+              "duration_beat": 4,
+              "pitch": 70,
+              "kind": "golden",
+              "text": "ko",
+              "confidence": null
+            },
+            {
+              "start_s": 1.116667,
+              "duration_s": 0.25,
+              "start_beat": 8,
+              "duration_beat": 3,
+              "pitch": 70,
+              "kind": "freestyle",
+              "text": "so",
+              "confidence": null
+            },
+            {
+              "start_s": 1.366667,
+              "duration_s": 0.5,
+              "start_beat": 11,
+              "duration_beat": 6,
+              "pitch": 73,
+              "kind": "rap",
+              "text": "lu ",
+              "confidence": null
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "start_s": 2.283333,
+              "duration_s": 0.5,
+              "start_beat": 22,
+              "duration_beat": 6,
+              "pitch": 70,
+              "kind": "rap-golden",
+              "text": "ti",
+              "confidence": null
+            },
+            {
+              "start_s": 2.866667,
+              "duration_s": 0.416667,
+              "start_beat": 29,
+              "duration_beat": 5,
+              "pitch": 67,
+              "kind": "rap-golden",
+              "text": "ne",
+              "confidence": null
+            },
+            {
+              "start_s": 3.283333,
+              "duration_s": 0.416667,
+              "start_beat": 34,
+              "duration_beat": 5,
+              "pitch": 68,
+              "kind": "rap-golden",
+              "text": "fe",
+              "confidence": null
+            },
+            {
+              "start_s": 3.7,
+              "duration_s": 0.166667,
+              "start_beat": 39,
+              "duration_beat": 2,
+              "pitch": 69,
+              "kind": "normal",
+              "text": "da ",
+              "confidence": null
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "start_s": 4.2,
+              "duration_s": 0.166667,
+              "start_beat": 45,
+              "duration_beat": 2,
+              "pitch": 66,
+              "kind": "normal",
+              "text": "ne",
+              "confidence": null
+            },
+            {
+              "start_s": 4.45,
+              "duration_s": 0.416667,
+              "start_beat": 48,
+              "duration_beat": 5,
+              "pitch": 63,
+              "kind": "rap-golden",
+              "text": "pa ",
+              "confidence": null
+            },
+            {
+              "start_s": 4.866667,
+              "duration_s": 0.5,
+              "start_beat": 53,
+              "duration_beat": 6,
+              "pitch": 60,
+              "kind": "rap-golden",
+              "text": "ne ",
+              "confidence": null
+            },
+            {
+              "start_s": 5.366667,
+              "duration_s": 0.333333,
+              "start_beat": 59,
+              "duration_beat": 4,
+              "pitch": 63,
+              "kind": "normal",
+              "text": "da ",
+              "confidence": null
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "start_s": 6.116667,
+              "duration_s": 0.416667,
+              "start_beat": 68,
+              "duration_beat": 5,
+              "pitch": 65,
+              "kind": "rap",
+              "text": "ko",
+              "confidence": null
+            },
+            {
+              "start_s": 6.533333,
+              "duration_s": 0.25,
+              "start_beat": 73,
+              "duration_beat": 3,
+              "pitch": 66,
+              "kind": "golden",
+              "text": "ho",
+              "confidence": null
+            },
+            {
+              "start_s": 6.783333,
+              "duration_s": 0.25,
+              "start_beat": 76,
+              "duration_beat": 3,
+              "pitch": 63,
+              "kind": "normal",
+              "text": "gi ",
+              "confidence": null
+            },
+            {
+              "start_s": 7.116667,
+              "duration_s": 0.25,
+              "start_beat": 80,
+              "duration_beat": 3,
+              "pitch": 65,
+              "kind": "normal",
+              "text": "gi ",
+              "confidence": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "segments": [],
+  "provenance": {
+    "origin": "classic",
+    "stamp": null,
+    "source": {
+      "format": "ultrastar-txt",
+      "format_version": "1.0.0",
+      "encoding": "utf-8"
+    }
+  }
+}

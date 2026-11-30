@@ -47,3 +47,9 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 | `usn-audio at02 selftest [--delay-ms D] [--quantum N]` | inject stereo clicks (R delayed by D), record the monitor, fail if recovered delay is off by more than one quantum (default 1024 samples); needs host PipeWire + `USN_WORK_DIR`, not usn-dev |
 | `usn-fixtures generate --set ds-fix-txt [--seed S] [--out DIR]` | seeded DS-FIX classic `.txt` (every DR-IF02 variant class + defect cases, each with `oracle.json`); default out `tests/fixtures/txt/` (committed, synthetic text only); same seed → byte-identical |
 | `usn-fixtures generate --set ds-fix-audio [--seed S]` | harmonic-tone WAVs (48 kHz mono) + sync song (click markers + `sync-song.markers.json`) into `$USN_WORK_DIR/fixtures`; never committed. pytest fixture `ds_fix_audio` generates them into tmp on demand |
+
+| Command | Purpose |
+|---|---|
+| `usn-codec parse FILE.txt` | reference classic-codec verdict as JSON (`status`, `reasons[]`, song model v0 or null); exit 0 ok/warning, 1 fatal, 2 I/O error. CLI contract: `tests/conformance/codec/README.md` |
+| `usn-conformance codec --impl "CMD"` | run all `tests/conformance/codec/cases` against any command implementing that contract; exit 1 on any failure |
+| `usn-conformance seed [--seed S]` | rewrite the codec cases from the DS-FIX generator (a test fails on drift) |

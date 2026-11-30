@@ -1,0 +1,19 @@
+#ENCODING:KLINGON
+#TITLE:Synthetic Song encoding-unsupported
+#ARTIST:USN Fixture Generator
+#AUDIO:encoding-unsupported.wav
+#BPM:150
+#GAP:1760
+: 1 2 2 ko
+: 4 5 0 ho 
+: 10 3 2 mi 
+- 13
+: 17 4 5 ba 
+: 22 5 8 lu
+: 27 6 6 so 
+- 33
+: 37 4 3 fe 
+: 42 5 0 gi 
+: 48 4 1 so
+: 52 4 0 ti 
+E

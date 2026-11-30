@@ -1,0 +1,11 @@
+{
+  "id": "invalid-header-value",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "warning",
+    "reasons": [
+      "RC-TXT-HDR-VALUE-INVALID"
+    ]
+  }
+}

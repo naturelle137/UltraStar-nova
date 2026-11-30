@@ -1,0 +1,79 @@
+# Reason-code catalogue (DR-IF02). severity fatal: no model (status fatal); warning: model produced
+# (status warning), the defect was repaired as described. Mirrored by usn.codec.SEVERITY (test-enforced).
+# Every code has >= 1 case.
+- id: RC-TXT-FILE-EMPTY
+  severity: fatal
+  meaning: "file is empty or whitespace only"
+  case: empty-file
+- id: RC-TXT-ENC-INVALID-UTF8
+  severity: fatal
+  meaning: "BOM or #VERSION >= 1 requires UTF-8 and the bytes are not valid UTF-8"
+  case: invalid-utf8
+- id: RC-TXT-ENC-UNSUPPORTED
+  severity: fatal
+  meaning: "#ENCODING names an unknown charset, or the bytes are undecodable in the legacy charset"
+  case: encoding-unsupported
+- id: RC-TXT-VERSION-UNSUPPORTED
+  severity: fatal
+  meaning: "#VERSION is not a 1.x version"
+  case: unsupported-version
+- id: RC-TXT-HDR-BPM-MISSING
+  severity: fatal
+  meaning: "#BPM absent"
+  case: missing-bpm
+- id: RC-TXT-HDR-BPM-INVALID
+  severity: fatal
+  meaning: "#BPM not a finite number > 0"
+  case: invalid-bpm
+- id: RC-TXT-HDR-AUDIO-MISSING
+  severity: fatal
+  meaning: "neither #AUDIO nor #MP3 present"
+  case: missing-audio
+- id: RC-TXT-HDR-TITLE-MISSING
+  severity: warning
+  meaning: "#TITLE absent or empty; metadata.title is null"
+  case: missing-title
+- id: RC-TXT-HDR-GAP-INVALID
+  severity: warning
+  meaning: "#GAP not a number; 0 is used"
+  case: invalid-gap
+- id: RC-TXT-HDR-DUPLICATE
+  severity: warning
+  meaning: "a header tag repeats; the last value wins"
+  case: duplicate-header
+- id: RC-TXT-HDR-VALUE-INVALID
+  severity: warning
+  meaning: "optional tag (START END VIDEOGAP PREVIEWSTART MEDLEY* YEAR) has an unparsable value; field is null"
+  case: invalid-header-value
+- id: RC-TXT-BODY-NO-NOTES
+  severity: fatal
+  meaning: "no usable note after repairs"
+  case: no-notes
+- id: RC-TXT-BODY-END-MISSING
+  severity: warning
+  meaning: "no E end marker; all lines up to end of file are used"
+  case: missing-end-marker
+- id: RC-TXT-BPM-CHANGE-UNSUPPORTED
+  severity: fatal
+  meaning: "variable-BPM line (B ...) present"
+  case: bpm-change-unsupported
+- id: RC-TXT-NOTE-MALFORMED
+  severity: fatal
+  meaning: "note or line-break line does not match its grammar (non-integer field, negative duration, stray line)"
+  case: malformed-note
+- id: RC-TXT-NOTE-KIND-UNKNOWN
+  severity: warning
+  meaning: "note kind marker unknown; the note is skipped"
+  case: unknown-note-kind
+- id: RC-TXT-NOTE-OVERLAP
+  severity: warning
+  meaning: "note starts inside the previous note of its voice; the previous note is truncated (dropped if that leaves no duration)"
+  case: overlapping-notes
+- id: RC-TXT-NOTE-ZERO-DURATION
+  severity: warning
+  meaning: "note with duration 0; the note is dropped"
+  case: zero-duration
+- id: RC-TXT-NOTE-ORDER
+  severity: fatal
+  meaning: "note starts before the previous note of its voice"
+  case: non-monotonic-start

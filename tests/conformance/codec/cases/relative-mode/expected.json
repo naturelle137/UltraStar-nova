@@ -1,0 +1,175 @@
+{
+  "schema": "usn.song-model/0",
+  "metadata": {
+    "title": "Synthetic Song relative-mode",
+    "artist": "USN Fixture Generator",
+    "language": null,
+    "year": null,
+    "genre": null
+  },
+  "media": {
+    "audio": "relative-mode.wav",
+    "accompaniment": null,
+    "video": null,
+    "cover": null
+  },
+  "timing": {
+    "bpm": 180.0,
+    "beat_s": 0.08333333333333333,
+    "gap_s": 0.66,
+    "start_s": null,
+    "end_s": null,
+    "video_gap_s": null,
+    "preview_start_s": null,
+    "medley": null
+  },
+  "voices": [
+    {
+      "id": "P1",
+      "lines": [
+        {
+          "notes": [
+            {
+              "start_s": 1.243333,
+              "duration_s": 0.333333,
+              "start_beat": 7,
+              "duration_beat": 4,
+              "pitch": 59,
+              "kind": "normal",
+              "text": "pa ",
+              "confidence": null
+            },
+            {
+              "start_s": 1.576667,
+              "duration_s": 0.5,
+              "start_beat": 11,
+              "duration_beat": 6,
+              "pitch": 60,
+              "kind": "normal",
+              "text": "ko ",
+              "confidence": null
+            },
+            {
+              "start_s": 2.076667,
+              "duration_s": 0.25,
+              "start_beat": 17,
+              "duration_beat": 3,
+              "pitch": 59,
+              "kind": "normal",
+              "text": "da",
+              "confidence": null
+            },
+            {
+              "start_s": 2.41,
+              "duration_s": 0.416667,
+              "start_beat": 21,
+              "duration_beat": 5,
+              "pitch": 60,
+              "kind": "normal",
+              "text": "ra ",
+              "confidence": null
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "start_s": 3.16,
+              "duration_s": 0.333333,
+              "start_beat": 30,
+              "duration_beat": 4,
+              "pitch": 59,
+              "kind": "normal",
+              "text": "mi ",
+              "confidence": null
+            },
+            {
+              "start_s": 3.493333,
+              "duration_s": 0.333333,
+              "start_beat": 34,
+              "duration_beat": 4,
+              "pitch": 58,
+              "kind": "normal",
+              "text": "lu",
+              "confidence": null
+            },
+            {
+              "start_s": 3.91,
+              "duration_s": 0.333333,
+              "start_beat": 39,
+              "duration_beat": 4,
+              "pitch": 58,
+              "kind": "normal",
+              "text": "ko ",
+              "confidence": null
+            },
+            {
+              "start_s": 4.243333,
+              "duration_s": 0.416667,
+              "start_beat": 43,
+              "duration_beat": 5,
+              "pitch": 61,
+              "kind": "normal",
+              "text": "ba ",
+              "confidence": null
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "start_s": 5.076667,
+              "duration_s": 0.5,
+              "start_beat": 53,
+              "duration_beat": 6,
+              "pitch": 58,
+              "kind": "normal",
+              "text": "da ",
+              "confidence": null
+            },
+            {
+              "start_s": 5.66,
+              "duration_s": 0.25,
+              "start_beat": 60,
+              "duration_beat": 3,
+              "pitch": 59,
+              "kind": "normal",
+              "text": "gi ",
+              "confidence": null
+            },
+            {
+              "start_s": 5.91,
+              "duration_s": 0.25,
+              "start_beat": 63,
+              "duration_beat": 3,
+              "pitch": 61,
+              "kind": "normal",
+              "text": "ba",
+              "confidence": null
+            },
+            {
+              "start_s": 6.243333,
+              "duration_s": 0.25,
+              "start_beat": 67,
+              "duration_beat": 3,
+              "pitch": 61,
+              "kind": "normal",
+              "text": "so ",
+              "confidence": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "segments": [],
+  "provenance": {
+    "origin": "classic",
+    "stamp": null,
+    "source": {
+      "format": "ultrastar-txt",
+      "format_version": "1.0.0",
+      "encoding": "utf-8"
+    }
+  }
+}
