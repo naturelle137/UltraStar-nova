@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# B-CAL v0 model (DR-DX07, ADR-0027 (b)): Whisper base, CTranslate2 form for CPU inference. Weights never in git.
+# Fetched into $USN_MODEL_DIR/<model>/<revision>/<file>; every file is re-verified before each B-CAL run.
+# Original openai/whisper base.pt sha256 ed3a0b6b1c0edf879ad9b11b1af5a0e6ab5db9205f891f668f8b0e6c6326e34e (not used at run time).
+model: whisper-base-ct2
+revision: ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66
+source: https://huggingface.co/Systran/faster-whisper-base
+licence: MIT
+runtime: faster-whisper
+files:
+  - file: config.json
+    url: https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/config.json
+    sha256: 56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a
+  - file: model.bin
+    url: https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/model.bin
+    sha256: d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9
+  - file: tokenizer.json
+    url: https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/tokenizer.json
+    sha256: fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab
+  - file: vocabulary.txt
+    url: https://huggingface.co/Systran/faster-whisper-base/resolve/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/vocabulary.txt
+    sha256: 34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913

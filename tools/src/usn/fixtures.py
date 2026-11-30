@@ -23,10 +23,12 @@ import json
 import math
 import random
 import sys
+import tomllib
 import wave
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from usn import fetch
 from usn.paths import REPO_ROOT, PathError, fail_json, resolve
 
 DEFAULT_SEED = 1
@@ -593,6 +595,24 @@ def write_synth(out: Path, name: str, model: dict, family: str, level, **kw) -> 
     return {"wav": str(wav), "pcm_sha256": truth["pcm_sha256"]}
 
 
+def _fetch_cmd(a) -> int:
+    try:
+        res = {}
+        df = tomllib.loads((Path(__file__).parent / "bcal-v0.toml").read_text())
+        if a.which in ("free-songs", "bcal-v0"):
+            ids = df["songs"] if a.which == "bcal-v0" else a.id
+            res["songs"] = fetch.fetch_songs(resolve("USN_WORK_DIR"), ids)
+        if a.which in ("bcal-v0-model", "bcal-v0"):
+            res["model"] = fetch.fetch_model(resolve("USN_MODEL_DIR"), df["model_manifest"])
+    except PathError as e:
+        return fail_json(e)
+    except (fetch.FetchError, OSError) as e:
+        print(json.dumps({"ok": False, "error": str(e)}))
+        return 1
+    print(json.dumps({"ok": True, **res}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="usn-fixtures")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -608,6 +628,11 @@ def main(argv: list[str] | None = None) -> int:
     y.add_argument("--transpose", type=int, default=0, help="semitones (voice register)")
     y.add_argument("--timbre", choices=["harmonic", "pure"], default="harmonic")
     y.add_argument("--vibrato-cents", type=float, default=20.0)
+    f = sub.add_parser("fetch", help="fetch hash-pinned free songs / B-CAL model (fail closed)")
+    f.add_argument(
+        "--set", required=True, choices=["free-songs", "bcal-v0-model", "bcal-v0"], dest="which"
+    )
+    f.add_argument("--id", action="append", help="free-songs only: song id (repeatable)")
     ls = sub.add_parser("library-scale", help="DS-LIB-SCALE synthetic library (WP-M2-02)")
     ls.add_argument("--size", required=True, type=int, choices=[500, 5000, 10000])
     ls.add_argument("--seed", type=int, default=DEFAULT_SEED)
@@ -617,6 +642,8 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--out", required=True, type=Path, help="JSON file under USN_WORK_DIR")
     q.add_argument("--per-class", type=int, default=20)
     a = ap.parse_args(argv)
+    if a.cmd == "fetch":
+        return _fetch_cmd(a)
     if a.cmd in ("library-scale", "queries"):
         from usn import libscale
 
