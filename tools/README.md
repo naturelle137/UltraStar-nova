@@ -76,3 +76,10 @@ Selection is a pure function of (manifest, seed, procedure version); written ver
 | `usn-report recompute REPORT` | rebuild the report from its runs under `USN_WORK_DIR` and compare byte for byte; exit 1 and list differing paths otherwise (GOV-RV2 precondition) |
 
 Candidate = importable module with `NAME`, `VERSION`, optional `MODELS` (`name@version` list) and `evaluate(song, ctx) -> float | list[float] | None` (`song` = lyric-free manifest record; list = repetitions; None = excluded, counted in `n_excluded`). CI methods (`usn.stats`, KPI-G06..G09): Wilson (shares; one-sided 95 % bound alongside), song-level percentile bootstrap (2000 resamples, run seed recorded), exact Poisson with rule of three at zero events, nearest-rank percentile with maximum below 20 samples, paired one-sided bootstrap bound (KPI-G07). Reports are canonical JSON without clock; the lyric-free guard refuses result rows with keys beyond `id, rep, value, strata`, non-plain stratum labels and any 64-hex string.
+
+| Command | Purpose |
+|---|---|
+| `usn-score batch --song TXT\|JSON --perf PITCH.json [--voice ID]` | reference scoring, rules v0 (DR-IF08): one JSON score (total, note points, line bonus, per-line/per-note results, exclusions, rule version, params); exit 0 ok, 1 invalid song/voice/track, 2 I/O. Spec and CLI contract: `tests/conformance/scoring/SPEC.md` |
+| `usn-conformance scoring --impl "CMD"` | run the scoring golden vectors against any `batch` implementation; exit 1 on any failure |
+| `usn-conformance kpi10` | KPI-10 F check: strict monotonicity of detune and shift families on 10 DS-SYN songs, silence ≤ 1 %; JSON report with rule version |
+| `usn-conformance seed-scoring` | rewrite the golden vectors (a test fails on drift) |
