@@ -72,7 +72,8 @@ def test_behaviour_mutants_are_caught():
         ("sorted-evening", {"members": sorted_evening}, "crud"),
         ("filter", {"filter": fold_free_filter}, "facets"),
     ):
-        failed = co.conformance(lambda p, hook=None, m=_mutant(**patch): m(p, hook))
+        m = _mutant(**patch)
+        failed = co.conformance(lambda p, hook=None, m=m: m(p, hook))
         assert expect in failed, name
 
 
@@ -110,7 +111,7 @@ def test_sequence_detects_a_diverging_store(tmp_path):
 
     with pytest.raises(AssertionError):
         for seed in range(8):
-            co.run_sequence(lambda: Bad(tmp_path / f"b{seed}.json"), seed, 400)
+            co.run_sequence(lambda seed=seed: Bad(tmp_path / f"b{seed}.json"), seed, 400)
 
 
 @pytest.mark.parametrize("size", co.SIZES)

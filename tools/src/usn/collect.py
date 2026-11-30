@@ -108,9 +108,7 @@ def oracle_filter(entries, **facets):
     """Naive reference: ids of entries matching all facets (C-4), sorted."""
     _check_facets(facets)
     want = {f: _norm(f, v) for f, v in facets.items()}
-    return sorted(
-        e["id"] for e in entries if all(facet_keys(e)[f] == v for f, v in want.items())
-    )
+    return sorted(e["id"] for e in entries if all(facet_keys(e)[f] == v for f, v in want.items()))
 
 
 def oracle_group(entries, by):
@@ -157,9 +155,11 @@ class Store(ABC):
     @abstractmethod
     def members(self, cid):
         """List of ``{"id", "missing"}``."""
+
     @abstractmethod
     def lists(self):
         """Sorted ``(cid, kind, name, count)``."""
+
     @abstractmethod
     def rescan(self, songs): ...
     @abstractmethod
@@ -285,7 +285,10 @@ class _Base(Store):
         return [{"id": i, "missing": self.state["songs"][i]["missing"]} for i in items]
 
     def lists(self):
-        return [(c, v["kind"], v["name"], len(v["items"])) for c, v in sorted(self.state["lists"].items())]
+        return [
+            (c, v["kind"], v["name"], len(v["items"]))
+            for c, v in sorted(self.state["lists"].items())
+        ]
 
     def rescan(self, songs):
         def op(st):
@@ -554,7 +557,7 @@ def conformance(factory):
         with tempfile.TemporaryDirectory(dir=resolve("USN_WORK_DIR")) as d:
             p = Path(d) / "store.json"
             try:
-                sc(lambda: factory(p))
+                sc(lambda p=p: factory(p))
             except Exception:
                 failed.append(name)
     with tempfile.TemporaryDirectory(dir=resolve("USN_WORK_DIR")) as d:
