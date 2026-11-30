@@ -47,6 +47,7 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 | `usn-audio at02 selftest [--delay-ms D] [--quantum N]` | inject stereo clicks (R delayed by D), record the monitor, fail if recovered delay is off by more than one quantum (default 1024 samples); needs host PipeWire + `USN_WORK_DIR`, not usn-dev |
 | `usn-fixtures generate --set ds-fix-txt [--seed S] [--out DIR]` | seeded DS-FIX classic `.txt` (every DR-IF02 variant class + defect cases, each with `oracle.json`); default out `tests/fixtures/txt/` (committed, synthetic text only); same seed → byte-identical |
 | `usn-fixtures generate --set ds-fix-audio [--seed S]` | harmonic-tone WAVs (48 kHz mono) + sync song (click markers + `sync-song.markers.json`) into `$USN_WORK_DIR/fixtures`; never committed. pytest fixture `ds_fix_audio` generates them into tmp on demand |
+| `usn-fixtures synth --song TXT\|JSON --family perfect\|detune\|shift\|silence [--level L] [--seed S] [--transpose ST] [--timbre harmonic\|pure] [--vibrato-cents C]` | DS-SYN performance from the song model (WAV 48 kHz mono + `.truth.json` with exact onset/f0 per note, no lyrics) into `$USN_WORK_DIR/synth`; `detune` L = % of pitched notes sung +300 cents (seeded, nested sets, round half up); `shift` L = beats late; `perfect`/`silence` take no level; freestyle/rap notes are never sung; same seed → identical output |
 
 | Command | Purpose |
 |---|---|

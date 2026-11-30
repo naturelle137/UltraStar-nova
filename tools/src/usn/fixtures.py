@@ -8,6 +8,10 @@ ds-fix-audio harmonic tone with light vibrato (48 kHz mono WAV, AT-01) from the 
              note sequences plus the sync song (click markers + marker JSON); written only
              under USN_WORK_DIR (never committed, check.sh guard).
 
+ds-syn       `synth`: DS-SYN synthetic performance rendered from a song model (classic .txt or
+             song-model JSON) with a graded error family (perfect, detune, shift, silence) and a
+             truth JSON; written only under USN_WORK_DIR.
+
 Same seed -> identical output. Only the standard library is used. The reason ids are the
 codes of the codec conformance catalogue (tests/conformance/codec/reason-codes.yaml).
 """
@@ -383,6 +387,24 @@ def _write_wav(path: Path, pcm: bytes) -> str:
     return hashlib.sha256(pcm).hexdigest()
 
 
+def _add_note(
+    buf: list[float],
+    s0: int,
+    s1: int,
+    base: float,
+    partials: tuple[int, ...] = (1, 2, 3, 4),
+    vib_semitones: float = 0.2,
+) -> None:
+    """Add one note (harmonic partials, 5.5 Hz vibrato fading in over 150 ms) to `buf`."""
+    phase, fade = 0.0, int(0.01 * SAMPLE_RATE)
+    for i in range(s1 - s0):
+        t = i / SAMPLE_RATE
+        vib = vib_semitones * min(1.0, t / 0.15) * math.sin(2 * math.pi * 5.5 * t)
+        phase += 2 * math.pi * base * 2 ** (vib / 12) / SAMPLE_RATE
+        env = min(1.0, i / fade, (s1 - s0 - i) / fade)
+        buf[s0 + i] += 0.25 * env * sum(math.sin(k * phase) / k for k in partials)
+
+
 def render_tone(song: Song, tail_s: float = 0.3) -> tuple[list[float], list[dict]]:
     """Harmonic tone (4 partials) with light vibrato (5.5 Hz, +-0.2 semitone) per note."""
     notes = [n for v in song.voices for line in v for n in line]
@@ -392,14 +414,8 @@ def render_tone(song: Song, tail_s: float = 0.3) -> tuple[list[float], list[dict
     for n in notes:
         t0, t1 = song.beat_time(n.start), song.beat_time(n.start + n.duration)
         s0, s1 = int(round(t0 * SAMPLE_RATE)), int(round(t1 * SAMPLE_RATE))
-        base, phase = 440.0 * 2 ** ((60 + n.pitch - 69) / 12), 0.0
-        fade = int(0.01 * SAMPLE_RATE)
-        for i in range(s1 - s0):
-            t = i / SAMPLE_RATE
-            f0 = base * 2 ** (0.2 * min(1.0, t / 0.15) * math.sin(2 * math.pi * 5.5 * t) / 12)
-            phase += 2 * math.pi * f0 / SAMPLE_RATE
-            env = min(1.0, i / fade, (s1 - s0 - i) / fade)
-            buf[s0 + i] += 0.25 * env * sum(math.sin(k * phase) / k for k in (1, 2, 3, 4))
+        base = 440.0 * 2 ** ((60 + n.pitch - 69) / 12)
+        _add_note(buf, s0, s1, base)
         truth.append({"start_s": t0, "end_s": t1, "pitch": n.pitch, "f0_hz": base})
     return buf, truth
 
@@ -445,6 +461,138 @@ def write_audio_set(out: Path, seed: int = DEFAULT_SEED) -> dict:
     return hashes
 
 
+# --- DS-SYN: synthetic performances with graded error families (metrics.md DS-SYN) ---------
+
+SYN_FAMILIES = ("perfect", "detune", "shift", "silence")
+DETUNE_CENTS = 300  # DS-SYN: detuned notes are sung 300 cents (3 semitones) too high
+PITCHED_KINDS = ("normal", "golden")  # freestyle/rap carry no pitch truth and render silent
+SYN_TAIL_S = 0.3
+
+
+def _share_count(n: int, share: float) -> int:
+    return min(n, int(math.floor(n * share / 100 + 0.5)))  # round half up
+
+
+def synth(
+    model: dict,
+    family: str,
+    level: float | None = None,
+    seed: int = DEFAULT_SEED,
+    transpose: int = 0,
+    timbre: str = "harmonic",
+    vibrato_cents: float = 20.0,
+) -> tuple[list[float], dict]:
+    """Render a DS-SYN performance of a song model; return (samples, truth).
+
+    perfect  reference pitch (+ `transpose` semitones into the chosen voice register), exact timing.
+    detune   `level` percent of the pitched notes (rounded half up; a seeded permutation, so the
+             sets of 30/60/100 % are nested) sung 300 cents high.
+    shift    every note starts `level` UltraStar beats late (duration unchanged).
+    silence  nothing is sung (all-zero samples of the full length).
+    Pitched notes are `normal` and `golden`; freestyle/rap notes are never sung. The truth JSON
+    holds exact onset and f0 per note and carries no lyric text.
+    """
+    if family not in SYN_FAMILIES:
+        raise ValueError(f"unknown family {family!r}")
+    if family in ("detune", "shift"):
+        if level is None or level < 0 or (family == "detune" and level > 100):
+            raise ValueError(f"family {family} needs --level (detune 0..100 %, shift >= 0 beats)")
+    elif level is not None:
+        raise ValueError(f"family {family} takes no --level")
+    if timbre not in ("harmonic", "pure"):
+        raise ValueError(f"unknown timbre {timbre!r}")
+    beat_s = model["timing"]["beat_s"]
+    notes = [
+        (vi, n)
+        for vi, v in enumerate(model["voices"])
+        for line in v["lines"]
+        for n in line["notes"]
+    ]
+    if not notes:
+        raise ValueError("song model has no notes")
+    pitched = [i for i, (_, n) in enumerate(notes) if n["kind"] in PITCHED_KINDS]
+    pset, detuned = set(pitched), set()
+    if family == "detune":
+        order = pitched[:]
+        _rng(seed, "synth-detune").shuffle(order)
+        detuned = set(order[: _share_count(len(pitched), level)])
+    shift_s = level * beat_s if family == "shift" else 0.0
+    partials = (1, 2, 3, 4) if timbre == "harmonic" else (1,)
+    last = max(n["start_s"] + n["duration_s"] for _, n in notes)
+    buf = [0.0] * int((last + shift_s + SYN_TAIL_S) * SAMPLE_RATE)
+    out = []
+    for i, (vi, n) in enumerate(notes):
+        sung = family != "silence" and i in pset
+        cents = DETUNE_CENTS if i in detuned else 0
+        ref_f0 = 440.0 * 2 ** ((n["pitch"] + transpose - 69) / 12)
+        f0 = ref_f0 * 2 ** (cents / 1200)
+        t0, t1 = n["start_s"] + shift_s, n["start_s"] + n["duration_s"] + shift_s
+        if sung:
+            s0, s1 = int(round(t0 * SAMPLE_RATE)), int(round(t1 * SAMPLE_RATE))
+            _add_note(buf, s0, s1, f0, partials, vibrato_cents / 100)
+        out.append(
+            {
+                "index": i,
+                "voice": vi,
+                "kind": n["kind"],
+                "pitched": i in pset,
+                "sung": sung,
+                "ref_start_s": n["start_s"],
+                "ref_end_s": n["start_s"] + n["duration_s"],
+                "ref_pitch": n["pitch"],
+                "ref_f0_hz": ref_f0,
+                "start_s": t0,
+                "end_s": t1,
+                "f0_hz": f0,
+                "detune_cents": cents,
+                "shift_beats": level if family == "shift" else 0,
+            }
+        )
+    pn = len(pitched)
+    truth = {
+        "schema": "usn.ds-syn-truth/0",
+        "family": family,
+        "level": level,
+        "seed": seed,
+        "transpose_semitones": transpose,
+        "timbre": timbre,
+        "vibrato_cents": vibrato_cents,
+        "vibrato_hz": 5.5,
+        "sample_rate": SAMPLE_RATE,
+        "beat_s": beat_s,
+        "pitched_notes": pn,
+        "detuned_notes": len(detuned),
+        "detuned_share": 100 * len(detuned) / pn if pn else 0.0,
+        "notes": out,
+    }
+    return buf, truth
+
+
+def load_model(path: Path) -> dict:
+    """Song model from a classic .txt (reference codec) or a song-model v0 JSON."""
+    from usn import codec, songmodel
+
+    if path.suffix.lower() == ".json":
+        model = json.loads(path.read_text(encoding="utf-8"))
+        problems = songmodel.verify_model(model)
+        if problems:
+            raise ValueError("invalid song model: " + "; ".join(problems[:3]))
+        return model
+    res = codec.parse(path.read_bytes())
+    if res.model is None:
+        raise ValueError("cannot parse song: " + ", ".join(r.code for r in res.reasons))
+    return res.model
+
+
+def write_synth(out: Path, name: str, model: dict, family: str, level, **kw) -> dict:
+    buf, truth = synth(model, family, level, **kw)
+    tag = family if level is None else f"{family}-{level:g}"
+    wav = out / f"{name}.{tag}.wav"
+    truth["pcm_sha256"] = _write_wav(wav, _pcm_bytes(buf))
+    (out / f"{name}.{tag}.truth.json").write_text(json.dumps(truth, indent=2) + "\n")
+    return {"wav": str(wav), "pcm_sha256": truth["pcm_sha256"]}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="usn-fixtures")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -452,7 +600,37 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--set", required=True, choices=["ds-fix-txt", "ds-fix-audio"], dest="which")
     g.add_argument("--seed", type=int, default=DEFAULT_SEED)
     g.add_argument("--out", type=Path, help="ds-fix-txt only (default tests/fixtures/txt)")
+    y = sub.add_parser("synth", help="render a DS-SYN performance (WAV + truth JSON)")
+    y.add_argument("--song", required=True, type=Path, help="classic .txt or song-model .json")
+    y.add_argument("--family", required=True, choices=SYN_FAMILIES)
+    y.add_argument("--level", type=float, help="detune: percent of notes; shift: UltraStar beats")
+    y.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    y.add_argument("--transpose", type=int, default=0, help="semitones (voice register)")
+    y.add_argument("--timbre", choices=["harmonic", "pure"], default="harmonic")
+    y.add_argument("--vibrato-cents", type=float, default=20.0)
     a = ap.parse_args(argv)
+    if a.cmd == "synth":
+        try:
+            out = resolve("USN_WORK_DIR") / "synth"
+            model = load_model(a.song)
+            res = write_synth(
+                out,
+                a.song.stem,
+                model,
+                a.family,
+                a.level,
+                seed=a.seed,
+                transpose=a.transpose,
+                timbre=a.timbre,
+                vibrato_cents=a.vibrato_cents,
+            )
+        except PathError as e:
+            return fail_json(e)
+        except (OSError, ValueError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}))
+            return 2
+        print(json.dumps({"ok": True, "family": a.family, "level": a.level, "seed": a.seed, **res}))
+        return 0
     if a.which == "ds-fix-txt":
         ids = write_txt_set(a.out or TXT_DIR, a.seed)
         print(json.dumps({"ok": True, "set": a.which, "seed": a.seed, "count": len(ids)}))
