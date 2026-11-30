@@ -39,9 +39,15 @@ def score(model: dict, reference: dict, performance: dict) -> dict:
     if reference.get("schema") != "usn.contour/1":
         raise ScoreError("reference schema must be usn.contour/1")
     try:
-        ref = load_track({"schema": "usn.pitch-track/0", "frames": [
-            [f["t_s"], f["f0_hz"], f["confidence"]] for f in reference["frames"]
-        ]})
+        ref = load_track(
+            {
+                "schema": "usn.pitch-track/0",
+                "frames": [
+                    [f["t_s"], f["f0_hz"], f["confidence"] if f["confidence"] is not None else 0]
+                    for f in reference["frames"]
+                ],
+            }
+        )
     except (KeyError, TypeError) as e:
         raise ScoreError(f"malformed reference: {e}") from e
     perf = load_track(performance)
@@ -80,10 +86,14 @@ def score(model: dict, reference: dict, performance: dict) -> dict:
             cents = 1200 * math.log2(actual / target)
             hits += abs((cents + 600) % 1200 - 600) <= 100 + 1e-9
     count = scored + sum(excluded.values())
-    return {"rules": {"id": "usn.contour-scoring-prototype/0", "version": "0"},
-            "scored_samples": scored, "hits": hits,
-            "agreement": hits / scored if scored else None,
-            "excluded": excluded, "excluded_share": sum(excluded.values()) / count if count else None}
+    return {
+        "rules": {"id": "usn.contour-scoring-prototype/0", "version": "0"},
+        "scored_samples": scored,
+        "hits": hits,
+        "agreement": hits / scored if scored else None,
+        "excluded": excluded,
+        "excluded_share": sum(excluded.values()) / count if count else None,
+    }
 
 
 def main(argv=None):
@@ -92,8 +102,10 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args(argv)
     try:
-        inputs = [json.loads(p.read_text(encoding="utf-8")) for p in
-                  (args.song, args.reference, args.perf)]
+        inputs = [
+            json.loads(p.read_text(encoding="utf-8"))
+            for p in (args.song, args.reference, args.perf)
+        ]
         print(json.dumps(score(*inputs), sort_keys=True, allow_nan=False))
     except (OSError, ValueError, TypeError) as e:
         print(f"usn.contourscore: {e}", file=sys.stderr)
