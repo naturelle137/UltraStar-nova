@@ -33,6 +33,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | Technology candidates under evaluation (research note) | development/research/technology-candidates.md (TCN-) | draft |
 | Governance and process | governance/governance.md, governance/process.md (GOV-) | approved |
 | Operational plan (current milestone M1; WP-M1-) | planning/README.md → planning/milestone-01.md (+ milestone-01-issues.yaml) | approved |
+| Management report of the bootstrap order | reports/2026-11-30-management-report.md | final |
 | CEO brief, language, licensing, principles | sources/src-00-ceo-brief.md | source |
 | Source conflicts and their handling | sources/README.md | living |
 | Licence scopes | legal/licensing.md | living |

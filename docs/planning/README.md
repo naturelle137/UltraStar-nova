@@ -21,4 +21,4 @@ Current milestone: **M1** – [milestone-01.md](milestone-01.md) (status approve
 |---|---|---|
 | [milestone-01.md](milestone-01.md) | M1 – evidence baseline (ML-T1), product-stack decision, walking skeleton | approved |
 | `milestone-01-issues.yaml` | M1 issue-creation input (37 WPs + 1 conditional) | approved |
-| `milestone-01-issue-map.md` | M1 WP → issue mapping (created by the coordinator) | not yet created |
+| [milestone-01-issue-map.md](milestone-01-issue-map.md) | M1 WP → issue mapping (#1–#37) | created 2026-11-30 |
