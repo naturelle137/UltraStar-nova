@@ -18,7 +18,7 @@ The hosted attempt was not permitted by CEO directive 11; hosted capabilities an
 
 Both earlier failures stay in the complete redacted [fixture logs](dr-ex17-host-logs.md). Cause of the first: the device lacked `ID_INPUT_JOYSTICK` and read access. Cause of the second: the corrected device used USB ID `045e:028e`, for which SDL reports `Xbox 360 Controller` instead of the uinput name, so the fixture's name comparison could never match; enumeration itself worked (observed with a debug print). The fix uses a pid.codes test ID that SDL does not map.
 
-The two failing runs ran in RC-SIM v0.1 (non-scope host/group CPU 75.27%/78.13% and 12.62%/28.23%, limit 10%) and are not performance evidence. The passing runs are functional, outside RC-SIM and on a loaded host; they carry no timing or performance claim.
+The two failing runs ran in RC-SIM v0.1 (non-scope host/group CPU 75.27%/78.13% and 12.62%/28.23%, limit 10%) and are not performance evidence. The passing runs are functional, outside RC-SIM, on a loaded host and on the default Vulkan device (AMD RX 6900 XT, not the iGPU); they carry no timing or performance claim.
 
 The [Gamescope source](https://github.com/ValveSoftware/gamescope/blob/master/src/main.cpp) describes the headless backend; the [kernel uinput documentation](https://docs.kernel.org/input/uinput.html) describes virtual devices. GitHub documents [runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing).
 
