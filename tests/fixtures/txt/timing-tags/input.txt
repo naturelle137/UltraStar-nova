@@ -1,0 +1,23 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song timing-tags
+#ARTIST:USN Fixture Generator
+#AUDIO:timing-tags.wav
+#BPM:180
+#GAP:400
+#START:1.5
+#END:9000
+#VIDEO:timing-tags.mp4
+#VIDEOGAP:-0.5
+: 2 5 5 pa 
+: 7 6 8 ra
+: 13 2 6 gi 
+- 15
+: 20 3 4 ho
+: 23 6 7 ne
+: 30 3 4 pa 
+- 33
+: 38 4 4 ho
+: 43 4 6 da
+: 48 6 9 mi
+: 55 2 8 mi 
+E

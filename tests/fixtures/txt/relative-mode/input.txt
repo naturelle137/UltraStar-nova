@@ -1,0 +1,22 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song relative-mode
+#ARTIST:USN Fixture Generator
+#AUDIO:relative-mode.wav
+#BPM:180
+#GAP:660
+#RELATIVE:YES
+: 7 4 -1 pa 
+: 11 6 0 ko 
+: 17 3 -1 da
+: 21 5 0 ra 
+- 26 30
+: 0 4 -1 mi 
+: 4 4 -2 lu
+: 9 4 -2 ko 
+: 13 5 1 ba 
+- 18 23
+: 0 6 -2 da 
+: 7 3 -1 gi 
+: 10 3 1 ba
+: 14 3 1 so 
+E

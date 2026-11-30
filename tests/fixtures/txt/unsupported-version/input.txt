@@ -1,0 +1,19 @@
+#VERSION:9.9.0
+#TITLE:Synthetic Song unsupported-version
+#ARTIST:USN Fixture Generator
+#AUDIO:unsupported-version.wav
+#BPM:120
+#GAP:590
+: 3 6 8 ho 
+: 10 4 10 ra
+: 14 5 7 mi
+: 19 3 4 ne 
+- 22
+: 27 5 2 ne 
+: 33 4 3 vu 
+: 37 3 0 ho 
+- 40
+: 45 4 0 mi 
+: 50 4 3 gi
+: 55 4 1 so 
+E

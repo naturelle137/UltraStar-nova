@@ -1,0 +1,11 @@
+{
+  "id": "zero-duration",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "warning",
+    "reasons": [
+      "RC-TXT-NOTE-ZERO-DURATION"
+    ]
+  }
+}

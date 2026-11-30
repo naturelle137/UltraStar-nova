@@ -1,0 +1,11 @@
+{
+  "id": "missing-title",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "warning",
+    "reasons": [
+      "RC-TXT-HDR-TITLE-MISSING"
+    ]
+  }
+}

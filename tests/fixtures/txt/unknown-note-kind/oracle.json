@@ -1,0 +1,11 @@
+{
+  "id": "unknown-note-kind",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "warning",
+    "reasons": [
+      "RC-TXT-NOTE-KIND-UNKNOWN"
+    ]
+  }
+}

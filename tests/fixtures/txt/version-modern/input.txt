@@ -1,0 +1,18 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song version-modern
+#ARTIST:USN Fixture Generator
+#AUDIO:version-modern.wav
+#BPM:240
+#GAP:550
+: 6 5 2 ne
+: 12 3 3 lu
+: 15 6 0 lu 
+- 21
+: 25 3 -2 da
+: 28 2 0 ko
+: 31 3 2 ne 
+- 34
+: 39 2 4 mi
+: 42 6 1 mi 
+: 48 3 -1 ne 
+E

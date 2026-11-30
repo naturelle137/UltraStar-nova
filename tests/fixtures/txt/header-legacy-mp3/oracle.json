@@ -1,0 +1,96 @@
+{
+  "id": "header-legacy-mp3",
+  "class": "variant",
+  "variant_class": "header-legacy-mp3",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 240.0,
+      "gap_ms": 230,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 0,
+                "duration": 2,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ne"
+              },
+              {
+                "start": 2,
+                "duration": 5,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "ho "
+              },
+              {
+                "start": 7,
+                "duration": 6,
+                "pitch": 2,
+                "kind": "normal",
+                "text": "gi "
+              }
+            ],
+            [
+              {
+                "start": 17,
+                "duration": 5,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "lu"
+              },
+              {
+                "start": 22,
+                "duration": 2,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "ne"
+              },
+              {
+                "start": 24,
+                "duration": 6,
+                "pitch": -1,
+                "kind": "normal",
+                "text": "ko "
+              }
+            ],
+            [
+              {
+                "start": 34,
+                "duration": 4,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ne"
+              },
+              {
+                "start": 38,
+                "duration": 6,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "gi "
+              },
+              {
+                "start": 44,
+                "duration": 5,
+                "pitch": -2,
+                "kind": "normal",
+                "text": "vu"
+              },
+              {
+                "start": 50,
+                "duration": 2,
+                "pitch": -2,
+                "kind": "normal",
+                "text": "vu "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

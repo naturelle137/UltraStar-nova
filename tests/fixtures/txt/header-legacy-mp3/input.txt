@@ -1,0 +1,18 @@
+#TITLE:Synthetic Song header-legacy-mp3
+#ARTIST:USN Fixture Generator
+#MP3:header-legacy-mp3.wav
+#BPM:240
+#GAP:230
+: 0 2 0 ne
+: 2 5 1 ho 
+: 7 6 2 gi 
+- 13
+: 17 5 4 lu
+: 22 2 1 ne
+: 24 6 -1 ko 
+- 30
+: 34 4 0 ne
+: 38 6 1 gi 
+: 44 5 -2 vu
+: 50 2 -2 vu 
+E

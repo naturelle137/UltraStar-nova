@@ -1,0 +1,11 @@
+{
+  "id": "invalid-bpm",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "fatal",
+    "reasons": [
+      "RC-TXT-HDR-BPM-INVALID"
+    ]
+  }
+}

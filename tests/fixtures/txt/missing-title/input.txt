@@ -1,0 +1,19 @@
+#VERSION:1.0.0
+#ARTIST:USN Fixture Generator
+#AUDIO:missing-title.wav
+#BPM:120
+#GAP:1700
+: 1 2 7 ne 
+: 3 6 4 ne 
+: 9 3 4 ho
+: 12 2 1 ko 
+- 14
+: 19 4 0 vu
+: 24 2 -1 ne
+: 26 5 2 da
+: 31 4 5 so 
+- 35
+: 40 5 3 pa
+: 46 4 5 mi 
+: 50 2 8 vu 
+E

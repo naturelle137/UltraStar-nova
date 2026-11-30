@@ -1,0 +1,110 @@
+{
+  "id": "relative-mode",
+  "class": "variant",
+  "variant_class": "relative-mode",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 180.0,
+      "gap_ms": 660,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 7,
+                "duration": 4,
+                "pitch": -1,
+                "kind": "normal",
+                "text": "pa "
+              },
+              {
+                "start": 11,
+                "duration": 6,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ko "
+              },
+              {
+                "start": 17,
+                "duration": 3,
+                "pitch": -1,
+                "kind": "normal",
+                "text": "da"
+              },
+              {
+                "start": 21,
+                "duration": 5,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ra "
+              }
+            ],
+            [
+              {
+                "start": 30,
+                "duration": 4,
+                "pitch": -1,
+                "kind": "normal",
+                "text": "mi "
+              },
+              {
+                "start": 34,
+                "duration": 4,
+                "pitch": -2,
+                "kind": "normal",
+                "text": "lu"
+              },
+              {
+                "start": 39,
+                "duration": 4,
+                "pitch": -2,
+                "kind": "normal",
+                "text": "ko "
+              },
+              {
+                "start": 43,
+                "duration": 5,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "ba "
+              }
+            ],
+            [
+              {
+                "start": 53,
+                "duration": 6,
+                "pitch": -2,
+                "kind": "normal",
+                "text": "da "
+              },
+              {
+                "start": 60,
+                "duration": 3,
+                "pitch": -1,
+                "kind": "normal",
+                "text": "gi "
+              },
+              {
+                "start": 63,
+                "duration": 3,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "ba"
+              },
+              {
+                "start": 67,
+                "duration": 3,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "so "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

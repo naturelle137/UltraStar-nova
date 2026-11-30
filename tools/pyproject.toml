@@ -13,6 +13,7 @@ usn-licence-check = "usn.licence_check:main"
 usn-paths = "usn.paths:main"
 usn-work = "usn.work:main"
 usn-audio = "usn.audio:main"
+usn-fixtures = "usn.fixtures:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]

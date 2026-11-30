@@ -1,0 +1,19 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song non-monotonic-start
+#ARTIST:USN Fixture Generator
+#AUDIO:non-monotonic-start.wav
+#BPM:180
+#GAP:180
+: 3 2 1 so
+: 0 2 0 ko 
+: 10 3 1 ra 
+- 13
+: 18 6 -2 pa
+: 24 5 -3 ra 
+: 29 6 -3 fe 
+- 35
+: 40 3 -4 vu
+: 43 5 -1 ti
+: 48 2 0 gi
+: 51 5 -1 ti 
+E

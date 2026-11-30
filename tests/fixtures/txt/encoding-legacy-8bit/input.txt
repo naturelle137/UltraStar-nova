@@ -1,0 +1,20 @@
+#TITLE:Synthetic Song encoding-legacy-8bit
+#ARTIST:USN Fixture Generator
+#MP3:encoding-legacy-8bit.wav
+#BPM:120
+#GAP:490
+: 1 4 1 kü
+: 6 3 0 bä
+: 9 2 -3 bä 
+: 12 5 0 ße 
+- 17
+: 21 4 -2 kü 
+: 26 2 0 ße
+: 28 2 -1 kü
+: 30 3 1 kü 
+- 33
+: 38 3 4 kü
+: 42 3 4 mö
+: 46 6 6 bä 
+: 53 4 7 kü 
+E

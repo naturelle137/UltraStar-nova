@@ -1,0 +1,89 @@
+{
+  "id": "medley-preview",
+  "class": "variant",
+  "variant_class": "medley-preview",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 180.0,
+      "gap_ms": 1290,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 6,
+                "duration": 2,
+                "pitch": 7,
+                "kind": "normal",
+                "text": "ko "
+              },
+              {
+                "start": 9,
+                "duration": 4,
+                "pitch": 10,
+                "kind": "normal",
+                "text": "vu"
+              },
+              {
+                "start": 13,
+                "duration": 4,
+                "pitch": 8,
+                "kind": "normal",
+                "text": "gi "
+              }
+            ],
+            [
+              {
+                "start": 22,
+                "duration": 4,
+                "pitch": 5,
+                "kind": "normal",
+                "text": "ne "
+              },
+              {
+                "start": 26,
+                "duration": 2,
+                "pitch": 5,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 29,
+                "duration": 5,
+                "pitch": 2,
+                "kind": "normal",
+                "text": "pa "
+              }
+            ],
+            [
+              {
+                "start": 38,
+                "duration": 6,
+                "pitch": 5,
+                "kind": "normal",
+                "text": "lu "
+              },
+              {
+                "start": 44,
+                "duration": 3,
+                "pitch": 5,
+                "kind": "normal",
+                "text": "gi "
+              },
+              {
+                "start": 47,
+                "duration": 3,
+                "pitch": 7,
+                "kind": "normal",
+                "text": "ne "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

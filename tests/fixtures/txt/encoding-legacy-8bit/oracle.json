@@ -1,0 +1,110 @@
+{
+  "id": "encoding-legacy-8bit",
+  "class": "variant",
+  "variant_class": "encoding-legacy-8bit",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 120.0,
+      "gap_ms": 490,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 1,
+                "duration": 4,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "k\u00fc"
+              },
+              {
+                "start": 6,
+                "duration": 3,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "b\u00e4"
+              },
+              {
+                "start": 9,
+                "duration": 2,
+                "pitch": -3,
+                "kind": "normal",
+                "text": "b\u00e4 "
+              },
+              {
+                "start": 12,
+                "duration": 5,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "\u00dfe "
+              }
+            ],
+            [
+              {
+                "start": 21,
+                "duration": 4,
+                "pitch": -2,
+                "kind": "normal",
+                "text": "k\u00fc "
+              },
+              {
+                "start": 26,
+                "duration": 2,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "\u00dfe"
+              },
+              {
+                "start": 28,
+                "duration": 2,
+                "pitch": -1,
+                "kind": "normal",
+                "text": "k\u00fc"
+              },
+              {
+                "start": 30,
+                "duration": 3,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "k\u00fc "
+              }
+            ],
+            [
+              {
+                "start": 38,
+                "duration": 3,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "k\u00fc"
+              },
+              {
+                "start": 42,
+                "duration": 3,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "m\u00f6"
+              },
+              {
+                "start": 46,
+                "duration": 6,
+                "pitch": 6,
+                "kind": "normal",
+                "text": "b\u00e4 "
+              },
+              {
+                "start": 53,
+                "duration": 4,
+                "pitch": 7,
+                "kind": "normal",
+                "text": "k\u00fc "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

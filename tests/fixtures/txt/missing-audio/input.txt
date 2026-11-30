@@ -1,0 +1,17 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song missing-audio
+#ARTIST:USN Fixture Generator
+#BPM:240
+#GAP:880
+: 6 5 5 vu 
+: 12 4 8 ti 
+: 17 5 8 so 
+- 22
+: 27 2 11 lu 
+: 29 5 10 ba
+: 34 4 9 ra 
+- 38
+: 43 3 9 fe
+: 46 4 11 ti
+: 50 5 11 so 
+E
