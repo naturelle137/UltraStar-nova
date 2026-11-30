@@ -35,6 +35,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | Free vocal songs, multitrack and singing-dataset findings (OQ-16) | development/research/free-songs-shortlist.md (FSS-) | draft |
 | Governance and process | governance/governance.md, governance/process.md (GOV-) | approved |
 | Operational plan (current milestone M1; WP-M1-) | planning/README.md → planning/milestone-01.md (+ milestone-01-issues.yaml) | approved |
+| Next operational plan (M2, partial cut; WP-M2-) | planning/milestone-02.md (+ milestone-02-issues.yaml) | approved |
 | Management report of the bootstrap order | reports/2026-11-30-management-report.md | final |
 | CEO brief, language, licensing, principles | sources/src-00-ceo-brief.md | source |
 | Source conflicts and their handling | sources/README.md | living |
@@ -66,6 +67,7 @@ Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV- (see sources/README.md). 
 | FSS- | development/research/free-songs-shortlist.md |
 | GOV- | governance/governance.md (roles, decision rights, escalation, HQ mapping) and governance/process.md (planning, DoR/DoD, validation, reviews, gates) |
 | M1-, WP-M1-, OB-, RP- | planning/milestone-01.md |
+| M2- (except M2-O*), WP-M2- | planning/milestone-02.md |
 | PL- | planning/README.md |
 | ADR-NNNN | decisions/NNNN-*.md (index: decisions/README.md) |
 | OQ-, R-, TD- | registers/open-questions.md, registers/risks.md, registers/technical-debt.md |
