@@ -20,6 +20,8 @@ usn-conformance = "usn.conformance:main"
 usn-corpus = "usn.corpus:main"
 usn-score = "usn.scoring:main"
 usn-gt = "usn.gt:main"
+usn-eval = "usn.evalrun:main"
+usn-report = "usn.report:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]

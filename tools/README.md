@@ -66,6 +66,18 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 
 Selection is a pure function of (manifest, seed, procedure version); written versions are created exclusively, so a frozen version cannot be overwritten. Class edges (duration 150/240/330 s) are `[PROPOSAL]`; tempo classes follow KPI-G16.
 
+## usn-eval / usn-report (WP-M1-15, VM-02, KPI-G40..G42)
+
+| Command | Purpose |
+|---|---|
+| `usn-eval run --kpi ID --split dev\|ho --split-version vN --candidate MODULE [--form share\|mean\|median\|p90\|p95\|max\|count] [--seed S] [--rc RC-DEV\|RC-SIM] [--lc LC-x] [--ledger-entry HO-nnnn] [--run-id ID] [--manifest FILE]` | evaluate a candidate on the songs of frozen `docs/evidence/splits/split-vN.json` (needs a frozen `gate-c-vN`). Writes `$USN_WORK_DIR/runs/ID/results.jsonl` (rows `id, rep, value, strata`; no text) and `manifest.json` with all KPI-G42 stamps. `--split ho` exits 1 before any song is read unless `--ledger-entry` names an unused entry matching KPI, candidate `NAME@VERSION`, split and current metrics.md version; the use is appended to the ledger |
+| `usn-eval ledger add --kpi ID --strand S --milestone M --method NAME@VER --purpose TEXT --split-version vN [--approval REF]` | append a held-out ledger entry; a 3rd entry per strand and milestone needs `--approval` (KPI-G41) |
+| `usn-report build --id ID --run RUN... --residual-bias TEXT [--baseline KPI=RUN:MARGIN] [--out FILE]` | one run per KPI into `docs/evidence/reports/ID.json` (exclusive creation). Per KPI: `n`, `estimate`, 95 % CI, strata, residual-bias note, optional paired non-inferiority vs a baseline run; stamps per KPI-G42. Fails on any missing stamp, stale metrics.md/KPI block version, missing note |
+| `usn-report check REPORT` | template validator: exit 1 with `RC-RPT-*` codes unless every KPI-G12/G42 element is present and no per-song id or free text is in the report |
+| `usn-report recompute REPORT` | rebuild the report from its runs under `USN_WORK_DIR` and compare byte for byte; exit 1 and list differing paths otherwise (GOV-RV2 precondition) |
+
+Candidate = importable module with `NAME`, `VERSION`, optional `MODELS` (`name@version` list) and `evaluate(song, ctx) -> float | list[float] | None` (`song` = lyric-free manifest record; list = repetitions; None = excluded, counted in `n_excluded`). CI methods (`usn.stats`, KPI-G06..G09): Wilson (shares; one-sided 95 % bound alongside), song-level percentile bootstrap (2000 resamples, run seed recorded), exact Poisson with rule of three at zero events, nearest-rank percentile with maximum below 20 samples, paired one-sided bootstrap bound (KPI-G07). Reports are canonical JSON without clock; the lyric-free guard refuses result rows with keys beyond `id, rep, value, strata`, non-plain stratum labels and any 64-hex string.
+
 | Command | Purpose |
 |---|---|
 | `usn-score batch --song TXT\|JSON --perf PITCH.json [--voice ID]` | reference scoring, rules v0 (DR-IF08): one JSON score (total, note points, line bonus, per-line/per-note results, exclusions, rule version, params); exit 0 ok, 1 invalid song/voice/track, 2 I/O. Spec and CLI contract: `tests/conformance/scoring/SPEC.md` |
