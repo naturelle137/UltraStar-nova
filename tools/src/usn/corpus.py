@@ -7,6 +7,7 @@ manifest  Walk USN_CORPUS_DIR (read-only), parse every .txt with the reference c
           durations, stratum metadata and reason codes (code, severity, line); never titles,
           lyrics or codec messages (those can quote song text; M1-R1, SR-LA1).
 gate-c    DS-GATE-C: 30 songs stratified by duration, decade, tempo class (metrics.md).
+screen    DS-CUR: structural screening (SP-C3) with frozen parameters; see usn.screen.
 split     DS-DEV / DS-HO: n_HO = max(100, round(0.3 n)), capped at round(0.5 n); stratified by
           language, decade, tempo class, solo/duet (metrics.md DS-DEV / DS-HO, KPI-G16).
 
@@ -339,9 +340,17 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--manifest", type=Path, help="default $USN_WORK_DIR/manifests/corpus.jsonl")
         if name == "split":
             s.add_argument("--ids", type=Path, help="DS-CUR id list (whitespace separated)")
+    sc = sub.add_parser("screen", help="DS-CUR structural screening (SP-C3); freezes cur-vN.json")
+    sc.add_argument("--version", type=_version, required=True, help="frozen screen-vN.toml")
+    sc.add_argument("--manifest", type=Path, help="default $USN_WORK_DIR/manifests/corpus.jsonl")
     a = ap.parse_args(argv)
     try:
-        out = _cmd_manifest(a) if a.cmd == "manifest" else _cmd_select(a)
+        if a.cmd == "screen":
+            from usn import screen  # noqa: PLC0415  (screen imports this module)
+
+            out = screen.run(a.version, _manifest_path(a))
+        else:
+            out = _cmd_manifest(a) if a.cmd == "manifest" else _cmd_select(a)
     except PathError as e:
         return fail_json(e)
     except (CorpusError, OSError, ValueError) as e:
