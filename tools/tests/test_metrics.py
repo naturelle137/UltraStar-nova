@@ -27,7 +27,7 @@ def note(on, off, pitch=60, kind="normal", voice=0, line=0):
 def test_kpi_versions_match_metrics_md():
     text = (REPO_ROOT / "docs" / "strategy" / "metrics.md").read_text(encoding="utf-8")
     assert re.search(r"^version: (\S+)$", text, re.M).group(1) == metrics.METRICS_MD_VERSION
-    blocks = dict(re.findall(r"^id: (SP-K\d+)\nversion: (\d+)$", text, re.M))
+    blocks = dict(re.findall(r"^id: ((?:SP|TL)-K\d+)\nversion: (\d+)$", text, re.M))
     for kpi, version in metrics.KPI_VERSIONS.items():
         assert int(blocks[kpi]) == version
 
@@ -327,3 +327,145 @@ def test_ds_syn_perfect_and_detune_pitch_known_answers():
     up_octave = [n | {"pitch": n["pitch"] + 12} for n in ref]
     r = metrics.sp_k2_song(ref, up_octave)
     assert r["match"] == 1 and r["exact"] == 0 and r["octave_error"] == 1
+
+
+# ---------------------------------------------------------------- TL-K4.S / TL-K3.S (WP-M1-42)
+HOP = 0.01
+
+
+def truth_tone(f0=440.0, n=100, unvoiced_from=None):
+    fr = [
+        {"t_s": k * HOP, "f0_hz": None if unvoiced_from is not None and k >= unvoiced_from else f0}
+        for k in range(n)
+    ]
+    return {"frames": fr, "onsets_s": [0.0]}
+
+
+def det(truth, f0=None, scale=1.0, voiced=lambda k: True, onsets=(0.0,), dt=0.0):
+    out = []
+    for k, t in enumerate(truth["frames"]):
+        ref = t["f0_hz"]
+        v = voiced(k)
+        out.append(
+            {
+                "t_s": t["t_s"] + dt,
+                "f0_hz": (f0 if f0 else (ref or 440.0)) * scale if v else None,
+                "onset": any(abs(t["t_s"] - o) < HOP / 2 for o in onsets),
+            }
+        )
+    return out
+
+
+def test_tlk4s_perfect_and_stamp():
+    tr = truth_tone()
+    res = metrics.tl_k4s([{"id": "a", "group": "synthetic", "truth": tr, "frames": det(tr)}])
+    s = res["stamp"]
+    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.6")
+    g = res["per_group"]["synthetic"]
+    assert g["rpa"]["mean"] == 1.0 and g["voicing_recall"]["mean"] == 1.0
+    assert g["voicing_false_alarm"]["n"] == 0  # no unvoiced truth: undefined, not 0
+
+
+def test_tlk4s_octave_errors_are_errors_but_folded_ok():
+    tr = truth_tone()
+    p = metrics.tl_k4s_perf(tr, det(tr, scale=2.0, voiced=lambda k: True))
+    assert (p["rpa"], p["rpa_folded"], p["octave_error"]) == (0.0, 1.0, 1.0)
+    half = metrics.tl_k4s_perf(tr, det(tr, scale=0.5))
+    assert (half["rpa"], half["rpa_folded"]) == (0.0, 1.0)
+
+
+def test_tlk4s_cent_tolerance_edge():
+    tr = truth_tone()
+    inside = metrics.tl_k4s_perf(tr, det(tr, scale=2 ** (50 / 1200)))
+    outside = metrics.tl_k4s_perf(tr, det(tr, scale=2 ** (51 / 1200)))
+    assert inside["rpa"] == 1.0 and outside["rpa"] == 0.0
+    assert outside["octave_error"] == 0.0  # 51 cents is not an octave error
+    assert metrics.tl_k4s_perf(tr, det(tr, scale=2 ** (-51 / 1200)))["rpa"] == 0.0
+
+
+def test_tlk4s_unvoiced_frames():
+    tr = truth_tone(n=100, unvoiced_from=80)
+    # detector: voiced in first 60 frames, voiced again in 80..89 (false alarms), else unvoiced
+    p = metrics.tl_k4s_perf(tr, det(tr, voiced=lambda k: k < 60 or 80 <= k < 90))
+    assert p["n_voiced"] == 80 and p["n_unvoiced"] == 20
+    assert p["rpa"] == 60 / 80 and p["voicing_recall"] == 60 / 80
+    assert p["voicing_false_alarm"] == 10 / 20
+
+
+def test_tlk4s_missing_frames_are_misses_not_false_alarms():
+    tr = truth_tone(n=100, unvoiced_from=50)
+    p = metrics.tl_k4s_perf(tr, det(tr)[:25])
+    assert p["coverage"] == 0.27  # frames 25, 26 still sit within 25 ms of the last output
+    assert p["rpa"] == 27 / 50 and p["voicing_false_alarm"] == 0.0
+
+
+def test_tlk4s_latency_offset_compensation():
+    tr = truth_tone(f0=440.0)
+    tr["frames"] = [
+        {"t_s": f["t_s"], "f0_hz": 440.0 if k < 50 else 880.0} for k, f in enumerate(tr["frames"])
+    ]
+    late = det(tr, dt=0.1)  # detector content delayed by 100 ms
+    late = [f | {"f0_hz": 440.0 if k < 50 else 880.0} for k, f in enumerate(late)]
+    assert metrics.tl_k4s_perf(tr, late)["rpa"] < 1.0
+    assert metrics.tl_k4s_perf(tr, late, latency_s=0.1)["rpa"] == 1.0
+    assert (
+        metrics.tl_k4s([{"id": "a", "group": "g", "truth": tr, "frames": late}], 0.1)["stamp"][
+            "params"
+        ]["latency_s"]
+        == 0.1
+    )
+
+
+def test_tlk4s_macro_per_group_not_pooled():
+    tr, short = truth_tone(n=100), truth_tone(n=10)
+    perfs = [
+        {"id": "a", "group": "sung", "truth": tr, "frames": det(tr)},
+        {"id": "b", "group": "sung", "truth": short, "frames": det(short, scale=2.0)},
+    ]
+    g = metrics.tl_k4s(perfs)["per_group"]["sung"]["rpa"]
+    assert g["n"] == 2 and g["mean"] == 0.5  # not 100/110
+
+
+def test_tlk3s_known_answers_and_latency():
+    tr = {"frames": [], "onsets_s": [1.0, 2.0, 3.0, 4.0]}
+    fr = [{"t_s": t + 0.04, "onset": True} for t in (1.0, 2.0, 3.0, 4.0)]
+    p = metrics.tl_k3s_perf(tr, fr)
+    assert p["median_e_ms"] == pytest.approx(40) and p["p95_abs_e_ms"] == pytest.approx(40)
+    assert (p["recall"], p["precision"]) == (1.0, 1.0)
+    fixed = metrics.tl_k3s_perf(tr, fr, latency_s=0.04)
+    assert fixed["median_e_ms"] == pytest.approx(0, abs=1e-6)
+    early = metrics.tl_k3s_perf(tr, [f | {"t_s": f["t_s"] - 0.1} for f in fr])
+    assert early["median_e_ms"] == pytest.approx(-60)  # signed bias keeps its sign
+
+
+def test_tlk3s_missed_spurious_and_window():
+    tr = {"frames": [], "onsets_s": [1.0, 2.0, 3.0]}
+    fr = [
+        {"t_s": 1.01, "onset": True},
+        {"t_s": 2.6, "onset": True},  # outside the 250 ms window: unmatched
+        {"t_s": 5.0, "onset": True},  # spurious
+        {"t_s": 3.0, "onset": False},  # not an onset
+    ]
+    p = metrics.tl_k3s_perf(tr, fr)
+    assert (p["n_matched"], p["n_detected"]) == (1, 3)
+    assert p["recall"] == 1 / 3 and p["precision"] == 1 / 3
+    empty = metrics.tl_k3s_perf({"frames": [], "onsets_s": []}, [])
+    assert empty["median_e_ms"] is None and empty["recall"] is None
+
+
+def test_tlk3s_aggregate_pooled_p95_and_songs():
+    perfs = []
+    for k in range(5):
+        on = [1.0 + i for i in range(20)]
+        fr = [
+            {"t_s": t + (0.2 if i == 19 and k == 0 else 0.01), "onset": True}
+            for i, t in enumerate(on)
+        ]
+        perfs.append(
+            {"id": f"p{k}", "song": f"s{k}", "truth": {"frames": [], "onsets_s": on}, "frames": fr}
+        )
+    res = metrics.tl_k3s(perfs)
+    assert res["songs"] == 5 and res["pooled"]["n"] == 100
+    assert res["pooled"]["p95_abs_e_ms"] == pytest.approx(10)  # 1 outlier in 100: rank 95
+    assert res["stamp"]["kpi"] == "TL-K3" and res["stamp"]["kpi_version"] == 1
+    assert res["macro"]["median_e_ms"]["n"] == 5

@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""usn.metrics: SP-K1 (a) VLI, SP-K2, SP-K3, SP-K4 exactly per their KPI blocks (WP-M1-17).
+"""usn.metrics: SP-K1 (a) VLI, SP-K2, SP-K3, SP-K4 exactly per their KPI blocks (WP-M1-17);
+TL-K4.S and TL-K3.S on live-pitch frame streams (WP-M1-42).
 
 Definitions: docs/strategy/metrics.md §6.2 (KPI blocks, common rules for SP-K2..K5).
 Notes are dicts as in `usn.gt` annotations: `onset_s`, `offset_s`, `pitch` (MIDI), optional
@@ -28,7 +29,14 @@ from pathlib import Path
 from usn import audio
 
 METRICS_MD_VERSION = "0.6"
-KPI_VERSIONS = {"SP-K1": 1, "SP-K2": 1, "SP-K3": 1, "SP-K4": 1}  # block `version` in metrics.md
+KPI_VERSIONS = {
+    "SP-K1": 1,
+    "SP-K2": 1,
+    "SP-K3": 1,
+    "SP-K4": 1,
+    "TL-K3": 1,
+    "TL-K4": 1,
+}  # block `version` in metrics.md
 EPS = 1e-9  # tolerance edges are inclusive; absorbs float noise
 PITCHED = ("normal", "golden")  # freestyle/rap carry no pitch truth (as usn.gt)
 
@@ -39,6 +47,11 @@ K4_SYLLABLE_TOL_S = 0.3
 K4_LINE_TOL_S = 0.5
 K4_MIN_SONGS = 10  # languages with fewer songs are reported, not judged
 BOOTSTRAP = {"resamples": 2000, "seed": 1, "confidence": 0.95}  # KPI-G08 (seed recorded)
+# TL-K4.S / TL-K3.S: the blocks fix RPA at 50 cents and the error e = detected - true; the frame
+# matching and the onset match window are not specified there [PROPOSAL], stamped with results.
+TLK4S_CENTS = 50.0
+TLK_FRAME_MATCH_S = 0.025  # a truth frame is judged on the nearest detected frame within this
+TLK3S_MATCH_WINDOW_S = 0.25  # a detected onset pairs with a true onset within this
 # SP-K1 (a): the block fixes the median over reference-note frames of the harmonic salience
 # difference in dB; the frame analysis is not specified there [PROPOSAL].
 VLI_PARAMS = {"frame_s": 0.04, "hop_s": 0.05, "harmonics": 4, "window": "hann", "floor": 1e-12}
@@ -345,6 +358,170 @@ def sp_k4(
         ),
         "per_song": per,
         "per_language": by_lang,
+    }
+
+
+# ---------------------------------------------------------------- TL-K4.S / TL-K3.S (WP-M1-42)
+# Frame stream (DR-IF07): dicts {"t_s": song time after latency compensation, "f0_hz": float or
+# None (unvoiced), "confidence": optional, "onset": optional bool}, sorted by t_s.
+# Truth JSON: {"frames": [{"t_s", "f0_hz" or None}, ...], "onsets_s": [...]} (reference-voiced
+# frames carry f0_hz). `latency_s` is subtracted from the detected times first (measured offset).
+def cents(f0_hz: float, ref_hz: float) -> float:
+    return 1200 * math.log2(f0_hz / ref_hz)
+
+
+def _nearest_frames(
+    truth_t: Sequence[float], det: Sequence[dict], max_gap: float, latency_s: float
+):
+    """Index of the nearest detected frame (after latency shift) per truth time, or None."""
+    times = [f["t_s"] - latency_s for f in det]
+    out, j = [], 0
+    for t in truth_t:
+        while j + 1 < len(times) and abs(times[j + 1] - t) < abs(times[j] - t):
+            j += 1
+        out.append(j if times and abs(times[j] - t) <= max_gap + EPS else None)
+    return out
+
+
+def tl_k4s_perf(
+    truth: dict, frames: Sequence[dict], latency_s: float = 0.0, tol_cents: float = TLK4S_CENTS
+) -> dict:
+    """Pitch accuracy of one performance. RPA = share of reference-voiced frames whose detected
+    f0 is within tol_cents (octave errors are errors); `rpa_folded` ignores octaves;
+    `octave_error` = right pitch class, wrong octave; `voicing_recall` = share of voiced truth
+    frames detected voiced; `voicing_false_alarm` = share of unvoiced truth frames detected
+    voiced. A truth frame without a detected frame nearby counts as unvoiced detection (missing
+    output is a miss, not a false alarm). Undefined shares are None."""
+    tf = truth["frames"]
+    idx = _nearest_frames([f["t_s"] for f in tf], frames, TLK_FRAME_MATCH_S, latency_s)
+    voiced = hit = folded = octave = det_voiced = unvoiced = false_alarm = covered = 0
+    for t, i in zip(tf, idx, strict=True):
+        covered += i is not None
+        f0 = frames[i].get("f0_hz") if i is not None else None
+        if t.get("f0_hz") is None:
+            unvoiced += 1
+            false_alarm += f0 is not None
+            continue
+        voiced += 1
+        if f0 is None:
+            continue
+        det_voiced += 1
+        err = cents(f0, t["f0_hz"])
+        hit += abs(err) <= tol_cents + EPS
+        folded += abs((err + 600) % 1200 - 600) <= tol_cents + EPS
+        octave += abs(err) > tol_cents + EPS and abs((err + 600) % 1200 - 600) <= tol_cents + EPS
+
+    def share(x: int, n: int) -> float | None:
+        return x / n if n else None
+
+    return {
+        "n_voiced": voiced,
+        "n_unvoiced": unvoiced,
+        "coverage": share(covered, len(tf)),
+        "rpa": share(hit, voiced),
+        "rpa_folded": share(folded, voiced),
+        "octave_error": share(octave, voiced),
+        "voicing_recall": share(det_voiced, voiced),
+        "voicing_false_alarm": share(false_alarm, unvoiced),
+    }
+
+
+def tl_k4s(performances: Sequence[dict], latency_s: float = 0.0) -> dict:
+    """Aggregate over performances `{"id", "group", "truth", "frames"}` (group e.g. "sung" or
+    "synthetic": the F/Q values differ per group); macro per group (KPI-G08)."""
+    per = {
+        p["id"]: tl_k4s_perf(p["truth"], p["frames"], latency_s) | {"group": p["group"]}
+        for p in performances
+    }
+    keys = ("rpa", "rpa_folded", "octave_error", "voicing_recall", "voicing_false_alarm")
+    return {
+        "stamp": stamp(
+            "TL-K4",
+            sub="S",
+            tolerance_cents=TLK4S_CENTS,
+            frame_match_s=TLK_FRAME_MATCH_S,
+            latency_s=latency_s,
+        ),
+        "per_performance": per,
+        "per_group": {
+            g: {k: macro([p[k] for p in per.values() if p["group"] == g]) for k in keys}
+            for g in sorted({p["group"] for p in per.values()})
+        },
+    }
+
+
+def _percentile(values: Sequence[float], q: float) -> float | None:
+    """Nearest-rank percentile (q in (0, 1])."""
+    if not values:
+        return None
+    s = sorted(values)
+    return s[max(0, math.ceil(q * len(s)) - 1)]
+
+
+def match_onsets(
+    true_s: Sequence[float], det_s: Sequence[float], window: float
+) -> list[tuple[int, int]]:
+    """One-to-one pairing by smallest |difference| within window (greedy; ties to lower indices)."""
+    cands = sorted(
+        (abs(d - t), i, j)
+        for i, t in enumerate(true_s)
+        for j, d in enumerate(det_s)
+        if abs(d - t) <= window + EPS
+    )
+    used_t, used_d, pairs = set(), set(), []
+    for _, i, j in cands:
+        if i not in used_t and j not in used_d:
+            used_t.add(i)
+            used_d.add(j)
+            pairs.append((i, j))
+    return sorted(pairs)
+
+
+def tl_k3s_perf(
+    truth: dict,
+    frames: Sequence[dict],
+    latency_s: float = 0.0,
+    window_s: float = TLK3S_MATCH_WINDOW_S,
+) -> dict:
+    """Onset timing of one performance: e = detected - true (ms, song time) over matched onsets;
+    signed median (bias), median |e|, p95 |e| (nearest rank), plus onset recall/precision."""
+    true_s = sorted(truth["onsets_s"])
+    det_s = [f["t_s"] - latency_s for f in frames if f.get("onset")]
+    pairs = match_onsets(true_s, det_s, window_s)
+    e = [(det_s[j] - true_s[i]) * 1000 for i, j in pairs]
+    return {
+        "n_true": len(true_s),
+        "n_detected": len(det_s),
+        "n_matched": len(pairs),
+        "recall": len(pairs) / len(true_s) if true_s else None,
+        "precision": len(pairs) / len(det_s) if det_s else None,
+        "median_e_ms": statistics.median(e) if e else None,
+        "median_abs_e_ms": statistics.median(abs(x) for x in e) if e else None,
+        "p95_abs_e_ms": _percentile([abs(x) for x in e], 0.95),
+        "errors_ms": e,
+    }
+
+
+def tl_k3s(
+    performances: Sequence[dict], latency_s: float = 0.0, window_s: float = TLK3S_MATCH_WINDOW_S
+) -> dict:
+    """Aggregate over performances `{"id", "song", "truth", "frames"}`: macro over performances
+    (KPI-G08) plus the pooled error distribution over all matched onsets (the block's F/Q form
+    is a percentile over errors; pooled values are the judged figure, per-performance macro is
+    the diagnostic) and the number of distinct songs (block asks for >= 5)."""
+    per = {p["id"]: tl_k3s_perf(p["truth"], p["frames"], latency_s, window_s) for p in performances}
+    pooled = [x for p in per.values() for x in p["errors_ms"]]
+    keys = ("median_e_ms", "median_abs_e_ms", "p95_abs_e_ms", "recall", "precision")
+    return {
+        "stamp": stamp("TL-K3", sub="S", match_window_s=window_s, latency_s=latency_s),
+        "songs": len({p["song"] for p in performances}),
+        "per_performance": per,
+        "pooled": {
+            "n": len(pooled),
+            "median_e_ms": statistics.median(pooled) if pooled else None,
+            "p95_abs_e_ms": _percentile([abs(x) for x in pooled], 0.95),
+        },
+        "macro": {k: macro([p[k] for p in per.values()]) for k in keys},
     }
 
 
