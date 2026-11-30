@@ -600,6 +600,9 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--set", required=True, choices=["ds-fix-txt", "ds-fix-audio"], dest="which")
     g.add_argument("--seed", type=int, default=DEFAULT_SEED)
     g.add_argument("--out", type=Path, help="ds-fix-txt only (default tests/fixtures/txt)")
+    lf = sub.add_parser("library-fault", help="DS-LIB-FAULT library + oracle under USN_WORK_DIR")
+    lf.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    lf.add_argument("--out", required=True, type=Path, help="empty dir inside USN_WORK_DIR")
     y = sub.add_parser("synth", help="render a DS-SYN performance (WAV + truth JSON)")
     y.add_argument("--song", required=True, type=Path, help="classic .txt or song-model .json")
     y.add_argument("--family", required=True, choices=SYN_FAMILIES)
@@ -609,6 +612,18 @@ def main(argv: list[str] | None = None) -> int:
     y.add_argument("--timbre", choices=["harmonic", "pure"], default="harmonic")
     y.add_argument("--vibrato-cents", type=float, default=20.0)
     a = ap.parse_args(argv)
+    if a.cmd == "library-fault":
+        from usn import libfault
+
+        try:
+            res = libfault.generate(a.out, a.seed)
+        except PathError as e:
+            return fail_json(e)
+        except OSError as e:
+            print(json.dumps({"ok": False, "error": str(e)}))
+            return 2
+        print(json.dumps({"ok": True, "set": "ds-lib-fault", "seed": a.seed, **res}))
+        return 0
     if a.cmd == "synth":
         try:
             out = resolve("USN_WORK_DIR") / "synth"
