@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "usn.pitch-frames/0",
+  "title": "Live pitch frame stream v0 (DR-IF07)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "frame_rate_hz", "algorithmic_delay_s", "frames"],
+  "properties": {
+    "schema": {"const": "usn.pitch-frames/0"},
+    "frame_rate_hz": {"type": "number", "exclusiveMinimum": 0},
+    "algorithmic_delay_s": {"type": "number", "minimum": 0},
+    "frames": {"type": "array", "items": {"$ref": "#/$defs/frame"}}
+  },
+  "$defs": {
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t_s", "voiced", "f0_hz", "confidence", "onset"],
+      "properties": {
+        "t_s": {"type": "number"},
+        "voiced": {"type": "boolean"},
+        "f0_hz": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "onset": {"type": "boolean"}
+      }
+    }
+  }
+}
