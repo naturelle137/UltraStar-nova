@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: agent
 reversibility: high
 traces: [ADR-0006, ADR-0012, ADR-0016, KPI-G40, KPI-G42, VM-02, ML-E1..ML-E4, DS-FIX, DR-IF13, DR-IF14, DR-DX06, DR-DX10]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

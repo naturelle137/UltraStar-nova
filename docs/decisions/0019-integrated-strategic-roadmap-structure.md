@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: agent
 reversibility: high
 traces: [CEO-13, CEO-16, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, FLD-13, FLD-75, FLD-144, ADR-0005, ADR-0014, ADR-0015, SR-00, SR-01, SR-S1..SR-S4, SR-H1..SR-H3, SR-PR1..SR-PR10]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

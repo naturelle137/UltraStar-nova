@@ -70,14 +70,13 @@ Bundled: WP-M1-01 sends you one owner bundle (OB-01) after activation; each item
 | 2 | OQ-03 corpus path (USN_CORPUS_DIR) and permitted use (analysis / training) | corpus WPs wait; fixture work continues | OB-01 (blocking for ML-T1) |
 | 3 | OQ-01 run `lscpu; free -m` on the NUC | N250 hypothesis stays | OB-01 (5 min, high value) |
 | 4 | OQ-25 preference product language/UI framework | cto decides after stack slices; veto window | OB-01 |
-| 5 | OQ-27 GPL/AGPL libraries or predecessor code (USDX/Performous) in the product | answered 2026-11-30: allowed, combined work AGPL-3.0 (ADR-0028) | done |
-| 6 | OQ-17 MVP = classic play on the NUC, German UI, one singer at a time | yes | OB-01 / by ML-P1 exit |
-| 7 | Consent to optional owner tasks: own singing recordings (~3 h, OQ-16), loopback cable (OQ-18), labelling/listening (~1.5 h, OQ-20), sudo clock-cap rule (OQ-21) | no; fallbacks apply (synthetic voice; OQ-16 later blocks one ML-P3 KPI) | OB-01 |
-| 8 | GOV-H7 HQ directive exception for owner tasks you ordered | no change | OB-01 |
-| 9 | OQ-13 lyrics policy (user-supplied lyrics vs recognition; no external lyrics services) | report variants, recognition not required | before ML-P3 |
-| 10 | OQ-26 distribution channel; OQ-19 audio latency as binding requirement | CI artefact; measurement only | ML-P2 gate |
-| 11 | OQ-02 trademark / final name ("UltraStar") | no public release branding | before first public release |
-| 12 | Later gates: Q-threshold confirmations (OQ-10), release go, offline-only end state (OQ-11), 8 GB class (OQ-23), video/online sources (OQ-24) | defaults per SR-DP | at the respective gates |
+| 5 | OQ-17 MVP = classic play on the NUC, German UI, one singer at a time | yes | OB-01 / by ML-P1 exit |
+| 6 | Consent to optional owner tasks: own singing recordings (~3 h, OQ-16), loopback cable (OQ-18), labelling/listening (~1.5 h, OQ-20), sudo clock-cap rule (OQ-21) | no; fallbacks apply (synthetic voice; OQ-16 later blocks one ML-P3 KPI) | OB-01 |
+| 7 | GOV-H7 HQ directive exception for owner tasks you ordered | no change | OB-01 |
+| 8 | OQ-13 lyrics policy (user-supplied lyrics vs recognition; no external lyrics services) | report variants, recognition not required | before ML-P3 |
+| 9 | OQ-26 distribution channel; OQ-19 audio latency as binding requirement | CI artefact; measurement only | ML-P2 gate |
+| 10 | OQ-02 trademark / final name ("UltraStar") | no public release branding | before first public release |
+| 11 | Later gates: Q-threshold confirmations (OQ-10), release go, offline-only end state (OQ-11), 8 GB class (OQ-23), video/online sources (OQ-24) | defaults per SR-DP | at the respective gates |
 
 Recommended Agent HQ changes (agent-side via deploy-hq, no CEO decision needed): GOV-H2 issue puller supports research/qa kinds; GOV-H8 PR monitor owns research/qa/docs PRs; GOV-H3 SSOT docs jobs not local-first. Without them M1 runs, but research/qa work packages are slower (~3 cto cycles each).
 

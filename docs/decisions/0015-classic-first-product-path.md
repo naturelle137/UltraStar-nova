@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: agent
 reversibility: high
 traces: [CEO-05, CEO-51, CEO-52, CEO-53, CEO-55, BZ-22, VIS-33, VIS-36, VIS-37, VIS-53, SP-F1, R-13, R-15, R-16, TL-M1, TL-M2, ML-P1, ML-P2, ML-T1, ML-T2, ML-X1..ML-X6]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

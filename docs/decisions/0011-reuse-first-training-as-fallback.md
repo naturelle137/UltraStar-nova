@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: agent
 reversibility: high
 traces: [CEO-01, CEO-10, CEO-52, CEO-55, CEO-56, ANA-112, HKS-30, ANA-61, R-02, SP-06, SP-A1.5, SP-A2.6, SP-A3.5, SP-P12, SP-F11]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

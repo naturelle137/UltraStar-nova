@@ -26,7 +26,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 |---|---|---|
 | M1-R1 | Corpus: read `USN_CORPUS_DIR` read-only; per-song outputs (stems, annotations, lyrics text, recordings) only under `USN_WORK_DIR`; commit only lyric-free manifests, split/gate ID lists and aggregated reports; no song text, audio, video or covers in the repo, CI or CI artefacts. A WP needing the corpus waits for OQ-03 (blocking); fixture work proceeds (DR-DEP01). | [SOURCE ADR-0006, CEO-34, GOV-DOD2]; [DERIVED DR-DEP01] |
 | M1-R2 | Host execution: every RC-SIM-measured process runs on the host inside `usn-rcsim` (WP-M1-23), never via `distrobox enter`; tooling through host `uv`; product/slice dev builds host-runnable. A run with any measured PID outside the scope or with an invalid host-hygiene verdict does not count. Jobs running inside `usn-dev` call the host via `distrobox-host-exec`. Long exposures are scheduled overnight (DR-DX11; none planned in M1). | [SOURCE ADR-0021, ADR-0018, KPI-11 (a), DR-DX02] |
-| M1-R3 | Third-party: register rows per the scope of ADR-0027 in the PR that first uses the item (shipped/runtime components, model weights incl. training-data terms, datasets/songs/media incl. eval-only, assets, evidence-relevant external programs with strong-copyleft/NC/unknown licence); dev/build/test tools are covered by the committed lockfile and the automated licence check of WP-M1-02. NC/research-only items are eval-only (ADR-0023) and never enter CI; GPL/AGPL admissible in product and tools (ADR-0028; AGPL-3.0 compatibility required, copied/ported code per licensing.md §Third-party code); weights pinned by URL + SHA-256 in a committed model manifest, never committed (DR-DX07). | [DECISION ADR-0027]; [SOURCE ADR-0023]; [DECISION ADR-0028] |
+| M1-R3 | Third-party: register rows per the scope of ADR-0027 in the PR that first uses the item (shipped/runtime components, model weights incl. training-data terms, datasets/songs/media incl. eval-only, assets, evidence-relevant external programs with strong-copyleft/NC/unknown licence); dev/build/test tools are covered by the committed lockfile and the automated licence check of WP-M1-02. NC/research-only items are eval-only (ADR-0023) and never enter CI; GPL/AGPL admissible in product and tools (ADR-0001; AGPL-3.0 compatibility required, copied/ported code per licensing.md §Third-party code); weights pinned by URL + SHA-256 in a committed model manifest, never committed (DR-DX07). | [DECISION ADR-0027]; [SOURCE ADR-0023]; [DECISION ADR-0001] |
 | M1-R4 | Delivery and gating: implement/docs WPs whose DoR is confirmed in this plan are created without `hq:hold`, backlog `planned` (P2 `deferred`) and sequenced only by GitHub blocked-by links; the issue puller delivers them. `hq:hold` stays only on decision issues, research/qa WPs (enqueued by the cto; PR `Refs #N`; cto closes after merge, GOV-HQ9), WP-M1-41 (until the cto writes the VM-10 values) and the skeleton WPs 52/54/56/57 (until the cto writes the DR-AD01 file paths, once for all). Docs backlog rows set `issue_kind: docs` (R-32). Stack slices are `implement` WPs with disposable code under `experiments/` (ADR-0022), so the PR monitor delivers them. One independent review per PR; PR description = GOV-HO1; credit PRs declare scope `credit` (GOV-RV2), the exit PR `exit` (GOV-RV3). | [DERIVED GOV-HQ9, hq/issue_pull.py, GOV-HO1]; gating [DECISION ADR-0026] |
 | M1-R5 | Evidence: all M1 evidence uses RC-DEV, RC-SIM, DS-FIX/DS-SYN or DS-DEV/DS-GATE-C; no held-out (DS-HO) evaluation in M1 (AC-T1 needs none; KPI-G41 budget untouched). L1 credits carry no threshold; the L2 credits of M1 (ML-C23 via KPI-12 suite, ML-C19 via KPI-11 F) use thresholds already on `main` (GOV-DOR3, ML-R5). F3 research WPs carry ADR-0013 fields (GOV-DOR2). | [SOURCE ML-R5, KPI-G40, KPI-G41, ADR-0013]; [DERIVED AC-T1] |
 | M1-R6 | Done: GOV-DOD1..DOD8 for every WP (not repeated per WP). Code under `experiments/` is disposable and never imported (ADR-0022); kept shortcuts become TD rows (GOV-TD1). | [SOURCE process.md §3, ADR-0022] |
@@ -98,7 +98,6 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 | OB-01.3 | OQ-17 MVP scope and release roles | GOV-DR2 | no | DR-REL1 option (a): ML-P2 as MVP, one singer at a time | minutes | M2 planning (SR-DP01) |
 | OB-01.4 | OQ-25 preference/constraint on product language or UI framework | CEO preference; cto decides (GOV-DR10) | no | cto decides by DR-TE01/02 criteria (DR-TC05 high); GOV-T3 veto window after the ADR | minutes | WP-M1-28, WP-M1-37 |
 | OB-01.5 | OQ-26 distribution channel (early notice) | GOV-DR4 | no | owner-installable CI artefact only; no public channel | minutes | ML-P2 gate |
-| OB-01.6 | OQ-27 strong-copyleft components / GPL predecessor code: **answered 2026-11-30 (ADR-0028), do not ask again** | — | no | admissible; combined work AGPL-3.0 | — | — |
 | OB-01.7 | OQ-13 lyrics policy (early notice, answer optional now) | GOV-DR2/DR4 | no | report TL-K1 variants V0..V2 without headline claim; no external lyrics service | minutes | ML-P3 scope (SR-DP04) |
 | OB-01.8 | Consent question (GOV-DR8, GOV-HQ4): OQ-16 recorded performances (about 3 h, VM-07); OQ-18 loopback cable once (minutes); OQ-20 oracle labels (about 1.5 h) and listening sessions (about 15 min each); OQ-21 optional sudo rule | GOV-DR8 | no (OQ-16 blocks SP-K6 at ML-P3 only) | no; fallbacks DR-DEP03..DR-DEP05, AT-02 + backend latency, provisional frozen values | as listed | WP-M1-60 (created only on consent); M2 (OQ-18 for ML-C18 L2) |
 | OB-01.9 | GOV-H7 HQ directive exception "owner tasks explicitly assigned or accepted by the CEO for a project" | CEO decision (GOV-DR3) | no | no directive change; C-19 project handling stands | minutes | — |
@@ -701,14 +700,14 @@ role: researcher
 priority: P0
 critical: false
 strand: X
-traces: DR-N09, DR-TE01..DR-TE05, DR-TE13, DR-TC01..DR-TC10, TCN-01..TCN-04, TCN-11, OQ-25, ADR-0028, R-26, SR-SY-P1
+traces: DR-N09, DR-TE01..DR-TE05, DR-TE13, DR-TC01..DR-TC10, TCN-01..TCN-04, TCN-11, OQ-25, ADR-0001, R-26, SR-SY-P1
 goal: Two stack bundles (+ one reserve) for DR-EX02 are chosen on DR-TC criteria with verified licences.
 deliverables:
 - 'technology-candidates.md TCN-01..04 and TCN-11: verified code licence (primary source), maintenance, size, admissible/eval-only/excluded'
 - 'docs/development/research/stack-shortlist.md: TC01/TC09 gate results, host-runnability expectation (ADR-0021), ratings TC03..TC08, 2 bundles + 1 reserve with rationale; German summary only in result.json'
 acceptance:
 - Every TCN-01..04 candidate has a verified licence finding with a primary source
-- TC01/TC09 gates applied to every shortlisted bundle; AGPL-3.0 compatibility applied (ADR-0028); OQ-25 answer applied if present, else default noted
+- TC01/TC09 gates applied to every shortlisted bundle; AGPL-3.0 compatibility applied (ADR-0001); OQ-25 answer applied if present, else default noted
 - Exactly 2 bundles + 1 reserve named; timebox 1 research job; if no bundle passes TC01 + TC09 the cto re-plans (RP-02)
 validation: GOV-RV1 legal row; primary citations only.
 depends_on: []
@@ -730,14 +729,14 @@ critical: false
 strand: X
 absorbs:
 - WP-M1-30
-traces: DR-N09, DR-TE06..DR-TE11, DR-DS01..DR-DS03, TCN-05..TCN-10, TCN-13, DR-TC01, DR-TC10, ADR-0011, ADR-0023, ADR-0028, R-02, R-10, R-14
+traces: DR-N09, DR-TE06..DR-TE11, DR-DS01..DR-DS03, TCN-05..TCN-10, TCN-13, DR-TC01, DR-TC10, ADR-0011, ADR-0023, ADR-0001, R-02, R-10, R-14
 goal: Every strand, the live-pitch/runtime decisions and the fixture/B-CAL songs have licence-screened shortlists before anything is used; the B-CAL v0 candidate is designated so WP-M1-26 does not wait for WP-M1-47.
 deliverables:
 - 'technology-candidates.md TCN-05..10 and TCN-13: code licence, weights licence, training-data terms, size, CPU feasibility, admissible/eval-only/excluded'
 - 'docs/development/research/f3-shortlist.md: per strand (ST1, ST2, ST3-A, ST3-R), live pitch, offline reference tracker and runtime a ranked L1 shortlist (<= 3 + classical baseline); B-CAL v0 candidate designated: one admissible (not eval-only, ADR-0023), CPU-feasible strand candidate with weights URL + SHA-256 and licence finding (DR-DX07, metrics.md §2.3 step 2)'
 - 'docs/development/research/free-songs-shortlist.md: >= 5 songs with lead vocal (CC BY / BY-SA / CC0), URL, licence evidence, attribution, SHA-256; DS-MT and singing-dataset findings (eval-only status)'
 acceptance:
-- Weights AND training-data terms checked per candidate; NC/research-only marked eval-only (ADR-0023); GPL/AGPL admissible per ADR-0028
+- Weights AND training-data terms checked per candidate; NC/research-only marked eval-only (ADR-0023); GPL/AGPL admissible per ADR-0001
 - Per strand >= 1 admissible candidate or a stated gap; >= 3 songs suitable for B-CAL v0 (else the gap is recorded and B-CAL v0 uses synthetic audio)
 - B-CAL v0 candidate designated (admissible, not eval-only, CPU-only feasible); if none qualifies the gap is recorded and the cto re-plans (WP-M1-26 then waits for the WP-M1-47 designation)
 - Timebox 1 research job (+1 cto extension)
@@ -864,14 +863,14 @@ role: researcher
 priority: P0
 critical: true
 strand: F1
-traces: DR-N10, DR-AD01, DR-TE01..DR-TE05, ML-E7, ML-F3, OQ-25, ADR-0028, ADR-0027, R-26, GOV-DR10, GOV-T3, SR-SY-P1
+traces: DR-N10, DR-AD01, DR-TE01..DR-TE05, ML-E7, ML-F3, OQ-25, ADR-0001, ADR-0027, R-26, GOV-DR10, GOV-T3, SR-SY-P1
 goal: The product stack is decided on slice evidence, so product code (walking skeleton) can start.
 deliverables:
 - 'docs/decisions/NNNN-product-stack.md (next free number at PR creation; authority agent; reversibility medium): language/runtime, UI/game framework, audio library, media decoding, i18n mechanism, product code location/layout, host-runnable dev-build path, winning slice path; decisions/README.md index row'
 - register rows for directly used shipped components; transitive runtime deps checked via generated notices/SBOM (ADR-0027 (a))
 - development-roadmap.md §3.3 DR-AD01 row -> ADR link; §5 DR-EX02/EX03 result links (DR-U1)
 acceptance:
-- ADR cites both slice reports, gate results TC01/TC09, ratings, OQ-25 answer or applied default, AGPL-3.0 compatibility (ADR-0028); reversibility not low (GOV-AD2)
+- ADR cites both slice reports, gate results TC01/TC09, ratings, OQ-25 answer or applied default, AGPL-3.0 compatibility (ADR-0001); reversibility not low (GOV-AD2)
 - Winning slice path and product code location named for WP-M1-52
 - SBOM/notice check of transitive runtime dependencies recorded
 validation: GOV-RV1 + ML-E7 content; after merge the cto sends the GOV-T3 veto notice (hq escalate, recommendation 'keep the decision', --default-after 168) and writes the skeleton file paths into the WP-M1-52/54/56/57 backlog rows.

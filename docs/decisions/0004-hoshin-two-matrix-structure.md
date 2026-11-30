@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: CEO
 reversibility: medium
 traces: [HKS-03, HKS-04, HKS-51, CEO-04, BZ1, BZ2, F3]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

@@ -199,7 +199,6 @@ Authority per CEO-16 (CEO: strategic direction, fundamental product requirements
 | OB-01 / ML-P1 exit | MVP scope | no (default applies) | OQ-17, SR-DP01 | [PROPOSAL] |
 | OB-01 (before the DR-N10 stack shortlist) | Preference/constraint on product language or UI framework | no (default: cto decides by DR-TC criteria) | OQ-25 | [SOURCE OQ-25] |
 | OB-01 (early notice); ML-P2 gate | Distribution channel | no (default: owner-installable CI artefact) | OQ-26, SR-DP06 | [SOURCE OQ-26] |
-| answered 2026-11-30 | Strong-copyleft components / GPL predecessor code | no (answered: admissible, combined work AGPL-3.0) | OQ-27 (closed) | [DECISION ADR-0028] |
 | ML-P1 (ML-C18 L2); latest ML-P2 gate | Electrical loopback cable once | no (AT-02 fallback) | OQ-18 | [SOURCE metrics.md AT-03] |
 | ML-P2 gate | MVP gate checklist, Q confirmations, latency status, name use | yes for release | SR-DP06, OQ-19, OQ-02 | [SOURCE KPI-G31] |
 | ML-P3 scope (request in H1) | Lyrics policy | no (default applies) | OQ-13, SR-DP04 | [PROPOSAL] |

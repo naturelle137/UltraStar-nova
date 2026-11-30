@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
-# SPDX-License-Identifier: EUPL-1.2 OR AGPL-3.0-only
+# SPDX-License-Identifier: EUPL-1.2
 # Local quality gate; CI runs the same script.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -50,8 +50,8 @@ echo "== (e) Guard: only AGPL-3.0-compatible licences"
 for f in LICENSES/*; do
   id=$(basename "$f"); id=${id%.txt}
   case "$id" in
-    EUPL-1.2|AGPL-3.0-only|CC-BY-SA-4.0|CC-BY-4.0) ;; # project licences
-    AGPL-3.0-or-later|GPL-3.0-only|GPL-3.0-or-later|GPL-2.0-or-later) ;;
+    EUPL-1.2|CC-BY-SA-4.0|CC-BY-4.0) ;; # project licences
+    AGPL-3.0-only|AGPL-3.0-or-later|GPL-3.0-only|GPL-3.0-or-later|GPL-2.0-or-later) ;;
     LGPL-2.1-only|LGPL-2.1-or-later|LGPL-3.0-only|LGPL-3.0-or-later) ;;
     MIT|MIT-0|BSD-2-Clause|BSD-3-Clause|ISC|Zlib|Apache-2.0|MPL-2.0|BSL-1.0|Unlicense|CC0-1.0|OFL-1.1) ;;
     *)

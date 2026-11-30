@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: agent
 reversibility: high
 traces: [CEO-01, CEO-17, CEO-54, CEO-55, CEO-56, ML-T1, ML-P1, AC-T1, AC-P1, SR-H1, SR-PR4, SR-PR10, SR-U2, DR-02, DR-U2, DR-DEP11, DR-N01..DR-N32, GOV-P2, GOV-P5, GOV-DR15, GOV-HQ9, R-16, R-26, WP-M1-01..WP-M1-61]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

@@ -50,7 +50,7 @@ work_packages:
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-01 (authoritative).
 
     ### Traceability IDs
-    WP-M1-01 / DR-N32 / GOV-OB1 (a) / GOV-HQ4 / GOV-H7 / GOV-T2 / SR §6.1 / OQ-01 / OQ-03 / OQ-13 / OQ-16 / OQ-17 / OQ-18 / OQ-20 / OQ-21 / OQ-25 / OQ-26 / OQ-27 / R-23
+    WP-M1-01 / DR-N32 / GOV-OB1 (a) / GOV-HQ4 / GOV-H7 / GOV-T2 / SR §6.1 / OQ-01 / OQ-03 / OQ-13 / OQ-16 / OQ-17 / OQ-18 / OQ-20 / OQ-21 / OQ-25 / OQ-26 / R-23
 
     ### Acceptance criteria
     - Bundle file lists exactly the §3 items in GOV-T2 order, each with all GOV-T1 fields
@@ -751,11 +751,11 @@ work_packages:
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-28 (authoritative).
 
     ### Traceability IDs
-    WP-M1-28 / DR-N09 / DR-TE01..DR-TE05 / DR-TE13 / DR-TC01..DR-TC10 / TCN-01..TCN-04 / TCN-11 / OQ-25 / OQ-27 / R-26 / SR-SY-P1
+    WP-M1-28 / DR-N09 / DR-TE01..DR-TE05 / DR-TE13 / DR-TC01..DR-TC10 / TCN-01..TCN-04 / TCN-11 / OQ-25 / ADR-0001 / R-26 / SR-SY-P1
 
     ### Acceptance criteria
     - Every TCN-01..04 candidate has a verified licence finding with a primary source
-    - TC01/TC09 gates applied to every shortlisted bundle; OQ-27 default applied; OQ-25 answer applied if present, else default noted
+    - TC01/TC09 gates applied to every shortlisted bundle; AGPL-3.0 compatibility applied (ADR-0001); OQ-25 answer applied if present, else default noted
     - Exactly 2 bundles + 1 reserve named; timebox 1 research job; if no bundle passes TC01 + TC09 the cto re-plans (RP-02)
 
     ### HQ job kind
@@ -763,7 +763,7 @@ work_packages:
 
     ### Dependencies
     - none
-    - Owner input: OQ-25, OQ-27 (non-blocking defaults)
+    - Owner input: OQ-25 (non-blocking default)
 
     ### Definition of ready
     DoR status: ready (checked in the plan, GOV-DOR1..5).
@@ -790,10 +790,10 @@ work_packages:
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-29 (authoritative).
 
     ### Traceability IDs
-    WP-M1-29 / DR-N09 / DR-TE06..DR-TE11 / DR-DS01..DR-DS03 / TCN-05..TCN-10 / TCN-13 / DR-TC01 / DR-TC10 / ADR-0011 / ADR-0023 / OQ-27 / R-02 / R-10 / R-14
+    WP-M1-29 / DR-N09 / DR-TE06..DR-TE11 / DR-DS01..DR-DS03 / TCN-05..TCN-10 / TCN-13 / DR-TC01 / DR-TC10 / ADR-0011 / ADR-0023 / ADR-0001 / R-02 / R-10 / R-14
 
     ### Acceptance criteria
-    - Weights AND training-data terms checked per candidate; NC/research-only marked eval-only (ADR-0023); GPL per OQ-27 default
+    - Weights AND training-data terms checked per candidate; NC/research-only marked eval-only (ADR-0023); GPL/AGPL admissible per ADR-0001
     - Per strand >= 1 admissible candidate or a stated gap; >= 3 songs suitable for B-CAL v0 (else the gap is recorded and B-CAL v0 uses synthetic audio)
     - B-CAL v0 candidate designated (admissible, not eval-only, CPU-only feasible); if none qualifies the gap is recorded and the cto re-plans (WP-M1-26 then waits for the WP-M1-47 designation)
     - Timebox 1 research job (+1 cto extension)
@@ -803,7 +803,7 @@ work_packages:
 
     ### Dependencies
     - none
-    - Owner input: OQ-27 (non-blocking default)
+    - Owner input: none
 
     ### Definition of ready
     DoR status: ready (checked in the plan, GOV-DOR1..5).
@@ -955,10 +955,10 @@ work_packages:
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-37 (authoritative).
 
     ### Traceability IDs
-    WP-M1-37 / DR-N10 / DR-AD01 / DR-TE01..DR-TE05 / ML-E7 / ML-F3 / OQ-25 / OQ-27 / ADR-0027 / R-26 / GOV-DR10 / GOV-T3 / SR-SY-P1
+    WP-M1-37 / DR-N10 / DR-AD01 / DR-TE01..DR-TE05 / ML-E7 / ML-F3 / OQ-25 / ADR-0001 / ADR-0027 / R-26 / GOV-DR10 / GOV-T3 / SR-SY-P1
 
     ### Acceptance criteria
-    - ADR cites both slice reports, gate results TC01/TC09, ratings, OQ-25 answer or applied default, OQ-27 default; reversibility not low (GOV-AD2)
+    - ADR cites both slice reports, gate results TC01/TC09, ratings, OQ-25 answer or applied default, AGPL-3.0 compatibility (ADR-0001); reversibility not low (GOV-AD2)
     - Winning slice path and product code location named for WP-M1-52
     - SBOM/notice check of transitive runtime dependencies recorded
 

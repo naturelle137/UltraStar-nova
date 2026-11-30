@@ -6,7 +6,7 @@ status: living (register and contradiction log only; src-* files are read-only)
 # Project sources
 
 Rules:
-- `src-*.md` files and the PDF are **read-only**. They change only by a new source (new file) or an ADR that supersedes an entry. Never edit entries in place.
+- `src-*.md` files and the PDF are **read-only**. They change only by a new source (new file) or are overridden by an ADR. Never edit entries in place.
 - Cite entries by ID in all planning docs. Prefixes: `CEO-` (src-00), `VIS-` (src-01), `ANA-` (src-02), `SYS-` (src-03), `FLD-` (src-04), `BZ-` (src-05), `HKS-` (src-06), `PRV-` (src-07).
 - Short labels: F1–F4 = FLD-07..10 (strategic fields), BZ1 = BZ-08 (target state BZ-09/10, success criteria BZ-11/12), BZ2 = BZ-13 (target state BZ-14/15, success criteria BZ-16..19), top-level X-matrix = HKS-03, song-preparation detail matrix = HKS-04.
 - Precedence when entries conflict: (1) a newer source prevails over an older one (src-00 of 2026-11-29 is newest), (2) binding > recommendation > analysis > hypothesis, (3) more specific > more general. Every applied resolution is listed below. Unresolved conflicts go to docs/registers/open-questions.md.
@@ -47,6 +47,6 @@ Duplicate capture: VIS-01..04 and PRV-01..06 both capture the cover page p1 (VIS
 | C-14 | Platform independence vs ranked platform order and "Linux-first" | VIS-15, VIS-27 vs ANA-67..72, ANA-93, SYS-25 | No conflict: the priority order governs sequencing and independence governs architecture (avoid lock-in). | — |
 | C-15 | "für alle zugänglich" vs accessibility (Barrierefreiheit) explicitly not specified | VIS-05 vs ANA-56 | VIS-05 means general access (free, no hurdles). Accessibility requirements are not a project requirement unless decided later. | — |
 | C-16 | "Reference system" is used for both machines vs "reference platform" = usage scenario (NUC only) | SYS-01 vs SYS-30 | Terminology: "reference platform" = NUC class, "development platform" = dev PC. | glossary in docs/README.md |
-| C-17 | Licence: "no licence decision" vs CEO decision | ANA-118 vs CEO-30 | The newer source prevails: EUPL-1.2 for code, CC BY-SA 4.0 for docs. Refined by the CEO on 2026-11-30: own code `EUPL-1.2 OR AGPL-3.0-only`, combined work AGPL-3.0 with GPL/AGPL material. | ADR-0028 (supersedes ADR-0001) |
+| C-17 | Licence: "no licence decision" vs CEO decision | ANA-118 vs CEO-30 | The newer source prevails: own code EUPL-1.2, product as a whole AGPL-3.0-or-later, docs CC BY-SA 4.0. | ADR-0001 |
 | C-18 | "Responsibilities" in matrices vs a solo project | FLD-132 vs FLD-102 | Responsibilities map to agent roles (Agent HQ) plus the CEO. | governance |
 | C-19 | HQ directive "never ask the CEO for manual tests or technical work" vs owner tasks in the planning docs | agent-hq ceo-directives §1 vs CEO-05, CEO-34, CEO-61, OQ-01, OQ-16, OQ-18, OQ-20 | CEO-ordered owner tasks prevail for this project: corpus provision (CEO-05, CEO-34; OQ-03) and NUC operation/acceptance (CEO-61; incl. OQ-01 `lscpu`, ML-E6). Agent-derived owner tasks (OQ-16, OQ-18, OQ-20) are asked once as a GOV-DR8 consent question in the first owner bundle; default no, fallbacks apply. A directive exception (GOV-H7) is presented in the same bundle as a CEO decision. | governance GOV-HQ4, ADR-0024 |

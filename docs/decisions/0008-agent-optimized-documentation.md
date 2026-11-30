@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: CEO
 reversibility: high
 traces: [CEO-41, CEO-42, CEO-43]
-supersedes: []
-superseded_by: null
 ---
 
 ## Decision

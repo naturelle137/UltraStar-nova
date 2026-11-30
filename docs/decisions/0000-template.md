@@ -1,13 +1,11 @@
 ---
 id: ADR-0000
 title: <title>
-status: proposed  # proposed | accepted | superseded by ADR-NNNN | rejected
+status: proposed  # proposed | accepted
 date: YYYY-MM-DD
 authority: agent  # CEO | agent
 reversibility: high  # high | medium | low
 traces: []  # IDs this decision serves or changes, e.g. [BZ1, SP-G2, ML-P1, WP-M1-03]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

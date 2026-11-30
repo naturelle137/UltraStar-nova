@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: agent
 reversibility: high
 traces: [ADR-0009, CEO-60, CEO-61, SYS-08..SYS-16, OQ-01, OQ-04, C-06, ML-C19, ML-F1, R-18, R-19, R-20, RC-SIM]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

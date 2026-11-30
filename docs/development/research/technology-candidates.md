@@ -4,7 +4,7 @@ title: Technology candidates under evaluation (research note for development-roa
 status: draft
 version: 0.2
 date: 2026-11-29
-depends_on: [development-roadmap, ADR-0028, ADR-0011, ADR-0020, ADR-0023]
+depends_on: [development-roadmap, ADR-0001, ADR-0011, ADR-0020, ADR-0023]
 traces: [CEO-14, ANA-111, ANA-112, SYS-16, SYS-18..SYS-20, DR-TE01..DR-TE17, DR-DS01..DR-DS03, DR-TC01]
 prefix: TCN-
 ---
@@ -15,7 +15,7 @@ Rules:
 - Candidates only. Nothing listed here is admitted. Admission happens through the docs/legal/third-party.md checklist and a register row before any use beyond reading documentation. [SOURCE docs/legal/third-party.md]
 - Licences are indicative. DR-N09 checks code licence, weights licence and training-data terms per candidate and updates this note. [PROPOSAL]
 - Decision rows, criteria, experiments, owners and LRMs: development-roadmap.md §4.2 (SSOT). This note holds only the named candidates. [DERIVED ADR-0008]
-- Strong copyleft (GPL/AGPL) in the shipped product, and code reuse from GPL predecessors: admissible [DECISION ADR-0028]; every product component must be AGPL-3.0-compatible (third-party.md checklist item 2). Non-commercial / research-only items: eval-only per ADR-0023.
+- Strong copyleft (GPL/AGPL) in the shipped product, and code reuse from GPL predecessors: admissible [DECISION ADR-0001]; every product component must be AGPL-3.0-compatible (third-party.md checklist item 2). Non-commercial / research-only items: eval-only per ADR-0023.
 - All rows [PROPOSAL].
 
 ## TCN-01 Product language/runtime and UI/game framework (DR-TE01 + DR-TE02)
@@ -31,11 +31,11 @@ Rules:
 | C++ + Qt/QML | C++ UI framework | LGPL-3.0; some modules GPL-3.0-only | module-level licence check |
 | Godot (GDScript/C#/GDExtension) | game engine | MIT | export templates; audio-input latency to check |
 | C#/.NET + Avalonia | .NET UI | MIT | — |
-| C#/.NET + MonoGame or FNA | .NET game framework | Ms-PL | not admissible: Ms-PL is GPL/AGPL-incompatible (ADR-0028) |
+| C#/.NET + MonoGame or FNA | .NET game framework | Ms-PL | not admissible: Ms-PL is GPL/AGPL-incompatible (ADR-0001) |
 | Python + pygame-ce | Python game library | LGPL-2.1 | packaging, real-time GC behaviour |
 | Python + pyglet / Kivy | Python media/UI | BSD-3 / MIT | — |
 | Tauri (web UI) / Flutter | web-tech shell / cross-platform UI | MIT/Apache-2.0 / BSD-3 | Flutter relevant for later mobile (SR-Z5) |
-| Predecessors as reference or code source: UltraStar Deluxe (Pascal), Vocaluxe (C#), Performous (C++), UltraStar Play (Unity/C#) | reference implementations | GPL-2.0-or-later / GPL-3.0-or-later / GPL-2.0-or-later (parts differ) / MIT (checked 2026-11-30; re-check per file) | concepts, format behaviour and code reuse (ADR-0028; licensing.md §Third-party code + register row). UltraStar Play: own code MIT, but the Unity engine is proprietary and not admissible |
+| Predecessors as reference or code source: UltraStar Deluxe (Pascal), Vocaluxe (C#), Performous (C++), UltraStar Play (Unity/C#) | reference implementations | GPL-2.0-or-later / GPL-3.0-or-later / GPL-2.0-or-later (parts differ) / MIT (checked 2026-11-30; re-check per file) | concepts, format behaviour and code reuse (ADR-0001; licensing.md §Third-party code + register row). UltraStar Play: own code MIT, but the Unity engine is proprietary and not admissible |
 
 ## TCN-02 Audio API level and library (DR-TE03)
 
@@ -47,7 +47,7 @@ Rules:
 | RtAudio | cross-platform library | MIT-like | — |
 | cpal | Rust library | Apache-2.0 | xrun observability to verify |
 | SDL3 audio | media layer | zlib | — |
-| JUCE | C++ framework | AGPL-3.0 / commercial | admissible under AGPL-3.0; combined work AGPL-3.0 (ADR-0028) |
+| JUCE | C++ framework | AGPL-3.0 / commercial | admissible (ADR-0001); check if AGPL-3.0-only = v3-bound |
 
 ## TCN-03 Media decoding (DR-TE04)
 
@@ -65,7 +65,7 @@ Project Fluent (fluent-rs, python-fluent, fluent.js; Apache-2.0), GNU gettext (.
 | CREPE-tiny / torchcrepe | neural f0 | MIT | CPU cost in RC-SIM |
 | SPICE, FCPE, RMVPE, SwiftF0 | neural f0 | verify | — |
 | PESTO | neural f0 | LGPL-3.0 (verify) | — |
-| aubio | library | GPL-3.0-or-later | admissible; combined work AGPL-3.0 (ADR-0028) |
+| aubio | library | GPL-3.0-or-later | admissible (ADR-0001) |
 
 ## TCN-06 Vocal separation (DR-TE07)
 
@@ -80,11 +80,11 @@ Project Fluent (fluent-rs, python-fluent, fluent.js; Apache-2.0), GNU gettext (.
 
 ## TCN-07 Transcription (DR-TE08)
 
-f0 on stem: pYIN (librosa, ISC), CREPE/torchcrepe (MIT), RMVPE, FCPE (verify). Note models: basic-pitch (Apache-2.0); singing-specific note extractors such as SOME, ROSVOT (verify). Beat/tempo: librosa (ISC), Beat This! (verify), BeatNet (verify); madmom (code BSD, models CC BY-NC-SA → eval-only per ADR-0023); essentia (AGPL-3.0-or-later → admissible, ADR-0028). Classic .txt as reference (SP-A2.5).
+f0 on stem: pYIN (librosa, ISC), CREPE/torchcrepe (MIT), RMVPE, FCPE (verify). Note models: basic-pitch (Apache-2.0); singing-specific note extractors such as SOME, ROSVOT (verify). Beat/tempo: librosa (ISC), Beat This! (verify), BeatNet (verify); madmom (code BSD, models CC BY-NC-SA → eval-only per ADR-0023); essentia (AGPL-3.0-or-later → admissible, ADR-0001). Classic .txt as reference (SP-A2.5).
 
 ## TCN-08 Known-lyrics alignment (DR-TE09)
 
-Whisper family with word timestamps (MIT); WhisperX (BSD-2; wav2vec2 alignment models with per-language licences); NeMo Forced Aligner (Apache-2.0); Montreal Forced Aligner (MIT; acoustic-model licences vary); torchaudio MMS_FA (weights CC BY-NC → eval-only per ADR-0023); aeneas (AGPL-3.0 → admissible, ADR-0028). Syllabification: hyphenation patterns (pyphen/Hyphen, LGPL/MPL).
+Whisper family with word timestamps (MIT); WhisperX (BSD-2; wav2vec2 alignment models with per-language licences); NeMo Forced Aligner (Apache-2.0); Montreal Forced Aligner (MIT; acoustic-model licences vary); torchaudio MMS_FA (weights CC BY-NC → eval-only per ADR-0023); aeneas (AGPL-3.0 → admissible, ADR-0001). Syllabification: hyphenation patterns (pyphen/Hyphen, LGPL/MPL).
 
 ## TCN-09 Lyrics recognition / ASR (DR-TE10)
 

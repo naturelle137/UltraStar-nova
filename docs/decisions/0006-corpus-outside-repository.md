@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: CEO
 reversibility: low
 traces: [CEO-05, CEO-34, src-02 content constraints]
-supersedes: []
-superseded_by: null
 ---
 
 ## Decision

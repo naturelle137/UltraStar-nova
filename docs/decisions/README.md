@@ -8,13 +8,13 @@ status: living
 Rules:
 - Every `[DECISION]` in a project document has exactly one ADR here. The ADR is the SSOT for that decision; other documents reference `ADR-NNNN`.
 - File name `NNNN-kebab-title.md`, numbers are never reused. Template: `0000-template.md`.
-- Status: `proposed` | `accepted` | `superseded by ADR-NNNN` | `rejected`. Accepted ADRs are immutable except for the status line and a `superseded_by` field; changes require a new ADR.
+- Status: `proposed` | `accepted`. One decision = one ADR. A changed decision is edited in place in its ADR (authority per docs/governance/governance.md; a CEO ADR only by the CEO), and all referencing docs are updated in the same PR. An ADR that no longer applies is deleted together with its references. ADRs describe only the valid state: no superseded/rejected ADRs, no history (git is the history). The PR names every changed ADR (CEO-58).
 - `authority`: `CEO` (owner decided) | `agent` (decided within delegated authority, see docs/governance/governance.md).
 - `reversibility`: `high` (cheap to change) | `medium` | `low` (costly/irreversible).
 
 | ADR | Title | Status | Authority | Reversibility |
 |---|---|---|---|---|
-| [0001](0001-licensing.md) | Licensing: EUPL-1.2 code, CC BY-SA 4.0 docs | superseded by ADR-0028 | CEO | low |
+| [0001](0001-licensing.md) | Licensing: own code EUPL-1.2, product as a whole AGPL-3.0-or-later, docs CC BY-SA 4.0; GPL/AGPL sources admissible | accepted | CEO | low |
 | [0002](0002-language-concept.md) | Language concept (product and development) | accepted | CEO | medium |
 | [0003](0003-central-agent-instructions.md) | AGENTS.md as single agent instruction source | accepted | CEO | high |
 | [0004](0004-hoshin-two-matrix-structure.md) | Two Hoshin X-matrices (top-level + song preparation) | accepted | CEO | medium |
@@ -41,4 +41,3 @@ Rules:
 | [0025](0025-validation-and-release-gates.md) | Independent validation inside the single PR review; release gate process (replaces SR-R0 proposal) | accepted | agent | high |
 | [0026](0026-milestone-1-scope-and-wp-cut.md) | Operational milestone M1 = ML-T1 + product-stack decision + walking skeleton; ML-P1 completion in M2; WP cut and gating conventions | accepted | agent | high |
 | [0027](0027-third-party-register-scope.md) | Third-party register scope: rows for shipped/runtime components, weights, data/media, assets, evidence-relevant programs; tooling via lockfile + licence check | accepted | agent | high |
-| [0028](0028-dual-licence-and-agpl-combined-work.md) | Own code EUPL-1.2 OR AGPL-3.0-only; combined work AGPL-3.0 with GPL/AGPL material; GPL/AGPL sources admissible | accepted | CEO | low |
