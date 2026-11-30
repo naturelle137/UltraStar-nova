@@ -1,0 +1,45 @@
+# Scoring rules v0 (DR-IF08, DR-N12, DR-AD04 default)
+
+Language-neutral specification of rules v0, golden vectors and the CLI contract (DR-TV02, ADR-0020/0022). Reference: `usn.scoring` (`usn-score`). Rule id `usn.scoring-rules/0`, rule version `0`; both are stamped on every output (DR-IF08). No per-song parameters: every value below is global and echoed in `params` of each result. Each value is `[PROPOSAL]` unless marked otherwise; none is a `[DECISION]`. Rules v1 (DR-AD04, DR-EX06) replace this file in place.
+
+## Inputs
+- Song: song model v0 (`../song-model/schema-v0.json`), one voice scored per call (`--voice ID`, default first voice).
+- Pitch track `pitch-track.json`: `{"schema": "usn.pitch-track/0", "frames": [[t_s, f0_hz | null, confidence | null], ...]}`. `t_s` is song time after latency compensation (DR-IF07), non-decreasing; `null` f0 = unvoiced; `null` confidence = 1.
+
+## Rules
+| Param | Value | Basis |
+|---|---|---|
+| `tolerance_semitones` | 1.0 | `[PROPOSAL]` between USDX medium (1) and hard (0) at note level; vibrato ±20 cents (DS-SYN default) stays inside; DS-SYN detune 300 cents is far outside |
+| `min_confidence` | 0.5 | `[HYPOTHESIS]` voiced-frame confidence cut; also the cut for a flagged note |
+| `max_frame_age_s` | 0.05 | `[PROPOSAL]` a frame older than 50 ms at the tick is not evidence (track dropouts count as unvoiced) |
+| `fallback_tick_s` | 0.05 | `[PROPOSAL]` tick length when `timing.beat_s` is null (auto data without grid) |
+| `note_points` / `line_bonus_points` / `max_points` | 9000 / 1000 / 10000 | `[PROPOSAL]` USDX convention |
+
+1. **Ticks.** A note of `duration_s` is split into `n = max(1, round(duration_s / tick_s))` equal ticks (`tick_s = beat_s`, so classic notes get one tick per beat; `round` = half to even, vectors avoid .5). Tick centre `c_k = start_s + (k + 0.5) * duration_s / n`.
+2. **Frame lookup.** The frame for a tick is the latest frame with `t <= c_k + 1e-9`; none, or `c_k - t > max_frame_age_s` → unvoiced. A frame is voiced iff `f0_hz` is not null and `confidence >= min_confidence`.
+3. **Pitch hit.** `midi = 69 + 12 * log2(f0 / 440)`, `d = midi - note.pitch`, `d' = d - 12 * round(d / 12)` (octave folding: singing the target in any octave is a hit; `round` half to even). Hit iff voiced and `|d'| <= tolerance_semitones`. Vectors keep ≥ 5 cents away from the boundary.
+4. **Note kinds.** `normal` weight 1; `golden` weight 2; `rap` weight 1, hit iff voiced (pitch ignored); `rap-golden` weight 2 (as rap); `freestyle` weight 0: not scored, never in any maximum, counted in `unscored_notes`.
+5. **Declared reduced/flagged handling.** Scoring excludes and reports; there is no reduced scoring mode in v0. A tick whose centre lies in a `segments[]` interval (any `reduction`) is excluded. A note with `confidence` not null and `< min_confidence` is excluded entirely. A note whose ticks are all excluded counts as an excluded note. Excluded ticks leave both earned and maximum weight. Reported: `excluded.notes`, `excluded.ticks`, per-note `status` (`scored`, `excluded`, `unscored`).
+6. **Totals.** Per line: `earned = sum(weight * hits)`, `max = sum(weight * scored ticks)`. `E`, `M` = sums over lines. `note_points = round_half_up(9000 * E / M)`. Line bonus: over lines with `max > 0` (count `L`), `line_bonus = round_half_up(1000 * sum(earned_i / max_i) / L)`: every scorable line weighs the same, whatever its length. `total = note_points + line_bonus` (integers, exact rational arithmetic). `M = 0` → `scorable = false`, all points 0.
+7. **Determinism.** Same song, voice and track → identical JSON (key order irrelevant). No clock, randomness or environment input.
+
+## CLI contract
+`<impl> batch --song <song.json|.txt> --perf <pitch-track.json> [--voice ID]`
+- stdout: one JSON object: `rules {id, version}`, `params`, `voice`, `scorable`, `total`, `max_total`, `note_points`, `line_bonus`, `earned_weight`, `max_weight`, `excluded {notes, ticks}`, `unscored_notes`, `lines[] {line, earned, max, ratio}`, `notes[] {line, start_s, kind, weight, status, ticks, hits}`.
+- exit 0 ok; 1 invalid song/voice/track (message on stderr, nothing on stdout); 2 usage/IO error.
+
+## Golden vectors
+`cases/<id>/{song.json, pitch-track.json, expected-score.json}`; an implementation passes iff stdout equals `expected-score.json` (numbers within 1e-6, everything else exact). Tracks are rendered from DS-SYN truth (`usn.fixtures.synth`, 20 ms frames); `usn-conformance seed-scoring` rewrites the vectors, and a test fails on drift. `expected-score.json` is reference output; its anchor values are independently hand-derived in `tools/tests/test_scoring.py` (perfect, silence, all-detuned, golden weighting, line bonus, rap, freestyle).
+
+| Family | Cases |
+|---|---|
+| perfect | `perfect`, `octave-up`, `octave-down` (10000) |
+| silence | `silence` (0), `low-confidence` (0), `confidence-at-threshold` (10000) |
+| detune | `detune-30`, `detune-60`, `detune-100` (300 cents high; nested note sets) |
+| timing shifts | `shift-1`, `shift-2`, `shift-4` (beats late), `coarse-frames` (200 ms frames) |
+| golden notes | `golden-missed`, `normal-missed` |
+| freestyle / rap | `freestyle-sung-off-pitch` (10000), `all-freestyle` (not scorable), `rap-voiced`, `rap-silent` |
+| reduced/flagged | `flagged-segment` (excluded line and note, reported) |
+
+## KPI-10 (metrics.md)
+`usn-conformance kpi10`: 10 synthetic songs, per song detune 0/30/60/100 % and shift 0/1/2/4 beats must score strictly decreasing; silence ≤ 100 points (1 % of 10000). No ties are needed in v0: tolerance equalities do not occur at these levels. Report carries the rule version. CI: `tools/tests/test_scoring.py`.
