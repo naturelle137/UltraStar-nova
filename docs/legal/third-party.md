@@ -6,8 +6,13 @@ Licence scopes of project material: docs/legal/licensing.md.
 
 | Component | Type (library/model weights/dataset/asset/tool) | Version | Licence (SPDX) | Source URL | Use (build/runtime/eval-only/training) | Distribution (bundled/downloaded at runtime/not distributed) | AGPL-3.0-compatible? / v3-bound? | Reviewed by/date |
 |---|---|---|---|---|---|---|---|---|
+| Bevy (+ transitive crates, SBOM at DR-AD01) | library | =0.20.1 | MIT OR Apache-2.0 | https://github.com/bevyengine/bevy | runtime (DR-EX02 slice A spike only) | not distributed (spike, experiments/DR-EX02-slice-a) | yes / no | agent (WP-M1-33) 2026-11-30; transitive licences not screened |
+| cpal | library | =0.18.2 | Apache-2.0 | https://github.com/RustAudio/cpal | runtime (DR-EX02 slice A spike only) | not distributed (spike) | yes / no | agent (WP-M1-33) 2026-11-30 |
+| symphonia | library | =0.6.1 | MPL-2.0 | https://github.com/pdeljanov/Symphonia | runtime (DR-EX02 slice A spike only) | not distributed (spike) | yes (file-level copyleft) / no | agent (WP-M1-33) 2026-11-30 |
+| fluent-bundle, unic-langid | library | =0.16.0, =0.9.6 | Apache-2.0 OR MIT; MIT OR Apache-2.0 | https://github.com/projectfluent/fluent-rs | runtime (DR-EX02 slice A spike only) | not distributed (spike) | yes / no | agent (WP-M1-33) 2026-11-30 |
+| serde, serde_json | library | 1.x | MIT OR Apache-2.0 | https://github.com/serde-rs | runtime (DR-EX02 slice A spike only) | not distributed (spike) | yes / no | agent (WP-M1-33) 2026-11-30 |
 
-(empty: no third-party components admitted yet)
+Rows above are spike-only (not adopted as product stack; admission decided by DR-AD01, WP-M1-37).
 
 Candidates under evaluation (not admitted, no register rows): docs/development/development-roadmap.md §4.2 (DR-TE*) and §4.3 (DR-DS*). A candidate gets a row only after it passes the checklist below, before any use beyond reading its documentation; named candidates and indicative licences: docs/development/research/technology-candidates.md; licences are indicative until verified (DR-N09).
 
