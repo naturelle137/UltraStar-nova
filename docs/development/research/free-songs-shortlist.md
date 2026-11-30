@@ -11,7 +11,7 @@ prefix: FSS-
 
 # Free vocal songs and dataset findings
 
-Candidates only: no register row exists; admission follows docs/legal/third-party.md (register scope c) before any use beyond reading metadata. Media are never committed; they are fetched by URL + SHA-256 into a cache at test time (DR-DX06). All rows [PROPOSAL] except where a primary source is named. Checked 2026-11-30.
+Admission follows docs/legal/third-party.md (register scope c) before any use beyond reading metadata; FSS-02, 04, 05, 06 have register rows and are pinned in tools/fixtures/free-songs.yaml. Media are never committed; they are fetched by URL + SHA-256 into a cache at test time (DR-DX06). All rows [PROPOSAL] except where a primary source is named. Checked 2026-11-30.
 
 Method. Wikimedia Commons file metadata via the MediaWiki API (licence, author, description, SHA-1); each file downloaded into a fresh directory outside the repository (untrusted data, never executed), SHA-1 compared with the Commons value (all 7 matched), SHA-256 computed; ccMixter metadata via its public query API. Lyric texts and audio were not copied into the repository.
 

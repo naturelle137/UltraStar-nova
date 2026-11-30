@@ -1,0 +1,36 @@
+; SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+; SPDX-License-Identifier: EUPL-1.2
+; DR-EX02 slice B (WP-M1-35): disposable spike (ADR-0022).
+
+config_version=5
+
+[application]
+
+config/name="usn-slice-b"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[audio]
+
+driver/enable_input=true
+driver/mix_rate=48000
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/vsync/vsync_mode=1
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://i18n/en.po", "res://i18n/de.po")
+locale/fallback="en"
+
+[physics]
+
+common/physics_ticks_per_second=60
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
