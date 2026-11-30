@@ -65,3 +65,10 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 | `usn-corpus screen --version vN [--manifest FILE]` | WP-M1-21 DS-CUR structural screening (SP-C3, ADR-0012): re-parses each manifest `.txt` (hash must match the manifest) and excludes a song if any check fires: parse fatal, audio missing, codec warnings over the per-code limit, BPM/GAP implausible, too few notes, pitch range/span, last note vs WAV audio duration (too long / too short). Parameters are frozen in `tools/src/usn/screen-vN.toml` (a change is a new version file; the test pins the v1 sha256); no audio-based check in v1. Writes `docs/evidence/splits/cur-vN.json`: `ids` (DS-CUR, feeds `split --ids`), `excluded` (id → `RC-SCR-*` codes), the reason catalogue, counts, kept-set strata counts, config/manifest sha256 and a residual-bias note template for R-07. Exclusion codes: `RC-SCR-PARSE-FATAL`, `-AUDIO-MISSING`, `-PARSE-WARNING`, `-BPM-IMPLAUSIBLE`, `-GAP-IMPLAUSIBLE`, `-NOTES-FEW`, `-PITCH-RANGE`, `-DURATION-LONGER`, `-DURATION-SHORT` |
 
 Selection is a pure function of (manifest, seed, procedure version); written versions are created exclusively, so a frozen version cannot be overwritten. Class edges (duration 150/240/330 s) are `[PROPOSAL]`; tempo classes follow KPI-G16.
+
+| Command | Purpose |
+|---|---|
+| `usn-score batch --song TXT\|JSON --perf PITCH.json [--voice ID]` | reference scoring, rules v0 (DR-IF08): one JSON score (total, note points, line bonus, per-line/per-note results, exclusions, rule version, params); exit 0 ok, 1 invalid song/voice/track, 2 I/O. Spec and CLI contract: `tests/conformance/scoring/SPEC.md` |
+| `usn-conformance scoring --impl "CMD"` | run the scoring golden vectors against any `batch` implementation; exit 1 on any failure |
+| `usn-conformance kpi10` | KPI-10 F check: strict monotonicity of detune and shift families on 10 DS-SYN songs, silence ≤ 1 %; JSON report with rule version |
+| `usn-conformance seed-scoring` | rewrite the golden vectors (a test fails on drift) |
