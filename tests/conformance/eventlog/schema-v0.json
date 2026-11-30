@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "UltraStar nova product event log v0 (one JSON object per line)",
+  "$comment": "DR-IF10 (a). Extra rules in x-usn-rules are checked by usn.eventlog, not by the schema.",
+  "x-usn-rules": [
+    "EL-MONOTONIC: t_ms never decreases from one line to the next",
+    "EL-LOG-START: first line is log_start",
+    "EL-NEWLINE: every line, including the last, ends with a newline (a missing one means truncation)",
+    "EL-NO-TEXT: no free text; ids match ^[A-Za-z0-9._-]{1,64}$"
+  ],
+  "oneOf": [
+    {
+      "$ref": "#/$defs/log_start"
+    },
+    {
+      "$ref": "#/$defs/t_sel"
+    },
+    {
+      "$ref": "#/$defs/t_play"
+    },
+    {
+      "$ref": "#/$defs/line_shown"
+    },
+    {
+      "$ref": "#/$defs/note_shown"
+    },
+    {
+      "$ref": "#/$defs/onset_detected"
+    },
+    {
+      "$ref": "#/$defs/xrun"
+    },
+    {
+      "$ref": "#/$defs/readiness"
+    },
+    {
+      "$ref": "#/$defs/prep_chunk_done"
+    },
+    {
+      "$ref": "#/$defs/ui_presented"
+    }
+  ],
+  "$defs": {
+    "log_start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind",
+        "schema"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "log_start"
+        },
+        "schema": {
+          "const": "usn.eventlog/0"
+        }
+      }
+    },
+    "t_sel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind",
+        "song",
+        "rep"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "t_sel"
+        },
+        "song": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        },
+        "rep": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "t_play": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "t_play"
+        }
+      }
+    },
+    "line_shown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind",
+        "line",
+        "first_note_ms"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "line_shown"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_note_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "note_shown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind",
+        "line",
+        "note"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "note_shown"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "onset_detected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind",
+        "pos_ms"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "onset_detected"
+        },
+        "pos_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "xrun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind",
+        "source"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "xrun"
+        },
+        "source": {
+          "enum": [
+            "capture",
+            "playback"
+          ]
+        }
+      }
+    },
+    "readiness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind",
+        "state"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "readiness"
+        },
+        "state": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        }
+      }
+    },
+    "prep_chunk_done": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind",
+        "chunk"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "prep_chunk_done"
+        },
+        "chunk": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ui_presented": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t_ms",
+        "kind",
+        "input_t_ms"
+      ],
+      "properties": {
+        "t_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "const": "ui_presented"
+        },
+        "input_t_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
