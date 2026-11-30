@@ -64,3 +64,10 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 | `usn-corpus split --version vN --seed S [--manifest FILE] [--ids FILE]` | DS-DEV/DS-HO: n_HO = min(max(100, round(0.3 n)), round(0.5 n)); stratified by language × decade × tempo × solo/duet; `--ids` restricts to the DS-CUR id list. Writes `docs/evidence/splits/split-vN.json` (`ho_ids`, `dev_ids`, procedure `split/1`) |
 
 Selection is a pure function of (manifest, seed, procedure version); written versions are created exclusively, so a frozen version cannot be overwritten. Class edges (duration 150/240/330 s) are `[PROPOSAL]`; tempo classes follow KPI-G16.
+
+| Command | Purpose |
+|---|---|
+| `usn-score batch --song TXT\|JSON --perf PITCH.json [--voice ID]` | reference scoring, rules v0 (DR-IF08): one JSON score (total, note points, line bonus, per-line/per-note results, exclusions, rule version, params); exit 0 ok, 1 invalid song/voice/track, 2 I/O. Spec and CLI contract: `tests/conformance/scoring/SPEC.md` |
+| `usn-conformance scoring --impl "CMD"` | run the scoring golden vectors against any `batch` implementation; exit 1 on any failure |
+| `usn-conformance kpi10` | KPI-10 F check: strict monotonicity of detune and shift families on 10 DS-SYN songs, silence ≤ 1 %; JSON report with rule version |
+| `usn-conformance seed-scoring` | rewrite the golden vectors (a test fails on drift) |
