@@ -39,3 +39,5 @@ Rules:
 | [0023](0023-noncommercial-items-eval-only.md) | Non-commercial / research-only datasets and weights only for local evaluation | accepted | agent | high |
 | [0024](0024-governance-model-on-agent-hq.md) | Governance model mapped onto Agent HQ: decision rights, escalation, owner input bundles, feedback loop | accepted | agent | high |
 | [0025](0025-validation-and-release-gates.md) | Independent validation inside the single PR review; release gate process (replaces SR-R0 proposal) | accepted | agent | high |
+| [0026](0026-milestone-1-scope-and-wp-cut.md) | Operational milestone M1 = ML-T1 + product-stack decision + walking skeleton; ML-P1 completion in M2; WP cut and gating conventions | accepted | agent | high |
+| [0027](0027-third-party-register-scope.md) | Third-party register scope: rows for shipped/runtime components, weights, data/media, assets, evidence-relevant programs; tooling via lockfile + licence check | accepted | agent | high |

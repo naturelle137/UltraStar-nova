@@ -11,8 +11,11 @@ Licence scopes of project material: docs/legal/licensing.md.
 
 Candidates under evaluation (not admitted, no register rows): docs/development/development-roadmap.md §4.2 (DR-TE*) and §4.3 (DR-DS*). A candidate gets a row only after it passes the checklist below, before any use beyond reading its documentation; named candidates and indicative licences: docs/development/research/technology-candidates.md; licences are indicative until verified (DR-N09).
 
+## Register scope
+Rows are required for the item classes of ADR-0027: (a) components shipped or downloaded at runtime (direct deps as rows; transitive runtime deps via generated notices/SBOM checked at the product-stack ADR and release gates); (b) model weights incl. training-data terms; (c) datasets, songs and media for fixtures, calibration, evaluation or training, incl. eval-only; (d) assets; (e) external programs whose output enters evidence if strong copyleft, NC or unknown licence. Dev/build/test/lint tools, their transitive deps and CI actions need no row: committed lockfile + automated licence check in scripts/check.sh/CI (fails on NC, ND, unknown, proprietary; exceptions via committed allowlist with reason).
+
 ## Admission checklist
-Every item must pass before a register entry is made and the item is used:
+Every item in the register scope must pass before a register entry is made and the item is used:
 1. Licence is known, and OSI/FSF-free or explicitly allowed by an ADR (non-commercial / research-only items for local evaluation only: ADR-0023).
 2. EUPL-1.2 compatible (Appendix of EUPL-1.2 compatibility list: GPL-2.0/3.0, AGPL-3.0, LGPL, MPL-2.0, EPL-1.0/2.0, CeCILL, OSL-2.1/3.0, LiLiQ-R/R+, CC-BY-SA-3.0 for content) or only used as separate tool/process; note the result in the register.
 3. Model weights: check the licence of the weights AND the terms of the training data.

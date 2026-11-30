@@ -2,7 +2,7 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.3
+version: 0.4
 date: 2026-11-29
 depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023]
 traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14, OQ-17]
@@ -591,7 +591,7 @@ Priority: P0 start immediately (no product stack, no owner input needed except w
 | DR-N27 | P2 | Game flow loop | select → sing → result → next; abort; KPI-15 suite; TL-K2.P measurement | ML-C4 L3:loop; TL-K2.P F (AC-P1 row 5) | DR-N21, DR-N23, DR-N25 | M | implement | SR-H1.F1 · SR-SY-P1 | SUB09 |
 | DR-N28 | P2 | German catalogue + i18n check | All implemented UI from catalogues; KPI-09 check in CI | ML-C22 L3:de (AC-P1 row 6) | DR-N18 | S | implement | SR-H1.F1 · SR-SY-P1 | SUB09 |
 | DR-N29 | P3 | ML-P1 exit pack | User-flow demo (ML-E1), CI end-to-end test, baseline reports; reviewer check | AC-P1 complete; ML-R8 | DR-N19..N25, DR-N27, DR-N28 | S | qa | SR-H1.F1 · SR-SY-P1 | — |
-| DR-N30 | P0 | Readiness semantics draft (SR-LA4) | DR-IF03 draft enum, transitions, fallback offers; VM-12 scenario list draft | ML-C9 L1:auto modelled; input to DR-AD09 | — | S | plan | SR-H1.F2 (lookahead) · SR-SY-P3 | SUB06, 07f |
+| DR-N30 | P0 | Readiness semantics draft (SR-LA4) | DR-IF03 draft enum, transitions, fallback offers; VM-12 scenario list draft | ML-C9 L1:auto modelled; input to DR-AD09 | — | S | research (plan jobs are cto cycles, not WPs; WP cut deferred to M2: milestone-01.md §12, ADR-0026) | SR-H1.F2 (lookahead) · SR-SY-P3 | SUB06, 07f |
 | DR-N31 | P0 | Recorded-performance plan (SR-LA5) | Owner request package for OQ-16 (protocol VM-07, consent form, tool instructions, ≈ 3 h); dataset shortlist (DR-DS03) | CEO decision request issued | — | S | docs | SR-H1.F1×F3 · SR-SY-P3 | SUB11 |
 | DR-N32 | P0 | Owner input bundle (H1) | One compact decision/input request: OQ-03 (path, permissions), OQ-01 (`lscpu`, `free -m`), OQ-18 (cable), OQ-17 (MVP proposal §10), OQ-25 (before the DR-N10 shortlist), OQ-26, OQ-27, OQ-13 early notice | request issued; defaults stated (§11) | — (RC-SIM-CAL script follows with DR-M14) | S | docs | all H1 · SR-SY-T1/P1 | — |
 | DR-N33 | — | Moved to DR-M16 (CI automation of Gamescope/uinput, DR-EX17) | — | — | — | — | — | — | — |

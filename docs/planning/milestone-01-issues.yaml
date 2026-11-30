@@ -1,0 +1,1556 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: CC-BY-SA-4.0
+# One-time creation input for the WP issues of docs/planning/milestone-01.md (authoritative plan; same IDs).
+# Consumed at activation; NOT maintained afterwards. GitHub issues are the operational copy; changes go through
+# re-plan PRs to milestone-01.md and are then applied to the issues by the cto.
+#
+# Coordinator procedure (governance.md GOV-HQ9, process.md GOV-P2; milestone-01.md §2 M1-A4):
+#  1. Labels used: work-package, hq:hold (GOV-H5). No other labels; the HQ kind is the body heading and backlog_issue_kind.
+#  2. Idempotent creation, in ID order: skip if an issue with the exact title exists:
+#       gh issue list -R naturelle137/UltraStar-nova --state all --search 'in:title "<title>"' --json number,title \
+#         --jq '.[] | select(.title=="<title>") | .number'
+#     else: gh issue create -R naturelle137/UltraStar-nova --title '<title>' --label <label>... --body-file <body-file>
+#  3. Record the mapping in docs/planning/milestone-01-issue-map.md (format: front matter id milestone-01-issue-map,
+#     then one table | WP | Issue | REST id | Title | Created (date) | with one row per WP; written by the coordinator).
+#  4. Blocked-by links for every depends_on (GitHub issue-dependencies REST API; the field is the blocker's REST id,
+#     not its number):
+#       blocker_id=$(gh api repos/naturelle137/UltraStar-nova/issues/<blocker number> --jq .id)
+#       gh api -X POST repos/naturelle137/UltraStar-nova/issues/<blocked number>/dependencies/blocked_by -F issue_id="$blocker_id"
+#     Endpoint and field name per GitHub's issue-dependencies API as known to the planner (not verified live):
+#     dry-run on one pair and check with gh api repos/naturelle137/UltraStar-nova/issues/<blocked number>/dependencies/blocked_by.
+#  5. Backlog rows (agent-hq org/issue-backlog.json), one per created issue: {repo, number, state: backlog_state,
+#     next_action: backlog_next_action}; add "issue_kind": "docs" where backlog_issue_kind is set (the puller treats a
+#     row without issue_kind as implement); never set issue_kind to research or qa; never turn critical into a label.
+#  6. Gating: implement/docs rows without hq:hold are planned (P2: deferred) at activation and are sequenced only by
+#     blocked-by links; issue_buffer counts only executable planned rows (no open blocker, no hold label).
+#     hq:hold remains on research/qa (GOV-HQ9), WP-M1-41 (cto VM-10 values) and the skeleton WPs 52/54/56/57
+#     (until the cto writes the DR-AD01 file paths once). conditional_work_packages are not created up front.
+format: usn-wp-issues/2
+plan: docs/planning/milestone-01.md
+milestone: M1
+repo: naturelle137/UltraStar-nova
+work_packages:
+- id: WP-M1-01
+  title: Prepare and send the H1 owner input bundle (OB-01)
+  labels:
+  - work-package
+  hq_kind: docs
+  priority: P0
+  critical: false
+  priority_rank_in_project: 27
+  depends_on: []
+  delivery: issue-puller
+  backlog_issue_kind: docs
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-01.
+  body: |
+    ### Goal / outcome
+    The CEO receives one compact bundle with every H1 owner input; each item states its reversible default, so only corpus credits wait (OQ-03).
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-01 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-01 / DR-N32 / GOV-OB1 (a) / GOV-HQ4 / GOV-H7 / GOV-T2 / SR §6.1 / OQ-01 / OQ-03 / OQ-13 / OQ-16 / OQ-17 / OQ-18 / OQ-20 / OQ-21 / OQ-25 / OQ-26 / OQ-27 / R-23
+
+    ### Acceptance criteria
+    - Bundle file lists exactly the §3 items in GOV-T2 order, each with all GOV-T1 fields
+    - OQ-03 is marked blocking with a hold recommendation; every other item names its non-blocking default (GOV-OB3)
+    - The consent question covers OQ-16, OQ-18, OQ-20, OQ-21 with effort per item and 'default: no, fallbacks apply' (GOV-HQ4)
+    - GOV-H7 is presented as a CEO decision with default 'no directive change'
+    - Decision issue exists with labels decision + hq:hold; escalation id and issue link are in the PR handover
+    - No CEO answer is anticipated: no OQ row is closed, no ADR written
+
+    ### HQ job kind
+    docs
+
+    ### Dependencies
+    - none
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Review GOV-RV1 against governance.md GOV-ES3..ES5, GOV-OB1..OB4, GOV-T1/T2; link check (scripts/check.sh).
+- id: WP-M1-02
+  title: Bootstrap the tools/ uv project with lint, tests and a dependency licence check in check.sh and CI
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 1
+  depends_on: []
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-02.
+  body: |
+    ### Goal / outcome
+    A pinned Python uv project exists under tools/; lint, tests and an automated licence check of the locked dependencies run in the local gate and in a CI job aggregated in ci-ok.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-02 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-02 / DR-N01 / DR-DX03 / DR-DX08 / ADR-0020 / ADR-0022 / ADR-0027 / ML-C23 (enabler) / SR-H1.F3 / SR-SY-T1
+
+    ### Acceptance criteria
+    - scripts/check.sh green locally with host uv only (no system packages, ADR-0021) and in CI; ci-ok fails when the tools job fails
+    - Licence check fails on a test lockfile containing an NC/unknown-licence package and passes on the real lockfile
+    - uv run --project tools usn-version prints one-line JSON and exits 0; uv.lock committed; tests need no network
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - none
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    VM-01 (CI) + GOV-DOD1; reviewer runs scripts/check.sh.
+- id: WP-M1-03
+  title: Add the usn-dev setup script, data-directory conventions, work-dir retention and the evidence/experiment skeleton
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 2
+  depends_on:
+  - WP-M1-02
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-03; sequenced by GitHub blocked-by (WP-M1-02).
+  body: |
+    ### Goal / outcome
+    Agents can create the dev container idempotently, every tool resolves data paths only through USN_* variables, corpus-scale runs cannot fill the shared disk unnoticed, and the ADR-0022 layout exists.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-03 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-03 / DR-N01 / DR-DX01 / DR-DX04 / DR-DX05 / DR-DX10 / ADR-0021 / ADR-0022 / R-24 / GOV-HQ8 / SR-SY-T1
+
+    ### Acceptance criteria
+    - Second run of setup-distrobox.sh is a no-op; --dry-run changes nothing
+    - usn.paths: unset variable -> non-zero exit with JSON message; path inside the repo -> rejected (tests)
+    - headroom exits non-zero below the requested space; gc --dry-run deletes nothing; an evidence-referenced run is never deleted (tests)
+    - No root directory corpus/, data/ or runs/; scripts/check.sh green
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-02 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests (VM-01); setup-script run log in the PR handover.
+- id: WP-M1-05
+  title: 'Generate seeded DS-FIX fixtures: classic .txt variants/defects, synthetic audio and the sync song'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 3
+  depends_on:
+  - WP-M1-03
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-05; sequenced by GitHub blocked-by (WP-M1-03).
+  body: |
+    ### Goal / outcome
+    Deterministic synthetic fixtures cover every DR-IF02 variant class and the main defect classes with oracles, and provide fixture audio and the sync song without committing media.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-05 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-05 / DR-N02 / DR-DX06 / DS-FIX / DR-IF02 / AT-01 / TL-K7 (sync song) / ADR-0022 / SR-H1.F2 / SR-SY-T1 / SR-SY-P1
+
+    ### Acceptance criteria
+    - Same seed -> identical output (byte-identical .txt; PCM hash or tolerance test for audio)
+    - Every DR-IF02 variant class has >= 1 fixture; every defect fixture has an oracle reason id; no real lyrics/titles/artists
+    - Sync-song marker times recoverable within one processing block; audio only under USN_WORK_DIR or pytest tmp; REUSE lint and media guard green
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-03 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests (VM-01); reviewer checks synthetic-only content (GOV-DOD2).
+- id: WP-M1-07
+  title: Render DS-SYN synthetic performances with graded error families
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: false
+  priority_rank_in_project: 28
+  depends_on:
+  - WP-M1-05
+  - WP-M1-09
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-07; sequenced by GitHub blocked-by (WP-M1-05, WP-M1-09).
+  body: |
+    ### Goal / outcome
+    Scoring, pitch work and VM-08 get synthetic performances with exactly known error levels.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-07 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-07 / DR-N02 / DS-SYN / VM-08 / KPI-10 / TL-K4.S / TL-K3.S / SR-LA2
+
+    ### Acceptance criteria
+    - Perfect render matches reference pitch within numeric tolerance (known-answer test)
+    - Error families apply exactly the defined share/shift (test on DS-FIX); deterministic per seed
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-05 (GitHub blocked-by)
+    - WP-M1-09 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests (VM-01).
+- id: WP-M1-09
+  title: Define the song-model schema v0 and codec conformance suite, and implement the reference .txt parser/validator
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 4
+  depends_on:
+  - WP-M1-05
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-09; sequenced by GitHub blocked-by (WP-M1-05).
+  body: |
+    ### Goal / outcome
+    One language-neutral contract defines what any classic codec must produce, and the tooling reference satisfies it.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-09 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-09 / DR-N03 / DR-IF01 / DR-IF02 / DR-TV02 / DR-AD03 default / ADR-0015 a / ADR-0020 / ADR-0022 / ML-C5 / R-27 / SR-LA1 / SR-SY-T1
+
+    ### Acceptance criteria
+    - Schema validates every expected JSON; every DR-IF02 variant class has a catalogue entry
+    - Conformance suite green with the reference; every defect fixture yields its oracle reason code (no silent misparse)
+    - Runner works against any command implementing the CLI contract (stub test); text NFC-normalised
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-05 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Conformance suite + unit tests in CI (VM-01, DR-TV02).
+- id: WP-M1-11
+  title: Implement the reference .txt writer and the KPI-16 round-trip suite
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 5
+  depends_on:
+  - WP-M1-09
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-11; sequenced by GitHub blocked-by (WP-M1-09).
+  body: |
+    ### Goal / outcome
+    write(parse(x)) is proven on fixtures, so ground truth, export and later product codecs share one checked round trip.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-11 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-11 / DR-N03 / DR-IF02 / KPI-16 / ML-C15 L1 input (J5) / SR-SY-T1
+
+    ### Acceptance criteria
+    - KPI-16 suite green for all supported DS-FIX variants; unsupported variants excluded with reason code; runs in CI
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-09 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    KPI-16 suite (VM-01).
+- id: WP-M1-12
+  title: Implement the lyric-free corpus manifest and stratified frozen gate-list/split selection
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 6
+  depends_on:
+  - WP-M1-09
+  - WP-M1-03
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-12; sequenced by GitHub blocked-by (WP-M1-09, WP-M1-03).
+  body: |
+    ### Goal / outcome
+    The corpus can be inventoried reproducibly without lyric/media content leaving USN_CORPUS_DIR, and gate list and split are reproducible and immutable once frozen.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-12 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-12 / DR-N04 / DR-N06 / DR-IF14 / DS-GATE-C / DS-DEV/DS-HO / ADR-0006 / ADR-0012 / KPI-02 (input) / KPI-G42 / ML-R3 / SR-LA1
+
+    ### Acceptance criteria
+    - On a synthetic corpus (DS-FIX + generated audio): deterministic, path-independent ids; no lyric field in the manifest (test)
+    - Unreadable files produce reason entries; fails fast if USN_CORPUS_DIR is unset
+    - Selection deterministic for (manifest, seed, procedure version); strata and split sizes per definition; writing an existing version fails
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-09 (GitHub blocked-by)
+    - WP-M1-03 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests on a synthetic corpus (VM-01).
+- id: WP-M1-14
+  title: Measure classic corpus coverage (ML-F4) and freeze gate-c/v1
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: qa
+  priority: P0
+  critical: true
+  priority_rank_in_project: 7
+  depends_on:
+  - WP-M1-12
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-14 once WP-M1-12 are merged and OQ-03 is answered; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    Parse coverage and the variant catalogue are known before DS-CUR screening; DS-GATE-C is frozen.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-14 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-14 / DR-N04 / DR-EX05 / ML-F4 / KPI-02 / AC-T1 row 5 / ML-D29 / DR-AD03 / DR-AD07 / SR-LA1 / SR-SY-T1
+
+    ### Acceptance criteria
+    - Manifest covers every song folder under USN_CORPUS_DIR; every failure has a catalogued reason (new reasons -> follow-up issue)
+    - Report: KPI-G42 stamps, no lyrics or per-song text; states that the 10 s playback smoke check is replaced by decode + structural checks until a product exists
+    - gate-c/v1 frozen with seed and procedure version
+
+    ### HQ job kind
+    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-12 (GitHub blocked-by)
+    - Owner input: OQ-03 (blocking; asked in OB-01; on timeout the hold continues and OQ-03 is re-raised in the next bundle, GOV-ES4)
+
+    ### Definition of ready
+    DoR status: needs OQ-03 answer (corpus path and permission scope) (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1 + GOV-Q3; evidence ML-E2; AC-T1 row 5.
+- id: WP-M1-15
+  title: Implement the evidence report builder, evaluation run driver, held-out ledger and recompute command
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 8
+  depends_on:
+  - WP-M1-03
+  - WP-M1-16
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-15; sequenced by GitHub blocked-by (WP-M1-03, WP-M1-16).
+  body: |
+    ### Goal / outcome
+    Harness runs are reproducible and split-aware, reports carry complete stamps and statistics, held-out use needs a ledger entry, and reviewers can recompute judged statistics.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-15 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-15 / DR-N05 / DR-IF11 / DR-IF13 / KPI-G06..G09 / KPI-G12 / KPI-G40 / KPI-G41 / KPI-G42 / VM-02 / VM-11 / GOV-RV2 / ADR-0022 / ADR-0025 / KPI-12
+
+    ### Acceptance criteria
+    - Known-answer tests for every CI method; build fails on any missing stamp; check rejects a report lacking a KPI-G12 element
+    - ho run without ledger entry exits non-zero; recompute reproduces a fixture-run report exactly
+    - No per-song text can enter a report (test)
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-03 (GitHub blocked-by)
+    - WP-M1-16 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit/integration tests on fixtures (VM-01, KPI-12 elements).
+- id: WP-M1-16
+  title: Implement ground-truth derivation from classic .txt (SP-C2)
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 9
+  depends_on:
+  - WP-M1-11
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-16; sequenced by GitHub blocked-by (WP-M1-11).
+  body: |
+    ### Goal / outcome
+    Classic songs become reference annotations (absolute note times, pitch, syllables, f0 track) for all F3 metrics.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-16 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-16 / DR-N05 / SP-C2 / ML-C23 L1 / KPI-12 / DR-IF11
+
+    ### Acceptance criteria
+    - Round trip lossless on DS-FIX (KPI-12 element); duration mismatch flagged
+    - Annotations only under USN_WORK_DIR (test); known-answer tests on hand-computed fixtures
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-11 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests (VM-01).
+- id: WP-M1-17
+  title: Implement the SP-K1 (a), SP-K2, SP-K3 and SP-K4 metrics with known-answer tests
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 10
+  depends_on:
+  - WP-M1-16
+  - WP-M1-05
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-17; sequenced by GitHub blocked-by (WP-M1-16, WP-M1-05).
+  body: |
+    ### Goal / outcome
+    All metrics AC-T1 row 3 needs are computed exactly per their KPI blocks.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-17 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-17 / DR-N05 / SP-K1 (a) / SP-K2 / SP-K3 / SP-K4 / SP-K5..SP-K7 (hooks) / KPI-12 / AC-T1 row 3 / ML-C11..ML-C13 L1
+
+    ### Acceptance criteria
+    - Known-answer tests per metric: exact match, tolerance edges, octave error, unvoiced/empty, per-language aggregation; VLI monotone in residual level on synthetic mixes
+    - KPI block versions stamped; reruns deterministic
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-16 (GitHub blocked-by)
+    - WP-M1-05 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests (VM-01, KPI-12).
+- id: WP-M1-21
+  title: Implement the DS-CUR structural screening procedure (SP-C3)
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 11
+  depends_on:
+  - WP-M1-12
+  - WP-M1-16
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-21; sequenced by GitHub blocked-by (WP-M1-12, WP-M1-16).
+  body: |
+    ### Goal / outcome
+    The curated subset is selected by a frozen, result-independent procedure before any candidate is evaluated.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-21 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-21 / DR-N06 / SP-C3 / ADR-0012 / R-07 / DS-CUR / ML-C23 L2
+
+    ### Acceptance criteria
+    - Deterministic; parameters frozen in this PR; exclusion reasons catalogued; tests on DS-FIX defect fixtures
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-12 (GitHub blocked-by)
+    - WP-M1-16 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests (VM-01).
+- id: WP-M1-22
+  title: Screen the corpus, freeze split/v1 and report harness self-consistency (ML-C23 L1/L2)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: qa
+  priority: P0
+  critical: true
+  priority_rank_in_project: 12
+  depends_on:
+  - WP-M1-14
+  - WP-M1-15
+  - WP-M1-17
+  - WP-M1-21
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-22 once WP-M1-14, WP-M1-15, WP-M1-17, WP-M1-21 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    The evidence baseline exists: curated subset, frozen split, empty ledger, validated harness; ML-C23 reaches L2.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-22 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-22 / DR-N06 / ML-C23 L1 / ML-C23 L2 / KPI-12 / AC-T1 row 1 / ADR-0012 / R-07 / ML-D29 / SR-SY-T1
+
+    ### Acceptance criteria
+    - KPI-12 suite green; split frozen and hashed; ledger present; residual-bias note filled
+    - No held-out data used beyond split creation (M1-R5); stored outputs allow GOV-RV2 recomputation
+
+    ### HQ job kind
+    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-14 (GitHub blocked-by)
+    - WP-M1-15 (GitHub blocked-by)
+    - WP-M1-17 (GitHub blocked-by)
+    - WP-M1-21 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Credit PR: GOV-V1 / GOV-RV2; evidence ML-E2 + ML-E5; AC-T1 row 1.
+- id: WP-M1-23
+  title: Implement the usn-rcsim wrapper with PID-in-scope check, host-hygiene sampling and KPI-11 (a)/(d) checks
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 13
+  depends_on:
+  - WP-M1-03
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-23; sequenced by GitHub blocked-by (WP-M1-03).
+  body: |
+    ### Goal / outcome
+    Any host command runs inside RC-SIM v0.1 with a run record; runs with a process outside the scope or invalid host hygiene are invalid by construction; fidelity checks exist.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-23 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-23 / DR-N07a / DR-EX01 part 1 / DR-IF12 / ADR-0018 / ADR-0021 / metrics.md §2.2 / KPI-11 (a) / KPI-11 (d) / R-25 / ML-F1 / ML-C19 L1
+
+    ### Acceptance criteria
+    - Unit tests with fakes; host integration test: a child started via distrobox enter is detected outside the scope -> run invalid (reproduces DR-05)
+    - Each check yields pass/fail JSON; hygiene verdict per the §2.2 rule from config; ballast stops with the product
+    - Record schema and commands documented in tools/README.md
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-03 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests (VM-01) + host integration/smoke log in the PR.
+- id: WP-M1-25
+  title: Measure KPI-11 (a) and (d) on the host and propose ML-C19 L1 (DR-EX01 part 1)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: qa
+  priority: P0
+  critical: true
+  priority_rank_in_project: 14
+  depends_on:
+  - WP-M1-23
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-25 once WP-M1-23 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    RC-SIM v0.1 is shown effective for host-executed processes and becomes the measurement basis for strand profiles and later L4 evidence.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-25 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-25 / DR-N07a / DR-EX01 / ML-F1 / KPI-11 (a) / KPI-11 (d) / ML-C19 L1 / AC-T1 row 2 / OQ-01 / SR-SY-T1
+
+    ### Acceptance criteria
+    - KPI-11 (a) all checks pass with PID-in-scope verified for every counted run; (d) reported against its F
+    - Profile version stamped; every counted run hygiene-valid
+
+    ### HQ job kind
+    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-23 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-V2 (L1); GOV-Q3; evidence ML-E4.
+- id: WP-M1-26
+  title: Admit free DS-FIX/B-CAL songs, fetch them by hash and implement the B-CAL v0 workload
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: false
+  priority_rank_in_project: 29
+  depends_on:
+  - WP-M1-23
+  - WP-M1-29
+  - WP-M1-47
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-26; sequenced by GitHub blocked-by (WP-M1-23, WP-M1-29, WP-M1-47).
+  body: |
+    ### Goal / outcome
+    Freely licensed songs are usable without committing media, and a fixed hash-pinned calibration workload exists for KPI-11 (b) and the later RC-SIM-CAL script.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-26 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-26 / DR-N07b / DR-DS02 / DR-DX06 / DR-DX07 / metrics.md §2.3 step 2 / KPI-11 (b) / ADR-0027 / DR-M14 (reuse)
+
+    ### Acceptance criteria
+    - Register rows complete; fetch verifies the hash and fails closed; CI skips network tests with a notice when offline
+    - Workload definition deterministic (model and song hashes recorded), CPU-only, runs inside usn-rcsim on the host, documented for RC-SIM-CAL reuse
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-23 (GitHub blocked-by)
+    - WP-M1-29 (GitHub blocked-by)
+    - WP-M1-47 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests with a stub model + host smoke log; GOV-RV1 legal row.
+- id: WP-M1-27
+  title: Measure KPI-11 (b) with B-CAL v0 and propose ML-C19 L2 (DR-EX01 part 2)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: qa
+  priority: P0
+  critical: true
+  priority_rank_in_project: 15
+  depends_on:
+  - WP-M1-25
+  - WP-M1-26
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-27 once WP-M1-25, WP-M1-26 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    RC-SIM is reproducible enough for L4 evidence; ML-C19 reaches L2 and AC-T1 row 2 passes.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-27 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-27 / DR-N07b / DR-EX01 part 2 / KPI-11 (b) / ML-C19 L2 / ML-F1 / AC-T1 row 2 / SR-SY-T1
+
+    ### Acceptance criteria
+    - KPI-11 (b) CV judged against its F; (a) re-verified in the same runs; (e) recorded as following once ML-C18 >= L1
+    - All counted runs hygiene-valid
+
+    ### HQ job kind
+    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-25 (GitHub blocked-by)
+    - WP-M1-26 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Credit PR: GOV-V1 / GOV-RV2; evidence ML-E4; AC-T1 row 2.
+- id: WP-M1-28
+  title: Scan product-stack candidates, pre-screen licences and shortlist two stack bundles
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: research
+  priority: P0
+  critical: false
+  priority_rank_in_project: 30
+  depends_on: []
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-28 at activation; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    Two stack bundles (+ one reserve) for DR-EX02 are chosen on DR-TC criteria with verified licences.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-28 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-28 / DR-N09 / DR-TE01..DR-TE05 / DR-TE13 / DR-TC01..DR-TC10 / TCN-01..TCN-04 / TCN-11 / OQ-25 / OQ-27 / R-26 / SR-SY-P1
+
+    ### Acceptance criteria
+    - Every TCN-01..04 candidate has a verified licence finding with a primary source
+    - TC01/TC09 gates applied to every shortlisted bundle; OQ-27 default applied; OQ-25 answer applied if present, else default noted
+    - Exactly 2 bundles + 1 reserve named; timebox 1 research job; if no bundle passes TC01 + TC09 the cto re-plans (RP-02)
+
+    ### HQ job kind
+    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - none
+    - Owner input: OQ-25, OQ-27 (non-blocking defaults)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1 legal row; primary citations only.
+- id: WP-M1-29
+  title: Scan F3, live-pitch and runtime candidates, evaluation datasets and free vocal songs; pre-screen licences
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: research
+  priority: P0
+  critical: false
+  priority_rank_in_project: 31
+  depends_on: []
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-29 at activation; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    Every strand, the live-pitch/runtime decisions and the fixture/B-CAL songs have licence-screened shortlists before anything is used.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-29 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-29 / DR-N09 / DR-TE06..DR-TE11 / DR-DS01..DR-DS03 / TCN-05..TCN-10 / TCN-13 / DR-TC01 / DR-TC10 / ADR-0011 / ADR-0023 / OQ-27 / R-02 / R-10 / R-14
+
+    ### Acceptance criteria
+    - Weights AND training-data terms checked per candidate; NC/research-only marked eval-only (ADR-0023); GPL per OQ-27 default
+    - Per strand >= 1 admissible candidate or a stated gap; >= 3 songs suitable for B-CAL v0 (else the gap is recorded and B-CAL v0 uses synthetic audio)
+    - Timebox 1 research job (+1 cto extension)
+
+    ### HQ job kind
+    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - none
+    - Owner input: OQ-27 (non-blocking default)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1 legal row; primary citations only.
+- id: WP-M1-32
+  title: Implement AT-02 virtual-loopback audio test tooling
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: false
+  priority_rank_in_project: 32
+  depends_on:
+  - WP-M1-03
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-32; sequenced by GitHub blocked-by (WP-M1-03).
+  body: |
+    ### Goal / outcome
+    Slices, pitch work and the skeleton share one deterministic microphone-injection and latency-measurement path.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-32 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-32 / DR-EX03 / VM-04 / AT-01 / AT-02 / KPI-01 / TL-K5 / DR-TE03 / R-28
+
+    ### Acceptance criteria
+    - Loopback self-test on the dev PC recovers the injected delay within one quantum
+    - Discontinuity detector flags an injected gap (synthetic WAV tests); teardown idempotent
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-03 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests + host self-test log.
+- id: WP-M1-33
+  title: 'Build stack slice A end to end: highway, duplex audio, live pitch, Gamescope, controller, translated screen (DR-EX02/EX03)'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 16
+  depends_on:
+  - WP-M1-28
+  - WP-M1-32
+  - WP-M1-05
+  - WP-M1-23
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-33; sequenced by GitHub blocked-by (WP-M1-28, WP-M1-32, WP-M1-05, WP-M1-23).
+  body: |
+    ### Goal / outcome
+    Bundle A shows whether it meets every DR-EX02 gate on the dev PC with a host-runnable dev build; evidence ready for DR-AD01.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-33 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-33 / DR-N10 / DR-EX02 / DR-EX03 / ML-F3 / ML-F2 (latency part) / DR-TE01..DR-TE05 / DR-TC05 / DR-TC07 / DR-TC09 / KPI-08 (subset) / R-18 / SR-H1.F1 / SR-SY-P1
+
+    ### Acceptance criteria
+    - Each DR-EX02 hypothesis element recorded pass/fail; dev build runs on the host (ADR-0021)
+    - Xrun observability shown or the limitation recorded (DR-EX03 stop rule); Gamescope + controller flow and locale switch recorded
+    - RC-SIM run valid (PID-in-scope) or invalid with cause recorded as host-runnability/TC07 failure
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-28 (GitHub blocked-by)
+    - WP-M1-32 (GitHub blocked-by)
+    - WP-M1-05 (GitHub blocked-by)
+    - WP-M1-23 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1; usn-report check where applicable. Delivered via the issue puller (implement).
+- id: WP-M1-35
+  title: 'Build stack slice B end to end: highway, duplex audio, live pitch, Gamescope, controller, translated screen (DR-EX02/EX03)'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 17
+  depends_on:
+  - WP-M1-28
+  - WP-M1-32
+  - WP-M1-05
+  - WP-M1-23
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-35; sequenced by GitHub blocked-by (WP-M1-28, WP-M1-32, WP-M1-05, WP-M1-23).
+  body: |
+    ### Goal / outcome
+    Bundle B shows whether it meets every DR-EX02 gate on the dev PC with a host-runnable dev build; evidence ready for DR-AD01.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-35 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-35 / DR-N10 / DR-EX02 / DR-EX03 / ML-F3 / ML-F2 (latency part) / DR-TE01..DR-TE05 / DR-TC05 / DR-TC07 / DR-TC09 / KPI-08 (subset) / R-18 / SR-H1.F1 / SR-SY-P1
+
+    ### Acceptance criteria
+    - As WP-M1-33 for bundle B
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-28 (GitHub blocked-by)
+    - WP-M1-32 (GitHub blocked-by)
+    - WP-M1-05 (GitHub blocked-by)
+    - WP-M1-23 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1. Delivered via the issue puller (implement).
+- id: WP-M1-37
+  title: Compare the stack slices and draft the DR-AD01 product-stack ADR
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: research
+  priority: P0
+  critical: true
+  priority_rank_in_project: 18
+  depends_on:
+  - WP-M1-33
+  - WP-M1-35
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-37 once WP-M1-33, WP-M1-35 are merged and OQ-25 is answered or its 168 h default elapsed; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    The product stack is decided on slice evidence, so product code (walking skeleton) can start.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-37 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-37 / DR-N10 / DR-AD01 / DR-TE01..DR-TE05 / ML-E7 / ML-F3 / OQ-25 / OQ-27 / ADR-0027 / R-26 / GOV-DR10 / GOV-T3 / SR-SY-P1
+
+    ### Acceptance criteria
+    - ADR cites both slice reports, gate results TC01/TC09, ratings, OQ-25 answer or applied default, OQ-27 default; reversibility not low (GOV-AD2)
+    - Winning slice path and product code location named for WP-M1-52
+    - SBOM/notice check of transitive runtime dependencies recorded
+
+    ### HQ job kind
+    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-33 (GitHub blocked-by)
+    - WP-M1-35 (GitHub blocked-by)
+    - Owner input: OQ-25 answered or its 168 h default elapsed (OB-01)
+
+    ### Definition of ready
+    DoR status: needs OQ-25 answered or defaulted (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1 + ML-E7 content; after merge the cto sends the GOV-T3 veto notice (hq escalate, recommendation 'keep the decision', --default-after 168) and writes the skeleton file paths into the WP-M1-52/54/56/57 backlog rows.
+- id: WP-M1-38
+  title: Specify scoring rules v0 with golden vectors and implement the scoring reference with batch interface and KPI-10 suite
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: false
+  priority_rank_in_project: 33
+  depends_on:
+  - WP-M1-09
+  - WP-M1-07
+  - WP-M1-11
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-38; sequenced by GitHub blocked-by (WP-M1-09, WP-M1-07, WP-M1-11).
+  body: |
+    ### Goal / outcome
+    Scoring semantics v0 are pinned by language-neutral golden vectors, and a deterministic reference scores pitch tracks against classic song data; ML-C3 reaches L1 (reference).
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-38 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-38 / DR-N12 / DR-IF08 / DR-AD04 default (rules v0) / DR-TV02 / KPI-10 / ADR-0020 / ML-C3 L1 / R-13 / R-27 / SR-LA2 / SR-SY-T1
+
+    ### Acceptance criteria
+    - Golden vectors cover perfect, silence, detune families, timing shifts, golden notes, freestyle; rule version on every output; no per-song parameters
+    - Reference passes the golden vectors; deterministic; KPI-10 F check result reported (monotone in graded error)
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-09 (GitHub blocked-by)
+    - WP-M1-07 (GitHub blocked-by)
+    - WP-M1-11 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    VM-01 (golden vectors, KPI-10); GOV-V2 for the L1 credit.
+- id: WP-M1-40
+  title: Run VM-08 degradation sensitivity and derive candidate SP-K2..SP-K4 F values (DR-EX06 part)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: qa
+  priority: P1
+  critical: false
+  priority_rank_in_project: 36
+  depends_on:
+  - WP-M1-38
+  - WP-M1-22
+  - WP-M1-07
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-40 once WP-M1-38, WP-M1-22, WP-M1-07 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    ML-T2 F thresholds for the proxies get an evidence basis; not exit-gating (AC-T1 row 4 accepts cto-confirmed provisional values).
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-40 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-40 / DR-N12 / DR-EX06 / VM-08 / VM-10 / SP-K2..SP-K4 / SP-K6.S / AC-T1 row 4 (preferred basis) / DR-DEP13
+
+    ### Acceptance criteria
+    - DS-DEV only (KPI-G40, M1-R5); procedure per VM-08 incl. its SP-K6.S margin hypothesis; KPI-G42 stamps; recompute possible
+
+    ### HQ job kind
+    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-38 (GitHub blocked-by)
+    - WP-M1-22 (GitHub blocked-by)
+    - WP-M1-07 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1 + GOV-Q3; evidence ML-E2.
+- id: WP-M1-41
+  title: Record the ML-T2 F thresholds and the SP-K1 baseline method in metrics.md (VM-10)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: docs
+  priority: P0
+  critical: false
+  priority_rank_in_project: 34
+  depends_on:
+  - WP-M1-47
+  delivery: issue-puller
+  backlog_issue_kind: docs
+  backlog_state: hold
+  backlog_next_action: 'Hold: after WP-M1-47 merges, the cto writes the VM-10 decision here (SP-K2..K4 F values from WP-M1-40 if merged, else provisional; SP-K1 baseline method), removes hq:hold and sets planned; deliver per milestone-01.md §4.2 WP-M1-41.'
+  body: |
+    ### Goal / outcome
+    AC-T1 row 4 passes: thresholds that ML-T2 will be judged against are on main before any judged run.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-41 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-41 / DR-N12 / AC-T1 row 4 / VM-10 / ML-R5 / GOV-DR12 / GOV-FB2 / ADR-0016 / KPI-G43
+
+    ### Acceptance criteria
+    - Values and basis equal the cto decision written in the backlog next_action / job brief
+    - Change-log row present; no other threshold changed; merged before any ML-T2 judged run
+
+    ### HQ job kind
+    docs
+
+    ### Dependencies
+    - WP-M1-47 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: needs the cto VM-10 decision (values) in the backlog next_action / brief (GOV-HQ7) (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1; reviewer checks the change against the cto decision and ADR-0016 authority.
+- id: WP-M1-42
+  title: Implement TL-K4.S and TL-K3.S measurement procedures with known-answer tests
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: false
+  priority_rank_in_project: 35
+  depends_on:
+  - WP-M1-15
+  - WP-M1-07
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-42; sequenced by GitHub blocked-by (WP-M1-15, WP-M1-07).
+  body: |
+    ### Goal / outcome
+    Live-pitch accuracy and sung-input timing can be measured on frame streams for experiments and for skeleton L1 evidence.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-42 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-42 / DR-N11 / DR-N18 / TL-K4.S / TL-K3.S / KPI-01.FB / KPI-12 / DS-SYN
+
+    ### Acceptance criteria
+    - Known-answer tests incl. octave errors, unvoiced frames, latency offsets; KPI block version stamped
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-15 (GitHub blocked-by)
+    - WP-M1-07 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Unit tests (VM-01, KPI-12).
+- id: WP-M1-43
+  title: Evaluate classical live-pitch methods on DS-SYN offline and streaming (DR-EX04 part 1)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: research
+  priority: P1
+  critical: false
+  priority_rank_in_project: 37
+  depends_on:
+  - WP-M1-42
+  - WP-M1-29
+  - WP-M1-25
+  - WP-M1-32
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-43 once WP-M1-42, WP-M1-29, WP-M1-25, WP-M1-32 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    The live-pitch method question (DR-AD02) gets first evidence on synthetic input, incl. CPU share in RC-SIM; part 2 (DS-REC-R, ADR) follows in M2.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-43 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-43 / DR-N11 / DR-EX04 / ML-F2 / TL-K4.S / TL-K3.S / KPI-01.FB / DR-TE06 / ML-C2 L1 (tooling evidence) / SR-SY-P1
+
+    ### Acceptance criteria
+    - TL-K4.S per candidate with CI; octave errors separate; CPU share from valid RC-SIM runs
+
+    ### HQ job kind
+    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-42 (GitHub blocked-by)
+    - WP-M1-29 (GitHub blocked-by)
+    - WP-M1-25 (GitHub blocked-by)
+    - WP-M1-32 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1 + GOV-Q3; evidence ML-E2.
+- id: WP-M1-47
+  title: Measure the ST1 baseline and pretrained separation candidates on DS-DEV and propose ML-C11 L1 (DR-EX07 L1)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: research
+  priority: P0
+  critical: true
+  priority_rank_in_project: 19
+  depends_on:
+  - WP-M1-22
+  - WP-M1-17
+  - WP-M1-29
+  - WP-M1-25
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-47 once WP-M1-22, WP-M1-17, WP-M1-29, WP-M1-25 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    ML-C11 reaches L1 with a resource profile; the SP-K1 baseline method is fixed; one admissible candidate feeds ST2/ST3-A and B-CAL v0.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-47 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-47 / DR-N13 / DR-EX07 / ML-C11 L1 / SP-K1 (a) / SP-A1.3 / SP-K8 / SP-K9 / SR-LA3 / DR-HW01 / AC-T1 row 3 / R-04 / R-20 / R-24 / ADR-0011 / ADR-0013 / ADR-0023
+
+    ### Acceptance criteria
+    - usn-work headroom checked before runs (R-24); DS-DEV only (M1-R5)
+    - L1 met per maturity-levels.md §5 ML-C11 L1; VLI with n, CI, strata, residual-bias note, KPI-G42 stamps
+    - Indicative RC-SIM runs valid (PID-in-scope); CPU-only result present; no weights committed
+
+    ### HQ job kind
+    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-22 (GitHub blocked-by)
+    - WP-M1-17 (GitHub blocked-by)
+    - WP-M1-29 (GitHub blocked-by)
+    - WP-M1-25 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-V2 (L1) + GOV-Q3; evidence ML-E1 + ML-E2 (+ indicative ML-E4).
+- id: WP-M1-49
+  title: Measure the ST2 transcription baseline on L1 stems and propose ML-C12 L1 (DR-EX08 L1)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: research
+  priority: P0
+  critical: true
+  priority_rank_in_project: 20
+  depends_on:
+  - WP-M1-47
+  - WP-M1-17
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-49 once WP-M1-47, WP-M1-17 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    ML-C12 reaches L1: note events from stems with first SP-K2/SP-K3 values.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-49 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-49 / DR-N14 / DR-EX08 / ML-C12 L1 / SP-K2 / SP-K3 / DR-TE08 interim / AC-T1 row 3 / R-05 / SR-SY-T1
+
+    ### Acceptance criteria
+    - L1 met per maturity-levels.md §5 ML-C12 L1; metrics via WP-M1-17; KPI-G42 stamps; DS-DEV only
+
+    ### HQ job kind
+    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-47 (GitHub blocked-by)
+    - WP-M1-17 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-V2 (L1) + GOV-Q3; evidence ML-E1 + ML-E2.
+- id: WP-M1-50
+  title: Measure ST3-A known-lyrics alignment on L1 stems and propose ML-C13 L1 (DR-EX09 L1)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: research
+  priority: P0
+  critical: true
+  priority_rank_in_project: 21
+  depends_on:
+  - WP-M1-47
+  - WP-M1-17
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-50 once WP-M1-47, WP-M1-17 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    ML-C13 reaches L1: known lyrics aligned on stems with SP-K4 per language.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-50 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-50 / DR-N15 / DR-EX09 / ML-C13 L1 / SP-K4 / DR-TE09 / AC-T1 row 3 / R-06 / OQ-13 (default) / SR-SY-T1
+
+    ### Acceptance criteria
+    - L1 met per maturity-levels.md §5 ML-C13 L1; per-language results; no lyrics in any committed file
+
+    ### HQ job kind
+    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-47 (GitHub blocked-by)
+    - WP-M1-17 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-V2 (L1) + GOV-Q3; evidence ML-E1 + ML-E2.
+- id: WP-M1-52
+  title: Create the product app shell with build, CI job, i18n, platform boundary, event log and test-automation interface
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 22
+  depends_on:
+  - WP-M1-37
+  delivery: issue-puller
+  backlog_state: hold
+  backlog_next_action: 'Hold (skeleton): after DR-AD01 (WP-M1-37) merges, the cto writes the file paths from the stack ADR into this row once for all skeleton WPs, removes hq:hold and sets planned; deliver per milestone-01.md §4.2 WP-M1-52.'
+  body: |
+    ### Goal / outcome
+    Product code exists on the decided stack with a host-runnable build, platform boundary, i18n from the first string and instrumentation/scriptability from the first feature.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-52 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-52 / DR-N18 / DR-INT03 / DR-AD01 / DR-IF10 / DR-IF15 / DR-IF16 / DR-AP07 / DR-AP09 / DR-AP10 / DR-AP13 / DR-SUB15 / DR-TV03 / ML-C22 L1 / ML-C21 L1 / SR-H1.F1 / SR-SY-P1
+
+    ### Acceptance criteria
+    - check.sh and ci-ok green incl. product build, unit and DR-IF10 contract tests; headless start/quit in CI
+    - App starts on the dev-PC desktop with a catalogue-driven screen; locale switch works; no user-facing literal outside catalogues
+    - OS-specific code only behind the platform layer; event schema versioned; no network socket by default (test)
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-37 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: needs DR-AD01 accepted and the file paths written by the cto (once for all skeleton WPs) (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    VM-01 (CI, DR-TV03); GOV-RV1 (i18n, DR-AP07 review checks).
+- id: WP-M1-54
+  title: Play a classic fixture song through the product song model on the audio clock with lyrics and note highway
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 23
+  depends_on:
+  - WP-M1-52
+  - WP-M1-11
+  delivery: issue-puller
+  backlog_state: hold
+  backlog_next_action: 'Hold (skeleton): after DR-AD01 (WP-M1-37) merges, the cto writes the file paths from the stack ADR into this row once for all skeleton WPs, removes hq:hold and sets planned; deliver per milestone-01.md §4.2 WP-M1-54.'
+  body: |
+    ### Goal / outcome
+    A DS-FIX song plays end-to-end, read only through the song model with codec behaviour pinned to the shared conformance suite, and displayed from the audio clock.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-54 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-54 / DR-N18 / DR-IF01 / DR-IF02 / DR-IF06 / DR-IF09 / DR-AP03 / DR-AP04 / ADR-0015 a / ADR-0020 / ML-C5 L1 / ML-C1 L1 / TL-K7 / R-27
+
+    ### Acceptance criteria
+    - Conformance subset green in CI for the product implementation; consumers read only the model (review)
+    - DS-FIX song plays end-to-end; no independent wall-clock song timer; real-time path does no disk/inference waits (review + test)
+    - TL-K7 first value computed from a sync-song run (no threshold at L1)
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-52 (GitHub blocked-by)
+    - WP-M1-11 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: needs DR-AD01 accepted and the file paths written by the cto (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Conformance suite + VM-01 + scripted run log.
+- id: WP-M1-56
+  title: Capture the microphone and show live pitch with the simplest classical method
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 24
+  depends_on:
+  - WP-M1-54
+  - WP-M1-32
+  delivery: issue-puller
+  backlog_state: hold
+  backlog_next_action: 'Hold (skeleton): after DR-AD01 (WP-M1-37) merges, the cto writes the file paths from the stack ADR into this row once for all skeleton WPs, removes hq:hold and sets planned; deliver per milestone-01.md §4.2 WP-M1-56.'
+  body: |
+    ### Goal / outcome
+    Sung input is captured and shown as live pitch behind a replaceable method interface.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-56 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-56 / DR-N18 / DR-IF07 / DR-AD02 default / ML-C2 L1 / AT-02 / TL-K4.S
+
+    ### Acceptance criteria
+    - With AT-02 injection of a DS-SYN tone sequence, the TL-K4.S first value is measured with the WP-M1-42 metric (acceptance reference, not a hard dependency: if WP-M1-42 is not merged, frames are compared with the truth JSON directly)
+    - Deterministic replay; xruns observable in the event log
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-54 (GitHub blocked-by)
+    - WP-M1-32 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: needs DR-AD01 accepted and the file paths written by the cto (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    VM-01 + AT-02 run log.
+- id: WP-M1-57
+  title: Close the playable loop with naive score, result screen and CI end-to-end test, and propose the skeleton L1 credits
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: implement
+  priority: P0
+  critical: true
+  priority_rank_in_project: 25
+  depends_on:
+  - WP-M1-56
+  delivery: issue-puller
+  backlog_state: hold
+  backlog_next_action: 'Hold (skeleton): after DR-AD01 (WP-M1-37) merges, the cto writes the file paths from the stack ADR into this row once for all skeleton WPs, removes hq:hold and sets planned; deliver per milestone-01.md §4.2 WP-M1-57.'
+  body: |
+    ### Goal / outcome
+    The first playable loop closes (song -> sing -> score -> result), is proven by a CI end-to-end test, and the walking skeleton is credited at L1.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-57 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-57 / DR-N18 / DR-INT03 / DR-IF08 (product side) / DR-TV04 / ML-C1 L1 / ML-C2 L1 / ML-C5 L1 / ML-C22 L1 / ML-C21 L1 / ML-C4 L1:loop (optional) / ML-E1 / ML-E2 / ML-E5 / GOV-V2
+
+    ### Acceptance criteria
+    - CI e2e green under ci-ok; deterministic; ordering perfect > detuned > silence; all UI strings from the catalogue
+    - Each proposed L1 meets its maturity-levels.md §5 L1 meaning; evidence links present; RC-DEV stated
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-56 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: needs DR-AD01 accepted and the file paths written by the cto (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    VM-01 (DR-TV04) = ML-E5; GOV-V2 for the L1 credits (batch-checked at exit by GOV-RV3).
+- id: WP-M1-61
+  title: 'Assemble the M1 exit pack: exit report, ML-T1 state update and register review'
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: qa
+  priority: P0
+  critical: true
+  priority_rank_in_project: 26
+  depends_on:
+  - WP-M1-01
+  - WP-M1-14
+  - WP-M1-22
+  - WP-M1-27
+  - WP-M1-37
+  - WP-M1-41
+  - WP-M1-47
+  - WP-M1-49
+  - WP-M1-50
+  - WP-M1-57
+  delivery: cto-enqueue
+  backlog_state: hold
+  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-61 once WP-M1-01, WP-M1-14, WP-M1-22, WP-M1-27, WP-M1-37, WP-M1-41, WP-M1-47, WP-M1-49, WP-M1-50, WP-M1-57 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  body: |
+    ### Goal / outcome
+    M1 closes with ML-T1 reached and evidence-checked, and the next plan has its inputs.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-61 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-61 / GOV-V3 / GOV-RV3 / GOV-RP2 / ML-R9 / AC-T1 / DR-N29 pattern / SR-U1 / GOV-TD3 / GOV-RK1 / ADR-0025
+
+    ### Acceptance criteria
+    - GOV-RV3 checklist passes; batch check of all L1/L3 credits since plan start recorded
+    - Every exit condition M1-X1..X7 has an evidence link or a recorded carry-over
+
+    ### HQ job kind
+    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+
+    ### Dependencies
+    - WP-M1-01 (GitHub blocked-by)
+    - WP-M1-14 (GitHub blocked-by)
+    - WP-M1-22 (GitHub blocked-by)
+    - WP-M1-27 (GitHub blocked-by)
+    - WP-M1-37 (GitHub blocked-by)
+    - WP-M1-41 (GitHub blocked-by)
+    - WP-M1-47 (GitHub blocked-by)
+    - WP-M1-49 (GitHub blocked-by)
+    - WP-M1-50 (GitHub blocked-by)
+    - WP-M1-57 (GitHub blocked-by)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    Exit PR reviewed with GOV-RV3 (GOV-V3); merge = ML-T1 reached and plan closed.
+conditional_work_packages:
+- id: WP-M1-60
+  title: Prepare the recorded-performance owner package (VM-07) after CEO consent
+  labels:
+  - work-package
+  hq_kind: docs
+  priority: P2
+  critical: false
+  depends_on:
+  - WP-M1-01
+  delivery: issue-puller
+  backlog_issue_kind: docs
+  backlog_state: deferred
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-60; sequenced by GitHub blocked-by (WP-M1-01).
+  body: |
+    ### Goal / outcome
+    If the CEO accepts OQ-16, the recording session can start without further agent questions.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-60 (authoritative).
+
+    ### Traceability IDs
+    WP-M1-60 / DR-N31 / SR-LA5 / VM-07 / DS-REC-I / OQ-16 / GOV-HQ4 / ML-D16
+
+    ### Acceptance criteria
+    - Package matches VM-07 and DS-REC-I without restating values; consent scope local evaluation only, never committed, never used for training
+
+    ### HQ job kind
+    docs
+
+    ### Dependencies
+    - WP-M1-01 (GitHub blocked-by)
+    - Owner input: OQ-16 consent = yes (OB-01)
+
+    ### Definition of ready
+    DoR status: conditional: issue created by the cto only after OQ-16 consent = yes (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1.
+  create_when: 'OB-01 answer: OQ-16 consent = yes (cto plan cycle); otherwise never created'
