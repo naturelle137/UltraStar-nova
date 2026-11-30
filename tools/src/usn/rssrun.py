@@ -13,7 +13,8 @@ uses the existing lyrics tag, V2 the plain lyrics file. ffmpeg decodes audio to 
 Readiness uses generated note confidences (missing confidence is zero), and a successful
 pipeline output as a provisional completeness proxy, not proof of whole-song coverage.
 The oracle uses first-voice synthetic perfect performance and positional line alignment;
-unequal note counts make alignment unevaluable. References are read only after preparation,
+unequal note counts or texts make alignment unevaluable. Completeness requires all reference
+notes to overlap distinct generated notes; this is a proxy, not proof of whole-song coverage. References are read only after preparation,
 for metrics. No reduced modes are presumed validated. No variant is preferred.
 """
 
@@ -47,8 +48,13 @@ def metric_values(reference, generated):
     ratio = scoring.score(generated, track)["total"] / base if base else None
     ref = [n for n in gt.derive(reference)["notes"] if n["voice"] == 0]
     gen = [n for n in gt.derive(generated)["notes"] if n["voice"] == 0]
-    line = metrics.sp_k4_song(ref, gen)["line_share"] if len(ref) == len(gen) else None
-    return ratio, line
+    aligned = len(ref) == len(gen) and all(
+        a["syllable"].strip() == b["syllable"].strip() for a, b in zip(ref, gen, strict=True)
+    )
+    line = metrics.sp_k4_song(ref, gen)["line_share"] if aligned else None
+    complete = bool(ref) and len(reference["voices"]) == len(generated["voices"]) == 1
+    complete = complete and len(metrics.match_notes(ref, gen)) == len(ref)
+    return ratio, line, complete
 
 
 def run(rss_dir, manifest, output, root, work, variant, theta, theta_a, theta_b):
@@ -150,16 +156,17 @@ def run(rss_dir, manifest, output, root, work, variant, theta, theta_a, theta_b)
                     theta=theta,
                 )
                 k6 = k4 = None
+                complete = False
                 if model:
                     r = refs[song]
                     ref_path = rss.source(root, r["txt"], r["txt_sha256"])
                     reference = codec.parse(ref_path.read_bytes()).model
                     if reference is not None:
                         with contextlib.suppress(ValueError, KeyError, gt.GtError):
-                            k6, k4 = metric_values(reference, model)
+                            k6, k4, complete = metric_values(reference, model)
             except (OSError, ValueError, KeyError, subprocess.SubprocessError, gt.GtError):
                 decision = verdict.decide([], complete=False, decodable=False, theta=theta)
-                model, k6, k4 = None, None, None
+                model, k6, k4, complete = None, None, None, False
             for d in rss.DIMS:
                 if song in expected[d].get(v, {}):
                     rows[d].append(
@@ -168,7 +175,7 @@ def run(rss_dir, manifest, output, root, work, variant, theta, theta_a, theta_b)
                             song=song,
                             variant=v,
                             stratum=expected[d][v][song],
-                            artefacts_complete=bool(model),
+                            artefacts_complete=complete,
                             sp_k6s=k6,
                             sp_k4_line=k4,
                         )

@@ -54,9 +54,10 @@ def test_metric_known_answer():
     from test_pipeline import _truth_model_from_song
 
     model = _truth_model_from_song()
-    ratio, line = rssrun.metric_values(model, model)
+    ratio, line, complete = rssrun.metric_values(model, model)
     assert ratio == 1
     assert line == 1
+    assert complete
 
 
 @pytest.mark.skipif(
