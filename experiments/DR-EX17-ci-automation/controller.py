@@ -59,7 +59,8 @@ def run(ready):
             fcntl.ioctl(fd, 0x40045567, axis)  # UI_SET_ABSBIT
             limit = 32767 if axis < 2 else 1
             fcntl.ioctl(fd, 0x401c5504, struct.pack('H2xiiiiii', axis, 0, -limit, limit, 0, 0, 0))  # UI_ABS_SETUP
-        setup = struct.pack('HHHH80sI', 3, 0x045e, 0x028e, 0x0114, NAME, 0)
+        # pid.codes test ID: for known pads SDL replaces the device name, which hides this controller.
+        setup = struct.pack('HHHH80sI', 3, 0x1209, 0x0001, 0x0114, NAME, 0)
         fcntl.ioctl(fd, 0x405c5503, setup)  # UI_DEV_SETUP
         fcntl.ioctl(fd, 0x5501)  # UI_DEV_CREATE
         process = subprocess.Popen(['gamescope', '--backend', 'headless', '--',
