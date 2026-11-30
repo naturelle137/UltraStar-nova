@@ -5,6 +5,7 @@
 Run: ``python -m usn.pipeline --variant centre|mask --lyrics LYRICS.txt --out OUTDIR [--truth
 REF.txt] SONG.wav``. OUTDIR must lie under USN_WORK_DIR (ADR-0021; outputs carry lyrics and
 audio-derived data, never the repo). The stage cache is ``usn.stages`` under USN_WORK_DIR.
+Each run replaces the previous song and report files in OUTDIR; inputs must not overlap them.
 Tooling only: no maturity credit, no product-stack choice (DR-AD01), no threshold verdict.
 
 Chain (each behind the ``usn.stages`` contract and cache, modules reused, not copied; later
@@ -30,7 +31,7 @@ lists per stage ``ran`` (false = cache hit) and cache key; ``reimport`` is the K
 Reasons (stage: code): vocalcut: VocalCutError codes (unreadable_wav, mono_input, ...);
 contour: ``unreadable`` | ``no_notes``; beatgrid: RC-BG-* (``RC-BG-NO-PULSE`` = no grid);
 lyricline: ``lyrics_empty`` | ``line_count_mismatch`` | ``unplaceable_lyrics``; assemble: RC-ASM-*;
-export: ``reimport_mismatch``; output: ``output_outside_work``.
+export: ``reimport_mismatch``; output: ``output_outside_work`` | ``output_overlaps_input``.
 
 Prototype assumptions (the specs leave these open; none is a decision, no ADR):
 - P-1 Lines: notes are grouped into lyric lines where the gap between consecutive notes is at
@@ -290,6 +291,18 @@ def accuracy(model: dict, truth: dict) -> dict:
     }
 
 
+def prepare_output(outdir: Path, inputs: tuple[Path, ...] = ()) -> Path:
+    out = outdir.resolve()
+    if not out.is_relative_to(resolve("USN_WORK_DIR")):
+        raise PipelineError("output", "output_outside_work", str(out))
+    names = ("song.txt", "song-model.json", "report.json")
+    if any((out / name).resolve() == p.resolve() for name in names for p in inputs):
+        raise PipelineError("output", "output_overlaps_input", str(out))
+    for name in names:
+        (out / name).unlink(missing_ok=True)
+    return out
+
+
 def run_pipeline(audio: Path, lyrics: str, *, variant: str, outdir: Path | None = None,
                  truth: bytes | None = None) -> Report:  # fmt: skip
     """Run the chain; ``variant`` has no default. Writes song.txt/song-model.json to outdir."""
@@ -309,6 +322,8 @@ def run_pipeline(audio: Path, lyrics: str, *, variant: str, outdir: Path | None 
             "assemble": ["contour", "beatgrid", "lyricline"], "vocalcut": []}  # fmt: skip
     results: dict[str, stages.Result] = {}
     try:
+        if outdir is not None:
+            outdir = prepare_output(outdir, (audio,))
         if not lines:
             raise PipelineError("lyricline", "lyrics_empty")
         for st in chain:
@@ -343,8 +358,12 @@ def run_pipeline(audio: Path, lyrics: str, *, variant: str, outdir: Path | None 
             )
         if outdir is not None:
             outdir.mkdir(parents=True, exist_ok=True)
-            (outdir / "song.txt").write_bytes(art["song.txt"])
-            (outdir / "song-model.json").write_bytes(art["song-model.json"])
+            try:
+                (outdir / "song.txt").write_bytes(art["song.txt"])
+                (outdir / "song-model.json").write_bytes(art["song-model.json"])
+            except OSError:
+                prepare_output(outdir)
+                raise
         rep.status = "ok"
     except PipelineError as e:
         rep.status, rep.stage, rep.reason, rep.detail = "failed", e.stage, e.reason, e.detail
@@ -360,18 +379,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("wav", type=Path, help="stereo 16-bit PCM WAV mix")
     a = ap.parse_args(argv)
     try:
-        out = a.out.resolve()
-        if not out.is_relative_to(resolve("USN_WORK_DIR")):
-            rep = Report(stage="output", reason="output_outside_work", detail=str(out))
-        else:
+        out = prepare_output(a.out, (a.wav, a.lyrics, *((a.truth,) if a.truth else ())))
+        try:
             rep = run_pipeline(
                 a.wav, a.lyrics.read_text(encoding="utf-8"), variant=a.variant, outdir=out,
                 truth=a.truth.read_bytes() if a.truth else None,
             )  # fmt: skip
-            out.mkdir(parents=True, exist_ok=True)
-            (out / "report.json").write_text(json.dumps(rep.as_dict(), indent=2) + "\n")
+        except OSError as e:
+            rep = Report(stage="input", reason="unreadable_file", detail=str(e))
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "report.json").write_text(json.dumps(rep.as_dict(), indent=2) + "\n")
     except PathError as e:
         return fail_json(e)
+    except PipelineError as e:
+        rep = Report(stage=e.stage, reason=e.reason, detail=e.detail)
     except OSError as e:
         rep = Report(stage="input", reason="unreadable_file", detail=str(e))
     print(json.dumps(rep.as_dict(), indent=2))

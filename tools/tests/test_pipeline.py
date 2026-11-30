@@ -163,3 +163,38 @@ def test_cli(env, song_wav, capsys):
     assert (out / "song.txt").exists() and (out / "report.json").exists()
     assert pipeline.main(args[:5] + [str(env / "elsewhere")] + args[6:]) == 1
     assert json.loads(capsys.readouterr().out)["reason"] == "output_outside_work"
+
+
+def test_output_boundary_and_reruns(env, song_wav, capsys):
+    outside = env / "outside"
+    rep = pipeline.run_pipeline(song_wav, LYRICS, variant="centre", outdir=outside)
+    assert rep.reason == "output_outside_work" and not outside.exists()
+    out = env / "work" / "rerun"
+    assert pipeline.run_pipeline(song_wav, LYRICS, variant="centre", outdir=out).status == "ok"
+    (out / "report.json").write_text("old")
+    rep = pipeline.run_pipeline(
+        song_wav, "ba ko lu mi xx\nne ra so\n", variant="centre", outdir=out
+    )
+    assert rep.status == "reduced" and not list(out.iterdir())
+    assert pipeline.run_pipeline(song_wav, LYRICS, variant="centre", outdir=out).status == "ok"
+    rep = pipeline.run_pipeline(song_wav, "", variant="centre", outdir=out)
+    assert rep.status == "failed" and not list(out.iterdir())
+    assert pipeline.run_pipeline(song_wav, LYRICS, variant="centre", outdir=out).status == "ok"
+    args = [
+        "--variant",
+        "centre",
+        "--lyrics",
+        str(env / "missing"),
+        "--out",
+        str(out),
+        str(song_wav),
+    ]
+    assert pipeline.main(args) == 1
+    assert json.loads(capsys.readouterr().out)["reason"] == "unreadable_file"
+    assert {p.name for p in out.iterdir()} == {"report.json"}
+    lyrics = out / "song.txt"
+    lyrics.write_text(LYRICS)
+    args[3] = str(lyrics)
+    assert pipeline.main(args) == 1
+    assert json.loads(capsys.readouterr().out)["reason"] == "output_overlaps_input"
+    assert lyrics.read_text() == LYRICS
