@@ -8,10 +8,13 @@ scope, a container launcher inside it, or invalid host hygiene are invalid (R-25
 """
 
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -309,6 +312,69 @@ def self_cpu_s(hz: int) -> float:
     return t.user + t.system + t.children_user + t.children_system if hz else 0.0
 
 
+EXIT_LOCK_TIMEOUT = 4
+LOCK_ENV = "USN_RCSIM_LOCK_HELD"  # inherited by children of the holder: nested run() must not wait
+WAIT_LOCK_S = 3600.0
+_lock_depth = 0
+
+
+class LockTimeout(Exception):
+    """Host-wide RC-SIM lock not obtained within --wait-lock seconds (not an invalid run)."""
+
+
+def lock_path() -> Path:
+    base = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    return Path(base) / "usn-rcsim.lock"
+
+
+def _on_term(signum, _frame):
+    raise SystemExit(128 + signum)  # unwinds through finally blocks: scope stopped, lock freed
+
+
+@contextlib.contextmanager
+def host_lock(wait_s: float = WAIT_LOCK_S, path: Path | None = None, poll_s: float = 0.25):
+    """Host-wide advisory flock serializing measured runs (ADR-0018). Re-entrant within the
+    process and for child processes of the holder. Released on exit, crash and SIGTERM."""
+    global _lock_depth
+    if _lock_depth or os.environ.get(LOCK_ENV):
+        _lock_depth += 1
+        try:
+            yield
+        finally:
+            _lock_depth -= 1
+        return
+    path = path or lock_path()
+    old = None
+    if threading.current_thread() is threading.main_thread():
+        old = signal.signal(signal.SIGTERM, _on_term)
+    fd = os.open(path, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        deadline = time.monotonic() + wait_s
+        warned = False
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise LockTimeout(f"RC-SIM host lock {path} busy after {wait_s:g} s") from None
+                if not warned:
+                    print(f"usn-rcsim: waiting for host lock {path}", file=sys.stderr, flush=True)
+                    warned = True
+                time.sleep(poll_s)
+        _lock_depth = 1
+        os.environ[LOCK_ENV] = str(os.getpid())
+        try:
+            yield
+        finally:
+            _lock_depth = 0
+            os.environ.pop(LOCK_ENV, None)
+    finally:
+        os.close(fd)  # drops the flock
+        if old is not None:
+            signal.signal(signal.SIGTERM, old)
+
+
 def run(
     cfg: dict,
     lc: str,
@@ -319,8 +385,10 @@ def run(
     ballast: bool = True,
     capture: bool = False,
     proc_root: Path = Path("/proc"),
+    wait_lock: float = WAIT_LOCK_S,
 ) -> dict:
-    """Run `command` in the scope; write and return the run record (valid or not)."""
+    """Run `command` in the scope; write and return the run record (valid or not).
+    Holds the host lock from before the hygiene start sample until the scope has ended."""
     if not LC_RE.match(lc):
         raise ValueError(f"invalid load condition: {lc!r}")
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -336,9 +404,34 @@ def run(
     os.sched_setaffinity(0, cfg["scope"]["harness_cpus"])  # harness outside the product CPUs
     hz = os.sysconf("SC_CLK_TCK")
     out = open(rdir / "stdout.txt", "w") if capture else None  # noqa: SIM115
-    since = uptime_ticks() - 1
-    h0, c0, t0 = host_ticks(), self_cpu_s(hz), time.monotonic()
-    proc = subprocess.Popen(argv, env={**os.environ, MARKER: run_id}, stdout=out)
+    with host_lock(wait_lock):
+        since = uptime_ticks() - 1
+        h0, c0, t0 = host_ticks(), self_cpu_s(hz), time.monotonic()
+        proc = subprocess.Popen(argv, env={**os.environ, MARKER: run_id}, stdout=out)
+        try:
+            viol, live, n = _watch(proc, cfg, unit, run_id, proc_root, since)
+        finally:
+            if proc.poll() is None:
+                _stop_scope(proc, unit)
+            if out:
+                out.close()
+        wall = time.monotonic() - t0
+        h1, c1 = host_ticks(), self_cpu_s(hz)
+    return _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall,
+                   (h0, h1), (c0, c1), hz)  # fmt: skip
+
+
+def _stop_scope(proc: subprocess.Popen, unit: str) -> None:
+    subprocess.run(["systemctl", "--user", "stop", f"{unit}.scope"], capture_output=True)
+    proc.terminate()
+    try:
+        proc.wait(10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+
+
+def _watch(proc, cfg, unit, run_id, proc_root, since):
     viol, live, n = {}, {}, 0
     while proc.poll() is None:
         cg = cgroup_of(_read(proc_root / str(proc.pid) / "cgroup") or "")
@@ -359,10 +452,11 @@ def run(
             viol.setdefault((v["pid"], v["reason"]), v)
         n += 1
         time.sleep(cfg["scope_check"]["interval_s"])
-    wall = time.monotonic() - t0
-    h1, c1 = host_ticks(), self_cpu_s(hz)
-    if out:
-        out.close()
+    return viol, live, n
+
+
+def _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall, h, c, hz):
+    (h0, h1), (c0, c1) = h, c
     rep = json.loads(report.read_text()) if report.exists() else {}
     # A scope-wide OOM kill takes the inner wrapper too: no report, so account the scope CPU
     # (page faulting up to the cap) from the last live cgroup readout, else it counts as non-scope.
@@ -569,6 +663,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--version", required=True)
     b.add_argument("--lc", default="LC-0")
     b.add_argument("--run-id")
+    for sp in (r, c, b):
+        sp.add_argument("--wait-lock", type=float, default=WAIT_LOCK_S, metavar="SECONDS",
+                        help="max wait for the host-wide RC-SIM lock (default 3600)")  # fmt: skip
     cmd: list[str] = []
     if "--" in argv:
         i = argv.index("--")
@@ -579,11 +676,20 @@ def main(argv: list[str] | None = None) -> int:
     except PathError as e:
         return fail_json(e)
     cfg = load_config()
+    try:
+        return _dispatch(a, ap, cmd, cfg, work)
+    except LockTimeout as e:
+        print(json.dumps({"ok": False, "error": str(e), "lock_timeout": True}))
+        return EXIT_LOCK_TIMEOUT
+
+
+def _dispatch(a, ap, cmd, cfg, work) -> int:
     if a.cmd == "run":
         if not cmd:
             ap.error("command required after --")
         try:
-            rec = run(cfg, a.lc, cmd, work, run_id=a.run_id, ballast=not a.no_ballast)
+            rec = run(cfg, a.lc, cmd, work, run_id=a.run_id, ballast=not a.no_ballast,
+                      wait_lock=a.wait_lock)  # fmt: skip
         except (ValueError, FileExistsError) as e:
             print(json.dumps({"ok": False, "error": str(e)}))
             return 1
@@ -592,15 +698,17 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "bcal":
         from usn import bcal
 
-        return bcal.bcal_cmd(cfg, work, a.version, a.lc, a.run_id)
+        with host_lock(a.wait_lock):
+            return bcal.bcal_cmd(cfg, work, a.version, a.lc, a.run_id)
     sel = {k.strip() for k in a.kpi11.split(",")}
     if not sel <= {"a", "d"}:
         ap.error("--kpi11 accepts a,d")
     out = {"profile": cfg["profile"]}
-    if "a" in sel:
-        out["a"] = check_a(cfg, work)
-    if "d" in sel:
-        out["d"] = check_d(cfg, work)
+    with host_lock(a.wait_lock):  # whole check incl. unscoped reference kernels
+        if "a" in sel:
+            out["a"] = check_a(cfg, work)
+        if "d" in sel:
+            out["d"] = check_d(cfg, work)
     out["ok"] = all(out[k]["ok"] for k in sel)
     print(json.dumps(out))
     return 0 if out["ok"] else 1
