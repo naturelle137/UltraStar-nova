@@ -27,13 +27,14 @@ Runs a host command inside RC-SIM (metrics.md §2.2, ADR-0018) with a run record
 
 | Command | Purpose |
 |---|---|
-| `usn-rcsim run --lc LC-x [--run-id ID] [--no-ballast] -- CMD...` | harness (CPUs 6–9) → `systemd-run --user --scope` (CPUQuota 200 % / 10 ms, MemoryMax 12G, MemorySwapMax 0) → `taskset -c 2-5 CMD` with SCHED_IDLE ballast (one spin per CPU 2–5, dies with the product). One-line JSON record on stdout, also `$USN_WORK_DIR/runs/ID/rcsim.json`. Exit = command exit code if the run is valid, **3** if invalid |
+| `usn-rcsim run --lc LC-x [--run-id ID] [--no-ballast] -- CMD...` | harness (CPUs 6–9) → `systemd-run --user --scope` (CPUQuota 200 % / 10 ms, MemoryMax 12G, MemorySwapMax 0) → `taskset -c 2-5 CMD` with SCHED_IDLE ballast (one spin per CPU 2–5, duty = max(0, `demand_target` − runnable product threads) set by the harness every 0.1 s, dies with the product). One-line JSON record on stdout, also `$USN_WORK_DIR/runs/ID/rcsim.json`. Exit = command exit code if the run is valid, **3** if invalid |
 | `usn-rcsim check --kpi11 a,d` | KPI-11 (a): PID-in-scope, CPU time vs quota, affinity, OOM kill; (d): single-thread kernel and 4-thread micro-benchmark, slowdown vs unscoped on CPUs 2–5 with/without ballast against 1/f_core. JSON with per-check `ok`; exit 1 unless all pass |
 
 Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, exit_code, wall_s, scope_samples, violations[], hygiene{}, scope{}, scope_live{}`.
 - `valid` = scope report present ∧ no violation ∧ hygiene ok ∧ ≥ 1 membership sample.
 - `violations[]` `{pid, comm, cgroup, reason}`: `outside_scope` (descendant of the measured command, or process carrying the `USN_RCSIM_RUN=<run_id>` env marker, whose `/proc/<pid>/cgroup` is not the scope; marker read only for processes younger than the run) or `container_launcher` (distrobox/podman/flatpak/toolbox in the scope). Sampled every 0.1 s; a process that starts and exits between samples is not seen.
 - `hygiene{}`: non-scope CPU use (`/proc/stat` minus the scope's `cpu.stat` and the harness) in % of all host CPUs and of CPUs 2–5 + 12–15; `ok` iff both ≤ 10 % (§2.2).
+- `product_running_mean`: mean runnable product threads over the membership samples (ballast excluded).
 - `scope{}`: written by the inner wrapper at product exit: `exit_code, product_wall_s, cpu_usage_s, nr_throttled, oom_kill, memory_peak, affinity, ballast, drm[] (render nodes: vendor, device, PCI), gpu_env` (iGPU selection variables `DRI_PRIME`, `MESA_VK_DEVICE_SELECT`, exported to the product while `[gpu] apply_env`). Empty if the whole scope was killed (OOM); `scope_live{}` holds the last cgroup readout of the harness.
 - Check tolerances (`[fidelity]`): `[PROPOSAL]`; the F judgement of (d) belongs to WP-M1-25.
 

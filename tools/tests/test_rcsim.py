@@ -33,6 +33,41 @@ def scan(root, since=0):
     return rcsim.scan_scope(root, 100, UNIT, "r1", CFG["scope_check"]["launchers"], 1, since)
 
 
+@pytest.mark.parametrize(
+    "running,duty",
+    [
+        (0, [1.0, 1.0, 1.0, 0.8]),  # idle product: ballast fills the demand target
+        (1, [1.0, 1.0, 0.8, 0.0]),  # single thread: ballast supplies the rest of the demand
+        (2, [1.0, 0.8, 0.0, 0.0]),
+        (3.8, [0.0, 0.0, 0.0, 0.0]),  # saturating product: no ballast (it would steal quota)
+        (4, [0.0, 0.0, 0.0, 0.0]),
+    ],
+)
+def test_ballast_duty_tops_up_demand_to_target(running, duty):
+    assert rcsim.ballast_duty(running, CFG) == duty
+    assert running + sum(duty) == pytest.approx(max(running, CFG["ballast"]["demand_target"]))
+
+
+def test_running_threads_counted_without_ballast(tmp_path):
+    root = fake_proc(
+        tmp_path,
+        {
+            100: (1, IN, ["bash"], [], 50),
+            101: (100, IN, ["kernel"], [], 51),  # state S
+            102: (100, IN, ["python", "-c", f"import x  # {rcsim.BALLAST_TAG}"], [], 52),
+        },
+    )
+    for pid in (101, 102):  # kernel: 2 of 3 threads running; ballast always running
+        (root / str(pid) / "task").mkdir()
+    for pid, states in ((101, "RRS"), (102, "R")):
+        for n, state in enumerate(states):
+            (root / str(pid) / "task" / str(n)).mkdir()
+            (root / str(pid) / "task" / str(n) / "stat").write_text(f"{pid} (k) {state} 1")
+    st: dict = {}
+    rcsim.scan_scope(root, 100, UNIT, "r1", CFG["scope_check"]["launchers"], 1, 0, st)
+    assert st["running"] == 2
+
+
 def test_scope_argv_mirrors_profile():
     a = rcsim.scope_argv(CFG, UNIT, ["x"])
     assert rcsim.quota_percent(CFG) == 200

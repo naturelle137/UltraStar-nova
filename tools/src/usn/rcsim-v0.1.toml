@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
 # RC-SIM v0.1 parameters, mirror of docs/research/qa/metrics.md §2.2 (ADR-0018). Change both together.
-profile = "rc-sim/0.1-uncalibrated"
+profile = "rc-sim/0.1.1-uncalibrated"
 
 [scope]
 cores = 4                  # N250: 4C/4T
@@ -14,6 +14,7 @@ harness_cpus = [6, 7, 8, 9]
 
 [ballast]
 enabled = true             # SCHED_IDLE spin per product CPU, bound to the product
+demand_target = 3.8        # CPUs of total demand (runnable product threads + ballast duty); calibrated, ADR-0018
 
 [hygiene]
 max_pct = 10.0             # non-scope use, % of host CPUs and % of the group below
