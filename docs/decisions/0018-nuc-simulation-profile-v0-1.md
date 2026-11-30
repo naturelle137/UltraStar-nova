@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-29
 authority: agent
 reversibility: high
-traces: [ADR-0009, CEO-60, CEO-61, SYS-08..SYS-16, OQ-04, C-06, ML-C19, ML-F1, R-18, R-19, R-20, RC-SIM]
+traces: [ADR-0009, CEO-60, CEO-61, SYS-08..SYS-16, C-06, ML-C19, ML-F1, R-18, R-19, R-20, RC-SIM]
 ---
 
 ## Context
@@ -14,7 +14,7 @@ ADR-0009 requires measurements in a NUC simulation profile (cores, RAM, clock ca
 Dev-PC facts checked on 2026-11-29:
 - The user systemd delegates the cgroup controllers cpu/io/memory/pids but not cpuset: CPUQuota and MemoryMax are enforced, AllowedCPUs is not.
 - CPU frequency limits are root-only.
-- The UHD 630 is enabled (renderD128).
+- The UHD 630 is enabled (PCI 00:02.0, /dev/dri/renderD128, vendor 0x8086).
 - Topology: physical cores 0–9, SMT siblings 10–19.
 
 The NUC SKU RNUC14MLK2500002 is not in published listings. The CEO fixed the reference CPU as Intel N250 (4C/4T E-cores, up to 3.8 GHz, 6 W; as in the NUC 14 Essential RNUC14MNK2500002).

@@ -2,7 +2,7 @@
 id: governance
 title: Governance – roles, decision rights, escalation, owner input, decision templates, Agent HQ mapping, scaling
 status: approved
-version: 0.5
+version: 0.6
 date: 2026-11-30
 depends_on: [src-00, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, development-roadmap, process, ADR-0004, ADR-0009, ADR-0010, ADR-0013, ADR-0014, ADR-0016, ADR-0018, ADR-0019, ADR-0024, ADR-0025]
 traces: [CEO-15, CEO-16, CEO-35, CEO-57, CEO-58, CEO-59, CEO-61, CEO-70, C-18, TL-R0..TL-R6, TL-11, TL-12, SP-90, SP-91, ML-91, ML-A1, ML-A5, KPI-G31, KPI-G33, SR-DP01..SR-DP13, SR-PR9, OQ-25, R-23]
@@ -70,7 +70,7 @@ Rule: classify every decision by this table before acting. CEO classes are exact
 | GOV-DR16 | Experiments | Start, stop, redirect per ADR-0013; one timebox extension | cto; researcher runs | — (recorded in DR §5 and evidence report) | Redirect order exhausted → SR-DP03 (ML-A1 is DR1) | high | no |
 | GOV-DR17 | Implementation | Design inside a WP, refactoring, tests, tooling, CI job content (not protection), dependency upgrades of admitted items | engineer | PR review + `ci-ok` | New third-party item → DR11 | high | no |
 | GOV-DR18 | Merge | APPROVE + `ci-ok` → auto-merge; after a fix round the cto checks named findings and CI (HQ §11) | reviewer / cto | `ci-ok` | — | high (revert) | no |
-| GOV-DR19 | Registers | Add/update OQ, R, TD rows; close with link | any role; cto reviews | PR review | R row meets DR7 condition → DR7 | high | no |
+| GOV-DR19 | Registers | Add/update OQ, R, TD rows; remove answered OQ rows (register rule) | any role; cto reviews | PR review | R row meets DR7 condition → DR7 | high | no |
 | GOV-DR20 | Governance and process | Edits of process.md and of this file that keep or narrow agent authority; HQ usage rules for this project | cto | PR review | Any widening of agent authority, change of a CEO class or of CEO-facing load → CEO (DR3) | high | yes, if CEO-facing (exit report) |
 | GOV-DR21 | HQ project settings | Weight, toolbox, gate, disk reserve in `portfolio.toml` (HQ strategy playbook); pause on a real blocker | cto (HQ `strategy`) | HQ deploy flow | Initial activation (`paused` → `active`) is the CEO's go (CEO-35, ADR-0010) | high | activation: CEO acts |
 
@@ -83,7 +83,7 @@ Rule: classify every decision by this table before acting. CEO classes are exact
 | GOV-ES3 | Mechanism: one GitHub issue per request or bundle (English, CEO-21; agents create it with `gh issue create --label decision --label hq:hold --body-file <file>` whose body uses the GOV-T1 headings of `decision_request.yml`) plus one `hq escalate "<German question ≤ 2 lines + issue link>" --recommendation "<reversible default>" --default-after <h>` (German, HQ §15). `--recommendation` is always the reversible default, because HQ applies it on timeout. `hq:hold` keeps the issue puller from treating the request as work. | [DECISION ADR-0024]; HQ mechanism `hq/cli.py escalate` |
 | GOV-ES4 | Windows: items with a non-blocking default and agent-notice veto windows (e.g. OQ-25 for DR-AD01): `--default-after 168`. Blocking items (release go, OQ-03): the recommendation is the hold ("no release; continue other work"); on timeout the hold continues and the item is re-raised once in the next bundle, never repeated in between (HQ §15). Urgent significant risk (DR7 with ongoing damage): agents first take the reversible containment within authority (e.g. a committed copyrighted file in the public repo: revert commit removing it, stop the producing job), then `--default-after 4` with "keep the containment" as recommendation; history rewrite or visibility change (GOV-DR6) only on an explicit CEO answer, never by default. | [DECISION ADR-0024] basis HQ §15, R-23 |
 | GOV-ES5 | Format: compact decision request GOV-T1 (decision · impact · alternatives · recommendation · default if unanswered · reversibility · deadline/impact of delay · affected IDs). One screen per item; no background prose; link evidence instead. | [SOURCE CEO-16]; [DECISION ADR-0024] |
-| GOV-ES6 | Record: the cto transcribes the answer (Telegram `hq answer`, chat via Stabschef, or issue comment) into the issue, closes it, and writes the record: ADR with `authority: CEO` for a decision, OQ row closed with the answer, metrics.md CEO decision record for Q items. The cto plan cycle picks up answered and defaulted escalations in cto-cycle step 1 (`hq escalations`). A defaulted escalation is recorded as "defaulted" with the applied default and listed in the next exit report (GOV-RP2) so the CEO can still overturn it. Then SR-U4 updates follow (process.md GOV-FB). | [SOURCE CEO-57]; [DECISION ADR-0024] |
+| GOV-ES6 | Record: the cto transcribes the answer (Telegram `hq answer`, chat via Stabschef, or issue comment) into the issue, closes it, and writes the record: ADR with `authority: CEO` for a decision, the answer in the doc that owns the topic with the OQ row and its references removed, metrics.md CEO decision record for Q items. The cto plan cycle picks up answered and defaulted escalations in cto-cycle step 1 (`hq escalations`). A defaulted escalation is recorded as "defaulted" with the applied default and listed in the next exit report (GOV-RP2) so the CEO can still overturn it. Then SR-U4 updates follow (process.md GOV-FB). | [SOURCE CEO-57]; [DECISION ADR-0024] |
 | GOV-ES7 | Disagreement between agents (e.g. reviewer vs author) is settled by HQ §11 (one fix round, cto checks); it never goes to the CEO unless it is a CEO class. | [SOURCE HQ §11] |
 
 ## 4. Owner input batching
@@ -103,7 +103,7 @@ Rule: classify every decision by this table before acting. CEO classes are exact
 | GOV-T1 | Decision request (single) | Decision needed · Decision class (GOV-DR1..DR8) · Impact (what changes, who/what is affected) · Alternatives (one per line with consequences) · Recommendation and reasoning · Default if unanswered (reversible) · Reversibility · Deadline / impact of delay · Affected docs/IDs · Evidence links | `.github/ISSUE_TEMPLATE/decision_request.yml` (aligned) + `hq escalate` |
 | GOV-T2 | Decision bundle | Header: bundle scope (milestone/gate), total owner effort, reply format ("1a 2b 3 ok"). Then items GOV-T1, blocking items first. | one `decision_request` issue, items as numbered sections |
 | GOV-T3 | Agent decision notice (veto window) | Decision taken (ADR link) · Why · What a veto would cost now vs later · Window end | `hq escalate` with recommendation "keep the decision"; only where §2.2 says "CEO notified" with veto |
-| GOV-T4 | CEO decision record | ADR (`authority: CEO`, decision issue link in Context) or OQ row "closed" with answer and date; metrics.md CEO record per §11 table | docs/decisions/, docs/registers/open-questions.md |
+| GOV-T4 | CEO decision record | ADR (`authority: CEO`, decision issue link in Context) or the answer in the doc that owns the topic (OQ row removed); metrics.md CEO record per §11 table | docs/decisions/, owning doc |
 
 ## 6. Reconciliation with Agent HQ
 

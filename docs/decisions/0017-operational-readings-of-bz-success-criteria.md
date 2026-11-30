@@ -5,11 +5,11 @@ status: accepted
 date: 2026-11-29
 authority: agent
 reversibility: high
-traces: [BZ-09, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, OQ-06, OQ-13, SP-A4.3, SP-C10, CEO-05, TL-K1, TL-K2, TL-K3, TL-K4, TL-K5, TL-K6, KPI-G15..G22]
+traces: [BZ-09, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, OQ-13, SP-A4.3, SP-C10, CEO-05, TL-K1, TL-K2, TL-K3, TL-K4, TL-K5, TL-K6, KPI-G15..G22]
 ---
 
 ## Context
-The BZ success criteria name what to measure but not how (OQ-06). Open points:
+The BZ success criteria name what to measure but not how. Points to fix:
 - BZ-11 "representative song stock" and "manual intervention" (SP-C10, SP-A4.3).
 - BZ-12/BZ-28 start/stop events.
 - BZ-16 "deviation vs reference data": generated data and/or sung input.
