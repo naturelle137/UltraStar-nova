@@ -103,7 +103,7 @@ def run(impl, timeout=5):
             responses = [json.loads(line) for line in proc.stdout.splitlines()]
             if len(responses) != len(steps):
                 raise ValueError("response count mismatch")
-            for (req, expected), response in zip(steps, responses):
+            for (req, expected), response in zip(steps, responses, strict=True):
                 if not isinstance(response, dict) or response.get("version") != VERSION:
                     raise ValueError(f"{req['op']}: invalid response")
                 if response.get("ok") is not True:
@@ -161,9 +161,7 @@ class Fake:
             and self.screen == "list"
             and req.get("key") == "volume"
             and req.get("value") == 50
-        ):
-            pass
-        elif (
+        ) or (
             op == "navigate"
             and req.get("target") == "song"
             and self.screen == "list"
@@ -179,12 +177,14 @@ class Fake:
         elif op == "navigate" and req.get("target") == "finish" and self.screen == "singing":
             self.screen, self.score = "result", 100
         elif (
-            op == "navigate"
-            and req.get("target") in ("list", "next")
-            and self.screen in ("result", "error")
+            (
+                op == "navigate"
+                and req.get("target") in ("list", "next")
+                and self.screen in ("result", "error")
+            )
+            or op == "abort"
+            and self.screen in ("singing", "paused")
         ):
-            self.screen = "list"
-        elif op == "abort" and self.screen in ("singing", "paused"):
             self.screen = "list"
         elif op == "quit":
             self.screen = "exit"

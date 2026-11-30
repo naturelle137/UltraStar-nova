@@ -41,7 +41,8 @@ def test_runner_rejects_unsupported_command():
         [
             sys.executable,
             "-c",
-            'import sys,json; [print(json.dumps({"version":"0","ok":False,"error":"unsupported"})) for line in sys.stdin]',
+            'import sys,json; [print(json.dumps({"version":"0","ok":False,'
+            '"error":"unsupported"})) for line in sys.stdin]',
         ]
     )
     assert not report["ok"] and "unsupported" in report["failures"]["select-sing-result-next"]
