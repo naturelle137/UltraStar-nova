@@ -52,12 +52,14 @@ def run(ready):
     process = None
     try:
         fcntl.ioctl(fd, 0x40045564, EV_KEY)  # UI_SET_EVBIT
-        fcntl.ioctl(fd, 0x40045565, BTN_SOUTH)  # UI_SET_KEYBIT
+        for button in (0x130, 0x131, 0x133, 0x134, 0x136, 0x137, 0x13a, 0x13b, 0x13c, 0x13d, 0x13e):
+            fcntl.ioctl(fd, 0x40045565, button)  # UI_SET_KEYBIT
         fcntl.ioctl(fd, 0x40045564, 3)  # EV_ABS
-        for axis in (0, 1):  # ABS_X, ABS_Y
+        for axis in (0, 1, 16, 17):  # ABS_X, ABS_Y, ABS_HAT0X, ABS_HAT0Y
             fcntl.ioctl(fd, 0x40045567, axis)  # UI_SET_ABSBIT
-            fcntl.ioctl(fd, 0x401c5504, struct.pack('H2xiiiiii', axis, 0, -32768, 32767, 0, 0, 0))  # UI_ABS_SETUP
-        setup = struct.pack('HHHH80sI', 3, 0x1234, 0x5678, 1, NAME, 0)
+            limit = 32767 if axis < 2 else 1
+            fcntl.ioctl(fd, 0x401c5504, struct.pack('H2xiiiiii', axis, 0, -limit, limit, 0, 0, 0))  # UI_ABS_SETUP
+        setup = struct.pack('HHHH80sI', 3, 0x045e, 0x028e, 0x0114, NAME, 0)
         fcntl.ioctl(fd, 0x405c5503, setup)  # UI_DEV_SETUP
         fcntl.ioctl(fd, 0x5501)  # UI_DEV_CREATE
         process = subprocess.Popen(['gamescope', '--backend', 'headless', '--',
