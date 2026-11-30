@@ -14,8 +14,9 @@ Readiness uses generated note confidences (missing confidence is zero), and a su
 pipeline output as a provisional completeness proxy, not proof of whole-song coverage.
 The oracle uses first-voice synthetic perfect performance and positional line alignment;
 unequal note counts or texts make alignment unevaluable. Completeness requires all reference
-notes to overlap distinct generated notes; this is a proxy, not proof of whole-song coverage. References are read only after preparation,
-for metrics. No reduced modes are presumed validated. No variant is preferred.
+notes to overlap distinct generated notes; this is a proxy, not proof of whole-song coverage.
+References are read only after preparation, for metrics. No reduced modes are presumed
+validated. No variant is preferred.
 """
 
 import argparse
