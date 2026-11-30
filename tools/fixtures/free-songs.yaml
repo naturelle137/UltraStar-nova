@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Freely licensed songs for DS-FIX / B-CAL (DR-DS02, DR-DX06): URL + SHA-256, media never committed.
+# Fetched by `usn-fixtures fetch` into $USN_WORK_DIR/cache/<sha256>/<file>; a hash mismatch fails closed.
+# Register rows: docs/legal/third-party.md. Restricted YAML subset (usn.fetch.parse_yaml): scalars and one list of flat mappings.
+# Admitted: CC BY-SA 4.0 items only (FSS-02, 04, 05, 06). FSS-01/03/07 (CC BY 3.0 / BY-SA 3.0) wait for the GOV-DR4 licence-version decision.
+version: 1
+songs:
+  - id: FSS-02
+    title: Aaja Yo Andhyarole (female version)
+    author: Suman Pokhrel (lyrics), Bednidhi Poudel (music), Samjhana Rai (vocal)
+    licence: CC-BY-SA-4.0
+    page: https://commons.wikimedia.org/wiki/File:Aaja_Yo_Andhyarole_Female.ogg
+    url: https://upload.wikimedia.org/wikipedia/commons/0/0e/Aaja_Yo_Andhyarole_Female.ogg
+    file: Aaja_Yo_Andhyarole_Female.ogg
+    sha256: 5cf7301baa2a8d3e313955def8a74f822cdb3feddf6aa9f8cfe014863b1259ca
+    size: 3237331
+    language: ne
+  - id: FSS-04
+    title: Dubera Yo Sansaar Talaaumaa
+    author: Suman Pokhrel (lyrics), Bednidhi Poudel (music and vocal)
+    licence: CC-BY-SA-4.0
+    page: https://commons.wikimedia.org/wiki/File:Dubera_Yo_Sansaar_Talaaumaa.ogg
+    url: https://upload.wikimedia.org/wikipedia/commons/4/44/Dubera_Yo_Sansaar_Talaaumaa.ogg
+    file: Dubera_Yo_Sansaar_Talaaumaa.ogg
+    sha256: 563d3ac650f3b49d72d039f1cb2bf8c348ad0457f3f16705e1d864722bee6ff2
+    size: 3313789
+    language: ne
+  - id: FSS-05
+    title: Pagliyera Pokhiun Jhain
+    author: Suman Pokhrel (lyrics), Bednidhi Poudel (music and vocal)
+    licence: CC-BY-SA-4.0
+    page: https://commons.wikimedia.org/wiki/File:Pagliyera_Pokhiun_Jhain.ogg
+    url: https://upload.wikimedia.org/wikipedia/commons/7/73/Pagliyera_Pokhiun_Jhain.ogg
+    file: Pagliyera_Pokhiun_Jhain.ogg
+    sha256: 424c36d386987c10107f9c2163e2b11ba87f92702c8133285da365e848758d49
+    size: 3404025
+    language: ne
+  - id: FSS-06
+    title: Raatabhari Royen Ma Ta
+    author: Suman Pokhrel (lyrics), Ramkumar Rajdhami (music), Manoj Magar (vocal)
+    licence: CC-BY-SA-4.0
+    page: https://commons.wikimedia.org/wiki/File:Raatabhari_Royen_Ma_Ta.ogg
+    url: https://upload.wikimedia.org/wikipedia/commons/1/12/Raatabhari_Royen_Ma_Ta.ogg
+    file: Raatabhari_Royen_Ma_Ta.ogg
+    sha256: 47b6b6b301cbc8f360dbec4f7442a136db8f82f114ed2f9aac8392f3b9a8f9f0
+    size: 4752898
+    language: ne
