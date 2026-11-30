@@ -211,19 +211,21 @@ def igpu_env(nodes: list[dict], vendor: str) -> dict[str, str]:
     return {}
 
 
-def vulkan_gpus(text: str) -> list[str]:
-    """Vendor IDs of physical GPUs in `vulkaninfo --summary`; CPU devices (llvmpipe) excluded."""
+def vulkan_gpus(text: str) -> list[tuple[str, str]]:
+    """(vendorID, deviceType) per physical GPU in `vulkaninfo --summary`; CPU devices excluded."""
     out = []
-    for m in re.finditer(
-        r"vendorID\s*=\s*(0x[0-9a-fA-F]+)(?:.*?deviceType\s*=\s*(\S+))?", text, re.S
-    ):
-        if m.group(2) != "PHYSICAL_DEVICE_TYPE_CPU":
-            out.append(m.group(1).lower())
+    for blk in re.split(r"(?=vendorID\s*=)", text)[1:]:
+        vendor = re.match(r"vendorID\s*=\s*(0x[0-9a-fA-F]+)", blk)
+        dtype = re.search(r"deviceType\s*=\s*(\S+)", blk)
+        kind = dtype.group(1) if dtype else ""
+        if vendor and kind != "PHYSICAL_DEVICE_TYPE_CPU":
+            out.append((vendor.group(1).lower(), kind))
     return out
 
 
-def _enumerate_ok(vendors: list[str], igpu_vendor: str) -> bool:
-    return igpu_vendor in vendors and all(v == igpu_vendor for v in vendors)
+def _enumerate_ok(gpus: list[tuple[str, str]], igpu_vendor: str) -> bool:
+    """Exactly one GPU is visible: the integrated one (vendor alone cannot tell iGPU from dGPU)."""
+    return gpus == [(igpu_vendor, "PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU")]
 
 
 # ---------- inner wrapper (runs inside the scope) ----------
@@ -499,7 +501,7 @@ def check_a(cfg: dict, work: Path) -> dict:
     vendors = vulkan_gpus((Path(r["run_dir"]) / "stdout.txt").read_text())
     res["dgpu_absent"] = {  # node stays visible (rootless); the API hides it
         "ok": r["valid"] and _enumerate_ok(vendors, cfg["gpu"]["vendor"]),
-        "vulkan_vendors": vendors, "expected": cfg["gpu"]["vendor"], "run_id": r["run_id"],
+        "vulkan_gpus": vendors, "expected": cfg["gpu"]["vendor"], "run_id": r["run_id"],
     }  # fmt: skip
     gib_cap = float(cfg["scope"]["memory_max"].rstrip("G"))
     gib = gib_cap + 1

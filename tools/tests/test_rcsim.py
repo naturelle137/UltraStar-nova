@@ -140,10 +140,13 @@ def test_vulkan_dgpu_absent():
     dgpu = ("0x1002", "PHYSICAL_DEVICE_TYPE_DISCRETE_GPU")
     cpu = ("0x10005", "PHYSICAL_DEVICE_TYPE_CPU")
     ok = rcsim.vulkan_gpus(_vk(igpu, cpu))
-    assert ok == ["0x8086"] and rcsim._enumerate_ok(ok, "0x8086")
+    assert ok == [("0x8086", igpu[1])] and rcsim._enumerate_ok(ok, "0x8086")
     both = rcsim.vulkan_gpus(_vk(igpu, dgpu, cpu))
     assert not rcsim._enumerate_ok(both, "0x8086")
     assert not rcsim._enumerate_ok(rcsim.vulkan_gpus(_vk(dgpu)), "0x8086")
+    same = ("0x8086", "PHYSICAL_DEVICE_TYPE_DISCRETE_GPU")  # dGPU from the iGPU's vendor
+    assert not rcsim._enumerate_ok(rcsim.vulkan_gpus(_vk(igpu, same, cpu)), "0x8086")
+    assert not rcsim._enumerate_ok(rcsim.vulkan_gpus(_vk(same)), "0x8086")
     assert not rcsim._enumerate_ok([], "0x8086")
 
 
