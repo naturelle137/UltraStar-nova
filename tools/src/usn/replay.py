@@ -106,6 +106,8 @@ def replay(manifest: Path, work: Path, out: Path) -> dict:
         )
     ):
         raise ValueError("record must be under USN_WORK_DIR and distinct from inputs")
+    if out.exists():
+        raise FileExistsError(f"record already exists: {out}")
     source, rate = audio.read_wav(wav)
     duration = len(source[0]) / rate
     result = audio.setup(len(source))
@@ -186,7 +188,8 @@ def replay(manifest: Path, work: Path, out: Path) -> dict:
             abs(measured - data["settings"]["delay_ms"]) <= quantum * 1000 / rate
         )
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(record, sort_keys=True) + "\n")
+    with out.open("x") as record_file:
+        record_file.write(json.dumps(record, sort_keys=True) + "\n")
     return {
         "ok": not events and record.get("delay_within_quantum", True),
         "record": str(out),

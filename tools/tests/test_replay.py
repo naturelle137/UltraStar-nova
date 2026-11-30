@@ -91,5 +91,44 @@ def test_replay_records_capture_and_detects_changes(tmp_path, monkeypatch):
     assert replay.replay(path, tmp_path, out)["ok"]
     assert json.loads(out.read_text())["discontinuities"] == []
     damaged = True
+    out = tmp_path / "damaged.json"
     assert not replay.replay(path, tmp_path, out)["ok"]
     assert json.loads(out.read_text())["discontinuities"]
+
+
+def test_replay_preserves_existing_output(tmp_path, monkeypatch):
+    path, _ = sample(tmp_path)
+    out = tmp_path / "other-recording.wav"
+    original = b"existing recording"
+    out.write_bytes(original)
+    with pytest.raises(FileExistsError):
+        replay.replay(path, tmp_path, out)
+    assert out.read_bytes() == original
+
+
+def test_replay_preserves_output_created_during_capture(tmp_path, monkeypatch):
+    path, _ = sample(tmp_path)
+    out = tmp_path / "record.json"
+    monkeypatch.setattr(audio, "setup", lambda channels: {"ok": True})
+    monkeypatch.setattr(audio.time, "sleep", lambda _: None)
+
+    class Process:
+        def wait(self, timeout=None):
+            return 0
+
+        def poll(self):
+            return 0
+
+    def record(capture, seconds, channels):
+        samples, _ = audio.read_wav(tmp_path / "sample.wav")
+        signal = [0.0] * 24000 + samples[0]
+        signal += [0.0] * (round(seconds * audio.RATE) - len(signal))
+        audio.write_wav(capture, [signal])
+        out.write_bytes(b"concurrent recording")
+        return Process()
+
+    monkeypatch.setattr(audio, "record", record)
+    monkeypatch.setattr(audio, "inject", lambda wav: Process())
+    with pytest.raises(FileExistsError):
+        replay.replay(path, tmp_path, out)
+    assert out.read_bytes() == b"concurrent recording"
