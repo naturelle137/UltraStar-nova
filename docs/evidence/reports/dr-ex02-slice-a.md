@@ -38,6 +38,8 @@ Decision rule (WP-M1-33): TC01, TC09 and host-runnability pass and xruns are obs
 | novsync q256 | 256→256 | 10.7/5.3 | 0 | 0/0 | 8.7/6.6 | 214.4 | 9.0 | 10.6 | 0/945 | 6.2 / 99 % | 141344 |
 | rcsim256 (INVALID, indicative only) | 256→256 | 10.7/5.3 | 0 | 2/0 | 23.3/12.2 | 55.4 | 46.1 | 60.1 | 68/231 | 6.1 / 99 % | 132456 |
 
+A clean re-run of q256 after removing a stale duplicate AT-02 node (pre-existing during the sweep, same sink name) gave the same picture: 0 xruns/gaps, pitch 7.4 cents median / 97 % within 50 cents, 60.0 fps, 1 of 244 frames >20 ms (max 23.1 ms, host busy).
+
 Latency columns are backend-reported (playback-minus-callback / callback-minus-capture instants; AT-02 fallback, no device loopback, KPI-01 not credited). Stable duplex without gap events down to a 64-frame quantum (1.3 ms at 48 kHz) on an idle host and the hardware sink. Frame times are diagnostic only (ANA-56). Peak RSS is VmHWM of the app process (diagnostic, TL-K8); Gamescope not included.
 
 ## 3. Findings for DR-AD01 / follow-up
