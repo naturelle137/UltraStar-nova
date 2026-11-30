@@ -2,7 +2,7 @@
 id: milestone-01
 title: Operational plan M1 – evidence baseline (ML-T1), product-stack decision and walking skeleton
 status: approved
-version: 0.7
+version: 0.8
 date: 2026-11-30
 depends_on: [src-00, maturity-levels, metrics, strategic-roadmap, development-roadmap, governance, process, technology-candidates, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027]
 traces: [CEO-01, CEO-16, CEO-17, CEO-34, CEO-35, CEO-50, CEO-52, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ML-T1, ML-P1, ML-F1..ML-F8, AC-T1, AC-P1, SR-H1, SR-SY-T1, SR-SY-P1, SR-PR4, SR-PR10, SR-LA1..SR-LA5, DR-N01..DR-N32, DR-EX01..DR-EX11, DR-AD01, DR-AD02, DR-U2, GOV-P2, GOV-P5..GOV-P7, GOV-OB1, GOV-HQ9, GOV-TD3]
@@ -83,7 +83,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 | M1-A2 | Repository setup GOV-H5 (labels `work-package`, `hq:hold`, `decision` among others; no further labels needed) | maintainer action | GOV-H5 | [SOURCE GOV-H5] |
 | M1-A4 | 37 WP issues created idempotently from milestone-01-issues.yaml (labels, blocked-by links via the issue-dependencies API), mapping recorded in `docs/planning/milestone-01-issue-map.md`, backlog rows written (`state`, `next_action`, `issue_kind` for docs, research and qa). | coordinator | GOV-HQ9, GOV-P2 | [DERIVED GOV-HQ9]; procedure [DECISION ADR-0026] |
 | M1-A5 | CEO sets the HQ project status `active` (project go) | CEO | CEO-35, GOV-DR21 | [SOURCE CEO-35] |
-| M1-A7 | After WP-M1-03 merges: HQ docs job adds `usn-dev` to agent-hq `org/environment.md`; `toolbox = "usn-dev"` in portfolio.toml | cto (HQ) | ADR-0021, GOV-H1 | [SOURCE ADR-0021] |
+| M1-A7 | After WP-M1-03 merges: HQ docs job adds `usn-dev` to agent-hq `org/environment.md`. `usn-dev` exists, jobs run on the host and enter it explicitly; HQ keeps `toolbox` empty so measured runs stay on the host (M1-R2) | cto (HQ) | ADR-0021, GOV-H1 | [SOURCE ADR-0021] |
 
 ## 3. Owner inputs: bundle OB-01 (prepared and sent by WP-M1-01)
 
@@ -1352,7 +1352,7 @@ flowchart LR
 |---|---|---|
 | M1-E1 | Order is dependency-driven, not calendar-driven. `priority_rank_in_project` (issues YAML) orders WPs by critical > P0 > P1 > P2 > number; the cto supplies the next ready WP by that rank (cto-cycle step 5). | [DERIVED HQ cto-cycle]; rank [DECISION ADR-0026] |
 | M1-E2 | WIP (SR-PR10): at most one active milestone-critical DR initiative per strand F1..F4. WPs of the same DR-N row run in parallel (slices A ∥ B). DR-N14 and DR-N15 (WP-M1-49, 50) are exempt from serialisation: both consume the same stems and are S. Strand X and non-critical WPs fill capacity. | [DECISION ADR-0026] basis SR-PR10 |
-| M1-E3 | `issue_buffer` counts only executable planned rows (no open blocker, no hold label); planned rows still blocked by a GitHub dependency and research/qa rows (label hold) do not count, so the cto does not under-supply. | [DERIVED hq/issue_pull.py, cto-cycle step 5] |
+| M1-E3 | `issue_buffer` counts only executable planned rows (no open blocker, no hold label); planned rows still blocked by a GitHub dependency do not count, so the cto does not under-supply. Research and qa rows count like every other kind once DoR holds: the puller delivers them with backlog `issue_kind` research/qa (GOV-HQ9). | [DERIVED hq/issue_pull.py, GOV-HQ9, cto-cycle step 5] |
 | M1-E4 | P0 start set at activation (no open dependency): WP-M1-01 (docs), WP-M1-02 (implement), WP-M1-28 and WP-M1-29 (research). | [DERIVED §4.1] |
 
 | Lane | Sequence (→ = after merge; ∥ = parallel) | Critical initiative(s) | Marker |
@@ -1440,19 +1440,19 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 | M2-O2 | Scope (DR rows) | F1/F2/F4 critical: DR-N19 → N22; N20 → N21; N25; N23 → N27 → N29; N28. Decisions: DR-AD02, DR-AD03, DR-AD04. Inputs: DR-N24 DS-REC-R, DR-N11 part 2. F3 lane: DR-M01..M03 (strands to L2 + selection ADRs), DR-M04, DR-M05; lookahead DR-M15, DR-M16, DR-N17, DR-N30. M1 carry-overs. | [DERIVED DR §12, §13] |
 | M2-O3 | Critical path | F1: audio engine → live pitch in product → scoring v1 → game flow → exit pack (DR §12 hypothesis) | [HYPOTHESIS] |
 | M2-O4 | Owner inputs (OB-02) | OQ-13 reminder; OQ-03 if RP-01 fired | [DERIVED SR §6.1] |
-| M2-O5 | Cut timing and size | Cut by GOV-P2 when DR-AD01 is accepted (RP-07) or at M1 exit; about 20–30 WPs at the M1 grain (M1-03) | [HYPOTHESIS] |
+| M2-O5 | Cut timing and size | Early partial cut by RP-11 ([milestone-02.md](milestone-02.md)); the rest when DR-AD01 is accepted (RP-07) or OQ-03 is answered; about 20–30 WPs at the M1 grain (M1-03) | [HYPOTHESIS] |
 | M2-O6 | Later | M3+: ML-P2 (MVP candidate, first owner gate) and ML-T2 exit; not planned here (SR-U2 rolling wave) | [SOURCE SR-H1] |
 
-Deferred M1 IDs (stubs; the M2 plan re-cuts them and may keep the IDs as references) [DECISION ADR-0026]:
+Deferred M1 IDs (stubs; [milestone-02.md](milestone-02.md) re-cuts them) [DECISION ADR-0026]:
 
 | Stub | Content | Moves to |
 |---|---|---|
-| WP-M1-08 | DR-N02 library fixtures (DS-LIB-FAULT, DS-LIB-SCALE, DS-Q); with DR-N25 | M2 |
-| WP-M1-44 | DR-N24 DS-REC-R tooling (frozen offline reference tracker, replay manifests) | M2 |
-| WP-M1-45 | DR-N24 DS-REC-R v1 creation on DS-GATE-C songs | M2 |
-| WP-M1-46 | DR-N11 part 2 (DS-REC-R) + DR-AD02 pitch-method ADR | M2 |
-| WP-M1-51 | DR-N17 runtime L1 (DR-EX11 start), optional | M2 |
-| WP-M1-59 | DR-N30 readiness semantics draft (kind research) | M2 |
+| WP-M1-08 | DR-N02 library fixtures (DS-LIB-FAULT, DS-LIB-SCALE, DS-Q); with DR-N25 | M2: WP-M2-01, WP-M2-02 |
+| WP-M1-44 | DR-N24 DS-REC-R tooling (frozen offline reference tracker, replay manifests) | M2: WP-M2-03, WP-M2-04 |
+| WP-M1-45 | DR-N24 DS-REC-R v1 creation on DS-GATE-C songs | M2: M2-C10 (coarse) |
+| WP-M1-46 | DR-N11 part 2 (DS-REC-R) + DR-AD02 pitch-method ADR | M2: M2-C11 (coarse) |
+| WP-M1-51 | DR-N17 runtime L1 (DR-EX11 start), optional | M2: M2-C12 (coarse) |
+| WP-M1-59 | DR-N30 readiness semantics draft (kind research) | M2: WP-M2-05 |
 
 Absorbed IDs (merged WP keeps the lowest ID): 04→03, 06→05, 10→09, 13→12, 18→17, 19→17, 20→15, 24→23, 30→29, 31→26, 34→33, 36→35, 39→38, 48→47, 53→52, 55→54, 58→57.
 
