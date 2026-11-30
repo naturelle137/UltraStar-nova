@@ -9,13 +9,13 @@ host: dev PC, 20 CPUs, kernel 7.3.4, user systemd, measured on the host (M1-R2),
 
 # RC-SIM ballast fix: KPI-11 (d) before/after
 
-Run records: `$USN_WORK_DIR/runs/chk-d-*` (not in the repo). 2026-11-30. Lyric-free.
+Measured 2026-11-30. Lyric-free; individual run records are unavailable.
 
 ## Verdict
 KPI-11 (d) F = [0.8, 1.25] x 1/f_core = [1.6, 2.5]. Before (profile 0.1, always-on ballast) single thread and 4 threads miss F in every valid run. After (profile 0.1.1, demand-aware ballast) both lie in F in every counted run. KPI-11 (a) was not re-measured (this change touches the ballast only). Calibration (f_core) is unchanged [HYPOTHESIS].
 
 ## Counting rules
-Alternating before/after batches of `check --kpi11 d` on the same host state. A value counts only if its run is `valid` (scope report, no violation, >= 1 membership sample, hygiene <= 10 % host and CPUs 2-5/12-15; maximum counted 9.4 % host / 9.7 % group) and its unscoped reference time `t_ref` <= 2.3 s (normal 2.0-2.2 s; t_ref is not hygiene-covered). Invalid runs and runs with t_ref > 2.3 s are not counted. "Before" = main at 8d196b3.
+The before batch came from alternating before/after `check --kpi11 d` runs; the counted after batch comprises seven subsequent consecutive runs. The batches are not paired, so host-state drift is not controlled by alternation. A value counts only if its run is `valid` (scope report, no violation, >= 1 membership sample, hygiene <= 10 % host and CPUs 2-5/12-15; maximum counted 9.4 % host / 9.7 % group) and its unscoped reference time `t_ref` <= 2.3 s (normal 2.0-2.2 s; t_ref is not hygiene-covered). Invalid runs and runs with t_ref > 2.3 s are not counted. "Before" = main at 8d196b3. The original per-run records and selected run IDs are unavailable; the retained execution log contains the aggregate before results and the seven after values and reference times, but cannot independently verify individual before selections.
 
 ## Result (slowdown vs unscoped kernel on CPUs 2-5; expected 2.0)
 | Case | Before: n, min / median / max | After: n, min / median / max |
