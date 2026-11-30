@@ -111,7 +111,8 @@ def test_aggregate_median_p90_over_song_x_repetition():
         t = i * 100000
         ev += [{"t_ms": t, "kind": "t_sel", "song": f"S{i}", "rep": 1},
                {"t_ms": t + i * 1000 - 100, "kind": "t_play"},
-               {"t_ms": t + i * 1000, "kind": "line_shown", "line": 1, "first_note_ms": 100}]  # fmt: skip
+               {"t_ms": t + i * 1000, "kind": "line_shown", "line": 1,
+                "first_note_ms": 100}]  # fmt: skip
     ev += [{"t_ms": 900000, "kind": "t_sel", "song": "S9", "rep": 1}]
     events, errors = eventlog.read(dump(ev))
     assert errors == []
