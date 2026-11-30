@@ -331,6 +331,10 @@ def run(
                     "oom_kill", live.get("oom_kill", 0)
                 ),
                 "memory_peak": int(_read(d / "memory.peak") or live.get("memory_peak", 0)),
+                "cpu_usage_s": _kv(_read(d / "cpu.stat")).get(
+                    "usage_usec", live.get("cpu_usage_s", 0) * 1e6
+                )
+                / 1e6,
             }
         for v in scan_scope(proc_root, proc.pid, unit, run_id, cfg["scope_check"]["launchers"],
                             os.getpid(), since):  # fmt: skip
@@ -342,9 +346,13 @@ def run(
     if out:
         out.close()
     rep = json.loads(report.read_text()) if report.exists() else {}
-    hyg = hygiene_verdict(h0, h1, wall, rep.get("cpu_usage_s", 0.0), c1 - c0, cfg, hz)
+    # A scope-wide OOM kill takes the inner wrapper too: no report, so account the scope CPU
+    # (page faulting up to the cap) from the last live cgroup readout, else it counts as non-scope.
+    killed = not rep and live.get("oom_kill", 0) >= 1
+    scope_cpu = rep.get("cpu_usage_s") if rep else live.get("cpu_usage_s", 0.0)
+    hyg = hygiene_verdict(h0, h1, wall, scope_cpu or 0.0, c1 - c0, cfg, hz)
     violations = list(viol.values())
-    valid = bool(rep) and not violations and hyg["ok"] and n > 0
+    valid = (bool(rep) or killed) and not violations and hyg["ok"] and n > 0
     rec = {
         "run_id": run_id,
         "profile": cfg["profile"],
@@ -470,11 +478,13 @@ def check_a(cfg: dict, work: Path) -> dict:
     r = run(cfg, "LC-0", _py("_alloc", str(gib)), work, run_id=f"chk-a-oom-{tag}", ballast=False)
     kills = max(r["scope"].get("oom_kill", 0), r["scope_live"].get("oom_kill", 0))
     peak = max(r["scope"].get("memory_peak", 0), r["scope_live"].get("memory_peak", 0))
+    # Functional check, no timing: host hygiene is recorded but not required, because kernel reclaim
+    # (kswapd, mm_percpu_wq) outside the scope is part of enforcing MemoryMax (issue #78).
     res["oom"] = {  # scope-wide kill also takes the inner wrapper and may fall between polls
         "ok": (kills >= 1 or r["exit_code"] in (-9, -15, 137))
         and not r["violations"]
         and 0.9 * gib_cap * 2**30 <= peak <= gib_cap * 2**30,
-        "exit_code": r["exit_code"], "oom_kill": kills,
+        "exit_code": r["exit_code"], "oom_kill": kills, "hygiene": r["hygiene"],
         "peak_gib": round(peak / 2**30, 2), "run_id": r["run_id"],
     }  # fmt: skip
     return {"ok": all(c["ok"] for c in res.values()), "checks": res}

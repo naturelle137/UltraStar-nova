@@ -28,7 +28,7 @@ Runs a host command inside RC-SIM (metrics.md §2.2, ADR-0018) with a run record
 | Command | Purpose |
 |---|---|
 | `usn-rcsim run --lc LC-x [--run-id ID] [--no-ballast] -- CMD...` | harness (CPUs 6–9) → `systemd-run --user --scope` (CPUQuota 200 % / 10 ms, MemoryMax 12G, MemorySwapMax 0) → `taskset -c 2-5 CMD` with SCHED_IDLE ballast (one spin per CPU 2–5, dies with the product). One-line JSON record on stdout, also `$USN_WORK_DIR/runs/ID/rcsim.json`. Exit = command exit code if the run is valid, **3** if invalid |
-| `usn-rcsim check --kpi11 a,d` | KPI-11 (a): PID-in-scope, CPU time vs quota, affinity, OOM kill; (d): single-thread kernel and 4-thread micro-benchmark, slowdown vs unscoped on CPUs 2–5 with/without ballast against 1/f_core. JSON with per-check `ok`; exit 1 unless all pass |
+| `usn-rcsim check --kpi11 a,d` | KPI-11 (a): PID-in-scope, CPU time vs quota, affinity, OOM kill (judged on kill, peak and scope membership; host hygiene is recorded, not required, as kernel reclaim outside the scope cannot be attributed); (d): single-thread kernel and 4-thread micro-benchmark, slowdown vs unscoped on CPUs 2–5 with/without ballast against 1/f_core. JSON with per-check `ok`; exit 1 unless all pass |
 
 Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, exit_code, wall_s, scope_samples, violations[], hygiene{}, scope{}, scope_live{}`.
 - `valid` = scope report present ∧ no violation ∧ hygiene ok ∧ ≥ 1 membership sample.
