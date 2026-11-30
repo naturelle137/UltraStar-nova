@@ -790,12 +790,13 @@ work_packages:
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-29 (authoritative).
 
     ### Traceability IDs
-    WP-M1-29 / DR-N09 / DR-TE06..DR-TE11 / DR-DS01..DR-DS03 / TCN-05..TCN-10 / TCN-13 / DR-TC01 / DR-TC10 / ADR-0011 / ADR-0023 / ADR-0001 / R-02 / R-10 / R-14
+    WP-M1-29 / DR-N09 / DR-TE06..DR-TE11 / DR-DS01..DR-DS03 / TCN-05..TCN-10 / TCN-13 / DR-TC01 / DR-TC10 / ADR-0011 / ADR-0023 / ADR-0001 / OQ-16 / R-02 / R-10 / R-14
 
     ### Acceptance criteria
     - Weights AND training-data terms checked per candidate; NC/research-only marked eval-only (ADR-0023); GPL/AGPL admissible per ADR-0001
     - Per strand >= 1 admissible candidate or a stated gap; >= 3 songs suitable for B-CAL v0 (else the gap is recorded and B-CAL v0 uses synthetic audio)
     - B-CAL v0 candidate designated (admissible, not eval-only, CPU-only feasible); if none qualifies the gap is recorded and the cto re-plans (WP-M1-26 then waits for the WP-M1-47 designation)
+    - OQ-16: per singing dataset classic song data, original mix and takes per singer-song checked against DS-REC-I; a fitting dataset named or an explicit negative finding (trigger for GOV-HQ4)
     - Timebox 1 research job (+1 cto extension)
 
     ### HQ job kind

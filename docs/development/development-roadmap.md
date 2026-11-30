@@ -539,7 +539,7 @@ MVP [DECISION ADR-0015]: ML-P2, one singer at a time, competition via highscores
 |---|---|---|---|---|---|---|
 | DR-DEP01 | Corpus-based credits (DR-N04, N06, N13..N15, DR-M04, KPI-02, DS-GATE-C) | Corpus path + permission scope | owner | yes for corpus credits | All DS-FIX/synthetic work proceeds; harness developed on fixtures | OQ-03 |
 | DR-DEP02 | Permanent redirects from RC-SIM evidence; RC-SIM fidelity | RC-SIM-CAL or explicit CEO decision | owner | no | RC-SIM v0.1 (N250, uncalibrated); no strategic redirect (KPI-G33) | ADR-0018, R-20 |
-| DR-DEP03 | ML-C15 L2 (SP-K6), ML-P3 | Independent vocal performances: admissible singing dataset or volunteers (no owner recordings) | researcher | yes for SP-K6 only | DS-REC-R/DS-SYN proxies meanwhile | OQ-16 |
+| DR-DEP03 | ML-C15 L2 (SP-K6), ML-P3 | Independent vocal performances: admissible singing dataset; if none fits, owner recordings (≈ 3 h, GOV-HQ4) | researcher; owner only if needed | yes for SP-K6 only | DS-REC-R/DS-SYN proxies meanwhile | OQ-16 |
 | DR-DEP04 | KPI-01.RTL, TL-K6.L | Electrical loopback cable once | owner | no | AT-02 + backend latency, marked | OQ-18 |
 | DR-DEP05 | TL-K1 oracle, SP-K1/SP-K5 Q | Owner labels and listening sessions | owner | no | Provisional values frozen before held-out run | OQ-20 |
 | DR-DEP07 | ML-C14 scope, TL-K1 headline | Lyrics policy | owner | no | Report V0..V2; no external lyrics service | OQ-13 |
@@ -590,7 +590,7 @@ Priority: P0 start immediately (no product stack, no owner input needed except w
 | DR-N28 | P2 | German catalogue + i18n check | All implemented UI from catalogues; KPI-09 check in CI | ML-C22 L3:de (AC-P1 row 6) | DR-N18 | S | implement | SR-H1.F1 · SR-SY-P1 | SUB09 |
 | DR-N29 | P3 | ML-P1 exit pack | User-flow demo (ML-E1), CI end-to-end test, baseline reports; reviewer check | AC-P1 complete; ML-R8 | DR-N19..N25, DR-N27, DR-N28 | S | qa | SR-H1.F1 · SR-SY-P1 | — |
 | DR-N30 | P0 | Readiness semantics draft (SR-LA4) | DR-IF03 draft enum, transitions, fallback offers; VM-12 scenario list draft | ML-C9 L1:auto modelled; input to DR-AD09 | — | S | research (plan jobs are cto cycles, not WPs; WP cut deferred to M2: milestone-01.md §12, ADR-0026) | SR-H1.F2 (lookahead) · SR-SY-P3 | SUB06, 07f |
-| DR-N31 | P0 | Independent-performance source (SR-LA5) | Dataset shortlist for OQ-16 (DR-DS03, in WP-M1-29) with licence finding and coverage by classic song data; result when none fits: volunteer option per VM-07 | Shortlist or negative finding recorded in OQ-16 | — | S | research | SR-H1.F1×F3 · SR-SY-P3 | SUB11 |
+| DR-N31 | P0 | Independent-performance source (SR-LA5) | Dataset shortlist for OQ-16 (DR-DS03, in WP-M1-29) with licence finding and coverage by classic song data; per dataset: classic song data, original mix, takes per singer-song. If none fits: owner package per VM-07 (song list, steps, recording tool, consent text) before ML-P3 planning | Dataset chosen, or reviewed negative finding in OQ-16 and package ready | — | S | research | SR-H1.F1×F3 · SR-SY-P3 | SUB11 |
 | DR-N32 | P0 | Owner input bundle (H1) | One compact decision/input request: OQ-03 (path, permissions), OQ-25 (before the DR-N10 shortlist), OQ-26, OQ-13 early notice | request issued; defaults stated (§11) | — (RC-SIM-CAL script follows with DR-M14) | S | docs | all H1 · SR-SY-T1/P1 | — |
 | DR-N33 | — | Moved to DR-M16 (CI automation of Gamescope/uinput, DR-EX17) | — | — | — | — | — | — | — |
 

@@ -165,7 +165,7 @@ Cell = required strand state for the milestone (maturity-levels.md §7 is SSOT; 
 | SR-LA2 | H1 | ML-C3 L1 scoring module so VM-08 can run before the ML-T1 exit (AC-T1 row 4); otherwise provisional values, replaceable by a later VM-08 run before ML-T2 judging | ML-T1 exit | F1 | [DERIVED metrics.md VM-08, AC-T1 row 4] |
 | SR-LA3 | H1 | Resource profile (SP-K8/SP-K9 indicative) of each strand candidate in RC-SIM | ML-P4 risk (R-20) | F3, F4 | [PROPOSAL] basis R-20 |
 | SR-LA4 | H1 | Readiness semantics drafted (OQ-12, ML-C9 L1:auto, ML-F15 started) | ML-P3 | F2 | [PROPOSAL] basis ML-D17 |
-| SR-LA5 | H1 | Source of independent performances found: singing dataset, or volunteers per VM-07 (OQ-16) | ML-C15 L2 / ML-P3 | F1×F3 | [DERIVED ML-D16] |
+| SR-LA5 | H1 | Source of independent performances found: singing dataset, else owner recordings per VM-07 (OQ-16, GOV-HQ4) | ML-C15 L2 / ML-P3 | F1×F3 | [DERIVED ML-D16] |
 | SR-LA6 | H1 | Runtime spike ML-F14 (ML-C20 L1 → L2) | ML-P3 | F4 | [DERIVED ML-P3 ML-C20 L3] |
 | SR-LA7 | H1/H2 | English catalogue (ML-C22:en) and organisation (ML-C8) advanced independent of F3 | first regular release (ML-V2 or ML-V3) | F1, F2 | [DERIVED maturity-levels.md §11]; mitigates R-22 |
 | SR-LA8 | H2/H3 | Readiness states extended for progressive start of first-loaded songs (MD3) | ML-P5 | F2 | [PROPOSAL] basis ML-C9, SP-I2 |
@@ -199,6 +199,7 @@ Authority per CEO-16 (CEO: strategic direction, fundamental product requirements
 | OB-01 (early notice); ML-P2 gate | Distribution channel | no (default: owner-installable CI artefact) | OQ-26, SR-DP06 | [SOURCE OQ-26] |
 | ML-P2 gate | MVP gate checklist, Q confirmations, latency status | yes for release | SR-DP06, OQ-19 | [SOURCE KPI-G31] |
 | ML-P3 scope (request in H1) | Lyrics policy | no (default applies) | OQ-13, SR-DP04 | [PROPOSAL] |
+| ML-P3 planning bundle, only if no dataset fits | Own recordings (about 3 h) | yes for SP-K6 | OQ-16, GOV-HQ4, SR-LA5 | [DECISION ADR-0024] |
 | ML-P4 gate | Gate checklist, first-regular-release content | yes for release | SR-DP08, SR-DP06 pattern | [PROPOSAL] |
 
 ## 7. Alternative development paths (branch roadmaps)

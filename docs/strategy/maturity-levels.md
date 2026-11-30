@@ -196,7 +196,7 @@ Per-capability meaning of L1–L5 [PROPOSAL; ladder semantics ADR-0014]. KPI IDs
 | ML-D13 | ML-C13 L1 / L2 | ML-C11 L1 / L2; ML-C12 L1 soft (note-informed alignment SP-A3.4) | hard / soft | [DERIVED hoshin-song-processing §7.1 ST1→ST3, ST2→ST3] |
 | ML-D14 | ML-C14 L1 | ML-C13 L1 (baseline first), ML-C11 L1. The scope gate OQ-13 applies to L2+ only; L1 (measurement) is unconditional and its result informs OQ-13 / SR-DP04 | hard | [DERIVED SP-P5 sequencing] |
 | ML-D15 | ML-C15 L1 | ML-C11 L1, ML-C12 L1, ML-C13 L1 (or ML-C14 L1), ML-C5 L1 (export format), ML-C1 L1 (spot-check play) | hard | [DERIVED hoshin-song-processing §7.1 ST2/ST3→ST4] |
-| ML-D16 | ML-C15 L2 | ML-C11..C13 L2 (ML-C14 L2 iff OQ-13); ML-C3 L2:classic (SP-K6 baseline, R-13); independent vocal performances (dataset or volunteers, OQ-16); ML-F7 SP-K6 part; ML-F10; OQ-14 data-model ADR | hard | [DERIVED SP-K6, R-13, OQ-14, OQ-16] |
+| ML-D16 | ML-C15 L2 | ML-C11..C13 L2 (ML-C14 L2 iff OQ-13); ML-C3 L2:classic (SP-K6 baseline, R-13); independent vocal performances (dataset, else owner recordings; OQ-16); ML-F7 SP-K6 part; ML-F10; OQ-14 data-model ADR | hard | [DERIVED SP-K6, R-13, OQ-14, OQ-16] |
 | ML-D17 | ML-C15 L3 | ML-C9 L3:auto, ML-C6 L3:auto, ML-C4 L3:loop, ML-C3 L3:classic (ML-C3 L3:auto credited jointly), ML-C16 L3@MD1 | hard | [DERIVED FLD-84, FLD-87] |
 | ML-D18 | ML-C16 L1 | ML-C11 L1, ML-C12 L1, ML-C13 L1 | hard | [DERIVED hoshin-song-processing §7.1 ST1–ST4→ST5] |
 | ML-D19 | ML-C11..C13, ML-C15 at L4@MD2 | ML-C20 L2; ML-C15 additionally ML-C11..C13 L4@MD2 | hard | [DERIVED SP-I3] |
