@@ -19,6 +19,7 @@ usn-codec = "usn.codec:main"
 usn-conformance = "usn.conformance:main"
 usn-corpus = "usn.corpus:main"
 usn-score = "usn.scoring:main"
+usn-gt = "usn.gt:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
