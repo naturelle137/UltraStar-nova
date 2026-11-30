@@ -71,7 +71,7 @@ Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV- (see sources/README.md). 
 | Term | Meaning |
 |---|---|
 | Development platform / dev PC | Linux Bazzite-DX, i9-10900K, 32 GB, RX 6900 XT (SYS-02..06). Runs all autonomous work and measurements. |
-| Reference platform | ASUS NUC RNUC14MLK2500002 class, 16 GB, Intel iGPU, Bazzite + Gamescope (SYS-08..13, SYS-30). Product goals are judged against it. CPU per OQ-01 unverified; RC-SIM assumes N250-class [HYPOTHESIS, R-20]. |
+| Reference platform | ASUS NUC RNUC14MLK2500002 class, 16 GB, Intel iGPU, Bazzite + Gamescope (SYS-08..13, SYS-30). Product goals are judged against it. CPU Intel N250 (ADR-0018); RC-SIM uncalibrated (R-19, R-20). |
 | NUC simulation profile | Resource-restricted execution profile on the dev PC that approximates the reference platform (ADR-0009). |
 | Corpus | ~500 owner-provided UltraStar songs outside the repo (`USN_CORPUS_DIR`, ADR-0006). |
 | Classic song | Song with a manually authored UltraStar .txt (existing format). |

@@ -45,4 +45,4 @@ Each motif comes in the themes `dark`, `light`, `hc-dark` and `hc-light`. Icon s
 
 The brand kit is licensed under [CC BY-SA 4.0](../../LICENSE-CC-BY-SA-4.0); see [docs/legal/licensing.md](../../docs/legal/licensing.md).
 
-The use of the name "UltraStar" and any visual similarity to existing marks have **not** been legally cleared. "UltraStar nova" is a provisional working title.
+The project uses the name "UltraStar nova" on the assumption that this is permitted. The name and any visual similarity to existing marks have **not** been legally cleared, and the licence grants no trademark rights.

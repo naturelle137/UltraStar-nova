@@ -18,7 +18,7 @@ Follow option ML-X1. The first product milestone is classic play: ML-P1 on the d
 - (c) The ML-C3 L2:classic scoring baseline (TL-K6; reference for SP-K6) is a required ML-P1 output.
 - (d) The ML-T1/T2 track is staffed from the start, subject only to OQ-03 (corpus path), not after ML-P2.
 
-Whether ML-P2 is the MVP remains a [PROPOSAL] for Task 5 and CEO confirmation (OQ-17).
+MVP [DECISION CEO, CEO-16]: ML-P2, i.e. classic play on the NUC with German UI and one singer at a time (competition via highscores). Simultaneous multi-singer is not in the MVP. The content of the first regular release is decided in SR-DP08.
 
 ## Alternatives considered
 | Option | Why not |

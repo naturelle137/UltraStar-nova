@@ -24,7 +24,7 @@
 #  6. Gating: implement/docs rows without hq:hold are planned (P2: deferred) at activation and are sequenced only by
 #     blocked-by links; issue_buffer counts only executable planned rows (no open blocker, no hold label).
 #     hq:hold remains on research/qa (GOV-HQ9), WP-M1-41 (cto VM-10 values) and the skeleton WPs 52/54/56/57
-#     (until the cto writes the DR-AD01 file paths once). conditional_work_packages are not created up front.
+#     (until the cto writes the DR-AD01 file paths once).
 format: usn-wp-issues/2
 plan: docs/planning/milestone-01.md
 milestone: M1
@@ -50,12 +50,12 @@ work_packages:
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-01 (authoritative).
 
     ### Traceability IDs
-    WP-M1-01 / DR-N32 / GOV-OB1 (a) / GOV-HQ4 / GOV-H7 / GOV-T2 / SR §6.1 / OQ-01 / OQ-03 / OQ-13 / OQ-16 / OQ-17 / OQ-18 / OQ-20 / OQ-21 / OQ-25 / OQ-26 / R-23
+    WP-M1-01 / DR-N32 / GOV-OB1 (a) / GOV-HQ4 / GOV-H7 / GOV-T2 / SR §6.1 / OQ-03 / OQ-13 / OQ-25 / OQ-26 / R-23
 
     ### Acceptance criteria
     - Bundle file lists exactly the §3 items in GOV-T2 order, each with all GOV-T1 fields
     - OQ-03 is marked blocking with a hold recommendation; every other item names its non-blocking default (GOV-OB3)
-    - The consent question covers OQ-16, OQ-18, OQ-20, OQ-21 with effort per item and 'default: no, fallbacks apply' (GOV-HQ4)
+    - Agent-derived owner tasks (OQ-18, OQ-20, OQ-21, recordings) are not asked (GOV-HQ4)
     - GOV-H7 is presented as a CEO decision with default 'no directive change'
     - Decision issue exists with labels decision + hq:hold; escalation id and issue link are in the PR handover
     - No CEO answer is anticipated: no OQ row is closed, no ADR written
@@ -635,7 +635,7 @@ work_packages:
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-25 (authoritative).
 
     ### Traceability IDs
-    WP-M1-25 / DR-N07a / DR-EX01 / ML-F1 / KPI-11 (a) / KPI-11 (d) / ML-C19 L1 / AC-T1 row 2 / OQ-01 / SR-SY-T1
+    WP-M1-25 / DR-N07a / DR-EX01 / ML-F1 / KPI-11 (a) / KPI-11 (d) / ML-C19 L1 / AC-T1 row 2 / ADR-0018 / SR-SY-T1
 
     ### Acceptance criteria
     - KPI-11 (a) all checks pass with PID-in-scope verified for every counted run; (d) reported against its F
@@ -1514,42 +1514,3 @@ work_packages:
 
     ### Validation method
     Exit PR reviewed with GOV-RV3 (GOV-V3); merge = ML-T1 reached and plan closed.
-conditional_work_packages:
-- id: WP-M1-60
-  title: Prepare the recorded-performance owner package (VM-07) after CEO consent
-  labels:
-  - work-package
-  hq_kind: docs
-  priority: P2
-  critical: false
-  depends_on:
-  - WP-M1-01
-  delivery: issue-puller
-  backlog_issue_kind: docs
-  backlog_state: deferred
-  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-60; sequenced by GitHub blocked-by (WP-M1-01).
-  body: |
-    ### Goal / outcome
-    If the CEO accepts OQ-16, the recording session can start without further agent questions.
-
-    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-60 (authoritative).
-
-    ### Traceability IDs
-    WP-M1-60 / DR-N31 / SR-LA5 / VM-07 / DS-REC-I / OQ-16 / GOV-HQ4 / ML-D16
-
-    ### Acceptance criteria
-    - Package matches VM-07 and DS-REC-I without restating values; consent scope local evaluation only, never committed, never used for training
-
-    ### HQ job kind
-    docs
-
-    ### Dependencies
-    - WP-M1-01 (GitHub blocked-by)
-    - Owner input: OQ-16 consent = yes (OB-01)
-
-    ### Definition of ready
-    DoR status: conditional: issue created by the cto only after OQ-16 consent = yes (checked in the plan, GOV-DOR1..5).
-
-    ### Validation method
-    GOV-RV1.
-  create_when: 'OB-01 answer: OQ-16 consent = yes (cto plan cycle); otherwise never created'

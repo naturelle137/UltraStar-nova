@@ -2,10 +2,10 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.6
+version: 0.7
 date: 2026-11-30
 depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023]
-traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14, OQ-17]
+traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14]
 prefix: DR-
 ---
 
@@ -31,7 +31,7 @@ Columns: ML-C = capabilities the subsystem realises (primary in bold); Path = le
 | ID | Subsystem | Responsibility (in / not in) | ML-C | Path (H1 → H2) | SR | Interfaces | Lead KPIs | Open TE |
 |---|---|---|---|---|---|---|---|---|
 | DR-SUB01 | Audio I/O and latency engine | In: duplex playback + capture, device selection, audio output clock (master timeline, DR-AP03), xrun/discontinuity reporting, latency measurement and offset compensation, mixing of accompaniment. Not: pitch analysis, decoding policy. | **ML-C18**; ML-C1, ML-C2 (runtime part) | C18 L1 → L2 (P1) → L5[P2] → L5[P4] | SR-H1.F4, SR-H1.F1, SR-H2.F4 | DR-IF06, DR-IF16 | TL-K5, KPI-01, TL-K7 | DR-TE03, DR-TE04 |
-| DR-SUB02 | Microphone pitch detection (live) | In: real-time f0/voicing/onset of one microphone stream with timestamps and confidence. Multi-singer only after OQ-17 (b). Not: offline transcription of stems (DR-SUB07b; shared technology possible, ML-D28). | **ML-C2** | L1 → L2 (pitch ADR) → L3 (P1) → L5[P2] | SR-H1.F1 | DR-IF07 | TL-K4.S, TL-K3.S, KPI-01.FB | DR-TE06 |
+| DR-SUB02 | Microphone pitch detection (live) | In: real-time f0/voicing/onset of one microphone stream with timestamps and confidence. Not: multi-singer (ADR-0015). Not: offline transcription of stems (DR-SUB07b; shared technology possible, ML-D28). | **ML-C2** | L1 → L2 (pitch ADR) → L3 (P1) → L5[P2] | SR-H1.F1 | DR-IF07 | TL-K4.S, TL-K3.S, KPI-01.FB | DR-TE06 |
 | DR-SUB03 | Scoring engine | In: pitch + timing scoring against the song model incl. confidence-flagged/reduced segments (`:auto`), deterministic replay mode, versioned scoring rules, per-note result log. Not: new scoring methods (SR-Z8). | **ML-C3** | L1 (early, SR-LA2) → L2:classic (P1 baseline) → L3:classic → L5[P2] → L3:auto (P3) → L5[P4] | SR-H1.F1, SR-H2.F1 | DR-IF08, DR-IF07, DR-IF01, DR-IF11 | TL-K6, KPI-10, SP-K6 | rules spec (DR-AD04) |
 | DR-SUB04 | Playback, timeline and presentation | In: song timeline derived from the audio clock; lyrics/note highway; live pitch feedback; result screens rendering; presentation-timestamp logging; optional classic background video [PROPOSAL]. Not: video as karaoke source (ML-C10). | **ML-C1** | L1 → L2 → L3 (P1) → L5[P2] → L5[P4] | SR-H1.F1 | DR-IF09, DR-IF06, DR-IF01 | TL-K7, TL-K5, KPI-01.FB | DR-TE02 |
 | DR-SUB05 | Song data model and classic codec | In: in-memory song model (ADR-0015 a); classic UltraStar .txt parse/validate/write; variant catalogue; encoding handling; conformance suite. Not: own on-disk format before SR-DP05 evidence (OQ-14). | **ML-C5**; ML-C15 (model + export) | C5 L1 → L3 (P1) → L4 (P2); C15 export L1 (T2) | SR-H1.F2, SR-H1.F3, SR-H2.F3 | DR-IF01, DR-IF02 | KPI-02, KPI-16 | DR-TE17 (= OQ-14) |
@@ -57,7 +57,7 @@ Contracts state inputs, outputs and invariants only; data types, encodings and t
   content: >
     Song = metadata (title, artist, language, year, genre, source refs) + media refs (audio, optional
     accompaniment, optional video/cover) + timing base (song time in seconds as primary axis; optional
-    tempo/beat grid for classic data and display quantisation) + voices[] (one until OQ-17 b) of
+    tempo/beat grid for classic data and display quantisation) + voices[] (one in the MVP, ADR-0015) of
     lines[] of notes {start, duration, pitch (MIDI number, may be fractional for auto data), kind
     (normal | golden | freestyle | rap; extensible), syllable text, confidence (null for classic)} +
     segment confidence/reduction flags + provenance (classic | auto + pipeline/version stamp).
@@ -308,7 +308,7 @@ Rule: an ADR in this table is taken only after its preceding evidence exists, an
 | DR-AD09 | Readiness contract v1 (closes OQ-12) | DR-EX13 draft (SR-LA4), ML-C15 L2 | ML-C9 L2:auto | cto; CEO sees UX at ML-P4 gate (OA-15) | high | DR-IF03 draft enum |
 | DR-AD10 | Packaging format and build pipeline (DR-TE13); distribution channel (OQ-26) | DR-EX18 | Before ML-C21 L3 (CI artefact), i.e. before ML-P2 release-candidate preparation | cto (format); CEO (public channel, OQ-26) | medium (re-packaging is mechanical if DR-IF17 holds) | Tarball/AppImage-class artefact for owner install, no public channel |
 | DR-AD11 | Preparation/playback decoupling and process model (C-12; DR-ARC-A vs B) | DR-EX12, DR-EX14 (ML-F11) | Before the first ML-C16 L4@MD2 evidence (ML-F11, start of ML-P4 work) | cto | medium (IPC seam DR-IF03/IF04 limits cost) | ML-P3 MD1 via subprocess invocation of the pipeline (reversible) |
-| DR-AD12 | Performance-class split (ML-A6) / permanent offline-only (ML-A5) | DR-EX14, DR-EX15; KPI-G33 guard (OQ-01 or RC-SIM-CAL) | SR-DP09 | cto temporary; CEO permanent | low (product promise) | ML-A5 temporary (SR-DP09 default) |
+| DR-AD12 | Performance-class split (ML-A6) / permanent offline-only (ML-A5) | DR-EX14, DR-EX15; KPI-G33 guard (RC-SIM-CAL or explicit CEO decision) | SR-DP09 | cto temporary; CEO permanent | low (product promise) | ML-A5 temporary (SR-DP09 default) |
 | DR-AD13 | Progressive (MD3) architecture: incremental stage contract, scheduling | DR-EX15 positive (ML-F12) | Any MD3 investment beyond the spike (SR-PR6) | cto | medium | No MD3 work beyond the spike |
 | DR-AD14 | Second-platform abstraction refinements | SR-DP11 | Start of SR-Z3 | cto | medium | DR-IF16 review check only |
 
@@ -406,7 +406,7 @@ Named candidates, indicative licences (incl. corrections) and per-candidate note
 |---|---|---|---|---|
 | DR-DS01 | DS-MT multitrack set for SP-K1 diagnostics (optional, R-14) | multitrack stem collections (several under NC or research-only terms); CC BY / BY-SA stems | NC/research-only items: local evaluation only, never distributed, never in CI (ADR-0023); register row before use | [PROPOSAL]; rule [DECISION ADR-0023] |
 | DR-DS02 | Freely licensed vocal songs for DS-FIX and B-CAL (CI and calibration) | CC BY / CC BY-SA / CC0 songs with lead vocal and known lyrics | register row; no NC/ND; fetched by hash into a cache at test time, never committed as media (check.sh guard) | [PROPOSAL] basis ADR-0006 |
-| DR-DS03 | Singing dataset to complement TL-K6/SP-K6 (agent part of OQ-16) | public singing datasets | eval-only per ADR-0023 if NC; DS-REC-I protocol unchanged | [PROPOSAL] |
+| DR-DS03 | Singing dataset to complement TL-K6/SP-K6 (answers OQ-16; primary DS-REC-I source) | public singing datasets | eval-only per ADR-0023 if NC; DS-REC-I protocol unchanged | [PROPOSAL] |
 
 ## 5. Experiments and feasibility studies
 
@@ -512,7 +512,7 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 | DR-HW03 | Lever order | (1) model/variant choice, (2) input reduction (mono, resample, segment), (3) quantisation (e.g. INT8) with SP-K re-check, (4) chunking/streaming, (5) thread caps and priorities, (6) optional iGPU acceleration (reported next to CPU-only), (7) performance-class split (ML-A6, KPI-G33). | [PROPOSAL] basis ML-F11 fallback order |
 | DR-HW04 | Priority policy | Audio callback at real-time priority via the audio server; game threads normal; preparation worker at lower priority via nice, SCHED_BATCH or cgroup CPU weight, never SCHED_IDLE: the RC-SIM ballast runs at SCHED_IDLE, so a SCHED_IDLE worker would compete with the ballast instead of the game and behave differently on the real NUC. Thread count capped to leave cores for LC-1. Verified under LC-2/MD2 with and without ballast (DR-EX14). | [PROPOSAL] basis BZ-19 |
 | DR-HW05 | Sensitivity | RC-SIM-STRESS only when triggered (metrics.md §2.1); RC-SIM-iGPU only next to CPU-only results. | [SOURCE ADR-0018] |
-| DR-HW06 | Calibration | RC-SIM-CAL owner script prepared with the MVP gate package (DR-M14; earlier on request) and offered with OQ-01; profile version changes trigger KPI-G44 re-evidence. | [SOURCE metrics.md §2.3] |
+| DR-HW06 | Calibration | RC-SIM-CAL owner script prepared with the MVP gate package (DR-M14; earlier on request); profile version changes trigger KPI-G44 re-evidence. | [SOURCE metrics.md §2.3] |
 | DR-HW07 | Owner gates | RC-NUC checks only at release gates (OA list per gate); optional smoke with calibration (R-18). | [SOURCE ADR-0009, CEO-61] |
 | DR-HW08 | Storage | Artefact formats sized against TL-K8 storage (TH-X); cache eviction policy for user machines defined before ML-P4. | [PROPOSAL] |
 
@@ -520,7 +520,7 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 
 | ID | Release | Milestone | Technical content | Not included | Gate | Marker |
 |---|---|---|---|---|---|---|
-| DR-REL1 | MVP (ML-V1) | ML-P2 | Linux x86_64 installable artefact (format per DR-AD10); German UI with i18n catalogues; classic songs (codec per DR-AD03; unsupported variants flagged with reason); library scan/rescan, search/browse by controller; one microphone, live pitch, scoring rules v1 with rule-versioned local highscores/personal bests; latency calibration flow; Gamescope launch from Bazzite gaming mode; event log (diagnostic, local); KPI evidence per AC-P2. | auto-preparation; English; organisation/collections; multi-singer (OQ-17 b default); online functions | AC-P2, SR-DP06 | [PROPOSAL]; scope [OPEN] OQ-17 |
+| DR-REL1 | MVP (ML-V1) | ML-P2 | Linux x86_64 installable artefact (format per DR-AD10); German UI with i18n catalogues; classic songs (codec per DR-AD03; unsupported variants flagged with reason); library scan/rescan, search/browse by controller; one microphone, live pitch, scoring rules v1 with rule-versioned local highscores/personal bests; latency calibration flow; Gamescope launch from Bazzite gaming mode; event log (diagnostic, local); KPI evidence per AC-P2. | auto-preparation; English; organisation/collections; multi-singer (ADR-0015); online functions | AC-P2, SR-DP06 | [PROPOSAL]; scope [DECISION ADR-0015] |
 | DR-REL2 | First regular release (ML-V2, default) | ML-P4 | MVP content re-evidenced under LC-2/MD2; plain audio files prepared in the background (worker per DR-AD11) with readiness/fallback UX; scoring of auto data incl. reduced segments; organisation and collections; German + English; correction path (.txt export/re-import). | progressive start (MD3); live data generation | AC-P4 | [PROPOSAL] basis SR-R2 |
 | DR-REL2a | First regular release (ML-V3, alternative) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | MVP + English catalogue + organisation/collections; chosen per SR-DP08 or on SR-B1. | auto-preparation | AC-V3 | [PROPOSAL] basis SR-R2a |
 | DR-REL3 | Later (ML-V4) | ML-P5, ML-P6 | progressive start; streaming; activated perspectives only after SR-DP11..13 | — | AC-P5, AC-P6 | [PROPOSAL] |
@@ -528,21 +528,20 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 | ID | Release engineering rule | Marker |
 |---|---|---|
 | DR-REL-R1 | Version scheme 0.x until the first regular release; release artefacts built by CI from a tag; changelog from Conventional Commits; release candidate per SR-R0 / docs/governance/process.md GOV-RG1; gate package per VM-06. | [PROPOSAL] |
-| DR-REL-R2 | A public release (any channel beyond owner install) requires OQ-02 (name) and OQ-26 (channel). | [DERIVED OQ-02, SR-DP06] |
+| DR-REL-R2 | A public release (any channel beyond owner install) requires OQ-26 (channel). | [DERIVED SR-DP06] |
 | DR-REL-R3 | Every release lists third-party notices from the register (checklist item 5). It is marked AGPL-3.0-or-later (AGPL-3.0-only with a v3-bound component) and meets the distribution duties of docs/legal/licensing.md §Product as a whole (corresponding source, notices, §13 source offer if networked). | [SOURCE docs/legal/third-party.md]; [DECISION ADR-0001] |
 
-MVP proposal for the CEO (SR-DP01, OQ-17): ML-P2 as MVP, one singer at a time, competition via highscores (option a). Rationale: no F3 dependency (ML-X5), smallest critical path, multi-singer adds a second capture/pitch/scoring stream and UI before any user value exists (CEO-56). First regular release: ML-V2 by default, ML-V3 if SR-DP08 triggers. [PROPOSAL]; [OPEN] OQ-17
+MVP [DECISION ADR-0015]: ML-P2, one singer at a time, competition via highscores. Rationale: no F3 dependency (ML-X5), smallest critical path, multi-singer adds a second capture/pitch/scoring stream and UI before any user value exists (CEO-56). First regular release: ML-V2 by default, ML-V3 if SR-DP08 triggers. [PROPOSAL]
 
 ## 11. Dependencies
 
 | ID | Dependent | Requires | Type | Blocking? | Non-blocking default | Ref |
 |---|---|---|---|---|---|---|
 | DR-DEP01 | Corpus-based credits (DR-N04, N06, N13..N15, DR-M04, KPI-02, DS-GATE-C) | Corpus path + permission scope | owner | yes for corpus credits | All DS-FIX/synthetic work proceeds; harness developed on fixtures | OQ-03 |
-| DR-DEP02 | Permanent redirects from RC-SIM evidence; RC-SIM fidelity | NUC spec (`lscpu`, `free -m`) or RC-SIM-CAL | owner | no | RC-SIM v0.1 [HYPOTHESIS]; no strategic redirect (KPI-G33) | OQ-01, R-20 |
-| DR-DEP03 | ML-C15 L2 (SP-K6), ML-P3 | Independent recorded performances (≈ 3 h) | owner | yes for SP-K6 only | Plan and protocol ready early (DR-N31); DS-REC-R/DS-SYN proxies meanwhile | OQ-16 |
+| DR-DEP02 | Permanent redirects from RC-SIM evidence; RC-SIM fidelity | RC-SIM-CAL or explicit CEO decision | owner | no | RC-SIM v0.1 (N250, uncalibrated); no strategic redirect (KPI-G33) | ADR-0018, R-20 |
+| DR-DEP03 | ML-C15 L2 (SP-K6), ML-P3 | Independent vocal performances: admissible singing dataset or volunteers (no owner recordings) | researcher | yes for SP-K6 only | DS-REC-R/DS-SYN proxies meanwhile | OQ-16 |
 | DR-DEP04 | KPI-01.RTL, TL-K6.L | Electrical loopback cable once | owner | no | AT-02 + backend latency, marked | OQ-18 |
 | DR-DEP05 | TL-K1 oracle, SP-K1/SP-K5 Q | Owner labels and listening sessions | owner | no | Provisional values frozen before held-out run | OQ-20 |
-| DR-DEP06 | MVP scope, release roles | CEO confirmation | owner | no | DR-REL1 proposal (option a) | OQ-17 |
 | DR-DEP07 | ML-C14 scope, TL-K1 headline | Lyrics policy | owner | no | Report V0..V2; no external lyrics service | OQ-13 |
 | DR-DEP08 | DR-AD01 product stack | Owner preference on language/framework | owner | no | cto decides per DR-TE criteria; CEO veto window | OQ-25 (new) |
 | DR-DEP09 | Public distribution | Channel decision | owner | no (for owner install) | Owner-installable CI artefact only | OQ-26 (new) |
@@ -584,15 +583,15 @@ Priority: P0 start immediately (no product stack, no owner input needed except w
 | DR-N21 | P2 | Timeline and presentation (deepen) | Lyrics + note highway synchronous to the audio clock over whole songs; presentation timestamps; DS-FIX sync song test | ML-C1 L2 → L3; TL-K7 F, TL-K5 F (AC-P1 row 2) | DR-N19, DR-N20 | M | implement | SR-H1.F1 · SR-SY-P1 | SUB04 |
 | DR-N22 | P2 | Live pitch in product (deepen) | Method per DR-AD02 behind DR-IF07; live feedback; device selection | ML-C2 L2 → L3; TL-K4.S F (AC-P1 row 3) | DR-N19, DR-N11 | M | implement | SR-H1.F1 · SR-SY-P1 | SUB02 |
 | DR-N23 | P2 | Scoring engine in product (deepen) + baseline (DR-EX06 rest) | Rules v1 (DR-AD04) passing golden vectors; deterministic replay; baseline report (TL-K6, KPI-10, sigma_take) | ML-C3 L2:classic → L3:classic (AC-P1 row 4) | DR-N12, DR-N22, DR-N24 | M | implement + qa | SR-H1.F1 · SR-SY-P1 | SUB03 |
-| DR-N24 | P1 | DS-REC-R creation | ≥ 10 repeatable recordings on DS-GATE-C songs (synthetic voice or agent/owner-made); frozen offline reference tracker; stored under USN_WORK_DIR | metrics.md DS-REC-R definition | DR-N04 (gate list), DR-N02 | S–M | qa | SR-H1.F1 · SR-SY-P1 | SUB11 |
+| DR-N24 | P1 | DS-REC-R creation | ≥ 10 repeatable recordings on DS-GATE-C songs (synthetic voice or agent-made); frozen offline reference tracker; stored under USN_WORK_DIR | metrics.md DS-REC-R definition | DR-N04 (gate list), DR-N02 | S–M | qa | SR-H1.F1 · SR-SY-P1 | SUB11 |
 | DR-N25 | P2 | Library v1 | Scan (classic + plain audio), index, persistence, rescan; audio-only entries with readiness field (R-15); KPI-03 suite on DS-LIB-FAULT | ML-C6 L1 → L3:classic (AC-P1 row 5) | DR-N20 | M | implement | SR-H1.F2 · SR-SY-P1 | SUB06 |
 | DR-N26 | — | Moved to DR-M15 (search and selection; needed at ML-P2, not ML-P1) | — | — | — | — | — | — | — |
 | DR-N27 | P2 | Game flow loop | select → sing → result → next; abort; KPI-15 suite; TL-K2.P measurement | ML-C4 L3:loop; TL-K2.P F (AC-P1 row 5) | DR-N21, DR-N23, DR-N25 | M | implement | SR-H1.F1 · SR-SY-P1 | SUB09 |
 | DR-N28 | P2 | German catalogue + i18n check | All implemented UI from catalogues; KPI-09 check in CI | ML-C22 L3:de (AC-P1 row 6) | DR-N18 | S | implement | SR-H1.F1 · SR-SY-P1 | SUB09 |
 | DR-N29 | P3 | ML-P1 exit pack | User-flow demo (ML-E1), CI end-to-end test, baseline reports; reviewer check | AC-P1 complete; ML-R8 | DR-N19..N25, DR-N27, DR-N28 | S | qa | SR-H1.F1 · SR-SY-P1 | — |
 | DR-N30 | P0 | Readiness semantics draft (SR-LA4) | DR-IF03 draft enum, transitions, fallback offers; VM-12 scenario list draft | ML-C9 L1:auto modelled; input to DR-AD09 | — | S | research (plan jobs are cto cycles, not WPs; WP cut deferred to M2: milestone-01.md §12, ADR-0026) | SR-H1.F2 (lookahead) · SR-SY-P3 | SUB06, 07f |
-| DR-N31 | P0 | Recorded-performance plan (SR-LA5) | Owner request package for OQ-16 (protocol VM-07, consent form, tool instructions, ≈ 3 h); dataset shortlist (DR-DS03) | CEO decision request issued | — | S | docs | SR-H1.F1×F3 · SR-SY-P3 | SUB11 |
-| DR-N32 | P0 | Owner input bundle (H1) | One compact decision/input request: OQ-03 (path, permissions), OQ-01 (`lscpu`, `free -m`), OQ-18 (cable), OQ-17 (MVP proposal §10), OQ-25 (before the DR-N10 shortlist), OQ-26, OQ-13 early notice | request issued; defaults stated (§11) | — (RC-SIM-CAL script follows with DR-M14) | S | docs | all H1 · SR-SY-T1/P1 | — |
+| DR-N31 | P0 | Independent-performance source (SR-LA5) | Dataset shortlist for OQ-16 (DR-DS03, in WP-M1-29) with licence finding and coverage by classic song data; result when none fits: volunteer option per VM-07 | Shortlist or negative finding recorded in OQ-16 | — | S | research | SR-H1.F1×F3 · SR-SY-P3 | SUB11 |
+| DR-N32 | P0 | Owner input bundle (H1) | One compact decision/input request: OQ-03 (path, permissions), OQ-25 (before the DR-N10 shortlist), OQ-26, OQ-13 early notice | request issued; defaults stated (§11) | — (RC-SIM-CAL script follows with DR-M14) | S | docs | all H1 · SR-SY-T1/P1 | — |
 | DR-N33 | — | Moved to DR-M16 (CI automation of Gamescope/uinput, DR-EX17) | — | — | — | — | — | — | — |
 
 Critical path to ML-T1 [HYPOTHESIS]: DR-N01 → N03 → {N05 ∥ N04 (OQ-03)} → N06 → N13 → N14/N15; parallel DR-N07a → N07b (ML-C19 L2). Critical path to ML-P1 [HYPOTHESIS]: DR-N09 + N07a → N10 (DR-AD01) → N18 (walking skeleton: first playable loop) → {N19 → N22; N20 → N21; N25} → N23 → N27 → N29; DR-N11, N12 and N24 feed N22/N23 and should finish before N22 ends.

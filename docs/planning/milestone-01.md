@@ -2,7 +2,7 @@
 id: milestone-01
 title: Operational plan M1 – evidence baseline (ML-T1), product-stack decision and walking skeleton
 status: approved
-version: 0.4
+version: 0.5
 date: 2026-11-30
 depends_on: [src-00, maturity-levels, metrics, strategic-roadmap, development-roadmap, governance, process, technology-candidates, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027]
 traces: [CEO-01, CEO-16, CEO-17, CEO-34, CEO-35, CEO-50, CEO-52, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ML-T1, ML-P1, ML-F1..ML-F8, AC-T1, AC-P1, SR-H1, SR-SY-T1, SR-SY-P1, SR-PR4, SR-PR10, SR-LA1..SR-LA5, DR-N01..DR-N32, DR-EX01..DR-EX11, DR-AD01, DR-AD02, DR-U2, GOV-P2, GOV-P5..GOV-P7, GOV-OB1, GOV-HQ9, GOV-TD3]
@@ -60,7 +60,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 | M1-N1 | ML-P1 deepening and exit: DR-N19 audio engine, N20 product codec, N21 timeline, N22 live pitch in product, N23 scoring rules v1 in product, N25 library, N27 game flow, N28 German catalogue + KPI-09 check, N29 ML-P1 exit pack; AC-P1 as a whole | M2 (§12) | [DECISION ADR-0026] |
 | M1-N2 | ML-T2 L2 work and selection ADRs (DR-M01..M06), ST3-R L1 (DR-M04) | M2/M3 | [SOURCE DR §13] |
 | M1-N3 | ML-P2 work (DR-M10..M16), packaging, Gamescope integration in product, gate package, RC-SIM-CAL script | later | [SOURCE DR §13] |
-| M1-N4 | Product code before DR-AD01; held-out evaluations; owner NUC sessions (no release gate in M1, GOV-RG3); public release; multi-singer (OQ-17 default) | — | [SOURCE DR-DEP11, ML-R7, GOV-RG3, OQ-17] |
+| M1-N4 | Product code before DR-AD01; held-out evaluations; owner NUC sessions (no release gate in M1, GOV-RG3); public release; multi-singer (ADR-0015) | — | [SOURCE DR-DEP11, ML-R7, GOV-RG3, ADR-0015] |
 | M1-N5 | Deferred M1 candidates with stub IDs (WP-M1-08, 44, 45, 46, 51, 59): library fixtures, DS-REC-R, DR-EX04 part 2 + DR-AD02, runtime L1, readiness draft | M2 (§12) | [DECISION ADR-0026] |
 
 ### 1.4 Exit conditions
@@ -82,31 +82,28 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 | M1-A1 | Project registered in Agent HQ with status `paused` and the GOV-H1 settings | coordinator / HQ flow | CEO-35, ADR-0010, GOV-H1 | [SOURCE ADR-0010] |
 | M1-A2 | Repository setup GOV-H5 (labels `work-package`, `hq:hold`, `decision` among others; no further labels needed) | maintainer action | GOV-H5 | [SOURCE GOV-H5] |
 | M1-A3 | GOV-H3: `docs` jobs touching docs/strategy, docs/governance, docs/planning not local-first (WP-M1-01, WP-M1-41) | HQ flow | GOV-H3, R-29 | [SOURCE GOV-H3] |
-| M1-A4 | 37 WP issues created idempotently from milestone-01-issues.yaml (labels, blocked-by links via the issue-dependencies API), mapping recorded in `docs/planning/milestone-01-issue-map.md`, backlog rows written (`state`, `next_action`, `issue_kind` for docs). WP-M1-60 is not created up front. | coordinator | GOV-HQ9, GOV-P2 | [DERIVED GOV-HQ9]; procedure [DECISION ADR-0026] |
+| M1-A4 | 37 WP issues created idempotently from milestone-01-issues.yaml (labels, blocked-by links via the issue-dependencies API), mapping recorded in `docs/planning/milestone-01-issue-map.md`, backlog rows written (`state`, `next_action`, `issue_kind` for docs). | coordinator | GOV-HQ9, GOV-P2 | [DERIVED GOV-HQ9]; procedure [DECISION ADR-0026] |
 | M1-A5 | CEO sets the HQ project status `active` (project go) | CEO | CEO-35, GOV-DR21 | [SOURCE CEO-35] |
 | M1-A6 | Recommended precondition for the ML-T1 research/qa wave (WP-M1-14 onward): GOV-H2 (issue puller supports research/qa kinds) and GOV-H8 (PR-monitor ownership of research/qa/docs PRs). This is an HQ change outside this repository. Fallback without it: GOV-HQ9 interim path, expected latency about 3 cto cycles per research/qa WP (enqueue, review, merge/close; §5 M1-CP-L), R-34 | HQ flow (cto proposes) | GOV-H2, GOV-H8 | [PROPOSAL]; latency [HYPOTHESIS] |
 | M1-A7 | After WP-M1-03 merges: HQ docs job adds `usn-dev` to agent-hq `org/environment.md`; `toolbox = "usn-dev"` in portfolio.toml | cto (HQ) | ADR-0021, GOV-H1 | [SOURCE ADR-0021] |
 
 ## 3. Owner inputs: bundle OB-01 (prepared and sent by WP-M1-01)
 
-One decision issue + one `hq escalate --default-after 168`; blocking item first; reply format "1 <path> 2 ok 3a …" (GOV-T2, GOV-ES3/ES4). Total effort to answer: about 15–20 min; accepted owner tasks add their own effort [PROPOSAL basis OQ rows]. Items and defaults are [SOURCE] of the cited OQ/GOV rows; the bundle composition is [DERIVED GOV-OB1 (a), DR-N32, SR §6.1].
+One decision issue + one `hq escalate --default-after 168`; blocking item first; reply format "1 <path> 2 ok 3a …" (GOV-T2, GOV-ES3/ES4). Total effort to answer: about 10 min [PROPOSAL basis OQ rows]. Items and defaults are [SOURCE] of the cited OQ/GOV rows; the bundle composition is [DERIVED GOV-OB1 (a), DR-N32, SR §6.1].
 
 | ID | Item | Decision class | Blocking | Default if unanswered (reversible) | Owner effort | Needed by |
 |---|---|---|---|---|---|---|
 | OB-01.1 | OQ-03 corpus path (`USN_CORPUS_DIR`) and permission scope (analysis; training only as ADR-0011 fallback; subsets) | GOV-DR4/DR8 (CEO-ordered, CEO-05/34) | yes, corpus credits only | Hold: corpus WPs wait, fixture work continues; re-raised once in the next bundle (GOV-ES4) | minutes + path provision | WP-M1-14 (then 22, 40, 47, 49, 50) |
-| OB-01.2 | OQ-01 `lscpu`, `free -m` (gaming mode) and storage on the NUC | GOV-DR8 (CEO-ordered, CEO-61) | no | RC-SIM v0.1 N250 reading stays [HYPOTHESIS]; no strategic redirect (KPI-G33) | about 10 min | WP-M1-25 assumption list; SR-DP02 |
-| OB-01.3 | OQ-17 MVP scope and release roles | GOV-DR2 | no | DR-REL1 option (a): ML-P2 as MVP, one singer at a time | minutes | M2 planning (SR-DP01) |
 | OB-01.4 | OQ-25 preference/constraint on product language or UI framework | CEO preference; cto decides (GOV-DR10) | no | cto decides by DR-TE01/02 criteria (DR-TC05 high); GOV-T3 veto window after the ADR | minutes | WP-M1-28, WP-M1-37 |
 | OB-01.5 | OQ-26 distribution channel (early notice) | GOV-DR4 | no | owner-installable CI artefact only; no public channel | minutes | ML-P2 gate |
 | OB-01.7 | OQ-13 lyrics policy (early notice, answer optional now) | GOV-DR2/DR4 | no | report TL-K1 variants V0..V2 without headline claim; no external lyrics service | minutes | ML-P3 scope (SR-DP04) |
-| OB-01.8 | Consent question (GOV-DR8, GOV-HQ4): OQ-16 recorded performances (about 3 h, VM-07); OQ-18 loopback cable once (minutes); OQ-20 oracle labels (about 1.5 h) and listening sessions (about 15 min each); OQ-21 optional sudo rule | GOV-DR8 | no (OQ-16 blocks SP-K6 at ML-P3 only) | no; fallbacks DR-DEP03..DR-DEP05, AT-02 + backend latency, provisional frozen values | as listed | WP-M1-60 (created only on consent); M2 (OQ-18 for ML-C18 L2) |
 | OB-01.9 | GOV-H7 HQ directive exception "owner tasks explicitly assigned or accepted by the CEO for a project" | CEO decision (GOV-DR3) | no | no directive change; C-19 project handling stands | minutes | — |
 
 ## 4. Work packages
 
 ### 4.1 Summary (authoritative for ID, kind, priority, critical flag, strand and dependencies)
 
-37 WPs created at activation plus 1 conditional (WP-M1-60, docs, P2): implement 22, research 7, qa 6, docs 2; P0 35, P1 2, P2 0. Merged WPs keep the lowest ID (column Absorbs); deferred IDs: §12. `Depends on` lists WP numbers (WP-M1-NN). Role per kind: implement → engineer, research → researcher, qa → qa, docs → writer (GOV-R2..R6). [DECISION ADR-0026]
+37 WPs created at activation: implement 22, research 7, qa 6, docs 2; P0 35, P1 2, P2 0. Merged WPs keep the lowest ID (column Absorbs); deferred IDs: §12. `Depends on` lists WP numbers (WP-M1-NN). Role per kind: implement → engineer, research → researcher, qa → qa, docs → writer (GOV-R2..R6). [DECISION ADR-0026]
 
 | WP | Title | Kind | Prio | Crit | Strand | DR / EX | Depends on | Absorbs | Gate at activation |
 |---|---|---|---|---|---|---|---|---|---|
@@ -146,7 +143,6 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 | WP-M1-54 | Play a classic fixture song through the product song model on the audio clock with lyrics and note highway | implement | P0 | yes | F1 | DR-N18 | 52, 11 | 55 | hq:hold until cto writes DR-AD01 paths |
 | WP-M1-56 | Capture the microphone and show live pitch with the simplest classical method | implement | P0 | yes | F1 | DR-N18, DR-AD02 default | 54, 32 | — | hq:hold until cto writes DR-AD01 paths |
 | WP-M1-57 | Close the playable loop with naive score, result screen and CI end-to-end test, and propose the skeleton L1 credits | implement | P0 | yes | F1 | DR-N18 | 56 | 58 | hq:hold until cto writes DR-AD01 paths |
-| WP-M1-60 | Prepare the recorded-performance owner package (VM-07) after CEO consent | docs | P2 | no | X | DR-N31 | 01 · owner: OQ-16 consent = yes | — | not created until OQ-16 consent |
 | WP-M1-61 | Assemble the M1 exit pack: exit report, ML-T1 state update and register review | qa | P0 | yes | X | DR-N29 pattern | 01, 14, 22, 27, 37, 41, 47, 49, 50, 57 | — | hq:hold; cto enqueues (GOV-HQ9) |
 
 ### 4.2 WP details
@@ -163,7 +159,7 @@ role: writer
 priority: P0
 critical: false
 strand: X
-traces: DR-N32, GOV-OB1 (a), GOV-HQ4, GOV-H7, GOV-T2, SR §6.1, OQ-01, OQ-03, OQ-13, OQ-16, OQ-17, OQ-18, OQ-20, OQ-21, OQ-25, OQ-26, R-23
+traces: DR-N32, GOV-OB1 (a), GOV-HQ4, GOV-H7, GOV-T2, SR §6.1, OQ-03, OQ-13, OQ-25, OQ-26, R-23
 goal: The CEO receives one compact bundle with every H1 owner input; each item states its reversible default, so only corpus credits wait (OQ-03).
 deliverables:
 - 'docs/planning/owner-bundle-01.md: GOV-T2 bundle (scope, total owner effort, reply format, items in GOV-T1 fields, blocking item first) with exactly the items of milestone-01.md §3'
@@ -173,7 +169,7 @@ deliverables:
 acceptance:
 - Bundle file lists exactly the §3 items in GOV-T2 order, each with all GOV-T1 fields
 - OQ-03 is marked blocking with a hold recommendation; every other item names its non-blocking default (GOV-OB3)
-- 'The consent question covers OQ-16, OQ-18, OQ-20, OQ-21 with effort per item and ''default: no, fallbacks apply'' (GOV-HQ4)'
+- 'Agent-derived owner tasks (OQ-18, OQ-20, OQ-21, recordings) are not asked (GOV-HQ4)'
 - GOV-H7 is presented as a CEO decision with default 'no directive change'
 - Decision issue exists with labels decision + hq:hold; escalation id and issue link are in the PR handover
 - 'No CEO answer is anticipated: no OQ row is closed, no ADR written'
@@ -182,7 +178,7 @@ depends_on: []
 dor: ready
 host_execution: none
 corpus: none
-notes: Answers are recorded by the cto plan cycle (GOV-ES6), which then updates affected WPs (RP-08) and creates WP-M1-60 only on OQ-16 consent.
+notes: Answers are recorded by the cto plan cycle (GOV-ES6), which then updates affected WPs (RP-08).
 ```
 
 #### WP-M1-02 Bootstrap the tools/ uv project with lint, tests and a dependency licence check in check.sh and CI
@@ -602,10 +598,10 @@ role: qa
 priority: P0
 critical: true
 strand: F4
-traces: DR-N07a, DR-EX01, ML-F1, KPI-11 (a), KPI-11 (d), ML-C19 L1, AC-T1 row 2, OQ-01, SR-SY-T1
+traces: DR-N07a, DR-EX01, ML-F1, KPI-11 (a), KPI-11 (d), ML-C19 L1, AC-T1 row 2, ADR-0018, SR-SY-T1
 goal: RC-SIM v0.1 is shown effective for host-executed processes and becomes the measurement basis for strand profiles and later L4 evidence.
 deliverables:
-- 'docs/evidence/reports/rc-sim-v0.1-sanity.md (ML-E4: run records, KPI-11 (a), (d) vs 1/f_core with/without ballast, assumption list incl. OQ-01 N250 reading, iGPU variables)'
+- 'docs/evidence/reports/rc-sim-v0.1-sanity.md (ML-E4: run records, KPI-11 (a), (d) vs 1/f_core with/without ballast, assumption list for the uncalibrated N250 profile (ADR-0018), iGPU variables)'
 - 'maturity-levels.md §4: ML-C19 -> L1 (GOV-V2); development-roadmap.md §5 DR-EX01 part 1 result link'
 acceptance:
 - KPI-11 (a) all checks pass with PID-in-scope verified for every counted run; (d) reported against its F
@@ -1269,32 +1265,6 @@ host_execution: RC-DEV
 corpus: M1-R1 (optional owner-song demo only)
 ```
 
-#### WP-M1-60 Prepare the recorded-performance owner package (VM-07) after CEO consent
-
-```yaml
-id: WP-M1-60
-title: Prepare the recorded-performance owner package (VM-07) after CEO consent
-kind: docs
-role: writer
-priority: P2
-critical: false
-strand: X
-conditional: created by the cto only after OB-01 OQ-16 consent = yes
-traces: DR-N31, SR-LA5, VM-07, DS-REC-I, OQ-16, GOV-HQ4, ML-D16
-goal: If the CEO accepts OQ-16, the recording session can start without further agent questions.
-deliverables:
-- 'docs/planning/owner-package-recordings.md (English): pointer to VM-07 (not restated), consent form text, recording steps, storage under USN_WORK_DIR, effort; German summary via hq send-file'
-acceptance:
-- Package matches VM-07 and DS-REC-I without restating values; consent scope local evaluation only, never committed, never used for training
-validation: GOV-RV1.
-depends_on:
-- WP-M1-01
-owner_inputs: OQ-16 consent = yes (OB-01)
-dor: 'conditional: issue created by the cto only after OQ-16 consent = yes'
-host_execution: none
-corpus: none
-```
-
 #### WP-M1-61 Assemble the M1 exit pack: exit report, ML-T1 state update and register review
 
 ```yaml
@@ -1388,7 +1358,7 @@ flowchart LR
 
 | Lane | Sequence (→ = after merge; ∥ = parallel) | Critical initiative(s) | Marker |
 |---|---|---|---|
-| X | 01, 28 ∥ 29 at activation; 61 last; 60 only after OQ-16 consent | none (not WIP-limited) | [DERIVED §4.1] |
+| X | 01, 28 ∥ 29 at activation; 61 last | none (not WIP-limited) | [DERIVED §4.1] |
 | F2 | 05 → 09 → 11 ∥ 12 → 14 (needs OQ-03); 07 after 05 + 09 | DR-N02/N03, then DR-N04 | [DERIVED DR-N02..N04] |
 | F3 | 02 → 03; 16 (after 11) → 15 ∥ 17 ∥ 21 → 22 → 47 → 49 ∥ 50 | DR-N01, DR-N05, DR-N06, DR-N13, then DR-N14 ∥ DR-N15 | [DERIVED DR §12 critical path] |
 | F4 | 23 → 25; 32; 26 (after 23, 29) → 27 | DR-N07a, then DR-N07b | [DERIVED DR-N07a, DR-N07b] |
@@ -1400,13 +1370,13 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 
 | Role | M1 responsibilities | WPs | Ref |
 |---|---|---|---|
-| CEO | Answer OB-01 (OQ-03 blocking); set the project `active`; veto window on DR-AD01 (GOV-T3); accepted owner tasks only if consented (OB-01.8). No NUC session in M1. | 01 (answers), 37 (veto), 60 (consent) | GOV-R0, GOV-DR1..DR8 |
-| cto | Plan cycle: enqueue research/qa jobs as dependencies merge (GOV-HQ9) and integrate their PRs (cto-cycle step 3); record escalation answers/defaults (GOV-ES6) and apply re-plan triggers (§11); write the VM-10 values into the WP-M1-41 row; after WP-M1-37: GOV-T3 notice and the DR-AD01 file paths once into the rows of 52/54/56/57, then remove their hold; create WP-M1-60 on OQ-16 consent; WIP per M1-E2; M2 plan job after DR-AD01 (RP-07); HQ-side M1-A6/A7. | all (supply), 37, 41, 52..57, 60 | GOV-R1, GOV-DR10..DR21 |
+| CEO | Answer OB-01 (OQ-03 blocking); set the project `active`; veto window on DR-AD01 (GOV-T3). No NUC session in M1. | 01 (answers), 37 (veto) | GOV-R0, GOV-DR1..DR8 |
+| cto | Plan cycle: enqueue research/qa jobs as dependencies merge (GOV-HQ9) and integrate their PRs (cto-cycle step 3); record escalation answers/defaults (GOV-ES6) and apply re-plan triggers (§11); write the VM-10 values into the WP-M1-41 row; after WP-M1-37: GOV-T3 notice and the DR-AD01 file paths once into the rows of 52/54/56/57, then remove their hold; WIP per M1-E2; M2 plan job after DR-AD01 (RP-07); HQ-side M1-A6/A7. | all (supply), 37, 41, 52..57 | GOV-R1, GOV-DR10..DR21 |
 | engineer | 22 implement WPs incl. the two stack slices (experiments/), TD rows for deliberate shortcuts, L1 credit proposals (WP-M1-38, WP-M1-57) | 02, 03, 05, 07, 09, 11, 12, 15, 16, 17, 21, 23, 26, 32, 33, 35, 38, 42, 52, 54, 56, 57 | GOV-R2 |
 | researcher | 7 research WPs: scans and licence pre-screens, stack comparison and DR-AD01 ADR draft, live-pitch part 1, strand L1 experiments, register rows, technology-candidates.md updates | 28, 29, 37, 43, 47, 49, 50 | GOV-R3 |
 | qa | 6 qa WPs: corpus and RC-SIM evidence runs on the host, credit PRs ML-C19/ML-C23, VM-08, exit pack | 14, 22, 25, 27, 40, 61 | GOV-R4 |
 | reviewer | One review per PR (GOV-RV1); GOV-RV2 with recomputation (WP-M1-15 command) for WP-M1-22 and WP-M1-27; GOV-V2 for L1 credit PRs; GOV-RV3 for WP-M1-61 | all | GOV-R5, ADR-0025 |
-| writer | 2 docs WPs (+1 conditional): owner bundle, metrics threshold record (per cto decision), recording package on consent | 01, 41, (60) | GOV-R6 |
+| writer | 2 docs WPs: owner bundle, metrics threshold record (per cto decision) | 01, 41 | GOV-R6 |
 
 ## 8. Technical-debt budget
 
@@ -1431,7 +1401,7 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 | R-07 residual bias | DS-CUR | 21, 22 | screening parameters frozen before any candidate run | — |
 | R-10 research drift | strand L1 work | 43, 47, 49, 50 | ADR-0013 fields per F3 WP; L1 without thresholds; one-job timeboxes | timebox extension requested |
 | R-02 licence | candidates, songs, datasets | 26, 28, 29, 33, 35, 37, 43, 47, 49, 50 | M1-R3 / ADR-0027; eval-only marking; licence check in WP-M1-02 | unregistered in-scope item in a PR |
-| R-20 weak NUC | indicative SP-K8/K9 | 25, 27, 47 | indicative profiles only; OB-01.2; no strategic redirect (KPI-G33) | first SP-K8 far beyond budget |
+| R-20 weak NUC | indicative SP-K8/K9 | 25, 27, 47 | indicative profiles only; no strategic redirect (KPI-G33) | first SP-K8 far beyond budget |
 | R-16 capacity contention | five lanes | all | M1-E2 WIP rule; both tracks staffed | a lane without progress over two cto cycles |
 | R-28 platform tests not in CI | slices, skeleton audio | 33, 35, 56, 57 | run logs in PRs; headless e2e only; DR-M16 in M2 | — |
 
@@ -1458,7 +1428,7 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 | RP-05 | ADR-0013 stop in a strand L1 WP (e.g. no admissible candidate) | Redirect per DR §5 (ML-A2/A3/A4); record SR-U3; L1 with the fallback where §5 allows | cto (GOV-DR14, DR16) | [SOURCE ADR-0013, SR-U3] |
 | RP-06 | KPI-11 (a) fails after one fix round | Mechanism change (ADR-0018 revisit); slice numbers become RC-DEV only; re-cut 23..27 | cto | [SOURCE DR-EX01] |
 | RP-07 | DR-AD01 accepted | Cut M2 product WPs (DR-N19..N28) now via the GOV-P2 docs job, so engineers are not idle | cto | [DECISION ADR-0026] |
-| RP-08 | OB-01 answer changes scope (OQ-17 b multi-singer; OQ-03 restricts subsets; OQ-16 consent given → create WP-M1-60) | Update affected WPs by plan PR, then the issues | cto (GOV-DR15; CEO record first) | [SOURCE GOV-ES6, GOV-FB5] |
+| RP-08 | OB-01 answer changes scope (OQ-03 restricts subsets) | Update affected WPs by plan PR, then the issues | cto (GOV-DR15; CEO record first) | [SOURCE GOV-ES6, GOV-FB5] |
 | RP-09 | KPI-10 not monotone (WP-M1-38/40) | ML-F5 failure handling: rules redesign WP; AC-T1 row 4 via provisional values | cto | [SOURCE ML-F5, DR-EX06] |
 | RP-10 | Disk headroom below need before a corpus run | Stop the run; `usn-work gc`; reduce sample; HQ storage escalation only via HQ | qa → cto | [SOURCE R-24] |
 | RP-11 | Executable WPs below HQ `issue_buffer` and no WP can be cut (GOV-P2) | Start M2 planning early | cto | [SOURCE GOV-P2] |
@@ -1470,7 +1440,7 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 | M2-O1 | Name / target | M2 – Classic play loop on the dev PC: ML-P1 reached (AC-P1 rows 1–7); F3 lane continues toward ML-T2 | [PROPOSAL] |
 | M2-O2 | Scope (DR rows) | F1/F2/F4 critical: DR-N19 → N22; N20 → N21; N25; N23 → N27 → N29; N28. Decisions: DR-AD02, DR-AD03, DR-AD04. Inputs: DR-N24 DS-REC-R, DR-N11 part 2. F3 lane: DR-M01..M03 (strands to L2 + selection ADRs), DR-M04, DR-M05; lookahead DR-M15, DR-M16, DR-N17, DR-N30. M1 carry-overs. | [DERIVED DR §12, §13] |
 | M2-O3 | Critical path | F1: audio engine → live pitch in product → scoring v1 → game flow → exit pack (DR §12 hypothesis) | [HYPOTHESIS] |
-| M2-O4 | Owner inputs (OB-02) | OQ-18 cable if consented (ML-C18 L2), OQ-17 if still open (latest at ML-P1 exit, SR-DP01), OQ-13 reminder; OQ-03 if RP-01 fired | [DERIVED SR §6.1] |
+| M2-O4 | Owner inputs (OB-02) | OQ-13 reminder; OQ-03 if RP-01 fired | [DERIVED SR §6.1] |
 | M2-O5 | Cut timing and size | Cut by GOV-P2 when DR-AD01 is accepted (RP-07) or at M1 exit; about 20–30 WPs at the M1 grain (M1-03) | [HYPOTHESIS] |
 | M2-O6 | Later | M3+: ML-P2 (MVP candidate, first owner gate) and ML-T2 exit; not planned here (SR-U2 rolling wave) | [SOURCE SR-H1] |
 
@@ -1484,7 +1454,6 @@ Deferred M1 IDs (stubs; the M2 plan re-cuts them and may keep the IDs as referen
 | WP-M1-46 | DR-N11 part 2 (DS-REC-R) + DR-AD02 pitch-method ADR | M2 |
 | WP-M1-51 | DR-N17 runtime L1 (DR-EX11 start), optional | M2 |
 | WP-M1-59 | DR-N30 readiness semantics draft (kind research) | M2 |
-| WP-M1-60 | DR-N31 recording package: conditional, created in M1 only on OQ-16 consent (§4.2) | M1 conditional |
 
 Absorbed IDs (merged WP keeps the lowest ID): 04→03, 06→05, 10→09, 13→12, 18→17, 19→17, 20→15, 24→23, 30→29, 31→26, 34→33, 36→35, 39→38, 48→47, 53→52, 55→54, 58→57.
 

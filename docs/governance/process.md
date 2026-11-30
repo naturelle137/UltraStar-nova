@@ -2,7 +2,7 @@
 id: process
 title: Process – planning cadence, DoR/DoD, acceptance, quality and validation, release gates, risk/change/ADR/debt, knowledge and handover, reports, feedback loop
 status: approved
-version: 0.4
+version: 0.5
 date: 2026-11-30
 depends_on: [governance, src-00, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, development-roadmap, ADR-0002, ADR-0006, ADR-0009, ADR-0012, ADR-0013, ADR-0014, ADR-0016, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025]
 traces: [CEO-15, CEO-16, CEO-50, CEO-54, CEO-57, CEO-58, CEO-61, ML-01, ML-07, ML-R1..ML-R9, ML-E1..ML-E7, ML-90, ML-91, KPI-G05..G13, KPI-G31, KPI-G40..G44, KPI-G90, VM-06, VM-10, SR-R0, SR-U1..SR-U6, SR-PR3, SR-PR10, DR-U1..DR-U3, DR-REL-R1..R3, TL-11, TL-12, SP-R1..SP-R6, SP-90, SP-91]
@@ -99,7 +99,7 @@ Principle: validation happens inside the one review of the PR that carries the c
 | GOV-RG1 | Release candidate: a release milestone (ML-P2, ML-P4, ML-V3 content, ML-P5, ML-P6) is a release candidate when (a) every AC row except the ML-E6 row passes in RC-SIM, (b) all required levels are credited except those needing ML-E6, (c) no open `severity: blocker`/`critical` issue, (d) no credit flagged under an outdated RC-SIM version (KPI-G44), (e) a CI build from a candidate tag exists (DR-REL-R1). | [SOURCE SR-R0 (a)(b)]; (c)–(e) [DECISION ADR-0025] |
 | GOV-RG2 | Sequence: (1) RC exit PR (GOV-V3 with GOV-RV4) incl. gate package (VM-06, DR-M14); (2) cto sends the gate bundle (GOV-OB1c) as one decision issue + escalation, recommendation "no release; continue other work"; checklist file via `hq send-file`; (3) owner runs the OA items of the gate on the real NUC (target effort per VM-06) and fills the checklist; (4) a qa job commits the filled checklist as the lyric-free ML-E6 record under `docs/evidence/reports/` and files findings as issues with severity; (5) required item failed → fix, then only the failed items are re-gated in the next bundle, or the CEO records an accepted deviation (KPI-G31); (6) CEO go recorded (GOV-ES6) → release job: tag, CI artefact, changelog, notices (DR-REL-R1, DR-REL-R3); milestone state updated in the same PR. | [SOURCE VM-06, KPI-G31, SR-DP06]; sequence [DECISION ADR-0025] |
 | GOV-RG3 | ML-E6 is collected only at release gates and never blocks L1–L4, ML-T* or ML-P1/ML-P3 (ML-R7). Non-release milestones have no owner gate. | [SOURCE ML-R7, ADR-0009] |
-| GOV-RG4 | Public release (any channel beyond owner install) additionally needs OQ-02 and OQ-26 answered (DR-REL-R2; GOV-DR4/DR6). | [SOURCE DR-REL-R2] |
+| GOV-RG4 | Public release (any channel beyond owner install) additionally needs OQ-26 answered (DR-REL-R2; GOV-DR4/DR6). | [SOURCE DR-REL-R2] |
 
 ## 8. Risk, change, decision records, technical debt
 
