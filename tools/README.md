@@ -39,5 +39,11 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 
 | Command | Purpose |
 |---|---|
+| `usn-audio gen clicks\|tone OUT.wav [--seconds S] [--freq HZ]` | synthetic mono stimulus WAV (16-bit, 48 kHz) |
+| `usn-audio latency REF.wav CAPTURE.wav` | delay of capture vs reference from paired click onsets (JSON, ms) |
+| `usn-audio discontinuity CAPTURE.wav [--freq HZ]` | flag gaps/phase jumps in a captured steady tone (JSON events; exit 1 if any) |
+| `usn-audio at02 setup\|teardown` | idempotent PipeWire null sink `usn_at02_mic` (unmuted); product mic = `usn_at02_mic.monitor` (AT-02, metrics.md) |
+| `usn-audio at02 inject WAV` | play a WAV into the virtual mic |
+| `usn-audio at02 selftest [--delay-ms D] [--quantum N]` | inject stereo clicks (R delayed by D), record the monitor, fail if recovered delay is off by more than one quantum (default 1024 samples); needs host PipeWire + `USN_WORK_DIR`, not usn-dev |
 | `usn-fixtures generate --set ds-fix-txt [--seed S] [--out DIR]` | seeded DS-FIX classic `.txt` (every DR-IF02 variant class + defect cases, each with `oracle.json`); default out `tests/fixtures/txt/` (committed, synthetic text only); same seed → byte-identical |
 | `usn-fixtures generate --set ds-fix-audio [--seed S]` | harmonic-tone WAVs (48 kHz mono) + sync song (click markers + `sync-song.markers.json`) into `$USN_WORK_DIR/fixtures`; never committed. pytest fixture `ds_fix_audio` generates them into tmp on demand |
