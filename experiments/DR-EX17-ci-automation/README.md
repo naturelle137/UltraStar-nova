@@ -1,4 +1,4 @@
-# DR-EX17: hosted platform automation probe
+# DR-EX17: platform automation probe
 
 | Field | Definition |
 |---|---|
@@ -10,4 +10,4 @@
 | Stop | Runner lacks uinput or DRM. |
 | Fallback | Scripted local dev-PC run, R-28. |
 
-`./experiments/DR-EX17-ci-automation/probe.sh` records device access and attempts a headless Gamescope launch. It is a diagnostic, not a controller integration test: opening uinput does not create a device, and a zero Gamescope exit does not establish rendering or input delivery. Run only on an explicitly provisioned runner with Gamescope and Python 3; no privilege or permission changes are made. See the [report](../../docs/evidence/reports/dr-ex17.md) for the attempt and remaining work.
+Run on the host with Python 3, Gamescope, SDL2 and write access to `/dev/uinput` and read access to the newly created event device. Do not modify device permissions or run concurrently with measured slice runs. Set `USN_WORK_DIR` to an existing writable directory outside the repository, then run `./experiments/DR-EX17-ci-automation/local-job.sh`. It creates a unique evidence directory there with `run.log` and a fixture result. The job starts Gamescope headless with an SDL window and virtual gamepad, sends a button and requires the fixture's receipt marker as well as a successful process exit. A timeout, missing device, absent receipt or process error fails the job; no privileges are changed. `probe.sh` is only a preliminary device/backend diagnostic. See the [report](../../docs/evidence/reports/dr-ex17.md) for evidence and limits.
