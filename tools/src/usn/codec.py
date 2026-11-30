@@ -17,6 +17,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from usn.songmodel import verify_model
+
 SUPPORTED_MAJOR = 1  # #VERSION major; files without #VERSION are legacy (pre-1.0.0)
 NOTE_KINDS = {":": "normal", "*": "golden", "F": "freestyle", "R": "rap", "G": "rap-golden"}
 MIDI_C4 = 60  # classic pitch 0 = C4
@@ -366,12 +368,96 @@ def parse(data: bytes) -> Result:
     return res
 
 
+_KIND_CHARS = {v: k for k, v in NOTE_KINDS.items()}
+
+
+def _num(v: float) -> str:
+    """Shortest plain decimal: 120.0 -> '120', 1370.5 -> '1370.5'."""
+    v = round(v, 9)
+    return str(int(v)) if v == int(v) else repr(v)
+
+
+def write(model: dict) -> bytes:
+    """Song model v0 -> classic .txt (UTF-8, #VERSION:1.0.0, absolute beats, LF; KPI-16).
+
+    Raises ValueError for a model that violates schema or invariants. Notes without beats
+    (non-classic models) are placed on the beat grid derived from timing.
+    """
+    if errs := verify_model(model):
+        raise ValueError(f"invalid song model: {errs[:3]}")
+    t, md, media = model["timing"], model["metadata"], model["media"]
+    beat_s, gap_s = t["beat_s"], t["gap_s"]
+
+    def beat(seconds: float) -> int:
+        return round((seconds - gap_s) / beat_s)
+
+    tags: list[tuple[str, object]] = [
+        ("VERSION", "1.0.0"),
+        ("TITLE", md["title"]),
+        ("ARTIST", md["artist"]),
+        ("LANGUAGE", md["language"]),
+        ("YEAR", md["year"]),
+        ("GENRE", md["genre"]),
+        ("AUDIO", media["audio"]),
+        ("INSTRUMENTAL", media["accompaniment"]),
+        ("VIDEO", media["video"]),
+        ("COVER", media["cover"]),
+        ("BPM", _num(t["bpm"])),
+        ("GAP", _num(gap_s * 1000)),
+        ("START", None if t["start_s"] is None else _num(t["start_s"])),
+        ("END", None if t["end_s"] is None else _num(t["end_s"] * 1000)),
+        ("VIDEOGAP", None if t["video_gap_s"] is None else _num(t["video_gap_s"])),
+        ("PREVIEWSTART", None if t["preview_start_s"] is None else _num(t["preview_start_s"])),
+    ]
+    if t["medley"]:
+        tags += [
+            ("MEDLEYSTARTBEAT", beat(t["medley"]["start_s"])),
+            ("MEDLEYENDBEAT", beat(t["medley"]["end_s"])),
+        ]
+    out = [f"#{k}:{v}" for k, v in tags if v is not None]
+
+    def start(n: dict) -> int:
+        return n["start_beat"] if n["start_beat"] is not None else beat(n["start_s"])
+
+    def length(n: dict) -> int:
+        d = n["duration_beat"]
+        return d if d is not None else max(1, round(n["duration_s"] / beat_s))
+
+    multi = len(model["voices"]) > 1
+    for voice in model["voices"]:
+        if multi:
+            out.append(voice["id"])
+        for i, line in enumerate(voice["lines"]):
+            if i:
+                last = voice["lines"][i - 1]["notes"][-1]
+                out.append(f"- {start(last) + length(last)}")
+            out += [
+                f"{_KIND_CHARS[n['kind']]} {start(n)} {length(n)} "
+                f"{n['pitch'] - MIDI_C4} {n['text']}"
+                for n in line["notes"]
+            ]
+    out.append("E")
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="usn-codec", description="Reference classic .txt codec")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("parse", help="parse a .txt; JSON verdict on stdout")
     p.add_argument("file", type=Path)
+    w = sub.add_parser("write", help="write a song model v0 JSON as classic .txt on stdout")
+    w.add_argument("file", type=Path)
     a = ap.parse_args(argv)
+    if a.cmd == "write":
+        try:
+            sys.stdout.buffer.write(write(json.loads(a.file.read_text(encoding="utf-8"))))
+        except OSError as e:
+            print(f"usn-codec: {e}", file=sys.stderr)
+            return 2
+        except ValueError as e:  # includes JSON decode errors and invalid models
+            print(f"usn-codec: {e}", file=sys.stderr)
+            return 1
+        return 0
     try:
         data = a.file.read_bytes()
     except OSError as e:

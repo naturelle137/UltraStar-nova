@@ -4,6 +4,7 @@
 
   usn-conformance codec --impl "<command>"   run every case against any implementation of the
                                              CLI contract (tests/conformance/codec/README.md)
+  usn-conformance roundtrip --impl "<command>"  KPI-16: parse -> write -> parse on all variants
   usn-conformance seed [--seed N]            (re)write cases/ from the DS-FIX generator
 
 Cases: cases/<id>/input.txt plus expected.json (a song model v0; variants) or
@@ -15,6 +16,7 @@ import json
 import shlex
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from usn import fixtures
@@ -117,6 +119,64 @@ def run_codec(impl: list[str], cases_dir: Path = CASES_DIR) -> dict:
     return {"ok": not failures and bool(cases), "cases": len(cases), "failures": failures}
 
 
+# --- KPI-16 round trip (write(parse(x)), WP-M1-11) --------------------------------------
+
+
+def _run(impl: list[str], *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([*impl, *args], capture_output=True, timeout=TIMEOUT_S)
+
+
+def _comparable(model: dict) -> dict:
+    """The writer always emits #VERSION:1.0.0 UTF-8, so provenance.source is not compared."""
+    return {**model, "provenance": {**model["provenance"], "source": None}}
+
+
+def _roundtrip_case(impl: list[str], case: Path, tmp: Path) -> list[str]:
+    first = json.loads(_run(impl, "parse", str(case / "input.txt")).stdout)["model"]
+    (tmp / "m1.json").write_text(json.dumps(first), encoding="utf-8")
+    w1 = _run(impl, "write", str(tmp / "m1.json"))
+    if w1.returncode != 0:
+        return [f"write failed (exit {w1.returncode}): {w1.stderr.decode(errors='replace')[:200]}"]
+    (tmp / "w1.txt").write_bytes(w1.stdout)
+    p2 = _run(impl, "parse", str(tmp / "w1.txt"))
+    out = json.loads(p2.stdout)
+    if out["status"] != "ok":
+        return [f"written file does not parse ok: {out['status']} {out['reasons'][:2]}"]
+    problems = []
+    if not approx_equal(_comparable(first), _comparable(out["model"])):
+        problems.append("parse(write(model)) differs from model")
+    (tmp / "m2.json").write_text(json.dumps(out["model"]), encoding="utf-8")
+    if _run(impl, "write", str(tmp / "m2.json")).stdout != w1.stdout:
+        problems.append("write(parse(write(model))) is not byte-identical (not idempotent)")
+    return problems
+
+
+def run_roundtrip(impl: list[str], cases_dir: Path = CASES_DIR) -> dict:
+    """KPI-16: every case with an expected.json must survive parse -> write -> parse and
+    reach a write fixed point; cases with expected-reasons.json are excluded with their reason
+    codes (unsupported or defective input has no faithful model)."""
+    cases = sorted(d for d in cases_dir.iterdir() if d.is_dir())
+    failures: dict[str, list[str]] = {}
+    excluded: dict[str, list[str]] = {}
+    checked = 0
+    with tempfile.TemporaryDirectory() as t:
+        for c in cases:
+            if (c / "expected-reasons.json").exists():
+                excluded[c.name] = json.loads((c / "expected-reasons.json").read_text("utf-8"))[
+                    "reasons"
+                ]
+                continue
+            checked += 1
+            try:
+                problems = _roundtrip_case(impl, c, Path(t))
+            except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as e:
+                problems = [f"round trip aborted: {e!r}"]
+            if problems:
+                failures[c.name] = problems
+    return {"ok": not failures and checked > 0, "cases": checked, "excluded": excluded,
+            "failures": failures}  # fmt: skip
+
+
 # --- seeding (independent of the parser: derived from the DS-FIX oracle) ----------------
 
 _LEGACY_VERSION = ("header-legacy-mp3", "encoding-legacy-8bit")
@@ -217,13 +277,17 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("codec", help="run the classic-codec cases against an implementation")
     c.add_argument("--impl", required=True, help="command implementing the CLI contract")
     c.add_argument("--cases", type=Path, default=CASES_DIR)
+    r = sub.add_parser("roundtrip", help="KPI-16 round-trip suite against an implementation")
+    r.add_argument("--impl", required=True, help="command implementing parse and write")
+    r.add_argument("--cases", type=Path, default=CASES_DIR)
     s = sub.add_parser("seed", help="write cases/ from the DS-FIX generator")
     s.add_argument("--seed", type=int, default=fixtures.DEFAULT_SEED)
     a = ap.parse_args(argv)
     if a.cmd == "seed":
         print(json.dumps({"ok": True, "cases": len(seed_cases(seed=a.seed))}))
         return 0
-    report = run_codec(shlex.split(a.impl), a.cases)
+    run = run_roundtrip if a.cmd == "roundtrip" else run_codec
+    report = run(shlex.split(a.impl), a.cases)
     print(json.dumps(report, indent=2))
     return 0 if report["ok"] else 1
 
