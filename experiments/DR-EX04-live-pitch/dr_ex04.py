@@ -468,7 +468,7 @@ def cmd_at02(a) -> int:
     songs = list(load_set(["clean-harm"]))
     perfs: dict = {m: [] for m in ("acf", "yin", "mpm")}
     offsets = []
-    res = audio.setup()
+    res = {"ok": True} if a.reuse else audio.setup()
     if not res["ok"]:
         print(json.dumps(res))
         return 1
@@ -481,12 +481,15 @@ def cmd_at02(a) -> int:
             stim[c : c + 3] = [0.9, -0.9, 0.9]
             stim[int(lead * dt.SR) : int(lead * dt.SR) + len(xs)] = xs
             wav_in, wav_out = run / f"{song}.in.wav", run / f"{song}.cap.wav"
-            audio.write_wav(wav_in, [stim.tolist()])
             dur = len(stim) / dt.SR
-            rec = audio.record(wav_out, dur + 1.0)
-            time.sleep(0.5)
-            audio.inject(wav_in).wait(timeout=dur + 30)
-            rec.wait(timeout=30)
+            if not (
+                a.reuse and wav_out.exists()
+            ):  # --reuse: re-analyse stored captures
+                audio.write_wav(wav_in, [stim.tolist()])
+                rec = audio.record(wav_out, dur + 1.0)
+                time.sleep(0.5)
+                audio.inject(wav_in).wait(timeout=dur + 30)
+                rec.wait(timeout=30)
             cap = np.asarray(audio.read_wav(wav_out)[0][0])
             hit = np.nonzero(np.abs(cap) >= 0.3)[0]
             if not len(hit):
@@ -507,12 +510,16 @@ def cmd_at02(a) -> int:
             shifted["frames"] = keep
             for m in perfs:
                 t, f0, conf = track(cap.astype(np.float32), m, "stream")
-                perfs[m].append((song, shifted, frames_of(t, f0, conf), t, f0, offset))
+                t = (
+                    t - offset
+                )  # per-capture click calibration: arrival time -> injected time
+                perfs[m].append((song, shifted, frames_of(t, f0, conf), t, f0))
             print(
                 f"# {song} offset {offset * 1000:.1f} ms", file=sys.stderr, flush=True
             )
     finally:
-        audio.teardown()
+        if not a.reuse:
+            audio.teardown()
     half = dt.WINDOW / 2 / dt.SR
     off = float(np.median(offsets))
     out = {
@@ -521,6 +528,7 @@ def cmd_at02(a) -> int:
             "min": min(offsets) * 1000,
             "max": max(offsets) * 1000,
             "n": len(offsets),
+            "note": "includes the 500 ms recorder lead; jitter = PipeWire quantum steps",
         },
         "candidates": {},
     }
@@ -530,7 +538,7 @@ def cmd_at02(a) -> int:
             for s, tr, fr, *_ in items
         ]
         entry = {}
-        for vname, lat_s in (("raw-offset", off), ("comp", off + half)):
+        for vname, lat_s in (("raw", 0.0), ("comp", half)):
             k4 = metrics.tl_k4s(ps, latency_s=lat_s)["per_group"]["clean-harm-at02"]
             k3 = metrics.tl_k3s(
                 [
@@ -547,8 +555,8 @@ def cmd_at02(a) -> int:
             k3.pop("per_performance")
             entry[vname] = {"k4s": k4, "k3s": k3}
         lat = []
-        for _s, tr, _fr, t, f0, o in items:
-            lat += detector_latency(tr, t, f0, base_s=o)
+        for _s, tr, _fr, t, f0 in items:
+            lat += detector_latency(tr, t, f0)
         entry["detector_latency"] = summarise_latency(lat)
         out["candidates"][m] = entry
     (run / "at02.json").write_text(json.dumps(out, indent=1))
@@ -604,6 +612,10 @@ def main(argv=None) -> int:
     for name, fn in (("eval", cmd_eval), ("at02", cmd_at02)):
         s = sub.add_parser(name)
         s.add_argument("--run-id", required=True)
+        if name == "at02":
+            s.add_argument(
+                "--reuse", action="store_true", help="re-analyse captures of RUN_ID"
+            )
         s.set_defaults(fn=fn)
     s = sub.add_parser("cpu")
     s.add_argument(
