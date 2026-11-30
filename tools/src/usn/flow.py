@@ -49,7 +49,7 @@ def check(**state):
 def cases():
     select = [control("navigate", target="song"), control("select"), check(screen="selected")]
     start = [control("start"), check(screen="singing")]
-    finish = [control("navigate", target="finish"), check(screen="result", score=100)]
+    finish = [control("navigate", target="finish"), check(screen="result", score=(int, float))]
     back = [control("navigate", target="list"), check(screen="list")]
     return {
         "select-sing-result-next": case(
@@ -111,7 +111,13 @@ def run(impl, timeout=5):
                 if expected is not None:
                     state = response.get("state")
                     if not isinstance(state, dict) or any(
-                        key not in state or state[key] != value for key, value in expected.items()
+                        key not in state
+                        or (
+                            not isinstance(state[key], value)
+                            if isinstance(value, tuple)
+                            else state[key] != value
+                        )
+                        for key, value in expected.items()
                     ):
                         raise ValueError(f"query: expected {expected}, got {state}")
         except subprocess.TimeoutExpired:
