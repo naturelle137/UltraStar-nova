@@ -4,6 +4,7 @@
 
 import json
 import shutil
+import subprocess
 import wave
 
 import pytest
@@ -70,7 +71,21 @@ def test_real_pipeline(tmp_path, monkeypatch):
     work.mkdir()
     monkeypatch.setenv("USN_WORK_DIR", str(work))
     _stereo(SONG, root / "fix.wav")
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(root / "fix.wav"),
+            "-metadata",
+            "lyrics=la la la la\nla la la",
+            str(root / "fix.flac"),
+        ],
+        check=True,
+    )
     model = _truth_model_from_song()
+    model["media"]["audio"] = "fix.flac"
     for voice in model["voices"]:
         for line in voice["lines"]:
             for note in line["notes"]:
@@ -82,6 +97,7 @@ def test_real_pipeline(tmp_path, monkeypatch):
     split.write_text(json.dumps({"ho_ids": [r["id"] for r in recs]}))
     rss.build(manifest, split, work / "rss", root, work)
     result = rssrun.run(work / "rss", manifest, work / "run", root, work, "centre", 0, 0, 0)
-    item = result["reports"]["language"]["variants"]["V2"]
-    assert item["all"]["total"]["n"] == 1
-    assert item["all"]["total"]["k"] == 1
+    for variant in ("V1", "V2"):
+        item = result["reports"]["language"]["variants"][variant]
+        assert item["all"]["total"]["n"] == 1
+        assert item["all"]["total"]["k"] == 1
