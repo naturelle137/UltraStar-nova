@@ -38,16 +38,122 @@ def test_stamps_on_every_result():
         (metrics.sp_k2([{"id": "a", "ref": ref, "gen": ref}]), "SP-K2"),
         (metrics.sp_k3([{"id": "a", "ref": ref, "gen": ref}]), "SP-K3"),
         (metrics.sp_k4([{"id": "a", "language": "de", "ref": ref, "aligned": ref}]), "SP-K4"),
+        (metrics.sp_k5([]), "SP-K5"),
+        (metrics.sp_k7([]), "SP-K7"),
         (metrics.sp_k1_vli(ref, [0.0] * 800, [0.0] * 800, 8000), "SP-K1"),
     ):
         s = res["stamp"]
         assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, 1, "0.6")
 
 
-def test_hooks_fail_loudly():
-    for hook in (metrics.sp_k5, metrics.sp_k6, metrics.sp_k7):
-        with pytest.raises(metrics.MetricNotImplementedError):
-            hook()
+def test_k567_stamps():
+    assert metrics.sp_k5([])["stamp"]["kpi"] == "SP-K5"
+    assert metrics.sp_k6_s([1.0])["stamp"]["kpi"] == "SP-K6"
+    assert metrics.sp_k6_r([1.0], [1.0])["stamp"]["kpi"] == "SP-K6"
+    assert metrics.sp_k7([])["stamp"]["kpi_version"] == 1
+
+
+# ---------------------------------------------------------------- SP-K5 / K6 / K7
+def test_k5_normalisation_and_known_answer():
+    assert metrics.normalise_text("  Hel-lo,  WORLD!  ~ 42 ") == "hello world 42"
+    r = metrics.sp_k5_song("a b c d", "a x c")  # 1 sub + 1 del of 4 words
+    assert r["wer"] == 0.5
+    r = metrics.sp_k5_song("abc", "abd")  # 1 of 3 chars
+    assert r["cer"] == pytest.approx(1 / 3)
+    assert metrics.sp_k5_song("Hel-lo", "hello")["wer"] == 0.0
+
+
+def test_k5_empty_reference_undefined_and_per_language():
+    r = metrics.sp_k5_song("...", "words")
+    assert r["wer"] is None and r["cer"] is None
+    res = metrics.sp_k5(
+        [
+            {"id": "a", "language": "de", "ref": "a b", "hyp": "a b"},
+            {"id": "b", "language": "de", "ref": "a b", "hyp": "x y"},
+            {"id": "c", "language": "en", "ref": "", "hyp": "x"},
+        ]
+    )
+    assert res["per_language"]["de"]["wer"]["mean"] == 0.5
+    assert res["per_language"]["en"]["wer"]["n"] == 0
+    assert res["per_language"]["en"]["wer"]["mean"] is None
+    assert res["judged"] is False
+
+
+def test_k6s_median_p10():
+    r = metrics.sp_k6_s([0.5, 0.9, 1.0, 0.8, 0.95, 0.7, 0.85, 0.99, 0.6, 1.0])
+    assert r["median"] == pytest.approx(0.875)
+    assert r["p10"] == 0.5  # nearest rank ceil(0.1 * 10) = 1st value
+    assert metrics.sp_k6_s([])["median"] is None
+
+
+def test_spearman_ties_and_undefined():
+    assert metrics.spearman([1, 2, 3], [10, 20, 30]) == pytest.approx(1.0)
+    assert metrics.spearman([1, 2, 3], [3, 2, 1]) == pytest.approx(-1.0)
+    # x ranks 1, 2.5, 2.5, 4; y ranks 1, 2, 3, 4: hand value 0.9486832981
+    assert metrics.spearman([1, 2, 2, 3], [1, 2, 3, 4]) == pytest.approx(0.9486832981)
+    assert metrics.spearman([1, 1, 1], [1, 2, 3]) is None
+    assert metrics.spearman([1], [1]) is None
+
+
+def test_k6r_known_answer_and_no_judgement_without_anchor():
+    auto = [80.0, 70.0, 90.0, 60.0]
+    classic = [82.0, 68.0, 91.0, 63.0]  # delta -2, 2, -1, -3
+    r = metrics.sp_k6_r(auto, classic)
+    assert r["bias"] == pytest.approx(-1.0)
+    assert r["sd"] == pytest.approx(math.sqrt(14 / 3))
+    assert r["rho"] == pytest.approx(1.0)
+    assert r["f_holds"] is None and r["q_holds"] is None
+    r = metrics.sp_k6_r(auto, classic, sigma_take=2.5)  # SD 2.16 <= 5, |bias| 1 <= 2.5
+    assert r["f_holds"] is True and r["q_holds"] is None  # rho_take missing: no Q
+    assert metrics.sp_k6_r(auto, classic, sigma_take=0.5)["f_holds"] is False
+    q = metrics.sp_k6_r(auto, classic, sigma_take=100.0, rho_take=-1.0)
+    assert q["q_holds"] is True
+
+
+def test_k6r_degenerate_never_judged():
+    r = metrics.sp_k6_r([], [], sigma_take=1.0, rho_take=0.5)
+    assert r["bias"] is None and r["sd"] is None and r["rho"] is None
+    assert r["f_holds"] is None and r["q_holds"] is None
+    one = metrics.sp_k6_r([5.0], [4.0], sigma_take=1.0, rho_take=0.5)
+    assert one["bias"] == 1.0 and one["sd"] is None and one["f_holds"] is None
+    with pytest.raises(ValueError):
+        metrics.sp_k6_r([1.0], [])
+
+
+def _k7(verdicts):
+    return [{"id": str(i), "verdict": v, "ap": ap} for i, (v, ap) in enumerate(verdicts)]
+
+
+def test_k7_known_answer():
+    songs = _k7(
+        [("playable", True)] * 6
+        + [("playable-reduced", False)] * 2
+        + [("fallback", True)] * 1
+        + [("failed", False)] * 1
+    )
+    r = metrics.sp_k7(songs)
+    assert r["n"] == 10
+    assert r["verdict_shares"]["playable"]["value"] == 0.6
+    assert r["fr"]["k"] == 2 and r["fr"]["n"] == 8 and r["fr"]["value"] == 0.25
+    assert r["mr"]["k"] == 1 and r["mr"]["n"] == 7 and r["mr"]["value"] == pytest.approx(1 / 7)
+    assert r["b"]["value"] == 0.3
+    assert r["fr"]["ci95"] == metrics.wilson(2, 8)
+    assert r["f_holds"] is False  # upper FR bound > B
+    assert r["q_judged"] is False
+
+
+def test_k7_f_holds_and_zero_denominators():
+    r = metrics.sp_k7(_k7([("playable", True)] * 40 + [("failed", False)] * 40))
+    assert r["fr"]["value"] == 0.0 and r["b"]["value"] == 0.5
+    assert r["f_holds"] is True  # Wilson upper bound of 0/40 is ~0.088 < 0.5
+    none_ready = metrics.sp_k7(_k7([("failed", True), ("fallback", False)]))
+    assert none_ready["fr"]["value"] is None and none_ready["f_holds"] is None
+    no_ap = metrics.sp_k7(_k7([("playable", False)]))
+    assert no_ap["mr"]["value"] is None and no_ap["fr"]["value"] == 1.0
+    empty = metrics.sp_k7([])
+    assert empty["b"]["value"] is None and empty["f_holds"] is None
+    with pytest.raises(ValueError):
+        metrics.sp_k7(_k7([("maybe", True)]))
 
 
 def test_rerun_deterministic():
