@@ -1,0 +1,26 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song note-kinds
+#ARTIST:USN Fixture Generator
+#AUDIO:note-kinds.wav
+#BPM:180
+#GAP:450
+: 0 4 7 pa
+* 4 4 10 ko
+F 8 3 10 so
+R 11 6 13 lu 
+- 17
+G 22 6 10 ti
+G 29 5 7 ne
+G 34 5 8 fe
+: 39 2 9 da 
+- 41
+: 45 2 6 ne
+G 48 5 3 pa 
+G 53 6 0 ne 
+: 59 4 3 da 
+- 63
+R 68 5 5 ko
+* 73 3 6 ho
+: 76 3 3 gi 
+: 80 3 5 gi 
+E

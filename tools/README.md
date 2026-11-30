@@ -36,3 +36,8 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 - `hygiene{}`: non-scope CPU use (`/proc/stat` minus the scope's `cpu.stat` and the harness) in % of all host CPUs and of CPUs 2–5 + 12–15; `ok` iff both ≤ 10 % (§2.2).
 - `scope{}`: written by the inner wrapper at product exit: `exit_code, product_wall_s, cpu_usage_s, nr_throttled, oom_kill, memory_peak, affinity, ballast, drm[] (render nodes: vendor, device, PCI), gpu_env` (iGPU selection variables `DRI_PRIME`, `MESA_VK_DEVICE_SELECT`, exported to the product while `[gpu] apply_env`). Empty if the whole scope was killed (OOM); `scope_live{}` holds the last cgroup readout of the harness.
 - Check tolerances (`[fidelity]`): `[PROPOSAL]`; the F judgement of (d) belongs to WP-M1-25.
+
+| Command | Purpose |
+|---|---|
+| `usn-fixtures generate --set ds-fix-txt [--seed S] [--out DIR]` | seeded DS-FIX classic `.txt` (every DR-IF02 variant class + defect cases, each with `oracle.json`); default out `tests/fixtures/txt/` (committed, synthetic text only); same seed → byte-identical |
+| `usn-fixtures generate --set ds-fix-audio [--seed S]` | harmonic-tone WAVs (48 kHz mono) + sync song (click markers + `sync-song.markers.json`) into `$USN_WORK_DIR/fixtures`; never committed. pytest fixture `ds_fix_audio` generates them into tmp on demand |

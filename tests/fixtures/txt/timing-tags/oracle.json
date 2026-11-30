@@ -1,0 +1,96 @@
+{
+  "id": "timing-tags",
+  "class": "variant",
+  "variant_class": "timing-tags",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 180.0,
+      "gap_ms": 400,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 2,
+                "duration": 5,
+                "pitch": 5,
+                "kind": "normal",
+                "text": "pa "
+              },
+              {
+                "start": 7,
+                "duration": 6,
+                "pitch": 8,
+                "kind": "normal",
+                "text": "ra"
+              },
+              {
+                "start": 13,
+                "duration": 2,
+                "pitch": 6,
+                "kind": "normal",
+                "text": "gi "
+              }
+            ],
+            [
+              {
+                "start": 20,
+                "duration": 3,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "ho"
+              },
+              {
+                "start": 23,
+                "duration": 6,
+                "pitch": 7,
+                "kind": "normal",
+                "text": "ne"
+              },
+              {
+                "start": 30,
+                "duration": 3,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "pa "
+              }
+            ],
+            [
+              {
+                "start": 38,
+                "duration": 4,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "ho"
+              },
+              {
+                "start": 43,
+                "duration": 4,
+                "pitch": 6,
+                "kind": "normal",
+                "text": "da"
+              },
+              {
+                "start": 48,
+                "duration": 6,
+                "pitch": 9,
+                "kind": "normal",
+                "text": "mi"
+              },
+              {
+                "start": 55,
+                "duration": 2,
+                "pitch": 8,
+                "kind": "normal",
+                "text": "mi "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

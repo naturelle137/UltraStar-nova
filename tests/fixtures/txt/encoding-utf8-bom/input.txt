@@ -1,0 +1,19 @@
+﻿#VERSION:1.0.0
+#TITLE:Synthetic Song encoding-utf8-bom
+#ARTIST:USN Fixture Generator
+#AUDIO:encoding-utf8-bom.wav
+#BPM:120
+#GAP:690
+: 0 4 2 mö
+: 4 6 -1 ße
+: 11 4 -2 mö 
+- 15
+: 19 2 -3 mö 
+: 22 6 -3 ße 
+: 28 5 -4 fü 
+- 33
+: 38 2 -1 kü
+: 40 5 1 kü
+: 46 2 2 ße
+: 48 6 1 kü 
+E

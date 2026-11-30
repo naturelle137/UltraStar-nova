@@ -1,0 +1,11 @@
+{
+  "id": "duplicate-header",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "warning",
+    "reasons": [
+      "RC-TXT-HDR-DUPLICATE"
+    ]
+  }
+}

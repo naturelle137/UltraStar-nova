@@ -1,0 +1,11 @@
+{
+  "id": "missing-end-marker",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "warning",
+    "reasons": [
+      "RC-TXT-BODY-END-MISSING"
+    ]
+  }
+}

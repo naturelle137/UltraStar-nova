@@ -1,0 +1,11 @@
+{
+  "id": "empty-file",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "fatal",
+    "reasons": [
+      "RC-TXT-FILE-EMPTY"
+    ]
+  }
+}

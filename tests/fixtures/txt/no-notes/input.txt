@@ -1,0 +1,7 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song no-notes
+#ARTIST:USN Fixture Generator
+#AUDIO:no-notes.wav
+#BPM:240
+#GAP:1700
+E
