@@ -4,13 +4,7 @@ Follow CONTRIBUTING.md (shared rules). This file adds agent-specific rules only.
 Reading path per job (GOV-KM1): this file → [docs/README.md](docs/README.md) → current milestone plan (docs/planning/) and your work package → only the IDs they reference.
 
 ## Status markers (all project docs)
-- [SOURCE] existing project decision
-- [DERIVED] consequence of a [SOURCE]/[DECISION]
-- [DECISION] new decision; requires an ADR in docs/decisions/
-- [PROPOSAL] suggested, not decided
-- [HYPOTHESIS] assumption to be validated
-- [OPEN] unresolved question
-
+Definitions: [docs/README.md](docs/README.md) §Status markers. A [DECISION] requires an ADR in docs/decisions/; an [OPEN] requires a register row.
 Never silently change a [SOURCE] or [DECISION]; supersede it via a new ADR.
 docs/sources/ is read-only.
 
@@ -20,11 +14,11 @@ Project docs (everything except README.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, 
 ## Music corpus
 - Path comes from env var `USN_CORPUS_DIR`.
 - Never copy corpus content into the repo.
-- Outputs containing lyrics or audio stay outside the repo.
+- Outputs containing lyrics or audio stay outside the repo: per-song outputs only under `USN_WORK_DIR`, model weights under `USN_MODEL_DIR` (ADR-0021).
 - Rules for what may be committed: docs/legal/third-party.md.
 
 ## Measurement rule
-Measure performance autonomously on the development PC using the NUC simulation profile (limited cores/RAM/clock, iGPU if available). Real NUC hardware is never a blocker; use it only for checks that cannot be simulated, bundled as manual owner acceptance at release gates.
+Measure performance autonomously on the development PC using the NUC simulation profile (limited cores/RAM/clock, iGPU if available). Real NUC hardware is never a blocker; use it only for checks that cannot be simulated, bundled as manual owner acceptance at release gates. Measured runs execute on the host inside the RC-SIM scope wrapper (ADR-0018), never via `distrobox enter` (ADR-0021).
 
 ## Decision authority and escalation
 Roles, decision rights, escalation: [docs/governance/governance.md](docs/governance/governance.md). DoR/DoD, validation, release gates, feedback loop: [docs/governance/process.md](docs/governance/process.md).
@@ -36,4 +30,4 @@ Roles, decision rights, escalation: [docs/governance/governance.md](docs/governa
 - HQ owns agent scheduling; do not enable competing GitHub automation workers.
 - Exactly one independent fresh-session review per change; at most one fix round.
 - PR description ends with `Erstellt von: <Provider> <Model>`.
-- Run `scripts/check.sh` before pushing.
+- Sign off every commit: `git commit -s` (DCO).

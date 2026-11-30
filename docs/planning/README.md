@@ -6,12 +6,12 @@ audience: autonomous agents (ADR-0008)
 
 # Operational planning (docs/planning/)
 
-Current milestone: **M1** – [milestone-01.md](milestone-01.md) (status draft; WP prefix WP-M1-; scope ADR-0026; authoritative). `milestone-01-issues.yaml` = one-time issue-creation input (not maintained after activation); `milestone-01-issue-map.md` = WP → issue mapping written by the coordinator at creation.
+Current milestone: **M1** – [milestone-01.md](milestone-01.md) (status approved; WP prefix WP-M1-; scope ADR-0026; authoritative). `milestone-01-issues.yaml` = one-time issue-creation input (not maintained after activation); `milestone-01-issue-map.md` = WP → issue mapping written by the coordinator at creation.
 
 | ID | Rule | Ref |
 |---|---|---|
 | PL-1 | One plan per operational milestone: `milestone-NN.md` (WP prefix `WP-MN-`, authoritative) + `milestone-NN-issues.yaml` (same IDs; one-time creation input) + `milestone-NN-issue-map.md` (mapping). GitHub issues are the operational copy, updated after re-plan PRs. Format and cut rules = the M1 plan and ADR-0026. | process.md GOV-P2, GOV-P5; ADR-0026 |
-| PL-2 | Created by the cto plan cycle: decision → one `docs` job writes the plan, creates WP issues (`work-package` + `hq:hold`, blocked-by links) and drafts the owner bundle; the next cto cycle writes backlog rows and removes `hq:hold` per DoR. | process.md GOV-P2; governance.md GOV-HQ7, GOV-HQ9 |
+| PL-2 | Created by the cto plan cycle: decision → one `docs` job writes the plan, creates WP issues (`work-package` + `hq:hold`, blocked-by links) and drafts the owner bundle; the next cto cycle writes backlog rows and removes `hq:hold` per DoR; a WP whose DoR the plan confirms is created without `hq:hold` (GOV-HQ9, ADR-0026). | process.md GOV-P2; governance.md GOV-HQ7, GOV-HQ9 |
 | PL-3 | Trigger for the next plan: current plan's exit conditions met, or fewer executable WPs than HQ `issue_buffer` and none can be cut; plan-specific triggers (M1: RP-07). | process.md GOV-P2 |
 | PL-4 | Closed by the exit PR (qa; GOV-V3, GOV-RV3) with `docs/evidence/reports/exit-<ID>.md`; the next plan's docs job moves the "current milestone" pointer here. | process.md GOV-V3, GOV-RP2 |
 | PL-5 | Re-planning inside a plan: cto by plan-doc PR (GOV-DR15), front-matter version bump (GOV-FB6). | process.md GOV-P6, GOV-FB6 |
@@ -19,6 +19,6 @@ Current milestone: **M1** – [milestone-01.md](milestone-01.md) (status draft; 
 
 | File | Milestone | State |
 |---|---|---|
-| [milestone-01.md](milestone-01.md) | M1 – evidence baseline (ML-T1), product-stack decision, walking skeleton | draft |
-| `milestone-01-issues.yaml` | M1 issue-creation input (37 WPs + 1 conditional) | draft |
+| [milestone-01.md](milestone-01.md) | M1 – evidence baseline (ML-T1), product-stack decision, walking skeleton | approved |
+| `milestone-01-issues.yaml` | M1 issue-creation input (37 WPs + 1 conditional) | approved |
 | `milestone-01-issue-map.md` | M1 WP → issue mapping (created by the coordinator) | not yet created |

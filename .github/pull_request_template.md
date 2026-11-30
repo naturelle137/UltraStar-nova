@@ -22,9 +22,10 @@
 
 ## Definition of done
 - [ ] `scripts/check.sh` is green
+- [ ] Commits signed off (DCO, `git commit -s`)
 - [ ] Docs, registers and ADRs updated; status markers set; front-matter version bumped
 - [ ] No copyrighted media, lyrics or model weights committed
-- [ ] Third-party register (docs/legal/third-party.md) updated before use
+- [ ] Third-party register (docs/legal/third-party.md) updated before use (register scope, ADR-0027)
 - [ ] i18n respected (translatable UI strings)
 
 Erstellt von: <Provider> <Model>

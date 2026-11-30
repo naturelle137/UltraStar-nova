@@ -2,8 +2,8 @@
 id: milestone-01
 title: Operational plan M1 – evidence baseline (ML-T1), product-stack decision and walking skeleton
 status: approved
-version: 0.2
-date: 2026-11-29
+version: 0.3
+date: 2026-11-30
 depends_on: [src-00, maturity-levels, metrics, strategic-roadmap, development-roadmap, governance, process, technology-candidates, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027]
 traces: [CEO-01, CEO-16, CEO-17, CEO-34, CEO-35, CEO-50, CEO-52, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ML-T1, ML-P1, ML-F1..ML-F8, AC-T1, AC-P1, SR-H1, SR-SY-T1, SR-SY-P1, SR-PR4, SR-PR10, SR-LA1..SR-LA5, DR-N01..DR-N32, DR-EX01..DR-EX11, DR-AD01, DR-AD02, DR-U2, GOV-P2, GOV-P5..GOV-P7, GOV-OB1, GOV-HQ9, GOV-TD3]
 prefix: WP-M1-
@@ -25,7 +25,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 | ID | Plan rule (applies to every WP that names it; M1-R4..R6 apply to all) | Marker |
 |---|---|---|
 | M1-R1 | Corpus: read `USN_CORPUS_DIR` read-only; per-song outputs (stems, annotations, lyrics text, recordings) only under `USN_WORK_DIR`; commit only lyric-free manifests, split/gate ID lists and aggregated reports; no song text, audio, video or covers in the repo, CI or CI artefacts. A WP needing the corpus waits for OQ-03 (blocking); fixture work proceeds (DR-DEP01). | [SOURCE ADR-0006, CEO-34, GOV-DOD2]; [DERIVED DR-DEP01] |
-| M1-R2 | Host execution: every RC-SIM-measured process runs on the host inside `usn-rcsim` (WP-M1-23/24), never via `distrobox enter`; tooling through host `uv`; product/slice dev builds host-runnable. A run with any measured PID outside the scope or with an invalid host-hygiene verdict does not count. Jobs running inside `usn-dev` call the host via `distrobox-host-exec`. Long exposures are scheduled overnight (DR-DX11; none planned in M1). | [SOURCE ADR-0021, ADR-0018, KPI-11 (a), DR-DX02] |
+| M1-R2 | Host execution: every RC-SIM-measured process runs on the host inside `usn-rcsim` (WP-M1-23), never via `distrobox enter`; tooling through host `uv`; product/slice dev builds host-runnable. A run with any measured PID outside the scope or with an invalid host-hygiene verdict does not count. Jobs running inside `usn-dev` call the host via `distrobox-host-exec`. Long exposures are scheduled overnight (DR-DX11; none planned in M1). | [SOURCE ADR-0021, ADR-0018, KPI-11 (a), DR-DX02] |
 | M1-R3 | Third-party: register rows per the scope of ADR-0027 in the PR that first uses the item (shipped/runtime components, model weights incl. training-data terms, datasets/songs/media incl. eval-only, assets, evidence-relevant external programs with strong-copyleft/NC/unknown licence); dev/build/test tools are covered by the committed lockfile and the automated licence check of WP-M1-02. NC/research-only items are eval-only (ADR-0023) and never enter CI; strong copyleft only as separate-process dev/eval tool (OQ-27 default); weights pinned by URL + SHA-256 in a committed model manifest, never committed (DR-DX07). | [DECISION ADR-0027]; [SOURCE ADR-0023]; [DERIVED OQ-27 default] |
 | M1-R4 | Delivery and gating: implement/docs WPs whose DoR is confirmed in this plan are created without `hq:hold`, backlog `planned` (P2 `deferred`) and sequenced only by GitHub blocked-by links; the issue puller delivers them. `hq:hold` stays only on decision issues, research/qa WPs (enqueued by the cto; PR `Refs #N`; cto closes after merge, GOV-HQ9), WP-M1-41 (until the cto writes the VM-10 values) and the skeleton WPs 52/54/56/57 (until the cto writes the DR-AD01 file paths, once for all). Docs backlog rows set `issue_kind: docs` (R-32). Stack slices are `implement` WPs with disposable code under `experiments/` (ADR-0022), so the PR monitor delivers them. One independent review per PR; PR description = GOV-HO1; credit PRs declare scope `credit` (GOV-RV2), the exit PR `exit` (GOV-RV3). | [DERIVED GOV-HQ9, hq/issue_pull.py, GOV-HO1]; gating [DECISION ADR-0026] |
 | M1-R5 | Evidence: all M1 evidence uses RC-DEV, RC-SIM, DS-FIX/DS-SYN or DS-DEV/DS-GATE-C; no held-out (DS-HO) evaluation in M1 (AC-T1 needs none; KPI-G41 budget untouched). L1 credits carry no threshold; the L2 credits of M1 (ML-C23 via KPI-12 suite, ML-C19 via KPI-11 F) use thresholds already on `main` (GOV-DOR3, ML-R5). F3 research WPs carry ADR-0013 fields (GOV-DOR2). | [SOURCE ML-R5, KPI-G40, KPI-G41, ADR-0013]; [DERIVED AC-T1] |
@@ -127,7 +127,7 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 | WP-M1-22 | Screen the corpus, freeze split/v1 and report harness self-consistency (ML-C23 L1/L2) | qa | P0 | yes | F3 | DR-N06 | 14, 15, 17, 21 | — | hq:hold; cto enqueues (GOV-HQ9) |
 | WP-M1-23 | Implement the usn-rcsim wrapper with PID-in-scope check, host-hygiene sampling and KPI-11 (a)/(d) checks | implement | P0 | yes | F4 | DR-N07a, DR-EX01 part 1 | 03 | 24 | planned; blocked-by sequences |
 | WP-M1-25 | Measure KPI-11 (a) and (d) on the host and propose ML-C19 L1 (DR-EX01 part 1) | qa | P0 | yes | F4 | DR-N07a, DR-EX01 | 23 | — | hq:hold; cto enqueues (GOV-HQ9) |
-| WP-M1-26 | Admit free DS-FIX/B-CAL songs, fetch them by hash and implement the B-CAL v0 workload | implement | P0 | no | F4 | DR-N07b, DR-DS02, DR-DX06, DR-DX07 | 23, 29, 47 | 31 | planned; blocked-by sequences |
+| WP-M1-26 | Admit free DS-FIX/B-CAL songs, fetch them by hash and implement the B-CAL v0 workload | implement | P0 | no | F4 | DR-N07b, DR-DS02, DR-DX06, DR-DX07 | 23, 29 | 31 | planned; blocked-by sequences |
 | WP-M1-27 | Measure KPI-11 (b) with B-CAL v0 and propose ML-C19 L2 (DR-EX01 part 2) | qa | P0 | yes | F4 | DR-N07b, DR-EX01 part 2 | 25, 26 | — | hq:hold; cto enqueues (GOV-HQ9) |
 | WP-M1-28 | Scan product-stack candidates, pre-screen licences and shortlist two stack bundles | research | P0 | no | X | DR-N09 | — · owner: OQ-25, OQ-27 | — | hq:hold; cto enqueues (GOV-HQ9) |
 | WP-M1-29 | Scan F3, live-pitch and runtime candidates, evaluation datasets and free vocal songs; pre-screen licences | research | P0 | no | X | DR-N09, DR-DS01..DR-DS03 | — · owner: OQ-27 | 30 | hq:hold; cto enqueues (GOV-HQ9) |
@@ -642,8 +642,8 @@ absorbs:
 traces: DR-N07b, DR-DS02, DR-DX06, DR-DX07, metrics.md §2.3 step 2, KPI-11 (b), ADR-0027, DR-M14 (reuse)
 goal: Freely licensed songs are usable without committing media, and a fixed hash-pinned calibration workload exists for KPI-11 (b) and the later RC-SIM-CAL script.
 deliverables:
-- docs/legal/third-party.md rows for the admitted songs (ADR-0027 (c)); tools/fixtures/free-songs.yaml (URL, SHA-256, licence, attribution); usn-fixtures fetch into $USN_WORK_DIR/cache by hash; attribution notice if required
-- 'usn-rcsim bcal --version v0: CPU-only inference of the candidate designated by WP-M1-47 on 3 admitted songs + the WP-M1-23 micro-benchmarks; fixed threads/seed; model from USN_MODEL_DIR via the committed model manifest'
+- docs/legal/third-party.md rows for the admitted songs (ADR-0027 (c)) and the B-CAL v0 model unless already admitted (ADR-0027 (b)); tools/fixtures/free-songs.yaml (URL, SHA-256, licence, attribution); usn-fixtures fetch into $USN_WORK_DIR/cache by hash; attribution notice if required
+- 'usn-rcsim bcal --version v0: CPU-only inference of the candidate designated by WP-M1-29 on 3 admitted songs + the WP-M1-23 micro-benchmarks; fixed threads/seed; model from USN_MODEL_DIR via the committed model manifest'
 acceptance:
 - Register rows complete; fetch verifies the hash and fails closed; CI skips network tests with a notice when offline
 - Workload definition deterministic (model and song hashes recorded), CPU-only, runs inside usn-rcsim on the host, documented for RC-SIM-CAL reuse
@@ -651,7 +651,6 @@ validation: Unit tests with a stub model + host smoke log; GOV-RV1 legal row.
 depends_on:
 - WP-M1-23
 - WP-M1-29
-- WP-M1-47
 dor: ready
 host_execution: M1-R2
 corpus: none
@@ -732,14 +731,15 @@ strand: X
 absorbs:
 - WP-M1-30
 traces: DR-N09, DR-TE06..DR-TE11, DR-DS01..DR-DS03, TCN-05..TCN-10, TCN-13, DR-TC01, DR-TC10, ADR-0011, ADR-0023, OQ-27, R-02, R-10, R-14
-goal: Every strand, the live-pitch/runtime decisions and the fixture/B-CAL songs have licence-screened shortlists before anything is used.
+goal: Every strand, the live-pitch/runtime decisions and the fixture/B-CAL songs have licence-screened shortlists before anything is used; the B-CAL v0 candidate is designated so WP-M1-26 does not wait for WP-M1-47.
 deliverables:
 - 'technology-candidates.md TCN-05..10 and TCN-13: code licence, weights licence, training-data terms, size, CPU feasibility, admissible/eval-only/excluded'
-- 'docs/development/research/f3-shortlist.md: per strand (ST1, ST2, ST3-A, ST3-R), live pitch, offline reference tracker and runtime a ranked L1 shortlist (<= 3 + classical baseline)'
+- 'docs/development/research/f3-shortlist.md: per strand (ST1, ST2, ST3-A, ST3-R), live pitch, offline reference tracker and runtime a ranked L1 shortlist (<= 3 + classical baseline); B-CAL v0 candidate designated: one admissible (not eval-only, ADR-0023), CPU-feasible strand candidate with weights URL + SHA-256 and licence finding (DR-DX07, metrics.md §2.3 step 2)'
 - 'docs/development/research/free-songs-shortlist.md: >= 5 songs with lead vocal (CC BY / BY-SA / CC0), URL, licence evidence, attribution, SHA-256; DS-MT and singing-dataset findings (eval-only status)'
 acceptance:
 - Weights AND training-data terms checked per candidate; NC/research-only marked eval-only (ADR-0023); GPL per OQ-27 default
 - Per strand >= 1 admissible candidate or a stated gap; >= 3 songs suitable for B-CAL v0 (else the gap is recorded and B-CAL v0 uses synthetic audio)
+- B-CAL v0 candidate designated (admissible, not eval-only, CPU-only feasible); if none qualifies the gap is recorded and the cto re-plans (WP-M1-26 then waits for the WP-M1-47 designation)
 - Timebox 1 research job (+1 cto extension)
 validation: GOV-RV1 legal row; primary citations only.
 depends_on: []
@@ -1056,11 +1056,11 @@ strand: F3
 absorbs:
 - WP-M1-48
 traces: DR-N13, DR-EX07, ML-C11 L1, SP-K1 (a), SP-A1.3, SP-K8, SP-K9, SR-LA3, DR-HW01, AC-T1 row 3, R-04, R-20, R-24, ADR-0011, ADR-0013, ADR-0023
-goal: ML-C11 reaches L1 with a resource profile; the SP-K1 baseline method is fixed; one admissible candidate feeds ST2/ST3-A and B-CAL v0.
+goal: ML-C11 reaches L1 with a resource profile; the SP-K1 baseline method is fixed; one admissible candidate feeds ST2/ST3-A.
 deliverables:
 - experiments/DR-EX07-st1/ README (ADR-0013 fields)
 - SP-A1.3 classical baseline + <= 3 shortlisted candidates (WP-M1-29; register rows, eval-only allowed per ADR-0023) run CPU-only on DS-DEV or a stated stratified DS-DEV sample; stems under USN_WORK_DIR (FLAC); VLI paired against the baseline; indicative SP-K8/SP-K9 in RC-SIM LC-0 on >= 3 songs; committed model manifest (DR-DX07)
-- docs/evidence/reports/st1-l1.md; maturity-levels.md §4 ML-C11 -> L1 (GOV-V2); SP-K1 baseline method named for WP-M1-41; stem source for WP-M1-49/50 and B-CAL v0 candidate (admissible, not eval-only) designated
+- docs/evidence/reports/st1-l1.md; maturity-levels.md §4 ML-C11 -> L1 (GOV-V2); SP-K1 baseline method named for WP-M1-41; stem source for WP-M1-49/50 designated (the B-CAL v0 candidate is designated by WP-M1-29)
 acceptance:
 - usn-work headroom checked before runs (R-24); DS-DEV only (M1-R5)
 - L1 met per maturity-levels.md §5 ML-C11 L1; VLI with n, CI, strata, residual-bias note, KPI-G42 stamps
@@ -1339,7 +1339,7 @@ The `Depends on` column of §4.1 (= `depends_on` in §4.2) is authoritative; the
 | ID | Chain | WPs | Marker |
 |---|---|---|---|
 | M1-CP-A | Product path (stack → playable loop) | 02 → 03 → {23, 32, 05} → {33 ∥ 35} → 37 → 52 → 54 → 56 → 57 → 61; feeders 28 → 33/35; 11 → 54. Slices need the usable wrapper (23), not the KPI-11 evidence run (25). | [HYPOTHESIS] 8 edges to the playable loop (57) |
-| M1-CP-B | ML-T1 path | 02 → 03 → 05 → 09 → 11 → 16 → {15, 17, 21} → 22 → 47 → {49 ∥ 50}; 12 → 14 (OQ-03) → 22; 47 → 26 → 27; 47 → 41; → 61 | [HYPOTHESIS] 11 edges to 61 via 26/27; dominated by OQ-03 timing and research/qa latency |
+| M1-CP-B | ML-T1 path | 02 → 03 → 05 → 09 → 11 → 16 → {15, 17, 21} → 22 → 47 → {49 ∥ 50}; 12 → 14 (OQ-03) → 22; B-CAL branch 03 → 23 → 25 → 27 and {23, 29} → 26 → 27 (independent of 47); 47 → 41; → 61 | [HYPOTHESIS] 10 edges to 61 via 47 → 49/50; dominated by OQ-03 timing and research/qa latency |
 | M1-CP-L | Research/qa latency (R-34) | 13 of the 37 WPs are research/qa, 7 of them on CP-B (14, 22, 25, 27, 47, 49, 50). Without GOV-H2/GOV-H8 each waits about 3 cto cycles (enqueue after dependency merge, review via cto-cycle step 3, merge/close) instead of being pulled and monitored automatically. | [HYPOTHESIS] |
 | M1-CP-U | Largest uncertainties | OQ-03 answer (CP-B); DR-EX02 gates and the OQ-25 window (CP-A); KPI-11 (a) on the host (B-CAL path) | [HYPOTHESIS] |
 
@@ -1364,7 +1364,8 @@ flowchart LR
   subgraph F4[F4 measurement]
     03 --> 23[23 rcsim] --> 25[25 ML-C19 L1] --> 27[27 ML-C19 L2] --> 61
     03 --> 32[32 AT-02]
-    47 --> 26[26 songs + B-CAL] --> 27
+    23 --> 26[26 songs + B-CAL] --> 27
+    29 --> 26
   end
   subgraph F1[F1 player + stack]
     23 --> 33[33 slice A]
@@ -1391,10 +1392,10 @@ flowchart LR
 | X | 01, 28 ∥ 29 at activation; 61 last; 60 only after OQ-16 consent | none (not WIP-limited) | [DERIVED §4.1] |
 | F2 | 05 → 09 → 11 ∥ 12 → 14 (needs OQ-03); 07 after 05 + 09 | DR-N02/N03, then DR-N04 | [DERIVED DR-N02..N04] |
 | F3 | 02 → 03; 16 (after 11) → 15 ∥ 17 ∥ 21 → 22 → 47 → 49 ∥ 50 | DR-N01, DR-N05, DR-N06, DR-N13, then DR-N14 ∥ DR-N15 | [DERIVED DR §12 critical path] |
-| F4 | 23 → 25; 32; later 26 → 27 (after 47) | DR-N07a, then DR-N07b | [DERIVED DR-N07a, DR-N07b] |
+| F4 | 23 → 25; 32; 26 (after 23, 29) → 27 | DR-N07a, then DR-N07b | [DERIVED DR-N07a, DR-N07b] |
 | F1 | 33 ∥ 35 (after 23, 28, 32, 05) → 37 → 52 → 54 → 56 → 57; lookahead: 38 → 40 (P1); 42 → 43 (P1); 41 after 47 | DR-N10, then DR-N18 | [DERIVED DR-N10, DR-N18, SR-LA2]; F1 ownership of DR-N10 [DECISION ADR-0026] |
 
-Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 23, 32} → W3 {09, 25, 33, 35} → W4 {07, 11, 12, 37} → W5 {14 (OQ-03), 16, 38, 52} → W6 {15, 17, 21, 42, 54} → W7 {22, 43, 56} → W8 {40, 47, 57} → W9 {26, 41, 49, 50} → W10 {27} → W11 {61}.
+Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 23, 32} → W3 {09, 25, 26, 33, 35} → W4 {07, 11, 12, 27, 37} → W5 {14 (OQ-03), 16, 38, 52} → W6 {15, 17, 21, 42, 54} → W7 {22, 43, 56} → W8 {40, 47, 57} → W9 {41, 49, 50} → W10 {61}.
 
 ## 7. Responsibilities
 

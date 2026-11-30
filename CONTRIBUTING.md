@@ -24,7 +24,7 @@ Thanks for your interest! This file is the single source of truth for contributi
 
 - Small and focused; review your own diff first.
 - Describe what and why; reference issues and IDs.
-- Run `scripts/check.sh` locally; it must pass (REUSE licence lint, Markdown link check, media/model-weight guard). CI runs the same gate (`ci-ok`).
+- Run `scripts/check.sh` locally; it must pass (REUSE licence lint, Markdown link check, media/model-weight guard, UltraStar song-file guard). CI runs the same gate (`ci-ok`).
 - Decisions are documented as ADRs in `docs/decisions/`; update affected docs in the same PR.
 
 ## Licence of contributions
@@ -35,7 +35,7 @@ Inbound = outbound: code is licensed under [EUPL-1.2](LICENSE), documentation an
 
 - Never commit copyrighted music, lyrics, song files, audio/video or covers.
 - Never commit model weights without a register entry.
-- Any third-party addition (library, model, dataset, asset) needs an entry in [docs/legal/third-party.md](docs/legal/third-party.md) first.
+- Third-party additions in the register scope ([docs/legal/third-party.md](docs/legal/third-party.md) §Register scope, ADR-0027) need a register entry before use; dev/build/test tools are covered by the lockfile and the licence check.
 
 ## Bugs and feature proposals
 

@@ -2,8 +2,8 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.4
-date: 2026-11-29
+version: 0.5
+date: 2026-11-30
 depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023]
 traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14, OQ-17]
 prefix: DR-
@@ -414,7 +414,7 @@ All experiments run as HQ research/qa jobs under ADR-0013 (served capability, hy
 
 | ID | ML-F | Hypothesis | Method | KPI | RC / LC / DS | Timebox | Decision unblocked | Stop criterion (specific) | Fallback |
 |---|---|---|---|---|---|---|---|---|---|
-| DR-EX01 | ML-F1 | RC-SIM v0.1 limits are effective for host-executed processes; ballast gives single-thread fidelity; runs are reproducible. | Part 1 (DR-N07a): wrapper (DR-IF12); KPI-11 (a) incl. PID-in-scope check and (d); record iGPU device-selection variables for rendering. Part 2 (DR-N07b): KPI-11 (b) with B-CAL v0 once freely licensed B-CAL songs (DR-DS02) and one strand candidate (DR-N13) exist. | KPI-11 | RC-SIM; B-CAL v0 on DS-FIX | S–M (part 1) + S (part 2) | part 1: ML-C19 L1, measurement basis for DR-AD01; both: ML-C19 L2, AC-T1 row 2, every L4 | KPI-11 (a) fails after one fix round → escalate mechanism change (ADR-0018 revisit) | Profile without iGPU, documented (ML-F1) |
+| DR-EX01 | ML-F1 | RC-SIM v0.1 limits are effective for host-executed processes; ballast gives single-thread fidelity; runs are reproducible. | Part 1 (DR-N07a): wrapper (DR-IF12); KPI-11 (a) incl. PID-in-scope check and (d); record iGPU device-selection variables for rendering. Part 2 (DR-N07b): KPI-11 (b) with B-CAL v0 once freely licensed B-CAL songs (DR-DS02) are admitted and one strand candidate is designated by the DR-N09 scan. | KPI-11 | RC-SIM; B-CAL v0 on DS-FIX | S–M (part 1) + S (part 2) | part 1: ML-C19 L1, measurement basis for DR-AD01; both: ML-C19 L2, AC-T1 row 2, every L4 | KPI-11 (a) fails after one fix round → escalate mechanism change (ADR-0018 revisit) | Profile without iGPU, documented (ML-F1) |
 | DR-EX02 | ML-F3 (platform), ML-F2 (latency part) | At least one stack bundle renders a note highway + live pitch at 1080p60 in nested Gamescope on the iGPU, with controller input, duplex audio, a translated screen and observable xruns, and its dev build runs on the host. | Vertical slice per bundle: 2 bundles from the DR-TE01/02 shortlist by default, a 3rd only if both fail a gate. Play a DS-FIX song, capture via AT-02, show pitch (simplest classical method), navigate by controller, one de/en screen; check host-runnability of the dev build (bundled/relocatable libraries or host-side user toolchain; ADR-0021); measure in RC-DEV; RC-SIM numbers are indicative only. The winning slice seeds the walking skeleton (DR-N18). | TL-K5 (indicative), KPI-01.FB, peak RSS (TL-K8), frametime distribution (diagnostic only, ANA-56), KPI-08 subset | RC-DEV, RC-SIM (indicative); DS-FIX | M per bundle (default 2) | DR-AD01 | Bundle fails the TC01/TC09 gate, is not host-runnable, or xruns are not observable → drop bundle | ML-A9 desktop path stays available |
 | DR-EX03 | ML-F3 (audio) | The chosen audio API level gives stable duplex at a quantum compatible with KPI-01.FB F and reports xruns and device timestamps. | AT-02 virtual loopback scripts (PipeWire virtual source/sink); click/tone stimuli; quantum sweep; AT-03 when OQ-18 cable exists. | KPI-01.RTL/FB, TL-K5 | RC-DEV, RC-SIM LC-1 | M (shared with EX02) | DR-TE03 within DR-AD01; ML-C18 L1/L2 | No library exposes xruns → measure via capture discontinuity only and record limitation | backend-reported latency (AT-02 fallback) |
 | DR-EX04 | ML-F2 | A classical pitch method meets TL-K4.S F with acceptable feedback latency and small CPU share in RC-SIM; neural small models only if classical misses F. | Offline + streaming evaluation on DS-SYN tones/voice and DS-REC-R; octave-error report; CPU in RC-SIM LC-1. | TL-K4.S, TL-K3.S (reported), KPI-01.FB, CPU share | RC-DEV, RC-SIM LC-1 | M | DR-AD02; ML-C2 L2 (not a DR-AD01 prerequisite) | Two iterations below noise; CPU share prevents LC-1 F | next candidate; coarser pitch classes (ML-F2 fallback) |
@@ -449,7 +449,7 @@ All experiments run as HQ research/qa jobs under ADR-0013 (served capability, hy
 | DR-DX10 | Experiment hygiene | Each `experiments/DR-EXnn-<slug>/` has a README with ADR-0013 fields, the command to reproduce, links to evidence reports; spike code is not imported by product or tools. | [DECISION ADR-0022] |
 | DR-DX11 | Long measurement runs | RC-SIM long exposures (TL-K5 Q ≥ 10 h) are split and scheduled overnight via HQ; host-hygiene verdict decides validity (metrics.md §2.2). | [SOURCE metrics.md §2.2] |
 
-### 6.1 Command surface [PROPOSAL; names fixed by DR-N01/Task 7]
+### 6.1 Command surface [PROPOSAL; names fixed by DR-N01/docs/planning/milestone-NN.md]
 
 | Command | Purpose |
 |---|---|
@@ -552,12 +552,12 @@ MVP proposal for the CEO (SR-DP01, OQ-17): ML-P2 as MVP, one singer at a time, c
 | DR-DEP13 | VM-08 thresholds (AC-T1 row 4) | Scoring reference (ML-C3 L1) | technical | no | cto-confirmed provisional values | SR-05 b, SR-LA2 |
 | DR-DEP14 | DS-CUR screening | ML-F4 evidence (DR-EX05) | technical | yes (ML-D29) | — | ML-D29 |
 | DR-DEP15 | Strand L1 | Licence pre-screen of candidates (DR-N09) | organisational | yes for use of a candidate | — | DR-TC01 |
-| DR-DEP16 | All implementation | HQ project activation by owner; governance (Task 6) and milestone plan (Task 7) | organisational | yes | — | ADR-0010 |
+| DR-DEP16 | All implementation | HQ project activation by owner; governance (docs/governance/governance.md) and milestone plan (docs/planning/milestone-NN.md) | organisational | yes | — | ADR-0010 |
 | DR-DEP17 | ML-P2 gate | Owner NUC session (≈ 1–2 h) | owner | yes for release | — | VM-06 |
 
 ## 12. Near-term initiatives (through ML-T1 / ML-P1)
 
-Priority: P0 start immediately (no product stack, no owner input needed except where noted) · P1 next · P2 after DR-AD01 · P3 closure. Task 7 derives work packages directly from these rows and splits combined HQ kinds (e.g. "implement + qa") into one job per kind. Rows moved out of the near term keep a stub with their new ID. All rows [PROPOSAL].
+Priority: P0 start immediately (no product stack, no owner input needed except where noted) · P1 next · P2 after DR-AD01 · P3 closure. The milestone plan (docs/planning/milestone-NN.md) derives work packages directly from these rows and splits combined HQ kinds (e.g. "implement + qa") into one job per kind. Rows moved out of the near term keep a stub with their new ID. All rows [PROPOSAL].
 
 | ID | Prio | Initiative | Outcome | Acceptance reference | Depends on | Size | HQ kind | SR target / sync | SUB |
 |---|---|---|---|---|---|---|---|---|---|
@@ -568,7 +568,7 @@ Priority: P0 start immediately (no product stack, no owner input needed except w
 | DR-N05 | P0 | Evaluation harness core | Ground-truth derivation (SP-C2); metric implementations SP-K2..K4 (+ hooks for K5..K7) with KATs; report builder with KPI-G42 stamps (DR-IF13); held-out ledger | KPI-12 suite green on DS-FIX | DR-N01, DR-N02, DR-N03 | L | implement | SR-H1.F3 · SR-SY-T1 | SUB11 |
 | DR-N06 | P1 | DS-CUR screening + frozen split v1 | Screening procedure with frozen screening tool (distinct from candidates) and parameters; stratification; split/v1 committed; residual-bias note (R-07) | ML-C23 L2 (AC-T1 row 1) | DR-N04, DR-N05 | M | implement + qa | SR-H1.F3 · SR-SY-T1 | SUB11 |
 | DR-N07a | P0 | RC-SIM wrapper (DR-EX01 part 1) | `usn-rcsim` per DR-IF12: scope, taskset, SCHED_IDLE ballast, PID-in-scope check, hygiene sampling, cgroup/DRM readouts, iGPU device-selection variables recorded | KPI-11 F (a) (incl. scope membership) and (d); ML-C19 L1 | DR-N01 | S–M | implement + qa | SR-H1.F4 · SR-SY-T1 | SUB12 |
-| DR-N07b | P1 | RC-SIM reproducibility with B-CAL v0 (DR-EX01 part 2) | B-CAL v0 workload (one strand candidate on freely licensed DS-FIX songs + micro-benchmarks); 5-run CV | KPI-11 F (b); with DR-N07a: ML-C19 L2, AC-T1 row 2 | DR-N07a, DR-N09 (DR-DS02 songs admitted), DR-N13 (one candidate) | S | qa | SR-H1.F4 · SR-SY-T1 | SUB12 |
+| DR-N07b | P1 | RC-SIM reproducibility with B-CAL v0 (DR-EX01 part 2) | B-CAL v0 workload (one strand candidate on freely licensed DS-FIX songs + micro-benchmarks); 5-run CV | KPI-11 F (b); with DR-N07a: ML-C19 L2, AC-T1 row 2 | DR-N07a, DR-N09 (DR-DS02 songs admitted; B-CAL v0 candidate designated) | S | qa | SR-H1.F4 · SR-SY-T1 | SUB12 |
 | DR-N08 | — | Moved to DR-M14 (RC-SIM-CAL owner script, with the MVP gate package) | — | — | — | — | — | — | — |
 | DR-N09 | P0 | Technology scan + licence pre-screen | Shortlists for DR-TE01..11, DR-TE13, DR-DS01..03 with code/weights/training-data licence findings, maintenance status, size; candidate rows marked eval-only/admissible/excluded; research note under docs/development/research/ | DR-TC01 applied to every candidate used in DR-EX02..11; no register row before admission | — | M | research | SR-H1.F3/F4 · SR-SY-T1 | all |
 | DR-N10 | P1 | Product-stack spikes (DR-EX02 + DR-EX03) → DR-AD01 | 2 stack slices by default (a 3rd only if both fail a gate); host-runnability checked per bundle; RC-SIM numbers indicative; stack ADR (language, UI framework, audio library, decoding, i18n); the winning slice seeds DR-N18 | DR-AD01 ADR with evidence; OQ-25 default/veto handled | DR-N07a, DR-N09, DR-N02; OQ-25 (via DR-N32) | L | research + implement | SR-H1.F1/F4 · SR-SY-P1 | SUB01, 04, 09, 10 |
@@ -641,5 +641,5 @@ Parallel start set (P0, no dependency between them except DR-N01 first): DR-N01,
 | ID | Rule | Marker |
 |---|---|---|
 | DR-U1 | Update when: an experiment concludes (§5 row → result link), an ADR of §3.3 is taken (row → ADR link, default removed), a capability level changes the critical path, a horizon becomes active (SR-U2: refine §13 rows to §12 grain), an OQ in §11 is answered. Owner: cto. | [PROPOSAL] basis SR-U1..U4 |
-| DR-U2 | Near-term rows (§12) are consumed by the milestone plan (docs/planning/, Task 7); the plan references DR-N IDs and does not restate content. | [DERIVED ADR-0008] |
+| DR-U2 | Near-term rows (§12) are consumed by the milestone plan (docs/planning/milestone-NN.md); the plan references DR-N IDs and does not restate content. | [DERIVED ADR-0008] |
 | DR-U3 | Feedback of experiment findings: DR-EX result → this document (§3.3/§5) → strategic-roadmap.md / maturity-levels.md / hoshin matrices per SR-U3 and catchball SP-91; process detail docs/governance/process.md GOV-FB1..FB6. | [SOURCE CEO-15]; [PROPOSAL] |

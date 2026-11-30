@@ -663,10 +663,9 @@ work_packages:
   depends_on:
   - WP-M1-23
   - WP-M1-29
-  - WP-M1-47
   delivery: issue-puller
   backlog_state: planned
-  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-26; sequenced by GitHub blocked-by (WP-M1-23, WP-M1-29, WP-M1-47).
+  backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-26; sequenced by GitHub blocked-by (WP-M1-23, WP-M1-29).
   body: |
     ### Goal / outcome
     Freely licensed songs are usable without committing media, and a fixed hash-pinned calibration workload exists for KPI-11 (b) and the later RC-SIM-CAL script.
@@ -686,7 +685,6 @@ work_packages:
     ### Dependencies
     - WP-M1-23 (GitHub blocked-by)
     - WP-M1-29 (GitHub blocked-by)
-    - WP-M1-47 (GitHub blocked-by)
 
     ### Definition of ready
     DoR status: ready (checked in the plan, GOV-DOR1..5).
@@ -787,7 +785,7 @@ work_packages:
   backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-29 at activation; PR uses Refs #N; cto closes the issue after merge.'
   body: |
     ### Goal / outcome
-    Every strand, the live-pitch/runtime decisions and the fixture/B-CAL songs have licence-screened shortlists before anything is used.
+    Every strand, the live-pitch/runtime decisions and the fixture/B-CAL songs have licence-screened shortlists before anything is used; the B-CAL v0 candidate is designated so WP-M1-26 does not wait for WP-M1-47.
 
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-29 (authoritative).
 
@@ -797,6 +795,7 @@ work_packages:
     ### Acceptance criteria
     - Weights AND training-data terms checked per candidate; NC/research-only marked eval-only (ADR-0023); GPL per OQ-27 default
     - Per strand >= 1 admissible candidate or a stated gap; >= 3 songs suitable for B-CAL v0 (else the gap is recorded and B-CAL v0 uses synthetic audio)
+    - B-CAL v0 candidate designated (admissible, not eval-only, CPU-only feasible); if none qualifies the gap is recorded and the cto re-plans (WP-M1-26 then waits for the WP-M1-47 designation)
     - Timebox 1 research job (+1 cto extension)
 
     ### HQ job kind
@@ -1197,7 +1196,7 @@ work_packages:
   backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-47 once WP-M1-22, WP-M1-17, WP-M1-29, WP-M1-25 are merged; PR uses Refs #N; cto closes the issue after merge.'
   body: |
     ### Goal / outcome
-    ML-C11 reaches L1 with a resource profile; the SP-K1 baseline method is fixed; one admissible candidate feeds ST2/ST3-A and B-CAL v0.
+    ML-C11 reaches L1 with a resource profile; the SP-K1 baseline method is fixed; one admissible candidate feeds ST2/ST3-A.
 
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-47 (authoritative).
 

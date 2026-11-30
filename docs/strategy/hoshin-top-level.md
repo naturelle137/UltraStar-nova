@@ -2,9 +2,9 @@
 id: hoshin-top-level
 title: Top-level Hoshin X-matrix (level 1, BZ1 + BZ2)
 status: approved
-version: 0.2
-date: 2026-11-29
-depends_on: [src-00, src-03, src-04, src-05, src-06, ADR-0004, ADR-0005, ADR-0009]
+version: 0.3
+date: 2026-11-30
+depends_on: [src-00, src-01, src-03, src-04, src-05, src-06, ADR-0004, ADR-0005, ADR-0009]
 traces: [HKS-03, HKS-46, BZ-08, BZ-13, BZ-11, BZ-12, BZ-16, BZ-17, BZ-18, BZ-19, FLD-07, FLD-08, FLD-09, FLD-10, CEO-04, CEO-10]
 prefix: TL-
 ---
@@ -23,6 +23,24 @@ prefix: TL-
 | TL-05 | Topics outside BZ1/BZ2 get no TL-P now: music videos and online sources (FLD-37/38, VIS-25/26, trigger HKS-33), platforms after Linux (FLD-62; architecture must not block them, SYS-27), new game modes (FLD-20), 8 GB class (C-03). They are handled only where they contribute to BZ1/BZ2 or a guardrail. | [DERIVED BZ-31, HKS-05, CEO-53] |
 | TL-06 | Quadrant mapping: S = breakthrough objectives (south), M = maturity objectives (west), P = improvement priorities (north), K = KPIs / targets to improve (east), R = resources/owners. | [DERIVED HKS-03, ADR-0005] |
 | TL-07 | Correlation legend for all tables: ● strong · ○ medium · △ weak · blank = none. For P×R: ● accountable lead · ○ contributes · △ consulted / accepts. | [DERIVED ADR-0008] |
+
+TL-0V Vision trace (src-01 → this matrix; where the content splits, the parts are listed):
+
+| ID | VIS (content) | Carried by | Marker |
+|---|---|---|---|
+| TL-0V1 | VIS-05, VIS-12, VIS-13, VIS-41, VIS-49 (mission: free, open, free of charge, non-commercial common good) | Guardrails TL-04 (free/open source, free of charge) | [DERIVED src-01] |
+| TL-0V2 | VIS-42..VIS-44 (music files outside the promise; users obtain songs lawfully) | TL-04 (lawful music use); corpus outside repo ADR-0006 | [DERIVED src-01] |
+| TL-0V3 | VIS-06, VIS-09, VIS-20 (mission/principle: music, shared fun, points, competition, game feel) | F1: TL-P1 | [DERIVED src-01] |
+| TL-0V4 | VIS-08 (mission: classic scoring game + modern software and AI) | TL-P1 (scoring game), TL-P4 (AI) | [DERIVED src-01] |
+| TL-0V5 | VIS-21, VIS-22 (proven principles kept where convincing; new scoring methods/modes) | TL-P1; new modes no TL-P now (TL-05), perspective SR-Z8 | [DERIVED src-01] |
+| TL-0V6 | VIS-07, VIS-10, VIS-14, VIS-16, VIS-19, VIS-30 (singing, not preparation; nearly any song at the push of a button; one music file suffices; largely automatic) | BZ1; F3: TL-P4; VIS-16 song folder also TL-P3; VIS-19 real-time part TL-M5/TL-M6 | [DERIVED src-01] |
+| TL-0V7 | VIS-17 (AI recognises vocals, melody, pitch, rhythm, lyrics, timing) | BZ1; F3: TL-P4 | [DERIVED src-01] |
+| TL-0V8 | VIS-18 (generates accompaniment; scores as immediately as possible) | TL-P4 (accompaniment); TL-P2 and BZ2 (scoring) | [DERIVED src-01] |
+| TL-0V9 | VIS-23, VIS-24 (own collection as library; search, organise, compile evenings) | F2: TL-P3 | [DERIVED src-01] |
+| TL-0V10 | VIS-25, VIS-26, VIS-29 (online sources, music video, every lawful source) | No TL-P now (TL-05); perspectives SR-Z1, SR-Z2 (F2 lead) | [DERIVED src-01, TL-05] |
+| TL-0V11 | VIS-15, VIS-27, VIS-28 (cross-platform; independent of platforms, proprietary services, special hardware; affordable compact hardware) | F4: TL-P5; VIS-27 also TL-04 (technology openness); VIS-28 also BZ2; VIS-15 "without prepared song files" also BZ1 | [DERIVED src-01] |
+| TL-0V12 | VIS-31, VIS-52, VIS-53 (one click to the first note; near-delay-free analysis and streaming are long-term, not a precondition) | BZ1 time-to-first-line criterion; TL-M5, TL-M6; streaming part SR-Z2; not a precondition (TL-05, CEO-53) | [DERIVED src-01] |
+| TL-0V13 | VIS-36, VIS-37, VIS-38, VIS-39, VIS-40, VIS-45, VIS-51 (formats not fixed; evolutionary start; solo developer; feasibility open) | TL-04 (evolutionary development, resource realism); TL-M1 basis (VIS-36); feasibility proof TL-P6 | [DERIVED src-01] |
 
 ## 1. (S) Breakthrough objectives
 
@@ -181,5 +199,5 @@ Full SP↔TL correlation tables: [hoshin-song-processing.md](hoshin-song-process
 
 | ID | Rule | Marker |
 |---|---|---|
-| TL-11 | Update this matrix when: a TL-M is reached or re-cut (Task 2 doc), KPI values change (metrics.md), a feasibility question HKS-16..20 is answered, or a level-2 trigger occurs. Owner: cto; approval of changes to S or P: CEO. | [PROPOSAL] basis CEO-16 |
+| TL-11 | Update this matrix when: a TL-M is reached or re-cut (maturity-levels.md), KPI values change (metrics.md), a feasibility question HKS-16..20 is answered, or a level-2 trigger occurs. Owner: cto; approval of changes to S or P: CEO. | [PROPOSAL] basis CEO-16 |
 | TL-12 | Catchball with level 2: SP evidence → cto proposal to adjust TL-K targets or TL-M cuts → CEO approval only for S/P changes (rule SP-91 in hoshin-song-processing). | [PROPOSAL] basis CEO-16, CEO-54 |

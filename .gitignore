@@ -44,8 +44,21 @@ build/
 corpus/
 data/
 runs/
-# Model weights
+# Model weights / tensor dumps
 *.onnx
 *.pt
+*.pth
 *.safetensors
 *.ckpt
+*.gguf
+*.h5
+*.tflite
+*.npz
+# Raster images (covers, video stills); allowed only in assets/brand/
+*.jpg
+*.jpeg
+*.webp
+!/assets/brand/**/*.jpg
+!/assets/brand/**/*.jpeg
+!/assets/brand/**/*.webp
+# UltraStar song .txt files (#BPM: header) are blocked by scripts/check.sh (d); allowed only under tests/fixtures/

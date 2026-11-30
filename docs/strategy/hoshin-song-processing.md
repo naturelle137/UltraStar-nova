@@ -2,8 +2,8 @@
 id: hoshin-song-processing
 title: Level-2 Hoshin X-matrix – automatic song preparation (F3)
 status: approved
-version: 0.2
-date: 2026-11-29
+version: 0.3
+date: 2026-11-30
 depends_on: [src-00, src-02, src-04, src-05, src-06, hoshin-top-level, ADR-0004, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013]
 traces: [HKS-04, HKS-13, HKS-14, HKS-16..30, CEO-10, C-10, FLD-45..58, FLD-84..91, FLD-96..98, BZ-08..19, BZ-27, ANA-19..27, ANA-38, ANA-83]
 prefix: SP-
@@ -423,7 +423,7 @@ SSOT for the policy: ADR-0012. Storage and commit rules: ADR-0006, docs/legal/th
 | HKS-17 | Which processing steps can be combined? | ST1→ST2/ST3, ST2↔ST3, ST4 | Pipeline comparisons: mix vs stem input, sequential vs joint methods, note-informed alignment; summed resource profile (SP-K9). | Pipeline architecture ADR; data model OQ-14. | OQ-08 |
 | HKS-18 | Which functions offline, which at runtime? | ST5 × ST1–ST4 | SP-K8..K10 per method in NUC simulation profile and dev-PC class, standalone and under BZ-19 concurrency. | ST5 path; preparation/playback decoupling (C-12); performance classes (SYS-23); FLD-91. | OQ-09 |
 | HKS-19 | Which quality losses / resource demands are acceptable? | all | Quality-vs-resource curves per candidate; sensitivity of SP-K6 to degraded SP-K2/K3/K4; owner acceptance sample at gate. | Thresholds in metrics.md; CEO product-quality acceptance. | OQ-10 |
-| HKS-20 | Which paths remain sensible without full real-time? | ST5 (all) | Outcomes of SP-P10 spike and SP-P11 checkpoints; SP-K10 trend. | Keep offline/partial-live product plan (SP-F9/F10); roadmap alternative path (Task 4). | OQ-11 |
+| HKS-20 | Which paths remain sensible without full real-time? | ST5 (all) | Outcomes of SP-P10 spike and SP-P11 checkpoints; SP-K10 trend. | Keep offline/partial-live product plan (SP-F9/F10); roadmap alternative path (strategic-roadmap.md SR-DP09, SR-DP10). | OQ-11 |
 
 ## 13. Anti-research guardrail
 

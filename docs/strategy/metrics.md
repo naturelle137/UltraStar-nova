@@ -2,8 +2,8 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.3
-date: 2026-11-29
+version: 0.4
+date: 2026-11-30
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32, OQ-06, OQ-15]
 prefix: KPI- (new metrics KPI-nn; rules KPI-Gnn). Also RC- (reference conditions), LC- (load conditions), AT- (audio test conditions), DS- (data sets), VM- (validation methods), OA- (owner acceptance items), AC- (milestone acceptance checklists), TH- (threshold classes)
@@ -1109,3 +1109,4 @@ Change log
 | 0.1 | 2026-11-29 | Initial version (Task 3), including independent-review fixes (judgement forms, VM-01 suites, RC-SIM ballast and hygiene, B-CAL v0, held-out cap, triggered items). |
 | 0.2 | 2026-11-29 | Task 4 consistency fixes: AC-V3 checklist (ML-V3); AC-T1 row 5 (ML-F4 before screening, ML-D29); VM-08 fallback clarification (provisional values at ML-T1 exit, replaceable before ML-T2 judging). No threshold changed. |
 | 0.3 | 2026-11-30 | Task 5 review: editorial pointer replacements (VM-02 report location, TL-K1 test-automation interface, §2.2 GPU rendering/compute pointers), no semantic change. KPI-11 version 2: procedure (a) adds a scope-membership check (every measured PID in the scope cgroup, else the run is invalid); §2.2 row "Scope membership" (ADR-0021, R-25). No threshold changed. |
+| 0.4 | 2026-11-30 | Editorial/consistency (final cross-cutting review): front-matter date aligned with the 0.3 change-log row; no threshold change. |

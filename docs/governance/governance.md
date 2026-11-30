@@ -2,8 +2,8 @@
 id: governance
 title: Governance – roles, decision rights, escalation, owner input, decision templates, Agent HQ mapping, scaling
 status: approved
-version: 0.2
-date: 2026-11-29
+version: 0.3
+date: 2026-11-30
 depends_on: [src-00, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, development-roadmap, process, ADR-0004, ADR-0009, ADR-0010, ADR-0013, ADR-0014, ADR-0016, ADR-0018, ADR-0019, ADR-0024, ADR-0025]
 traces: [CEO-15, CEO-16, CEO-35, CEO-57, CEO-58, CEO-59, CEO-61, CEO-70, C-18, TL-R0..TL-R6, TL-11, TL-12, SP-90, SP-91, ML-91, ML-A1, ML-A5, KPI-G31, KPI-G33, SR-DP01..SR-DP13, SR-PR9, OQ-25, R-23]
 prefix: GOV-
@@ -124,10 +124,10 @@ Rule: classify every decision by this table before acting. CEO classes are exact
 
 | ID | Change | Where | Why | Needed by |
 |---|---|---|---|---|
-| GOV-H1 | Register project: `status = "paused"`, `issue_pull = true`, `issue_required_check = "ci-ok"`, `merge = "auto"`, `base = "main"`, `gate = "scripts/check.sh"`, `toolbox = ""` until DR-N01 creates `usn-dev`, weight per new-project playbook default; `notes`: "Read AGENTS.md → docs/README.md → docs/governance/ → docs/planning/ (current milestone). Corpus outside repo (USN_CORPUS_DIR). Measured runs on host in RC-SIM. research/qa WPs keep label hq:hold until the cto enqueues the job; their PRs use Refs #N (governance GOV-HQ9)." | `config/portfolio.toml` | CEO-35, ADR-0010 | registration |
+| GOV-H1 | Register project: `status = "paused"`, `issue_pull = true`, `issue_required_check = "ci-ok"`, `merge = "auto"`, `base = "main"`, `gate = "scripts/check.sh"`, `toolbox = ""` until DR-N01 creates `usn-dev`, weight per new-project playbook default; `notes`: "Read AGENTS.md → docs/README.md → current milestone plan (docs/planning/) and the WP → only the IDs it references (GOV-KM1). Corpus outside repo (USN_CORPUS_DIR). Measured runs on host in RC-SIM. research/qa WPs keep label hq:hold until the cto enqueues the job; their PRs use Refs #N (governance GOV-HQ9)." | `config/portfolio.toml` | CEO-35, ADR-0010 | registration |
 | GOV-H2 | Allow `issue_kind` research and qa in the issue puller (roles exist); then GOV-HQ9 interim rule is deleted. | `hq/issue_pull.py` | Half the H1 WPs are research/qa (DR-N04..N15) | before many research WPs are queued |
 | GOV-H3 | Per-project routing override or cto rule: `docs` jobs touching docs/strategy, docs/governance, docs/planning not local-first. | `config/hq.toml` routing or `roles/cto.md` | ID/marker/SSOT discipline; local docs model is a 9B model. Needed for issue-pulled `docs` WPs touching SSOT docs; planning `docs` jobs already run with `--model opus` (GOV-HQ7) | activation |
-| GOV-H5 | Repository setup at registration: labels `hq:hold`, `hq:ready`, `decision`, `work-package`, `bug`, `severity: blocker`, `severity: critical`; branch protection `ci-ok`, 0 approvals, auto-merge, delete-branch-on-merge (ADR-0010). | GitHub (maintainer action, HQ §11) | Puller/monitor semantics | registration |
+| GOV-H5 | Repository setup at registration: labels `hq:hold`, `hq:ready`, `decision`, `work-package`, `bug`, `severity: blocker`, `severity: critical`; branch protection `ci-ok`, 0 approvals, auto-merge, delete-branch-on-merge (ADR-0010); enable GitHub private vulnerability reporting (SECURITY.md). | GitHub (maintainer action, HQ §11) | Puller/monitor semantics | registration |
 | GOV-H6 | Optional: `hq escalate --no-default` for blocking items, instead of the reversible-hold recommendation of GOV-ES4. | `hq/cli.py`, `hq/core.py` | Clearer state for blocking items | optional |
 | GOV-H7 | CEO decision, presented in the first owner bundle (GOV-OB1 a): HQ §1 exception "owner tasks explicitly assigned or accepted by the CEO for a project". | `org/ceo-directives.md` (CEO) | GOV-HQ4 / C-19 | first owner bundle |
 | GOV-H8 | PR-monitor ownership for PRs of research, qa and docs jobs (review → one fix → merge as for implement/fix). | `hq/pr_monitor.py` | Avoids waiting for the next cto cycle (GOV-HQ9) | before many research/qa WPs are queued |

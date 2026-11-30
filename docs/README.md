@@ -30,6 +30,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | KPIs, targets, measurement, acceptance | strategy/metrics.md (KPI-, TL-K, SP-K SSOT) | approved |
 | Integrated strategic roadmap | strategy/strategic-roadmap.md (SR-) | approved |
 | Development roadmap | development/development-roadmap.md (DR-) | approved |
+| Technology candidates under evaluation (research note) | development/research/technology-candidates.md (TCN-) | draft |
 | Governance and process | governance/governance.md, governance/process.md (GOV-) | approved |
 | Operational plan (current milestone M1; WP-M1-) | planning/README.md → planning/milestone-01.md (+ milestone-01-issues.yaml) | approved |
 | CEO brief, language, licensing, principles | sources/src-00-ceo-brief.md | source |
@@ -45,12 +46,31 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 ## ID scheme
 Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV- (see sources/README.md). Labels: F1–F4, BZ1, BZ2. Decisions: ADR-NNNN. Registers: OQ-, R-, TD-. Contradictions: C-NN.
 
+### ID prefix → defining file
+
+| Prefix | Defining file |
+|---|---|
+| CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV- | sources/src-00 … src-07 (register: sources/README.md) |
+| C-NN | sources/README.md (contradiction log) |
+| TL- (except TL-K*) | strategy/hoshin-top-level.md |
+| SP- (except SP-K*) | strategy/hoshin-song-processing.md |
+| ML- | strategy/maturity-levels.md |
+| KPI-, TL-K*, SP-K* (definitions, thresholds), AC-, VM-, OA-, DS-, RC-, LC-, AT-, TH- | strategy/metrics.md |
+| SR- | strategy/strategic-roadmap.md |
+| DR- | development/development-roadmap.md |
+| TCN- | development/research/technology-candidates.md |
+| GOV- | governance/governance.md (roles, decision rights, escalation, HQ mapping) and governance/process.md (planning, DoR/DoD, validation, reviews, gates) |
+| M1-, WP-M1-, OB-, RP- | planning/milestone-01.md |
+| PL- | planning/README.md |
+| ADR-NNNN | decisions/NNNN-*.md (index: decisions/README.md) |
+| OQ-, R-, TD- | registers/open-questions.md, registers/risks.md, registers/technical-debt.md |
+
 ## Glossary
 
 | Term | Meaning |
 |---|---|
 | Development platform / dev PC | Linux Bazzite-DX, i9-10900K, 32 GB, RX 6900 XT (SYS-02..06). Runs all autonomous work and measurements. |
-| Reference platform | ASUS NUC RNUC14MLK2500002 class, 16 GB, Intel iGPU, Bazzite + Gamescope (SYS-08..13, SYS-30). Product goals are judged against it. |
+| Reference platform | ASUS NUC RNUC14MLK2500002 class, 16 GB, Intel iGPU, Bazzite + Gamescope (SYS-08..13, SYS-30). Product goals are judged against it. CPU per OQ-01 unverified; RC-SIM assumes N250-class [HYPOTHESIS, R-20]. |
 | NUC simulation profile | Resource-restricted execution profile on the dev PC that approximates the reference platform (ADR-0009). |
 | Corpus | ~500 owner-provided UltraStar songs outside the repo (`USN_CORPUS_DIR`, ADR-0006). |
 | Classic song | Song with a manually authored UltraStar .txt (existing format). |

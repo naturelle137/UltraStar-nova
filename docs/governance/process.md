@@ -2,8 +2,8 @@
 id: process
 title: Process – planning cadence, DoR/DoD, acceptance, quality and validation, release gates, risk/change/ADR/debt, knowledge and handover, reports, feedback loop
 status: approved
-version: 0.2
-date: 2026-11-29
+version: 0.3
+date: 2026-11-30
 depends_on: [governance, src-00, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, development-roadmap, ADR-0002, ADR-0006, ADR-0009, ADR-0012, ADR-0013, ADR-0014, ADR-0016, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025]
 traces: [CEO-15, CEO-16, CEO-50, CEO-54, CEO-57, CEO-58, CEO-61, ML-01, ML-07, ML-R1..ML-R9, ML-E1..ML-E7, ML-90, ML-91, KPI-G05..G13, KPI-G31, KPI-G40..G44, KPI-G90, VM-06, VM-10, SR-R0, SR-U1..SR-U6, SR-PR3, SR-PR10, DR-U1..DR-U3, DR-REL-R1..R3, TL-11, TL-12, SP-R1..SP-R6, SP-90, SP-91]
 prefix: GOV-
@@ -18,7 +18,7 @@ Roles, decision classes (GOV-DR*), escalation (GOV-ES*) and HQ mapping (GOV-HQ*)
 | ID | Level | Trigger (no calendar cadence, ADR-0005) | Who / HQ vehicle | Output | Marker |
 |---|---|---|---|---|---|
 | GOV-P1 | Strategic review | Event-driven, no calendar cadence: ML milestone exit or loss (SR-U1, ML-R9/ML-R3); horizon activation (SR-U2); failed feasibility proof or ADR-0013 stop (SR-U3); CEO decision/OQ answer (SR-U4); milestone-cut or level-2 trigger (SR-U5) | cto plan cycle decides; enqueues one `docs` job (runs as writer; `--model opus`, governance GOV-HQ7) whose brief names the delegated cto decisions | Doc updates within authority per GOV-FB; CEO proposals into the next bundle (GOV-OB1) | triggers [DERIVED SR-U1..U5]; cadence [DECISION ADR-0024] |
-| GOV-P2 | Operational planning | Plan close (current `docs/planning/milestone-NN.md` exit conditions met), or the plan has fewer executable WPs than HQ `issue_buffer` and no further WP can be cut from it | cto plan cycle decides the WP cut and priorities; one `docs` job (as GOV-P1) writes the plan, creates the WP issues (`work_package` + `hq:hold`, governance GOV-HQ9) with "blocked by" links and drafts the owner bundle; the next cto plan cycle adds backlog rows (`agent-hq/org/issue-backlog.json`) and removes `hq:hold` per DoR | Next milestone plan from DR §12/§13 rows (DR-U2) in the Task 7 format; WP issues; owner bundle (GOV-OB1b); TD budget (GOV-TD3) | [DERIVED DR-U2, SR-U2]; [DECISION ADR-0024] |
+| GOV-P2 | Operational planning | Plan close (current `docs/planning/milestone-NN.md` exit conditions met), or the plan has fewer executable WPs than HQ `issue_buffer` and no further WP can be cut from it | cto plan cycle decides the WP cut and priorities; one `docs` job (as GOV-P1) writes the plan, creates the WP issues (`work-package` + `hq:hold`, governance GOV-HQ9) with "blocked by" links and drafts the owner bundle; the next cto plan cycle adds backlog rows (`agent-hq/org/issue-backlog.json`) and removes `hq:hold` per DoR; a WP whose DoR the plan confirms is created without `hq:hold` (GOV-HQ9, ADR-0026) | Next milestone plan from DR §12/§13 rows (DR-U2) in the milestone-01.md format (PL-1, ADR-0026); WP issues; owner bundle (GOV-OB1b); TD budget (GOV-TD3) | [DERIVED DR-U2, SR-U2]; [DECISION ADR-0024] |
 | GOV-P3 | Continuous delivery | Always while the HQ project is `active` | HQ cto cycle (`playbooks/cto-cycle.md`), issue puller, PR monitor | Issue → job → PR → one review → auto-merge on `ci-ok` | [SOURCE ADR-0010, HQ §10/§11] |
 | GOV-P4 | HQ weekly strategy | HQ schedule | HQ `strategy` job | Checks the project works on its most valuable item (SR-PR3); no doc output unless a GOV-P1 trigger holds | [SOURCE HQ playbooks/strategy.md] |
 
@@ -43,9 +43,9 @@ Roles, decision classes (GOV-DR*), escalation (GOV-ES*) and HQ mapping (GOV-HQ*)
 
 | ID | Criterion | Basis | Marker |
 |---|---|---|---|
-| GOV-DOD1 | `scripts/check.sh` green locally; `ci-ok` green on the final head. Tests prove behaviour (HQ DoD). | CONTRIBUTING.md, HQ AGENTS.md | [SOURCE] |
+| GOV-DOD1 | `scripts/check.sh` green locally; `ci-ok` green on the final head; every commit signed off (DCO, `git commit -s`). Tests prove behaviour (HQ DoD). | CONTRIBUTING.md, HQ AGENTS.md | [SOURCE] |
 | GOV-DOD2 | Copyrighted songs, lyrics, UltraStar song .txt files, audio, video and covers are never committed; only tooling, lyric-free manifests and aggregated metrics; per-song outputs under `USN_WORK_DIR`. Media/model-weight extensions blocked by `.gitignore`/`check.sh`; exceptions need a `!` pattern and a register entry. | ADR-0006, docs/legal/third-party.md | [SOURCE] |
-| GOV-DOD3 | Every third-party item in the register scope of ADR-0027 has a complete register row before use; eval-only items marked (ADR-0023); dev/build/test tools are covered by the committed lockfile and the automated licence check in `scripts/check.sh`/CI. | docs/legal/third-party.md, ADR-0027 | [SOURCE]; scope [DECISION ADR-0027] |
+| GOV-DOD3 | Every third-party item in the register scope of ADR-0027 has a complete register row before use; eval-only items marked (ADR-0023); dev/build/test tools are covered by the committed lockfile and the automated licence check in `scripts/check.sh`/CI (licence check delivered by WP-M1-02; until then tool dependencies are limited to those added by WP-M1-02 itself). | docs/legal/third-party.md, ADR-0027 | [SOURCE]; scope [DECISION ADR-0027] |
 | GOV-DOD4 | UI code: no hard-coded user-facing strings; catalogue entries; KPI-09 suite green where it exists. | ADR-0002 | [SOURCE] |
 | GOV-DOD5 | Evidence-producing work: report under `docs/evidence/reports/` with KPI-G42 stamps and KPI-G12 content; held-out runs in the ledger; credit proposals per GOV-V1/V2. | ADR-0022, KPI-G12, KPI-G40, KPI-G42 | [SOURCE] |
 | GOV-DOD6 | Docs: status markers on substantive statements; IDs stable; SSOT respected (reference, not restate); affected docs and registers updated in the same PR; `[DECISION]` ↔ ADR; front-matter version bumped (GOV-FB6). | ADR-0008, CONTRIBUTING.md | [SOURCE] |
