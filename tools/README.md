@@ -12,3 +12,11 @@ One uv project (DR-DX03, ADR-0020). CPython 3.13 pinned in `.python-version`: ne
 | `scripts/check.sh` | full gate incl. step (f) tools |
 
 `licence-fixtures/` holds a negative test lockfile (fake NC package), not a dependency.
+
+| Command | Purpose |
+|---|---|
+| `usn-paths [VAR...]` | resolve `USN_CORPUS_DIR`/`USN_WORK_DIR`/`USN_MODEL_DIR`; unset, relative, in-repo or HQ-worktree path → exit 2 + JSON error (ADR-0021) |
+| `usn-work headroom --need GB [--reserve GB]` | exit 1 unless need + reserve (default 20 GB) is free in `USN_WORK_DIR` (R-24) |
+| `usn-work gc --dry-run\|--apply [--max-age-days N]` | delete runs older than N days (default 30) unless their id appears under `docs/evidence/` |
+| `usn-work new-run ID [CMD...]` | create `runs/ID/manifest.json` (run id, command, UTC stamp, git commit) |
+| `scripts/dev/setup-distrobox.sh [--dry-run]` | idempotent create/update of distrobox `usn-dev` (ADR-0021) |
