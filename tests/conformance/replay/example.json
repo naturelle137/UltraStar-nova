@@ -1,0 +1,14 @@
+{
+  "schema": "usn.replay/0",
+  "song_id": "synthetic-example",
+  "wav": "replay-example.perfect.wav",
+  "wav_sha256": "b2d0ec02ab12610418f90587865ec25f59fb8c15688b62d89210a77d3397ff75",
+  "truth": "replay-example.ref.json",
+  "tracker_version": "v1",
+  "source_kind": "synthetic",
+  "realism_note": "Pure synthetic tones; not representative of sung voice.",
+  "settings": {
+    "quantum": 1024,
+    "delay_ms": 100
+  }
+}
