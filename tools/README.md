@@ -20,3 +20,12 @@ One uv project (DR-DX03, ADR-0020). CPython 3.13 pinned in `.python-version`: ne
 | `usn-work gc --dry-run\|--apply [--max-age-days N]` | delete runs older than N days (default 30) unless their id appears under `docs/evidence/` |
 | `usn-work new-run ID [CMD...]` | create `runs/ID/manifest.json` (run id, command, UTC stamp, git commit) |
 | `scripts/dev/setup-distrobox.sh [--dry-run]` | idempotent create/update of distrobox `usn-dev` (ADR-0021) |
+
+| Command | Purpose |
+|---|---|
+| `usn-audio gen clicks\|tone OUT.wav [--seconds S] [--freq HZ]` | synthetic mono stimulus WAV (16-bit, 48 kHz) |
+| `usn-audio latency REF.wav CAPTURE.wav` | delay of capture vs reference from paired click onsets (JSON, ms) |
+| `usn-audio discontinuity CAPTURE.wav [--freq HZ]` | flag gaps/phase jumps in a captured steady tone (JSON events; exit 1 if any) |
+| `usn-audio at02 setup\|teardown` | idempotent PipeWire null sink `usn_at02_mic` (unmuted); product mic = `usn_at02_mic.monitor` (AT-02, metrics.md) |
+| `usn-audio at02 inject WAV` | play a WAV into the virtual mic |
+| `usn-audio at02 selftest [--delay-ms D] [--quantum N]` | inject stereo clicks (R delayed by D), record the monitor, fail if recovered delay is off by more than one quantum (default 1024 samples); needs host PipeWire + `USN_WORK_DIR`, not usn-dev |
