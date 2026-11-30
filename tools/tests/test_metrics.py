@@ -1,0 +1,329 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""usn.metrics: known-answer tests (hand-computed) for SP-K1 (a), SP-K2, SP-K3, SP-K4."""
+
+import json
+import math
+import re
+
+import pytest
+
+from usn import codec, fixtures, gt, metrics
+from usn.songmodel import REPO_ROOT
+
+
+def note(on, off, pitch=60, kind="normal", voice=0, line=0):
+    return {
+        "onset_s": on,
+        "offset_s": off,
+        "pitch": pitch,
+        "kind": kind,
+        "voice": voice,
+        "line": line,
+    }
+
+
+# ---------------------------------------------------------------- stamps, hooks, determinism
+def test_kpi_versions_match_metrics_md():
+    text = (REPO_ROOT / "docs" / "strategy" / "metrics.md").read_text(encoding="utf-8")
+    assert re.search(r"^version: (\S+)$", text, re.M).group(1) == metrics.METRICS_MD_VERSION
+    blocks = dict(re.findall(r"^id: (SP-K\d+)\nversion: (\d+)$", text, re.M))
+    for kpi, version in metrics.KPI_VERSIONS.items():
+        assert int(blocks[kpi]) == version
+
+
+def test_stamps_on_every_result():
+    ref = [note(0, 1)]
+    for res, kpi in (
+        (metrics.sp_k2([{"id": "a", "ref": ref, "gen": ref}]), "SP-K2"),
+        (metrics.sp_k3([{"id": "a", "ref": ref, "gen": ref}]), "SP-K3"),
+        (metrics.sp_k4([{"id": "a", "language": "de", "ref": ref, "aligned": ref}]), "SP-K4"),
+        (metrics.sp_k1_vli(ref, [0.0] * 800, [0.0] * 800, 8000), "SP-K1"),
+    ):
+        s = res["stamp"]
+        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, 1, "0.6")
+
+
+def test_hooks_fail_loudly():
+    for hook in (metrics.sp_k5, metrics.sp_k6, metrics.sp_k7):
+        with pytest.raises(metrics.MetricNotImplementedError):
+            hook()
+
+
+def test_rerun_deterministic():
+    ref = [note(i, i + 0.5, 60 + i) for i in range(6)]
+    gen = [note(i + 0.01 * i, i + 0.5, 61 + i) for i in range(6)]
+    songs = [{"id": f"s{k}", "ref": ref[k:], "gen": gen[k:]} for k in range(4)]
+    a = json.dumps(metrics.sp_k2(songs) | {"k3": metrics.sp_k3(songs)}, sort_keys=True)
+    b = json.dumps(metrics.sp_k2(songs) | {"k3": metrics.sp_k3(songs)}, sort_keys=True)
+    assert a == b
+
+
+def test_wilson_known_answers():
+    z2 = 1.959963984540054**2
+    assert metrics.wilson(0, 10) == pytest.approx((0.0, z2 / (10 + z2)))
+    assert metrics.wilson(10, 10) == pytest.approx((10 / (10 + z2), 1.0))
+    assert metrics.wilson(0, 0) is None
+
+
+def test_macro_and_bootstrap():
+    m = metrics.macro([0.5, 1.0, None])
+    assert (m["n"], m["n_undefined"], m["mean"]) == (2, 1, 0.75)
+    assert 0.5 <= m["ci95"][0] <= m["ci95"][1] <= 1.0
+    assert metrics.macro([None])["mean"] is None and metrics.macro([])["ci95"] is None
+    assert metrics.macro([0.3])["ci95"] == (0.3, 0.3)
+
+
+# ---------------------------------------------------------------- SP-K2
+def test_k2_known_answers_with_edge_and_octave():
+    ref = [
+        note(0, 1, 60),  # gen 61: +1 semitone = tolerance edge, match, not exact
+        note(1, 2, 62),  # gen 74: octave error (folded 0): match + octave error
+        note(2, 3, 50, kind="freestyle"),  # no pitch truth, ignored
+        note(3, 4, 65),  # gen 65 for half, 68 for half: 0.5 matched, 0.5 exact
+    ]
+    gen = [note(0, 1, 61), note(1, 2, 74), note(3, 3.5, 65), note(3.5, 4, 68)]
+    r = metrics.sp_k2_song(ref, gen)
+    assert r["voiced_s"] == 3
+    assert r["match"] == pytest.approx(2.5 / 3)
+    assert r["exact"] == pytest.approx(0.5 / 3)
+    assert r["octave_error"] == pytest.approx(1 / 3)
+    assert r["transposition_semitones"] == 0  # median of +1, 0, 0
+
+
+def test_k2_just_outside_tolerance():
+    r = metrics.sp_k2_song([note(0, 1, 60)], [note(0, 1, 61.01)])
+    assert r["match"] == 0 and r["exact"] == 0 and r["octave_error"] == 0
+    assert metrics.sp_k2_song([note(0, 1, 60)], [note(0, 1, 59)])["match"] == 1  # -1 edge
+    assert metrics.sp_k2_song([note(0, 1, 60)], [note(0, 1, 72.5)])["match"] == 1  # octave+0.5
+    assert metrics.sp_k2_song([note(0, 1, 60)], [note(0, 1, 49)])["octave_error"] == 1  # -11 → +1
+
+
+def test_k2_octave_error_not_counted_as_exact():
+    r = metrics.sp_k2_song([note(0, 1, 60)], [note(0, 1, 48)])
+    assert (r["match"], r["exact"], r["octave_error"]) == (1, 0, 1)
+    assert r["transposition_semitones"] == 0
+
+
+def test_k2_unvoiced_and_empty():
+    only_free = [note(0, 1, 0, kind="freestyle"), note(1, 2, 0, kind="rap")]
+    r = metrics.sp_k2_song(only_free, [note(0, 2, 60)])
+    assert r["voiced_s"] == 0 and r["match"] is None and r["exact"] is None
+    r = metrics.sp_k2_song([note(0, 1, 60)], [])
+    assert r["match"] == 0 and r["transposition_semitones"] is None
+    assert metrics.sp_k2_song([], [])["match"] is None
+    agg = metrics.sp_k2(
+        [
+            {"id": "u", "ref": only_free, "gen": []},
+            {"id": "a", "ref": [note(0, 1, 60)], "gen": [note(0, 1, 60)]},
+        ]
+    )
+    assert agg["macro"]["match"]["n"] == 1 and agg["macro"]["match"]["n_undefined"] == 1
+
+
+def test_k2_best_global_offset_diagnostic():
+    ref = [note(0, 1, 60), note(1, 2, 62)]
+    gen = [note(0.2, 1.2, 60), note(1.2, 2.2, 62)]
+    r = metrics.sp_k2_song(ref, gen)
+    assert r["match"] == pytest.approx(0.8)  # 0.8 s of each... 1.6 of 2.0
+    assert r["offset_s"] == pytest.approx(0.2)
+    assert r["match_after_offset"] == pytest.approx(1.0)
+
+
+def test_k2_macro_over_songs_not_notes():
+    long = [note(0, 10, 60)]
+    short = [note(0, 1, 60)]
+    songs = [
+        {"id": "long", "ref": long, "gen": long},
+        {"id": "short", "ref": short, "gen": [note(0, 1, 70)]},
+    ]
+    assert metrics.sp_k2(songs)["macro"]["match"]["mean"] == 0.5  # not 10/11
+
+
+# ---------------------------------------------------------------- SP-K3
+def test_k3_known_answers():
+    ref = [note(0, 0.5), note(1, 1.5), note(2, 2.5), note(3, 3.5)]
+    gen = [note(0.03, 0.53), note(1.05, 1.55), note(2.2, 2.7), note(4, 4.5)]
+    r = metrics.sp_k3_song(ref, gen)
+    assert r["n_matched"] == 3
+    assert r["median_abs_onset_ms"] == pytest.approx(50)  # 30, 50, 200
+    assert r["gap_error_ms"] == pytest.approx(50)
+    assert r["onset_f"] == pytest.approx(0.5)  # 30 and 50 ms (edge) hit, 200 ms not
+    assert (r["onset_precision"], r["onset_recall"]) == (0.5, 0.5)
+    assert r["tempo_ratio_error"] is None
+
+
+def test_k3_onset_tolerance_edge_and_just_outside():
+    ref = [note(1, 2)]
+    assert metrics.sp_k3_song(ref, [note(1.05, 2)])["onset_f"] == 1
+    assert metrics.sp_k3_song(ref, [note(1.0501, 2)])["onset_f"] == 0
+    assert metrics.sp_k3_song(ref, [note(0.95, 2)])["onset_f"] == 1  # early edge
+
+
+def test_k3_gap_error_signed_and_tempo():
+    ref = [note(0, 1), note(2, 3)]
+    r = metrics.sp_k3_song(ref, [note(-0.1, 0.9), note(1.9, 2.9)], bpm_ref=120, bpm_gen=126)
+    assert r["gap_error_ms"] == pytest.approx(-100) and r["abs_gap_error_ms"] == pytest.approx(100)
+    assert r["tempo_ratio_error"] == pytest.approx(0.05)
+
+
+def test_k3_empty():
+    ref = [note(0, 1)]
+    r = metrics.sp_k3_song(ref, [])
+    assert r["n_matched"] == 0 and r["median_abs_onset_ms"] is None and r["onset_f"] == 0
+    assert r["onset_precision"] is None and r["onset_recall"] == 0
+    assert metrics.sp_k3_song([], [])["onset_f"] is None
+
+
+def test_k3_song_shares_with_wilson():
+    exact = [note(0, 1), note(2, 3)]
+    songs = [
+        {"id": "ok", "ref": exact, "gen": [note(0.05, 1.05), note(2.05, 3.05)]},  # 50/50 edge
+        {"id": "late", "ref": exact, "gen": [note(0.2, 1.2), note(2.2, 3.2)]},  # 200/200
+        {"id": "none", "ref": exact, "gen": []},
+    ]
+    res = metrics.sp_k3(songs)
+    assert res["share_within"]["50"]["ok"] == 1 and res["share_within"]["100"]["ok"] == 1
+    assert res["share_within"]["50"]["share"] == pytest.approx(1 / 3)
+    assert res["share_within"]["50"]["ci95"] == pytest.approx(metrics.wilson(1, 3))
+    assert res["macro"]["median_abs_onset_ms"]["n"] == 2
+
+
+# ---------------------------------------------------------------- SP-K4
+REF4 = [note(0, 1, line=0), note(1, 2, line=0), note(2, 3, line=0)] + [
+    note(3 + i, 4 + i, line=1) for i in range(3)
+]
+
+
+def test_k4_known_answers_with_edges():
+    aligned = [
+        note(0.3, 1),  # syllable edge 0.3: hit
+        note(1.31, 2),  # 0.31: miss
+        note(2.0, 3),  # exact: hit
+        note(3.5, 4),  # line edge 0.5: line hit, syllable miss
+        note(4.0, 5),  # hit
+        None,  # not placed: miss
+    ]
+    r = metrics.sp_k4_song(REF4, aligned)
+    assert (r["n_syllables"], r["n_lines"]) == (6, 2)
+    assert r["syllable_share"] == pytest.approx(3 / 6)
+    assert r["line_share"] == 1.0
+    late = [n | {"onset_s": n["onset_s"] + 0.51} for n in REF4]
+    r = metrics.sp_k4_song(REF4, late)
+    assert r["syllable_share"] == 0 and r["line_share"] == 0  # 0.51 > both tolerances
+    assert (
+        metrics.sp_k4_song(REF4, [n | {"onset_s": n["onset_s"] + 0.4} for n in REF4])["line_share"]
+        == 1
+    )  # 0.4 <= 0.5 but > 0.3 for syllables
+
+
+def test_k4_voice_lines_counted_separately():
+    ref = [note(0, 1, voice=0, line=0), note(0, 1, voice=1, line=0), note(2, 3, voice=0, line=1)]
+    assert metrics.sp_k4_song(ref, ref)["n_lines"] == 3
+
+
+def test_k4_empty_and_length_mismatch():
+    r = metrics.sp_k4_song([], [])
+    assert r["syllable_share"] is None and r["line_share"] is None
+    with pytest.raises(ValueError):
+        metrics.sp_k4_song(REF4, REF4[:-1])
+
+
+def test_k4_per_language_aggregation():
+    perfect = [n | {"onset_s": n["onset_s"]} for n in REF4]
+    miss = [n | {"onset_s": n["onset_s"] + 5} for n in REF4]
+    songs = [{"id": f"de{i}", "language": "de", "ref": REF4, "aligned": perfect} for i in range(10)]
+    songs += [{"id": f"en{i}", "language": "en", "ref": REF4, "aligned": perfect} for i in range(9)]
+    songs += [{"id": "en9", "language": "en", "ref": REF4, "aligned": miss}]
+    songs += [{"id": "fr0", "language": "fr", "ref": REF4, "aligned": miss}]
+    pl = metrics.sp_k4(songs)["per_language"]
+    assert list(pl) == ["de", "en", "fr"]
+    assert pl["de"]["judged"] and pl["de"]["syllable_share"]["mean"] == 1
+    assert pl["en"]["judged"] and pl["en"]["syllable_share"]["mean"] == pytest.approx(0.9)
+    assert not pl["fr"]["judged"] and pl["fr"]["songs"] == 1 and pl["fr"]["line_share"]["mean"] == 0
+    songs9 = [s for s in songs if s["language"] != "en"] + [
+        s for s in songs if s["language"] == "en"
+    ][:9]
+    assert not metrics.sp_k4(songs9)["per_language"]["en"]["judged"]  # 9 < 10
+
+
+# ---------------------------------------------------------------- SP-K1 (a) VLI
+RATE = 8000
+
+
+def _tone(f, amp, n=RATE):
+    return [amp * math.sin(2 * math.pi * f * i / RATE) for i in range(n)]
+
+
+def _mix(vocal_gain):
+    """Mix = vocal (440 Hz + 2nd harmonic) + accompaniment (300 Hz); candidate accompaniment =
+    the 300 Hz part plus vocal_gain of the vocal (residual)."""
+    v = [a + b for a, b in zip(_tone(440, 0.4), _tone(880, 0.2), strict=True)]
+    acc = _tone(300, 0.3)
+    mix = [x + y for x, y in zip(v, acc, strict=True)]
+    cand = [x + vocal_gain * y for x, y in zip(acc, v, strict=True)]
+    return mix, cand
+
+
+def test_vli_known_answers():
+    ref = [note(0.1, 0.9, 69)]
+    mix, cand = _mix(1.0)
+    assert metrics.sp_k1_vli(ref, mix, cand, RATE)["vli_db"] == pytest.approx(0.0, abs=1e-9)
+    mix, cand = _mix(0.1)  # residual -20 dB amplitude-squared
+    r = metrics.sp_k1_vli(ref, mix, cand, RATE)
+    assert r["vli_db"] == pytest.approx(-20.0, abs=0.2)
+    assert r["frames"] == 16  # centres 0.10, 0.15, ..., 0.85 (0.90 is the exclusive offset)
+
+
+def test_vli_monotone_in_residual_level():
+    ref = [note(0.1, 0.9, 69)]
+    vli = []
+    for g in (0.0, 0.003, 0.03, 0.1, 0.3, 1.0):
+        mix, cand = _mix(g)
+        vli.append(metrics.sp_k1_vli(ref, mix, cand, RATE)["vli_db"])
+    assert all(a < b for a, b in zip(vli, vli[1:], strict=False)), vli
+    assert vli[0] < -50  # clean accompaniment: only window leakage remains
+
+
+def test_vli_undefined_without_frames():
+    mix, cand = _mix(0.5)
+    assert metrics.sp_k1_vli([], mix, cand, RATE)["vli_db"] is None
+    assert metrics.sp_k1_vli([note(0, 1, 0, kind="freestyle")], mix, cand, RATE)["frames"] == 0
+    assert metrics.sp_k1_vli([note(5, 6, 69)], mix, cand, RATE)["vli_db"] is None  # past the audio
+
+
+def test_vli_silent_signals_finite():
+    r = metrics.sp_k1_vli([note(0.1, 0.5, 69)], [0.0] * RATE, [0.0] * RATE, RATE)
+    assert r["vli_db"] == 0.0
+
+
+def test_vli_files_roundtrip(tmp_path):
+    from usn import audio
+
+    mix, cand = _mix(0.1)
+    audio.write_wav(tmp_path / "mix.wav", [mix], RATE)
+    audio.write_wav(tmp_path / "acc.wav", [cand], RATE)
+    ref = [note(0.1, 0.9, 69)]
+    r = metrics.sp_k1_vli_files(ref, tmp_path / "mix.wav", tmp_path / "acc.wav")
+    assert r["vli_db"] == pytest.approx(-20.0, abs=0.3)  # 16-bit quantisation
+    audio.write_wav(tmp_path / "x.wav", [cand], 16000)
+    with pytest.raises(ValueError):
+        metrics.sp_k1_vli_files(ref, tmp_path / "mix.wav", tmp_path / "x.wav")
+
+
+# ---------------------------------------------------------------- DS-SYN families via gt.derive
+def test_ds_syn_perfect_and_detune_pitch_known_answers():
+    song = fixtures.make_song(fixtures._rng(1, "m-k2"))
+    res = codec.parse(fixtures._encode(fixtures.render_txt(song, "m-k2"), "utf-8"))
+    assert res.model is not None
+    ann = gt.derive(res.model)
+    ref = ann["notes"]
+    assert metrics.sp_k2_song(ref, ref)["match"] == 1
+    assert metrics.sp_k3_song(ref, ref)["median_abs_onset_ms"] == 0
+    assert metrics.sp_k4_song(ref, ref)["syllable_share"] == 1
+    detuned = [n | {"pitch": n["pitch"] + 3} for n in ref]  # DS-SYN detune: +3 semitones
+    r = metrics.sp_k2_song(ref, detuned)
+    assert r["match"] == 0 and r["transposition_semitones"] == 3
+    up_octave = [n | {"pitch": n["pitch"] + 12} for n in ref]
+    r = metrics.sp_k2_song(ref, up_octave)
+    assert r["match"] == 1 and r["exact"] == 0 and r["octave_error"] == 1

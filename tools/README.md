@@ -71,3 +71,7 @@ Selection is a pure function of (manifest, seed, procedure version); written ver
 | `usn-conformance scoring --impl "CMD"` | run the scoring golden vectors against any `batch` implementation; exit 1 on any failure |
 | `usn-conformance kpi10` | KPI-10 F check: strict monotonicity of detune and shift families on 10 DS-SYN songs, silence ≤ 1 %; JSON report with rule version |
 | `usn-conformance seed-scoring` | rewrite the golden vectors (a test fails on drift) |
+
+## usn.metrics (WP-M1-17)
+
+Library, no CLI: `from usn import metrics`. Per KPI block in metrics.md §6.2 (versions stamped in every result, checked against metrics.md by a test): `sp_k2` (pitch match ±1 semitone octave-folded, exact and octave-error shares, transposition, share after best global offset), `sp_k3` (median |onset deviation|, GAP error, onset F at 50 ms, tempo ratio error, song shares ≤ 100/50 ms with Wilson CI), `sp_k4` (syllable ±0.3 s, line ±0.5 s, per language, `judged` only from 10 songs), `sp_k1_vli` / `sp_k1_vli_files` (SP-K1 (a) vocal leakage index in dB; analysis parameters `VLI_PARAMS` `[PROPOSAL]`). `sp_k5`..`sp_k7` raise `MetricNotImplementedError`. Inputs are `usn.gt` annotation notes; aggregation is macro over songs with a seeded song-level bootstrap (KPI-G08); same inputs give identical output.
