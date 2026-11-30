@@ -374,25 +374,29 @@ def _py(*args: str) -> list[str]:
     return [sys.executable, "-m", "usn.rcsim", *args]
 
 
-def kernel_main(argv: list[str]) -> int:
+def run_kernel(threads: int, iters: int) -> float:
     """Reference kernel: SHA-256 over a 64 KiB buffer (releases the GIL; scales with threads)."""
-    ap = argparse.ArgumentParser(prog="usn-rcsim _kernel")
-    ap.add_argument("--threads", type=int, default=1)
-    ap.add_argument("--iters", type=int, required=True)
-    a = ap.parse_args(argv)
     buf = os.urandom(65536)
 
     def work():
-        for _ in range(a.iters):
+        for _ in range(iters):
             hashlib.sha256(buf).digest()
 
-    ts = [threading.Thread(target=work) for _ in range(a.threads)]
+    ts = [threading.Thread(target=work) for _ in range(threads)]
     t0 = time.perf_counter()
     for t in ts:
         t.start()
     for t in ts:
         t.join()
-    print(json.dumps({"wall_s": time.perf_counter() - t0, "threads": a.threads}))
+    return time.perf_counter() - t0
+
+
+def kernel_main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="usn-rcsim _kernel")
+    ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--iters", type=int, required=True)
+    a = ap.parse_args(argv)
+    print(json.dumps({"wall_s": run_kernel(a.threads, a.iters), "threads": a.threads}))
     return 0
 
 
@@ -521,6 +525,10 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--no-ballast", action="store_true")
     c = sub.add_parser("check", help="usn-rcsim check --kpi11 a,d")
     c.add_argument("--kpi11", default="a,d")
+    b = sub.add_parser("bcal", help="usn-rcsim bcal --version v0 [--lc LC] [--run-id ID]")
+    b.add_argument("--version", required=True)
+    b.add_argument("--lc", default="LC-0")
+    b.add_argument("--run-id")
     cmd: list[str] = []
     if "--" in argv:
         i = argv.index("--")
@@ -541,6 +549,10 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(json.dumps({"ok": rec["valid"], **rec}))
         return rec["exit_code"] if rec["valid"] else EXIT_INVALID
+    if a.cmd == "bcal":
+        from usn import bcal
+
+        return bcal.bcal_cmd(cfg, work, a.version, a.lc, a.run_id)
     sel = {k.strip() for k in a.kpi11.split(",")}
     if not sel <= {"a", "d"}:
         ap.error("--kpi11 accepts a,d")
