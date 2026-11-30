@@ -193,9 +193,7 @@ def test_seeded_add_rename_remove_rescan_sequence(work, monkeypatch, seed):
             assert sid != lib.id_of(model.path[t]) and sid not in sids.values()
             sids[new] = sid
             cid = rng.choice(sorted(model.lists))
-            if model.lists[cid].count(new) == 0 and (
-                lib.store.members(cid) is not None
-            ):
+            if model.lists[cid].count(new) == 0 and (lib.store.members(cid) is not None):
                 kind = dict((c, k) for c, k, *_ in lib.store.lists())[cid]
                 if kind == "evening" or new not in model.lists[cid]:
                     lib.store.add(cid, sid)
