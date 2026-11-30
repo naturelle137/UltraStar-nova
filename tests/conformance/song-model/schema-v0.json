@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/naturelle137/UltraStar-nova/tests/conformance/song-model/schema-v0.json",
+  "title": "UltraStar nova song model v0 (DR-IF01)",
+  "description": "In-memory song model serialised as JSON. Song time in seconds is the primary axis; beat fields are the optional classic grid. Pitch is a MIDI number (classic pitch 0 = C4 = 60). Invariants the schema cannot express are listed in x-usn-invariants and checked by usn.songmodel.check_invariants.",
+  "type": "object",
+  "required": ["schema", "metadata", "media", "timing", "voices", "segments", "provenance"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "usn.song-model/0"},
+    "metadata": {
+      "type": "object",
+      "required": ["title", "artist", "language", "year", "genre"],
+      "additionalProperties": false,
+      "properties": {
+        "title": {"type": ["string", "null"]},
+        "artist": {"type": ["string", "null"]},
+        "language": {"type": ["string", "null"]},
+        "year": {"type": ["integer", "null"]},
+        "genre": {"type": ["string", "null"]}
+      }
+    },
+    "media": {
+      "type": "object",
+      "required": ["audio", "accompaniment", "video", "cover"],
+      "additionalProperties": false,
+      "properties": {
+        "audio": {"type": "string", "minLength": 1},
+        "accompaniment": {"type": ["string", "null"]},
+        "video": {"type": ["string", "null"]},
+        "cover": {"type": ["string", "null"]}
+      }
+    },
+    "timing": {
+      "type": "object",
+      "required": ["bpm", "beat_s", "gap_s", "start_s", "end_s", "video_gap_s", "preview_start_s", "medley"],
+      "additionalProperties": false,
+      "properties": {
+        "bpm": {"type": ["number", "null"], "exclusiveMinimum": 0, "description": "classic file BPM; null for songs without a beat grid"},
+        "beat_s": {"type": ["number", "null"], "exclusiveMinimum": 0, "description": "seconds per classic beat (15 / bpm)"},
+        "gap_s": {"type": "number"},
+        "start_s": {"type": ["number", "null"]},
+        "end_s": {"type": ["number", "null"]},
+        "video_gap_s": {"type": ["number", "null"]},
+        "preview_start_s": {"type": ["number", "null"]},
+        "medley": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "required": ["start_s", "end_s"],
+              "additionalProperties": false,
+              "properties": {"start_s": {"type": "number"}, "end_s": {"type": "number"}}
+            }
+          ]
+        }
+      }
+    },
+    "voices": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "lines"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["notes"],
+              "additionalProperties": false,
+              "properties": {"notes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/note"}}}
+            }
+          }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "description": "reduced segments (FLD-98); empty for classic data",
+      "items": {
+        "type": "object",
+        "required": ["start_s", "end_s", "reduction"],
+        "additionalProperties": false,
+        "properties": {
+          "start_s": {"type": "number"},
+          "end_s": {"type": "number"},
+          "reduction": {"enum": ["no-notes", "contour-only", "no-lyrics"]}
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["origin", "stamp", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "origin": {"enum": ["classic", "auto"]},
+        "stamp": {"type": ["string", "null"], "description": "pipeline/version stamp for auto data"},
+        "source": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "required": ["format", "format_version", "encoding"],
+              "additionalProperties": false,
+              "properties": {
+                "format": {"const": "ultrastar-txt"},
+                "format_version": {"type": ["string", "null"]},
+                "encoding": {"type": "string"}
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "note": {
+      "type": "object",
+      "required": ["start_s", "duration_s", "start_beat", "duration_beat", "pitch", "kind", "text", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "start_s": {"type": "number"},
+        "duration_s": {"type": "number", "exclusiveMinimum": 0},
+        "start_beat": {"type": ["integer", "null"]},
+        "duration_beat": {"type": ["integer", "null"], "minimum": 1},
+        "pitch": {"type": "number"},
+        "kind": {"enum": ["normal", "golden", "freestyle", "rap", "rap-golden"]},
+        "text": {"type": "string"},
+        "confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1}
+      }
+    }
+  },
+  "x-usn-invariants": [
+    {"id": "INV-ORDER", "text": "Notes within a voice are ordered by start_s (non-decreasing across lines)."},
+    {"id": "INV-NO-OVERLAP", "text": "Notes within a voice do not overlap (each start_s >= previous start_s + duration_s, tolerance 1e-6 s)."},
+    {"id": "INV-DURATION", "text": "Every note duration_s > 0."},
+    {"id": "INV-NFC", "text": "All text fields are Unicode NFC."},
+    {"id": "INV-CLASSIC-GRID", "text": "Classic data (provenance.origin = classic): beat fields set, confidence null, beat grid consistent with timing (start_s = gap_s + start_beat * beat_s within 1e-6 s)."},
+    {"id": "INV-VOICE-IDS", "text": "Voice ids are unique."}
+  ]
+}

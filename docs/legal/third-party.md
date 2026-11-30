@@ -34,4 +34,4 @@ Every item in the register scope must pass before a register entry is made and t
 - Copyrighted songs, lyrics, UltraStar song .txt files, audio, video and covers are NEVER committed.
 - The local evaluation corpus (~500 UltraStar songs owned by the project owner) lives outside the repo (env var USN_CORPUS_DIR).
 - Only tooling, lyric-free manifests (hashes, durations, metadata without lyrics) and aggregated metrics may be committed.
-- .gitignore and scripts/check.sh block media, image (outside assets/brand/) and model-weight extensions; exceptions need a `!` pattern and a register entry. scripts/check.sh also fails on tracked/staged text files with an UltraStar song header (line starting `#BPM:`) outside tests/fixtures/.
+- .gitignore and scripts/check.sh block media, image (outside assets/brand/) and model-weight extensions; exceptions need a `!` pattern and a register entry. scripts/check.sh also fails on tracked/staged text files with an UltraStar song header (line starting `#BPM:`) outside tests/fixtures/ and tests/conformance/ (generated synthetic cases only).

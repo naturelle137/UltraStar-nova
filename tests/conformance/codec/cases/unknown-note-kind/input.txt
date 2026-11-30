@@ -1,0 +1,20 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song unknown-note-kind
+#ARTIST:USN Fixture Generator
+#AUDIO:unknown-note-kind.wav
+#BPM:180
+#GAP:1510
+X 7 4 2 ba
+: 11 3 4 vu
+: 15 3 2 lu 
+: 19 6 3 da 
+- 25
+: 30 4 2 ra
+: 34 6 5 fe 
+: 40 4 4 fe 
+- 44
+: 49 3 4 so
+: 52 2 6 ra
+: 54 5 3 da
+: 59 3 0 da 
+E

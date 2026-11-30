@@ -25,3 +25,9 @@ One uv project (DR-DX03, ADR-0020). CPython 3.13 pinned in `.python-version`: ne
 |---|---|
 | `usn-fixtures generate --set ds-fix-txt [--seed S] [--out DIR]` | seeded DS-FIX classic `.txt` (every DR-IF02 variant class + defect cases, each with `oracle.json`); default out `tests/fixtures/txt/` (committed, synthetic text only); same seed → byte-identical |
 | `usn-fixtures generate --set ds-fix-audio [--seed S]` | harmonic-tone WAVs (48 kHz mono) + sync song (click markers + `sync-song.markers.json`) into `$USN_WORK_DIR/fixtures`; never committed. pytest fixture `ds_fix_audio` generates them into tmp on demand |
+
+| Command | Purpose |
+|---|---|
+| `usn-codec parse FILE.txt` | reference classic-codec verdict as JSON (`status`, `reasons[]`, song model v0 or null); exit 0 ok/warning, 1 fatal, 2 I/O error. CLI contract: `tests/conformance/codec/README.md` |
+| `usn-conformance codec --impl "CMD"` | run all `tests/conformance/codec/cases` against any command implementing that contract; exit 1 on any failure |
+| `usn-conformance seed [--seed S]` | rewrite the codec cases from the DS-FIX generator (a test fails on drift) |

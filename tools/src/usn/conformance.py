@@ -1,0 +1,232 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""usn-conformance: classic-codec conformance runner and case seeder (WP-M1-09, ADR-0022).
+
+  usn-conformance codec --impl "<command>"   run every case against any implementation of the
+                                             CLI contract (tests/conformance/codec/README.md)
+  usn-conformance seed [--seed N]            (re)write cases/ from the DS-FIX generator
+
+Cases: cases/<id>/input.txt plus expected.json (a song model v0; variants) or
+expected-reasons.json ({status, reasons[]}; defects). Standard library only.
+"""
+
+import argparse
+import json
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+from usn import fixtures
+from usn.paths import REPO_ROOT
+from usn.songmodel import TOLERANCE_S, verify_model
+
+CODEC_DIR = REPO_ROOT / "tests" / "conformance" / "codec"
+CASES_DIR = CODEC_DIR / "cases"
+TIMEOUT_S = 30
+
+
+def load_yaml_list(path: Path) -> list[dict]:
+    """Loader for the YAML subset used by the catalogues: a list of flat mappings whose values
+    are plain scalars, "double-quoted" strings or [flow, lists]; full-line # comments."""
+    items: list[dict] = []
+    for no, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        if raw.startswith("- "):
+            items.append({})
+            raw = "  " + raw[2:]
+        if not raw.startswith("  ") or not items:
+            raise ValueError(f"{path}:{no}: unsupported YAML")
+        key, sep, val = raw.strip().partition(":")
+        if not sep:
+            raise ValueError(f"{path}:{no}: expected 'key: value'")
+        val = val.strip()
+        if val.startswith("["):
+            inner = val.removeprefix("[").removesuffix("]").strip()
+            items[-1][key] = [v.strip() for v in inner.split(",")] if inner else []
+        elif len(val) > 1 and val.startswith('"') and val.endswith('"'):
+            items[-1][key] = val[1:-1]
+        else:
+            items[-1][key] = int(val) if val.lstrip("-").isdigit() else val
+    return items
+
+
+def approx_equal(a, b) -> bool:
+    """Deep equality; numbers within TOLERANCE_S, everything else exact."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, int | float) and isinstance(b, int | float):
+        return abs(a - b) <= TOLERANCE_S
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(approx_equal(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(map(approx_equal, a, b))
+    return a == b
+
+
+def _check_case(impl: list[str], case: Path) -> list[str]:
+    """Problems found for one case (empty = pass)."""
+    exp_model, exp_reasons = case / "expected.json", case / "expected-reasons.json"
+    if exp_model.exists() == exp_reasons.exists():
+        return ["case needs exactly one of expected.json / expected-reasons.json"]
+    try:
+        p = subprocess.run(
+            [*impl, "parse", str(case / "input.txt")],
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT_S,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return [f"implementation did not run: {e}"]
+    if p.returncode not in (0, 1):
+        return [f"exit code {p.returncode} (contract: 0 ok/warning, 1 fatal)"]
+    try:
+        out = json.loads(p.stdout)
+        status = out["status"]
+        codes = {r["code"] for r in out["reasons"]}
+        model = out["model"]
+    except (ValueError, KeyError, TypeError) as e:
+        return [f"stdout is not a contract verdict: {e!r}"]
+    if (p.returncode == 1) != (status == "fatal"):
+        return [f"exit code {p.returncode} contradicts status {status!r}"]
+    problems = []
+    if exp_reasons.exists():
+        want = json.loads(exp_reasons.read_text(encoding="utf-8"))
+        if status != want["status"]:
+            problems.append(f"status {status!r}, expected {want['status']!r}")
+        if codes != set(want["reasons"]):
+            problems.append(f"reasons {sorted(codes)}, expected {sorted(want['reasons'])}")
+        if status == "fatal" and model is not None:
+            problems.append("fatal verdict must carry model null")
+        if status == "warning" and not model:
+            problems.append("warning verdict must carry a model")
+    else:
+        if status != "ok" or codes:
+            problems.append(f"expected ok without reasons, got {status!r} {sorted(codes)}")
+        elif not approx_equal(model, json.loads(exp_model.read_text(encoding="utf-8"))):
+            problems.append("model differs from expected.json")
+    if model is not None and (errs := verify_model(model)):
+        problems.append(f"model violates song-model v0: {errs[:3]}")
+    return problems
+
+
+def run_codec(impl: list[str], cases_dir: Path = CASES_DIR) -> dict:
+    cases = sorted(d for d in cases_dir.iterdir() if d.is_dir())
+    failures = {c.name: probs for c in cases if (probs := _check_case(impl, c))}
+    return {"ok": not failures and bool(cases), "cases": len(cases), "failures": failures}
+
+
+# --- seeding (independent of the parser: derived from the DS-FIX oracle) ----------------
+
+_LEGACY_VERSION = ("header-legacy-mp3", "encoding-legacy-8bit")
+
+
+def expected_model(fid: str, om: dict) -> dict:
+    """Song model v0 for variant `fid` from its DS-FIX oracle model (absolute beats)."""
+    gap_s, beat_s = om["gap_ms"] / 1000, 15.0 / om["bpm"]
+
+    def at(beat: float) -> float:
+        return round(gap_s + beat * beat_s, 6)
+
+    timing = {"start_s": None, "end_s": None, "video_gap_s": None, "preview_start_s": None}
+    media = {"accompaniment": None, "video": None, "cover": None}
+    medley = None
+    if fid == "timing-tags":
+        timing |= {"start_s": 1.5, "end_s": 9.0, "video_gap_s": -0.5}
+        media["video"] = "timing-tags.mp4"
+    if fid == "medley-preview":
+        timing["preview_start_s"] = 2.5
+        medley = {"start_s": at(8), "end_s": at(40)}
+    voices = [
+        {
+            "id": f"P{i + 1}",
+            "lines": [
+                {
+                    "notes": [
+                        {
+                            "start_s": at(n["start"]),
+                            "duration_s": round(n["duration"] * beat_s, 6),
+                            "start_beat": n["start"],
+                            "duration_beat": n["duration"],
+                            "pitch": 60 + n["pitch"],
+                            "kind": n["kind"],
+                            "text": n["text"],
+                            "confidence": None,
+                        }
+                        for n in line
+                    ]
+                }
+                for line in v["lines"]
+            ],
+        }
+        for i, v in enumerate(om["voices"])
+    ]
+    return {
+        "schema": "usn.song-model/0",
+        "metadata": {
+            "title": f"Synthetic Song {fid}",
+            "artist": "USN Fixture Generator",
+            "language": None,
+            "year": None,
+            "genre": None,
+        },
+        "media": {"audio": f"{fid}.wav", **media},
+        "timing": {
+            "bpm": om["bpm"],
+            "beat_s": beat_s,
+            "gap_s": gap_s,
+            **timing,
+            "medley": medley,
+        },
+        "voices": voices,
+        "segments": [],
+        "provenance": {
+            "origin": "classic",
+            "stamp": None,
+            "source": {
+                "format": "ultrastar-txt",
+                "format_version": None if fid in _LEGACY_VERSION else "1.0.0",
+                "encoding": "cp1252" if fid in _LEGACY_VERSION else "utf-8",
+            },
+        },
+    }
+
+
+def seed_cases(out: Path = CASES_DIR, seed: int = fixtures.DEFAULT_SEED) -> list[str]:
+    ids = []
+    for fid, (data, oracle) in fixtures.txt_fixtures(seed).items():
+        d = out / fid
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "input.txt").write_bytes(data)
+        exp = oracle["expect"]
+        if oracle["class"] == "variant":
+            body = expected_model(fid, exp["model"])
+            name = "expected.json"
+        else:
+            body = {"status": exp["status"], "reasons": exp["reasons"]}
+            name = "expected-reasons.json"
+        (d / name).write_text(json.dumps(body, indent=2) + "\n", encoding="utf-8")
+        ids.append(fid)
+    return ids
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="usn-conformance")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("codec", help="run the classic-codec cases against an implementation")
+    c.add_argument("--impl", required=True, help="command implementing the CLI contract")
+    c.add_argument("--cases", type=Path, default=CASES_DIR)
+    s = sub.add_parser("seed", help="write cases/ from the DS-FIX generator")
+    s.add_argument("--seed", type=int, default=fixtures.DEFAULT_SEED)
+    a = ap.parse_args(argv)
+    if a.cmd == "seed":
+        print(json.dumps({"ok": True, "cases": len(seed_cases(seed=a.seed))}))
+        return 0
+    report = run_codec(shlex.split(a.impl), a.cases)
+    print(json.dumps(report, indent=2))
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

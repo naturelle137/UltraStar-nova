@@ -8,8 +8,8 @@ ds-fix-audio harmonic tone with light vibrato (48 kHz mono WAV, AT-01) from the 
              note sequences plus the sync song (click markers + marker JSON); written only
              under USN_WORK_DIR (never committed, check.sh guard).
 
-Same seed -> identical output. Only the standard library is used. The reason ids are seed
-values for the codec conformance suite (WP-M1-09 owns the catalogue).
+Same seed -> identical output. Only the standard library is used. The reason ids are the
+codes of the codec conformance catalogue (tests/conformance/codec/reason-codes.yaml).
 """
 
 import argparse
@@ -69,6 +69,9 @@ DEFECTS = {
     "overlapping-notes": ("warning", ["RC-TXT-NOTE-OVERLAP"]),
     "zero-duration": ("warning", ["RC-TXT-NOTE-ZERO-DURATION"]),
     "non-monotonic-start": ("fatal", ["RC-TXT-NOTE-ORDER"]),
+    "bpm-change-unsupported": ("fatal", ["RC-TXT-BPM-CHANGE-UNSUPPORTED"]),
+    "encoding-unsupported": ("fatal", ["RC-TXT-ENC-UNSUPPORTED"]),
+    "invalid-header-value": ("warning", ["RC-TXT-HDR-VALUE-INVALID"]),
 }
 
 
@@ -301,6 +304,12 @@ def _defect(fid: str, seed: int) -> bytes:
     elif fid == "non-monotonic-start":
         n1 = s.voices[0][0][1]
         lines[first_note + 1] = f": {max(0, s.voices[0][0][0].start - 3)} 2 {n1.pitch} {n1.text}"
+    elif fid == "bpm-change-unsupported":
+        lines.insert(first_note + 1, "B 12 140")
+    elif fid == "encoding-unsupported":
+        lines[0] = "#ENCODING:KLINGON"  # replaces #VERSION: a legacy file with an unknown charset
+    elif fid == "invalid-header-value":
+        lines.insert(he, "#START:soon")
     else:
         raise KeyError(fid)
     return _encode(lines, "utf-8")

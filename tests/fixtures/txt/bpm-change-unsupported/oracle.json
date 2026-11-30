@@ -1,0 +1,11 @@
+{
+  "id": "bpm-change-unsupported",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "fatal",
+    "reasons": [
+      "RC-TXT-BPM-CHANGE-UNSUPPORTED"
+    ]
+  }
+}

@@ -35,12 +35,12 @@ fi
 
 echo "== (d) Guard: no UltraStar song files"
 # A line starting with '#BPM:' is the UltraStar song header (song files carry lyrics/notes; never commit them).
-# Searches the index (tracked + staged content); generated fixtures under tests/fixtures/ are allowed.
-songs=$(git grep --cached -I -l -i -E '^#BPM:' -- . ':(exclude)tests/fixtures/' || true)
+# Searches the index (tracked + staged content); generated fixtures under tests/fixtures/ and conformance cases under tests/conformance/ are allowed.
+songs=$(git grep --cached -I -l -i -E '^#BPM:' -- . ':(exclude)tests/fixtures/' ':(exclude)tests/conformance/' || true)
 if [ -n "$songs" ]; then
-  echo "ERROR: UltraStar song header (#BPM:) found in tracked/staged files outside tests/fixtures/:" >&2
+  echo "ERROR: UltraStar song header (#BPM:) found in tracked/staged files outside tests/fixtures/ and tests/conformance/:" >&2
   echo "$songs" >&2
-  echo "Song .txt files stay outside the repo (USN_CORPUS_DIR/USN_WORK_DIR); generated fixtures go to tests/fixtures/. See docs/legal/third-party.md." >&2
+  echo "Song .txt files stay outside the repo (USN_CORPUS_DIR/USN_WORK_DIR); generated fixtures go to tests/fixtures/ or tests/conformance/. See docs/legal/third-party.md." >&2
   fail=1
 fi
 

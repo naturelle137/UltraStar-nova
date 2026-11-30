@@ -4,3 +4,4 @@
 *.pdf binary
 # Fixtures keep exact bytes (CRLF, BOM, legacy 8-bit encodings).
 tests/fixtures/txt/**/input.txt -text
+tests/conformance/codec/cases/**/input.txt -text
