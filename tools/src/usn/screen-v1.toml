@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# DS-CUR structural screening parameters, SP-C3 / ADR-0012 (WP-M1-21). FROZEN: a change is a new file
+# screen-vN.toml, never an edit (tests pin the sha256). Structural/consistency checks only; no
+# audio-based check in v1 (none would use a frozen tool distinct from every candidate). All values
+# are [PROPOSAL] (hoshin-song-processing.md SP-C3: screening criteria).
+procedure = "screen/1"
+
+[bpm]                      # file #BPM (UltraStar beats: 15 / bpm s per beat)
+min = 40.0
+max = 1200.0
+
+[gap]
+min_s = 0.0
+max_s = 60.0               # also must be below the audio duration when that is known
+
+[notes]
+min_count = 20             # usable notes over all voices
+pitch_min = 24             # MIDI pitch (60 = C4) of normal/golden notes, C1
+pitch_max = 96             # C7
+max_span = 36              # max - min pitch of normal/golden notes, semitones
+
+[duration]                 # audio duration vs end of the last note (WAV audio only is measured)
+tolerance_s = 0.25         # notes may end at most this long after the audio ends
+min_coverage = 0.4         # last note ends at >= this share of the audio duration
+
+# Codec warning reasons tolerated per song: -1 = any number, n >= 0 = at most n. Unlisted: 0.
+[warnings]
+RC-TXT-HDR-TITLE-MISSING = -1
+RC-TXT-HDR-DUPLICATE = -1
+RC-TXT-HDR-VALUE-INVALID = -1
+RC-TXT-BODY-END-MISSING = -1
+RC-TXT-HDR-GAP-INVALID = 0
+RC-TXT-NOTE-KIND-UNKNOWN = 0
+RC-TXT-NOTE-OVERLAP = 0
+RC-TXT-NOTE-ZERO-DURATION = 0
