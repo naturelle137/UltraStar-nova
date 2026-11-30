@@ -20,3 +20,8 @@ One uv project (DR-DX03, ADR-0020). CPython 3.13 pinned in `.python-version`: ne
 | `usn-work gc --dry-run\|--apply [--max-age-days N]` | delete runs older than N days (default 30) unless their id appears under `docs/evidence/` |
 | `usn-work new-run ID [CMD...]` | create `runs/ID/manifest.json` (run id, command, UTC stamp, git commit) |
 | `scripts/dev/setup-distrobox.sh [--dry-run]` | idempotent create/update of distrobox `usn-dev` (ADR-0021) |
+
+| Command | Purpose |
+|---|---|
+| `usn-fixtures generate --set ds-fix-txt [--seed S] [--out DIR]` | seeded DS-FIX classic `.txt` (every DR-IF02 variant class + defect cases, each with `oracle.json`); default out `tests/fixtures/txt/` (committed, synthetic text only); same seed → byte-identical |
+| `usn-fixtures generate --set ds-fix-audio [--seed S]` | harmonic-tone WAVs (48 kHz mono) + sync song (click markers + `sync-song.markers.json`) into `$USN_WORK_DIR/fixtures`; never committed. pytest fixture `ds_fix_audio` generates them into tmp on demand |

@@ -1,0 +1,11 @@
+{
+  "id": "invalid-utf8",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "fatal",
+    "reasons": [
+      "RC-TXT-ENC-INVALID-UTF8"
+    ]
+  }
+}

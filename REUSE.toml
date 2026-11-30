@@ -21,3 +21,10 @@ path = "CODE_OF_CONDUCT.md"
 precedence = "override"
 SPDX-FileCopyrightText = "2014 Coraline Ada Ehmke; 2026 naturelle137 and UltraStar nova contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# Generated text fixtures and oracle JSON: follow the code licence (licensing.md §Third-party code, generated content; ADR-0022).
+[[annotations]]
+path = "tests/fixtures/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 naturelle137 and UltraStar nova contributors"
+SPDX-License-Identifier = "EUPL-1.2"

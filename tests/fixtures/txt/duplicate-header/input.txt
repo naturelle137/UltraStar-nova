@@ -1,0 +1,20 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song duplicate-header
+#ARTIST:USN Fixture Generator
+#AUDIO:duplicate-header.wav
+#BPM:240
+#GAP:1310
+#BPM:240
+: 0 6 5 ko 
+: 6 6 5 so
+: 13 3 4 ti 
+- 16
+: 20 6 1 da 
+: 26 2 3 mi 
+: 28 6 6 so 
+- 34
+: 38 2 7 da 
+: 40 2 4 vu
+: 42 4 1 vu
+: 46 4 1 mi 
+E

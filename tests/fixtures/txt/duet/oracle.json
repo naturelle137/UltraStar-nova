@@ -1,0 +1,176 @@
+{
+  "id": "duet",
+  "class": "variant",
+  "variant_class": "duet",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 180.0,
+      "gap_ms": 1370,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 6,
+                "duration": 3,
+                "pitch": 7,
+                "kind": "normal",
+                "text": "ra"
+              },
+              {
+                "start": 9,
+                "duration": 4,
+                "pitch": 7,
+                "kind": "normal",
+                "text": "so"
+              },
+              {
+                "start": 13,
+                "duration": 4,
+                "pitch": 10,
+                "kind": "normal",
+                "text": "ko"
+              },
+              {
+                "start": 17,
+                "duration": 4,
+                "pitch": 12,
+                "kind": "normal",
+                "text": "ko "
+              }
+            ],
+            [
+              {
+                "start": 26,
+                "duration": 5,
+                "pitch": 12,
+                "kind": "normal",
+                "text": "lu "
+              },
+              {
+                "start": 32,
+                "duration": 3,
+                "pitch": 14,
+                "kind": "normal",
+                "text": "ti"
+              },
+              {
+                "start": 36,
+                "duration": 6,
+                "pitch": 14,
+                "kind": "normal",
+                "text": "pa "
+              }
+            ],
+            [
+              {
+                "start": 47,
+                "duration": 6,
+                "pitch": 13,
+                "kind": "normal",
+                "text": "ti"
+              },
+              {
+                "start": 54,
+                "duration": 5,
+                "pitch": 13,
+                "kind": "normal",
+                "text": "ko"
+              },
+              {
+                "start": 60,
+                "duration": 6,
+                "pitch": 12,
+                "kind": "normal",
+                "text": "ra "
+              }
+            ]
+          ]
+        },
+        {
+          "lines": [
+            [
+              {
+                "start": 1,
+                "duration": 2,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "ho "
+              },
+              {
+                "start": 3,
+                "duration": 5,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "mi"
+              },
+              {
+                "start": 8,
+                "duration": 5,
+                "pitch": 3,
+                "kind": "normal",
+                "text": "ti "
+              }
+            ],
+            [
+              {
+                "start": 17,
+                "duration": 3,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "mi"
+              },
+              {
+                "start": 20,
+                "duration": 3,
+                "pitch": 3,
+                "kind": "normal",
+                "text": "ho "
+              },
+              {
+                "start": 24,
+                "duration": 6,
+                "pitch": 2,
+                "kind": "normal",
+                "text": "gi "
+              }
+            ],
+            [
+              {
+                "start": 34,
+                "duration": 4,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "fe"
+              },
+              {
+                "start": 38,
+                "duration": 3,
+                "pitch": -2,
+                "kind": "normal",
+                "text": "ne"
+              },
+              {
+                "start": 41,
+                "duration": 4,
+                "pitch": -4,
+                "kind": "normal",
+                "text": "pa"
+              },
+              {
+                "start": 45,
+                "duration": 5,
+                "pitch": -4,
+                "kind": "normal",
+                "text": "fe "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

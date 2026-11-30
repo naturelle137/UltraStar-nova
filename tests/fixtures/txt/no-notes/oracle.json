@@ -1,0 +1,11 @@
+{
+  "id": "no-notes",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "fatal",
+    "reasons": [
+      "RC-TXT-BODY-NO-NOTES"
+    ]
+  }
+}

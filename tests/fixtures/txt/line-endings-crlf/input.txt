@@ -1,0 +1,19 @@
+#VERSION:1.0.0
+#TITLE:Synthetic Song line-endings-crlf
+#ARTIST:USN Fixture Generator
+#AUDIO:line-endings-crlf.wav
+#BPM:120
+#GAP:810
+: 4 2 1 vu
+: 7 6 3 ra
+: 13 5 4 lu 
+- 18
+: 23 2 4 ba
+: 26 3 7 ne
+: 29 6 9 mi 
+- 35
+: 40 3 11 mi
+: 43 4 13 da 
+: 48 5 12 ho 
+: 54 2 14 da 
+E

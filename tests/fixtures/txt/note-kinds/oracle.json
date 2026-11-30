@@ -1,0 +1,140 @@
+{
+  "id": "note-kinds",
+  "class": "variant",
+  "variant_class": "note-kinds",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 180.0,
+      "gap_ms": 450,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 0,
+                "duration": 4,
+                "pitch": 7,
+                "kind": "normal",
+                "text": "pa"
+              },
+              {
+                "start": 4,
+                "duration": 4,
+                "pitch": 10,
+                "kind": "golden",
+                "text": "ko"
+              },
+              {
+                "start": 8,
+                "duration": 3,
+                "pitch": 10,
+                "kind": "freestyle",
+                "text": "so"
+              },
+              {
+                "start": 11,
+                "duration": 6,
+                "pitch": 13,
+                "kind": "rap",
+                "text": "lu "
+              }
+            ],
+            [
+              {
+                "start": 22,
+                "duration": 6,
+                "pitch": 10,
+                "kind": "rap-golden",
+                "text": "ti"
+              },
+              {
+                "start": 29,
+                "duration": 5,
+                "pitch": 7,
+                "kind": "rap-golden",
+                "text": "ne"
+              },
+              {
+                "start": 34,
+                "duration": 5,
+                "pitch": 8,
+                "kind": "rap-golden",
+                "text": "fe"
+              },
+              {
+                "start": 39,
+                "duration": 2,
+                "pitch": 9,
+                "kind": "normal",
+                "text": "da "
+              }
+            ],
+            [
+              {
+                "start": 45,
+                "duration": 2,
+                "pitch": 6,
+                "kind": "normal",
+                "text": "ne"
+              },
+              {
+                "start": 48,
+                "duration": 5,
+                "pitch": 3,
+                "kind": "rap-golden",
+                "text": "pa "
+              },
+              {
+                "start": 53,
+                "duration": 6,
+                "pitch": 0,
+                "kind": "rap-golden",
+                "text": "ne "
+              },
+              {
+                "start": 59,
+                "duration": 4,
+                "pitch": 3,
+                "kind": "normal",
+                "text": "da "
+              }
+            ],
+            [
+              {
+                "start": 68,
+                "duration": 5,
+                "pitch": 5,
+                "kind": "rap",
+                "text": "ko"
+              },
+              {
+                "start": 73,
+                "duration": 3,
+                "pitch": 6,
+                "kind": "golden",
+                "text": "ho"
+              },
+              {
+                "start": 76,
+                "duration": 3,
+                "pitch": 3,
+                "kind": "normal",
+                "text": "gi "
+              },
+              {
+                "start": 80,
+                "duration": 3,
+                "pitch": 5,
+                "kind": "normal",
+                "text": "gi "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}
