@@ -1,0 +1,96 @@
+{
+  "id": "line-endings-crlf",
+  "class": "variant",
+  "variant_class": "line-endings-crlf",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 120.0,
+      "gap_ms": 810,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 4,
+                "duration": 2,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "vu"
+              },
+              {
+                "start": 7,
+                "duration": 6,
+                "pitch": 3,
+                "kind": "normal",
+                "text": "ra"
+              },
+              {
+                "start": 13,
+                "duration": 5,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "lu "
+              }
+            ],
+            [
+              {
+                "start": 23,
+                "duration": 2,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "ba"
+              },
+              {
+                "start": 26,
+                "duration": 3,
+                "pitch": 7,
+                "kind": "normal",
+                "text": "ne"
+              },
+              {
+                "start": 29,
+                "duration": 6,
+                "pitch": 9,
+                "kind": "normal",
+                "text": "mi "
+              }
+            ],
+            [
+              {
+                "start": 40,
+                "duration": 3,
+                "pitch": 11,
+                "kind": "normal",
+                "text": "mi"
+              },
+              {
+                "start": 43,
+                "duration": 4,
+                "pitch": 13,
+                "kind": "normal",
+                "text": "da "
+              },
+              {
+                "start": 48,
+                "duration": 5,
+                "pitch": 12,
+                "kind": "normal",
+                "text": "ho "
+              },
+              {
+                "start": 54,
+                "duration": 2,
+                "pitch": 14,
+                "kind": "normal",
+                "text": "da "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

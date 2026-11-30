@@ -1,0 +1,92 @@
+{
+  "id": "sync-song",
+  "class": "variant",
+  "variant_class": "sync-song",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 240.0,
+      "gap_ms": 0,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 8,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 28,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 44,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 52,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 74,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 91,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 103,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 122,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 135,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              },
+              {
+                "start": 150,
+                "duration": 1,
+                "pitch": 0,
+                "kind": "normal",
+                "text": "ba "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

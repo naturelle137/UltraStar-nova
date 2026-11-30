@@ -1,0 +1,11 @@
+{
+  "id": "non-monotonic-start",
+  "class": "defect",
+  "seed": 1,
+  "expect": {
+    "status": "fatal",
+    "reasons": [
+      "RC-TXT-NOTE-ORDER"
+    ]
+  }
+}
