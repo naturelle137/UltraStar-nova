@@ -459,7 +459,9 @@ def run(
         h0, c0, t0 = host_ticks(), self_cpu_s(hz), time.monotonic()
         proc = subprocess.Popen(argv, env={**os.environ, MARKER: run_id}, stdout=out)
         try:
-            viol, live, n = _watch(proc, cfg, unit, run_id, proc_root, since)
+            viol, live, n, running = _watch(
+                proc, cfg, unit, run_id, proc_root, since, duty_file if ballast else None
+            )
         finally:
             if proc.poll() is None:
                 _stop_scope(proc, unit)
@@ -468,7 +470,7 @@ def run(
         wall = time.monotonic() - t0
         h1, c1 = host_ticks(), self_cpu_s(hz)
     return _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall,
-                   (h0, h1), (c0, c1), hz)  # fmt: skip
+                   (h0, h1), (c0, c1), hz, running)  # fmt: skip
 
 
 def _stop_scope(proc: subprocess.Popen, unit: str) -> None:
@@ -481,7 +483,7 @@ def _stop_scope(proc: subprocess.Popen, unit: str) -> None:
         proc.wait()
 
 
-def _watch(proc, cfg, unit, run_id, proc_root, since):
+def _watch(proc, cfg, unit, run_id, proc_root, since, duty_file=None):
     viol, live, n = {}, {}, 0
     recent: list[int] = []  # runnable product threads, last 3 samples
     seen = 0
@@ -505,16 +507,18 @@ def _watch(proc, cfg, unit, run_id, proc_root, since):
             viol.setdefault((v["pid"], v["reason"]), v)
         recent = [*recent[-2:], st["running"]]
         seen += st["running"]
-        if ballast:
+        if duty_file:
             tmp = duty_file.with_suffix(".tmp")
             tmp.write_text(" ".join(map(str, ballast_duty(sum(recent) / len(recent), cfg))))
             tmp.replace(duty_file)
         n += 1
         time.sleep(cfg["scope_check"]["interval_s"])
-    return viol, live, n
+    return viol, live, n, round(seen / n, 2) if n else None
 
 
-def _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall, h, c, hz):
+def _record(
+    cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall, h, c, hz, running
+):
     (h0, h1), (c0, c1) = h, c
     rep = json.loads(report.read_text()) if report.exists() else {}
     # A scope-wide OOM kill takes the inner wrapper too: no report, so account the scope CPU
@@ -539,7 +543,7 @@ def _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, w
         "hygiene": hyg,
         "scope": rep,
         "scope_live": live,
-        "product_running_mean": round(seen / n, 2) if n else None,
+        "product_running_mean": running,
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     (rdir / "rcsim.json").write_text(json.dumps(rec, indent=2) + "\n")
