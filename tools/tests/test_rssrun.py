@@ -65,7 +65,7 @@ def test_metric_known_answer():
 )
 def test_real_pipeline(tmp_path, monkeypatch):
     from test_pipeline import SONG, _stereo, _truth_model_from_song
-    from usn import codec
+    from usn import codec, pipeline
 
     root, work = tmp_path / "corpus", tmp_path / "work"
     root.mkdir()
@@ -97,6 +97,14 @@ def test_real_pipeline(tmp_path, monkeypatch):
     manifest.write_text(corpus.manifest_lines(recs))
     split.write_text(json.dumps({"ho_ids": [r["id"] for r in recs]}))
     rss.build(manifest, split, work / "rss", root, work)
+    original = pipeline.run_pipeline
+
+    def checked_pipeline(audio, lyrics, **kwargs):
+        assert [p.name for p in audio.parent.iterdir()] == ["input.wav"]
+        assert lyrics.split() in ([], ["la"] * 7)
+        return original(audio, lyrics, **kwargs)
+
+    monkeypatch.setattr(pipeline, "run_pipeline", checked_pipeline)
     result = rssrun.run(work / "rss", manifest, work / "run", root, work, "centre", 0, 0, 0)
     for variant in ("V1", "V2"):
         item = result["reports"]["language"]["variants"][variant]
