@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# RC-SIM v0.1 parameters, mirror of docs/research/qa/metrics.md §2.2 (ADR-0018). Change both together.
+profile = "rc-sim/0.1-uncalibrated"
+
+[scope]
+cores = 4                  # N250: 4C/4T
+f_core = 0.5               # [HYPOTHESIS] until RC-SIM-CAL; quota = cores * f_core * 100 %
+quota_period = "10ms"
+memory_max = "12G"
+memory_swap_max = "0"
+product_cpus = [2, 3, 4, 5]
+harness_cpus = [6, 7, 8, 9]
+
+[ballast]
+enabled = true             # SCHED_IDLE spin per product CPU, bound to the product
+
+[hygiene]
+max_pct = 10.0             # non-scope use, % of host CPUs and % of the group below
+group_cpus = [2, 3, 4, 5, 12, 13, 14, 15]
+
+[scope_check]
+interval_s = 0.1
+launchers = ["distrobox", "distrobox-enter", "distrobox-host-exec", "podman", "flatpak", "toolbox"]
+
+[gpu]
+apply_env = true           # export the recorded iGPU selection variables to the product
+vendor = "0x8086"
+
+[fidelity]                 # KPI-11 (a)/(d) check tolerances; [PROPOSAL], F judged by WP-M1-25
+quota_tolerance = 0.15
+slowdown_tolerance = 0.25
+kernel_iters = 20000
