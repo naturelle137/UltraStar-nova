@@ -2,7 +2,7 @@
 id: hoshin-top-level
 title: Top-level Hoshin X-matrix (level 1, BZ1 + BZ2)
 status: approved
-version: 0.3
+version: 0.4
 date: 2026-11-30
 depends_on: [src-00, src-01, src-03, src-04, src-05, src-06, ADR-0004, ADR-0005, ADR-0009]
 traces: [HKS-03, HKS-46, BZ-08, BZ-13, BZ-11, BZ-12, BZ-16, BZ-17, BZ-18, BZ-19, FLD-07, FLD-08, FLD-09, FLD-10, CEO-04, CEO-10]
@@ -53,7 +53,7 @@ Rationale for two objectives (fast start ≠ good playability): [SOURCE BZ-20..2
 
 ## 2. (M) Maturity objectives (placeholders)
 
-All TL-M are specified in [maturity-levels.md](maturity-levels.md), which is the SSOT for required capability levels and exit evidence (OQ-05 closed; ADR-0014). Intent lines are [PROPOSAL]. Order is not forced linear (CEO-11); TL-M1 and TL-M2 run in parallel (ADR-0015).
+All TL-M are specified in [maturity-levels.md](maturity-levels.md), which is the SSOT for required capability levels and exit evidence (ADR-0014). Intent lines are [PROPOSAL]. Order is not forced linear (CEO-11); TL-M1 and TL-M2 run in parallel (ADR-0015).
 
 | ID | One-line intent | Marker | Specified by |
 |---|---|---|---|
@@ -77,7 +77,7 @@ All TL-M are specified in [maturity-levels.md](maturity-levels.md), which is the
 
 ## 4. (K) KPIs / targets to improve
 
-All target values, tolerances, procedures and reference conditions: `docs/strategy/metrics.md` (SSOT; OQ-06 closed). Rows here fix only the KPI identity and source.
+All target values, tolerances, procedures and reference conditions: `docs/strategy/metrics.md` (SSOT). Rows here fix only the KPI identity and source.
 
 | ID | KPI | Measurement idea | Basis | Marker |
 |---|---|---|---|---|

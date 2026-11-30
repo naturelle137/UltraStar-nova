@@ -2,7 +2,7 @@
 id: hoshin-song-processing
 title: Level-2 Hoshin X-matrix – automatic song preparation (F3)
 status: approved
-version: 0.3
+version: 0.4
 date: 2026-11-30
 depends_on: [src-00, src-02, src-04, src-05, src-06, hoshin-top-level, ADR-0004, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013]
 traces: [HKS-04, HKS-13, HKS-14, HKS-16..30, CEO-10, C-10, FLD-45..58, FLD-84..91, FLD-96..98, BZ-08..19, BZ-27, ANA-19..27, ANA-38, ANA-83]
@@ -65,7 +65,7 @@ Ladder for ST1, ST2, ST3-A, ST3-R (uniform):
 |---|---|
 | L0 | Not automated; fallback in use (SP-F*). |
 | L1 | Candidate method runs offline on dev PC; SP-K metrics measured on reference subset. |
-| L2 | Fit for purpose offline on dev PC: meets SP-K thresholds (OQ-06), incl. downstream/scoring fit. |
+| L2 | Fit for purpose offline on dev PC: meets SP-K thresholds (metrics.md), incl. downstream/scoring fit. |
 | L3 | L2 within reference-platform budget (NUC simulation profile) as background/advance job. |
 | L4 | Incremental: processes segments ahead of playback with lead time, under BZ-19 concurrency. |
 | L5 | Live over the whole song on the reference platform. |
@@ -192,7 +192,7 @@ Ladder ST5: L0 on-demand precompute (user waits for full processing) · L1 backg
 
 ## 8. Success criteria (K quadrant)
 
-Numeric targets, tolerances, sample sizes, reference conditions: `docs/strategy/metrics.md` (SSOT; OQ-06 closed). Type: F = proof of technical feasibility, Q = proof of sufficient product quality (CEO-12). Type = primary use; thresholds per ML-04, maturity-levels.md.
+Numeric targets, tolerances, sample sizes, reference conditions: `docs/strategy/metrics.md` (SSOT). Type: F = proof of technical feasibility, Q = proof of sufficient product quality (CEO-12). Type = primary use; thresholds per ML-04, maturity-levels.md.
 
 | ID | KPI | Qualitative criterion | Measurement idea | Type | Feeds | Marker |
 |---|---|---|---|---|---|---|
@@ -238,7 +238,7 @@ Coverage of HKS-26 success evidence: auto-playable share → SP-K7; quality of s
 
 ### 10.2 (M) Maturity objectives (placeholders)
 
-Specified in maturity-levels.md §7 (OQ-05 closed). Intent lines below use the §2.1 sketch notation; the binding ML requirements are in maturity-levels.md §7.4. Not forced linear (CEO-11).
+Specified in maturity-levels.md §7. Intent lines below use the §2.1 sketch notation; the binding ML requirements are in maturity-levels.md §7.4. Not forced linear (CEO-11).
 
 | ID | Intent (strand levels) | Refines | Specified by |
 |---|---|---|---|

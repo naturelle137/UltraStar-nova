@@ -2,10 +2,10 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.4
+version: 0.5
 date: 2026-11-30
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
-traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32, OQ-06, OQ-15]
+traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
 prefix: KPI- (new metrics KPI-nn; rules KPI-Gnn). Also RC- (reference conditions), LC- (load conditions), AT- (audio test conditions), DS- (data sets), VM- (validation methods), OA- (owner acceptance items), AC- (milestone acceptance checklists), TH- (threshold classes)
 ---
 
@@ -17,7 +17,7 @@ SSOT for definition, measurement procedure, data set, reference condition and th
 
 | ID | Statement | Marker |
 |---|---|---|
-| KPI-G01 | This document is the SSOT for KPI definitions, procedures and thresholds (closes OQ-06, OQ-15). Other documents reference KPI IDs; they do not restate values. | [DERIVED OQ-06, OQ-15, ADR-0014] |
+| KPI-G01 | This document is the SSOT for KPI definitions, procedures and thresholds. Other documents reference KPI IDs; they do not restate values. | [DERIVED ADR-0014] |
 | KPI-G02 | Every KPI used by a maturity level has an F threshold (gates L2 and L4) and a Q threshold (gates L5), or the procedure to set them. Q is at least as strict as F. | [SOURCE CEO-12]; [DERIVED ML-04] |
 | KPI-G03 | F (proof of technical feasibility) and Q (proof of sufficient product quality) are separate fields in every KPI block (§6). A KPI with only diagnostic use states `F: n/a` / `Q: n/a` with the reason. | [SOURCE CEO-12]; [DERIVED ML-04] |
 | KPI-G04 | Product-level KPIs decide; method KPIs (SP-K1..K5) are diagnostics whose thresholds are derived from product KPIs where possible (VM-08). | [SOURCE ADR-0013, FLD-97] |
@@ -74,7 +74,7 @@ Mechanisms verified on the dev PC on 2026-11-29: the user systemd instance deleg
 | Optional clock cap | Per-CPU `scaling_max_freq` on CPUs 2–5 via a one-time owner sudo rule; non-blocking (OQ-21). If granted, it complements or replaces the ballast; the profile version changes. | sudo rule (owner) | ADR-0009 "clock cap" | [PROPOSAL]; [OPEN] OQ-21 |
 | CPU clock cap | Not applied. | Quota approximation (ADR-0009 "clock cap or quota"). | root-only | [DERIVED] |
 | RAM | `MemoryMax=12G`, `MemorySwapMax=0` for the whole product process tree (game + preparation workers). | `-p MemoryMax=12G -p MemorySwapMax=0` | 16 GB (SYS-09) minus about 4 GiB reserve for the Bazzite gaming-mode stack (OS, Gamescope, Steam client). Reserve measured in RC-SIM-CAL step 1. | reserve [HYPOTHESIS]; 16 GB [SOURCE SYS-09] |
-| GPU (rendering) | iGPU UHD 630 only; dGPU hidden from the product. | Mesa device selection of the Intel render node (env var per graphics API; variables recorded by DR-EX01 (DR-N07a), fixed by DR-AD01). Enumeration test in KPI-11. | SYS-10, SYS-16; OQ-04 answered | [DERIVED] |
+| GPU (rendering) | iGPU UHD 630 only; dGPU hidden from the product. | Mesa device selection of the Intel render node (env var per graphics API; variables recorded by DR-EX01 (DR-N07a), fixed by DR-AD01). Enumeration test in KPI-11. | SYS-10, SYS-16; ADR-0018 | [DERIVED] |
 | GPU (compute) | CPU-only by default; RC-SIM-iGPU variant per §2.1. | Runtime device restriction (DR-AD06). | UHD 630 (Gen9.5) is not the NUC's iGPU generation, so iGPU numbers are indicative only. | [HYPOTHESIS] |
 | Display / UI | Nested Gamescope window 1920×1080 at 60 Hz for runtime load conditions. | `gamescope -W 1920 -H 1080 -r 60 -- <game>` inside the scope | SYS-12, SYS-21, ML-F3 | [PROPOSAL] |
 | Audio | Dev-PC PipeWire, 48 kHz; product-chosen quantum recorded (AT-01). | — | — | [DERIVED observation] |
@@ -752,7 +752,7 @@ used_by: [ML-C16 L2@MD3 (exception), ML-C11..C16 L4/L5@MD3/MD4, ML-P5, ML-P6]
 marker: "[PROPOSAL]"
 ```
 
-### 6.3 New KPIs (OQ-15 gaps and level checks)
+### 6.3 New KPIs (gaps and level checks)
 
 ```yaml
 id: KPI-01
@@ -795,7 +795,7 @@ Q: {value: "1.00 minus variants declared unsupported by ADR (CEO informed)", cla
 responsible: produce engineer/qa.
 evidence: ML-E2 (L2), ML-E3/ML-E4 (L4/L5).
 used_by: [ML-C5 L2/L4/L5, ML-F4, ML-P1, ML-P2]
-marker: "[PROPOSAL] basis CEO-05, OQ-15"
+marker: "[PROPOSAL] basis CEO-05, ML-04"
 ```
 
 ```yaml
@@ -819,7 +819,7 @@ Q:
 responsible: produce qa; engineer.
 evidence: ML-E2, ML-E4.
 used_by: [ML-C6 L2/L4/L5, ML-C7 L2/L4/L5, ML-C8 L4/L5]
-marker: "[PROPOSAL] basis VIS-24, FLD-35, OQ-15"
+marker: "[PROPOSAL] basis VIS-24, FLD-35, ML-04"
 ```
 
 ```yaml
@@ -834,7 +834,7 @@ Q: {value: "TH-X: per-field coverage needed for the organisation UX accepted in 
 responsible: produce engineer/qa.
 evidence: ML-E2; OA-16.
 used_by: [ML-C8 L2/L5]
-marker: "[PROPOSAL] basis FLD-33, VIS-24, OQ-15"
+marker: "[PROPOSAL] basis FLD-33, VIS-24, ML-04"
 ```
 
 ```yaml
@@ -1085,14 +1085,13 @@ Change authority (consistent with CEO-16, TL-11/TL-12, SP-91, ML-91) [DECISION A
 | Loosen an F threshold | cto with recorded rationale (catchball TL-12/SP-91), never after seeing the judged held-out result of the same evaluation (ML-R5) | reviewer | idem |
 | Set or change a Q threshold marked CEO; loosen any Q threshold; accept a Q miss at a gate | CEO (cto proposes; KPI-G31) | — | idem + CEO decision record |
 | Promote a value to TH-B-SRC (e.g. latency, OQ-19) | CEO | — | ADR (authority CEO) |
-| Change RC-SIM parameters | cto (calibration result applies by RC-SIM-CAL step 3) | reviewer | ADR-0018 consequence log or new ADR |
+| Change RC-SIM parameters | cto (calibration result applies by RC-SIM-CAL step 3) | reviewer | ADR-0018 (edited in place) |
 | New frozen split / gate list version | cto | reviewer | ledger, ML-R3 |
 
 ## 12. Registers, change log, maintenance
 
 | Item | Reference |
 |---|---|
-| Closed by this document | OQ-06, OQ-15 (OQ-04 answered by observation, §2.2) |
 | Narrowed | OQ-01 (published-spec reading, RC-SIM-CAL step 1), OQ-10 (list of CEO-confirmed values: §5 column CEO, KPI-G31), OQ-16 (protocol VM-07) |
 | New open questions | OQ-18 (electrical loopback setup), OQ-19 (binding status of latency), OQ-20 (owner judgement tasks on the dev PC; non-blocking), OQ-21 (optional owner sudo rule for a per-CPU clock cap) |
 | New risks | R-19 (profile fidelity), R-20 (reference NUC far below assumption), R-21 (statistical power / held-out overuse) |
@@ -1110,3 +1109,4 @@ Change log
 | 0.2 | 2026-11-29 | Task 4 consistency fixes: AC-V3 checklist (ML-V3); AC-T1 row 5 (ML-F4 before screening, ML-D29); VM-08 fallback clarification (provisional values at ML-T1 exit, replaceable before ML-T2 judging). No threshold changed. |
 | 0.3 | 2026-11-30 | Task 5 review: editorial pointer replacements (VM-02 report location, TL-K1 test-automation interface, §2.2 GPU rendering/compute pointers), no semantic change. KPI-11 version 2: procedure (a) adds a scope-membership check (every measured PID in the scope cgroup, else the run is invalid); §2.2 row "Scope membership" (ADR-0021, R-25). No threshold changed. |
 | 0.4 | 2026-11-30 | Editorial/consistency (final cross-cutting review): front-matter date aligned with the 0.3 change-log row; no threshold change. |
+| 0.5 | 2026-11-30 | Editorial: references to answered open questions replaced or removed; no threshold change. |

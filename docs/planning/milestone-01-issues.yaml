@@ -58,7 +58,7 @@ work_packages:
     - The consent question covers OQ-16, OQ-18, OQ-20, OQ-21 with effort per item and 'default: no, fallbacks apply' (GOV-HQ4)
     - GOV-H7 is presented as a CEO decision with default 'no directive change'
     - Decision issue exists with labels decision + hq:hold; escalation id and issue link are in the PR handover
-    - No CEO answer is anticipated: no OQ row is closed, no ADR written
+    - No CEO answer is anticipated: no OQ row is removed, no ADR written
 
     ### HQ job kind
     docs

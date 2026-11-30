@@ -2,16 +2,16 @@
 id: maturity-levels
 title: Maturity levels – capability ladder, capability inventory, dependencies, product milestones, feasibility proofs, alternative paths
 status: approved
-version: 0.4
+version: 0.5
 date: 2026-11-29
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, ADR-0002, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015]
-traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53, OQ-05]
+traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53]
 prefix: ML-
 ---
 
 # Maturity levels
 
-Notation: `ML-Cn≥Lk` = capability ML-Cn credited at least at level Lk. `@MDk` = processing mode (§2.2). `L5[Pn]` = L5 credited at product milestone ML-Pn (ML-R6). `:scope` = scope qualifier (§2.4), e.g. `L3:classic`, `L5[P2]:de`; full form `Ln[Pm]@MDk:scope`. `K≥F` / `K≥Q` = KPI K meets its feasibility (F) / product-quality (Q) threshold. **All threshold values: metrics.md (KPI SSOT; F/Q per KPI §6, milestone checklists AC-* §9; OQ-06, OQ-15 closed).** Correlation legend: TL-07.
+Notation: `ML-Cn≥Lk` = capability ML-Cn credited at least at level Lk. `@MDk` = processing mode (§2.2). `L5[Pn]` = L5 credited at product milestone ML-Pn (ML-R6). `:scope` = scope qualifier (§2.4), e.g. `L3:classic`, `L5[P2]:de`; full form `Ln[Pm]@MDk:scope`. `K≥F` / `K≥Q` = KPI K meets its feasibility (F) / product-quality (Q) threshold. **All threshold values: metrics.md (KPI SSOT; F/Q per KPI §6, milestone checklists AC-* §9).** Correlation legend: TL-07.
 
 ## 0. Frame
 
@@ -21,7 +21,7 @@ Notation: `ML-Cn≥Lk` = capability ML-Cn credited at least at level Lk. `@MDk` 
 | ML-01 | Maturity is credited only for an achieved capability with named evidence (§1). Elapsed effort or closed tasks never count. | [SOURCE CEO-11] |
 | ML-02 | No forced linear order. Capabilities and milestones progress in parallel as far as the dependencies in §6 allow. | [SOURCE CEO-11, FLD-82] |
 | ML-03 | Two dimensions. Technology maturity: per capability, ladder L0–L5 (§2). Product maturity: integrated milestones ML-P* (§7), each a set of required capability levels plus exit evidence. Technology milestones ML-T* group evidence states that have no user-visible effect. | [DECISION ADR-0014] |
-| ML-04 | Feasibility evidence (F) and product-quality evidence (Q) are distinct. F thresholds gate L2 and L4; Q thresholds gate L5. For every KPI used by a level, metrics.md provides both or the procedure to set them; Q ≥ F. ML-04 supersedes the "Type" column of hoshin-song-processing §8 as threshold rule: there, Type = primary use only. | [SOURCE CEO-12]; split [DECISION ADR-0014]; values: metrics.md (OQ-15 closed) |
+| ML-04 | Feasibility evidence (F) and product-quality evidence (Q) are distinct. F thresholds gate L2 and L4; Q thresholds gate L5. For every KPI used by a level, metrics.md provides both or the procedure to set them; Q ≥ F. ML-04 supersedes the "Type" column of hoshin-song-processing §8 as threshold rule: there, Type = primary use only. | [SOURCE CEO-12]; split [DECISION ADR-0014]; values: metrics.md |
 | ML-05 | Dev-PC feasibility is no proof of product goals. Reference-platform evidence comes from the NUC simulation profile (L4, L5) plus bundled owner acceptance at release gates for non-simulatable checks only. | [SOURCE SYS-32, ADR-0009, CEO-60, CEO-61] |
 | ML-06 | No target level in ML-P1..P6 for: music videos and online sources as karaoke source (ML-C10), platforms after Linux, new game modes, the 8 GB class. The architecture must not block them. | [DERIVED TL-05, C-03]; [SOURCE SYS-27] |
 | ML-07 | Corpus use: L1/L2 evidence and tuning use the dev subset. Gate measurements (L4, L5, milestone exits) of KPIs against .txt ground truth use the held-out subset. Other corpus-based gate measurements use a frozen gate song list (ML-D02). Storage per ADR-0006. | [SOURCE ADR-0012, ADR-0006] |
@@ -134,7 +134,7 @@ The sketch is no longer normative; it is read through this table [DECISION ADR-0
 | ML-C16 | Processing mode offline → live | F3 ST5 | As SP-ST5 / §7: orchestration of ML-MD1..MD4. | TL-P4, TL-P5 | SP-G5.1..5.3 | L0 |
 | ML-C17 | Reference-platform operation | F4 | In: Gamescope full-screen; controller operation; launch from Bazzite gaming mode. | TL-P5 | SYS-12, SYS-21/22, FLD-66 | L0 |
 | ML-C18 | Audio I/O and latency | F4 | In: concurrent playback + recording; device handling; latency measurement and compensation; dropouts. | TL-P5 | FLD-67, SYS-22, BZ-17 | L0 |
-| ML-C19 | NUC simulation profile and resource fit | F4 (enabler) | In: profile per ADR-0009 (cores, RAM, clock, iGPU, no dGPU); automated measurement jobs; whole-product resource fit (TL-K8). | TL-P5, TL-P6 | ADR-0009, SYS-15, OQ-01, OQ-04 | L0 |
+| ML-C19 | NUC simulation profile and resource fit | F4 (enabler) | In: profile per ADR-0009 (cores, RAM, clock, iGPU, no dGPU); automated measurement jobs; whole-product resource fit (TL-K8). | TL-P5, TL-P6 | ADR-0009, SYS-15, OQ-01, ADR-0018 | L0 |
 | ML-C20 | Local inference runtime | F4×F3 | In: local execution of admitted F3 models; CPU baseline; optional vendor-independent acceleration. | TL-P5, TL-P4 | FLD-64, SYS-18..20, SP-I3 | L0 |
 | ML-C21 | Packaging and portability | F4 | In: installable build for Bazzite; OS-specific code encapsulated; runs on a non-Bazzite Linux. Not: Windows and later platforms (no level here). | TL-P5 | SYS-25..27, FLD-62, FLD-69, CEO-61 | L0 |
 | ML-C22 | UI languages and i18n | cross | In: externalised strings; locale-aware formatting; de (MVP); en (first regular release). Song lyrics are content, not UI. | TL-P1 (all UI) | CEO-20, ADR-0002 | L0 |
@@ -142,7 +142,7 @@ The sketch is no longer normative; it is read through this table [DECISION ADR-0
 
 ## 5. Capability level profiles
 
-Per-capability meaning of L1–L5 [PROPOSAL; ladder semantics ADR-0014]. KPI IDs per hoshin-top-level §4 and hoshin-song-processing §8. Definitions and F/Q thresholds of all KPIs: metrics.md (OQ-15 closed). Gate test set per ML-07.
+Per-capability meaning of L1–L5 [PROPOSAL; ladder semantics ADR-0014]. KPI IDs per hoshin-top-level §4 and hoshin-song-processing §8. Definitions and F/Q thresholds of all KPIs: metrics.md. Gate test set per ML-07.
 
 | ID | L1 feasible | L2 fit (F) | L3 integrated | L4 profile (F) | L5 product (Q) | E6 at L5 |
 |---|---|---|---|---|---|---|
@@ -160,11 +160,11 @@ Per-capability meaning of L1–L5 [PROPOSAL; ladder semantics ADR-0014]. KPI IDs
 | ML-C12 | Contour + note events on stems; SP-K2, SP-K3 measured. | SP-K2, SP-K3 ≥F with the selected ML-C11 stem; selection ADR. SP-K6 is judged at ML-C15 L2; a miss there revokes this L2 (ML-R3). | Notes drive display and scoring (with ML-C15 L3). | As ML-C11 L4 with SP-K2/K3. | SP-K2, SP-K3, SP-K6 ≥Q. | — (covered by ML-C3) |
 | ML-C13 | Known lyrics (corpus .txt text) aligned on stems; SP-K4 measured. | SP-K4 ≥F; language coverage reported (corpus-share priority). | Aligned lyrics displayed (with ML-C15 L3); sources: classic .txt, user text, embedded tag (per OQ-13). | As ML-C11 L4 with SP-K4. | SP-K4 ≥Q. | optional (display sync) |
 | ML-C14 | Recognition on stems; SP-K5 per language. | SP-K5 ≥F for prioritised languages. | Recognised lyrics used when none supplied. | As ML-C11 L4 with SP-K5. | SP-K5 ≥Q. Required only if OQ-13 makes recognition necessary for BZ1. | optional |
-| ML-C15 | Outputs assembled into song data + classic .txt export; spot-check play in game (ML-C1 L1). | SP-K6 ≥F against classic data (needs ML-C3 L2, OQ-16); SP-K7 measured with readiness verdict; data-model ADR (OQ-14). | Game plays auto song data; confidence flags drive display/scoring; correction path SP-A4.3/A4.4. | @MD2: TL-K1/SP-K7 ≥F on held-out within budget. | TL-K1, SP-K6, SP-K7 ≥Q on representative stock (OQ-06). | required (fairness and fallback UX, bundled with ML-C3, ML-C9) |
+| ML-C15 | Outputs assembled into song data + classic .txt export; spot-check play in game (ML-C1 L1). | SP-K6 ≥F against classic data (needs ML-C3 L2, OQ-16); SP-K7 measured with readiness verdict; data-model ADR (OQ-14). | Game plays auto song data; confidence flags drive display/scoring; correction path SP-A4.3/A4.4. | @MD2: TL-K1/SP-K7 ≥F on held-out within budget. | TL-K1, SP-K6, SP-K7 ≥Q on representative stock (metrics.md §3.1). | required (fairness and fallback UX, bundled with ML-C3, ML-C9) |
 | ML-C16 | Pipeline runs on demand end-to-end on a song (MD1). | SP-K8 per audio minute ≥F (MD1/MD2, dev PC). L2@MD3: ML-F12 spike evidence, SP-K10 ≥F inside the profile under BZ-19 (exception, §2.2). | Mode available in product (MD1 on-demand, MD2 background + cache, MD3 progressive). | @MD2: SP-K8, SP-K9 ≥F standalone and alongside play. @MD3/MD4: SP-K10, TL-K5 ≥F under BZ-19. | TL-K2 (first-loaded for MD3/MD4), SP-K10, TL-K5 ≥Q. | required at MD3/MD4 (start experience) |
 | ML-C17 | Game runs full-screen in a nested Gamescope session on the dev PC with controller input. | Every flow controller-operable (scripted checklist); Gamescope issues catalogued. | Input mapping, full-screen, launch entry integrated; CI input-mapping tests. | n/a: not simulatable beyond L2/L3 (ADR-0009). | Owner acceptance on the real NUC in gaming mode. | required |
 | ML-C18 | Concurrent playback + recording; latency measured by loopback. | TL-K5 ≥F; latency measured (KPI-01); compensation concept. | Device selection and latency-offset calibration in product. | TL-K5 ≥F under load. | TL-K5 ≥Q; real-device latency accepted. | required (real device latency) |
-| ML-C19 | Profile defined from assumed NUC spec (OQ-01, OQ-04); benchmark runs. | Profile operational and reproducible; assumptions documented. | Automated measurement jobs stamp profile version on every ML-E4. | Optional calibration run against the real NUC (ADR-0009); not required by any ML-P. | n/a (enabler; product resource fit is in milestone exits via TL-K8). | — |
+| ML-C19 | Profile defined from assumed NUC spec (OQ-01); benchmark runs. | Profile operational and reproducible; assumptions documented. | Automated measurement jobs stamp profile version on every ML-E4. | Optional calibration run against the real NUC (ADR-0009); not required by any ML-P. | n/a (enabler; product resource fit is in milestone exits via TL-K8). | — |
 | ML-C20 | Selected candidates execute on CPU via a vendor-independent path on the dev PC. | CPU-only performance and optional iGPU acceleration measured; runtime ADR with licence admission. | Runtime part of the product build. | Summed SP-K9 ≥F in profile. | n/a (judged via ML-C11..C16 L5). | — |
 | ML-C21 | Builds and runs on the Bazzite dev PC. | Reproducible install procedure. OS-specific code encapsulated (review check, SYS-27). Smoke run on a non-Bazzite Linux (SYS-25). | CI produces an installable artefact (format: development-roadmap.md DR-TE13 / DR-AD10). | Footprint within storage budget (TL-K8). | Owner installs on the NUC. | required |
 | ML-C22 | String externalisation mechanism and locale switch shown. | Per scope: automated check finds no hard-coded UI strings; the catalogue is complete for implemented UI. | All UI from catalogues; locale-aware formatting; language selectable (per scope). | n/a (no resource relevance). | L5:de: German UI accepted. L5:en: English catalogue complete and accepted. | required |
@@ -207,7 +207,7 @@ Per-capability meaning of L1–L5 [PROPOSAL; ladder semantics ADR-0014]. KPI IDs
 | ML-D24 | ML-C3 L5 | ML-C18 L5 (latency compensation accepted) | hard | [DERIVED FLD-93] |
 | ML-D25 | ML-C17 L3 / L5 | ML-C4 L3:loop, ML-C7 L3 / ML-C21 L3 | hard | [DERIVED SYS-22] |
 | ML-D26 | ML-C20 L2 | At least one of ML-C11..C13 at L2 (runtime needs known) | soft | [DERIVED SP-I3] |
-| ML-D27 | ML-C19 L1 | OQ-01 assumption recorded; OQ-04 answered for the iGPU part | soft | [DERIVED C-06, ADR-0009] |
+| ML-D27 | ML-C19 L1 | OQ-01 assumption recorded | soft | [DERIVED C-06, ADR-0009] |
 | ML-D28 | ML-C2 ↔ ML-C12 | No dependency. Shared pitch-estimation technology may be reused [HYPOTHESIS]; evaluate jointly under HKS-17. | — | [HYPOTHESIS] basis HKS-17 |
 | ML-D29 | ML-C23 L2 | ML-F4 evidence (classic .txt parse coverage + variant catalogue; parser shared with ML-C5 [PROPOSAL]) | hard | [DERIVED ML-F4, SP-C2/C3] |
 
@@ -291,7 +291,7 @@ The cycles ML-C9↔ML-C15 and ML-C15↔ML-C16 link different levels; they are no
 | ID | Track | Capabilities | First credit possible | Joins | Marker |
 |---|---|---|---|---|---|
 | ML-PT1 | Classic product | ML-C1..C8, ML-C17, ML-C18, ML-C21, ML-C22 | Immediately for L1 on fixtures; corpus-based credits after ML-C23 L1 (J4) | J1 ML-C3 L2:classic → ML-C15 L2; J3 ML-C4/ML-C9 L3 → ML-C15 L3; J5 ML-C5 L1, ML-C1 L1 → ML-C15 L1 | [DERIVED §6.2] |
-| ML-PT2 | Evidence | ML-C23, ML-C19, ML-C20 | Immediately (ML-C23 after OQ-03; ML-C19 after OQ-01 assumption/OQ-04) | J2 ML-C19 L2 → every L4; J4 ML-C23 L1/L2 → corpus-based credits in PT1 and PT3 (ML-D02) | [DERIVED §6.1] |
+| ML-PT2 | Evidence | ML-C23, ML-C19, ML-C20 | Immediately (ML-C23 after OQ-03; ML-C19 after OQ-01 assumption) | J2 ML-C19 L2 → every L4; J4 ML-C23 L1/L2 → corpus-based credits in PT1 and PT3 (ML-D02) | [DERIVED §6.1] |
 | ML-PT3 | F3 strands | ML-C11 → (ML-C12 ∥ ML-C13) → ML-C14 (L2+ gated by OQ-13) | L1 credit after ML-C23 L1 (J4) | ML-C11..C13 → ML-C15 | [DERIVED hoshin-song-processing §7.1] |
 | ML-PT4 | Integration | ML-C15, ML-C16, ML-C9 (auto songs) | ML-C15 L1 credit after ML-C11..C13 L1 and J5 | Joins PT1 and PT3 at ML-P3 | [DERIVED] |
 
@@ -457,8 +457,8 @@ Every proof is run as a research/qa job under ADR-0013 (hypothesis, KPI, decisio
 
 | ID | Proof | Before (level / decision) | Evidence | Unblocks | Links | On failure | Marker |
 |---|---|---|---|---|---|---|---|
-| ML-F1 | NUC simulation profile reproduces the assumed reference spec (cores, RAM, clock, iGPU or documented substitute). | ML-C19 L2; every L4 | ML-E4 sanity benchmark; assumption list | All reference-platform evidence | OQ-01, OQ-04, ADR-0009 | Profile without iGPU, documented as more conservative/less faithful; optional calibration run | [PROPOSAL] |
-| ML-F2 | Real-time microphone pitch detection is accurate enough with acceptable input latency, on the dev PC and in the profile while playback runs. | ML-C2 L2/L4; pitch-method ADR | ML-E2, ML-E4 | ML-C3 design; ML-P1 | FLD-93, OQ-15 | Next pitch-method candidate; coarser pitch classes in scoring [PROPOSAL] | [PROPOSAL] |
+| ML-F1 | NUC simulation profile reproduces the assumed reference spec (cores, RAM, clock, iGPU or documented substitute). | ML-C19 L2; every L4 | ML-E4 sanity benchmark; assumption list | All reference-platform evidence | OQ-01, ADR-0009, ADR-0018 | Profile without iGPU, documented as more conservative/less faithful; optional calibration run | [PROPOSAL] |
+| ML-F2 | Real-time microphone pitch detection is accurate enough with acceptable input latency, on the dev PC and in the profile while playback runs. | ML-C2 L2/L4; pitch-method ADR | ML-E2, ML-E4 | ML-C3 design; ML-P1 | FLD-93, KPI-01 | Next pitch-method candidate; coarser pitch classes in scoring [PROPOSAL] | [PROPOSAL] |
 | ML-F3 | Linux audio playback + recording and controller input work stably inside a nested Gamescope session on the dev PC. | ML-C17 L1, ML-C18 L2; audio/platform stack ADR (development-roadmap.md DR-AD01) | ML-E1, ML-E2 | ML-P2 path | SYS-21/22, FLD-66/67 | ML-A9 (desktop mode on NUC) | [PROPOSAL] |
 | ML-F4 | Classic corpus coverage: share of corpus .txt parsed/playable; variant catalogue. | ML-C5 L2; ML-C23 L2 screening | ML-E2 | Data-model ADR input (OQ-14); curated subset | OQ-03, OQ-14, SP-C2/C3 | Restrict supported variants; flag the rest | [PROPOSAL] |
 | ML-F5 | Scoring reproducibility baseline on classic data with repeatable vocal recordings (agent/owner-made or synthetic). | ML-C3 L2:classic; SP-K6 baseline for ML-C15 L2 | ML-E2 | SP-K6 baseline; F1 side of OQ-07 (FLD-85) | OQ-07, R-13 (OQ-16 not required) | Scoring-rule redesign before any F3 scoring-fit claim | [PROPOSAL] |
@@ -508,8 +508,7 @@ ML-P1 and ML-P3 are internal milestones, not releases. English localisation (ML-
 
 | Item | Reference |
 |---|---|
-| Closed by this document | OQ-05 |
-| New open questions | OQ-15 (F/Q threshold pairs and KPI gaps), OQ-16 (recorded performances), OQ-17 (MVP / first regular release scope, multi-singer) |
+| New open questions | OQ-16 (recorded performances), OQ-17 (MVP / first regular release scope, multi-singer) |
 | New risks | R-15 classic lock-in, R-16 track capacity contention, R-17 level inflation, R-18 late discovery of non-simulatable issues |
 | Decisions | ADR-0014 (maturity model), ADR-0015 (classic-first path) |
 | Related | OQ-07..OQ-14, R-04..R-14 (docs/registers/) |

@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-29
 authority: agent
 reversibility: high
-traces: [CEO-12, CEO-16, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ML-04, ML-R3, ML-R5, OQ-06, OQ-15, OQ-10, R-17, R-21, KPI-G06..G12, KPI-G30, KPI-G40..G44, VM-10, VM-11]
+traces: [CEO-12, CEO-16, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ML-04, ML-R3, ML-R5, OQ-10, R-17, R-21, KPI-G06..G12, KPI-G30, KPI-G40..G44, VM-10, VM-11]
 ---
 
 ## Context

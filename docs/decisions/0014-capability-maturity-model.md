@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-29
 authority: agent
 reversibility: high
-traces: [CEO-11, CEO-12, ADR-0005, ADR-0009, ADR-0012, SYS-32, FLD-128, BZ-22, OQ-05, OQ-15, ML-03, ML-04, ML-E1..ML-E7, ML-R1..ML-R9, ML-MD1..ML-MD4, hoshin-song-processing §8]
+traces: [CEO-11, CEO-12, ADR-0005, ADR-0009, ADR-0012, SYS-32, FLD-128, BZ-22, ML-03, ML-04, ML-E1..ML-E7, ML-R1..ML-R9, ML-MD1..ML-MD4, hoshin-song-processing §8]
 ---
 
 ## Context
@@ -31,4 +31,4 @@ F3 capabilities carry a processing-mode qualifier ML-MD1..MD4 (on-demand, backgr
 | Calendar milestones | Excluded by ADR-0005. |
 
 ## Consequences
-hoshin-top-level §2 TL-M rows and hoshin-song-processing §2.1/§10.2 point to maturity-levels.md. hoshin-song-processing §8 gets a pointer to ML-04. metrics.md (Task 3) must provide an F threshold and a Q threshold, or the procedure to set them, for every KPI used by a level, independent of the SP §8 Type (OQ-15). Governance (Task 6) adopts the crediting process ML-R8. Revisit if a capability cannot be expressed on the ladder or if level crediting proves unverifiable in practice (R-17).
+hoshin-top-level §2 TL-M rows and hoshin-song-processing §2.1/§10.2 point to maturity-levels.md. hoshin-song-processing §8 gets a pointer to ML-04. metrics.md (Task 3) must provide an F threshold and a Q threshold, or the procedure to set them, for every KPI used by a level, independent of the SP §8 Type. Governance (Task 6) adopts the crediting process ML-R8. Revisit if a capability cannot be expressed on the ladder or if level crediting proves unverifiable in practice (R-17).

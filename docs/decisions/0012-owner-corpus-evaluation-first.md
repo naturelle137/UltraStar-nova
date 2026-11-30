@@ -23,4 +23,4 @@ Use the corpus by default as evaluation ground truth for F3 and scoring fit (der
 | Screen by agreement with a candidate method's own output | Circular: favours songs the candidate already handles well. |
 
 ## Consequences
-SP-P1 implements the procedure (hoshin-song-processing §11). metrics.md defines sample sizes and the representative song stock separately (OQ-06). Revisit after OQ-03 is answered.
+SP-P1 implements the procedure (hoshin-song-processing §11). metrics.md defines sample sizes and the representative song stock separately. Revisit after OQ-03 is answered.
