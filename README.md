@@ -10,7 +10,6 @@
 **Ein Song. Ein Mikrofon. Los geht's.** · *Frei. Offen. Kostenlos.*
 
 > Status: **Planungsphase – noch keine spielbare Version.**
-> „UltraStar nova“ ist ein vorläufiger Arbeitstitel.
 
 ## Worum geht es?
 
@@ -49,7 +48,6 @@ Details und Ausnahmen: [docs/legal/licensing.md](docs/legal/licensing.md). Hinwe
 **From any song to sing-along.** · *Free. Open. No cost.*
 
 > Status: **planning phase – no playable version yet.**
-> "UltraStar nova" is a provisional working title.
 
 ### What is it?
 

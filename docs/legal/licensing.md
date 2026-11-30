@@ -13,7 +13,7 @@ Mechanism: REUSE.toml (globs, no per-file headers); texts in LICENSES/; `uvx reu
 | tests/** (incl. committed generated fixtures/conformance data) | EUPL-1.2 (default glob) | EUPL-1.2 |
 | experiments/** (disposable slice/experiment code, ADR-0022) | EUPL-1.2 (default glob) | EUPL-1.2 |
 | docs/** | CC BY-SA 4.0 | CC-BY-SA-4.0 |
-| assets/brand/** | CC BY-SA 4.0 (see [OPEN] trademark) | CC-BY-SA-4.0 |
+| assets/brand/** | CC BY-SA 4.0 (no trademark rights, see §Name and brand) | CC-BY-SA-4.0 |
 | README.md, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, SECURITY.md | CC BY-SA 4.0 | CC-BY-SA-4.0 |
 | docs/sources/2026-11-projektvision-und-strategie.pdf | CC BY-SA 4.0 | CC-BY-SA-4.0 |
 | CODE_OF_CONDUCT.md (Contributor Covenant 2.1) | CC BY 4.0 | CC-BY-4.0 |
@@ -43,5 +43,5 @@ Applies to every file that is copied, adapted, ported or translated from third-p
 - Inbound = outbound: contributions are licensed as the scope of the touched path (CONTRIBUTING.md, DCO sign-off).
 - Copyright notice: "2026 naturelle137 and UltraStar nova contributors".
 
-## Open
-- [OPEN] Trademark/name use: the name "UltraStar" and similarity of brand assets to existing marks are NOT cleared. CC BY-SA 4.0 on assets/brand/** grants copyright licence only, no trademark rights. "UltraStar nova" is a provisional working title.
+## Name and brand
+- [DECISION ADR-0007] The product is named and branded "UltraStar nova" on the CEO's assumption that the name may be used. No trademark clearance has been carried out (name and asset similarity, R-03). CC BY-SA 4.0 on assets/brand/** grants copyright licence only, no trademark rights.

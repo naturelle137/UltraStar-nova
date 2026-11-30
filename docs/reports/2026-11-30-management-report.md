@@ -43,7 +43,7 @@ Agent decisions (authority agent, all reversibility high) — worth your visibil
 
 ## 3. Key assumptions
 
-- The reference NUC "RNUC14MLK2500002" is not in public listings; the nearest model is a NUC 14 Essential with Intel N250 (4 small cores). The simulation profile assumes this weaker class [HYPOTHESIS] until OQ-01 is answered.
+- The reference NUC "RNUC14MLK2500002" is not in public listings; the owner fixed the CPU as Intel N250 (4 small cores, ADR-0018). The simulation profile uses it, uncalibrated.
 - Existing pretrained components (separation, pitch, alignment) reach usable quality without own training; owner corpus suffices as reference after screening.
 - Agent HQ capacity as configured; research/qa work packages run via the cto cycle until HQ supports them in the issue puller (GOV-H2/H8).
 - No product language/framework is chosen yet; decided by DR-AD01 after two stack slices (your veto window, OQ-25).
@@ -52,7 +52,7 @@ Agent decisions (authority agent, all reversibility high) — worth your visibil
 
 | Risk | Mitigation |
 |---|---|
-| R-20 NUC much weaker than assumed → auto-preparation/live modes hard on target hardware | OQ-01 (one `lscpu`); conservative profile; no strategic redirect on uncalibrated evidence (KPI-G33) |
+| R-20 NUC much weaker than assumed → auto-preparation/live modes hard on target hardware | conservative profile; no strategic redirect on uncalibrated evidence (KPI-G33) |
 | R-04/R-05/R-06 separation, transcription, lyrics quality insufficient for scoring | classic-first product value; fallbacks (stored instrumental, user lyrics, reduced scoring); judged by scoring fit, not isolated AI metrics |
 | R-01 copyrighted material committed to the public repo | .gitignore + check.sh media/weights/song-file guard; corpus outside repo |
 | R-02 non-free model licences | third-party admission checklist; licence is a selection criterion |
@@ -68,14 +68,10 @@ Bundled: WP-M1-01 sends you one owner bundle (OB-01) after activation; each item
 |---|---|---|---|
 | 1 | **Go: set Agent HQ project status `active`** (config/portfolio.toml) | stays paused | now |
 | 2 | OQ-03 corpus path (USN_CORPUS_DIR) and permitted use (analysis / training) | corpus WPs wait; fixture work continues | OB-01 (blocking for ML-T1) |
-| 3 | OQ-01 run `lscpu; free -m` on the NUC | N250 hypothesis stays | OB-01 (5 min, high value) |
 | 4 | OQ-25 preference product language/UI framework | cto decides after stack slices; veto window | OB-01 |
-| 5 | OQ-17 MVP = classic play on the NUC, German UI, one singer at a time | yes | OB-01 / by ML-P1 exit |
-| 6 | Consent to optional owner tasks: own singing recordings (~3 h, OQ-16), loopback cable (OQ-18), labelling/listening (~1.5 h, OQ-20), sudo clock-cap rule (OQ-21) | no; fallbacks apply (synthetic voice; OQ-16 later blocks one ML-P3 KPI) | OB-01 |
 | 7 | GOV-H7 HQ directive exception for owner tasks you ordered | no change | OB-01 |
 | 8 | OQ-13 lyrics policy (user-supplied lyrics vs recognition; no external lyrics services) | report variants, recognition not required | before ML-P3 |
 | 9 | OQ-26 distribution channel; OQ-19 audio latency as binding requirement | CI artefact; measurement only | ML-P2 gate |
-| 10 | OQ-02 trademark / final name ("UltraStar") | no public release branding | before first public release |
 | 11 | Later gates: Q-threshold confirmations (OQ-10), release go, offline-only end state (OQ-11), 8 GB class (OQ-23), video/online sources (OQ-24) | defaults per SR-DP | at the respective gates |
 
 Recommended Agent HQ changes (agent-side via deploy-hq, no CEO decision needed): GOV-H2 issue puller supports research/qa kinds; GOV-H8 PR monitor owns research/qa/docs PRs; GOV-H3 SSOT docs jobs not local-first. Without them M1 runs, but research/qa work packages are slower (~3 cto cycles each).
@@ -94,4 +90,4 @@ Created/changed by this order (192 tracked files):
 
 1. Set `status = "active"` for `ultrastar-nova` in agent-hq `config/portfolio.toml` (your go).
 2. Agent HQ then starts the P0 set: WP-M1-01 (your owner bundle, #1), WP-M1-02 (tools bootstrap + licence check, #2), and via the cto WP-M1-28/29 (licence pre-screen of stack and model candidates).
-3. Answer the owner bundle when it arrives — above all the corpus path (OQ-03) and `lscpu` on the NUC (OQ-01).
+3. Answer the owner bundle when it arrives — above all the corpus path (OQ-03).

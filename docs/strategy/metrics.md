@@ -2,7 +2,7 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.5
+version: 0.6
 date: 2026-11-30
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
@@ -67,8 +67,8 @@ Mechanisms verified on the dev PC on 2026-11-29: the user systemd instance deleg
 
 | Parameter | Value v0.1 | Rootless mechanism | Basis | Marker |
 |---|---|---|---|---|
-| Reference model reading | ASUS NUC RNUC14MLK2500002 read as NUC 14 Essential class with Intel N250: 4 cores / 4 threads (E-cores), up to 3.8 GHz, 6 W TDP, integrated Intel graphics. | — | Exact SKU not found in published listings (search 2026-11-29); nearest published SKU RNUC14MNK2500002 = NUC 14 Essential, N250, 4C/4T. | [HYPOTHESIS] OQ-01 |
-| CPU set | 4 logical CPUs on distinct physical cores, no SMT sibling: CPUs 2–5 (siblings 12–15 kept free of measured or harness load). | `taskset -c 2-5` as the scope's command prefix | 4C/4T reading; topology `lscpu -e` (cores 0–9, siblings 10–19). | count [HYPOTHESIS]; mechanism [DERIVED] |
+| Reference model | ASUS NUC RNUC14MLK2500002 with Intel N250 (NUC 14 Essential class): 4 cores / 4 threads (E-cores), up to 3.8 GHz, 6 W TDP, integrated Intel graphics. | — | Exact SKU not found in published listings (search 2026-11-29); nearest published SKU RNUC14MNK2500002 = NUC 14 Essential, N250, 4C/4T. CPU fixed by the CEO (ADR-0018). | CPU [DECISION ADR-0018] |
+| CPU set | 4 logical CPUs on distinct physical cores, no SMT sibling: CPUs 2–5 (siblings 12–15 kept free of measured or harness load). | `taskset -c 2-5` as the scope's command prefix | 4C/4T (N250); topology `lscpu -e` (cores 0–9, siblings 10–19). | count [DECISION ADR-0018]; mechanism [DERIVED] |
 | CPU throughput | `CPUQuota = 4 × f_core × 100 %`; f_core = 0.5 → 200 %. `CPUQuotaPeriodSec=10ms` to limit throttling bursts. | `systemd-run --user --scope -p CPUQuota=200% -p CPUQuotaPeriodSec=10ms ...` | f_core = per-core throughput ratio NUC/dev. Basis: an E-core at its sustained clock under a 6 W TDP vs a Comet Lake core at about 4.8 GHz all-core; Intel describes this E-core class as roughly Skylake-class IPC. Ratio estimated at about 0.6 and rounded down to be conservative. | [HYPOTHESIS] until RC-SIM-CAL |
 | Single-thread fidelity | CPUQuota throttles only when the group quota is exhausted: one thread runs at full dev-PC speed while the group uses < 200 %. Default mitigation: ballast load inside the scope, one busy-loop process per CPU 2–5 at SCHED_IDLE, started and stopped by the harness wrapper together with the product. The ballast consumes unused quota, so product threads get the throttled duty cycle; SCHED_IDLE yields the CPU to product threads. Effect measured in KPI-11 (d). | `chrt --idle 0 taskset -c <n> <spin>` × 4 inside the scope (rootless) | cgroup v2 cpu.max semantics | mechanism [DECISION ADR-0018]; fidelity [HYPOTHESIS] (R-19) |
 | Optional clock cap | Per-CPU `scaling_max_freq` on CPUs 2–5 via a one-time owner sudo rule; non-blocking (OQ-21). If granted, it complements or replaces the ballast; the profile version changes. | sudo rule (owner) | ADR-0009 "clock cap" | [PROPOSAL]; [OPEN] OQ-21 |
@@ -78,7 +78,7 @@ Mechanisms verified on the dev PC on 2026-11-29: the user systemd instance deleg
 | GPU (compute) | CPU-only by default; RC-SIM-iGPU variant per §2.1. | Runtime device restriction (DR-AD06). | UHD 630 (Gen9.5) is not the NUC's iGPU generation, so iGPU numbers are indicative only. | [HYPOTHESIS] |
 | Display / UI | Nested Gamescope window 1920×1080 at 60 Hz for runtime load conditions. | `gamescope -W 1920 -H 1080 -r 60 -- <game>` inside the scope | SYS-12, SYS-21, ML-F3 | [PROPOSAL] |
 | Audio | Dev-PC PipeWire, 48 kHz; product-chosen quantum recorded (AT-01). | — | — | [DERIVED observation] |
-| Storage I/O | Not limited. | — | NUC storage type unknown; revisit after OQ-01. | [PROPOSAL] |
+| Storage I/O | Not limited. | — | NUC storage type unknown; revisit after RC-SIM-CAL. | [PROPOSAL] |
 | Scope membership | Every measured process runs on the host inside the scope for the whole run; membership sampled via /proc/<pid>/cgroup (KPI-11 (a)). | host execution, PID check | Container-exec (distrobox) and sandbox launchers (Flatpak) place processes outside the scope (observed 2026-11-29; R-25). | [DECISION ADR-0021] |
 | Harness placement | Harness and loggers outside the scope on CPUs 6–9. | `taskset -c 6-9` | Avoid perturbing measured workload. | [PROPOSAL] |
 | Host hygiene | No job exclusivity: agent work on the dev PC continues. Non-scope CPU use is sampled during the run (per-process accounting). The run is invalid and is repeated if non-scope use averages > 10 % of the host's 20 CPUs, or > 10 % on CPUs 2–5 or their siblings 12–15 (no cpuset, so host processes can use CPUs 2–5; R-19). Long exposures (TL-K5 Q, SP-K10 Q) may be split across runs; exposures and counts add. Long runs are scheduled overnight. | /proc sampling by the harness | Reproducibility (KPI-11) without locking the dev PC | [PROPOSAL] |
@@ -90,7 +90,7 @@ Whole-profile invocation (reference form; harness wraps it):
 
 | Step | Content | Marker |
 |---|---|---|
-| 1 | Owner runs a provided script on the real NUC (once, at a time of the owner's choice or bundled with the first release gate, OA-19). It records `lscpu`, `free -m` idle in gaming mode, iGPU device ID, storage capacity and type. This answers OQ-01 and sets the RAM reserve. | [SOURCE ADR-0009]; steps [PROPOSAL] |
+| 1 | Owner runs a provided script on the real NUC (once, at a time of the owner's choice or bundled with the first release gate, OA-19). It records `lscpu`, `free -m` idle in gaming mode, iGPU device ID, storage capacity and type. This sets the RAM reserve and checks the N250 spec. | [SOURCE ADR-0009]; steps [PROPOSAL] |
 | 2 | The same script runs benchmark B-CAL. v0 (until ML-C16 ≥ L1): stand-in workload = CPU-only inference of an ML-T1 strand candidate model on 3 freely licensed DS-FIX songs, plus a single-thread reference kernel and a multi-thread CPU micro-benchmark. v1 (from ML-C16 ≥ L1): the product's preparation pipeline on the same songs plus the micro-benchmarks. The agent runs the same B-CAL version in RC-SIM. | [PROPOSAL] |
 | 3 | Calibration factor c = t_NUC / t_SIM on the B-CAL workload (v1 preferred, v0 until then). If abs(c − 1) > 0.1, then f_core_new = f_core / c and the version becomes `rc-sim/1.0-calibrated`; otherwise only the stamp becomes calibrated. | [PROPOSAL] |
 | 4 | A profile version change does not drop credits immediately. L4/L5 credits evidenced under an older profile are re-evidenced at the next milestone exit (KPI-G44). | [DECISION ADR-0016] |
@@ -112,7 +112,7 @@ Whole-profile invocation (reference form; harness wraps it):
 |---|---|---|---|
 | AT-01 | Format | 48 kHz (PipeWire default on dev PC), mono capture; product buffer/quantum recorded in every report. | [DERIVED observation] |
 | AT-02 | Digital injection (virtual loopback) | A PipeWire virtual source plays a WAV (DS-SYN, DS-REC-R, DS-REC-I) as the product's microphone input; the output is captured from the sink monitor. Deterministic input. Measures the software path; excludes converters and device latency. Default for automated runs. | [PROPOSAL] |
-| AT-03 | Electrical loopback | Cable from the dev-PC audio output to the input of the audio interface the product uses. Measures device round-trip latency, device-level dropouts and latency-compensation validity. Needs a one-time owner setup (OQ-18); until then KPIs fall back to AT-02 plus backend-reported device latency, marked as such. | [PROPOSAL]; [OPEN] OQ-18 |
+| AT-03 | Electrical loopback | Cable from the dev-PC audio output to the input of the audio interface the product uses. Measures device round-trip latency, device-level dropouts and latency-compensation validity. Needs a one-time owner setup (OQ-18, asked only per GOV-HQ4); until then KPIs fall back to AT-02 plus backend-reported device latency, marked as such. | [PROPOSAL]; [OPEN] OQ-18 |
 | AT-04 | Acoustic, real device | Owner's microphone and speakers at RC-NUC; OA items only; microphone model recorded (AT-05). | [SOURCE ADR-0009, SYS-22] |
 | AT-05 | Reference microphone | The microphone the owner uses for karaoke; recorded in the OA record; not needed for automated runs. | [PROPOSAL] |
 
@@ -126,8 +126,8 @@ Whole-profile invocation (reference form; harness wraps it):
 | DS-GATE-C | Frozen gate song list (non-ground-truth corpus KPIs) | 30 corpus songs (classic .txt + audio), stratified by duration, decade, tempo class; frozen as `gate-c/vN`; needs no curation (ML-D02 c). Used for TL-K2/K5/K6/K7 on classic songs and KPI-02 sample checks. | idem | [DERIVED ML-D02]; size [HYPOTHESIS] |
 | DS-RSS | Representative song stock (BZ-11) | RSS-0 and RSS-U, see §3.1. | idem / owner library | [DECISION ADR-0017] |
 | DS-SYN | Synthetic performances | Rendered from a song's classic .txt: perfect performance (harmonic tone with light vibrato at reference pitch, transposed into a chosen voice register, exact timing). Graded error families: share of notes detuned by 300 cents (30 %, 60 %, 100 %); timing shift by +1, +2, +4 UltraStar beats; silence. Also pure tone sequences with exact f0/onsets for TL-K3.S/K4.S. | generated locally; fixtures in repo | [PROPOSAL] |
-| DS-REC-R | Repeatable vocal recordings | ≥ 10 sung recordings (agent- or owner-made, or synthetic voice) on ≥ 5 DS-GATE-C songs; fixed WAVs replayed via AT-02/AT-03. Sung reference f0 and onsets come from a frozen offline reference tracker that is distinct from the live method under test (screening-tool rule analogous to ADR-0012), with high-confidence frames only, spot-checked. | USN_WORK_DIR | [DERIVED ML-D07]; content [PROPOSAL] |
-| DS-REC-I | Independent recorded performances | Protocol VM-07: ≥ 20 solo songs from DS-HO, ≥ 2 takes per singer-song, ≥ 1 singer (prefer ≥ 3, mixed registers), ≥ 4 deliberately poor takes. | USN_WORK_DIR, never committed | [DERIVED OQ-16, ML-D16]; protocol [PROPOSAL] |
+| DS-REC-R | Repeatable vocal recordings | ≥ 10 sung recordings (agent-made or synthetic voice) on ≥ 5 DS-GATE-C songs; fixed WAVs replayed via AT-02/AT-03. Sung reference f0 and onsets come from a frozen offline reference tracker that is distinct from the live method under test (screening-tool rule analogous to ADR-0012), with high-confidence frames only, spot-checked. | USN_WORK_DIR | [DERIVED ML-D07]; content [PROPOSAL] |
+| DS-REC-I | Independent vocal performances | Licence-admissible singing dataset (eval-only, DR-DS03) or, if none fits, takes by the owner per VM-07 (condition GOV-HQ4; volunteers may add). Target size: ≥ 20 solo songs from DS-HO, ≥ 2 takes per singer-song, ≥ 1 singer (prefer ≥ 3, mixed registers), ≥ 4 deliberately poor takes. | USN_WORK_DIR, never committed | [DERIVED OQ-16, ML-D16]; protocol [PROPOSAL] |
 | DS-LIB-SCALE | Synthetic large libraries | Generated metadata (artist/title/genre/language/year incl. diacritics, duplicates) with tiny audio stubs and valid synthetic .txt; sizes 500 and 5,000 entries; 10,000 only when triggered (owner collection > 5,000 songs, or KPI-04 at 5,000 within 2 × of its Q limit). Scale basis: VIS-24 "thousands of songs". | generated locally (generator in repo) | [DERIVED VIS-24]; sizes [PROPOSAL] |
 | DS-LIB-FAULT | Fault-injection library | Catalogue: missing audio, missing/extra referenced files, duplicate songs, invalid encodings (non-UTF-8 .txt), malformed headers/notes, unreadable files, symlink loops, non-ASCII/long paths, zero-length audio, files added/removed/modified between scans. Each entry has an oracle verdict. | repo (synthetic) | [PROPOSAL] |
 | DS-MT | Licence-admissible multitrack set | Stems + mixes for objective separation metrics (SP-K1 diagnostic); eval-only, recorded in the third-party register (checklist item 4). Optional; R-14. | outside repo unless licence allows | [SOURCE docs/legal/third-party.md]; [PROPOSAL] |
@@ -471,7 +471,7 @@ F:
   storage: {value: "reported", class: n/a}
 Q:
   RAM: {value: "memory.peak <= 0.85 x MemoryMax", class: H, basis: "Headroom for simulation-vs-device differences and the Steam overlay / OS variance (R-19)", marker: "[HYPOTHESIS]"}
-  storage: {value: "TH-X: artefact size per song accepted by the CEO once the NUC storage capacity is known (OQ-01, RC-SIM-CAL step 1); reported as a ratio to source audio size", class: X, marker: "[PROPOSAL] procedure; [OPEN] OQ-01"}
+  storage: {value: "TH-X: artefact size per song accepted by the CEO once the NUC storage capacity is known (RC-SIM-CAL step 1); reported as a ratio to source audio size", class: X, marker: "[PROPOSAL] procedure"}
 tolerance: Single-run peak; take the maximum over gate runs.
 responsible: produce qa.
 evidence: ML-E4.
@@ -658,7 +658,7 @@ Q:
   class: X (anchored); multipliers H
   marker: "[PROPOSAL]; multipliers [HYPOTHESIS]; CEO confirms"
 tolerance: Bootstrap over performances; the small n (>= 40) gives wide CIs, which are reported.
-responsible: produce qa; scoring engineer; recordings CEO (OQ-16).
+responsible: produce qa; scoring engineer; performances researcher (dataset), else CEO (OQ-16, GOV-HQ4).
 evidence: ML-E2 (ML-C15 L2), ML-E3 (L5); OA-14.
 used_by: [ML-C12 L2 (revocation) / L5, ML-C15 L2/L5, ML-P3, ML-P4, KPI-13]
 marker: "[PROPOSAL]"
@@ -919,7 +919,7 @@ Threshold for every suite at F and Q: suite green on main (all cases pass). The 
 | VM-04 | Audio loopback measurement | AT-02 always, AT-03 when available. Stimuli: clicks, tones, DS-REC-R. For TL-K5, TL-K6, TL-K7, KPI-01, TL-K3.S, TL-K4.S. | RC-DEV / RC-SIM | ML-E2, ML-E4 | [PROPOSAL] |
 | VM-05 | Listening test | Owner rates DS-LISTEN excerpts (20 × 30 s) blind to candidate, randomised order. Attributes: residual lead vocal, artefacts (5-point ACR, ITU-T P.800 labels), "suitable to sing along" (yes/no). Two hidden anchors: original mix (low anchor) and, if DS-MT is admitted, a true instrumental (high anchor). Anchor ratings validate the session; low anchor rated ≥ 3 for "residual vocal" invalidates it. About 15 min. Headphones recommended. Any playback device. Not a NUC check (CEO-61 unaffected). | DS-LISTEN | ML-E6 (at gate) or ML-E2 (threshold setting) | [PROPOSAL] basis SP-K1 |
 | VM-06 | Owner acceptance protocol | OA checklist (§8) on RC-NUC at release gates, bundled per gate (ML-R7). The agent prepares the gate package (build, install guide, checklist file, songs). The owner fills pass/fail, ratings and notes; findings become issues. Target owner effort about 1–2 h per gate. | RC-NUC | ML-E6 | [SOURCE ADR-0009, CEO-61]; effort [PROPOSAL] |
-| VM-07 | Recorded performance protocol (DS-REC-I) | Consent recorded per singer (scope: local evaluation only). Recording: 48 kHz mono WAV, dry, singer hears the original song on closed headphones (no bleed), start aligned to song time via a count-in click from the recording tool. ≥ 2 takes per singer-song plus ≥ 4 deliberately poor takes. Storage under USN_WORK_DIR, never committed, never used for training. Owner effort about 3 h for 40 takes. | DS-REC-I | data set | [SOURCE ADR-0006]; [DERIVED OQ-16]; protocol [PROPOSAL] |
+| VM-07 | Recorded performance protocol (DS-REC-I; takes by the owner or volunteers, only if no dataset fits, GOV-HQ4) | Consent recorded per singer (scope: local evaluation only). Recording: 48 kHz mono WAV, dry, singer hears the original song on closed headphones (no bleed), start aligned to song time via a count-in click from the recording tool. ≥ 2 takes per singer-song plus ≥ 4 deliberately poor takes. Storage under USN_WORK_DIR, never committed, never used for training. Effort about 3 h for 40 takes. | DS-REC-I | data set | [SOURCE ADR-0006]; [DERIVED OQ-16]; protocol [PROPOSAL] |
 | VM-08 | Degradation sensitivity (threshold derivation) | On DS-DEV classic .txt, inject controlled errors (pitch errors on x % of notes; onset jitter σ; global offset; syllable shift). Score DS-SYN perfect performances (and DS-REC-R) against degraded vs clean data → SP-K6.S as a function of SP-K2/SP-K3/SP-K4 values. F/Q of SP-K2..K4 = the method-KPI level at which SP-K6.S stays within the F / Q margin (SP-K6.S median ratio ≥ 0.90 F / ≥ 0.95 Q [HYPOTHESIS], replaced by the sigma_take-anchored margins once VM-09 has run). Runs once ML-C3 has a scoring module (ML-C3 L1). Results are recorded in this document before ML-T2 evidence is judged (ML-R5). If ML-C3 L1 is not available at the ML-T1 exit, provisional values per AC-T1 row 4 apply; a later VM-08 run may replace them before ML-T2 evidence is judged (ML-R5; ADR-0016). | DS-DEV, RC-DEV | threshold values | [PROPOSAL] basis FLD-97, HKS-19 |
 | VM-09 | Baseline and ceiling measurement | (a) Classic baseline: TL-K6, KPI-10, sigma_take, rho_take on classic data (ADR-0015 c). (b) Only when triggered (a proposed Q of SP-K2..K4 lies above every observed candidate value, or ground-truth noise is suspected in outlier review). Ground-truth ceiling: SP-K2/K3/K4 between two independent community .txt versions of the same recording (duplicates found by audio hash/duration). Q thresholds of SP-K2..K4 must not exceed the ceiling. Skipped with a note if fewer than 5 duplicate pairs exist. | DS-REC-R/I, corpus duplicates | anchors | [PROPOSAL] |
 | VM-10 | TH-X threshold setting | Generic procedure: (1) the cto names the KPI, procedure and data (dev data or owner judgement, never held-out results of the evaluated method); (2) run; (3) the cto writes the value into the KPI block (version bump, change log) before the judged evidence (ML-R5); (4) Q of a release milestone → CEO confirmation (KPI-G31). Includes oracle calibration for TL-K1 (owner labels ≥ 20 DS-DEV songs, OQ-20). | dev data, owner | KPI value | [DECISION ADR-0016] |
@@ -950,7 +950,7 @@ Scale: pass/fail items; rated items use the 5-point ACR scale (1 bad … 5 excel
 | OA-16 | Organisation/collections usable on the own collection; acceptable import time noted | rated | ML-C8 L5, KPI-04, KPI-05 | | ● | | |
 | OA-17 | Background preparation does not disturb play | rated | ML-C16 L5[P4], SP-K8 | | ● | | |
 | OA-18 | Start experience of a first-loaded song | rated | ML-C16 L5@MD3/MD4, TL-K2.F | | | ● | ● |
-| OA-19 | Optional: calibration script RC-SIM-CAL (+ smoke check, R-18) | run | ML-C19 L4, OQ-01 | ○ | ○ | ○ | ○ |
+| OA-19 | Optional: calibration script RC-SIM-CAL (+ smoke check, R-18) | run | ML-C19 L4, KPI-G33 | ○ | ○ | ○ | ○ |
 
 ## 9. Milestone acceptance checklists
 
@@ -961,7 +961,7 @@ Thresholds by class F/Q per §6; "→" = data set; all corpus gate measurements 
 | # | Check | KPI / threshold | RC / LC / DS | Evidence |
 |---|---|---|---|---|
 | 1 | Harness valid; split frozen; ledger exists; residual-bias note | KPI-12 suite green | RC-DEV → DS-CUR, DS-FIX | ML-E2, ML-E5 |
-| 2 | Profile operational and reproducible; version stamped; assumptions listed (OQ-01) | KPI-11 F: (a), (b) with B-CAL v0, (d); (e) follows once ML-C18 ≥ L1 | RC-SIM | ML-E4 |
+| 2 | Profile operational and reproducible; version stamped; assumptions listed (ADR-0018) | KPI-11 F: (a), (b) with B-CAL v0, (d); (e) follows once ML-C18 ≥ L1 | RC-SIM | ML-E4 |
 | 3 | First values per strand, no threshold | SP-K1 (VLI, a), SP-K2, SP-K3, SP-K4 measured | RC-DEV → DS-DEV | ML-E1 + ML-E2 |
 | 4 | ML-T2 F thresholds recorded: SP-K1 baseline method fixed; VM-08 run or provisional SP-K2..K4 values confirmed by the cto | VM-10 | — | change log |
 | 5 | Classic parse coverage and variant catalogue before the DS-CUR screening (ML-F4, ML-D29) | KPI-02 measured (no threshold at ML-T1) | RC-DEV → full corpus | ML-E2 |
@@ -1063,7 +1063,7 @@ Thresholds by class F/Q per §6; "→" = data set; all corpus gate measurements 
 | KPI-G30 | ADR-0011 condition (2), "candidate within the per-KPI margin": a candidate is within margin iff its held-out point estimate misses the F threshold by no more than 0.1 × abs(T − B). T = threshold; B = trivial-baseline value of the KPI (the classical method SP-A1.3/A2.3/A3-baseline result on the same songs, or chance level). The CI of the estimate is reported in the plan job; if the CI half-width exceeds the margin, the cto records that the margin decision is statistically uncertain. Rationale: adaptation is plausible only if the candidate already covers ≥ 90 % of the way from trivial baseline to threshold. The cto records T, B, estimate and CI. | rule [DECISION ADR-0016]; 0.1 [HYPOTHESIS] |
 | KPI-G31 | CEO-confirmed values and readings: every Q threshold marked "CEO" in §5; TL-K1 Q; whether the playable-reduced verdict counts in the TL-K1 headline (default: counts, full share reported separately); the BZ-28 reading (TL-K2 headline excludes the song intro, ADR-0017); any TH-B-SRC promotion (OQ-19); the lyrics headline variant (OQ-13); accepted deviations at release gates. The cto bundles them as one compact decision request per gate (CEO-16). | [DERIVED CEO-16, OQ-10, SP-91, ML-91] |
 | KPI-G32 | ADR-0013 stop rule "resource demand exceeds the metrics.md budget": the budget is the RC-SIM limits (MemoryMax, CPUQuota) plus SP-K8 F (RTF) and SP-K10 F for live modes. A candidate exceeding them with no identified reduction path is stopped. | [DERIVED ADR-0013] |
-| KPI-G33 | Strategic or irreversible redirects based on RC-SIM evidence require OQ-01 answered or RC-SIM-CAL done. This covers adopting ML-A5 as a permanent end state, the ML-A6 performance-class split, and dropping ML-P5/P6 for feasibility reasons. Temporary deferrals by the cto remain allowed. | [DECISION ADR-0018] basis CEO-16, R-20 |
+| KPI-G33 | Strategic or irreversible redirects based on RC-SIM evidence require RC-SIM-CAL done or an explicit CEO decision. This covers adopting ML-A5 as a permanent end state, the ML-A6 performance-class split, and dropping ML-P5/P6 for feasibility reasons. Temporary deferrals by the cto remain allowed. | [DECISION ADR-0018] basis CEO-16, R-20 |
 
 ## 11. Metric governance
 
@@ -1092,7 +1092,7 @@ Change authority (consistent with CEO-16, TL-11/TL-12, SP-91, ML-91) [DECISION A
 
 | Item | Reference |
 |---|---|
-| Narrowed | OQ-01 (published-spec reading, RC-SIM-CAL step 1), OQ-10 (list of CEO-confirmed values: §5 column CEO, KPI-G31), OQ-16 (protocol VM-07) |
+| Narrowed | OQ-10 (list of CEO-confirmed values: §5 column CEO, KPI-G31), OQ-16 (protocol VM-07) |
 | New open questions | OQ-18 (electrical loopback setup), OQ-19 (binding status of latency), OQ-20 (owner judgement tasks on the dev PC; non-blocking), OQ-21 (optional owner sudo rule for a per-CPU clock cap) |
 | New risks | R-19 (profile fidelity), R-20 (reference NUC far below assumption), R-21 (statistical power / held-out overuse) |
 | Decisions | ADR-0016 (metric governance and acceptance statistics), ADR-0017 (operational readings of BZ criteria), ADR-0018 (RC-SIM profile v0.1) |
@@ -1110,3 +1110,4 @@ Change log
 | 0.3 | 2026-11-30 | Task 5 review: editorial pointer replacements (VM-02 report location, TL-K1 test-automation interface, §2.2 GPU rendering/compute pointers), no semantic change. KPI-11 version 2: procedure (a) adds a scope-membership check (every measured PID in the scope cgroup, else the run is invalid); §2.2 row "Scope membership" (ADR-0021, R-25). No threshold changed. |
 | 0.4 | 2026-11-30 | Editorial/consistency (final cross-cutting review): front-matter date aligned with the 0.3 change-log row; no threshold change. |
 | 0.5 | 2026-11-30 | Editorial: references to answered open questions replaced or removed; no threshold change. |
+| 0.6 | 2026-11-30 | Reference CPU N250 (ADR-0018); KPI-G33 guard: RC-SIM-CAL or explicit CEO decision; DS-REC-I from a dataset, owner recordings only if none fits (GOV-HQ4); DS-REC-R without owner recordings; no threshold change. |

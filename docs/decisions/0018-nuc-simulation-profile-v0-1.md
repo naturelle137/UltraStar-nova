@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-29
 authority: agent
 reversibility: high
-traces: [ADR-0009, CEO-60, CEO-61, SYS-08..SYS-16, OQ-01, C-06, ML-C19, ML-F1, R-18, R-19, R-20, RC-SIM]
+traces: [ADR-0009, CEO-60, CEO-61, SYS-08..SYS-16, C-06, ML-C19, ML-F1, R-18, R-19, R-20, RC-SIM]
 ---
 
 ## Context
@@ -17,9 +17,11 @@ Dev-PC facts checked on 2026-11-29:
 - The UHD 630 is enabled (PCI 00:02.0, /dev/dri/renderD128, vendor 0x8086).
 - Topology: physical cores 0–9, SMT siblings 10–19.
 
-The NUC SKU RNUC14MLK2500002 is not in published listings. The nearest published SKU RNUC14MNK2500002 is a NUC 14 Essential with Intel N250 (4C/4T E-cores, up to 3.8 GHz, 6 W).
+The NUC SKU RNUC14MLK2500002 is not in published listings. The CEO fixed the reference CPU as Intel N250 (4C/4T E-cores, up to 3.8 GHz, 6 W; as in the NUC 14 Essential RNUC14MNK2500002).
 
 ## Decision
+Reference CPU: Intel N250 [DECISION CEO]; no owner check on the device is requested.
+
 Define RC-SIM v0.1 (uncalibrated) as in metrics.md §2.2:
 - `taskset -c 2-5` (4 physical cores, no SMT).
 - `systemd-run --user --scope` with CPUQuota = 4 × f_core × 100 % (f_core = 0.5 → 200 %) and CPUQuotaPeriodSec = 10 ms.
@@ -30,16 +32,16 @@ Define RC-SIM v0.1 (uncalibrated) as in metrics.md §2.2:
 - No exclusive measurement jobs. A run is valid if non-scope CPU use stays ≤ 10 % (host and CPUs 2–5 / 12–15). Long exposures may be split across runs and scheduled overnight.
 - Benchmark B-CAL v0 (strand-candidate inference plus CPU micro-benchmarks) until ML-C16 ≥ L1, then v1 (product pipeline).
 - Optional, non-blocking: a one-time owner sudo rule for a per-CPU scaling_max_freq cap on CPUs 2–5 (OQ-21).
-- Guard (KPI-G33): strategic or irreversible redirects based on RC-SIM evidence (ML-A5 permanent, ML-A6 performance-class split, dropping ML-P5/P6) require OQ-01 answered or RC-SIM-CAL done.
+- Guard (KPI-G33): strategic or irreversible redirects based on RC-SIM evidence (ML-A5 permanent, ML-A6 performance-class split, dropping ML-P5/P6) require RC-SIM-CAL done or an explicit CEO decision. The N250 decision alone does not satisfy the guard, because f_core and the RAM reserve stay uncalibrated.
 
-All NUC-derived values are [HYPOTHESIS] (OQ-01). Add an RC-SIM-STRESS variant (f_core × 0.8) as a sensitivity check while uncalibrated, run only when triggered. Add an RC-SIM-iGPU variant only next to CPU-only results. dGPU-accelerated accuracy runs on RC-DEV count only for reference-platform-executable variants. Calibration stays optional (ADR-0009) via owner script RC-SIM-CAL; it adjusts f_core and the RAM reserve.
+All NUC-derived values except the CPU model are [HYPOTHESIS] until RC-SIM-CAL. Add an RC-SIM-STRESS variant (f_core × 0.8) as a sensitivity check while uncalibrated, run only when triggered. Add an RC-SIM-iGPU variant only next to CPU-only results. dGPU-accelerated accuracy runs on RC-DEV count only for reference-platform-executable variants. Calibration stays optional (ADR-0009) via owner script RC-SIM-CAL; it adjusts f_core and the RAM reserve.
 
 ## Alternatives considered
 | Option | Why not |
 |---|---|
 | Clock cap via cpupower / scaling_max_freq | Needs root on the dev PC; would require an owner sudo rule; a quota gives comparable throughput approximation without it. |
 | A VM with 4 vCPUs and 12 GB | Heavier, distorts audio/GPU access, still no clock cap; harder for agents to automate. |
-| Wait for the owner to confirm the NUC spec before defining the profile | Would block ML-C19/ML-T1, contradicting CEO-61 and ADR-0009 (published-spec assumption suffices, OQ-01). |
+| Wait for the owner to confirm the NUC spec before defining the profile | Would block ML-C19/ML-T1, contradicting CEO-61 and ADR-0009 (the CPU model suffices). |
 | AllowedCPUs in the scope | Not enforced without cpuset delegation (checked). |
 | Quota without ballast | Single threads would run at full dev-PC speed while the group quota is not exhausted, so single-thread work would be optimistic. |
 | Exclusive measurement jobs | Would lock the dev PC for agent work; the measured hygiene criterion suffices. |
@@ -50,4 +52,4 @@ Known fidelity limits (R-19):
 - Single-thread speed depends on the ballast.
 - Memory bandwidth and cache differences are not modelled.
 - iGPU allocations are not charged to MemoryMax.
-- Without cpuset, host processes may use CPUs 2–5; the hygiene check partly covers this. If the NUC proves to be N-series class, F3 budgets are much tighter than a dev-PC impression suggests (R-20). Revisit: when OQ-01 is answered, after RC-SIM-CAL, or if KPI-11 shows the limits are not effective.
+- Without cpuset, host processes may use CPUs 2–5; the hygiene check partly covers this. The NUC is N-series class: F3 budgets are much tighter than a dev-PC impression suggests (R-20). Revisit: after RC-SIM-CAL, or if KPI-11 shows the limits are not effective.
