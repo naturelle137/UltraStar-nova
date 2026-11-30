@@ -159,3 +159,48 @@ def test_yaml_subset_loader(tmp_path):
     f.write_text("key: value\n")
     with pytest.raises(ValueError):
         cf.load_yaml_list(f)
+
+
+# --- KPI-16 round trip (WP-M1-11) ----------------------------------------------------------
+
+
+def test_kpi16_round_trip_all_supported_variants():
+    report = cf.run_roundtrip(REFERENCE)
+    supported = {p.parent.name for p in EXPECTED_MODELS}
+    assert report["ok"] and report["failures"] == {} and report["cases"] == len(supported)
+    assert set(report["excluded"]) == {c.name for c in CASES} - supported
+    assert all(report["excluded"].values())  # every exclusion carries a reason code
+    for e in cf.load_yaml_list(cf.CODEC_DIR / "variants.yaml"):
+        if e["support"] == "supported":
+            assert set(e["cases"]) & supported, e["id"]
+
+
+def test_roundtrip_runner_rejects_broken_writer(tmp_path):
+    broken = tmp_path / "bad_codec.py"
+    broken.write_text(
+        "import sys\nfrom usn import codec\n"
+        "if sys.argv[1] == 'write':\n"
+        "    sys.stdout.buffer.write(codec.write(__import__('json').load(open(sys.argv[2])))"
+        ".replace(b'E\\n', b''))\n"
+        "else:\n    sys.exit(codec.main())\n"
+    )
+    report = cf.run_roundtrip([sys.executable, str(broken)])
+    assert not report["ok"] and report["failures"]
+
+
+def test_write_cli_rejects_invalid_model(tmp_path):
+    m = tmp_path / "m.json"
+    m.write_text("{}")
+    assert codec.main(["write", str(m)]) == 1
+    assert codec.main(["write", str(tmp_path / "missing.json")]) == 2
+
+
+def test_write_derives_beats_for_non_classic_model():
+    m = _model("version-modern")
+    m["provenance"] |= {"origin": "auto", "stamp": "test", "source": None}
+    for _, n in songmodel._notes(m):
+        n["start_beat"] = n["duration_beat"] = None
+    out = codec.parse(codec.write(m))
+    assert out.status == "ok"
+    want = [n["start_s"] for _, n in songmodel._notes(m)]
+    assert [n["start_s"] for _, n in songmodel._notes(out.model)] == pytest.approx(want, abs=1e-6)
