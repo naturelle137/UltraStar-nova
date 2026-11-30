@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DS-REC-R replay manifest v0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "song_id",
+    "wav",
+    "wav_sha256",
+    "truth",
+    "tracker_version",
+    "source_kind",
+    "realism_note",
+    "settings"
+  ],
+  "properties": {
+    "schema": {
+      "const": "usn.replay/0"
+    },
+    "song_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "wav": {
+      "type": "string",
+      "minLength": 1
+    },
+    "wav_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "truth": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tracker_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_kind": {
+      "type": "string",
+      "minLength": 1
+    },
+    "realism_note": {
+      "type": "string",
+      "minLength": 1
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quantum"
+      ],
+      "properties": {
+        "quantum": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "delay_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      }
+    }
+  }
+}

@@ -247,7 +247,7 @@ def run_session(a, run_dir: Path) -> dict:
     # The exported variables alone do not move Gamescope's compositor off the dGPU (measured:
     # cross-GPU copies, ~40 fps); it needs its own device flag.
     prefer = (
-        ["--prefer-vk-device", env["MESA_VK_DEVICE_SELECT"]]
+        ["--prefer-vk-device", env["MESA_VK_DEVICE_SELECT"].rstrip("!")]
         if "MESA_VK_DEVICE_SELECT" in env
         else []
     )

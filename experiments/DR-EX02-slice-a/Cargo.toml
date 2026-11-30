@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "dr-ex02-slice-a"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "DR-EX02 slice A (Rust + Bevy + cpal + symphonia + fluent): disposable spike, ADR-0022"
+
+[dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = ["bevy_winit", "bevy_window", "bevy_render", "bevy_core_pipeline", "bevy_sprite", "bevy_text", "bevy_ui", "bevy_gilrs", "default_font", "x11", "wayland", "multi_threaded"] }
+cpal = { version = "=0.18.2", features = ["pipewire", "realtime"] }
+symphonia = { version = "=0.6.1", default-features = false, features = ["wav", "pcm"] }
+fluent-bundle = "=0.16.0"
+unic-langid = "=0.9.6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3
+
+[workspace]
