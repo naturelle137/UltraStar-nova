@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Justified licence-check exceptions (ADR-0027 (b)). Each entry: package + reason.
+# [[allow]]
+# package = "name"
+# reason = "why admissible (AGPL-3.0 compatibility, dev-only, ...)"
+
+[[allow]]
+package = "colorama"
+reason = "BSD-3-Clause; Windows-only transitive dep of pytest, not installed on Linux so metadata is unavailable to the check"

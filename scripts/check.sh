@@ -60,6 +60,18 @@ for f in LICENSES/*; do
   esac
 done
 
+echo "== (f) Tools: lint, tests, licence check"
+if command -v uv >/dev/null 2>&1; then
+  uv sync --project tools --locked || fail=1
+  uv run --project tools --locked ruff check tools || fail=1
+  uv run --project tools --locked ruff format --check tools || fail=1
+  uv run --project tools --locked pytest || fail=1
+  uv run --project tools --locked usn-licence-check || fail=1
+else
+  echo "ERROR: 'uv' not found (https://docs.astral.sh/uv/)." >&2
+  fail=1
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "check.sh: FAILED" >&2
   exit 1
