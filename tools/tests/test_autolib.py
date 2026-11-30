@@ -119,7 +119,7 @@ def test_restart_at_commit_points(setup, monkeypatch, when):
         stages = [prepqueue.QStage("decode", log=log), prepqueue.QStage("assemble", log=log)]
         calls = [0]
 
-        def kill(phase):
+        def kill(phase, calls=calls, number=number):
             if phase == when:
                 calls[0] += 1
                 if calls[0] == number:
