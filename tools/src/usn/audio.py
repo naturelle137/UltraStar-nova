@@ -10,12 +10,14 @@ virtual microphone. Output: one-line JSON, exit code.
 import argparse
 import json
 import math
+import os
 import shutil
 import struct
 import subprocess
 import sys
 import tempfile
 import time
+import uuid
 import wave
 from pathlib import Path
 
@@ -146,36 +148,47 @@ def _need(tool: str) -> None:
         raise RuntimeError(f"{tool} not found; AT-02 needs host PipeWire (not usn-dev)")
 
 
-def module_ids() -> list[str]:
-    """Ids of our loaded null-sink modules (identified by sink_name argument)."""
+def module_ids(name: str = MIC_NAME) -> list[str]:
+    """Ids of loaded null-sink modules whose sink_name argument equals name exactly."""
     _need("pactl")
     r = _run(["pactl", "list", "short", "modules"])
     return [
         f.split("\t")[0]
         for f in r.stdout.splitlines()
-        if f.count("\t") >= 2 and f"sink_name={MIC_NAME}" in f.split("\t")[2]
+        if f.count("\t") >= 2 and f"sink_name={name}" in f.split("\t")[2].split()
     ]
+
+
+def _load(name: str, channels: int) -> tuple[str | None, str]:
+    """Load a null sink; returns (module id, error)."""
+    r = _run(
+        [
+            "pactl",
+            "load-module",
+            "module-null-sink",
+            f"sink_name={name}",
+            f"rate={RATE}",
+            f"channels={channels}",
+            f"sink_properties=device.description={name}",
+        ]
+    )
+    mid = r.stdout.strip()
+    if r.returncode != 0 or not mid.isdigit():
+        return None, r.stderr.strip() or "pactl load-module returned no module id"
+    _run(["pactl", "set-sink-mute", name, "0"])  # null sinks load muted -> silent monitor
+    return mid, ""
 
 
 def setup(channels: int = 2) -> dict:
     """Create the virtual mic (idempotent): sink MIC_NAME; mic source is its monitor."""
     ids = module_ids()
     if not ids:
-        r = _run(
-            [
-                "pactl",
-                "load-module",
-                "module-null-sink",
-                f"sink_name={MIC_NAME}",
-                f"rate={RATE}",
-                f"channels={channels}",
-                f"sink_properties=device.description={MIC_NAME}",
-            ]
-        )
-        if r.returncode != 0:
-            return {"ok": False, "error": r.stderr.strip()}
+        mid, err = _load(MIC_NAME, channels)
+        if mid is None:
+            return {"ok": False, "error": err}
         ids = module_ids()
-    _run(["pactl", "set-sink-mute", MIC_NAME, "0"])  # null sinks load muted -> silent monitor
+    else:
+        _run(["pactl", "set-sink-mute", MIC_NAME, "0"])
     return {"ok": True, "source": f"{MIC_NAME}.monitor", "sink": MIC_NAME, "modules": ids}
 
 
@@ -187,17 +200,17 @@ def teardown() -> dict:
     return {"ok": not module_ids(), "unloaded": ids}
 
 
-def inject(wav: Path) -> subprocess.Popen:
+def inject(wav: Path, name: str = MIC_NAME) -> subprocess.Popen:
     """Play a WAV into the virtual mic."""
     _need("pw-cat")
     return subprocess.Popen(
-        ["pw-cat", "--playback", "--target", MIC_NAME, str(wav)],
+        ["pw-cat", "--playback", "--target", name, str(wav)],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
 
 
-def record(out: Path, seconds: float, channels: int = 2) -> subprocess.Popen:
+def record(out: Path, seconds: float, channels: int = 2, name: str = MIC_NAME) -> subprocess.Popen:
     """Record the sink monitor (what the product would hear) to a WAV."""
     _need("pw-cat")
     return subprocess.Popen(
@@ -205,7 +218,7 @@ def record(out: Path, seconds: float, channels: int = 2) -> subprocess.Popen:
             "pw-cat",
             "--record",
             "--target",
-            MIC_NAME,
+            name,
             "-P",
             "stream.capture.sink=true",
             "--rate",
@@ -232,20 +245,23 @@ def selftest(delay_ms: float = 100.0, quantum: int = QUANTUM, work: Path | None 
     with tempfile.TemporaryDirectory(dir=work) as td:
         wav_in, wav_out = Path(td) / "stim.wav", Path(td) / "cap.wav"
         write_wav(wav_in, stim)
-        res = setup()
-        if not res["ok"]:
-            return res
+        name = f"{MIC_NAME}_{os.getpid()}_{uuid.uuid4().hex[:8]}"  # private sink per run
+        mid, err = _load(name, 2)
+        if mid is None:
+            return {"ok": False, "error": err}
         try:
-            rec = record(wav_out, dur + 1.0)
+            if name not in _run(["pactl", "list", "short", "sinks"]).stdout.split():
+                return {"ok": False, "error": f"sink {name} not found after load"}
+            rec = record(wav_out, dur + 1.0, name=name)
             time.sleep(0.5)
-            player = inject(wav_in)
+            player = inject(wav_in, name)
             player.wait(timeout=30)
             rec.wait(timeout=30)
             cap, _ = read_wav(wav_out)
         except (RuntimeError, subprocess.TimeoutExpired, OSError, wave.Error) as e:
             return {"ok": False, "error": str(e)}
         finally:
-            teardown()
+            _run(["pactl", "unload-module", mid])  # only the module this run loaded
     meas = latency(cap[0], cap[1])
     if not meas["ok"]:
         return meas
