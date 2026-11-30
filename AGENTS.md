@@ -20,6 +20,9 @@ Project docs (everything except README.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, 
 ## Measurement rule
 Measure performance autonomously on the development PC using the NUC simulation profile (limited cores/RAM/clock, iGPU if available). Real NUC hardware is never a blocker; use it only for checks that cannot be simulated, bundled as manual owner acceptance at release gates. Measured runs execute on the host inside the RC-SIM scope wrapper (ADR-0018), never via `distrobox enter` (ADR-0021).
 
+## Third-party and GPL/AGPL code
+GPL/AGPL libraries and predecessor code (e.g. UltraStar Deluxe) may be used (ADR-0028). Code you copy, adapt, port or translate keeps the upstream licence, also in another programming language: never label it as own code. Follow docs/legal/licensing.md §Third-party code in the same PR.
+
 ## Decision authority and escalation
 Roles, decision rights, escalation: [docs/governance/governance.md](docs/governance/governance.md). DoR/DoD, validation, release gates, feedback loop: [docs/governance/process.md](docs/governance/process.md).
 - Classify each decision (GOV-DR). Decide agent classes yourself. For CEO classes open a decision request (GOV-ES3) and keep working on the reversible default; never take the irreversible option by default.

@@ -35,7 +35,8 @@ Das Projekt ist ein privates Hobbyprojekt, das weitgehend von KI-Agenten unter L
 
 ## Lizenzen
 
-- Code: [EUPL-1.2](LICENSE)
+- Eigener Code: [EUPL-1.2](LICENSE) oder, nach Wahl, [AGPL-3.0](LICENSE-AGPL-3.0)
+- Gesamtwerk: Enthält eine veröffentlichte Version GPL-/AGPL-Code Dritter, steht sie als Ganzes unter der [AGPL-3.0](LICENSE-AGPL-3.0)
 - Dokumentation und Logos (Brand-Kit): [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0)
 - Verhaltenskodex: CC BY 4.0
 
@@ -73,7 +74,8 @@ This is a private hobby project, developed largely by AI agents under a human pr
 
 ### Licences
 
-- Code: [EUPL-1.2](LICENSE)
+- Own code: [EUPL-1.2](LICENSE) or, at your choice, [AGPL-3.0](LICENSE-AGPL-3.0)
+- Combined work: a release that contains third-party GPL/AGPL code is licensed as a whole under the [AGPL-3.0](LICENSE-AGPL-3.0)
 - Documentation and brand assets: [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0)
 - Code of Conduct: CC BY 4.0
 

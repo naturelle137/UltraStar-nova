@@ -1,11 +1,12 @@
 version = 1
 
-# Default scope: code, scripts, CI, config and build files.
+# Default scope: own code, scripts, CI, config and build files (ADR-0028).
+# Third-party or derived files need their own override annotation: docs/legal/licensing.md §Third-party code.
 [[annotations]]
 path = "**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 naturelle137 and UltraStar nova contributors"
-SPDX-License-Identifier = "EUPL-1.2"
+SPDX-License-Identifier = "EUPL-1.2 OR AGPL-3.0-only"
 
 # Documentation, brand assets and human/agent-facing docs.
 [[annotations]]

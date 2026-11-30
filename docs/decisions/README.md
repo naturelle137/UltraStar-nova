@@ -14,7 +14,7 @@ Rules:
 
 | ADR | Title | Status | Authority | Reversibility |
 |---|---|---|---|---|
-| [0001](0001-licensing.md) | Licensing: EUPL-1.2 code, CC BY-SA 4.0 docs | accepted | CEO | low |
+| [0001](0001-licensing.md) | Licensing: EUPL-1.2 code, CC BY-SA 4.0 docs | superseded by ADR-0028 | CEO | low |
 | [0002](0002-language-concept.md) | Language concept (product and development) | accepted | CEO | medium |
 | [0003](0003-central-agent-instructions.md) | AGENTS.md as single agent instruction source | accepted | CEO | high |
 | [0004](0004-hoshin-two-matrix-structure.md) | Two Hoshin X-matrices (top-level + song preparation) | accepted | CEO | medium |
@@ -41,3 +41,4 @@ Rules:
 | [0025](0025-validation-and-release-gates.md) | Independent validation inside the single PR review; release gate process (replaces SR-R0 proposal) | accepted | agent | high |
 | [0026](0026-milestone-1-scope-and-wp-cut.md) | Operational milestone M1 = ML-T1 + product-stack decision + walking skeleton; ML-P1 completion in M2; WP cut and gating conventions | accepted | agent | high |
 | [0027](0027-third-party-register-scope.md) | Third-party register scope: rows for shipped/runtime components, weights, data/media, assets, evidence-relevant programs; tooling via lockfile + licence check | accepted | agent | high |
+| [0028](0028-dual-licence-and-agpl-combined-work.md) | Own code EUPL-1.2 OR AGPL-3.0-only; combined work AGPL-3.0 with GPL/AGPL material; GPL/AGPL sources admissible | accepted | CEO | low |

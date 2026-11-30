@@ -1,13 +1,13 @@
 ---
 id: ADR-0001
 title: Licensing: EUPL-1.2 for code, CC BY-SA 4.0 for documentation
-status: accepted
+status: superseded by ADR-0028
 date: 2026-11-29
 authority: CEO
 reversibility: low
 traces: [CEO-30, ANA-118]
 supersedes: []
-superseded_by: null
+superseded_by: ADR-0028
 ---
 
 ## Context

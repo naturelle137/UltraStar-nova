@@ -2,7 +2,7 @@
 id: strategic-roadmap
 title: Integrated strategic roadmap – four synchronised strands (F1–F4), maturity-defined horizons, decision points, alternative paths
 status: approved
-version: 0.3
+version: 0.4
 date: 2026-11-30
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, ADR-0002, ADR-0004, ADR-0005, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019]
 traces: [CEO-13, CEO-16, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-61, FLD-07..FLD-10, FLD-13, FLD-14, FLD-42, FLD-77..FLD-98, FLD-144, BZ-04, BZ-08..BZ-19, BZ-22..BZ-29, HKS-20, HKS-31..HKS-38, VIS-21..VIS-31, VIS-52, VIS-53, ANA-67..ANA-72, ANA-77, ANA-78, SYS-23..SYS-27, OQ-11, OQ-17]
@@ -199,7 +199,7 @@ Authority per CEO-16 (CEO: strategic direction, fundamental product requirements
 | OB-01 / ML-P1 exit | MVP scope | no (default applies) | OQ-17, SR-DP01 | [PROPOSAL] |
 | OB-01 (before the DR-N10 stack shortlist) | Preference/constraint on product language or UI framework | no (default: cto decides by DR-TC criteria) | OQ-25 | [SOURCE OQ-25] |
 | OB-01 (early notice); ML-P2 gate | Distribution channel | no (default: owner-installable CI artefact) | OQ-26, SR-DP06 | [SOURCE OQ-26] |
-| OB-01; before the first technology ADR admitting such a component | Strong-copyleft components / GPL predecessor code | no (default: excluded from the product; separate-process dev/eval tools only) | OQ-27 | [SOURCE OQ-27] |
+| answered 2026-11-30 | Strong-copyleft components / GPL predecessor code | no (answered: admissible, combined work AGPL-3.0) | OQ-27 (closed) | [DECISION ADR-0028] |
 | ML-P1 (ML-C18 L2); latest ML-P2 gate | Electrical loopback cable once | no (AT-02 fallback) | OQ-18 | [SOURCE metrics.md AT-03] |
 | ML-P2 gate | MVP gate checklist, Q confirmations, latency status, name use | yes for release | SR-DP06, OQ-19, OQ-02 | [SOURCE KPI-G31] |
 | ML-P3 scope (request in H1) | Lyrics policy | no (default applies) | OQ-13, SR-DP04 | [PROPOSAL] |

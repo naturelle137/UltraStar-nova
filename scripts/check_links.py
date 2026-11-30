@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
-# SPDX-License-Identifier: EUPL-1.2
+# SPDX-License-Identifier: EUPL-1.2 OR AGPL-3.0-only
 """Check that relative links/images in tracked Markdown files resolve to existing files.
 
 Anchors are ignored; http(s)/mailto and other schemes are ignored. Stdlib only.

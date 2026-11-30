@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
-# SPDX-License-Identifier: EUPL-1.2
+# SPDX-License-Identifier: EUPL-1.2 OR AGPL-3.0-only
 # Local quality gate; CI runs the same script.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -43,6 +43,22 @@ if [ -n "$songs" ]; then
   echo "Song .txt files stay outside the repo (USN_CORPUS_DIR/USN_WORK_DIR); generated fixtures go to tests/fixtures/. See docs/legal/third-party.md." >&2
   fail=1
 fi
+
+echo "== (e) Guard: only AGPL-3.0-compatible licences"
+# REUSE lint (a) forces a LICENSES/ text for every licence used in the repo, so checking these names covers all files.
+# Extend the list only with AGPL-3.0-compatible licences (docs/legal/third-party.md checklist item 2).
+for f in LICENSES/*; do
+  id=$(basename "$f"); id=${id%.txt}
+  case "$id" in
+    EUPL-1.2|AGPL-3.0-only|CC-BY-SA-4.0|CC-BY-4.0) ;; # project licences
+    AGPL-3.0-or-later|GPL-3.0-only|GPL-3.0-or-later|GPL-2.0-or-later) ;;
+    LGPL-2.1-only|LGPL-2.1-or-later|LGPL-3.0-only|LGPL-3.0-or-later) ;;
+    MIT|MIT-0|BSD-2-Clause|BSD-3-Clause|ISC|Zlib|Apache-2.0|MPL-2.0|BSL-1.0|Unlicense|CC0-1.0|OFL-1.1) ;;
+    *)
+      echo "ERROR: licence '$id' is not on the AGPL-3.0-compatible list. See docs/legal/third-party.md." >&2
+      fail=1 ;;
+  esac
+done
 
 if [ "$fail" -ne 0 ]; then
   echo "check.sh: FAILED" >&2

@@ -24,12 +24,12 @@ Thanks for your interest! This file is the single source of truth for contributi
 
 - Small and focused; review your own diff first.
 - Describe what and why; reference issues and IDs.
-- Run `scripts/check.sh` locally; it must pass (REUSE licence lint, Markdown link check, media/model-weight guard, UltraStar song-file guard). CI runs the same gate (`ci-ok`).
+- Run `scripts/check.sh` locally; it must pass (REUSE licence lint, Markdown link check, media/model-weight guard, UltraStar song-file guard, AGPL-compatible-licence guard). CI runs the same gate (`ci-ok`).
 - Decisions are documented as ADRs in `docs/decisions/`; update affected docs in the same PR.
 
 ## Licence of contributions
 
-Inbound = outbound: code is licensed under [EUPL-1.2](LICENSE), documentation and brand assets under [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0); scopes in [docs/legal/licensing.md](docs/legal/licensing.md). By signing off with the [Developer Certificate of Origin](https://developercertificate.org/) you certify that you have the right to submit your contribution under that licence.
+Inbound = outbound: code is licensed under [EUPL-1.2](LICENSE) **or** [AGPL-3.0-only](LICENSE-AGPL-3.0) at the recipient's choice (`EUPL-1.2 OR AGPL-3.0-only`; you grant both), documentation and brand assets under [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0); scopes in [docs/legal/licensing.md](docs/legal/licensing.md). By signing off with the [Developer Certificate of Origin](https://developercertificate.org/) you certify that you have the right to submit your contribution under that licence. Third-party code (copied, adapted, ported or translated, including GPL/AGPL code) is not your own contribution: it keeps its licence and must be marked as described in [docs/legal/licensing.md](docs/legal/licensing.md) §Third-party code.
 
 ## Third-party material and music
 
