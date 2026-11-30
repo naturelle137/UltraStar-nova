@@ -50,6 +50,7 @@ def test_boundaries(monkeypatch, tmp_path):
     ]
 
 
+@pytest.mark.skipif(shutil.which("ffprobe") is None, reason="needs ffprobe")
 def test_generated_library(tmp_path):
     root, work = tmp_path / "corpus", tmp_path / "work"
     root.mkdir()
