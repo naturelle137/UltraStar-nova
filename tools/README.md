@@ -109,3 +109,12 @@ Run (host, ADR-0021; the pinned runtime is supplied per call, not part of `uv.lo
 `uv run --project tools --with faster-whisper==1.2.1 --with av==16.1.0 usn-rcsim bcal --version v0`.
 
 Definition `src/usn/bcal-v0.toml` is frozen (a change is a new `bcal-vN.toml`); each result records its sha256, the model revision and file hashes, song hashes, thread count and seed, per-song inference wall time, kernel times, and per song only the transcript sha256 and length (never text). Greedy decoding with fixed language: same inputs give the same transcript hashes; timings vary by host. RC-SIM-CAL reuse (metrics.md §2.3): run the same command on the NUC (outside the scope wrapper: `python -m usn.bcal _workload --version v0` prints the same JSON) and take c = t_NUC / t_SIM over `inference_wall_s` and the kernel times. Backend = module with `load(model_dir, threads, seed, decode, packages)` returning an object with `transcribe(path) -> str`; unit tests use a stub. Network tests skip with a `NOTICE: offline` reason when `upload.wikimedia.org` is unreachable.
+
+## usn-rcsim-cal (RC-SIM-CAL, DR-M14, metrics.md §2.3, OA-19)
+
+Owner calibration, optional. Same command on the NUC and in RC-SIM; `--out` must be a new file inside `$USN_WORK_DIR`.
+
+1. Prepare inputs once: `usn-fixtures fetch --set bcal-v0` (see the B-CAL section above).
+2. On the NUC (plain host shell): `uv run --project tools --with faster-whisper==1.2.1 --with av==16.1.0 usn-rcsim-cal record --out "$USN_WORK_DIR/cal-nuc.json"`. Records `lscpu`, `free -m` (run it idle in gaming mode), iGPU device ID, storage size/type, then B-CAL v0 (inference, 1- and 4-thread kernels). Unreadable facts are `unavailable`; no host name, user name or serial number is recorded.
+3. In RC-SIM the agent runs the same command inside `usn-rcsim run --lc LC-0 -- ... usn-rcsim-cal record --out ...`, giving `cal-sim.json`.
+4. `usn-rcsim-cal compare cal-nuc.json cal-sim.json`: c = t_NUC / t_SIM over `inference_wall_s`; if |c − 1| > 0.1 it proposes `f_core_new = f_core / c` and stamp `rc-sim/1.0-calibrated`, otherwise only the calibrated stamp. Differing B-CAL versions or definition hashes are an error. The profile is never edited; the CEO/agent applies the proposal per metrics.md §2.3. Comparing a file with itself gives c = 1 and is flagged `calibration_evidence: false`.
