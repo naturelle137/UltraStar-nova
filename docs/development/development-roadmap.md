@@ -2,7 +2,7 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.5
+version: 0.6
 date: 2026-11-30
 depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023]
 traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14, OQ-17]
@@ -355,7 +355,7 @@ flowchart LR
 | Song-data representation | Data at rest, interop | Medium if an own on-disk format ships | DR-IF01/02; SR-DP05 default avoids an own format | First release that stores auto songs in an own format | [DERIVED SR-DP05] |
 | Process model (DR-ARC-A/B) | Packaging, IPC | Medium | DR-IF03/04 are process-agnostic | After ML-P4 release | [DERIVED] |
 | Packaging format | Install path, update path for users | Low–medium | DR-IF17 | After a public channel ships (OQ-26) | [DERIVED] |
-| Strong-copyleft dependency in product (OQ-27) | Licence of the combined distributed work | Very high / effectively irreversible after release | Exclusion by default (OQ-27) | First distributed build | [DERIVED ADR-0001, docs/legal/third-party.md] |
+| GPL/AGPL material in product (ADR-0001) | Product as a whole bound to AGPL-3.0 | Very high / effectively irreversible after release | Own files stay EUPL-1.2 and separate (licensing.md §Third-party code) | First distributed build containing it | [DECISION ADR-0001] |
 | Tooling language (ADR-0020), dev env (ADR-0021), layout (ADR-0022) | Tooling code only | Low | Separate from product | — | [DECISION] |
 
 ## 4. Technology evaluation and selection plan
@@ -364,7 +364,7 @@ flowchart LR
 
 | ID | Criterion | Use | Basis | Marker |
 |---|---|---|---|---|
-| DR-TC01 | Licence: code, weights and training-data terms pass the third-party checklist; EUPL-1.2-compatible distribution; strong copyleft in the shipped product only per OQ-27 (default excluded). NC/ND/research-only: local evaluation only, recorded (ADR-0023). | gate (pass/fail) | ADR-0001, docs/legal/third-party.md, R-02, ADR-0023 | [SOURCE]; eval-only rule [DECISION ADR-0023] |
+| DR-TC01 | Licence: code, weights and training-data terms pass the third-party checklist; AGPL-3.0-compatible (checklist item 2); GPL/AGPL admissible in the shipped product (ADR-0001). NC/ND/research-only: local evaluation only, recorded (ADR-0023). | gate (pass/fail) | ADR-0001, docs/legal/third-party.md, R-02, ADR-0023 | [SOURCE]; eval-only rule [DECISION ADR-0023] |
 | DR-TC02 | NUC-class performance: fits RC-SIM limits under the relevant LC with KPI F thresholds (TL-K5, KPI-01, SP-K8/K9 indicative); CPU-only result mandatory; measured with a host-runnable build (ADR-0021). | gate at the ADR; indicative from L1 (SR-LA3) and in stack slices | ADR-0009, ADR-0018, SYS-15, KPI-G32 | [SOURCE] |
 | DR-TC03 | Linux-first portability toward Windows → macOS → mobile (no Linux-only lock-in; Raspberry Pi last). | rated | SYS-25..27, ANA-67..72, C-14 | [SOURCE] |
 | DR-TC04 | i18n support (catalogues, plurals, locale formatting, extraction/check tooling). | rated (UI-bearing choices) | ADR-0002, KPI-09 | [SOURCE] |
@@ -383,7 +383,7 @@ Named candidates, indicative licences (incl. corrections) and per-candidate note
 
 | ID | Decision | Candidate classes (named: TCN-*) | Key criteria | Required experiments | Owner | Reversibility / cost of change | LRM | Interim |
 |---|---|---|---|---|---|---|---|---|
-| DR-TE01 + DR-TE02 | Product language/runtime and UI/game framework (evaluated as stack bundles) | Rust + game/UI framework; C++ + media layer or UI framework; game engine; C#/.NET + UI/game framework; Python + game library; web-tech shell / cross-platform UI. Predecessor projects as references only (code reuse per OQ-27). TCN-01 | TC09 gate, TC01 gate, host-runnable dev build (TC07, ADR-0021), TC05 high, TC02 (indicative only in slices), TC03, TC04, TC07 (harness callability of codec/scoring core), TC06 | DR-EX02 (2 bundles by default; a 3rd only if both fail a gate), DR-EX03 | cto; CEO veto (OQ-25) | low after ML-P1 code | DR-AD01 | none (no product code) |
+| DR-TE01 + DR-TE02 | Product language/runtime and UI/game framework (evaluated as stack bundles) | Rust + game/UI framework; C++ + media layer or UI framework; game engine; C#/.NET + UI/game framework; Python + game library; web-tech shell / cross-platform UI. Predecessor projects as references or as code source (ADR-0001). TCN-01 | TC09 gate, TC01 gate, host-runnable dev build (TC07, ADR-0021), TC05 high, TC02 (indicative only in slices), TC03, TC04, TC07 (harness callability of codec/scoring core), TC06 | DR-EX02 (2 bundles by default; a 3rd only if both fail a gate), DR-EX03 | cto; CEO veto (OQ-25) | low after ML-P1 code | DR-AD01 | none (no product code) |
 | DR-TE03 | Linux audio API level and audio library | API level: PipeWire native, JACK via pipewire-jack, PulseAudio via pipewire-pulse, ALSA; cross-platform audio libraries. TCN-02 | Duplex sync, xrun observability (TL-K5), device timestamps (TL-K2 t_play, KPI-01), quantum/latency control, Windows/macOS backends (TC03), works in a Gamescope session and in the chosen packaging | DR-EX03 (inside DR-EX02 slices) | cto | medium (DR-IF06) | DR-AD01 | — |
 | DR-TE04 | Media decoding (MP3/WAV/FLAC per ANA-18; other classic audio containers as found by DR-EX05; optional video) | multimedia frameworks (LGPL builds); single-format decoder libraries. TCN-03 | Format coverage vs corpus variant catalogue, licence build options, footprint, seek accuracy | DR-EX05 (formats found), DR-EX02 | cto | medium | DR-AD01 | tooling may use any admitted decoder |
 | DR-TE05 | i18n mechanism | message-format catalogues; gettext; ICU MessageFormat; framework-native. TCN-04 | TC04, KPI-09 automatability (hard-coded string detection), translator tooling, German plurals/formatting | DR-EX02 (one translated screen per slice) | cto | low–medium | DR-AD01 | — |
@@ -529,7 +529,7 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 |---|---|---|
 | DR-REL-R1 | Version scheme 0.x until the first regular release; release artefacts built by CI from a tag; changelog from Conventional Commits; release candidate per SR-R0 / docs/governance/process.md GOV-RG1; gate package per VM-06. | [PROPOSAL] |
 | DR-REL-R2 | A public release (any channel beyond owner install) requires OQ-02 (name) and OQ-26 (channel). | [DERIVED OQ-02, SR-DP06] |
-| DR-REL-R3 | Every release lists third-party notices from the register (checklist item 5). | [SOURCE docs/legal/third-party.md] |
+| DR-REL-R3 | Every release lists third-party notices from the register (checklist item 5). It is marked AGPL-3.0-or-later (AGPL-3.0-only with a v3-bound component) and meets the distribution duties of docs/legal/licensing.md §Product as a whole (corresponding source, notices, §13 source offer if networked). | [SOURCE docs/legal/third-party.md]; [DECISION ADR-0001] |
 
 MVP proposal for the CEO (SR-DP01, OQ-17): ML-P2 as MVP, one singer at a time, competition via highscores (option a). Rationale: no F3 dependency (ML-X5), smallest critical path, multi-singer adds a second capture/pitch/scoring stream and UI before any user value exists (CEO-56). First regular release: ML-V2 by default, ML-V3 if SR-DP08 triggers. [PROPOSAL]; [OPEN] OQ-17
 
@@ -546,7 +546,6 @@ MVP proposal for the CEO (SR-DP01, OQ-17): ML-P2 as MVP, one singer at a time, c
 | DR-DEP07 | ML-C14 scope, TL-K1 headline | Lyrics policy | owner | no | Report V0..V2; no external lyrics service | OQ-13 |
 | DR-DEP08 | DR-AD01 product stack | Owner preference on language/framework | owner | no | cto decides per DR-TE criteria; CEO veto window | OQ-25 (new) |
 | DR-DEP09 | Public distribution | Channel decision | owner | no (for owner install) | Owner-installable CI artefact only | OQ-26 (new) |
-| DR-DEP10 | Any strong-copyleft dependency or predecessor code reuse | Licence consequence decision | owner | no | Excluded from product; separate-process tools allowed in dev/eval only | OQ-27 (new) |
 | DR-DEP11 | Product code (DR-INT03+) | DR-AD01 | technical | yes | Tooling, references, harness, experiments continue | §3.3 |
 | DR-DEP12 | RC-SIM evidence of product | Host-executable product build | technical | yes for L4/L5 | — | ADR-0021 |
 | DR-DEP13 | VM-08 thresholds (AC-T1 row 4) | Scoring reference (ML-C3 L1) | technical | no | cto-confirmed provisional values | SR-05 b, SR-LA2 |
@@ -593,7 +592,7 @@ Priority: P0 start immediately (no product stack, no owner input needed except w
 | DR-N29 | P3 | ML-P1 exit pack | User-flow demo (ML-E1), CI end-to-end test, baseline reports; reviewer check | AC-P1 complete; ML-R8 | DR-N19..N25, DR-N27, DR-N28 | S | qa | SR-H1.F1 · SR-SY-P1 | — |
 | DR-N30 | P0 | Readiness semantics draft (SR-LA4) | DR-IF03 draft enum, transitions, fallback offers; VM-12 scenario list draft | ML-C9 L1:auto modelled; input to DR-AD09 | — | S | research (plan jobs are cto cycles, not WPs; WP cut deferred to M2: milestone-01.md §12, ADR-0026) | SR-H1.F2 (lookahead) · SR-SY-P3 | SUB06, 07f |
 | DR-N31 | P0 | Recorded-performance plan (SR-LA5) | Owner request package for OQ-16 (protocol VM-07, consent form, tool instructions, ≈ 3 h); dataset shortlist (DR-DS03) | CEO decision request issued | — | S | docs | SR-H1.F1×F3 · SR-SY-P3 | SUB11 |
-| DR-N32 | P0 | Owner input bundle (H1) | One compact decision/input request: OQ-03 (path, permissions), OQ-01 (`lscpu`, `free -m`), OQ-18 (cable), OQ-17 (MVP proposal §10), OQ-25 (before the DR-N10 shortlist), OQ-26, OQ-27, OQ-13 early notice | request issued; defaults stated (§11) | — (RC-SIM-CAL script follows with DR-M14) | S | docs | all H1 · SR-SY-T1/P1 | — |
+| DR-N32 | P0 | Owner input bundle (H1) | One compact decision/input request: OQ-03 (path, permissions), OQ-01 (`lscpu`, `free -m`), OQ-18 (cable), OQ-17 (MVP proposal §10), OQ-25 (before the DR-N10 shortlist), OQ-26, OQ-13 early notice | request issued; defaults stated (§11) | — (RC-SIM-CAL script follows with DR-M14) | S | docs | all H1 · SR-SY-T1/P1 | — |
 | DR-N33 | — | Moved to DR-M16 (CI automation of Gamescope/uinput, DR-EX17) | — | — | — | — | — | — | — |
 
 Critical path to ML-T1 [HYPOTHESIS]: DR-N01 → N03 → {N05 ∥ N04 (OQ-03)} → N06 → N13 → N14/N15; parallel DR-N07a → N07b (ML-C19 L2). Critical path to ML-P1 [HYPOTHESIS]: DR-N09 + N07a → N10 (DR-AD01) → N18 (walking skeleton: first playable loop) → {N19 → N22; N20 → N21; N25} → N23 → N27 → N29; DR-N11, N12 and N24 feed N22/N23 and should finish before N22 ends.
@@ -632,7 +631,7 @@ Parallel start set (P0, no dependency between them except DR-N01 first): DR-N01,
 | Item | Reference |
 |---|---|
 | Decisions | ADR-0020 (tooling language and conformance pattern), ADR-0021 (dev environment, data directories, host execution of measured runs), ADR-0022 (repository layout for tooling, experiments, fixtures, evidence), ADR-0023 (non-commercial / research-only items for local evaluation only) |
-| New open questions | OQ-25 (owner preference on product language/framework), OQ-26 (public distribution channel for MVP), OQ-27 (strong-copyleft dependencies / predecessor code reuse) |
+| New open questions | OQ-25 (owner preference on product language/framework), OQ-26 (public distribution channel for MVP) |
 | New risks | R-24 (work-dir/model-cache disk exhaustion), R-25 (measured processes escape the RC-SIM scope), R-26 (product-stack choice mismatched with maintainability), R-27 (tooling reference vs product implementation drift), R-28 (platform/audio tests not runnable in CI) |
 | Pointers updated in other documents (2026-11-30, editorial) | metrics.md VM-02 → `docs/evidence/reports/` (ADR-0022); TL-K1 → DR-IF10; §2.2 rendering → DR-EX01 (DR-N07a) / DR-AD01; §2.2 compute → DR-AD06; KPI-11 (a) v2 scope membership (R-25). maturity-levels.md ML-C21 L3 → DR-TE13/DR-AD10; ML-F3 → DR-AD01; §11 → §10 here; ML-C14/ML-D14/ML-PT3 L1 unconditional. hoshin-song-processing §1.2 → §2; OQ-14 → DR-AD07; HKS-16 → DR-AD05 |
 | Moved near-term rows | DR-N08 → DR-M14; DR-N16 → DR-M04; DR-N26 → DR-M15; DR-N33 → DR-M16; DR-N07 → DR-N07a + DR-N07b |

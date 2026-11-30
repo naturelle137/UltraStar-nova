@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: agent
 reversibility: high
 traces: [HKS-30, CEO-01, CEO-50, CEO-51, FLD-97, FLD-128, R-10, SP-R1..SP-R6]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

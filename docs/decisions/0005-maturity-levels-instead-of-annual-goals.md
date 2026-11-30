@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: CEO
 reversibility: high
 traces: [CEO-11, BZ-05, BZ-29, BZ-31, HKS-09, HKS-48, PRV-23]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

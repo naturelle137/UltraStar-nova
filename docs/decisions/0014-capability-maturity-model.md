@@ -6,8 +6,6 @@ date: 2026-11-29
 authority: agent
 reversibility: high
 traces: [CEO-11, CEO-12, ADR-0005, ADR-0009, ADR-0012, SYS-32, FLD-128, BZ-22, OQ-05, OQ-15, ML-03, ML-04, ML-E1..ML-E7, ML-R1..ML-R9, ML-MD1..ML-MD4, hoshin-song-processing §8]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context

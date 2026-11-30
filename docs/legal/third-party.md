@@ -4,7 +4,7 @@ Licence scopes of project material: docs/legal/licensing.md.
 
 ## Register
 
-| Component | Type (library/model weights/dataset/asset/tool) | Version | Licence (SPDX) | Source URL | Use (build/runtime/eval-only/training) | Distribution (bundled/downloaded at runtime/not distributed) | EUPL-compatible? | Reviewed by/date |
+| Component | Type (library/model weights/dataset/asset/tool) | Version | Licence (SPDX) | Source URL | Use (build/runtime/eval-only/training) | Distribution (bundled/downloaded at runtime/not distributed) | AGPL-3.0-compatible? / v3-bound? | Reviewed by/date |
 |---|---|---|---|---|---|---|---|---|
 
 (empty: no third-party components admitted yet)
@@ -15,9 +15,16 @@ Candidates under evaluation (not admitted, no register rows): docs/development/d
 Rows are required for the item classes of ADR-0027: (a) components shipped or downloaded at runtime (direct deps as rows; transitive runtime deps via generated notices/SBOM checked at the product-stack ADR and release gates); (b) model weights incl. training-data terms; (c) datasets, songs and media for fixtures, calibration, evaluation or training, incl. eval-only; (d) assets; (e) external programs whose output enters evidence if strong copyleft, NC or unknown licence. Dev/build/test/lint tools, their transitive deps and CI actions need no row: committed lockfile + automated licence check in scripts/check.sh/CI (fails on NC, ND, unknown, proprietary; exceptions via committed allowlist with reason). Licence check delivered by WP-M1-02; until then tool dependencies are limited to those added by WP-M1-02 itself.
 
 ## Admission checklist
+GPL/AGPL libraries and predecessor code (UltraStar Deluxe, Performous, Vocaluxe, aubio, essentia, ...) are admissible in the product (ADR-0001); admission is GOV-DR11. Copied or ported code additionally follows docs/legal/licensing.md §Third-party code.
+
 Every item in the register scope must pass before a register entry is made and the item is used:
 1. Licence is known, and OSI/FSF-free or explicitly allowed by an ADR (non-commercial / research-only items for local evaluation only: ADR-0023).
-2. EUPL-1.2 compatible (Appendix of EUPL-1.2 compatibility list: GPL-2.0/3.0, AGPL-3.0, LGPL, MPL-2.0, EPL-1.0/2.0, CeCILL, OSL-2.1/3.0, LiLiQ-R/R+, CC-BY-SA-3.0 for content) or only used as separate tool/process; note the result in the register.
+2. Shipped product: AGPL-3.0-compatible (ADR-0001), or used only as a separate program at arm's length (docs/legal/licensing.md §Product as a whole). Note the result in the register.
+   - Admissible: AGPL-3.0-or-later, GPL-3.0-or-later, GPL-2.0-or-later (used under GPL-3.0-or-later).
+   - Admissible but v3-bound (the build becomes AGPL-3.0-only; prefer an unbound alternative): AGPL-3.0-only, GPL-3.0-only, copied LGPL-3.0-only code, third-party EUPL-1.2 code.
+   - Admissible: LGPL-2.1/3.0 (keep relinking possible), MPL-2.0 without Exhibit B, Apache-2.0, MIT, BSD-2/3-Clause, ISC, Zlib, BSL-1.0, Unlicense, CC0-1.0; fonts OFL-1.1; non-code content CC BY 4.0, CC BY-SA 4.0.
+   - Not admissible in the product: GPL-2.0-only, AGPL-1.0, EPL without GPL secondary licence, CDDL, OSL, Ms-PL, BSD-4-Clause, SSPL/BUSL/Commons Clause, proprietary or source-available engines, SDKs and codecs.
+   - Not listed: check the FSF licence list; still unclear → GOV-DR4. Platform components that fall under the GPL-3.0/AGPL-3.0 "System Libraries" exception (§1) are exempt; state it in the row.
 3. Model weights: check the licence of the weights AND the terms of the training data.
 4. No non-commercial (NC), no-derivative (ND) or research-only weights/data in the shipped product. Eval-only use is recorded as such.
 5. Attribution/notice obligations recorded and satisfied.

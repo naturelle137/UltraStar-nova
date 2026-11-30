@@ -6,8 +6,6 @@ date: 2026-11-30
 authority: agent
 reversibility: high
 traces: [ADR-0001, ADR-0006, ADR-0011, ADR-0012, R-02, R-14, DR-TC01, DR-DS01, DR-DS03, docs/legal/third-party.md]
-supersedes: []
-superseded_by: null
 ---
 
 ## Context
