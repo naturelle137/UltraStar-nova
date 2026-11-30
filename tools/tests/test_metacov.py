@@ -27,6 +27,7 @@ def test_generated_library_preserved_and_mutants(tmp_path):
     report = metacov.check(root, surfaced)
     assert report["ok"] and report["accepted"] == 8
     assert report["fields"]["title"]["source_available"]["share"] == 1
+    assert report["fields"]["title"]["preservation"]["share"] == 1
     assert report["fields"]["decade"]["derived"]["share"] == 1
     assert report["derived_language_accuracy"]["share"] is None
     sid = next(iter(surfaced))
@@ -40,9 +41,9 @@ def test_generated_library_preserved_and_mutants(tmp_path):
         surfaced[sid]["title"] = mutant
         if mutant is None:
             del surfaced[sid]["title"]
-        assert {"id": sid, "field": "title"} in metacov.check(root, surfaced)[
-            "preservation_failures"
-        ]
+        report = metacov.check(root, surfaced)
+        assert {"id": sid, "field": "title"} in report["preservation_failures"]
+        assert report["fields"]["title"]["preservation"]["share"] == 7 / 8
     surfaced[sid]["title"] = original
 
 

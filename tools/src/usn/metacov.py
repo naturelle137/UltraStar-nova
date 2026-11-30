@@ -8,7 +8,8 @@ Each field maps to {"value": ..., "origin": "source"|"derived"}; omitted fields
 are absent. Prototype assumptions: the five codec metadata fields are the source
 scope, codec-normalized values are compared exactly (including Unicode), and
 empty/null source values are absent. Decade is an integer (year // 10 * 10).
-All shares use accepted songs as denominator; null means no accepted songs.
+Coverage shares use accepted songs as denominator; preservation uses songs with
+that source field. A zero denominator yields null.
 Language accuracy uses only derived language on songs with source language;
 null means no such comparisons. Codec fatal reasons are counted per song/code.
 The report contains identifiers and field names, never metadata values or lyrics.
@@ -79,13 +80,16 @@ def check(library: Path, surfaced: dict) -> dict:
             counts[field]["source_available"] += available
             counts[field]["surfaced"] += entry is not None
             counts[field]["derived"] += entry is not None and entry["origin"] == "derived"
-            if available and (
-                entry is None
-                or entry["origin"] != "source"
-                or type(entry["value"]) is not type(value)
-                or entry["value"] != value
-            ):
-                failures.append({"id": sid, "field": field})
+            if available:
+                preserved = (
+                    entry is not None
+                    and entry["origin"] == "source"
+                    and type(entry["value"]) is type(value)
+                    and entry["value"] == value
+                )
+                counts[field]["preserved"] += preserved
+                if not preserved:
+                    failures.append({"id": sid, "field": field})
             if field == "decade" and entry is not None and entry["origin"] == "derived":
                 year = source["year"]
                 if year is not None and (
@@ -113,6 +117,16 @@ def check(library: Path, surfaced: dict) -> dict:
             f: {
                 k: {"count": counts[f][k], "share": counts[f][k] / accepted if accepted else None}
                 for k in ("source_available", "surfaced", "derived")
+            }
+            | {
+                "preservation": {
+                    "count": counts[f]["preserved"],
+                    "share": (
+                        counts[f]["preserved"] / counts[f]["source_available"]
+                        if counts[f]["source_available"]
+                        else None
+                    ),
+                }
             }
             for f in FIELDS
         },
