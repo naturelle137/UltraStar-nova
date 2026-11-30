@@ -32,3 +32,12 @@ Reference implementation: `usn.libfault.apply_step`.
 | LIB-REF-MISSING | warning | optional referenced file (`#VIDEO`, `#COVER`) absent |
 | LIB-EXTRA-FILE | warning | unreferenced extra files in the song folder |
 | LIB-DUPLICATE | warning | song duplicates the canonical entry |
+
+## Prototype adapter contract
+
+Run `usn-libsuite --impl 'COMMAND ...' --library SCALE_DIR --queries QUERIES.json` with `USN_WORK_DIR` set. The runner creates and removes a private fault fixture there; SCALE_DIR and queries are the matching DS-LIB-SCALE and DS-Q outputs. Each request starts a fresh adapter process, passes one UTF-8 JSON object on stdin and expects one JSON object on stdout and exit 0. The adapter must persist its own index across invocations, keyed by absolute `root`.
+
+- `{"op":"scan"|"rescan", "root":"..."}` → `{"entries":[{"path":"...", "verdict":"valid"|"invalid", "reasons":["CODE", ...]}, ...]}`. Paths are relative to root. Include every song folder, including invalid entries; no duplicate paths. Reason order is immaterial. Rescan reflects all changes since the last scan.
+- `{"op":"search", "root":"...", "query":"..."}` → `{"ids":["S00000", ...]}` in ranked order, using the scale fixture IDs. At least one oracle ID must occur in the first ten.
+
+A crash, nonzero exit, timeout, malformed or invalid response fails the case; execution continues. Reports contain case IDs and fault paths only, never adapter output or lyrics. Fuzzy results are reported separately and do not affect KPI-06. This fixture runner does not establish corpus coverage or maturity credit.
