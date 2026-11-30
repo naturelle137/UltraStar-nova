@@ -185,33 +185,53 @@ def run(work):
                             accepted = o.run(ticket)
                             checks = not accepted and (row != 33 or queued_ok)
                         elif row == 34:
-                            commits = [0]
+                            checks = True
+                            for _ in range(2):
+                                commits = [0]
 
-                            def kill(when, p=p, commits=commits):
-                                if when == "after" and p.queue.state("song") == rdy.PREPARING:
-                                    commits[0] += 1
-                                    if commits[0] == 3:
-                                        raise Kill()
+                                def kill(when, p=p, commits=commits):
+                                    if when == "after" and p.queue.state("song") == rdy.PREPARING:
+                                        commits[0] += 1
+                                        if commits[0] == 3:
+                                            raise Kill()
 
-                            p.queue.orch.hook = kill
-                            with contextlib.suppress(Kill):
-                                p.drain()
-                            p = prepverdict.Prep(root / f"{row}.json", variant="centre", theta=0.1)
-                            checks = any(
-                                h["reason"] == "INTERRUPTED" for h in p.queue.orch.history("song")
+                                original_restart = p.runner._stage
+
+                                def restart_stage(
+                                    st, inputs, original_restart=original_restart, count=count
+                                ):
+                                    st.ran = False
+                                    result = original_restart(st, inputs)
+                                    count[st.id] += bool(st.ran)
+                                    return result
+
+                                if _:
+                                    p.runner._stage = restart_stage
+                                p.queue.orch.hook = kill
+                                with contextlib.suppress(Kill):
+                                    p.drain()
+                                checks = checks and commits[0] == 3
+                                p = prepverdict.Prep(
+                                    root / f"{row}.json", variant="centre", theta=0.1
+                                )
+                                checks = checks and p.queue.view("song").offers == tuple(BASE)
+                            checks = (
+                                checks
+                                and sum(
+                                    h["reason"] == "INTERRUPTED"
+                                    for h in p.queue.orch.history("song")
+                                )
+                                == 2
                             )
-                            checks = checks and p.queue.view("song").offers == tuple(BASE)
-                            original_restart = p.runner._stage
+                            final_stage = p.runner._stage
 
-                            def restart_stage(
-                                st, inputs, original_restart=original_restart, count=count
-                            ):
+                            def track_final(st, inputs, final_stage=final_stage, count=count):
                                 st.ran = False
-                                result = original_restart(st, inputs)
+                                result = final_stage(st, inputs)
                                 count[st.id] += bool(st.ran)
                                 return result
 
-                            p.runner._stage = restart_stage
+                            p.runner._stage = track_final
                             p.drain()
                         else:
                             checks = True
