@@ -51,6 +51,8 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 
 | Command | Purpose |
 |---|---|
+| `usn-gt derive TXT [--name N]` | WP-M1-16 (SP-C2): ground-truth annotation `usn.ground-truth/0` (per note: voice, line, syllable, absolute onset/offset s, MIDI pitch, f0 Hz, kind, beat grid; 10 ms reference f0 track per voice, 0 = unvoiced, freestyle/rap unvoiced) written to `$USN_WORK_DIR/annotations/N.json` only (default N = sha256 of the .txt; unset work dir → exit 2). Pairs the declared audio next to the .txt; exit 1 with flags `RC-GT-AUDIO-MISSING`, `-DURATION-UNKNOWN` (non-WAV), `-DURATION-MISMATCH` (notes end > audio + 0.25 s `[PROPOSAL]`). Annotations carry lyrics: never commit |
+| `usn-gt roundtrip TXT` | .txt → annotation → song model → .txt lossless check (JSON, exit 1 if not; `provenance.source` excluded as in KPI-16) |
 | `usn-codec parse FILE.txt` | reference classic-codec verdict as JSON (`status`, `reasons[]`, song model v0 or null); exit 0 ok/warning, 1 fatal, 2 I/O error. CLI contract: `tests/conformance/codec/README.md` |
 | `usn-conformance codec --impl "CMD"` | run all `tests/conformance/codec/cases` against any command implementing that contract; exit 1 on any failure |
 | `usn-conformance seed [--seed S]` | rewrite the codec cases from the DS-FIX generator (a test fails on drift) |
