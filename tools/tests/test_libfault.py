@@ -106,11 +106,19 @@ def test_tree_matches_initial_state_and_mutations(lib):
     for step, exp in zip(script, o["steps"], strict=True):
         libfault.apply_step(lib, step)
         assert _songs(lib) == {r["path"] for r in exp["state"]}, step
+        if step["step"] in (3, 4):
+            txt = lib / "library" / step["path"]
+            audio = next(
+                line[7:] for line in txt.read_text().splitlines() if line.startswith("#AUDIO:")
+            )
+            assert not (txt.parent / audio).exists()
+            row = next(r for r in exp["state"] if r["path"] == txt.parent.name)
+            assert row["verdict"] == "invalid" and "LIB-AUDIO-MISSING" in row["reasons"]
     final = {r["path"]: r for r in o["steps"][-1]["state"]}
     assert final["Renamed Song"]["verdict"] == "valid"
     assert final["duplicate-a"]["reasons"] == []  # canonical after Duplicate-B was removed
     assert final["added-song-copy"]["reasons"] == ["LIB-DUPLICATE"]
-    assert final["malformed-note"]["verdict"] == "valid"
+    assert final["malformed-note"]["verdict"] == "invalid"
     assert final["ok-basic"]["verdict"] == "invalid"
     assert "unreadable-txt" not in final
 
@@ -141,3 +149,11 @@ def test_cleanup_leaves_nothing_and_cli_guard(work, capsys, tmp_path):
         assert fixtures.main(["library-fault", "--out", str(bad)]) == 2
         assert not json.loads(capsys.readouterr().out)["ok"]
     assert not (REPO_ROOT / "tmp-lib").exists()
+
+
+def test_cli_rejects_repository_output_when_work_is_parent(monkeypatch, capsys):
+    monkeypatch.setenv("USN_WORK_DIR", str(Path(REPO_ROOT.anchor)))
+    out = REPO_ROOT / "tmp-lib"
+    assert fixtures.main(["library-fault", "--out", str(out)]) == 2
+    assert not json.loads(capsys.readouterr().out)["ok"]
+    assert not out.exists()

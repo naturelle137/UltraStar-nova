@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from usn import fixtures as fx
-from usn.paths import PathError, resolve
+from usn.paths import PathError, _forbidden, resolve
 
 FORMAT = "usn-lib-fault/1"
 
@@ -232,8 +232,8 @@ def mutations() -> list[dict]:
 # new (verdict, reasons).
 _ADD = {"added-song": ("valid", [], "added-song"), "added-song-copy": ("valid", [], "added-song")}
 _MODIFY = {
-    3: ("malformed-note", "valid", []),
-    4: ("ok-basic", "invalid", ["RC-TXT-HDR-BPM-MISSING"]),
+    3: ("malformed-note", "invalid", ["LIB-AUDIO-MISSING"]),
+    4: ("ok-basic", "invalid", ["RC-TXT-HDR-BPM-MISSING", "LIB-AUDIO-MISSING"]),
     5: ("zero-length-audio", "valid", []),
 }
 
@@ -368,6 +368,8 @@ def generate(out: Path, seed: int) -> dict:
     out = out.expanduser().resolve()
     if out == work or not out.is_relative_to(work):
         raise PathError("--out", "must be a directory inside USN_WORK_DIR")
+    if (why := _forbidden(out)) is not None:
+        raise PathError("--out", why)
     if out.exists() and any(out.iterdir()):
         raise PathError("--out", "not empty")
     return {"dir": str(out), **write(out, seed)}

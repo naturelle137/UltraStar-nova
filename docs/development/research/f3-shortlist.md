@@ -102,13 +102,13 @@ Designated candidate: Whisper `base` (ST3-R candidate; CPU-only inference of the
 | Code licence | MIT (openai/whisper, SYSTRAN/faster-whisper, OpenNMT/CTranslate2) |
 | Weights licence | MIT (openai/whisper README License section; Systran HF card: mit); the HF card of openai/whisper-tiny states Apache-2.0, i.e. both permissive |
 | Training-data terms | 680 k hours of weakly supervised web audio, not itemised (openai/whisper model-card.md). Residual risk: unknown third-party content terms; GOV-RV1 legal row decides acceptance at the register row |
-| Pinned in | committed model manifest (DR-DX07) by WP-M1-26; weights under USN_MODEL_DIR, not in git |
+| Pinned in | tools/fixtures/bcal-v0-model.yaml (DR-DX07); weights under USN_MODEL_DIR, not in git |
 
 Reserve designation if the legal row rejects Whisper: Spleeter 2stems, https://github.com/deezer/spleeter/releases/download/v1.4.0/2stems.tar.gz, SHA-256 f3a90b39dd2874269e8b05a48a86745df897b848c61f3958efc80a39152bd692 (equals Deezer's release checksum.json; recomputed from the downloaded file, 73 109 797 B); MIT code; weights licence implicit (F3S-03). [DERIVED WP-M1-29]
 
 ## F3S-09 Songs for B-CAL v0
 
-Seven songs with SHA-256 are listed in free-songs-shortlist.md (FSS-01..07); B-CAL v0 uses 3 of them (>= 3 suitable: acceptance met). Choice of the 3 and their order is fixed by WP-M1-26 from that list.
+Seven songs with SHA-256 are listed in free-songs-shortlist.md (FSS-01..07); B-CAL v0 uses 3 of them (>= 3 suitable: acceptance met). B-CAL v0 uses FSS-02, FSS-04, FSS-05 in this order (tools/src/usn/bcal-v0.toml).
 
 ## F3S-10 Open uncertainties
 
