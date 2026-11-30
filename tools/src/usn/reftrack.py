@@ -72,6 +72,8 @@ def main(argv=None):
             out = args.out.resolve()
             if not out.is_relative_to(work):
                 raise ValueError("output must be under USN_WORK_DIR")
+            if out == args.wav.resolve() or (out.exists() and out.samefile(args.wav)):
+                raise ValueError("output must differ from input WAV")
             result = track(args.wav)
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n")

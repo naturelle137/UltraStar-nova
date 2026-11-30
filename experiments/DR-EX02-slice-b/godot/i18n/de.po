@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "TITLE"
+msgstr "Slice B: Godot"
+
+msgid "PLAY"
+msgstr "Spielen"
+
+msgid "LANGUAGE"
+msgstr "Sprache"
+
+msgid "QUIT"
+msgstr "Beenden"
+
+msgid "SCORE_LINE"
+msgstr "Tonhöhe: %s  Frames getroffen: %d"

@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# B-CAL v0 workload definition (metrics.md §2.3 step 2, KPI-11 (b), WP-M1-26). FROZEN: a change is a new
+# file bcal-vN.toml; every run records this file's sha256. Same definition runs in RC-SIM-CAL on the NUC.
+workload = "bcal/0"
+songs = ["FSS-02", "FSS-04", "FSS-05"]   # tools/fixtures/free-songs.yaml, fixed order
+model_manifest = "bcal-v0-model.yaml"
+backend = "usn.bcal_whisper"
+backend_packages = ["faster-whisper==1.2.1", "av==16.1.0"]  # pinned runtime for `uv run --with`; checked at load
+threads = 4                                # = RC-SIM cores; fixed inference/benchmark threads
+seed = 0
+kernel_iters = 20000                       # SHA-256 reference kernel, as usn-rcsim KPI-11 (d)
+kernel_threads = [1, 4]                    # single-thread reference kernel, multi-thread micro-benchmark
+
+[decode]                                   # greedy, deterministic, CPU only
+language = "ne"
+beam_size = 1
+temperature = 0.0
+condition_on_previous_text = false
+vad_filter = false
+compute_type = "int8"
+device = "cpu"

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+from pathlib import Path
 
 from usn import codec, fixtures, reftrack
 
@@ -45,3 +46,9 @@ def test_synthetic_truth_and_cli(tmp_path, monkeypatch, capsys):
     assert reftrack.main(cmd) == 0
     assert capsys.readouterr().out == sample
     assert reftrack.main(["run", "--wav", wav, "--out", str(tmp_path.parent / "escape.json")]) == 2
+    before = Path(wav).read_bytes()
+    alias = tmp_path / "alias.wav"
+    alias.hardlink_to(wav)
+    for target in (Path(wav), alias):
+        assert reftrack.main(["run", "--wav", wav, "--out", str(target)]) == 2
+    assert Path(wav).read_bytes() == before
