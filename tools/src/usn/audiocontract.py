@@ -66,7 +66,10 @@ def validate(text: str) -> list[str]:
         records.append((n, obj))
 
     def number(value):
-        return type(value) in (int, float) and math.isfinite(value)
+        try:
+            return type(value) in (int, float) and math.isfinite(value)
+        except OverflowError:
+            return False
 
     if not records or records[0][0] != 1 or records[0][1].get("kind") != "start":
         errors.append("line 1: missing start")
@@ -126,7 +129,7 @@ def validate(text: str) -> list[str]:
                 errors.append(f"line {n}: clock running backwards")
             changed = row["playing"] != previous["playing"]
             expected = "resume" if row["playing"] else "pause"
-            if changed != (expected in events) or ("pause" in events and "resume" in events):
+            if {"pause", "resume"} & set(events) != ({expected} if changed else set()):
                 errors.append(f"line {n}: invalid pause/resume event")
             jump = abs(dp - (dt if previous["playing"] else 0)) > TOL
             capture_jump = (

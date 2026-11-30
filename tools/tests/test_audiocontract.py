@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
 import json
+import subprocess
+import sys
 
 import pytest
 
@@ -59,3 +61,25 @@ def test_pause_resume_and_logged_events():
     assert any("unlogged discontinuity" in e for e in errors)
     assert any("xrun counter/event mismatch" in e for e in errors)
     assert any("compensation offset" in e for e in errors)
+
+
+@pytest.mark.parametrize(("playing", "event"), [(True, "resume"), (False, "pause")])
+def test_pause_resume_requires_transition(playing, event):
+    data = rows()
+    data[1].update(playing=playing)
+    data[2].update(playing=playing, events=[event])
+    assert any("line 3: invalid pause/resume event" in e for e in ac.validate(encode(data)))
+
+
+@pytest.mark.parametrize(("index", "field"), [(0, "period_s"), (2, "device_s")])
+def test_oversized_number_is_reported(index, field, tmp_path):
+    data = rows()
+    data[index][field] = 10**400
+    trace = tmp_path / "trace.jsonl"
+    trace.write_text(encode(data))
+    result = subprocess.run(
+        [sys.executable, "-m", "usn.audiocontract", str(trace)], capture_output=True, text=True
+    )
+    assert result.returncode == 1
+    assert f"line {index + 1}:" in result.stderr
+    assert "Traceback" not in result.stderr
