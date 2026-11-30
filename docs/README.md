@@ -65,6 +65,7 @@ Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV- (see sources/README.md). 
 | TCN- | development/research/technology-candidates.md |
 | F3S- | development/research/f3-shortlist.md |
 | FSS- | development/research/free-songs-shortlist.md |
+| RDY- | development/research/readiness-semantics.md |
 | GOV- | governance/governance.md (roles, decision rights, escalation, HQ mapping) and governance/process.md (planning, DoR/DoD, validation, reviews, gates) |
 | M1-, WP-M1-, OB-, RP- | planning/milestone-01.md |
 | M2- (except M2-O*), WP-M2- | planning/milestone-02.md |
