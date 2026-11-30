@@ -1,0 +1,312 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: CC-BY-SA-4.0
+# One-time creation input for the WP issues of docs/planning/milestone-02.md (authoritative plan; same IDs).
+# Consumed at creation; NOT maintained afterwards. GitHub issues are the operational copy; changes go through
+# re-plan PRs to milestone-02.md. Procedure as docs/planning/milestone-01-issues.yaml header (GOV-HQ9, GOV-P2), except:
+#  - all issues carry the labels work-package and hq:hold (plan job brief); the next cto cycle writes the backlog row
+#    and removes hq:hold per DoR. Backlog issue_kind: research for WP-M2-05 and WP-M2-06, none for implement.
+#  - blocked-by links for every depends_on (M1 issue numbers in docs/planning/milestone-01-issue-map.md).
+format: usn-wp-issues/2
+plan: docs/planning/milestone-02.md
+milestone: M2
+repo: naturelle137/UltraStar-nova
+work_packages:
+- id: WP-M2-01
+  title: Generate the DS-LIB-FAULT fault-injection library with oracle verdicts
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: implement
+  priority: P0
+  critical: false
+  priority_rank_in_project: 1
+  depends_on:
+  - WP-M1-05
+  - WP-M1-09
+  delivery: issue-puller
+  hold: cto cycle writes the backlog row and removes hq:hold
+  body: |
+    ### Goal / outcome
+    Library import and rescan work (KPI-03, DR-N25) get a seeded fault catalogue whose every entry has an oracle verdict, before any library code exists.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-01 (authoritative).
+
+    ### Files / areas
+    - usn-fixtures library-fault --seed <n> --out <dir>: generates, from the DS-FIX generator and song model (tools/src/usn/fixtures.py), a library tree covering every DS-LIB-FAULT catalogue item of metrics.md (missing audio, missing/extra referenced files, duplicates, non-UTF-8 .txt, malformed headers/notes, unreadable files, symlink loops, non-ASCII/long paths, zero-length audio) plus a mutation script for add/remove/modify/rename between scans
+    - oracle file (JSON, language-neutral, one verdict per entry: valid|invalid + reason code from the reference codec; expected library state after each mutation step)
+    - tests/conformance/library/README.md for the oracle format; generated audio stays under USN_WORK_DIR (guard, M1-R1)
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-01 / DR-N02 / DR-N25 / DS-LIB-FAULT / KPI-03 / VM-12 / ML-C6 / R-27
+
+    ### Acceptance criteria
+    - Every DS-LIB-FAULT catalogue item has at least one entry and one oracle verdict; a test lists catalogue item → entry
+    - Reference parser/validator (usn-codec) reproduces the oracle verdict of every .txt-level entry; deterministic per seed
+    - Unreadable-file and symlink-loop entries are created and cleaned up without leaving the work dir
+
+    ### Test command
+    scripts/check.sh (plus `uv run --project tools pytest` where tools/ changes)
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-05 (#4)
+    - WP-M1-09 (#6)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5). Issue stays `hq:hold` until the cto cycle writes the backlog row.
+
+    ### Validation method
+    Unit tests (VM-01); scripts/check.sh guards (no media in the repo).
+- id: WP-M2-02
+  title: Generate DS-LIB-SCALE synthetic libraries and DS-Q query sets with oracle results
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: implement
+  priority: P0
+  critical: false
+  priority_rank_in_project: 2
+  depends_on:
+  - WP-M1-05
+  - WP-M1-09
+  delivery: issue-puller
+  hold: cto cycle writes the backlog row and removes hq:hold
+  body: |
+    ### Goal / outcome
+    Scale and search measurements (KPI-04, KPI-06) get deterministic synthetic libraries and queries with known answers.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-02 (authoritative).
+
+    ### Files / areas
+    - usn-fixtures library-scale --size 500|5000|10000 --seed <n> --out <dir>: generated metadata (artist/title/genre/language/year incl. diacritics, duplicates), tiny audio stubs and valid synthetic .txt per DS-LIB-SCALE; 10000 only on explicit request
+    - usn-fixtures queries --library <dir> --out <file>: DS-Q set per class (exact title, exact artist, prefix >= 3 chars, case/diacritics-insensitive, multi-word, fuzzy/typo separate) with an oracle result set per query
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-02 / DR-N02 / DR-N25 / DS-LIB-SCALE / DS-Q / KPI-04 / KPI-06 / ML-C7
+
+    ### Acceptance criteria
+    - Sizes 500 and 5,000 generate within a stated time and disk bound on the dev PC; output deterministic per seed
+    - Every DS-Q class has queries; every query has a non-empty oracle set computed independently of any product search code; fuzzy class marked separately
+    - Generated .txt pass the reference validator; no audio or lyrics enter the repo (M1-R1)
+
+    ### Test command
+    scripts/check.sh (plus `uv run --project tools pytest` where tools/ changes)
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-05 (#4)
+    - WP-M1-09 (#6)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5). Issue stays `hq:hold` until the cto cycle writes the backlog row.
+
+    ### Validation method
+    Unit tests (VM-01); a test recomputes oracle sets with a naive reference matcher.
+- id: WP-M2-03
+  title: Implement the frozen offline reference tracker for DS-REC-R
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: implement
+  priority: P0
+  critical: false
+  priority_rank_in_project: 3
+  depends_on:
+  - WP-M1-07
+  - WP-M1-29
+  delivery: issue-puller
+  hold: cto cycle writes the backlog row and removes hq:hold
+  body: |
+    ### Goal / outcome
+    DS-REC-R recordings get reference f0 and onsets from a frozen tracker that is independent of the live method under test.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-03 (authoritative).
+
+    ### Files / areas
+    - usn-reftrack run --wav <file> --out <json>: offline f0 and onset tracker (baseline per f3-shortlist.md F3S-02; another admissible candidate only with a finding in the PR); frozen parameter file with version and SHA-256 recorded in every output (pattern of tools/src/usn/screen-v1.toml); high-confidence frames only
+    - spot-check helper: lists a seeded sample of frames/onsets per recording for manual review; documented in tools/README.md
+    - independence note: the module imports nothing from the live-pitch tooling (ADR-0012 analogue); third-party rows per M1-R3 in the same PR
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-03 / DR-N24 / DS-REC-R / F3S-02 / ADR-0012 / TL-K4.S / TL-K3.S / R-35 / ADR-0027
+
+    ### Acceptance criteria
+    - On DS-SYN tone sequences (usn-fixtures synth) f0 and onsets agree with the exact truth JSON within stated tolerances; test with known answers
+    - Output is deterministic and carries parameter version and hash; a parameter change without version bump fails a test
+    - Licence check (usn-licence-check) passes with the new dependencies
+
+    ### Test command
+    scripts/check.sh (plus `uv run --project tools pytest` where tools/ changes)
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-07 (#5)
+    - WP-M1-29 (#20)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5). Issue stays `hq:hold` until the cto cycle writes the backlog row.
+
+    ### Validation method
+    Unit tests (VM-01); GOV-RV1 legal row for admitted dependencies.
+- id: WP-M2-04
+  title: Define the DS-REC-R replay manifest and replay driver on AT-02
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: implement
+  priority: P0
+  critical: false
+  priority_rank_in_project: 4
+  depends_on:
+  - WP-M2-03
+  - WP-M1-32
+  delivery: issue-puller
+  hold: cto cycle writes the backlog row and removes hq:hold
+  body: |
+    ### Goal / outcome
+    Any DS-REC-R recording can be replayed deterministically as microphone input and compared with its reference truth.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-04 (authoritative).
+
+    ### Files / areas
+    - replay manifest schema v0 (JSON, committed under tests/conformance/ with an example on a synthetic DS-SYN recording): song id, WAV SHA-256, reference-truth file and tracker parameter version (WP-M2-03), source kind and source-realism note (R-35), replay settings; lyric-free, WAV path relative to USN_WORK_DIR
+    - usn-audio replay --manifest <file>: validates the manifest, injects the WAV via AT-02 (usn-audio at02) and writes a replay record JSON (timestamps, discontinuities); manifest validation fails on hash mismatch or missing truth
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-04 / DR-N24 / DS-REC-R / AT-02 / VM-04 / DR-IF07 / R-35
+
+    ### Acceptance criteria
+    - Manifest validator rejects a wrong hash, a missing truth file, an unknown tracker version and a missing realism note (one test each)
+    - Replay of the example manifest on the dev PC records zero discontinuities and the injected delay within one quantum, as in the AT-02 self-test (host log in the PR)
+    - Manifest and record contain no lyrics, audio or song text
+
+    ### Test command
+    scripts/check.sh (plus `uv run --project tools pytest` where tools/ changes)
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M2-03 (#63)
+    - WP-M1-32 (#21)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5). Issue stays `hq:hold` until the cto cycle writes the backlog row.
+
+    ### Validation method
+    Unit tests plus host self-test log (M1-R2: PipeWire on the host, not inside usn-dev).
+- id: WP-M2-05
+  title: 'Draft the readiness semantics: DR-IF03 states, transitions, fallback offers, VM-12 scenarios'
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: research
+  priority: P1
+  critical: false
+  priority_rank_in_project: 5
+  depends_on: []
+  delivery: issue-puller
+  backlog_issue_kind: research
+  hold: cto cycle writes the backlog row and removes hq:hold
+  body: |
+    ### Goal / outcome
+    The readiness contract has a reviewed draft (enum, transitions, fallback offers, failure scenarios) before DR-AD09 and before any library or pipeline code depends on it.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-05 (authoritative).
+
+    ### Files / areas
+    - docs/development/research/readiness-semantics.md (IDs RDY-nn; this WP adds the prefix row to docs/README.md): state enum refining the DR-IF03 draft, transition table with triggers (on-demand, enqueue, cancel, retry, invalidate), reason codes, fallback offers per SP-F chain, invariants checked against DR-IF03 and TL-K1 oracle (c)
+    - VM-12 scenario list draft for KPI-07 (failure injection, expected end state and offer per scenario) inside the same note
+    - docs/registers/open-questions.md OQ-12: Ref points to the note; open items of the draft listed as questions for DR-AD09
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-05 / DR-N30 / DR-IF03 / SR-LA4 / OQ-12 / ML-C9 L1:auto / DR-AD09 / VM-12 / KPI-07 / ML-F15
+
+    ### Acceptance criteria
+    - Every DR-IF03 state and transition has an RDY row; every failure scenario ends in a defined state with reason code and fallback offer (DR-IF03 invariant)
+    - Each scenario is traceable to a KPI-07 / ML-F15 check; no threshold value restated
+    - Draft marked [PROPOSAL]; DR-AD09 stays open and is named as the closing decision
+
+    ### Test command
+    scripts/check.sh (plus `uv run --project tools pytest` where tools/ changes)
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    - none
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5). Issue stays `hq:hold` until the cto cycle writes the backlog row.
+
+    ### Validation method
+    GOV-RV1 against DR-IF03, SP-I2, ML-C9 L1:auto; link check (scripts/check.sh).
+- id: WP-M2-06
+  title: Test headless Gamescope and uinput automation on a hosted runner (DR-EX17)
+  labels:
+  - work-package
+  - hq:hold
+  hq_kind: research
+  priority: P2
+  critical: false
+  priority_rank_in_project: 6
+  depends_on: []
+  delivery: issue-puller
+  backlog_issue_kind: research
+  hold: cto cycle writes the backlog row and removes hq:hold
+  body: |
+    ### Goal / outcome
+    It is known whether KPI-08/KPI-15 flows can run in GitHub Actions; if not, a local dev-PC job definition produces equivalent evidence.
+
+    Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-06 (authoritative).
+
+    ### Files / areas
+    - experiments/DR-EX17-ci-automation/ (README with ADR-0013 fields; disposable, ADR-0022): a workflow or script trying a headless Gamescope backend and a uinput virtual controller on a hosted runner, with logs
+    - docs/evidence/reports/dr-ex17.md: outcome per mechanism (works / missing capability / cost), the DR-TE16 recommendation, and when negative the local job definition (R-28); no change to ci-ok before the cto decides
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-06 / DR-M16 / DR-EX17 / DR-TE16 / KPI-08 / KPI-15 / R-28 / DR-TV05
+
+    ### Acceptance criteria
+    - Result states per mechanism whether the hosted runner provided it (run link or log as evidence), or why the attempt could not run
+    - A negative result includes a runnable local job definition that scripts a nested Gamescope plus virtual controller flow on the dev PC
+    - DR-TE16 decision input stated; DR-TV05 row consequence named
+
+    ### Test command
+    scripts/check.sh (plus `uv run --project tools pytest` where tools/ changes)
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    - none
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5). Issue stays `hq:hold` until the cto cycle writes the backlog row.
+
+    ### Validation method
+    GOV-RV1; evidence ML-E5-equivalent per DR-EX17.
