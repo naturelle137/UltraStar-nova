@@ -64,3 +64,7 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 | `usn-corpus split --version vN --seed S [--manifest FILE] [--ids FILE]` | DS-DEV/DS-HO: n_HO = min(max(100, round(0.3 n)), round(0.5 n)); stratified by language × decade × tempo × solo/duet; `--ids` restricts to the DS-CUR id list. Writes `docs/evidence/splits/split-vN.json` (`ho_ids`, `dev_ids`, procedure `split/1`) |
 
 Selection is a pure function of (manifest, seed, procedure version); written versions are created exclusively, so a frozen version cannot be overwritten. Class edges (duration 150/240/330 s) are `[PROPOSAL]`; tempo classes follow KPI-G16.
+
+## usn.metrics (WP-M1-17)
+
+Library, no CLI: `from usn import metrics`. Per KPI block in metrics.md §6.2 (versions stamped in every result, checked against metrics.md by a test): `sp_k2` (pitch match ±1 semitone octave-folded, exact and octave-error shares, transposition, share after best global offset), `sp_k3` (median |onset deviation|, GAP error, onset F at 50 ms, tempo ratio error, song shares ≤ 100/50 ms with Wilson CI), `sp_k4` (syllable ±0.3 s, line ±0.5 s, per language, `judged` only from 10 songs), `sp_k1_vli` / `sp_k1_vli_files` (SP-K1 (a) vocal leakage index in dB; analysis parameters `VLI_PARAMS` `[PROPOSAL]`). `sp_k5`..`sp_k7` raise `MetricNotImplementedError`. Inputs are `usn.gt` annotation notes; aggregation is macro over songs with a seeded song-level bootstrap (KPI-G08); same inputs give identical output.
