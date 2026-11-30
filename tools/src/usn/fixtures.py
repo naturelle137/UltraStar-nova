@@ -611,6 +611,14 @@ def main(argv: list[str] | None = None) -> int:
     y.add_argument("--transpose", type=int, default=0, help="semitones (voice register)")
     y.add_argument("--timbre", choices=["harmonic", "pure"], default="harmonic")
     y.add_argument("--vibrato-cents", type=float, default=20.0)
+    ls = sub.add_parser("library-scale", help="DS-LIB-SCALE synthetic library (WP-M2-02)")
+    ls.add_argument("--size", required=True, type=int, choices=[500, 5000, 10000])
+    ls.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    ls.add_argument("--out", required=True, type=Path, help="directory under USN_WORK_DIR")
+    q = sub.add_parser("queries", help="DS-Q query set with oracle results (WP-M2-02)")
+    q.add_argument("--library", required=True, type=Path, help="library-scale output directory")
+    q.add_argument("--out", required=True, type=Path, help="JSON file under USN_WORK_DIR")
+    q.add_argument("--per-class", type=int, default=20)
     a = ap.parse_args(argv)
     if a.cmd == "library-fault":
         from usn import libfault
@@ -623,6 +631,30 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"ok": False, "error": str(e)}))
             return 2
         print(json.dumps({"ok": True, "set": "ds-lib-fault", "seed": a.seed, **res}))
+        return 0
+    if a.cmd in ("library-scale", "queries"):
+        from usn import libscale
+
+        try:
+            work = resolve("USN_WORK_DIR")
+            target = a.out.resolve()
+            if not target.is_relative_to(work):
+                raise PathError("USN_WORK_DIR", "--out must be under USN_WORK_DIR")
+            if a.cmd == "library-scale":
+                m = libscale.write_library(target, a.size, a.seed)
+                res = {"set": "DS-LIB-SCALE", "size": m["size"], "seed": a.seed, "dir": str(target)}
+            else:
+                man = json.loads((a.library / "library.json").read_text())
+                qset = libscale.make_queries(man, a.per_class)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(json.dumps(qset, ensure_ascii=False, indent=1) + "\n")
+                res = {"set": "DS-Q", "queries": len(qset["queries"]), "file": str(target)}
+        except PathError as e:
+            return fail_json(e)
+        except (OSError, ValueError, KeyError) as e:
+            print(json.dumps({"ok": False, "error": str(e)}))
+            return 2
+        print(json.dumps({"ok": True, **res}))
         return 0
     if a.cmd == "synth":
         try:
