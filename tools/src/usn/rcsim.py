@@ -205,9 +205,25 @@ def igpu_env(nodes: list[dict], vendor: str) -> dict[str, str]:
         if n["vendor"] == vendor and n["pci"]:
             return {
                 "DRI_PRIME": "pci-" + re.sub(r"[:.]", "_", n["pci"]),
-                "MESA_VK_DEVICE_SELECT": f"{vendor[2:]}:{n['device'][2:]}",
+                # "!": Mesa enumerates only this device, so the dGPU is absent from Vulkan
+                "MESA_VK_DEVICE_SELECT": f"{vendor[2:]}:{n['device'][2:]}!",
             }
     return {}
+
+
+def vulkan_gpus(text: str) -> list[str]:
+    """Vendor IDs of physical GPUs in `vulkaninfo --summary`; CPU devices (llvmpipe) excluded."""
+    out = []
+    for m in re.finditer(
+        r"vendorID\s*=\s*(0x[0-9a-fA-F]+)(?:.*?deviceType\s*=\s*(\S+))?", text, re.S
+    ):
+        if m.group(2) != "PHYSICAL_DEVICE_TYPE_CPU":
+            out.append(m.group(1).lower())
+    return out
+
+
+def _enumerate_ok(vendors: list[str], igpu_vendor: str) -> bool:
+    return igpu_vendor in vendors and all(v == igpu_vendor for v in vendors)
 
 
 # ---------- inner wrapper (runs inside the scope) ----------
@@ -464,6 +480,18 @@ def check_a(cfg: dict, work: Path) -> dict:
     res["affinity"] = {
         "ok": r["valid"] and json.loads(got or "[]") == cfg["scope"]["product_cpus"],
         "got": got, "expected": cfg["scope"]["product_cpus"], "run_id": r["run_id"],
+    }  # fmt: skip
+    code = (
+        "import subprocess as s;"
+        "print(s.run(['vulkaninfo','--summary'],capture_output=1,text=1).stdout)"
+    )
+    r = run(
+        cfg, "LC-0", [sys.executable, "-c", code], work, run_id=f"chk-a-gpu-{tag}", capture=True
+    )
+    vendors = vulkan_gpus((Path(r["run_dir"]) / "stdout.txt").read_text())
+    res["dgpu_absent"] = {  # node stays visible (rootless); the API hides it
+        "ok": r["valid"] and _enumerate_ok(vendors, cfg["gpu"]["vendor"]),
+        "vulkan_vendors": vendors, "expected": cfg["gpu"]["vendor"], "run_id": r["run_id"],
     }  # fmt: skip
     gib_cap = float(cfg["scope"]["memory_max"].rstrip("G"))
     gib = gib_cap + 1
