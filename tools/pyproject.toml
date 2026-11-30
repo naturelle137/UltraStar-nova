@@ -5,9 +5,13 @@ description = "UltraStar nova developer and evidence tooling (ADR-0020)"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 license = "EUPL-1.2"
-dependencies = []
+dependencies = [
+    "librosa==0.11.0",
+    "numpy==2.5.5",
+]
 
 [project.scripts]
+usn-reftrack = "usn.reftrack:main"
 usn-version = "usn.version:main"
 usn-licence-check = "usn.licence_check:main"
 usn-paths = "usn.paths:main"

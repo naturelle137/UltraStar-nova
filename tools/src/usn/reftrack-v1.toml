@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Frozen reference parameters: changes require a new version file.
+version = "v1"
+sample_rate = 22050
+frame_length = 2048
+hop_length = 220
+fmin_hz = 65.0
+fmax_hz = 1000.0
+min_probability = 0.8
+onset_wait = 3
