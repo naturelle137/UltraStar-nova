@@ -7,7 +7,8 @@ Licence scopes of project material: docs/legal/licensing.md.
 | Component | Type (library/model weights/dataset/asset/tool) | Version | Licence (SPDX) | Source URL | Use (build/runtime/eval-only/training) | Distribution (bundled/downloaded at runtime/not distributed) | AGPL-3.0-compatible? / v3-bound? | Reviewed by/date |
 |---|---|---|---|---|---|---|---|---|
 
-(empty: no third-party components admitted yet)
+| librosa | library | 0.11.0 | ISC | https://github.com/librosa/librosa | runtime (offline reference tooling) | installed from lockfile | yes / no | engineer, 2026-11-30 |
+| NumPy | library | 2.5.5 | BSD-3-Clause | https://github.com/numpy/numpy | runtime (offline reference tooling) | installed from lockfile | yes / no | engineer, 2026-11-30 |
 
 Candidates under evaluation (not admitted, no register rows): docs/development/development-roadmap.md §4.2 (DR-TE*) and §4.3 (DR-DS*). A candidate gets a row only after it passes the checklist below, before any use beyond reading its documentation; named candidates and indicative licences: docs/development/research/technology-candidates.md; licences are indicative until verified (DR-N09).
 
