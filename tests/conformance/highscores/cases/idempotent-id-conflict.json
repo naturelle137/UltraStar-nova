@@ -1,0 +1,98 @@
+{
+  "id": "idempotent-id-conflict",
+  "kind": "assumption",
+  "group": "idempotency",
+  "source": "usn.highscores docstring H-4: same id with different content is ID_CONFLICT, stored one kept",
+  "title": "The same id with a different score, player or timestamp is ID_CONFLICT and keeps the stored entry",
+  "ops": [
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 200,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ben",
+        "score": 100,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1001
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    },
+    {
+      "op": "personal_best",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "player": "Ben",
+      "rule_version": "0"
+    }
+  ],
+  "expect": [
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": false,
+      "code": "ID_CONFLICT"
+    },
+    {
+      "ok": false,
+      "code": "ID_CONFLICT"
+    },
+    {
+      "ok": false,
+      "code": "ID_CONFLICT"
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "p1",
+          "score": 100,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "best": null
+    }
+  ]
+}

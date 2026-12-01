@@ -1,0 +1,61 @@
+{
+  "id": "idempotent-same-id-other-version",
+  "kind": "assumption",
+  "group": "idempotency",
+  "source": "usn.highscores docstring H-4: the id is global, content includes the rule version",
+  "title": "The same id with another rule version is ID_CONFLICT, not a second entry",
+  "ops": [
+    {
+      "op": "open",
+      "known_rules": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "1",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "1"
+    }
+  ],
+  "expect": [
+    {
+      "ok": true
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": false,
+      "code": "ID_CONFLICT"
+    },
+    {
+      "ranking": []
+    }
+  ]
+}
