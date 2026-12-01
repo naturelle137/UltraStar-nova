@@ -1,0 +1,837 @@
+[
+  {
+    "id": "de-decimal-1234.56",
+    "input": {
+      "op": "decimal",
+      "locale": "de",
+      "value": "1234.56"
+    },
+    "expected": {
+      "code": "ok",
+      "value": "1.234,56"
+    }
+  },
+  {
+    "id": "de-decimal--12.345",
+    "input": {
+      "op": "decimal",
+      "locale": "de",
+      "value": "-12.345"
+    },
+    "expected": {
+      "code": "ok",
+      "value": "-12,35"
+    }
+  },
+  {
+    "id": "de-percent-0.125",
+    "input": {
+      "op": "percent",
+      "locale": "de",
+      "value": "0.125"
+    },
+    "expected": {
+      "code": "ok",
+      "value": "12,50 %"
+    }
+  },
+  {
+    "id": "de-duration-65",
+    "input": {
+      "op": "duration",
+      "locale": "de",
+      "value": 65
+    },
+    "expected": {
+      "code": "ok",
+      "value": "01:05"
+    }
+  },
+  {
+    "id": "de-duration-3600",
+    "input": {
+      "op": "duration",
+      "locale": "de",
+      "value": 3600
+    },
+    "expected": {
+      "code": "ok",
+      "value": "60:00"
+    }
+  },
+  {
+    "id": "de-date-2026-03-05",
+    "input": {
+      "op": "date",
+      "locale": "de",
+      "value": "2026-03-05"
+    },
+    "expected": {
+      "code": "ok",
+      "value": "05.03.2026"
+    }
+  },
+  {
+    "id": "de-known",
+    "input": {
+      "op": "lookup",
+      "locale": "de",
+      "id": "greet",
+      "args": {
+        "name": "Ada"
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "ok",
+      "value": "Hallo Ada"
+    }
+  },
+  {
+    "id": "de-missing-id",
+    "input": {
+      "op": "lookup",
+      "locale": "de",
+      "id": "absent",
+      "args": {},
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing-id"
+    }
+  },
+  {
+    "id": "de-missing-placeholder",
+    "input": {
+      "op": "lookup",
+      "locale": "de",
+      "id": "greet",
+      "args": {},
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing-placeholder"
+    }
+  },
+  {
+    "id": "de-surplus-placeholder",
+    "input": {
+      "op": "lookup",
+      "locale": "de",
+      "id": "greet",
+      "args": {
+        "name": "Ada",
+        "extra": "x"
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "surplus-placeholder"
+    }
+  },
+  {
+    "id": "de-plural-0",
+    "input": {
+      "op": "lookup",
+      "locale": "de",
+      "id": "count",
+      "args": {
+        "count": 0
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "ok",
+      "value": "0 Dinge"
+    }
+  },
+  {
+    "id": "de-plural-1",
+    "input": {
+      "op": "lookup",
+      "locale": "de",
+      "id": "count",
+      "args": {
+        "count": 1
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "ok",
+      "value": "1 Ding"
+    }
+  },
+  {
+    "id": "de-plural-2",
+    "input": {
+      "op": "lookup",
+      "locale": "de",
+      "id": "count",
+      "args": {
+        "count": 2
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "ok",
+      "value": "2 Dinge"
+    }
+  },
+  {
+    "id": "en-decimal-1234.56",
+    "input": {
+      "op": "decimal",
+      "locale": "en",
+      "value": "1234.56"
+    },
+    "expected": {
+      "code": "ok",
+      "value": "1,234.56"
+    }
+  },
+  {
+    "id": "en-decimal--12.345",
+    "input": {
+      "op": "decimal",
+      "locale": "en",
+      "value": "-12.345"
+    },
+    "expected": {
+      "code": "ok",
+      "value": "-12.35"
+    }
+  },
+  {
+    "id": "en-percent-0.125",
+    "input": {
+      "op": "percent",
+      "locale": "en",
+      "value": "0.125"
+    },
+    "expected": {
+      "code": "ok",
+      "value": "12.50%"
+    }
+  },
+  {
+    "id": "en-duration-65",
+    "input": {
+      "op": "duration",
+      "locale": "en",
+      "value": 65
+    },
+    "expected": {
+      "code": "ok",
+      "value": "01:05"
+    }
+  },
+  {
+    "id": "en-duration-3600",
+    "input": {
+      "op": "duration",
+      "locale": "en",
+      "value": 3600
+    },
+    "expected": {
+      "code": "ok",
+      "value": "60:00"
+    }
+  },
+  {
+    "id": "en-date-2026-03-05",
+    "input": {
+      "op": "date",
+      "locale": "en",
+      "value": "2026-03-05"
+    },
+    "expected": {
+      "code": "ok",
+      "value": "03/05/2026"
+    }
+  },
+  {
+    "id": "en-known",
+    "input": {
+      "op": "lookup",
+      "locale": "en",
+      "id": "greet",
+      "args": {
+        "name": "Ada"
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "ok",
+      "value": "Hello Ada"
+    }
+  },
+  {
+    "id": "en-missing-id",
+    "input": {
+      "op": "lookup",
+      "locale": "en",
+      "id": "absent",
+      "args": {},
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing-id"
+    }
+  },
+  {
+    "id": "en-missing-placeholder",
+    "input": {
+      "op": "lookup",
+      "locale": "en",
+      "id": "greet",
+      "args": {},
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "missing-placeholder"
+    }
+  },
+  {
+    "id": "en-surplus-placeholder",
+    "input": {
+      "op": "lookup",
+      "locale": "en",
+      "id": "greet",
+      "args": {
+        "name": "Ada",
+        "extra": "x"
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "surplus-placeholder"
+    }
+  },
+  {
+    "id": "en-plural-0",
+    "input": {
+      "op": "lookup",
+      "locale": "en",
+      "id": "count",
+      "args": {
+        "count": 0
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "ok",
+      "value": "0 items"
+    }
+  },
+  {
+    "id": "en-plural-1",
+    "input": {
+      "op": "lookup",
+      "locale": "en",
+      "id": "count",
+      "args": {
+        "count": 1
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "ok",
+      "value": "1 item"
+    }
+  },
+  {
+    "id": "en-plural-2",
+    "input": {
+      "op": "lookup",
+      "locale": "en",
+      "id": "count",
+      "args": {
+        "count": 2
+      },
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "ok",
+      "value": "2 items"
+    }
+  },
+  {
+    "id": "en-fallback",
+    "input": {
+      "op": "lookup",
+      "locale": "en",
+      "id": "only-de",
+      "args": {},
+      "catalogues": {
+        "de": [
+          {
+            "id": "greet",
+            "text": "Hallo {name}"
+          },
+          {
+            "id": "only-de",
+            "text": "Zurück"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} Ding",
+              "other": "{count} Dinge"
+            }
+          }
+        ],
+        "en": [
+          {
+            "id": "greet",
+            "text": "Hello {name}"
+          },
+          {
+            "id": "count",
+            "plural": {
+              "one": "{count} item",
+              "other": "{count} items"
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "code": "fallback",
+      "value": "Zurück"
+    }
+  }
+]
