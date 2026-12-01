@@ -97,7 +97,7 @@ def run_ops(ops, open_store):
 
 
 def adapter_main(stdin=None, stdout=None, store_cls=collect.FakeStore):
-    """Reference implementation of the CLI contract (stdin ``{"ops"}`` -> stdout ``{"results"}``)."""
+    """Reference implementation of the CLI contract (stdin ops, stdout results)."""
     ops = json.loads((stdin or sys.stdin).read())["ops"]
     work = resolve("USN_WORK_DIR")
     work.mkdir(parents=True, exist_ok=True)
@@ -151,7 +151,7 @@ def judge(case, stdout):
                 raise ValueError(f"result {r!r} is neither ok nor error")
     except (ValueError, KeyError, TypeError) as e:
         return "invalid-json", repr(e)
-    for i, (op, got) in enumerate(zip(case["ops"], results)):
+    for i, (op, got) in enumerate(zip(case["ops"], results, strict=True)):
         want = {"error": op["error"]} if "error" in op else {"ok": op.get("expect")}
         if got != want:
             return "wrong-output", f"op {i} ({op['op']}): got {got!r}, expected {want!r}"
