@@ -123,3 +123,31 @@ fn malformed_input_never_panics() {
         let _ = txt::check(case);
     }
 }
+
+#[test]
+fn extra_files_duplicates_and_refs_follow_the_reference() {
+    let root = scratch("reference-rules");
+    song(&root, "gone", SONG, None); // audio missing: leftovers are still named
+    fs::write(root.join("gone/notes.dat"), "y").unwrap();
+    fs::write(root.join("gone/second.txt"), "z").unwrap();
+    assert_eq!(
+        reasons(&root, "gone"),
+        (false, vec!["LIB-AUDIO-MISSING".to_string(), "LIB-EXTRA-FILE".to_string()])
+    );
+    let same = |d: &str| {
+        let dir = root.join(d);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("s.txt"), SONG).unwrap(); // same artist and title, audio missing
+    };
+    same("dup-a");
+    same("dup-b");
+    let b = reasons(&root, "dup-b");
+    assert!(!b.0 && b.1.contains(&"LIB-DUPLICATE".to_string()), "{b:?}");
+    // an undecodable text still names its audio file
+    let dir = root.join("enc");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("s.txt"), b"#TITLE:x\n#ENCODING:klingon\n#AUDIO:a.wav\n").unwrap();
+    assert!(reasons(&root, "enc").1.contains(&"LIB-AUDIO-MISSING".to_string()));
+    fs::write(dir.join("a.wav"), "x").unwrap();
+    assert!(!reasons(&root, "enc").1.contains(&"LIB-AUDIO-MISSING".to_string()));
+}
