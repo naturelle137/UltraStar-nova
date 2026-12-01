@@ -26,7 +26,7 @@ pub struct Info {
     pub audio: String,
     pub title: String,
     pub artist: String,
-    /// Referenced optional files (`#VIDEO`, `#COVER`) and other referenced files.
+    /// Referenced optional files (`#VIDEO`, `#COVER`, `#INSTRUMENTAL`) and `#BACKGROUND`.
     pub optional_refs: Vec<String>,
     pub other_refs: Vec<String>,
 }
@@ -268,6 +268,36 @@ fn version_major(v: &str) -> Option<u64> {
     Some(major.parse().unwrap_or(u64::MAX))
 }
 
+/// Header references of a text that does not decode: raw bytes read as lossy UTF-8, stopping at
+/// the first non-header line (mirrors the reference scanner's raw header).
+fn lenient_header(data: &[u8], info: &mut Info) {
+    let text = String::from_utf8_lossy(data);
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text).replace('\r', "\n");
+    let mut tags: Vec<(String, String)> = Vec::new();
+    for line in text.split('\n').filter(|l| !strip(l).is_empty()) {
+        let Some(body) = line.strip_prefix('#') else { break };
+        if let Some((k, v)) = body.split_once(':') {
+            let key = strip(k).to_uppercase();
+            tags.retain(|(ek, _)| *ek != key);
+            tags.push((key, strip(v).to_string()));
+        }
+    }
+    let tag = |k: &str| tags.iter().find(|(ek, _)| ek == k).map_or("", |(_, v)| v.as_str());
+    info.audio = if tag("AUDIO").is_empty() { tag("MP3") } else { tag("AUDIO") }.to_string();
+    refs_of(tag, info);
+}
+
+fn refs_of<'a>(tag: impl Fn(&str) -> &'a str, info: &mut Info) {
+    for k in ["VIDEO", "COVER", "INSTRUMENTAL"] {
+        if !tag(k).is_empty() {
+            info.optional_refs.push(tag(k).to_string());
+        }
+    }
+    if !tag("BACKGROUND").is_empty() {
+        info.other_refs.push(tag("BACKGROUND").to_string());
+    }
+}
+
 /// Check one `.txt`; never panics on arbitrary bytes.
 pub fn check(data: &[u8]) -> Info {
     let mut info = Info::default();
@@ -282,7 +312,10 @@ fn inspect(data: &[u8], reasons: &mut Vec<&'static str>, info: &mut Info) {
         reasons.push("RC-TXT-FILE-EMPTY");
         return;
     }
-    let Some(text) = decode(data, reasons) else { return };
+    let Some(text) = decode(data, reasons) else {
+        lenient_header(data, info); // undecodable: the references still name the folder's files
+        return;
+    };
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     let raw_lines: Vec<&str> = if text.contains('\n') || !text.contains('\r') {
         text.split('\n').collect()
@@ -351,14 +384,5 @@ fn inspect(data: &[u8], reasons: &mut Vec<&'static str>, info: &mut Info) {
     info.audio = audio.to_string();
     info.title = title.to_string();
     info.artist = tag("ARTIST").unwrap_or("").to_string();
-    for k in ["VIDEO", "COVER"] {
-        if let Some(v) = tag(k).filter(|v| !v.is_empty()) {
-            info.optional_refs.push(v.to_string());
-        }
-    }
-    for k in ["INSTRUMENTAL", "BACKGROUND"] {
-        if let Some(v) = tag(k).filter(|v| !v.is_empty()) {
-            info.other_refs.push(v.to_string());
-        }
-    }
+    refs_of(|k| tag(k).unwrap_or(""), info);
 }

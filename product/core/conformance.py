@@ -37,6 +37,7 @@ TIMEOUT_S = 1800
 # suite name (usn.confall.SUITES) -> (crate directory, arguments after the binary).
 # The binary is ``usn-<crate directory>`` (Cargo [[bin]] name).
 SUITE_CRATES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "assembly": ("assembly", ()),
     "audio-trace": ("audiotrace", ()),
     "browse": ("browse", ()),
     "codec": ("codec", ()),
