@@ -8,7 +8,6 @@ rule: one row per open question; an answer goes into the ADR/doc that owns the t
 
 | ID | Question | Owner | Blocks | Needed by | State | Answer/Ref |
 |---|---|---|---|---|---|---|
-| OQ-03 | Local path of the ~500-song corpus (USN_CORPUS_DIR) and permission scope (analysis, training, which subsets). | CEO | corpus-based evaluation | ML-C23 L1 (first corpus-based credit; needed for ML-P1 and ML-T1) | open | ADR-0006; asked in OB-01 (#41) |
 | OQ-07 | HKS-16 + FLD-85: which F3 methods are accurate/robust enough, and which reference data/accuracy does playable scoring need? | agent (researcher, with F1) | technology selection ADRs, SP-M2 exit | strand part (HKS-16, proxies): ML-T2 (= SP-M2); scoring part (FLD-85, SP-K6): ML-C15 L2 / ML-P3 | open | hoshin-song-processing §12; maturity-levels.md ML-F5..F9 |
 | OQ-08 | HKS-17: which processing steps can be combined (stem vs mix input, joint vs sequential, note-informed alignment)? | agent (researcher) | pipeline architecture ADR, OQ-14 | ML-C15 L2 / ML-P3 (ML-F10) | open | hoshin-song-processing §12; maturity-levels.md ML-F10 |
 | OQ-09 | HKS-18 + FLD-91: which functions offline vs at runtime on which hardware class (NUC simulation, dev-PC class)? | agent (researcher, qa) | ST5 path, decoupling ADR (C-12), performance classes | SP-M4 | open | hoshin-song-processing §12 |

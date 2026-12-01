@@ -148,7 +148,7 @@ Cell = required strand state for the milestone (maturity-levels.md §7 is SSOT; 
 
 | ID | Milestone | F1 | F2 | F3 | F4 | Critical path | Why | Marker |
 |---|---|---|---|---|---|---|---|---|
-| SR-SY-T1 | ML-T1 evidence baseline | — (ML-C3 L1 recommended: VM-08 for AC-T1 row 4; fallback provisional values) | ML-F4 evidence (classic .txt parse coverage + variant catalogue) before ML-C23 L2 screening (ML-D29); shared parser with ML-C5 recommended [PROPOSAL] | ML-C23≥L2; ML-C11..C13≥L1; ML-C15 = L0 | ML-C19≥L2 (ML-F1); ML-C20 L1 recommended | F3 (+F4) | ML-C23 L2 needs OQ-03 (corpus path) and a frozen screening; ML-C19 L2 needs ML-F1 | [SOURCE ML-T1]; F2 cell [DERIVED ML-F4, ML-D29]; F1 cell [DERIVED AC-T1 row 4] |
+| SR-SY-T1 | ML-T1 evidence baseline | — (ML-C3 L1 recommended: VM-08 for AC-T1 row 4; fallback provisional values) | ML-F4 evidence (classic .txt parse coverage + variant catalogue) before ML-C23 L2 screening (ML-D29); shared parser with ML-C5 recommended [PROPOSAL] | ML-C23≥L2; ML-C11..C13≥L1; ML-C15 = L0 | ML-C19≥L2 (ML-F1); ML-C20 L1 recommended | F3 (+F4) | ML-C23 L2 needs corpus availability and a frozen screening; ML-C19 L2 needs ML-F1 | [SOURCE ML-T1]; F2 cell [DERIVED ML-F4, ML-D29]; F1 cell [DERIVED AC-T1 row 4] |
 | SR-SY-P1 | ML-P1 classic loop, dev PC | ML-C1, ML-C2≥L3; ML-C3≥L3:classic (L2 baseline); ML-C4≥L3:loop; ML-C22≥L3:de | ML-C5≥L3; ML-C6≥L3:classic | ML-C23≥L1 (corpus access for KPI-02) | ML-C18≥L2 | F1 | Longest chain ML-C2 → ML-C3 → ML-C4 incl. ML-F2, ML-F5 | [SOURCE ML-P1] |
 | SR-SY-T2 | ML-T2 offline feasibility | ML-C1 L1 (spot-check play, J5) | ML-C5 L1 (export format, J5) | ML-C11..C13≥L2; ML-C14≥L1; ML-C15≥L1; ML-E7 per strand | ML-C20 L1 recommended | F3 | Research uncertainty (HKS-10); ML-F6/F7/F8 | [SOURCE ML-T2, ML-D15] |
 | SR-SY-P2 | ML-P2 classic, reference platform (MVP) | L5[P2]: ML-C1, ML-C2; ML-C3:classic; ML-C4:full; ML-C22:de | ML-C5≥L4; ML-C6≥L4:classic; ML-C7 L5[P2] | ML-C23≥L1 + frozen gate list (DS-GATE-C); no F3 metric work | L5[P2]: ML-C17, ML-C18, ML-C21; ML-C19≥L3 | F4 | Gamescope/controller and real audio device (ML-F3, R-18); owner gate ML-E6 | [SOURCE ML-P2, ML-X5] |
@@ -194,7 +194,6 @@ Authority per CEO-16 (CEO: strategic direction, fundamental product requirements
 
 | Before | CEO input | Blocking? | Ref | Marker |
 |---|---|---|---|---|
-| ML-T1 / ML-P1 | Corpus path and permission scope | yes (corpus-based credits) | OQ-03 | [SOURCE OQ-03] |
 | OB-01 (before the DR-N10 stack shortlist) | Preference/constraint on product language or UI framework | no (default: cto decides by DR-TC criteria) | OQ-25 | [SOURCE OQ-25] |
 | OB-01 (early notice); ML-P2 gate | Distribution channel | no (default: owner-installable CI artefact) | OQ-26, SR-DP06 | [SOURCE OQ-26] |
 | ML-P2 gate | MVP gate checklist, Q confirmations, latency status | yes for release | SR-DP06, OQ-19 | [SOURCE KPI-G31] |
