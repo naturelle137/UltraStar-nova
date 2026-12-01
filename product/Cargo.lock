@@ -1132,6 +1132,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "usn-eventlog"
+version = "0.1.0"
+
+[[package]]
 name = "usn-gdext"
 version = "0.0.1"
 dependencies = [
@@ -1141,11 +1145,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "usn-highscores"
+version = "0.1.0"
+
+[[package]]
+name = "usn-latcal"
+version = "0.1.0"
+
+[[package]]
+name = "usn-library"
+version = "0.1.0"
+
+[[package]]
+name = "usn-pitch"
+version = "0.1.0"
+
+[[package]]
 name = "usn-product-tests"
 version = "0.0.1"
 dependencies = [
  "serde_json",
  "usn-core",
+]
+
+[[package]]
+name = "usn-scoring"
+version = "0.1.0"
+dependencies = [
+ "usn-codec",
 ]
 
 [[package]]
