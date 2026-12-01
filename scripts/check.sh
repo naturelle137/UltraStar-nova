@@ -65,11 +65,19 @@ if command -v uv >/dev/null 2>&1; then
   uv sync --project tools --locked || fail=1
   uv run --project tools --locked ruff check tools || fail=1
   uv run --project tools --locked ruff format --check tools || fail=1
-  uv run --project tools --locked pytest || fail=1
+  uv run --project tools --locked pytest tools/tests || fail=1
   uv run --project tools --locked usn-licence-check || fail=1
 else
   echo "ERROR: 'uv' not found (https://docs.astral.sh/uv/)." >&2
   fail=1
+fi
+
+echo "== (g) Product: build, Rust tests, headless tests"
+if [ "${USN_SKIP_PRODUCT:-}" = "1" ]; then
+  # Only the CI job "checks" sets this: the CI job "product" runs scripts/product-check.sh itself.
+  echo "SKIPPED (USN_SKIP_PRODUCT=1): covered by the CI job 'product'"
+else
+  scripts/product-check.sh || fail=1
 fi
 
 if [ "$fail" -ne 0 ]; then

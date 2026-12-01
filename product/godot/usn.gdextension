@@ -1,0 +1,12 @@
+; SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+; SPDX-License-Identifier: EUPL-1.2
+; Rust core (product/core). `product/build.sh` copies the built library to bin/.
+
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.3
+reloadable = false
+
+[libraries]
+linux.debug.x86_64 = "res://bin/libusn_gdext.so"
+linux.release.x86_64 = "res://bin/libusn_gdext.so"
