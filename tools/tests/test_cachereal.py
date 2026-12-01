@@ -31,6 +31,9 @@ def snapshot(work):
 def test_shared_protection_and_recovery(setup):
     work, wav, store, prep, usage = setup
     before = snapshot(work)
+    data = json.loads(store.read_text())
+    entries, _ = cachereal.manifest(work / "stage-cache", work, data, usage)
+    assert all(entry.last_use == 1 for entry in entries)
     usage["b"]["pinned"] = True
     result = cachereal.execute(store, usage, 0)
     assert snapshot(work) == before

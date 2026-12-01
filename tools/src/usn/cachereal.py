@@ -110,7 +110,7 @@ def manifest(cache, work, data, usage):
                 for s in songs
             )
         )
-        last = min((usage[s]["last_use"] for s in songs), default=0)
+        last = max((usage[s]["last_use"] for s in songs), default=0)
         state = data["songs"][songs[0]]["state"] if songs else None
         entries.append(
             cachepolicy.Entry(
