@@ -1,0 +1,11 @@
+{
+ "id": "aggregate-empty",
+ "title": "No session at all",
+ "kind": "assumption",
+ "group": "aggregate",
+ "source": "metrics.md TL-K2 unit and KPI-G09; undefined handling is a prototype assumption",
+ "op": "aggregate",
+ "covers": ["aggregate"],
+ "input": {"sessions": []},
+ "expect": {"n_sessions": 0, "n_defined": 0, "tl_k2": null, "tl_k2_raw": null}
+}

@@ -1,0 +1,14 @@
+{
+ "id": "reject-t-ms-boolean",
+ "title": "t_ms as a boolean (not an integer)",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "eventlog/README.md t_ms: integer milliseconds",
+ "op": "validate",
+ "covers": ["EL-SCHEMA"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  "{\"t_ms\":true,\"kind\":\"t_play\"}"
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

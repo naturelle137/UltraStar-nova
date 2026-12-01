@@ -1,0 +1,17 @@
+{
+ "id": "tl-k2-play-of-next-session-not-counted",
+ "title": "Abort before play: the next session's t_play does not belong to the aborted one",
+ "kind": "assumption",
+ "group": "tl-k2-undefined",
+ "source": "metrics.md TL-K2: events (a session lasts until the next t_sel); handling of an undefined value is a prototype assumption",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":1000,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":2000,"kind":"t_sel","song":"DS-B","rep":1},
+  {"t_ms":2400,"kind":"t_play"},
+  {"t_ms":2450,"kind":"line_shown","line":1,"first_note_ms":3000}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": null, "tl_k2_raw_ms": null}, {"song": "DS-B", "rep": 1, "tl_k2_ms": 400, "tl_k2_raw_ms": 3400}], "n_sessions": 2, "n_defined": 1, "tl_k2": {"median_s": 0.4, "p90_s": 0.4, "p90_is_max": true}, "tl_k2_raw": {"median_s": 3.4, "p90_s": 3.4, "p90_is_max": true}}
+}

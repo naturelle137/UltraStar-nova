@@ -1,0 +1,14 @@
+{
+ "id": "reject-line-is-array",
+ "title": "A line that is a JSON array, not an object",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "eventlog/README.md format: one object per line",
+ "op": "validate",
+ "covers": ["EL-NEWLINE"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  "[]"
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

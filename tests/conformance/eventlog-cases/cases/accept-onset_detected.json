@@ -1,0 +1,14 @@
+{
+ "id": "accept-onset_detected",
+ "title": "A log with a valid onset_detected line is accepted",
+ "kind": "spec",
+ "group": "kind-accept",
+ "source": "eventlog/README.md table row onset_detected; schema-v0.json $defs/onset_detected",
+ "op": "validate",
+ "covers": ["onset_detected"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"onset_detected","pos_ms":0}
+ ],
+ "expect": {"valid": true, "lines": []}
+}

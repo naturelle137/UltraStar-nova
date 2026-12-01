@@ -1,0 +1,14 @@
+{
+ "id": "reject-song-non-ascii",
+ "title": "t_sel song id with a non-ASCII letter",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-NO-TEXT",
+ "op": "validate",
+ "covers": ["EL-NO-TEXT"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_sel","song":"lied-ä","rep":1}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

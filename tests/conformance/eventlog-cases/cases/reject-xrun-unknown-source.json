@@ -1,0 +1,14 @@
+{
+ "id": "reject-xrun-unknown-source",
+ "title": "xrun with a source outside capture/playback",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "schema-v0.json $defs/xrun",
+ "op": "validate",
+ "covers": ["xrun"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"xrun","source":"loopback"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

@@ -1,0 +1,14 @@
+{
+ "id": "reject-readiness-state-space",
+ "title": "readiness state that is free text (space)",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "eventlog/README.md no free text; ids match ^[A-Za-z0-9._-]{1,64}$",
+ "op": "validate",
+ "covers": ["readiness"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"readiness","state":"library ready"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

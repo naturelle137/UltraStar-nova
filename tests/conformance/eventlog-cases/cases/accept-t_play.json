@@ -1,0 +1,14 @@
+{
+ "id": "accept-t_play",
+ "title": "A log with a valid t_play line is accepted",
+ "kind": "spec",
+ "group": "kind-accept",
+ "source": "eventlog/README.md table row t_play; schema-v0.json $defs/t_play",
+ "op": "validate",
+ "covers": ["t_play"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_play"}
+ ],
+ "expect": {"valid": true, "lines": []}
+}

@@ -1,0 +1,22 @@
+{
+ "id": "tl-k2-several-sessions",
+ "title": "Three sessions in one log (two repetitions of one song, one other song) with median and p90",
+ "kind": "spec",
+ "group": "tl-k2",
+ "source": "metrics.md TL-K2: median and p90 over song x repetition; KPI-G09 (n < 20: maximum)",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":1000,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":1300,"kind":"t_play"},
+  {"t_ms":1350,"kind":"line_shown","line":1,"first_note_ms":4000},
+  {"t_ms":10000,"kind":"t_sel","song":"DS-A","rep":2},
+  {"t_ms":10500,"kind":"t_play"},
+  {"t_ms":11000,"kind":"line_shown","line":1,"first_note_ms":4000},
+  {"t_ms":20000,"kind":"t_sel","song":"DS-B","rep":1},
+  {"t_ms":20250,"kind":"t_play"},
+  {"t_ms":20300,"kind":"line_shown","line":1,"first_note_ms":8000}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 300, "tl_k2_raw_ms": 4300}, {"song": "DS-A", "rep": 2, "tl_k2_ms": 500, "tl_k2_raw_ms": 4500}, {"song": "DS-B", "rep": 1, "tl_k2_ms": 250, "tl_k2_raw_ms": 8250}], "n_sessions": 3, "n_defined": 3, "tl_k2": {"median_s": 0.3, "p90_s": 0.5, "p90_is_max": true}, "tl_k2_raw": {"median_s": 4.5, "p90_s": 8.25, "p90_is_max": true}}
+}

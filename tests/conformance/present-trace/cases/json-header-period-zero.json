@@ -1,0 +1,10 @@
+{
+  "kind": "assumption",
+  "source": "presentcontract docstring: trace format v0 and PC-codes (prototype assumption S-1) S-2: rejected header, the end line then has no header",
+  "op": "validate",
+  "trace_lines": [
+    {"clock":"monotonic_ms","frame_origin_ms":5.0,"frame_period_ms":0,"kind":"header","lines":0,"notes":0,"song_origin_ms":1005.02,"version":0},
+    {"kind":"end","t_ms":1000.0}
+  ],
+  "expect": {"valid": false, "violations": [{"code": "PC-JSON", "line": 1}, {"code": "PC-JSON", "line": 2}]}
+}

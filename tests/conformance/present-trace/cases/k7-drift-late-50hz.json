@@ -1,0 +1,16 @@
+{
+  "kind": "assumption",
+  "source": "picture 1 frame (20 ms) later every 10 s: offsets 0,20,40,60 ms; slope 2 ms/s = 120 ms/min; drift 2 ms/s x 30 s = 60 ms (syncdrop P-6)",
+  "op": "tl_k7",
+  "audio_onsets_s": [0.507, 10.507, 20.507, 30.507],
+  "trace_lines": [
+    {"clock":"monotonic_ms","frame_origin_ms":7.0,"frame_period_ms":20.0,"kind":"header","lines":1,"notes":4,"song_origin_ms":507.0,"version":0},
+    {"kind":"note_start","note":0,"song_ms":0,"t_ms":507.0},
+    {"kind":"line_start","line":0,"song_ms":0,"t_ms":507.0},
+    {"kind":"note_start","note":1,"song_ms":10000,"t_ms":10527.0},
+    {"kind":"note_start","note":2,"song_ms":20000,"t_ms":20547.0},
+    {"kind":"note_start","note":3,"song_ms":30000,"t_ms":30567.0},
+    {"kind":"end","t_ms":30567.0}
+  ],
+  "expect": {"accumulated_drift_ms": 60, "max_abs_offset_ms": 60, "missing": [], "offsets_ms": [0, 20, 40, 60], "slope_ms_per_min": 120, "uncertainty_ms": 20.0, "verdict": "pass"}
+}

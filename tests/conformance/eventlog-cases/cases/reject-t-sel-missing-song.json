@@ -1,0 +1,14 @@
+{
+ "id": "reject-t-sel-missing-song",
+ "title": "t_sel without song",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "schema-v0.json $defs/t_sel",
+ "op": "validate",
+ "covers": ["t_sel"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_sel","rep":1}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

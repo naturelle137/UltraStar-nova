@@ -1,0 +1,16 @@
+{
+ "id": "tl-k2-missing-first-line",
+ "title": "t_play but only line 2 shown: both values undefined",
+ "kind": "assumption",
+ "group": "tl-k2-undefined",
+ "source": "metrics.md TL-K2: d_intro comes from the first singable line; undefined handling is a prototype assumption",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":1000,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":1300,"kind":"t_play"},
+  {"t_ms":1350,"kind":"line_shown","line":2,"first_note_ms":4000}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": null, "tl_k2_raw_ms": null, "reason": "RC-EL-NO-LINE1"}], "n_sessions": 1, "n_defined": 0, "tl_k2": null, "tl_k2_raw": null}
+}
