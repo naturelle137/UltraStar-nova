@@ -27,7 +27,7 @@ jobs:
           uv sync --project tools --locked
           uv run --project tools --locked ruff check tools
           uv run --project tools --locked ruff format --check tools
-          uv run --project tools --locked pytest
+          uv run --project tools --locked pytest tools/tests
           uv run --project tools --locked usn-licence-check
 
   product:

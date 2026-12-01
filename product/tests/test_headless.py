@@ -81,7 +81,11 @@ def inet_sockets(pid: int) -> list[str]:
 def test_headless_start_and_quit_without_control(tmp_path):
     p, log = start(tmp_path, control=False)
     p.stdin.close()
-    time.sleep(1.0)
+    for _ in range(300):  # slow hosts: wait for the app to come up (log_start + first screen)
+        if log.exists() and log.read_text().count("\n") >= 2:
+            break
+        time.sleep(0.1)
+    time.sleep(0.5)
     assert p.poll() is None, "app must keep running until told to quit"
     p.terminate()
     p.wait(timeout=10)
