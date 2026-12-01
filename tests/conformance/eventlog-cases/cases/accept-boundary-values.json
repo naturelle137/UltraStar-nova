@@ -1,0 +1,16 @@
+{
+ "id": "accept-boundary-values",
+ "title": "Boundary values: t_ms 0, rep 1, line 1, 64-character id with . _ -, chunk 0",
+ "kind": "spec",
+ "group": "kind-accept",
+ "source": "eventlog/README.md field ranges and id pattern",
+ "op": "validate",
+ "covers": ["t_sel", "readiness", "prep_chunk_done"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":0,"kind":"t_sel","song":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA._-","rep":1},
+  {"t_ms":0,"kind":"readiness","state":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+  {"t_ms":0,"kind":"prep_chunk_done","chunk":0}
+ ],
+ "expect": {"valid": true, "lines": []}
+}

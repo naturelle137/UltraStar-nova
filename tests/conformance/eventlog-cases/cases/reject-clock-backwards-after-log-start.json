@@ -1,0 +1,14 @@
+{
+ "id": "reject-clock-backwards-after-log-start",
+ "title": "First event line has a smaller t_ms than log_start",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-MONOTONIC",
+ "op": "validate",
+ "covers": ["EL-MONOTONIC"],
+ "lines": [
+  {"t_ms":1000,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":999,"kind":"t_play"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

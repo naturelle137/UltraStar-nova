@@ -1,0 +1,14 @@
+{
+ "id": "reject-song-with-space",
+ "title": "t_sel song id with a space (free text)",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-NO-TEXT",
+ "op": "validate",
+ "covers": ["EL-NO-TEXT"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_sel","song":"my song","rep":1}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

@@ -1,0 +1,14 @@
+{
+ "id": "reject-unknown-property-title",
+ "title": "A free-text property is rejected as unknown",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "eventlog/README.md unknown properties are rejected",
+ "op": "validate",
+ "covers": ["EL-NO-TEXT"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_sel","song":"a","rep":1,"title":"free text"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

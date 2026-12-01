@@ -1,0 +1,16 @@
+{
+ "id": "reject-truncated-line",
+ "title": "A last line cut in the middle of the object",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "eventlog/README.md format: not a complete JSON object is truncation",
+ "op": "validate",
+ "covers": ["EL-NEWLINE"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_play"},
+  "{\"t_ms\":20,\"kind\":\"t_pl"
+ ],
+ "final_newline": false,
+ "expect": {"valid": false, "lines": [3]}
+}

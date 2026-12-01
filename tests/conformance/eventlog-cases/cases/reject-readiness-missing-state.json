@@ -1,0 +1,14 @@
+{
+ "id": "reject-readiness-missing-state",
+ "title": "readiness without state",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "schema-v0.json $defs/readiness",
+ "op": "validate",
+ "covers": ["readiness"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"readiness"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

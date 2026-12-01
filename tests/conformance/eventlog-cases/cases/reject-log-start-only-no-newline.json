@@ -1,0 +1,14 @@
+{
+ "id": "reject-log-start-only-no-newline",
+ "title": "log_start alone without a final newline",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-NEWLINE",
+ "op": "validate",
+ "covers": ["EL-NEWLINE"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"}
+ ],
+ "final_newline": false,
+ "expect": {"valid": false, "lines": [1]}
+}

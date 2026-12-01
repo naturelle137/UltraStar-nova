@@ -1,0 +1,14 @@
+{
+ "id": "reject-t-ms-missing",
+ "title": "A line without t_ms",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json $defs required t_ms",
+ "op": "validate",
+ "covers": ["EL-SCHEMA"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"kind":"t_play"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

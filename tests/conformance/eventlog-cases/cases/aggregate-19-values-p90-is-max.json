@@ -1,0 +1,11 @@
+{
+ "id": "aggregate-19-values-p90-is-max",
+ "title": "19 values (< 20): p90 is the maximum",
+ "kind": "spec",
+ "group": "aggregate",
+ "source": "KPI-G09: fewer than 20 samples, the maximum replaces p90",
+ "op": "aggregate",
+ "covers": ["aggregate"],
+ "input": {"sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 1900, "tl_k2_raw_ms": 4900}, {"song": "DS-A", "rep": 2, "tl_k2_ms": 1800, "tl_k2_raw_ms": 4800}, {"song": "DS-A", "rep": 3, "tl_k2_ms": 1700, "tl_k2_raw_ms": 4700}, {"song": "DS-A", "rep": 4, "tl_k2_ms": 1600, "tl_k2_raw_ms": 4600}, {"song": "DS-A", "rep": 5, "tl_k2_ms": 1500, "tl_k2_raw_ms": 4500}, {"song": "DS-A", "rep": 6, "tl_k2_ms": 1400, "tl_k2_raw_ms": 4400}, {"song": "DS-A", "rep": 7, "tl_k2_ms": 1300, "tl_k2_raw_ms": 4300}, {"song": "DS-A", "rep": 8, "tl_k2_ms": 1200, "tl_k2_raw_ms": 4200}, {"song": "DS-A", "rep": 9, "tl_k2_ms": 1100, "tl_k2_raw_ms": 4100}, {"song": "DS-A", "rep": 10, "tl_k2_ms": 1000, "tl_k2_raw_ms": 4000}, {"song": "DS-A", "rep": 11, "tl_k2_ms": 900, "tl_k2_raw_ms": 3900}, {"song": "DS-A", "rep": 12, "tl_k2_ms": 800, "tl_k2_raw_ms": 3800}, {"song": "DS-A", "rep": 13, "tl_k2_ms": 700, "tl_k2_raw_ms": 3700}, {"song": "DS-A", "rep": 14, "tl_k2_ms": 600, "tl_k2_raw_ms": 3600}, {"song": "DS-A", "rep": 15, "tl_k2_ms": 500, "tl_k2_raw_ms": 3500}, {"song": "DS-A", "rep": 16, "tl_k2_ms": 400, "tl_k2_raw_ms": 3400}, {"song": "DS-A", "rep": 17, "tl_k2_ms": 300, "tl_k2_raw_ms": 3300}, {"song": "DS-A", "rep": 18, "tl_k2_ms": 200, "tl_k2_raw_ms": 3200}, {"song": "DS-A", "rep": 19, "tl_k2_ms": 100, "tl_k2_raw_ms": 3100}]},
+ "expect": {"n_sessions": 19, "n_defined": 19, "tl_k2": {"median_s": 1.0, "p90_s": 1.9, "p90_is_max": true}, "tl_k2_raw": {"median_s": 4.0, "p90_s": 4.9, "p90_is_max": true}}
+}

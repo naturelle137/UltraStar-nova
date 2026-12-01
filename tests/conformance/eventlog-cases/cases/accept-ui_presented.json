@@ -1,0 +1,14 @@
+{
+ "id": "accept-ui_presented",
+ "title": "A log with a valid ui_presented line is accepted",
+ "kind": "spec",
+ "group": "kind-accept",
+ "source": "eventlog/README.md table row ui_presented; schema-v0.json $defs/ui_presented",
+ "op": "validate",
+ "covers": ["ui_presented"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"ui_presented","input_t_ms":0}
+ ],
+ "expect": {"valid": true, "lines": []}
+}

@@ -1,0 +1,11 @@
+{
+ "id": "reject-empty-log",
+ "title": "An empty log has no log_start",
+ "kind": "assumption",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-LOG-START",
+ "op": "validate",
+ "covers": ["EL-LOG-START"],
+ "lines": [],
+ "expect": {"valid": false}
+}
