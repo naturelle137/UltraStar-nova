@@ -34,7 +34,7 @@ CEO answer: [ADR-0028](../decisions/0028-product-stack.md); no further veto noti
 - Impact: public release and channel part of DR-AD10.
 - Alternatives: (a) owner-installable CI artefact only. (b) public channel.
 - Recommendation: (a) until the ML-P2 gate.
-- Default if unanswered (non-blocking): owner-installable CI artefact only; no public channel, no store submission.
+- Accepted default: owner-installable CI artefact only; no public channel, no store submission.
 - Reversibility: easy.
 - Deadline / delay / effort: needed by the ML-P2 gate; no delay. Effort: minutes.
 - Affected: OQ-26, DR-AD10, DR-REL-R2.
@@ -46,7 +46,7 @@ CEO answer: [ADR-0028](../decisions/0028-product-stack.md); no further veto noti
 - Impact: TL-K1 definition, SP-P5 scope, SP-M3.
 - Alternatives: (a) report TL-K1 variants V0..V2 without headline claim, no external lyrics service. (b) decide now.
 - Recommendation: (a); decide at ML-P3 scope.
-- Default if unanswered (non-blocking): report TL-K1 variants V0..V2 without headline claim; no external lyrics service.
+- Accepted default: report TL-K1 variants V0..V2 without headline claim; no external lyrics service.
 - Reversibility: easy.
 - Deadline / delay / effort: needed by ML-P3 scope (SP-DP04); no delay. Effort: minutes.
 - Affected: OQ-13, TL-K1, SP-P5, SP-M3, R-11.
@@ -58,7 +58,7 @@ CEO answer: [ADR-0028](../decisions/0028-product-stack.md); no further veto noti
 - Impact: aligns HQ directive with GOV-HQ4 / C-19; without it the project handles owner tasks per C-19 on its own.
 - Alternatives: (a) no directive change. (b) add the exception.
 - Recommendation: (a) until an owner task is actually stalled.
-- Default if unanswered (non-blocking): no directive change; C-19 project handling stands.
+- Accepted default: no directive change; C-19 project handling stands.
 - Reversibility: easy.
 - Deadline / delay / effort: none. Effort: minutes.
 - Affected: GOV-H7, GOV-HQ4, C-19.
