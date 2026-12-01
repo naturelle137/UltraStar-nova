@@ -189,6 +189,8 @@ def run_case(case: dict, execute: Execute):
     """None if the case passes, else ``(failure kind, detail)``."""
     try:
         code, out = execute(json.dumps(request(case)))
+    except UnicodeDecodeError:
+        return "malformed-output", "stdout is not UTF-8"
     except subprocess.TimeoutExpired:
         return "timeout", "no answer in time"
     except OSError as e:
@@ -225,8 +227,8 @@ def run_suite(execute: Execute, cases_dir=CASES_DIR) -> dict:
 
 def command_execute(impl: list[str], timeout=TIMEOUT_S) -> Execute:
     def execute(stdin):
-        p = subprocess.run(impl, input=stdin, capture_output=True, text=True, timeout=timeout)
-        return p.returncode, p.stdout
+        p = subprocess.run(impl, input=stdin.encode("utf-8"), capture_output=True, timeout=timeout)
+        return p.returncode, p.stdout.decode("utf-8") if p.returncode == 0 else ""
 
     return execute
 

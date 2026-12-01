@@ -145,6 +145,33 @@ def test_malformed_output_is_distinct(out):
         assert eventconf.run_case(c, lambda stdin: (0, out))[0] == "malformed-output"
 
 
+
+@pytest.mark.parametrize(
+    ("output", "exit_code", "failure"),
+    [
+        ("sys.stdout.buffer.write(b'\\xff')", 0, "malformed-output"),
+        ("sys.stderr.buffer.write(b'\\xff'); print('{}')", 0, "malformed-output"),
+        ("sys.stderr.buffer.write(b'\\xff')", 3, "crash"),
+    ],
+)
+def test_invalid_utf8_from_real_process_has_complete_report(tmp_path, output, exit_code, failure):
+    script = tmp_path / "impl.py"
+    script.write_text(f"import sys\n{output}\nsys.exit({exit_code})\n")
+    shutil.copy(eventconf.CASES_DIR / "accept-t_play.json", tmp_path / "accept-t_play.json")
+    report = eventconf.run_suite(eventconf.command_execute([sys.executable, str(script)]), tmp_path)
+    assert report["spec"] == {"total": 1, "passed": 0}
+    assert report["failures"][0]["failure"] == failure
+
+
+def test_invalid_utf8_stderr_does_not_affect_valid_output(tmp_path):
+    script = tmp_path / "impl.py"
+    script.write_text(
+        "import sys\nsys.stderr.buffer.write(b'\\xff')\n"
+        "print('{\"valid\": true, \"lines\": []}')\n"
+    )
+    case = next(c for c in eventconf.load_cases() if c["id"] == "accept-t_play")
+    assert eventconf.run_case(case, eventconf.command_execute([sys.executable, str(script)])) is None
+
 def test_malformed_output_per_op():
     by_op = {c["op"]: c for c in eventconf.load_cases()}
     assert (
