@@ -1,0 +1,70 @@
+{
+ "id": "rdy33-cancel-then-retry-fences-old",
+ "title": "retry after cancel fences the cancelled worker",
+ "rdy": [
+  "RDY-33",
+  "RDY-17"
+ ],
+ "kind": "spec",
+ "source": "RDY-33 + RDY-26: a newer attempt fences the cancelled one; RETRY is offered after cancel (RDY-22)",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "cancel",
+   "expect": {
+    "reason": "CANCELLED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t2",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": false,
+    "state": "preparing",
+    "accepted": false
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t2",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

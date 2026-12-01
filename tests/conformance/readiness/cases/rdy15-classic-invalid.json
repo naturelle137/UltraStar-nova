@@ -1,0 +1,24 @@
+{
+ "id": "rdy15-classic-invalid",
+ "title": "invalid classic entry",
+ "rdy": [
+  "RDY-15",
+  "RDY-39"
+ ],
+ "kind": "spec",
+ "source": "RDY-15, RDY-05: invalid -> classic-invalid with INVALID_CLASSIC and CLASSIC",
+ "events": [
+  {
+   "op": "discover_classic",
+   "valid": false,
+   "expect": {
+    "reason": "INVALID_CLASSIC",
+    "offers": [
+     "CLASSIC"
+    ],
+    "state": "classic-invalid",
+    "accepted": true
+   }
+  }
+ ]
+}

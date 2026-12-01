@@ -1,0 +1,51 @@
+{
+ "id": "rdy25-unoffered-selection-rejected",
+ "title": "an offer the song does not offer is rejected",
+ "rdy": [
+  "RDY-25",
+  "RDY-13"
+ ],
+ "kind": "assumption",
+ "source": "RDY-13: offers are conditional on inputs and capability; a DECODE failure offers only CLASSIC and RETRY",
+ "assumption": "A-1",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "DECODE",
+   "expect": {
+    "reason": "DECODE",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  },
+  {
+   "op": "select_offer",
+   "offer": "SUPPLY_LYRICS",
+   "expect": {
+    "state": "failed",
+    "accepted": false
+   }
+  }
+ ]
+}

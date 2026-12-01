@@ -1,0 +1,66 @@
+{
+ "id": "rdy17-from-reduced",
+ "title": "new attempt from a reduced song",
+ "rdy": [
+  "RDY-17"
+ ],
+ "kind": "spec",
+ "source": "RDY-17: playable-reduced -> preparing on on-demand start",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "flags": [
+    "lyrics-free"
+   ],
+   "reason": "MISSING_LYRICS",
+   "expect": {
+    "playable": true,
+    "flags": [
+     "lyrics-free"
+    ],
+    "reason": "MISSING_LYRICS",
+    "state": "playable-reduced",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t2",
+   "expect": {
+    "playable": false,
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t2",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "id": "rdy28-separation-crash",
+ "title": "separation stage crash",
+ "rdy": [
+  "RDY-28"
+ ],
+ "kind": "spec",
+ "source": "RDY-28 row: fallback-offered; STAGE_CRASH; CLASSIC, RETRY; SUPPLY_INSTRUMENTAL, REDUCED_MIX, STORED_INSTRUMENTAL",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "reason": "STAGE_CRASH",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "SUPPLY_INSTRUMENTAL",
+     "REDUCED_MIX",
+     "STORED_INSTRUMENTAL"
+    ],
+    "playable": false,
+    "state": "fallback-offered",
+    "accepted": true
+   }
+  }
+ ]
+}

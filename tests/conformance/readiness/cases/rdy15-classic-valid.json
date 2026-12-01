@@ -1,0 +1,20 @@
+{
+ "id": "rdy15-classic-valid",
+ "title": "valid classic entry",
+ "rdy": [
+  "RDY-15"
+ ],
+ "kind": "spec",
+ "source": "RDY-15, RDY-04: discovery validates the classic entry; valid -> classic-valid",
+ "events": [
+  {
+   "op": "discover_classic",
+   "valid": true,
+   "expect": {
+    "reason": null,
+    "state": "classic-valid",
+    "accepted": true
+   }
+  }
+ ]
+}

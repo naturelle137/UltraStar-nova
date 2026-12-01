@@ -1,0 +1,40 @@
+{
+ "id": "rdy23-invalidate-queued",
+ "title": "pipeline change from queued",
+ "rdy": [
+  "RDY-23"
+ ],
+ "kind": "spec",
+ "source": "RDY-23: any auto state (queued) -> not-prepared with INVALIDATED, CLASSIC, RETRY; not playable",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "background": true,
+   "expect": {
+    "state": "queued",
+    "accepted": true
+   }
+  },
+  {
+   "op": "set_pipeline",
+   "version": "p2",
+   "expect": {
+    "reason": "INVALIDATED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  }
+ ]
+}
