@@ -1,0 +1,44 @@
+{
+  "id": "time-backwards",
+  "title": "third frame is before the second",
+  "kind": "assumption",
+  "group": "time-order",
+  "source": "P-2",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.02,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.01,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-JITTER",
+      "RC-FR-TIME-ORDER"
+    ]
+  }
+}

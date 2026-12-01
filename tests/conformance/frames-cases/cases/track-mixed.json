@@ -1,0 +1,60 @@
+{
+  "id": "track-mixed",
+  "title": "voiced, unvoiced, voiced in sequence",
+  "kind": "assumption",
+  "group": "conversion",
+  "source": "P-6; usn.pitch-track/0 frame [t_s, f0_hz|null, confidence]",
+  "op": "to-track",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": true,
+          "f0_hz": 440.0,
+          "confidence": 1.0,
+          "onset": false
+        },
+        {
+          "t_s": 0.02,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.3,
+          "onset": false
+        },
+        {
+          "t_s": 0.04,
+          "voiced": true,
+          "f0_hz": 442.0,
+          "confidence": 0.6,
+          "onset": true
+        }
+      ]
+    }
+  },
+  "expect": {
+    "track": {
+      "schema": "usn.pitch-track/0",
+      "frames": [
+        [
+          0.0,
+          440.0,
+          1.0
+        ],
+        [
+          0.02,
+          null,
+          0.3
+        ],
+        [
+          0.04,
+          442.0,
+          0.6
+        ]
+      ]
+    }
+  }
+}

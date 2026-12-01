@@ -1,0 +1,44 @@
+{
+  "id": "multiple-codes-reported",
+  "title": "two different violations are both reported, a repeated one once",
+  "kind": "assumption",
+  "group": "multiple",
+  "source": "usn.frames.validate: one reason per code",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.02,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 2,
+          "onset": false
+        },
+        {
+          "t_s": 0.04,
+          "voiced": false,
+          "f0_hz": 100.0,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-CONFIDENCE",
+      "RC-FR-UNVOICED-F0"
+    ]
+  }
+}

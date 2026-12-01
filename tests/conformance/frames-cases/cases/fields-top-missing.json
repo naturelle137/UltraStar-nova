@@ -1,0 +1,20 @@
+{
+  "id": "fields-top-missing",
+  "title": "top-level field algorithmic_delay_s missing",
+  "kind": "spec",
+  "group": "fields",
+  "source": "schema-v0.json required",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "frames": []
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-FIELDS"
+    ]
+  }
+}

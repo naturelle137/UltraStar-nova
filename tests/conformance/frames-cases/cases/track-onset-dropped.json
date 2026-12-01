@@ -1,0 +1,60 @@
+{
+  "id": "track-onset-dropped",
+  "title": "onset is not part of the track",
+  "kind": "assumption",
+  "group": "conversion",
+  "source": "P-6; usn.pitch-track/0 frame [t_s, f0_hz|null, confidence]",
+  "op": "to-track",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.02,
+          "voiced": true,
+          "f0_hz": 330.0,
+          "confidence": 0.9,
+          "onset": true
+        },
+        {
+          "t_s": 0.04,
+          "voiced": true,
+          "f0_hz": 331.0,
+          "confidence": 0.9,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "track": {
+      "schema": "usn.pitch-track/0",
+      "frames": [
+        [
+          0.0,
+          null,
+          0.5
+        ],
+        [
+          0.02,
+          330.0,
+          0.9
+        ],
+        [
+          0.04,
+          331.0,
+          0.9
+        ]
+      ]
+    }
+  }
+}

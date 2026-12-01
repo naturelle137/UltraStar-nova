@@ -1,0 +1,22 @@
+{
+  "id": "count-empty-for-wav",
+  "title": "no frames for a 0.13 s WAV",
+  "kind": "assumption",
+  "group": "count",
+  "source": "P-3",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": []
+    },
+    "wav_duration_s": 0.13
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-COUNT"
+    ]
+  }
+}
