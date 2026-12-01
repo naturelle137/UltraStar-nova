@@ -1,0 +1,289 @@
+{
+  "id": "reason-invalid-field",
+  "kind": "assumption",
+  "group": "reason-codes",
+  "source": "usn.highscores docstring H-1: field constraints",
+  "title": "Each malformed field is INVALID_FIELD and nothing is stored: short song hash, uppercase song hash, song hash with non-hex char, empty player, blank player, padded player, 33-char player, control char in player, share above 1, negative share, fractional timestamp, negative timestamp, empty performance id, 65-char performance id, boolean share, missing player, missing timestamp",
+  "ops": [
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "abc",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "   ",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": " Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "A\nnn",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 1.5,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": -0.1,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1.5
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": -1
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": true,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    }
+  ],
+  "expect": [
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ok": false,
+      "code": "INVALID_FIELD"
+    },
+    {
+      "ranking": []
+    }
+  ]
+}

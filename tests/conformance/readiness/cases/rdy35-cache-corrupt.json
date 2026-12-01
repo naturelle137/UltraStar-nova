@@ -1,0 +1,42 @@
+{
+ "id": "rdy35-cache-corrupt",
+ "title": "corrupt cached accompaniment",
+ "rdy": [
+  "RDY-35"
+ ],
+ "kind": "spec",
+ "source": "RDY-35 row: fallback-offered; CACHE_CORRUPT; CLASSIC, RETRY; STORED_INSTRUMENTAL",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "CACHE_CORRUPT",
+   "expect": {
+    "reason": "CACHE_CORRUPT",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "STORED_INSTRUMENTAL"
+    ],
+    "playable": false,
+    "state": "fallback-offered",
+    "accepted": true
+   }
+  }
+ ]
+}

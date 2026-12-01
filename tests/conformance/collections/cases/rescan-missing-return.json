@@ -1,0 +1,304 @@
+{
+ "id": "rescan-missing-return",
+ "group": "rescan",
+ "basis": "assumption",
+ "source": "usn.collect C-5: rescan marks absent songs missing, keeps list membership and positions, a returning song is present in its old place",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "create",
+   "kind": "collection",
+   "name": "C",
+   "as": "c"
+  },
+  {
+   "op": "create",
+   "kind": "evening",
+   "name": "E",
+   "as": "e"
+  },
+  {
+   "op": "add",
+   "list": "c",
+   "song": "S1"
+  },
+  {
+   "op": "add",
+   "list": "e",
+   "song": "S1"
+  },
+  {
+   "op": "add",
+   "list": "e",
+   "song": "S5"
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "genre": "pop"
+   },
+   "expect": [
+    "S1",
+    "S2",
+    "S3"
+   ]
+  },
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "members",
+   "list": "c",
+   "expect": [
+    {
+     "id": "S1",
+     "missing": true
+    }
+   ]
+  },
+  {
+   "op": "members",
+   "list": "e",
+   "expect": [
+    {
+     "id": "S1",
+     "missing": true
+    },
+    {
+     "id": "S5",
+     "missing": false
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "genre": "pop"
+   },
+   "expect": [
+    "S2",
+    "S3"
+   ]
+  },
+  {
+   "op": "lists",
+   "expect": [
+    {
+     "name": "C",
+     "kind": "collection",
+     "count": 1
+    },
+    {
+     "name": "E",
+     "kind": "evening",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "op": "rescan",
+   "songs": []
+  },
+  {
+   "op": "members",
+   "list": "e",
+   "expect": [
+    {
+     "id": "S1",
+     "missing": true
+    },
+    {
+     "id": "S5",
+     "missing": true
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": []
+  },
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "members",
+   "list": "e",
+   "expect": [
+    {
+     "id": "S1",
+     "missing": false
+    },
+    {
+     "id": "S5",
+     "missing": false
+    }
+   ]
+  },
+  {
+   "op": "members",
+   "list": "c",
+   "expect": [
+    {
+     "id": "S1",
+     "missing": false
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "genre": "pop"
+   },
+   "expect": [
+    "S1",
+    "S2",
+    "S3"
+   ]
+  }
+ ]
+}

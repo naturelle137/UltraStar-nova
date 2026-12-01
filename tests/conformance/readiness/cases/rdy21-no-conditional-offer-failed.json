@@ -1,0 +1,42 @@
+{
+ "id": "rdy21-no-conditional-offer-failed",
+ "title": "failure without applicable conditional offer",
+ "rdy": [
+  "RDY-21"
+ ],
+ "kind": "spec",
+ "source": "RDY-21: fallback-offered only when a conditional same-song recovery is available, otherwise failed",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "applicable": [],
+   "expect": {
+    "reason": "STAGE_CRASH",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  }
+ ]
+}

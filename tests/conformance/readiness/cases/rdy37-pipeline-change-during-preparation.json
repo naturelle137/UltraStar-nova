@@ -1,0 +1,83 @@
+{
+ "id": "rdy37-pipeline-change-during-preparation",
+ "title": "pipeline version changes during preparation",
+ "rdy": [
+  "RDY-37",
+  "RDY-23"
+ ],
+ "kind": "spec",
+ "source": "RDY-37 row: not-prepared; INVALIDATED; CLASSIC, RETRY; old generation rejected",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "set_pipeline",
+   "version": "p2",
+   "expect": {
+    "reason": "INVALIDATED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "reason": "INVALIDATED",
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": false
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "reason": "INVALIDATED",
+    "state": "not-prepared",
+    "accepted": false
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t2",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t2",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

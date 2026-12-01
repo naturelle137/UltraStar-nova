@@ -1,0 +1,80 @@
+{
+ "id": "rdy22-cancel-preparing-late-completion",
+ "title": "cancel a preparing attempt, late completion",
+ "rdy": [
+  "RDY-22",
+  "RDY-33"
+ ],
+ "kind": "spec",
+ "source": "RDY-22, RDY-33: cancel of preparing -> not-prepared, CANCELLED; late completion, failure and progress are rejected",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "cancel",
+   "expect": {
+    "reason": "CANCELLED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "reason": "CANCELLED",
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": false
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "reason": "CANCELLED",
+    "state": "not-prepared",
+    "accepted": false
+   }
+  },
+  {
+   "op": "progress",
+   "ticket": "t1",
+   "stage": "separate",
+   "fraction": 0.5,
+   "expect": {
+    "state": "not-prepared",
+    "accepted": false
+   }
+  },
+  {
+   "op": "cancel",
+   "expect": {
+    "reason": "CANCELLED",
+    "state": "not-prepared",
+    "accepted": false
+   }
+  }
+ ]
+}

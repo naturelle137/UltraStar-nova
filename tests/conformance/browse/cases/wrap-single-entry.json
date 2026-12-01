@@ -1,0 +1,39 @@
+{
+ "id": "wrap-single-entry",
+ "rule": "wrap",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): up/down move by one entry and wrap between first and last; initial selection is the first entry of the view",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "Solo",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "up"
+   },
+   {
+    "op": "down"
+   }
+  ]
+ },
+ "expected": [
+  {
+   "selected": "p1"
+  },
+  {
+   "selected": "p1"
+  },
+  {
+   "selected": "p1"
+  }
+ ]
+}

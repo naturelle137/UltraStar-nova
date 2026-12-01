@@ -1,0 +1,122 @@
+{
+  "id": "rules-old-version-stays-readable",
+  "kind": "assumption",
+  "group": "rule-versions",
+  "source": "usn.highscores docstring H-2: old rule versions stay readable, only submission checks known_rules",
+  "title": "After reopening with only the new rule version the old entries are still ranked, but no new ones are accepted for it",
+  "ops": [
+    {
+      "op": "open",
+      "known_rules": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 3000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p2",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 9000,
+        "rule_version": "1",
+        "excluded_share": 0,
+        "timestamp": 2
+      }
+    },
+    {
+      "op": "open",
+      "known_rules": [
+        "1"
+      ]
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "1"
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p3",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 3
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p4",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "1",
+        "excluded_share": 0,
+        "timestamp": 4
+      }
+    }
+  ],
+  "expect": [
+    {
+      "ok": true
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "p1",
+          "score": 3000,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "p2",
+          "score": 9000,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "ok": false,
+      "code": "UNKNOWN_RULE_VERSION"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    }
+  ]
+}

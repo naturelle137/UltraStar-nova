@@ -1,0 +1,73 @@
+{
+ "id": "rdy25-retry-background",
+ "title": "retry in the background",
+ "rdy": [
+  "RDY-25",
+  "RDY-17",
+  "RDY-18"
+ ],
+ "kind": "spec",
+ "source": "RDY-25 + RDY-18: explicit retry may enqueue (queued) before a worker claims",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "DECODE",
+   "expect": {
+    "reason": "DECODE",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  },
+  {
+   "op": "select_offer",
+   "offer": "RETRY",
+   "background": true,
+   "expect": {
+    "playable": false,
+    "state": "queued",
+    "accepted": true
+   }
+  },
+  {
+   "op": "claim",
+   "ticket": "t2",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t2",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

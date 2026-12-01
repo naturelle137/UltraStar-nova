@@ -1,0 +1,80 @@
+{
+  "id": "rules-personal-best-per-version",
+  "kind": "spec",
+  "group": "rule-versions",
+  "source": "DR-IF08 invariant: rule version stamped on every score, highscores keep the rule version",
+  "title": "A personal best is never taken across rule versions",
+  "ops": [
+    {
+      "op": "open",
+      "known_rules": [
+        "0",
+        "1"
+      ]
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 3000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p2",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 9000,
+        "rule_version": "1",
+        "excluded_share": 0,
+        "timestamp": 2
+      }
+    },
+    {
+      "op": "personal_best",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "player": "Ann",
+      "rule_version": "0"
+    },
+    {
+      "op": "personal_best",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "player": "Ann",
+      "rule_version": "1"
+    },
+    {
+      "op": "personal_best",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "player": "Ann",
+      "rule_version": "2"
+    }
+  ],
+  "expect": [
+    {
+      "ok": true
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "best": "p1"
+    },
+    {
+      "best": "p2"
+    },
+    {
+      "best": null
+    }
+  ]
+}

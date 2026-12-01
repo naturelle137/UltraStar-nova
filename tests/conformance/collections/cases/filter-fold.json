@@ -1,0 +1,109 @@
+{
+ "id": "filter-fold",
+ "group": "filter",
+ "basis": "assumption",
+ "source": "usn.collect C-4: artist, genre and language values compare trimmed, case- and diacritics-blind",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": " ABBA "
+   },
+   "expect": [
+    "S1",
+    "S2"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "bjork"
+   },
+   "expect": [
+    "S4"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Björk"
+   },
+   "expect": [
+    "S4"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "genre": "pOp"
+   },
+   "expect": [
+    "S1",
+    "S2",
+    "S3"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "language": "ICELANDIC"
+   },
+   "expect": [
+    "S4"
+   ]
+  }
+ ]
+}

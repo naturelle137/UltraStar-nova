@@ -1,0 +1,44 @@
+{
+ "id": "sort-missing-artist-asc",
+ "rule": "sort",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): an entry with a missing value sorts last in both directions (blank or whitespace text, null or non-integer year)",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": null,
+    "artist": "Mia",
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": null,
+    "artist": "",
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": null,
+    "artist": "Abe",
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "artist",
+  "desc": false,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "p3",
+    "p1",
+    "p2"
+   ]
+  }
+ ]
+}

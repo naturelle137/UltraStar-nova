@@ -1,0 +1,89 @@
+{
+  "id": "damaged-missing-entries",
+  "kind": "assumption",
+  "group": "damaged-store",
+  "source": "usn.highscores docstring H-7: a damaged store reports STORE_DAMAGED on every operation and the file is never modified",
+  "title": "A store file without the entries list is STORE_DAMAGED for submissions (aborted ones too) and queries, and the file stays byte-identical",
+  "setup": {
+    "store_file": "{\"schema\": \"usn.highscores/0\"}"
+  },
+  "ops": [
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p2",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      },
+      "aborted": true
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    },
+    {
+      "op": "personal_best",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "player": "Ann",
+      "rule_version": "0"
+    },
+    {
+      "op": "open",
+      "known_rules": [
+        "0"
+      ]
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    }
+  ],
+  "expect": [
+    {
+      "ok": false,
+      "code": "STORE_DAMAGED"
+    },
+    {
+      "ok": false,
+      "code": "STORE_DAMAGED"
+    },
+    {
+      "error": "STORE_DAMAGED"
+    },
+    {
+      "error": "STORE_DAMAGED"
+    },
+    {
+      "ok": true
+    },
+    {
+      "ok": false,
+      "code": "STORE_DAMAGED"
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "stray-tmp-file-ignored",
+  "kind": "assumption",
+  "group": "persistence",
+  "source": "usn.highscores docstring H-6: a stray tmp file is ignored and overwritten",
+  "title": "A leftover temporary file from an interrupted commit does not affect loading or the next commit",
+  "setup": {
+    "tmp_file": "{garbage"
+  },
+  "file_after": null,
+  "ops": [
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "open",
+      "known_rules": [
+        "0"
+      ]
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    }
+  ],
+  "expect": [
+    {
+      "ranking": []
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "p1",
+          "score": 100,
+          "partial": false
+        }
+      ]
+    }
+  ]
+}

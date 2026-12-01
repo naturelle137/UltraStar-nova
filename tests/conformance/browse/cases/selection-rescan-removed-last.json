@@ -1,0 +1,88 @@
+{
+ "id": "selection-rescan-removed-last",
+ "rule": "selection",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): the selection is an entry path and survives sort changes and rescans; if the selected entry disappeared: nearest later surviving entry of the old view, else nearest earlier, else none; last entry p4 removed -> nearest earlier p1",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "Cherry",
+    "artist": null,
+    "year": 2001,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "Apple",
+    "artist": null,
+    "year": 1999,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "Banana",
+    "artist": null,
+    "year": 2010,
+    "language": null
+   },
+   {
+    "path": "p4",
+    "title": "Date",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "up"
+   },
+   {
+    "op": "update",
+    "entries": [
+     {
+      "path": "p1",
+      "title": "Cherry",
+      "artist": null,
+      "year": 2001,
+      "language": null
+     },
+     {
+      "path": "p2",
+      "title": "Apple",
+      "artist": null,
+      "year": 1999,
+      "language": null
+     },
+     {
+      "path": "p3",
+      "title": "Banana",
+      "artist": null,
+      "year": 2010,
+      "language": null
+     }
+    ]
+   }
+  ]
+ },
+ "expected": [
+  {
+   "selected": "p2"
+  },
+  {
+   "selected": "p4"
+  },
+  {
+   "view": [
+    "p2",
+    "p3",
+    "p1"
+   ],
+   "selected": "p1"
+  }
+ ]
+}

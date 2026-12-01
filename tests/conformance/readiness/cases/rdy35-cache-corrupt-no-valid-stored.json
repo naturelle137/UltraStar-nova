@@ -1,0 +1,43 @@
+{
+ "id": "rdy35-cache-corrupt-no-valid-stored",
+ "title": "no separately valid stored instrumental",
+ "rdy": [
+  "RDY-35",
+  "RDY-21"
+ ],
+ "kind": "spec",
+ "source": "RDY-35: STORED_INSTRUMENTAL only if separately valid; RDY-21: without a conditional offer the state is failed",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "CACHE_CORRUPT",
+   "applicable": [],
+   "expect": {
+    "reason": "CACHE_CORRUPT",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  }
+ ]
+}

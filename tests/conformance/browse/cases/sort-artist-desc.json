@@ -1,0 +1,44 @@
+{
+ "id": "sort-artist-desc",
+ "rule": "sort",
+ "kind": "spec",
+ "source": "ML-C7 browse/sort (maturity-levels.md); DR-M15 browse/sort; ordering of plain ASCII values by the named field",
+ "input": {
+  "entries": [
+   {
+    "path": "a",
+    "title": "Banana",
+    "artist": "Zed",
+    "year": 2001,
+    "language": "German"
+   },
+   {
+    "path": "b",
+    "title": "Apple",
+    "artist": "Yan",
+    "year": 1999,
+    "language": "English"
+   },
+   {
+    "path": "c",
+    "title": "Cherry",
+    "artist": "Xu",
+    "year": 2010,
+    "language": "French"
+   }
+  ],
+  "field": "artist",
+  "desc": true,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "a",
+    "b",
+    "c"
+   ]
+  }
+ ]
+}

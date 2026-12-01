@@ -1,0 +1,51 @@
+{
+ "id": "rdy25-classic-offer-no-attempt",
+ "title": "CLASSIC offer starts no attempt",
+ "rdy": [
+  "RDY-25",
+  "RDY-13"
+ ],
+ "kind": "spec",
+ "source": "RDY-13: CLASSIC means choose another valid classic song; RDY-25 attempts follow song-preparing offers only",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "DECODE",
+   "expect": {
+    "reason": "DECODE",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  },
+  {
+   "op": "select_offer",
+   "offer": "CLASSIC",
+   "expect": {
+    "playable": false,
+    "state": "failed",
+    "accepted": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "id": "sort-case-insensitive",
+ "rule": "sort",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): text keys compare case- and diacritics-insensitively (ä=a, ø=o, ß=ss, as usn.libscale.fold); case ignored: apple < Banana < cherry",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "cherry",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "Banana",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "apple",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "p3",
+    "p2",
+    "p1"
+   ]
+  }
+ ]
+}

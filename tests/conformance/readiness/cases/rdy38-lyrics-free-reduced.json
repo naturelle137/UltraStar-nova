@@ -1,0 +1,50 @@
+{
+ "id": "rdy38-lyrics-free-reduced",
+ "title": "validated lyrics-free mode",
+ "rdy": [
+  "RDY-38"
+ ],
+ "kind": "spec",
+ "source": "RDY-38 row: playable-reduced; MISSING_LYRICS, lyrics-free flag; CLASSIC, RETRY; SUPPLY_LYRICS",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "flags": [
+    "lyrics-free"
+   ],
+   "reason": "MISSING_LYRICS",
+   "expect": {
+    "reason": "MISSING_LYRICS",
+    "flags": [
+     "lyrics-free"
+    ],
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "SUPPLY_LYRICS"
+    ],
+    "playable": true,
+    "state": "playable-reduced",
+    "accepted": true
+   }
+  }
+ ]
+}
