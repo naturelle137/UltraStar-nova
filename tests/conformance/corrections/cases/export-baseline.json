@@ -1,0 +1,15 @@
+{
+ "id": "export-baseline",
+ "group": "import",
+ "basis": "assumption",
+ "source": "usn.correct assumption: export is the reference codec text; base.json: bpm 120, gap 1 -> #GAP:1000, end 3 -> #END:3000, beats 0/2 and 4/2, pitches 0 and 2",
+ "model": "base",
+ "ops": [
+  {
+   "op": "export",
+   "expect": {
+    "text": "#VERSION:1.0.0\n#TITLE:T\n#AUDIO:a.wav\n#BPM:120\n#GAP:1000\n#END:3000\n: 0 2 0 la\n: 4 2 2 la\nE\n"
+   }
+  }
+ ]
+}

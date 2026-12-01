@@ -1,0 +1,101 @@
+{
+ "id": "tempo-double",
+ "group": "tempo",
+ "basis": "spec",
+ "source": "SP-A4.3 tempo multiplies BPM and scales times around the gap; base.json bpm 120 beat 0.125 gap 1: x2 -> bpm 240, beat 0.0625, scale 0.5: note starts 1.0 and 1+0.5*0.5=1.25, durations 0.125, segment end 1+0.75*0.5=1.375",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "tempo",
+   "value": 2,
+   "as": "c",
+   "expect": {
+    "manual_intervention": true,
+    "changes": null,
+    "corrected": {
+     "bpm": 240,
+     "beat_s": 0.0625,
+     "gap_s": 1.0,
+     "notes": [
+      [
+       "P1",
+       1.0,
+       0.125,
+       60,
+       "la"
+      ],
+      [
+       "P1",
+       1.25,
+       0.125,
+       62,
+       "la"
+      ]
+     ],
+     "beats": [
+      [
+       "P1",
+       0,
+       2
+      ],
+      [
+       "P1",
+       4,
+       2
+      ]
+     ],
+     "segments": [
+      [
+       1.0,
+       1.375
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "correction": "c",
+   "expect": {
+    "bpm": 240,
+    "beat_s": 0.0625,
+    "gap_s": 1.0,
+    "notes": [
+     [
+      "P1",
+      1.0,
+      0.125,
+      60,
+      "la"
+     ],
+     [
+      "P1",
+      1.25,
+      0.125,
+      62,
+      "la"
+     ]
+    ],
+    "beats": [
+     [
+      "P1",
+      0,
+      2
+     ],
+     [
+      "P1",
+      4,
+      2
+     ]
+    ],
+    "segments": [
+     [
+      1.0,
+      1.375
+     ]
+    ]
+   }
+  }
+ ]
+}

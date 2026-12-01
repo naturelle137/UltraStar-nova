@@ -1,0 +1,23 @@
+{
+ "id": "reject-import-past-end",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): the edit adds a note at beat 20 (3.5 s) after end_s 3",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-PAST-END",
+   "operation": "import",
+   "edited": "#VERSION:1.0.0\n#TITLE:T\n#AUDIO:a.wav\n#BPM:120\n#GAP:1000\n#END:3000\n: 0 2 0 la\n: 20 2 2 la\nE\n"
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}
