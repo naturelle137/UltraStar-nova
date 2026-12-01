@@ -1,0 +1,46 @@
+{
+ "id": "rdy21-conditional-offer-fallback",
+ "title": "failure with applicable conditional offer",
+ "rdy": [
+  "RDY-21",
+  "RDY-28"
+ ],
+ "kind": "spec",
+ "source": "RDY-21 + RDY-28: SUPPLY_INSTRUMENTAL applicable -> fallback-offered with exactly that conditional offer",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "applicable": [
+    "SUPPLY_INSTRUMENTAL"
+   ],
+   "expect": {
+    "reason": "STAGE_CRASH",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "SUPPLY_INSTRUMENTAL"
+    ],
+    "playable": false,
+    "state": "fallback-offered",
+    "accepted": true
+   }
+  }
+ ]
+}

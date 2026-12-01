@@ -1,0 +1,54 @@
+{
+ "id": "rdy24-restart-cannot-proceed",
+ "title": "restart that cannot proceed",
+ "rdy": [
+  "RDY-24",
+  "RDY-34",
+  "RDY-21"
+ ],
+ "kind": "assumption",
+ "source": "RDY-24 + RDY-34: if restart cannot proceed RDY-21 applies (failed or fallback-offered with reason and offers); failed(INTERRUPTED) with CLASSIC, RETRY is the chosen reading, nothing playable",
+ "assumption": "A-3",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "restart",
+   "resume": false,
+   "expect": {
+    "reason": "INTERRUPTED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": false,
+    "state": "failed",
+    "accepted": false
+   }
+  }
+ ]
+}

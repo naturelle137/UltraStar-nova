@@ -1,0 +1,41 @@
+{
+ "id": "rdy27-decode",
+ "title": "source decode failure",
+ "rdy": [
+  "RDY-27"
+ ],
+ "kind": "spec",
+ "source": "RDY-27 row: failed; DECODE; CLASSIC, RETRY",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "DECODE",
+   "expect": {
+    "reason": "DECODE",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  }
+ ]
+}

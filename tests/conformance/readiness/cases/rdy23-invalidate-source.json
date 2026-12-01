@@ -1,0 +1,62 @@
+{
+ "id": "rdy23-invalidate-source",
+ "title": "source change invalidates the result",
+ "rdy": [
+  "RDY-23"
+ ],
+ "kind": "spec",
+ "source": "RDY-23: a source change invalidates like a pipeline change",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  },
+  {
+   "op": "invalidate_source",
+   "expect": {
+    "reason": "INVALIDATED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": false
+   }
+  }
+ ]
+}

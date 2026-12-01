@@ -1,0 +1,83 @@
+{
+ "id": "rdy19-progress-current-only",
+ "title": "progress for the current attempt only",
+ "rdy": [
+  "RDY-19"
+ ],
+ "kind": "spec",
+ "source": "RDY-19: preparing -> preparing for the current attempt only; stale updates are rejected",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "progress",
+   "ticket": "t1",
+   "stage": "separate",
+   "fraction": 0.5,
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "cancel",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t2",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "progress",
+   "ticket": "t1",
+   "stage": "lyrics",
+   "fraction": 0.9,
+   "expect": {
+    "state": "preparing",
+    "accepted": false
+   }
+  },
+  {
+   "op": "progress",
+   "ticket": "t2",
+   "stage": "decode",
+   "fraction": 0.1,
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t2",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

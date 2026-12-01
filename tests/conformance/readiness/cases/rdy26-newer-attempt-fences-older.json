@@ -1,0 +1,82 @@
+{
+ "id": "rdy26-newer-attempt-fences-older",
+ "title": "newer attempt fences an older one",
+ "rdy": [
+  "RDY-26"
+ ],
+ "kind": "spec",
+ "source": "RDY-26: a newer attempt fences stale completions; result commits state, reason, offers together",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "TIMEOUT",
+   "expect": {
+    "reason": "TIMEOUT",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "PRECOMPUTE"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t2",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": false,
+    "state": "preparing",
+    "accepted": false
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "state": "preparing",
+    "accepted": false
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t2",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

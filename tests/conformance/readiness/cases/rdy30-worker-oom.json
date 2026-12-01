@@ -1,0 +1,42 @@
+{
+ "id": "rdy30-worker-oom",
+ "title": "worker out of memory",
+ "rdy": [
+  "RDY-30"
+ ],
+ "kind": "spec",
+ "source": "RDY-30 row: failed; WORKER_OOM; CLASSIC, RETRY; PRECOMPUTE",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "WORKER_OOM",
+   "expect": {
+    "reason": "WORKER_OOM",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "PRECOMPUTE"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  }
+ ]
+}

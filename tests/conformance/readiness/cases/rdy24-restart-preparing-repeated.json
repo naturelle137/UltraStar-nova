@@ -1,0 +1,104 @@
+{
+ "id": "rdy24-restart-preparing-repeated",
+ "title": "restart during preparation, repeated",
+ "rdy": [
+  "RDY-24",
+  "RDY-34"
+ ],
+ "kind": "spec",
+ "source": "RDY-24, RDY-34: a persisted preparing attempt restarts from the beginning with INTERRUPTED, CLASSIC, RETRY; the lost worker is fenced; the new worker publishes; repeated restart is deterministic",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "background": true,
+   "expect": {
+    "state": "queued",
+    "accepted": true
+   }
+  },
+  {
+   "op": "claim",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "restart",
+   "ticket": "t2",
+   "expect": {
+    "reason": "INTERRUPTED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "history_contains": [
+     "INTERRUPTED"
+    ],
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "restart",
+   "ticket": "t3",
+   "expect": {
+    "reason": "INTERRUPTED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "history_contains": [
+     "INTERRUPTED"
+    ],
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": false,
+    "state": "preparing",
+    "accepted": false
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t2",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": false,
+    "state": "preparing",
+    "accepted": false
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t3",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "history_contains": [
+     "INTERRUPTED"
+    ],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

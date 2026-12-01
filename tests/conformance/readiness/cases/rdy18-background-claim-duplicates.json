@@ -1,0 +1,79 @@
+{
+ "id": "rdy18-background-claim-duplicates",
+ "title": "background queue, claim, duplicates",
+ "rdy": [
+  "RDY-18"
+ ],
+ "kind": "spec",
+ "source": "RDY-18: enqueue -> queued, worker claims -> preparing; duplicate requests create no concurrent current attempt",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "background": true,
+   "ticket": "t0",
+   "expect": {
+    "state": "queued",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "background": true,
+   "expect": {
+    "state": "queued",
+    "accepted": false
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t9",
+   "expect": {
+    "state": "queued",
+    "accepted": false
+   }
+  },
+  {
+   "op": "claim",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t8",
+   "expect": {
+    "state": "preparing",
+    "accepted": false
+   }
+  },
+  {
+   "op": "request",
+   "background": true,
+   "expect": {
+    "state": "preparing",
+    "accepted": false
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "rdy25-offer-needs-fallback-or-failed",
+ "title": "offer selection from a playable song is rejected",
+ "rdy": [
+  "RDY-25"
+ ],
+ "kind": "spec",
+ "source": "RDY-25: sources are fallback-offered and failed only (playable retries by RDY-17)",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  },
+  {
+   "op": "select_offer",
+   "offer": "RETRY",
+   "expect": {
+    "playable": true,
+    "state": "playable",
+    "accepted": false
+   }
+  }
+ ]
+}
