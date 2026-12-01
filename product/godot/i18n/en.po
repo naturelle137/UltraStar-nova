@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "APP_TITLE"
+msgstr "UltraStar nova"
+
+msgid "SCREEN_MENU"
+msgstr "Main menu"
+
+msgid "SCREEN_SETTINGS"
+msgstr "Settings"
+
+msgid "SCREEN_PLAY"
+msgstr "Test tone"
+
+msgid "ITEM_PLAY"
+msgstr "Play test tone"
+
+msgid "ITEM_SETTINGS"
+msgstr "Settings"
+
+msgid "ITEM_QUIT"
+msgstr "Quit"
+
+msgid "ITEM_LOCALE"
+msgstr "Language: %s"
+
+msgid "ITEM_BACK"
+msgstr "Back"
+
+msgid "LOCALE_DE"
+msgstr "German"
+
+msgid "LOCALE_EN"
+msgstr "English"
+
+msgid "HINT_PLAY_IDLE"
+msgstr "Confirm starts the tone, cancel goes back."
+
+msgid "HINT_PLAY_RUNNING"
+msgstr "The tone is playing; the clock comes from the audio output."
+
+msgid "CLOCK_LINE"
+msgstr "Audio clock: %d ms"

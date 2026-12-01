@@ -5,6 +5,7 @@
 //! A scan only reads: it never writes into the song folder.
 
 pub mod fold;
+mod platform;
 mod foldtab;
 pub mod index;
 pub mod json;
@@ -56,17 +57,6 @@ fn link_loop(p: &Path) -> bool {
     true
 }
 
-#[cfg(unix)]
-fn no_read_bits(m: &fs::Metadata) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    m.permissions().mode() & 0o444 == 0 // the mode defines the case, also as root
-}
-
-#[cfg(not(unix))]
-fn no_read_bits(_: &fs::Metadata) -> bool {
-    false
-}
-
 /// A relative file name inside the song folder (no `..`, no absolute path).
 fn inside(dir: &Path, name: &str) -> Option<PathBuf> {
     let rel = Path::new(name);
@@ -85,7 +75,7 @@ fn probe(dir: &Path, name: &str) -> Probe {
     let Some(p) = inside(dir, name) else { return Probe::Missing };
     match fs::metadata(&p) {
         Ok(m) if m.is_dir() => Probe::Missing,
-        Ok(m) if no_read_bits(&m) => Probe::Unreadable,
+        Ok(m) if platform::no_read_bits(&m) => Probe::Unreadable,
         Ok(m) if m.len() == 0 => Probe::Empty,
         Ok(_) => Probe::Ok,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound && !link_loop(&p) => Probe::Missing,
@@ -107,7 +97,7 @@ fn evaluate(dir: &Path, path: String, txt_name: &str, names: &[(String, bool)]) 
         None
     } else {
         match fs::metadata(&txt_path) {
-            Ok(m) if !no_read_bits(&m) => fs::read(&txt_path).ok(),
+            Ok(m) if !platform::no_read_bits(&m) => fs::read(&txt_path).ok(),
             _ => None,
         }
     };
