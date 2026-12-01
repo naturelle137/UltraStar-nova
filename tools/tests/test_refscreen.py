@@ -185,3 +185,118 @@ def test_run_end_to_end_and_exclusion(monkeypatch, tmp_path, truth, audio):
     flagged = next(i for i, s in doc["songs"].items() if s["verdict"] == "flagged")
     assert "RC-SCR-REF-FLAGGED" in res["excluded"][flagged]
     assert refscreen.not_ok_ids(tmp_path / "splits" / "refscreen-v1.json") == {flagged}
+
+
+# ---- refscreen/2: pitch classes against a real-mix-like signal (drums + sung notes) -------------
+
+CFG2, CFG2_SHA = refscreen.load_config("v2")
+
+
+def melody(seed=4, n=400, dur=200.0):
+    """Irregular (start_s, duration_s, midi pitch) notes with varied pitches."""
+    rng = np.random.default_rng(seed)
+    starts = np.sort(rng.uniform(4.0, dur - 4.0, n))
+    starts = starts[np.diff(starts, prepend=-9) > 0.6]
+    return [(float(s), 0.6, int(rng.integers(55, 75))) for s in starts]
+
+
+def render_mix(notes, dur=200.0, seed=6):
+    """Loud periodic drum clicks (unrelated to the notes) under harmonic sung notes plus noise."""
+    rng = np.random.default_rng(seed)
+    t = np.arange(int(dur * RATE)) / RATE
+    x = rng.normal(0, 0.01, len(t))
+    for k in np.arange(0.0, dur, 0.5):
+        i = int(k * RATE)
+        x[i : i + 400] += (
+            0.8
+            * rng.normal(0, 1, len(x[i : i + 400]))
+            * np.exp(-np.arange(len(x[i : i + 400])) / 80)
+        )
+    for st, du, p in notes:
+        f, sel = 440 * 2 ** ((p - 69) / 12), (t >= st) & (t < st + du)
+        x[sel] += sum(0.15 / h * np.sin(2 * np.pi * f * h * t[sel]) for h in (1, 2, 3))
+    return np.clip(x, -1, 1).astype(np.float32)
+
+
+@pytest.fixture(scope="module")
+def notes2():
+    return melody()
+
+
+@pytest.fixture(scope="module")
+def mix(notes2):
+    return render_mix(notes2)
+
+
+def moved(notes, shift=0.0, scale=1.0):
+    return [(s * scale + shift, d * scale, p) for s, d, p in notes]
+
+
+def test_config_v2_frozen():
+    path = refscreen.CONFIG_DIR / "refscreen-v2.toml"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == CFG2_SHA
+    assert CFG2_SHA == "88c829d45d7dfafb41245f1854a1db8b93cedee8c70cdcd62dcd2d092b8bf6b0"
+    assert CFG2["procedure"] == "refscreen/2"
+
+
+def test_v2_correct_reference_in_a_mix_is_ok(notes2, mix):
+    assert refscreen.evaluate_notes(notes2, mix, RATE, CFG2)["verdict"] == "ok"
+    assert refscreen.evaluate_notes(moved(notes2, 0.1), mix, RATE, CFG2)["verdict"] == "ok"
+
+
+@pytest.mark.parametrize("shift", [-6.0, -1.5, 1.5, 4.0])
+def test_v2_wrong_gap_is_flagged(notes2, mix, shift):
+    r = refscreen.evaluate_notes(moved(notes2, shift), mix, RATE, CFG2)
+    assert r["verdict"] == "flagged" and r["reasons"] == ["RC-REF-GAP"]
+    assert r["alt_offset_s"] == pytest.approx(-shift, abs=0.6)
+
+
+@pytest.mark.parametrize("scale", [2.0, 0.5, 1.04])
+def test_v2_wrong_bpm_is_flagged(notes2, mix, scale):
+    r = refscreen.evaluate_notes(moved(notes2, 0.0, scale), mix, RATE, CFG2)
+    assert r["verdict"] == "flagged" and r["reasons"] == ["RC-REF-BPM"]
+
+
+def test_v2_unrelated_audio_and_wrong_pitches_are_unknown(notes2, mix):
+    other = render_mix(melody(seed=11), seed=12)
+    assert refscreen.evaluate_notes(notes2, other, RATE, CFG2)["verdict"] == "unknown"
+    wrong = [(s, d, p + 5) for s, d, p in notes2]
+    assert refscreen.evaluate_notes(wrong, mix, RATE, CFG2)["verdict"] != "ok"
+    drums = render_mix([])
+    assert refscreen.evaluate_notes(notes2, drums, RATE, CFG2)["verdict"] == "unknown"
+
+
+def test_v2_few_notes_and_short_audio_are_unknown(notes2, mix):
+    few = refscreen.evaluate_notes(notes2[:5], mix, RATE, CFG2)
+    assert few["reasons"] == ["RC-REF-NOTES-FEW"]
+    short = refscreen.evaluate_notes(notes2, mix[: 3 * RATE], RATE, CFG2)
+    assert short["verdict"] == "unknown"
+
+
+def test_run_v2_end_to_end(monkeypatch, tmp_path, notes2):
+    from usn import corpus
+
+    beat = 15.0 / 120.0  # 0.125 s per file beat
+    grid = [(round(s / beat), p) for s, _, p in notes2]
+    q = [(b * beat, 4 * beat, p) for b, p in grid]
+    root = tmp_path / "corpus"
+    for name, shift in (("good", 0), ("late", 24)):
+        d = root / name
+        d.mkdir(parents=True)
+        _write_wav(d / "a.wav", render_mix(q))
+        body = "".join(f": {b + shift} 4 {p - 60} la\n" for b, p in grid)
+        (d / "song.txt").write_bytes(
+            f"#TITLE:t\n#ARTIST:a\n#MP3:a.wav\n#BPM:120\n#GAP:0\n{body}E\n".encode()
+        )
+    work = tmp_path / "work"
+    (work / "manifests").mkdir(parents=True)
+    (work / "manifests" / "corpus.jsonl").write_text(
+        corpus.manifest_lines(corpus.build_manifest(root))
+    )
+    monkeypatch.setenv("USN_CORPUS_DIR", str(root))
+    monkeypatch.setenv("USN_WORK_DIR", str(work))
+    monkeypatch.setattr(corpus, "SPLIT_DIR", tmp_path / "splits")
+    assert refscreen.main(["--version", "v2"]) == 0
+    doc = json.loads((tmp_path / "splits" / "refscreen-v2.json").read_text())
+    assert doc["procedure"] == "refscreen/2"
+    assert sorted(s["verdict"] for s in doc["songs"].values()) == ["flagged", "ok"]
