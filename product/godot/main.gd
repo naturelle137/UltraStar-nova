@@ -7,11 +7,13 @@ extends Control
 const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "play": "SCREEN_PLAY"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "quit": "ITEM_QUIT",
-	"locale": "ITEM_LOCALE", "back": "ITEM_BACK",
+	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK",
 }
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
 const KEY_TITLE := "APP_TITLE"
+const KEY_FOLDER_NONE := "FOLDER_NONE"
+const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
 const KEY_CLOCK := "CLOCK_LINE"
 const COLOR_FOCUS := Color(1.0, 0.85, 0.2)
 const COLOR_NORMAL := Color(0.9, 0.9, 0.95)
@@ -23,6 +25,7 @@ var items_box := VBoxContainer.new()
 var hint_label := Label.new()
 var clock_label := Label.new()
 var shown_screen := ""
+var folder_dialog: FileDialog
 
 
 func _ready() -> void:
@@ -70,6 +73,8 @@ func _process(_delta: float) -> void:
 	for effect in app.take_effects():
 		if effect.begins_with("locale:"):
 			TranslationServer.set_locale(effect.substr(7))
+		elif effect == "pick-folder":
+			_pick_folder()
 		elif effect == "quit":
 			finished = true
 	_refresh()
@@ -104,8 +109,23 @@ func _refresh() -> void:
 		var l: Label = items_box.get_child(i)
 		if items[i] == "locale":
 			l.text = tr(ITEM_KEYS[items[i]]) % tr(LOCALE_KEYS[app.locale()])
+		elif items[i] == "folder":
+			var f: String = app.folder()
+			l.text = tr(ITEM_KEYS[items[i]]) % (f if f != "" else tr(KEY_FOLDER_NONE))
 		else:
 			l.text = tr(ITEM_KEYS[items[i]])
 		l.add_theme_color_override("font_color", COLOR_FOCUS if i == app.focus() else COLOR_NORMAL)
 	hint_label.text = tr(HINT_KEYS["playing" if app.playing() else "idle"]) if screen == "play" else ""
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
+
+
+func _pick_folder() -> void:
+	if folder_dialog == null:
+		folder_dialog = FileDialog.new()
+		folder_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+		folder_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		folder_dialog.use_native_dialog = true
+		folder_dialog.dir_selected.connect(app.choose_folder)
+		add_child(folder_dialog)
+	folder_dialog.title = tr(KEY_FOLDER_DIALOG)
+	folder_dialog.popup_centered_ratio(0.6)

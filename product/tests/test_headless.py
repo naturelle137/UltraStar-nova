@@ -41,7 +41,8 @@ def built():
 def start(tmp_path, *extra, control=True):
     log = tmp_path / "events.jsonl"
     args = [godot(), "--headless", "--path", str(PROJECT), "--"]
-    args += ["--usn-audio=null", f"--usn-event-log={log}"]
+    # tests never touch the real user configuration
+    args += ["--usn-audio=null", f"--usn-event-log={log}", f"--usn-config-dir={tmp_path / 'cfg'}"]
     if control:
         args.append("--usn-control")
     args += list(extra)

@@ -16,4 +16,5 @@ device = ["dep:cpal"]
 
 [dependencies]
 serde_json.workspace = true
+usn-settings = { path = "../settings" }
 cpal = { workspace = true, optional = true, features = ["pipewire"] }

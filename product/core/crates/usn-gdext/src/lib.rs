@@ -17,6 +17,7 @@ use usn_core::control::{self, Command, Dir};
 use usn_core::eventlog::{Event, EventLog, Source};
 use usn_core::measure::{Recorder, Sample};
 use usn_core::platform::{self, monotonic_ms, monotonic_ns};
+use usn_core::prefs::Prefs;
 
 struct UsnExt;
 
@@ -28,6 +29,7 @@ unsafe impl ExtensionLibrary for UsnExt {}
 struct UsnApp {
     base: Base<Node>,
     app: App,
+    prefs: Option<Prefs>,
     clock: Arc<AudioClock>,
     log: Arc<EventLog>,
     driver: Option<Driver>,
@@ -58,6 +60,7 @@ impl INode for UsnApp {
         Self {
             base,
             app: App::default(),
+            prefs: None,
             clock: Arc::new(AudioClock::new(RATE)),
             log: Arc::new(log),
             driver: None,
@@ -126,14 +129,34 @@ impl UsnApp {
                     self.driver = None;
                     self.t_play_pending = false;
                 }
-                Effect::SetLocale(l) => self.effects.push_back(format!("locale:{l}")),
+                Effect::SetLocale(l) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_locale(l);
+                    }
+                    self.effects.push_back(format!("locale:{l}"));
+                }
+                Effect::SetFolder(f) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_folder(&f);
+                    }
+                }
+                Effect::PickFolder => self.effects.push_back("pick-folder".into()),
                 Effect::Quit => self.effects.push_back("quit".into()),
             }
         }
+        self.flush_prefs_events();
         match reply {
             Reply::Ok => json!({"ok": true}),
             Reply::Err(code) => json!({"ok": false, "error": code}),
             Reply::State => json!({"ok": true, "state": self.state()}),
+        }
+    }
+
+    /// Preference problems become readiness events (`prefs.*`); nothing else leaves the module.
+    fn flush_prefs_events(&mut self) {
+        let events = self.prefs.as_mut().map(|p| std::mem::take(&mut p.events)).unwrap_or_default();
+        for state in events {
+            self.emit(Event::Readiness { state });
         }
     }
 
@@ -174,7 +197,7 @@ impl UsnApp {
 
 #[godot_api]
 impl UsnApp {
-    /// Parse user args (after `--`): `--usn-control`, `--usn-event-log=PATH`, `--usn-audio=auto|null|device`,
+    /// Parse user args (after `--`): `--usn-config-dir=PATH` (preferences; default per-user config dir), `--usn-control`, `--usn-event-log=PATH`, `--usn-audio=auto|null|device`,
     /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`.
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
@@ -211,7 +234,19 @@ impl UsnApp {
                 });
             }
         }
+        let dir = arg(&args, "--usn-config-dir").map(PathBuf::from).unwrap_or_else(platform::config_dir);
+        let prefs = Prefs::open(&dir);
+        self.app = App::with_prefs(prefs.locale(), prefs.folder());
+        self.prefs = Some(prefs);
+        self.flush_prefs_events();
         self.emit(Event::Readiness { state: "screen.menu".into() });
+    }
+
+    /// The user chose a song folder in the scene's dialog (same command as the control interface).
+    #[func]
+    fn choose_folder(&mut self, path: GString) {
+        self.last_input_ms = Some(monotonic_ms());
+        self.apply(Command::Folder(path.to_string()));
     }
 
     /// UI input (same commands as the control interface). `name`: navigate|select|start|abort|quit.
@@ -272,7 +307,7 @@ impl UsnApp {
         }
     }
 
-    /// Effects for the scene: `locale:<id>` and `quit`.
+    /// Effects for the scene: `locale:<id>`, `pick-folder` and `quit`.
     #[func]
     fn take_effects(&mut self) -> PackedStringArray {
         self.effects.drain(..).map(|s| GString::from(s.as_str())).collect()
@@ -296,6 +331,11 @@ impl UsnApp {
     #[func]
     fn locale(&self) -> GString {
         self.app.locale.into()
+    }
+
+    #[func]
+    fn folder(&self) -> GString {
+        self.app.folder.as_deref().unwrap_or("").into()
     }
 
     #[func]

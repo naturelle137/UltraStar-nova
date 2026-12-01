@@ -29,6 +29,9 @@ msgstr "Quit"
 msgid "ITEM_LOCALE"
 msgstr "Language: %s"
 
+msgid "ITEM_FOLDER"
+msgstr "Song folder: %s"
+
 msgid "ITEM_BACK"
 msgstr "Back"
 
@@ -46,3 +49,9 @@ msgstr "The tone is playing; the clock comes from the audio output."
 
 msgid "CLOCK_LINE"
 msgstr "Audio clock: %d ms"
+
+msgid "FOLDER_NONE"
+msgstr "not set"
+
+msgid "FOLDER_DIALOG_TITLE"
+msgstr "Choose song folder"

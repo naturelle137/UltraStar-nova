@@ -28,7 +28,7 @@ impl Screen {
     pub fn items(self) -> &'static [&'static str] {
         match self {
             Screen::Menu => &["play", "settings", "quit"],
-            Screen::Settings => &["locale", "back"],
+            Screen::Settings => &["locale", "folder", "back"],
             Screen::Play => &[],
         }
     }
@@ -43,6 +43,10 @@ pub enum Effect {
     StartAudio,
     StopAudio,
     SetLocale(&'static str),
+    /// The folder changed to this valid path (persisted by the host).
+    SetFolder(String),
+    /// The scene should let the user choose a song folder.
+    PickFolder,
     Quit,
 }
 
@@ -70,6 +74,12 @@ impl Default for App {
 }
 
 impl App {
+    /// App with the stored preferences applied; unknown locales fall back to the default.
+    pub fn with_prefs(locale: &str, folder: Option<&str>) -> Self {
+        let locale = LOCALES.iter().find(|l| **l == locale).copied().unwrap_or(LOCALES[0]);
+        Self { locale, folder: folder.map(String::from), ..Self::default() }
+    }
+
     fn goto(&mut self, s: Screen, fx: &mut Vec<Effect>) {
         self.screen = s;
         self.focus = 0;
@@ -121,6 +131,10 @@ impl App {
                     fx.push(Effect::SetLocale(next));
                     Reply::Ok
                 }
+                (Screen::Settings, Some("folder")) => {
+                    fx.push(Effect::PickFolder);
+                    Reply::Ok
+                }
                 (Screen::Settings, Some("back")) => {
                     self.goto(Screen::Menu, &mut fx);
                     Reply::Ok
@@ -152,8 +166,10 @@ impl App {
                 fx.push(Effect::Quit);
                 Reply::Ok
             }
+            Command::Folder(p) if !crate::prefs::valid_folder(&p) => Reply::Err("invalid-folder"),
             Command::Folder(p) => {
-                self.folder = Some(p);
+                self.folder = Some(p.clone());
+                fx.push(Effect::SetFolder(p));
                 Reply::Ok
             }
             Command::Setting { key, value } => match (key.as_str(), LOCALES.iter().find(|l| **l == value)) {
@@ -230,6 +246,20 @@ mod tests {
         assert_eq!(a.dispatch(Command::Navigate(Dir::Down)).0, Reply::Err("no-focus"));
         run(&mut a, &[Command::Start]);
         assert_eq!(a.dispatch(Command::Start).0, Reply::Err("already-playing"));
+    }
+
+    #[test]
+    fn folder_change_is_an_effect_and_invalid_paths_are_rejected() {
+        let mut a = App::with_prefs("en", Some("/old"));
+        assert_eq!((a.locale, a.folder.as_deref()), ("en", Some("/old")));
+        assert_eq!(App::with_prefs("xx", None).locale, "de");
+        let (r, fx) = a.dispatch(Command::Folder("/new".into()));
+        assert_eq!((r, fx), (Reply::Ok, vec![Effect::SetFolder("/new".into())]));
+        let (r, fx) = a.dispatch(Command::Folder("rel".into()));
+        assert_eq!((r, fx), (Reply::Err("invalid-folder"), vec![]));
+        assert_eq!(a.folder.as_deref(), Some("/new"));
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Down), Command::Select]);
+        assert_eq!(fx, vec![Effect::ScreenChanged(Screen::Settings), Effect::PickFolder]);
     }
 
     #[test]
