@@ -27,7 +27,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 | M1-R1 | Corpus: read `USN_CORPUS_DIR` read-only; per-song outputs (stems, annotations, lyrics text, recordings) only under `USN_WORK_DIR`; commit only lyric-free manifests, split/gate ID lists and aggregated reports; no song text, audio, video or covers in the repo, CI or CI artefacts. Corpus access is read-only through the owner-configured wrapper; owner permits analysis, evaluation and training on all 525 songs; ADR-0011 applies and frozen held-out and gate-list songs never enter training. Wait if the removable corpus is unavailable. External project storage is limited to 100 GB of durable data; no temporary or build artefacts. | [SOURCE ADR-0006, CEO-34, GOV-DOD2]; [DERIVED DR-DEP01] |
 | M1-R2 | Host execution: every RC-SIM-measured process runs on the host inside `usn-rcsim` (WP-M1-23), never via `distrobox enter`; tooling through host `uv`; product/slice dev builds host-runnable. A run with any measured PID outside the scope or with an invalid host-hygiene verdict does not count. Jobs running inside `usn-dev` call the host via `distrobox-host-exec`. Long exposures are scheduled overnight (DR-DX11; none planned in M1). | [SOURCE ADR-0021, ADR-0018, KPI-11 (a), DR-DX02] |
 | M1-R3 | Third-party: register rows per the scope of ADR-0027 in the PR that first uses the item (shipped/runtime components, model weights incl. training-data terms, datasets/songs/media incl. eval-only, assets, evidence-relevant external programs with strong-copyleft/NC/unknown licence); dev/build/test tools are covered by the committed lockfile and the automated licence check of WP-M1-02. NC/research-only items are eval-only (ADR-0023) and never enter CI; GPL/AGPL admissible in product and tools (ADR-0001; AGPL-3.0 compatibility required, copied/ported code per licensing.md §Third-party code); weights pinned by URL + SHA-256 in a committed model manifest, never committed (DR-DX07). | [DECISION ADR-0027]; [SOURCE ADR-0023]; [DECISION ADR-0001] |
-| M1-R4 | Delivery and gating: WPs of every kind whose DoR is confirmed in this plan are created without `hq:hold`, backlog `planned` (P2 `deferred`) and sequenced only by GitHub blocked-by links; the issue puller delivers them and their PR closes the issue (`Closes #N` when complete; GOV-HQ9). `hq:hold` stays only on decision issues, WP-M1-41 (until the cto writes the VM-10 values), the skeleton WPs 52/54/56/57 (until the cto writes the DR-AD01 file paths, once for all), WP-M1-37 (until OQ-25 is answered or its 168 h default elapsed). Docs, research and qa backlog rows set `issue_kind: docs`, `research` or `qa` (R-32, R-34). Stack slices are `implement` WPs with disposable code under `experiments/` (ADR-0022). One independent review per PR; PR description = GOV-HO1; credit PRs declare scope `credit` (GOV-RV2), the exit PR `exit` (GOV-RV3). | [DERIVED GOV-HQ9, hq/issue_pull.py, GOV-HO1]; gating [DECISION ADR-0026] |
+| M1-R4 | Delivery and gating: WPs of every kind whose DoR is confirmed in this plan are created without `hq:hold`, backlog `planned` (P2 `deferred`) and sequenced only by GitHub blocked-by links; the issue puller delivers them and their PR closes the issue (`Closes #N` when complete; GOV-HQ9). `hq:hold` stays only on decision issues, WP-M1-41 (until the cto writes the VM-10 values). Docs, research and qa backlog rows set `issue_kind: docs`, `research` or `qa` (R-32, R-34). Stack slices are `implement` WPs with disposable code under `experiments/` (ADR-0022). One independent review per PR; PR description = GOV-HO1; credit PRs declare scope `credit` (GOV-RV2), the exit PR `exit` (GOV-RV3). | [DERIVED GOV-HQ9, hq/issue_pull.py, GOV-HO1]; gating [DECISION ADR-0026] |
 | M1-R5 | Evidence: all M1 evidence uses RC-DEV, RC-SIM, DS-FIX/DS-SYN or DS-DEV/DS-GATE-C; no held-out (DS-HO) evaluation in M1 (AC-T1 needs none; KPI-G41 budget untouched). L1 credits carry no threshold; the L2 credits of M1 (ML-C23 via KPI-12 suite, ML-C19 via KPI-11 F) use thresholds already on `main` (GOV-DOR3, ML-R5). F3 research WPs carry ADR-0013 fields (GOV-DOR2). | [SOURCE ML-R5, KPI-G40, KPI-G41, ADR-0013]; [DERIVED AC-T1] |
 | M1-R6 | Done: GOV-DOD1..DOD8 for every WP (not repeated per WP). Code under `experiments/` is disposable and never imported (ADR-0022); kept shortcuts become TD rows (GOV-TD1). | [SOURCE process.md §3, ADR-0022] |
 
@@ -48,7 +48,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 |---|---|---|
 | M1-J1 | ML-T1 needs no product stack (ADR-0020 tooling in Python) and is on the F3+F4 critical path (SR-SY-T1): its work starts on activation. | [DERIVED ADR-0015 d, ADR-0020, SR-SY-T1] |
 | M1-J2 | Every ML-P1 product row after DR-AD01 (DR-N19..N29) depends on stack-specific files, build and layout; cutting them before DR-AD01 is speculative (CEO-55; GOV-DOR5 asks for named files; rolling wave DR-02, SR-U2). | [DERIVED DR-DEP11, DR-02, SR-U2] |
-| M1-J3 | The walking skeleton yields working software early (CEO-01, CEO-54) and tests the stack choice while code is small, inside the OQ-25 veto window (R-26). | [DERIVED CEO-01, CEO-54, R-26] |
+| M1-J3 | The walking skeleton yields working software early (CEO-01, CEO-54) and tests the stack choice while code is small, at the first integration (R-26). | [DERIVED CEO-01, CEO-54, R-26] |
 | M1-J4 | A full-ML-P1 M1 would place about 25 more WPs behind one uncertain decision and delay the first exit/re-plan point (SR-U1); capacity realism (CEO-56, R-16). Instead M2 is cut as soon as DR-AD01 is accepted (RP-07). | [DERIVED CEO-56, R-16, GOV-P2] |
 | M1-J5 | Cheap lookahead is included where it feeds M1 evidence: scoring reference (SR-LA2; ML-C3 L1), VM-08 as preferred basis for AC-T1 row 4 (P1), live-pitch evaluation part 1 (P1). DS-REC-R, DR-EX04 part 2/DR-AD02, runtime L1 and the readiness draft move to M2 (§12). | [SOURCE SR §5.1]; inclusion [DECISION ADR-0026] |
 | M1-J6 | The playable loop comes early: slices need only the usable RC-SIM wrapper (WP-M1-23), not the KPI-11 evidence run; DR-N10 is planning-owned by F1, so slices do not wait behind the F4 measurement chain. Product chain: 02 → 03 → 23 ∥ 32 ∥ 05 → 33 ∥ 35 → 37 → 52 → 54 → 56 → 57 (8 edges). | [DERIVED DR-N10, DR-AP05]; [DECISION ADR-0026] |
@@ -68,7 +68,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 | ID | Condition | Evidence / carrier | Ref | Marker |
 |---|---|---|---|---|
 | M1-X1 | ML-T1 reached: AC-T1 rows 1–5 pass and ML-C23 L2, ML-C19 L2, ML-C11/C12/C13 L1 are credited (ML-R9) | WP-M1-22 (row 1), WP-M1-25/27 (row 2), WP-M1-47/49/50 (row 3), WP-M1-41 (row 4; WP-M1-40 preferred basis, else cto-confirmed provisional values), WP-M1-14 (row 5) | metrics.md §9 AC-T1; maturity-levels.md §7.2 | [SOURCE ML-T1, AC-T1] |
-| M1-X2 | DR-AD01 ADR accepted (merged); GOV-T3 veto notice sent | WP-M1-37 + cto notice | DR §3.3, GOV-DR10 | [DERIVED DR-AD01] |
+| M1-X2 | DR-AD01 ADR accepted (merged) | WP-M1-37 | DR §3.3, GOV-DR10 | [DERIVED DR-AD01] |
 | M1-X3 | Walking skeleton credited: ML-C1, ML-C2, ML-C5, ML-C22 L1 (WP-M1-57), ML-C3 L1 (WP-M1-38); DR-IF10 contract tests and the CI end-to-end test (DR-TV04) green on `main` (ML-E5). AC-P1 is not claimed. | WP-M1-38, WP-M1-52/54/56/57 | maturity-levels.md §5 L1 | [DECISION ADR-0026] |
 | M1-X4 | OB-01 sent; every item answered or defaulted and recorded (GOV-ES6) | WP-M1-01 + cto records | GOV-OB1, GOV-ES6 | [DERIVED GOV-OB1] |
 | M1-X5 | All P0 WPs merged or superseded by a recorded re-plan (§11); open P1/P2 WPs carried over to M2 with reason | exit report | GOV-AC4 | [DECISION ADR-0026] |
@@ -92,7 +92,7 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 | ID | Item | Decision class | Blocking | Default if unanswered (reversible) | Owner effort | Needed by |
 |---|---|---|---|---|---|---|
 | OB-01.1 | Corpus path and permission scope | GOV-DR4/DR8 | answered | Analysis, evaluation and training permitted for all 525 songs under ADR-0011 and held-out exclusions; path in HQ owner config | — | WP-M1-14 (then 22, 40, 47, 49, 50) |
-| OB-01.4 | OQ-25 preference/constraint on product language or UI framework | CEO preference; cto decides (GOV-DR10) | no | cto decides by DR-TE01/02 criteria (DR-TC05 high); GOV-T3 veto window after the ADR | minutes | WP-M1-28, WP-M1-37 |
+| OB-01.4 | OQ-25 preference/constraint on product language or UI framework | CEO decision (ADR-0028) | no | Godot 4 + Rust gdext; separate Python preparation | minutes | WP-M1-28, WP-M1-37 |
 | OB-01.5 | OQ-26 distribution channel (early notice) | GOV-DR4 | no | owner-installable CI artefact only; no public channel | minutes | ML-P2 gate |
 | OB-01.7 | OQ-13 lyrics policy (early notice, answer optional now) | GOV-DR2/DR4 | no | report TL-K1 variants V0..V2 without headline claim; no external lyrics service | minutes | ML-P3 scope (SR-DP04) |
 | OB-01.9 | GOV-H7 HQ directive exception "owner tasks explicitly assigned or accepted by the CEO for a project" | CEO decision (GOV-DR3) | no | no directive change; C-19 project handling stands | minutes | — |
@@ -128,7 +128,7 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 | WP-M1-32 | Implement AT-02 virtual-loopback audio test tooling | implement | P0 | no | F4 | DR-EX03 | 03 | — | planned; blocked-by sequences |
 | WP-M1-33 | Build stack slice A end to end: highway, duplex audio, live pitch, Gamescope, controller, translated screen (DR-EX02/EX03) | implement | P0 | yes | F1 | DR-N10, DR-EX02, DR-EX03 | 28, 32, 05, 23 | 34 | planned; blocked-by sequences |
 | WP-M1-35 | Build stack slice B end to end: highway, duplex audio, live pitch, Gamescope, controller, translated screen (DR-EX02/EX03) | implement | P0 | yes | F1 | DR-N10, DR-EX02, DR-EX03 | 28, 32, 05, 23 | 36 | planned; blocked-by sequences |
-| WP-M1-37 | Compare the stack slices and draft the DR-AD01 product-stack ADR | research | P0 | yes | F1 | DR-N10, DR-AD01 | 33, 35 · owner: OQ-25 answered or its 168 h default elapsed | — | hq:hold until OQ-25 answered or 168 h default elapsed |
+| WP-M1-37 | Compare the stack slices and draft the DR-AD01 product-stack ADR | research | P0 | yes | F1 | DR-N10, DR-AD01 | 33, 35 | — | planned |
 | WP-M1-38 | Specify scoring rules v0 with golden vectors and implement the scoring reference with batch interface and KPI-10 suite | implement | P0 | no | F1 | DR-N12, DR-AD04 default (rules v0) | 09, 07, 11 | 39 | planned; blocked-by sequences |
 | WP-M1-40 | Run VM-08 degradation sensitivity and derive candidate SP-K2..SP-K4 F values (DR-EX06 part) | qa | P1 | no | F1 | DR-N12, DR-EX06 | 38, 22, 07 | — | ready; dependencies gate execution |
 | WP-M1-41 | Record the ML-T2 F thresholds and the SP-K1 baseline method in metrics.md (VM-10) | docs | P0 | no | F1 | DR-N12 | 47 | — | hq:hold until cto VM-10 values |
@@ -137,10 +137,10 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 | WP-M1-47 | Measure the ST1 baseline and pretrained separation candidates on DS-DEV and propose ML-C11 L1 (DR-EX07 L1) | research | P0 | yes | F3 | DR-N13, DR-EX07 | 22, 17, 29, 25 | 48 | ready; dependencies gate execution |
 | WP-M1-49 | Measure the ST2 transcription baseline on L1 stems and propose ML-C12 L1 (DR-EX08 L1) | research | P0 | yes | F3 | DR-N14, DR-EX08 | 47, 17 | — | ready; dependencies gate execution |
 | WP-M1-50 | Measure ST3-A known-lyrics alignment on L1 stems and propose ML-C13 L1 (DR-EX09 L1) | research | P0 | yes | F3 | DR-N15, DR-EX09 | 47, 17 | — | ready; dependencies gate execution |
-| WP-M1-52 | Create the product app shell with build, CI job, i18n, platform boundary, event log and test-automation interface | implement | P0 | yes | F1 | DR-N18, DR-AD01 | 37 | 53 | hq:hold until cto writes DR-AD01 paths |
-| WP-M1-54 | Play a classic fixture song through the product song model on the audio clock with lyrics and note highway | implement | P0 | yes | F1 | DR-N18 | 52, 11 | 55 | hq:hold until cto writes DR-AD01 paths |
-| WP-M1-56 | Capture the microphone and show live pitch with the simplest classical method | implement | P0 | yes | F1 | DR-N18, DR-AD02 default | 54, 32 | — | hq:hold until cto writes DR-AD01 paths |
-| WP-M1-57 | Close the playable loop with naive score, result screen and CI end-to-end test, and propose the skeleton L1 credits | implement | P0 | yes | F1 | DR-N18 | 56 | 58 | hq:hold until cto writes DR-AD01 paths |
+| WP-M1-52 | Create the product app shell with build, CI job, i18n, platform boundary, event log and test-automation interface | implement | P0 | yes | F1 | DR-N18, DR-AD01 | 37 | 53 | planned; paths in ADR-0028 |
+| WP-M1-54 | Play a classic fixture song through the product song model on the audio clock with lyrics and note highway | implement | P0 | yes | F1 | DR-N18 | 52, 11 | 55 | planned; paths in ADR-0028 |
+| WP-M1-56 | Capture the microphone and show live pitch with the simplest classical method | implement | P0 | yes | F1 | DR-N18, DR-AD02 default | 54, 32 | — | planned; paths in ADR-0028 |
+| WP-M1-57 | Close the playable loop with naive score, result screen and CI end-to-end test, and propose the skeleton L1 credits | implement | P0 | yes | F1 | DR-N18 | 56 | 58 | planned; paths in ADR-0028 |
 | WP-M1-61 | Assemble the M1 exit pack: exit report, ML-T1 state update and register review | qa | P0 | yes | X | DR-N29 pattern | 01, 14, 22, 27, 37, 41, 47, 49, 50, 57 | — | planned; blocked-by sequences |
 
 ### 4.2 WP details
@@ -861,27 +861,25 @@ strand: F1
 traces: DR-N10, DR-AD01, DR-TE01..DR-TE05, ML-E7, ML-F3, OQ-25, ADR-0001, ADR-0027, R-26, GOV-DR10, GOV-T3, SR-SY-P1
 goal: The product stack is decided on slice evidence, so product code (walking skeleton) can start.
 deliverables:
-- 'docs/decisions/NNNN-product-stack.md (next free number at PR creation; authority agent; reversibility medium): language/runtime, UI/game framework, audio library, media decoding, i18n mechanism, product code location/layout, host-runnable dev-build path, winning slice path; decisions/README.md index row'
-- register rows for directly used shipped components; transitive runtime deps checked via generated notices/SBOM (ADR-0027 (a))
-- development-roadmap.md §3.3 DR-AD01 row -> ADR link; §5 DR-EX02/EX03 result links (DR-U1)
+- docs/decisions/0028-product-stack.md and slice comparison; CEO answers and defaults recorded in registers and planning
+- product paths for WP-M1-52/54/56/57; actual runtime dependencies admitted and SBOM generated by implementing work before distribution
 acceptance:
-- ADR cites both slice reports, gate results TC01/TC09, ratings, OQ-25 answer or applied default, AGPL-3.0 compatibility (ADR-0001); reversibility not low (GOV-AD2)
-- Winning slice path and product code location named for WP-M1-52
-- SBOM/notice check of transitive runtime dependencies recorded
-validation: GOV-RV1 + ML-E7 content; after merge the cto sends the GOV-T3 veto notice (hq escalate, recommendation 'keep the decision', --default-after 168) and writes the skeleton file paths into the WP-M1-52/54/56/57 backlog rows.
+- CEO stack decision and scope recorded; both slice reports and invalid RC-SIM limitations cited
+- hybrid integration, clock, resource and licence uncertainties explicit; no unsupported performance or compatibility claim
+validation: GOV-RV1 + ML-E7; scripts/check.sh.
 depends_on:
 - WP-M1-33
 - WP-M1-35
-owner_inputs: OQ-25 answered or its 168 h default elapsed (OB-01)
-dor: needs OQ-25 answered or defaulted
+owner_inputs: OQ-25 answered (ADR-0028)
+dor: slices merged; CEO decision supplied
 experiment:
   served: TL-P1/TL-P5 + BZ-14, BZ-17
-  hypothesis: one bundle satisfies all DR-EX02 gates with the best DR-TC05 rating
-  metric: DR-TC ratings + slice diagnostics
-  decision_rule: choose the bundle passing all gates with the best weighted rating (DR-TC05 weighted high)
+  hypothesis: the CEO-chosen Godot 4 + Rust gdext hybrid (ADR-0028) is recorded with slice evidence, limits and open integration risks
+  metric: DR-TC ratings + slice diagnostics (assumptions, not a measurement of the hybrid)
+  decision_rule: none; the stack is the CEO decision of ADR-0028; hybrid integration, clock and resource measurement belong to WP-M1-52
   timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
-  stop: both bundles fail a gate -> reserve bundle slice (RP-02)
-  fallback: reserve bundle; ML-A9
+  stop: hybrid integration fails in WP-M1-52 -> decision request (GOV-ES3) and RP-02
+  fallback: ML-A9
 host_execution: none
 corpus: none
 ```
@@ -1163,9 +1161,10 @@ absorbs:
 traces: DR-N18, DR-INT03, DR-AD01, DR-IF10, DR-IF15, DR-IF16, DR-AP07, DR-AP09, DR-AP10, DR-AP13, DR-SUB15, DR-TV03, ML-C22 L1, ML-C21 L1, SR-H1.F1, SR-SY-P1
 goal: Product code exists on the decided stack with a host-runnable build, platform boundary, i18n from the first string and instrumentation/scriptability from the first feature.
 deliverables:
-- product code at the location fixed by the DR-AD01 ADR, seeded from the winning slice (copied and cleaned; experiments/ never imported); platform layer boundary (DR-IF16); i18n mechanism (DR-IF15) with de catalogue + locale switch
+- product code at `product/godot/`, `product/core/`, and `product/tests/` (ADR-0028); platform layer boundary (DR-IF16); i18n mechanism (DR-IF15) with de catalogue + locale switch
 - append-only event log (monotonic clock, ms; app start, screen change, t_sel, t_play, presentation, xruns, onset hooks); control interface (navigate, select, start, abort, quit, folder injection, settings) + state query; headless mode; dev/test builds or explicit flag only, no network listener
 - product build + unit/contract tests in scripts/check.sh and a CI job aggregated in ci-ok
+- build and exercise Godot/gdext/Rust boundary, demonstrate Rust audio clock reaching a Godot scene, deterministic boundary/clock tests, host RC-SIM measurement with environment, method, results and invalid runs recorded
 acceptance:
 - check.sh and ci-ok green incl. product build, unit and DR-IF10 contract tests; headless start/quit in CI
 - App starts on the dev-PC desktop with a catalogue-driven screen; locale switch works; no user-facing literal outside catalogues
@@ -1173,8 +1172,8 @@ acceptance:
 validation: VM-01 (CI, DR-TV03); GOV-RV1 (i18n, DR-AP07 review checks).
 depends_on:
 - WP-M1-37
-dor: needs DR-AD01 accepted and the file paths written by the cto (once for all skeleton WPs)
-host_execution: none
+dor: ADR-0028 accepted; paths in ADR-0028
+host_execution: RC-SIM (host wrapper)
 corpus: none
 ```
 
@@ -1193,7 +1192,7 @@ absorbs:
 traces: DR-N18, DR-IF01, DR-IF02, DR-IF06, DR-IF09, DR-AP03, DR-AP04, ADR-0015 a, ADR-0020, ML-C5 L1, ML-C1 L1, TL-K7, R-27
 goal: A DS-FIX song plays end-to-end, read only through the song model with codec behaviour pinned to the shared conformance suite, and displayed from the audio clock.
 deliverables:
-- product song model (schema v0) + classic-codec subset, or direct reuse of the Python reference (ADR-0020); conformance runner integration (recorded subset; rest flagged unsupported with reason codes); TD row if logic is duplicated (payoff trigger DR-N20)
+- Rust product song model (schema v0) + classic-codec subset (ADR-0028); conformance runner integration (recorded subset; rest flagged unsupported with reason codes); TD row if logic is duplicated (payoff trigger DR-N20)
 - audio playback via the stack's audio library; song time from the audio output clock; lyrics + note highway on the iGPU; presentation timestamps and xruns into the event log; TL-K7 drift computation for the sync song
 acceptance:
 - Conformance subset green in CI for the product implementation; consumers read only the model (review)
@@ -1203,7 +1202,7 @@ validation: Conformance suite + VM-01 + scripted run log.
 depends_on:
 - WP-M1-52
 - WP-M1-11
-dor: needs DR-AD01 accepted and the file paths written by the cto
+dor: ADR-0028 accepted; paths in ADR-0028
 host_execution: none
 corpus: none
 ```
@@ -1229,7 +1228,7 @@ validation: VM-01 + AT-02 run log.
 depends_on:
 - WP-M1-54
 - WP-M1-32
-dor: needs DR-AD01 accepted and the file paths written by the cto
+dor: ADR-0028 accepted; paths in ADR-0028
 host_execution: RC-DEV (host PipeWire)
 corpus: none
 ```
@@ -1259,7 +1258,7 @@ acceptance:
 validation: VM-01 (DR-TV04) = ML-E5; GOV-V2 for the L1 credits (batch-checked at exit by GOV-RV3).
 depends_on:
 - WP-M1-56
-dor: needs DR-AD01 accepted and the file paths written by the cto
+dor: ADR-0028 accepted; paths in ADR-0028
 host_execution: RC-DEV
 corpus: M1-R1 (optional owner-song demo only)
 ```
@@ -1309,7 +1308,7 @@ The `Depends on` column of §4.1 (= `depends_on` in §4.2) is authoritative; the
 | M1-CP-A | Product path (stack → playable loop) | 02 → 03 → {23, 32, 05} → {33 ∥ 35} → 37 → 52 → 54 → 56 → 57 → 61; feeders 28 → 33/35; 11 → 54. Slices need the usable wrapper (23), not the KPI-11 evidence run (25). | [HYPOTHESIS] 8 edges to the playable loop (57) |
 | M1-CP-B | ML-T1 path | 02 → 03 → 05 → 09 → 11 → 16 → {15, 17, 21} → 22 → 47 → {49 ∥ 50}; 12 → 14 (after #269, #270, #271) → 22; B-CAL branch 03 → 23 → 25 → 27 and {23, 29} → 26 → 27 (independent of 47); 47 → 41; → 61 | [HYPOTHESIS] 10 edges to 61 via 47 → 49/50; dominated by reference screening and research/qa latency |
 | M1-CP-L | Research/qa latency (R-34) | 13 of the 37 WPs are research/qa, 7 of them on CP-B (14, 22, 25, 27, 47, 49, 50). Each is pulled by the issue puller after its dependencies merge and its PR is monitored automatically, so latency is the job and review time, not cto cycles. | [HYPOTHESIS] |
-| M1-CP-U | Largest uncertainties | Corpus reference quality (CP-B); DR-EX02 gates and the OQ-25 window (CP-A); KPI-11 (a) on the host (B-CAL path) | [HYPOTHESIS] |
+| M1-CP-U | Largest uncertainties | Corpus reference quality (CP-B); hybrid integration evidence (CP-A); KPI-11 (a) on the host (B-CAL path) | [HYPOTHESIS] |
 
 ```mermaid
 flowchart LR
@@ -1369,8 +1368,8 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 
 | Role | M1 responsibilities | WPs | Ref |
 |---|---|---|---|
-| CEO | Veto window on DR-AD01 (GOV-T3). No NUC session in M1. | 01 (answers), 37 (veto) | GOV-R0, GOV-DR1..DR8 |
-| cto | Plan cycle: set backlog rows (`issue_kind`, `planned`) and remove `hq:hold` per the §4.1 gate column (GOV-HQ9); record escalation answers/defaults (GOV-ES6) and apply re-plan triggers (§11); write the VM-10 values into the WP-M1-41 row; after WP-M1-37: GOV-T3 notice and the DR-AD01 file paths once into the rows of 52/54/56/57, then remove their hold; WIP per M1-E2; M2 plan job after DR-AD01 (RP-07); HQ-side M1-A7. | all (supply), 37, 41, 52..57 | GOV-R1, GOV-DR10..DR21 |
+| CEO | No NUC session in M1. | — | GOV-R0, GOV-DR1..DR8 |
+| cto | Plan cycle: set backlog rows (`issue_kind`, `planned`) and remove `hq:hold` per the §4.1 gate column (GOV-HQ9); record escalation answers/defaults (GOV-ES6) and apply re-plan triggers (§11); write the VM-10 values into the WP-M1-41 row; WIP per M1-E2; M2 plan job after DR-AD01 (RP-07); HQ-side M1-A7. | all (supply), 37, 41, 52..57 | GOV-R1, GOV-DR10..DR21 |
 | engineer | 22 implement WPs incl. the two stack slices (experiments/), TD rows for deliberate shortcuts, L1 credit proposals (WP-M1-38, WP-M1-57) | 02, 03, 05, 07, 09, 11, 12, 15, 16, 17, 21, 23, 26, 32, 33, 35, 38, 42, 52, 54, 56, 57 | GOV-R2 |
 | researcher | 7 research WPs: scans and licence pre-screens, stack comparison and DR-AD01 ADR draft, live-pitch part 1, strand L1 experiments, register rows, technology-candidates.md updates | 28, 29, 37, 43, 47, 49, 50 | GOV-R3 |
 | qa | 6 qa WPs: corpus and RC-SIM evidence runs on the host, credit PRs ML-C19/ML-C23, VM-08, exit pack | 14, 22, 25, 27, 40, 61 | GOV-R4 |
@@ -1392,7 +1391,7 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 | R-23 owner-input bottleneck | Corpus reference quality stalls CP-B | 14, 22, 40, 41, 47, 49, 50 | Screen reference timing before corpus gates | Reference screening finds unresolved cases |
 | R-24 disk exhaustion | stems for several candidates × DS-DEV | 14, 22, 47, 49, 50 | headroom/gc in WP-M1-03 before corpus runs; FLAC stems; DS-DEV sample rule (WP-M1-47); RP-10 | headroom check fails |
 | R-25 scope escape | false RC-SIM evidence | 23, 25, 26, 27, 33, 35, 43, 47 | PID-in-scope check built first (WP-M1-23); invalid runs never count (M1-R2) | any invalid run |
-| R-26 stack mismatch | DR-AD01 | 28, 33, 35, 37, 52 | two slices + reserve; DR-TC05 weighted high; OQ-25 + veto window; skeleton tests the choice while small | DR-AD01; M1 exit review |
+| R-26 stack mismatch | DR-AD01 | 28, 33, 35, 37, 52 | two slices + reserve; DR-TC05 weighted high; CEO decision and integration evidence; skeleton tests the choice while small | DR-AD01; M1 exit review |
 | R-27 reference/product drift | codec and scoring | 09, 38, 54, 57 | conformance suites before product code; TD rows | conformance subset gaps |
 | R-29, R-32 HQ misrouting | research/qa/docs WPs | all non-implement | `delivery`, `backlog_issue_kind`; GOV-HQ9 issue_kind rule | first misrouted job |
 | R-33 DR-AD01 slips | CP-A blocked | 33, 35, 37, 52..57 | timeboxes per slice; reserve bundle; RP-02; ML-T1 track unaffected | slice timebox extension used |
@@ -1422,7 +1421,6 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 |---|---|---|---|---|
 | RP-02 | Both stack bundles fail a DR-EX02 gate | Add one implement WP for the reserve-bundle slice; skeleton WPs stay on hold | cto | [SOURCE DR-EX02] |
 | RP-03 | DR-AD01 chooses Python for the product | ADR-0020 revisit: product reuses the references; re-cut 52..57 | cto | [SOURCE ADR-0020] |
-| RP-04 | CEO vetoes DR-AD01 in the window | Pause 52..57; re-run WP-M1-37 with the CEO constraint | cto; CEO | [SOURCE OQ-25, GOV-T3] |
 | RP-05 | ADR-0013 stop in a strand L1 WP (e.g. no admissible candidate) | Redirect per DR §5 (ML-A2/A3/A4); record SR-U3; L1 with the fallback where §5 allows | cto (GOV-DR14, DR16) | [SOURCE ADR-0013, SR-U3] |
 | RP-06 | KPI-11 (a) fails after one fix round | Mechanism change (ADR-0018 revisit); slice numbers become RC-DEV only; re-cut 23..27 | cto | [SOURCE DR-EX01] |
 | RP-07 | DR-AD01 accepted | Cut M2 product WPs (DR-N19..N28) now via the GOV-P2 docs job, so engineers are not idle | cto | [DECISION ADR-0026] |

@@ -22,7 +22,7 @@ WP cut conventions:
 - Priorities: P0 = needed for an M1 exit condition; P1 = not exit-gating, useful for M1 evidence or the M2 critical path; P2 = optional/conditional. "Critical" marks WPs on a hypothesised critical chain; `priority_rank_in_project` orders critical > P0 > P1 > P2 > number.
 - SR-PR10: an "item" is a DR initiative; WPs of one DR-N row run in parallel; DR-N14 and DR-N15 are exempt from serialisation; DR-N10 (stack slices) is planning-owned by strand F1 so it does not queue behind the F4 measurement chain; slices depend on the usable RC-SIM wrapper, not on the KPI-11 evidence run.
 - Stack slices are `implement` WPs with disposable code under `experiments/` (ADR-0022), so the HQ PR monitor delivers them; DR-N30 (kind `plan`) is a research WP.
-- Gating: WPs of every kind whose DoR is confirmed in the plan are created without `hq:hold`, backlog `planned` (P2 `deferred`), sequenced only by GitHub blocked-by links. research/qa WPs carry backlog `issue_kind` research/qa and their PR closes the issue (GOV-HQ9). `hq:hold` stays only on decision issues, WPs waiting for a cto decision (VM-10 values), the skeleton WPs until the cto writes the DR-AD01 file paths once, WP-M1-37 until OQ-25 is answered or its 168 h default elapsed. Docs rows carry `issue_kind: docs`. A WP that only makes sense after an owner answer (recording package) is created only after that answer.
+- Gating: WPs of every kind whose DoR is confirmed in the plan are created without `hq:hold`, backlog `planned` (P2 `deferred`), sequenced only by GitHub blocked-by links. research/qa WPs carry backlog `issue_kind` research/qa and their PR closes the issue (GOV-HQ9). `hq:hold` stays only on decision issues, WPs waiting for a cto decision (VM-10 values). Docs rows carry `issue_kind: docs`. A WP that only makes sense after an owner answer (recording package) is created only after that answer.
 - The issues YAML is a one-time creation input; milestone-01.md is authoritative; GitHub issues are the operational copy.
 
 ## Alternatives considered
@@ -40,4 +40,4 @@ WP cut conventions:
 - docs/planning/milestone-01.md and milestone-01-issues.yaml implement this; docs/planning/README.md points to M1.
 - The first draft of the plan (61 WPs) is consolidated to 37 created WPs + 1 conditional; product chain 8 edges to the playable loop.
 - M1 exit = ML-T1 reached + DR-AD01 accepted + walking-skeleton L1 credits (milestone-01.md §1.4); AC-P1 is not claimed in M1.
-- Revisit when: both stack bundles fail a DR-EX02 gate (RP-02); DR-AD01 chooses Python (ADR-0020 revisit, RP-03); the CEO vetoes DR-AD01 (RP-04).
+- Revisit when: both stack bundles fail a DR-EX02 gate (RP-02); DR-AD01 chooses Python (ADR-0020 revisit, RP-03).

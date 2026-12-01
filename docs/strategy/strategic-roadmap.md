@@ -195,7 +195,7 @@ Authority per CEO-16 (CEO: strategic direction, fundamental product requirements
 
 | Before | CEO input | Blocking? | Ref | Marker |
 |---|---|---|---|---|
-| OB-01 (before the DR-N10 stack shortlist) | Preference/constraint on product language or UI framework | no (default: cto decides by DR-TC criteria) | OQ-25 | [SOURCE OQ-25] |
+| OB-01 | Product language and UI framework | answered by CEO | ADR-0028 | [DECISION ADR-0028] |
 | OB-01 (early notice); ML-P2 gate | Distribution channel | no (default: owner-installable CI artefact) | OQ-26, SR-DP06 | [SOURCE OQ-26] |
 | ML-P2 gate | MVP gate checklist, Q confirmations, latency status | yes for release | SR-DP06, OQ-19 | [SOURCE KPI-G31] |
 | ML-P3 scope (request in H1) | Lyrics policy | no (default applies) | OQ-13, SR-DP04 | [PROPOSAL] |
