@@ -43,5 +43,7 @@ def test_cli_needs_work_dir_or_store_path(rust_collections, monkeypatch, tmp_pat
     p = subprocess.run([rust_collections], input='{"ops": []}', capture_output=True, text=True)
     assert p.returncode == 2 and "USN_WORK_DIR" in p.stderr
     store = tmp_path / "store.json"
-    p = subprocess.run([rust_collections, str(store)], input='{"ops": []}', capture_output=True, text=True)
+    p = subprocess.run(
+        [rust_collections, str(store)], input='{"ops": []}', capture_output=True, text=True
+    )
     assert p.returncode == 0 and p.stdout == '{"results": []}'
