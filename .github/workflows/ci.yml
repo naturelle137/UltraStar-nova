@@ -38,8 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - name: System libraries for the Rust build (cpal PipeWire backend)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpipewire-0.3-dev libspa-0.2-dev libclang-dev pkg-config
+      - name: System libraries for the Rust build (cpal ALSA + PipeWire backends)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev pkg-config
       - name: Godot (official binary, pinned sha512)
         run: |
           d="$RUNNER_TEMP/godot"; mkdir -p "$d"
