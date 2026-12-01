@@ -49,6 +49,8 @@ def test_coverage_and_reference():
         ("import time; time.sleep(2)", "timeout"),
         ("print('{')", "malformed output"),
         ("print('{}')", "malformed output"),
+        ("import sys; sys.stdout.buffer.write(bytes([255]))", "malformed output"),
+        ("import sys; sys.stderr.buffer.write(bytes([255])); print('{}')", "malformed output"),
         ('print(\'{"valid": false, "invariants": []}\')', "wrong result"),
     ],
 )

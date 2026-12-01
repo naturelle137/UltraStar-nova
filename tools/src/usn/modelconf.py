@@ -38,18 +38,18 @@ def run(impl, cases=CASES, timeout=5):
     entries = json.loads(Path(cases).read_text(encoding="utf-8"))
     for case in entries:
         try:
-            proc = subprocess.run(impl, input=json.dumps(case["model"], ensure_ascii=False),
-                                  capture_output=True, text=True, timeout=timeout)  # fmt: skip
+            proc = subprocess.run(impl, input=json.dumps(case["model"], ensure_ascii=False).encode(),
+                                  capture_output=True, timeout=timeout)  # fmt: skip
             if proc.returncode:
                 failures[case["id"]] = "crash"
                 continue
             try:
-                actual = json.loads(proc.stdout)
+                actual = json.loads(proc.stdout.decode("utf-8"))
                 if (not isinstance(actual, dict) or type(actual.get("valid")) is not bool
                     or not isinstance(actual.get("invariants"), list)
                     or not all(isinstance(x, str) for x in actual["invariants"])):  # fmt: skip
                     raise ValueError
-            except (ValueError, TypeError):
+            except (ValueError, TypeError):  # UnicodeDecodeError is a ValueError
                 failures[case["id"]] = "malformed output"
                 continue
             expected = case["expected"]
