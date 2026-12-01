@@ -2,7 +2,7 @@
 id: maturity-levels
 title: Maturity levels – capability ladder, capability inventory, dependencies, product milestones, feasibility proofs, alternative paths
 status: approved
-version: 0.6
+version: 0.7
 date: 2026-11-29
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, ADR-0002, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015]
 traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53]
@@ -117,7 +117,7 @@ The sketch is no longer normative; it is read through this table [DECISION ADR-0
 | ID | Capability | Field | Scope: in / not in | TL-P | Basis | Current level |
 |---|---|---|---|---|---|---|
 | ML-C1 | Playback and synchronous presentation | F1 | In: audio playback; lyrics + note display synchronous to audio over the whole song; live pitch-feedback display. Classic background video optional [PROPOSAL]. Not: video as karaoke source (ML-C10). | TL-P1, TL-P2 | FLD-21, BZ-14, BZ-20 | L0 |
-| ML-C2 | Microphone input and live pitch detection | F1×F4 | In: capture of one microphone; real-time pitch/onset of sung input. Not: simultaneous multi-singer (ADR-0015, SR-Z9). | TL-P1, TL-P5 | FLD-17, FLD-67, FLD-92/93, ANA-29 | L0 |
+| ML-C2 | Microphone input and live pitch detection | F1×F4 | In: capture of one microphone; real-time pitch/onset of sung input. Not up to ML-P2: simultaneous multi-singer (ADR-0015; first regular release, levels OQ-27). | TL-P1, TL-P5 | FLD-17, FLD-67, FLD-92/93, ANA-29 | L0 |
 | ML-C3 | Scoring | F1 | In: pitch + timing scoring against song data; points; reproducibility. Scope auto adds confidence-flagged or reduced data (§2.4). Not: new scoring methods (TL-05, HKS-32). | TL-P1, TL-P2 | FLD-17, FLD-26, FLD-98, BZ-16, BZ-18, ANA-28/29 | L0 |
 | ML-C4 | Game flow, results, highscores | F1 | In: select → sing → result; highscores/personal bests; pause/abort; spontaneous flow. Not: new game modes (TL-05); online/social functions (ANA-117). | TL-P1 | FLD-18, FLD-22, VIS-20 | L0 |
 | ML-C5 | Classic song support | F2×F1 | In: parse/validate classic UltraStar .txt + audio (cover/video optional media); flag unsupported variants; play. Duets detected, played as one selected voice (ADR-0015). Not: on-disk native format (OQ-14). | TL-P1, TL-P3 | CEO-05, VIS-36, ANA-37, ANA-83, SP-F1 | L0 |

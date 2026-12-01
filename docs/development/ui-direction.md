@@ -1,0 +1,66 @@
+---
+id: ui-direction
+title: UI direction Komet – look, motifs, player identity, views and release staging
+status: draft
+version: 0.1
+date: 2026-12-01
+depends_on: [ADR-0007, ADR-0015, ADR-0029, strategic-roadmap]
+traces: [CEO-16, CEO-33, ML-C1, ML-C4, ML-C7, ML-C17, ML-C22, SR-R1, SR-R2, SR-R2a, SR-Z9, SR-Z10]
+prefix: UID-
+---
+
+# UI direction Komet
+
+SSOT for the look and the views of the product UI. Decision: ADR-0029. Release content (number of singers): ADR-0015. Colour and size values are [PROPOSAL] until checked on the reference display.
+
+## 1. Look
+
+| ID | Rule | Marker |
+|---|---|---|
+| UID-L1 | Background near-black `#070F14`; brand accent turquoise `#27E0DA` (assets/brand/README.md). Turquoise is the only accent of menus and chrome. | [DECISION ADR-0029] |
+| UID-L2 | Motifs from the brand kit: comet tail (menu path, cover path), wave line (microphone level, start screen), four-point spark (focus, special notes), rounded equaliser blocks (spectrum). | [DECISION ADR-0029] |
+| UID-L3 | Neon recipe for every coloured element: dark fill, outline in the element colour, outer glow in the same colour; lit parts run from the colour to a lighter tone of the same hue (never to white-pink or grey); trail and marker are white-hot inside the glow of the colour. | [DECISION ADR-0029] |
+| UID-L4 | Typeface candidates: Exo 2 italic (titles, numbers), Nunito (lyrics, text); both OFL-1.1, admitted only via docs/legal/third-party.md. | [PROPOSAL] |
+| UID-L5 | Original design: no names, characters, art, sounds, screens or layouts of existing karaoke games. | [DECISION ADR-0029] |
+
+## 2. Player identity
+
+Three redundant marks per singer: colour, shape, fixed position (own track, or own tube within a shared note). Colour alone never carries meaning.
+
+| ID | Singer | Colour | Lighter tone | Shape | Marker |
+|---|---|---|---|---|---|
+| UID-C1 | 1 | neon turquoise `#27E0DA` | `#9DFFF9` | star | [PROPOSAL] |
+| UID-C2 | 2 | neon red `#FF3D5A` | `#FF6B7F` | circle | [PROPOSAL] |
+| UID-C3 | 3 | neon yellow `#FFE61A` | `#FFF27A` | diamond | [PROPOSAL] |
+| UID-C4 | 4 | neon violet `#B86BFF` | `#D3A6FF` | triangle | [PROPOSAL] |
+
+## 3. Screens
+
+| ID | Screen | Content | Marker |
+|---|---|---|---|
+| UID-S1 | Start | Logo, wave line reacting to the microphone; a sung note or the confirm button starts. | [PROPOSAL] |
+| UID-S2 | Menu | Entries along the comet tail, last sung song as video preview. Entries of capabilities that a release does not deliver are absent. | [PROPOSAL] |
+| UID-S3 | Song selection | Covers on a comet path, preview video of the focused song behind a scrim. | [PROPOSAL] |
+| UID-S4 | Play | Note tracks on top, large current line with syllable fill and the next line below, progress, score. | [PROPOSAL] |
+| UID-S5 | Who sings | Assigns microphone, colour, shape and name per singer; from the first regular release. | [PROPOSAL] |
+| UID-S6 | View settings | Track layout, video placement, theme; shows only delivered options. | [DECISION ADR-0029]; layout [PROPOSAL] |
+
+## 4. Views and release staging
+
+| ID | View option | Values | Release | Marker |
+|---|---|---|---|---|
+| UID-V1 | Video placement | full screen behind the tracks (default), own frame, none (spectrum) | from MVP where a song has a video; formats per DR-EX05 | placement choice [DECISION ADR-0029]; staging [PROPOSAL] |
+| UID-V2 | Solo | one track | MVP (SR-R1) | [DECISION ADR-0015] |
+| UID-V3 | Separate tracks | one track per singer, ≥ 2 singers; stacked (default) or grid with four | first regular release (SR-R2 / SR-R2a) | separate tracks, ≥ 2 singers [DECISION ADR-0015]; 3–4 singers and grid [PROPOSAL] |
+| UID-V4 | Shared tracks | 2 singers on one track; 4 singers on one track or on two tracks of two | later (SR-Z9) | [DECISION ADR-0015] |
+| UID-V5 | Shared-note rendering | one note outline with one tube per singer; hit lights the own tube, a miss leaves the note as a line in the own colour, silence parks the marker | later (SR-Z9) | [PROPOSAL] |
+| UID-V6 | Hi-Fi theme | Komet style with spectrum, VU meter per singer, LED notes, dial menu, turntable selection; never the default | later (SR-Z10) | [DECISION ADR-0029] |
+
+## 5. Constraints
+
+| ID | Rule | Marker |
+|---|---|---|
+| UID-F1 | Presentation takes a list of singers and a track assignment as data from the first play screen on; the MVP passes one singer. No second capture, pitch or scoring stream is built for the MVP. | [DERIVED ADR-0015] |
+| UID-F2 | Glow has a reduced level that keeps outline, fill and shape. The level is chosen from frame-time evidence on the reference class, never by dropping notes or lyrics. | [PROPOSAL] |
+| UID-F3 | Lyrics and notes stay legible over any video: scrim and brightness are adjustable. Couch-distance legibility of four tracks is unproven and needs an owner check before 3–4 singers are credited. | [PROPOSAL] |
+| UID-F4 | Effects never drive timing: drawing follows the audio clock. | [PROPOSAL] basis ML-C1, TL-K7 |

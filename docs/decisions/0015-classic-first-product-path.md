@@ -18,7 +18,9 @@ Follow option ML-X1. The first product milestone is classic play: ML-P1 on the d
 - (c) The ML-C3 L2:classic scoring baseline (TL-K6; reference for SP-K6) is a required ML-P1 output.
 - (d) The ML-T1/T2 track is staffed from the start, not after ML-P2.
 
-MVP [DECISION CEO, CEO-16]: ML-P2, i.e. classic play on the NUC with German UI and one singer at a time (competition via highscores). Simultaneous multi-singer is not in the MVP. The content of the first regular release is decided in SR-DP08.
+MVP [DECISION CEO, CEO-16]: ML-P2, i.e. classic play on the NUC with German UI and one singer at a time (competition via highscores). Simultaneous multi-singer is not in the MVP.
+
+Multi-singer staging [DECISION CEO, 2026-12-01]: the first regular release (SR-R2 or SR-R2a) supports at least two simultaneous singers, each with an own note track. Shared tracks (two singers on one track; four singers on one track or on two tracks of two) follow in later releases (SR-Z9). Which milestone carries the first regular release and its other content stay with SR-DP08.
 
 ## Alternatives considered
 | Option | Why not |
