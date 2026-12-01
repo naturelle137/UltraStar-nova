@@ -16,12 +16,12 @@ The BZ success criteria name what to measure but not how. Points to fix:
 - BZ-17 dropout definition.
 - BZ-18 replay path.
 
-The corpus consists of songs with community UltraStar files (CEO-05); user libraries are arbitrary music. Whether lyrics input counts as manual intervention is a CEO question (OQ-13).
+The corpus consists of songs with community UltraStar files (CEO-05); user libraries are arbitrary music. The accepted OQ-13 default reports all variants without a headline claim and excludes external lyrics services.
 
 ## Decision
 - BZ-11 → TL-K1. The representative stock is RSS-0 (held-out corpus songs, audio as the only input, .txt as ground truth; stratified; bias recorded) and, from ML-P4, RSS-U (seeded stratified sample of the owner's music collection; owner spot check).
   - Manual intervention = any per-song action beyond place/select/start (KPI-G20..G22). Global settings do not count.
-  - Lyrics variants V0/V1/V2 are all reported; the headline variant follows OQ-13.
+  - Lyrics variants V0/V1/V2 are all reported; no headline variant is claimed.
   - "Playable" = verdict playable or playable-reduced, and passing an actually-playable oracle calibrated on dev songs.
 - BZ-12/BZ-28 → TL-K2 = t_line1 − t_sel − d_intro, with t_sel = the first input that commits to the song in the song list (mandatory intermediate screens count as waiting): the system-attributable wait, with the song's intro excluded. The literal interval is reported as TL-K2.raw. Measured per cache state (prepared, cold page cache; first-loaded) and per processing mode.
 - BZ-16 → both readings, as separate KPIs: G (generated song data vs reference: TL-K3.G, TL-K4.G) and S (sung input as detected vs known reference: TL-K3.S, TL-K4.S).
@@ -38,4 +38,4 @@ The corpus consists of songs with community UltraStar files (CEO-05); user libra
 | BZ-16 only as sung input vs reference | Leaves auto-prepared data quality (BZ1/F3) to method KPIs only. |
 
 ## Consequences
-metrics.md §3.1, §3.2, §4 and §6.1 implement this. hoshin-top-level §4 and hoshin-song-processing SP-A4.3/SP-C10 point to it. OQ-13 still decides the lyrics headline variant. The CEO confirms (KPI-G31, OQ-10) two readings: that the TL-K2 headline excludes the intro, and that playable-reduced songs count in the TL-K1 headline (default: count; the full share is reported separately). Revisit when RSS-U data shows a domain shift vs RSS-0 (KPI-G19).
+metrics.md §3.1, §3.2, §4 and §6.1 implement this. hoshin-top-level §4 and hoshin-song-processing SP-A4.3/SP-C10 point to it. The accepted OQ-13 default leaves the lyrics headline variant unspecified. The CEO confirms (KPI-G31, OQ-10) two readings: that the TL-K2 headline excludes the intro, and that playable-reduced songs count in the TL-K1 headline (default: count; the full share is reported separately). Revisit when RSS-U data shows a domain shift vs RSS-0 (KPI-G19).

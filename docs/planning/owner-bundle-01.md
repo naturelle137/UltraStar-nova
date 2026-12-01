@@ -7,7 +7,7 @@ traces: [WP-M1-01, DR-N32, GOV-OB1, GOV-T1, GOV-T2, GOV-OB3, GOV-HQ4, SR-H1, R-2
 
 # Owner bundle OB-01 (H1)
 
-Scope: milestone 1 (H1), bundle GOV-OB1 (a). Items and defaults: milestone-01.md §3 (authoritative). Total owner effort: about 10 min (OB-01.1 plus path provision). Blocking: OB-01.1 only (corpus credits); all other items continue on their default (GOV-OB3). Window: `--default-after 168` (GOV-ES4).
+Scope: milestone 1 (H1), bundle GOV-OB1 (a). Items and defaults: milestone-01.md §3 (authoritative). Total owner effort: about 10 min (OB-01.1 plus path provision). Blocking: OB-01.1 only (corpus credits); all other items continue on their default (GOV-OB3). OQ-25 is answered by ADR-0028; OQ-26, OQ-13 and GOV-H7 defaults are accepted. OQ-03 remains open.
 Reply format: `1 <path + scope> 2 ok 3 ok 4 ok 5 ok`; `ok` accepts the default, any other text is the answer. Unanswered items keep their default; item 1 stays on hold and is re-raised once in the next bundle (GOV-ES4).
 Not asked (GOV-HQ4): loopback cable (OQ-18), labels/listening (OQ-20), sudo rule (OQ-21), own recordings (OQ-16).
 
@@ -23,17 +23,9 @@ Not asked (GOV-HQ4): loopback cable (OQ-18), labels/listening (OQ-20), sudo rule
 - Deadline / delay / effort: needed by WP-M1-14 (then 22, 40, 47, 49, 50); delay stalls only corpus credits. Effort: minutes plus path provision.
 - Affected: OQ-03, ADR-0006, ML-C23, WP-M1-14, WP-M1-22, WP-M1-40, WP-M1-47, WP-M1-49, WP-M1-50.
 
-## 2. OB-01.4 – Preference on product language / UI framework
+## 2. OB-01.4 – Product stack
 
-- Decision needed: any preference or constraint on product programming language or UI framework (`ok` = none).
-- Decision class: CEO preference; cto decides (GOV-DR10).
-- Impact: DR-AD01 product stack ADR (WP-M1-28, WP-M1-37).
-- Alternatives: (a) no preference: cto decides. (b) stated preference or constraint: enters the DR-TE01/02 criteria.
-- Recommendation: (a); reasoning: criteria already weight followability for the owner high (DR-TC05).
-- Default if unanswered (non-blocking): cto decides by DR-TE01/02 criteria; GOV-T3 veto window after the ADR.
-- Reversibility: costly once product code grows; veto before that.
-- Deadline / delay / effort: needed by WP-M1-28, WP-M1-37; no delay, default applies. Effort: minutes.
-- Affected: OQ-25, DR-AD01, DR-TE01, DR-TE02, DR-TC05.
+CEO answer: [ADR-0028](../decisions/0028-product-stack.md); no further veto notice.
 
 ## 3. OB-01.5 – Distribution channel (early notice)
 

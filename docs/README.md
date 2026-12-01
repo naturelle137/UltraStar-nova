@@ -31,7 +31,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | Integrated strategic roadmap | strategy/strategic-roadmap.md (SR-) | approved |
 | Development roadmap | development/development-roadmap.md (DR-) | approved |
 | Technology candidates under evaluation (research note) | development/research/technology-candidates.md (TCN-) | draft |
-| Stack slice comparison and runtime SBOM check (DR-AD01 input, no decision) | development/research/stack-comparison.md (SCP-) | draft |
+| Stack slice comparison and runtime SBOM check (DR-AD01 evidence) | development/research/stack-comparison.md (SCP-) | draft |
 | F3, live-pitch and runtime shortlists, B-CAL v0 designation | development/research/f3-shortlist.md | draft |
 | Free vocal songs, multitrack and singing-dataset findings (OQ-16) | development/research/free-songs-shortlist.md (FSS-) | draft |
 | Governance and process | governance/governance.md, governance/process.md (GOV-) | approved |
