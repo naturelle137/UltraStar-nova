@@ -24,7 +24,20 @@ SEEDS = range(4000)  # one input per seed; the seed alone reproduces the input
 BASES = sorted(fixtures.txt_fixtures().items())
 ENCODINGS = ["utf-8", "cp1252", "cp1250", "latin-1", "iso-8859-2", "iso-8859-15", "utf-16"]
 TAGS = ["#ENCODING:", "#VERSION:", "#BPM:", "#GAP:", "#RELATIVE:", "#TITLE:", "#AUDIO:", "#START:"]
-JUNK = ["", "abc", "-1", "0", "1e3", "1,5", "99999999999999999999", "nan", "inf", " 7 ", "ä", "\x00"]
+JUNK = [
+    "",
+    "abc",
+    "-1",
+    "0",
+    "1e3",
+    "1,5",
+    "99999999999999999999",
+    "nan",
+    "inf",
+    " 7 ",
+    "ä",
+    "\x00",
+]
 NOTE_MARKS = ":*FRG-EP"
 TIMEOUT_S = 20
 
@@ -180,7 +193,10 @@ def _verdict_diff(ref: dict, got: dict) -> list[str]:
     out = []
     if ref["status"] != got["status"]:
         out.append(f"status ref={ref['status']} rust={got['status']}")
-    rc, gc = sorted({r["code"] for r in ref["reasons"]}), sorted({r["code"] for r in got["reasons"]})
+    rc, gc = (
+        sorted({r["code"] for r in ref["reasons"]}),
+        sorted({r["code"] for r in got["reasons"]}),
+    )
     if rc != gc:
         out.append(f"reasons ref={rc} rust={gc}")
     if not out and not approx_equal(ref["model"], got["model"]):
