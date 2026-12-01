@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-loop"
+version = "0.1.0"
+edition = "2021"
+description = "Headless classic select-sing-result loop over the UltraStar nova product crates (ML-C4, DR-N27); std only"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_loop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-loop"
+path = "src/main.rs"
+
+[dependencies]
+usn-library = { path = "../library" }
+usn-codec = { path = "../codec" }
+usn-pitch = { path = "../pitch" }
+usn-scoring = { path = "../scoring" }
+usn-highscores = { path = "../highscores" }
