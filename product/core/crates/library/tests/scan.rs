@@ -5,6 +5,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+mod platform;
 use usn_library::{fold::fold, index, scan, search::search, txt};
 
 const SONG: &str = "#VERSION:1.0.0\n#TITLE:Synthetic One\n#ARTIST:Gen Erator\n#AUDIO:a.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\n- 8\n* 8 4 2 la\nE\n";
@@ -47,24 +48,6 @@ fn verdicts() {
     assert_eq!(reasons(&root, "empty-audio"), (false, vec!["LIB-AUDIO-EMPTY".to_string()]));
     assert_eq!(reasons(&root, "extra"), (true, vec!["LIB-EXTRA-FILE".to_string()]));
     assert_eq!(reasons(&root, "traversal").1, vec!["LIB-AUDIO-MISSING".to_string()]);
-}
-
-#[cfg(unix)]
-#[test]
-fn symlinks_and_unreadable() {
-    use std::os::unix::fs::{symlink, PermissionsExt};
-    let root = scratch("links");
-    song(&root, "loop-dir", SONG, Some(b"x"));
-    symlink(".", root.join("loop-dir/loop")).unwrap();
-    symlink("..", root.join("loop-dir/up")).unwrap();
-    fs::create_dir_all(root.join("self")).unwrap();
-    symlink("s.txt", root.join("self/s.txt")).unwrap();
-    song(&root, "locked", SONG, Some(b"x"));
-    fs::set_permissions(root.join("locked/s.txt"), fs::Permissions::from_mode(0)).unwrap();
-    assert_eq!(reasons(&root, "loop-dir"), (true, vec!["LIB-SYMLINK-LOOP-SKIPPED".to_string()]));
-    assert_eq!(reasons(&root, "self"), (false, vec!["LIB-SYMLINK-LOOP".to_string()]));
-    assert_eq!(reasons(&root, "locked"), (false, vec!["LIB-FILE-UNREADABLE".to_string()]));
-    fs::set_permissions(root.join("locked/s.txt"), fs::Permissions::from_mode(0o600)).unwrap();
 }
 
 #[test]
