@@ -1,0 +1,62 @@
+{
+  "id": "field-boundaries-valid",
+  "kind": "assumption",
+  "group": "reason-codes",
+  "source": "usn.highscores docstring H-1: limits are inclusive (id 64, player 32, share 0..1, timestamp >= 0)",
+  "title": "Boundary values are accepted: 64-char id, 32-char player, share 1, timestamp 0",
+  "ops": [
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "score": 10,
+        "rule_version": "0",
+        "excluded_share": 1,
+        "timestamp": 0
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "q",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 20,
+        "rule_version": "0",
+        "excluded_share": 0.5,
+        "timestamp": 0
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    }
+  ],
+  "expect": [
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "q",
+          "score": 20,
+          "partial": true
+        },
+        {
+          "performance_id": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+          "score": 10,
+          "partial": true
+        }
+      ]
+    }
+  ]
+}

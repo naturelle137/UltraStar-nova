@@ -1,0 +1,73 @@
+{
+  "id": "idempotent-duplicate",
+  "kind": "assumption",
+  "group": "idempotency",
+  "source": "usn.highscores docstring H-4: same id and identical content is DUPLICATE (ok, no change)",
+  "title": "Resubmitting an identical performance is DUPLICATE and does not create a second entry",
+  "ops": [
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 100,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    }
+  ],
+  "expect": [
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true,
+      "code": "DUPLICATE"
+    },
+    {
+      "ok": true,
+      "code": "DUPLICATE"
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "p1",
+          "score": 100,
+          "partial": false
+        }
+      ]
+    }
+  ]
+}
