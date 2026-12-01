@@ -10,7 +10,7 @@ traces: [CEO-01, CEO-17, CEO-54, CEO-55, CEO-56, ML-T1, ML-P1, AC-T1, AC-P1, SR-
 
 ## Context
 - CEO-17 orders the first operational plan, concrete enough for immediate agent start, near term detailed, later coarse. development-roadmap.md §12 lists near-term rows "through ML-T1 / ML-P1" at work-package grain; DR-U2 lets the milestone plan consume them.
-- ML-T1 (AC-T1) needs no product stack (ADR-0015 d, ADR-0020) and is on the F3+F4 critical path (SR-SY-T1). Corpus analysis and evaluation are permitted; training is not granted (ADR-0012).
+- ML-T1 (AC-T1) needs no product stack (ADR-0015 d, ADR-0020) and is on the F3+F4 critical path (SR-SY-T1). Owner permits corpus analysis, evaluation and training (ADR-0012).
 - ML-P1 (AC-P1) needs DR-AD01 (product stack) before any product code (DR-DEP11). DR-AD01 needs DR-EX02/EX03 slices, the RC-SIM wrapper (DR-N07a) and the licence pre-screen (DR-N09). All ML-P1 rows after DR-AD01 (DR-N19..N29) depend on stack-specific files, build and layout; GOV-DOR5 asks for named files.
 - Governance: WPs are size S, one HQ kind (GOV-P5); planning and prioritisation are cto authority (GOV-DR15); the HQ issue puller delivers research/qa WPs by backlog `issue_kind` (GOV-HQ9); it treats a backlog row without `issue_kind` as `implement`. SR-PR10 allows one active milestone-critical item per strand.
 

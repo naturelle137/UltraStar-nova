@@ -13,7 +13,7 @@ Not asked (GOV-HQ4): loopback cable (OQ-18), labels/listening (OQ-20), sudo rule
 
 ## 1. OB-01.1 – Corpus path and permission scope
 
-Analysis and evaluation are permitted; training is not granted. The path is in HQ owner config (ADR-0012).
+Owner permits analysis, evaluation and training on all 525 songs; path in HQ owner config. ADR-0011 and frozen held-out and gate-list exclusions apply; copyright and distribution rights remain open (ADR-0012, R-12).
 
 ## 2. OB-01.4 – Preference on product language / UI framework
 

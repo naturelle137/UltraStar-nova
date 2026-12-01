@@ -24,7 +24,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 
 | ID | Plan rule (applies to every WP that names it; M1-R4..R6 apply to all) | Marker |
 |---|---|---|
-| M1-R1 | Corpus: read `USN_CORPUS_DIR` read-only; per-song outputs (stems, annotations, lyrics text, recordings) only under `USN_WORK_DIR`; commit only lyric-free manifests, split/gate ID lists and aggregated reports; no song text, audio, video or covers in the repo, CI or CI artefacts. Corpus access is read-only through the owner-configured wrapper; analysis and evaluation are granted, training is not. Wait if the removable corpus is unavailable. External project storage is limited to 100 GB of durable data; no temporary or build artefacts. | [SOURCE ADR-0006, CEO-34, GOV-DOD2]; [DERIVED DR-DEP01] |
+| M1-R1 | Corpus: read `USN_CORPUS_DIR` read-only; per-song outputs (stems, annotations, lyrics text, recordings) only under `USN_WORK_DIR`; commit only lyric-free manifests, split/gate ID lists and aggregated reports; no song text, audio, video or covers in the repo, CI or CI artefacts. Corpus access is read-only through the owner-configured wrapper; owner permits analysis, evaluation and training on all 525 songs; ADR-0011 applies and frozen held-out and gate-list songs never enter training. Wait if the removable corpus is unavailable. External project storage is limited to 100 GB of durable data; no temporary or build artefacts. | [SOURCE ADR-0006, CEO-34, GOV-DOD2]; [DERIVED DR-DEP01] |
 | M1-R2 | Host execution: every RC-SIM-measured process runs on the host inside `usn-rcsim` (WP-M1-23), never via `distrobox enter`; tooling through host `uv`; product/slice dev builds host-runnable. A run with any measured PID outside the scope or with an invalid host-hygiene verdict does not count. Jobs running inside `usn-dev` call the host via `distrobox-host-exec`. Long exposures are scheduled overnight (DR-DX11; none planned in M1). | [SOURCE ADR-0021, ADR-0018, KPI-11 (a), DR-DX02] |
 | M1-R3 | Third-party: register rows per the scope of ADR-0027 in the PR that first uses the item (shipped/runtime components, model weights incl. training-data terms, datasets/songs/media incl. eval-only, assets, evidence-relevant external programs with strong-copyleft/NC/unknown licence); dev/build/test tools are covered by the committed lockfile and the automated licence check of WP-M1-02. NC/research-only items are eval-only (ADR-0023) and never enter CI; GPL/AGPL admissible in product and tools (ADR-0001; AGPL-3.0 compatibility required, copied/ported code per licensing.md §Third-party code); weights pinned by URL + SHA-256 in a committed model manifest, never committed (DR-DX07). | [DECISION ADR-0027]; [SOURCE ADR-0023]; [DECISION ADR-0001] |
 | M1-R4 | Delivery and gating: WPs of every kind whose DoR is confirmed in this plan are created without `hq:hold`, backlog `planned` (P2 `deferred`) and sequenced only by GitHub blocked-by links; the issue puller delivers them and their PR closes the issue (`Closes #N` when complete; GOV-HQ9). `hq:hold` stays only on decision issues, WP-M1-41 (until the cto writes the VM-10 values), the skeleton WPs 52/54/56/57 (until the cto writes the DR-AD01 file paths, once for all), WP-M1-37 (until OQ-25 is answered or its 168 h default elapsed). Docs, research and qa backlog rows set `issue_kind: docs`, `research` or `qa` (R-32, R-34). Stack slices are `implement` WPs with disposable code under `experiments/` (ADR-0022). One independent review per PR; PR description = GOV-HO1; credit PRs declare scope `credit` (GOV-RV2), the exit PR `exit` (GOV-RV3). | [DERIVED GOV-HQ9, hq/issue_pull.py, GOV-HO1]; gating [DECISION ADR-0026] |
@@ -91,7 +91,7 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 
 | ID | Item | Decision class | Blocking | Default if unanswered (reversible) | Owner effort | Needed by |
 |---|---|---|---|---|---|---|
-| OB-01.1 | Corpus path and permission scope | GOV-DR4/DR8 | answered | Analysis and evaluation permitted; training not granted; path in HQ owner config | — | WP-M1-14 (then 22, 40, 47, 49, 50) |
+| OB-01.1 | Corpus path and permission scope | GOV-DR4/DR8 | answered | Analysis, evaluation and training permitted for all 525 songs under ADR-0011 and held-out exclusions; path in HQ owner config | — | WP-M1-14 (then 22, 40, 47, 49, 50) |
 | OB-01.4 | OQ-25 preference/constraint on product language or UI framework | CEO preference; cto decides (GOV-DR10) | no | cto decides by DR-TE01/02 criteria (DR-TC05 high); GOV-T3 veto window after the ADR | minutes | WP-M1-28, WP-M1-37 |
 | OB-01.5 | OQ-26 distribution channel (early notice) | GOV-DR4 | no | owner-installable CI artefact only; no public channel | minutes | ML-P2 gate |
 | OB-01.7 | OQ-13 lyrics policy (early notice, answer optional now) | GOV-DR2/DR4 | no | report TL-K1 variants V0..V2 without headline claim; no external lyrics service | minutes | ML-P3 scope (SR-DP04) |
@@ -403,7 +403,7 @@ acceptance:
 validation: GOV-RV1 + GOV-Q3; evidence ML-E2; AC-T1 row 5.
 depends_on:
 - WP-M1-12
-owner_inputs: Path in HQ owner config; analysis and evaluation only (ADR-0012)
+owner_inputs: Path in HQ owner config; analysis, evaluation and training permitted for all 525 songs (ADR-0011, ADR-0012)
 dor: ready
 experiment:
   served: TL-P3/TL-P6 + BZ-09

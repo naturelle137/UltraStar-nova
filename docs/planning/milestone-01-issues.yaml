@@ -370,7 +370,7 @@ work_packages:
 
     ### Dependencies
     - WP-M1-12, #269, #270, #271 (GitHub blocked-by)
-    - Owner input: Path in HQ owner config; analysis and evaluation only (ADR-0012)
+    - Owner input: Path in HQ owner config; analysis, evaluation and training permitted for all 525 songs (ADR-0011, ADR-0012)
 
     ### Definition of ready
     DoR status: ready (checked in the plan, GOV-DOR1..5).
