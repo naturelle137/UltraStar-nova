@@ -17,7 +17,9 @@ Flagged and unknown references are excluded from DS-GATE-C and DS-CUR until inde
 (`usn-corpus gate-c/screen --refscreen FILE`); the original files are never modified.
 
 Output (`refscreen-vN.json`, exclusive creation): ids with verdict and reason codes plus counts;
-no titles, lyrics, audio or paths. Audio: 16-bit PCM WAV only (others: unknown).
+no titles, lyrics, audio or paths. Audio: 16-bit PCM WAV directly; mp3/flac/m4a etc. decoded to
+mono PCM by a host ffmpeg piped to memory (arm's length, eval-only, see
+docs/legal/third-party.md); undecodable: unknown.
 
 Prototype assumptions: R-1 mix onsets stand in for vocal onsets (a wrong reference shifts all
 notes together, so the mix suffices when drums/instruments follow the song); R-2 note onsets are
@@ -29,6 +31,7 @@ correlation over the offset window excluding +-declared_tol_s around the peak.
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 import tomllib
 import wave
@@ -45,7 +48,9 @@ CONFIG_DIR = Path(__file__).parent
 REASONS = {
     "RC-REF-GAP": "audio supports a clearly different GAP than the file declares",
     "RC-REF-BPM": "audio supports a clearly different BPM (time scale) than the file declares",
-    "RC-REF-AUDIO-UNSUPPORTED": "audio missing, not 16-bit PCM WAV, unreadable or too short",
+    "RC-REF-AUDIO-UNSUPPORTED": (
+        "audio missing, undecodable (no PCM WAV, ffmpeg failing) or too short"
+    ),
     "RC-REF-NOTES-FEW": "fewer note onsets than [verdict] min_notes",
     "RC-REF-NO-EVIDENCE": "no declared or alternative peak reaches z_min (silent, unrelated audio)",
     "RC-REF-AMBIGUOUS": "an alternative peak rivals the declared one without clearly beating it",
@@ -61,8 +66,28 @@ def load_config(version: str, directory: Path = CONFIG_DIR) -> tuple[dict, str]:
     return tomllib.loads(raw.decode("utf-8")), hashlib.sha256(raw).hexdigest()
 
 
+DECODE_RATE = 22050
+DECODE_TIMEOUT_S = 300
+
+
+def _decode_ffmpeg(path: Path) -> tuple[np.ndarray, int] | None:
+    """Any audio as mono 16-bit PCM via host ffmpeg piped to stdout (no copy written)."""
+    cmd = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-vn", "-ac", "1"]
+    cmd += ["-ar", str(DECODE_RATE), "-f", "s16le", "-"]
+    try:
+        p = subprocess.run(cmd, capture_output=True, timeout=DECODE_TIMEOUT_S, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    data = np.frombuffer(p.stdout[: len(p.stdout) // 2 * 2], dtype="<i2")
+    return (data.astype(np.float32) / 32768, DECODE_RATE) if data.size else None
+
+
 def read_mono(path: Path) -> tuple[np.ndarray, int] | None:
-    """16-bit PCM WAV as mono float; None if unsupported or unreadable."""
+    """Audio as mono float: 16-bit PCM WAV directly, others via host ffmpeg; None if unusable."""
+    return _read_wav(path) or _decode_ffmpeg(path)
+
+
+def _read_wav(path: Path) -> tuple[np.ndarray, int] | None:
     try:
         with wave.open(str(path), "rb") as w:
             if w.getsampwidth() != 2 or w.getcomptype() != "NONE":
