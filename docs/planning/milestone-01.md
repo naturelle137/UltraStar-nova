@@ -70,7 +70,7 @@ This file is authoritative (SSOT). `docs/planning/milestone-01-issues.yaml` is a
 | M1-X1 | ML-T1 reached: AC-T1 rows 1–5 pass and ML-C23 L2, ML-C19 L2, ML-C11/C12/C13 L1 are credited (ML-R9) | WP-M1-22 (row 1), WP-M1-25/27 (row 2), WP-M1-47/49/50 (row 3), WP-M1-41 (row 4; WP-M1-40 preferred basis, else cto-confirmed provisional values), WP-M1-14 (row 5) | metrics.md §9 AC-T1; maturity-levels.md §7.2 | [SOURCE ML-T1, AC-T1] |
 | M1-X2 | DR-AD01 ADR accepted (merged); GOV-T3 veto notice sent | WP-M1-37 + cto notice | DR §3.3, GOV-DR10 | [DERIVED DR-AD01] |
 | M1-X3 | Walking skeleton credited: ML-C1, ML-C2, ML-C5, ML-C22 L1 (WP-M1-57), ML-C3 L1 (WP-M1-38); DR-IF10 contract tests and the CI end-to-end test (DR-TV04) green on `main` (ML-E5). AC-P1 is not claimed. | WP-M1-38, WP-M1-52/54/56/57 | maturity-levels.md §5 L1 | [DECISION ADR-0026] |
-| M1-X4 | OB-01 sent; every item answered or defaulted and recorded (GOV-ES6); OQ-03 answered (needed by M1-X1) | WP-M1-01 + cto records | GOV-OB1, GOV-ES6 | [DERIVED GOV-OB1] |
+| M1-X4 | OB-01 sent; every item answered or defaulted and recorded (GOV-ES6) | WP-M1-01 + cto records | GOV-OB1, GOV-ES6 | [DERIVED GOV-OB1] |
 | M1-X5 | All P0 WPs merged or superseded by a recorded re-plan (§11); open P1/P2 WPs carried over to M2 with reason | exit report | GOV-AC4 | [DECISION ADR-0026] |
 | M1-X6 | Registers reviewed (GOV-RK1); fired TD rows scheduled or deferred with reason (GOV-TD3); ADR revisit triggers checked (GOV-AD2) | exit report | process.md §8 | [SOURCE GOV-RK1, GOV-TD3] |
 | M1-X7 | Exit PR merged after GOV-RV3 review; exit report `docs/evidence/reports/exit-M1.md` (GOV-RP2); CEO result notice | WP-M1-61 | GOV-V3, GOV-RP2 | [SOURCE ADR-0025] |
@@ -91,7 +91,7 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 
 | ID | Item | Decision class | Blocking | Default if unanswered (reversible) | Owner effort | Needed by |
 |---|---|---|---|---|---|---|
-| OB-01.1 | OQ-03 corpus path and permission scope | GOV-DR4/DR8 | answered | Analysis and evaluation permitted; training not granted; path in HQ owner config | — | WP-M1-14 (then 22, 40, 47, 49, 50) |
+| OB-01.1 | Corpus path and permission scope | GOV-DR4/DR8 | answered | Analysis and evaluation permitted; training not granted; path in HQ owner config | — | WP-M1-14 (then 22, 40, 47, 49, 50) |
 | OB-01.4 | OQ-25 preference/constraint on product language or UI framework | CEO preference; cto decides (GOV-DR10) | no | cto decides by DR-TE01/02 criteria (DR-TC05 high); GOV-T3 veto window after the ADR | minutes | WP-M1-28, WP-M1-37 |
 | OB-01.5 | OQ-26 distribution channel (early notice) | GOV-DR4 | no | owner-installable CI artefact only; no public channel | minutes | ML-P2 gate |
 | OB-01.7 | OQ-13 lyrics policy (early notice, answer optional now) | GOV-DR2/DR4 | no | report TL-K1 variants V0..V2 without headline claim; no external lyrics service | minutes | ML-P3 scope (SR-DP04) |
@@ -157,7 +157,7 @@ role: writer
 priority: P0
 critical: false
 strand: X
-traces: DR-N32, GOV-OB1 (a), GOV-HQ4, GOV-H7, GOV-T2, SR §6.1, OQ-03, OQ-13, OQ-25, OQ-26, R-23
+traces: DR-N32, GOV-OB1 (a), GOV-HQ4, GOV-H7, GOV-T2, SR §6.1, OQ-13, OQ-25, OQ-26, R-23
 goal: The CEO receives one compact bundle with every H1 owner input; each item states its reversible default.
 deliverables:
 - 'docs/planning/owner-bundle-01.md: GOV-T2 bundle (scope, total owner effort, reply format, items in GOV-T1 fields, blocking item first) with exactly the items of milestone-01.md §3'
@@ -403,7 +403,7 @@ acceptance:
 validation: GOV-RV1 + GOV-Q3; evidence ML-E2; AC-T1 row 5.
 depends_on:
 - WP-M1-12
-owner_inputs: OQ-03 answered; path in HQ owner config; analysis and evaluation only
+owner_inputs: Path in HQ owner config; analysis and evaluation only (ADR-0012)
 dor: ready
 experiment:
   served: TL-P3/TL-P6 + BZ-09
@@ -1426,7 +1426,7 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 | RP-05 | ADR-0013 stop in a strand L1 WP (e.g. no admissible candidate) | Redirect per DR §5 (ML-A2/A3/A4); record SR-U3; L1 with the fallback where §5 allows | cto (GOV-DR14, DR16) | [SOURCE ADR-0013, SR-U3] |
 | RP-06 | KPI-11 (a) fails after one fix round | Mechanism change (ADR-0018 revisit); slice numbers become RC-DEV only; re-cut 23..27 | cto | [SOURCE DR-EX01] |
 | RP-07 | DR-AD01 accepted | Cut M2 product WPs (DR-N19..N28) now via the GOV-P2 docs job, so engineers are not idle | cto | [DECISION ADR-0026] |
-| RP-08 | OB-01 answer changes scope (OQ-03 restricts subsets) | Update affected WPs by plan PR, then the issues | cto (GOV-DR15; CEO record first) | [SOURCE GOV-ES6, GOV-FB5] |
+| RP-08 | An owner answer changes scope | Update affected WPs by plan PR, then the issues | cto (GOV-DR15; CEO record first) | [SOURCE GOV-ES6, GOV-FB5] |
 | RP-09 | KPI-10 not monotone (WP-M1-38/40) | ML-F5 failure handling: rules redesign WP; AC-T1 row 4 via provisional values | cto | [SOURCE ML-F5, DR-EX06] |
 | RP-10 | Disk headroom below need before a corpus run | Stop the run; `usn-work gc`; reduce sample; HQ storage escalation only via HQ | qa → cto | [SOURCE R-24] |
 | RP-11 | Executable WPs below HQ `issue_buffer` and no WP can be cut (GOV-P2) | Start M2 planning early | cto | [SOURCE GOV-P2] |

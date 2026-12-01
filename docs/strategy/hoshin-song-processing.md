@@ -343,7 +343,7 @@ Every SP-P names the product capability served (ADR-0013). All [PROPOSAL].
 | SP-P11 | | ● | | | ○ | | ○ |
 | SP-P12 | △ | ● | ○ | ○ | ○ | | |
 
-CEO △: SP-P1 corpus path/permissions (OQ-03); SP-P2 listening acceptance, licence escalation; SP-P5 OQ-13; SP-P7 perceived fairness at gate; SP-P8 fallback UX at gate; SP-P9 NUC calibration/acceptance (ADR-0009); SP-P12 training permission and legal (OQ-03, R-12).
+CEO △: SP-P2 listening acceptance, licence escalation; SP-P5 OQ-13; SP-P7 perceived fairness at gate; SP-P8 fallback UX at gate; SP-P9 NUC calibration/acceptance (ADR-0009); SP-P12 training permission and legal (ADR-0012, R-12).
 
 ### 10.10 SP-S ↔ BZ
 
@@ -408,7 +408,7 @@ SSOT for the policy: ADR-0012. Storage and commit rules: ADR-0006, docs/legal/th
 | SP-C2 | Ground truth derivation: parse classic .txt (BPM, GAP, note type, start beat, length, pitch, syllable, line breaks, duet/voice markers) → absolute times; pair with audio by declared file + duration check; video/cover unused by F3. | [PROPOSAL] |
 | SP-C3 | Curated reference subset: plausibility screening by structural/consistency checks (parse errors, BPM/GAP plausibility, note-range and overlap checks, audio-duration vs last note); any audio-based check (e.g. .txt notes vs a pitch contour) uses a screening tool that is distinct from all candidates under evaluation and whose tool and parameters are frozen before any candidate evaluation. Stratified by genre, decade, language, tempo, voice type, duet/solo; optional owner spot-check bundled at gate. Procedure documented, not hand-picked by result; residual bias recorded in R-07. | [DECISION ADR-0012]; screening criteria [PROPOSAL] |
 | SP-C4 | Split: dev subset (tuning, candidate selection) and held-out test subset (gate measurements only, never used for tuning or training). | [DECISION ADR-0012] |
-| SP-C5 | Eval-only by default. Training/fine-tuning on corpus only if ADR-0011 trigger fires AND owner permission scope allows it (OQ-03). | [DECISION ADR-0011, ADR-0012] |
+| SP-C5 | Eval-only by default. Training/fine-tuning on corpus only if ADR-0011 trigger fires AND owner permission scope allows it (ADR-0012). | [DECISION ADR-0011, ADR-0012] |
 | SP-C6 | Weights trained/fine-tuned on corpus stay local; not distributed without legal clearance by CEO. | [DECISION ADR-0012]; risk R-12 |
 | SP-C7 | Separation (ST1) has no stem ground truth in the corpus → proxies per SP-K1 (downstream accuracy, listening sample, licence-checked multitrack eval set). | [DERIVED CEO-05 corpus content] |
 | SP-C8 | Ground truth quality varies (community-authored timing) → metrics use tolerances and report per-song distributions; outlier songs reviewed before blaming the method. | [DERIVED]; risk R-07 |

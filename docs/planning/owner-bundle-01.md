@@ -7,21 +7,13 @@ traces: [WP-M1-01, DR-N32, GOV-OB1, GOV-T1, GOV-T2, GOV-OB3, GOV-HQ4, SR-H1, R-2
 
 # Owner bundle OB-01 (H1)
 
-Scope: milestone 1 (H1), bundle GOV-OB1 (a). Items and defaults: milestone-01.md §3 (authoritative). Total owner effort: about 10 min (OB-01.1 plus path provision). Blocking: OB-01.1 only (corpus credits); all other items continue on their default (GOV-OB3). Window: `--default-after 168` (GOV-ES4).
-Reply format: `1 <path + scope> 2 ok 3 ok 4 ok 5 ok`; `ok` accepts the default, any other text is the answer. Unanswered items keep their default; item 1 stays on hold and is re-raised once in the next bundle (GOV-ES4).
+Scope: milestone 1 (H1), bundle GOV-OB1 (a). Items and defaults: milestone-01.md §3 (authoritative). Remaining items continue on their non-blocking defaults (GOV-OB3). Window: `--default-after 168` (GOV-ES4).
+Reply format: `2 ok 3 ok 4 ok 5 ok`; `ok` accepts the default, any other text is the answer. Unanswered items keep their default.
 Not asked (GOV-HQ4): loopback cable (OQ-18), labels/listening (OQ-20), sudo rule (OQ-21), own recordings (OQ-16).
 
-## 1. OB-01.1 – Corpus path and permission scope (BLOCKING)
+## 1. OB-01.1 – Corpus path and permission scope
 
-- Decision needed: path for `USN_CORPUS_DIR` (~500 songs) and permission scope: analysis; training only as ADR-0011 fallback; which subsets.
-- Decision class: GOV-DR4/DR8 (CEO-ordered, CEO-05/34).
-- Impact: corpus-based evaluation and the first corpus credit (ML-C23 L1). Corpus content never enters the repo (AGENTS.md §Music corpus).
-- Alternatives: (a) path + analysis-only scope: corpus WPs run. (b) path + analysis and training fallback: additionally allows ADR-0011 training use. (c) no path: corpus WPs wait.
-- Recommendation: (a), widen to (b) later when needed; reasoning: smallest permission that unblocks evaluation.
-- Default if unanswered: hold. Corpus WPs wait, fixture work continues; re-raised once in the next bundle.
-- Reversibility: easy (scope can be widened or withdrawn).
-- Deadline / delay / effort: needed by WP-M1-14 (then 22, 40, 47, 49, 50); delay stalls only corpus credits. Effort: minutes plus path provision.
-- Affected: OQ-03, ADR-0006, ML-C23, WP-M1-14, WP-M1-22, WP-M1-40, WP-M1-47, WP-M1-49, WP-M1-50.
+Analysis and evaluation are permitted; training is not granted. The path is in HQ owner config (ADR-0012).
 
 ## 2. OB-01.4 – Preference on product language / UI framework
 

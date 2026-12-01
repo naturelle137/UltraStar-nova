@@ -45,16 +45,16 @@ work_packages:
   backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-01.
   body: |
     ### Goal / outcome
-    The CEO receives one compact bundle with every H1 owner input; each item states its reversible default, so only corpus credits wait (OQ-03).
+    The CEO receives one compact bundle with every H1 owner input; each item states its reversible default, with corpus analysis and evaluation permitted (ADR-0012).
 
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-01 (authoritative).
 
     ### Traceability IDs
-    WP-M1-01 / DR-N32 / GOV-OB1 (a) / GOV-HQ4 / GOV-H7 / GOV-T2 / SR §6.1 / OQ-03 / OQ-13 / OQ-25 / OQ-26 / R-23
+    WP-M1-01 / DR-N32 / GOV-OB1 (a) / GOV-HQ4 / GOV-H7 / GOV-T2 / SR §6.1 / OQ-13 / OQ-25 / OQ-26 / R-23
 
     ### Acceptance criteria
     - Bundle file lists exactly the §3 items in GOV-T2 order, each with all GOV-T1 fields
-    - OQ-03 is marked blocking with a hold recommendation; every other item names its non-blocking default (GOV-OB3)
+    - Every remaining item names its non-blocking default (GOV-OB3)
     - Agent-derived owner tasks (OQ-18, OQ-20, OQ-21, recordings) are not asked (GOV-HQ4)
     - GOV-H7 is presented as a CEO decision with default 'no directive change'
     - Decision issue exists with labels decision + hq:hold; escalation id and issue link are in the PR handover
@@ -370,7 +370,7 @@ work_packages:
 
     ### Dependencies
     - WP-M1-12, #269, #270, #271 (GitHub blocked-by)
-    - Owner input: OQ-03 answered; path in HQ owner config; analysis and evaluation only
+    - Owner input: Path in HQ owner config; analysis and evaluation only (ADR-0012)
 
     ### Definition of ready
     DoR status: ready (checked in the plan, GOV-DOR1..5).
