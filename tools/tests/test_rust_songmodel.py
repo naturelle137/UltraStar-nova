@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Rust core song model (product/core/crates/songmodel) vs. the song-model conformance runner (DR-IF01)."""
+"""Rust core song model (crates/songmodel) vs. the song-model conformance runner (DR-IF01)."""
 
 import shutil
 import subprocess
