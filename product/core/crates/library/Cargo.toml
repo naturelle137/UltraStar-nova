@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-library"
+version = "0.1.0"
+edition = "2021"
+description = "Song library scan, verdicts and index for the UltraStar nova core (ML-C5); std only"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_library"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-library"
+path = "src/main.rs"
+
+[dependencies]
