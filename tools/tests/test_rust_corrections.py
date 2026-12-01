@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Rust core song corrections (crates/corrections) vs. the corrections conformance suite (ML-C15)."""
+"""Rust core song corrections (crates/corrections) vs. the corrections suite (ML-C15)."""
 
 import shutil
 import subprocess
