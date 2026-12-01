@@ -14,7 +14,7 @@ Classic UltraStar `.txt` codec conformance suite (DR-IF02, DR-TV02, ADR-0020/002
 `<impl> parse <path-to-input.txt>`
 - stdout: one JSON object `{"status": "ok"|"warning"|"fatal", "reasons": [{"code", "severity", "line", "message"}], "model": <song model v0> | null}`; `model` is null iff status is `fatal`.
 - exit code 0 for ok/warning, 1 for fatal, anything else (2) = usage/IO error (case fails).
-- Input bytes are the file as is: the implementation detects encoding (BOM; UTF-8 for `#VERSION` >= 1; else `#ENCODING`, default cp1252), strips line endings, and NFC-normalises all text.
+- Input bytes are the file as is: the implementation detects encoding (BOM; UTF-8 for `#VERSION` >= 1; else `#ENCODING`; undeclared: strict UTF-8, strict cp1252 only if that fails), strips line endings, and NFC-normalises all text.
 - Unsupported or defective input yields a catalogued code; nothing is misparsed silently.
 
 `<impl> write <path-to-model.json>` (round trip, KPI-16)
