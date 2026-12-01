@@ -103,7 +103,8 @@ def test_undeclared_encoding_prefers_strict_utf8():
     head = HEAD.replace("a.wav", "Käse-Übung.mp3").replace("T\n", "Müller\n", 1)
     r = p(head + ": 0 1 0 ä\nE\n")  # no #VERSION, no #ENCODING, valid UTF-8
     assert r.status == "ok" and r.model["provenance"]["source"]["encoding"] == "utf-8"
-    assert r.model["metadata"]["title"] == "Müller" and r.model["media"]["audio"] == "Käse-Übung.mp3"
+    assert r.model["metadata"]["title"] == "Müller"
+    assert r.model["media"]["audio"] == "Käse-Übung.mp3"
     assert notes(r)[0]["text"] == "ä"
 
 
