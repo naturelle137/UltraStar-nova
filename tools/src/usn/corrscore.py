@@ -62,7 +62,10 @@ def scoring_content(model):
             [
                 v["id"],
                 [
-                    [[_t(n["start_s"]), _t(n["duration_s"]), n["pitch"], n["kind"]] for n in ln["notes"]]
+                    [
+                        [_t(n["start_s"]), _t(n["duration_s"]), n["pitch"], n["kind"]]
+                        for n in ln["notes"]
+                    ]
                     for ln in v["lines"]
                 ],
             ]
@@ -129,7 +132,10 @@ class VersionedScores:
 def _ref_ranking(ref, audio, model, rule):
     want = (audio, scoring_content(model), rule)
     rows = [f for key, f in ref if key == want]
-    return [f["performance_id"] for f in sorted(rows, key=lambda f: (-f["score"], f["timestamp"], f["performance_id"]))]
+    return [
+        f["performance_id"]
+        for f in sorted(rows, key=lambda f: (-f["score"], f["timestamp"], f["performance_id"]))
+    ]
 
 
 def check_sequences(seed, steps, workdir):
@@ -147,8 +153,11 @@ def check_sequences(seed, steps, workdir):
                 if op == "trip":
                     new = correct.imported(correct.export(model))
                 else:
-                    value = {"offset": rng.choice([-0.1, 0.1, 0.25]), "tempo": rng.choice([0.8, 1.25]),
-                             "gap": model["timing"]["gap_s"] + rng.choice([-0.05, 0.1])}[op]
+                    value = {
+                        "offset": rng.choice([-0.1, 0.1, 0.25]),
+                        "tempo": rng.choice([0.8, 1.25]),
+                        "gap": model["timing"]["gap_s"] + rng.choice([-0.05, 0.1]),
+                    }[op]
                     new = correct.adjust(model, op, value)
             except correct.CorrectionError:
                 continue
@@ -164,8 +173,14 @@ def check_sequences(seed, steps, workdir):
         elif op == "submit":
             n += 1
             rule = rng.choice(["0", "1"])
-            f = dict(performance_id=f"p{n}", player=rng.choice(["Ann", "Ben"]), score=rng.randrange(0, 10001, 500),
-                     rule_version="0" if rule == "0" else "1", excluded_share=0, timestamp=1000 + rng.randrange(5))
+            f = dict(
+                performance_id=f"p{n}",
+                player=rng.choice(["Ann", "Ben"]),
+                score=rng.randrange(0, 10001, 500),
+                rule_version="0" if rule == "0" else "1",
+                excluded_share=0,
+                timestamp=1000 + rng.randrange(5),
+            )
             assert vs.submit(audio, model, **f).code == "STORED"
             ref.append(((audio, scoring_content(model), rule), f))
         want = _ref_ranking(ref, audio, model, "0"), _ref_ranking(ref, audio, model, "1")

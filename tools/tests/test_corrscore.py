@@ -6,7 +6,7 @@ import copy
 
 import pytest
 
-from usn import corrscore, correct, degrade, fixtures
+from usn import correct, corrscore, degrade, fixtures
 from usn.corrscore import VersionedScores, identity
 
 AUDIO = b"RIFF-audio"
@@ -14,8 +14,14 @@ BASE = degrade.default_models(fixtures.DEFAULT_SEED, 1)[0]
 
 
 def entry(i, **kw):
-    f = dict(performance_id=f"p{i}", player="Ann", score=5000, rule_version="0",
-             excluded_share=0, timestamp=1000 + i)
+    f = dict(
+        performance_id=f"p{i}",
+        player="Ann",
+        score=5000,
+        rule_version="0",
+        excluded_share=0,
+        timestamp=1000 + i,
+    )
     return {**f, **kw}
 
 
