@@ -60,6 +60,16 @@ def test_classic_failures_give_reason_codes_not_numbers(work):
     assert rep["tl_k2"]["reason"] == eventlog.REASON_NO_T_PLAY
 
 
+def test_classic_invalid_song_id_keeps_previous_log(work):
+    eventloop.run_classic(work)
+    path = work / "eventloop" / "classic" / "events.jsonl"
+    before = path.read_text(encoding="utf-8")
+    with pytest.raises(ValueError):
+        eventloop.run_classic(work, song="private/path")
+    assert path.read_text(encoding="utf-8") == before
+    assert not eventlog.read(before)[1]
+
+
 def test_auto_playable_and_reduced(work, wav):
     rep = eventloop.run_auto(work, wav, LYR, "de", **AUTO)
     text, events = log_of(work, "auto")

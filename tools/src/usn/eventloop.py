@@ -109,11 +109,11 @@ def _session(log: Log, song: str, rep: int, model: dict | None, load_ms: int, *,
 
 def _report(log: Log, out: Path, played: bool, not_emitted: list[str]) -> dict:
     text = log.text()
-    out.mkdir(parents=True, exist_ok=True)
-    (out / "events.jsonl").write_text(text, encoding="utf-8")
     events, errors = eventlog.read(text)
     if errors:
         raise ValueError("; ".join(errors))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "events.jsonl").write_text(text, encoding="utf-8")
     (sess,) = eventlog.sessions(events)
     return {"log": "events.jsonl", "played": played, "not_emitted": not_emitted,
             "tl_k2": eventlog.tl_k2(sess)}  # fmt: skip
@@ -122,6 +122,8 @@ def _report(log: Log, out: Path, played: bool, not_emitted: list[str]) -> dict:
 def run_classic(work: Path, *, rep: int = 1, load_ms: int = LOAD_MS,
                 clock: SimClock | None = None, **loop) -> dict:  # fmt: skip
     """One ``usn.loopref`` run -> log under ``work/eventloop/classic``; report dict."""
+    if not eventlog.ID_RE.fullmatch(loop.get("song", loopref.DEFAULT_SONG)):
+        raise ValueError("song: not an id")  # before anything is run or written
     rec = loopref.run_loop(work, **loop)
     played = "take_wav_sha256" in rec  # V-4
     model = None
