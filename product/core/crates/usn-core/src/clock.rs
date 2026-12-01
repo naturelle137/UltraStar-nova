@@ -29,6 +29,7 @@ pub struct AudioClock {
     frames: AtomicU64,
     stamp_ns: AtomicU64,
     last_chunk: AtomicU64,
+    origin_ns: AtomicU64,
     xruns: AtomicU64,
 }
 
@@ -40,6 +41,7 @@ impl AudioClock {
             frames: AtomicU64::new(0),
             stamp_ns: AtomicU64::new(0),
             last_chunk: AtomicU64::new(0),
+            origin_ns: AtomicU64::new(0),
             xruns: AtomicU64::new(0),
         }
     }
@@ -52,10 +54,21 @@ impl AudioClock {
     pub fn advance(&self, chunk: u64, now_ns: u64) {
         let s = self.seq.load(Ordering::Relaxed);
         self.seq.store(s + 1, Ordering::Release); // odd: write in progress
+        if s == 0 {
+            // song time 0 is when the first buffer started to be consumed
+            self.origin_ns.store(now_ns.saturating_sub(chunk * 1_000_000_000 / u64::from(self.rate)).max(1), Ordering::Relaxed);
+        }
         self.frames.fetch_add(chunk, Ordering::Relaxed);
         self.stamp_ns.store(now_ns, Ordering::Relaxed);
         self.last_chunk.store(chunk, Ordering::Relaxed);
         self.seq.store(s + 2, Ordering::Release);
+    }
+
+    /// Monotonic time (ns) at which song time 0 started, estimated from the first callback
+    /// (device output latency not included); `None` before the first callback.
+    pub fn origin_ns(&self) -> Option<u64> {
+        let _ = self.seq.load(Ordering::Acquire);
+        Some(self.origin_ns.load(Ordering::Relaxed)).filter(|o| *o != 0)
     }
 
     /// Audio thread: an underrun/stall was observed.
@@ -146,6 +159,15 @@ mod tests {
         }
         t.join().unwrap();
         assert_eq!(c.read(0).frames, 64 * 20_000);
+    }
+
+    #[test]
+    fn origin_is_first_callback_minus_one_chunk() {
+        let c = AudioClock::new(48_000);
+        assert_eq!(c.origin_ns(), None);
+        c.advance(480, 110_000_000);
+        c.advance(480, 120_000_000);
+        assert_eq!(c.origin_ns(), Some(100_000_000));
     }
 
     #[test]

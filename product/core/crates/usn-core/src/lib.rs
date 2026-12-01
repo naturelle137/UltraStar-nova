@@ -12,3 +12,6 @@ pub mod control;
 pub mod eventlog;
 pub mod measure;
 pub mod platform;
+pub mod playback;
+pub mod song;
+pub mod wav;
