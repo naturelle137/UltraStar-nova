@@ -1,0 +1,60 @@
+{
+ "id": "sort-diacritics-desc",
+ "rule": "sort",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): text keys compare case- and diacritics-insensitively (ä=a, ø=o, ß=ss, as usn.libscale.fold)",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "Zorn",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "Ärger",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "Ort",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p4",
+    "title": "Øl",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p5",
+    "title": "Straße",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": true,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "p1",
+    "p5",
+    "p3",
+    "p4",
+    "p2"
+   ]
+  }
+ ]
+}

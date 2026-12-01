@@ -1,0 +1,78 @@
+{
+ "id": "selection-sort-change",
+ "rule": "selection",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): the selection is an entry path and survives sort changes and rescans; title asc view p2 p3 p1, year asc p2 p1 p3, title desc p1 p3 p2",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "Cherry",
+    "artist": null,
+    "year": 2001,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "Apple",
+    "artist": null,
+    "year": 1999,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "Banana",
+    "artist": null,
+    "year": 2010,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "down"
+   },
+   {
+    "op": "sort",
+    "field": "year",
+    "desc": false
+   },
+   {
+    "op": "sort",
+    "field": "title",
+    "desc": true
+   }
+  ]
+ },
+ "expected": [
+  {
+   "view": [
+    "p2",
+    "p3",
+    "p1"
+   ],
+   "selected": "p2"
+  },
+  {
+   "selected": "p3"
+  },
+  {
+   "view": [
+    "p2",
+    "p1",
+    "p3"
+   ],
+   "selected": "p3"
+  },
+  {
+   "view": [
+    "p1",
+    "p3",
+    "p2"
+   ],
+   "selected": "p3"
+  }
+ ]
+}

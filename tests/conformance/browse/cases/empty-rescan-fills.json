@@ -1,0 +1,46 @@
+{
+ "id": "empty-rescan-fills",
+ "rule": "empty",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): an empty list has no selection and every move or jump does nothing; after a rescan that adds entries the first entry of the view is selected (no earlier selection to keep)",
+ "input": {
+  "entries": [],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "update",
+    "entries": [
+     {
+      "path": "p1",
+      "title": "Beta",
+      "artist": null,
+      "year": null,
+      "language": null
+     },
+     {
+      "path": "p2",
+      "title": "Alpha",
+      "artist": null,
+      "year": null,
+      "language": null
+     }
+    ]
+   }
+  ]
+ },
+ "expected": [
+  {
+   "view": [],
+   "selected": null
+  },
+  {
+   "view": [
+    "p2",
+    "p1"
+   ],
+   "selected": "p2"
+  }
+ ]
+}

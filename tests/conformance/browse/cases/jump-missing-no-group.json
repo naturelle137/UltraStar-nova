@@ -1,0 +1,54 @@
+{
+ "id": "jump-missing-no-group",
+ "rule": "jump",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): jump(letter) selects the first entry of that initial-letter group in view order; absent group -> first entry of the next present group in view order; none -> no move; non-letters and digits form group #; entries with missing values belong to no group; view p2 p1, p1 has a blank title",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "Alpha",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "down"
+   },
+   {
+    "op": "jump",
+    "letter": "#"
+   },
+   {
+    "op": "jump",
+    "letter": "a"
+   }
+  ]
+ },
+ "expected": [
+  {
+   "selected": "p2"
+  },
+  {
+   "selected": "p1"
+  },
+  {
+   "selected": "p1"
+  },
+  {
+   "selected": "p2"
+  }
+ ]
+}
