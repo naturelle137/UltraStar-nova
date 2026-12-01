@@ -14,12 +14,14 @@ One command for all suites: `uv run --project tools python -m usn.confall list|r
 - `highscores/`: highscore store cases (`README.md`); `python -m usn.hsconf run --impl COMMAND`
 - `latcal/`: latency calibration cases (`README.md`); `python -m usn.latconf run --impl COMMAND`
 - `library/`: DS-LIB-FAULT oracle format (verdict per entry, library state per scan step); the tree is generated under `USN_WORK_DIR`, never committed; needs generated inputs, no reference run (`README.md`); `python -m usn.libsuite --impl COMMAND --library DIR --queries FILE`
+- `present-trace/`: presentation timing trace cases (`README.md`); `python -m usn.presentconf run --impl COMMAND`
 - `readiness/`: readiness cases (`README.md`); `python -m usn.readyconf run --impl COMMAND`
+- `song-model-cases/`: song model validity and invariant cases (`README.md`); `python -m usn.modelconf run --impl COMMAND`
 - `scoring/`: scoring rules v0 spec, golden vectors, CLI contract (`SPEC.md`); `python -m usn.conformance scoring --impl COMMAND`
 
 Schema-only directories (no runner; reasons in `usn.confall.SCHEMA_ONLY`):
 
-- `song-model/schema-v0.json`: song model v0 (DR-IF01) as JSON Schema; its `x-usn-invariants` list the checks the schema cannot express (`usn.songmodel.INVARIANTS`).
+- `song-model/schema-v0.json`: song model v0 (DR-IF01) as JSON Schema; its `x-usn-invariants` list the checks the schema cannot express (`usn.songmodel.INVARIANTS`); cases in `song-model-cases/`.
 - `eventlog/`: product event log v0 schema, rules and example log (DR-IF10 (a)); cases in `eventlog-cases/`.
 - `frames/`: live pitch frame schema and example; cases in `frames-cases/`.
 - `i18n/`: message catalogue input of `usn.i18ncheck`.

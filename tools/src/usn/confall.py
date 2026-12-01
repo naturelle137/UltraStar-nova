@@ -5,7 +5,7 @@ DR-TV02, DR-TV03, R-27). Tooling only: no maturity credit, no product-stack choi
 no corpus, no media, no measured run. Standard library only; the per-suite runners are reused
 unchanged as subprocesses.
 
-  python -m usn.confall list                 registered suites, schema-only and unregistered directories
+  python -m usn.confall list                 registered, schema-only, unregistered
   python -m usn.confall reference            run the reference adapter of every suite
   python -m usn.confall run --config FILE    run the configured product commands
 
@@ -33,7 +33,7 @@ Prototype assumptions (open points of the specs, not decisions, not product requ
        with a reason in ``SCHEMA_ONLY``; anything else is reported as ``unregistered`` and
        fails the suite test of this module.
   A-2  A runner signals a contract mismatch with exit code 1 (without a Python traceback on
-       stderr) and any other non-zero code as a crash; the status comes from the exit code even if stdout is no JSON object.
+       stderr) and any other non-zero code as a crash; stdout does not matter for the status.
   A-3  The reference of a suite is the existing adapter of the repo; suites that need generated
        inputs (library) are ``skipped`` under ``reference``.
   A-4  Each runner gets 600 s by default (config ``timeout_s``); a hanging runner is killed with
@@ -89,7 +89,13 @@ SUITES: dict[str, Suite] = {
     "highscores": Suite("highscores", _m("usn.hsconf", "run"), f"{PY} -m usn.hsconf adapter"),
     "latcal": Suite("latcal", _m("usn.latconf", "run"), f"{PY} -m usn.latconf reference"),
     "library": Suite("library", _m("usn.libsuite"), None, reference_ok=False),
+    "present-trace": Suite(
+        "present-trace", _m("usn.presentconf", "run"), f"{PY} -m usn.presentconf reference"
+    ),
     "readiness": Suite("readiness", _m("usn.readyconf", "run"), None),  # default: reference
+    "song-model-cases": Suite(
+        "song-model-cases", _m("usn.modelconf", "run"), f"{PY} -m usn.modelconf reference"
+    ),
     "scoring": Suite(
         "scoring", _m("usn.conformance", "scoring"), f"{PY} -m usn.scoring", contract="SPEC.md"
     ),
@@ -100,7 +106,7 @@ SCHEMA_ONLY: dict[str, str] = {
     "frames": "schema and example frame; exercised through frames-cases",
     "i18n": "message catalogue input of usn.i18ncheck; no expected-result contract",
     "replay": "DS-REC-R manifest schema; replay needs the host PipeWire stack (usn-audio replay)",
-    "song-model": "song model v0 JSON Schema; exercised through the codec and scoring cases",
+    "song-model": "song model v0 JSON Schema; exercised through song-model-cases",
 }
 
 
