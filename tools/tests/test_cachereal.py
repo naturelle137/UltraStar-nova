@@ -92,7 +92,8 @@ def test_queued_and_classic_are_protected(setup):
     assert snapshot(work) == before
 
 
-def test_interruption_then_shared_owner_pinned(setup):
+@pytest.mark.parametrize("legacy", [False, True])
+def test_interruption_then_shared_owner_pinned(setup, legacy):
     work, _, store, _, usage = setup
 
     def interrupt(_key):
@@ -102,6 +103,11 @@ def test_interruption_then_shared_owner_pinned(setup):
         cachereal.execute(store, usage, 0, apply=True, hook=interrupt)
     before = {p.name: p.read_bytes() for p in (work / "stage-cache").glob("*.json")}
     assert before
+    if legacy:
+        journal = work / "cachereal-journal.json"
+        saved = json.loads(journal.read_text())
+        del saved["owners"]
+        journal.write_text(json.dumps(saved))
     usage["b"]["pinned"] = True
     result = cachereal.execute(store, usage, 0, apply=True)
     assert {p.name: p.read_bytes() for p in (work / "stage-cache").glob("*.json")} == before
