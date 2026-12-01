@@ -1,8 +1,8 @@
 {
   "id": "clock-second-clock-drifting",
-  "kind": "spec",
+  "kind": "assumption",
   "rule": "clock",
-  "source": "DR-IF06 invariant: one master clock, no independent song timer (TL-K7); derived song time is 10 ms ahead of the output position, over the 1 ms tolerance",
+  "source": "DR-IF06 invariant: one master clock, no independent song timer (TL-K7); derived song time is 10 ms ahead of the output position, over the 1 ms tolerance; audiocontract docstring: trace representation and clock, event and tolerance mappings are prototype assumptions",
   "valid": false,
   "violations": [
     {

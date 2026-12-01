@@ -1,8 +1,8 @@
 {
   "id": "valid-xrun-logged",
-  "kind": "spec",
+  "kind": "assumption",
   "rule": null,
-  "source": "DR-IF06 invariant: xruns are observable and logged; a counter increment with an xrun event and a capture gap is logged",
+  "source": "DR-IF06 invariant: xruns are observable and logged; a counter increment with an xrun event and a capture gap is logged; audiocontract docstring: trace representation and clock, event and tolerance mappings are prototype assumptions",
   "valid": true,
   "violations": []
 }

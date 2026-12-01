@@ -9,7 +9,7 @@ import pytest
 from usn import audioconf
 
 REF = [sys.executable, "-m", "usn.audioconf", "reference"]
-STUB = """
+STUB = r"""
 import json, os, sys, time
 from usn import audioconf
 mode = os.environ.get("MUTANT", "")
@@ -17,6 +17,11 @@ text = sys.stdin.read()
 if mode == "crash": sys.exit(3)
 if mode == "timeout": time.sleep(5)
 if mode == "json": print("not json"); sys.exit(0)
+if mode == "non-utf8-stdout": sys.stdout.buffer.write(b"\xff"); sys.exit(0)
+if mode == "non-utf8-stderr": sys.stderr.buffer.write(b"\xff")
+if mode == "missing-format-errors":
+    original = audioconf.audiocontract.validate
+    audioconf.audiocontract.validate = lambda text: [e for e in original(text) if "end before end of trace" not in e and "unknown record kind" not in e]
 if mode == "shape": print(json.dumps({"valid": "yes"})); sys.exit(0)
 out = audioconf.reference(text)
 if mode.startswith("drop-"):
@@ -36,7 +41,8 @@ def stub(tmp_path):
 def test_reference_passes_every_case():
     report = audioconf.run(REF)
     assert report["ok"], report["failures"]
-    assert report["spec"]["cases"] >= 5 and report["assumption"]["cases"] > report["spec"]["cases"]
+    assert report["spec"] == {"cases": 0, "failed": 0}
+    assert report["assumption"] == {"cases": 35, "failed": 0}
     assert report["cases"] == report["spec"]["cases"] + report["assumption"]["cases"]
 
 
@@ -68,6 +74,7 @@ def test_mutation_per_rule_group_fails(rule, stub, monkeypatch):
         ("crash", "crash"),
         ("timeout", "timeout"),
         ("json", "invalid-json"),
+        ("non-utf8-stdout", "invalid-json"),
         ("shape", "wrong-output"),
     ],
 )
@@ -77,6 +84,19 @@ def test_distinct_failure_kinds(mode, kind, stub, monkeypatch):
     assert not report["ok"]
     assert {f["kind"] for f in report["failures"].values()} == {kind}
     assert len(report["failures"]) == report["cases"]
+
+
+def test_non_utf8_stderr_does_not_change_success(stub, monkeypatch):
+    monkeypatch.setenv("MUTANT", "non-utf8-stderr")
+    assert audioconf.run(stub)["ok"]
+
+
+def test_mutant_missing_record_errors_fails_both_cases(stub, monkeypatch):
+    monkeypatch.setenv("MUTANT", "missing-format-errors")
+    report = audioconf.run(stub)
+    assert set(report["failures"]) == {"format-early-end", "format-unknown-record"}
+    assert report["assumption"]["failed"] == 2
+    assert report["spec"]["failed"] == 0
 
 
 def test_missing_command_is_a_crash():

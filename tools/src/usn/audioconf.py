@@ -98,10 +98,8 @@ def check_case(impl: list[str], case: dict, timeout: float) -> dict | None:
     try:
         p = subprocess.run(
             impl,
-            input=case["trace"],
+            input=case["trace"].encode("utf-8"),
             capture_output=True,
-            text=True,
-            encoding="utf-8",
             timeout=timeout,
             check=False,
         )
@@ -112,7 +110,7 @@ def check_case(impl: list[str], case: dict, timeout: float) -> dict | None:
     if p.returncode != 0:
         return _failure("crash", f"exit code {p.returncode}")
     try:
-        output = json.loads(p.stdout)
+        output = json.loads(p.stdout.decode("utf-8"))
     except (ValueError, UnicodeError):
         return _failure("invalid-json", "stdout is not one JSON document")
     got = _pairs(output)

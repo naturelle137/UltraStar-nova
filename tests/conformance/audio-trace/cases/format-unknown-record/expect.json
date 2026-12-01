@@ -1,0 +1,13 @@
+{
+  "id": "format-unknown-record",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0 (audiocontract docstring): records after start are samples or the final end",
+  "valid": false,
+  "violations": [
+    {
+      "line": 3,
+      "rule": "format"
+    }
+  ]
+}

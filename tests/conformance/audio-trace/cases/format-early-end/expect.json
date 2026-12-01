@@ -1,0 +1,13 @@
+{
+  "id": "format-early-end",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0 (audiocontract docstring): end must be the final record",
+  "valid": false,
+  "violations": [
+    {
+      "line": 3,
+      "rule": "format"
+    }
+  ]
+}
