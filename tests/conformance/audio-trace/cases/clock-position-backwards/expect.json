@@ -1,0 +1,13 @@
+{
+  "id": "clock-position-backwards",
+  "kind": "assumption",
+  "rule": "clock",
+  "source": "audiocontract docstring: song position moves back by more than 1 ms tolerance; even a logged discontinuity cannot rewind it",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "clock"
+    }
+  ]
+}

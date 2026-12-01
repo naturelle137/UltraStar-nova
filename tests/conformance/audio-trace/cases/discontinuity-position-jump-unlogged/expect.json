@@ -1,0 +1,13 @@
+{
+  "id": "discontinuity-position-jump-unlogged",
+  "kind": "spec",
+  "rule": "discontinuity",
+  "source": "DR-IF06 invariant: discontinuities are logged; a +0.05 s position jump without an event is not",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "discontinuity"
+    }
+  ]
+}

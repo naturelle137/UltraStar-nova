@@ -1,0 +1,8 @@
+{
+  "id": "valid-within-tolerance",
+  "kind": "assumption",
+  "rule": null,
+  "source": "audiocontract docstring: clock tolerance 1 ms; derived differs from position by 0.9 ms",
+  "valid": true,
+  "violations": []
+}

@@ -1,0 +1,13 @@
+{
+  "id": "format-missing-end",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0: the trace ends with an end record; the violation is reported after the last line",
+  "valid": false,
+  "violations": [
+    {
+      "line": 6,
+      "rule": "format"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "id": "valid-playing",
+  "kind": "spec",
+  "rule": null,
+  "source": "docs/development/development-roadmap.md DR-IF06 outputs: song position on the output clock with device timestamps advances with device time",
+  "valid": true,
+  "violations": []
+}

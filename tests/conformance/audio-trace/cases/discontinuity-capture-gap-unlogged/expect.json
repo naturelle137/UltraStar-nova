@@ -1,0 +1,13 @@
+{
+  "id": "discontinuity-capture-gap-unlogged",
+  "kind": "assumption",
+  "rule": "discontinuity",
+  "source": "syncdrop P-3: a capture timestamp interval off the period by more than half a period is a discontinuity; the 30 ms gap at 10 ms cadence is unlogged",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "discontinuity"
+    }
+  ]
+}

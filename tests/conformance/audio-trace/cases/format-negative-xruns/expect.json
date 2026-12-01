@@ -1,0 +1,13 @@
+{
+  "id": "format-negative-xruns",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0: xruns is a nonnegative cumulative integer",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "format"
+    }
+  ]
+}

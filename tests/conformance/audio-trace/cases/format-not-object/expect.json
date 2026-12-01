@@ -1,0 +1,17 @@
+{
+  "id": "format-not-object",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0: every line is a JSON object; the skipped sample also leaves a 20 ms capture gap at line 4",
+  "valid": false,
+  "violations": [
+    {
+      "line": 3,
+      "rule": "format"
+    },
+    {
+      "line": 4,
+      "rule": "discontinuity"
+    }
+  ]
+}

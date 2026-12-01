@@ -1,0 +1,8 @@
+{
+  "id": "valid-discontinuity-logged",
+  "kind": "spec",
+  "rule": null,
+  "source": "DR-IF06 invariant: discontinuities are observable and logged; a +0.05 s position jump with a discontinuity event is logged",
+  "valid": true,
+  "violations": []
+}

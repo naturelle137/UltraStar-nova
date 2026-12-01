@@ -1,0 +1,13 @@
+{
+  "id": "format-missing-field",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "DR-IF06 outputs capture timestamps; a sample without capture_s is invalid",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "format"
+    }
+  ]
+}

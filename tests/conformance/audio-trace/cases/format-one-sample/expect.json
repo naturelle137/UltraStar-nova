@@ -1,0 +1,13 @@
+{
+  "id": "format-one-sample",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0: at least two samples (intervals need a predecessor); reported at the last line",
+  "valid": false,
+  "violations": [
+    {
+      "line": 3,
+      "rule": "format"
+    }
+  ]
+}

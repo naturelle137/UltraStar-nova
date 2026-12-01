@@ -1,0 +1,13 @@
+{
+  "id": "clock-second-clock-drifting",
+  "kind": "spec",
+  "rule": "clock",
+  "source": "DR-IF06 invariant: one master clock, no independent song timer (TL-K7); derived song time is 10 ms ahead of the output position, over the 1 ms tolerance",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "clock"
+    }
+  ]
+}

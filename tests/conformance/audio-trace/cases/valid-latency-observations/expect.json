@@ -1,0 +1,8 @@
+{
+  "id": "valid-latency-observations",
+  "kind": "assumption",
+  "rule": null,
+  "source": "audiocontract docstring: reported and measured latency are observations, not accuracy claims",
+  "valid": true,
+  "violations": []
+}
