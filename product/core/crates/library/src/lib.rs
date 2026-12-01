@@ -38,6 +38,11 @@ fn is_txt(name: &str) -> bool {
     name.len() > 4 && name.get(name.len() - 4..).is_some_and(|e| e.eq_ignore_ascii_case(".txt"))
 }
 
+fn is_audio(name: &str) -> bool {
+    let n = name.to_lowercase();
+    [".mp3", ".wav", ".flac"].iter().any(|e| n.ends_with(e))
+}
+
 /// True when following the symlink chain from `p` never ends (self or cyclic link).
 fn link_loop(p: &Path) -> bool {
     let mut cur = p.to_path_buf();
@@ -125,35 +130,25 @@ fn evaluate(dir: &Path, path: String, txt_name: &str, names: &[(String, bool)]) 
     e.artist = info.artist.clone();
     e.title = info.title.clone();
     if !info.audio.is_empty() {
-        let audio_found = match probe(dir, &info.audio) {
-            Probe::Ok => true,
-            Probe::Missing => {
-                push(&mut e.reasons, "LIB-AUDIO-MISSING");
-                false
-            }
-            Probe::Empty => {
-                push(&mut e.reasons, "LIB-AUDIO-EMPTY");
-                true
-            }
-            Probe::Unreadable => {
-                push(&mut e.reasons, "LIB-FILE-UNREADABLE");
-                true
-            }
-        };
-        if info.optional_refs.iter().any(|r| matches!(probe(dir, r), Probe::Missing)) {
-            push(&mut e.reasons, "LIB-REF-MISSING");
+        match probe(dir, &info.audio) {
+            Probe::Ok => {}
+            Probe::Missing => push(&mut e.reasons, "LIB-AUDIO-MISSING"),
+            Probe::Empty => push(&mut e.reasons, "LIB-AUDIO-EMPTY"),
+            Probe::Unreadable => push(&mut e.reasons, "LIB-FILE-UNREADABLE"),
         }
-        // Leftover files are only named once the audio reference resolves: with the audio
-        // missing, the folder's files cannot be told from the song's own.
-        let refs: HashSet<&str> = std::iter::once(info.audio.as_str())
-            .chain(info.optional_refs.iter().chain(&info.other_refs).map(String::as_str))
-            .collect();
-        for (name, is_link_dir) in names.iter().filter(|_| audio_found) {
-            if *is_link_dir {
-                push(&mut e.reasons, "LIB-SYMLINK-LOOP-SKIPPED");
-            } else if !is_txt(name) && !refs.contains(name.as_str()) {
-                push(&mut e.reasons, "LIB-EXTRA-FILE");
-            }
+    }
+    if info.optional_refs.iter().any(|r| matches!(probe(dir, r), Probe::Missing)) {
+        push(&mut e.reasons, "LIB-REF-MISSING");
+    }
+    // Leftover files: neither the song's `.txt`, a referenced file nor an MP3/WAV/FLAC file.
+    let refs: HashSet<&str> = std::iter::once(info.audio.as_str())
+        .chain(info.optional_refs.iter().chain(&info.other_refs).map(String::as_str))
+        .collect();
+    for (name, is_link_dir) in names {
+        if *is_link_dir {
+            push(&mut e.reasons, "LIB-SYMLINK-LOOP-SKIPPED");
+        } else if name != txt_name && !is_audio(name) && !refs.contains(name.as_str()) {
+            push(&mut e.reasons, "LIB-EXTRA-FILE");
         }
     }
     e.valid = !e.reasons.iter().any(|r| if r.starts_with("RC-") { txt::is_fatal(r) } else { lib_fatal(r) });
@@ -192,14 +187,18 @@ fn walk(dir: &Path, rel: &str, out: &mut Vec<Entry>) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Scan `root`: one entry per song folder (a folder holding a `.txt`), sorted by path. Valid
-/// songs sharing artist and title with an earlier path carry `LIB-DUPLICATE`.
+/// Scan `root`: one entry per song folder (a folder holding a `.txt`), sorted by path. Songs
+/// whose `.txt` the codec accepts (also with a fatal file-level fault such as missing audio)
+/// sharing artist and title with an earlier path carry `LIB-DUPLICATE`.
 pub fn scan(root: &Path) -> Result<Vec<Entry>, String> {
     let mut out = Vec::new();
     walk(root, "", &mut out).map_err(|e| format!("{}: {e}", root.display()))?;
     out.sort_by(|a, b| a.path.cmp(&b.path));
     let mut seen = HashSet::new();
-    for e in out.iter_mut().filter(|e| e.valid && !e.title.is_empty()) {
+    let accepted = |e: &Entry| {
+        !e.title.is_empty() && !e.reasons.iter().any(|r| r.starts_with("RC-") && txt::is_fatal(r))
+    };
+    for e in out.iter_mut().filter(|e| accepted(e)) {
         if !seen.insert((fold::fold(&e.artist), fold::fold(&e.title))) {
             push(&mut e.reasons, "LIB-DUPLICATE");
         }
