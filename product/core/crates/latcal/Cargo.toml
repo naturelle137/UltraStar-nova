@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-latcal"
+version = "0.1.0"
+edition = "2021"
+description = "Latency calibration offset estimator for the UltraStar nova core (ML-C18, DR-IF06); std only"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_latcal"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-latcal"
+path = "src/main.rs"
+
+[dependencies]
