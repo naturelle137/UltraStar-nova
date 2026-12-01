@@ -1307,7 +1307,7 @@ The `Depends on` column of §4.1 (= `depends_on` in §4.2) is authoritative; the
 | ID | Chain | WPs | Marker |
 |---|---|---|---|
 | M1-CP-A | Product path (stack → playable loop) | 02 → 03 → {23, 32, 05} → {33 ∥ 35} → 37 → 52 → 54 → 56 → 57 → 61; feeders 28 → 33/35; 11 → 54. Slices need the usable wrapper (23), not the KPI-11 evidence run (25). | [HYPOTHESIS] 8 edges to the playable loop (57) |
-| M1-CP-B | ML-T1 path | 02 → 03 → 05 → 09 → 11 → 16 → {15, 17, 21} → 22 → 47 → {49 ∥ 50}; 12 → 14 (after #269, #270, #271) → 22; B-CAL branch 03 → 23 → 25 → 27 and {23, 29} → 26 → 27 (independent of 47); 47 → 41; → 61 | [HYPOTHESIS] 10 edges to 61 via 47 → 49/50; dominated by OQ-03 timing and research/qa latency |
+| M1-CP-B | ML-T1 path | 02 → 03 → 05 → 09 → 11 → 16 → {15, 17, 21} → 22 → 47 → {49 ∥ 50}; 12 → 14 (after #269, #270, #271) → 22; B-CAL branch 03 → 23 → 25 → 27 and {23, 29} → 26 → 27 (independent of 47); 47 → 41; → 61 | [HYPOTHESIS] 10 edges to 61 via 47 → 49/50; dominated by reference screening and research/qa latency |
 | M1-CP-L | Research/qa latency (R-34) | 13 of the 37 WPs are research/qa, 7 of them on CP-B (14, 22, 25, 27, 47, 49, 50). Each is pulled by the issue puller after its dependencies merge and its PR is monitored automatically, so latency is the job and review time, not cto cycles. | [HYPOTHESIS] |
 | M1-CP-U | Largest uncertainties | Corpus reference quality (CP-B); DR-EX02 gates and the OQ-25 window (CP-A); KPI-11 (a) on the host (B-CAL path) | [HYPOTHESIS] |
 
@@ -1414,7 +1414,7 @@ Typical wave sequence [HYPOTHESIS]: W0 {01, 02, 28, 29} → W1 {03} → W2 {05, 
 | M1-V4 | Registers reviewed (open risks, OQ "needed by" for the next milestone, TD triggers); defaulted OB-01 items listed. | [SOURCE GOV-RK1, GOV-ES6] |
 | M1-V5 | Critical-path re-assessment (SR-U1) and owner inputs due for M2 (SR §6.1) written into the exit report. | [SOURCE SR-U1, GOV-RP2] |
 | M1-V6 | Exit PR declares scope `exit`; reviewer applies GOV-RV3; evidence-validity breaches block (GOV-HQ3). Merge = ML-T1 reached and M1 closed. | [SOURCE GOV-V3, GOV-HQ3] |
-| M1-V7 | Next cto cycle: GOV-FB3 doc updates (DR §12 consumed rows, SR-U1), M2 plan if not yet written (GOV-P2). Under RP-01 the exit report states "plan close without ML-T1". | [SOURCE GOV-P2, GOV-FB3] |
+| M1-V7 | Next cto cycle: GOV-FB3 doc updates (DR §12 consumed rows, SR-U1), M2 plan if not yet written (GOV-P2). | [SOURCE GOV-P2, GOV-FB3] |
 
 ## 11. Re-planning triggers
 

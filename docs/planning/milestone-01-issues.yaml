@@ -348,8 +348,8 @@ work_packages:
   priority_rank_in_project: 7
   depends_on:
   - WP-M1-12
-  delivery: cto-enqueue
-  backlog_state: hold
+  delivery: issue-puller
+  backlog_state: planned
   backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
@@ -366,7 +366,7 @@ work_packages:
     - gate-c/v1 frozen with seed and procedure version after #269, #270 and #271 merge; classify both RC-TXT-NOTE-ORDER cases without editing corpus files; exclude flagged or unknown GAP/BPM references pending independent resolution
 
     ### HQ job kind
-    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    qa  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-12, #269, #270, #271 (GitHub blocked-by)
@@ -544,8 +544,8 @@ work_packages:
   - WP-M1-15
   - WP-M1-17
   - WP-M1-21
-  delivery: cto-enqueue
-  backlog_state: hold
+  delivery: issue-puller
+  backlog_state: planned
   backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
@@ -561,7 +561,7 @@ work_packages:
     - No held-out data used beyond split creation (M1-R5); stored outputs allow GOV-RV2 recomputation
 
     ### HQ job kind
-    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    qa  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-14 (GitHub blocked-by)
@@ -1027,8 +1027,8 @@ work_packages:
   - WP-M1-38
   - WP-M1-22
   - WP-M1-07
-  delivery: cto-enqueue
-  backlog_state: hold
+  delivery: issue-puller
+  backlog_state: planned
   backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
@@ -1043,7 +1043,7 @@ work_packages:
     - DS-DEV only (KPI-G40, M1-R5); procedure per VM-08 incl. its SP-K6.S margin hypothesis; KPI-G42 stamps; recompute possible
 
     ### HQ job kind
-    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    qa  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-38 (GitHub blocked-by)
@@ -1188,8 +1188,8 @@ work_packages:
   - WP-M1-17
   - WP-M1-29
   - WP-M1-25
-  delivery: cto-enqueue
-  backlog_state: hold
+  delivery: issue-puller
+  backlog_state: planned
   backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
@@ -1206,7 +1206,7 @@ work_packages:
     - Indicative RC-SIM runs valid (PID-in-scope); CPU-only result present; no weights committed
 
     ### HQ job kind
-    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    research  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-22 (GitHub blocked-by)
@@ -1230,8 +1230,8 @@ work_packages:
   depends_on:
   - WP-M1-47
   - WP-M1-17
-  delivery: cto-enqueue
-  backlog_state: hold
+  delivery: issue-puller
+  backlog_state: planned
   backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
@@ -1246,7 +1246,7 @@ work_packages:
     - L1 met per maturity-levels.md §5 ML-C12 L1; metrics via WP-M1-17; KPI-G42 stamps; DS-DEV only
 
     ### HQ job kind
-    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    research  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-47 (GitHub blocked-by)
@@ -1268,8 +1268,8 @@ work_packages:
   depends_on:
   - WP-M1-47
   - WP-M1-17
-  delivery: cto-enqueue
-  backlog_state: hold
+  delivery: issue-puller
+  backlog_state: planned
   backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
@@ -1284,7 +1284,7 @@ work_packages:
     - L1 met per maturity-levels.md §5 ML-C13 L1; per-language results; no lyrics in any committed file
 
     ### HQ job kind
-    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    research  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-47 (GitHub blocked-by)
