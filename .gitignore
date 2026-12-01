@@ -62,3 +62,7 @@ runs/
 !/assets/brand/**/*.jpeg
 !/assets/brand/**/*.webp
 # UltraStar song .txt files (#BPM: header) are blocked by scripts/check.sh (d); allowed only under tests/fixtures/
+
+# Product build output (Godot import cache, built extension)
+product/godot/.godot/
+product/godot/bin/

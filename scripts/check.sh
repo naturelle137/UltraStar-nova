@@ -72,6 +72,14 @@ else
   fail=1
 fi
 
+echo "== (g) Product: build, Rust tests, headless tests"
+if [ "${USN_SKIP_PRODUCT:-}" = "1" ]; then
+  # Only the CI job "checks" sets this: the CI job "product" runs scripts/product-check.sh itself.
+  echo "SKIPPED (USN_SKIP_PRODUCT=1): covered by the CI job 'product'"
+else
+  scripts/product-check.sh || fail=1
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "check.sh: FAILED" >&2
   exit 1
