@@ -1,0 +1,208 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! Song library scan, verdicts and search index (ML-C5). Pure Rust, std only, no Godot
+//! dependency (ADR-0028). Verdict rules and reason codes: tests/conformance/library/README.md.
+//! A scan only reads: it never writes into the song folder.
+
+pub mod fold;
+mod foldtab;
+pub mod index;
+pub mod json;
+mod legacy;
+pub mod search;
+pub mod txt;
+
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+
+/// One song folder of the library.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    /// Folder path relative to the scan root, `/`-separated.
+    pub path: String,
+    pub valid: bool,
+    pub reasons: Vec<String>,
+    pub artist: String,
+    pub title: String,
+}
+
+fn lib_fatal(code: &str) -> bool {
+    matches!(
+        code,
+        "LIB-AUDIO-MISSING" | "LIB-AUDIO-EMPTY" | "LIB-FILE-UNREADABLE" | "LIB-SYMLINK-LOOP"
+    )
+}
+
+fn is_txt(name: &str) -> bool {
+    name.len() > 4 && name.get(name.len() - 4..).is_some_and(|e| e.eq_ignore_ascii_case(".txt"))
+}
+
+/// True when following the symlink chain from `p` never ends (self or cyclic link).
+fn link_loop(p: &Path) -> bool {
+    let mut cur = p.to_path_buf();
+    let mut seen = HashSet::new();
+    for _ in 0..40 {
+        match fs::symlink_metadata(&cur) {
+            Ok(m) if m.file_type().is_symlink() => {}
+            _ => return false,
+        }
+        if !seen.insert(cur.clone()) {
+            return true;
+        }
+        let Ok(target) = fs::read_link(&cur) else { return false };
+        cur = cur.parent().map_or(target.clone(), |d| d.join(&target));
+    }
+    true
+}
+
+#[cfg(unix)]
+fn no_read_bits(m: &fs::Metadata) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    m.permissions().mode() & 0o444 == 0 // the mode defines the case, also as root
+}
+
+#[cfg(not(unix))]
+fn no_read_bits(_: &fs::Metadata) -> bool {
+    false
+}
+
+/// A relative file name inside the song folder (no `..`, no absolute path).
+fn inside(dir: &Path, name: &str) -> Option<PathBuf> {
+    let rel = Path::new(name);
+    rel.components().all(|c| matches!(c, Component::Normal(_))).then(|| dir.join(rel))
+}
+
+/// Reason for a referenced file that must exist (`audio`) or may be absent.
+enum Probe {
+    Ok,
+    Missing,
+    Empty,
+    Unreadable,
+}
+
+fn probe(dir: &Path, name: &str) -> Probe {
+    let Some(p) = inside(dir, name) else { return Probe::Missing };
+    match fs::metadata(&p) {
+        Ok(m) if m.is_dir() => Probe::Missing,
+        Ok(m) if no_read_bits(&m) => Probe::Unreadable,
+        Ok(m) if m.len() == 0 => Probe::Empty,
+        Ok(_) => Probe::Ok,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && !link_loop(&p) => Probe::Missing,
+        Err(_) => Probe::Unreadable,
+    }
+}
+
+fn push(reasons: &mut Vec<String>, code: &str) {
+    if !reasons.iter().any(|r| r == code) {
+        reasons.push(code.to_string());
+    }
+}
+
+fn evaluate(dir: &Path, path: String, txt_name: &str, names: &[(String, bool)]) -> Entry {
+    let mut e = Entry { path, valid: true, reasons: Vec::new(), artist: String::new(), title: String::new() };
+    let txt_path = dir.join(txt_name);
+    let data = if link_loop(&txt_path) {
+        push(&mut e.reasons, "LIB-SYMLINK-LOOP");
+        None
+    } else {
+        match fs::metadata(&txt_path) {
+            Ok(m) if !no_read_bits(&m) => fs::read(&txt_path).ok(),
+            _ => None,
+        }
+    };
+    let Some(data) = data else {
+        if e.reasons.is_empty() {
+            push(&mut e.reasons, "LIB-FILE-UNREADABLE");
+        }
+        e.valid = false;
+        return e;
+    };
+    let info = txt::check(&data);
+    for r in &info.reasons {
+        push(&mut e.reasons, r);
+    }
+    e.artist = info.artist.clone();
+    e.title = info.title.clone();
+    if !info.audio.is_empty() {
+        let audio_found = match probe(dir, &info.audio) {
+            Probe::Ok => true,
+            Probe::Missing => {
+                push(&mut e.reasons, "LIB-AUDIO-MISSING");
+                false
+            }
+            Probe::Empty => {
+                push(&mut e.reasons, "LIB-AUDIO-EMPTY");
+                true
+            }
+            Probe::Unreadable => {
+                push(&mut e.reasons, "LIB-FILE-UNREADABLE");
+                true
+            }
+        };
+        if info.optional_refs.iter().any(|r| matches!(probe(dir, r), Probe::Missing)) {
+            push(&mut e.reasons, "LIB-REF-MISSING");
+        }
+        // Leftover files are only named once the audio reference resolves: with the audio
+        // missing, the folder's files cannot be told from the song's own.
+        let refs: HashSet<&str> = std::iter::once(info.audio.as_str())
+            .chain(info.optional_refs.iter().chain(&info.other_refs).map(String::as_str))
+            .collect();
+        for (name, is_link_dir) in names.iter().filter(|_| audio_found) {
+            if *is_link_dir {
+                push(&mut e.reasons, "LIB-SYMLINK-LOOP-SKIPPED");
+            } else if !is_txt(name) && !refs.contains(name.as_str()) {
+                push(&mut e.reasons, "LIB-EXTRA-FILE");
+            }
+        }
+    }
+    e.valid = !e.reasons.iter().any(|r| if r.starts_with("RC-") { txt::is_fatal(r) } else { lib_fatal(r) });
+    e
+}
+
+fn walk(dir: &Path, rel: &str, out: &mut Vec<Entry>) -> std::io::Result<()> {
+    let mut files: Vec<(String, bool)> = Vec::new(); // (name, symlink to directory or cyclic)
+    let mut dirs: Vec<String> = Vec::new();
+    for item in fs::read_dir(dir)? {
+        let item = item?;
+        let name = item.file_name().to_string_lossy().into_owned();
+        let ft = item.file_type()?;
+        if ft.is_dir() {
+            dirs.push(name);
+        } else if ft.is_symlink() {
+            let p = dir.join(&name);
+            let skipped = link_loop(&p) && !is_txt(&name) || fs::metadata(&p).is_ok_and(|m| m.is_dir());
+            files.push((name, skipped));
+        } else {
+            files.push((name, false));
+        }
+    }
+    files.sort();
+    dirs.sort();
+    if !rel.is_empty() {
+        if let Some((txt_name, _)) = files.iter().find(|(n, _)| is_txt(n)) {
+            out.push(evaluate(dir, rel.to_string(), txt_name, &files));
+        }
+    }
+    for d in dirs {
+        let sub = if rel.is_empty() { d.clone() } else { format!("{rel}/{d}") };
+        // An unreadable sub folder is skipped, not fatal for the library.
+        let _ = walk(&dir.join(&d), &sub, out);
+    }
+    Ok(())
+}
+
+/// Scan `root`: one entry per song folder (a folder holding a `.txt`), sorted by path. Valid
+/// songs sharing artist and title with an earlier path carry `LIB-DUPLICATE`.
+pub fn scan(root: &Path) -> Result<Vec<Entry>, String> {
+    let mut out = Vec::new();
+    walk(root, "", &mut out).map_err(|e| format!("{}: {e}", root.display()))?;
+    out.sort_by(|a, b| a.path.cmp(&b.path));
+    let mut seen = HashSet::new();
+    for e in out.iter_mut().filter(|e| e.valid && !e.title.is_empty()) {
+        if !seen.insert((fold::fold(&e.artist), fold::fold(&e.title))) {
+            push(&mut e.reasons, "LIB-DUPLICATE");
+        }
+    }
+    Ok(out)
+}
