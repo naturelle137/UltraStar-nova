@@ -9,9 +9,11 @@ One command for all suites: `uv run --project tools python -m usn.confall list|r
 - `browse/`: library browse cases (`README.md`); `python -m usn.browseconf run --impl COMMAND`
 - `codec/`: classic `.txt` codec cases, variant and reason-code catalogues, CLI contract (`README.md`); `python -m usn.conformance codec --impl COMMAND`
 - `collections/`: collection cases (`README.md`); `python -m usn.collconf run --impl COMMAND`
+- `corrections/`: song correction and re-import cases (`README.md`); `python -m usn.corrconf run --impl COMMAND`
 - `eventlog-cases/`: product event log and TL-K2 cases (`README.md`); `python -m usn.eventconf run --impl COMMAND`
 - `frames-cases/`: live pitch frame stream cases (`README.md`); `python -m usn.frameconf run --impl COMMAND`
 - `highscores/`: highscore store cases (`README.md`); `python -m usn.hsconf run --impl COMMAND`
+- `i18n-format/`: locale formatting and lookup cases (`README.md`); `python -m usn.i18nconf run --impl COMMAND`
 - `latcal/`: latency calibration cases (`README.md`); `python -m usn.latconf run --impl COMMAND`
 - `library/`: DS-LIB-FAULT oracle format (verdict per entry, library state per scan step); the tree is generated under `USN_WORK_DIR`, never committed; needs generated inputs, no reference run (`README.md`); `python -m usn.libsuite --impl COMMAND --library DIR --queries FILE`
 - `present-trace/`: presentation timing trace cases (`README.md`); `python -m usn.presentconf run --impl COMMAND`

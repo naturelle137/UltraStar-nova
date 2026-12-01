@@ -80,6 +80,7 @@ SUITES: dict[str, Suite] = {
     "browse": Suite("browse", _m("usn.browseconf", "run"), f"{PY} -m usn.browseconf adapter"),
     "codec": Suite("codec", _m("usn.conformance", "codec"), f"{PY} -m usn.codec"),
     "collections": Suite("collections", _m("usn.collconf", "run"), f"{PY} -m usn.collconf adapter"),
+    "corrections": Suite("corrections", _m("usn.corrconf", "run"), f"{PY} -m usn.corrconf adapter"),
     "eventlog-cases": Suite(
         "eventlog-cases", _m("usn.eventconf", "run"), f"{PY} -m usn.eventconf reference"
     ),
@@ -87,6 +88,9 @@ SUITES: dict[str, Suite] = {
         "frames-cases", _m("usn.frameconf", "run"), f"{PY} -m usn.frameconf reference"
     ),
     "highscores": Suite("highscores", _m("usn.hsconf", "run"), f"{PY} -m usn.hsconf adapter"),
+    "i18n-format": Suite(
+        "i18n-format", _m("usn.i18nconf", "run"), f"{PY} -m usn.i18nconf reference"
+    ),
     "latcal": Suite("latcal", _m("usn.latconf", "run"), f"{PY} -m usn.latconf reference"),
     "library": Suite("library", _m("usn.libsuite"), None, reference_ok=False),
     "present-trace": Suite(
