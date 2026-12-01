@@ -4,6 +4,8 @@
 
 import hashlib
 import json
+import shutil
+import subprocess
 
 import numpy as np
 import pytest
@@ -94,10 +96,38 @@ def test_ambiguous_periodic_pulse_is_never_ok_or_flagged_silently():
     assert r["verdict"] != "ok"
 
 
-def test_read_mono_rejects_non_wav(tmp_path):
+def test_read_mono_rejects_garbage(tmp_path):
     p = tmp_path / "a.mp3"
     p.write_bytes(b"ID3\x00" * 100)
     assert refscreen.read_mono(p) is None
+
+
+def test_read_mono_ffmpeg_missing_or_failing(tmp_path, monkeypatch, truth, audio):
+    p = tmp_path / "a.mp3"
+    p.write_bytes(b"x")
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    assert refscreen.read_mono(p) is None
+
+    def boom(*a, **k):
+        raise subprocess.TimeoutExpired("ffmpeg", 1)
+
+    monkeypatch.setattr(refscreen.subprocess, "run", boom)
+    assert refscreen._decode_ffmpeg(p) is None
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
+@pytest.mark.parametrize("ext", ["mp3", "flac", "m4a"])
+def test_compressed_audio_is_screened(tmp_path, truth, audio, ext):
+    wav = tmp_path / "a.wav"
+    _write_wav(wav, audio)
+    out = tmp_path / f"a.{ext}"
+    subprocess.run(["ffmpeg", "-v", "error", "-i", str(wav), str(out)], check=True)
+    x, rate = refscreen.read_mono(out)
+    assert rate == refscreen.DECODE_RATE
+    assert refscreen.evaluate(list(truth), x, rate, CFG)["verdict"] == "ok"
+    r = refscreen.evaluate(list(truth + 3.0), x, rate, CFG)
+    assert r["verdict"] == "flagged" and r["reasons"] == ["RC-REF-GAP"]
+    assert sorted(tmp_path.iterdir()) == sorted([wav, out])  # nothing else written
 
 
 def _write_wav(path, x):
