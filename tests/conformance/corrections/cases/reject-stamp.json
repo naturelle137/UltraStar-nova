@@ -1,0 +1,23 @@
+{
+ "id": "reject-stamp",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): the model has an empty preparation stamp",
+ "model": "no-stamp",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-STAMP",
+   "operation": "offset",
+   "value": 0.25
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

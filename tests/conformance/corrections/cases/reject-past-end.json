@@ -1,0 +1,23 @@
+{
+ "id": "reject-past-end",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): offset 1.5 s puts note 2 at 3.0-3.25 s, end_s is 3",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-PAST-END",
+   "operation": "offset",
+   "value": 1.5
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}
