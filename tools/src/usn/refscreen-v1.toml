@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Reference GAP/BPM plausibility screen parameters (SP-C3, ADR-0012). FROZEN: a change is a new file
+# refscreen-vN.toml, never an edit (tests pin the sha256). Calibrated on synthetic known-positive,
+# negative and ambiguous songs only (tests/test_refscreen.py), never on candidate or player output.
+# All values are [PROPOSAL] (hoshin-song-processing.md SP-C3: screening criteria).
+procedure = "refscreen/1"
+
+[audio]
+hop_s = 0.005              # onset-novelty resolution of the RMS envelope
+smooth_s = 0.02            # novelty smoothing (triangular window) = onset tolerance of the score
+
+[search]
+offset_max_s = 20.0        # GAP error searched in -max..+max seconds
+declared_tol_s = 0.12      # |offset| up to this counts as "the declared GAP"
+scales = [0.5, 0.6667, 0.75, 0.8, 0.9, 1.25, 1.3333, 1.5, 2.0]   # coarse BPM-error ratios
+fine_scale_max = 0.06      # fine BPM-error ratios 1 +- fine_scale_max ...
+fine_scale_step = 0.0025   # ... in this step
+scale_tol = 0.004          # |scale - 1| up to this counts as "the declared BPM"
+
+[verdict]
+min_notes = 20             # fewer onsets: unknown
+min_audio_s = 10.0
+z_min = 12.0               # peak (sigma over the offset window); chance maximum over the search stayed below 10 (12 seeds)
+alt_ratio = 1.5            # flagged: alternative peak >= alt_ratio x declared peak ...
+alt_margin = 2.0           # ... and at least this many sigma above it

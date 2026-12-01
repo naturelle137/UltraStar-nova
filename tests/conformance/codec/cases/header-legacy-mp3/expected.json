@@ -149,7 +149,7 @@
     "source": {
       "format": "ultrastar-txt",
       "format_version": null,
-      "encoding": "cp1252"
+      "encoding": "utf-8"
     }
   }
 }

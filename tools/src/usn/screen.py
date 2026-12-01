@@ -33,6 +33,8 @@ REASONS = {
     "RC-SCR-PITCH-RANGE": "normal/golden pitch outside [notes] range or span too wide",
     "RC-SCR-DURATION-LONGER": "last note ends later than the audio plus [duration] tolerance_s",
     "RC-SCR-DURATION-SHORT": "last note ends before [duration] min_coverage of the audio",
+    "RC-SCR-REF-FLAGGED": "usn.refscreen flagged the reference GAP/BPM as wrong (unresolved)",
+    "RC-SCR-REF-UNKNOWN": "usn.refscreen could not verify the reference GAP/BPM (unresolved)",
 }
 
 
@@ -83,8 +85,15 @@ def screen_song(rec: dict, model: dict | None, reasons: list[codec.Reason], cfg:
     return codes
 
 
-def screen(recs: list[dict], parse: Callable[[dict], codec.Result | None], cfg: dict) -> dict:
-    """Screen manifest records; `parse(rec)` re-parses the song's .txt (None = unreadable)."""
+def screen(
+    recs: list[dict],
+    parse: Callable[[dict], codec.Result | None],
+    cfg: dict,
+    refs: dict[str, dict] | None = None,
+) -> dict:
+    """Screen manifest records; `parse(rec)` re-parses the song's .txt (None = unreadable).
+
+    `refs` (usn.refscreen verdicts by id): flagged/unknown/missing references are excluded."""
     kept, excluded, dups = [], {}, 0
     for rec in sorted(recs, key=lambda r: (r["id"] or "", r["txt"])):
         if rec["id"] is None:  # unreadable .txt: no id, cannot be listed; counted below
@@ -94,6 +103,10 @@ def screen(recs: list[dict], parse: Callable[[dict], codec.Result | None], cfg: 
             continue
         res = parse(rec)
         codes = screen_song(rec, res and res.model, res.reasons if res else [], cfg)
+        if refs is not None and "RC-SCR-PARSE-FATAL" not in codes:
+            v = refs.get(rec["id"], {}).get("verdict")
+            if v != "ok":
+                codes.append("RC-SCR-REF-FLAGGED" if v == "flagged" else "RC-SCR-REF-UNKNOWN")
         if codes:
             excluded[rec["id"]] = codes
         else:
@@ -154,18 +167,24 @@ def corpus_parser(root: Path) -> Callable[[dict], codec.Result | None]:
     return parse
 
 
-def run(version: str, manifest: Path) -> dict:
+def run(version: str, manifest: Path, refscreen_file: Path | None = None) -> dict:
     """Screen the corpus and freeze docs/evidence/splits/cur-<version>.json."""
     cfg, cfg_sha = load_config(version)
     recs, man_sha = corpus.load_manifest(manifest)
     root = resolve("USN_CORPUS_DIR")
     if not root.is_dir():
         raise CorpusError("USN_CORPUS_DIR is not a directory")
-    result = screen(recs, corpus_parser(root), cfg)
+    refs = None
+    if refscreen_file:
+        from usn import refscreen  # noqa: PLC0415  (refscreen imports corpus)
+
+        refs = refscreen.load_verdicts(refscreen_file)
+    result = screen(recs, corpus_parser(root), cfg, refs)
     if not result["ids"]:
         raise CorpusError("no song passes the screening")
     doc = {"version": version, "procedure": cfg["procedure"], "config_sha256": cfg_sha}
     doc |= {"manifest_sha256": man_sha, "reasons": REASONS} | result
+    doc["refscreen_applied"] = refs is not None
     doc["residual_bias_note_template"] = bias_note(result, version)
     name = f"cur-{version}.json"
     corpus.write_frozen(corpus.SPLIT_DIR / name, doc)
