@@ -1192,7 +1192,7 @@ absorbs:
 traces: DR-N18, DR-IF01, DR-IF02, DR-IF06, DR-IF09, DR-AP03, DR-AP04, ADR-0015 a, ADR-0020, ML-C5 L1, ML-C1 L1, TL-K7, R-27
 goal: A DS-FIX song plays end-to-end, read only through the song model with codec behaviour pinned to the shared conformance suite, and displayed from the audio clock.
 deliverables:
-- product song model (schema v0) + classic-codec subset, or direct reuse of the Python reference (ADR-0020); conformance runner integration (recorded subset; rest flagged unsupported with reason codes); TD row if logic is duplicated (payoff trigger DR-N20)
+- Rust product song model (schema v0) + classic-codec subset (ADR-0028); conformance runner integration (recorded subset; rest flagged unsupported with reason codes); TD row if logic is duplicated (payoff trigger DR-N20)
 - audio playback via the stack's audio library; song time from the audio output clock; lyrics + note highway on the iGPU; presentation timestamps and xruns into the event log; TL-K7 drift computation for the sync song
 acceptance:
 - Conformance subset green in CI for the product implementation; consumers read only the model (review)
