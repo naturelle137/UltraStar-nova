@@ -1,0 +1,11 @@
+# Latency calibration conformance
+
+Tooling only (ML-C18, DR-M12, OA-06); no maturity credit or product-stack decision. All current vectors exercise prototype assumptions P-1..P-6 in `usn.latcal`, not product requirements. The specs do not prescribe pairing, outlier filtering, limits or reason precedence. A periodic cue sequence cannot distinguish offsets separated by a whole period.
+
+## Contract
+
+`python -m usn.latconf run --impl "<command>"` starts the command separately for each case, without a shell. It sends one UTF-8 JSON object on stdin and closes it. Input has `cues_s` and `responses_s` arrays of numeric timestamps on one clock, in seconds. The command must exit 0 within 5 seconds and emit exactly one JSON report on stdout. Report keys are `n_cues`, `n_responses`, `n_used`, `n_rejected`, `offset_ms`, `spread_ms`, `accepted`, `reason`, as in `usn.latcal`. Rejection is a successful protocol response, not an exit failure. All keys and nonnumeric values must match exactly; numeric values use absolute tolerance 0.00001 (milliseconds for offset and spread). Non-finite numbers are invalid. Exit 1 from the runner means at least one failure; crash/nonzero exit, timeout, invalid JSON and wrong output are distinct failures. Results are ordered by case filename and summarized separately for `spec` and `assumption` cases. Reference: `python -m usn.latconf reference`.
+
+## Independent expected values
+
+Each JSON file names its source and classification. With ten one-second cues, constant offsets give their median directly and zero sample SD. Jitter alternates 90 and 110 ms: median 100 ms, sample SD sqrt(10 * 10² / 9) = 10.540926 ms. Outlier removes 300 ms using the 10 ms floor; missing and double responses leave eight and ten pairs respectively. Seven pairs fail the minimum of eight. A 450 ms offset crosses 0.4 period. Five offsets each at 100 and 220 ms yield median 160 ms and SD sqrt(10 * 60² / 9) = 63.245553 ms; the half medians differ by 120 ms and trigger clock jump. Alternating 40 and 160 ms gives median 100 ms, the same SD and half medians 40 and 160 ms; their 120 ms difference is below twice the within-half SD, so the spread triggers scatter. The outlier, pairing, limits, and precedence are prototype assumptions (P-1..P-6), not normative thresholds.

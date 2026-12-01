@@ -1,0 +1,40 @@
+{
+  "classification": "assumption",
+  "source": "usn.latcal P-6; see README derivation",
+  "input": {
+    "cues_s": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "responses_s": [
+      1.04,
+      2.16,
+      3.04,
+      4.16,
+      5.04,
+      6.16,
+      7.04,
+      8.16,
+      9.04,
+      10.16
+    ]
+  },
+  "expected": {
+    "n_cues": 10,
+    "n_responses": 10,
+    "n_used": 10,
+    "n_rejected": 0,
+    "offset_ms": 100,
+    "spread_ms": 63.245553,
+    "accepted": false,
+    "reason": "too_scattered"
+  }
+}

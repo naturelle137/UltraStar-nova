@@ -1,0 +1,40 @@
+{
+  "classification": "assumption",
+  "source": "usn.latcal P-4; see README derivation",
+  "input": {
+    "cues_s": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "responses_s": [
+      1.45,
+      2.45,
+      3.45,
+      4.45,
+      5.45,
+      6.45,
+      7.45,
+      8.45,
+      9.45,
+      10.45
+    ]
+  },
+  "expected": {
+    "n_cues": 10,
+    "n_responses": 10,
+    "n_used": 10,
+    "n_rejected": 0,
+    "offset_ms": 450,
+    "spread_ms": 0,
+    "accepted": false,
+    "reason": "ambiguous_period"
+  }
+}
