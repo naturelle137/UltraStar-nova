@@ -1,0 +1,880 @@
+{
+  "catalogues": {
+    "de": [
+      {
+        "id": "classic-valid",
+        "text": "Klassischer Song geprüft."
+      },
+      {
+        "id": "classic-invalid",
+        "text": "Klassischer Song ungültig."
+      },
+      {
+        "id": "not-prepared",
+        "text": "Noch nicht vorbereitet."
+      },
+      {
+        "id": "queued",
+        "text": "Vorbereitung wartet."
+      },
+      {
+        "id": "preparing",
+        "text": "Song wird vorbereitet."
+      },
+      {
+        "id": "playable",
+        "text": "Song ist vorbereitet."
+      },
+      {
+        "id": "playable-reduced",
+        "text": "Song ist eingeschränkt vorbereitet."
+      },
+      {
+        "id": "fallback-offered",
+        "text": "Andere Möglichkeiten sind verfügbar."
+      },
+      {
+        "id": "failed",
+        "text": "Vorbereitung fehlgeschlagen."
+      },
+      {
+        "id": "INVALID_CLASSIC",
+        "text": "Die Songdaten sind ungültig."
+      },
+      {
+        "id": "DECODE",
+        "text": "Die Audiodatei konnte nicht gelesen werden."
+      },
+      {
+        "id": "STAGE_CRASH",
+        "text": "Ein Vorbereitungsschritt ist fehlgeschlagen."
+      },
+      {
+        "id": "TIMEOUT",
+        "text": "Die Vorbereitung hat zu lange gedauert."
+      },
+      {
+        "id": "WORKER_OOM",
+        "text": "Nicht genug Speicher für die Vorbereitung."
+      },
+      {
+        "id": "MISSING_LYRICS",
+        "text": "Der Liedtext fehlt."
+      },
+      {
+        "id": "LOW_CONFIDENCE",
+        "text": "Das Ergebnis ist zu unsicher."
+      },
+      {
+        "id": "CANCELLED",
+        "text": "Vorbereitung abgebrochen."
+      },
+      {
+        "id": "INTERRUPTED",
+        "text": "Vorbereitung wurde unterbrochen."
+      },
+      {
+        "id": "CACHE_CORRUPT",
+        "text": "Gespeicherte Daten sind beschädigt."
+      },
+      {
+        "id": "INVALIDATED",
+        "text": "Die Daten haben sich geändert."
+      },
+      {
+        "id": "INCOMPLETE",
+        "text": "Das Ergebnis ist unvollständig."
+      },
+      {
+        "id": "CLASSIC",
+        "text": "Du kannst einen anderen gültigen klassischen Song wählen."
+      },
+      {
+        "id": "RETRY",
+        "text": "Du kannst die Vorbereitung erneut versuchen."
+      },
+      {
+        "id": "SUPPLY_INSTRUMENTAL",
+        "text": "Falls unterstützt, kannst du ein Instrumental bereitstellen."
+      },
+      {
+        "id": "REDUCED_MIX",
+        "text": "Falls unterstützt, kannst du eine reduzierte Mischung versuchen."
+      },
+      {
+        "id": "STORED_INSTRUMENTAL",
+        "text": "Falls gültig und unterstützt, kannst du ein gespeichertes Instrumental verwenden."
+      },
+      {
+        "id": "CONTOUR",
+        "text": "Falls unterstützt, kannst du eine Tonhöhenkontur bereitstellen."
+      },
+      {
+        "id": "SUPPLY_LYRICS",
+        "text": "Falls unterstützt, kannst du Liedtext bereitstellen."
+      },
+      {
+        "id": "LYRICS_FREE",
+        "text": "Falls unterstützt, kannst du den Modus ohne Liedtext versuchen."
+      },
+      {
+        "id": "EDIT_REIMPORT",
+        "text": "Falls unterstützt, kannst du die Daten bearbeiten und erneut importieren."
+      },
+      {
+        "id": "PRECOMPUTE",
+        "text": "Falls unterstützt, kannst du die Vorbereitung vorab ausführen."
+      },
+      {
+        "id": "RC-TXT-FILE-EMPTY",
+        "text": "Die Songdatei ist leer."
+      },
+      {
+        "id": "RC-TXT-ENC-INVALID-UTF8",
+        "text": "Die Zeichenkodierung ist ungültig."
+      },
+      {
+        "id": "RC-TXT-ENC-UNSUPPORTED",
+        "text": "Die Zeichenkodierung wird nicht unterstützt."
+      },
+      {
+        "id": "RC-TXT-VERSION-UNSUPPORTED",
+        "text": "Die Songdatei-Version wird nicht unterstützt."
+      },
+      {
+        "id": "RC-TXT-HDR-BPM-MISSING",
+        "text": "Das Tempo fehlt."
+      },
+      {
+        "id": "RC-TXT-HDR-BPM-INVALID",
+        "text": "Das Tempo ist ungültig."
+      },
+      {
+        "id": "RC-TXT-HDR-AUDIO-MISSING",
+        "text": "Die Angabe zur Audiodatei fehlt."
+      },
+      {
+        "id": "RC-TXT-HDR-TITLE-MISSING",
+        "text": "Der Titel fehlt."
+      },
+      {
+        "id": "RC-TXT-HDR-GAP-INVALID",
+        "text": "Der Zeitversatz ist ungültig; null wird verwendet."
+      },
+      {
+        "id": "RC-TXT-HDR-DUPLICATE",
+        "text": "Eine Angabe ist doppelt; die letzte wird verwendet."
+      },
+      {
+        "id": "RC-TXT-HDR-VALUE-INVALID",
+        "text": "Eine optionale Angabe ist ungültig und wird ignoriert."
+      },
+      {
+        "id": "RC-TXT-BODY-NO-NOTES",
+        "text": "Es fehlen verwendbare Noten."
+      },
+      {
+        "id": "RC-TXT-BODY-END-MISSING",
+        "text": "Die Endmarkierung fehlt."
+      },
+      {
+        "id": "RC-TXT-BPM-CHANGE-UNSUPPORTED",
+        "text": "Tempowechsel werden nicht unterstützt."
+      },
+      {
+        "id": "RC-TXT-NOTE-MALFORMED",
+        "text": "Eine Note oder Zeile ist ungültig."
+      },
+      {
+        "id": "RC-TXT-NOTE-KIND-UNKNOWN",
+        "text": "Eine unbekannte Note wurde übersprungen."
+      },
+      {
+        "id": "RC-TXT-NOTE-OVERLAP",
+        "text": "Überlappende Noten wurden gekürzt."
+      },
+      {
+        "id": "RC-TXT-NOTE-ZERO-DURATION",
+        "text": "Eine Note ohne Dauer wurde entfernt."
+      },
+      {
+        "id": "RC-TXT-NOTE-ORDER",
+        "text": "Die Reihenfolge der Noten ist ungültig."
+      },
+      {
+        "id": "RC-MAN-TXT-UNREADABLE",
+        "text": "Die Songdatei ist nicht lesbar."
+      },
+      {
+        "id": "RC-MAN-AUDIO-MISSING",
+        "text": "Die Audiodatei fehlt."
+      },
+      {
+        "id": "RC-MAN-AUDIO-UNREADABLE",
+        "text": "Die Audiodatei ist nicht lesbar."
+      },
+      {
+        "id": "RC-MAN-AUDIO-OUTSIDE-CORPUS",
+        "text": "Die Audiodatei liegt außerhalb der Sammlung."
+      },
+      {
+        "id": "RC-MAN-DURATION-UNKNOWN",
+        "text": "Die Audiodauer ist unbekannt."
+      },
+      {
+        "id": "RC-MAN-DUPLICATE-ID",
+        "text": "Der Song ist mehrfach vorhanden."
+      },
+      {
+        "id": "LIB-AUDIO-EMPTY",
+        "text": "Die Audiodatei ist leer."
+      },
+      {
+        "id": "LIB-AUDIO-MISSING",
+        "text": "Die Audiodatei fehlt."
+      },
+      {
+        "id": "LIB-DIR-UNREADABLE",
+        "text": "Ein Ordner ist nicht lesbar."
+      },
+      {
+        "id": "LIB-DUPLICATE",
+        "text": "Der Song ist mehrfach vorhanden."
+      },
+      {
+        "id": "LIB-EXTRA-FILE",
+        "text": "Eine zusätzliche Datei wurde gefunden."
+      },
+      {
+        "id": "LIB-FILE-UNREADABLE",
+        "text": "Eine Datei ist nicht lesbar."
+      },
+      {
+        "id": "LIB-INDEX-CORRUPT",
+        "text": "Die Bibliothek wird neu aufgebaut."
+      },
+      {
+        "id": "LIB-INDEX-UNREADABLE",
+        "text": "Die Bibliothek ist nicht lesbar."
+      },
+      {
+        "id": "LIB-INDEX-WRITE-FAILED",
+        "text": "Die Bibliothek konnte nicht gespeichert werden."
+      },
+      {
+        "id": "LIB-REF-MISSING",
+        "text": "Eine benötigte Datei fehlt."
+      },
+      {
+        "id": "LIB-REQUEST-INVALID",
+        "text": "Die Bibliotheksanfrage ist ungültig."
+      },
+      {
+        "id": "LIB-ROOT-MISSING",
+        "text": "Der Bibliotheksordner fehlt."
+      },
+      {
+        "id": "LIB-SYMLINK-LOOP",
+        "text": "Eine Verknüpfung führt im Kreis."
+      },
+      {
+        "id": "LIB-SYMLINK-LOOP-SKIPPED",
+        "text": "Eine kreisende Verknüpfung wurde übersprungen."
+      },
+      {
+        "id": "unknown",
+        "text": "Unbekannter Status. Bitte versuche es erneut."
+      },
+      {
+        "id": "problem-count",
+        "plural": {
+          "one": "{count} Problem gefunden.",
+          "other": "{count} Probleme gefunden."
+        }
+      }
+    ],
+    "en": [
+      {
+        "id": "classic-valid",
+        "text": "Classic song checked."
+      },
+      {
+        "id": "classic-invalid",
+        "text": "Classic song invalid."
+      },
+      {
+        "id": "not-prepared",
+        "text": "Not prepared yet."
+      },
+      {
+        "id": "queued",
+        "text": "Preparation queued."
+      },
+      {
+        "id": "preparing",
+        "text": "Preparing song."
+      },
+      {
+        "id": "playable",
+        "text": "Song is prepared."
+      },
+      {
+        "id": "playable-reduced",
+        "text": "Song is prepared with limitations."
+      },
+      {
+        "id": "fallback-offered",
+        "text": "Other options are available."
+      },
+      {
+        "id": "failed",
+        "text": "Preparation failed."
+      },
+      {
+        "id": "INVALID_CLASSIC",
+        "text": "The song data is invalid."
+      },
+      {
+        "id": "DECODE",
+        "text": "The audio could not be decoded."
+      },
+      {
+        "id": "STAGE_CRASH",
+        "text": "A preparation step failed."
+      },
+      {
+        "id": "TIMEOUT",
+        "text": "Preparation took too long."
+      },
+      {
+        "id": "WORKER_OOM",
+        "text": "Not enough memory to prepare."
+      },
+      {
+        "id": "MISSING_LYRICS",
+        "text": "Lyrics are missing."
+      },
+      {
+        "id": "LOW_CONFIDENCE",
+        "text": "The result is too uncertain."
+      },
+      {
+        "id": "CANCELLED",
+        "text": "Preparation cancelled."
+      },
+      {
+        "id": "INTERRUPTED",
+        "text": "Preparation was interrupted."
+      },
+      {
+        "id": "CACHE_CORRUPT",
+        "text": "Saved data is damaged."
+      },
+      {
+        "id": "INVALIDATED",
+        "text": "The data has changed."
+      },
+      {
+        "id": "INCOMPLETE",
+        "text": "The result is incomplete."
+      },
+      {
+        "id": "CLASSIC",
+        "text": "You can choose another valid classic song."
+      },
+      {
+        "id": "RETRY",
+        "text": "You can retry preparation."
+      },
+      {
+        "id": "SUPPLY_INSTRUMENTAL",
+        "text": "If supported, you can supply an instrumental."
+      },
+      {
+        "id": "REDUCED_MIX",
+        "text": "If supported, you can try a reduced mix."
+      },
+      {
+        "id": "STORED_INSTRUMENTAL",
+        "text": "If valid and supported, you can use a stored instrumental."
+      },
+      {
+        "id": "CONTOUR",
+        "text": "If supported, you can supply a pitch contour."
+      },
+      {
+        "id": "SUPPLY_LYRICS",
+        "text": "If supported, you can supply lyrics."
+      },
+      {
+        "id": "LYRICS_FREE",
+        "text": "If supported, you can try lyrics-free mode."
+      },
+      {
+        "id": "EDIT_REIMPORT",
+        "text": "If supported, you can edit and reimport the data."
+      },
+      {
+        "id": "PRECOMPUTE",
+        "text": "If supported, you can prepare in advance."
+      },
+      {
+        "id": "RC-TXT-FILE-EMPTY",
+        "text": "The song file is empty."
+      },
+      {
+        "id": "RC-TXT-ENC-INVALID-UTF8",
+        "text": "The text encoding is invalid."
+      },
+      {
+        "id": "RC-TXT-ENC-UNSUPPORTED",
+        "text": "The text encoding is not supported."
+      },
+      {
+        "id": "RC-TXT-VERSION-UNSUPPORTED",
+        "text": "The song file version is not supported."
+      },
+      {
+        "id": "RC-TXT-HDR-BPM-MISSING",
+        "text": "The tempo is missing."
+      },
+      {
+        "id": "RC-TXT-HDR-BPM-INVALID",
+        "text": "The tempo is invalid."
+      },
+      {
+        "id": "RC-TXT-HDR-AUDIO-MISSING",
+        "text": "The audio reference is missing."
+      },
+      {
+        "id": "RC-TXT-HDR-TITLE-MISSING",
+        "text": "The title is missing."
+      },
+      {
+        "id": "RC-TXT-HDR-GAP-INVALID",
+        "text": "The timing offset is invalid; zero is used."
+      },
+      {
+        "id": "RC-TXT-HDR-DUPLICATE",
+        "text": "A field is duplicated; the last value is used."
+      },
+      {
+        "id": "RC-TXT-HDR-VALUE-INVALID",
+        "text": "An optional field is invalid and ignored."
+      },
+      {
+        "id": "RC-TXT-BODY-NO-NOTES",
+        "text": "There are no usable notes."
+      },
+      {
+        "id": "RC-TXT-BODY-END-MISSING",
+        "text": "The end marker is missing."
+      },
+      {
+        "id": "RC-TXT-BPM-CHANGE-UNSUPPORTED",
+        "text": "Tempo changes are not supported."
+      },
+      {
+        "id": "RC-TXT-NOTE-MALFORMED",
+        "text": "A note or line is invalid."
+      },
+      {
+        "id": "RC-TXT-NOTE-KIND-UNKNOWN",
+        "text": "An unknown note was skipped."
+      },
+      {
+        "id": "RC-TXT-NOTE-OVERLAP",
+        "text": "Overlapping notes were shortened."
+      },
+      {
+        "id": "RC-TXT-NOTE-ZERO-DURATION",
+        "text": "A note with no duration was removed."
+      },
+      {
+        "id": "RC-TXT-NOTE-ORDER",
+        "text": "The note order is invalid."
+      },
+      {
+        "id": "RC-MAN-TXT-UNREADABLE",
+        "text": "The song file cannot be read."
+      },
+      {
+        "id": "RC-MAN-AUDIO-MISSING",
+        "text": "The audio file is missing."
+      },
+      {
+        "id": "RC-MAN-AUDIO-UNREADABLE",
+        "text": "The audio file cannot be read."
+      },
+      {
+        "id": "RC-MAN-AUDIO-OUTSIDE-CORPUS",
+        "text": "The audio file is outside the collection."
+      },
+      {
+        "id": "RC-MAN-DURATION-UNKNOWN",
+        "text": "The audio duration is unknown."
+      },
+      {
+        "id": "RC-MAN-DUPLICATE-ID",
+        "text": "The song is duplicated."
+      },
+      {
+        "id": "LIB-AUDIO-EMPTY",
+        "text": "The audio file is empty."
+      },
+      {
+        "id": "LIB-AUDIO-MISSING",
+        "text": "The audio file is missing."
+      },
+      {
+        "id": "LIB-DIR-UNREADABLE",
+        "text": "A folder cannot be read."
+      },
+      {
+        "id": "LIB-DUPLICATE",
+        "text": "The song is duplicated."
+      },
+      {
+        "id": "LIB-EXTRA-FILE",
+        "text": "An extra file was found."
+      },
+      {
+        "id": "LIB-FILE-UNREADABLE",
+        "text": "A file cannot be read."
+      },
+      {
+        "id": "LIB-INDEX-CORRUPT",
+        "text": "The library is being rebuilt."
+      },
+      {
+        "id": "LIB-INDEX-UNREADABLE",
+        "text": "The library cannot be read."
+      },
+      {
+        "id": "LIB-INDEX-WRITE-FAILED",
+        "text": "The library could not be saved."
+      },
+      {
+        "id": "LIB-REF-MISSING",
+        "text": "A required file is missing."
+      },
+      {
+        "id": "LIB-REQUEST-INVALID",
+        "text": "The library request is invalid."
+      },
+      {
+        "id": "LIB-ROOT-MISSING",
+        "text": "The library folder is missing."
+      },
+      {
+        "id": "LIB-SYMLINK-LOOP",
+        "text": "A link forms a loop."
+      },
+      {
+        "id": "LIB-SYMLINK-LOOP-SKIPPED",
+        "text": "A looping link was skipped."
+      },
+      {
+        "id": "unknown",
+        "text": "Unknown status. Please try again."
+      },
+      {
+        "id": "problem-count",
+        "plural": {
+          "one": "{count} problem found.",
+          "other": "{count} problems found."
+        }
+      }
+    ]
+  },
+  "strings": [
+    {
+      "kind": "user-facing",
+      "id": "classic-valid"
+    },
+    {
+      "kind": "user-facing",
+      "id": "classic-invalid"
+    },
+    {
+      "kind": "user-facing",
+      "id": "not-prepared"
+    },
+    {
+      "kind": "user-facing",
+      "id": "queued"
+    },
+    {
+      "kind": "user-facing",
+      "id": "preparing"
+    },
+    {
+      "kind": "user-facing",
+      "id": "playable"
+    },
+    {
+      "kind": "user-facing",
+      "id": "playable-reduced"
+    },
+    {
+      "kind": "user-facing",
+      "id": "fallback-offered"
+    },
+    {
+      "kind": "user-facing",
+      "id": "failed"
+    },
+    {
+      "kind": "user-facing",
+      "id": "INVALID_CLASSIC"
+    },
+    {
+      "kind": "user-facing",
+      "id": "DECODE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "STAGE_CRASH"
+    },
+    {
+      "kind": "user-facing",
+      "id": "TIMEOUT"
+    },
+    {
+      "kind": "user-facing",
+      "id": "WORKER_OOM"
+    },
+    {
+      "kind": "user-facing",
+      "id": "MISSING_LYRICS"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LOW_CONFIDENCE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "CANCELLED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "INTERRUPTED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "CACHE_CORRUPT"
+    },
+    {
+      "kind": "user-facing",
+      "id": "INVALIDATED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "INCOMPLETE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "CLASSIC"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RETRY"
+    },
+    {
+      "kind": "user-facing",
+      "id": "SUPPLY_INSTRUMENTAL"
+    },
+    {
+      "kind": "user-facing",
+      "id": "REDUCED_MIX"
+    },
+    {
+      "kind": "user-facing",
+      "id": "STORED_INSTRUMENTAL"
+    },
+    {
+      "kind": "user-facing",
+      "id": "CONTOUR"
+    },
+    {
+      "kind": "user-facing",
+      "id": "SUPPLY_LYRICS"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LYRICS_FREE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "EDIT_REIMPORT"
+    },
+    {
+      "kind": "user-facing",
+      "id": "PRECOMPUTE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-FILE-EMPTY"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-ENC-INVALID-UTF8"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-ENC-UNSUPPORTED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-VERSION-UNSUPPORTED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-HDR-BPM-MISSING"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-HDR-BPM-INVALID"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-HDR-AUDIO-MISSING"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-HDR-TITLE-MISSING"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-HDR-GAP-INVALID"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-HDR-DUPLICATE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-HDR-VALUE-INVALID"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-BODY-NO-NOTES"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-BODY-END-MISSING"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-BPM-CHANGE-UNSUPPORTED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-NOTE-MALFORMED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-NOTE-KIND-UNKNOWN"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-NOTE-OVERLAP"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-NOTE-ZERO-DURATION"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-TXT-NOTE-ORDER"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-MAN-TXT-UNREADABLE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-MAN-AUDIO-MISSING"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-MAN-AUDIO-UNREADABLE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-MAN-AUDIO-OUTSIDE-CORPUS"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-MAN-DURATION-UNKNOWN"
+    },
+    {
+      "kind": "user-facing",
+      "id": "RC-MAN-DUPLICATE-ID"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-AUDIO-EMPTY"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-AUDIO-MISSING"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-DIR-UNREADABLE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-DUPLICATE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-EXTRA-FILE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-FILE-UNREADABLE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-INDEX-CORRUPT"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-INDEX-UNREADABLE"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-INDEX-WRITE-FAILED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-REF-MISSING"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-REQUEST-INVALID"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-ROOT-MISSING"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-SYMLINK-LOOP"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-SYMLINK-LOOP-SKIPPED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "unknown"
+    },
+    {
+      "kind": "user-facing",
+      "id": "problem-count"
+    }
+  ]
+}
