@@ -21,6 +21,7 @@ import json
 import math
 import random
 import shutil
+import subprocess
 import sys
 import wave
 from pathlib import Path
@@ -66,6 +67,39 @@ def _wav_duration(path: Path) -> float | None:
             return round(w.getnframes() / w.getframerate(), 3)
     except (wave.Error, EOFError, ZeroDivisionError, OSError):
         return None
+
+
+PROBE_TIMEOUT_S = 30
+
+
+def _probe_duration(path: Path) -> float | None:
+    """Container duration via host ffprobe; None if missing, failing or nonsensical."""
+    try:
+        p = subprocess.run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "json",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=PROBE_TIMEOUT_S,
+            check=True,
+        )
+        d = float(json.loads(p.stdout)["format"]["duration"])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return None
+    return round(d, 3) if math.isfinite(d) and d > 0 else None
+
+
+def _audio_duration(path: Path) -> float | None:
+    d = _wav_duration(path)
+    return d if d is not None else _probe_duration(path)
 
 
 def _reason(code: str, line: int | None = None) -> dict:
@@ -125,7 +159,7 @@ def _audio(root: Path, folder: Path, name: str, rec: dict) -> None:
         rec["reasons"].append(_reason("RC-MAN-AUDIO-UNREADABLE"))
         return
     rec["audio"] = path.relative_to(root.resolve()).as_posix()
-    rec["audio_duration_s"] = _wav_duration(path)
+    rec["audio_duration_s"] = _audio_duration(path)
     if rec["audio_duration_s"] is None:
         rec["reasons"].append(_reason("RC-MAN-DURATION-UNKNOWN"))
 
