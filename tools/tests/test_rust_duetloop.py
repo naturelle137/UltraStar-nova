@@ -28,10 +28,18 @@ REASON = {c: c for c in ("NO_SELECTION", "UNKNOWN_VOICE", "VOICE_WITHOUT_NOTES")
 
 def _build(target, name):
     p = subprocess.run(
-        ["cargo", "build", "--locked", "--manifest-path", str(CRATES / name / "Cargo.toml"),
-         "--target-dir", str(target)],
-        capture_output=True, text=True,
-    )  # fmt: skip
+        [
+            "cargo",
+            "build",
+            "--locked",
+            "--manifest-path",
+            str(CRATES / name / "Cargo.toml"),
+            "--target-dir",
+            str(target),
+        ],
+        capture_output=True,
+        text=True,
+    )
     assert p.returncode == 0, p.stderr[-2000:]
 
 
@@ -76,8 +84,19 @@ def take(tmp, name, voice):
 
 
 def run(bins, tmp, lib, song, voice=None, wav=None, player="p", abort=False):
-    cmd = [bins[0], "--library", str(lib), "--song", song, "--highscores", str(tmp / "hs.json"),
-           "--player", player, "--timestamp", "5"]  # fmt: skip
+    cmd = [
+        bins[0],
+        "--library",
+        str(lib),
+        "--song",
+        song,
+        "--highscores",
+        str(tmp / "hs.json"),
+        "--player",
+        player,
+        "--timestamp",
+        "5",
+    ]
     if voice is not None:
         cmd += ["--voice", voice]
     if wav:
@@ -96,11 +115,15 @@ def hs(tmp):
 
 
 def ref_score(bins, name, wav, voice):
-    frames = json.loads(subprocess.run([bins[1], wav], capture_output=True, text=True, check=True).stdout)
+    frames = json.loads(
+        subprocess.run([bins[1], wav], capture_output=True, text=True, check=True).stdout
+    )
     track = scoring.load_track(
-        {"schema": scoring.PITCH_TRACK_SCHEMA,
-         "frames": [[f["t_s"], f["f0_hz"], f["confidence"]] for f in frames["frames"]]}
-    )  # fmt: skip
+        {
+            "schema": scoring.PITCH_TRACK_SCHEMA,
+            "frames": [[f["t_s"], f["f0_hz"], f["confidence"]] for f in frames["frames"]],
+        }
+    )
     return scoring.score(model_of(name), track, voice=voice)
 
 
@@ -126,12 +149,16 @@ def test_voices_do_not_mix_and_wrong_voice_scores_lower(bins, env):
     assert r1["song_hash"] != r2["song_hash"]
     # both are rank 1 and personal best of their own group: nothing leaks across voices
     assert (r1["rank"], r2["rank"]) == (1, 1)
-    assert r1["personal_best"] == r1["score"]["total"] and r2["personal_best"] == r2["score"]["total"]
+    assert (
+        r1["personal_best"] == r1["score"]["total"] and r2["personal_best"] == r2["score"]["total"]
+    )
     keys = sorted(e["song_hash"] for e in json.loads(hs(tmp))["entries"])
     assert keys == sorted([r1["song_hash"], r2["song_hash"]])
     # the P1 take sung against voice P2 is not a P2 result
     cross = run(bins, tmp, lib, "duet", "P2", take(tmp, "duet", "P1"), player="b")
-    assert cross["score"]["total"] == ref_score(bins, "duet", take(tmp, "duet", "P1"), "P2")["total"]
+    assert (
+        cross["score"]["total"] == ref_score(bins, "duet", take(tmp, "duet", "P1"), "P2")["total"]
+    )
     assert cross["score"]["total"] < r2["score"]["total"]
     assert cross["rank"] == 2 and cross["personal_best"] == cross["score"]["total"]
 
@@ -156,8 +183,9 @@ def test_refusals_equal_reference_and_leave_store_untouched(bins, env, name, voi
     ok = run(bins, tmp, lib, "duet", "P1", take(tmp, "duet", "P1"), player="first")
     assert ok["ok"]
     before = hs(tmp)
-    ref = duetloop.sing(SONGS[name].encode(), name, tmp / "ref.json", player="x", family="perfect",
-                        voice=voice)  # fmt: skip
+    ref = duetloop.sing(
+        SONGS[name].encode(), name, tmp / "ref.json", player="x", family="perfect", voice=voice
+    )
     rec = run(bins, tmp, lib, name, voice, take(tmp, "duet", "P1"), player="second")
     assert not ref["played"] and not rec["ok"]
     assert rec["code"] == REASON[ref["reason"]]
@@ -174,6 +202,19 @@ def test_refusal_does_not_create_store(bins, env):
 def test_malformed_voice_does_not_panic(bins, env):
     tmp, lib = env
     for voice in ("", "P1 ", "\u00e9", "P" * 5000):
-        p = subprocess.run([bins[0], "--library", str(lib), "--song", "duet", "--highscores",
-                            str(tmp / "h"), "--voice", voice], capture_output=True, text=True)  # fmt: skip
+        p = subprocess.run(
+            [
+                bins[0],
+                "--library",
+                str(lib),
+                "--song",
+                "duet",
+                "--highscores",
+                str(tmp / "h"),
+                "--voice",
+                voice,
+            ],
+            capture_output=True,
+            text=True,
+        )
         assert p.returncode == 1 and "panicked" not in p.stderr
