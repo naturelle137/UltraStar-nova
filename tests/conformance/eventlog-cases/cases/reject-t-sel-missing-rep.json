@@ -1,0 +1,14 @@
+{
+ "id": "reject-t-sel-missing-rep",
+ "title": "t_sel without rep",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "schema-v0.json $defs/t_sel",
+ "op": "validate",
+ "covers": ["t_sel"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_sel","song":"a"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

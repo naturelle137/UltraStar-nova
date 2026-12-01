@@ -1,0 +1,13 @@
+{
+ "id": "reject-t-ms-negative",
+ "title": "Negative t_ms",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json $defs t_ms minimum 0",
+ "op": "validate",
+ "covers": ["EL-SCHEMA"],
+ "lines": [
+  {"t_ms":-1,"kind":"log_start","schema":"usn.eventlog/0"}
+ ],
+ "expect": {"valid": false, "lines": [1]}
+}

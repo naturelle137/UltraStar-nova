@@ -1,0 +1,14 @@
+{
+ "id": "accept-prep_chunk_done",
+ "title": "A log with a valid prep_chunk_done line is accepted",
+ "kind": "spec",
+ "group": "kind-accept",
+ "source": "eventlog/README.md table row prep_chunk_done; schema-v0.json $defs/prep_chunk_done",
+ "op": "validate",
+ "covers": ["prep_chunk_done"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"prep_chunk_done","chunk":0}
+ ],
+ "expect": {"valid": true, "lines": []}
+}

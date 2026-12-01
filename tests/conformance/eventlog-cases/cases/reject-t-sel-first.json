@@ -1,0 +1,13 @@
+{
+ "id": "reject-t-sel-first",
+ "title": "First line is a t_sel",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-LOG-START",
+ "op": "validate",
+ "covers": ["EL-LOG-START"],
+ "lines": [
+  {"t_ms":0,"kind":"t_sel","song":"a","rep":1}
+ ],
+ "expect": {"valid": false, "lines": [1]}
+}

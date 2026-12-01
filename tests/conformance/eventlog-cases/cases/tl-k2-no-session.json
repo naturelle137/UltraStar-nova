@@ -1,0 +1,14 @@
+{
+ "id": "tl-k2-no-session",
+ "title": "A log without t_sel has no session",
+ "kind": "assumption",
+ "group": "tl-k2-undefined",
+ "source": "metrics.md TL-K2: a session starts at t_sel (prototype assumption E-4)",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"readiness","state":"ready"}
+ ],
+ "expect": {"valid": true, "sessions": [], "n_sessions": 0, "n_defined": 0, "tl_k2": null, "tl_k2_raw": null}
+}

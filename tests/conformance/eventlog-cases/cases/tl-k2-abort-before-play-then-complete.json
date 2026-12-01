@@ -1,0 +1,18 @@
+{
+ "id": "tl-k2-abort-before-play-then-complete",
+ "title": "Abort before play, then the same song again: only the repetition 2 counts",
+ "kind": "assumption",
+ "group": "tl-k2-undefined",
+ "source": "metrics.md TL-K2: undefined handling is a prototype assumption",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":1000,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":1500,"kind":"readiness","state":"library_ready"},
+  {"t_ms":3000,"kind":"t_sel","song":"DS-A","rep":2},
+  {"t_ms":3100,"kind":"t_play"},
+  {"t_ms":3110,"kind":"line_shown","line":1,"first_note_ms":2000}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": null, "tl_k2_raw_ms": null}, {"song": "DS-A", "rep": 2, "tl_k2_ms": 100, "tl_k2_raw_ms": 2100}], "n_sessions": 2, "n_defined": 1, "tl_k2": {"median_s": 0.1, "p90_s": 0.1, "p90_is_max": true}}
+}

@@ -1,0 +1,14 @@
+{
+ "id": "reject-state-too-long",
+ "title": "readiness state id of 65 characters",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-NO-TEXT",
+ "op": "validate",
+ "covers": ["EL-NO-TEXT"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"readiness","state":"sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

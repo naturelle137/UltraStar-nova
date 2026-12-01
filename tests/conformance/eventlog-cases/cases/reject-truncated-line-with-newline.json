@@ -1,0 +1,15 @@
+{
+ "id": "reject-truncated-line-with-newline",
+ "title": "A line cut in the middle of the object, newline present",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "eventlog/README.md format: not a complete JSON object is invalid",
+ "op": "validate",
+ "covers": ["EL-NEWLINE"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_play"},
+  "{\"t_ms\":20,\"kind\":\"t_pl"
+ ],
+ "expect": {"valid": false, "lines": [3]}
+}

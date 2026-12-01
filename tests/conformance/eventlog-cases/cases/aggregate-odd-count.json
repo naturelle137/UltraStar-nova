@@ -1,0 +1,11 @@
+{
+ "id": "aggregate-odd-count",
+ "title": "Three values (unsorted): median is the middle one, p90 the maximum",
+ "kind": "spec",
+ "group": "aggregate",
+ "source": "metrics.md TL-K2 unit and KPI-G09; KPI-G09 n < 20 maximum",
+ "op": "aggregate",
+ "covers": ["aggregate"],
+ "input": {"sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 500, "tl_k2_raw_ms": 5500}, {"song": "DS-A", "rep": 2, "tl_k2_ms": 900, "tl_k2_raw_ms": 5900}, {"song": "DS-A", "rep": 3, "tl_k2_ms": 700, "tl_k2_raw_ms": 5700}]},
+ "expect": {"n_sessions": 3, "n_defined": 3, "tl_k2": {"median_s": 0.7, "p90_s": 0.9, "p90_is_max": true}, "tl_k2_raw": {"median_s": 5.7, "p90_s": 5.9, "p90_is_max": true}}
+}

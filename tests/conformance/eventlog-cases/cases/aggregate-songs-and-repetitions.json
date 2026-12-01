@@ -1,0 +1,11 @@
+{
+ "id": "aggregate-songs-and-repetitions",
+ "title": "Two songs with three repetitions each are six samples of one pool",
+ "kind": "assumption",
+ "group": "aggregate",
+ "source": "metrics.md TL-K2 unit and KPI-G09: median and p90 over song x repetition (pool, mean of the two middle values for an even count)",
+ "op": "aggregate",
+ "covers": ["aggregate"],
+ "input": {"sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 100, "tl_k2_raw_ms": 2100}, {"song": "DS-A", "rep": 2, "tl_k2_ms": 300, "tl_k2_raw_ms": 2300}, {"song": "DS-A", "rep": 3, "tl_k2_ms": 200, "tl_k2_raw_ms": 2200}, {"song": "DS-B", "rep": 4, "tl_k2_ms": 600, "tl_k2_raw_ms": 2600}, {"song": "DS-B", "rep": 5, "tl_k2_ms": 400, "tl_k2_raw_ms": 2400}, {"song": "DS-B", "rep": 6, "tl_k2_ms": 500, "tl_k2_raw_ms": 2500}]},
+ "expect": {"n_sessions": 6, "n_defined": 6, "tl_k2": {"median_s": 0.35, "p90_s": 0.6, "p90_is_max": true}, "tl_k2_raw": {"median_s": 2.35, "p90_s": 2.6, "p90_is_max": true}}
+}

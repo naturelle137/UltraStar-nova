@@ -1,0 +1,14 @@
+{
+ "id": "reject-note-shown-note-zero",
+ "title": "note_shown with note 0 (note >= 1)",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "schema-v0.json $defs/note_shown",
+ "op": "validate",
+ "covers": ["note_shown"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"note_shown","line":1,"note":0}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

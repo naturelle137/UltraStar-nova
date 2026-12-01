@@ -1,0 +1,17 @@
+{
+ "id": "tl-k2-first-t-play-counts",
+ "title": "A second t_play in the session is ignored: the first audio frame counts",
+ "kind": "spec",
+ "group": "tl-k2",
+ "source": "metrics.md TL-K2: t_play: first song audio frame rendered",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":1000,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":1200,"kind":"t_play"},
+  {"t_ms":1250,"kind":"line_shown","line":1,"first_note_ms":3000},
+  {"t_ms":1900,"kind":"t_play"}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 200, "tl_k2_raw_ms": 3200}]}
+}

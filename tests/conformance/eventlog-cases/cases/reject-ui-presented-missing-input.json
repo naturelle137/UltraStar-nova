@@ -1,0 +1,14 @@
+{
+ "id": "reject-ui-presented-missing-input",
+ "title": "ui_presented without input_t_ms",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "schema-v0.json $defs/ui_presented",
+ "op": "validate",
+ "covers": ["ui_presented"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"ui_presented"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

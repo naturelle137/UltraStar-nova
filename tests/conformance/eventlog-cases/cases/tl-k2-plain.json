@@ -1,0 +1,16 @@
+{
+ "id": "tl-k2-plain",
+ "title": "One session, line 1 shown before its first note",
+ "kind": "spec",
+ "group": "tl-k2",
+ "source": "metrics.md TL-K2: t_line1 = max(t_play + d_intro, t_line1 appearance); TL-K2 = t_line1 - t_sel - d_intro; raw = t_line1 - t_sel",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":1000,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":1400,"kind":"t_play"},
+  {"t_ms":1450,"kind":"line_shown","line":1,"first_note_ms":5000}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 400, "tl_k2_raw_ms": 5400}], "n_sessions": 1, "n_defined": 1}
+}

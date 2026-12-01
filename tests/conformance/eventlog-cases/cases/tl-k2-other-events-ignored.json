@@ -1,0 +1,22 @@
+{
+ "id": "tl-k2-other-events-ignored",
+ "title": "Other kinds and line 2 between the events do not change the result",
+ "kind": "spec",
+ "group": "tl-k2",
+ "source": "metrics.md TL-K2: t_line1 = max(t_play + d_intro, t_line1 appearance); TL-K2 = t_line1 - t_sel - d_intro; raw = t_line1 - t_sel",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":900,"kind":"readiness","state":"ready"},
+  {"t_ms":1000,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":1100,"kind":"prep_chunk_done","chunk":0},
+  {"t_ms":1300,"kind":"t_play"},
+  {"t_ms":1310,"kind":"xrun","source":"playback"},
+  {"t_ms":1320,"kind":"line_shown","line":2,"first_note_ms":9000},
+  {"t_ms":1350,"kind":"line_shown","line":1,"first_note_ms":4000},
+  {"t_ms":1351,"kind":"note_shown","line":1,"note":1},
+  {"t_ms":1400,"kind":"ui_presented","input_t_ms":1390}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 300, "tl_k2_raw_ms": 4300}]}
+}

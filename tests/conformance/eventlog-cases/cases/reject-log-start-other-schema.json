@@ -1,0 +1,13 @@
+{
+ "id": "reject-log-start-other-schema",
+ "title": "log_start with another schema marker",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "eventlog/README.md first line",
+ "op": "validate",
+ "covers": ["log_start"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/1"}
+ ],
+ "expect": {"valid": false, "lines": [1]}
+}
