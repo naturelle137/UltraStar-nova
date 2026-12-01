@@ -1,0 +1,30 @@
+{
+ "id": "undo-tempo",
+ "group": "undo",
+ "basis": "spec",
+ "source": "SP-A4.3 undo returns the original model bytes exactly; tempo",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "tempo",
+   "as": "c",
+   "expect": "@any",
+   "value": 2
+  },
+  {
+   "op": "undo",
+   "correction": "c",
+   "expect": {
+    "model": "@model"
+   }
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

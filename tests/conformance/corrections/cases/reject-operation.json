@@ -1,0 +1,23 @@
+{
+ "id": "reject-operation",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): an unknown operation",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-OPERATION",
+   "operation": "stretch",
+   "value": 1
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

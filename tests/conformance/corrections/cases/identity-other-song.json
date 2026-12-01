@@ -1,0 +1,29 @@
+{
+ "id": "identity-other-song",
+ "group": "identity",
+ "basis": "spec",
+ "source": "SP-A4.3 a correction belongs to one song and one prepared model: apply with other song content is refused",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "offset",
+   "value": 0.25,
+   "as": "c",
+   "expect": "@any"
+  },
+  {
+   "op": "apply",
+   "correction": "c",
+   "with_song": "other synthetic song\n",
+   "error": "RC-COR-IDENTITY"
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

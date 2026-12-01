@@ -19,6 +19,11 @@ from pathlib import Path
 CATALOGUE = Path(__file__).resolve().parents[3] / "tests/conformance/i18n/catalogue.json"
 
 
+class _Keep(dict):
+    def __missing__(self, key):
+        return "{" + key + "}"
+
+
 def lookup(code, locale="de", count=None, *, catalogue=None):
     """Return a player-facing message, logging unknown codes without displaying them."""
     data = catalogue if catalogue is not None else json.loads(CATALOGUE.read_text(encoding="utf-8"))
@@ -32,7 +37,9 @@ def lookup(code, locale="de", count=None, *, catalogue=None):
     if "plural" in entry:
         if isinstance(count, bool) or not isinstance(count, int) or count < 0:
             raise ValueError("plural messages require a non-negative integer count")
-        return entry["plural"]["one" if count == 1 else "other"].format(count=count)
+        template = entry["plural"]["one" if count == 1 else "other"]
+        # Other named placeholders stay for the caller to fill.
+        return template.format_map(_Keep(count=count))
     return entry["text"]
 
 

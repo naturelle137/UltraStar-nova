@@ -1,0 +1,23 @@
+{
+ "id": "reject-nonfinite",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): tempo 1e-320 makes the scale infinite",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-NONFINITE",
+   "operation": "tempo",
+   "value": 1e-320
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}
