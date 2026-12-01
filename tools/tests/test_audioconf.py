@@ -21,7 +21,10 @@ if mode == "non-utf8-stdout": sys.stdout.buffer.write(b"\xff"); sys.exit(0)
 if mode == "non-utf8-stderr": sys.stderr.buffer.write(b"\xff")
 if mode == "missing-format-errors":
     original = audioconf.audiocontract.validate
-    audioconf.audiocontract.validate = lambda text: [e for e in original(text) if "end before end of trace" not in e and "unknown record kind" not in e]
+    audioconf.audiocontract.validate = lambda text: [
+        e for e in original(text)
+        if "end before end of trace" not in e and "unknown record kind" not in e
+    ]
 if mode == "shape": print(json.dumps({"valid": "yes"})); sys.exit(0)
 out = audioconf.reference(text)
 if mode.startswith("drop-"):
