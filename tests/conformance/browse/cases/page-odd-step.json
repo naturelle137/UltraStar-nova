@@ -1,0 +1,79 @@
+{
+ "id": "page-odd-step",
+ "rule": "page",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): page_up/page_down move by `page` entries and clamp at the ends (no wrap); 5 entries, page 3: index 0 -> 3 -> 4 -> 1 -> 0",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "A",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "B",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "C",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p4",
+    "title": "D",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p5",
+    "title": "E",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 3,
+  "ops": [
+   {
+    "op": "page_down"
+   },
+   {
+    "op": "page_down"
+   },
+   {
+    "op": "page_up"
+   },
+   {
+    "op": "page_up"
+   }
+  ]
+ },
+ "expected": [
+  {
+   "selected": "p1"
+  },
+  {
+   "selected": "p4"
+  },
+  {
+   "selected": "p5"
+  },
+  {
+   "selected": "p2"
+  },
+  {
+   "selected": "p1"
+  }
+ ]
+}

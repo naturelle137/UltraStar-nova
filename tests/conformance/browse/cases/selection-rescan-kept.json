@@ -1,0 +1,89 @@
+{
+ "id": "selection-rescan-kept",
+ "rule": "selection",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): the selection is an entry path and survives sort changes and rescans; entry added and a title changed, selected path p3 stays selected, view re-sorted",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "Cherry",
+    "artist": null,
+    "year": 2001,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "Apple",
+    "artist": null,
+    "year": 1999,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "Banana",
+    "artist": null,
+    "year": 2010,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "down"
+   },
+   {
+    "op": "update",
+    "entries": [
+     {
+      "path": "p1",
+      "title": "Cherry",
+      "artist": null,
+      "year": 2001,
+      "language": null
+     },
+     {
+      "path": "p2",
+      "title": "Zebra",
+      "artist": null,
+      "year": 1999,
+      "language": null
+     },
+     {
+      "path": "p3",
+      "title": "Banana",
+      "artist": null,
+      "year": 2010,
+      "language": null
+     },
+     {
+      "path": "p4",
+      "title": "Aaa",
+      "artist": null,
+      "year": null,
+      "language": null
+     }
+    ]
+   }
+  ]
+ },
+ "expected": [
+  {
+   "selected": "p2"
+  },
+  {
+   "selected": "p3"
+  },
+  {
+   "view": [
+    "p4",
+    "p3",
+    "p1",
+    "p2"
+   ],
+   "selected": "p3"
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "id": "jump-hash-group",
+ "rule": "jump",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): jump(letter) selects the first entry of that initial-letter group in view order; absent group -> first entry of the next present group in view order; none -> no move; non-letters and digits form group #; entries with missing values belong to no group",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "Anna",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "Bob",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "Bea",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p4",
+    "title": "Dan",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p5",
+    "title": "1999",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p6",
+    "title": "(Intro)",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "jump",
+    "letter": "d"
+   },
+   {
+    "op": "jump",
+    "letter": "#"
+   },
+   {
+    "op": "jump",
+    "letter": "d"
+   },
+   {
+    "op": "jump",
+    "letter": "5"
+   }
+  ]
+ },
+ "expected": [
+  {
+   "selected": "p6"
+  },
+  {
+   "selected": "p4"
+  },
+  {
+   "selected": "p6"
+  },
+  {
+   "selected": "p4"
+  },
+  {
+   "selected": "p6"
+  }
+ ]
+}

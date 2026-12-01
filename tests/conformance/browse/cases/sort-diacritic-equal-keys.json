@@ -1,0 +1,44 @@
+{
+ "id": "sort-diacritic-equal-keys",
+ "rule": "sort",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): text keys compare case- and diacritics-insensitively (ä=a, ø=o, ß=ss, as usn.libscale.fold); Äpfel and Apfel have the same folded key, input order kept",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "Äpfel",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "Apfel",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "Aal",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "p3",
+    "p1",
+    "p2"
+   ]
+  }
+ ]
+}

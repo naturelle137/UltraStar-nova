@@ -1,0 +1,65 @@
+{
+ "id": "empty-moves",
+ "rule": "empty",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): an empty list has no selection and every move or jump does nothing",
+ "input": {
+  "entries": [],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "up"
+   },
+   {
+    "op": "down"
+   },
+   {
+    "op": "page_up"
+   },
+   {
+    "op": "page_down"
+   },
+   {
+    "op": "jump",
+    "letter": "a"
+   },
+   {
+    "op": "sort",
+    "field": "year",
+    "desc": true
+   }
+  ]
+ },
+ "expected": [
+  {
+   "view": [],
+   "selected": null
+  },
+  {
+   "view": [],
+   "selected": null
+  },
+  {
+   "view": [],
+   "selected": null
+  },
+  {
+   "view": [],
+   "selected": null
+  },
+  {
+   "view": [],
+   "selected": null
+  },
+  {
+   "view": [],
+   "selected": null
+  },
+  {
+   "view": [],
+   "selected": null
+  }
+ ]
+}
