@@ -38,7 +38,7 @@ Prototype assumptions (choices the specs leave open, not product requirements):
       song_origin + song_ms + display_offset; pitch updates every 3 frames.
 
   python -m usn.presentcontract [--offset-ms X] [--frame-hz F] [--tolerance-ms T]
-      synthetic song -> fake producer -> trace under USN_WORK_DIR/presentcontract/ -> validate -> TL-K7
+      synthetic song -> fake producer -> trace in USN_WORK_DIR/presentcontract/ -> validate -> TL-K7
 """
 
 import argparse
@@ -87,7 +87,10 @@ def validate(text: str, tolerance_ms: float = FRAME_TOL_MS) -> list[tuple[str, i
                 and n == 1
                 and ev.get("version") == 0
                 and ev.get("clock") == CLOCK
-                and all(_num(ev.get(k)) for k in ("frame_period_ms", "frame_origin_ms", "song_origin_ms"))
+                and all(
+                    _num(ev.get(k))
+                    for k in ("frame_period_ms", "frame_origin_ms", "song_origin_ms")
+                )
                 and ev["frame_period_ms"] > 0
                 and all(isinstance(ev.get(k), int) and ev[k] >= 0 for k in ("notes", "lines"))
             )
@@ -115,7 +118,9 @@ def validate(text: str, tolerance_ms: float = FRAME_TOL_MS) -> list[tuple[str, i
             end_line = end_line or n
             continue
         if not _on_frame(t, header["frame_origin_ms"], header["frame_period_ms"], tolerance_ms):
-            out.append(("PC-FRAME", n, f"t_ms {t} off frame boundary by more than {tolerance_ms} ms"))
+            out.append(
+                ("PC-FRAME", n, f"t_ms {t} off frame boundary by more than {tolerance_ms} ms")
+            )
         if kind in seen:
             key = kind[:-6]
             i = ev.get(key)
@@ -132,7 +137,10 @@ def validate(text: str, tolerance_ms: float = FRAME_TOL_MS) -> list[tuple[str, i
         out.append(("PC-END", max(n, 1), "end marker missing"))
     elif end_line != last_line:
         out.append(("PC-END", end_line, "end marker is not the last event"))
-    for kind, count, key in (("note_start", header["notes"], "note"), ("line_start", header["lines"], "line")):
+    for kind, count, key in (
+        ("note_start", header["notes"], "note"),
+        ("line_start", header["lines"], "line"),
+    ):
         for i in range(count):
             if i not in seen[kind]:
                 out.append(("PC-NOTE-MISSING", 1, f"{key} {i} never presented"))
@@ -177,7 +185,9 @@ def tl_k7(
     return res
 
 
-def fake_trace(frame_hz: float = 60.0, display_offset_ms: float = 0.0, song_origin_ms: float = 1000.0):
+def fake_trace(
+    frame_hz: float = 60.0, display_offset_ms: float = 0.0, song_origin_ms: float = 1000.0
+):
     """Fake producer on the synthetic song -> (trace text, ideal audio onsets in s)."""
     period = 1000 / frame_hz
 
@@ -191,12 +201,18 @@ def fake_trace(frame_hz: float = 60.0, display_offset_ms: float = 0.0, song_orig
         for i, s in enumerate(SYNTH_NOTES)
     ]
     ev += [
-        {"kind": "line_start", "line": j, "song_ms": SYNTH_NOTES[i], "t_ms": present(SYNTH_NOTES[i])}
+        {
+            "kind": "line_start",
+            "line": j,
+            "song_ms": SYNTH_NOTES[i],
+            "t_ms": present(SYNTH_NOTES[i]),
+        }
         for j, i in enumerate(lines)
     ]
     last = SYNTH_NOTES[-1]
     ev += [
-        {"kind": "pitch_update", "t_ms": present(s)} for s in range(SYNTH_NOTES[0], last + 1, round(3 * period))
+        {"kind": "pitch_update", "t_ms": present(s)}
+        for s in range(SYNTH_NOTES[0], last + 1, round(3 * period))
     ]
     ev.sort(key=lambda e: e["t_ms"])
     ev.append({"kind": "end", "t_ms": ev[-1]["t_ms"]})
@@ -210,7 +226,9 @@ def fake_trace(frame_hz: float = 60.0, display_offset_ms: float = 0.0, song_orig
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m usn.presentcontract", description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(
+        prog="python -m usn.presentcontract", description=__doc__.split("\n")[0]
+    )
     ap.add_argument("--offset-ms", type=float, default=0.0)
     ap.add_argument("--frame-hz", type=float, default=60.0)
     ap.add_argument("--tolerance-ms", type=float, default=FRAME_TOL_MS)

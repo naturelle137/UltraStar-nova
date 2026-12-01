@@ -44,7 +44,9 @@ def test_code_clock():
 
 def test_code_note_missing():
     text, _ = _good()
-    bad = _edit(text, lambda r: [x for x in r if not (x["kind"] == "note_start" and x["note"] == 3)])
+    bad = _edit(
+        text, lambda r: [x for x in r if not (x["kind"] == "note_start" and x["note"] == 3)]
+    )
     assert _codes(bad) == {"PC-NOTE-MISSING"}
 
 
@@ -110,7 +112,9 @@ def test_tl_k7_zero_offset():
 def test_tl_k7_constant_offset():
     r = pc.tl_k7(_synth(), [0.96, 1.96, 2.96, 3.96])  # audio 40 ms early = picture late
     assert r["offsets_ms"] == [40.0] * 4
-    assert r["slope_ms_per_min"] == pytest.approx(0, abs=1e-6) and r["jitter_ms"] == pytest.approx(0, abs=1e-6)
+    assert r["slope_ms_per_min"] == pytest.approx(0, abs=1e-6) and r["jitter_ms"] == pytest.approx(
+        0, abs=1e-6
+    )
 
 
 def test_tl_k7_drift():
@@ -146,6 +150,10 @@ def test_cli(tmp_path):
                        text=True, env=env)  # fmt: skip
     assert p.returncode == 0, p.stderr
     out = json.loads(p.stdout)
-    assert out["tl_k7"]["verdict"] == "pass" and (tmp_path / "w/presentcontract/fake-trace.jsonl").is_file()
-    assert subprocess.run([sys.executable, "-m", "usn.presentcontract"], env={"PATH": "/usr/bin:/bin"},
-                          capture_output=True).returncode == 2  # fmt: skip
+    assert (
+        out["tl_k7"]["verdict"] == "pass"
+        and (tmp_path / "w/presentcontract/fake-trace.jsonl").is_file()
+    )
+    bare = {"PATH": "/usr/bin:/bin"}
+    cmd = [sys.executable, "-m", "usn.presentcontract"]
+    assert subprocess.run(cmd, env=bare, capture_output=True).returncode == 2
