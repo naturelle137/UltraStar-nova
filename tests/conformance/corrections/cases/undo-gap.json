@@ -1,0 +1,30 @@
+{
+ "id": "undo-gap",
+ "group": "undo",
+ "basis": "spec",
+ "source": "SP-A4.3 undo returns the original model bytes exactly; gap",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "gap",
+   "as": "c",
+   "expect": "@any",
+   "value": 1.5
+  },
+  {
+   "op": "undo",
+   "correction": "c",
+   "expect": {
+    "model": "@model"
+   }
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

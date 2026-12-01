@@ -1,0 +1,23 @@
+{
+ "id": "reject-negative-time",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): offset -2 s puts note 1 at -1 s",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-NEGATIVE-TIME",
+   "operation": "offset",
+   "value": -2
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

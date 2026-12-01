@@ -1,0 +1,105 @@
+{
+ "id": "import-bpm",
+ "group": "import",
+ "basis": "assumption",
+ "source": "SP-A4.4 re-import of an edited export; baseline = export of base.json (notes 0/2/pitch0 and 4/2/pitch2, beat 0.125, gap 1.0 s); #BPM:240 with the same beats: beat 0.0625, note 1 lasts 0.125, note 2 starts 1+4*0.0625=1.25 and lasts 0.125: two timing changes",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "import",
+   "edited": "#VERSION:1.0.0\n#TITLE:T\n#AUDIO:a.wav\n#BPM:240\n#GAP:1000\n#END:3000\n: 0 2 0 la\n: 4 2 2 la\nE\n",
+   "as": "c",
+   "expect": {
+    "manual_intervention": true,
+    "changes": {
+     "notes": 0,
+     "syllables": 0,
+     "timing": 2
+    },
+    "corrected": {
+     "bpm": 240,
+     "beat_s": 0.0625,
+     "gap_s": 1.0,
+     "notes": [
+      [
+       "P1",
+       1.0,
+       0.125,
+       60,
+       "la"
+      ],
+      [
+       "P1",
+       1.25,
+       0.125,
+       62,
+       "la"
+      ]
+     ],
+     "beats": [
+      [
+       "P1",
+       0,
+       2
+      ],
+      [
+       "P1",
+       4,
+       2
+      ]
+     ],
+     "segments": [
+      [
+       1.0,
+       1.75
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "correction": "c",
+   "expect": {
+    "bpm": 240,
+    "beat_s": 0.0625,
+    "gap_s": 1.0,
+    "notes": [
+     [
+      "P1",
+      1.0,
+      0.125,
+      60,
+      "la"
+     ],
+     [
+      "P1",
+      1.25,
+      0.125,
+      62,
+      "la"
+     ]
+    ],
+    "beats": [
+     [
+      "P1",
+      0,
+      2
+     ],
+     [
+      "P1",
+      4,
+      2
+     ]
+    ],
+    "segments": [
+     [
+      1.0,
+      1.75
+     ]
+    ]
+   }
+  }
+ ]
+}

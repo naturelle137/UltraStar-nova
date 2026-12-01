@@ -1,0 +1,101 @@
+{
+ "id": "offset-forward",
+ "group": "offset",
+ "basis": "spec",
+ "source": "SP-A4.3 offset shifts the notes; hand-computed from base.json (gap 1, notes at 1.0 and 1.5 s, 0.25 s long, beat 0.125 s, segment 1.0-1.75 s): +0.25 s moves gap to 1.25, notes to 1.25 and 1.75, segment to 1.25-2.0; beats fixed",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "offset",
+   "value": 0.25,
+   "as": "c",
+   "expect": {
+    "manual_intervention": true,
+    "changes": null,
+    "corrected": {
+     "bpm": 120,
+     "beat_s": 0.125,
+     "gap_s": 1.25,
+     "notes": [
+      [
+       "P1",
+       1.25,
+       0.25,
+       60,
+       "la"
+      ],
+      [
+       "P1",
+       1.75,
+       0.25,
+       62,
+       "la"
+      ]
+     ],
+     "beats": [
+      [
+       "P1",
+       0,
+       2
+      ],
+      [
+       "P1",
+       4,
+       2
+      ]
+     ],
+     "segments": [
+      [
+       1.25,
+       2.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "correction": "c",
+   "expect": {
+    "bpm": 120,
+    "beat_s": 0.125,
+    "gap_s": 1.25,
+    "notes": [
+     [
+      "P1",
+      1.25,
+      0.25,
+      60,
+      "la"
+     ],
+     [
+      "P1",
+      1.75,
+      0.25,
+      62,
+      "la"
+     ]
+    ],
+    "beats": [
+     [
+      "P1",
+      0,
+      2
+     ],
+     [
+      "P1",
+      4,
+      2
+     ]
+    ],
+    "segments": [
+     [
+      1.25,
+      2.0
+     ]
+    ]
+   }
+  }
+ ]
+}
