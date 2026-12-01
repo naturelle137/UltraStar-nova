@@ -8,6 +8,9 @@
 //!
 //! Adapter notes (crate interfaces are joined here, none changed):
 //! - pitch frames `{t_s, f0_hz, confidence}` become scoring frames `[t, f0, confidence]`;
+//! - a duet is a model with more than one voice; the selected voice alone is scored and enters
+//!   the highscore key (`usn.duetloop` A-2: SHA-256 of `["usn.duetloop/0", txt hash, voice]`),
+//!   so rankings of two voices never mix; one voice per run (ADR-0015);
 //! - the store's known rule versions are the version the scorer reports;
 //! - `performance_id` = first 32 hex of SHA-256 over song hash, player, take WAV hash and rule
 //!   version (newline-joined), so a repeated run is DUPLICATE.
@@ -29,6 +32,8 @@ pub struct Request {
     pub timestamp: u64,
     pub highscores: PathBuf,
     pub abort: bool,
+    /// Voice to sing (`usn.duetloop`): required for a duet, optional (its only voice) for a solo.
+    pub voice: Option<String>,
 }
 
 /// Lyric-free outcome: `code` is `OK` or a reason code; `fields` are extra JSON members
@@ -90,6 +95,25 @@ fn track_json(frames: &[usn_pitch::Frame]) -> String {
     format!("{{\"schema\":\"usn.pitch-track/0\",\"frames\":[{}]}}", rows.join(","))
 }
 
+/// Voice ids of the model and whether the voice has a pitched (normal/golden) note.
+fn voices_of(model: &str) -> Vec<(String, bool)> {
+    let Ok(j) = json::parse(model) else { return Vec::new() };
+    let Some(Json::Arr(vs)) = j.get("voices") else { return Vec::new() };
+    let kinds = |v: &Json| -> bool {
+        let Some(Json::Arr(lines)) = v.get("lines") else { return false };
+        lines.iter().any(|l| match l.get("notes") {
+            Some(Json::Arr(ns)) => ns.iter().any(|n| matches!(n.get("kind"), Some(Json::Str(k)) if k == "normal" || k == "golden")),
+            _ => false,
+        })
+    };
+    vs.iter()
+        .filter_map(|v| match v.get("id") {
+            Some(Json::Str(id)) => Some((id.clone(), kinds(v))),
+            _ => None,
+        })
+        .collect()
+}
+
 /// Run the loop once. Every code except `OK` leaves the highscore file untouched.
 pub fn run(req: &Request) -> Record {
     let entries = match usn_library::scan(&req.library) {
@@ -112,16 +136,41 @@ pub fn run(req: &Request) -> Record {
             return fail("INVALID_SONG", codes.join(","), &sf);
         }
     };
+    let voices = voices_of(model);
+    let duet = voices.len() > 1;
+    let ids: Vec<String> = voices.iter().map(|(id, _)| quote(id)).collect();
+    let vf = |voice: &Option<String>| -> Vec<(&'static str, String)> {
+        vec![
+            ("song", quote(song)),
+            ("duet", duet.to_string()),
+            ("voices", format!("[{}]", ids.join(","))),
+            ("voice", voice.as_deref().map_or("null".into(), quote)),
+        ]
+    };
+    let chosen = match (&req.voice, voices.first()) {
+        (None, _) if duet => return fail("NO_SELECTION", None, &vf(&None)),
+        (None, Some((id, _))) => id.clone(),
+        (Some(v), _) => v.clone(),
+        (None, None) => return fail("INVALID_SONG", "NO-VOICE".to_string(), &sf),
+    };
+    let Some((_, singable)) = voices.iter().find(|(id, _)| *id == chosen) else {
+        return fail("UNKNOWN_VOICE", None, &vf(&req.voice));
+    };
+    if !singable {
+        return fail("VOICE_WITHOUT_NOTES", None, &vf(&Some(chosen)));
+    }
     if !entry.valid {
         let audio = entry.reasons.iter().any(|r| r == "LIB-AUDIO-MISSING" || r == "LIB-AUDIO-EMPTY");
         return fail(if audio { "MISSING_AUDIO" } else { "INVALID_SONG" }, entry.reasons.join(","), &sf);
     }
-    let song_hash = sha256::hex(&bytes);
-    let rec = vec![
-        ("song", quote(song)),
-        ("song_hash", quote(&song_hash)),
-        ("player", quote(&req.player)),
-    ];
+    let txt_hash = sha256::hex(&bytes);
+    let song_hash = if duet {
+        sha256::hex(format!("[\"usn.duetloop/0\", \"{txt_hash}\", {}]", quote(&chosen)).as_bytes())
+    } else {
+        txt_hash
+    };
+    let mut rec = vf(&Some(chosen.clone()));
+    rec.extend([("song_hash", quote(&song_hash)), ("player", quote(&req.player))]);
 
     let mut store = Store::open(&req.highscores, &["0".to_string()]);
     if req.abort {
@@ -141,7 +190,7 @@ pub fn run(req: &Request) -> Record {
         Err(e) => return fail("INVALID_TAKE", e, &rec),
     };
     let scored = usn_scoring::load_track(&track_json(&frames))
-        .and_then(|t| usn_scoring::score(model, &t, None))
+        .and_then(|t| usn_scoring::score(model, &t, Some(&chosen)))
         .and_then(|s| json::parse(&s));
     let result = match scored {
         Ok(r) => r,
@@ -161,7 +210,6 @@ pub fn run(req: &Request) -> Record {
     let share = if notes > 0 { excluded / notes as f64 } else { 0.0 };
     let pid = sha256::hex(format!("{song_hash}\n{}\n{take_sha}\n{rule}", req.player).as_bytes())[..32].to_string();
 
-    let mut rec = rec;
     rec.extend([
         ("take_wav_sha256", quote(&take_sha)),
         ("rule_version", quote(&rule)),
