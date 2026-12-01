@@ -1,0 +1,39 @@
+{
+ "id": "persist-empty",
+ "group": "persist",
+ "basis": "assumption",
+ "source": "usn.collect C-6: a store that never saw a scan reopens empty",
+ "ops": [
+  {
+   "op": "lists",
+   "expect": []
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": []
+  },
+  {
+   "op": "reopen"
+  },
+  {
+   "op": "lists",
+   "expect": []
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": []
+  },
+  {
+   "op": "group",
+   "by": "artist",
+   "expect": []
+  },
+  {
+   "op": "members",
+   "list": "c",
+   "error": "NO_SUCH_LIST"
+  }
+ ]
+}

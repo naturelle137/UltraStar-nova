@@ -1,0 +1,38 @@
+{
+ "id": "empty-after-rescan-to-nothing",
+ "rule": "empty",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): an empty list has no selection and every move or jump does nothing",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "A",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "update",
+    "entries": []
+   }
+  ]
+ },
+ "expected": [
+  {
+   "view": [
+    "p1"
+   ],
+   "selected": "p1"
+  },
+  {
+   "view": [],
+   "selected": null
+  }
+ ]
+}

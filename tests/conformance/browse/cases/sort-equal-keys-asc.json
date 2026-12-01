@@ -1,0 +1,44 @@
+{
+ "id": "sort-equal-keys-asc",
+ "rule": "sort",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): sort is stable: equal keys keep input order, also when descending",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "Echo",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "echo",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "Delta",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "p3",
+    "p1",
+    "p2"
+   ]
+  }
+ ]
+}

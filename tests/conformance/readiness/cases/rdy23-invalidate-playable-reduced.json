@@ -1,0 +1,60 @@
+{
+ "id": "rdy23-invalidate-playable-reduced",
+ "title": "pipeline change from playable-reduced",
+ "rdy": [
+  "RDY-23",
+  "RDY-38"
+ ],
+ "kind": "spec",
+ "source": "RDY-23: any auto state (playable-reduced) -> not-prepared with INVALIDATED, CLASSIC, RETRY; not playable",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "flags": [
+    "lyrics-free"
+   ],
+   "reason": "MISSING_LYRICS",
+   "expect": {
+    "playable": true,
+    "flags": [
+     "lyrics-free"
+    ],
+    "reason": "MISSING_LYRICS",
+    "state": "playable-reduced",
+    "accepted": true
+   }
+  },
+  {
+   "op": "set_pipeline",
+   "version": "p2",
+   "expect": {
+    "reason": "INVALIDATED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  }
+ ]
+}

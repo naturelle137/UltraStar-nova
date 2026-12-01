@@ -1,0 +1,168 @@
+{
+ "id": "filter-single",
+ "group": "filter",
+ "basis": "spec",
+ "source": "FLD-33 (filter/group by artist, genre, language, decade), ML-C8; each facet selects the songs that carry the value (values hand-read from the case catalogue)",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Abba"
+   },
+   "expect": [
+    "S1",
+    "S2"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Nena"
+   },
+   "expect": [
+    "S3",
+    "S6"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "genre": "Pop"
+   },
+   "expect": [
+    "S1",
+    "S2",
+    "S3"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "genre": "Rock"
+   },
+   "expect": [
+    "S5",
+    "S6"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "language": "German"
+   },
+   "expect": [
+    "S3",
+    "S6"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 1980
+   },
+   "expect": [
+    "S2",
+    "S3"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 1970
+   },
+   "expect": [
+    "S1",
+    "S5"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 1990
+   },
+   "expect": [
+    "S4",
+    "S6"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Nobody"
+   },
+   "expect": []
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 2000
+   },
+   "expect": []
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+   ]
+  }
+ ]
+}

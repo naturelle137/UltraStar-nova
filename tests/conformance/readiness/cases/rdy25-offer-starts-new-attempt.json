@@ -1,0 +1,67 @@
+{
+ "id": "rdy25-offer-starts-new-attempt",
+ "title": "offer selection starts a new attempt",
+ "rdy": [
+  "RDY-25",
+  "RDY-28"
+ ],
+ "kind": "spec",
+ "source": "RDY-25: selecting an offer with required inputs triggers a new attempt; supplying inputs alone is no playable verdict",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "reason": "STAGE_CRASH",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "SUPPLY_INSTRUMENTAL",
+     "REDUCED_MIX",
+     "STORED_INSTRUMENTAL"
+    ],
+    "playable": false,
+    "state": "fallback-offered",
+    "accepted": true
+   }
+  },
+  {
+   "op": "select_offer",
+   "offer": "SUPPLY_INSTRUMENTAL",
+   "ticket": "t2",
+   "expect": {
+    "playable": false,
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t2",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

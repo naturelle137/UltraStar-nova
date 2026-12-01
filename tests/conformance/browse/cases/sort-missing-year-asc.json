@@ -1,0 +1,52 @@
+{
+ "id": "sort-missing-year-asc",
+ "rule": "sort",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): an entry with a missing value sorts last in both directions (blank or whitespace text, null or non-integer year); the text \"1999\" is not an integer",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": null,
+    "artist": null,
+    "year": 2000,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": null,
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": null,
+    "artist": null,
+    "year": 1990,
+    "language": null
+   },
+   {
+    "path": "p4",
+    "title": null,
+    "artist": null,
+    "year": "1999",
+    "language": null
+   }
+  ],
+  "field": "year",
+  "desc": false,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "p3",
+    "p1",
+    "p2",
+    "p4"
+   ]
+  }
+ ]
+}

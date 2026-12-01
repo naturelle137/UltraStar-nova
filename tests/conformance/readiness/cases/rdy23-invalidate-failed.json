@@ -1,0 +1,56 @@
+{
+ "id": "rdy23-invalidate-failed",
+ "title": "pipeline change from failed",
+ "rdy": [
+  "RDY-23",
+  "RDY-27"
+ ],
+ "kind": "spec",
+ "source": "RDY-23: any auto state (failed) -> not-prepared with INVALIDATED, CLASSIC, RETRY; not playable",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "DECODE",
+   "expect": {
+    "reason": "DECODE",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  },
+  {
+   "op": "set_pipeline",
+   "version": "p2",
+   "expect": {
+    "reason": "INVALIDATED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  }
+ ]
+}

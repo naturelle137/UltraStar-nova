@@ -1,0 +1,59 @@
+{
+ "id": "rdy23-invalidate-fallback-offered",
+ "title": "pipeline change from fallback-offered",
+ "rdy": [
+  "RDY-23",
+  "RDY-28"
+ ],
+ "kind": "spec",
+ "source": "RDY-23: any auto state (fallback-offered) -> not-prepared with INVALIDATED, CLASSIC, RETRY; not playable",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "reason": "STAGE_CRASH",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "SUPPLY_INSTRUMENTAL",
+     "REDUCED_MIX",
+     "STORED_INSTRUMENTAL"
+    ],
+    "playable": false,
+    "state": "fallback-offered",
+    "accepted": true
+   }
+  },
+  {
+   "op": "set_pipeline",
+   "version": "p2",
+   "expect": {
+    "reason": "INVALIDATED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  }
+ ]
+}

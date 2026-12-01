@@ -1,0 +1,42 @@
+{
+ "id": "rdy29-timeout",
+ "title": "stage timeout",
+ "rdy": [
+  "RDY-29"
+ ],
+ "kind": "spec",
+ "source": "RDY-29 row: failed; TIMEOUT; CLASSIC, RETRY; PRECOMPUTE",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "TIMEOUT",
+   "expect": {
+    "reason": "TIMEOUT",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "PRECOMPUTE"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  }
+ ]
+}

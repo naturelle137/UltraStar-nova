@@ -1,0 +1,97 @@
+{
+ "id": "wrap-up-down",
+ "rule": "wrap",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): up/down move by one entry and wrap between first and last; initial selection is the first entry of the view",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": "A",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": "B",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": "C",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p4",
+    "title": "D",
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p5",
+    "title": "E",
+    "artist": null,
+    "year": null,
+    "language": null
+   }
+  ],
+  "field": "title",
+  "desc": false,
+  "page": 10,
+  "ops": [
+   {
+    "op": "up"
+   },
+   {
+    "op": "down"
+   },
+   {
+    "op": "down"
+   },
+   {
+    "op": "down"
+   },
+   {
+    "op": "down"
+   },
+   {
+    "op": "down"
+   },
+   {
+    "op": "down"
+   }
+  ]
+ },
+ "expected": [
+  {
+   "selected": "p1"
+  },
+  {
+   "selected": "p5"
+  },
+  {
+   "selected": "p1"
+  },
+  {
+   "selected": "p2"
+  },
+  {
+   "selected": "p3"
+  },
+  {
+   "selected": "p4"
+  },
+  {
+   "selected": "p5"
+  },
+  {
+   "selected": "p1"
+  }
+ ]
+}

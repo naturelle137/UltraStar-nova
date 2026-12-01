@@ -1,0 +1,124 @@
+{
+ "id": "reason-ALREADY_MEMBER",
+ "group": "reasons",
+ "basis": "assumption",
+ "source": "usn.collect REASONS, check order list, kind, song, membership/position; a failed call changes nothing",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "create",
+   "kind": "collection",
+   "name": "C",
+   "as": "c"
+  },
+  {
+   "op": "create",
+   "kind": "evening",
+   "name": "E",
+   "as": "e"
+  },
+  {
+   "op": "add",
+   "list": "c",
+   "song": "S1"
+  },
+  {
+   "op": "add",
+   "list": "e",
+   "song": "S1"
+  },
+  {
+   "op": "add",
+   "list": "c",
+   "song": "S1",
+   "error": "ALREADY_MEMBER"
+  },
+  {
+   "op": "add",
+   "list": "c",
+   "song": "S2"
+  },
+  {
+   "op": "add",
+   "list": "c",
+   "song": "S2",
+   "error": "ALREADY_MEMBER"
+  },
+  {
+   "op": "members",
+   "list": "c",
+   "expect": [
+    {
+     "id": "S1",
+     "missing": false
+    },
+    {
+     "id": "S2",
+     "missing": false
+    }
+   ]
+  },
+  {
+   "op": "members",
+   "list": "e",
+   "expect": [
+    {
+     "id": "S1",
+     "missing": false
+    }
+   ]
+  }
+ ]
+}

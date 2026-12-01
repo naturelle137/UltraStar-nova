@@ -1,0 +1,62 @@
+{
+  "id": "score-extremes",
+  "kind": "assumption",
+  "group": "reason-codes",
+  "source": "usn.highscores docstring H-1: score range is inclusive 0..10000",
+  "title": "Scores 0 and 10000 are valid and ordered by score",
+  "ops": [
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Low",
+        "score": 0,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p2",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "High",
+        "score": 10000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    }
+  ],
+  "expect": [
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "p2",
+          "score": 10000,
+          "partial": false
+        },
+        {
+          "performance_id": "p1",
+          "score": 0,
+          "partial": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+ "id": "sort-equal-year-desc",
+ "rule": "sort",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): sort is stable: equal keys keep input order, also when descending",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": null,
+    "artist": null,
+    "year": 2000,
+    "language": null
+   },
+   {
+    "path": "p2",
+    "title": null,
+    "artist": null,
+    "year": 1990,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": null,
+    "artist": null,
+    "year": 2000,
+    "language": null
+   }
+  ],
+  "field": "year",
+  "desc": true,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "p1",
+    "p3",
+    "p2"
+   ]
+  }
+ ]
+}

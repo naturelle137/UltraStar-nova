@@ -1,0 +1,49 @@
+{
+ "id": "rdy26-classic-no-auto-attempt",
+ "title": "classic state has no auto attempt",
+ "rdy": [
+  "RDY-26",
+  "RDY-39"
+ ],
+ "kind": "spec",
+ "source": "RDY-26: classic validation remains distinct from automatic readiness; RDY-17 sources exclude classic states",
+ "events": [
+  {
+   "op": "discover_classic",
+   "valid": true,
+   "expect": {
+    "state": "classic-valid",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "classic-valid",
+    "accepted": false
+   }
+  },
+  {
+   "op": "discover_classic",
+   "valid": false,
+   "expect": {
+    "reason": "INVALID_CLASSIC",
+    "offers": [
+     "CLASSIC"
+    ],
+    "state": "classic-invalid",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t2",
+   "expect": {
+    "playable": false,
+    "state": "classic-invalid",
+    "accepted": false
+   }
+  }
+ ]
+}
