@@ -124,7 +124,9 @@ def test_matches_reference_on_seeded_inputs(rust_bin):
     assert 50 < failed_ok < PAIRS - 50  # both outcomes are exercised
 
 
-@pytest.mark.parametrize("raw", [b"", b"{", b"[]", b"null", b"\xff\xfe", b'{"schema":"usn.strands/0"}'])
+@pytest.mark.parametrize(
+    "raw", [b"", b"{", b"[]", b"null", b"\xff\xfe", b'{"schema":"usn.strands/0"}']
+)
 def test_malformed_input_gives_a_verdict_not_a_panic(rust_bin, raw):
     p = subprocess.run([rust_bin], input=raw, capture_output=True, timeout=5)
     assert p.returncode == 0, p.stderr
