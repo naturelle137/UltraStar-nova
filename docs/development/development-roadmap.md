@@ -2,7 +2,7 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.7
+version: 0.8
 date: 2026-11-30
 depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023]
 traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14]
@@ -31,7 +31,7 @@ Columns: ML-C = capabilities the subsystem realises (primary in bold); Path = le
 | ID | Subsystem | Responsibility (in / not in) | ML-C | Path (H1 → H2) | SR | Interfaces | Lead KPIs | Open TE |
 |---|---|---|---|---|---|---|---|---|
 | DR-SUB01 | Audio I/O and latency engine | In: duplex playback + capture, device selection, audio output clock (master timeline, DR-AP03), xrun/discontinuity reporting, latency measurement and offset compensation, mixing of accompaniment. Not: pitch analysis, decoding policy. | **ML-C18**; ML-C1, ML-C2 (runtime part) | C18 L1 → L2 (P1) → L5[P2] → L5[P4] | SR-H1.F4, SR-H1.F1, SR-H2.F4 | DR-IF06, DR-IF16 | TL-K5, KPI-01, TL-K7 | DR-TE03, DR-TE04 |
-| DR-SUB02 | Microphone pitch detection (live) | In: real-time f0/voicing/onset of one microphone stream with timestamps and confidence. Not: multi-singer (ADR-0015). Not: offline transcription of stems (DR-SUB07b; shared technology possible, ML-D28). | **ML-C2** | L1 → L2 (pitch ADR) → L3 (P1) → L5[P2] | SR-H1.F1 | DR-IF07 | TL-K4.S, TL-K3.S, KPI-01.FB | DR-TE06 |
+| DR-SUB02 | Microphone pitch detection (live) | In: real-time f0/voicing/onset of one microphone stream with timestamps and confidence. Not up to the MVP: multi-singer (ADR-0015; first regular release, OQ-27). Not: offline transcription of stems (DR-SUB07b; shared technology possible, ML-D28). | **ML-C2** | L1 → L2 (pitch ADR) → L3 (P1) → L5[P2] | SR-H1.F1 | DR-IF07 | TL-K4.S, TL-K3.S, KPI-01.FB | DR-TE06 |
 | DR-SUB03 | Scoring engine | In: pitch + timing scoring against the song model incl. confidence-flagged/reduced segments (`:auto`), deterministic replay mode, versioned scoring rules, per-note result log. Not: new scoring methods (SR-Z8). | **ML-C3** | L1 (early, SR-LA2) → L2:classic (P1 baseline) → L3:classic → L5[P2] → L3:auto (P3) → L5[P4] | SR-H1.F1, SR-H2.F1 | DR-IF08, DR-IF07, DR-IF01, DR-IF11 | TL-K6, KPI-10, SP-K6 | rules spec (DR-AD04) |
 | DR-SUB04 | Playback, timeline and presentation | In: song timeline derived from the audio clock; lyrics/note highway; live pitch feedback; result screens rendering; presentation-timestamp logging; optional classic background video [PROPOSAL]. Not: video as karaoke source (ML-C10). | **ML-C1** | L1 → L2 → L3 (P1) → L5[P2] → L5[P4] | SR-H1.F1 | DR-IF09, DR-IF06, DR-IF01 | TL-K7, TL-K5, KPI-01.FB | DR-TE02 |
 | DR-SUB05 | Song data model and classic codec | In: in-memory song model (ADR-0015 a); classic UltraStar .txt parse/validate/write; variant catalogue; encoding handling; conformance suite. Not: own on-disk format before SR-DP05 evidence (OQ-14). | **ML-C5**; ML-C15 (model + export) | C5 L1 → L3 (P1) → L4 (P2); C15 export L1 (T2) | SR-H1.F2, SR-H1.F3, SR-H2.F3 | DR-IF01, DR-IF02 | KPI-02, KPI-16 | DR-TE17 (= OQ-14) |
@@ -521,9 +521,9 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 | ID | Release | Milestone | Technical content | Not included | Gate | Marker |
 |---|---|---|---|---|---|---|
 | DR-REL1 | MVP (ML-V1) | ML-P2 | Linux x86_64 installable artefact (format per DR-AD10); German UI with i18n catalogues; classic songs (codec per DR-AD03; unsupported variants flagged with reason); library scan/rescan, search/browse by controller; one microphone, live pitch, scoring rules v1 with rule-versioned local highscores/personal bests; latency calibration flow; Gamescope launch from Bazzite gaming mode; event log (diagnostic, local); KPI evidence per AC-P2. | auto-preparation; English; organisation/collections; multi-singer (ADR-0015); online functions | AC-P2, SR-DP06 | [PROPOSAL]; scope [DECISION ADR-0015] |
-| DR-REL2 | First regular release (ML-V2, default) | ML-P4 | MVP content re-evidenced under LC-2/MD2; plain audio files prepared in the background (worker per DR-AD11) with readiness/fallback UX; scoring of auto data incl. reduced segments; organisation and collections; German + English; correction path (.txt export/re-import). | progressive start (MD3); live data generation | AC-P4 | [PROPOSAL] basis SR-R2 |
-| DR-REL2a | First regular release (ML-V3, alternative) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | MVP + English catalogue + organisation/collections; chosen per SR-DP08 or on SR-B1. | auto-preparation | AC-V3 | [PROPOSAL] basis SR-R2a |
-| DR-REL3 | Later (ML-V4) | ML-P5, ML-P6 | progressive start; streaming; activated perspectives only after SR-DP11..13 | — | AC-P5, AC-P6 | [PROPOSAL] |
+| DR-REL2 | First regular release (ML-V2, default) | ML-P4 | MVP content re-evidenced under LC-2/MD2; plain audio files prepared in the background (worker per DR-AD11) with readiness/fallback UX; scoring of auto data incl. reduced segments; organisation and collections; German + English; at least two simultaneous singers with separate note tracks (ADR-0015, OQ-27); correction path (.txt export/re-import). | progressive start (MD3); live data generation | AC-P4 | [PROPOSAL] basis SR-R2 |
+| DR-REL2a | First regular release (ML-V3, alternative) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | MVP + English catalogue + organisation/collections + at least two simultaneous singers with separate note tracks (ADR-0015, OQ-27); chosen per SR-DP08 or on SR-B1. | auto-preparation | AC-V3 | [PROPOSAL] basis SR-R2a |
+| DR-REL3 | Later (ML-V4) | ML-P5, ML-P6 | progressive start; streaming; activated perspectives only after SR-DP11..13 (shared note tracks SR-Z9, Hi-Fi theme SR-Z10) | — | AC-P5, AC-P6 | [PROPOSAL] |
 
 | ID | Release engineering rule | Marker |
 |---|---|---|
@@ -531,7 +531,7 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 | DR-REL-R2 | A public release (any channel beyond owner install) requires OQ-26 (channel). | [DERIVED SR-DP06] |
 | DR-REL-R3 | Every release lists third-party notices from the register (checklist item 5). It is marked AGPL-3.0-or-later (AGPL-3.0-only with a v3-bound component) and meets the distribution duties of docs/legal/licensing.md §Product as a whole (corresponding source, notices, §13 source offer if networked). | [SOURCE docs/legal/third-party.md]; [DECISION ADR-0001] |
 
-MVP [DECISION ADR-0015]: ML-P2, one singer at a time, competition via highscores. Rationale: no F3 dependency (ML-X5), smallest critical path, multi-singer adds a second capture/pitch/scoring stream and UI before any user value exists (CEO-56). First regular release: ML-V2 by default, ML-V3 if SR-DP08 triggers. [PROPOSAL]
+MVP [DECISION ADR-0015]: ML-P2, one singer at a time, competition via highscores. Rationale: no F3 dependency (ML-X5), smallest critical path, multi-singer adds a second capture/pitch/scoring stream and UI before any user value exists (CEO-56). First regular release: ML-V2 by default, ML-V3 if SR-DP08 triggers [PROPOSAL]; at least two singers with separate note tracks in either route [DECISION ADR-0015]. UI look, views and their staging: ui-direction.md (ADR-0029).
 
 ## 11. Dependencies
 
