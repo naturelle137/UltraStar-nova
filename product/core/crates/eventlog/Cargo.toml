@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-eventlog"
+version = "0.1.0"
+edition = "2021"
+description = "Product event log v0 writer, validator and TL-K2 for the UltraStar nova core (DR-IF10 (a)); std only"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_eventlog"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-eventlog"
+path = "src/main.rs"
+
+[dependencies]

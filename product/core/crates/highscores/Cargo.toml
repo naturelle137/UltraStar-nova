@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-highscores"
+version = "0.1.0"
+edition = "2021"
+description = "Highscore and personal-best store with rule versions for the UltraStar nova core (DR-IF08); std only"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_highscores"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-highscores"
+path = "src/main.rs"
+
+[dependencies]
