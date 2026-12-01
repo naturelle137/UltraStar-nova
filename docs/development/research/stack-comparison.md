@@ -17,7 +17,7 @@ Scope: comparison of the two experimental slices, input to [ADR-0028](../../deci
 - Godot übernimmt Oberfläche und Steuerung; Rust über gdext Audio, Audiotakt und Spiellogik. Python bereitet Songs separat vor.
 - Beide untersuchten Slices liefen auf dem Host; ihre RC-SIM-Messungen sind ungültig. Die gewählte Kombination wurde nicht gemessen.
 - WP-M1-52 muss die echte Grenze, Rust-Audiotakt in einer Godot-Szene und einen gültigen RC-SIM-Lauf nachweisen. Laufzeitabhängigkeiten und Lizenzpflichten sind für den tatsächlichen Build zu prüfen.
-- Korpuspfad und Nutzungsrechte bleiben offen; Fixture-Arbeit läuft weiter.
+- Die Korpusfreigabe und ihre Grenzen stehen in ADR-0011/0012 und OB-01; für #33 werden Fixtures verwendet.
 
 ## 1. Gate results [SOURCE SA §1, SB §1]
 

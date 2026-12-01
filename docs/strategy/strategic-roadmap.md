@@ -2,7 +2,7 @@
 id: strategic-roadmap
 title: Integrated strategic roadmap – four synchronised strands (F1–F4), maturity-defined horizons, decision points, alternative paths
 status: approved
-version: 0.5
+version: 0.6
 date: 2026-11-30
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, ADR-0002, ADR-0004, ADR-0005, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019]
 traces: [CEO-13, CEO-16, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-61, FLD-07..FLD-10, FLD-13, FLD-14, FLD-42, FLD-77..FLD-98, FLD-144, BZ-04, BZ-08..BZ-19, BZ-22..BZ-29, HKS-20, HKS-31..HKS-38, VIS-21..VIS-31, VIS-52, VIS-53, ANA-67..ANA-72, ANA-77, ANA-78, SYS-23..SYS-27, OQ-11]
@@ -45,7 +45,7 @@ Strands (user-value/enablement cut, FLD-144) and tracks ML-PT1..PT4 (dependency 
 |---|---|---|---|---|---|---|
 | SR-H1 | Short term: classic product and feasibility proofs | ML-T1, ML-P1, ML-T2, ML-P2 (MVP candidate, ML-V1) | Capability levels, ML-F proofs, AC-T1/T2/P1/P2 | now | ML-P2 reached and (ML-T2 reached or SR-DP03 decided ML-A1) | [DECISION ADR-0019] |
 | SR-H2 | Mid term: auto-prepared play and first regular release | ML-P3, ML-P4 (first-regular-release candidate ML-V2) or ML-V3 | Product capabilities, integrated milestones, KPI criteria; levels by reference | when ML-P1 and ML-T2 are reached (both are ML-P3 inputs) | ML-P4 reached, or ML-V3 released on branch SR-B1 | [DECISION ADR-0019] |
-| SR-H3 | Long term: live modes and perspectives | ML-P5, ML-P6; perspectives SR-Z1..SR-Z9 (no milestone) | Target states, entry conditions, decision points | when ML-P4 is reached, or the first regular release ships on SR-B1; individual perspectives per §3.4 earliest sync point | open-ended; perspectives become milestones only via SR-DP11..DP13 | [DECISION ADR-0019]; perspectives [SOURCE ML-06, TL-05] |
+| SR-H3 | Long term: live modes and perspectives | ML-P5, ML-P6; perspectives SR-Z1..SR-Z10 (no milestone) | Target states, entry conditions, decision points | when ML-P4 is reached, or the first regular release ships on SR-B1; individual perspectives per §3.4 earliest sync point | open-ended; perspectives become milestones only via SR-DP11..DP13 | [DECISION ADR-0019]; perspectives [SOURCE ML-06, TL-05] |
 
 ### 2.1 Overview
 
@@ -64,7 +64,7 @@ flowchart LR
   subgraph H3[SR-H3 long term]
     P5[ML-P5 progressive start<br/>crit: F3xF4]
     P6[ML-P6 full live<br/>crit: F3xF4]
-    Z[SR-Z1..Z9 perspectives:<br/>video, online, platforms, 8 GB, game modes]
+    Z[SR-Z1..Z10 perspectives:<br/>video, online, platforms, 8 GB, game modes]
   end
   T1 --> T2
   T1 -.->|ML-C19 L2, ML-C23 L1| P2
@@ -112,7 +112,7 @@ flowchart LR
 
 | ID | Target state | Direction | Capabilities / criteria (by reference) | Entry condition | Dependencies | Marker |
 |---|---|---|---|---|---|---|
-| SR-H3.F1 | First-loaded songs start with an acceptable start experience and are scored on progressively or streamed data like prepared songs. Perspectives SR-Z8 (new scoring methods, game modes, forms of interaction) and SR-Z9 (simultaneous multi-singer, if outside the MVP). | Proven principles retained where they convince, not as limits (VIS-21, VIS-22). New modes only via the HKS-32 trigger and SR-DP13. | ML-C1, ML-C3 L5[P5]/[P6]; TL-K2.F Q:H* (MD3), Q:A* (MD4), KPI-13 Q:H*; OA-18 | ML-P4 reached | SR-I13 (progressive data quality, KPI-13); SR-I14 (BZ-19 at MD3/MD4) | [SOURCE ML-P5, ML-P6, VIS-21/22, HKS-32]; [PROPOSAL] |
+| SR-H3.F1 | First-loaded songs start with an acceptable start experience and are scored on progressively or streamed data like prepared songs. Perspectives SR-Z8 (new scoring methods, game modes, forms of interaction) and SR-Z9 (shared note tracks and further multi-singer modes) and SR-Z10 (Hi-Fi theme). | Proven principles retained where they convince, not as limits (VIS-21, VIS-22). New modes only via the HKS-32 trigger and SR-DP13. | ML-C1, ML-C3 L5[P5]/[P6]; TL-K2.F Q:H* (MD3), Q:A* (MD4), KPI-13 Q:H*; OA-18 | ML-P4 reached | SR-I13 (progressive data quality, KPI-13); SR-I14 (BZ-19 at MD3/MD4) | [SOURCE ML-P5, ML-P6, VIS-21/22, HKS-32]; [PROPOSAL] |
 | SR-H3.F2 | Readiness covers progressive start. Perspectives SR-Z1 (music video as karaoke source) and SR-Z2 (lawful online sources): ML-C10 leaves L0 only after SR-DP13. | Sources are variants of one problem, not separate fields (FLD-43/44). Legal preconditions first (VIS-43, VIS-52). Possible F2 detail-matrix trigger (HKS-33). | ML-C9 states for MD3 (lookahead SR-LA8); ML-C10 no target level (ML-06) | ML-P4 reached; SR-DP13 | SR-I23 (F3 pipeline must accept audio from video/online sources); SR-I24 (media and access paths per platform, FLD-95) | [SOURCE FLD-37/38, VIS-25/26, ML-06, HKS-33] |
 | SR-H3.F3 | Progressive start @MD3 (ML-P5), then streaming @MD4 (ML-P6); otherwise a valid end state: ML-P4 (ML-A5) or class split (ML-A6). | Spike before investment (ML-F12); no standing effort for MD4 (SP-R5); reassessment only at gates (SP-P11). | ML-C11..C13, ML-C15 L4@MD3 / @MD4; ML-C16 L5[P5]@MD3 / L5[P6]@MD4; SP-K10 F:H, Q:H+A*; TL-K5 Q:A*; KPI-13 Q:H* | ML-F12 positive (ML-P5); ML-F13 positive (ML-P6) | SR-I34 (headroom under LC-2/MD3/MD4) | [SOURCE ML-P5, ML-P6, SP-R5, HKS-20] |
 | SR-H3.F4 | Live modes under BZ-19 within the reference budget, or on a stronger class only (ML-A6). Perspectives SR-Z3..Z6 (Windows → macOS → Mobile → Raspberry Pi) and SR-Z7 (8 GB class). | Platform order is a source priority (ANA-67..72); the architecture must not block it (SYS-27, ML-06); F4 detail-matrix trigger HKS-34. KPIs for a new platform or class are defined only when activated (no new numbers). | SP-K10, TL-K5, TL-K8 under LC-2/MD3/MD4 | ML-P4 reached; SR-DP11, SR-DP12 | SR-I34, SR-I24 | [SOURCE ANA-67..72, BZ-23, BZ-25, C-03, SYS-27, HKS-34] |
@@ -129,7 +129,8 @@ flowchart LR
 | SR-Z6 | Raspberry Pi | ANA-72 | SR-Z7 evidence (small-memory class) | SR-DP11 | after SR-Z5 | F4 | [SOURCE ANA-72]; precondition [DERIVED ANA-72, ANA-77] |
 | SR-Z7 | 8 GB RAM reference class | BZ-25, ANA-77/78, HKS-38, C-03 | TL-K8 margins measured at ML-P4; 8 GB variant of RC-SIM defined (cto, metrics change authority) | SR-DP12 (CEO), OQ-23 | after ML-P4 | F4 lead, F3 | [SOURCE C-03: hypothesis without requirement status] |
 | SR-Z8 | New scoring methods, game modes, forms of musical interaction | VIS-22, FLD-19/20, HKS-32 | ML-P2 released (proven baseline); trigger HKS-32 | SR-DP13 (CEO) | after ML-P2 | F1 | [SOURCE VIS-22, HKS-32] |
-| SR-Z9 | Simultaneous multi-singer play (≥ 2 microphones, duets as two voices) | ADR-0015, FLD-16 | Not in the MVP (ADR-0015); ML-C2 multi-device | SR-DP13 (CEO) | after ML-P2 | F1, F4 | [DECISION ADR-0015] |
+| SR-Z9 | Shared note tracks (two singers on one track; four singers on one track or two tracks of two) and further multi-singer modes (duets as two voices) | ADR-0015, FLD-16 | First regular release with separate tracks shipped (SR-R2 / SR-R2a); ui-direction.md UID-V4, UID-V5 | SR-DP13 (CEO) | after the first regular release | F1, F4 | [DECISION ADR-0015]; duets [PROPOSAL] |
+| SR-Z10 | Hi-Fi theme in the Komet style (spectrum, VU meters, LED notes), selectable, never the default | ADR-0029 | Komet theme released; ui-direction.md UID-V6 | SR-DP13 (CEO) | after the first regular release | F1 | [DECISION ADR-0029] |
 
 ## 4. Cross-strand interfaces over the horizons
 
@@ -148,7 +149,7 @@ Cell = required strand state for the milestone (maturity-levels.md §7 is SSOT; 
 
 | ID | Milestone | F1 | F2 | F3 | F4 | Critical path | Why | Marker |
 |---|---|---|---|---|---|---|---|---|
-| SR-SY-T1 | ML-T1 evidence baseline | — (ML-C3 L1 recommended: VM-08 for AC-T1 row 4; fallback provisional values) | ML-F4 evidence (classic .txt parse coverage + variant catalogue) before ML-C23 L2 screening (ML-D29); shared parser with ML-C5 recommended [PROPOSAL] | ML-C23≥L2; ML-C11..C13≥L1; ML-C15 = L0 | ML-C19≥L2 (ML-F1); ML-C20 L1 recommended | F3 (+F4) | ML-C23 L2 needs OQ-03 (corpus path) and a frozen screening; ML-C19 L2 needs ML-F1 | [SOURCE ML-T1]; F2 cell [DERIVED ML-F4, ML-D29]; F1 cell [DERIVED AC-T1 row 4] |
+| SR-SY-T1 | ML-T1 evidence baseline | — (ML-C3 L1 recommended: VM-08 for AC-T1 row 4; fallback provisional values) | ML-F4 evidence (classic .txt parse coverage + variant catalogue) before ML-C23 L2 screening (ML-D29); shared parser with ML-C5 recommended [PROPOSAL] | ML-C23≥L2; ML-C11..C13≥L1; ML-C15 = L0 | ML-C19≥L2 (ML-F1); ML-C20 L1 recommended | F3 (+F4) | ML-C23 L2 needs corpus availability and a frozen screening; ML-C19 L2 needs ML-F1 | [SOURCE ML-T1]; F2 cell [DERIVED ML-F4, ML-D29]; F1 cell [DERIVED AC-T1 row 4] |
 | SR-SY-P1 | ML-P1 classic loop, dev PC | ML-C1, ML-C2≥L3; ML-C3≥L3:classic (L2 baseline); ML-C4≥L3:loop; ML-C22≥L3:de | ML-C5≥L3; ML-C6≥L3:classic | ML-C23≥L1 (corpus access for KPI-02) | ML-C18≥L2 | F1 | Longest chain ML-C2 → ML-C3 → ML-C4 incl. ML-F2, ML-F5 | [SOURCE ML-P1] |
 | SR-SY-T2 | ML-T2 offline feasibility | ML-C1 L1 (spot-check play, J5) | ML-C5 L1 (export format, J5) | ML-C11..C13≥L2; ML-C14≥L1; ML-C15≥L1; ML-E7 per strand | ML-C20 L1 recommended | F3 | Research uncertainty (HKS-10); ML-F6/F7/F8 | [SOURCE ML-T2, ML-D15] |
 | SR-SY-P2 | ML-P2 classic, reference platform (MVP) | L5[P2]: ML-C1, ML-C2; ML-C3:classic; ML-C4:full; ML-C22:de | ML-C5≥L4; ML-C6≥L4:classic; ML-C7 L5[P2] | ML-C23≥L1 + frozen gate list (DS-GATE-C); no F3 metric work | L5[P2]: ML-C17, ML-C18, ML-C21; ML-C19≥L3 | F4 | Gamescope/controller and real audio device (ML-F3, R-18); owner gate ML-E6 | [SOURCE ML-P2, ML-X5] |
@@ -183,19 +184,18 @@ Authority per CEO-16 (CEO: strategic direction, fundamental product requirements
 | SR-DP05 | ML-C15 L2 (before ML-P3) | Song-data representation | ML-F4 variant catalogue; ML-F10; ST4 L1 evidence; SP-K6 | cto (ADR, reversible) | SP-A4.1 classic .txt native; SP-A4.2 own internal model with .txt import/export | In-memory model (already required, ADR-0015 a) with classic .txt as the only on-disk import/export format; no own on-disk format until evidence shows .txt cannot carry required data | OQ-14, ML-D16 | [PROPOSAL] |
 | SR-DP06 | ML-P2 gate (pattern for every release gate, SR-R0) | MVP release go: Q confirmations, accepted deviations, latency binding status, desktop-mode fallback | AC-P2 incl. ML-E6; KPI-G31 bundle | CEO | Release; release with accepted deviations; ML-A9 (desktop mode on NUC); no release (fix round) | No release until ML-E6 is recorded; ML-E6 itself never blocks ML-P1/P3/ML-T* (ML-R7) | OQ-10, OQ-19, ML-A9 | [SOURCE ML-R7, KPI-G31] |
 | SR-DP07 | After robust NUC results (ML-P2 gate) and at every later release gate | Need for a further level-2 matrix (F4: HKS-34/HKS-36; F1: HKS-32; F2: HKS-33) | Gate results; number of competing F4 programmes (platforms, optimisation) | cto proposes; CEO decides (changes ADR-0004 structure) | No new matrix; new matrix via ADR | No new matrix (ADR-0004, HKS-05) | HKS-31..36, TL-08 | [PROPOSAL basis CEO-04, TL-11]; [SOURCE HKS-36, ADR-0004] |
-| SR-DP08 | Trigger: ML-P2 reached and ML-F11 not positive (R-22 trigger); also when SR-B1 applies | Content of the first regular release | ML-P4 forecast from ML-F11 status; readiness of ML-C22:en and ML-C8 | cto proposes; CEO decides (release roles, ML-91) | ML-V2 (= ML-P4); ML-V3 (ML-P2 + ML-C22 L5:en + ML-C8 L5) | No intermediate release: ML-V2 (= ML-P4) stays the target; cto re-checks at each milestone exit; ML-V3 on branch SR-B1 | ADR-0015, ML-V2, ML-V3, R-22 | [SOURCE maturity-levels.md §11]; [PROPOSAL] |
+| SR-DP08 | Trigger: ML-P2 reached and ML-F11 not positive (R-22 trigger); also when SR-B1 applies | Content of the first regular release | ML-P4 forecast from ML-F11 status; readiness of ML-C22:en and ML-C8 | cto proposes; CEO decides (release roles, ML-91) | ML-V2 (= ML-P4); ML-V3 (ML-P2 + ML-C22 L5:en + ML-C8 L5) | No intermediate release: ML-V2 (= ML-P4) stays the target; cto re-checks at each milestone exit; ML-V3 on branch SR-B1 | ADR-0015 (at least two singers in either route), ML-V2, ML-V3, R-22, OQ-27 | [SOURCE maturity-levels.md §11]; [PROPOSAL] |
 | SR-DP09 | From ML-P4 (spike may run earlier) | Live-mode investment (MD3) | ML-F12 (SP-K10 F under LC-2/MD3); ML-F11 headroom; KPI-G33 guard for permanent choices | cto: spike, temporary deferral (ML-A5 temporary), ML-P5 under a performance-class split (ML-A6 allowed by ML-P5) once the KPI-G33 guard holds. CEO: ML-A5 as permanent end state (OQ-11 answer) or permanently no live mode on the reference platform | Invest MD3 (ML-P5); ML-A6; ML-A5 temporary; ML-A5 permanent (branch SR-B3) | ML-A5 temporary; reassess at next gate | OQ-11, ML-F12, R-09 | [PROPOSAL basis CEO-16]; [SOURCE ML-A5, ML-A6, ML-P5, KPI-G33] |
 | SR-DP10 | ML-P5 gate and later gates only | Full-live commitment (MD4) | ML-F13 (SP-K10 F at MD4) | cto: deferral. CEO: permanent stop of ML-P6 | Commit ML-P6; defer; ML-A5/ML-A6 permanent | Defer; no standing effort (SP-R5) | OQ-11, ML-F13, SP-P11 | [SOURCE SP-R5, ML-F13] |
 | SR-DP11 | After the first regular release (earliest default) | Start of the second platform (Windows), then the next in source order | ML-C21 L2 encapsulation check sustained; H2 critical path not starved (R-16); first regular release shipped | cto decides start timing within the source order (ANA-67..72); CEO asked only if the H2 critical path would be affected (CEO-16) | Start Windows; defer | Defer while an H2 milestone critical path needs the capacity; keep the encapsulation review check (SYS-27) | OQ-22, SR-Z3..Z6 | [OPEN] OQ-22; [PROPOSAL basis CEO-16] |
 | SR-DP12 | After ML-P4 | Status of the 8 GB class (target class or not) | TL-K8 margins at ML-P4; measurement in an 8 GB RC-SIM variant (cto defines, metrics change authority) | CEO (would create a product requirement); cto runs the measurement | Adopt as target class (new milestone via ML-91); keep as hypothesis | Keep as hypothesis (C-03); measurement only when triggered | OQ-23, SR-Z7, C-03 | [OPEN] OQ-23 |
-| SR-DP13 | After ML-P2 (SR-Z8, SR-Z9) / after ML-P4 (SR-Z1, SR-Z2) | Activation of a perspective as a milestone | Proposal with served BZ or vision item, preconditions met (§3.4), capacity; legal assessment for SR-Z1/Z2 | CEO (strategic direction; legal/external for SR-Z1/Z2); cto proposes | Activate (new ML-P via ML-91, possibly level-2 matrix via SR-DP07); defer | Defer; no standing effort (CEO-53) | OQ-24, HKS-32, HKS-33 | [OPEN] OQ-24; [PROPOSAL] |
+| SR-DP13 | After ML-P2 (SR-Z8) / after the first regular release (SR-Z9, SR-Z10) / after ML-P4 (SR-Z1, SR-Z2) | Activation of a perspective as a milestone | Proposal with served BZ or vision item, preconditions met (§3.4), capacity; legal assessment for SR-Z1/Z2 | CEO (strategic direction; legal/external for SR-Z1/Z2); cto proposes | Activate (new ML-P via ML-91, possibly level-2 matrix via SR-DP07); defer | Defer; no standing effort (CEO-53) | OQ-24, HKS-32, HKS-33 | [OPEN] OQ-24; [PROPOSAL] |
 
 ### 6.1 CEO input by sync point (R-23 mitigation)
 
 | Before | CEO input | Blocking? | Ref | Marker |
 |---|---|---|---|---|
-| ML-T1 / ML-P1 | Corpus path and permission scope | yes (corpus-based credits) | OQ-03 | [SOURCE OQ-03] |
-| OB-01 (before the DR-N10 stack shortlist) | Preference/constraint on product language or UI framework | no (default: cto decides by DR-TC criteria) | OQ-25 | [SOURCE OQ-25] |
+| OB-01 | Product language and UI framework | answered by CEO | ADR-0028 | [DECISION ADR-0028] |
 | OB-01 (early notice); ML-P2 gate | Distribution channel | no (default: owner-installable CI artefact) | OQ-26, SR-DP06 | [SOURCE OQ-26] |
 | ML-P2 gate | MVP gate checklist, Q confirmations, latency status | yes for release | SR-DP06, OQ-19 | [SOURCE KPI-G31] |
 | ML-P3 scope (request in H1) | Lyrics policy | no (default applies) | OQ-13, SR-DP04 | [PROPOSAL] |
@@ -222,8 +222,8 @@ Switch criteria and product effects: maturity-levels.md §10 (SSOT). This sectio
 |---|---|---|---|---|---|---|
 | SR-R0 | Release-candidate rule | any release milestone | — | A release milestone is a release candidate when every AC row except the ML-E6 row passes in RC-SIM and all required levels are credited except those needing ML-E6. Then the gate package (VM-06) goes to the owner; release after gate pass and CEO go (SR-DP06 pattern). Adopted and extended by docs/governance/process.md GOV-RG1..RG4 (ADR-0025). | AC-Px, ML-E6 | [PROPOSAL] basis ML-R7, VM-06 |
 | SR-R1 | MVP (ML-V1) | ML-P2 | German; i18n in place | Classic play on the reference platform; independent of F3 (ML-X5). | AC-P2, SR-DP06 | [SOURCE ML-V1, ADR-0002]; [DECISION ADR-0015] |
-| SR-R2 | First regular release (ML-V2) | ML-P4 | German + English (required) | BZ1 on the reference platform; BZ2 under concurrent model processing; organisation. | AC-P4, SR-DP06 pattern | [SOURCE CEO-20, ADR-0002]; [PROPOSAL ML-V2] |
-| SR-R2a | First regular release, alternative (ML-V3) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | German + English (required) | Used on SR-B1 or when any release ships between ML-P2 and ML-P4 (SR-DP08). ML-P4 then becomes a later regular release. | AC-V3 (metrics.md §9): ML-C22 L5:en and ML-C8 L5 credited per maturity-levels.md §5, plus OA-11, OA-16 | [SOURCE maturity-levels.md §11] |
+| SR-R2 | First regular release (ML-V2) | ML-P4 | German + English (required) | BZ1 on the reference platform; BZ2 under concurrent model processing; organisation; at least two simultaneous singers with separate note tracks (ADR-0015, OQ-27). | AC-P4, SR-DP06 pattern | [SOURCE CEO-20, ADR-0002]; [PROPOSAL ML-V2]; singers [DECISION ADR-0015] |
+| SR-R2a | First regular release, alternative (ML-V3) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | German + English (required) | Used on SR-B1 or when any release ships between ML-P2 and ML-P4 (SR-DP08). ML-P4 then becomes a later regular release. Contains at least two simultaneous singers with separate note tracks (ADR-0015, OQ-27). | AC-V3 (metrics.md §9): ML-C22 L5:en and ML-C8 L5 credited per maturity-levels.md §5, plus OA-11, OA-16 | [SOURCE maturity-levels.md §11]; singers [DECISION ADR-0015] |
 | SR-R3 | Later releases (ML-V4) | ML-P5, ML-P6; activated perspectives | de + en | Live steps; platforms and perspectives only after SR-DP11..DP13 | AC-P5, AC-P6 | [SOURCE ML-V4]; [PROPOSAL] |
 
 ML-P1 and ML-P3 are internal milestones, never releases. [SOURCE maturity-levels.md §11]
@@ -261,7 +261,7 @@ Two kinds [DECISION ADR-0019]: (a) constraints, never traded: SR-PR1, SR-PR2, SR
 | SR-H3.F2 | TL-P3 | SP-S4 | TL-M5 / ML-P5; SR-Z1, SR-Z2 | — (defined on activation) | BZ1 (BZ-09 extended); VIS-25/26 | F2 | [DERIVED] |
 | SR-H3.F3 | TL-P4 | SP-S4 | TL-M5, TL-M6 / ML-P5, ML-P6 | SP-K10, TL-K2.F, TL-K5, KPI-13 | BZ1 (BZ-12), BZ2 (BZ-15, BZ-19) | F3 | [DERIVED] |
 | SR-H3.F4 | TL-P5 | SP-S3, SP-S4 | TL-M5, TL-M6 / ML-P5, ML-P6; SR-Z3..Z7 | SP-K10, TL-K5, TL-K8 | BZ2 (BZ-19); BZ-23, BZ-25 | F4 | [DERIVED] |
-| SR-Z1..Z9 | TL-05 (no TL-P) | — | none (ML-06) | — | VIS-22, VIS-25..29, BZ-23, BZ-25 | per §3.4 | [SOURCE TL-05, ML-06] |
+| SR-Z1..Z10 | TL-05 (no TL-P) | — | none (ML-06) | — | VIS-22, VIS-25..29, BZ-23, BZ-25 | per §3.4 | [SOURCE TL-05, ML-06] |
 | SR-R1, SR-R2, SR-R2a, SR-R3 | all | — | ML-V1..V4 | release AC-* | BZ1, BZ2 | all | [SOURCE maturity-levels.md §11] |
 | SR-B1..B5 | TL-P4, TL-P5 | SP-S1, SP-S3, SP-S4 | ML-A1..A9 | per ML-A | BZ1 (deferred/reduced), BZ2 | F3, F4 | [SOURCE maturity-levels.md §10] |
 | SR-DP01..DP13 | — | — | positions per §6 | per §6 | per §6 | per §6 | [DERIVED CEO-16] |
@@ -277,4 +277,4 @@ Two kinds [DECISION ADR-0019]: (a) constraints, never traded: SR-PR1, SR-PR2, SR
 | SR-U5 | Change of an ML milestone cut, release role or level-2 trigger (ML-91, SR-DP07) | Re-derive sync matrix and traceability; changes to release roles or horizon target states that change S/P need CEO approval | cto; CEO per TL-11, ML-91 | [PROPOSAL] basis TL-11, ML-91 |
 | SR-U6 | — | Full feedback process (findings → development roadmap → this roadmap → Hoshin): docs/governance/process.md GOV-FB1..FB6 | — | [SOURCE CEO-15] |
 
-Registers touched by this document: OQ-22, OQ-23, OQ-24 (new); R-22, R-23 (new); ADR-0019 (new); OQ-11 (roadmap pointer added).
+Registers touched by this document: OQ-22, OQ-23, OQ-24, OQ-27 (new); R-22, R-23 (new); ADR-0019 (new); OQ-11 (roadmap pointer added).

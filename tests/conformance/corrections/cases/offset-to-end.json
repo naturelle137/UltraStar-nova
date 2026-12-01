@@ -1,0 +1,101 @@
+{
+ "id": "offset-to-end",
+ "group": "offset",
+ "basis": "assumption",
+ "source": "usn.correct assumption: a note may end exactly on end_s; +1.25 s puts note 2 at 2.75-3.0 s with end_s 3",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "offset",
+   "value": 1.25,
+   "as": "c",
+   "expect": {
+    "manual_intervention": true,
+    "changes": null,
+    "corrected": {
+     "bpm": 120,
+     "beat_s": 0.125,
+     "gap_s": 2.25,
+     "notes": [
+      [
+       "P1",
+       2.25,
+       0.25,
+       60,
+       "la"
+      ],
+      [
+       "P1",
+       2.75,
+       0.25,
+       62,
+       "la"
+      ]
+     ],
+     "beats": [
+      [
+       "P1",
+       0,
+       2
+      ],
+      [
+       "P1",
+       4,
+       2
+      ]
+     ],
+     "segments": [
+      [
+       2.25,
+       3.0
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "correction": "c",
+   "expect": {
+    "bpm": 120,
+    "beat_s": 0.125,
+    "gap_s": 2.25,
+    "notes": [
+     [
+      "P1",
+      2.25,
+      0.25,
+      60,
+      "la"
+     ],
+     [
+      "P1",
+      2.75,
+      0.25,
+      62,
+      "la"
+     ]
+    ],
+    "beats": [
+     [
+      "P1",
+      0,
+      2
+     ],
+     [
+      "P1",
+      4,
+      2
+     ]
+    ],
+    "segments": [
+     [
+      2.25,
+      3.0
+     ]
+    ]
+   }
+  }
+ ]
+}

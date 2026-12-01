@@ -1,0 +1,101 @@
+{
+ "id": "gap-earlier",
+ "group": "gap",
+ "basis": "spec",
+ "source": "SP-A4.3 gap sets the absolute gap and moves everything by the difference; base.json gap 1: 0.75 -> delta -0.25, notes 0.75 and 1.25, segment 0.75-1.5",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "gap",
+   "value": 0.75,
+   "as": "c",
+   "expect": {
+    "manual_intervention": true,
+    "changes": null,
+    "corrected": {
+     "bpm": 120,
+     "beat_s": 0.125,
+     "gap_s": 0.75,
+     "notes": [
+      [
+       "P1",
+       0.75,
+       0.25,
+       60,
+       "la"
+      ],
+      [
+       "P1",
+       1.25,
+       0.25,
+       62,
+       "la"
+      ]
+     ],
+     "beats": [
+      [
+       "P1",
+       0,
+       2
+      ],
+      [
+       "P1",
+       4,
+       2
+      ]
+     ],
+     "segments": [
+      [
+       0.75,
+       1.5
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "correction": "c",
+   "expect": {
+    "bpm": 120,
+    "beat_s": 0.125,
+    "gap_s": 0.75,
+    "notes": [
+     [
+      "P1",
+      0.75,
+      0.25,
+      60,
+      "la"
+     ],
+     [
+      "P1",
+      1.25,
+      0.25,
+      62,
+      "la"
+     ]
+    ],
+    "beats": [
+     [
+      "P1",
+      0,
+      2
+     ],
+     [
+      "P1",
+      4,
+      2
+     ]
+    ],
+    "segments": [
+     [
+      0.75,
+      1.5
+     ]
+    ]
+   }
+  }
+ ]
+}

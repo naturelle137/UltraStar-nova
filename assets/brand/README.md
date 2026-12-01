@@ -8,7 +8,7 @@ The open star stands for stage and performance, and the microphone for karaoke. 
 
 | Colour | Value | Use |
 |---|---|---|
-| Neon turquoise | `#27E0DA` | Only coloured accent (dark backgrounds) |
+| Neon turquoise | `#27E0DA` | Only coloured accent (dark backgrounds); in-game player colours: [UI direction](../../docs/development/ui-direction.md) |
 | Light turquoise | `#007F7C` | Accent on light backgrounds |
 | Silver | gradient | Wordmark |
 | Dark | `#070F14` | Dark background |
