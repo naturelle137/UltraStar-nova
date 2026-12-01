@@ -1,0 +1,15 @@
+{
+  "kind": "assumption",
+  "source": "presentcontract docstring: trace format v0 and PC-codes (prototype assumption S-1): a JSON array is no event",
+  "op": "validate",
+  "trace_lines": [
+    {"clock":"monotonic_ms","frame_origin_ms":5.0,"frame_period_ms":16.667,"kind":"header","lines":1,"notes":2,"song_origin_ms":1005.02,"version":0},
+    {"kind":"note_start","note":0,"song_ms":0,"t_ms":1005.02},
+    [1],
+    {"kind":"line_start","line":0,"song_ms":0,"t_ms":1005.02},
+    {"kind":"pitch_update","t_ms":1021.687},
+    {"kind":"note_start","note":1,"song_ms":1000.02,"t_ms":2005.04},
+    {"kind":"end","t_ms":2005.04}
+  ],
+  "expect": {"valid": false, "violations": [{"code": "PC-KIND", "line": 3}]}
+}
