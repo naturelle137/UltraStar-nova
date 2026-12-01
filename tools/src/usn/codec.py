@@ -128,8 +128,11 @@ def _decode(data: bytes, res: Result) -> tuple[str, str] | None:
                 Reason("RC-TXT-ENC-UNSUPPORTED", None, f"#ENCODING:{tags['ENCODING']}")
             )
             return None
-    else:
-        enc = "cp1252"  # legacy default (pre-1.0.0 files)
+    else:  # undeclared legacy file: strict UTF-8 first, strict cp1252 only if that fails
+        try:
+            return data.decode("utf-8"), "utf-8"
+        except UnicodeDecodeError:
+            enc = "cp1252"
     try:
         return data.decode(enc), enc
     except UnicodeDecodeError as e:

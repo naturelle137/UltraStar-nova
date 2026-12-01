@@ -55,6 +55,33 @@ def test_legacy_encoding_tag_and_default():
     assert notes(r)[0]["text"] == "ä" and r.model["provenance"]["source"]["encoding"] == "cp1252"
 
 
+def test_undeclared_utf8_is_not_decoded_as_cp1252():
+    body = "#TITLE:Büro Ärger\n#BPM:120\n#MP3:Süß – Ünï.mp3\n: 0 1 0 ä\nE\n"
+    r = p(body.encode("utf-8"))
+    assert r.status == "ok" and r.model["provenance"]["source"]["encoding"] == "utf-8"
+    assert r.model["metadata"]["title"] == "Büro Ärger"
+    assert r.model["media"]["audio"] == "Süß – Ünï.mp3" and notes(r)[0]["text"] == "ä"
+
+
+def test_undeclared_cp1252_filename_falls_back():
+    r = p("#TITLE:Büro\n#BPM:120\n#MP3:Süß.mp3\n: 0 1 0 ä\nE\n".encode("cp1252"))
+    assert r.model["provenance"]["source"]["encoding"] == "cp1252"
+    assert r.model["media"]["audio"] == "Süß.mp3"
+
+
+def test_undeclared_invalid_in_both_is_fatal_not_lossy():
+    # 0x81 is undefined in cp1252 and not valid UTF-8
+    r = p(b"#TITLE:x\n#BPM:120\n#MP3:a.mp3\n: 0 1 0 \x81\nE\n")
+    assert [x.code for x in r.reasons] == ["RC-TXT-ENC-UNSUPPORTED"]
+
+
+def test_declared_encoding_still_wins_over_utf8_probe():
+    # valid UTF-8 bytes, but explicitly declared CP1252: honour the declaration
+    r = p("#ENCODING:CP1252\n#TITLE:x\n#BPM:120\n#MP3:a.mp3\n: 0 1 0 ä\nE\n".encode())
+    assert r.model["provenance"]["source"]["encoding"] == "cp1252"
+    assert notes(r)[0]["text"] == "Ã¤"
+
+
 def test_modern_version_forces_utf8():
     r = p(b"#VERSION:1.0.0\n" + HEAD.encode() + b": 0 1 0 \xe4\nE\n")
     assert [x.code for x in r.reasons] == ["RC-TXT-ENC-INVALID-UTF8"]
