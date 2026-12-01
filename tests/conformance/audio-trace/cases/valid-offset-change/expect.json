@@ -1,0 +1,8 @@
+{
+  "id": "valid-offset-change",
+  "kind": "assumption",
+  "rule": null,
+  "source": "DR-IF06 outputs the active compensation offset; the offset event on the changing sample is a prototype assumption",
+  "valid": true,
+  "violations": []
+}

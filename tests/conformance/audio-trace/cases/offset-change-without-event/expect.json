@@ -1,0 +1,13 @@
+{
+  "id": "offset-change-without-event",
+  "kind": "assumption",
+  "rule": "offset",
+  "source": "audiocontract docstring: an offset change requires an offset event",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "offset"
+    }
+  ]
+}

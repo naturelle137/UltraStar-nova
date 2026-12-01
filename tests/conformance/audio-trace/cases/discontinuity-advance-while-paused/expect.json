@@ -1,0 +1,13 @@
+{
+  "id": "discontinuity-advance-while-paused",
+  "kind": "assumption",
+  "rule": "discontinuity",
+  "source": "audiocontract docstring: while paused the song position stays fixed; it advanced 10 ms on line 4 without an event",
+  "valid": false,
+  "violations": [
+    {
+      "line": 4,
+      "rule": "discontinuity"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "pause-resume-event-without-change",
+  "kind": "assumption",
+  "rule": "pause-resume",
+  "source": "audiocontract docstring: a pause event requires a change from playing to paused",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "pause-resume"
+    }
+  ]
+}

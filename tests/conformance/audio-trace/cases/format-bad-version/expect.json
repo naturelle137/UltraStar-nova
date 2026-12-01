@@ -1,0 +1,13 @@
+{
+  "id": "format-bad-version",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0: only version 0 exists",
+  "valid": false,
+  "violations": [
+    {
+      "line": 1,
+      "rule": "format"
+    }
+  ]
+}

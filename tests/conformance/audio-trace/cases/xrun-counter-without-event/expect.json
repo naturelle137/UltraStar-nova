@@ -1,0 +1,13 @@
+{
+  "id": "xrun-counter-without-event",
+  "kind": "assumption",
+  "rule": "xrun",
+  "source": "DR-IF06 invariant: xruns are observable and logged (TL-K5 needs backend counts); the counter rose without an xrun event; audiocontract docstring: trace representation and clock, event and tolerance mappings are prototype assumptions",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "xrun"
+    }
+  ]
+}

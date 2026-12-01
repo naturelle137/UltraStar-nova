@@ -1,0 +1,13 @@
+{
+  "id": "format-empty",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0: an empty trace has no start header",
+  "valid": false,
+  "violations": [
+    {
+      "line": 1,
+      "rule": "format"
+    }
+  ]
+}

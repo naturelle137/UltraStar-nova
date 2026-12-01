@@ -1,0 +1,13 @@
+{
+  "id": "clock-capture-backwards",
+  "kind": "assumption",
+  "rule": "clock",
+  "source": "audiocontract docstring: capture timestamps identify consecutive frames and never decrease",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "clock"
+    }
+  ]
+}

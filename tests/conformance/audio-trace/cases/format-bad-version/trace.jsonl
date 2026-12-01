@@ -1,0 +1,6 @@
+{"kind": "start", "version": 1, "period_s": 0.01}
+{"kind": "sample", "device_s": 0.0, "position_s": 0.0, "derived_s": 0.0, "capture_s": 0.0, "reported_latency_s": 0.02, "measured_latency_s": 0.04, "offset_s": 0.01, "xruns": 0, "playing": true, "events": []}
+{"kind": "sample", "device_s": 0.01, "position_s": 0.01, "derived_s": 0.01, "capture_s": 0.01, "reported_latency_s": 0.02, "measured_latency_s": 0.04, "offset_s": 0.01, "xruns": 0, "playing": true, "events": []}
+{"kind": "sample", "device_s": 0.02, "position_s": 0.02, "derived_s": 0.02, "capture_s": 0.02, "reported_latency_s": 0.02, "measured_latency_s": 0.04, "offset_s": 0.01, "xruns": 0, "playing": true, "events": []}
+{"kind": "sample", "device_s": 0.03, "position_s": 0.03, "derived_s": 0.03, "capture_s": 0.03, "reported_latency_s": 0.02, "measured_latency_s": 0.04, "offset_s": 0.01, "xruns": 0, "playing": true, "events": []}
+{"kind": "end"}
