@@ -874,12 +874,12 @@ owner_inputs: OQ-25 answered (ADR-0028)
 dor: slices merged; CEO decision supplied
 experiment:
   served: TL-P1/TL-P5 + BZ-14, BZ-17
-  hypothesis: one bundle satisfies all DR-EX02 gates with the best DR-TC05 rating
-  metric: DR-TC ratings + slice diagnostics
-  decision_rule: choose the bundle passing all gates with the best weighted rating (DR-TC05 weighted high)
+  hypothesis: the CEO-chosen Godot 4 + Rust gdext hybrid (ADR-0028) is recorded with slice evidence, limits and open integration risks
+  metric: DR-TC ratings + slice diagnostics (assumptions, not a measurement of the hybrid)
+  decision_rule: none; the stack is the CEO decision of ADR-0028; hybrid integration, clock and resource measurement belong to WP-M1-52
   timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
-  stop: both bundles fail a gate -> reserve bundle slice (RP-02)
-  fallback: reserve bundle; ML-A9
+  stop: hybrid integration fails in WP-M1-52 -> decision request (GOV-ES3) and RP-02
+  fallback: ML-A9
 host_execution: none
 corpus: none
 ```
