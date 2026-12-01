@@ -1169,7 +1169,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "usn-readiness"
+version = "0.1.0"
+
+[[package]]
 name = "usn-scoring"
+version = "0.1.0"
+dependencies = [
+ "usn-codec",
+]
+
+[[package]]
+name = "usn-songmodel"
 version = "0.1.0"
 dependencies = [
  "usn-codec",
