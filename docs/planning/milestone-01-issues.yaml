@@ -342,7 +342,6 @@ work_packages:
   title: Measure classic corpus coverage (ML-F4) and freeze gate-c/v1
   labels:
   - work-package
-  - hq:hold
   hq_kind: qa
   priority: P0
   critical: true
@@ -351,7 +350,7 @@ work_packages:
   - WP-M1-12
   delivery: cto-enqueue
   backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-14 once WP-M1-12 are merged and OQ-03 is answered; PR uses Refs #N; cto closes the issue after merge.'
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     Parse coverage and the variant catalogue are known before DS-CUR screening; DS-GATE-C is frozen.
@@ -364,17 +363,17 @@ work_packages:
     ### Acceptance criteria
     - Manifest covers every song folder under USN_CORPUS_DIR; every failure has a catalogued reason (new reasons -> follow-up issue)
     - Report: KPI-G42 stamps, no lyrics or per-song text; states that the 10 s playback smoke check is replaced by decode + structural checks until a product exists
-    - gate-c/v1 frozen with seed and procedure version
+    - gate-c/v1 frozen with seed and procedure version after #269, #270 and #271 merge; classify both RC-TXT-NOTE-ORDER cases without editing corpus files; exclude flagged or unknown GAP/BPM references pending independent resolution
 
     ### HQ job kind
     qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
 
     ### Dependencies
-    - WP-M1-12 (GitHub blocked-by)
-    - Owner input: OQ-03 (blocking; asked in OB-01; on timeout the hold continues and OQ-03 is re-raised in the next bundle, GOV-ES4)
+    - WP-M1-12, #269, #270, #271 (GitHub blocked-by)
+    - Owner input: OQ-03 answered; path in HQ owner config; analysis and evaluation only
 
     ### Definition of ready
-    DoR status: needs OQ-03 answer (corpus path and permission scope) (checked in the plan, GOV-DOR1..5).
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
 
     ### Validation method
     GOV-RV1 + GOV-Q3; evidence ML-E2; AC-T1 row 5.
@@ -536,7 +535,6 @@ work_packages:
   title: Screen the corpus, freeze split/v1 and report harness self-consistency (ML-C23 L1/L2)
   labels:
   - work-package
-  - hq:hold
   hq_kind: qa
   priority: P0
   critical: true
@@ -548,7 +546,7 @@ work_packages:
   - WP-M1-21
   delivery: cto-enqueue
   backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-22 once WP-M1-14, WP-M1-15, WP-M1-17, WP-M1-21 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     The evidence baseline exists: curated subset, frozen split, empty ledger, validated harness; ML-C23 reaches L2.
@@ -1021,7 +1019,6 @@ work_packages:
   title: Run VM-08 degradation sensitivity and derive candidate SP-K2..SP-K4 F values (DR-EX06 part)
   labels:
   - work-package
-  - hq:hold
   hq_kind: qa
   priority: P1
   critical: false
@@ -1032,7 +1029,7 @@ work_packages:
   - WP-M1-07
   delivery: cto-enqueue
   backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-40 once WP-M1-38, WP-M1-22, WP-M1-07 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     ML-T2 F thresholds for the proxies get an evidence basis; not exit-gating (AC-T1 row 4 accepts cto-confirmed provisional values).
@@ -1182,7 +1179,6 @@ work_packages:
   title: Measure the ST1 baseline and pretrained separation candidates on DS-DEV and propose ML-C11 L1 (DR-EX07 L1)
   labels:
   - work-package
-  - hq:hold
   hq_kind: research
   priority: P0
   critical: true
@@ -1194,7 +1190,7 @@ work_packages:
   - WP-M1-25
   delivery: cto-enqueue
   backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-47 once WP-M1-22, WP-M1-17, WP-M1-29, WP-M1-25 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     ML-C11 reaches L1 with a resource profile; the SP-K1 baseline method is fixed; one admissible candidate feeds ST2/ST3-A.
@@ -1227,7 +1223,6 @@ work_packages:
   title: Measure the ST2 transcription baseline on L1 stems and propose ML-C12 L1 (DR-EX08 L1)
   labels:
   - work-package
-  - hq:hold
   hq_kind: research
   priority: P0
   critical: true
@@ -1237,7 +1232,7 @@ work_packages:
   - WP-M1-17
   delivery: cto-enqueue
   backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-49 once WP-M1-47, WP-M1-17 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     ML-C12 reaches L1: note events from stems with first SP-K2/SP-K3 values.
@@ -1266,7 +1261,6 @@ work_packages:
   title: Measure ST3-A known-lyrics alignment on L1 stems and propose ML-C13 L1 (DR-EX09 L1)
   labels:
   - work-package
-  - hq:hold
   hq_kind: research
   priority: P0
   critical: true
@@ -1276,7 +1270,7 @@ work_packages:
   - WP-M1-17
   delivery: cto-enqueue
   backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-50 once WP-M1-47, WP-M1-17 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     ML-C13 reaches L1: known lyrics aligned on stems with SP-K4 per language.
