@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Rust core audio trace validator (product/core/crates/audiotrace) against the audio-trace suite (DR-IF06)."""
+"""Rust core audio trace validator (crates/audiotrace) against the audio-trace suite (DR-IF06)."""
 
 import json
 import shutil
@@ -39,8 +39,9 @@ def test_audiotrace_suite_passes(rust_audiotrace):
 
 
 def test_audiotrace_matches_reference_on_mutations(rust_audiotrace):
-    """Differential check beyond the suite: single-line mutations of generated traces."""
-    texts = [audiocontract.fake(f) for f in (None, "backwards", "drift", "discontinuity", "timestamp", "offset")]
+    """Differential check beyond the suite: generated faulty and truncated traces."""
+    faults = (None, "backwards", "drift", "discontinuity", "timestamp", "offset")
+    texts = [audiocontract.fake(f) for f in faults]
     texts += [t.replace('"xruns": 0', '"xruns": 1', 1) for t in texts[:1]]
     texts += [t[: len(t) // 2] for t in texts[:3]]
     for text in texts:
