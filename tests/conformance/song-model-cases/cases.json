@@ -1,0 +1,3932 @@
+[
+  {
+    "id": "valid-classic",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": true,
+      "invariants": []
+    },
+    "target": "all"
+  },
+  {
+    "id": "valid-auto-duet",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": null,
+                  "duration_beat": null,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": 0.4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "two",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": null,
+                  "duration_beat": null,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": 0.4
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "contour-only"
+        }
+      ],
+      "provenance": {
+        "origin": "auto",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": true,
+      "invariants": []
+    },
+    "target": "all"
+  },
+  {
+    "id": "inv-order",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0.25,
+                  "duration_s": 0.125,
+                  "start_beat": 2,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                },
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": [
+        "INV-ORDER",
+        "INV-NO-OVERLAP"
+      ]
+    },
+    "target": "INV-ORDER"
+  },
+  {
+    "id": "inv-no-overlap",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.25,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                },
+                {
+                  "start_s": 0.125,
+                  "duration_s": 0.25,
+                  "start_beat": 1,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": [
+        "INV-NO-OVERLAP"
+      ]
+    },
+    "target": "INV-NO-OVERLAP"
+  },
+  {
+    "id": "inv-duration",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": [
+        "INV-DURATION"
+      ]
+    },
+    "target": "INV-DURATION"
+  },
+  {
+    "id": "inv-nfc",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "é",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": [
+        "INV-NFC"
+      ]
+    },
+    "target": "INV-NFC"
+  },
+  {
+    "id": "inv-classic-grid",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 1,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": [
+        "INV-CLASSIC-GRID"
+      ]
+    },
+    "target": "INV-CLASSIC-GRID"
+  },
+  {
+    "id": "inv-voice-ids",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": [
+        "INV-VOICE-IDS"
+      ]
+    },
+    "target": "INV-VOICE-IDS"
+  },
+  {
+    "id": "required-schema",
+    "model": {
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "schema"
+  },
+  {
+    "id": "required-metadata",
+    "model": {
+      "schema": "usn.song-model/0",
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "metadata"
+  },
+  {
+    "id": "required-media",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "media"
+  },
+  {
+    "id": "required-timing",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing"
+  },
+  {
+    "id": "required-voices",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices"
+  },
+  {
+    "id": "required-segments",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "segments"
+  },
+  {
+    "id": "required-provenance",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ]
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "provenance"
+  },
+  {
+    "id": "required-metadata-title",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "metadata.title"
+  },
+  {
+    "id": "required-metadata-artist",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "metadata.artist"
+  },
+  {
+    "id": "required-metadata-language",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "metadata.language"
+  },
+  {
+    "id": "required-metadata-year",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "metadata.year"
+  },
+  {
+    "id": "required-metadata-genre",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "metadata.genre"
+  },
+  {
+    "id": "required-media-audio",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "media.audio"
+  },
+  {
+    "id": "required-media-accompaniment",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "media.accompaniment"
+  },
+  {
+    "id": "required-media-video",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "media.video"
+  },
+  {
+    "id": "required-media-cover",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "media.cover"
+  },
+  {
+    "id": "required-timing-bpm",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.bpm"
+  },
+  {
+    "id": "required-timing-beat_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.beat_s"
+  },
+  {
+    "id": "required-timing-gap_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.gap_s"
+  },
+  {
+    "id": "required-timing-start_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.start_s"
+  },
+  {
+    "id": "required-timing-end_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.end_s"
+  },
+  {
+    "id": "required-timing-video_gap_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.video_gap_s"
+  },
+  {
+    "id": "required-timing-preview_start_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.preview_start_s"
+  },
+  {
+    "id": "required-timing-medley",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.medley"
+  },
+  {
+    "id": "required-timing-medley-start_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.medley.start_s"
+  },
+  {
+    "id": "required-timing-medley-end_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "timing.medley.end_s"
+  },
+  {
+    "id": "required-voices-0-id",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.id"
+  },
+  {
+    "id": "required-voices-0-lines",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one"
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines"
+  },
+  {
+    "id": "required-voices-0-lines-0-notes",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {}
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines.0.notes"
+  },
+  {
+    "id": "required-voices-0-lines-0-notes-0-start_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines.0.notes.0.start_s"
+  },
+  {
+    "id": "required-voices-0-lines-0-notes-0-duration_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines.0.notes.0.duration_s"
+  },
+  {
+    "id": "required-voices-0-lines-0-notes-0-start_beat",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines.0.notes.0.start_beat"
+  },
+  {
+    "id": "required-voices-0-lines-0-notes-0-duration_beat",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines.0.notes.0.duration_beat"
+  },
+  {
+    "id": "required-voices-0-lines-0-notes-0-pitch",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines.0.notes.0.pitch"
+  },
+  {
+    "id": "required-voices-0-lines-0-notes-0-kind",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines.0.notes.0.kind"
+  },
+  {
+    "id": "required-voices-0-lines-0-notes-0-text",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines.0.notes.0.text"
+  },
+  {
+    "id": "required-voices-0-lines-0-notes-0-confidence",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": ""
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "voices.0.lines.0.notes.0.confidence"
+  },
+  {
+    "id": "required-segments-0-start_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "segments.0.start_s"
+  },
+  {
+    "id": "required-segments-0-end_s",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "segments.0.end_s"
+  },
+  {
+    "id": "required-segments-0-reduction",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "segments.0.reduction"
+  },
+  {
+    "id": "required-provenance-origin",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "provenance.origin"
+  },
+  {
+    "id": "required-provenance-stamp",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "provenance.stamp"
+  },
+  {
+    "id": "required-provenance-source",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "provenance.source"
+  },
+  {
+    "id": "required-provenance-source-format",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format_version": null,
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "provenance.source.format"
+  },
+  {
+    "id": "required-provenance-source-format_version",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "encoding": "utf-8"
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "provenance.source.format_version"
+  },
+  {
+    "id": "required-provenance-source-encoding",
+    "model": {
+      "schema": "usn.song-model/0",
+      "metadata": {
+        "title": null,
+        "artist": null,
+        "language": null,
+        "year": null,
+        "genre": null
+      },
+      "media": {
+        "audio": "synthetic",
+        "accompaniment": null,
+        "video": null,
+        "cover": null
+      },
+      "timing": {
+        "bpm": 120,
+        "beat_s": 0.125,
+        "gap_s": 0,
+        "start_s": null,
+        "end_s": null,
+        "video_gap_s": null,
+        "preview_start_s": null,
+        "medley": {
+          "start_s": 0,
+          "end_s": 2
+        }
+      },
+      "voices": [
+        {
+          "id": "one",
+          "lines": [
+            {
+              "notes": [
+                {
+                  "start_s": 0,
+                  "duration_s": 0.125,
+                  "start_beat": 0,
+                  "duration_beat": 1,
+                  "pitch": 60,
+                  "kind": "normal",
+                  "text": "",
+                  "confidence": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "segments": [
+        {
+          "start_s": 0,
+          "end_s": 1,
+          "reduction": "no-lyrics"
+        }
+      ],
+      "provenance": {
+        "origin": "classic",
+        "stamp": null,
+        "source": {
+          "format": "ultrastar-txt",
+          "format_version": null
+        }
+      }
+    },
+    "expected": {
+      "valid": false,
+      "invariants": []
+    },
+    "target": "provenance.source.encoding"
+  }
+]
