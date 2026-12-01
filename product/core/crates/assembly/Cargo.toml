@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-assembly"
+version = "0.1.0"
+edition = "2021"
+description = "Strand outputs to song model v0 and classic .txt for the UltraStar nova core (ML-C15, DR-M05 part, tests/conformance/assembly); std only plus the sibling codec and songmodel crates"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_assembly"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-assembly"
+path = "src/main.rs"
+
+[dependencies]
+usn-codec = { path = "../codec" }
+usn-songmodel = { path = "../songmodel" }
