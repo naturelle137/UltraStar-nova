@@ -77,13 +77,20 @@ def song_key(txt: bytes, duet: bool, voice: str) -> str:
 
 
 def _singable(voice: dict) -> bool:
-    return any(
-        n["kind"] in fixtures.PITCHED_KINDS for ln in voice["lines"] for n in ln["notes"]
-    )
+    return any(n["kind"] in fixtures.PITCHED_KINDS for ln in voice["lines"] for n in ln["notes"])
 
 
-def sing(txt: bytes, song: str, scores_path: Path, *, player: str, family: str,
-         level: float | None = None, voice: str | None = None, timestamp: int = 0) -> dict:
+def sing(
+    txt: bytes,
+    song: str,
+    scores_path: Path,
+    *,
+    player: str,
+    family: str,
+    level: float | None = None,
+    voice: str | None = None,
+    timestamp: int = 0,
+) -> dict:
     """Refuse or sing one voice of the entry; returns the record (JSON-serialisable)."""
     entry = library_entry(txt)
     rec = {"song": song, "duet": entry["duet"], "voices": entry["voices"], "voice": voice,
@@ -143,8 +150,16 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"ok": False, "reason": "output_outside_work", "out": str(out)}))
             return 2
         out.mkdir(parents=True, exist_ok=True)
-        rec = sing(a.txt.read_bytes(), a.txt.stem, out / "highscores.json", player=a.player,
-                   family=a.family, level=a.level, voice=a.voice, timestamp=a.timestamp)  # fmt: skip
+        rec = sing(
+            a.txt.read_bytes(),
+            a.txt.stem,
+            out / "highscores.json",
+            player=a.player,
+            family=a.family,
+            level=a.level,
+            voice=a.voice,
+            timestamp=a.timestamp,
+        )
         text = json.dumps(rec, indent=2, sort_keys=True, allow_nan=False) + "\n"
         (out / "duetloop.json").write_text(text, encoding="utf-8")
     except PathError as e:
