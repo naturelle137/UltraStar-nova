@@ -1,0 +1,217 @@
+{
+ "id": "rescan-group",
+ "group": "rescan",
+ "basis": "assumption",
+ "source": "usn.collect C-4/C-5: missing songs take no part in group results",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "language",
+   "expect": [
+    {
+     "key": "english",
+     "ids": [
+      "S1",
+      "S2"
+     ]
+    },
+    {
+     "key": "german",
+     "ids": [
+      "S3"
+     ]
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "decade",
+   "expect": [
+    {
+     "key": 1970,
+     "ids": [
+      "S1"
+     ]
+    },
+    {
+     "key": 1980,
+     "ids": [
+      "S2",
+      "S3"
+     ]
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": [
+    "S1",
+    "S2",
+    "S3"
+   ]
+  },
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "language",
+   "expect": [
+    {
+     "key": "english",
+     "ids": [
+      "S1",
+      "S2",
+      "S5"
+     ]
+    },
+    {
+     "key": "german",
+     "ids": [
+      "S3",
+      "S6"
+     ]
+    },
+    {
+     "key": "icelandic",
+     "ids": [
+      "S4"
+     ]
+    }
+   ]
+  }
+ ]
+}

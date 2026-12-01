@@ -1,0 +1,110 @@
+{
+ "id": "order-repeat",
+ "group": "order",
+ "basis": "assumption",
+ "source": "usn.collect C-1: an evening may repeat a song; a collection may not",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "create",
+   "kind": "evening",
+   "name": "E",
+   "as": "e"
+  },
+  {
+   "op": "add",
+   "list": "e",
+   "song": "S1"
+  },
+  {
+   "op": "add",
+   "list": "e",
+   "song": "S2"
+  },
+  {
+   "op": "add",
+   "list": "e",
+   "song": "S1"
+  },
+  {
+   "op": "members",
+   "list": "e",
+   "expect": [
+    {
+     "id": "S1",
+     "missing": false
+    },
+    {
+     "id": "S2",
+     "missing": false
+    },
+    {
+     "id": "S1",
+     "missing": false
+    }
+   ]
+  },
+  {
+   "op": "lists",
+   "expect": [
+    {
+     "name": "E",
+     "kind": "evening",
+     "count": 3
+    }
+   ]
+  }
+ ]
+}

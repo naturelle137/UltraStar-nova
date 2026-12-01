@@ -1,0 +1,122 @@
+{
+ "id": "filter-combined",
+ "group": "filter",
+ "basis": "spec",
+ "source": "FLD-33 (filter/group by artist, genre, language, decade), ML-C8; several facets together select the songs matching all of them",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Nena",
+    "decade": 1980
+   },
+   "expect": [
+    "S3"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "genre": "Pop",
+    "language": "English",
+    "decade": 1970
+   },
+   "expect": [
+    "S1"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Nena",
+    "genre": "Rock"
+   },
+   "expect": [
+    "S6"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Abba",
+    "genre": "Rock"
+   },
+   "expect": []
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Abba",
+    "language": "English"
+   },
+   "expect": [
+    "S1",
+    "S2"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Abba",
+    "decade": 1980,
+    "genre": "Pop"
+   },
+   "expect": [
+    "S2"
+   ]
+  }
+ ]
+}

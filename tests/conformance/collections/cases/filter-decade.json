@@ -1,0 +1,81 @@
+{
+ "id": "filter-decade",
+ "group": "filter",
+ "basis": "assumption",
+ "source": "usn.collect C-4: decade = year // 10 * 10, hand-checked at the boundaries",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "B1",
+     "title": "t1",
+     "artist": "X",
+     "genre": "G",
+     "language": "L",
+     "year": 1979
+    },
+    {
+     "id": "B2",
+     "title": "t2",
+     "artist": "X",
+     "genre": "G",
+     "language": "L",
+     "year": 1980
+    },
+    {
+     "id": "B3",
+     "title": "t3",
+     "artist": "X",
+     "genre": "G",
+     "language": "L",
+     "year": 1999
+    },
+    {
+     "id": "B4",
+     "title": "t4",
+     "artist": "X",
+     "genre": "G",
+     "language": "L",
+     "year": 2000
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 1970
+   },
+   "expect": [
+    "B1"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 1980
+   },
+   "expect": [
+    "B2"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 1990
+   },
+   "expect": [
+    "B3"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 2000
+   },
+   "expect": [
+    "B4"
+   ]
+  }
+ ]
+}
