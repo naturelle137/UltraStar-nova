@@ -1,0 +1,827 @@
+[
+  {
+    "id": "basic",
+    "category": "assumption",
+    "source": "usn.assemble A-1, A-4, A-5; DR-IF01/02",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.125,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": {
+        "schema": "usn.song-model/0",
+        "metadata": {
+          "title": "T",
+          "artist": "A",
+          "language": null,
+          "year": null,
+          "genre": null
+        },
+        "media": {
+          "audio": "x.wav",
+          "accompaniment": null,
+          "video": null,
+          "cover": null
+        },
+        "timing": {
+          "bpm": 120,
+          "beat_s": 0.125,
+          "gap_s": 0,
+          "start_s": null,
+          "end_s": null,
+          "video_gap_s": null,
+          "preview_start_s": null,
+          "medley": null
+        },
+        "voices": [
+          {
+            "id": "P1",
+            "lines": [
+              {
+                "notes": [
+                  {
+                    "start_s": 0,
+                    "duration_s": 0.125,
+                    "start_beat": null,
+                    "duration_beat": null,
+                    "pitch": 60,
+                    "kind": "normal",
+                    "text": "la",
+                    "confidence": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "segments": [],
+        "provenance": {
+          "origin": "auto",
+          "stamp": "usn.assemble/0-prototype",
+          "source": null
+        }
+      },
+      "txt": "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:120\n#GAP:0\n: 0 1 0 la\nE\n",
+      "reasons": []
+    }
+  },
+  {
+    "id": "input",
+    "category": "spec",
+    "source": "usn.assemble REASONS",
+    "input": {
+      "schema": "bad",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.125,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-INPUT-INVALID"
+      ]
+    }
+  },
+  {
+    "id": "audio",
+    "category": "spec",
+    "source": "usn.assemble REASONS",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.125,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-AUDIO-MISSING"
+      ]
+    }
+  },
+  {
+    "id": "grid",
+    "category": "spec",
+    "source": "usn.assemble REASONS",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {},
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.125,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-GRID-MISSING"
+      ]
+    }
+  },
+  {
+    "id": "no-notes",
+    "category": "spec",
+    "source": "usn.assemble REASONS",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.125,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-NO-NOTES"
+      ]
+    }
+  },
+  {
+    "id": "no-syllables",
+    "category": "spec",
+    "source": "usn.assemble REASONS",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60
+        }
+      ],
+      "syllables": []
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-NO-SYLLABLES"
+      ]
+    }
+  },
+  {
+    "id": "note-invalid",
+    "category": "spec",
+    "source": "usn.assemble REASONS",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0,
+          "pitch": 60
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.125,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-NOTE-INVALID"
+      ]
+    }
+  },
+  {
+    "id": "syllable-invalid",
+    "category": "spec",
+    "source": "usn.assemble REASONS",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-SYLLABLE-INVALID"
+      ]
+    }
+  },
+  {
+    "id": "confidence-invalid",
+    "category": "spec",
+    "source": "usn.assemble REASONS",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60,
+          "confidence": 2
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.125,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-CONFIDENCE-INVALID"
+      ]
+    }
+  },
+  {
+    "id": "model-invalid",
+    "category": "spec",
+    "source": "usn.assemble REASONS",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": [],
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.125,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-MODEL-INVALID"
+      ]
+    }
+  },
+  {
+    "id": "unmatched",
+    "category": "assumption",
+    "source": "usn.assemble A-1",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 1,
+          "end_s": 2,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-NOTE-NO-SYLLABLE",
+        "RC-ASM-SYLLABLE-NO-NOTE"
+      ]
+    }
+  },
+  {
+    "id": "multi",
+    "category": "assumption",
+    "source": "usn.assemble A-1",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60
+        },
+        {
+          "start_s": 0.125,
+          "duration_s": 0.125,
+          "pitch": 61
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.25,
+          "text": "la"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-SYLLABLE-MULTI-NOTE"
+      ]
+    }
+  },
+  {
+    "id": "quantisation-overlap",
+    "category": "assumption",
+    "source": "usn.assemble A-4",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.01,
+          "pitch": 60
+        },
+        {
+          "start_s": 0.02,
+          "duration_s": 0.01,
+          "pitch": 61
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.01,
+          "text": "a"
+        },
+        {
+          "start_s": 0.02,
+          "end_s": 0.03,
+          "text": "b"
+        }
+      ]
+    },
+    "expected": {
+      "model": null,
+      "txt": null,
+      "reasons": [
+        "RC-ASM-NOTE-OVERLAP"
+      ]
+    }
+  },
+  {
+    "id": "unicode-confidence",
+    "category": "assumption",
+    "source": "usn.assemble A-3; DR-IF01 NFC",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0,
+          "duration_s": 0.125,
+          "pitch": 60,
+          "confidence": 0.8
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0,
+          "end_s": 0.125,
+          "text": "ä",
+          "confidence": 0.4
+        }
+      ]
+    },
+    "expected": {
+      "model": {
+        "schema": "usn.song-model/0",
+        "metadata": {
+          "title": "T",
+          "artist": "A",
+          "language": null,
+          "year": null,
+          "genre": null
+        },
+        "media": {
+          "audio": "x.wav",
+          "accompaniment": null,
+          "video": null,
+          "cover": null
+        },
+        "timing": {
+          "bpm": 120,
+          "beat_s": 0.125,
+          "gap_s": 0,
+          "start_s": null,
+          "end_s": null,
+          "video_gap_s": null,
+          "preview_start_s": null,
+          "medley": null
+        },
+        "voices": [
+          {
+            "id": "P1",
+            "lines": [
+              {
+                "notes": [
+                  {
+                    "start_s": 0,
+                    "duration_s": 0.125,
+                    "start_beat": null,
+                    "duration_beat": null,
+                    "pitch": 60,
+                    "kind": "normal",
+                    "text": "ä",
+                    "confidence": 0.4
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "segments": [],
+        "provenance": {
+          "origin": "auto",
+          "stamp": "usn.assemble/0-prototype",
+          "source": null
+        }
+      },
+      "txt": "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:120\n#GAP:0\n: 0 1 0 ä\nE\n",
+      "reasons": []
+    }
+  },
+  {
+    "id": "kinds-line-breaks",
+    "category": "assumption",
+    "source": "usn.assemble A-2, A-4; DR-IF02 note kinds",
+    "input": {
+      "schema": "usn.strands/0",
+      "metadata": {
+        "title": "T",
+        "artist": "A"
+      },
+      "audio": "x.wav",
+      "beat_grid": {
+        "bpm": 120,
+        "gap_s": 0
+      },
+      "notes": [
+        {
+          "start_s": 0.0,
+          "duration_s": 0.125,
+          "pitch": 60,
+          "kind": "normal"
+        },
+        {
+          "start_s": 0.5,
+          "duration_s": 0.125,
+          "pitch": 61,
+          "kind": "golden"
+        },
+        {
+          "start_s": 1.0,
+          "duration_s": 0.125,
+          "pitch": 62,
+          "kind": "freestyle"
+        },
+        {
+          "start_s": 1.5,
+          "duration_s": 0.125,
+          "pitch": 63,
+          "kind": "rap"
+        },
+        {
+          "start_s": 2.0,
+          "duration_s": 0.125,
+          "pitch": 64,
+          "kind": "rap-golden"
+        }
+      ],
+      "syllables": [
+        {
+          "start_s": 0.0,
+          "end_s": 0.125,
+          "text": "0"
+        },
+        {
+          "start_s": 0.5,
+          "end_s": 0.625,
+          "text": "1"
+        },
+        {
+          "start_s": 1.0,
+          "end_s": 1.125,
+          "text": "2"
+        },
+        {
+          "start_s": 1.5,
+          "end_s": 1.625,
+          "text": "3"
+        },
+        {
+          "start_s": 2.0,
+          "end_s": 2.125,
+          "text": "4"
+        }
+      ]
+    },
+    "expected": {
+      "model": {
+        "schema": "usn.song-model/0",
+        "metadata": {
+          "title": "T",
+          "artist": "A",
+          "language": null,
+          "year": null,
+          "genre": null
+        },
+        "media": {
+          "audio": "x.wav",
+          "accompaniment": null,
+          "video": null,
+          "cover": null
+        },
+        "timing": {
+          "bpm": 120,
+          "beat_s": 0.125,
+          "gap_s": 0,
+          "start_s": null,
+          "end_s": null,
+          "video_gap_s": null,
+          "preview_start_s": null,
+          "medley": null
+        },
+        "voices": [
+          {
+            "id": "P1",
+            "lines": [
+              {
+                "notes": [
+                  {
+                    "start_s": 0.0,
+                    "duration_s": 0.125,
+                    "start_beat": null,
+                    "duration_beat": null,
+                    "pitch": 60,
+                    "kind": "normal",
+                    "text": "0",
+                    "confidence": null
+                  }
+                ]
+              },
+              {
+                "notes": [
+                  {
+                    "start_s": 0.5,
+                    "duration_s": 0.125,
+                    "start_beat": null,
+                    "duration_beat": null,
+                    "pitch": 61,
+                    "kind": "golden",
+                    "text": "1",
+                    "confidence": null
+                  }
+                ]
+              },
+              {
+                "notes": [
+                  {
+                    "start_s": 1.0,
+                    "duration_s": 0.125,
+                    "start_beat": null,
+                    "duration_beat": null,
+                    "pitch": 62,
+                    "kind": "freestyle",
+                    "text": "2",
+                    "confidence": null
+                  }
+                ]
+              },
+              {
+                "notes": [
+                  {
+                    "start_s": 1.5,
+                    "duration_s": 0.125,
+                    "start_beat": null,
+                    "duration_beat": null,
+                    "pitch": 63,
+                    "kind": "rap",
+                    "text": "3",
+                    "confidence": null
+                  }
+                ]
+              },
+              {
+                "notes": [
+                  {
+                    "start_s": 2.0,
+                    "duration_s": 0.125,
+                    "start_beat": null,
+                    "duration_beat": null,
+                    "pitch": 64,
+                    "kind": "rap-golden",
+                    "text": "4",
+                    "confidence": null
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "segments": [],
+        "provenance": {
+          "origin": "auto",
+          "stamp": "usn.assemble/0-prototype",
+          "source": null
+        }
+      },
+      "txt": "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:120\n#GAP:0\n: 0 1 0 0\n- 1\n* 4 1 1 1\n- 5\nF 8 1 2 2\n- 9\nR 12 1 3 3\n- 13\nG 16 1 4 4\nE\n",
+      "reasons": []
+    }
+  }
+]
