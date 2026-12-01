@@ -3,9 +3,12 @@
 """usn-refscreen: result-independent GAP/BPM plausibility screen of reference .txt (SP-C3).
 
 A reference with a wrong GAP or BPM must never count as a model or player error. The screen reads
-only the song's own .txt and its own audio (never any candidate or player output): the note onsets
-that the file's BPM/GAP imply are correlated with the audio onset novelty (RMS rise, as in
-`usn.beatgrid`) over a window of GAP offsets and a set of BPM scale ratios.
+only the song's own .txt and its own audio (never any candidate or player output): the notes the
+file's BPM/GAP imply are correlated with the audio over a window of GAP offsets and a set of BPM
+scale ratios. Frozen methods (`refscreen-vN.toml`):
+  v1  note onsets vs audio onset novelty (RMS rise, as in `usn.beatgrid`); drums dominate real
+      mixes, so it finds no evidence there (525/525 unknown on the owner corpus).
+  v2  note pitch classes (one-hot while a note sounds) vs the vocal-band chroma of the mix.
 
 Verdict per song (`ok` | `flagged` | `unknown`):
   ok       the declared (GAP, BPM) peak is evidence (>= z_min sigma) and no alternative beats it.
@@ -21,11 +24,11 @@ no titles, lyrics, audio or paths. Audio: 16-bit PCM WAV directly; mp3/flac/m4a 
 mono PCM by a host ffmpeg piped to memory (arm's length, eval-only, see
 docs/legal/third-party.md); undecodable: unknown.
 
-Prototype assumptions: R-1 mix onsets stand in for vocal onsets (a wrong reference shifts all
-notes together, so the mix suffices when drums/instruments follow the song); R-2 note onsets are
-the notes' start_s from the declared BPM/GAP; R-3 one constant tempo, so a BPM error is a global
-scale of the note times about 0 (the GAP offset is searched jointly); R-4 sigma = std of the
-correlation over the offset window excluding +-declared_tol_s around the peak.
+Prototype assumptions: R-1 the mix stands in for the vocal (a wrong reference shifts all notes
+together, so the mix suffices when the melody is audible in it); R-2 note times are
+the notes' start_s/duration_s from the declared BPM/GAP; R-3 one constant tempo, so a BPM error
+is a global scale of the note times about 0 (the GAP offset is searched jointly); R-4 sigma = std
+of the correlation over the offset window excluding +-declared_tol_s around the peak.
 """
 
 import argparse
@@ -144,28 +147,91 @@ def _peak(lags: np.ndarray, c: np.ndarray, lo: float, hi: float, tol: float):
 
 
 def evaluate(onsets: list[float], x: np.ndarray, rate: int, cfg: dict) -> dict:
+    """refscreen/1: note onsets against audio onset novelty (RMS rise)."""
+    nov = novelty(x, rate, cfg)
+    t = np.asarray(onsets, dtype=float)
+    return _decide(
+        len(onsets), len(nov) * cfg["audio"]["hop_s"], lambda sc: _scores(t, nov, sc, cfg), cfg
+    )
+
+
+def chroma(x: np.ndarray, rate: int, cfg: dict) -> tuple[np.ndarray, float]:
+    """Vocal-band pitch-class energy per frame, (frames, 12) and the hop in s.
+
+    Log-compressed STFT magnitudes summed per pitch class (C = 0), standardised per frame; the
+    2 s moving average per class is removed so sustained key/bass tones do not mask notes.
+    """
+    a = cfg["audio"]
+    nfft, hop = a["nfft"], max(1, round(a["hop_s"] * rate))
+    n = (len(x) - nfft) // hop
+    if n < 4:
+        return np.zeros((0, 12)), hop / rate
+    f = np.fft.rfftfreq(nfft, 1 / rate)
+    band = (f >= a["fmin_hz"]) & (f <= a["fmax_hz"])
+    pc = np.round(69 + 12 * np.log2(f[band] / 440)).astype(int) % 12
+    win, out = np.hanning(nfft), np.zeros((n, 12))
+    for s0 in range(0, n, 256):
+        idx = np.arange(nfft)[None, :] + hop * np.arange(s0, min(n, s0 + 256))[:, None]
+        mag = np.log1p(a["compress"] * np.abs(np.fft.rfft(x[idx] * win, axis=1))[:, band])
+        for k in range(12):
+            out[s0 : s0 + len(idx), k] = mag[:, pc == k].sum(axis=1)
+    out -= out.mean(axis=1, keepdims=True)
+    out /= out.std(axis=1, keepdims=True) + 1e-9
+    w = max(1, round(a["trend_s"] / (hop / rate)) | 1)
+    kern = np.ones(w) / w
+    out -= np.stack([np.convolve(out[:, k], kern, mode="same") for k in range(12)], axis=1)
+    return out, hop / rate
+
+
+def evaluate_notes(
+    notes: list[tuple[float, float, int]], x: np.ndarray, rate: int, cfg: dict
+) -> dict:
+    """refscreen/2: (start_s, duration_s, pitch) notes against the mix's pitch-class energy.
+
+    The score of a (scale, offset) hypothesis is the correlation of the notes' pitch-class
+    template (one-hot per frame while a note sounds) with the chroma of the mix.
+    """
+    c12, hop = chroma(x, rate, cfg)
+    n = len(c12)
+    size = 1 << (2 * max(n, 1) - 1).bit_length()
+    fc = np.fft.rfft(c12, size, axis=0) if n else None
+    k = round(cfg["search"]["offset_max_s"] / hop)
+    lags = np.arange(-k, k + 1)
+
+    def scores(scale: float):
+        tpl = np.zeros((n, 12))
+        for st, du, p in notes:
+            a = round(st * scale / hop)
+            if a < n:
+                tpl[a : min(n, max(a + 1, round((st + du) * scale / hop))), p % 12] = 1
+        corr = np.fft.irfft((np.conj(np.fft.rfft(tpl, size, axis=0)) * fc).sum(axis=1), size)
+        return lags * hop, corr[lags % size]
+
+    return _decide(len(notes), n * hop, scores, cfg)
+
+
+def _decide(n_notes: int, audio_s: float, scores, cfg: dict) -> dict:
     """Verdict of one song: {verdict, reasons, z_declared, z_alt, alt_offset_s, alt_scale}."""
     v, s = cfg["verdict"], cfg["search"]
     out = {"verdict": "unknown", "reasons": [], "z_declared": None, "z_alt": None}
-    if len(onsets) < v["min_notes"]:
+    if n_notes < v["min_notes"]:
         out["reasons"] = ["RC-REF-NOTES-FEW"]
         return out
-    nov = novelty(x, rate, cfg)
-    if len(nov) * cfg["audio"]["hop_s"] < v["min_audio_s"]:
+    if audio_s < v["min_audio_s"]:
         out["reasons"] = ["RC-REF-AUDIO-UNSUPPORTED"]
         return out
-    t = np.asarray(onsets, dtype=float)
     fine = np.arange(-s["fine_scale_max"], s["fine_scale_max"] + 1e-9, s["fine_scale_step"]) + 1
     scales = sorted({1.0, *(round(float(f), 4) for f in fine), *s["scales"]})
     tol, big = s["declared_tol_s"], s["offset_max_s"]
+    gap_min = s.get("gap_min_offset_s", tol)
     z_decl, z_alt, alt = 0.0, 0.0, (0.0, 1.0)
     for sc in scales:
-        lags, c = _scores(t, nov, sc, cfg)
+        lags, c = scores(sc)
         if abs(sc - 1) <= s["scale_tol"]:
             z, _ = _peak(lags, c, -tol, tol, tol)
             z_decl = max(z_decl, z)
             # same-scale alternative: a different GAP offset
-            za, off = max(_peak(lags, c, -big, -tol, tol), _peak(lags, c, tol, big, tol))
+            za, off = max(_peak(lags, c, -big, -gap_min, tol), _peak(lags, c, gap_min, big, tol))
             cand = (za, sc, off)
         else:
             z, o = _peak(lags, c, -big, big, tol)
@@ -194,6 +260,11 @@ def note_onsets(model: dict) -> list[float]:
     return sorted(n["start_s"] for v in model["voices"] for ln in v["lines"] for n in ln["notes"])
 
 
+def note_list(model: dict) -> list[tuple[float, float, int]]:
+    notes = [n for v in model["voices"] for ln in v["lines"] for n in ln["notes"]]
+    return sorted((n["start_s"], n["duration_s"], n["pitch"]) for n in notes)
+
+
 def screen_record(root: Path, rec: dict, cfg: dict) -> dict:
     """Verdict of one manifest record (re-parses the .txt; hash must match the manifest)."""
     data = (root / rec["txt"]).read_bytes()
@@ -205,7 +276,9 @@ def screen_record(root: Path, rec: dict, cfg: dict) -> dict:
     audio = read_mono(root / rec["audio"]) if rec["audio"] else None
     if audio is None:
         return {"verdict": "unknown", "reasons": ["RC-REF-AUDIO-UNSUPPORTED"]}
-    return evaluate(note_onsets(res.model), *audio, cfg)
+    if cfg["procedure"] == "refscreen/1":
+        return evaluate(note_onsets(res.model), *audio, cfg)
+    return evaluate_notes(note_list(res.model), *audio, cfg)
 
 
 def run(version: str, manifest: Path, root: Path | None = None) -> dict:
