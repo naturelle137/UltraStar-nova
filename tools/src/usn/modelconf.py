@@ -38,8 +38,8 @@ def run(impl, cases=CASES, timeout=5):
     entries = json.loads(Path(cases).read_text(encoding="utf-8"))
     for case in entries:
         try:
-            proc = subprocess.run(impl, input=json.dumps(case["model"], ensure_ascii=False).encode(),
-                                  capture_output=True, timeout=timeout)  # fmt: skip
+            payload = json.dumps(case["model"], ensure_ascii=False).encode()
+            proc = subprocess.run(impl, input=payload, capture_output=True, timeout=timeout)
             if proc.returncode:
                 failures[case["id"]] = "crash"
                 continue
