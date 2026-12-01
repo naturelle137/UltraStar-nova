@@ -1,0 +1,39 @@
+{
+ "id": "rdy20-complete-full",
+ "title": "full publication",
+ "rdy": [
+  "RDY-20"
+ ],
+ "kind": "spec",
+ "source": "RDY-20, RDY-09: whole-song coverage and decodable accompaniment -> playable, full mode",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "reason": null,
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

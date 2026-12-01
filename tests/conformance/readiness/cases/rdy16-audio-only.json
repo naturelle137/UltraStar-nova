@@ -1,0 +1,19 @@
+{
+ "id": "rdy16-audio-only",
+ "title": "audio-only source indexed",
+ "rdy": [
+  "RDY-16"
+ ],
+ "kind": "spec",
+ "source": "RDY-16, RDY-06: discovery of an audio-only source -> not-prepared, not playable",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  }
+ ]
+}

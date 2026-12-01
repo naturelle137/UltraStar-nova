@@ -1,0 +1,39 @@
+{
+ "id": "rdy20-unsupported-reduced-flag-not-playable",
+ "title": "unsupported reduced mode is not playable",
+ "rdy": [
+  "RDY-20"
+ ],
+ "kind": "spec",
+ "source": "RDY-20: reduced only if its mode is supported",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "flags": [
+    "unsupported-mode"
+   ],
+   "expect": {
+    "playable": false,
+    "accepted": true
+   }
+  }
+ ]
+}

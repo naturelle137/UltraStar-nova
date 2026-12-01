@@ -1,0 +1,43 @@
+{
+ "id": "rdy38-lyrics-free-incomplete-data",
+ "title": "lyrics-free mode with incomplete data",
+ "rdy": [
+  "RDY-38",
+  "RDY-36"
+ ],
+ "kind": "spec",
+ "source": "RDY-38: reduced publication needs complete data (RDY-20 completeness gate); truncated data -> RDY-36",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 90.0,
+   "flags": [
+    "lyrics-free"
+   ],
+   "reason": "MISSING_LYRICS",
+   "expect": {
+    "reason": "INCOMPLETE",
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  }
+ ]
+}

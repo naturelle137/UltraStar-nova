@@ -1,0 +1,174 @@
+{
+ "id": "group-facets",
+ "group": "filter",
+ "basis": "spec",
+ "source": "FLD-33 (filter/group by artist, genre, language, decade), ML-C8; group by a facet lists the songs per value",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S3",
+     "title": "t3",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1983
+    },
+    {
+     "id": "S4",
+     "title": "t4",
+     "artist": "Björk",
+     "genre": "Electronic",
+     "language": "Icelandic",
+     "year": 1993
+    },
+    {
+     "id": "S5",
+     "title": "t5",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 1975
+    },
+    {
+     "id": "S6",
+     "title": "t6",
+     "artist": "Nena",
+     "genre": "Rock",
+     "language": "German",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "decade",
+   "expect": [
+    {
+     "key": 1970,
+     "ids": [
+      "S1",
+      "S5"
+     ]
+    },
+    {
+     "key": 1980,
+     "ids": [
+      "S2",
+      "S3"
+     ]
+    },
+    {
+     "key": 1990,
+     "ids": [
+      "S4",
+      "S6"
+     ]
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "genre",
+   "expect": [
+    {
+     "key": "electronic",
+     "ids": [
+      "S4"
+     ]
+    },
+    {
+     "key": "pop",
+     "ids": [
+      "S1",
+      "S2",
+      "S3"
+     ]
+    },
+    {
+     "key": "rock",
+     "ids": [
+      "S5",
+      "S6"
+     ]
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "language",
+   "expect": [
+    {
+     "key": "english",
+     "ids": [
+      "S1",
+      "S2",
+      "S5"
+     ]
+    },
+    {
+     "key": "german",
+     "ids": [
+      "S3",
+      "S6"
+     ]
+    },
+    {
+     "key": "icelandic",
+     "ids": [
+      "S4"
+     ]
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "artist",
+   "expect": [
+    {
+     "key": "abba",
+     "ids": [
+      "S1",
+      "S2"
+     ]
+    },
+    {
+     "key": "bjork",
+     "ids": [
+      "S4"
+     ]
+    },
+    {
+     "key": "nena",
+     "ids": [
+      "S3",
+      "S6"
+     ]
+    },
+    {
+     "key": "queen",
+     "ids": [
+      "S5"
+     ]
+    }
+   ]
+  }
+ ]
+}

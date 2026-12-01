@@ -1,0 +1,43 @@
+{
+ "id": "rdy32-low-confidence",
+ "title": "low confidence",
+ "rdy": [
+  "RDY-32"
+ ],
+ "kind": "spec",
+ "source": "RDY-32 row: fallback-offered; LOW_CONFIDENCE; CLASSIC, RETRY; CONTOUR, EDIT_REIMPORT",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "LOW_CONFIDENCE",
+   "expect": {
+    "reason": "LOW_CONFIDENCE",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "CONTOUR",
+     "EDIT_REIMPORT"
+    ],
+    "playable": false,
+    "state": "fallback-offered",
+    "accepted": true
+   }
+  }
+ ]
+}

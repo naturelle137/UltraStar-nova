@@ -1,0 +1,129 @@
+{
+ "id": "filter-missing",
+ "group": "filter",
+ "basis": "assumption",
+ "source": "usn.collect C-4: a blank, null, absent or non-integer-year value is the missing value; filter with null selects it; omitted facets do not filter",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "M1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1980
+    },
+    {
+     "id": "M2",
+     "artist": "  ",
+     "genre": "Pop",
+     "year": "n/a"
+    },
+    {
+     "id": "M3",
+     "genre": "",
+     "language": "English",
+     "year": 1999,
+     "artist": null
+    },
+    {
+     "id": "M4",
+     "artist": "Abba",
+     "genre": null,
+     "language": "English"
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": null
+   },
+   "expect": [
+    "M2",
+    "M3"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "genre": null
+   },
+   "expect": [
+    "M3",
+    "M4"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "language": null
+   },
+   "expect": [
+    "M2"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": null
+   },
+   "expect": [
+    "M2",
+    "M4"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Abba",
+    "genre": null
+   },
+   "expect": [
+    "M4"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": null,
+    "language": "English"
+   },
+   "expect": [
+    "M3"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": null,
+    "decade": null
+   },
+   "expect": [
+    "M2"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "Abba",
+    "decade": null
+   },
+   "expect": [
+    "M4"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": [
+    "M1",
+    "M2",
+    "M3",
+    "M4"
+   ]
+  }
+ ]
+}

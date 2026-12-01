@@ -1,0 +1,47 @@
+{
+ "id": "rdy20-unsupported-reduced-flag-incomplete",
+ "title": "unsupported reduced mode ends failed",
+ "rdy": [
+  "RDY-20",
+  "RDY-21"
+ ],
+ "kind": "assumption",
+ "source": "RDY-20 + RDY-21: a rejected publication is a failure with reason and offers; INCOMPLETE is the closest reason (RDY-14)",
+ "assumption": "A-2",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "flags": [
+    "unsupported-mode"
+   ],
+   "expect": {
+    "reason": "INCOMPLETE",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  }
+ ]
+}

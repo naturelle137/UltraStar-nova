@@ -1,0 +1,62 @@
+{
+ "id": "rdy24-restart-cancel-wins",
+ "title": "persisted cancellation wins over stale completion",
+ "rdy": [
+  "RDY-24",
+  "RDY-33"
+ ],
+ "kind": "spec",
+ "source": "RDY-24: persisted cancellation wins over stale completion",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "cancel",
+   "expect": {
+    "reason": "CANCELLED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "restart",
+   "expect": {
+    "reason": "CANCELLED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": false
+   }
+  }
+ ]
+}

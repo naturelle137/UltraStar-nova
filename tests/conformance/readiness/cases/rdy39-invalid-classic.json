@@ -1,0 +1,36 @@
+{
+ "id": "rdy39-invalid-classic",
+ "title": "invalid classic data",
+ "rdy": [
+  "RDY-39"
+ ],
+ "kind": "spec",
+ "source": "RDY-39 row: classic-invalid; INVALID_CLASSIC; CLASSIC; no auto verdict",
+ "events": [
+  {
+   "op": "discover_classic",
+   "valid": false,
+   "expect": {
+    "reason": "INVALID_CLASSIC",
+    "offers": [
+     "CLASSIC"
+    ],
+    "playable": false,
+    "flags": [],
+    "state": "classic-invalid",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": false,
+    "state": "classic-invalid",
+    "accepted": false
+   }
+  }
+ ]
+}

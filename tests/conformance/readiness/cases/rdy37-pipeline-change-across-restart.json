@@ -1,0 +1,61 @@
+{
+ "id": "rdy37-pipeline-change-across-restart",
+ "title": "pipeline version differs after a restart",
+ "rdy": [
+  "RDY-37",
+  "RDY-23",
+  "RDY-24"
+ ],
+ "kind": "spec",
+ "source": "RDY-37 + RDY-23: a stored attempt of an older pipeline version is invalidated, not resumed",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "background": true,
+   "expect": {
+    "state": "queued",
+    "accepted": true
+   }
+  },
+  {
+   "op": "claim",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "restart",
+   "pipeline": "p2",
+   "expect": {
+    "reason": "INVALIDATED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": false
+   }
+  }
+ ]
+}

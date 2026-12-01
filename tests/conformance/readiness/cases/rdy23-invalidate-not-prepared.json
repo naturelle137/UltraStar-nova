@@ -1,0 +1,32 @@
+{
+ "id": "rdy23-invalidate-not-prepared",
+ "title": "pipeline change from not-prepared",
+ "rdy": [
+  "RDY-23"
+ ],
+ "kind": "spec",
+ "source": "RDY-23: any auto state (not-prepared) -> not-prepared with INVALIDATED, CLASSIC, RETRY; not playable",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "set_pipeline",
+   "version": "p2",
+   "expect": {
+    "reason": "INVALIDATED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  }
+ ]
+}

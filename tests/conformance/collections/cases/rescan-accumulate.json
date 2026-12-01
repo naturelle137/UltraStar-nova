@@ -1,0 +1,117 @@
+{
+ "id": "rescan-accumulate",
+ "group": "rescan",
+ "basis": "assumption",
+ "source": "usn.collect C-5: a rescan listing old and new songs leaves all present; songs are never dropped from the catalogue",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    }
+   ]
+  },
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    },
+    {
+     "id": "S2",
+     "title": "t2",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1982
+    },
+    {
+     "id": "S7",
+     "title": "t7",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1984
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": [
+    "S1",
+    "S2",
+    "S7"
+   ]
+  },
+  {
+   "op": "rescan",
+   "songs": []
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": []
+  },
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": [
+    "S1"
+   ]
+  },
+  {
+   "op": "create",
+   "kind": "evening",
+   "name": "E",
+   "as": "e"
+  },
+  {
+   "op": "add",
+   "list": "e",
+   "song": "S7"
+  },
+  {
+   "op": "members",
+   "list": "e",
+   "expect": [
+    {
+     "id": "S7",
+     "missing": true
+    }
+   ]
+  }
+ ]
+}
