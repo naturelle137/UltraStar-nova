@@ -1,0 +1,36 @@
+{
+  "id": "type-t-null",
+  "title": "t_s is null",
+  "kind": "spec",
+  "group": "type",
+  "source": "schema-v0.json t_s number",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": null,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-TYPE"
+    ]
+  }
+}

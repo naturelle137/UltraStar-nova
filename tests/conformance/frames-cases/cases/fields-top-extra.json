@@ -1,0 +1,22 @@
+{
+  "id": "fields-top-extra",
+  "title": "unknown top-level field",
+  "kind": "spec",
+  "group": "fields",
+  "source": "schema-v0.json additionalProperties false",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [],
+      "extra": 1
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-FIELDS"
+    ]
+  }
+}

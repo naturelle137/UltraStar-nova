@@ -1,0 +1,37 @@
+{
+  "id": "fields-frame-extra",
+  "title": "second frame has an unknown field",
+  "kind": "spec",
+  "group": "fields",
+  "source": "schema-v0.json frame additionalProperties false",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.02,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false,
+          "energy": 0.3
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-FIELDS"
+    ]
+  }
+}

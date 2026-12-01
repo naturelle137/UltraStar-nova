@@ -1,0 +1,27 @@
+{
+  "id": "valid-integer-numbers",
+  "title": "integers are numbers (rate, delay, t_s, confidence)",
+  "kind": "spec",
+  "group": "valid",
+  "source": "schema-v0.json number",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 1,
+      "algorithmic_delay_s": 0,
+      "frames": [
+        {
+          "t_s": 1,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 1,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": []
+  }
+}

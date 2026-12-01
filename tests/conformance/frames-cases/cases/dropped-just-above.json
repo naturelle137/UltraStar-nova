@@ -1,0 +1,44 @@
+{
+  "id": "dropped-just-above",
+  "title": "gap 30.1 ms >= 1.5 periods: dropped frame, also off grid",
+  "kind": "assumption",
+  "group": "dropped",
+  "source": "P-2",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.0301,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.04,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-DROPPED",
+      "RC-FR-JITTER"
+    ]
+  }
+}
