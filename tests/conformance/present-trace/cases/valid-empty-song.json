@@ -1,0 +1,10 @@
+{
+  "kind": "assumption",
+  "source": "format v0: zero notes and lines need only header and end",
+  "op": "validate",
+  "trace_lines": [
+    {"clock":"monotonic_ms","frame_origin_ms":5.0,"frame_period_ms":16.667,"kind":"header","lines":0,"notes":0,"song_origin_ms":1005.02,"version":0},
+    {"kind":"end","t_ms":1000.0}
+  ],
+  "expect": {"valid": true, "violations": []}
+}
