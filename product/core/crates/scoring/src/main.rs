@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! `usn-scoring batch --song <song.json|.txt> --perf <pitch-track.json> [--voice ID]`: the
+//! scoring conformance CLI contract (tests/conformance/scoring/SPEC.md). Exit 0 ok, 1 invalid
+//! song/voice/track (stderr message, nothing on stdout), 2 usage/IO error.
+
+use std::process::ExitCode;
+
+const USAGE: &str = "usage: usn-scoring batch --song <song.json|.txt> --perf <pitch-track.json> [--voice ID]";
+
+fn fail(code: u8, msg: &str) -> ExitCode {
+    eprintln!("usn-scoring: {msg}");
+    ExitCode::from(code)
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) != Some("batch") {
+        return fail(2, USAGE);
+    }
+    let (mut song, mut perf, mut voice) = (None, None, None);
+    let mut it = args[1..].iter();
+    while let Some(flag) = it.next() {
+        let slot = match flag.as_str() {
+            "--song" => &mut song,
+            "--perf" => &mut perf,
+            "--voice" => &mut voice,
+            _ => return fail(2, USAGE),
+        };
+        match it.next() {
+            Some(v) => *slot = Some(v.clone()),
+            None => return fail(2, USAGE),
+        }
+    }
+    let (Some(song), Some(perf)) = (song, perf) else { return fail(2, USAGE) };
+    let (song_bytes, perf_bytes) = match (std::fs::read(&song), std::fs::read(&perf)) {
+        (Ok(a), Ok(b)) => (a, b),
+        (Err(e), _) | (_, Err(e)) => return fail(2, &e.to_string()),
+    };
+    let model_json = if song.to_lowercase().ends_with(".json") {
+        match String::from_utf8(song_bytes) {
+            Ok(s) => s,
+            Err(_) => return fail(1, "song is not UTF-8"),
+        }
+    } else {
+        match usn_codec::parse(&song_bytes) {
+            r if r.status() == usn_codec::Status::Fatal => return fail(1, "cannot parse song"),
+            r => match r.model_json {
+                Some(m) => m,
+                None => return fail(1, "cannot parse song"),
+            },
+        }
+    };
+    let result = String::from_utf8(perf_bytes)
+        .map_err(|_| "pitch track is not UTF-8".to_string())
+        .and_then(|p| usn_scoring::load_track(&p))
+        .and_then(|t| usn_scoring::score(&model_json, &t, voice.as_deref()));
+    match result {
+        Ok(out) => {
+            println!("{out}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => fail(1, &e),
+    }
+}
