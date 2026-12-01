@@ -19,23 +19,22 @@ def test_reference(capsys):
 
 
 @pytest.mark.parametrize(
-    "case_name,field,value",
+    "case_name,attribute,value",
     [
-        ("double", "n_rejected", 0),  # P-1 pairing
-        ("outlier", "n_used", 10),  # P-2 outliers
-        ("too-few", "reason", "ok"),  # P-3 minimum
-        ("ambiguous", "reason", "ok"),  # P-4 ambiguity
-        ("clock-jump", "reason", "ok"),  # P-5 jump
-        ("too-scattered", "reason", "ok"),  # P-6 scatter
+        ("double", "_nearest", lambda cues, t: 0),
+        ("outlier", "OUTLIER_FLOOR_S", 1.0),
+        ("too-few", "MIN_USED", 1),
+        ("ambiguous", "AMBIGUITY_FRACTION", 1.0),
+        ("clock-jump", "_jump", lambda a, b: False),
+        ("too-scattered", "MAX_SPREAD_S", 1.0),
     ],
 )
-def test_mutations_fail(monkeypatch, capsys, case_name, field, value):
+def test_mutations_fail(monkeypatch, capsys, case_name, attribute, value):
     def mutant(command, *, input, **kwargs):
         events = json.loads(input)
-        result = latcal.estimate(events["cues_s"], events["responses_s"])
-        target = json.loads((latconf.CASES / (case_name + ".json")).read_text())
-        if events == target["input"]:
-            result[field] = value
+        with monkeypatch.context() as mutation:
+            mutation.setattr(latcal, attribute, value)
+            result = latcal.estimate(events["cues_s"], events["responses_s"])
         return subprocess.CompletedProcess(command, 0, json.dumps(result), "")
 
     monkeypatch.setattr(latconf.subprocess, "run", mutant)
