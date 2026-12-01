@@ -1,0 +1,14 @@
+{
+ "id": "reject-line-shown-negative-first-note",
+ "title": "line_shown with negative first_note_ms",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "schema-v0.json $defs/line_shown",
+ "op": "validate",
+ "covers": ["line_shown"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"line_shown","line":1,"first_note_ms":-1}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

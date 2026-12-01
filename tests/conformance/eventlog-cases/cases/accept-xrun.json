@@ -1,0 +1,15 @@
+{
+ "id": "accept-xrun",
+ "title": "A log with a valid xrun line is accepted",
+ "kind": "spec",
+ "group": "kind-accept",
+ "source": "eventlog/README.md table row xrun; schema-v0.json $defs/xrun",
+ "op": "validate",
+ "covers": ["xrun"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"xrun","source":"capture"},
+  {"t_ms":11,"kind":"xrun","source":"playback"}
+ ],
+ "expect": {"valid": true, "lines": []}
+}

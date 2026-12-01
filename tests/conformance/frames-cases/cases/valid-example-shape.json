@@ -1,0 +1,48 @@
+{
+  "id": "valid-example-shape",
+  "title": "four frames, voiced and unvoiced, on the grid",
+  "kind": "spec",
+  "group": "valid",
+  "source": "schema-v0.json",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.02,
+          "voiced": true,
+          "f0_hz": 261.626,
+          "confidence": 0.9,
+          "onset": true
+        },
+        {
+          "t_s": 0.04,
+          "voiced": true,
+          "f0_hz": 262.1,
+          "confidence": 0.95,
+          "onset": false
+        },
+        {
+          "t_s": 0.06,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.1,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": []
+  }
+}

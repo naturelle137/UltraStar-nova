@@ -1,0 +1,41 @@
+{
+  "id": "valid-rate-25-no-delay",
+  "title": "rate 25 Hz, delay 0: t = 0.04, 0.08, 0.12",
+  "kind": "assumption",
+  "group": "valid",
+  "source": "P-1",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 25,
+      "algorithmic_delay_s": 0.0,
+      "frames": [
+        {
+          "t_s": 0.04,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.08,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.12,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": []
+  }
+}

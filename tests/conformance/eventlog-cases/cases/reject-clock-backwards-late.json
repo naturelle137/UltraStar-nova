@@ -1,0 +1,18 @@
+{
+ "id": "reject-clock-backwards-late",
+ "title": "A decrease late in a long log is found at its line",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-MONOTONIC",
+ "op": "validate",
+ "covers": ["EL-MONOTONIC"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_play"},
+  {"t_ms":20,"kind":"t_play"},
+  {"t_ms":30,"kind":"t_play"},
+  {"t_ms":29,"kind":"t_play"},
+  {"t_ms":40,"kind":"t_play"}
+ ],
+ "expect": {"valid": false, "lines": [5]}
+}

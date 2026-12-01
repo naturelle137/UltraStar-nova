@@ -1,0 +1,36 @@
+{
+  "id": "type-voiced-integer",
+  "title": "voiced is 1, not true",
+  "kind": "spec",
+  "group": "type",
+  "source": "schema-v0.json voiced boolean",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.02,
+          "voiced": 1,
+          "f0_hz": 200.0,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-TYPE"
+    ]
+  }
+}

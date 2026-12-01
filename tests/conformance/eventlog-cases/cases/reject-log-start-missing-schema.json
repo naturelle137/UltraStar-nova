@@ -1,0 +1,13 @@
+{
+ "id": "reject-log-start-missing-schema",
+ "title": "log_start without schema",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "eventlog/README.md first line",
+ "op": "validate",
+ "covers": ["log_start"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start"}
+ ],
+ "expect": {"valid": false, "lines": [1]}
+}

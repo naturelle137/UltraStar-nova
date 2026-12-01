@@ -1,0 +1,48 @@
+{
+  "id": "track-times-kept",
+  "title": "t_s is copied as stated, also negative",
+  "kind": "assumption",
+  "group": "conversion",
+  "source": "P-6; usn.pitch-track/0 frame [t_s, f0_hz|null, confidence]",
+  "op": "to-track",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.05,
+      "frames": [
+        {
+          "t_s": -0.03,
+          "voiced": true,
+          "f0_hz": 100.0,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": -0.01,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "track": {
+      "schema": "usn.pitch-track/0",
+      "frames": [
+        [
+          -0.03,
+          100.0,
+          0.5
+        ],
+        [
+          -0.01,
+          null,
+          0.5
+        ]
+      ]
+    }
+  }
+}

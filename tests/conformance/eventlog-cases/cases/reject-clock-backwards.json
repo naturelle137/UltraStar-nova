@@ -1,0 +1,15 @@
+{
+ "id": "reject-clock-backwards",
+ "title": "t_ms decreases by 1 from line 2 to line 3",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-MONOTONIC",
+ "op": "validate",
+ "covers": ["EL-MONOTONIC"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":500,"kind":"t_play"},
+  {"t_ms":499,"kind":"xrun","source":"capture"}
+ ],
+ "expect": {"valid": false, "lines": [3]}
+}

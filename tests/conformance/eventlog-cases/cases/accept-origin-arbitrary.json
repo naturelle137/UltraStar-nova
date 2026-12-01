@@ -1,0 +1,14 @@
+{
+ "id": "accept-origin-arbitrary",
+ "title": "The first log_start may carry any non-negative t_ms (arbitrary origin)",
+ "kind": "spec",
+ "group": "rule-accept",
+ "source": "eventlog/README.md t_ms: origin is arbitrary",
+ "op": "validate",
+ "covers": ["EL-MONOTONIC"],
+ "lines": [
+  {"t_ms":987654321,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":987654400,"kind":"t_play"}
+ ],
+ "expect": {"valid": true, "lines": []}
+}

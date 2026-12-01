@@ -1,0 +1,16 @@
+{
+ "id": "tl-k2-long-intro",
+ "title": "A 30 s intro is music, not waiting: TL-K2 small, raw large",
+ "kind": "spec",
+ "group": "tl-k2",
+ "source": "metrics.md TL-K2: the song's own intro is subtracted; raw is the literal BZ-28 interval",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":100,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":300,"kind":"t_play"},
+  {"t_ms":320,"kind":"line_shown","line":1,"first_note_ms":30000}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 200, "tl_k2_raw_ms": 30200}]}
+}

@@ -1,0 +1,48 @@
+{
+  "id": "track-voiced",
+  "title": "voiced frames keep f0 and confidence",
+  "kind": "assumption",
+  "group": "conversion",
+  "source": "P-6; usn.pitch-track/0 frame [t_s, f0_hz|null, confidence]",
+  "op": "to-track",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": true,
+          "f0_hz": 220.0,
+          "confidence": 0.8,
+          "onset": false
+        },
+        {
+          "t_s": 0.02,
+          "voiced": true,
+          "f0_hz": 221.5,
+          "confidence": 0.75,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "track": {
+      "schema": "usn.pitch-track/0",
+      "frames": [
+        [
+          0.0,
+          220.0,
+          0.8
+        ],
+        [
+          0.02,
+          221.5,
+          0.75
+        ]
+      ]
+    }
+  }
+}

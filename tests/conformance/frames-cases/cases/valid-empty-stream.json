@@ -1,0 +1,19 @@
+{
+  "id": "valid-empty-stream",
+  "title": "no frames, no WAV duration",
+  "kind": "spec",
+  "group": "valid",
+  "source": "schema-v0.json (frames has no minimum length)",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": []
+    }
+  },
+  "expect": {
+    "codes": []
+  }
+}

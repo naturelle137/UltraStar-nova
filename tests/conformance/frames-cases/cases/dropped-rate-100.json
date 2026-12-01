@@ -1,0 +1,37 @@
+{
+  "id": "dropped-rate-100",
+  "title": "gap limit scales with the period: 100 Hz, gap 15.1 ms",
+  "kind": "assumption",
+  "group": "dropped",
+  "source": "P-2",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 100,
+      "algorithmic_delay_s": 0.01,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.0151,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-DROPPED",
+      "RC-FR-JITTER"
+    ]
+  }
+}

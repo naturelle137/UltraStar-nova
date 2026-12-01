@@ -1,0 +1,14 @@
+{
+ "id": "reject-missing-kind",
+ "title": "A line without kind",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json oneOf/$defs",
+ "op": "validate",
+ "covers": ["EL-SCHEMA"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

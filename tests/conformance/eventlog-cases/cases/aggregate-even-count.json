@@ -1,0 +1,11 @@
+{
+ "id": "aggregate-even-count",
+ "title": "Four values (unsorted): median is the mean of the two middle ones",
+ "kind": "assumption",
+ "group": "aggregate",
+ "source": "metrics.md TL-K2 unit and KPI-G09; median of an even count as the mean of the two middle values (prototype assumption)",
+ "op": "aggregate",
+ "covers": ["aggregate"],
+ "input": {"sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 400, "tl_k2_raw_ms": 1400}, {"song": "DS-A", "rep": 2, "tl_k2_ms": 100, "tl_k2_raw_ms": 1100}, {"song": "DS-A", "rep": 3, "tl_k2_ms": 300, "tl_k2_raw_ms": 1300}, {"song": "DS-A", "rep": 4, "tl_k2_ms": 200, "tl_k2_raw_ms": 1200}]},
+ "expect": {"n_sessions": 4, "n_defined": 4, "tl_k2": {"median_s": 0.25, "p90_s": 0.4, "p90_is_max": true}, "tl_k2_raw": {"median_s": 1.25, "p90_s": 1.4, "p90_is_max": true}}
+}

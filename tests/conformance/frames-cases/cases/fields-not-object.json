@@ -1,0 +1,16 @@
+{
+  "id": "fields-not-object",
+  "title": "stream is an array",
+  "kind": "spec",
+  "group": "fields",
+  "source": "schema-v0.json type object",
+  "op": "validate",
+  "input": {
+    "stream": []
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-FIELDS"
+    ]
+  }
+}

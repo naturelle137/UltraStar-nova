@@ -1,0 +1,44 @@
+{
+  "id": "delay-not-compensated",
+  "title": "delay stated 0.02 but t_s = (i+1)/rate: every frame 20 ms late",
+  "kind": "assumption",
+  "group": "delay",
+  "source": "P-1",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.02,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.04,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.06,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-DELAY",
+      "RC-FR-JITTER"
+    ]
+  }
+}

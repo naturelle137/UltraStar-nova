@@ -1,0 +1,10 @@
+{
+  "kind": "assumption",
+  "source": "presentcontract docstring: trace format v0 and PC-codes (prototype assumption S-1) S-2: every event before a header is flagged, header absent at last line",
+  "op": "validate",
+  "trace_lines": [
+    {"kind":"note_start","note":0,"song_ms":0,"t_ms":1005.02},
+    {"kind":"end","t_ms":2005.04}
+  ],
+  "expect": {"valid": false, "violations": [{"code": "PC-JSON", "line": 1}, {"code": "PC-JSON", "line": 2}]}
+}

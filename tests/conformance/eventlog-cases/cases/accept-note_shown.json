@@ -1,0 +1,14 @@
+{
+ "id": "accept-note_shown",
+ "title": "A log with a valid note_shown line is accepted",
+ "kind": "spec",
+ "group": "kind-accept",
+ "source": "eventlog/README.md table row note_shown; schema-v0.json $defs/note_shown",
+ "op": "validate",
+ "covers": ["note_shown"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"note_shown","line":1,"note":1}
+ ],
+ "expect": {"valid": true, "lines": []}
+}
