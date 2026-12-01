@@ -90,3 +90,20 @@ def test_queued_and_classic_are_protected(setup):
     result = cachereal.execute(store, usage, 0, apply=True)
     assert not result["attainable"] and not result["evict"]
     assert snapshot(work) == before
+
+
+def test_interruption_then_shared_owner_pinned(setup):
+    work, _, store, _, usage = setup
+
+    def interrupt(_key):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        cachereal.execute(store, usage, 0, apply=True, hook=interrupt)
+    before = {p.name: p.read_bytes() for p in (work / "stage-cache").glob("*.json")}
+    assert before
+    usage["b"]["pinned"] = True
+    result = cachereal.execute(store, usage, 0, apply=True)
+    assert {p.name: p.read_bytes() for p in (work / "stage-cache").glob("*.json")} == before
+    assert not result["attainable"] and result["missing_bytes"] > 0
+    assert not (work / "cachereal-journal.json").exists()

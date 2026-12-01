@@ -9,7 +9,9 @@ readiness store must be under USN_WORK_DIR. Dry run is the default.
 Prototype assumptions: preparation and eviction are mutually exclusive; one readiness
 store accounts for the whole stage cache. A cache entry with unknown ownership is
 protected. Missing or invalid stage chains are protected conservatively. A journal
-is resumed before planning a new apply, with its original budget and selection.
+is resumed before planning a new apply, with its original budget and selection; current
+pins and protected states retain entries. Older journals conservatively protect all
+selected entries if any selected owner is protected.
 """
 
 import argparse
@@ -139,6 +141,21 @@ def execute(store, usage, budget, apply=False, hook=None):
             raise ValueError("unfinished eviction belongs to another store")
         result, selected, songs = saved["result"], saved["entries"], saved["songs"]
         entries = [cachepolicy.Entry(**e) for e in selected]
+        owners = saved.get("owners", {e.key: songs for e in entries})
+        protected = {
+            e.key
+            for e in entries
+            if any(
+                usage[s]["pinned"] or data["songs"][s]["state"] in cachepolicy._PROTECTED
+                for s in owners[e.key]
+            )
+        }
+        retained = [e for e in entries if e.key in protected and (cache / e.rel).exists()]
+        result["evict"] = [e for e in result["evict"] if e["key"] not in protected]
+        result["after_bytes"] += sum(e.size for e in retained)
+        result["missing_bytes"] = max(0, result["after_bytes"] - result["budget"])
+        result["attainable"] = result["missing_bytes"] == 0
+        songs = sorted({s for e in entries if e.key not in protected for s in owners[e.key]})
     else:
         entries, owners = manifest(cache, work, data, usage)
         result = cachepolicy.plan(entries, budget, "current")
@@ -153,6 +170,7 @@ def execute(store, usage, budget, apply=False, hook=None):
             "result": result,
             "songs": songs,
             "entries": [vars(e) for e in entries],
+            "owners": {e.key: owners[e.key] for e in entries},
         }
         tmp = journal.with_suffix(".tmp")
         with tmp.open("w") as f:
