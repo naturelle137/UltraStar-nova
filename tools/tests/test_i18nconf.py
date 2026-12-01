@@ -65,3 +65,23 @@ def test_cli_and_invalid_cases(tmp_path, capsys):
     bad.write_text("[]")
     assert i18nconf.main(["run", "--impl", "false", "--cases", str(bad)]) == 2
     assert i18nconf.main(["run", "--impl", "false"]) == 1
+
+
+def test_plural_with_extra_placeholder():
+    cats = {
+        "de": [
+            {
+                "id": "x",
+                "plural": {"one": "{count} Lied von {name}", "other": "{count} Lieder von {name}"},
+            }
+        ]
+    }
+    for count, text in ((1, "1 Lied von A"), (2, "2 Lieder von A")):
+        request = {
+            "op": "lookup",
+            "locale": "de",
+            "catalogues": cats,
+            "id": "x",
+            "args": {"count": count, "name": "A"},
+        }
+        assert i18nconf.reference(request) == {"code": "ok", "value": text}
