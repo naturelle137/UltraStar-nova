@@ -1120,7 +1120,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
+name = "usn-audiotrace"
+version = "0.1.0"
+
+[[package]]
+name = "usn-browse"
+version = "0.1.0"
+
+[[package]]
 name = "usn-codec"
+version = "0.1.0"
+
+[[package]]
+name = "usn-collections"
 version = "0.1.0"
 
 [[package]]
@@ -1129,6 +1141,14 @@ version = "0.0.1"
 dependencies = [
  "cpal",
  "serde_json",
+]
+
+[[package]]
+name = "usn-corrections"
+version = "0.1.0"
+dependencies = [
+ "usn-codec",
+ "usn-songmodel",
 ]
 
 [[package]]
@@ -1149,6 +1169,10 @@ name = "usn-highscores"
 version = "0.1.0"
 
 [[package]]
+name = "usn-i18n"
+version = "0.1.0"
+
+[[package]]
 name = "usn-latcal"
 version = "0.1.0"
 
@@ -1157,7 +1181,22 @@ name = "usn-library"
 version = "0.1.0"
 
 [[package]]
+name = "usn-loop"
+version = "0.1.0"
+dependencies = [
+ "usn-codec",
+ "usn-highscores",
+ "usn-library",
+ "usn-pitch",
+ "usn-scoring",
+]
+
+[[package]]
 name = "usn-pitch"
+version = "0.1.0"
+
+[[package]]
+name = "usn-presenttrace"
 version = "0.1.0"
 
 [[package]]
@@ -1180,7 +1219,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "usn-session"
+version = "0.1.0"
+dependencies = [
+ "usn-codec",
+ "usn-scoring",
+]
+
+[[package]]
+name = "usn-settings"
+version = "0.1.0"
+
+[[package]]
 name = "usn-songmodel"
+version = "0.1.0"
+dependencies = [
+ "usn-codec",
+]
+
+[[package]]
+name = "usn-timeline"
 version = "0.1.0"
 dependencies = [
  "usn-codec",
