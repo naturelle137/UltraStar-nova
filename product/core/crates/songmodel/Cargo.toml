@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-songmodel"
+version = "0.1.0"
+edition = "2021"
+description = "Song model v0 validity and invariants for the UltraStar nova core (DR-IF01); std only plus the sibling codec crate"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_songmodel"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-songmodel"
+path = "src/main.rs"
+
+[dependencies]
+usn-codec = { path = "../codec" }
