@@ -1,0 +1,125 @@
+{
+ "id": "group-missing",
+ "group": "filter",
+ "basis": "assumption",
+ "source": "usn.collect C-4: the missing value forms the group null, listed last",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "M1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1980
+    },
+    {
+     "id": "M2",
+     "artist": "  ",
+     "genre": "Pop",
+     "year": "n/a"
+    },
+    {
+     "id": "M3",
+     "genre": "",
+     "language": "English",
+     "year": 1999,
+     "artist": null
+    },
+    {
+     "id": "M4",
+     "artist": "Abba",
+     "genre": null,
+     "language": "English"
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "artist",
+   "expect": [
+    {
+     "key": "abba",
+     "ids": [
+      "M1",
+      "M4"
+     ]
+    },
+    {
+     "key": null,
+     "ids": [
+      "M2",
+      "M3"
+     ]
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "genre",
+   "expect": [
+    {
+     "key": "pop",
+     "ids": [
+      "M1",
+      "M2"
+     ]
+    },
+    {
+     "key": null,
+     "ids": [
+      "M3",
+      "M4"
+     ]
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "language",
+   "expect": [
+    {
+     "key": "english",
+     "ids": [
+      "M1",
+      "M3",
+      "M4"
+     ]
+    },
+    {
+     "key": null,
+     "ids": [
+      "M2"
+     ]
+    }
+   ]
+  },
+  {
+   "op": "group",
+   "by": "decade",
+   "expect": [
+    {
+     "key": 1980,
+     "ids": [
+      "M1"
+     ]
+    },
+    {
+     "key": 1990,
+     "ids": [
+      "M3"
+     ]
+    },
+    {
+     "key": null,
+     "ids": [
+      "M2",
+      "M4"
+     ]
+    }
+   ]
+  }
+ ]
+}

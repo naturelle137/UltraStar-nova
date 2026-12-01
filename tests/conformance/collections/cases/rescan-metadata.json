@@ -1,0 +1,104 @@
+{
+ "id": "rescan-metadata",
+ "group": "rescan",
+ "basis": "assumption",
+ "source": "usn.collect C-5: a rescan replaces the metadata of the songs it lists",
+ "ops": [
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Abba",
+     "genre": "Pop",
+     "language": "English",
+     "year": 1976
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "abba"
+   },
+   "expect": [
+    "S1"
+   ]
+  },
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S1",
+     "title": "t1",
+     "artist": "Queen",
+     "genre": "Rock",
+     "language": "English",
+     "year": 2001
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "abba"
+   },
+   "expect": []
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "artist": "queen"
+   },
+   "expect": [
+    "S1"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 2000
+   },
+   "expect": [
+    "S1"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "genre": "pop"
+   },
+   "expect": []
+  },
+  {
+   "op": "rescan",
+   "songs": [
+    {
+     "id": "S7",
+     "title": "t7",
+     "artist": "Nena",
+     "genre": "Pop",
+     "language": "German",
+     "year": 1984
+    }
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {},
+   "expect": [
+    "S7"
+   ]
+  },
+  {
+   "op": "filter",
+   "facets": {
+    "decade": 1980
+   },
+   "expect": [
+    "S7"
+   ]
+  }
+ ]
+}

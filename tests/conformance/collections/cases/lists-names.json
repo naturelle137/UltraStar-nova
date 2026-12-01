@@ -1,0 +1,121 @@
+{
+ "id": "lists-names",
+ "group": "lists",
+ "basis": "assumption",
+ "source": "usn.collect C-2: names trimmed, unique across kinds under fold (case/diacritics-blind), own name may be renamed by case",
+ "ops": [
+  {
+   "op": "create",
+   "kind": "collection",
+   "name": "  Friday  ",
+   "as": "a"
+  },
+  {
+   "op": "lists",
+   "expect": [
+    {
+     "name": "Friday",
+     "kind": "collection",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "op": "create",
+   "kind": "evening",
+   "name": "FRIDAY",
+   "as": "b",
+   "error": "NAME_TAKEN"
+  },
+  {
+   "op": "create",
+   "kind": "evening",
+   "name": "Frïday ",
+   "as": "b",
+   "error": "NAME_TAKEN"
+  },
+  {
+   "op": "create",
+   "kind": "evening",
+   "name": "Saturday",
+   "as": "b"
+  },
+  {
+   "op": "rename",
+   "list": "a",
+   "name": "friday"
+  },
+  {
+   "op": "lists",
+   "expect": [
+    {
+     "name": "friday",
+     "kind": "collection",
+     "count": 0
+    },
+    {
+     "name": "Saturday",
+     "kind": "evening",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "op": "rename",
+   "list": "b",
+   "name": "FRIDAY",
+   "error": "NAME_TAKEN"
+  },
+  {
+   "op": "rename",
+   "list": "b",
+   "name": "   ",
+   "error": "NAME_EMPTY"
+  },
+  {
+   "op": "rename",
+   "list": "b",
+   "name": " Sunday "
+  },
+  {
+   "op": "lists",
+   "expect": [
+    {
+     "name": "friday",
+     "kind": "collection",
+     "count": 0
+    },
+    {
+     "name": "Sunday",
+     "kind": "evening",
+     "count": 0
+    }
+   ]
+  },
+  {
+   "op": "delete",
+   "list": "a"
+  },
+  {
+   "op": "create",
+   "kind": "collection",
+   "name": "FRIDAY",
+   "as": "a2"
+  },
+  {
+   "op": "lists",
+   "expect": [
+    {
+     "name": "Sunday",
+     "kind": "evening",
+     "count": 0
+    },
+    {
+     "name": "FRIDAY",
+     "kind": "collection",
+     "count": 0
+    }
+   ]
+  }
+ ]
+}
