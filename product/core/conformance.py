@@ -6,8 +6,8 @@ DR-TV03, R-27, ADR-0028). Standard library only.
   python product/core/conformance.py [--skip-build]
 
 Builds every crate that has a suite with ``cargo build --locked`` into ``$USN_WORK_DIR`` (one
-shared target directory; a workspace root ``product/Cargo.toml`` is built once, otherwise each
-crate through its own manifest and lock file), writes a ``usn.confall`` config next to it
+shared target directory; the suite crates of a workspace root ``product/Cargo.toml`` in one
+build, otherwise each crate through its own manifest and lock file), writes a ``usn.confall`` config next to it
 (library suite: generated DS-LIB-SCALE input, 500 songs, synthetic, no corpus) and prints the
 report of ``python -m usn.confall run``. A suite without a crate is ``missing`` and named by
 the report; a crate that does not build makes its suite ``crash``, never stopping the others.
@@ -81,10 +81,14 @@ def build(
     """Build all crates with a suite; return {crate: error tail} for the ones that failed."""
     env = {**os.environ, "CARGO_TARGET_DIR": str(target)}
     failed: dict[str, str] = {}
-    if (product / "Cargo.toml").is_file():  # workspace root: one build for everything
-        p = _cargo(["--workspace", "--manifest-path", str(product / "Cargo.toml")], env)
+    if (product / "Cargo.toml").is_file():
+        # Workspace root: one build of the suite crates only. usn-gdext needs system audio
+        # libraries that the conformance run does not use.
+        names = sorted(set(crates(crates_dir).values()))
+        packages = [a for c in names for a in ("-p", f"usn-{c}")]
+        p = _cargo([*packages, "--manifest-path", str(product / "Cargo.toml")], env)
         if p.returncode:
-            failed = dict.fromkeys(set(crates(crates_dir).values()), p.stderr[-500:])
+            failed = dict.fromkeys(names, p.stderr[-500:])
         return failed
     for crate in sorted(set(crates(crates_dir).values())):
         p = _cargo(["--manifest-path", str(crates_dir / crate / "Cargo.toml")], env)

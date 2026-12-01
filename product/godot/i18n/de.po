@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Referenzkatalog (DR-IF15): de ist Referenz und Fallback.
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "APP_TITLE"
+msgstr "UltraStar nova"
+
+msgid "SCREEN_MENU"
+msgstr "Hauptmenü"
+
+msgid "SCREEN_SETTINGS"
+msgstr "Einstellungen"
+
+msgid "SCREEN_PLAY"
+msgstr "Testton"
+
+msgid "ITEM_PLAY"
+msgstr "Testton spielen"
+
+msgid "ITEM_SETTINGS"
+msgstr "Einstellungen"
+
+msgid "ITEM_QUIT"
+msgstr "Beenden"
+
+msgid "ITEM_LOCALE"
+msgstr "Sprache: %s"
+
+msgid "ITEM_BACK"
+msgstr "Zurück"
+
+msgid "LOCALE_DE"
+msgstr "Deutsch"
+
+msgid "LOCALE_EN"
+msgstr "Englisch"
+
+msgid "HINT_PLAY_IDLE"
+msgstr "Bestätigen startet den Ton, Abbrechen führt zurück."
+
+msgid "HINT_PLAY_RUNNING"
+msgstr "Der Ton läuft; die Uhr kommt aus dem Audio-Ausgang."
+
+msgid "CLOCK_LINE"
+msgstr "Audiouhr: %d ms"
