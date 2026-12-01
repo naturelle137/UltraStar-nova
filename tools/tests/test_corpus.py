@@ -215,3 +215,19 @@ def test_gate_needs_enough_songs(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(corpus, "SPLIT_DIR", tmp_path / "splits")
     assert corpus.main(["gate-c", "--version", "v1", "--seed", "1"]) == 1
     assert not (tmp_path / "splits").exists() or not list((tmp_path / "splits").iterdir())
+
+
+def test_gate_excludes_refscreen_not_ok(monkeypatch, tmp_path, capsys):
+    recs = fake_manifest()
+    bad = {r["id"] for r in corpus.eligible(recs)[:5]}
+    songs = {r["id"]: {"verdict": "flagged" if r["id"] in bad else "ok"} for r in recs}
+    ref = tmp_path / "ref.json"
+    ref.write_text(json.dumps({"procedure": "refscreen/1", "songs": songs}))
+    work = tmp_path / "work"
+    (work / "manifests").mkdir(parents=True)
+    (work / "manifests" / "corpus.jsonl").write_text(corpus.manifest_lines(recs))
+    monkeypatch.setenv("USN_WORK_DIR", str(work))
+    monkeypatch.setattr(corpus, "SPLIT_DIR", tmp_path / "splits")
+    assert corpus.main(["gate-c", "--version", "v1", "--seed", "5", "--refscreen", str(ref)]) == 0
+    doc = json.loads((tmp_path / "splits" / "gate-c-v1.json").read_text())
+    assert not bad & set(doc["ids"]) and doc["eligible"] == len(corpus.eligible(recs)) - 5
