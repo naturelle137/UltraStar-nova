@@ -134,9 +134,7 @@ def test_save_equals_reference(rust_settings, tmp_path, name, change):
     ref_path, rs_path = prepare(ref_dir, FILES[name]), prepare(rs_dir, FILES[name])
     ref = settings.SettingsStore(ref_path)
     code = ref.save(CHANGES[change])
-    out = rust(
-        rust_settings, {"op": "save", "path": str(rs_path), "changes": CHANGES[change]}
-    )
+    out = rust(rust_settings, {"op": "save", "path": str(rs_path), "changes": CHANGES[change]})
     assert out == {"code": code, "values": ref.values, "reasons": ref.reasons}
     assert rs_path.exists() == ref_path.exists()
     if ref_path.exists():
