@@ -250,7 +250,7 @@ def expected_model(fid: str, om: dict) -> dict:
             "source": {
                 "format": "ultrastar-txt",
                 "format_version": None if fid in _LEGACY_VERSION else "1.0.0",
-                "encoding": "cp1252" if fid in _LEGACY_VERSION else "utf-8",
+                "encoding": "cp1252" if fid == "encoding-legacy-8bit" else "utf-8",
             },
         },
     }

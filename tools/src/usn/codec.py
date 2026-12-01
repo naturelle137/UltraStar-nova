@@ -129,7 +129,10 @@ def _decode(data: bytes, res: Result) -> tuple[str, str] | None:
             )
             return None
     else:
-        enc = "cp1252"  # legacy default (pre-1.0.0 files)
+        try:  # undeclared: strict UTF-8 first, strict CP1252 only on UTF-8 failure
+            return data.decode("utf-8"), "utf-8"
+        except UnicodeDecodeError:
+            enc = "cp1252"
     try:
         return data.decode(enc), enc
     except UnicodeDecodeError as e:

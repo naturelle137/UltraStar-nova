@@ -270,3 +270,19 @@ def test_manifest_flags_unknown_compressed_duration(tmp_path, monkeypatch):
     corpus._audio(root, d, "a.mp3", rec := {"reasons": [], "audio": None})
     assert rec["audio_duration_s"] is None
     assert [r["code"] for r in rec["reasons"]] == ["RC-MAN-DURATION-UNKNOWN"]
+
+
+def test_gate_excludes_refscreen_not_ok(monkeypatch, tmp_path, capsys):
+    recs = fake_manifest()
+    bad = {r["id"] for r in corpus.eligible(recs)[:5]}
+    songs = {r["id"]: {"verdict": "flagged" if r["id"] in bad else "ok"} for r in recs}
+    ref = tmp_path / "ref.json"
+    ref.write_text(json.dumps({"procedure": "refscreen/1", "songs": songs}))
+    work = tmp_path / "work"
+    (work / "manifests").mkdir(parents=True)
+    (work / "manifests" / "corpus.jsonl").write_text(corpus.manifest_lines(recs))
+    monkeypatch.setenv("USN_WORK_DIR", str(work))
+    monkeypatch.setattr(corpus, "SPLIT_DIR", tmp_path / "splits")
+    assert corpus.main(["gate-c", "--version", "v1", "--seed", "5", "--refscreen", str(ref)]) == 0
+    doc = json.loads((tmp_path / "splits" / "gate-c-v1.json").read_text())
+    assert not bad & set(doc["ids"]) and doc["eligible"] == len(corpus.eligible(recs)) - 5
