@@ -14,8 +14,8 @@ import shutil
 import subprocess
 
 import pytest
-from test_rust_scoring_diff import _case, _same
 
+from test_rust_scoring_diff import _case, _same
 from usn import calloop as ref
 from usn.paths import REPO_ROOT
 
