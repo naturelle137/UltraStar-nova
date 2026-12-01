@@ -1,0 +1,23 @@
+{
+ "id": "reject-tempo-no-grid",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): tempo needs a grid; the model has none",
+ "model": "no-grid",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-TEMPO",
+   "operation": "tempo",
+   "value": 2
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "id": "reject-codec-missing-header",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): the edited text has no #BPM and no #AUDIO",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-CODEC",
+   "operation": "import",
+   "edited": "#TITLE:T\n: 0 2 0 la\nE\n"
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

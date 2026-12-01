@@ -1,0 +1,64 @@
+{
+ "id": "identity-manual-intervention",
+ "group": "identity",
+ "basis": "spec",
+ "source": "SP-A4.3/SP-A4.4 a correction is a manual intervention (feeds usn.autoplay); a record whose flag is not true is refused",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "gap",
+   "value": 1.5,
+   "as": "c",
+   "expect": {
+    "manual_intervention": true,
+    "changes": null,
+    "corrected": {
+     "bpm": 120,
+     "beat_s": 0.125,
+     "gap_s": 1.5,
+     "notes": [
+      [
+       "P1",
+       1.5,
+       0.25,
+       60,
+       "la"
+      ],
+      [
+       "P1",
+       2.0,
+       0.25,
+       62,
+       "la"
+      ]
+     ],
+     "beats": [
+      [
+       "P1",
+       0,
+       2
+      ],
+      [
+       "P1",
+       4,
+       2
+      ]
+     ],
+     "segments": [
+      [
+       1.5,
+       2.25
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "correction": "c",
+   "tamper": "manual_intervention",
+   "error": "RC-COR-IDENTITY"
+  }
+ ]
+}

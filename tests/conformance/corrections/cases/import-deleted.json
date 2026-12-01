@@ -1,0 +1,81 @@
+{
+ "id": "import-deleted",
+ "group": "import",
+ "basis": "assumption",
+ "source": "SP-A4.4 re-import of an edited export; baseline = export of base.json (notes 0/2/pitch0 and 4/2/pitch2, beat 0.125, gap 1.0 s); note 2 removed: a deleted note counts in all three categories",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "operation": "import",
+   "edited": "#VERSION:1.0.0\n#TITLE:T\n#AUDIO:a.wav\n#BPM:120\n#GAP:1000\n#END:3000\n: 0 2 0 la\nE\n",
+   "as": "c",
+   "expect": {
+    "manual_intervention": true,
+    "changes": {
+     "notes": 1,
+     "syllables": 1,
+     "timing": 1
+    },
+    "corrected": {
+     "bpm": 120,
+     "beat_s": 0.125,
+     "gap_s": 1.0,
+     "notes": [
+      [
+       "P1",
+       1.0,
+       0.25,
+       60,
+       "la"
+      ]
+     ],
+     "beats": [
+      [
+       "P1",
+       0,
+       2
+      ]
+     ],
+     "segments": [
+      [
+       1.0,
+       1.75
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "op": "apply",
+   "correction": "c",
+   "expect": {
+    "bpm": 120,
+    "beat_s": 0.125,
+    "gap_s": 1.0,
+    "notes": [
+     [
+      "P1",
+      1.0,
+      0.25,
+      60,
+      "la"
+     ]
+    ],
+    "beats": [
+     [
+      "P1",
+      0,
+      2
+     ]
+    ],
+    "segments": [
+     [
+      1.0,
+      1.75
+     ]
+    ]
+   }
+  }
+ ]
+}
