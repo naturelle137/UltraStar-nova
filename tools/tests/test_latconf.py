@@ -60,3 +60,11 @@ def test_strict_json_values():
     assert not latconf.equal(True, 1)
     assert not latconf.equal(float("nan"), 1)
     assert not latconf.equal({"extra": 1}, {})
+
+
+def test_non_utf8_output_is_case_failure(capsys):
+    code = "import sys; sys.stdout.buffer.write(b'\\xff'); sys.stderr.buffer.write(b'\\xff')"
+    assert latconf.run([sys.executable, "-c", code]) == 1
+    out = capsys.readouterr().out
+    assert "[assumption]: invalid JSON" in out
+    assert "assumption: 0/" in out

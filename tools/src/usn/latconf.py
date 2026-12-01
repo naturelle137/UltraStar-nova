@@ -52,6 +52,7 @@ def run(command):
                 command,
                 input=json.dumps(case["input"]),
                 text=True,
+                errors="replace",
                 capture_output=True,
                 timeout=TIMEOUT,
                 check=False,
