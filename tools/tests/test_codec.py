@@ -97,3 +97,23 @@ def test_cli_verdict_and_exit_codes(tmp_path, capsys):
     assert codec.main(["parse", str(bad)]) == 1
     assert json.loads(capsys.readouterr().out)["model"] is None
     assert codec.main(["parse", str(tmp_path / "missing.txt")]) == 2
+
+
+def test_undeclared_encoding_prefers_strict_utf8():
+    head = HEAD.replace("a.wav", "Käse-Übung.mp3").replace("T\n", "Müller\n", 1)
+    r = p(head + ": 0 1 0 ä\nE\n")  # no #VERSION, no #ENCODING, valid UTF-8
+    assert r.status == "ok" and r.model["provenance"]["source"]["encoding"] == "utf-8"
+    assert r.model["metadata"]["title"] == "Müller" and r.model["media"]["audio"] == "Käse-Übung.mp3"
+    assert notes(r)[0]["text"] == "ä"
+
+
+def test_undeclared_non_utf8_falls_back_to_cp1252_filename():
+    r = p((HEAD.replace("a.wav", "Käse.mp3") + ": 0 1 0 ä\nE\n").encode("cp1252"))
+    assert r.model["provenance"]["source"]["encoding"] == "cp1252"
+    assert r.model["media"]["audio"] == "Käse.mp3" and notes(r)[0]["text"] == "ä"
+
+
+def test_declared_encoding_wins_over_utf8_probe():
+    # bytes valid as UTF-8 but declared CP1252: mojibake is the declared reading
+    r = p("#ENCODING:CP1252\n" + HEAD + ": 0 1 0 ä\nE\n")
+    assert notes(r)[0]["text"] == "Ã¤" and r.model["provenance"]["source"]["encoding"] == "cp1252"
