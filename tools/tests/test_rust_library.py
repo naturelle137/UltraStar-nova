@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Rust core library (product/core/crates/library) against the library conformance runner (ML-C5)."""
+"""Rust core library (product/core/crates/library) vs. the library conformance runner (ML-C5)."""
 
 import shutil
 import subprocess
