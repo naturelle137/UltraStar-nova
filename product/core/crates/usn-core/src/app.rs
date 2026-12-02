@@ -5,6 +5,7 @@
 //! the translation catalogues (DR-IF15).
 
 use crate::control::{Command, Dir};
+use crate::score::Score;
 use crate::songlist::{Chosen, SongList};
 use std::time::Duration;
 
@@ -17,6 +18,7 @@ pub enum Screen {
     Settings,
     Songs,
     Play,
+    Result,
 }
 
 impl Screen {
@@ -26,6 +28,7 @@ impl Screen {
             Screen::Settings => "settings",
             Screen::Songs => "songs",
             Screen::Play => "play",
+            Screen::Result => "result",
         }
     }
 
@@ -33,6 +36,7 @@ impl Screen {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
             Screen::Settings => &["locale", "folder", "back"],
+            Screen::Result => &["back"],
             Screen::Songs | Screen::Play => &[],
         }
     }
@@ -82,6 +86,8 @@ pub struct App {
     pub from_list: bool,
     /// Code why the chosen song could not be loaded (the view shows its catalogue text).
     pub load_error: Option<String>,
+    /// Score of the song just sung (result screen).
+    pub score: Option<Score>,
     /// Delay before a library scan starts (test hook for slow disks).
     pub scan_delay: Duration,
 }
@@ -100,6 +106,7 @@ impl Default for App {
             loading: false,
             from_list: false,
             load_error: None,
+            score: None,
             scan_delay: Duration::ZERO,
         }
     }
@@ -164,6 +171,14 @@ impl App {
             self.chosen = None;
             self.load_error = Some(code.to_string());
         }
+    }
+
+    /// The sung song is scored: show the result.
+    pub fn show_result(&mut self, score: Score) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        self.score = Some(score);
+        self.goto(Screen::Result, &mut fx);
+        fx
     }
 
     /// Per-frame poll of the library scan; the readiness state id when the scan finished.
@@ -252,7 +267,7 @@ impl App {
                     fx.push(Effect::PickFolder);
                     Reply::Ok
                 }
-                (Screen::Settings, Some("back")) => {
+                (Screen::Settings | Screen::Result, Some("back")) => {
                     self.goto(Screen::Menu, &mut fx);
                     Reply::Ok
                 }
@@ -265,6 +280,7 @@ impl App {
                     Reply::Err("already-playing")
                 } else {
                     self.playing = true;
+                    self.score = None;
                     fx.push(Effect::StartAudio);
                     Reply::Ok
                 }
@@ -337,6 +353,17 @@ mod tests {
         assert_eq!(fx, vec![Effect::StopAudio, Effect::ScreenChanged(Screen::Menu)]);
         assert!(!a.playing);
         assert_eq!(a.screen, Screen::Menu);
+    }
+
+    #[test]
+    fn result_screen_follows_the_song_and_leads_back_to_the_menu() {
+        let mut a = App::default();
+        run(&mut a, &[Command::Select, Command::Start]);
+        let score = Score { points: 1, pitch_percent: 2, timing_percent: 3, notes: 4 };
+        assert_eq!(a.song_ended(), vec![Effect::StopAudio]);
+        assert_eq!(a.show_result(score.clone()), vec![Effect::ScreenChanged(Screen::Result)]);
+        assert_eq!((a.screen, a.score.clone()), (Screen::Result, Some(score)));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
     }
 
     #[test]

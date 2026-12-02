@@ -195,7 +195,9 @@ def test_sync_song_plays_end_to_end_and_tl_k7_first_value(tmp_path):
         assert time.time() < deadline, "song did not end"
         time.sleep(0.25)
     st = send(p, cmd="state")["state"]
-    assert st["screen"] == "play" and st["song"]["notes"] == 10 and st["song_error"] is None
+    # the song ended: the result screen follows (no microphone: nothing sung, no points)
+    assert st["screen"] == "result" and st["song"]["notes"] == 10 and st["song_error"] is None
+    assert st["score"]["rule"] == "naive-0" and st["score"]["points"] == 0
     assert st["clock_ms"] >= markers["markers"][-1]["time_s"] * 1000  # played to the end
     assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
     assert "ERROR" not in p.stderr.read()
@@ -245,12 +247,14 @@ def mic_run(tmp_path, tag, wav, name="pitch"):
     while send(p, cmd="state")["state"]["playing"]:
         assert time.time() < deadline, "song did not end"
         time.sleep(0.25)
-    assert send(p, cmd="state")["state"]["mic"] is None  # stopped with the song
+    st = send(p, cmd="state")["state"]
+    assert st["mic"] is None  # stopped with the song
+    assert st["screen"] == "result"
     assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
     err = p.stderr.read()
     events, errors = eventlog.read(log.read_text())
     assert errors == [], errors
-    return json.loads(pitch_log.read_text()), events, err
+    return json.loads(pitch_log.read_text()), events, err, st["score"]
 
 
 def test_injected_syn_performance_gives_live_pitch_frames_and_tl_k4s_first_value(tmp_path):
@@ -264,8 +268,8 @@ def test_injected_syn_performance_gives_live_pitch_frames_and_tl_k4s_first_value
     model = fixtures.load_model(tmp_path / "mic-song.txt")
     perfect = fixtures.write_synth(tmp_path, "mic", model, "perfect", None, timbre="pure", vibrato_cents=0.0)
     silent = fixtures.write_synth(tmp_path, "mic", model, "silence", None)
-    doc, events, err = mic_run(tmp_path, "a", perfect["wav"])
-    again, _, _ = mic_run(tmp_path, "b", perfect["wav"])
+    doc, events, err, _ = mic_run(tmp_path, "a", perfect["wav"])
+    again, _, _, _ = mic_run(tmp_path, "b", perfect["wav"])
     assert "ERROR" not in err
     assert doc == again, "same input, same frames (DR-IF07 deterministic replay)"
     assert frames_mod.validate(doc) == [], "origin 0, no latency: a valid DR-IF07 stream"
@@ -288,5 +292,42 @@ def test_injected_syn_performance_gives_live_pitch_frames_and_tl_k4s_first_value
     k4 = metrics.tl_k4s_perf(truth_frames(truth), doc["frames"])
     print("TL-K4.S first value (perfect):", k4)
     assert k4["rpa"] is not None and k4["rpa"] > 0.8 and k4["voicing_false_alarm"] < 0.2, k4
-    quiet, _, _ = mic_run(tmp_path, "s", silent["wav"], name="silence")
+    quiet, _, _, _ = mic_run(tmp_path, "s", silent["wav"], name="silence")
     assert not any(f["voiced"] for f in quiet["frames"]), "silence is never voiced"
+
+
+def test_playable_loop_end_to_end_orders_perfect_detuned_silence(tmp_path):
+    """WP-M1-57 / DR-TV04 (ML-E5): headless start -> load the song -> inject a DS-SYN WAV as the
+    microphone -> sing to the end -> result screen with the naive score -> quit. Deterministic."""
+    fixtures.write_audio_set(tmp_path)
+    (tmp_path / "mic-song.txt").write_text(MIC_SONG)
+    model = fixtures.load_model(tmp_path / "mic-song.txt")
+    wavs = {
+        "perfect": fixtures.write_synth(tmp_path, "mic", model, "perfect", None, timbre="pure", vibrato_cents=0.0),
+        "detuned": fixtures.write_synth(tmp_path, "mic", model, "detune", 50, timbre="pure", vibrato_cents=0.0),
+        "silence": fixtures.write_synth(tmp_path, "mic", model, "silence", None),
+    }
+    scores = {}
+    for name, w in wavs.items():
+        _, _, err, scores[name] = mic_run(tmp_path, name, w["wav"], name=name)
+        assert "ERROR" not in err
+    again = mic_run(tmp_path, "again", wavs["perfect"]["wav"])[3]
+    print("naive-0 scores:", scores)
+    assert again == scores["perfect"], "same input, same score"
+    assert all(s["rule"] == "naive-0" for s in scores.values())
+    assert scores["perfect"]["points"] > scores["detuned"]["points"] > scores["silence"]["points"] == 0, scores
+
+
+def test_result_screen_leads_back_to_the_menu(tmp_path):
+    fixtures.write_audio_set(tmp_path)
+    (tmp_path / "mic-song.txt").write_text(MIC_SONG)
+    p, _ = start(tmp_path, f"--usn-song={tmp_path / 'mic-song.txt'}")
+    assert send(p, cmd="select")["ok"] and send(p, cmd="start")["ok"]
+    deadline = time.time() + 60
+    while send(p, cmd="state")["state"]["screen"] != "result":
+        assert time.time() < deadline, "song did not end"
+        time.sleep(0.25)
+    assert send(p, cmd="select")["ok"]  # focused item: back
+    assert send(p, cmd="state")["state"]["screen"] == "menu"
+    send(p, cmd="quit")
+    assert p.wait(timeout=10) == 0
