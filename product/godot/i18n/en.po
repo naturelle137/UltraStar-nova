@@ -211,3 +211,7 @@ msgstr "A link forms a loop."
 
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "A looping link was skipped."
+
+
+msgid "PLAY_SCORE_UNAVAILABLE"
+msgstr "Score: –"

@@ -212,3 +212,7 @@ msgstr "Eine Verknüpfung führt im Kreis."
 
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "Eine kreisende Verknüpfung wurde übersprungen."
+
+
+msgid "PLAY_SCORE_UNAVAILABLE"
+msgstr "Punkte: –"

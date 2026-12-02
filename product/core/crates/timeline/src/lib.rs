@@ -144,7 +144,7 @@ fn frame(lines: &[Vec<Note>], end_s: Option<f64>, t: f64, window: f64) -> (Strin
         Some((li, k)) => {
             let n = &lines[li][k];
             (
-                format!("{{\"line\":{li},\"index\":{k},\"text\":{}}}", quote(&n.text)),
+                format!("{{\"line\":{li},\"index\":{k},\"text\":{},\"prefix\":{}}}", quote(&n.text), quote(&lines[li][..k].iter().map(|n| n.text.as_str()).collect::<String>())),
                 float(clamp01((t - n.start) / (n.end - n.start))),
             )
         }
@@ -183,10 +183,17 @@ pub fn respond(text: &str) -> Result<String, String> {
     }
     let (idx, lines, end_s) = select_voice(model, field(&req, "voice"))?;
     let (line, next, progress, syllable, fraction, notes, ended) = frame(&lines, end_s, t, window);
+    let last = lines.iter().flatten().map(|n| n.end).fold(0.0_f64, f64::max);
+    let song_duration = end_s.unwrap_or(last);
+    let sung_prefix = lines.iter().find(|line| span(line).is_some_and(|(a, b)| a <= t && t < b))
+        .map(|line| line.iter().take_while(|n| n.end <= t).map(|n| n.text.as_str()).collect::<String>())
+        .unwrap_or_default();
     Ok(format!(
-        "{{\"voice\":{idx},\"time_s\":{},\"window_s\":{},\"line\":{line},\"next_line\":{next},\"line_progress\":{progress},\"syllable\":{syllable},\"sung_fraction\":{fraction},\"notes\":{notes},\"song_end\":{ended}}}",
+        "{{\"voice\":{idx},\"time_s\":{},\"window_s\":{},\"line\":{line},\"next_line\":{next},\"line_progress\":{progress},\"syllable\":{syllable},\"sung_fraction\":{fraction},\"notes\":{notes},\"song_end\":{ended},\"song_duration_s\":{},\"sung_prefix\":{}}}",
         float(t),
         float(window),
+        float(song_duration),
+        quote(&sung_prefix),
     ))
 }
 
@@ -212,6 +219,7 @@ mod tests {
         assert!(r.contains("\"line\":null") && r.contains("\"song_end\":false") && r.contains("\"next_line\":{\"index\":0"));
         let r = respond(&req("\"p1\"", 2.5)).unwrap();
         assert!(r.contains("\"sung_fraction\":0.5") && r.contains("\"line_progress\":0.75"));
+        assert!(r.contains("\"prefix\":\"a\"") && r.contains("\"sung_prefix\":\"a\"") && r.contains("\"song_duration_s\":7.0"));
         assert!(r.contains("\"next_line\":{\"index\":1"));
         let r = respond(&req("0", 4.0)).unwrap();
         assert!(r.contains("\"line\":null") && r.contains("\"sung_fraction\":null"));
