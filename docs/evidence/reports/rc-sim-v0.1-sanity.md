@@ -48,7 +48,7 @@ Reading: the quota alone reproduces 1/f_core for a saturating 4-thread load; a s
 
 ## Findings (issues filed: https://github.com/naturelle137/UltraStar-nova/issues/78, https://github.com/naturelle137/UltraStar-nova/issues/79, https://github.com/naturelle137/UltraStar-nova/issues/80)
 - F1 OOM check is never hygiene-valid on this host (non-scope CPU 21-99 %; suspected memory reclaim/teardown, e.g. kswapd, when 12 GiB is allocated on a host with ~0 free memory and large page cache; not measured).
-- F2 Ballast breaks (d): 2-2.3x over-throttle, F missed. Stop rule of the WP (a fails after one fix round) is not triggered, but ADR-0018 "ballast gives single-thread fidelity" is not supported; mechanism or ballast design needs a cto decision before ML-C19 L2/KPI-11 (b).
+- F2 Ballast breaks (d): 2-2.3x over-throttle, F missed. Fixed by the demand-aware ballast of profile 0.1.1, see [rc-sim-v0.1.1-ballast](rc-sim-v0.1.1-ballast.md); the (d) rows above describe the always-on ballast of profile 0.1.
 - F3 KPI-11 (a) procedure demands dGPU absent from device enumeration; the tool does not test it and `scope.drm` lists the dGPU node.
 
 ## Assumptions of the uncalibrated N250 profile (ADR-0018)

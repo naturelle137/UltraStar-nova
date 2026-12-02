@@ -31,10 +31,23 @@ TOOLS_DIR = Path(__file__).resolve().parents[2]
 MARKER = "USN_RCSIM_RUN"
 LC_RE = re.compile(r"^LC-[0-9A-Z]+(/MD[0-9])?$")
 EXIT_INVALID = 3
-SPIN = (
-    "import ctypes;ctypes.CDLL(None).prctl(1,15)\n"  # PDEATHSIG=SIGTERM
-    "while True: pass"
-)
+BALLAST_TAG = "usn_ballast"
+# SCHED_IDLE ballast process i: spins `duty` of every 2 ms slice, duty = field i of the duty file
+# (rewritten by the harness every sample, see ballast_duty()); dies with the inner wrapper.
+SPIN = f"""import ctypes,sys,time  # {BALLAST_TAG}
+ctypes.CDLL(None).prctl(1,15)  # PDEATHSIG=SIGTERM
+f,i,d,t=sys.argv[1],int(sys.argv[2]),1.0,0.0
+while True:
+    n=time.monotonic()
+    if n>t:
+        t=n+0.05
+        try: d=float(open(f).read().split()[i])
+        except (OSError,ValueError,IndexError): pass
+    if d>=1: continue
+    e=n+d*0.002
+    while time.monotonic()<e: pass
+    time.sleep((1-d)*0.002)
+"""
 
 
 def load_config(path: Path = CONFIG) -> dict:
@@ -59,6 +72,15 @@ def scope_argv(cfg: dict, unit: str, inner: list[str]) -> list[str]:
         "-p", f"MemorySwapMax={s['memory_swap_max']}",
         "--", *inner,
     ]  # fmt: skip
+
+
+def ballast_duty(running: float, cfg: dict) -> list[float]:
+    """Per-CPU ballast duty for `running` runnable product threads. The group must stay
+    over-subscribed at `demand_target` CPUs: product threads (full priority) plus ballast
+    fill it, so quota throttling hits every product thread equally. A saturating product
+    needs no ballast (ballast only steals quota in its gaps)."""
+    b = min(max(cfg["ballast"]["demand_target"] - running, 0.0), float(cfg["scope"]["cores"]))
+    return [round(min(max(b - i, 0.0), 1.0), 3) for i in range(cfg["scope"]["cores"])]
 
 
 def in_container(env=os.environ, containerenv: Path = Path("/run/.containerenv")) -> bool:
@@ -107,6 +129,7 @@ def scan_scope(
     launchers,
     harness: int,
     since_ticks: int = 0,
+    stats: dict | None = None,
 ):
     """Return violations for processes of the measured tree (descendants of root_pid or
     carrying the run marker in their environment). Pure function of the /proc contents.
@@ -141,10 +164,14 @@ def scan_scope(
     members |= {pid for pid, p in procs.items() if p["marked"]}
     members.discard(harness)
     out = []
+    running = 0
     for pid in sorted(members):
         p = procs[pid]
         # cmdline only for members: reading it can block for seconds on some foreign processes
-        argv = [a for a in (_read(proc_root / str(pid) / "cmdline") or "").split("\0") if a]
+        raw = _read(proc_root / str(pid) / "cmdline") or ""
+        argv = [a for a in raw.split("\0") if a]
+        if stats is not None and BALLAST_TAG not in raw:
+            running += _running_threads(proc_root / str(pid))
         names = {Path(a).name for a in argv[:2]}
         if "systemd-run" in names:  # before it moved itself into the scope
             continue
@@ -153,7 +180,15 @@ def scan_scope(
             out.append({**base, "reason": "outside_scope"})
         elif names & set(launchers):
             out.append({**base, "reason": "container_launcher"})
+    if stats is not None:
+        stats["running"] = running
     return out
+
+
+def _running_threads(pdir: Path) -> int:
+    """Threads of one process in state R (runnable, incl. cgroup-throttled)."""
+    tasks = list(pdir.glob("task/*/stat")) or [pdir / "stat"]
+    return sum((_read(t) or "").rpartition(")")[2].split()[:1] == ["R"] for t in tasks)
 
 
 def cpu_ticks(stat_text: str) -> dict[str, int]:
@@ -247,6 +282,7 @@ def inner_main(argv: list[str]) -> int:
     ap.add_argument("--report", required=True)
     ap.add_argument("--config", required=True)
     ap.add_argument("--no-ballast", action="store_true")
+    ap.add_argument("--duty-file", required=True)
     i = argv.index("--")
     a, cmd = ap.parse_args(argv[:i]), argv[i + 1 :]
     cfg = load_config(Path(a.config))
@@ -257,10 +293,22 @@ def inner_main(argv: list[str]) -> int:
     env = {**os.environ, **(gpu if cfg["gpu"]["apply_env"] else {})}
     ballast = []
     if cfg["ballast"]["enabled"] and not a.no_ballast:
-        for c in cpus:
+        for n, c in enumerate(cpus):
             ballast.append(
                 subprocess.Popen(
-                    ["chrt", "--idle", "0", "taskset", "-c", str(c), sys.executable, "-c", SPIN]
+                    [
+                        "chrt",
+                        "--idle",
+                        "0",
+                        "taskset",
+                        "-c",
+                        str(c),
+                        sys.executable,
+                        "-c",
+                        SPIN,
+                        a.duty_file,
+                        str(n),
+                    ]  # fmt: skip
                 )
             )
     t0 = time.monotonic()
@@ -396,8 +444,10 @@ def run(
     unit = f"usn-rcsim-{run_id}"
     rdir = new_run(work, run_id, command)
     report = rdir / "scope-report.json"
+    duty_file = rdir / "ballast-duty"
+    duty_file.write_text(" ".join(map(str, ballast_duty(1, cfg))))
     inner = [sys.executable, "-m", "usn.rcsim", "_inner", "--report", str(report),
-             "--config", str(CONFIG)]  # fmt: skip
+             "--config", str(CONFIG), "--duty-file", str(duty_file)]  # fmt: skip
     if not ballast:
         inner.append("--no-ballast")
     argv = scope_argv(cfg, unit, [*inner, "--", *command])
@@ -409,7 +459,9 @@ def run(
         h0, c0, t0 = host_ticks(), self_cpu_s(hz), time.monotonic()
         proc = subprocess.Popen(argv, env={**os.environ, MARKER: run_id}, stdout=out)
         try:
-            viol, live, n = _watch(proc, cfg, unit, run_id, proc_root, since)
+            viol, live, n, running = _watch(
+                proc, cfg, unit, run_id, proc_root, since, duty_file if ballast else None
+            )
         finally:
             if proc.poll() is None:
                 _stop_scope(proc, unit)
@@ -418,7 +470,7 @@ def run(
         wall = time.monotonic() - t0
         h1, c1 = host_ticks(), self_cpu_s(hz)
     return _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall,
-                   (h0, h1), (c0, c1), hz)  # fmt: skip
+                   (h0, h1), (c0, c1), hz, running)  # fmt: skip
 
 
 def _stop_scope(proc: subprocess.Popen, unit: str) -> None:
@@ -431,8 +483,10 @@ def _stop_scope(proc: subprocess.Popen, unit: str) -> None:
         proc.wait()
 
 
-def _watch(proc, cfg, unit, run_id, proc_root, since):
+def _watch(proc, cfg, unit, run_id, proc_root, since, duty_file=None):
     viol, live, n = {}, {}, 0
+    recent: list[int] = []  # runnable product threads, last 3 samples
+    seen = 0
     while proc.poll() is None:
         cg = cgroup_of(_read(proc_root / str(proc.pid) / "cgroup") or "")
         if in_scope(cg, unit):  # last readout survives a scope-wide OOM kill (no inner report)
@@ -447,15 +501,24 @@ def _watch(proc, cfg, unit, run_id, proc_root, since):
                 )
                 / 1e6,
             }
+        st: dict = {}
         for v in scan_scope(proc_root, proc.pid, unit, run_id, cfg["scope_check"]["launchers"],
-                            os.getpid(), since):  # fmt: skip
+                            os.getpid(), since, st):  # fmt: skip
             viol.setdefault((v["pid"], v["reason"]), v)
+        recent = [*recent[-2:], st["running"]]
+        seen += st["running"]
+        if duty_file:
+            tmp = duty_file.with_suffix(".tmp")
+            tmp.write_text(" ".join(map(str, ballast_duty(sum(recent) / len(recent), cfg))))
+            tmp.replace(duty_file)
         n += 1
         time.sleep(cfg["scope_check"]["interval_s"])
-    return viol, live, n
+    return viol, live, n, round(seen / n, 2) if n else None
 
 
-def _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall, h, c, hz):
+def _record(
+    cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall, h, c, hz, running
+):
     (h0, h1), (c0, c1) = h, c
     rep = json.loads(report.read_text()) if report.exists() else {}
     # A scope-wide OOM kill takes the inner wrapper too: no report, so account the scope CPU
@@ -480,6 +543,7 @@ def _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, w
         "hygiene": hyg,
         "scope": rep,
         "scope_live": live,
+        "product_running_mean": running,
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     (rdir / "rcsim.json").write_text(json.dumps(rec, indent=2) + "\n")
