@@ -1160,6 +1160,7 @@ dependencies = [
  "serde_json",
  "usn-browse",
  "usn-codec",
+ "usn-latcal",
  "usn-library",
  "usn-pitch",
  "usn-presenttrace",

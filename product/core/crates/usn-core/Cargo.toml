@@ -23,6 +23,7 @@ usn-library = { path = "../library" }
 usn-browse = { path = "../browse" }
 usn-songmodel = { path = "../songmodel" }
 usn-timeline = { path = "../timeline" }
+usn-latcal = { path = "../latcal" }
 cpal = { workspace = true, optional = true, features = ["pipewire"] }
 
 [dev-dependencies]

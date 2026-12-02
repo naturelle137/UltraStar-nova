@@ -11,6 +11,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 use usn_core::app::{App, Effect, Reply};
+use usn_core::calibration::{self, Phase};
 use usn_core::audio::{self, Driver, RATE};
 use usn_core::capture::{Frame, Live, Replay};
 use usn_core::clock::{AudioClock, Reading};
@@ -57,7 +58,15 @@ struct UsnApp {
     latest_pitch: Option<Frame>,
     performance: Vec<Frame>,
     mic_latency_s: f64,
+    /// `--usn-mic-latency-ms` was given: it wins over the stored calibration.
+    latency_flag: bool,
+    calib: Option<CalRun>,
     frames: u64,
+}
+
+/// A running calibration: the onsets heard so far (song time, no latency correction).
+struct CalRun {
+    responses: Vec<f64>,
 }
 
 /// Where live pitch comes from (`--usn-mic`): a WAV injected as the microphone (replay mode,
@@ -128,6 +137,8 @@ impl INode for UsnApp {
             latest_pitch: None,
             performance: Vec::new(),
             mic_latency_s: 0.0,
+            latency_flag: false,
+            calib: None,
             frames: 0,
         }
     }
@@ -140,6 +151,19 @@ impl UsnApp {
 
     fn start_audio(&mut self) {
         let pcm = self.song.as_ref().map(|l| Arc::clone(&l.pcm));
+        if self.open_driver(pcm) {
+            self.t_play_pending = true;
+            self.playback = self.song.as_ref().map(|l| {
+                let mut p = Playback::new(l.song.clone());
+                p.set_period_ms(self.period_ms);
+                p
+            });
+            self.start_capture();
+        }
+    }
+
+    /// Start the output (song audio or cue track) on a fresh clock; false when it failed.
+    fn open_driver(&mut self, pcm: Option<Arc<Pcm>>) -> bool {
         let clock = Arc::new(AudioClock::new(RATE));
         let driver = match self.audio_pref.as_str() {
             "null" => Ok(audio::start_null(Arc::clone(&clock))),
@@ -156,16 +180,60 @@ impl UsnApp {
             Ok(d) => {
                 self.clock = clock;
                 self.xruns_logged = 0;
-                self.t_play_pending = true;
                 self.driver = Some(d);
-                self.playback = self.song.as_ref().map(|l| {
-                    let mut p = Playback::new(l.song.clone());
-                    p.set_period_ms(self.period_ms);
-                    p
-                });
-                self.start_capture();
+                true
             }
-            Err(e) => godot_error!("usn: audio start failed: {e}"),
+            Err(e) => {
+                godot_error!("usn: audio start failed: {e}");
+                false
+            }
+        }
+    }
+
+    /// Label of the configured microphone: the key the calibration offset is stored under.
+    fn mic_label(&self) -> Option<&str> {
+        match self.mic.as_ref()? {
+            MicConfig::Wav(_) => Some("replay"),
+            MicConfig::Device(None) => Some("default"),
+            MicConfig::Device(Some(n)) => Some(n),
+        }
+    }
+
+    /// Calibration run: cue track out, capture in with no correction; ends in `poll_calibration`.
+    fn start_calibration(&mut self) {
+        let fail = if self.mic.is_none() {
+            Some("no-microphone")
+        } else if !self.open_driver(Some(Arc::new(calibration::cue_track()))) {
+            Some("no-audio")
+        } else {
+            self.start_capture();
+            if self.capture.is_some() {
+                self.calib = Some(CalRun { responses: Vec::new() });
+                None
+            } else {
+                self.driver = None;
+                Some("no-microphone")
+            }
+        };
+        if let Some(reason) = fail {
+            self.app.calibration_finished(Phase::Failed(reason));
+        }
+    }
+
+    fn stop_calibration(&mut self) {
+        if self.calib.take().is_some() {
+            self.stop_capture();
+            self.driver = None;
+        }
+    }
+
+    /// Per frame: the run is over once the clock passed the cue track.
+    fn poll_calibration(&mut self, song_s: f64) {
+        if self.calib.is_some() && song_s >= calibration::end_s() {
+            self.pump_capture(song_s);
+            let responses = self.calib.as_ref().map(|c| c.responses.clone()).unwrap_or_default();
+            self.stop_calibration();
+            self.app.calibration_finished(calibration::evaluate(&responses));
         }
     }
 
@@ -192,7 +260,7 @@ impl UsnApp {
     /// song time; onsets and capture xruns go to the event log, all frames to the pitch log.
     fn pump_capture(&mut self, song_s: f64) {
         let Some(c) = self.capture.as_mut() else { return };
-        let lat = self.mic_latency_s;
+        let lat = if self.calib.is_some() { 0.0 } else { self.mic_latency_s };
         let mut new: Vec<Frame> = Vec::new();
         let mut xruns = 0;
         match &mut c.input {
@@ -231,6 +299,9 @@ impl UsnApp {
         }
         for f in &new {
             if f.onset {
+                if let Some(cr) = self.calib.as_mut() {
+                    cr.responses.push(f.t_s);
+                }
                 self.log.emit(monotonic_ms(), &Event::OnsetDetected { pos_ms: (f.t_s * 1000.0).round().max(0.0) as u64 });
             }
         }
@@ -307,6 +378,15 @@ impl UsnApp {
                         p.set_folder(&f);
                     }
                 }
+                Effect::StartCalibration => self.start_calibration(),
+                Effect::StopCalibration => self.stop_calibration(),
+                Effect::SetOffset(ms) => {
+                    self.mic_latency_s = ms / 1000.0;
+                    let label = self.mic_label().map(String::from);
+                    if let (Some(p), Some(label)) = (self.prefs.as_mut(), label) {
+                        p.set_offset_ms(&label, ms);
+                    }
+                }
                 Effect::PickFolder => self.effects.push_back("pick-folder".into()),
                 Effect::Quit => self.effects.push_back("quit".into()),
             }
@@ -353,7 +433,8 @@ impl UsnApp {
         json!({
             "schema": "usn.state/0",
             "screen": self.app.screen.id(),
-            "focus": self.app.screen.items().get(self.app.focus).copied(),
+            "focus": self.app.items().get(self.app.focus).copied(),
+            "calibration": self.app.calibration_json(),
             "locale": self.app.locale,
             "folder": self.app.folder,
             "playing": self.app.playing,
@@ -459,6 +540,13 @@ impl UsnApp {
         let dir = arg(&args, "--usn-config-dir").map(PathBuf::from).unwrap_or_else(platform::config_dir);
         let prefs = Prefs::open(&dir);
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
+        self.latency_flag = arg(&args, "--usn-mic-latency-ms").is_some();
+        if !self.latency_flag {
+            if let Some(ms) = self.mic_label().and_then(|l| prefs.offset_ms(l)) {
+                self.mic_latency_s = ms / 1000.0;
+            }
+        }
+        self.app.offset_ms = self.mic_latency_s * 1000.0;
         if let Some(ms) = arg(&args, "--usn-scan-delay-ms").and_then(|v| v.parse().ok()) {
             self.app.scan_delay = std::time::Duration::from_millis(ms);
         }
@@ -512,7 +600,9 @@ impl UsnApp {
         }
         let now = monotonic_ns();
         let r = self.clock.read(now);
-        self.pump_capture(r.interpolated_frames as f64 / f64::from(RATE));
+        let song_s = r.interpolated_frames as f64 / f64::from(RATE);
+        self.pump_capture(song_s);
+        self.poll_calibration(song_s);
         if self.t_play_pending && r.frames > 0 {
             self.t_play_pending = false;
             self.emit(Event::TPlay);
@@ -616,7 +706,13 @@ impl UsnApp {
 
     #[func]
     fn items(&self) -> PackedStringArray {
-        self.app.screen.items().iter().map(|s| GString::from(*s)).collect()
+        self.app.items().iter().map(|s| GString::from(*s)).collect()
+    }
+
+    /// Calibration state as JSON `{phase, offset_ms, proposed_ms, spread_ms, reason, cues_s}`.
+    #[func]
+    fn calibration_json(&self) -> GString {
+        self.app.calibration_json().to_string().as_str().into()
     }
 
     #[func]
@@ -671,6 +767,7 @@ impl UsnApp {
     fn shutdown(&mut self) {
         self.write_measure();
         self.write_trace();
+        self.stop_calibration();
         self.stop_capture();
         self.driver = None;
     }
