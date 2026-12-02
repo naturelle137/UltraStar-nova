@@ -11,6 +11,7 @@ func probe() -> void:
 	var results := []
 	for locale in ["de", "en"]:
 		TranslationServer.set_locale(locale)
+		var words := ["Synthetische Silbenzeile", "Nächste künstliche Zeile", "Synthetische ", "Silbenzeile"] if locale == "de" else ["Synthetic syllable line", "Next synthetic line", "Synthetic ", "syllable"]
 		for res in [Vector2(1280, 800), Vector2(1920, 1080)]:
 			for level in [Komet.Glow.FULL, Komet.Glow.REDUCED]:
 				var h = Highway.new()
@@ -19,8 +20,8 @@ func probe() -> void:
 				h.glow = level
 				h.singers = [{"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}]
 				h.show_frame({"voice": 0, "time_s": 1.0, "song_duration_s": 10.0,
-					"line": {"text": "Synthetic syllable line"}, "next_line": {"text": "Next synthetic line"},
-					"syllable": {"text": "syllable", "prefix": "Synthetic "}, "sung_fraction": 0.5,
+					"line": {"text": words[0]}, "next_line": {"text": words[1]},
+					"syllable": {"text": words[3], "prefix": words[2]}, "sung_fraction": 0.5,
 					"notes": [{"x": 0.0, "width": 0.3, "row": 0, "kind": "golden", "active": true}]})
 				h.show_pitch({"voiced": true, "midi": 60.0, "confidence": 0.8})
 				var font = h.current.get_theme_font("font")
