@@ -186,7 +186,7 @@ impl Default for SettingsStore {
 }
 
 /// Atomic commit: write `<path>.tmp`, fsync, rename over the target, fsync the directory.
-fn commit(path: &Path, text: &str) -> std::io::Result<()> {
+pub fn commit(path: &Path, text: &str) -> std::io::Result<()> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         fs::create_dir_all(dir)?;
     }

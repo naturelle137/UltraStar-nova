@@ -7,6 +7,10 @@ pub fn state_dir() -> PathBuf {
     std::env::temp_dir().join("usn")
 }
 
+pub fn config_dir() -> PathBuf {
+    std::env::temp_dir().join("usn-config")
+}
+
 pub fn process_stats() -> Option<ProcessStats> {
     None
 }

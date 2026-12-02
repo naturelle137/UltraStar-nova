@@ -1160,6 +1160,7 @@ dependencies = [
  "serde_json",
  "usn-codec",
  "usn-presenttrace",
+ "usn-settings",
  "usn-songmodel",
  "usn-timeline",
 ]

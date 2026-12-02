@@ -35,6 +35,11 @@ pub fn state_dir() -> PathBuf {
     imp::state_dir()
 }
 
+/// Per-user configuration directory for preferences (XDG config home on Linux).
+pub fn config_dir() -> PathBuf {
+    imp::config_dir()
+}
+
 /// Resource use of this process.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ProcessStats {
