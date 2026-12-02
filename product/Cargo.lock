@@ -1149,6 +1149,10 @@ version = "0.0.1"
 dependencies = [
  "cpal",
  "serde_json",
+ "usn-codec",
+ "usn-presenttrace",
+ "usn-songmodel",
+ "usn-timeline",
 ]
 
 [[package]]
@@ -1213,6 +1217,7 @@ version = "0.0.1"
 dependencies = [
  "serde_json",
  "usn-core",
+ "usn-presenttrace",
 ]
 
 [[package]]

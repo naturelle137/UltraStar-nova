@@ -11,3 +11,4 @@ publish.workspace = true
 [dev-dependencies]
 usn-core = { path = "../core/crates/usn-core" }
 serde_json.workspace = true
+usn-presenttrace = { path = "../core/crates/presenttrace" }

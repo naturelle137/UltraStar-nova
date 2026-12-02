@@ -10,13 +10,14 @@ Needs a Godot 4.7 binary (USN_GODOT or ~/.local/share/usn-godot/Godot_v*) and a 
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
 import pytest
 
-from usn import eventlog, i18ncheck
+from usn import eventlog, fixtures, i18ncheck, presentcontract
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / "product" / "godot"
@@ -170,3 +171,53 @@ def test_catalogues_are_complete_and_scene_has_no_user_facing_literal():
     findings = i18ncheck.check({"catalogues": cats, "strings": strings}, scope=("de", "en"))
     assert findings == []
     assert len(cats["de"]) == len(cats["en"]) > 5
+
+
+def sync_song_files(tmp_path):
+    """DS-FIX sync song: classic .txt (committed fixture) + generated click audio and markers."""
+    fixtures.write_audio_set(tmp_path)
+    shutil.copy(ROOT / "tests" / "fixtures" / "txt" / "sync-song" / "input.txt", tmp_path / "sync-song.txt")
+    return tmp_path / "sync-song.txt", json.loads((tmp_path / "sync-song.markers.json").read_text())
+
+
+def test_sync_song_plays_end_to_end_and_tl_k7_first_value(tmp_path):
+    """WP-M1-54: song read through the song model, shown from the audio clock, presentation
+    events and trace logged; TL-K7 first value from the trace (no threshold at L1)."""
+    txt, markers = sync_song_files(tmp_path)
+    trace = tmp_path / "trace.jsonl"
+    p, log = start(tmp_path, f"--usn-song={txt}", f"--usn-present-trace={trace}")
+    assert send(p, cmd="select")["ok"] and send(p, cmd="start")["ok"]
+    deadline = time.time() + 60
+    while send(p, cmd="state")["state"]["playing"]:
+        assert time.time() < deadline, "song did not end"
+        time.sleep(0.25)
+    st = send(p, cmd="state")["state"]
+    assert st["screen"] == "play" and st["song"]["notes"] == 10 and st["song_error"] is None
+    assert st["clock_ms"] >= markers["markers"][-1]["time_s"] * 1000  # played to the end
+    assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
+    assert "ERROR" not in p.stderr.read()
+    events, errors = eventlog.read(log.read_text())
+    assert errors == [], errors
+    kinds = [e["kind"] for e in events]
+    assert kinds.count("note_shown") == 10 and kinds.count("line_shown") == 1
+    assert kinds.index("t_sel") < kinds.index("t_play") and "xrun" not in kinds
+    assert any(e["kind"] == "readiness" and e["state"] == "song.end" for e in events)
+    assert all("Synthetic" not in line for line in log.read_text().splitlines()), "no titles in the log"
+    text = trace.read_text()
+    assert presentcontract.validate(text) == []
+    head = json.loads(text.splitlines()[0])
+    onsets = [head["song_origin_ms"] / 1000 + m["time_s"] for m in markers["markers"]]
+    k7 = presentcontract.tl_k7(text, onsets, "F")
+    assert k7["verdict"] != "invalid" and k7["matched"] == len(onsets) and not k7["missing"], k7
+    print("TL-K7 first value:", {k: k7[k] for k in ("max_abs_offset_ms", "slope_ms_per_min", "accumulated_drift_ms", "jitter_ms", "verdict")})
+
+
+def test_unloadable_song_is_refused_with_a_code(tmp_path):
+    txt, _ = sync_song_files(tmp_path)
+    (tmp_path / "sync-song.wav").unlink()
+    p, _ = start(tmp_path, f"--usn-song={txt}")
+    assert send(p, cmd="select")["ok"]
+    assert send(p, cmd="start") == {"ok": False, "error": "audio-unreadable"}
+    assert send(p, cmd="state")["state"]["song_error"] == "audio-unreadable"
+    send(p, cmd="quit")
+    assert p.wait(timeout=10) == 0

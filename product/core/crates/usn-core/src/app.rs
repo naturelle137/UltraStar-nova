@@ -83,6 +83,13 @@ impl App {
         }
     }
 
+    /// The song reached its end: stop the audio, stay on the play screen.
+    pub fn song_ended(&mut self) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        self.stop(&mut fx);
+        fx
+    }
+
     pub fn dispatch(&mut self, cmd: Command) -> (Reply, Vec<Effect>) {
         let mut fx = Vec::new();
         let items = self.screen.items();
