@@ -7,6 +7,11 @@ class_name Komet
 const BACKGROUND := Color("#070F14")  # UID-L1 near-black
 const ACCENT := Color("#27E0DA")  # UID-L1 brand turquoise, the only accent of menus
 const ACCENT_LIGHT := Color("#A6F5F1")  # lighter tone of the same hue (UID-L3), lit parts
+const SINGER_LIGHT := Color("#9DFFF9")
+const GOLD := Color("#FFD933")
+const FREESTYLE := Color("#9999A6")
+const RAP := Color("#BF80FF")
+const RAP_GOLD := Color("#FFB34D")
 const FILL := Color("#0A2A2E")  # dark fill of a lit element (UID-L3)
 const TEXT := Color("#D6EEEE")
 const TEXT_FOCUS := Color("#FFFFFF")
