@@ -5,6 +5,7 @@
 //! derive everything from the model JSON, never from the `.txt` (DR-IF01, DR-IF02).
 
 use usn_codec::json::{self, float, Json};
+use crate::score;
 use usn_codec::Status;
 
 /// A validated song model v0 and what the presentation layer needs from it (voice 0, ML-C5 L1).
@@ -15,6 +16,8 @@ pub struct Song {
     pub audio: String,
     /// Per line of the voice: start time (s) of each note, document order.
     pub lines: Vec<Vec<f64>>,
+    /// The notes of the voice for the score, document order.
+    pub notes: Vec<score::Note>,
 }
 
 fn arr(v: Option<&Json>) -> &[Json] {
@@ -54,7 +57,22 @@ impl Song {
                     .collect()
             })
             .collect();
-        Ok(Song { model, audio, lines })
+        let num = |n: &Json, k: &str| match n.get(k) {
+            Some(Json::Num(v, _)) => Some(*v),
+            _ => None,
+        };
+        let notes = arr(voice.get("lines"))
+            .iter()
+            .flat_map(|l| arr(l.get("notes")))
+            .filter_map(|n| {
+                let kind = match n.get("kind") {
+                    Some(Json::Str(k)) => k.clone(),
+                    _ => return None,
+                };
+                Some(score::Note { start_s: num(n, "start_s")?, duration_s: num(n, "duration_s")?, pitch: num(n, "pitch")?, kind })
+            })
+            .collect();
+        Ok(Song { model, audio, lines, notes })
     }
 
     pub fn note_count(&self) -> usize {
@@ -84,6 +102,8 @@ mod tests {
         let s = Song::from_txt(TXT.as_bytes()).unwrap();
         assert_eq!(s.audio, "x.wav");
         assert_eq!((s.lines.len(), s.note_count()), (2, 3));
+        assert_eq!(s.notes.len(), 3);
+        assert_eq!((s.notes[2].pitch, s.notes[2].kind.as_str()), (58.0, "normal"));
         assert!((s.lines[0][1] - 0.5 - 0.5).abs() < 1e-9, "{:?}", s.lines); // gap 0.5 s + beat 8 * 62.5 ms
         let f = s.frame(0.6, 4.0).unwrap();
         assert!(f.contains("\"active\":true") && f.contains("\"text\":\"ba\""), "{f}");
