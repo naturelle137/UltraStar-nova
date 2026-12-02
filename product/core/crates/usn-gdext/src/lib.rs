@@ -12,6 +12,7 @@ use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 use usn_core::app::{App, Effect, Reply};
 use usn_core::audio::{self, Driver, RATE};
+use usn_core::capture::{Frame, Live, Replay};
 use usn_core::clock::{AudioClock, Reading};
 use usn_core::control::{self, Command, Dir};
 use usn_core::eventlog::{Event, EventLog, Source};
@@ -21,6 +22,7 @@ use usn_core::prefs::Prefs;
 use usn_core::playback::Playback;
 use usn_core::song::Song;
 use usn_core::wav::Pcm;
+
 
 struct UsnExt;
 
@@ -48,7 +50,33 @@ struct UsnApp {
     playback: Option<Playback>,
     trace_path: Option<PathBuf>,
     period_ms: f64,
+    mic: Option<MicConfig>,
+    capture: Option<Capture>,
+    pitch_log: Option<PathBuf>,
+    latest_pitch: Option<Frame>,
+    mic_latency_s: f64,
     frames: u64,
+}
+
+/// Where live pitch comes from (`--usn-mic`): a WAV injected as the microphone (replay mode,
+/// AT-02 without a device) or the capture device.
+enum MicConfig {
+    Wav(Arc<Pcm>),
+    Device(Option<String>),
+}
+
+enum Input {
+    Replay(Replay),
+    #[cfg(feature = "device")]
+    Device { input: usn_core::capture::Input, tail: u64 },
+}
+
+/// A running capture: its source and the pitch pipeline (created once the song time of capture
+/// sample 0 is known).
+struct Capture {
+    input: Input,
+    live: Option<Live>,
+    xruns_logged: u64,
 }
 
 /// A song read from disk at startup, before any playback: the audio callback never does I/O.
@@ -92,6 +120,11 @@ impl INode for UsnApp {
             playback: None,
             trace_path: None,
             period_ms: usn_core::playback::DEFAULT_PERIOD_MS,
+            mic: None,
+            capture: None,
+            pitch_log: None,
+            latest_pitch: None,
+            mic_latency_s: 0.0,
             frames: 0,
         }
     }
@@ -127,8 +160,92 @@ impl UsnApp {
                     p.set_period_ms(self.period_ms);
                     p
                 });
+                self.start_capture();
             }
             Err(e) => godot_error!("usn: audio start failed: {e}"),
+        }
+    }
+
+    /// Duplex: the capture starts with the output (replay: a WAV as the microphone).
+    fn start_capture(&mut self) {
+        self.latest_pitch = None;
+        let input = match &self.mic {
+            None => return,
+            Some(MicConfig::Wav(pcm)) => Ok(Input::Replay(Replay::new(pcm))),
+            #[cfg(feature = "device")]
+            Some(MicConfig::Device(name)) => usn_core::capture::start_device(name.as_deref())
+                .map(|input| Input::Device { input, tail: 0 }),
+            #[cfg(not(feature = "device"))]
+            Some(MicConfig::Device(_)) => Err("built without feature device".to_string()),
+        };
+        match input {
+            Ok(input) => self.capture = Some(Capture { input, live: None, xruns_logged: 0 }),
+            Err(e) => godot_error!("usn: microphone start failed: {e}"),
+        }
+    }
+
+    /// Render thread: move captured samples through the pitch detector. Frames are stamped in
+    /// song time; onsets and capture xruns go to the event log, all frames to the pitch log.
+    fn pump_capture(&mut self, song_s: f64) {
+        let Some(c) = self.capture.as_mut() else { return };
+        let lat = self.mic_latency_s;
+        let mut new: Vec<Frame> = Vec::new();
+        let mut xruns = 0;
+        match &mut c.input {
+            Input::Replay(r) => {
+                if c.live.is_none() {
+                    c.live = Live::new(r.rate, 0.0, lat).ok();
+                }
+                if let Some(l) = c.live.as_mut() {
+                    new.extend_from_slice(l.push(r.due(song_s)));
+                }
+            }
+            #[cfg(feature = "device")]
+            Input::Device { input, tail } => {
+                if c.live.is_none() {
+                    if let (Some(co), Some(oo)) = (input.shared.origin_ns(), self.clock.origin_ns()) {
+                        let origin = (co as f64 - oo as f64) / 1e9;
+                        c.live = Live::new(input.shared.rate, origin, lat).ok();
+                    }
+                }
+                if let Some(l) = c.live.as_mut() {
+                    let mut buf = Vec::new();
+                    let lost = input.shared.ring.drain(tail, &mut buf);
+                    if lost > 0 {
+                        input.shared.report_xrun();
+                        new.extend_from_slice(l.gap(lost));
+                    }
+                    new.extend_from_slice(l.push(&buf));
+                }
+                xruns = input.shared.xruns();
+            }
+        }
+        let pending = xruns.saturating_sub(c.xruns_logged);
+        c.xruns_logged = xruns;
+        for _ in 0..pending {
+            self.log.emit(monotonic_ms(), &Event::Xrun { source: Source::Capture });
+        }
+        for f in &new {
+            if f.onset {
+                self.log.emit(monotonic_ms(), &Event::OnsetDetected { pos_ms: (f.t_s * 1000.0).round().max(0.0) as u64 });
+            }
+        }
+        if let Some(f) = new.last() {
+            self.latest_pitch = Some(*f);
+        }
+    }
+
+    /// Stop the capture and write the frame log (`--usn-pitch-log`).
+    fn stop_capture(&mut self) {
+        // replay mode logs the whole WAV, so the log does not depend on when the song stopped
+        let replay = matches!(self.capture.as_ref().map(|c| &c.input), Some(Input::Replay(_)));
+        let song_s = if replay { f64::MAX } else { self.clock.read(monotonic_ns()).interpolated_frames as f64 / f64::from(RATE) };
+        self.pump_capture(song_s);
+        let (Some(c), Some(path)) = (self.capture.take(), self.pitch_log.as_ref()) else { return };
+        if let Some(l) = c.live {
+            if let Err(e) = std::fs::write(path, format!("{}\n", l.log_json())) {
+                godot_error!("usn: cannot write pitch log {}: {e}", path.display());
+            }
         }
     }
 
@@ -168,6 +285,7 @@ impl UsnApp {
                 Effect::SongPicked { id, rep } => self.emit(Event::TSel { song: id, rep }),
                 Effect::StartAudio => self.start_audio(),
                 Effect::StopAudio => {
+                    self.stop_capture();
                     self.driver = None;
                     self.t_play_pending = false;
                     self.write_trace();
@@ -235,6 +353,10 @@ impl UsnApp {
             "audio_backend": self.driver.as_ref().map(|d| d.backend),
             "clock_ms": Reading::ms(r.interpolated_frames, RATE),
             "xruns": self.clock.xruns(),
+            "mic": self.capture.as_ref().map(|c| json!({
+                "source": match c.input { Input::Replay(_) => "replay", #[cfg(feature = "device")] Input::Device { .. } => "device" },
+                "frames": c.live.as_ref().map_or(0, |l| l.frames().len()),
+            })),
             "events": self.log.count(),
         })
     }
@@ -263,6 +385,7 @@ impl UsnApp {
     /// Parse user args (after `--`): `--usn-config-dir=PATH` (preferences; default per-user config dir), `--usn-control`, `--usn-event-log=PATH`, `--usn-audio=auto|null|device`,
     /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`,
     /// `--usn-song=TXT`, `--usn-song-audio=WAV`, `--usn-present-trace=PATH`,
+    /// `--usn-mic=WAV|device|device:NAME|off`, `--usn-mic-latency-ms=MS`, `--usn-pitch-log=PATH`,
     /// `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late).
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
@@ -284,6 +407,17 @@ impl UsnApp {
             }
         }
         self.trace_path = arg(&args, "--usn-present-trace").map(PathBuf::from);
+        self.pitch_log = arg(&args, "--usn-pitch-log").map(PathBuf::from);
+        self.mic_latency_s = arg(&args, "--usn-mic-latency-ms").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 1000.0;
+        match arg(&args, "--usn-mic") {
+            None | Some("off") => {}
+            Some("device") => self.mic = Some(MicConfig::Device(None)),
+            Some(name) if name.starts_with("device:") => self.mic = Some(MicConfig::Device(Some(name["device:".len()..].to_string()))),
+            Some(wav) => match std::fs::read(wav).map_err(|_| "audio-unreadable").and_then(|b| Pcm::parse(&b)) {
+                Ok(p) => self.mic = Some(MicConfig::Wav(Arc::new(p))),
+                Err(code) => godot_error!("usn: microphone wav {code}"),
+            },
+        }
         if let Some(a) = arg(&args, "--usn-audio") {
             self.audio_pref = a.to_string();
         }
@@ -365,6 +499,7 @@ impl UsnApp {
         }
         let now = monotonic_ns();
         let r = self.clock.read(now);
+        self.pump_capture(r.interpolated_frames as f64 / f64::from(RATE));
         if self.t_play_pending && r.frames > 0 {
             self.t_play_pending = false;
             self.emit(Event::TPlay);
@@ -428,6 +563,15 @@ impl UsnApp {
         if let Some(t) = self.last_input_ms.take() {
             self.emit(Event::UiPresented { input_t_ms: t });
         }
+    }
+
+    /// Newest live pitch frame as JSON `{t_s, voiced, midi, confidence}` (`midi` is the
+    /// fractional MIDI note of f0, 60 = C4 = classic row 0; null when unvoiced); empty without capture.
+    #[func]
+    fn pitch_json(&self) -> GString {
+        let Some(f) = self.latest_pitch else { return GString::new() };
+        let midi = f.f0_hz.map(|hz| 69.0 + 12.0 * (hz / 440.0).log2());
+        json!({"t_s": f.t_s, "voiced": f.voiced, "midi": midi, "confidence": f.confidence}).to_string().as_str().into()
     }
 
     /// Effects for the scene: `locale:<id>`, `pick-folder` and `quit`.
@@ -504,6 +648,7 @@ impl UsnApp {
     fn shutdown(&mut self) {
         self.write_measure();
         self.write_trace();
+        self.stop_capture();
         self.driver = None;
     }
 }

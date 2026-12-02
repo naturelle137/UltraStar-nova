@@ -16,7 +16,10 @@ const COLOR_DIM := Color(0.75, 0.75, 0.85)
 const COLOR_LINE := Color(1, 1, 1, 0.55)
 const BAR := Color(1, 1, 1, 0.12)
 
+const COLOR_PITCH := Color(0.3, 1.0, 0.5)
+
 var frame := {}
+var pitch := {}
 var current := Label.new()
 var current_fill := Label.new()
 var fill_clip := Control.new()
@@ -55,8 +58,16 @@ func show_frame(f: Dictionary) -> void:
 	queue_redraw()
 
 
+# Live pitch (DR-IF07 frame from the Rust core): drawn on the sing line at its note row, folded
+# by whole octaves to the closest row of the notes, since voices sing in their own octave.
+func show_pitch(p: Dictionary) -> void:
+	pitch = p
+	queue_redraw()
+
+
 func clear() -> void:
 	frame = {}
+	pitch = {}
 	current.text = String()
 	current_fill.text = String()
 	next_line.text = String()
@@ -101,6 +112,7 @@ func _draw() -> void:
 		row_mid = (lo + hi) / 2.0
 	var row_h := area / ROWS
 	var span := w - sing_x - 8.0
+	_draw_pitch(sing_x, top, area, row_h, notes.is_empty())
 	for n in notes:
 		var x0 := sing_x + float(n["x"]) * span
 		var x1 := x0 + float(n["width"]) * span
@@ -110,3 +122,15 @@ func _draw() -> void:
 		var y := top + area / 2.0 - (float(n["row"]) - row_mid) * row_h - row_h / 2.0
 		var col: Color = COLOR_ACTIVE if n["active"] else COLORS.get(n["kind"], COLORS["normal"])
 		draw_rect(Rect2(x0, y, maxf(x1 - x0, 3.0), row_h * 0.8), col)
+
+
+func _draw_pitch(sing_x: float, top: float, area: float, row_h: float, no_notes: bool) -> void:
+	if pitch.is_empty() or not pitch.get("voiced", false) or pitch.get("midi") == null:
+		return
+	var row := float(pitch["midi"]) - 60.0
+	if not no_notes:
+		row -= 12.0 * roundf((row - row_mid) / 12.0)
+	var y := top + area / 2.0 - (row - row_mid) * row_h
+	y = clampf(y, top, top + area)
+	var radius := row_h * (0.4 + 0.6 * float(pitch.get("confidence", 0.0)))
+	draw_circle(Vector2(sing_x, y), maxf(radius, 3.0), COLOR_PITCH)

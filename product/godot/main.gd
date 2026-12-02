@@ -108,6 +108,9 @@ func _process(_delta: float) -> void:
 
 # The timeline frame for this render frame comes from the Rust core at the audio clock time.
 func _song_frame() -> void:
+	var pj: String = app.pitch_json()
+	if not pj.is_empty():
+		highway.show_pitch(JSON.parse_string(pj))
 	var f: String = app.frame_json()
 	if f.is_empty():
 		if not (app.song_loaded() and app.screen() == "play"):

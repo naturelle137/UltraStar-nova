@@ -224,3 +224,69 @@ def test_unloadable_song_is_refused_with_a_code(tmp_path):
     assert send(p, cmd="state")["state"]["song_error"] == "audio-unreadable"
     send(p, cmd="quit")
     assert p.wait(timeout=10) == 0
+
+
+MIC_SONG = (
+    "#VERSION:1.0.0\n#TITLE:Mic Song\n#ARTIST:USN\n#AUDIO:sync-song.wav\n#BPM:240\n#GAP:0\n"
+    ": 0 8 0 la\n: 8 8 4 la\n: 16 8 7 la\n- 24\n: 32 8 -5 la\n: 40 8 2 la\nE\n"
+)
+
+
+def mic_run(tmp_path, tag, wav, name="pitch"):
+    """Play the song with `wav` injected as the microphone (AT-02 injection, replay mode); return
+    (pitch-frames document, event list, stderr)."""
+    pitch_log = tmp_path / f"{name}.{tag}.json"
+    (tmp_path / tag).mkdir()  # one event log per run
+    p, log = start(
+        tmp_path / tag, f"--usn-song={tmp_path / 'mic-song.txt'}", f"--usn-mic={wav}", f"--usn-pitch-log={pitch_log}"
+    )
+    assert send(p, cmd="select")["ok"] and send(p, cmd="start")["ok"]
+    deadline = time.time() + 60
+    while send(p, cmd="state")["state"]["playing"]:
+        assert time.time() < deadline, "song did not end"
+        time.sleep(0.25)
+    assert send(p, cmd="state")["state"]["mic"] is None  # stopped with the song
+    assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
+    err = p.stderr.read()
+    events, errors = eventlog.read(log.read_text())
+    assert errors == [], errors
+    return json.loads(pitch_log.read_text()), events, err
+
+
+def test_injected_syn_performance_gives_live_pitch_frames_and_tl_k4s_first_value(tmp_path):
+    """WP-M1-56: DS-SYN tone sequence as the microphone -> DR-IF07 frames in song time, logged,
+    deterministic, onsets in the event log; TL-K4.S first value (WP-M1-42 metric) vs the truth."""
+    from usn import frames as frames_mod
+    from usn import metrics
+
+    fixtures.write_audio_set(tmp_path)
+    (tmp_path / "mic-song.txt").write_text(MIC_SONG)
+    model = fixtures.load_model(tmp_path / "mic-song.txt")
+    perfect = fixtures.write_synth(tmp_path, "mic", model, "perfect", None, timbre="pure", vibrato_cents=0.0)
+    silent = fixtures.write_synth(tmp_path, "mic", model, "silence", None)
+    doc, events, err = mic_run(tmp_path, "a", perfect["wav"])
+    again, _, _ = mic_run(tmp_path, "b", perfect["wav"])
+    assert "ERROR" not in err
+    assert doc == again, "same input, same frames (DR-IF07 deterministic replay)"
+    assert frames_mod.validate(doc) == [], "origin 0, no latency: a valid DR-IF07 stream"
+    kinds = [e["kind"] for e in events]
+    onsets = [e["pos_ms"] for e in events if e["kind"] == "onset_detected"]
+    assert "xrun" not in kinds and onsets, kinds
+    for start_ms in (0, 2000):  # the two voiced runs of the song (line 1 and line 2)
+        assert any(abs(o - start_ms) <= 100 for o in onsets), (start_ms, onsets)
+    print("onsets (song ms):", onsets)
+    truth = json.loads((tmp_path / "mic.perfect.truth.json").read_text())
+    grid = [f["t_s"] for f in doc["frames"]]
+
+    def truth_frames(t):
+        out = []
+        for ts in grid:
+            hit = [n for n in t["notes"] if n["sung"] and n["start_s"] <= ts < n["end_s"]]
+            out.append({"t_s": ts, "f0_hz": hit[0]["f0_hz"] if hit else None})
+        return {"frames": out}
+
+    k4 = metrics.tl_k4s_perf(truth_frames(truth), doc["frames"])
+    print("TL-K4.S first value (perfect):", k4)
+    assert k4["rpa"] is not None and k4["rpa"] > 0.8 and k4["voicing_false_alarm"] < 0.2, k4
+    quiet, _, _ = mic_run(tmp_path, "s", silent["wav"], name="silence")
+    assert not any(f["voiced"] for f in quiet["frames"]), "silence is never voiced"

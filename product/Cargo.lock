@@ -1161,6 +1161,7 @@ dependencies = [
  "usn-browse",
  "usn-codec",
  "usn-library",
+ "usn-pitch",
  "usn-presenttrace",
  "usn-settings",
  "usn-songmodel",
