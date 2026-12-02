@@ -47,6 +47,12 @@ msgstr "Confirm starts the tone, cancel goes back."
 msgid "HINT_PLAY_RUNNING"
 msgstr "The tone is playing; the clock comes from the audio output."
 
+msgid "SCREEN_RESULT"
+msgstr "Result"
+
+msgid "RESULT_TEXT"
+msgstr "Points: %d\nPitch hits: %d %%\nNotes on time: %d %%\nScoring: %s"
+
 msgid "CLOCK_LINE"
 msgstr "Audio clock: %d ms"
 
