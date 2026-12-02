@@ -6,6 +6,10 @@ extends SceneTree
 
 
 func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	var out := {"colors": {}, "fit": [], "glow": {}, "songs": []}
 	out.colors = {"bg": Komet.BACKGROUND.to_html(false), "accent": Komet.ACCENT.to_html(false)}
 	out.glow = {"full": Komet.glow_from_name("full"), "reduced": Komet.glow_from_name("reduced"),
