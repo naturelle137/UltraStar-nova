@@ -27,7 +27,7 @@ Define RC-SIM v0.1 (uncalibrated) as in metrics.md §2.2:
 - `systemd-run --user --scope` with CPUQuota = 4 × f_core × 100 % (f_core = 0.5 → 200 %) and CPUQuotaPeriodSec = 10 ms.
 - MemoryMax = 12G and MemorySwapMax = 0 for the whole product.
 - iGPU-only rendering; CPU-only compute by default; dGPU hidden.
-- Ballast: 4 SCHED_IDLE busy-loop processes (one per CPU 2–5) inside the scope. A quota alone does not slow a single thread until the group quota is exhausted; the ballast consumes unused quota, so product threads get the throttled duty cycle. Its effect is measured in KPI-11 (d).
+- Ballast: 4 SCHED_IDLE busy-loop processes (one per CPU 2–5) inside the scope, with a harness-controlled duty. A quota alone does not slow a single thread until the group quota is exhausted; the ballast keeps the group over-subscribed so quota throttling hits every product thread. The harness samples the runnable product threads r (state R in /proc, ballast excluded, mean of the last 3 samples at 0.1 s) and sets the total ballast duty to max(0, `demand_target` − r) CPUs (`demand_target` = 3.8, profile stamp `rc-sim/0.1.1-uncalibrated`). A saturating product gets no ballast. Always-on ballast (one full spinner per CPU) over-throttled: it takes quota in every gap of the product (even at SCHED_IDLE) and the throttle windows then cost the product more than its quota share (single thread 3.5–6.1x, 4 threads 3.0–3.6x instead of 2x; evidence rc-sim-v0.1.1-ballast). `demand_target` was chosen by measurement (3.6 lies in F for 1 and 4 threads; 4.0 was measured only at 1 thread) and stays a calibration parameter. Effect measured in KPI-11 (d).
 - Nested Gamescope 1080p60 for runtime loads; harness on CPUs 6–9.
 - No exclusive measurement jobs. A run is valid if non-scope CPU use stays ≤ 10 % (host and CPUs 2–5 / 12–15). Long exposures may be split across runs and scheduled overnight.
 - Benchmark B-CAL v0 (strand-candidate inference plus CPU micro-benchmarks) until ML-C16 ≥ L1, then v1 (product pipeline).
@@ -44,12 +44,13 @@ All NUC-derived values except the CPU model are [HYPOTHESIS] until RC-SIM-CAL. A
 | Wait for the owner to confirm the NUC spec before defining the profile | Would block ML-C19/ML-T1, contradicting CEO-61 and ADR-0009 (the CPU model suffices). |
 | AllowedCPUs in the scope | Not enforced without cpuset delegation (checked). |
 | Quota without ballast | Single threads would run at full dev-PC speed while the group quota is not exhausted, so single-thread work would be optimistic. |
+| Static ballast (one full spinner per CPU, or a fixed count) | Measured: 3.5–6.1x for one thread, 3.0–3.6x for four threads. A count that fits one thread (about 2.5 spinners) overshoots at four threads (2.7x) because the spinners steal quota in the product's gaps; no static count fits 1 and 4 threads together. |
 | Exclusive measurement jobs | Would lock the dev PC for agent work; the measured hygiene criterion suffices. |
 
 ## Consequences
 Known fidelity limits (R-19):
 - Quota throttling makes real-time behaviour burstier than a slow CPU would, which can produce pessimistic dropout results.
-- Single-thread speed depends on the ballast.
+- Single-thread speed depends on the ballast. The ballast follows the product's runnable-thread count with 0.1 s latency, so bursty or short-lived (< 0.3 s) parallelism is throttled with the previous demand estimate; product threads that are idle part of the time still lose quota to the ballast in their gaps; 2-thread loads were measured only exploratorily (1.7–1.8x at demand_target 3.6, under F's centre 2.0 but inside F); 3-thread loads were not measured.
 - Memory bandwidth and cache differences are not modelled.
 - iGPU allocations are not charged to MemoryMax.
 - Without cpuset, host processes may use CPUs 2–5; the hygiene check partly covers this. The NUC is N-series class: F3 budgets are much tighter than a dev-PC impression suggests (R-20). Revisit: after RC-SIM-CAL, or if KPI-11 shows the limits are not effective.
