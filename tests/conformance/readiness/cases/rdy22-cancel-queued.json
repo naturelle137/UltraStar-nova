@@ -1,0 +1,49 @@
+{
+ "id": "rdy22-cancel-queued",
+ "title": "cancel a queued attempt",
+ "rdy": [
+  "RDY-22",
+  "RDY-33"
+ ],
+ "kind": "spec",
+ "source": "RDY-22, RDY-33: cancel of queued -> not-prepared, CANCELLED, CLASSIC and RETRY; a late claim is rejected",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "background": true,
+   "expect": {
+    "state": "queued",
+    "accepted": true
+   }
+  },
+  {
+   "op": "cancel",
+   "expect": {
+    "reason": "CANCELLED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "claim",
+   "ticket": "t1",
+   "expect": {
+    "reason": "CANCELLED",
+    "state": "not-prepared",
+    "accepted": false
+   }
+  }
+ ]
+}

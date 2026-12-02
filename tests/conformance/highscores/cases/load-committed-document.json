@@ -1,0 +1,99 @@
+{
+  "id": "load-committed-document",
+  "kind": "assumption",
+  "group": "persistence",
+  "source": "usn.highscores docstring H-6: one JSON document {schema, entries[]}",
+  "title": "A store file in the documented format is loaded as is and new entries are added to it",
+  "setup": {
+    "store_file": "{\"schema\": \"usn.highscores/0\", \"entries\": [{\"performance_id\": \"p1\", \"song_hash\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"player\": \"Ann\", \"score\": 300, \"rule_version\": \"0\", \"excluded_share\": 0, \"timestamp\": 1}, {\"performance_id\": \"p2\", \"song_hash\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"player\": \"Ben\", \"score\": 900, \"rule_version\": \"0\", \"excluded_share\": 0.5, \"timestamp\": 2}]}"
+  },
+  "file_after": null,
+  "ops": [
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    },
+    {
+      "op": "personal_best",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "player": "Ben",
+      "rule_version": "0"
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p3",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 600,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 3
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 300,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1
+      }
+    }
+  ],
+  "expect": [
+    {
+      "ranking": [
+        {
+          "performance_id": "p2",
+          "score": 900,
+          "partial": true
+        },
+        {
+          "performance_id": "p1",
+          "score": 300,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "best": "p2"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "p2",
+          "score": 900,
+          "partial": true
+        },
+        {
+          "performance_id": "p3",
+          "score": 600,
+          "partial": false
+        },
+        {
+          "performance_id": "p1",
+          "score": 300,
+          "partial": false
+        }
+      ]
+    },
+    {
+      "ok": true,
+      "code": "DUPLICATE"
+    }
+  ]
+}

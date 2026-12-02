@@ -1,0 +1,28 @@
+{
+ "id": "rdy23-classic-unaffected",
+ "title": "pipeline change leaves classic states",
+ "rdy": [
+  "RDY-23",
+  "RDY-26"
+ ],
+ "kind": "spec",
+ "source": "RDY-23 says auto states; RDY-26: classic validation stays distinct from automatic readiness",
+ "events": [
+  {
+   "op": "discover_classic",
+   "valid": true,
+   "expect": {
+    "state": "classic-valid",
+    "accepted": true
+   }
+  },
+  {
+   "op": "set_pipeline",
+   "version": "p2",
+   "expect": {
+    "state": "classic-valid",
+    "accepted": true
+   }
+  }
+ ]
+}

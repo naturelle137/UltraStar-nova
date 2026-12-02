@@ -1,0 +1,214 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Referenzkatalog (DR-IF15): de ist Referenz und Fallback.
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "APP_TITLE"
+msgstr "UltraStar nova"
+
+msgid "SCREEN_MENU"
+msgstr "Hauptmenü"
+
+msgid "SCREEN_SETTINGS"
+msgstr "Einstellungen"
+
+msgid "SCREEN_PLAY"
+msgstr "Testton"
+
+msgid "ITEM_PLAY"
+msgstr "Testton spielen"
+
+msgid "ITEM_SETTINGS"
+msgstr "Einstellungen"
+
+msgid "ITEM_QUIT"
+msgstr "Beenden"
+
+msgid "ITEM_LOCALE"
+msgstr "Sprache: %s"
+
+msgid "ITEM_FOLDER"
+msgstr "Songordner: %s"
+
+msgid "ITEM_BACK"
+msgstr "Zurück"
+
+msgid "LOCALE_DE"
+msgstr "Deutsch"
+
+msgid "LOCALE_EN"
+msgstr "Englisch"
+
+msgid "HINT_PLAY_IDLE"
+msgstr "Bestätigen startet den Ton, Abbrechen führt zurück."
+
+msgid "HINT_PLAY_RUNNING"
+msgstr "Der Ton läuft; die Uhr kommt aus dem Audio-Ausgang."
+
+msgid "CLOCK_LINE"
+msgstr "Audiouhr: %d ms"
+
+msgid "FOLDER_NONE"
+msgstr "nicht gesetzt"
+
+msgid "FOLDER_DIALOG_TITLE"
+msgstr "Songordner wählen"
+
+msgid "HINT_SONG_IDLE"
+msgstr "Bestätigen startet den Song, Abbrechen geht zurück."
+
+msgid "HINT_SONG_RUNNING"
+msgstr "Der Song läuft; die Uhr kommt vom Audio-Ausgang."
+
+msgid "HINT_SONG_ERROR"
+msgstr "Der Song konnte nicht geladen werden."
+
+msgid "SCREEN_SONGS"
+msgstr "Songs"
+
+msgid "ITEM_SONGS"
+msgstr "Songs"
+
+msgid "SONGS_HINT"
+msgstr "Auf/Ab wählt, Bestätigen wählt den Song, Abbrechen geht zurück."
+
+msgid "SONGS_HINT_PAGING"
+msgstr "Bild auf/ab blättert, Tab wechselt die Sortierung."
+
+msgid "SONGS_SCANNING"
+msgstr "Songordner wird durchsucht …"
+
+msgid "SONGS_NO_FOLDER"
+msgstr "Es ist kein Songordner gewählt. Wähle ihn in den Einstellungen."
+
+msgid "SONGS_EMPTY"
+msgstr "Im Songordner wurde kein Song gefunden."
+
+msgid "SONGS_SORT_ARTIST"
+msgstr "Sortiert nach Interpret"
+
+msgid "SONGS_SORT_TITLE"
+msgstr "Sortiert nach Titel"
+
+msgid "SONGS_POSITION"
+msgstr "%d von %d"
+
+msgid "SONGS_CHOSEN"
+msgstr "Gewählt: %s"
+
+msgid "SONG_ROW"
+msgstr "%s – %s"
+
+msgid "SONG_ROW_FOCUS"
+msgstr "> %s – %s"
+
+msgid "SONG_PATH"
+msgstr "%s"
+
+msgid "SONG_PATH_FOCUS"
+msgstr "> %s"
+
+msgid "SONG_ROW_INVALID"
+msgstr "%s (nicht spielbar: %s)"
+
+msgid "RC-TXT-FILE-EMPTY"
+msgstr "Die Songdatei ist leer."
+
+msgid "RC-TXT-ENC-INVALID-UTF8"
+msgstr "Die Zeichenkodierung ist ungültig."
+
+msgid "RC-TXT-ENC-UNSUPPORTED"
+msgstr "Die Zeichenkodierung wird nicht unterstützt."
+
+msgid "RC-TXT-VERSION-UNSUPPORTED"
+msgstr "Die Songdatei-Version wird nicht unterstützt."
+
+msgid "RC-TXT-HDR-BPM-MISSING"
+msgstr "Das Tempo fehlt."
+
+msgid "RC-TXT-HDR-BPM-INVALID"
+msgstr "Das Tempo ist ungültig."
+
+msgid "RC-TXT-HDR-AUDIO-MISSING"
+msgstr "Die Angabe zur Audiodatei fehlt."
+
+msgid "RC-TXT-HDR-TITLE-MISSING"
+msgstr "Der Titel fehlt."
+
+msgid "RC-TXT-HDR-GAP-INVALID"
+msgstr "Der Zeitversatz ist ungültig; null wird verwendet."
+
+msgid "RC-TXT-HDR-DUPLICATE"
+msgstr "Eine Angabe ist doppelt; die letzte wird verwendet."
+
+msgid "RC-TXT-HDR-VALUE-INVALID"
+msgstr "Eine optionale Angabe ist ungültig und wird ignoriert."
+
+msgid "RC-TXT-BODY-NO-NOTES"
+msgstr "Es fehlen verwendbare Noten."
+
+msgid "RC-TXT-BODY-END-MISSING"
+msgstr "Die Endmarkierung fehlt."
+
+msgid "RC-TXT-BPM-CHANGE-UNSUPPORTED"
+msgstr "Tempowechsel werden nicht unterstützt."
+
+msgid "RC-TXT-NOTE-MALFORMED"
+msgstr "Eine Note oder Zeile ist ungültig."
+
+msgid "RC-TXT-NOTE-KIND-UNKNOWN"
+msgstr "Eine unbekannte Note wurde übersprungen."
+
+msgid "RC-TXT-NOTE-OVERLAP"
+msgstr "Überlappende Noten wurden gekürzt."
+
+msgid "RC-TXT-NOTE-ZERO-DURATION"
+msgstr "Eine Note ohne Dauer wurde entfernt."
+
+msgid "RC-TXT-NOTE-ORDER"
+msgstr "Die Reihenfolge der Noten ist ungültig."
+
+msgid "LIB-AUDIO-EMPTY"
+msgstr "Die Audiodatei ist leer."
+
+msgid "LIB-AUDIO-MISSING"
+msgstr "Die Audiodatei fehlt."
+
+msgid "LIB-DIR-UNREADABLE"
+msgstr "Ein Ordner ist nicht lesbar."
+
+msgid "LIB-DUPLICATE"
+msgstr "Der Song ist mehrfach vorhanden."
+
+msgid "LIB-EXTRA-FILE"
+msgstr "Eine zusätzliche Datei wurde gefunden."
+
+msgid "LIB-FILE-UNREADABLE"
+msgstr "Eine Datei ist nicht lesbar."
+
+msgid "LIB-INDEX-CORRUPT"
+msgstr "Die Bibliothek wird neu aufgebaut."
+
+msgid "LIB-INDEX-UNREADABLE"
+msgstr "Die Bibliothek ist nicht lesbar."
+
+msgid "LIB-INDEX-WRITE-FAILED"
+msgstr "Die Bibliothek konnte nicht gespeichert werden."
+
+msgid "LIB-REF-MISSING"
+msgstr "Eine benötigte Datei fehlt."
+
+msgid "LIB-REQUEST-INVALID"
+msgstr "Die Bibliotheksanfrage ist ungültig."
+
+msgid "LIB-ROOT-MISSING"
+msgstr "Der Bibliotheksordner fehlt."
+
+msgid "LIB-SYMLINK-LOOP"
+msgstr "Eine Verknüpfung führt im Kreis."
+
+msgid "LIB-SYMLINK-LOOP-SKIPPED"
+msgstr "Eine kreisende Verknüpfung wurde übersprungen."

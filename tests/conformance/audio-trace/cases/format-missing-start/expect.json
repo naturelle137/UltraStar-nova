@@ -1,0 +1,13 @@
+{
+  "id": "format-missing-start",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0: the first line is the start header",
+  "valid": false,
+  "violations": [
+    {
+      "line": 1,
+      "rule": "format"
+    }
+  ]
+}

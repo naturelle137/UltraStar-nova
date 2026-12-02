@@ -1,0 +1,23 @@
+{
+ "id": "reject-value-string",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): a string value",
+ "model": "base",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-VALUE",
+   "operation": "offset",
+   "value": "1"
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

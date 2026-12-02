@@ -1,0 +1,18 @@
+{
+ "id": "tl-k2-events-before-first-t-sel-ignored",
+ "title": "t_play and line_shown before the first t_sel belong to no session",
+ "kind": "assumption",
+ "group": "tl-k2-undefined",
+ "source": "metrics.md TL-K2: a session starts at t_sel (prototype assumption E-4)",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":100,"kind":"t_play"},
+  {"t_ms":150,"kind":"line_shown","line":1,"first_note_ms":1000},
+  {"t_ms":500,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":800,"kind":"t_play"},
+  {"t_ms":850,"kind":"line_shown","line":1,"first_note_ms":2000}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 300, "tl_k2_raw_ms": 2300}], "n_sessions": 1}
+}

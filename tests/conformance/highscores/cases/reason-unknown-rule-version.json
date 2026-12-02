@@ -1,0 +1,75 @@
+{
+  "id": "reason-unknown-rule-version",
+  "kind": "assumption",
+  "group": "reason-codes",
+  "source": "usn.highscores docstring H-2: only submission checks the known rule versions",
+  "title": "A rule version the store does not know is UNKNOWN_RULE_VERSION and not stored",
+  "ops": [
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "7",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p2",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": "",
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p3",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "Ann",
+        "score": 5000,
+        "rule_version": 0,
+        "excluded_share": 0,
+        "timestamp": 1000
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "7"
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    }
+  ],
+  "expect": [
+    {
+      "ok": false,
+      "code": "UNKNOWN_RULE_VERSION"
+    },
+    {
+      "ok": false,
+      "code": "UNKNOWN_RULE_VERSION"
+    },
+    {
+      "ok": false,
+      "code": "UNKNOWN_RULE_VERSION"
+    },
+    {
+      "ranking": []
+    },
+    {
+      "ranking": []
+    }
+  ]
+}

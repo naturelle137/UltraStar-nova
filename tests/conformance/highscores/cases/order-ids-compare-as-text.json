@@ -1,0 +1,62 @@
+{
+  "id": "order-ids-compare-as-text",
+  "kind": "assumption",
+  "group": "order",
+  "source": "usn.highscores docstring H-3: performance id ascending as text (code point order)",
+  "title": "Ids compare as text: p10 sorts before p2 on equal score and timestamp",
+  "ops": [
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p2",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "A",
+        "score": 5,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p10",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "B",
+        "score": 5,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    }
+  ],
+  "expect": [
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "p10",
+          "score": 5,
+          "partial": false
+        },
+        {
+          "performance_id": "p2",
+          "score": 5,
+          "partial": false
+        }
+      ]
+    }
+  ]
+}

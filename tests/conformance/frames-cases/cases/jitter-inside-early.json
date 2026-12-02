@@ -1,0 +1,41 @@
+{
+  "id": "jitter-inside-early",
+  "title": "second frame 0.9 ms early: inside the tolerance",
+  "kind": "assumption",
+  "group": "jitter",
+  "source": "P-2",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.0191,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.04,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": []
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "format-truncated-no-newline",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0: every line ends in a newline; a missing final newline is truncation",
+  "valid": false,
+  "violations": [
+    {
+      "line": 6,
+      "rule": "format"
+    }
+  ]
+}

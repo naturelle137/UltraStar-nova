@@ -1,0 +1,44 @@
+{
+ "id": "rdy15-classic-revalidated",
+ "title": "a changed classic entry is revalidated",
+ "rdy": [
+  "RDY-15"
+ ],
+ "kind": "spec",
+ "source": "RDY-15: a changed entry is revalidated (both directions)",
+ "events": [
+  {
+   "op": "discover_classic",
+   "valid": false,
+   "expect": {
+    "reason": "INVALID_CLASSIC",
+    "offers": [
+     "CLASSIC"
+    ],
+    "state": "classic-invalid",
+    "accepted": true
+   }
+  },
+  {
+   "op": "discover_classic",
+   "valid": true,
+   "expect": {
+    "reason": null,
+    "state": "classic-valid",
+    "accepted": true
+   }
+  },
+  {
+   "op": "discover_classic",
+   "valid": false,
+   "expect": {
+    "reason": "INVALID_CLASSIC",
+    "offers": [
+     "CLASSIC"
+    ],
+    "state": "classic-invalid",
+    "accepted": true
+   }
+  }
+ ]
+}

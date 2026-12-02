@@ -1,0 +1,37 @@
+{
+  "id": "count-skipped-on-bad-grid",
+  "title": "count is not checked when the header is invalid (rate 0)",
+  "kind": "assumption",
+  "group": "count",
+  "source": "P-3",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 0,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.02,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    },
+    "wav_duration_s": 5.0
+  },
+  "expect": {
+    "codes": [
+      "RC-FR-RATE"
+    ]
+  }
+}

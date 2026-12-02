@@ -1,0 +1,43 @@
+{
+ "id": "rdy31-missing-lyrics",
+ "title": "required lyrics absent",
+ "rdy": [
+  "RDY-31"
+ ],
+ "kind": "spec",
+ "source": "RDY-31 row: fallback-offered; MISSING_LYRICS; CLASSIC, RETRY; SUPPLY_LYRICS, LYRICS_FREE",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "MISSING_LYRICS",
+   "expect": {
+    "reason": "MISSING_LYRICS",
+    "offers": [
+     "CLASSIC",
+     "RETRY",
+     "SUPPLY_LYRICS",
+     "LYRICS_FREE"
+    ],
+    "playable": false,
+    "state": "fallback-offered",
+    "accepted": true
+   }
+  }
+ ]
+}

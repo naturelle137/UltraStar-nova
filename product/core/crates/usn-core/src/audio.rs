@@ -1,0 +1,183 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! Audio output driving the audio clock. Two drivers: the `null` driver (a real-time thread that
+//! advances the clock without a device; for CI and headless runs, no audio is heard) and, with
+//! feature `device`, a cpal output stream (the real device). The backend name is part of the
+//! state query so a measurement can never silently use the wrong one.
+
+use crate::clock::AudioClock;
+use crate::platform::monotonic_ns;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::thread::JoinHandle;
+use std::time::Duration;
+
+pub const RATE: u32 = 48_000;
+const NULL_CHUNK: u64 = 480; // 10 ms
+const TONE_HZ: f32 = 440.0;
+const TONE_GAIN: f32 = 0.1;
+
+/// Deterministic fixture signal (no corpus): a quiet 440 Hz sine.
+pub struct Tone {
+    phase: f32,
+    step: f32,
+}
+
+impl Tone {
+    pub fn new(rate: u32) -> Self {
+        Self { phase: 0.0, step: TONE_HZ / rate as f32 }
+    }
+
+    /// Fill interleaved `channels`-channel output.
+    pub fn fill(&mut self, out: &mut [f32], channels: usize) {
+        for frame in out.chunks_mut(channels.max(1)) {
+            let v = (self.phase * std::f32::consts::TAU).sin() * TONE_GAIN;
+            self.phase = (self.phase + self.step).fract();
+            frame.iter_mut().for_each(|s| *s = v);
+        }
+    }
+}
+
+/// A running driver; dropping it stops the output.
+pub struct Driver {
+    pub backend: &'static str,
+    /// Output device description (empty for the null driver).
+    pub device: String,
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+    #[cfg(feature = "device")]
+    _stream: Option<cpal::Stream>,
+}
+
+impl Drop for Driver {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
+/// Start the null driver: advances `clock` by 10 ms per 10 ms of monotonic time.
+pub fn start_null(clock: Arc<AudioClock>) -> Driver {
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = Arc::clone(&stop);
+    let thread = std::thread::spawn(move || {
+        let period = Duration::from_nanos(NULL_CHUNK * 1_000_000_000 / u64::from(clock.rate()));
+        let t0 = monotonic_ns();
+        let mut n = 0u64;
+        while !flag.load(Ordering::Relaxed) {
+            n += 1;
+            let due = t0 + period.as_nanos() as u64 * n;
+            let now = monotonic_ns();
+            if due > now {
+                std::thread::sleep(Duration::from_nanos(due - now));
+            } else if now - due > 2 * period.as_nanos() as u64 {
+                clock.report_xrun();
+            }
+            clock.advance(NULL_CHUNK, monotonic_ns());
+        }
+    });
+    Driver {
+        backend: "null",
+        device: String::new(),
+        stop,
+        thread: Some(thread),
+        #[cfg(feature = "device")]
+        _stream: None,
+    }
+}
+
+/// Start an output device (feature `device`): the first whose description or id contains
+/// `$USN_AUDIO_DEVICE` if set, else the default output device. Plays the in-memory `song`
+/// (decoded before start, the callback does no I/O) or the fixture tone without one.
+#[cfg(feature = "device")]
+pub fn start_device(clock: Arc<AudioClock>, song: Option<Arc<crate::wav::Pcm>>) -> Result<Driver, String> {
+    use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+    let host = cpal::default_host();
+    let wanted = std::env::var("USN_AUDIO_DEVICE").ok().filter(|w| !w.is_empty());
+    let dev = match wanted {
+        Some(w) => host
+            .output_devices()
+            .map_err(|e| e.to_string())?
+            .find(|d| {
+                let desc = d.description().map(|x| x.to_string()).unwrap_or_default();
+                let id = d.id().map(|x| x.to_string()).unwrap_or_default();
+                desc.contains(&w) || id.contains(&w)
+            })
+            .ok_or(format!("no output device matching {w:?}"))?,
+        None => host.default_output_device().ok_or("no default output device")?,
+    };
+    let device = dev.description().map(|x| x.to_string()).unwrap_or_default();
+    let cfg = dev.default_output_config().map_err(|e| e.to_string())?;
+    if cfg.sample_format() != cpal::SampleFormat::F32 {
+        return Err(format!("unsupported sample format {:?}", cfg.sample_format()));
+    }
+    let channels = usize::from(cfg.channels());
+    let rate = cfg.sample_rate();
+    let clock_rate = clock.rate();
+    if rate != clock_rate {
+        return Err(format!("device rate {rate} != clock rate {clock_rate}"));
+    }
+    if song.as_ref().is_some_and(|p| p.rate != rate) {
+        return Err(format!("song audio rate != device rate {rate}"));
+    }
+    let mut tone = Tone::new(rate);
+    let mut pos = 0u64; // source frame, owned by the callback
+    let mut last: Option<(u64, u64)> = None; // (callback ns, frames)
+    let c = Arc::clone(&clock);
+    let cx = Arc::clone(&clock);
+    let stream = dev
+        .build_output_stream(
+            cfg.config(),
+            move |out: &mut [f32], _| {
+                let now = monotonic_ns();
+                let frames = (out.len() / channels) as u64;
+                match &song {
+                    Some(pcm) => pcm.fill(pos, out, channels),
+                    None => tone.fill(out, channels),
+                }
+                pos += frames;
+                // A callback gap of more than 2.5x the previous buffer is counted as a stall.
+                if let Some((t, f)) = last {
+                    if now - t > f * 1_000_000_000 * 5 / (2 * u64::from(rate)) {
+                        c.report_xrun();
+                    }
+                }
+                last = Some((now, frames));
+                c.advance(frames, now);
+            },
+            move |_| cx.report_xrun(),
+            None,
+        )
+        .map_err(|e| e.to_string())?;
+    stream.play().map_err(|e| e.to_string())?;
+    Ok(Driver { backend: "cpal", device, stop: Arc::new(AtomicBool::new(false)), thread: None, _stream: Some(stream) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tone_is_deterministic_and_bounded() {
+        let (mut a, mut b) = (Tone::new(RATE), Tone::new(RATE));
+        let (mut x, mut y) = (vec![0.0f32; 960], vec![0.0f32; 960]);
+        a.fill(&mut x, 2);
+        b.fill(&mut y, 2);
+        assert_eq!(x, y);
+        assert!(x.iter().all(|s| s.abs() <= TONE_GAIN + 1e-6));
+        assert_eq!(x[0], x[1]); // channels carry the same sample
+    }
+
+    #[test]
+    fn null_driver_advances_clock_in_real_time() {
+        let clock = Arc::new(AudioClock::new(RATE));
+        let d = start_null(Arc::clone(&clock));
+        std::thread::sleep(Duration::from_millis(300));
+        drop(d);
+        let f = clock.read(monotonic_ns()).frames;
+        // ~300 ms = 14400 frames; generous bounds, this is a smoke test not a timing claim
+        assert!((9_600..=19_200).contains(&f), "frames {f}");
+    }
+}

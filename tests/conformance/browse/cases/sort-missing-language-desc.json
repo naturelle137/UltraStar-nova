@@ -1,0 +1,44 @@
+{
+ "id": "sort-missing-language-desc",
+ "rule": "sort",
+ "kind": "assumption",
+ "source": "prototype assumption (libbrowse docstring): an entry with a missing value sorts last in both directions (blank or whitespace text, null or non-integer year)",
+ "input": {
+  "entries": [
+   {
+    "path": "p1",
+    "title": null,
+    "artist": null,
+    "year": null,
+    "language": "Fr"
+   },
+   {
+    "path": "p2",
+    "title": null,
+    "artist": null,
+    "year": null,
+    "language": null
+   },
+   {
+    "path": "p3",
+    "title": null,
+    "artist": null,
+    "year": null,
+    "language": "De"
+   }
+  ],
+  "field": "language",
+  "desc": true,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "p1",
+    "p3",
+    "p2"
+   ]
+  }
+ ]
+}

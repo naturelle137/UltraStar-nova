@@ -1,0 +1,16 @@
+{
+ "id": "tl-k2-intro-zero-line-early",
+ "title": "No intro; line 1 shown 300 ms before the audio starts",
+ "kind": "spec",
+ "group": "tl-k2",
+ "source": "metrics.md TL-K2: position reaches d_intro = 0 at t_play",
+ "op": "tl_k2",
+ "covers": ["TL-K2", "TL-K2.raw"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":500,"kind":"t_sel","song":"DS-A","rep":1},
+  {"t_ms":600,"kind":"line_shown","line":1,"first_note_ms":0},
+  {"t_ms":900,"kind":"t_play"}
+ ],
+ "expect": {"valid": true, "sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": 400, "tl_k2_raw_ms": 400}]}
+}

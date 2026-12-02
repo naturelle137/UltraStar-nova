@@ -21,6 +21,7 @@ import json
 import math
 import random
 import shutil
+import subprocess
 import sys
 import wave
 from pathlib import Path
@@ -66,6 +67,39 @@ def _wav_duration(path: Path) -> float | None:
             return round(w.getnframes() / w.getframerate(), 3)
     except (wave.Error, EOFError, ZeroDivisionError, OSError):
         return None
+
+
+PROBE_TIMEOUT_S = 30
+
+
+def _probe_duration(path: Path) -> float | None:
+    """Container duration via host ffprobe; None if missing, failing or nonsensical."""
+    try:
+        p = subprocess.run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "json",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=PROBE_TIMEOUT_S,
+            check=True,
+        )
+        d = float(json.loads(p.stdout)["format"]["duration"])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return None
+    return round(d, 3) if math.isfinite(d) and d > 0 else None
+
+
+def _audio_duration(path: Path) -> float | None:
+    d = _wav_duration(path)
+    return d if d is not None else _probe_duration(path)
 
 
 def _reason(code: str, line: int | None = None) -> dict:
@@ -125,7 +159,7 @@ def _audio(root: Path, folder: Path, name: str, rec: dict) -> None:
         rec["reasons"].append(_reason("RC-MAN-AUDIO-UNREADABLE"))
         return
     rec["audio"] = path.relative_to(root.resolve()).as_posix()
-    rec["audio_duration_s"] = _wav_duration(path)
+    rec["audio_duration_s"] = _audio_duration(path)
     if rec["audio_duration_s"] is None:
         rec["reasons"].append(_reason("RC-MAN-DURATION-UNKNOWN"))
 
@@ -236,8 +270,11 @@ def _draw(cells: dict[str, list[dict]], k: dict[str, int], seed: int, proc: str)
     return chosen
 
 
-def select_gate(recs: list[dict], seed: int, size: int = GATE_SIZE) -> dict:
-    pool = eligible(recs)
+def select_gate(
+    recs: list[dict], seed: int, size: int = GATE_SIZE, exclude: frozenset[str] = frozenset()
+) -> dict:
+    """`exclude`: ids with a flagged/unknown GAP/BPM reference (usn.refscreen), never selected."""
+    pool = [r for r in eligible(recs) if r["id"] not in exclude]
     cells = _cells(pool, (duration_class, decade, tempo_class))
     k = allocate({c: len(v) for c, v in cells.items()}, size)
     ids = sorted(r["id"] for r in _draw(cells, k, seed, GATE_PROCEDURE))
@@ -312,7 +349,16 @@ def _cmd_manifest(a) -> dict:
 def _cmd_select(a) -> dict:
     recs, sha = load_manifest(_manifest_path(a))
     if a.cmd == "gate-c":
-        sel, proc, name = select_gate(recs, a.seed), GATE_PROCEDURE, f"gate-c-{a.version}"
+        bad = frozenset()
+        if a.refscreen:
+            from usn import refscreen  # noqa: PLC0415  (refscreen imports this module)
+
+            bad = frozenset(refscreen.not_ok_ids(a.refscreen))
+        sel, proc, name = (
+            select_gate(recs, a.seed, exclude=bad),
+            GATE_PROCEDURE,
+            f"gate-c-{a.version}",
+        )
         if len(sel["ids"]) < GATE_SIZE:
             raise CorpusError(f"only {len(sel['ids'])} eligible songs, need {GATE_SIZE}")
     else:
@@ -338,17 +384,20 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--version", type=_version, required=True)
         s.add_argument("--seed", type=int, required=True)
         s.add_argument("--manifest", type=Path, help="default $USN_WORK_DIR/manifests/corpus.jsonl")
+        if name == "gate-c":
+            s.add_argument("--refscreen", type=Path, help="refscreen-vN.json; flagged/unknown out")
         if name == "split":
             s.add_argument("--ids", type=Path, help="DS-CUR id list (whitespace separated)")
     sc = sub.add_parser("screen", help="DS-CUR structural screening (SP-C3); freezes cur-vN.json")
     sc.add_argument("--version", type=_version, required=True, help="frozen screen-vN.toml")
     sc.add_argument("--manifest", type=Path, help="default $USN_WORK_DIR/manifests/corpus.jsonl")
+    sc.add_argument("--refscreen", type=Path, help="refscreen-vN.json; flagged/unknown excluded")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "screen":
             from usn import screen  # noqa: PLC0415  (screen imports this module)
 
-            out = screen.run(a.version, _manifest_path(a))
+            out = screen.run(a.version, _manifest_path(a), a.refscreen)
         else:
             out = _cmd_manifest(a) if a.cmd == "manifest" else _cmd_select(a)
     except PathError as e:

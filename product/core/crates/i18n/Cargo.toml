@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-i18n"
+version = "0.1.0"
+edition = "2021"
+description = "Locale formatting (decimal, percent, duration, date) and message lookup for the UltraStar nova core (DR-IF15); std only, no I/O"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_i18n"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-i18n"
+path = "src/main.rs"
+
+[dependencies]

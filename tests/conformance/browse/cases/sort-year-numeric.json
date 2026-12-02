@@ -1,0 +1,44 @@
+{
+ "id": "sort-year-numeric",
+ "rule": "sort",
+ "kind": "spec",
+ "source": "ML-C7 browse/sort; years order numerically (999 before 1000), not as text",
+ "input": {
+  "entries": [
+   {
+    "path": "a",
+    "title": null,
+    "artist": null,
+    "year": 1000,
+    "language": null
+   },
+   {
+    "path": "b",
+    "title": null,
+    "artist": null,
+    "year": 999,
+    "language": null
+   },
+   {
+    "path": "c",
+    "title": null,
+    "artist": null,
+    "year": 20,
+    "language": null
+   }
+  ],
+  "field": "year",
+  "desc": false,
+  "page": 10,
+  "ops": []
+ },
+ "expected": [
+  {
+   "view": [
+    "c",
+    "b",
+    "a"
+   ]
+  }
+ ]
+}

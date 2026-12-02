@@ -1,0 +1,177 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Presentation only: state and logic live in the Rust core (UsnApp); every user-facing string
+# comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
+extends Control
+
+const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY"}
+const ITEM_KEYS := {
+	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
+	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK",
+}
+const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
+const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
+const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING", "error": "HINT_SONG_ERROR"}
+const Highway := preload("res://highway.gd")
+const SongListScene := preload("res://library/songlist.tscn")
+const KEY_TITLE := "APP_TITLE"
+const KEY_FOLDER_NONE := "FOLDER_NONE"
+const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
+const KEY_CLOCK := "CLOCK_LINE"
+const KEY_SONGS_HINT := "SONGS_HINT"
+const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
+const COLOR_FOCUS := Color(1.0, 0.85, 0.2)
+const COLOR_NORMAL := Color(0.9, 0.9, 0.95)
+
+var app: UsnApp
+var title_label := Label.new()
+var screen_label := Label.new()
+var items_box := VBoxContainer.new()
+var hint_label := Label.new()
+var clock_label := Label.new()
+var highway := Highway.new()
+var song_list := SongListScene.instantiate()
+var shown_screen := ""
+var folder_dialog: FileDialog
+
+
+func _ready() -> void:
+	app = UsnApp.new()
+	add_child(app)
+	var args := OS.get_cmdline_user_args()
+	app.configure(args)
+	TranslationServer.set_locale(app.locale())
+	var column := VBoxContainer.new()
+	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	column.grow_vertical = Control.GROW_DIRECTION_BOTH
+	title_label.add_theme_font_size_override("font_size", 40)
+	screen_label.add_theme_font_size_override("font_size", 28)
+	for n in [title_label, screen_label, items_box, song_list, hint_label, clock_label]:
+		column.add_child(n)
+	add_child(column)
+	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	highway.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	highway.visible = false
+	add_child(highway)
+	var hz := DisplayServer.screen_get_refresh_rate()
+	if hz > 0.0:
+		app.set_refresh_hz(hz)
+	RenderingServer.frame_post_draw.connect(app.presented)
+	for a in args:
+		if a.begins_with("--usn-measure="):
+			# the measurement run walks the normal user flow: select "play", then start
+			app.input("select", "")
+			app.input("start", "")
+	_refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo() or not event.is_pressed():
+		return
+	if event.is_action("ui_down"):
+		app.input("navigate", "down")
+	elif event.is_action("ui_up"):
+		app.input("navigate", "up")
+	elif event.is_action("ui_page_down"):
+		app.input("page", "down")
+	elif event.is_action("ui_page_up"):
+		app.input("page", "up")
+	elif event.is_action("ui_focus_next"):
+		app.input("sort", "")
+	elif event.is_action("ui_cancel"):
+		app.input("abort", "")
+	elif event.is_action("ui_accept"):
+		if app.screen() == "play":
+			app.input("start", "")
+		else:
+			app.input("select", "")
+
+
+func _process(_delta: float) -> void:
+	var finished: bool = app.tick()
+	for effect in app.take_effects():
+		if effect.begins_with("locale:"):
+			TranslationServer.set_locale(effect.substr(7))
+		elif effect == "pick-folder":
+			_pick_folder()
+		elif effect == "quit":
+			finished = true
+	_refresh()
+	_song_frame()
+	if DisplayServer.get_name() == "headless":
+		app.presented()  # nothing is drawn headless; the refreshed state counts as presented
+	if finished:
+		app.shutdown()
+		get_tree().quit()
+
+
+# The timeline frame for this render frame comes from the Rust core at the audio clock time.
+func _song_frame() -> void:
+	var f: String = app.frame_json()
+	if f.is_empty():
+		if not (app.song_loaded() and app.screen() == "play"):
+			highway.clear()  # on the play screen the last frame stays after the end of the song
+		return
+	highway.show_frame(JSON.parse_string(f))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		shown_screen = ""
+
+
+func _refresh() -> void:
+	var screen: String = app.screen()
+	title_label.text = tr(KEY_TITLE)
+	screen_label.text = tr(SCREEN_KEYS[screen])
+	var items: PackedStringArray = app.items()
+	var rebuild := screen != shown_screen or items_box.get_child_count() != items.size()
+	if rebuild:
+		for c in items_box.get_children():
+			items_box.remove_child(c)
+			c.queue_free()
+		for id in items:
+			var l := Label.new()
+			l.add_theme_font_size_override("font_size", 24)
+			items_box.add_child(l)
+		shown_screen = screen
+	for i in items.size():
+		var l: Label = items_box.get_child(i)
+		if items[i] == "locale":
+			l.text = tr(ITEM_KEYS[items[i]]) % tr(LOCALE_KEYS[app.locale()])
+		elif items[i] == "folder":
+			var f: String = app.folder()
+			l.text = tr(ITEM_KEYS[items[i]]) % (f if f != "" else tr(KEY_FOLDER_NONE))
+		else:
+			l.text = tr(ITEM_KEYS[items[i]])
+		l.add_theme_color_override("font_color", COLOR_FOCUS if i == app.focus() else COLOR_NORMAL)
+	var on_songs := screen == "songs"
+	song_list.visible = on_songs
+	if on_songs:
+		song_list.show_state(JSON.parse_string(app.songs_json()))
+	var has_song: bool = app.song_loaded() or app.song_error() != ""
+	var state := "playing" if app.playing() else "idle"
+	if app.song_error() != "":
+		state = "error"
+	var hint_key: String = SONG_HINT_KEYS[state] if has_song else HINT_KEYS[state]
+	hint_label.text = tr(hint_key) if screen == "play" else ""
+	if on_songs:
+		hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING)
+	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
+	# on the play screen with a song the menu column gives way to the highway
+	highway.visible = screen == "play" and app.song_loaded()
+	for n in [title_label, screen_label, hint_label, clock_label]:
+		n.visible = not highway.visible
+
+
+func _pick_folder() -> void:
+	if folder_dialog == null:
+		folder_dialog = FileDialog.new()
+		folder_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+		folder_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		folder_dialog.use_native_dialog = true
+		folder_dialog.dir_selected.connect(app.choose_folder)
+		add_child(folder_dialog)
+	folder_dialog.title = tr(KEY_FOLDER_DIALOG)
+	folder_dialog.popup_centered_ratio(0.6)

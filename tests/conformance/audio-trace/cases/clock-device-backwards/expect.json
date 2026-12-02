@@ -1,0 +1,13 @@
+{
+  "id": "clock-device-backwards",
+  "kind": "assumption",
+  "rule": "clock",
+  "source": "audiocontract docstring: device time never decreases (one master clock, DR-IF06); the discontinuity event keeps this case to one violation",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "clock"
+    }
+  ]
+}

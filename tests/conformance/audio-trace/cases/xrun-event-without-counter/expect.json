@@ -1,0 +1,13 @@
+{
+  "id": "xrun-event-without-counter",
+  "kind": "assumption",
+  "rule": "xrun",
+  "source": "audiocontract docstring: xrun events must accompany counter increments, so the pair is symmetric",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "xrun"
+    }
+  ]
+}

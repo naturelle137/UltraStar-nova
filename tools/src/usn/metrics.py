@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""usn.metrics: SP-K1 (a) VLI, SP-K2, SP-K3, SP-K4 exactly per their KPI blocks (WP-M1-17);
+"""usn.metrics: SP-K1 (a) VLI, SP-K2..SP-K7 exactly per their KPI blocks (WP-M1-17);
 TL-K4.S and TL-K3.S on live-pitch frame streams (WP-M1-42).
 
 Definitions: docs/strategy/metrics.md §6.2 (KPI blocks, common rules for SP-K2..K5).
@@ -23,6 +23,7 @@ import functools
 import math
 import random
 import statistics
+import unicodedata
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -34,6 +35,9 @@ KPI_VERSIONS = {
     "SP-K2": 1,
     "SP-K3": 1,
     "SP-K4": 1,
+    "SP-K5": 1,
+    "SP-K6": 1,
+    "SP-K7": 1,
     "TL-K3": 1,
     "TL-K4": 1,
 }  # block `version` in metrics.md
@@ -55,10 +59,6 @@ TLK3S_MATCH_WINDOW_S = 0.25  # a detected onset pairs with a true onset within t
 # SP-K1 (a): the block fixes the median over reference-note frames of the harmonic salience
 # difference in dB; the frame analysis is not specified there [PROPOSAL].
 VLI_PARAMS = {"frame_s": 0.04, "hop_s": 0.05, "harmonics": 4, "window": "hann", "floor": 1e-12}
-
-
-class MetricNotImplementedError(NotImplementedError):
-    """SP-K5..SP-K7 are hooks: they fail loudly rather than return a number."""
 
 
 def stamp(kpi: str, **params) -> dict:
@@ -595,15 +595,205 @@ def sp_k1_vli_files(ref: Sequence[dict], mix_wav: Path, accompaniment_wav: Path)
     return sp_k1_vli(ref, mix, acc, rate)
 
 
-# ---------------------------------------------------------------- hooks
-def _hook(kpi: str):
-    def fail(*_a, **_k):
-        raise MetricNotImplementedError(f"{kpi} is not implemented (hook, WP-M1-17)")
+# ---------------------------------------------------------------- SP-K5
+def normalise_text(text: str) -> str:
+    """SP-K5 normalisation: lower case, punctuation and hyphen/syllable separators ("-", "~")
+    removed (syllables join), whitespace collapsed; numerals stay as written."""
+    kept = "".join(
+        c for c in text.lower() if c not in "-~" and not unicodedata.category(c).startswith("P")
+    )
+    return " ".join(kept.split())
 
-    fail.__name__ = kpi.lower().replace("-", "_")
-    return fail
+
+def _edit_distance(a: Sequence, b: Sequence) -> int:
+    prev = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        cur = [i]
+        for j, y in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
+        prev = cur
+    return prev[-1]
 
 
-sp_k5 = _hook("SP-K5")
-sp_k6 = _hook("SP-K6")
-sp_k7 = _hook("SP-K7")
+def sp_k5_song(ref: str, hyp: str) -> dict:
+    """WER (words) and CER (characters incl. single spaces) of one song; None for an empty
+    normalised reference (no denominator)."""
+    r, h = normalise_text(ref), normalise_text(hyp)
+    rw, hw = r.split(), h.split()
+    return {
+        "ref_words": len(rw),
+        "ref_chars": len(r),
+        "wer": _edit_distance(rw, hw) / len(rw) if rw else None,
+        "cer": _edit_distance(r, h) / len(r) if r else None,
+    }
+
+
+def sp_k5(songs: Sequence[dict]) -> dict:
+    """Aggregate over songs `{"id", "language", "ref", "hyp"}` (text), macro per language. The
+    F anchor (SP-K4 F on recognised text) and Q (TH-X) are not judged here."""
+    per = {s["id"]: sp_k5_song(s["ref"], s["hyp"]) | {"language": s["language"]} for s in songs}
+    by_lang = {}
+    for lang in sorted({p["language"] for p in per.values()}):
+        rows = [p for p in per.values() if p["language"] == lang]
+        by_lang[lang] = {
+            "songs": len(rows),
+            "wer": macro([p["wer"] for p in rows]),
+            "cer": macro([p["cer"] for p in rows]),
+        }
+    return {
+        "stamp": stamp("SP-K5", normalisation="lower,-punct,-hyphen/~,collapse-ws"),
+        "per_song": per,
+        "per_language": by_lang,
+        "judged": False,
+    }
+
+
+# ---------------------------------------------------------------- SP-K6
+def _ranks(values: Sequence[float]) -> list[float]:
+    """Average ranks (ties share the mean of their positions)."""
+    order = sorted(range(len(values)), key=values.__getitem__)
+    ranks = [0.0] * len(values)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            ranks[order[k]] = (i + j) / 2 + 1
+        i = j + 1
+    return ranks
+
+
+def spearman(x: Sequence[float], y: Sequence[float]) -> float | None:
+    """Spearman rho (Pearson on average ranks); None for n < 2 or a constant series."""
+    if len(x) < 2:
+        return None
+    rx, ry = _ranks(x), _ranks(y)
+    mx, my = sum(rx) / len(rx), sum(ry) / len(ry)
+    sxx = sum((a - mx) ** 2 for a in rx)
+    syy = sum((b - my) ** 2 for b in ry)
+    if sxx == 0 or syy == 0:
+        return None
+    return sum((a - mx) * (b - my) for a, b in zip(rx, ry, strict=True)) / math.sqrt(sxx * syy)
+
+
+def _k6r_stats(auto: Sequence[float], classic: Sequence[float]) -> dict:
+    delta = [a - c for a, c in zip(auto, classic, strict=True)]
+    return {
+        "bias": sum(delta) / len(delta) if delta else None,
+        "sd": statistics.stdev(delta) if len(delta) > 1 else None,
+        "rho": spearman(auto, classic),
+    }
+
+
+def sp_k6_s(ratios: Sequence[float]) -> dict:
+    """SP-K6.S: per-song perfect-performance score ratios -> median and 10th percentile."""
+    return {
+        "stamp": stamp("SP-K6", part="S"),
+        "n": len(ratios),
+        "median": statistics.median(ratios) if ratios else None,
+        "p10": _percentile(ratios, 0.10),
+    }
+
+
+def sp_k6_r(
+    auto: Sequence[float],
+    classic: Sequence[float],
+    sigma_take: float | None = None,
+    rho_take: float | None = None,
+) -> dict:
+    """SP-K6.R on paired scores (% of max score) of the same performances: bias = mean delta
+    (auto - classic), SD(delta) (sample), Spearman rho. Bootstrap over performances (seeded;
+    resamples where a statistic is undefined are skipped for that statistic).
+    F (SD <= 2 sigma, |bias| <= 1 sigma; point estimates) and Q (SD <= 1 sigma, |bias| <= 0.5
+    sigma, rho >= rho_take; one-sided 95 % bounds, KPI-G06) are judged only when sigma_take and
+    (for Q) rho_take are given; an undefined statistic is never judged (None)."""
+    if len(auto) != len(classic):
+        raise ValueError("auto and classic scores must pair up")
+    n = len(auto)
+    point = _k6r_stats(auto, classic)
+    rng = random.Random(BOOTSTRAP["seed"])
+    draws = []
+    for _ in range(BOOTSTRAP["resamples"] if n else 0):
+        idx = [rng.randrange(n) for _ in range(n)]
+        draws.append(_k6r_stats([auto[i] for i in idx], [classic[i] for i in idx]))
+
+    def bound(key: str, q: float) -> float | None:
+        vals = [d[key] for d in draws if d[key] is not None]
+        return _percentile(vals, q) if vals else None
+
+    bounds = {
+        "bias_lo": bound("bias", 0.05),
+        "bias_hi": bound("bias", 0.95),
+        "sd_hi": bound("sd", 0.95),
+        "rho_lo": bound("rho", 0.05),
+    }
+
+    def le(value: float | None, limit: float) -> bool | None:
+        return None if value is None else value <= limit + EPS
+
+    def both(*checks: bool | None) -> bool | None:
+        return None if None in checks else all(checks)
+
+    f = q = None
+    if sigma_take is not None:
+        abs_bias = None if point["bias"] is None else abs(point["bias"])
+        f = both(le(point["sd"], 2 * sigma_take), le(abs_bias, sigma_take))
+        if rho_take is not None:
+            worst = (
+                None
+                if bounds["bias_lo"] is None or bounds["bias_hi"] is None
+                else max(abs(bounds["bias_lo"]), abs(bounds["bias_hi"]))
+            )
+            rho_ok = None if bounds["rho_lo"] is None else bounds["rho_lo"] >= rho_take - EPS
+            q = both(le(bounds["sd_hi"], sigma_take), le(worst, 0.5 * sigma_take), rho_ok)
+    return {
+        "stamp": stamp("SP-K6", part="R", sigma_take=sigma_take, rho_take=rho_take),
+        "n": n,
+        **point,
+        "bounds95_one_sided": bounds,
+        "ci95_bias": bootstrap_ci([a - c for a, c in zip(auto, classic, strict=True)]),
+        "f_holds": f,
+        "q_holds": q,
+    }
+
+
+# ---------------------------------------------------------------- SP-K7
+READY_VERDICTS = ("playable", "playable-reduced")
+NOT_READY_VERDICTS = ("fallback", "failed")
+
+
+def _share(k: int, n: int) -> dict:
+    return {"k": k, "n": n, "value": k / n if n else None, "ci95": wilson(k, n)}
+
+
+def sp_k7(songs: Sequence[dict]) -> dict:
+    """Songs `{"id", "verdict", "ap"}` (verdict in playable / playable-reduced / fallback /
+    failed; ap = oracle bool). FR = P(not AP | ready), MR = P(not ready | AP), B = P(not AP),
+    verdict shares, all with Wilson bounds; zero denominators are None. F: upper FR bound < B
+    (None if undefined). Q is TH-X: never judged."""
+    for s in songs:
+        if s["verdict"] not in READY_VERDICTS + NOT_READY_VERDICTS:
+            raise ValueError(f"unknown readiness verdict {s['verdict']!r}")
+    n = len(songs)
+    ready = [s for s in songs if s["verdict"] in READY_VERDICTS]
+    ap = [s for s in songs if s["ap"]]
+    fr = _share(sum(not s["ap"] for s in ready), len(ready))
+    mr = _share(sum(s["verdict"] in NOT_READY_VERDICTS for s in ap), len(ap))
+    base = _share(n - len(ap), n)
+    f = None
+    if fr["ci95"] is not None and base["value"] is not None:
+        f = fr["ci95"][1] < base["value"]
+    return {
+        "stamp": stamp("SP-K7"),
+        "n": n,
+        "verdict_shares": {
+            v: _share(sum(s["verdict"] == v for s in songs), n)
+            for v in READY_VERDICTS + NOT_READY_VERDICTS
+        },
+        "fr": fr,
+        "mr": mr,
+        "b": base,
+        "f_holds": f,
+        "q_judged": False,
+    }

@@ -1,0 +1,14 @@
+{
+ "id": "reject-onset-missing-pos",
+ "title": "onset_detected without pos_ms",
+ "kind": "spec",
+ "group": "kind-reject",
+ "source": "schema-v0.json $defs/onset_detected",
+ "op": "validate",
+ "covers": ["onset_detected"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"onset_detected"}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-settings"
+version = "0.1.0"
+edition = "2021"
+description = "Settings store with safe persistence for the UltraStar nova core (DR-SUB09, DR-IF10); std only"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_settings"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-settings"
+path = "src/main.rs"
+
+[dependencies]

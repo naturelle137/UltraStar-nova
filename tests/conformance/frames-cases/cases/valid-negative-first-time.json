@@ -1,0 +1,41 @@
+{
+  "id": "valid-negative-first-time",
+  "title": "delay 0.05 > period 0.02: t = -0.03, -0.01, 0.01",
+  "kind": "assumption",
+  "group": "valid",
+  "source": "P-1",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.05,
+      "frames": [
+        {
+          "t_s": -0.03,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": -0.01,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        },
+        {
+          "t_s": 0.01,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 0.5,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "codes": []
+  }
+}

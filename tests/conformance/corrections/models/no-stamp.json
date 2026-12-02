@@ -1,0 +1,73 @@
+{
+ "schema": "usn.song-model/0",
+ "metadata": {
+  "title": "T",
+  "artist": null,
+  "language": null,
+  "year": null,
+  "genre": null
+ },
+ "media": {
+  "audio": "a.wav",
+  "accompaniment": null,
+  "video": null,
+  "cover": null
+ },
+ "timing": {
+  "bpm": 120.0,
+  "beat_s": 0.125,
+  "gap_s": 1.0,
+  "start_s": null,
+  "end_s": 3,
+  "video_gap_s": null,
+  "preview_start_s": null,
+  "medley": null
+ },
+ "voices": [
+  {
+   "id": "P1",
+   "lines": [
+    {
+     "notes": [
+      {
+       "start_s": 1.0,
+       "duration_s": 0.25,
+       "start_beat": 0,
+       "duration_beat": 2,
+       "pitch": 60,
+       "kind": "normal",
+       "text": "la",
+       "confidence": null
+      },
+      {
+       "start_s": 1.5,
+       "duration_s": 0.25,
+       "start_beat": 4,
+       "duration_beat": 2,
+       "pitch": 62,
+       "kind": "normal",
+       "text": "la",
+       "confidence": null
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "start_s": 1.0,
+   "end_s": 1.75,
+   "reduction": "no-notes"
+  }
+ ],
+ "provenance": {
+  "origin": "classic",
+  "stamp": "",
+  "source": {
+   "format": "ultrastar-txt",
+   "format_version": "1.0.0",
+   "encoding": "utf-8"
+  }
+ }
+}

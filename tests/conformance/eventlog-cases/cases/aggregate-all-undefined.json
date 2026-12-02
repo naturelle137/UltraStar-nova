@@ -1,0 +1,11 @@
+{
+ "id": "aggregate-all-undefined",
+ "title": "No defined value: no median and no p90",
+ "kind": "assumption",
+ "group": "aggregate",
+ "source": "metrics.md TL-K2 unit and KPI-G09; undefined handling is a prototype assumption",
+ "op": "aggregate",
+ "covers": ["aggregate"],
+ "input": {"sessions": [{"song": "DS-A", "rep": 1, "tl_k2_ms": null, "tl_k2_raw_ms": null}, {"song": "DS-A", "rep": 2, "tl_k2_ms": null, "tl_k2_raw_ms": null}]},
+ "expect": {"n_sessions": 2, "n_defined": 0, "tl_k2": null, "tl_k2_raw": null}
+}

@@ -1,0 +1,8 @@
+{
+  "id": "valid-pause-resume",
+  "kind": "assumption",
+  "rule": null,
+  "source": "audiocontract docstring: pause keeps position fixed; the pause/resume sample ends the interval and flips the state for the next (prototype assumption)",
+  "valid": true,
+  "violations": []
+}

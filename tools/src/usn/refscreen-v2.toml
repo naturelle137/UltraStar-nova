@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Reference GAP/BPM plausibility screen parameters, pitch-class method (SP-C3, ADR-0012). FROZEN: a
+# change is a new file refscreen-vN.toml, never an edit (tests pin the sha256). Replaces the v1
+# method for real mixes: v1 (RMS onset novelty) found no evidence in any of 525 corpus songs
+# because drums/instruments, not vocals, dominate the mix onsets. v2 correlates the notes' pitch
+# classes with the mix's vocal-band chroma. Calibrated on synthetic positive, negative and
+# ambiguous songs (tests/test_refscreen.py) and on the chance level of real-mix statistics only
+# (z of the corpus reference-vs-audio correlation, never candidate or player output).
+# All values are [PROPOSAL] (hoshin-song-processing.md SP-C3: screening criteria).
+procedure = "refscreen/2"
+
+[audio]
+nfft = 8192                # STFT size (2.7 Hz bins at 22.05 kHz: resolves semitones above ~150 Hz)
+hop_s = 0.025              # chroma frame step
+fmin_hz = 200.0            # vocal band
+fmax_hz = 1000.0
+compress = 30.0            # log1p(compress * magnitude)
+trend_s = 2.0              # per-class moving average removed
+
+[search]
+offset_max_s = 20.0
+declared_tol_s = 0.25      # |offset| up to this counts as "the declared GAP" (reference sloppiness)
+gap_min_offset_s = 1.0     # a GAP alternative must lie at least this far out (shoulder of the declared peak, set by note length, is the same hypothesis)
+scales = [0.5, 0.6667, 0.75, 0.8, 0.9, 1.25, 1.3333, 1.5, 2.0]
+fine_scale_max = 0.06
+fine_scale_step = 0.0025
+scale_tol = 0.01           # |scale - 1| up to this counts as "the declared BPM" (smear of the same peak)
+
+[verdict]
+min_notes = 20
+min_audio_s = 10.0
+z_min = 8.0
+alt_ratio = 1.5
+alt_margin = 2.0

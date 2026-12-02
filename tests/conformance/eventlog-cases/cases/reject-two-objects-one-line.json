@@ -1,0 +1,14 @@
+{
+ "id": "reject-two-objects-one-line",
+ "title": "Two objects on one line",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "eventlog/README.md format: one object per line",
+ "op": "validate",
+ "covers": ["EL-NEWLINE"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  "{\"t_ms\":10,\"kind\":\"t_play\"}{\"t_ms\":11,\"kind\":\"t_play\"}"
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

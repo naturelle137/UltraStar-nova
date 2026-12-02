@@ -45,16 +45,16 @@ work_packages:
   backlog_next_action: Deliver per milestone-01.md §4.2 WP-M1-01.
   body: |
     ### Goal / outcome
-    The CEO receives one compact bundle with every H1 owner input; each item states its reversible default, so only corpus credits wait (OQ-03).
+    The CEO receives one compact bundle with every H1 owner input; each item states its reversible default, with corpus analysis and evaluation permitted (ADR-0012).
 
     Full WP (deliverables, experiment fields, host/corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-01.md §4.2 WP-M1-01 (authoritative).
 
     ### Traceability IDs
-    WP-M1-01 / DR-N32 / GOV-OB1 (a) / GOV-HQ4 / GOV-H7 / GOV-T2 / SR §6.1 / OQ-03 / OQ-13 / OQ-25 / OQ-26 / R-23
+    WP-M1-01 / DR-N32 / GOV-OB1 (a) / GOV-HQ4 / GOV-H7 / GOV-T2 / SR §6.1 / OQ-13 / OQ-25 / OQ-26 / R-23
 
     ### Acceptance criteria
     - Bundle file lists exactly the §3 items in GOV-T2 order, each with all GOV-T1 fields
-    - OQ-03 is marked blocking with a hold recommendation; every other item names its non-blocking default (GOV-OB3)
+    - Every remaining item names its non-blocking default (GOV-OB3)
     - Agent-derived owner tasks (OQ-18, OQ-20, OQ-21, recordings) are not asked (GOV-HQ4)
     - GOV-H7 is presented as a CEO decision with default 'no directive change'
     - Decision issue exists with labels decision + hq:hold; escalation id and issue link are in the PR handover
@@ -342,16 +342,15 @@ work_packages:
   title: Measure classic corpus coverage (ML-F4) and freeze gate-c/v1
   labels:
   - work-package
-  - hq:hold
   hq_kind: qa
   priority: P0
   critical: true
   priority_rank_in_project: 7
   depends_on:
   - WP-M1-12
-  delivery: cto-enqueue
-  backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-14 once WP-M1-12 are merged and OQ-03 is answered; PR uses Refs #N; cto closes the issue after merge.'
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     Parse coverage and the variant catalogue are known before DS-CUR screening; DS-GATE-C is frozen.
@@ -364,17 +363,17 @@ work_packages:
     ### Acceptance criteria
     - Manifest covers every song folder under USN_CORPUS_DIR; every failure has a catalogued reason (new reasons -> follow-up issue)
     - Report: KPI-G42 stamps, no lyrics or per-song text; states that the 10 s playback smoke check is replaced by decode + structural checks until a product exists
-    - gate-c/v1 frozen with seed and procedure version
+    - gate-c/v1 frozen with seed and procedure version after #269, #270 and #271 merge; classify both RC-TXT-NOTE-ORDER cases without editing corpus files; exclude flagged or unknown GAP/BPM references pending independent resolution
 
     ### HQ job kind
-    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    qa  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
-    - WP-M1-12 (GitHub blocked-by)
-    - Owner input: OQ-03 (blocking; asked in OB-01; on timeout the hold continues and OQ-03 is re-raised in the next bundle, GOV-ES4)
+    - WP-M1-12, #269, #270, #271 (GitHub blocked-by)
+    - Owner input: Path in HQ owner config; analysis, evaluation and training permitted for all 525 songs (ADR-0011, ADR-0012)
 
     ### Definition of ready
-    DoR status: needs OQ-03 answer (corpus path and permission scope) (checked in the plan, GOV-DOR1..5).
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
 
     ### Validation method
     GOV-RV1 + GOV-Q3; evidence ML-E2; AC-T1 row 5.
@@ -536,7 +535,6 @@ work_packages:
   title: Screen the corpus, freeze split/v1 and report harness self-consistency (ML-C23 L1/L2)
   labels:
   - work-package
-  - hq:hold
   hq_kind: qa
   priority: P0
   critical: true
@@ -546,9 +544,9 @@ work_packages:
   - WP-M1-15
   - WP-M1-17
   - WP-M1-21
-  delivery: cto-enqueue
-  backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-22 once WP-M1-14, WP-M1-15, WP-M1-17, WP-M1-21 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     The evidence baseline exists: curated subset, frozen split, empty ledger, validated harness; ML-C23 reaches L2.
@@ -563,7 +561,7 @@ work_packages:
     - No held-out data used beyond split creation (M1-R5); stored outputs allow GOV-RV2 recomputation
 
     ### HQ job kind
-    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    qa  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-14 (GitHub blocked-by)
@@ -938,17 +936,17 @@ work_packages:
   title: Compare the stack slices and draft the DR-AD01 product-stack ADR
   labels:
   - work-package
-  - hq:hold
   hq_kind: research
+  issue_kind: research
   priority: P0
   critical: true
   priority_rank_in_project: 18
   depends_on:
   - WP-M1-33
   - WP-M1-35
-  delivery: cto-enqueue
-  backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-37 once WP-M1-33, WP-M1-35 are merged and OQ-25 is answered or its 168 h default elapsed; PR uses Refs #N; cto closes the issue after merge.'
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: 'Issue puller delivers the WP per milestone-01.md; paths and integration gate in ADR-0028.'
   body: |
     ### Goal / outcome
     The product stack is decided on slice evidence, so product code (walking skeleton) can start.
@@ -960,22 +958,22 @@ work_packages:
 
     ### Acceptance criteria
     - ADR cites both slice reports, gate results TC01/TC09, ratings, OQ-25 answer or applied default, AGPL-3.0 compatibility (ADR-0001); reversibility not low (GOV-AD2)
-    - Winning slice path and product code location named for WP-M1-52
-    - SBOM/notice check of transitive runtime dependencies recorded
+    - Hybrid product paths and integration gate named in ADR-0028
+    - Slice SBOM limitations and actual product dependency obligations recorded
 
     ### HQ job kind
-    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    research
 
     ### Dependencies
     - WP-M1-33 (GitHub blocked-by)
     - WP-M1-35 (GitHub blocked-by)
-    - Owner input: OQ-25 answered or its 168 h default elapsed (OB-01)
+    - Owner input: OQ-25 answered in ADR-0028 (OB-01)
 
     ### Definition of ready
-    DoR status: needs OQ-25 answered or defaulted (checked in the plan, GOV-DOR1..5).
+    DoR status: needs OQ-25 answered in ADR-0028 (checked in the plan, GOV-DOR1..5).
 
     ### Validation method
-    GOV-RV1 + ML-E7 content; after merge the cto sends the GOV-T3 veto notice (hq escalate, recommendation 'keep the decision', --default-after 168) and writes the skeleton file paths into the WP-M1-52/54/56/57 backlog rows.
+    GOV-RV1 + ML-E7; scripts/check.sh.
 - id: WP-M1-38
   title: Specify scoring rules v0 with golden vectors and implement the scoring reference with batch interface and KPI-10 suite
   labels:
@@ -1021,7 +1019,6 @@ work_packages:
   title: Run VM-08 degradation sensitivity and derive candidate SP-K2..SP-K4 F values (DR-EX06 part)
   labels:
   - work-package
-  - hq:hold
   hq_kind: qa
   priority: P1
   critical: false
@@ -1030,9 +1027,9 @@ work_packages:
   - WP-M1-38
   - WP-M1-22
   - WP-M1-07
-  delivery: cto-enqueue
-  backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 qa WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a qa job per milestone-01.md §4.2 WP-M1-40 once WP-M1-38, WP-M1-22, WP-M1-07 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     ML-T2 F thresholds for the proxies get an evidence basis; not exit-gating (AC-T1 row 4 accepts cto-confirmed provisional values).
@@ -1046,7 +1043,7 @@ work_packages:
     - DS-DEV only (KPI-G40, M1-R5); procedure per VM-08 incl. its SP-K6.S margin hypothesis; KPI-G42 stamps; recompute possible
 
     ### HQ job kind
-    qa  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    qa  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-38 (GitHub blocked-by)
@@ -1182,7 +1179,6 @@ work_packages:
   title: Measure the ST1 baseline and pretrained separation candidates on DS-DEV and propose ML-C11 L1 (DR-EX07 L1)
   labels:
   - work-package
-  - hq:hold
   hq_kind: research
   priority: P0
   critical: true
@@ -1192,9 +1188,9 @@ work_packages:
   - WP-M1-17
   - WP-M1-29
   - WP-M1-25
-  delivery: cto-enqueue
-  backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-47 once WP-M1-22, WP-M1-17, WP-M1-29, WP-M1-25 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     ML-C11 reaches L1 with a resource profile; the SP-K1 baseline method is fixed; one admissible candidate feeds ST2/ST3-A.
@@ -1210,7 +1206,7 @@ work_packages:
     - Indicative RC-SIM runs valid (PID-in-scope); CPU-only result present; no weights committed
 
     ### HQ job kind
-    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    research  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-22 (GitHub blocked-by)
@@ -1227,7 +1223,6 @@ work_packages:
   title: Measure the ST2 transcription baseline on L1 stems and propose ML-C12 L1 (DR-EX08 L1)
   labels:
   - work-package
-  - hq:hold
   hq_kind: research
   priority: P0
   critical: true
@@ -1235,9 +1230,9 @@ work_packages:
   depends_on:
   - WP-M1-47
   - WP-M1-17
-  delivery: cto-enqueue
-  backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-49 once WP-M1-47, WP-M1-17 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     ML-C12 reaches L1: note events from stems with first SP-K2/SP-K3 values.
@@ -1251,7 +1246,7 @@ work_packages:
     - L1 met per maturity-levels.md §5 ML-C12 L1; metrics via WP-M1-17; KPI-G42 stamps; DS-DEV only
 
     ### HQ job kind
-    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    research  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-47 (GitHub blocked-by)
@@ -1266,7 +1261,6 @@ work_packages:
   title: Measure ST3-A known-lyrics alignment on L1 stems and propose ML-C13 L1 (DR-EX09 L1)
   labels:
   - work-package
-  - hq:hold
   hq_kind: research
   priority: P0
   critical: true
@@ -1274,9 +1268,9 @@ work_packages:
   depends_on:
   - WP-M1-47
   - WP-M1-17
-  delivery: cto-enqueue
-  backlog_state: hold
-  backlog_next_action: 'GOV-HQ9 research WP (label hq:hold; not counted in issue_buffer; never set issue_kind): cto enqueues a research job per milestone-01.md §4.2 WP-M1-50 once WP-M1-47, WP-M1-17 are merged; PR uses Refs #N; cto closes the issue after merge.'
+  delivery: issue-puller
+  backlog_state: planned
+  backlog_next_action: 'Deliver per milestone-01.md; PR Closes the issue; dependencies gate execution.'
   body: |
     ### Goal / outcome
     ML-C13 reaches L1: known lyrics aligned on stems with SP-K4 per language.
@@ -1290,7 +1284,7 @@ work_packages:
     - L1 met per maturity-levels.md §5 ML-C13 L1; per-language results; no lyrics in any committed file
 
     ### HQ job kind
-    research  (GOV-HQ9: label hq:hold stays; the cto enqueues the job; PR uses Refs #N)
+    research  (GOV-HQ9: delivered by the issue puller; PR uses Closes #N)
 
     ### Dependencies
     - WP-M1-47 (GitHub blocked-by)
@@ -1305,7 +1299,6 @@ work_packages:
   title: Create the product app shell with build, CI job, i18n, platform boundary, event log and test-automation interface
   labels:
   - work-package
-  - hq:hold
   hq_kind: implement
   priority: P0
   critical: true
@@ -1313,8 +1306,8 @@ work_packages:
   depends_on:
   - WP-M1-37
   delivery: issue-puller
-  backlog_state: hold
-  backlog_next_action: 'Hold (skeleton): after DR-AD01 (WP-M1-37) merges, the cto writes the file paths from the stack ADR into this row once for all skeleton WPs, removes hq:hold and sets planned; deliver per milestone-01.md §4.2 WP-M1-52.'
+  backlog_state: planned
+  backlog_next_action: 'Issue puller delivers the WP per milestone-01.md; paths and integration gate in ADR-0028.'
   body: |
     ### Goal / outcome
     Product code exists on the decided stack with a host-runnable build, platform boundary, i18n from the first string and instrumentation/scriptability from the first feature.
@@ -1328,6 +1321,7 @@ work_packages:
     - check.sh and ci-ok green incl. product build, unit and DR-IF10 contract tests; headless start/quit in CI
     - App starts on the dev-PC desktop with a catalogue-driven screen; locale switch works; no user-facing literal outside catalogues
     - OS-specific code only behind the platform layer; event schema versioned; no network socket by default (test)
+    - Build and exercise the real Godot/gdext/Rust boundary; Rust audio clock reaches a Godot scene; deterministic boundary and clock tests; host RC-SIM measurement with environment, method, results and invalid runs recorded
 
     ### HQ job kind
     implement
@@ -1336,7 +1330,7 @@ work_packages:
     - WP-M1-37 (GitHub blocked-by)
 
     ### Definition of ready
-    DoR status: needs DR-AD01 accepted and the file paths written by the cto (once for all skeleton WPs) (checked in the plan, GOV-DOR1..5).
+    DoR status: ADR-0028 accepted; paths in ADR-0028 (checked in the plan, GOV-DOR1..5).
 
     ### Validation method
     VM-01 (CI, DR-TV03); GOV-RV1 (i18n, DR-AP07 review checks).
@@ -1344,7 +1338,6 @@ work_packages:
   title: Play a classic fixture song through the product song model on the audio clock with lyrics and note highway
   labels:
   - work-package
-  - hq:hold
   hq_kind: implement
   priority: P0
   critical: true
@@ -1353,8 +1346,8 @@ work_packages:
   - WP-M1-52
   - WP-M1-11
   delivery: issue-puller
-  backlog_state: hold
-  backlog_next_action: 'Hold (skeleton): after DR-AD01 (WP-M1-37) merges, the cto writes the file paths from the stack ADR into this row once for all skeleton WPs, removes hq:hold and sets planned; deliver per milestone-01.md §4.2 WP-M1-54.'
+  backlog_state: planned
+  backlog_next_action: 'Issue puller delivers the WP per milestone-01.md; paths and integration gate in ADR-0028.'
   body: |
     ### Goal / outcome
     A DS-FIX song plays end-to-end, read only through the song model with codec behaviour pinned to the shared conformance suite, and displayed from the audio clock.
@@ -1377,7 +1370,7 @@ work_packages:
     - WP-M1-11 (GitHub blocked-by)
 
     ### Definition of ready
-    DoR status: needs DR-AD01 accepted and the file paths written by the cto (checked in the plan, GOV-DOR1..5).
+    DoR status: ADR-0028 accepted; paths in ADR-0028 (checked in the plan, GOV-DOR1..5).
 
     ### Validation method
     Conformance suite + VM-01 + scripted run log.
@@ -1385,7 +1378,6 @@ work_packages:
   title: Capture the microphone and show live pitch with the simplest classical method
   labels:
   - work-package
-  - hq:hold
   hq_kind: implement
   priority: P0
   critical: true
@@ -1394,8 +1386,8 @@ work_packages:
   - WP-M1-54
   - WP-M1-32
   delivery: issue-puller
-  backlog_state: hold
-  backlog_next_action: 'Hold (skeleton): after DR-AD01 (WP-M1-37) merges, the cto writes the file paths from the stack ADR into this row once for all skeleton WPs, removes hq:hold and sets planned; deliver per milestone-01.md §4.2 WP-M1-56.'
+  backlog_state: planned
+  backlog_next_action: 'Issue puller delivers the WP per milestone-01.md; paths and integration gate in ADR-0028.'
   body: |
     ### Goal / outcome
     Sung input is captured and shown as live pitch behind a replaceable method interface.
@@ -1417,7 +1409,7 @@ work_packages:
     - WP-M1-32 (GitHub blocked-by)
 
     ### Definition of ready
-    DoR status: needs DR-AD01 accepted and the file paths written by the cto (checked in the plan, GOV-DOR1..5).
+    DoR status: ADR-0028 accepted; paths in ADR-0028 (checked in the plan, GOV-DOR1..5).
 
     ### Validation method
     VM-01 + AT-02 run log.
@@ -1425,7 +1417,6 @@ work_packages:
   title: Close the playable loop with naive score, result screen and CI end-to-end test, and propose the skeleton L1 credits
   labels:
   - work-package
-  - hq:hold
   hq_kind: implement
   priority: P0
   critical: true
@@ -1433,8 +1424,8 @@ work_packages:
   depends_on:
   - WP-M1-56
   delivery: issue-puller
-  backlog_state: hold
-  backlog_next_action: 'Hold (skeleton): after DR-AD01 (WP-M1-37) merges, the cto writes the file paths from the stack ADR into this row once for all skeleton WPs, removes hq:hold and sets planned; deliver per milestone-01.md §4.2 WP-M1-57.'
+  backlog_state: planned
+  backlog_next_action: 'Issue puller delivers the WP per milestone-01.md; paths and integration gate in ADR-0028.'
   body: |
     ### Goal / outcome
     The first playable loop closes (song -> sing -> score -> result), is proven by a CI end-to-end test, and the walking skeleton is credited at L1.
@@ -1455,7 +1446,7 @@ work_packages:
     - WP-M1-56 (GitHub blocked-by)
 
     ### Definition of ready
-    DoR status: needs DR-AD01 accepted and the file paths written by the cto (checked in the plan, GOV-DOR1..5).
+    DoR status: ADR-0028 accepted; paths in ADR-0028 (checked in the plan, GOV-DOR1..5).
 
     ### Validation method
     VM-01 (DR-TV04) = ML-E5; GOV-V2 for the L1 credits (batch-checked at exit by GOV-RV3).

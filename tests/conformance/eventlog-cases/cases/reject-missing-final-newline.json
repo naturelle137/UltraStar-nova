@@ -1,0 +1,16 @@
+{
+ "id": "reject-missing-final-newline",
+ "title": "A complete last line without a final newline is truncation",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json x-usn-rules EL-NEWLINE",
+ "op": "validate",
+ "covers": ["EL-NEWLINE"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"t_play"},
+  {"t_ms":20,"kind":"t_play"}
+ ],
+ "final_newline": false,
+ "expect": {"valid": false, "lines": [3]}
+}

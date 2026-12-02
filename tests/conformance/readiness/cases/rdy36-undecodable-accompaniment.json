@@ -1,0 +1,43 @@
+{
+ "id": "rdy36-undecodable-accompaniment",
+ "title": "undecodable accompaniment",
+ "rdy": [
+  "RDY-36"
+ ],
+ "kind": "spec",
+ "source": "RDY-36 row: repeat with undecodable accompaniment -> failed; INCOMPLETE; no playable verdict",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "accompaniment_decodable": false,
+   "expect": {
+    "reason": "INCOMPLETE",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "state": "failed",
+    "accepted": true
+   }
+  }
+ ]
+}

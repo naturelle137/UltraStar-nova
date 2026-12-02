@@ -1,0 +1,16 @@
+{
+ "id": "accept-equal-t-ms",
+ "title": "Equal t_ms on consecutive lines are allowed",
+ "kind": "spec",
+ "group": "rule-accept",
+ "source": "eventlog/README.md t_ms never decreasing, equal values allowed",
+ "op": "validate",
+ "covers": ["EL-MONOTONIC"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":500,"kind":"t_play"},
+  {"t_ms":500,"kind":"xrun","source":"capture"},
+  {"t_ms":500,"kind":"t_sel","song":"a","rep":1}
+ ],
+ "expect": {"valid": true, "lines": []}
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "assumption",
+  "source": "presentcontract docstring: trace format v0 and PC-codes (prototype assumption S-1): no header; located at line 1",
+  "op": "validate",
+  "final_newline": false,
+  "trace_lines": [
+
+  ],
+  "expect": {"valid": false, "violations": [{"code": "PC-JSON", "line": 1}]}
+}

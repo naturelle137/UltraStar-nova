@@ -1,0 +1,13 @@
+{
+  "id": "pause-resume-wrong-event",
+  "kind": "assumption",
+  "rule": "pause-resume",
+  "source": "audiocontract docstring: playing to paused needs pause, not resume",
+  "valid": false,
+  "violations": [
+    {
+      "line": 4,
+      "rule": "pause-resume"
+    }
+  ]
+}

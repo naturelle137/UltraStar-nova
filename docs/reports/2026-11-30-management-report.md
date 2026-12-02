@@ -46,7 +46,7 @@ Agent decisions (authority agent, all reversibility high) — worth your visibil
 - The reference NUC "RNUC14MLK2500002" is not in public listings; the owner fixed the CPU as Intel N250 (4 small cores, ADR-0018). The simulation profile uses it, uncalibrated.
 - Existing pretrained components (separation, pitch, alignment) reach usable quality without own training; owner corpus suffices as reference after screening.
 - Agent HQ capacity as configured; research/qa work packages run via the cto cycle until HQ supports them in the issue puller (GOV-H2/H8).
-- No product language/framework is chosen yet; decided by DR-AD01 after two stack slices (your veto window, OQ-25).
+- DR-AD01 selects the CEO-directed Godot/Rust hybrid (ADR-0028); integration evidence is pending.
 
 ## 4. Main risks (full register: docs/registers/risks.md, R-01..R-35)
 
@@ -67,8 +67,7 @@ Bundled: WP-M1-01 sends you one owner bundle (OB-01) after activation; each item
 | # | Decision | Default if unanswered | When |
 |---|---|---|---|
 | 1 | **Go: set Agent HQ project status `active`** (config/portfolio.toml) | stays paused | now |
-| 2 | OQ-03 corpus path (USN_CORPUS_DIR) and permitted use (analysis / training) | corpus WPs wait; fixture work continues | OB-01 (blocking for ML-T1) |
-| 4 | OQ-25 preference product language/UI framework | cto decides after stack slices; veto window | OB-01 |
+| 4 | Product language/UI framework | CEO decision recorded in ADR-0028 | OB-01 |
 | 7 | GOV-H7 HQ directive exception for owner tasks you ordered | no change | OB-01 |
 | 8 | OQ-13 lyrics policy (user-supplied lyrics vs recognition; no external lyrics services) | report variants, recognition not required | before ML-P3 |
 | 9 | OQ-26 distribution channel; OQ-19 audio latency as binding requirement | CI artefact; measurement only | ML-P2 gate |
@@ -90,4 +89,4 @@ Created/changed by this order (192 tracked files):
 
 1. Set `status = "active"` for `ultrastar-nova` in agent-hq `config/portfolio.toml` (your go).
 2. Agent HQ then starts the P0 set: WP-M1-01 (your owner bundle, #1), WP-M1-02 (tools bootstrap + licence check, #2), and via the cto WP-M1-28/29 (licence pre-screen of stack and model candidates).
-3. Answer the owner bundle when it arrives — above all the corpus path (OQ-03).
+3. Answer the owner bundle when it arrives.

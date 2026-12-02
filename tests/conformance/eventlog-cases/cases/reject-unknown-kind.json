@@ -1,0 +1,14 @@
+{
+ "id": "reject-unknown-kind",
+ "title": "An event kind that the schema does not define",
+ "kind": "spec",
+ "group": "rule-reject",
+ "source": "schema-v0.json oneOf/$defs",
+ "op": "validate",
+ "covers": ["EL-SCHEMA"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"line_hidden","line":1}
+ ],
+ "expect": {"valid": false, "lines": [2]}
+}

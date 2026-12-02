@@ -1,0 +1,23 @@
+{
+ "id": "reject-model",
+ "group": "reject",
+ "basis": "assumption",
+ "source": "usn.correct assumption (reason code RC-COR-*): the model violates the song-model schema",
+ "model": "bad-schema",
+ "ops": [
+  {
+   "op": "create",
+   "as": "c",
+   "error": "RC-COR-MODEL",
+   "operation": "offset",
+   "value": 0.25
+  },
+  {
+   "op": "base",
+   "expect": {
+    "model": "@model",
+    "song": "@song"
+   }
+  }
+ ]
+}

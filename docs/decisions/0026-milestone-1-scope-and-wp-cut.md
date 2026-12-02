@@ -10,7 +10,7 @@ traces: [CEO-01, CEO-17, CEO-54, CEO-55, CEO-56, ML-T1, ML-P1, AC-T1, AC-P1, SR-
 
 ## Context
 - CEO-17 orders the first operational plan, concrete enough for immediate agent start, near term detailed, later coarse. development-roadmap.md §12 lists near-term rows "through ML-T1 / ML-P1" at work-package grain; DR-U2 lets the milestone plan consume them.
-- ML-T1 (AC-T1) needs no product stack (ADR-0015 d, ADR-0020) and is on the F3+F4 critical path (SR-SY-T1). Its corpus credits wait for OQ-03 (blocking).
+- ML-T1 (AC-T1) needs no product stack (ADR-0015 d, ADR-0020) and is on the F3+F4 critical path (SR-SY-T1). Owner permits corpus analysis, evaluation and training (ADR-0012).
 - ML-P1 (AC-P1) needs DR-AD01 (product stack) before any product code (DR-DEP11). DR-AD01 needs DR-EX02/EX03 slices, the RC-SIM wrapper (DR-N07a) and the licence pre-screen (DR-N09). All ML-P1 rows after DR-AD01 (DR-N19..N29) depend on stack-specific files, build and layout; GOV-DOR5 asks for named files.
 - Governance: WPs are size S, one HQ kind (GOV-P5); planning and prioritisation are cto authority (GOV-DR15); the HQ issue puller delivers research/qa WPs by backlog `issue_kind` (GOV-HQ9); it treats a backlog row without `issue_kind` as `implement`. SR-PR10 allows one active milestone-critical item per strand.
 
@@ -22,7 +22,7 @@ WP cut conventions:
 - Priorities: P0 = needed for an M1 exit condition; P1 = not exit-gating, useful for M1 evidence or the M2 critical path; P2 = optional/conditional. "Critical" marks WPs on a hypothesised critical chain; `priority_rank_in_project` orders critical > P0 > P1 > P2 > number.
 - SR-PR10: an "item" is a DR initiative; WPs of one DR-N row run in parallel; DR-N14 and DR-N15 are exempt from serialisation; DR-N10 (stack slices) is planning-owned by strand F1 so it does not queue behind the F4 measurement chain; slices depend on the usable RC-SIM wrapper, not on the KPI-11 evidence run.
 - Stack slices are `implement` WPs with disposable code under `experiments/` (ADR-0022), so the HQ PR monitor delivers them; DR-N30 (kind `plan`) is a research WP.
-- Gating: WPs of every kind whose DoR is confirmed in the plan are created without `hq:hold`, backlog `planned` (P2 `deferred`), sequenced only by GitHub blocked-by links. research/qa WPs carry backlog `issue_kind` research/qa and their PR closes the issue (GOV-HQ9). `hq:hold` stays only on decision issues, WPs waiting for a cto decision (VM-10 values), the skeleton WPs until the cto writes the DR-AD01 file paths once, WP-M1-37 until OQ-25 is answered or its 168 h default elapsed, and corpus-dependent WPs until OQ-03 is answered. Docs rows carry `issue_kind: docs`. A WP that only makes sense after an owner answer (recording package) is created only after that answer.
+- Gating: WPs of every kind whose DoR is confirmed in the plan are created without `hq:hold`, backlog `planned` (P2 `deferred`), sequenced only by GitHub blocked-by links. research/qa WPs carry backlog `issue_kind` research/qa and their PR closes the issue (GOV-HQ9). `hq:hold` stays only on decision issues, WPs waiting for a cto decision (VM-10 values). Docs rows carry `issue_kind: docs`. A WP that only makes sense after an owner answer (recording package) is created only after that answer.
 - The issues YAML is a one-time creation input; milestone-01.md is authoritative; GitHub issues are the operational copy.
 
 ## Alternatives considered
@@ -40,4 +40,4 @@ WP cut conventions:
 - docs/planning/milestone-01.md and milestone-01-issues.yaml implement this; docs/planning/README.md points to M1.
 - The first draft of the plan (61 WPs) is consolidated to 37 created WPs + 1 conditional; product chain 8 edges to the playable loop.
 - M1 exit = ML-T1 reached + DR-AD01 accepted + walking-skeleton L1 credits (milestone-01.md §1.4); AC-P1 is not claimed in M1.
-- Revisit when: OQ-03 stays unanswered after the corpus-independent WPs are merged (re-plan RP-01: M1 closes without ML-T1); both stack bundles fail a DR-EX02 gate (RP-02); DR-AD01 chooses Python (ADR-0020 revisit, RP-03); the CEO vetoes DR-AD01 (RP-04).
+- Revisit when: both stack bundles fail a DR-EX02 gate (RP-02); DR-AD01 chooses Python (ADR-0020 revisit, RP-03).

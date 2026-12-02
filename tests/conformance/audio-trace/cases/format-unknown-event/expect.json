@@ -1,0 +1,13 @@
+{
+  "id": "format-unknown-event",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0: events are xrun, discontinuity, offset, pause, resume",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "format"
+    }
+  ]
+}

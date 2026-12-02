@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! Platform layer (DR-IF16, DR-AP07): the only place with OS-specific code (paths, /proc,
+//! environment conventions). The rest of the product calls these functions. Linux is the only
+//! implemented target (SYS-25); other targets get a std-only fallback so the core still builds.
+//! A source scan in product/tests enforces that no `cfg(target_os` or `/proc` appears elsewhere.
+
+use std::path::PathBuf;
+use std::sync::OnceLock;
+use std::time::Instant;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+use linux as imp;
+#[cfg(not(target_os = "linux"))]
+mod fallback;
+#[cfg(not(target_os = "linux"))]
+use fallback as imp;
+
+static EPOCH: OnceLock<Instant> = OnceLock::new();
+
+/// Monotonic nanoseconds since the first call in this process.
+pub fn monotonic_ns() -> u64 {
+    EPOCH.get_or_init(Instant::now).elapsed().as_nanos() as u64
+}
+
+/// Monotonic milliseconds, the `t_ms` of the event log.
+pub fn monotonic_ms() -> u64 {
+    monotonic_ns() / 1_000_000
+}
+
+/// Per-user state directory for event logs (XDG state home on Linux).
+pub fn state_dir() -> PathBuf {
+    imp::state_dir()
+}
+
+/// Per-user configuration directory for preferences (XDG config home on Linux).
+pub fn config_dir() -> PathBuf {
+    imp::config_dir()
+}
+
+/// Resource use of this process.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ProcessStats {
+    pub rss_kib: u64,
+    pub peak_rss_kib: u64,
+    /// User + system CPU time in milliseconds.
+    pub cpu_ms: u64,
+}
+
+pub fn process_stats() -> Option<ProcessStats> {
+    imp::process_stats()
+}

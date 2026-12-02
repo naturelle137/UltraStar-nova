@@ -1,0 +1,54 @@
+{
+ "id": "rdy24-restart-queued",
+ "title": "restart with a persisted queued attempt",
+ "rdy": [
+  "RDY-24"
+ ],
+ "kind": "spec",
+ "source": "RDY-24: persisted queued -> queued -> preparing with INTERRUPTED, CLASSIC, RETRY",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "background": true,
+   "expect": {
+    "state": "queued",
+    "accepted": true
+   }
+  },
+  {
+   "op": "restart",
+   "ticket": "t1",
+   "expect": {
+    "reason": "INTERRUPTED",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "history_contains": [
+     "INTERRUPTED"
+    ],
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "playable": true,
+    "flags": [],
+    "state": "playable",
+    "accepted": true
+   }
+  }
+ ]
+}

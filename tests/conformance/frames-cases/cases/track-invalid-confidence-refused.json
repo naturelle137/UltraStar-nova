@@ -1,0 +1,27 @@
+{
+  "id": "track-invalid-confidence-refused",
+  "title": "an invalid stream (confidence 2) gives no track",
+  "kind": "assumption",
+  "group": "conversion",
+  "source": "P-6; usn.pitch-track/0 frame [t_s, f0_hz|null, confidence]",
+  "op": "to-track",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": [
+        {
+          "t_s": 0.0,
+          "voiced": false,
+          "f0_hz": null,
+          "confidence": 2,
+          "onset": false
+        }
+      ]
+    }
+  },
+  "expect": {
+    "error": "RC-FR-CONFIDENCE"
+  }
+}

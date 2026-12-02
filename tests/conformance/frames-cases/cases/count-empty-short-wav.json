@@ -1,0 +1,20 @@
+{
+  "id": "count-empty-short-wav",
+  "title": "no frames for a 0.01 s WAV (floor(0.5) = 0): valid",
+  "kind": "assumption",
+  "group": "count",
+  "source": "P-3",
+  "op": "validate",
+  "input": {
+    "stream": {
+      "schema": "usn.pitch-frames/0",
+      "frame_rate_hz": 50,
+      "algorithmic_delay_s": 0.02,
+      "frames": []
+    },
+    "wav_duration_s": 0.01
+  },
+  "expect": {
+    "codes": []
+  }
+}

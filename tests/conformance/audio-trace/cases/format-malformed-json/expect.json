@@ -1,0 +1,17 @@
+{
+  "id": "format-malformed-json",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "trace format v0 (audiocontract docstring): one JSON object per line; the lost sample 2 also leaves a 20 ms capture gap at the next sample (line 4)",
+  "valid": false,
+  "violations": [
+    {
+      "line": 3,
+      "rule": "format"
+    },
+    {
+      "line": 4,
+      "rule": "discontinuity"
+    }
+  ]
+}

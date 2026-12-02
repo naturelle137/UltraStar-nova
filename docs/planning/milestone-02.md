@@ -18,7 +18,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | ID | Statement | Marker |
 |---|---|---|
 | M2-00 | Trigger: RP-11 / PL-3 (fewer executable WPs than HQ `issue_buffer`, no further M1 WP cuttable). Early partial cut: this plan consumes milestone-01.md §12 (M2-O1..O6 and the deferred stubs) and the DR-N/DR-M rows named there. M2-O5 "cut at DR-AD01 or M1 exit" is applied in two steps: stack- and corpus-independent rows now (§3), the rest by M2-RP1/RP2. | [DERIVED milestone-01.md §11 RP-11, §12; GOV-P2] |
-| M2-R1 | A row is cut in full (WP block, issue) only if it needs neither DR-AD01 (product stack) nor OQ-03 (corpus). A row needing DR-AD01 or OQ-03 stays coarse (§5): no WP ID, no issue, no files named (GOV-DOR5, M1-J2, CEO-55). Content is not invented beyond the DR rows; a shortfall is named (§1.3). | [DECISION ADR-0026 cut rules, applied] |
+| M2-R1 | A row is cut in full (WP block, issue) only if it needs neither DR-AD01 (product stack) nor unfinished corpus prerequisites. A row needing DR-AD01 or unfinished corpus prerequisites stays coarse (§5): no WP ID, no issue, no files named (GOV-DOR5, M1-J2, CEO-55). Content is not invented beyond the DR rows; a shortfall is named (§1.3). | [DECISION ADR-0026 cut rules, applied] |
 | M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs are created with `hq:hold` by the plan job's brief; the next cto cycle writes the backlog row (`issue_kind` research for WP-M2-05/06; implement rows have none) and removes the label per DoR (GOV-HQ9). They have no condition beyond DoR. | [DERIVED GOV-HQ9, M1-R4] |
 | M2-R3 | Field `priority` for M2: P0 = output needed by an M2 exit condition (§2); P1 = lookahead or not exit-gating; P2 = optional, ML-P2 scope, carried over without blocking exit. Other fields as M1-02. | [DECISION ADR-0026, adapted] |
 | M2-R4 | Dependencies on M1 WPs are blocked-by links to the M1 issues (issue map of M1); links to closed issues are recorded for traceability and do not block. | [DERIVED GOV-DOR1] |
@@ -32,22 +32,22 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | M2-D1 | Name / target | M2 – classic play loop on the dev PC: ML-P1 reached (AC-P1 rows 1–7); the F3 lane continues toward ML-T2 (not exit-gating). | [PROPOSAL milestone-01.md M2-O1] |
 | M2-D2 | Scope (DR rows) | As milestone-01.md M2-O2. Cut in full now: DR-N02 library part, DR-N24 tooling part, DR-N30, DR-M16 (§3). Coarse: all other rows (§5). | [DERIVED milestone-01.md §12] |
 | M2-D3 | Critical path | F1: audio engine → live pitch in product → scoring v1 → game flow → exit pack (DR §12). Everything on it is coarse until DR-AD01 (M2-RP1). | [HYPOTHESIS DR §12] |
-| M2-D4 | Owner inputs | OB-02: nothing due. OQ-13 reminder and OQ-03 (only if RP-01 fires) fall due at the M1 exit or M2 start (milestone-01.md M2-O4); no bundle drafted. | [DERIVED milestone-01.md M2-O4, GOV-OB1] |
+| M2-D4 | Owner inputs | OB-02: nothing due. OQ-13 reminder falls due at the M1 exit or M2 start (milestone-01.md M2-O4); no bundle drafted. | [DERIVED milestone-01.md M2-O4, GOV-OB1] |
 
 ### 1.2 Why these rows
 
 | ID | Reason | Marker |
 |---|---|---|
 | M2-J1 | DS-LIB-FAULT, DS-LIB-SCALE, DS-Q are generated in `tools/` from the M1 fixture generator; they are inputs of KPI-03/KPI-06 and DR-N25 (AC-P1 row 5) and need no stack and no corpus. | [DERIVED metrics.md DS-*, DR-N02] |
-| M2-J2 | The DS-REC-R reference tracker and replay manifests are tooling; recordings creation needs the DS-GATE-C list (OQ-03). Tooling first removes the wait of DR-N11 part 2, DR-N22, DR-N23 (AC-P1 rows 3, 4). | [DERIVED DR-N24, DR-N04] |
+| M2-J2 | The DS-REC-R reference tracker and replay manifests are tooling; recordings creation needs the DS-GATE-C list (WP-M1-14). Tooling first removes the wait of DR-N11 part 2, DR-N22, DR-N23 (AC-P1 rows 3, 4). | [DERIVED DR-N24, DR-N04] |
 | M2-J3 | DR-N30 (readiness draft) and DR-M16 (CI automation feasibility) have no dependency (DR §12, §13) and no stack coupling. | [DERIVED DR-N30, DR-M16] |
 
 ### 1.3 Shortfall (named, not filled)
 
 | ID | Statement | Marker |
 |---|---|---|
-| M2-S1 | Six WPs are cuttable in full against HQ `issue_buffer` 8; two are dependency-free (05, 06), 01..04 follow merged M1 WPs. The gap is not filled with invented scope. Further supply needs DR-AD01 (M2-RP1: product rows) or OQ-03 (M2-RP2: corpus rows) or the M1 exit. | [DERIVED GOV-P2, M2-R1] |
-| M2-S2 | DR-N17 (runtime L1) and DR-M15 (search and selection) were named as lookahead candidates but do not qualify: DR-N17 depends on DR-N13 (WP-M1-47, corpus stems; OQ-03), DR-M15 on DR-N25 (library v1, product stack). | [DERIVED DR-N17, DR-M15] |
+| M2-S1 | Six WPs are cuttable in full against HQ `issue_buffer` 8; two are dependency-free (05, 06), 01..04 follow merged M1 WPs. The gap is not filled with invented scope. Further supply needs DR-AD01 (M2-RP1: product rows) or corpus prerequisites (M2-RP2: corpus rows) or the M1 exit. | [DERIVED GOV-P2, M2-R1] |
+| M2-S2 | DR-N17 (runtime L1) and DR-M15 (search and selection) were named as lookahead candidates but do not qualify: DR-N17 depends on DR-N13 (WP-M1-47, corpus stems), DR-M15 on DR-N25 (library v1, product stack). | [DERIVED DR-N17, DR-M15] |
 
 ## 2. Exit conditions
 
@@ -270,12 +270,12 @@ notes: 'Gamescope is a dev/test tool here (M1-R3: lockfile or workflow pin cover
 
 ## 5. Coarse rows (no WP, no issue)
 
-Each row is cut by plan PR (GOV-DR15) when its gate opens: M2-RP1 (DR-AD01 accepted; M1 RP-07) or M2-RP2 (OQ-03 answered). The cut takes the next free WP-M2 number, lists the C-ID in `absorbs` and names the files (GOV-DOR5).
+Each row is cut by plan PR (GOV-DR15) when its gate opens: M2-RP1 (DR-AD01 accepted; M1 RP-07) or M2-RP2 (corpus prerequisites available). The cut takes the next free WP-M2 number, lists the C-ID in `absorbs` and names the files (GOV-DOR5).
 
 | ID | DR row / stub | Content | Gate | Kind (DR) |
 |---|---|---|---|---|
 | M2-C01 | DR-N19 | Audio engine deepen (ML-C18 L2) | DR-AD01 | implement + qa |
-| M2-C02 | DR-N20 | Product codec + song model (ML-C5 L3; KPI-02 F on corpus) | DR-AD01; OQ-03 for the corpus check | implement |
+| M2-C02 | DR-N20 | Product codec + song model (ML-C5 L3; KPI-02 F on corpus) | DR-AD01; WP-M1-14 for the corpus check | implement |
 | M2-C03 | DR-N21 | Timeline and presentation (ML-C1 L3) | DR-AD01 | implement |
 | M2-C04 | DR-N22 | Live pitch in product (ML-C2 L3) | DR-AD01; M2-C11 (DR-AD02) | implement |
 | M2-C05 | DR-N23 | Scoring in product + baseline (ML-C3 L3:classic) | DR-AD01; DS-REC-R v1 (M2-C10) | implement + qa |
@@ -283,11 +283,11 @@ Each row is cut by plan PR (GOV-DR15) when its gate opens: M2-RP1 (DR-AD01 accep
 | M2-C07 | DR-N27 | Game flow loop (ML-C4 L3:loop) | DR-AD01 | implement |
 | M2-C08 | DR-N28 | German catalogue and KPI-09 check (ML-C22 L3:de) | DR-AD01 | implement |
 | M2-C09 | DR-N29 | ML-P1 exit pack (carrier of M2-X4) | M2-C01..C08, C13 | qa |
-| M2-C10 | DR-N24 creation (stub WP-M1-45) | >= 10 DS-REC-R recordings on DS-GATE-C songs with WP-M2-03/04 | OQ-03 (gate list, WP-M1-14) | qa |
+| M2-C10 | DR-N24 creation (stub WP-M1-45) | >= 10 DS-REC-R recordings on DS-GATE-C songs with WP-M2-03/04 | WP-M1-14 (gate list) | qa |
 | M2-C11 | DR-N11 part 2 + DR-AD02 (stub WP-M1-46) | Live-pitch evaluation on DS-REC-R; pitch-method ADR | M2-C10 | research |
-| M2-C12 | DR-N17 (stub WP-M1-51) | Runtime L1 (DR-EX11 start), optional | WP-M1-47 (OQ-03) | research |
+| M2-C12 | DR-N17 (stub WP-M1-51) | Runtime L1 (DR-EX11 start), optional | WP-M1-47 | research |
 | M2-C13 | DR-M15 | Search and selection; KPI-06 suite on WP-M2-02 output | DR-AD01 | implement |
-| M2-C14 | DR-M01..M05 | ML-T2 F3 lane: strands to L2, ST3-R L1, assembly + export prototype | OQ-03 (DS-DEV/gate lists), M1 exit | research + implement |
+| M2-C14 | DR-M01..M05 | ML-T2 F3 lane: strands to L2, ST3-R L1, assembly + export prototype | WP-M1-14 and WP-M1-22 (DS-DEV/gate lists), M1 exit | research + implement |
 | M2-C15 | DR-AD02, DR-AD03, DR-AD04 | Decisions by the cto plan cycle, not WPs: after M2-C11 / WP-M1-14 / WP-M1-40 | their evidence | — |
 
 ## 6. Re-planning triggers
@@ -295,8 +295,7 @@ Each row is cut by plan PR (GOV-DR15) when its gate opens: M2-RP1 (DR-AD01 accep
 | ID | Trigger (detectable) | Action | Authority | Marker |
 |---|---|---|---|---|
 | M2-RP1 | DR-AD01 accepted (= milestone-01.md RP-07) | Cut M2-C01..C09, C13 into WPs by plan PR; hold per GOV-DOR5 until the cto writes the paths | cto (GOV-DR15) | [DERIVED milestone-01.md RP-07] |
-| M2-RP2 | OQ-03 answered | Cut M2-C10..C12, C14 by plan PR | cto | [DERIVED OQ-03, M1-R1] |
-| M2-RP3 | M1 closes without ML-T1 (RP-01) | Carried-over M1 WPs keep their IDs in M2; update §2 and §5 | cto | [DERIVED milestone-01.md RP-01, M1-X5] |
+| M2-RP2 | Corpus prerequisites available | Cut M2-C10..C12, C14 by plan PR | cto | [DERIVED WP-M1-14, WP-M1-22, M1-R1] |
 
 ## 7. Registers touched
 

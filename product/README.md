@@ -1,0 +1,44 @@
+<!--
+SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+# Product (ADR-0028)
+
+Godot 4 scene (`godot/`) on a Rust core (`core/`) through gdext; contract and headless tests in `tests/`. Rust workspace root: `Cargo.toml` (members `core/crates/*`, `tests`).
+
+| Path | Content |
+|---|---|
+| `core/crates/usn-core` | song loading (`song`: classic `.txt` -> song model, the only codec consumer), playback state and presentation trace (`playback`), WAV audio in memory (`wav`), audio clock, event log `usn.eventlog/0`, control interface, app state machine, song list (`songlist`: scan on a worker thread over `usn-library`, order and focus over `usn-browse`), audio drivers (null, cpal with feature `device`), measurement summary, platform layer (`platform/`: the only OS-specific code, DR-IF16) |
+| `core/crates/usn-gdext` | `UsnApp` node: the boundary; exposes ids and numbers, never text |
+| `godot/` | project, scene script `main.gd`, catalogues `i18n/{de,en}.po` (DR-IF15), `usn.gdextension` |
+| `tests/` | `tests/contract.rs` (DR-IF10 contract, platform/network source scans, clock determinism), `test_headless.py` (start/quit, control, event log, no inet socket, catalogues), `test_songlist.py` (song folder -> list), `measure.py` (host RC-SIM run) |
+
+## Build and test
+
+```
+scripts/product-check.sh          # build, cargo test, headless tests (part of scripts/check.sh)
+product/build.sh [--release]      # cargo build + install to godot/bin + Godot import
+```
+Toolchain: `cargo` (dev PC: inside distrobox `usn-dev`, the script does this itself; ADR-0021). Godot 4.7.x: `USN_GODOT` or `~/.local/share/usn-godot/Godot_v*_linux.x86_64` (official binary, runs on the host). Build output (`target/`, `godot/bin/`, `godot/.godot/`) is gitignored.
+
+## Run
+
+```
+godot --path product/godot                       # window; keyboard/controller: up/down, accept, cancel
+godot --headless --path product/godot -- --usn-audio=null --usn-event-log=/tmp/e.jsonl --usn-control
+```
+Flags after `--` (no flag, no extra behaviour; nothing listens on a socket):
+
+| Flag | Effect |
+|---|---|
+| `--usn-control` | read JSON-line commands from stdin, replies as JSON lines on stdout |
+| `--usn-event-log=PATH` | append the event log there (default `$XDG_STATE_HOME/usn/events/<pid>.jsonl`) |
+| `--usn-audio=auto\|null\|device` | `null`: clock driven by a real-time thread, no sound; `device`: cpal output (`USN_AUDIO_DEVICE` selects by name part); `auto`: device, else null |
+| `--usn-song=TXT` | play this classic song instead of the fixture tone: read through the song model, audio from `#AUDIO` next to the `.txt` (16-bit PCM WAV at the device rate) or `--usn-song-audio=WAV`; lyrics and note highway are drawn from the audio clock |
+| `--usn-present-trace=PATH` | write the presentation timing trace v0 (DR-IF09) of the played song there (TL-K7 input) |
+| `--usn-scan-delay-ms=N` | test hook: the song list scan starts N ms late (shows that the frame loop runs during a scan) |
+| `--usn-measure=SEC --usn-measure-out=PATH` | walk the user flow, sample the clock per frame, write the summary and quit |
+
+Control commands (`{"cmd": ...}`): `navigate` (`dir`: up/down), `select` (on the song list: choose the focused song, `song-invalid` for one that cannot be sung; the id goes to `state.selected_song` and event `t_sel`), `page` (`dir`: up/down), `sort` (artist/title order), `start` (error code `song-unreadable`, `audio-unreadable`, `RC-…` or `audio-…` when `--usn-song` failed to load), `abort`, `quit`, `folder` (`path`), `setting` (`key`=`locale`, `value`=`de`/`en`), `state` (`songs`: status, focus, page of rows, chosen). Replies: `{"ok":true}`, `{"ok":false,"error":CODE}` or `{"ok":true,"state":{"schema":"usn.state/0",...}}`. UI input and control use the same state machine. Screen changes are logged as `readiness` events with state `screen.<id>`; `ui_presented` follows each input.
+
+Evidence of song playback and the TL-K7 first value: [wp-m1-54-playback.md](../docs/evidence/reports/wp-m1-54-playback.md). Evidence and limits of the integration: [wp-m1-52-integration.md](../docs/evidence/reports/wp-m1-52-integration.md).

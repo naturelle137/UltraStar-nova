@@ -1,0 +1,104 @@
+{
+  "id": "order-ties-by-timestamp-then-id",
+  "kind": "assumption",
+  "group": "order",
+  "source": "usn.highscores docstring H-3: ties by timestamp ascending, then performance id ascending",
+  "title": "Equal scores order earlier performance first, then by id; no shared ranks",
+  "ops": [
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p3",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "C",
+        "score": 777,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 50
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p1",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "A",
+        "score": 777,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 50
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p2",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "B",
+        "score": 777,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 10
+      }
+    },
+    {
+      "op": "submit",
+      "fields": {
+        "performance_id": "p4",
+        "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "player": "D",
+        "score": 777,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 99
+      }
+    },
+    {
+      "op": "ranking",
+      "song_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "rule_version": "0"
+    }
+  ],
+  "expect": [
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ok": true,
+      "code": "STORED"
+    },
+    {
+      "ranking": [
+        {
+          "performance_id": "p2",
+          "score": 777,
+          "partial": false
+        },
+        {
+          "performance_id": "p1",
+          "score": 777,
+          "partial": false
+        },
+        {
+          "performance_id": "p3",
+          "score": 777,
+          "partial": false
+        },
+        {
+          "performance_id": "p4",
+          "score": 777,
+          "partial": false
+        }
+      ]
+    }
+  ]
+}

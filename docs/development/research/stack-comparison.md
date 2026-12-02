@@ -1,6 +1,6 @@
 ---
 id: stack-comparison
-title: Stack slice comparison and runtime SBOM check for DR-AD01 (part 1, no decision)
+title: Stack slice comparison and runtime SBOM check for DR-AD01
 status: draft
 version: 0.1
 date: 2026-11-30
@@ -10,15 +10,14 @@ traces: [WP-M1-37, DR-N10, DR-AD01, DR-TE01..DR-TE05, DR-TE13, DR-TC01..DR-TC10,
 
 # Stack slice comparison and runtime SBOM check (WP-M1-37 part 1)
 
-Scope: evidence for the DR-AD01 ADR (WP-M1-37 part 2, cto). Not a decision: no ADR, no register row marked decided, no change to #24 acceptance, no dependency admitted (docs/legal/third-party.md rows stay spike-only). Inputs: [dr-ex02-slice-a](../../evidence/reports/dr-ex02-slice-a.md) (SA), [dr-ex02-slice-b](../../evidence/reports/dr-ex02-slice-b.md) (SB), [stack-shortlist](stack-shortlist.md) (SH), development-roadmap.md DR-TC01..TC10, DR-TE01..05, DR-TE13. Markers: [SOURCE] cited report/doc; [DERIVED] computed here; [PROPOSAL] assumption of this note; [OPEN] unresolved. Rule: invalid RC-SIM runs are never evidence; both slices' RC-SIM runs are invalid (host hygiene) and are used for nothing below.
+Scope: comparison of the two experimental slices, input to [ADR-0028](../../decisions/0028-product-stack.md). The CEO chose a hybrid; it was not measured by either slice. Both RC-SIM runs were invalid due to host hygiene and cannot support performance claims.
 
 ## Zusammenfassung (DE)
 
-- Beide Slices bestehen die Gates TC01 (Lizenz) und TC09 (Gamescope/Controller) und sind auf dem Host lauffähig. Beide beobachten Xruns nur über Fallback (Lücken-/Diskontinuitätserkennung), keine Bibliothek meldet Callback-Stalls zuverlässig (DR-EX03-Fallback gilt, beide).
-- Gewichtete Desk-Bewertung (DR-TC05 dreifach, übrige einfach, Skala 1–3): B (Godot) 22,0 von 24, A (Rust + Bevy) 18,5. Der Vorsprung von 3,5 hängt fast ganz an DR-TC05 (Wartbarkeit), und genau dieses Kriterium haben die Slices nicht gemessen (nur Desk-Schätzung aus SH). Kippt B bei TC05 um zwei Stufen (H→L), gewinnt A; eine Stufe reicht nicht.
-- Runtime-SBOM: kein Slice enthält eine unzulässige Lizenz (kein GPL-2.0-only, CDDL, NC/ND, proprietär). A: 539 Registry-Crates (538 per Manifest geprüft, `mach2 0.4.3` nicht im lokalen Cache); B: 102 Komponenten im Godot-Binary-Notice. Offene Punkte: einige permissive Lizenzen (Unicode-3.0, FTL, HarfBuzz, glslang, X11, IJG) stehen nicht namentlich in der Checkliste, Punkt 2; Systembibliotheken nicht geprüft.
-- OQ-25: Die Antwort des Owners verschiebt vor allem die TC05-Gewichtung bzw. den Kandidatenkreis; je nach Antwort bleibt B vorn, A rückt vor oder es braucht einen neuen Slice (Tabelle §5).
-- Unsicherheiten: Ratings sind Schreibtischwerte; Controller nur synthetisch; kein gültiger RC-SIM-Lauf; Harness-Aufrufbarkeit (TC07) und Paketierung ungemessen.
+- Godot übernimmt Oberfläche und Steuerung; Rust über gdext Audio, Audiotakt und Spiellogik. Python bereitet Songs separat vor.
+- Beide untersuchten Slices liefen auf dem Host; ihre RC-SIM-Messungen sind ungültig. Die gewählte Kombination wurde nicht gemessen.
+- WP-M1-52 muss die echte Grenze, Rust-Audiotakt in einer Godot-Szene und einen gültigen RC-SIM-Lauf nachweisen. Laufzeitabhängigkeiten und Lizenzpflichten sind für den tatsächlichen Build zu prüfen.
+- Die Korpusfreigabe und ihre Grenzen stehen in ADR-0011/0012 und OB-01; für #33 werden Fixtures verwendet.
 
 ## 1. Gate results [SOURCE SA §1, SB §1]
 
@@ -109,9 +108,9 @@ Output summary (2026-11-30): 540 lock packages = 1 workspace crate + 539 registr
 | MPL-2.0 (file-level copyleft) | `symphonia 0.6.1` + `-core`, `-codec-pcm`, `-format-riff`, `-metadata` (5), `audio_thread_priority 0.35.1` | admissible (checklist item 2); keep MPL files and notices intact, no Exhibit B seen at manifest level (headers not inspected) |
 | BSL-1.0 | `clipboard-win`, `error-code` (Windows-only dependencies) | admissible |
 | Unicode-3.0 | 22 ICU4X-family and `unicode-ident` | permissive, not named in checklist item 2 [OPEN: add to item 2 or check FSF list] |
-| Not Linux runtime | lockfile is a cross-target superset (Windows, macOS, Android crates e.g. `clipboard-win`, `mach2`); build-time crates (`bindgen` BSD-3-Clause) included | superset overstates the Linux runtime set; every licence is admissible either way; a Linux-target SBOM needs `cargo tree --target x86_64-unknown-linux-gnu -e normal` at product time |
+| Not Linux runtime | lockfile is a cross-target superset (Windows, macOS, Android crates e.g. `clipboard-win`, `mach2`); build-time crates (`bindgen` BSD-3-Clause) included | superset overstates the Linux runtime set; the remaining licences require verification; a Linux-target SBOM needs `cargo tree --target x86_64-unknown-linux-gnu -e normal` at product time |
 
-Licence result for A: pass against ADR-0001/ADR-0027, with notes: (a) the declared manifest field is not checked against each crate's LICENSE text; (b) system libraries loaded at run time (`ldd`: libasound, libpipewire, libudev, libwayland; SA §1) are outside this check and fall under the GPL-3.0/AGPL-3.0 System Libraries exception only when they are platform components [OPEN: state per row at DR-AD01]; (c) the product needs an automated generator (cargo-about or cargo-deny with an allowlist) at DR-AD01/DR-REL-R3, as none is installed here.
+Licence screen for A: incomplete against ADR-0001/ADR-0027, with notes: (a) the declared manifest field is not checked against each crate's LICENSE text; (b) system libraries loaded at run time (`ldd`: libasound, libpipewire, libudev, libwayland; SA §1) are outside this check and fall under the GPL-3.0/AGPL-3.0 System Libraries exception only when they are platform components [OPEN: state per row at DR-AD01]; (c) the product needs an automated generator (cargo-about or cargo-deny with an allowlist) at DR-AD01/DR-REL-R3, as none is installed here.
 
 ### 4.2 Slice B (Godot): official 4.7.2-stable binary
 
@@ -134,18 +133,18 @@ OUTF=out.json Godot_v4.7.2-stable_linux.x86_64 --headless --path <empty dir> --s
 |---|---|---|
 | Strong copyleft | none | none in the notice |
 | Not in checklist item 2 list | FTL (FreeType Project), HarfBuzz, Unicode, glslang, X11, IJG | permissive notice/attribution licences; [OPEN: add to item 2 or check FSF list at DR-AD01]; FTL requires a credit line (documented in the licence text in the binary) |
-| Attribution | Godot logo CC-BY-4.0, OFL-1.1 fonts, FTL credit | satisfied by shipping the engine notice; the logo is not needed by the product |
+| Attribution | Godot logo CC-BY-4.0, OFL-1.1 fonts, FTL credit | verify the actual export notice and attribution before distribution; the logo is not needed by the product |
 | MPL-2.0 | CA certificates | admissible |
 | Project content | slice B GDScript, `.po` catalogues, no addons | own EUPL-1.2 files; no third-party plugin or asset |
 | Out of scope | Linux system libraries loaded at run time (PulseAudio/PipeWire layer, X11/Wayland) | not checked [OPEN, same as A] |
 
-Licence result for B: pass against ADR-0001/ADR-0027. The notice list is a superset of the Linux build (it covers all platforms' third-party parts); the engine MIT licence plus the per-component texts are already generated by the binary, so no extra generator is needed for the engine itself. Export-template variants and any GDExtension (native pitch/audio sidecar, SB §5) would add their own dependency set and must be checked then. The existing Godot register row (docs/legal/third-party.md) lists the same licence families; this check found no new licence name.
+Licence screen for B: incomplete against ADR-0001/ADR-0027. The notice list is a superset of the Linux build (it covers all platforms' third-party parts); the engine MIT licence plus the per-component texts are already generated by the binary, so no extra generator is needed for the engine itself. Export-template variants and any GDExtension (native pitch/audio sidecar, SB §5) would add their own dependency set and must be checked then. The existing Godot register row (docs/legal/third-party.md) lists the same licence families; this check found no new licence name.
 
 ### 4.3 Comparison of the SBOM outcome
 
 | Aspect | A | B |
 |---|---|---|
-| Inadmissible licences | none | none |
+| Inadmissible licences | none identified in inspected manifests | none identified in inspected engine notice |
 | Elections needed | 2 crates (permissive alternative) | none |
 | Copyleft files to preserve | MPL-2.0 (6 crates) | MPL-2.0 (CA certificates) |
 | Notice generator | not installed; cargo-about/cargo-deny needed | in the binary (`Engine.get_copyright_info`) |
@@ -153,26 +152,6 @@ Licence result for B: pass against ADR-0001/ADR-0027. The notice list is a super
 | Unverified | `mach2 0.4.3`, system libs, manifest vs LICENSE text | system libs, export-template/GDExtension variants |
 | Effect on ranking | none (TC01 is a gate, both pass) | none |
 
-## 5. What changes per plausible OQ-25 answer [DERIVED from SH §4, DR-TC05, GOV-DR10, R-26]
+## 5. Decision and remaining uncertainty
 
-OQ-25 is open; the default applies after 168 h (cto decides by DR-TE01/02 criteria, DR-TC05 high; CEO veto window after the ADR, DR-AD01, GOV-T3). The ranking in §2 is already computed under the default. An answer changes inputs as follows (a preference is a CEO preference, a hard constraint is a gate):
-
-| Plausible answer | Effect on §2 | Further effect |
-|---|---|---|
-| No preference / default elapsed | none: B leads by 3.5 on desk ratings | cto decides; GOV-T3 veto window follows; R-26 stays the control |
-| Prefers an easy-to-follow scripting language ("I can read it with AI help") | raises effective TC05 weight; B's lead grows (5.5 at w = 5) | the unmeasured TC05 cell matters even more; would make the TC05 evidence step (§2.1) the priority |
-| Prefers Rust | A's TC05 may rise M→H if the owner reads Rust: A +3 gives B lead 0.5; a hard preference changes the decision rule rather than the cell | A would win if combined with B's TC04 downgrade; no new slice needed |
-| Prefers or requires C++ | reserve R (not sliced) | third slice (DR-EX02: allowed only after a gate failure) would need CEO/cto re-plan and extra WP; A and B stay as evidence |
-| Prefers or requires C#/.NET or Python | not shortlisted (SH §4): MonoGame/FNA fail TC01; Avalonia licence-admissible but audio story not screened; Python real-time/packaging weak | needs a new candidate screen and slice; gate-failure re-plan RP-02 does not apply (A and B pass), so it is a CEO-ordered extension |
-| "No Rust" or "no engine" constraint | A or B drops out | the other bundle stays; one-bundle comparison, ranking moot; note that dropping B removes the zero-toolchain host build |
-| Mobile/web target emphasised later | TC03 rates both H; no cell changes | R-26 review at ML-P1 exit; web-tech shells not shortlisted |
-
-Veto cost [PROPOSAL, input for GOV-T3 text]: low now (no product code, walking skeleton WP-M1-52/54/56/57 not started), growing with code size (DR-AD01 reversibility "low after code exists").
-
-## 6. Open uncertainties
-
-- Ratings TC03..TC08 are desk estimates (SH §5); TC05, the heaviest, was not measured by either slice.
-- Sensitivity holds for the scale and weights chosen here (SCP-1, SCP-2); another scale could produce a different margin but not a different sign for any single non-TC05 change.
-- All performance numbers are diagnostic RC-DEV (ANA-56); no valid RC-SIM run exists for either bundle (SCP-9). Workloads differ (slice A 4 s song, slice B 20 s loop, different pitch pipelines), so SA and SB are not directly comparable on frametime or RSS.
-- SBOM: declared SPDX fields only; `mach2 0.4.3`, system libraries, MPL file headers, Unicode-3.0/FTL/HarfBuzz/glslang/X11/IJG admissibility wording and the Linux-only crate set are open (§4).
-- No row was added to docs/legal/third-party.md and no ADR was written; the DR-AD01 ADR, register rows for directly used shipped components, the DR-AD01/DR-EX02/EX03 pointer updates and the GOV-T3 notice remain WP-M1-37 part 2.
+OQ-25 is answered by [ADR-0028](../../decisions/0028-product-stack.md). Neither weighted desk ranking nor the slice SBOM describes the chosen hybrid. Its version-specific dependencies, audio backend, decoder, clock transfer, FFI safety, packaging, xrun visibility and resource use require implementation and evidence. The slice licence observations above are limited to the inspected manifests and binary; they do not establish product-wide licence compatibility.

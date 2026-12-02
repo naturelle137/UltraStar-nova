@@ -1,0 +1,14 @@
+{
+ "id": "accept-readiness",
+ "title": "A log with a valid readiness line is accepted",
+ "kind": "spec",
+ "group": "kind-accept",
+ "source": "eventlog/README.md table row readiness; schema-v0.json $defs/readiness",
+ "op": "validate",
+ "covers": ["readiness"],
+ "lines": [
+  {"t_ms":0,"kind":"log_start","schema":"usn.eventlog/0"},
+  {"t_ms":10,"kind":"readiness","state":"library_ready"}
+ ],
+ "expect": {"valid": true, "lines": []}
+}

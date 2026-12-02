@@ -1,0 +1,8 @@
+{
+  "id": "valid-playing",
+  "kind": "assumption",
+  "rule": null,
+  "source": "docs/development/development-roadmap.md DR-IF06 outputs: song position on the output clock with device timestamps advances with device time; audiocontract docstring: trace representation and clock, event and tolerance mappings are prototype assumptions",
+  "valid": true,
+  "violations": []
+}

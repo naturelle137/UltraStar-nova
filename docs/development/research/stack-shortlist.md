@@ -10,11 +10,11 @@ traces: [WP-M1-28, DR-N09, DR-TE01..DR-TE05, DR-TE13, DR-TC01..DR-TC09, DR-EX02,
 
 # Product-stack shortlist (WP-M1-28)
 
-Scope: shortlist for the DR-EX02 slices (WP-M1-33, WP-M1-35); not a product-stack decision (DR-AD01 is WP-M1-37 and the cto). Nothing here is adopted; no dependency is added; no register row (third-party.md). Candidate licences: technology-candidates.md TCN-01..04, TCN-11 (verified 2026-11-30). All ratings [PROPOSAL]; licence verdicts [DERIVED] from the cited primary sources. Criteria: development-roadmap.md §4.1 DR-TC01..TC09.
+Scope: shortlist for the DR-EX02 slices (WP-M1-33, WP-M1-35); The binding product-stack decision is ADR-0028; this shortlist adds no dependency or register row. Candidate licences: technology-candidates.md TCN-01..04, TCN-11 (verified 2026-11-30). All ratings [PROPOSAL]; licence verdicts [DERIVED] from the cited primary sources. Criteria: development-roadmap.md §4.1 DR-TC01..TC09.
 
 ## 1. Inputs and rules applied
 
-- OQ-25 (owner preference on language/UI framework): not answered at 2026-11-30 (open-questions.md row open; decision issue #41 has no reply). Default applied: cto decides by DR-TE01/02 criteria with DR-TC05 weighted high; CEO veto window after the ADR (GOV-ES4, DR-AD01). A later answer re-ranks this list only; the slices run regardless (non-blocking). [SOURCE open-questions.md OQ-25]
+- OQ-25 is answered by the CEO stack decision in ADR-0028; the selected hybrid is not one of these sliced bundles.
 - Gates: TC01 licence (AGPL-3.0-compatible, ADR-0001; NC/ND eval-only, ADR-0023) and TC09 Gamescope/controller. A bundle that fails either is dropped (DR-EX02). Bundle = language/runtime + UI/game framework + audio library + decoding + i18n + packaging candidate.
 - Host-runnability (ADR-0021, DR-DX02): measured slices run on the host inside the RC-SIM scope wrapper, never via `distrobox enter`; the dev build must therefore be a bundled/relocatable artefact or built with a host-side user toolchain.
 - Evidence level: licences are verified at primary sources; TC09 and host-runnability are desk-pre-screen expectations from documentation, confirmed or refuted by the slices (DR-EX02 stop rule). No code was built or run in this job (host_execution: none).

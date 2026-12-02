@@ -1,0 +1,13 @@
+{
+  "id": "format-negative-latency",
+  "kind": "assumption",
+  "rule": "format",
+  "source": "a latency is a duration and cannot be negative (prototype assumption)",
+  "valid": false,
+  "violations": [
+    {
+      "line": 5,
+      "rule": "format"
+    }
+  ]
+}

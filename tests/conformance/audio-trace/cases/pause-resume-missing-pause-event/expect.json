@@ -1,0 +1,13 @@
+{
+  "id": "pause-resume-missing-pause-event",
+  "kind": "assumption",
+  "rule": "pause-resume",
+  "source": "audiocontract docstring: a playing change needs the matching pause/resume event; the state flips on line 4 without one",
+  "valid": false,
+  "violations": [
+    {
+      "line": 4,
+      "rule": "pause-resume"
+    }
+  ]
+}

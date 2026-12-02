@@ -1,0 +1,15 @@
+{
+  "kind": "spec",
+  "source": "metrics.md TL-K7: offset = display - audio, + = audio ahead; audio at the shown time gives 0",
+  "op": "tl_k7",
+  "audio_onsets_s": [1.00502, 2.00504, 3.00506],
+  "trace_lines": [
+    {"clock":"monotonic_ms","frame_origin_ms":5.0,"frame_period_ms":16.667,"kind":"header","lines":1,"notes":3,"song_origin_ms":1005.02,"version":0},
+    {"kind":"note_start","note":0,"song_ms":0,"t_ms":1005.02},
+    {"kind":"line_start","line":0,"song_ms":0,"t_ms":1005.02},
+    {"kind":"note_start","note":1,"song_ms":1000.02,"t_ms":2005.04},
+    {"kind":"note_start","note":2,"song_ms":2000.04,"t_ms":3005.06},
+    {"kind":"end","t_ms":3005.06}
+  ],
+  "expect": {"accumulated_drift_ms": 0, "max_abs_offset_ms": 0, "missing": [], "offsets_ms": [0, 0, 0], "slope_ms_per_min": 0, "uncertainty_ms": 16.667, "verdict": "pass"}
+}
