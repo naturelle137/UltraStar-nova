@@ -75,7 +75,7 @@ func _draw() -> void:
 		x += 2.0 * SPARK_R + PAD
 		var color := Komet.TEXT_FOCUS if focused else Komet.TEXT
 		if i < dimmed.size() and dimmed[i]:
-			color = Color(Komet.ACCENT, 0.6)
+			color = Color(Komet.ACCENT_LIGHT, 0.8)
 		var suffix := suffixes[i] if i < suffixes.size() else ""
 		var suffix_width := minf(text_room(), font.get_string_size(suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x)
 		var name_width := text_room() - suffix_width
