@@ -7,6 +7,7 @@
 
 pub mod app;
 pub mod audio;
+pub mod capture;
 pub mod clock;
 pub mod control;
 pub mod eventlog;

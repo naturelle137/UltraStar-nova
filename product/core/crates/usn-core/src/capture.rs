@@ -1,0 +1,355 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! Microphone capture and live pitch (WP-M1-56, DR-IF07). Three parts:
+//!
+//! - [`Shared`]/[`Ring`]: what the capture callback touches. Wait-free: it stores samples into a
+//!   fixed ring and counters; no lock, no allocation, no disk, no inference (DR-AP03). The render
+//!   thread drains the ring; an overrun is counted as a capture xrun and becomes silence of the
+//!   same length, so song time stays aligned.
+//! - [`Live`]: the replaceable method seam. It feeds mono samples to the pitch detector (`usn-pitch`,
+//!   plain YIN) and stamps the DR-IF07 frames in song time: detector time + the song time of
+//!   capture sample 0 - the configured input latency. Frames depend only on the samples.
+//! - [`Replay`]: a WAV as the microphone (AT-02 injection without a device, deterministic replay).
+//!
+//! The device input stream (feature `device`) is [`start_device`].
+
+use crate::wav::Pcm;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+#[cfg(feature = "device")]
+use std::sync::Arc;
+pub use usn_pitch::Frame;
+use usn_pitch::Detector;
+
+/// Ring capacity in samples (about 2.7 s at 48 kHz): the render thread drains every frame.
+pub const RING_SAMPLES: usize = 1 << 17;
+/// Longest gap filled with silence after an overrun (1 s at 48 kHz); a longer loss is clamped.
+const MAX_GAP_S: f64 = 1.0;
+
+/// Single-producer single-consumer sample ring (f32 bits in atomics).
+pub struct Ring {
+    buf: Vec<AtomicU32>,
+    written: AtomicU64,
+}
+
+impl Ring {
+    pub fn new(capacity: usize) -> Self {
+        Self { buf: (0..capacity.max(1)).map(|_| AtomicU32::new(0)).collect(), written: AtomicU64::new(0) }
+    }
+
+    /// Producer (audio callback): wait-free.
+    pub fn push(&self, samples: &[f32]) {
+        let w = self.written.load(Ordering::Relaxed);
+        let cap = self.buf.len() as u64;
+        for (i, s) in samples.iter().enumerate() {
+            self.buf[((w + i as u64) % cap) as usize].store(s.to_bits(), Ordering::Relaxed);
+        }
+        self.written.store(w + samples.len() as u64, Ordering::Release);
+    }
+
+    /// Consumer: append the samples after `*tail` to `out`; returns how many were lost to an
+    /// overrun (the consumer was too slow), which `out` does not contain.
+    pub fn drain(&self, tail: &mut u64, out: &mut Vec<f32>) -> u64 {
+        let cap = self.buf.len() as u64;
+        let w = self.written.load(Ordering::Acquire);
+        let mut lost = 0;
+        if w - *tail > cap {
+            lost = w - cap - *tail;
+            *tail = w - cap;
+        }
+        let start = out.len();
+        out.extend((*tail..w).map(|i| f32::from_bits(self.buf[(i % cap) as usize].load(Ordering::Relaxed))));
+        let w2 = self.written.load(Ordering::Acquire);
+        if w2 - *tail > cap {
+            // the producer lapped the copy: the oldest copied samples may be torn, drop them all
+            out.truncate(start);
+            lost += w2 - *tail;
+            *tail = w2;
+        } else {
+            *tail = w;
+        }
+        lost
+    }
+}
+
+/// State shared between the capture callback and the render thread.
+pub struct Shared {
+    pub ring: Ring,
+    pub rate: u32,
+    first_cb_ns: AtomicU64,
+    first_frames: AtomicU64,
+    xruns: AtomicU64,
+}
+
+impl Shared {
+    pub fn new(rate: u32) -> Self {
+        Self {
+            ring: Ring::new(RING_SAMPLES),
+            rate,
+            first_cb_ns: AtomicU64::new(0),
+            first_frames: AtomicU64::new(0),
+            xruns: AtomicU64::new(0),
+        }
+    }
+
+    /// Capture callback: `mono` samples were delivered at monotonic `now_ns`.
+    pub fn deliver(&self, mono: &[f32], now_ns: u64) {
+        if self.first_cb_ns.load(Ordering::Relaxed) == 0 {
+            self.first_frames.store(mono.len() as u64, Ordering::Relaxed);
+            self.first_cb_ns.store(now_ns.max(1), Ordering::Release);
+        }
+        self.ring.push(mono);
+    }
+
+    pub fn report_xrun(&self) {
+        self.xruns.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn xruns(&self) -> u64 {
+        self.xruns.load(Ordering::Relaxed)
+    }
+
+    /// Monotonic time (ns) at which capture sample 0 was recorded (first callback minus its
+    /// buffer, device input latency not included); `None` before the first callback.
+    pub fn origin_ns(&self) -> Option<u64> {
+        let t = self.first_cb_ns.load(Ordering::Acquire);
+        (t != 0).then(|| t.saturating_sub(self.first_frames.load(Ordering::Relaxed) * 1_000_000_000 / u64::from(self.rate)))
+    }
+}
+
+/// Live pitch pipeline: samples in, DR-IF07 frames in song time out.
+pub struct Live {
+    det: Detector,
+    rate: u32,
+    shift_s: f64,
+    frames: Vec<Frame>,
+}
+
+impl Live {
+    /// `origin_song_s`: song time of capture sample 0; `latency_s`: input latency to compensate.
+    pub fn new(rate: u32, origin_song_s: f64, latency_s: f64) -> Result<Self, String> {
+        Ok(Self { det: Detector::new(rate)?, rate, shift_s: origin_song_s - latency_s, frames: Vec::new() })
+    }
+
+    /// Feed mono samples; returns the new frames (also kept for the log).
+    pub fn push(&mut self, samples: &[f32]) -> &[Frame] {
+        let from = self.frames.len();
+        self.det.push(samples);
+        while let Some(mut f) = self.det.pull() {
+            f.t_s += self.shift_s;
+            self.frames.push(f);
+        }
+        &self.frames[from..]
+    }
+
+    /// Silence for `samples` lost samples, clamped to one second.
+    pub fn gap(&mut self, samples: u64) -> &[Frame] {
+        let n = samples.min((MAX_GAP_S * f64::from(self.rate)) as u64) as usize;
+        self.push(&vec![0.0; n])
+    }
+
+    pub fn frames(&self) -> &[Frame] {
+        &self.frames
+    }
+
+    /// The frame log: DR-IF07 stream JSON (`usn.pitch-frames/0`) of every frame so far. With song
+    /// time origin 0 and no latency it is a valid stream (`usn.frames validate`).
+    pub fn log_json(&self) -> String {
+        usn_pitch::stream::to_json(&self.frames)
+    }
+}
+
+/// A WAV standing in for the microphone: samples become due as song time advances.
+pub struct Replay {
+    mono: Vec<f32>,
+    pub rate: u32,
+    pos: usize,
+}
+
+impl Replay {
+    pub fn new(pcm: &Pcm) -> Self {
+        let ch = pcm.channels.max(1);
+        let mono = pcm.samples.chunks(ch).map(|f| f.iter().sum::<f32>() / ch as f32).collect();
+        Self { mono, rate: pcm.rate, pos: 0 }
+    }
+
+    /// Samples whose capture time (from song time 0) is not after `song_s`.
+    pub fn due(&mut self, song_s: f64) -> &[f32] {
+        let end = ((song_s.max(0.0) * f64::from(self.rate)) as usize).min(self.mono.len()).max(self.pos);
+        let from = self.pos;
+        self.pos = end;
+        &self.mono[from..end]
+    }
+}
+
+/// Average interleaved channels into mono.
+pub fn downmix(data: &[f32], channels: usize, out: &mut Vec<f32>) {
+    out.clear();
+    let ch = channels.max(1);
+    out.extend(data.chunks(ch).map(|f| f.iter().sum::<f32>() / ch as f32));
+}
+
+/// A running device input; dropping it stops the capture.
+#[cfg(feature = "device")]
+pub struct Input {
+    pub device: String,
+    pub shared: Arc<Shared>,
+    _stream: cpal::Stream,
+}
+
+/// Open the capture device (feature `device`): the first input whose description or id contains
+/// `wanted` (default `$USN_MIC_DEVICE`), else the default input device. Mono mix of the first
+/// device channels; the callback only copies into the ring.
+#[cfg(feature = "device")]
+pub fn start_device(wanted: Option<&str>) -> Result<Input, String> {
+    use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+    let host = cpal::default_host();
+    let env = std::env::var("USN_MIC_DEVICE").ok();
+    let wanted = wanted.or(env.as_deref()).filter(|w| !w.is_empty());
+    let name = |d: &cpal::Device| {
+        let desc = d.description().map(|x| x.to_string()).unwrap_or_default();
+        format!("{desc} [{}]", d.id().map(|x| x.to_string()).unwrap_or_default())
+    };
+    let dev = match wanted {
+        Some(w) => {
+            let all: Vec<_> = host.input_devices().map_err(|e| e.to_string())?.collect();
+            match all.iter().position(|d| name(d).contains(w)) {
+                Some(i) => all.into_iter().nth(i).ok_or("input device vanished")?,
+                None => {
+                    let names: Vec<_> = all.iter().map(name).collect();
+                    return Err(format!("no input device matching {w:?}; available: {}", names.join("; ")));
+                }
+            }
+        }
+        None => host.default_input_device().ok_or("no default input device")?,
+    };
+    let device = dev.description().map(|x| x.to_string()).unwrap_or_default();
+    let cfg = dev.default_input_config().map_err(|e| e.to_string())?;
+    if cfg.sample_format() != cpal::SampleFormat::F32 {
+        return Err(format!("unsupported sample format {:?}", cfg.sample_format()));
+    }
+    let channels = usize::from(cfg.channels());
+    let shared = Arc::new(Shared::new(cfg.sample_rate()));
+    let (cb, err) = (Arc::clone(&shared), Arc::clone(&shared));
+    let mut mono = Vec::with_capacity(8192);
+    let mut last: Option<(u64, u64)> = None;
+    let rate = u64::from(cfg.sample_rate());
+    let stream = dev
+        .build_input_stream(
+            cfg.config(),
+            move |data: &[f32], _| {
+                let now = crate::platform::monotonic_ns();
+                downmix(data, channels, &mut mono);
+                let frames = mono.len() as u64;
+                // a callback gap of more than 2.5x the previous buffer is counted as a stall
+                if let Some((t, f)) = last {
+                    if now - t > f * 1_000_000_000 * 5 / (2 * rate) {
+                        cb.report_xrun();
+                    }
+                }
+                last = Some((now, frames));
+                cb.deliver(&mono, now);
+            },
+            move |_| err.report_xrun(),
+            None,
+        )
+        .map_err(|e| e.to_string())?;
+    stream.play().map_err(|e| e.to_string())?;
+    Ok(Input { device, shared, _stream: stream })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sine(rate: u32, hz: f64, secs: f64) -> Vec<f32> {
+        (0..(f64::from(rate) * secs) as usize).map(|i| (0.3 * (std::f64::consts::TAU * hz * i as f64 / f64::from(rate)).sin()) as f32).collect()
+    }
+
+    #[test]
+    fn ring_delivers_in_order_and_counts_overrun_losses() {
+        let r = Ring::new(8);
+        let (mut tail, mut out) = (0, Vec::new());
+        r.push(&[1.0, 2.0, 3.0]);
+        assert_eq!(r.drain(&mut tail, &mut out), 0);
+        assert_eq!(out, [1.0, 2.0, 3.0]);
+        let big: Vec<f32> = (0..13).map(|i| i as f32).collect();
+        r.push(&big); // 13 > capacity 8: the consumer lost 5
+        out.clear();
+        assert_eq!(r.drain(&mut tail, &mut out), 5);
+        assert_eq!(out, big[5..]);
+    }
+
+    #[test]
+    fn origin_is_first_callback_minus_its_buffer() {
+        let s = Shared::new(48_000);
+        assert_eq!(s.origin_ns(), None);
+        s.deliver(&[0.0; 480], 110_000_000);
+        s.deliver(&[0.0; 480], 120_000_000);
+        assert_eq!(s.origin_ns(), Some(100_000_000));
+        s.report_xrun();
+        assert_eq!(s.xruns(), 1);
+    }
+
+    #[test]
+    fn replay_frames_equal_offline_analysis_whatever_the_chunking() {
+        let x = sine(48_000, 220.0, 1.0);
+        let offline = usn_pitch::analyze(&x, 48_000).unwrap();
+        let (mut a, mut b) = (Live::new(48_000, 0.0, 0.0).unwrap(), Live::new(48_000, 0.0, 0.0).unwrap());
+        a.push(&x);
+        for c in x.chunks(441) {
+            b.push(c);
+        }
+        assert_eq!(a.frames(), &offline[..]);
+        assert_eq!(a.frames(), b.frames());
+        let voiced: Vec<_> = a.frames().iter().filter(|f| f.voiced).collect();
+        assert!(voiced.len() > 40 && voiced.iter().all(|f| (f.f0_hz.unwrap() - 220.0).abs() < 2.0));
+        assert_eq!(a.frames().iter().filter(|f| f.onset).count(), 1);
+    }
+
+    #[test]
+    fn frames_are_stamped_in_song_time_after_compensation() {
+        let x = sine(48_000, 220.0, 0.5);
+        let mut plain = Live::new(48_000, 0.0, 0.0).unwrap();
+        let mut shifted = Live::new(48_000, 2.0, 0.05).unwrap();
+        plain.push(&x);
+        shifted.push(&x);
+        for (p, s) in plain.frames().iter().zip(shifted.frames()) {
+            assert!((s.t_s - p.t_s - 1.95).abs() < 1e-9);
+            assert_eq!((p.f0_hz, p.voiced), (s.f0_hz, s.voiced));
+        }
+    }
+
+    #[test]
+    fn a_gap_keeps_alignment_and_is_clamped() {
+        let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
+        assert_eq!(l.gap(24_000).len(), 25); // 0.5 s of silence = 25 frames, all unvoiced
+        assert!(l.frames().iter().all(|f| !f.voiced));
+        assert!(l.gap(u64::MAX).len() <= 50);
+    }
+
+    #[test]
+    fn replay_hands_out_samples_as_song_time_advances() {
+        let pcm = Pcm { rate: 1000, channels: 2, samples: (0..40).map(|i| i as f32).collect() };
+        let mut r = Replay::new(&pcm);
+        assert_eq!(r.due(0.005).len(), 5);
+        assert_eq!(r.due(0.004).len(), 0); // time never runs backwards
+        assert_eq!(r.due(10.0).len(), 15); // 20 stereo frames in total
+        assert_eq!(Replay::new(&pcm).due(1.0)[0], 0.5); // channel mean of (0, 1)
+    }
+
+    #[test]
+    fn downmix_averages_channels() {
+        let mut out = Vec::new();
+        downmix(&[1.0, 3.0, 2.0, 4.0], 2, &mut out);
+        assert_eq!(out, [2.0, 3.0]);
+    }
+
+    #[test]
+    fn log_of_a_replay_is_the_dr_if07_stream() {
+        let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
+        l.push(&sine(48_000, 330.0, 0.3));
+        let j = l.log_json();
+        assert!(j.starts_with("{\"schema\":\"usn.pitch-frames/0\",\"frame_rate_hz\":50,"), "{j}");
+        assert!(j.contains("\"voiced\":true"));
+    }
+}
