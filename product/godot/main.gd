@@ -4,7 +4,7 @@
 # comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
 extends Control
 
-const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY"}
+const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK",
@@ -17,6 +17,7 @@ const SongListScene := preload("res://library/songlist.tscn")
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
 const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
+const KEY_RESULT := "RESULT_TEXT"
 const KEY_CLOCK := "CLOCK_LINE"
 const KEY_SONGS_HINT := "SONGS_HINT"
 const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
@@ -27,6 +28,7 @@ var screen_label := Label.new()
 var items_box := FocusList.new()
 var hint_label := Label.new()
 var clock_label := Label.new()
+var result_label := Label.new()
 var highway := Highway.new()
 var song_list := SongListScene.instantiate()
 var folder_dialog: FileDialog
@@ -54,7 +56,8 @@ func _ready() -> void:
 	title_label.add_theme_font_size_override("font_size", 40)
 	title_label.add_theme_color_override("font_color", Komet.ACCENT)
 	screen_label.add_theme_font_size_override("font_size", 28)
-	for n in [title_label, screen_label, items_box, song_list, hint_label, clock_label]:
+	result_label.add_theme_font_size_override("font_size", 24)
+	for n in [title_label, screen_label, result_label, items_box, song_list, hint_label, clock_label]:
 		column.add_child(n)
 	add_child(column)
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -154,6 +157,12 @@ func _refresh() -> void:
 	if on_songs:
 		hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
+	var sc: String = app.score_json() if screen == "result" else ""
+	if sc.is_empty():
+		result_label.text = String()
+	else:
+		var r: Dictionary = JSON.parse_string(sc)
+		result_label.text = tr(KEY_RESULT) % [r["points"], r["pitch_percent"], r["timing_percent"], r["rule"]]
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	for n in [title_label, screen_label, hint_label, clock_label]:
