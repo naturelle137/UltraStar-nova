@@ -8,7 +8,7 @@
 //! "window_s": f}`; `voice` defaults to 0, `window_s` must be > 0, `time_s` may be negative.
 //!
 //! Response: `{"voice", "time_s", "window_s", "line", "next_line", "line_progress", "syllable",
-//! "sung_fraction", "notes", "song_end"}`; `line`/`next_line` are `{"index","start_s","end_s",
+//! "sung_fraction", "notes", "song_end", "song_duration_s", "sung_prefix"}`; `line`/`next_line` are `{"index","start_s","end_s",
 //! "text"}` or null; `syllable` is `{"line","index","text"}` or null; `notes` lists the visible
 //! notes `{"line","index","x","width","pitch","row","kind","text","active"}`.
 //!
@@ -21,7 +21,8 @@
 //!   `next_line` is the first line (document order) starting after `t`.
 //! - The current syllable is the first note (document order) with `start <= t < end`; between
 //!   notes it is null and `sung_fraction` is null. Otherwise `sung_fraction = (t - start) / duration`,
-//!   in [0, 1] and monotonic in `t` while the syllable lasts.
+//!   in [0, 1] and monotonic in `t` while the syllable lasts. `syllable.prefix` is the
+//!   preceding text on that line; `sung_prefix` is completed text, including during gaps.
 //! - `line_progress` is the sung share of the current line's span `(t - start) / (end - start)`,
 //!   in [0, 1), monotonic in `t` within the line; null when there is no current line.
 //! - Visible notes overlap the open window `(t, t + window_s)`: `end > t` and `start < t + window_s`.
@@ -29,6 +30,7 @@
 //!   being sung has `x < 0`. `pitch` is the model value, `row = round(pitch) - 60` (classic pitch
 //!   row, C4 = 0; halves round away from zero). Rap and freestyle notes are passed through with
 //!   their `kind`; the renderer decides how to draw them. `active` marks the current syllable.
+//! - `song_duration_s` is `timing.end_s` when present, otherwise the latest note end (or 0).
 //! - `song_end` is `t >= timing.end_s` when that is a number, else `t >=` the latest note end of
 //!   the voice (true for a voice without notes). A voice is selected by integer index or by
 //!   `id`; an unknown voice is a request error.

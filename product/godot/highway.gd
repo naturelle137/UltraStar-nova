@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Play screen (UID-S4): note highway on top, large current line with syllable fill and the next
 # line below. Presentation only: everything comes from the timeline frame (Rust, usn-timeline);
-# lyrics are song data, the screen carries no other text. Layout follows the control's size.
+# lyrics are song data; score availability is translated. Layout follows the control's size.
 extends Control
 
 const ROWS := 28  # visible pitch rows (classic row 0 = C4), centred on the song's rows
