@@ -16,6 +16,7 @@ device = ["dep:cpal"]
 
 [dependencies]
 serde_json.workspace = true
+usn-settings = { path = "../settings" }
 usn-codec = { path = "../codec" }
 usn-pitch = { path = "../pitch" }
 usn-songmodel = { path = "../songmodel" }

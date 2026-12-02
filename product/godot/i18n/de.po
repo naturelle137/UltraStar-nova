@@ -30,6 +30,9 @@ msgstr "Beenden"
 msgid "ITEM_LOCALE"
 msgstr "Sprache: %s"
 
+msgid "ITEM_FOLDER"
+msgstr "Songordner: %s"
+
 msgid "ITEM_BACK"
 msgstr "Zurück"
 
@@ -47,6 +50,12 @@ msgstr "Der Ton läuft; die Uhr kommt aus dem Audio-Ausgang."
 
 msgid "CLOCK_LINE"
 msgstr "Audiouhr: %d ms"
+
+msgid "FOLDER_NONE"
+msgstr "nicht gesetzt"
+
+msgid "FOLDER_DIALOG_TITLE"
+msgstr "Songordner wählen"
 
 msgid "HINT_SONG_IDLE"
 msgstr "Bestätigen startet den Song, Abbrechen geht zurück."
