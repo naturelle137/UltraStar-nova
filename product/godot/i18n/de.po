@@ -212,3 +212,12 @@ msgstr "Eine Verknüpfung führt im Kreis."
 
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "Eine kreisende Verknüpfung wurde übersprungen."
+
+msgid "SCREEN_START"
+msgstr "Start"
+
+msgid "START_HINT_SING"
+msgstr "Sing einen Ton oder drücke Bestätigen, um zu starten."
+
+msgid "START_HINT_CONFIRM"
+msgstr "Drücke Bestätigen, um zu starten."

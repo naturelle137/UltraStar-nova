@@ -13,6 +13,8 @@ pub const FIXTURE_SONG: &str = "tone-440";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
+    /// First screen (UID-S1): logo and microphone wave line; confirm or a sung note leads to the menu.
+    Start,
     Menu,
     Settings,
     Songs,
@@ -22,6 +24,7 @@ pub enum Screen {
 impl Screen {
     pub fn id(self) -> &'static str {
         match self {
+            Screen::Start => "start",
             Screen::Menu => "menu",
             Screen::Settings => "settings",
             Screen::Songs => "songs",
@@ -33,7 +36,7 @@ impl Screen {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
             Screen::Settings => &["locale", "folder", "back"],
-            Screen::Songs | Screen::Play => &[],
+            Screen::Start | Screen::Songs | Screen::Play => &[],
         }
     }
 }
@@ -80,7 +83,7 @@ pub struct App {
 impl Default for App {
     fn default() -> Self {
         Self {
-            screen: Screen::Menu,
+            screen: Screen::Start,
             focus: 0,
             locale: LOCALES[0],
             folder: None,
@@ -98,6 +101,20 @@ impl App {
     pub fn with_prefs(locale: &str, folder: Option<&str>) -> Self {
         let locale = LOCALES.iter().find(|l| **l == locale).copied().unwrap_or(LOCALES[0]);
         Self { locale, folder: folder.map(String::from), ..Self::default() }
+    }
+
+    /// Begin at the menu instead of the start screen (`--usn-skip-start`).
+    pub fn skip_start(&mut self) {
+        self.screen = Screen::Menu;
+    }
+
+    /// The first voiced pitch frame was seen: the start screen gives way to the menu.
+    pub fn voiced(&mut self) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        if self.screen == Screen::Start {
+            self.goto(Screen::Menu, &mut fx);
+        }
+        fx
     }
 
     fn goto(&mut self, s: Screen, fx: &mut Vec<Effect>) {
@@ -172,6 +189,10 @@ impl App {
                 }
             }
             Command::Select => match (self.screen, items.get(self.focus).copied()) {
+                (Screen::Start, _) => {
+                    self.goto(Screen::Menu, &mut fx);
+                    Reply::Ok
+                }
                 (Screen::Menu, Some("play")) => {
                     self.rep += 1;
                     fx.push(Effect::SongSelected { song: FIXTURE_SONG, rep: self.rep });
@@ -221,7 +242,7 @@ impl App {
             Command::Abort => {
                 self.stop(&mut fx);
                 self.songs.cancel();
-                if self.screen == Screen::Menu {
+                if matches!(self.screen, Screen::Start | Screen::Menu) {
                     Reply::Ok
                 } else {
                     self.goto(Screen::Menu, &mut fx);
@@ -258,13 +279,35 @@ impl App {
 mod tests {
     use super::*;
 
+    fn at_menu() -> App {
+        let mut a = App::default();
+        a.skip_start();
+        a
+    }
+
     fn run(app: &mut App, cmds: &[Command]) -> Vec<Effect> {
         cmds.iter().flat_map(|c| app.dispatch(c.clone()).1).collect()
     }
 
     #[test]
-    fn user_flow_menu_to_play_and_back() {
+    fn start_screen_leads_to_the_menu_by_select_or_voiced_frame() {
         let mut a = App::default();
+        assert_eq!(a.screen, Screen::Start);
+        assert_eq!(a.dispatch(Command::Navigate(Dir::Down)).0, Reply::Err("no-focus"));
+        assert_eq!(a.dispatch(Command::Abort).1, vec![]);
+        assert_eq!(a.screen, Screen::Start);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
+        assert_eq!(a.voiced(), vec![]); // the menu stays
+        let mut b = App::default();
+        assert_eq!(b.voiced(), vec![Effect::ScreenChanged(Screen::Menu)]);
+        assert_eq!(b.screen, Screen::Menu);
+        let mut c = App::default();
+        assert_eq!(run(&mut c, &[Command::Quit]), vec![Effect::Quit]);
+    }
+
+    #[test]
+    fn user_flow_menu_to_play_and_back() {
+        let mut a = at_menu();
         let fx = run(&mut a, &[Command::Select, Command::Start]);
         assert_eq!(
             fx,
@@ -283,7 +326,7 @@ mod tests {
 
     #[test]
     fn navigation_wraps() {
-        let mut a = App::default();
+        let mut a = at_menu();
         run(&mut a, &[Command::Navigate(Dir::Up)]);
         assert_eq!(a.focus, 3);
         run(&mut a, &[Command::Navigate(Dir::Down)]);
@@ -292,7 +335,7 @@ mod tests {
 
     #[test]
     fn locale_switch_by_ui_and_by_setting() {
-        let mut a = App::default();
+        let mut a = at_menu();
         let fx = run(
             &mut a,
             &[Command::Navigate(Dir::Down), Command::Select, Command::Select],
@@ -307,7 +350,7 @@ mod tests {
 
     #[test]
     fn invalid_commands_leave_state_unchanged() {
-        let mut a = App::default();
+        let mut a = at_menu();
         assert_eq!(a.dispatch(Command::Start).0, Reply::Err("not-on-play-screen"));
         assert_eq!(a.dispatch(Command::Setting { key: "x".into(), value: "y".into() }).0, Reply::Err("unknown-setting"));
         run(&mut a, &[Command::Select]);
@@ -319,6 +362,7 @@ mod tests {
     #[test]
     fn folder_change_is_an_effect_and_invalid_paths_are_rejected() {
         let mut a = App::with_prefs("en", Some("/old"));
+        a.skip_start();
         assert_eq!((a.locale, a.folder.as_deref()), ("en", Some("/old")));
         assert_eq!(App::with_prefs("xx", None).locale, "de");
         let (r, fx) = a.dispatch(Command::Folder("/new".into()));
@@ -339,6 +383,7 @@ mod tests {
         std::fs::write(d.join("a.txt"), "#TITLE:T\n#ARTIST:A\n#MP3:a.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\nE\n").unwrap();
         std::fs::write(d.join("a.wav"), [0u8; 8]).unwrap();
         let mut a = App::with_prefs("en", dir.to_str());
+        a.skip_start();
         let fx = run(&mut a, &[Command::Navigate(Dir::Up), Command::Navigate(Dir::Up), Command::Select]);
         assert_eq!(fx, vec![Effect::ScreenChanged(Screen::Songs)]);
         assert_eq!(a.dispatch(Command::Select).0, Reply::Err("nothing-to-select")); // still scanning
@@ -358,7 +403,7 @@ mod tests {
 
     #[test]
     fn quit_stops_audio_and_folder_is_stored() {
-        let mut a = App::default();
+        let mut a = at_menu();
         run(&mut a, &[Command::Folder("/songs".into()), Command::Select, Command::Start]);
         assert_eq!(a.folder.as_deref(), Some("/songs"));
         assert_eq!(run(&mut a, &[Command::Quit]), vec![Effect::StopAudio, Effect::Quit]);
