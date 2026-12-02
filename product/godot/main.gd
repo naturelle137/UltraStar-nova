@@ -158,6 +158,7 @@ func _refresh() -> void:
 	if on_songs:
 		hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
+	result_label.visible = screen == "result"
 	var sc: String = app.score_json() if screen == "result" else ""
 	if sc.is_empty():
 		result_label.text = String()
