@@ -17,10 +17,14 @@ pub enum Dir {
 pub enum Command {
     Navigate(Dir),
     Select,
+    /// Page up/down in the song list.
+    Page(Dir),
+    /// Switch the song list between artist and title order.
+    Sort,
     Start,
     Abort,
     Quit,
-    /// Folder injection: a song folder path (library scanning arrives with WP-M1-54).
+    /// Folder injection: a song folder path.
     Folder(String),
     Setting { key: String, value: String },
     /// State query.
@@ -57,6 +61,12 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
             _ => return Err(ParseError::Unknown),
         },
         "select" => Command::Select,
+        "page" => match field(&v, "dir")?.as_str() {
+            "up" => Command::Page(Dir::Up),
+            "down" => Command::Page(Dir::Down),
+            _ => return Err(ParseError::Unknown),
+        },
+        "sort" => Command::Sort,
         "start" => Command::Start,
         "abort" => Command::Abort,
         "quit" => Command::Quit,
@@ -76,6 +86,8 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"navigate","dir":"down"}"#), Ok(Command::Navigate(Dir::Down)));
         assert_eq!(parse(r#"{"cmd":"navigate","dir":"up"}"#), Ok(Command::Navigate(Dir::Up)));
         assert_eq!(parse(r#"{"cmd":"select"}"#), Ok(Command::Select));
+        assert_eq!(parse(r#"{"cmd":"page","dir":"up"}"#), Ok(Command::Page(Dir::Up)));
+        assert_eq!(parse(r#"{"cmd":"sort"}"#), Ok(Command::Sort));
         assert_eq!(parse(r#"{"cmd":"start"}"#), Ok(Command::Start));
         assert_eq!(parse(r#"{"cmd":"abort"}"#), Ok(Command::Abort));
         assert_eq!(parse(r#"{"cmd":"quit"}"#), Ok(Command::Quit));

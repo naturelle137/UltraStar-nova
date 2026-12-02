@@ -4,19 +4,22 @@
 # comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
 extends Control
 
-const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "play": "SCREEN_PLAY"}
+const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY"}
 const ITEM_KEYS := {
-	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "quit": "ITEM_QUIT",
+	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK",
 }
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
 const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING", "error": "HINT_SONG_ERROR"}
 const Highway := preload("res://highway.gd")
+const SongListScene := preload("res://library/songlist.tscn")
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
 const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
 const KEY_CLOCK := "CLOCK_LINE"
+const KEY_SONGS_HINT := "SONGS_HINT"
+const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
 const COLOR_FOCUS := Color(1.0, 0.85, 0.2)
 const COLOR_NORMAL := Color(0.9, 0.9, 0.95)
 
@@ -27,6 +30,7 @@ var items_box := VBoxContainer.new()
 var hint_label := Label.new()
 var clock_label := Label.new()
 var highway := Highway.new()
+var song_list := SongListScene.instantiate()
 var shown_screen := ""
 var folder_dialog: FileDialog
 
@@ -43,7 +47,7 @@ func _ready() -> void:
 	column.grow_vertical = Control.GROW_DIRECTION_BOTH
 	title_label.add_theme_font_size_override("font_size", 40)
 	screen_label.add_theme_font_size_override("font_size", 28)
-	for n in [title_label, screen_label, items_box, hint_label, clock_label]:
+	for n in [title_label, screen_label, items_box, song_list, hint_label, clock_label]:
 		column.add_child(n)
 	add_child(column)
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -69,6 +73,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("navigate", "down")
 	elif event.is_action("ui_up"):
 		app.input("navigate", "up")
+	elif event.is_action("ui_page_down"):
+		app.input("page", "down")
+	elif event.is_action("ui_page_up"):
+		app.input("page", "up")
+	elif event.is_action("ui_focus_next"):
+		app.input("sort", "")
 	elif event.is_action("ui_cancel"):
 		app.input("abort", "")
 	elif event.is_action("ui_accept"):
@@ -136,12 +146,18 @@ func _refresh() -> void:
 		else:
 			l.text = tr(ITEM_KEYS[items[i]])
 		l.add_theme_color_override("font_color", COLOR_FOCUS if i == app.focus() else COLOR_NORMAL)
+	var on_songs := screen == "songs"
+	song_list.visible = on_songs
+	if on_songs:
+		song_list.show_state(JSON.parse_string(app.songs_json()))
 	var has_song: bool = app.song_loaded() or app.song_error() != ""
 	var state := "playing" if app.playing() else "idle"
 	if app.song_error() != "":
 		state = "error"
 	var hint_key: String = SONG_HINT_KEYS[state] if has_song else HINT_KEYS[state]
 	hint_label.text = tr(hint_key) if screen == "play" else ""
+	if on_songs:
+		hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()

@@ -5,6 +5,8 @@
 //! the translation catalogues (DR-IF15).
 
 use crate::control::{Command, Dir};
+use crate::songlist::{Chosen, SongList};
+use std::time::Duration;
 
 pub const LOCALES: [&str; 2] = ["de", "en"];
 pub const FIXTURE_SONG: &str = "tone-440";
@@ -13,6 +15,7 @@ pub const FIXTURE_SONG: &str = "tone-440";
 pub enum Screen {
     Menu,
     Settings,
+    Songs,
     Play,
 }
 
@@ -21,15 +24,16 @@ impl Screen {
         match self {
             Screen::Menu => "menu",
             Screen::Settings => "settings",
+            Screen::Songs => "songs",
             Screen::Play => "play",
         }
     }
 
     pub fn items(self) -> &'static [&'static str] {
         match self {
-            Screen::Menu => &["play", "settings", "quit"],
+            Screen::Menu => &["play", "settings", "songs", "quit"],
             Screen::Settings => &["locale", "folder", "back"],
-            Screen::Play => &[],
+            Screen::Songs | Screen::Play => &[],
         }
     }
 }
@@ -40,6 +44,8 @@ pub enum Effect {
     ScreenChanged(Screen),
     /// A song was selected (event `t_sel`).
     SongSelected { song: &'static str, rep: u64 },
+    /// A song of the song list was chosen (event `t_sel`); playing it is not part of the list.
+    SongPicked { id: String, rep: u64 },
     StartAudio,
     StopAudio,
     SetLocale(&'static str),
@@ -57,7 +63,7 @@ pub enum Reply {
     State,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct App {
     pub screen: Screen,
     pub focus: usize,
@@ -65,11 +71,25 @@ pub struct App {
     pub folder: Option<String>,
     pub playing: bool,
     pub rep: u64,
+    pub songs: SongList,
+    pub chosen: Option<Chosen>,
+    /// Delay before a library scan starts (test hook for slow disks).
+    pub scan_delay: Duration,
 }
 
 impl Default for App {
     fn default() -> Self {
-        Self { screen: Screen::Menu, focus: 0, locale: LOCALES[0], folder: None, playing: false, rep: 0 }
+        Self {
+            screen: Screen::Menu,
+            focus: 0,
+            locale: LOCALES[0],
+            folder: None,
+            playing: false,
+            rep: 0,
+            songs: SongList::default(),
+            chosen: None,
+            scan_delay: Duration::ZERO,
+        }
     }
 }
 
@@ -100,11 +120,45 @@ impl App {
         fx
     }
 
+    /// Per-frame poll of the library scan; the readiness state id when the scan finished.
+    pub fn poll_songs(&mut self) -> Option<&'static str> {
+        self.songs.poll()
+    }
+
+    fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
+        let moved = match cmd {
+            Command::Navigate(Dir::Down) => self.songs.down(),
+            Command::Navigate(Dir::Up) => self.songs.up(),
+            Command::Page(Dir::Down) => self.songs.page_down(),
+            Command::Page(Dir::Up) => self.songs.page_up(),
+            Command::Sort => self.songs.toggle_sort(),
+            Command::Select => {
+                return Some(match self.songs.choose() {
+                    Ok(c) => {
+                        self.rep += 1;
+                        fx.push(Effect::SongPicked { id: c.id.clone(), rep: self.rep });
+                        self.chosen = Some(c);
+                        Reply::Ok
+                    }
+                    Err(code) => Reply::Err(code),
+                });
+            }
+            _ => return None,
+        };
+        Some(if moved { Reply::Ok } else { Reply::Err("no-focus") })
+    }
+
     pub fn dispatch(&mut self, cmd: Command) -> (Reply, Vec<Effect>) {
         let mut fx = Vec::new();
         let items = self.screen.items();
+        if self.screen == Screen::Songs {
+            if let Some(reply) = self.songs_command(&cmd, &mut fx) {
+                return (reply, fx);
+            }
+        }
         let reply = match cmd {
             Command::State => Reply::State,
+            Command::Page(_) | Command::Sort => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")
@@ -126,6 +180,11 @@ impl App {
                 }
                 (Screen::Menu, Some("settings")) => {
                     self.goto(Screen::Settings, &mut fx);
+                    Reply::Ok
+                }
+                (Screen::Menu, Some("songs")) => {
+                    self.songs.start(self.folder.as_deref(), self.scan_delay);
+                    self.goto(Screen::Songs, &mut fx);
                     Reply::Ok
                 }
                 (Screen::Menu, Some("quit")) => {
@@ -161,6 +220,7 @@ impl App {
             }
             Command::Abort => {
                 self.stop(&mut fx);
+                self.songs.cancel();
                 if self.screen == Screen::Menu {
                     Reply::Ok
                 } else {
@@ -170,6 +230,7 @@ impl App {
             }
             Command::Quit => {
                 self.stop(&mut fx);
+                self.songs.cancel();
                 fx.push(Effect::Quit);
                 Reply::Ok
             }
@@ -224,7 +285,7 @@ mod tests {
     fn navigation_wraps() {
         let mut a = App::default();
         run(&mut a, &[Command::Navigate(Dir::Up)]);
-        assert_eq!(a.focus, 2);
+        assert_eq!(a.focus, 3);
         run(&mut a, &[Command::Navigate(Dir::Down)]);
         assert_eq!(a.focus, 0);
     }
@@ -267,6 +328,32 @@ mod tests {
         assert_eq!(a.folder.as_deref(), Some("/new"));
         let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::ScreenChanged(Screen::Settings), Effect::PickFolder]);
+    }
+
+    #[test]
+    fn song_list_screen_chooses_valid_songs_and_abort_returns_to_menu() {
+        let dir = std::env::temp_dir().join(format!("usn-app-songs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let d = dir.join("s1");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("a.txt"), "#TITLE:T\n#ARTIST:A\n#MP3:a.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\nE\n").unwrap();
+        std::fs::write(d.join("a.wav"), [0u8; 8]).unwrap();
+        let mut a = App::with_prefs("en", dir.to_str());
+        let fx = run(&mut a, &[Command::Navigate(Dir::Up), Command::Navigate(Dir::Up), Command::Select]);
+        assert_eq!(fx, vec![Effect::ScreenChanged(Screen::Songs)]);
+        assert_eq!(a.dispatch(Command::Select).0, Reply::Err("nothing-to-select")); // still scanning
+        while a.poll_songs().is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let (r, fx) = a.dispatch(Command::Select);
+        assert_eq!(r, Reply::Ok);
+        let id = crate::songlist::song_id("s1");
+        assert_eq!(fx, vec![Effect::SongPicked { id: id.clone(), rep: 1 }]);
+        assert_eq!(a.chosen.as_ref().map(|c| c.id.as_str()), Some(id.as_str()));
+        assert_eq!(a.dispatch(Command::Page(Dir::Down)).0, Reply::Ok);
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
+        assert_eq!(a.dispatch(Command::Sort).0, Reply::Err("not-on-songs-screen"));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
