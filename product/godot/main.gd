@@ -14,6 +14,11 @@ const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
 const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING", "error": "HINT_SONG_ERROR"}
 const Highway := preload("res://highway.gd")
 const SongListScene := preload("res://library/songlist.tscn")
+const LOAD_ERROR_KEYS := {
+	"song-unreadable": "SONG_ERR_UNREADABLE", "audio-unreadable": "SONG_ERR_AUDIO_UNREADABLE",
+	"audio-not-wav": "SONG_ERR_AUDIO_NOT_WAV", "audio-format-unsupported": "SONG_ERR_AUDIO_FORMAT",
+	"model-invalid": "SONG_ERR_MODEL_INVALID",
+}
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
 const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
@@ -153,6 +158,9 @@ func _refresh() -> void:
 	hint_label.text = tr(hint_key) if screen == "play" else ""
 	if on_songs:
 		hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING)
+		var code: String = app.load_error()
+		if code != "":  # the song could not be loaded: its catalogue text, the list stays
+			hint_label.text += "\n" + tr(LOAD_ERROR_KEYS.get(code, code))
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()

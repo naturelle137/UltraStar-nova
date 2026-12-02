@@ -52,6 +52,17 @@ pub struct Chosen {
     pub path: String,
 }
 
+/// The `.txt` of a song folder: the first by name, as the library scan picks it.
+pub fn txt_in(dir: &Path) -> Option<std::path::PathBuf> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .ok()?
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.len() > 4 && n.get(n.len() - 4..).is_some_and(|e| e.eq_ignore_ascii_case(".txt")))
+        .collect();
+    names.sort();
+    names.first().map(|n| dir.join(n))
+}
+
 /// Event-log id of a song folder: hash of its relative path.
 pub fn song_id(path: &str) -> String {
     let h = path.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3));

@@ -47,6 +47,7 @@ struct UsnApp {
     measure: Option<Measure>,
     song: Option<Loaded>,
     song_error: Option<String>,
+    loading: Option<Receiver<Result<Loaded, String>>>,
     playback: Option<Playback>,
     trace_path: Option<PathBuf>,
     period_ms: f64,
@@ -117,6 +118,7 @@ impl INode for UsnApp {
             measure: None,
             song: None,
             song_error: None,
+            loading: None,
             playback: None,
             trace_path: None,
             period_ms: usn_core::playback::DEFAULT_PERIOD_MS,
@@ -282,7 +284,14 @@ impl UsnApp {
                     let id = self.song.as_ref().map_or(song, |l| l.id.as_str());
                     self.emit(Event::TSel { song: id.into(), rep })
                 }
-                Effect::SongPicked { id, rep } => self.emit(Event::TSel { song: id, rep }),
+                Effect::SongPicked { id, rep } => {
+                    self.emit(Event::TSel { song: id.clone(), rep });
+                    self.load_chosen(id);
+                }
+                Effect::SongLeft => {
+                    self.song = None;
+                    self.playback = None;
+                }
                 Effect::StartAudio => self.start_audio(),
                 Effect::StopAudio => {
                     self.stop_capture();
@@ -306,6 +315,42 @@ impl UsnApp {
             }
         }
         self.flush_prefs_events();
+    }
+
+    /// Read the song chosen in the list on a worker thread (the frame loop never waits for the
+    /// disk, the audio callback never does I/O); `tick` takes the result.
+    fn load_chosen(&mut self, id: String) {
+        let (Some(root), Some(c)) = (self.app.folder.as_deref(), self.app.chosen.as_ref()) else { return };
+        let dir = std::path::Path::new(root).join(&c.path);
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let loaded = usn_core::songlist::txt_in(&dir)
+                .ok_or_else(|| "song-unreadable".to_string())
+                .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None))
+                .map(|l| Loaded { id, ..l });
+            let _ = tx.send(loaded);
+        });
+        self.loading = Some(rx);
+    }
+
+    /// A finished load of the chosen song: play it, or stay on the list with the error code.
+    fn poll_loading(&mut self) {
+        let Some(res) = self.loading.as_ref().and_then(|rx| rx.try_recv().ok()) else { return };
+        self.loading = None;
+        match res {
+            Ok(l) if self.app.loading => {
+                self.song = Some(l);
+                self.song_error = None;
+                let fx = self.app.song_loaded();
+                self.run_effects(fx);
+            }
+            Ok(_) => {} // aborted while loading
+            Err(code) => {
+                godot_warn!("usn: song {code}");
+                self.app.load_failed(&code);
+                self.emit(Event::Readiness { state: "songs.load-failed".into() });
+            }
+        }
     }
 
     /// Preference problems become readiness events (`prefs.*`); nothing else leaves the module.
@@ -347,6 +392,8 @@ impl UsnApp {
             "playing": self.app.playing,
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
             "song_error": self.song_error,
+            "load_error": self.app.load_error,
+            "playing_song": self.song.as_ref().filter(|_| self.app.playing).map(|l| l.id.as_str()),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
             "frames": self.frames,
@@ -494,6 +541,7 @@ impl UsnApp {
             println!("{reply}");
         }
         self.frames += 1;
+        self.poll_loading();
         if let Some(state) = self.app.poll_songs() {
             self.emit(Event::Readiness { state: state.into() });
         }
@@ -631,6 +679,12 @@ impl UsnApp {
     #[func]
     fn song_error(&self) -> GString {
         self.song_error.as_deref().unwrap_or("").into()
+    }
+
+    /// Code why the song chosen in the list could not be loaded, else empty.
+    #[func]
+    fn load_error(&self) -> GString {
+        self.app.load_error.as_deref().unwrap_or("").into()
     }
 
     #[func]

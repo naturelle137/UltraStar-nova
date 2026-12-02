@@ -66,6 +66,21 @@ msgstr "Der Song läuft; die Uhr kommt vom Audio-Ausgang."
 msgid "HINT_SONG_ERROR"
 msgstr "Der Song konnte nicht geladen werden."
 
+msgid "SONG_ERR_UNREADABLE"
+msgstr "Die Songdatei kann nicht gelesen werden."
+
+msgid "SONG_ERR_AUDIO_UNREADABLE"
+msgstr "Die Audiodatei kann nicht gelesen werden."
+
+msgid "SONG_ERR_AUDIO_NOT_WAV"
+msgstr "Die Audiodatei ist keine WAV-Datei."
+
+msgid "SONG_ERR_AUDIO_FORMAT"
+msgstr "Das Audioformat wird nicht unterstützt."
+
+msgid "SONG_ERR_MODEL_INVALID"
+msgstr "Der Song ist ungültig."
+
 msgid "SCREEN_SONGS"
 msgstr "Songs"
 
