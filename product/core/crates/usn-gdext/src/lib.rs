@@ -55,6 +55,7 @@ struct UsnApp {
     pitch_log: Option<PathBuf>,
     latest_pitch: Option<Frame>,
     mic_latency_s: f64,
+    frames: u64,
 }
 
 /// Where live pitch comes from (`--usn-mic`): a WAV injected as the microphone (replay mode,
@@ -124,6 +125,7 @@ impl INode for UsnApp {
             pitch_log: None,
             latest_pitch: None,
             mic_latency_s: 0.0,
+            frames: 0,
         }
     }
 }
@@ -280,6 +282,7 @@ impl UsnApp {
                     let id = self.song.as_ref().map_or(song, |l| l.id.as_str());
                     self.emit(Event::TSel { song: id.into(), rep })
                 }
+                Effect::SongPicked { id, rep } => self.emit(Event::TSel { song: id, rep }),
                 Effect::StartAudio => self.start_audio(),
                 Effect::StopAudio => {
                     self.stop_capture();
@@ -344,6 +347,9 @@ impl UsnApp {
             "playing": self.app.playing,
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
             "song_error": self.song_error,
+            "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
+            "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
+            "frames": self.frames,
             "audio_backend": self.driver.as_ref().map(|d| d.backend),
             "clock_ms": Reading::ms(r.interpolated_frames, RATE),
             "xruns": self.clock.xruns(),
@@ -379,7 +385,8 @@ impl UsnApp {
     /// Parse user args (after `--`): `--usn-config-dir=PATH` (preferences; default per-user config dir), `--usn-control`, `--usn-event-log=PATH`, `--usn-audio=auto|null|device`,
     /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`,
     /// `--usn-song=TXT`, `--usn-song-audio=WAV`, `--usn-present-trace=PATH`,
-    /// `--usn-mic=WAV|device|device:NAME|off`, `--usn-mic-latency-ms=MS`, `--usn-pitch-log=PATH`.
+    /// `--usn-mic=WAV|device|device:NAME|off`, `--usn-mic-latency-ms=MS`, `--usn-pitch-log=PATH`,
+    /// `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late).
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
         let args: Vec<String> = args.as_slice().iter().map(|s| s.to_string()).collect();
@@ -439,6 +446,9 @@ impl UsnApp {
         let dir = arg(&args, "--usn-config-dir").map(PathBuf::from).unwrap_or_else(platform::config_dir);
         let prefs = Prefs::open(&dir);
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
+        if let Some(ms) = arg(&args, "--usn-scan-delay-ms").and_then(|v| v.parse().ok()) {
+            self.app.scan_delay = std::time::Duration::from_millis(ms);
+        }
         self.prefs = Some(prefs);
         self.flush_prefs_events();
         self.emit(Event::Readiness { state: "screen.menu".into() });
@@ -451,7 +461,7 @@ impl UsnApp {
         self.apply(Command::Folder(path.to_string()));
     }
 
-    /// UI input (same commands as the control interface). `name`: navigate|select|start|abort|quit.
+    /// UI input (same commands as the control interface). `name`: navigate|page|sort|select|start|abort|quit.
     #[func]
     fn input(&mut self, name: GString, dir: GString) {
         self.last_input_ms = Some(monotonic_ms());
@@ -459,6 +469,9 @@ impl UsnApp {
             ("navigate", "up") => Command::Navigate(Dir::Up),
             ("navigate", _) => Command::Navigate(Dir::Down),
             ("select", _) => Command::Select,
+            ("page", "up") => Command::Page(Dir::Up),
+            ("page", _) => Command::Page(Dir::Down),
+            ("sort", _) => Command::Sort,
             ("start", _) => Command::Start,
             ("abort", _) => Command::Abort,
             ("quit", _) => Command::Quit,
@@ -479,6 +492,10 @@ impl UsnApp {
                 Err(e) => json!({"ok": false, "error": e.code()}),
             };
             println!("{reply}");
+        }
+        self.frames += 1;
+        if let Some(state) = self.app.poll_songs() {
+            self.emit(Event::Readiness { state: state.into() });
         }
         let now = monotonic_ns();
         let r = self.clock.read(now);
@@ -566,6 +583,12 @@ impl UsnApp {
     #[func]
     fn screen(&self) -> GString {
         self.app.screen.id().into()
+    }
+
+    /// Song list state (status, focus, page of rows, chosen id) as JSON for the list view.
+    #[func]
+    fn songs_json(&self) -> GString {
+        self.app.songs.to_json(self.app.chosen.as_ref()).to_string().as_str().into()
     }
 
     #[func]

@@ -64,3 +64,150 @@ msgstr "The song is playing; the clock comes from the audio output."
 
 msgid "HINT_SONG_ERROR"
 msgstr "The song could not be loaded."
+
+msgid "SCREEN_SONGS"
+msgstr "Songs"
+
+msgid "ITEM_SONGS"
+msgstr "Songs"
+
+msgid "SONGS_HINT"
+msgstr "Up/down moves, confirm chooses the song, cancel goes back."
+
+msgid "SONGS_HINT_PAGING"
+msgstr "Page up/down pages, Tab switches the sort order."
+
+msgid "SONGS_SCANNING"
+msgstr "Scanning the song folder …"
+
+msgid "SONGS_NO_FOLDER"
+msgstr "No song folder is chosen. Choose it in the settings."
+
+msgid "SONGS_EMPTY"
+msgstr "No song was found in the song folder."
+
+msgid "SONGS_SORT_ARTIST"
+msgstr "Sorted by artist"
+
+msgid "SONGS_SORT_TITLE"
+msgstr "Sorted by title"
+
+msgid "SONGS_POSITION"
+msgstr "%d of %d"
+
+msgid "SONGS_CHOSEN"
+msgstr "Chosen: %s"
+
+msgid "SONG_ROW"
+msgstr "%s – %s"
+
+msgid "SONG_ROW_FOCUS"
+msgstr "> %s – %s"
+
+msgid "SONG_PATH"
+msgstr "%s"
+
+msgid "SONG_PATH_FOCUS"
+msgstr "> %s"
+
+msgid "SONG_ROW_INVALID"
+msgstr "%s (cannot be sung: %s)"
+
+msgid "RC-TXT-FILE-EMPTY"
+msgstr "The song file is empty."
+
+msgid "RC-TXT-ENC-INVALID-UTF8"
+msgstr "The text encoding is invalid."
+
+msgid "RC-TXT-ENC-UNSUPPORTED"
+msgstr "The text encoding is not supported."
+
+msgid "RC-TXT-VERSION-UNSUPPORTED"
+msgstr "The song file version is not supported."
+
+msgid "RC-TXT-HDR-BPM-MISSING"
+msgstr "The tempo is missing."
+
+msgid "RC-TXT-HDR-BPM-INVALID"
+msgstr "The tempo is invalid."
+
+msgid "RC-TXT-HDR-AUDIO-MISSING"
+msgstr "The audio reference is missing."
+
+msgid "RC-TXT-HDR-TITLE-MISSING"
+msgstr "The title is missing."
+
+msgid "RC-TXT-HDR-GAP-INVALID"
+msgstr "The timing offset is invalid; zero is used."
+
+msgid "RC-TXT-HDR-DUPLICATE"
+msgstr "A field is duplicated; the last value is used."
+
+msgid "RC-TXT-HDR-VALUE-INVALID"
+msgstr "An optional field is invalid and ignored."
+
+msgid "RC-TXT-BODY-NO-NOTES"
+msgstr "There are no usable notes."
+
+msgid "RC-TXT-BODY-END-MISSING"
+msgstr "The end marker is missing."
+
+msgid "RC-TXT-BPM-CHANGE-UNSUPPORTED"
+msgstr "Tempo changes are not supported."
+
+msgid "RC-TXT-NOTE-MALFORMED"
+msgstr "A note or line is invalid."
+
+msgid "RC-TXT-NOTE-KIND-UNKNOWN"
+msgstr "An unknown note was skipped."
+
+msgid "RC-TXT-NOTE-OVERLAP"
+msgstr "Overlapping notes were shortened."
+
+msgid "RC-TXT-NOTE-ZERO-DURATION"
+msgstr "A note with no duration was removed."
+
+msgid "RC-TXT-NOTE-ORDER"
+msgstr "The note order is invalid."
+
+msgid "LIB-AUDIO-EMPTY"
+msgstr "The audio file is empty."
+
+msgid "LIB-AUDIO-MISSING"
+msgstr "The audio file is missing."
+
+msgid "LIB-DIR-UNREADABLE"
+msgstr "A folder cannot be read."
+
+msgid "LIB-DUPLICATE"
+msgstr "The song is duplicated."
+
+msgid "LIB-EXTRA-FILE"
+msgstr "An extra file was found."
+
+msgid "LIB-FILE-UNREADABLE"
+msgstr "A file cannot be read."
+
+msgid "LIB-INDEX-CORRUPT"
+msgstr "The library is being rebuilt."
+
+msgid "LIB-INDEX-UNREADABLE"
+msgstr "The library cannot be read."
+
+msgid "LIB-INDEX-WRITE-FAILED"
+msgstr "The library could not be saved."
+
+msgid "LIB-REF-MISSING"
+msgstr "A required file is missing."
+
+msgid "LIB-REQUEST-INVALID"
+msgstr "The library request is invalid."
+
+msgid "LIB-ROOT-MISSING"
+msgstr "The library folder is missing."
+
+msgid "LIB-SYMLINK-LOOP"
+msgstr "A link forms a loop."
+
+msgid "LIB-SYMLINK-LOOP-SKIPPED"
+msgstr "A looping link was skipped."
