@@ -20,6 +20,7 @@ use usn_core::measure::{Recorder, Sample};
 use usn_core::platform::{self, monotonic_ms, monotonic_ns};
 use usn_core::prefs::Prefs;
 use usn_core::playback::Playback;
+use usn_core::score;
 use usn_core::song::Song;
 use usn_core::wav::Pcm;
 
@@ -54,6 +55,7 @@ struct UsnApp {
     capture: Option<Capture>,
     pitch_log: Option<PathBuf>,
     latest_pitch: Option<Frame>,
+    performance: Vec<Frame>,
     mic_latency_s: f64,
     frames: u64,
 }
@@ -124,6 +126,7 @@ impl INode for UsnApp {
             capture: None,
             pitch_log: None,
             latest_pitch: None,
+            performance: Vec::new(),
             mic_latency_s: 0.0,
             frames: 0,
         }
@@ -169,6 +172,7 @@ impl UsnApp {
     /// Duplex: the capture starts with the output (replay: a WAV as the microphone).
     fn start_capture(&mut self) {
         self.latest_pitch = None;
+        self.performance.clear();
         let input = match &self.mic {
             None => return,
             Some(MicConfig::Wav(pcm)) => Ok(Input::Replay(Replay::new(pcm))),
@@ -241,8 +245,10 @@ impl UsnApp {
         let replay = matches!(self.capture.as_ref().map(|c| &c.input), Some(Input::Replay(_)));
         let song_s = if replay { f64::MAX } else { self.clock.read(monotonic_ns()).interpolated_frames as f64 / f64::from(RATE) };
         self.pump_capture(song_s);
-        let (Some(c), Some(path)) = (self.capture.take(), self.pitch_log.as_ref()) else { return };
+        let Some(c) = self.capture.take() else { return };
         if let Some(l) = c.live {
+            self.performance = l.frames().to_vec();
+            let Some(path) = self.pitch_log.as_ref() else { return };
             if let Err(e) = std::fs::write(path, format!("{}\n", l.log_json())) {
                 godot_error!("usn: cannot write pitch log {}: {e}", path.display());
             }
@@ -336,6 +342,12 @@ impl UsnApp {
         Ok(Loaded { id: format!("song-{h:016x}"), song, pcm: Arc::new(pcm) })
     }
 
+    fn score_value(&self) -> Option<Value> {
+        self.app.score.as_ref().map(|s| {
+            json!({"rule": score::RULE, "points": s.points, "pitch_percent": s.pitch_percent, "timing_percent": s.timing_percent, "notes": s.notes})
+        })
+    }
+
     fn state(&self) -> Value {
         let r = self.clock.read(monotonic_ns());
         json!({
@@ -347,6 +359,7 @@ impl UsnApp {
             "playing": self.app.playing,
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
             "song_error": self.song_error,
+            "score": self.score_value(),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
             "frames": self.frames,
@@ -558,6 +571,9 @@ impl UsnApp {
                 self.emit(Event::Readiness { state: "song.end".into() });
                 let fx = self.app.song_ended();
                 self.run_effects(fx);
+                let notes = self.song.as_ref().map(|l| l.song.notes.as_slice()).unwrap_or_default();
+                let fx = self.app.show_result(score::naive(notes, &self.performance));
+                self.run_effects(fx);
             }
         }
         if let Some(t) = self.last_input_ms.take() {
@@ -572,6 +588,13 @@ impl UsnApp {
         let Some(f) = self.latest_pitch else { return GString::new() };
         let midi = f.f0_hz.map(|hz| 69.0 + 12.0 * (hz / 440.0).log2());
         json!({"t_s": f.t_s, "voiced": f.voiced, "midi": midi, "confidence": f.confidence}).to_string().as_str().into()
+    }
+
+    /// Score of the song just sung as JSON `{rule, points, pitch_percent, timing_percent, notes}`;
+    /// empty when there is none.
+    #[func]
+    fn score_json(&self) -> GString {
+        self.score_value().map_or_else(GString::new, |v| v.to_string().as_str().into())
     }
 
     /// Effects for the scene: `locale:<id>`, `pick-folder` and `quit`.
