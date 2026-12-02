@@ -1,0 +1,197 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! Persistent preferences of the app shell (DR-SUB09, DR-IF10): locale and song folder survive a
+//! restart. Locale is the `language` key of the settings store (`settings.json`, atomic writes,
+//! damaged files kept); the song folder lives in `song-folder.json` next to it with the same
+//! rules. The directory comes from the platform layer; callers and tests pass their own.
+//! Everything here runs on the main thread, never on the audio thread. A failing disk never
+//! panics and never blocks the app: the in-memory value stays in effect.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use usn_settings::json::{self, Json};
+use usn_settings::{commit, SaveCode, SettingsStore};
+
+pub const SETTINGS_FILE: &str = "settings.json";
+pub const FOLDER_FILE: &str = "song-folder.json";
+const FOLDER_VERSION: &str = "1";
+const MAX_FOLDER_CHARS: usize = 4096;
+
+/// A song folder is an absolute path without control characters. Existence is not required
+/// (removable media); the library scan reports a missing folder.
+pub fn valid_folder(p: &str) -> bool {
+    !p.is_empty()
+        && p.chars().count() <= MAX_FOLDER_CHARS
+        && Path::new(p).is_absolute()
+        && !p.chars().any(|c| (c as u32) < 32 || c as u32 == 127)
+}
+
+pub struct Prefs {
+    dir: PathBuf,
+    store: SettingsStore,
+    folder: Option<String>,
+    /// The folder file exists but cannot be used: it is kept and never overwritten.
+    folder_preserved: bool,
+    /// Event ids (`prefs.*`) raised while loading or saving, drained by the host.
+    pub events: Vec<String>,
+}
+
+impl Prefs {
+    /// Load from `dir`. Missing files give defaults; damaged files give defaults plus an event
+    /// and stay untouched.
+    pub fn open(dir: &Path) -> Prefs {
+        let store = SettingsStore::load(&dir.join(SETTINGS_FILE));
+        let mut events = Vec::new();
+        if store.reasons.iter().any(|(_, r)| r != "DEVICE_MISMATCH") {
+            events.push("prefs.settings-damaged".to_string());
+        }
+        let (folder, folder_preserved) = match fs::read(dir.join(FOLDER_FILE)) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (None, false),
+            Err(_) => (None, true),
+            Ok(b) => match String::from_utf8(b).ok().and_then(|t| json::parse(&t).ok()) {
+                Some(rec)
+                    if matches!(rec.get("version"), Some(Json::Int(v)) if v == FOLDER_VERSION) =>
+                {
+                    match rec.get("folder") {
+                        Some(Json::Null) => (None, false),
+                        Some(Json::Str(s)) if valid_folder(s) => (Some(s.clone()), false),
+                        _ => (None, true),
+                    }
+                }
+                _ => (None, true),
+            },
+        };
+        if folder_preserved {
+            events.push("prefs.folder-damaged".to_string());
+        }
+        Prefs { dir: dir.to_path_buf(), store, folder, folder_preserved, events }
+    }
+
+    /// Stored locale; the default when nothing valid is stored.
+    pub fn locale(&self) -> &str {
+        match self.store.values.iter().find(|(k, _)| k == "language") {
+            Some((_, Json::Str(s))) => s,
+            _ => "de",
+        }
+    }
+
+    pub fn folder(&self) -> Option<&str> {
+        self.folder.as_deref()
+    }
+
+    /// Persist the locale if it differs from the stored one. Invalid values are never written.
+    pub fn set_locale(&mut self, locale: &str) -> SaveCode {
+        if self.locale() == locale && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        let changes = Json::Obj(vec![("language".into(), Json::Str(locale.into()))]);
+        let code = self.store.save(&changes);
+        if code != SaveCode::Ok {
+            self.events.push(format!("prefs.locale-{}", code.as_str().to_lowercase().replace('_', "-")));
+        }
+        code
+    }
+
+    /// Persist the song folder if it differs from the stored one. Returns false when the value
+    /// is invalid (nothing stored) or the write failed; the app keeps using it in memory.
+    pub fn set_folder(&mut self, path: &str) -> bool {
+        if !valid_folder(path) {
+            return false;
+        }
+        if self.folder.as_deref() == Some(path) {
+            return true;
+        }
+        self.folder = Some(path.to_string());
+        if self.folder_preserved {
+            self.events.push("prefs.folder-source-preserved".into());
+            return false;
+        }
+        let rec = Json::Obj(vec![
+            ("version".into(), Json::Int(FOLDER_VERSION.into())),
+            ("folder".into(), Json::Str(path.into())),
+        ]);
+        if commit(&self.dir.join(FOLDER_FILE), &json::dump(&rec)).is_err() {
+            self.events.push("prefs.folder-write-failed".into());
+            return false;
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("usn-prefs-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn missing_files_give_defaults_and_values_survive_reopen() {
+        let d = scratch("rt");
+        let mut p = Prefs::open(&d.join("cfg"));
+        assert_eq!((p.locale(), p.folder()), ("de", None));
+        assert!(p.events.is_empty());
+        assert_eq!(p.set_locale("en"), SaveCode::Ok);
+        assert!(p.set_folder("/songs"));
+        let p = Prefs::open(&d.join("cfg"));
+        assert_eq!((p.locale(), p.folder()), ("en", Some("/songs")));
+    }
+
+    #[test]
+    fn unchanged_value_is_not_written_again() {
+        let d = scratch("once");
+        let mut p = Prefs::open(&d);
+        p.set_locale("en");
+        p.set_folder("/songs");
+        fs::remove_file(d.join(SETTINGS_FILE)).unwrap();
+        fs::remove_file(d.join(FOLDER_FILE)).unwrap();
+        p.set_locale("en");
+        p.set_folder("/songs");
+        assert!(!d.join(SETTINGS_FILE).exists() && !d.join(FOLDER_FILE).exists());
+    }
+
+    #[test]
+    fn invalid_values_are_never_stored() {
+        let d = scratch("inv");
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.set_locale("fr"), SaveCode::InvalidValue);
+        for bad in ["", "relative/dir", "/a\nb", "/a\u{7f}"] {
+            assert!(!p.set_folder(bad), "{bad:?}");
+        }
+        assert!(!d.join(SETTINGS_FILE).exists() && !d.join(FOLDER_FILE).exists());
+        assert_eq!((p.locale(), p.folder()), ("de", None));
+    }
+
+    #[test]
+    fn damaged_files_give_defaults_event_and_stay_byte_identical() {
+        let d = scratch("dmg");
+        fs::write(d.join(SETTINGS_FILE), b"{").unwrap();
+        fs::write(d.join(FOLDER_FILE), b"garbage").unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.locale(), p.folder()), ("de", None));
+        assert_eq!(p.events, ["prefs.settings-damaged", "prefs.folder-damaged"]);
+        assert_eq!(p.set_locale("en"), SaveCode::SourcePreserved);
+        assert!(!p.set_folder("/songs"));
+        assert_eq!(p.folder(), Some("/songs")); // in effect for this run
+        assert_eq!(fs::read(d.join(SETTINGS_FILE)).unwrap(), b"{");
+        assert_eq!(fs::read(d.join(FOLDER_FILE)).unwrap(), b"garbage");
+    }
+
+    #[test]
+    fn unwritable_directory_does_not_crash() {
+        let d = scratch("ro");
+        // a directory squats on the temp file name: every commit fails, as on a read-only disk
+        fs::create_dir(d.join(format!("{SETTINGS_FILE}.tmp"))).unwrap();
+        fs::create_dir(d.join(format!("{FOLDER_FILE}.tmp"))).unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.set_locale("en"), SaveCode::WriteFailed);
+        assert!(!p.set_folder("/songs"));
+        assert_eq!(p.folder(), Some("/songs"));
+        assert!(p.events.iter().any(|e| e == "prefs.folder-write-failed"));
+    }
+}

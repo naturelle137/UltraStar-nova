@@ -17,6 +17,7 @@ use usn_core::control::{self, Command, Dir};
 use usn_core::eventlog::{Event, EventLog, Source};
 use usn_core::measure::{Recorder, Sample};
 use usn_core::platform::{self, monotonic_ms, monotonic_ns};
+use usn_core::prefs::Prefs;
 use usn_core::playback::Playback;
 use usn_core::song::Song;
 use usn_core::wav::Pcm;
@@ -31,6 +32,7 @@ unsafe impl ExtensionLibrary for UsnExt {}
 struct UsnApp {
     base: Base<Node>,
     app: App,
+    prefs: Option<Prefs>,
     clock: Arc<AudioClock>,
     log: Arc<EventLog>,
     driver: Option<Driver>,
@@ -46,6 +48,7 @@ struct UsnApp {
     playback: Option<Playback>,
     trace_path: Option<PathBuf>,
     period_ms: f64,
+    frames: u64,
 }
 
 /// A song read from disk at startup, before any playback: the audio callback never does I/O.
@@ -73,6 +76,7 @@ impl INode for UsnApp {
         Self {
             base,
             app: App::default(),
+            prefs: None,
             clock: Arc::new(AudioClock::new(RATE)),
             log: Arc::new(log),
             driver: None,
@@ -88,6 +92,7 @@ impl INode for UsnApp {
             playback: None,
             trace_path: None,
             period_ms: usn_core::playback::DEFAULT_PERIOD_MS,
+            frames: 0,
         }
     }
 }
@@ -160,15 +165,36 @@ impl UsnApp {
                     let id = self.song.as_ref().map_or(song, |l| l.id.as_str());
                     self.emit(Event::TSel { song: id.into(), rep })
                 }
+                Effect::SongPicked { id, rep } => self.emit(Event::TSel { song: id, rep }),
                 Effect::StartAudio => self.start_audio(),
                 Effect::StopAudio => {
                     self.driver = None;
                     self.t_play_pending = false;
                     self.write_trace();
                 }
-                Effect::SetLocale(l) => self.effects.push_back(format!("locale:{l}")),
+                Effect::SetLocale(l) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_locale(l);
+                    }
+                    self.effects.push_back(format!("locale:{l}"));
+                }
+                Effect::SetFolder(f) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_folder(&f);
+                    }
+                }
+                Effect::PickFolder => self.effects.push_back("pick-folder".into()),
                 Effect::Quit => self.effects.push_back("quit".into()),
             }
+        }
+        self.flush_prefs_events();
+    }
+
+    /// Preference problems become readiness events (`prefs.*`); nothing else leaves the module.
+    fn flush_prefs_events(&mut self) {
+        let events = self.prefs.as_mut().map(|p| std::mem::take(&mut p.events)).unwrap_or_default();
+        for state in events {
+            self.emit(Event::Readiness { state });
         }
     }
 
@@ -203,6 +229,9 @@ impl UsnApp {
             "playing": self.app.playing,
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
             "song_error": self.song_error,
+            "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
+            "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
+            "frames": self.frames,
             "audio_backend": self.driver.as_ref().map(|d| d.backend),
             "clock_ms": Reading::ms(r.interpolated_frames, RATE),
             "xruns": self.clock.xruns(),
@@ -231,9 +260,10 @@ impl UsnApp {
 
 #[godot_api]
 impl UsnApp {
-    /// Parse user args (after `--`): `--usn-control`, `--usn-event-log=PATH`, `--usn-audio=auto|null|device`,
+    /// Parse user args (after `--`): `--usn-config-dir=PATH` (preferences; default per-user config dir), `--usn-control`, `--usn-event-log=PATH`, `--usn-audio=auto|null|device`,
     /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`,
-    /// `--usn-song=TXT`, `--usn-song-audio=WAV`, `--usn-present-trace=PATH`.
+    /// `--usn-song=TXT`, `--usn-song-audio=WAV`, `--usn-present-trace=PATH`,
+    /// `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late).
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
         let args: Vec<String> = args.as_slice().iter().map(|s| s.to_string()).collect();
@@ -279,10 +309,25 @@ impl UsnApp {
                 });
             }
         }
+        let dir = arg(&args, "--usn-config-dir").map(PathBuf::from).unwrap_or_else(platform::config_dir);
+        let prefs = Prefs::open(&dir);
+        self.app = App::with_prefs(prefs.locale(), prefs.folder());
+        if let Some(ms) = arg(&args, "--usn-scan-delay-ms").and_then(|v| v.parse().ok()) {
+            self.app.scan_delay = std::time::Duration::from_millis(ms);
+        }
+        self.prefs = Some(prefs);
+        self.flush_prefs_events();
         self.emit(Event::Readiness { state: "screen.menu".into() });
     }
 
-    /// UI input (same commands as the control interface). `name`: navigate|select|start|abort|quit.
+    /// The user chose a song folder in the scene's dialog (same command as the control interface).
+    #[func]
+    fn choose_folder(&mut self, path: GString) {
+        self.last_input_ms = Some(monotonic_ms());
+        self.apply(Command::Folder(path.to_string()));
+    }
+
+    /// UI input (same commands as the control interface). `name`: navigate|page|sort|select|start|abort|quit.
     #[func]
     fn input(&mut self, name: GString, dir: GString) {
         self.last_input_ms = Some(monotonic_ms());
@@ -290,6 +335,9 @@ impl UsnApp {
             ("navigate", "up") => Command::Navigate(Dir::Up),
             ("navigate", _) => Command::Navigate(Dir::Down),
             ("select", _) => Command::Select,
+            ("page", "up") => Command::Page(Dir::Up),
+            ("page", _) => Command::Page(Dir::Down),
+            ("sort", _) => Command::Sort,
             ("start", _) => Command::Start,
             ("abort", _) => Command::Abort,
             ("quit", _) => Command::Quit,
@@ -310,6 +358,10 @@ impl UsnApp {
                 Err(e) => json!({"ok": false, "error": e.code()}),
             };
             println!("{reply}");
+        }
+        self.frames += 1;
+        if let Some(state) = self.app.poll_songs() {
+            self.emit(Event::Readiness { state: state.into() });
         }
         let now = monotonic_ns();
         let r = self.clock.read(now);
@@ -378,7 +430,7 @@ impl UsnApp {
         }
     }
 
-    /// Effects for the scene: `locale:<id>` and `quit`.
+    /// Effects for the scene: `locale:<id>`, `pick-folder` and `quit`.
     #[func]
     fn take_effects(&mut self) -> PackedStringArray {
         self.effects.drain(..).map(|s| GString::from(s.as_str())).collect()
@@ -387,6 +439,12 @@ impl UsnApp {
     #[func]
     fn screen(&self) -> GString {
         self.app.screen.id().into()
+    }
+
+    /// Song list state (status, focus, page of rows, chosen id) as JSON for the list view.
+    #[func]
+    fn songs_json(&self) -> GString {
+        self.app.songs.to_json(self.app.chosen.as_ref()).to_string().as_str().into()
     }
 
     #[func]
@@ -402,6 +460,11 @@ impl UsnApp {
     #[func]
     fn locale(&self) -> GString {
         self.app.locale.into()
+    }
+
+    #[func]
+    fn folder(&self) -> GString {
+        self.app.folder.as_deref().unwrap_or("").into()
     }
 
     #[func]

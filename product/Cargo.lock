@@ -1136,6 +1136,15 @@ name = "usn-browse"
 version = "0.1.0"
 
 [[package]]
+name = "usn-calloop"
+version = "0.1.0"
+dependencies = [
+ "usn-codec",
+ "usn-latcal",
+ "usn-scoring",
+]
+
+[[package]]
 name = "usn-codec"
 version = "0.1.0"
 
@@ -1149,8 +1158,11 @@ version = "0.0.1"
 dependencies = [
  "cpal",
  "serde_json",
+ "usn-browse",
  "usn-codec",
+ "usn-library",
  "usn-presenttrace",
+ "usn-settings",
  "usn-songmodel",
  "usn-timeline",
 ]

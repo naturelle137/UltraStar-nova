@@ -42,7 +42,8 @@ def built():
 def start(tmp_path, *extra, control=True):
     log = tmp_path / "events.jsonl"
     args = [godot(), "--headless", "--path", str(PROJECT), "--"]
-    args += ["--usn-audio=null", f"--usn-event-log={log}"]
+    # tests never touch the real user configuration
+    args += ["--usn-audio=null", f"--usn-event-log={log}", f"--usn-config-dir={tmp_path / 'cfg'}"]
     if control:
         args.append("--usn-control")
     args += list(extra)
@@ -158,13 +159,15 @@ def read_po(path: Path) -> list[dict]:
 def test_catalogues_are_complete_and_scene_has_no_user_facing_literal():
     cats = {loc: read_po(PROJECT / "i18n" / f"{loc}.po") for loc in ("de", "en")}
     strings = []
-    for f in sorted(PROJECT.glob("*.gd")):
+    for f in sorted(PROJECT.rglob("*.gd")):
         src = f.read_text(encoding="utf-8")
         for lit in re.findall(r'"([A-Z][A-Z0-9_]+)"', src):
             strings.append({"kind": "user-facing", "id": lit, "where": f.name})
         for m in re.finditer(r'\b(?:text|tooltip_text|title|placeholder_text)\s*=\s*"([^"]*)"', src):
             strings.append({"kind": "user-facing", "literal": m.group(1), "where": f.name})
-    for f in sorted(PROJECT.glob("*.tscn")):
+    # the song list shows reason codes of unusable songs as catalogue ids chosen at run time
+    strings += [{"kind": "user-facing", "id": e["id"]} for e in cats["en"] if e["id"].startswith(("LIB-", "RC-"))]
+    for f in sorted(PROJECT.rglob("*.tscn")):
         for m in re.finditer(r'^\s*(?:text|tooltip_text|title)\s*=\s*"([^"]*)"', f.read_text(), re.M):
             strings.append({"kind": "user-facing", "literal": m.group(1), "where": f.name})
     # ids referenced through constants resolve to catalogue ids; internal ids ("menu", ...) are lowercase

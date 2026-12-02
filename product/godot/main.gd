@@ -4,17 +4,22 @@
 # comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
 extends Control
 
-const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "play": "SCREEN_PLAY"}
+const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY"}
 const ITEM_KEYS := {
-	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "quit": "ITEM_QUIT",
-	"locale": "ITEM_LOCALE", "back": "ITEM_BACK",
+	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
+	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK",
 }
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
 const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING", "error": "HINT_SONG_ERROR"}
 const Highway := preload("res://highway.gd")
+const SongListScene := preload("res://library/songlist.tscn")
 const KEY_TITLE := "APP_TITLE"
+const KEY_FOLDER_NONE := "FOLDER_NONE"
+const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
 const KEY_CLOCK := "CLOCK_LINE"
+const KEY_SONGS_HINT := "SONGS_HINT"
+const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
 
 var app: UsnApp
 var title_label := Label.new()
@@ -23,6 +28,8 @@ var items_box := FocusList.new()
 var hint_label := Label.new()
 var clock_label := Label.new()
 var highway := Highway.new()
+var song_list := SongListScene.instantiate()
+var folder_dialog: FileDialog
 
 
 func _ready() -> void:
@@ -47,7 +54,7 @@ func _ready() -> void:
 	title_label.add_theme_font_size_override("font_size", 40)
 	title_label.add_theme_color_override("font_color", Komet.ACCENT)
 	screen_label.add_theme_font_size_override("font_size", 28)
-	for n in [title_label, screen_label, items_box, hint_label, clock_label]:
+	for n in [title_label, screen_label, items_box, song_list, hint_label, clock_label]:
 		column.add_child(n)
 	add_child(column)
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -73,6 +80,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("navigate", "down")
 	elif event.is_action("ui_up"):
 		app.input("navigate", "up")
+	elif event.is_action("ui_page_down"):
+		app.input("page", "down")
+	elif event.is_action("ui_page_up"):
+		app.input("page", "up")
+	elif event.is_action("ui_focus_next"):
+		app.input("sort", "")
 	elif event.is_action("ui_cancel"):
 		app.input("abort", "")
 	elif event.is_action("ui_accept"):
@@ -87,6 +100,8 @@ func _process(_delta: float) -> void:
 	for effect in app.take_effects():
 		if effect.begins_with("locale:"):
 			TranslationServer.set_locale(effect.substr(7))
+		elif effect == "pick-folder":
+			_pick_folder()
 		elif effect == "quit":
 			finished = true
 	_refresh()
@@ -117,17 +132,38 @@ func _refresh() -> void:
 	for id in items:
 		if id == "locale":
 			texts.append(tr(ITEM_KEYS[id]) % tr(LOCALE_KEYS[app.locale()]))
+		elif id == "folder":
+			var f: String = app.folder()
+			texts.append(tr(ITEM_KEYS[id]) % (f if f != "" else tr(KEY_FOLDER_NONE)))
 		else:
 			texts.append(tr(ITEM_KEYS[id]))
 	items_box.set_entries(texts, app.focus())
+	var on_songs := screen == "songs"
+	song_list.visible = on_songs
+	if on_songs:
+		song_list.show_state(JSON.parse_string(app.songs_json()))
 	var has_song: bool = app.song_loaded() or app.song_error() != ""
 	var state := "playing" if app.playing() else "idle"
 	if app.song_error() != "":
 		state = "error"
 	var hint_key: String = SONG_HINT_KEYS[state] if has_song else HINT_KEYS[state]
 	hint_label.text = tr(hint_key) if screen == "play" else ""
+	if on_songs:
+		hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	for n in [title_label, screen_label, hint_label, clock_label]:
 		n.visible = not highway.visible
+
+
+func _pick_folder() -> void:
+	if folder_dialog == null:
+		folder_dialog = FileDialog.new()
+		folder_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+		folder_dialog.access = FileDialog.ACCESS_FILESYSTEM
+		folder_dialog.use_native_dialog = true
+		folder_dialog.dir_selected.connect(app.choose_folder)
+		add_child(folder_dialog)
+	folder_dialog.title = tr(KEY_FOLDER_DIALOG)
+	folder_dialog.popup_centered_ratio(0.6)
