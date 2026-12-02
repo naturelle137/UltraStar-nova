@@ -14,7 +14,7 @@ func probe() -> void:
 		for res in [Vector2(1280, 800), Vector2(1920, 1080)]:
 			for level in [Komet.Glow.FULL, Komet.Glow.REDUCED]:
 				var h = Highway.new()
-			root.add_child(h)
+				root.add_child(h)
 				h.size = res
 				h.glow = level
 				h.singers = [{"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}]
