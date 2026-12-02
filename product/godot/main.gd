@@ -20,18 +20,15 @@ const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
 const KEY_CLOCK := "CLOCK_LINE"
 const KEY_SONGS_HINT := "SONGS_HINT"
 const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
-const COLOR_FOCUS := Color(1.0, 0.85, 0.2)
-const COLOR_NORMAL := Color(0.9, 0.9, 0.95)
 
 var app: UsnApp
 var title_label := Label.new()
 var screen_label := Label.new()
-var items_box := VBoxContainer.new()
+var items_box := FocusList.new()
 var hint_label := Label.new()
 var clock_label := Label.new()
 var highway := Highway.new()
 var song_list := SongListScene.instantiate()
-var shown_screen := ""
 var folder_dialog: FileDialog
 
 
@@ -41,11 +38,21 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	app.configure(args)
 	TranslationServer.set_locale(app.locale())
+	RenderingServer.set_default_clear_color(Komet.BACKGROUND)
+	theme = Komet.build_theme()
+	var backdrop := ColorRect.new()
+	backdrop.color = Komet.BACKGROUND
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	column.grow_vertical = Control.GROW_DIRECTION_BOTH
+	for a in args:
+		if a.begins_with("--usn-glow="):
+			items_box.glow = Komet.glow_from_name(a.substr(11))  # UID-F2: full | reduced
 	title_label.add_theme_font_size_override("font_size", 40)
+	title_label.add_theme_color_override("font_color", Komet.ACCENT)
 	screen_label.add_theme_font_size_override("font_size", 28)
 	for n in [title_label, screen_label, items_box, song_list, hint_label, clock_label]:
 		column.add_child(n)
@@ -119,36 +126,21 @@ func _song_frame() -> void:
 	highway.show_frame(JSON.parse_string(f))
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED:
-		shown_screen = ""
-
-
 func _refresh() -> void:
 	var screen: String = app.screen()
 	title_label.text = tr(KEY_TITLE)
 	screen_label.text = tr(SCREEN_KEYS[screen])
 	var items: PackedStringArray = app.items()
-	var rebuild := screen != shown_screen or items_box.get_child_count() != items.size()
-	if rebuild:
-		for c in items_box.get_children():
-			items_box.remove_child(c)
-			c.queue_free()
-		for id in items:
-			var l := Label.new()
-			l.add_theme_font_size_override("font_size", 24)
-			items_box.add_child(l)
-		shown_screen = screen
-	for i in items.size():
-		var l: Label = items_box.get_child(i)
-		if items[i] == "locale":
-			l.text = tr(ITEM_KEYS[items[i]]) % tr(LOCALE_KEYS[app.locale()])
-		elif items[i] == "folder":
+	var texts := PackedStringArray()
+	for id in items:
+		if id == "locale":
+			texts.append(tr(ITEM_KEYS[id]) % tr(LOCALE_KEYS[app.locale()]))
+		elif id == "folder":
 			var f: String = app.folder()
-			l.text = tr(ITEM_KEYS[items[i]]) % (f if f != "" else tr(KEY_FOLDER_NONE))
+			texts.append(tr(ITEM_KEYS[id]) % (f if f != "" else tr(KEY_FOLDER_NONE)))
 		else:
-			l.text = tr(ITEM_KEYS[items[i]])
-		l.add_theme_color_override("font_color", COLOR_FOCUS if i == app.focus() else COLOR_NORMAL)
+			texts.append(tr(ITEM_KEYS[id]))
+	items_box.set_entries(texts, app.focus())
 	var on_songs := screen == "songs"
 	song_list.visible = on_songs
 	if on_songs:

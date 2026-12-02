@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""Komet theme and neon focus list (ADR-0029, UID-L1..L3, UID-F2; ML-C22).
+
+Headless Godot probe (tests/komet_probe.gd) plus source checks. Needs the same Godot binary and
+built extension as test_headless.py. Run: uv run --project tools --locked python -I -m pytest product/tests
+"""
+
+import json
+import re
+import subprocess
+
+from test_headless import PROJECT, built, godot, start, send  # noqa: F401  (built = fixture)
+
+import pytest
+
+UI = PROJECT / "ui"
+PROBE = PROJECT.parent / "tests" / "komet_probe.gd"
+
+
+@pytest.fixture(scope="module")
+def probe():
+    r = subprocess.run(
+        [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROBE)],
+        capture_output=True, text=True, timeout=120,
+    )
+    line = next((x for x in r.stdout.splitlines() if x.startswith("PROBE ")), None)
+    assert line, r.stdout + r.stderr
+    return json.loads(line[6:])
+
+
+def test_colours_equal_uid_l1(probe):
+    assert probe["colors"] == {"bg": "070f14", "accent": "27e0da"}
+
+
+def test_glow_levels_selectable_and_full_by_default(probe):
+    assert probe["glow"] == {"full": 0, "reduced": 1, "default": 0}
+
+
+def test_labels_fit_both_resolutions_and_locales(probe):
+    assert {(f["locale"], f["res"]) for f in probe["fit"]} == {
+        (l, r) for l in ("de", "en") for r in ("1280x800", "1920x1080")
+    }
+    assert all(f["ok"] for f in probe["fit"]), probe["fit"]
+
+
+def test_focused_entry_has_outline_glow_and_spark():
+    src = (UI / "focus_list.gd").read_text(encoding="utf-8")
+    assert "draw_rect(r.grow" in src  # glow rings, full level only
+    assert "Komet.Glow.FULL" in src
+    assert "_spark(" in src and "k % 2" in src  # four-point spark: 8 vertices alternating radii
+    assert "3.0 if focused" in src  # thicker outline stroke on focus
+    # reduced keeps outline and fill: only the glow loop is gated by the level
+    gated = src.split("if focused and glow == Komet.Glow.FULL:")[1].split("draw_rect(r, Komet.FILL")[0]
+    assert "draw_rect(r.grow" in gated
+
+
+def test_menu_and_settings_use_focus_list_without_literals():
+    main = (PROJECT / "main.gd").read_text(encoding="utf-8")
+    assert "FocusList.new()" in main and "Komet.build_theme()" in main
+    assert not re.search(r"\bColor\(", main)  # colours come from Komet
+
+
+def test_app_runs_with_komet_in_both_glow_levels(tmp_path):
+    for glow in ("full", "reduced"):
+        p, _ = start(tmp_path, f"--usn-glow={glow}")
+        assert send(p, cmd="navigate", dir="down")["ok"]
+        assert send(p, cmd="select")["ok"]
+        assert send(p, cmd="state")["state"]["screen"] == "settings"
+        assert send(p, cmd="quit")["ok"]
+        assert p.wait(timeout=10) == 0
+        assert "ERROR" not in p.stderr.read() and "SCRIPT ERROR" not in p.stderr.read()
