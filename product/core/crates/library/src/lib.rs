@@ -35,6 +35,11 @@ fn lib_fatal(code: &str) -> bool {
     )
 }
 
+/// True when a reason code makes the song unusable (`RC-*` by the codec verdict, `LIB-*` here).
+pub fn is_fatal(code: &str) -> bool {
+    if code.starts_with("RC-") { txt::is_fatal(code) } else { lib_fatal(code) }
+}
+
 fn is_txt(name: &str) -> bool {
     name.len() > 4 && name.get(name.len() - 4..).is_some_and(|e| e.eq_ignore_ascii_case(".txt"))
 }
@@ -141,7 +146,7 @@ fn evaluate(dir: &Path, path: String, txt_name: &str, names: &[(String, bool)]) 
             push(&mut e.reasons, "LIB-EXTRA-FILE");
         }
     }
-    e.valid = !e.reasons.iter().any(|r| if r.starts_with("RC-") { txt::is_fatal(r) } else { lib_fatal(r) });
+    e.valid = !e.reasons.iter().any(|r| is_fatal(r));
     e
 }
 

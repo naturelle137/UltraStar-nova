@@ -1158,7 +1158,9 @@ version = "0.0.1"
 dependencies = [
  "cpal",
  "serde_json",
+ "usn-browse",
  "usn-codec",
+ "usn-library",
  "usn-presenttrace",
  "usn-settings",
  "usn-songmodel",
