@@ -17,6 +17,7 @@ device = ["dep:cpal"]
 [dependencies]
 serde_json.workspace = true
 usn-codec = { path = "../codec" }
+usn-pitch = { path = "../pitch" }
 usn-songmodel = { path = "../songmodel" }
 usn-timeline = { path = "../timeline" }
 cpal = { workspace = true, optional = true, features = ["pipewire"] }

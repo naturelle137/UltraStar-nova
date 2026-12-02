@@ -1150,6 +1150,7 @@ dependencies = [
  "cpal",
  "serde_json",
  "usn-codec",
+ "usn-pitch",
  "usn-presenttrace",
  "usn-songmodel",
  "usn-timeline",

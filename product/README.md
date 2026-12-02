@@ -8,7 +8,7 @@ Godot 4 scene (`godot/`) on a Rust core (`core/`) through gdext; contract and he
 
 | Path | Content |
 |---|---|
-| `core/crates/usn-core` | song loading (`song`: classic `.txt` -> song model, the only codec consumer), playback state and presentation trace (`playback`), WAV audio in memory (`wav`), audio clock, event log `usn.eventlog/0`, control interface, app state machine, audio drivers (null, cpal with feature `device`), measurement summary, platform layer (`platform/`: the only OS-specific code, DR-IF16) |
+| `core/crates/usn-core` | microphone capture and live pitch (`capture`: wait-free capture ring, `usn-pitch` YIN behind the DR-IF07 frame stream, WAV replay source, cpal input with feature `device`), song loading (`song`: classic `.txt` -> song model, the only codec consumer), playback state and presentation trace (`playback`), WAV audio in memory (`wav`), audio clock, event log `usn.eventlog/0`, control interface, app state machine, audio drivers (null, cpal with feature `device`), measurement summary, platform layer (`platform/`: the only OS-specific code, DR-IF16) |
 | `core/crates/usn-gdext` | `UsnApp` node: the boundary; exposes ids and numbers, never text |
 | `godot/` | project, scene script `main.gd`, catalogues `i18n/{de,en}.po` (DR-IF15), `usn.gdextension` |
 | `tests/` | `tests/contract.rs` (DR-IF10 contract, platform/network source scans, clock determinism), `test_headless.py` (start/quit, control, event log, no inet socket, catalogues), `measure.py` (host RC-SIM run) |
@@ -36,8 +36,11 @@ Flags after `--` (no flag, no extra behaviour; nothing listens on a socket):
 | `--usn-audio=auto\|null\|device` | `null`: clock driven by a real-time thread, no sound; `device`: cpal output (`USN_AUDIO_DEVICE` selects by name part); `auto`: device, else null |
 | `--usn-song=TXT` | play this classic song instead of the fixture tone: read through the song model, audio from `#AUDIO` next to the `.txt` (16-bit PCM WAV at the device rate) or `--usn-song-audio=WAV`; lyrics and note highway are drawn from the audio clock |
 | `--usn-present-trace=PATH` | write the presentation timing trace v0 (DR-IF09) of the played song there (TL-K7 input) |
+| `--usn-mic=WAV\|device\|device:NAME\|off` | live pitch source (default off): a WAV as the microphone (replay mode: deterministic, no device; samples become due with the audio clock, the whole WAV is logged at stop) or the capture device (first whose description or id contains NAME or `$USN_MIC_DEVICE`, else the default input; started with the output, mono mix of its channels). The play screen draws the newest voiced frame on the sing line, folded to the octave of the notes |
+| `--usn-mic-latency-ms=MS` | input latency subtracted from the frame times (default 0; not measured by the product yet) |
+| `--usn-pitch-log=PATH` | write every DR-IF07 frame (`usn.pitch-frames/0`, song time) of the run there at stop; `onset_detected` and capture `xrun` events go to the event log |
 | `--usn-measure=SEC --usn-measure-out=PATH` | walk the user flow, sample the clock per frame, write the summary and quit |
 
 Control commands (`{"cmd": ...}`): `navigate` (`dir`: up/down), `select`, `start` (error code `song-unreadable`, `audio-unreadable`, `RC-…` or `audio-…` when `--usn-song` failed to load), `abort`, `quit`, `folder` (`path`), `setting` (`key`=`locale`, `value`=`de`/`en`), `state`. Replies: `{"ok":true}`, `{"ok":false,"error":CODE}` or `{"ok":true,"state":{"schema":"usn.state/0",...}}`. UI input and control use the same state machine. Screen changes are logged as `readiness` events with state `screen.<id>`; `ui_presented` follows each input.
 
-Evidence of song playback and the TL-K7 first value: [wp-m1-54-playback.md](../docs/evidence/reports/wp-m1-54-playback.md). Evidence and limits of the integration: [wp-m1-52-integration.md](../docs/evidence/reports/wp-m1-52-integration.md).
+Evidence of live pitch and the TL-K4.S first value: [wp-m1-56-live-pitch.md](../docs/evidence/reports/wp-m1-56-live-pitch.md). Evidence of song playback and the TL-K7 first value: [wp-m1-54-playback.md](../docs/evidence/reports/wp-m1-54-playback.md). Evidence and limits of the integration: [wp-m1-52-integration.md](../docs/evidence/reports/wp-m1-52-integration.md).
