@@ -18,6 +18,9 @@ use usn_core::eventlog::{Event, EventLog, Source};
 use usn_core::measure::{Recorder, Sample};
 use usn_core::platform::{self, monotonic_ms, monotonic_ns};
 use usn_core::prefs::Prefs;
+use usn_core::playback::Playback;
+use usn_core::song::Song;
+use usn_core::wav::Pcm;
 
 struct UsnExt;
 
@@ -40,6 +43,18 @@ struct UsnApp {
     xruns_logged: u64,
     last_input_ms: Option<u64>,
     measure: Option<Measure>,
+    song: Option<Loaded>,
+    song_error: Option<String>,
+    playback: Option<Playback>,
+    trace_path: Option<PathBuf>,
+    period_ms: f64,
+}
+
+/// A song read from disk at startup, before any playback: the audio callback never does I/O.
+struct Loaded {
+    id: String,
+    song: Song,
+    pcm: Arc<Pcm>,
 }
 
 struct Measure {
@@ -71,6 +86,11 @@ impl INode for UsnApp {
             xruns_logged: 0,
             last_input_ms: None,
             measure: None,
+            song: None,
+            song_error: None,
+            playback: None,
+            trace_path: None,
+            period_ms: usn_core::playback::DEFAULT_PERIOD_MS,
         }
     }
 }
@@ -81,10 +101,11 @@ impl UsnApp {
     }
 
     fn start_audio(&mut self) {
+        let pcm = self.song.as_ref().map(|l| Arc::clone(&l.pcm));
         let clock = Arc::new(AudioClock::new(RATE));
         let driver = match self.audio_pref.as_str() {
             "null" => Ok(audio::start_null(Arc::clone(&clock))),
-            _ => Self::start_device(&clock).or_else(|e| {
+            _ => Self::start_device(&clock, pcm).or_else(|e| {
                 if self.audio_pref == "device" {
                     Err(e)
                 } else {
@@ -99,35 +120,54 @@ impl UsnApp {
                 self.xruns_logged = 0;
                 self.t_play_pending = true;
                 self.driver = Some(d);
+                self.playback = self.song.as_ref().map(|l| {
+                    let mut p = Playback::new(l.song.clone());
+                    p.set_period_ms(self.period_ms);
+                    p
+                });
             }
             Err(e) => godot_error!("usn: audio start failed: {e}"),
         }
     }
 
     #[cfg(feature = "device")]
-    fn start_device(clock: &Arc<AudioClock>) -> Result<Driver, String> {
-        audio::start_device(Arc::clone(clock))
+    fn start_device(clock: &Arc<AudioClock>, pcm: Option<Arc<Pcm>>) -> Result<Driver, String> {
+        audio::start_device(Arc::clone(clock), pcm)
     }
 
     #[cfg(not(feature = "device"))]
-    fn start_device(_: &Arc<AudioClock>) -> Result<Driver, String> {
+    fn start_device(_: &Arc<AudioClock>, _: Option<Arc<Pcm>>) -> Result<Driver, String> {
         Err("built without feature device".into())
     }
 
     fn apply(&mut self, cmd: Command) -> Value {
+        if let (Command::Start, Some(code)) = (&cmd, &self.song_error) {
+            return json!({"ok": false, "error": code});
+        }
         let (reply, fx) = self.app.dispatch(cmd);
+        self.run_effects(fx);
+        match reply {
+            Reply::Ok => json!({"ok": true}),
+            Reply::Err(code) => json!({"ok": false, "error": code}),
+            Reply::State => json!({"ok": true, "state": self.state()}),
+        }
+    }
+
+    fn run_effects(&mut self, fx: Vec<Effect>) {
         for e in fx {
             match e {
                 Effect::ScreenChanged(s) => {
                     self.emit(Event::Readiness { state: format!("screen.{}", s.id()) })
                 }
                 Effect::SongSelected { song, rep } => {
-                    self.emit(Event::TSel { song: song.into(), rep })
+                    let id = self.song.as_ref().map_or(song, |l| l.id.as_str());
+                    self.emit(Event::TSel { song: id.into(), rep })
                 }
                 Effect::StartAudio => self.start_audio(),
                 Effect::StopAudio => {
                     self.driver = None;
                     self.t_play_pending = false;
+                    self.write_trace();
                 }
                 Effect::SetLocale(l) => {
                     if let Some(p) = self.prefs.as_mut() {
@@ -145,11 +185,6 @@ impl UsnApp {
             }
         }
         self.flush_prefs_events();
-        match reply {
-            Reply::Ok => json!({"ok": true}),
-            Reply::Err(code) => json!({"ok": false, "error": code}),
-            Reply::State => json!({"ok": true, "state": self.state()}),
-        }
     }
 
     /// Preference problems become readiness events (`prefs.*`); nothing else leaves the module.
@@ -158,6 +193,26 @@ impl UsnApp {
         for state in events {
             self.emit(Event::Readiness { state });
         }
+    }
+
+    fn write_trace(&self) {
+        let (Some(path), Some(text)) = (&self.trace_path, self.playback.as_ref().and_then(Playback::trace)) else { return };
+        if let Err(e) = std::fs::write(path, text) {
+            godot_error!("usn: cannot write presentation trace {}: {e}", path.display());
+        }
+    }
+
+    /// Read the song once at startup: classic .txt -> song model, then its audio into memory.
+    fn load_song(txt: &str, audio: Option<&str>) -> Result<Loaded, String> {
+        let bytes = std::fs::read(txt).map_err(|_| "song-unreadable".to_string())?;
+        let song = Song::from_txt(&bytes)?;
+        let audio_path = audio.map(PathBuf::from).unwrap_or_else(|| {
+            std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(&song.audio)
+        });
+        let pcm = Pcm::parse(&std::fs::read(audio_path).map_err(|_| "audio-unreadable".to_string())?)?;
+        // path-independent id without title or file name (event log carries no free text)
+        let h = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3));
+        Ok(Loaded { id: format!("song-{h:016x}"), song, pcm: Arc::new(pcm) })
     }
 
     fn state(&self) -> Value {
@@ -169,6 +224,8 @@ impl UsnApp {
             "locale": self.app.locale,
             "folder": self.app.folder,
             "playing": self.app.playing,
+            "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
+            "song_error": self.song_error,
             "audio_backend": self.driver.as_ref().map(|d| d.backend),
             "clock_ms": Reading::ms(r.interpolated_frames, RATE),
             "xruns": self.clock.xruns(),
@@ -198,7 +255,8 @@ impl UsnApp {
 #[godot_api]
 impl UsnApp {
     /// Parse user args (after `--`): `--usn-config-dir=PATH` (preferences; default per-user config dir), `--usn-control`, `--usn-event-log=PATH`, `--usn-audio=auto|null|device`,
-    /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`.
+    /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`,
+    /// `--usn-song=TXT`, `--usn-song-audio=WAV`, `--usn-present-trace=PATH`.
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
         let args: Vec<String> = args.as_slice().iter().map(|s| s.to_string()).collect();
@@ -209,6 +267,16 @@ impl UsnApp {
             Ok(l) => self.log = Arc::new(l),
             Err(e) => godot_error!("usn: event log {}: {e}", path.display()),
         }
+        if let Some(txt) = arg(&args, "--usn-song") {
+            match Self::load_song(txt, arg(&args, "--usn-song-audio")) {
+                Ok(l) => self.song = Some(l),
+                Err(code) => {
+                    godot_error!("usn: song {code}");
+                    self.song_error = Some(code);
+                }
+            }
+        }
+        self.trace_path = arg(&args, "--usn-present-trace").map(PathBuf::from);
         if let Some(a) = arg(&args, "--usn-audio") {
             self.audio_pref = a.to_string();
         }
@@ -299,9 +367,47 @@ impl UsnApp {
         done
     }
 
-    /// Report that the input at `last_input_ms` is now presented (event `ui_presented`).
+    /// Display refresh rate in Hz for the presentation trace grid (ignored when not positive).
+    #[func]
+    fn set_refresh_hz(&mut self, hz: f64) {
+        if hz > 1.0 {
+            self.period_ms = 1000.0 / hz;
+        }
+    }
+
+    /// Timeline of the playing song at the audio clock time as JSON (usn-timeline response, see
+    /// its docs); empty when no song plays. Call once per rendered frame before the draw.
+    #[func]
+    fn frame_json(&mut self) -> GString {
+        let (Some(pb), true) = (self.playback.as_mut(), self.app.playing) else { return GString::new() };
+        let r = self.clock.read(monotonic_ns());
+        if let Some(o) = self.clock.origin_ns() {
+            pb.set_song_origin_ms(o as f64 / 1e6);
+        }
+        match pb.frame(r.interpolated_frames as f64 / f64::from(RATE)) {
+            Ok(f) => f.as_str().into(),
+            Err(e) => {
+                godot_error!("usn: timeline: {e}");
+                GString::new()
+            }
+        }
+    }
+
+    /// Report that the frame is now presented: event `ui_presented` for the last input, the
+    /// presentation events and trace of the playing song (also ends the song at its end).
     #[func]
     fn presented(&mut self) {
+        if let Some(pb) = self.playback.as_mut() {
+            let now_ms = monotonic_ns() as f64 / 1e6;
+            for ev in pb.presented(now_ms) {
+                self.log.emit(monotonic_ms(), &ev);
+            }
+            if pb.ended() && self.app.playing {
+                self.emit(Event::Readiness { state: "song.end".into() });
+                let fx = self.app.song_ended();
+                self.run_effects(fx);
+            }
+        }
         if let Some(t) = self.last_input_ms.take() {
             self.emit(Event::UiPresented { input_t_ms: t });
         }
@@ -350,6 +456,17 @@ impl UsnApp {
     }
 
     #[func]
+    fn song_loaded(&self) -> bool {
+        self.song.is_some()
+    }
+
+    /// Catalogued error code when `--usn-song` could not be loaded, else empty.
+    #[func]
+    fn song_error(&self) -> GString {
+        self.song_error.as_deref().unwrap_or("").into()
+    }
+
+    #[func]
     fn backend(&self) -> GString {
         self.driver.as_ref().map(|d| d.backend).unwrap_or("none").into()
     }
@@ -363,6 +480,7 @@ impl UsnApp {
     #[func]
     fn shutdown(&mut self) {
         self.write_measure();
+        self.write_trace();
         self.driver = None;
     }
 }

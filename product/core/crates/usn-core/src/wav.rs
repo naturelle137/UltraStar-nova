@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! Song audio in memory: RIFF/WAVE PCM 16-bit, mono or stereo, decoded before playback starts
+//! so the output callback never touches the disk (DR-AP03). Other formats are a catalogued
+//! error, not a misread.
+
+/// Decoded song audio (channels kept; the callback maps them to the device channels).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pcm {
+    pub rate: u32,
+    pub channels: usize,
+    /// Interleaved samples in [-1, 1).
+    pub samples: Vec<f32>,
+}
+
+fn u16le(b: &[u8], i: usize) -> Option<u16> {
+    Some(u16::from_le_bytes(b.get(i..i + 2)?.try_into().ok()?))
+}
+
+fn u32le(b: &[u8], i: usize) -> Option<u32> {
+    Some(u32::from_le_bytes(b.get(i..i + 4)?.try_into().ok()?))
+}
+
+impl Pcm {
+    pub fn parse(b: &[u8]) -> Result<Pcm, &'static str> {
+        if b.get(0..4) != Some(b"RIFF") || b.get(8..12) != Some(b"WAVE") {
+            return Err("audio-not-wav");
+        }
+        let (mut i, mut fmt, mut data) = (12usize, None, None);
+        while i + 8 <= b.len() {
+            let size = u32le(b, i + 4).ok_or("audio-truncated")? as usize;
+            let body = i + 8;
+            let end = body.checked_add(size).ok_or("audio-truncated")?.min(b.len());
+            match b.get(i..i + 4) {
+                Some(b"fmt ") => fmt = Some((body, end)),
+                Some(b"data") => data = Some((body, end)),
+                _ => {}
+            }
+            i = end + (size & 1);
+        }
+        let (f, d) = (fmt.ok_or("audio-truncated")?, data.ok_or("audio-truncated")?);
+        let (tag, ch, rate, bits) = (u16le(b, f.0), u16le(b, f.0 + 2), u32le(b, f.0 + 4), u16le(b, f.0 + 14));
+        let (Some(1), Some(ch @ 1..=2), Some(rate), Some(16)) = (tag, ch, rate, bits) else {
+            return Err("audio-format-unsupported");
+        };
+        let samples = b[d.0..d.1].chunks_exact(2).map(|c| f32::from(i16::from_le_bytes([c[0], c[1]])) / 32768.0).collect();
+        Ok(Pcm { rate, channels: usize::from(ch), samples })
+    }
+
+    pub fn frames(&self) -> u64 {
+        (self.samples.len() / self.channels) as u64
+    }
+
+    /// Fill interleaved `out_channels` output starting at source frame `pos`; silence past the end.
+    /// No allocation, no I/O: safe in the output callback.
+    pub fn fill(&self, pos: u64, out: &mut [f32], out_channels: usize) {
+        let oc = out_channels.max(1);
+        for (n, frame) in out.chunks_mut(oc).enumerate() {
+            let at = (pos + n as u64) as usize;
+            for (c, s) in frame.iter_mut().enumerate() {
+                let src = c.min(self.channels - 1);
+                *s = self.samples.get(at * self.channels + src).copied().unwrap_or(0.0);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
+    let data: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
+    let mut v = b"RIFF".to_vec();
+    v.extend((36 + data.len() as u32).to_le_bytes());
+    v.extend(b"WAVEfmt ");
+    v.extend(16u32.to_le_bytes());
+    v.extend(1u16.to_le_bytes());
+    v.extend(channels.to_le_bytes());
+    v.extend(rate.to_le_bytes());
+    v.extend((rate * u32::from(channels) * 2).to_le_bytes());
+    v.extend((channels * 2).to_le_bytes());
+    v.extend(16u16.to_le_bytes());
+    v.extend(b"data");
+    v.extend((data.len() as u32).to_le_bytes());
+    v.extend(data);
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_mono_and_fills_all_output_channels() {
+        let p = Pcm::parse(&encode(48_000, 1, &[0, 16384, -32768])).unwrap();
+        assert_eq!((p.rate, p.channels, p.frames()), (48_000, 1, 3));
+        let mut out = [9.0f32; 8];
+        p.fill(1, &mut out, 2);
+        assert_eq!(out, [0.5, 0.5, -1.0, -1.0, 0.0, 0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn stereo_is_kept() {
+        let p = Pcm::parse(&encode(48_000, 2, &[1, 2, 3, 4])).unwrap();
+        let mut out = [0.0f32; 4];
+        p.fill(0, &mut out, 2);
+        assert_eq!(out[0] * 32768.0, 1.0);
+        assert_eq!(out[3] * 32768.0, 4.0);
+    }
+
+    #[test]
+    fn bad_input_is_a_catalogued_error_never_a_panic() {
+        assert_eq!(Pcm::parse(b"").unwrap_err(), "audio-not-wav");
+        assert_eq!(Pcm::parse(b"RIFF\0\0\0\0WAVE").unwrap_err(), "audio-truncated");
+        let mut f = encode(48_000, 1, &[0]);
+        f[34] = 8; // 8 bits per sample
+        assert_eq!(Pcm::parse(&f).unwrap_err(), "audio-format-unsupported");
+        let good = encode(48_000, 1, &[1, 2, 3]);
+        for n in 0..good.len() {
+            let _ = Pcm::parse(&good[..n]);
+        }
+    }
+}

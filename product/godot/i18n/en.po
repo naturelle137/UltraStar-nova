@@ -55,3 +55,12 @@ msgstr "not set"
 
 msgid "FOLDER_DIALOG_TITLE"
 msgstr "Choose song folder"
+
+msgid "HINT_SONG_IDLE"
+msgstr "Confirm starts the song, cancel goes back."
+
+msgid "HINT_SONG_RUNNING"
+msgstr "The song is playing; the clock comes from the audio output."
+
+msgid "HINT_SONG_ERROR"
+msgstr "The song could not be loaded."

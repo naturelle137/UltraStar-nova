@@ -1,0 +1,97 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! A song in the product: classic `.txt` -> song model v0 (usn-codec), validated (usn-songmodel),
+//! then read only through the model. The timeline (usn-timeline) and the presentation trace
+//! derive everything from the model JSON, never from the `.txt` (DR-IF01, DR-IF02).
+
+use usn_codec::json::{self, float, Json};
+use usn_codec::Status;
+
+/// A validated song model v0 and what the presentation layer needs from it (voice 0, ML-C5 L1).
+#[derive(Debug, Clone)]
+pub struct Song {
+    model: String,
+    /// `media.audio` of the model (path relative to the `.txt`).
+    pub audio: String,
+    /// Per line of the voice: start time (s) of each note, document order.
+    pub lines: Vec<Vec<f64>>,
+}
+
+fn arr(v: Option<&Json>) -> &[Json] {
+    match v {
+        Some(Json::Arr(a)) => a,
+        _ => &[],
+    }
+}
+
+impl Song {
+    /// `Err` carries a catalogued code (codec reason code, `model-invalid`).
+    pub fn from_txt(bytes: &[u8]) -> Result<Song, String> {
+        let report = usn_codec::parse(bytes);
+        let (status, model) = (report.status(), report.model_json);
+        let model = match (status, model) {
+            (Status::Fatal, _) | (_, None) => {
+                return Err(report.reasons.first().map_or("model-invalid", |r| r.code).to_string())
+            }
+            (_, Some(m)) => m,
+        };
+        match usn_songmodel::check_text(&model) {
+            Ok(r) if r.valid => {}
+            _ => return Err("model-invalid".into()),
+        }
+        let parsed = json::parse(&model).map_err(|_| "model-invalid".to_string())?;
+        let audio = match parsed.get("media").and_then(|m| m.get("audio")) {
+            Some(Json::Str(s)) => s.clone(),
+            _ => return Err("model-invalid".into()),
+        };
+        let voice = arr(parsed.get("voices")).first().ok_or("model-invalid")?;
+        let lines = arr(voice.get("lines"))
+            .iter()
+            .map(|l| {
+                arr(l.get("notes"))
+                    .iter()
+                    .filter_map(|n| if let Some(Json::Num(s, _)) = n.get("start_s") { Some(*s) } else { None })
+                    .collect()
+            })
+            .collect();
+        Ok(Song { model, audio, lines })
+    }
+
+    pub fn note_count(&self) -> usize {
+        self.lines.iter().map(Vec::len).sum()
+    }
+
+    /// Timeline frame at song time `t_s` (the audio clock) as JSON text, see usn-timeline.
+    pub fn frame(&self, t_s: f64, window_s: f64) -> Result<String, String> {
+        let req = format!(
+            "{{\"model\":{},\"voice\":0,\"time_s\":{},\"window_s\":{}}}",
+            self.model,
+            float(t_s),
+            float(window_s)
+        );
+        usn_timeline::respond(&req)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const TXT: &str = "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:500\n: 0 4 0 ba\n: 8 4 2 ko\n- 16\n: 20 4 -2 mi\nE\n";
+
+    #[test]
+    fn reads_notes_through_the_model_and_frames_from_it() {
+        let s = Song::from_txt(TXT.as_bytes()).unwrap();
+        assert_eq!(s.audio, "x.wav");
+        assert_eq!((s.lines.len(), s.note_count()), (2, 3));
+        assert!((s.lines[0][1] - 0.5 - 0.5).abs() < 1e-9, "{:?}", s.lines); // gap 0.5 s + beat 8 * 62.5 ms
+        let f = s.frame(0.6, 4.0).unwrap();
+        assert!(f.contains("\"active\":true") && f.contains("\"text\":\"ba\""), "{f}");
+    }
+
+    #[test]
+    fn defect_input_is_rejected_with_a_reason_code() {
+        assert_eq!(Song::from_txt(b"").unwrap_err(), "RC-TXT-FILE-EMPTY");
+        assert!(Song::from_txt(b"#BPM:240\n").unwrap_err().starts_with("RC-"));
+    }
+}

@@ -13,3 +13,6 @@ pub mod eventlog;
 pub mod measure;
 pub mod platform;
 pub mod prefs;
+pub mod playback;
+pub mod song;
+pub mod wav;

@@ -181,3 +181,71 @@ fn product_sources_contain_no_network_api() {
     }
     assert!(bad.is_empty(), "network API in product: {bad:?}");
 }
+
+fn core_src(name: &str) -> String {
+    std::fs::read_to_string(repo().join("product/core/crates/usn-core/src").join(name)).unwrap()
+}
+
+/// DR-AP03: song time is the audio clock only. The playback and song modules take the song time
+/// as an argument; they hold no clock, timer or sleep of their own.
+#[test]
+fn song_time_has_no_wall_clock_source() {
+    for f in ["playback.rs", "song.rs"] {
+        let text = core_src(f);
+        for bad in ["Instant", "SystemTime", "monotonic_ns", "platform::", "sleep", "std::fs", "std::thread"] {
+            assert!(!text.contains(bad), "{f} uses {bad}");
+        }
+    }
+    // the output callback (audio.rs) reads decoded memory only: no file or network access
+    assert!(!core_src("audio.rs").contains("std::fs"));
+}
+
+/// ADR-0028: consumers read only the song model. Only `song.rs` touches the classic codec; the
+/// presentation side (playback) and the timeline see the model JSON.
+#[test]
+fn only_the_song_module_reads_the_classic_txt() {
+    for f in ["playback.rs", "app.rs", "clock.rs", "audio.rs", "eventlog.rs", "wav.rs"] {
+        let text = core_src(f);
+        assert!(!text.contains("usn_codec::parse") && !text.contains("usn_codec::model"), "{f} reads the codec directly");
+    }
+    let gdext = std::fs::read_to_string(repo().join("product/core/crates/usn-gdext/src/lib.rs")).unwrap();
+    assert!(!gdext.contains("usn_codec"), "the scene boundary reads the model through Song only");
+}
+
+/// Every DS-FIX fixture that is not a defect plays to its end through the model; defects are
+/// refused with a catalogued code. The trace of a finished run is a valid presentation trace.
+#[test]
+fn ds_fix_fixtures_play_end_to_end_through_the_model() {
+    use usn_core::playback::Playback;
+    use usn_core::song::Song;
+    let dir = repo().join("tests/fixtures/txt");
+    let (mut played, mut refused) = (0, 0);
+    for e in std::fs::read_dir(dir).unwrap() {
+        let case = e.unwrap().path();
+        let bytes = std::fs::read(case.join("input.txt")).unwrap();
+        let name = case.file_name().unwrap().to_string_lossy().to_string();
+        let song = match Song::from_txt(&bytes) {
+            Ok(s) => s,
+            Err(code) => {
+                assert!(code.starts_with("RC-") || code == "model-invalid", "{name}: {code}");
+                refused += 1;
+                continue;
+            }
+        };
+        let mut pb = Playback::new(song);
+        let n = pb.song.note_count();
+        let (mut t, mut now) = (0.0, 5_000.0);
+        while !pb.ended() {
+            pb.frame(t).unwrap();
+            pb.presented(now);
+            t += 1.0 / 60.0;
+            now += 1000.0 / 60.0;
+            assert!(t < 600.0, "{name}: never ends");
+        }
+        let trace = pb.trace().unwrap();
+        assert_eq!(usn_presenttrace::validate(&trace, usn_presenttrace::FRAME_TOL_MS), vec![], "{name}");
+        assert_eq!(trace.matches("\"note_start\"").count(), n, "{name}");
+        played += 1;
+    }
+    assert!(played >= 10 && refused >= 5, "played {played}, refused {refused}");
+}

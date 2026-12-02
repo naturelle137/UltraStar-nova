@@ -56,3 +56,12 @@ msgstr "nicht gesetzt"
 
 msgid "FOLDER_DIALOG_TITLE"
 msgstr "Songordner wählen"
+
+msgid "HINT_SONG_IDLE"
+msgstr "Bestätigen startet den Song, Abbrechen geht zurück."
+
+msgid "HINT_SONG_RUNNING"
+msgstr "Der Song läuft; die Uhr kommt vom Audio-Ausgang."
+
+msgid "HINT_SONG_ERROR"
+msgstr "Der Song konnte nicht geladen werden."

@@ -11,6 +11,8 @@ const ITEM_KEYS := {
 }
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
+const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING", "error": "HINT_SONG_ERROR"}
+const Highway := preload("res://highway.gd")
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
 const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
@@ -24,6 +26,7 @@ var screen_label := Label.new()
 var items_box := VBoxContainer.new()
 var hint_label := Label.new()
 var clock_label := Label.new()
+var highway := Highway.new()
 var shown_screen := ""
 var folder_dialog: FileDialog
 
@@ -43,6 +46,13 @@ func _ready() -> void:
 	for n in [title_label, screen_label, items_box, hint_label, clock_label]:
 		column.add_child(n)
 	add_child(column)
+	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	highway.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	highway.visible = false
+	add_child(highway)
+	var hz := DisplayServer.screen_get_refresh_rate()
+	if hz > 0.0:
+		app.set_refresh_hz(hz)
 	RenderingServer.frame_post_draw.connect(app.presented)
 	for a in args:
 		if a.begins_with("--usn-measure="):
@@ -78,11 +88,22 @@ func _process(_delta: float) -> void:
 		elif effect == "quit":
 			finished = true
 	_refresh()
+	_song_frame()
 	if DisplayServer.get_name() == "headless":
 		app.presented()  # nothing is drawn headless; the refreshed state counts as presented
 	if finished:
 		app.shutdown()
 		get_tree().quit()
+
+
+# The timeline frame for this render frame comes from the Rust core at the audio clock time.
+func _song_frame() -> void:
+	var f: String = app.frame_json()
+	if f.is_empty():
+		if not (app.song_loaded() and app.screen() == "play"):
+			highway.clear()  # on the play screen the last frame stays after the end of the song
+		return
+	highway.show_frame(JSON.parse_string(f))
 
 
 func _notification(what: int) -> void:
@@ -115,8 +136,17 @@ func _refresh() -> void:
 		else:
 			l.text = tr(ITEM_KEYS[items[i]])
 		l.add_theme_color_override("font_color", COLOR_FOCUS if i == app.focus() else COLOR_NORMAL)
-	hint_label.text = tr(HINT_KEYS["playing" if app.playing() else "idle"]) if screen == "play" else ""
+	var has_song: bool = app.song_loaded() or app.song_error() != ""
+	var state := "playing" if app.playing() else "idle"
+	if app.song_error() != "":
+		state = "error"
+	var hint_key: String = SONG_HINT_KEYS[state] if has_song else HINT_KEYS[state]
+	hint_label.text = tr(hint_key) if screen == "play" else ""
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
+	# on the play screen with a song the menu column gives way to the highway
+	highway.visible = screen == "play" and app.song_loaded()
+	for n in [title_label, screen_label, hint_label, clock_label]:
+		n.visible = not highway.visible
 
 
 func _pick_folder() -> void:

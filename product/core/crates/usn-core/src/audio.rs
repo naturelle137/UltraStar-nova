@@ -89,9 +89,10 @@ pub fn start_null(clock: Arc<AudioClock>) -> Driver {
 }
 
 /// Start an output device (feature `device`): the first whose description or id contains
-/// `$USN_AUDIO_DEVICE` if set, else the default output device.
+/// `$USN_AUDIO_DEVICE` if set, else the default output device. Plays the in-memory `song`
+/// (decoded before start, the callback does no I/O) or the fixture tone without one.
 #[cfg(feature = "device")]
-pub fn start_device(clock: Arc<AudioClock>) -> Result<Driver, String> {
+pub fn start_device(clock: Arc<AudioClock>, song: Option<Arc<crate::wav::Pcm>>) -> Result<Driver, String> {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     let host = cpal::default_host();
     let wanted = std::env::var("USN_AUDIO_DEVICE").ok().filter(|w| !w.is_empty());
@@ -118,7 +119,11 @@ pub fn start_device(clock: Arc<AudioClock>) -> Result<Driver, String> {
     if rate != clock_rate {
         return Err(format!("device rate {rate} != clock rate {clock_rate}"));
     }
+    if song.as_ref().is_some_and(|p| p.rate != rate) {
+        return Err(format!("song audio rate != device rate {rate}"));
+    }
     let mut tone = Tone::new(rate);
+    let mut pos = 0u64; // source frame, owned by the callback
     let mut last: Option<(u64, u64)> = None; // (callback ns, frames)
     let c = Arc::clone(&clock);
     let cx = Arc::clone(&clock);
@@ -127,8 +132,12 @@ pub fn start_device(clock: Arc<AudioClock>) -> Result<Driver, String> {
             cfg.config(),
             move |out: &mut [f32], _| {
                 let now = monotonic_ns();
-                tone.fill(out, channels);
                 let frames = (out.len() / channels) as u64;
+                match &song {
+                    Some(pcm) => pcm.fill(pos, out, channels),
+                    None => tone.fill(out, channels),
+                }
+                pos += frames;
                 // A callback gap of more than 2.5x the previous buffer is counted as a stall.
                 if let Some((t, f)) = last {
                     if now - t > f * 1_000_000_000 * 5 / (2 * u64::from(rate)) {
