@@ -3315,7 +3315,8 @@
    "run_id": "dr-ex04-cpu-v1-acf-113",
    "valid": true,
    "violations": 0,
-   "wall_share_pct": 2.6944758825508566
+   "wall_share_pct": 2.6944758825508566,
+   "run_record_preserved": false
   },
   {
    "audio_s": 120.0,
@@ -3345,7 +3346,8 @@
    "run_id": "dr-ex04-cpu-v1-noop-115",
    "valid": true,
    "violations": 0,
-   "wall_share_pct": 0.0017416900179038444
+   "wall_share_pct": 0.0017416900179038444,
+   "run_record_preserved": false
   },
   {
    "audio_s": 120.0,
@@ -3405,7 +3407,8 @@
    "run_id": "dr-ex04-cpu-v1-yin-202",
    "valid": true,
    "violations": 0,
-   "wall_share_pct": 3.171860126667525
+   "wall_share_pct": 3.171860126667525,
+   "run_record_preserved": false
   }
  ],
  "detector_params": {
