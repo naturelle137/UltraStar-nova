@@ -1,50 +1,62 @@
 # Variant catalogue of the classic .txt codec (DR-IF02, DR-AD03 default scope).
 # support: supported = parsed to the song model; flagged = rejected or repaired with a reason code.
+# corpus_n = songs of the 525-song classic corpus that show the variant (counts only, WP-M1-14, docs/evidence/reports/ml-f4-coverage-v1.md; sync-song not determinable by tag scan, omitted).
 # Every DS-FIX variant class has an entry and >= 1 case (test-enforced). Subset YAML, see README.
 - id: version-modern
   support: supported
   summary: "#VERSION 1.x header; UTF-8 text"
   cases: [version-modern]
+  corpus_n: 288
 - id: header-legacy-mp3
   support: supported
   summary: "no #VERSION; #MP3 instead of #AUDIO; undeclared encoding: strict UTF-8, else cp1252"
   cases: [header-legacy-mp3]
+  corpus_n: 237
 - id: encoding-utf8-bom
   support: supported
   summary: "UTF-8 with byte order mark"
   cases: [encoding-utf8-bom]
+  corpus_n: 0
 - id: encoding-legacy-8bit
   support: supported
   summary: "no #VERSION: #ENCODING tag (UTF8 CP1252 CP1250 CP1251 LATIN1 ISO-8859-1/2/15) else strict UTF-8 then cp1252; text normalised to NFC"
   cases: [encoding-legacy-8bit, encoding-unsupported]
+  corpus_n: 0
 - id: line-endings-crlf
   support: supported
   summary: "CRLF line endings (a lone CR is also accepted)"
   cases: [line-endings-crlf]
+  corpus_n: 518
 - id: bpm-decimal-comma
   support: supported
   summary: "decimal comma in numeric header values"
   cases: [bpm-decimal-comma]
+  corpus_n: 1
 - id: relative-mode
   support: supported
   summary: "#RELATIVE:YES; line breaks carry the offset shift; offsets reset per voice"
   cases: [relative-mode]
+  corpus_n: 0
 - id: duet
   support: supported
   summary: "P1/P2 voice markers become voices[]"
   cases: [duet]
+  corpus_n: 9
 - id: note-kinds
   support: supported
   summary: "kinds : normal, * golden, F freestyle, R rap, G rap-golden"
   cases: [note-kinds, unknown-note-kind]
+  corpus_n: 495
 - id: timing-tags
   support: supported
   summary: "#START (s), #END (ms), #VIDEO, #VIDEOGAP (s) kept in timing/media; note times unaffected"
   cases: [timing-tags, invalid-header-value]
+  corpus_n: 493
 - id: medley-preview
   support: supported
   summary: "#PREVIEWSTART (s), #MEDLEYSTARTBEAT/#MEDLEYENDBEAT (beats) become seconds"
   cases: [medley-preview]
+  corpus_n: 38
 - id: sync-song
   support: supported
   summary: "1-beat notes at known times (sync song, AT-01 marker oracle)"
@@ -54,8 +66,10 @@
   summary: "variable BPM lines (B beat bpm) are not supported"
   reason: RC-TXT-BPM-CHANGE-UNSUPPORTED
   cases: [bpm-change-unsupported]
+  corpus_n: 0
 - id: version-unsupported
   support: flagged
   summary: "#VERSION with a major other than 1"
   reason: RC-TXT-VERSION-UNSUPPORTED
   cases: [unsupported-version]
+  corpus_n: 0

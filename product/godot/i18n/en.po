@@ -81,7 +81,7 @@ msgid "SONGS_HINT"
 msgstr "Up/down moves, confirm chooses the song, cancel goes back."
 
 msgid "SONGS_HINT_PAGING"
-msgstr "Page up/down pages, Tab switches the sort order."
+msgstr "Page up/down or LB/RB pages, Tab or Y switches the sort order."
 
 msgid "SONGS_SCANNING"
 msgstr "Scanning the song folder …"
@@ -301,3 +301,27 @@ msgstr "Left/right chooses, confirm applies, cancel skips."
 
 msgid "PLAY_SCORE_UNAVAILABLE"
 msgstr "Score: –"
+
+msgid "SONGS_SORT_RECENT"
+msgstr "Recently added first"
+
+msgid "SONGS_SORT_RELEVANCE"
+msgstr "Best match first"
+
+msgid "SONGS_STATUS"
+msgstr "%s · %s"
+
+msgid "SONGS_NO_MATCH"
+msgstr "No song matches the search."
+
+msgid "SONGS_SEARCH"
+msgstr "Search: %s"
+
+msgid "SONGS_HINT_SEARCH"
+msgstr "Typing or X searches; cancel clears the search first."
+
+msgid "SONGS_HINT_KEYBOARD"
+msgstr "Directions choose a key, confirm presses it, cancel closes the keyboard."
+
+msgid "SONGS_REFUSED"
+msgstr "%s cannot be played: %s"
