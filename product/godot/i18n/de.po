@@ -108,14 +108,8 @@ msgstr "Gewählt: %s"
 msgid "SONG_ROW"
 msgstr "%s – %s"
 
-msgid "SONG_ROW_FOCUS"
-msgstr "> %s – %s"
-
 msgid "SONG_PATH"
 msgstr "%s"
-
-msgid "SONG_PATH_FOCUS"
-msgstr "> %s"
 
 msgid "SONG_ROW_INVALID"
 msgstr "%s (nicht spielbar: %s)"
