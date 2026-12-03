@@ -161,6 +161,7 @@ def test_harness_cpu_excludes_scope_tree(tmp_path, monkeypatch):
         lambda cfg, unit, inner: [sys.executable, "-c", burn, inner[inner.index("--report") + 1]],
     )
     monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None)
+    monkeypatch.setattr(rcsim, "host_ticks", lambda: ticks(0, {}))  # CI has fewer than 16 CPUs
     monkeypatch.setenv(rcsim.LOCK_ENV, "1")  # no waiting for a real measurement on this host
     seen = {}
     verdict = rcsim.hygiene_verdict
