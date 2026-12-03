@@ -7,7 +7,7 @@ date: 2026-12-03
 
 # DS-CUR `cur/v2` and `split/v2`
 
-Lyric-free: counts only. No method is judged here; no metric was computed on DS-HO.
+Lyric-free: counts and pass shares only. No threshold-bearing method is judged here; no metric was computed on DS-HO.
 
 ## 1. Frozen lists and stamps
 
@@ -17,7 +17,7 @@ Lyric-free: counts only. No method is judged here; no metric was computed on DS-
 | [split-v2](../splits/split-v2.json) | procedure `split/2`, seed 20261203 (fixed before the single draw): DS-HO 119, DS-DEV 279 | `983cf2d8ce2e544c52bf8ac450a30ce886ae7c407d529b2ff3673e04decb7f7e` |
 | [corpus-v2](../manifests/corpus-v2.jsonl) | redacted manifest with `rap_share` and `median_pitch`; otherwise identical to `corpus-v1` record for record (checked at creation), so the `refscreen-v2` verdicts apply by id | `956f4916dc301720c04213a25413d0fbd074a10e787791d69aab4a3e2acf9ba1` (full manifest: `full_manifest_sha256` in its header) |
 
-Stamps: metrics.md 0.7; RC-DEV; code commit `bd55d1c`; corpus read only through the read-only wrapper. Full manifest: `$USN_WORK_DIR/manifests/corpus-v2.jsonl`.
+Stamps: metrics.md 0.7; RC-DEV; code commits `bd55d1c` (manifest), `6e4aaff` (screening, split, runs of §6); corpus read only through the read-only wrapper. Full manifest: `$USN_WORK_DIR/manifests/corpus-v2.jsonl`.
 
 ## 2. The `screen/1` GAP and pitch exclusions
 
@@ -28,7 +28,7 @@ Stamps: metrics.md 0.7; RC-DEV; code commit `bd55d1c`; corpus read only through 
 | Above the MIDI range (maximum 139, reference `ok`) | not a MIDI pitch (> 127). Measured effect: `SP-K1`, which evaluates at the absolute notated frequency, cannot tell silence from the mix for it (most reference fundamentals above the Nyquist frequency) | excluded (`pitch_max = 127`) |
 | Span above 36 semitones, 2 songs | one spans 40 semitones (30 between the 1st and 99th percentile, reference `ok`: few outlier notes); one spans 38, with notes in two separated octave blocks (reference `unknown`). Neither is resolved as error or well-formed | excluded; the limit is unchanged |
 
-Limits: the reference screen cannot resolve GAP errors under 1 s and says nothing about single notes. `SP-K1` takes the notated octave as the sung one, so for songs notated high it measures above the voice without failing its checks.
+Limits: the reference screen cannot resolve GAP errors under 1 s and says nothing about single notes. `SP-K1` takes the notated octave as the sung one: for songs notated high (19 in DS-CUR with a median pitch of MIDI 84 or higher, 12 of them in DS-DEV) it measures above the voice without failing the checks of §6.
 
 ## 3. Strata
 
@@ -58,6 +58,7 @@ The `residual_bias_note_template` frozen in `cur-v2` wrongly says that no audio-
 | Under-represented (kept share ≤ 72 %) | rap songs 31/47; rock 52/77; hip-hop 6/10; electronic 10/17; 1960s..1980s 128/189; tempo t2 154/213 |
 | Genre | no `#GENRE` on 203 of 525 songs; the keyword mapping is coarse and uses the first entry only |
 | Register | notated octave, not the singer's voice type |
+| Pitch notation | `SP-K1` values of songs notated above the sung octave are not valid measurements of vocal leakage (§2) |
 | Small strata | duets (6 in DS-CUR) and every language except English and German are too few to judge |
 | Not covered | decade from audio tags and tempo from beat tracking (KPI-G16 fallbacks) are not applied to the split; those songs are `unknown` |
 | Remaining ground-truth risk | community timing and pitch errors that pass the screens |
@@ -73,3 +74,27 @@ The `residual_bias_note_template` frozen in `cur-v2` wrongly says that no audio-
 | 24 songs new in DS-CUR | 12 DS-HO, 12 DS-DEV |
 | Rule | new runs use the latest split only (`usn-eval` refuses an older one). Training excludes the DS-HO of every frozen split (SP-C5) |
 | `gate-c/v1` overlap (30 songs) | 22 DS-DEV, 7 DS-HO, 1 outside DS-CUR. Work on gate-list songs must not tune anything on those 7 (KPI-G40) |
+
+## 6. Re-evidence of ML-C23 after the split change (ML-R3)
+
+Machine-readable report: [harness-self-consistency-v2.json](harness-self-consistency-v2.json) (KPI-G42 stamps; methods, procedure and checks as in [harness-self-consistency-v1](harness-self-consistency-v1.md) §3..§5). Seeds 20261203; host `ffmpeg` decodes `SP-K1` excerpts to memory. Runs under `$USN_WORK_DIR/runs/`: `job7379b-selfcheck-v2-sp-k1`..`-sp-k4`, `job7379b-roundtrip-v2`.
+
+| Element | Result on `split/v2` DS-DEV |
+|---|---|
+| Round trip `.txt` → annotation → `.txt` (model equal, text stable, re-parse equal) | 279 / 279 each; 283 voices, 116,240 notes derived without a fatal error (mp3 147, flac 129, m4a 3) |
+| Metric sanity `SP-K1` (a), `SP-K2`, `SP-K3`, `SP-K4` | 279 / 279 each (Wilson 95 % CI 0.986..1.000) |
+| Known-answer tests; split frozen, hashed and re-derived; ledger | `scripts/check.sh` (`test_split_v2.py`, `test_evidence_baseline.py`) |
+| Residual-bias note | §4 |
+| Curated subset, frozen dev/held-out split (ADR-0012) | §1 |
+
+Proposal (GOV-V1): ML-C23 stays at L2 on `cur/v2` and `split/v2`.
+
+## 7. Recompute (GOV-RV2)
+
+```
+uv run --project tools usn-report recompute docs/evidence/reports/harness-self-consistency-v2.json
+uv run --project tools usn-report check docs/evidence/reports/harness-self-consistency-v2.json
+# from scratch (new run ids), M = $USN_WORK_DIR/manifests/corpus-v2.jsonl:
+uv run --project tools python -m usn.selfcheck roundtrip --split-version v2 --run-id ID --manifest M
+uv run --project tools usn-eval run --kpi SP-K1 --split dev --split-version v2 --candidate usn.selfcheck --form share --seed 20261203 --run-id ID --manifest M   # likewise SP-K2..SP-K4
+```

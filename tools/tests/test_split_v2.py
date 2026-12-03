@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from usn import corpus
+from usn import corpus, report
 
 FROZEN = {
     "splits/cur-v2.json": "a659d52dd0cb5de836fdaa3738322c657af9036d60e900a8ac1d6a3a50424b38",
@@ -37,3 +37,13 @@ def test_split_v2_is_reproducible_from_the_committed_manifest():
     assert {k: split[k] for k in again} == again
     assert set(split["ho_ids"]) | set(split["dev_ids"]) == set(cur["ids"])
     assert not set(split["ho_ids"]) & set(split["dev_ids"])
+
+
+def test_self_consistency_report_on_split_v2_is_valid():
+    path = report.REPORT_DIR / "harness-self-consistency-v2.json"
+    rep = json.loads(path.read_text(encoding="utf-8"))
+    assert report.check(rep) == []
+    assert rep["stamps"]["split_version"] == "split-v2"
+    n = len(_load("split-v2.json")["dev_ids"])
+    assert {e["kpi"] for e in rep["kpis"]} == {"SP-K1", "SP-K2", "SP-K3", "SP-K4"}
+    assert all((e["split"], e["n"], e["estimate"]) == ("dev", n, 1.0) for e in rep["kpis"])
