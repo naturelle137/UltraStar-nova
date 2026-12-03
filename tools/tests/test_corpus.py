@@ -53,7 +53,7 @@ def test_manifest_content_and_no_lyrics(synth):
         assert set(rec) == {
             *("id", "txt", "audio", "txt_sha256", "audio_sha256", "audio_duration_s"),
             *("notes_end_s", "status", "reasons", "bpm", "language", "year", "genre"),
-            *("voices", "encoding"),
+            *("voices", "encoding", "rap_share", "median_pitch"),
         }
         assert all(set(r) == {"code", "severity", "line"} for r in rec["reasons"])
     # no lyric syllable of the fixtures appears as a JSON string value
@@ -158,6 +158,9 @@ def fake_manifest(n=400):
                 "language": ["German", "english", None][i % 3],
                 "year": [None, 1985, 1994, 2003, 2011][i % 5],
                 "voices": 1 + (i % 11 == 0),
+                "genre": None,
+                "rap_share": 0.0,
+                "median_pitch": 67,
             }
         )
     recs.append({**recs[0], "id": "f" * 64, "status": "fatal"})
@@ -206,6 +209,85 @@ def test_split_restricted_to_cur_ids():
     assert set(s["ho_ids"]) | set(s["dev_ids"]) == cur
 
 
+@pytest.mark.parametrize(
+    ("genre", "cls"),
+    [
+        (None, "unknown"),
+        (" ", "unknown"),
+        ("Pop", "pop"),
+        ("Hip-Hop, Rap", "hip-hop"),
+        ("Pop-Rock", "rock"),
+        ("Wiking Metal", "rock"),
+        ("Neo Soul, Pop", "soul"),
+        ("alternative folk", "folk-country"),
+        ("Eurodance", "electronic"),
+        ("Ballermann", "schlager"),
+        ("Soundtrack", "other"),
+    ],
+)
+def test_genre_class(genre, cls):
+    assert corpus.genre_class({"genre": genre}) == cls
+
+
+def test_genre_classes_within_kpi_g16_limit():
+    assert len({c for c, _ in corpus.GENRE_CLASSES} | {"other"}) <= 8
+
+
+def test_note_stats_and_classes():
+    def model(*notes):
+        return {"voices": [{"lines": [{"notes": [{"kind": k, "pitch": p} for k, p in notes]}]}]}
+
+    plain = [("normal", 66)] * 9
+    st = corpus.note_stats(model(*plain, ("rap", 0)))  # exactly 10 %; rap pitch is ignored
+    assert (corpus.rap_class(st), corpus.register_class(st)) == ("rap", "low")
+    st = corpus.note_stats(model(*[("golden", 67)] * 11, ("freestyle", 0)))
+    assert (corpus.rap_class(st), corpus.register_class(st)) == ("sung", "high")
+    st = corpus.note_stats(model(("rap", 0)))
+    assert (corpus.rap_class(st), corpus.register_class(st)) == ("rap", "unknown")
+    assert corpus.rap_class({}) == corpus.register_class({}) == "unknown"  # older manifest
+
+
+def strata_manifest(n=400):
+    """Songs whose genre, rap share and register are uneven and cross the other strata."""
+    return [
+        r
+        | {"genre": ("pop", "pop", "pop", "rock", "schlager")[i % 5] if i % 3 else None}
+        | {"rap_share": 0.5 if i % 7 == 0 else 0.0, "median_pitch": 60 if i % 11 < 4 else 72}
+        for i, r in enumerate(fake_manifest(n))
+    ]
+
+
+def test_balanced_split_marginals_follow_every_stratum():
+    recs = strata_manifest()
+    s = corpus.select_balanced_split(recs, 3)
+    n, k = s["eligible"], len(s["ho_ids"])
+    assert k == corpus.ho_size(n) and not set(s["ho_ids"]) & set(s["dev_ids"])
+    assert k + len(s["dev_ids"]) == n
+    assert s["strata"] == list(corpus.SPLIT_DIMS) == list(s["marginals"])
+    for dim, classes in s["marginals"].items():
+        assert sum(c["ho"] for c in classes.values()) == k, dim
+        for name, c in classes.items():
+            assert abs(c["ho"] - k * c["available"] / n) <= 1.5, (dim, name, c)
+    assert corpus.select_balanced_split(list(reversed(recs)), 3) == s
+    assert corpus.select_balanced_split(recs, 4)["ho_ids"] != s["ho_ids"]
+
+
+def test_balanced_split_merges_small_classes_and_restricts_to_ids():
+    recs = strata_manifest()
+    recs[0]["genre"] = "soul"  # a class of one
+    cur = {r["id"] for r in recs[:200]}
+    s = corpus.select_balanced_split(recs, 1, only=cur)
+    assert set(s["ho_ids"]) | set(s["dev_ids"]) == cur
+    assert "soul" not in s["marginals"]["genre"]
+    assert s["marginals"]["genre"]["other"]["available"] >= 1
+
+
+def test_balanced_split_needs_note_statistics():
+    with pytest.raises(corpus.CorpusError, match="rebuild"):
+        old = [{k: v for k, v in r.items() if k != "rap_share"} for r in fake_manifest()]
+        corpus.select_balanced_split(old, 1)
+
+
 def test_cli_freeze_is_immutable(monkeypatch, tmp_path, capsys):
     work = tmp_path / "work"
     (work / "manifests").mkdir(parents=True)
@@ -243,7 +325,7 @@ def _song_dir(tmp_path):
 def test_compressed_duration_via_ffprobe(tmp_path, ext):
     out = _song_dir(tmp_path) / f"a.{ext}"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=2", str(out)], check=True)
-    d = corpus._audio_duration(out)
+    d = corpus.audio_duration(out)
     assert d is not None and 1.9 < d < 2.2
 
 
@@ -251,9 +333,9 @@ def test_probe_failures_give_unknown(tmp_path, monkeypatch):
     bad = _song_dir(tmp_path) / "bad.mp3"
     bad.write_bytes(b"not audio")
     if shutil.which("ffprobe"):
-        assert corpus._audio_duration(bad) is None  # malformed
+        assert corpus.audio_duration(bad) is None  # malformed
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
-    assert corpus._audio_duration(bad) is None  # ffprobe unavailable
+    assert corpus.audio_duration(bad) is None  # ffprobe unavailable
 
     def run(out):
         return lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=out, stderr="")

@@ -197,6 +197,13 @@ def test_ledger_entry_fields_and_validation(env):
         add_entry(env, kpi="X-9")
 
 
+def test_superseded_split_is_refused(env):
+    newer = env["splits"] / "split-v2.json"
+    newer.write_text((env["splits"] / "split-v1.json").read_text())
+    with pytest.raises(evalrun.EvalError, match="not the latest"):
+        do_run(env)
+
+
 # --- report build / check ----------------------------------------------------------------
 
 
@@ -218,8 +225,8 @@ def test_build_report_carries_all_stamps_and_kpi_g12_elements(env):
     assert by["SP-K2"]["n"] == 25 and by["SP-K2"]["n_excluded"] == 0
     lo, hi = by["SP-K2"]["ci"]["lower"], by["SP-K2"]["ci"]["upper"]
     assert lo < by["SP-K2"]["estimate"] < hi and by["SP-K2"]["ci"]["resamples"] == 2000
-    # strata per language/decade/tempo/vocal; labels sanitised; every dimension sums to n
-    assert set(by["SP-K2"]["strata"]) == {"language", "decade", "tempo", "vocal"}
+    # strata per KPI-G16 dimension; labels sanitised; every dimension sums to n
+    assert set(by["SP-K2"]["strata"]) == set(corpus.SPLIT_DIMS)
     assert set(by["SP-K2"]["strata"]["language"]) == {"english__us_", "german", "unknown"}
     for dim in by["SP-K2"]["strata"].values():
         assert sum(s["n"] for s in dim.values()) == 25

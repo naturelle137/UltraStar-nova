@@ -9,8 +9,8 @@ manifest  Walk USN_CORPUS_DIR (read-only), parse every .txt with the reference c
           artist and title, so the committed copy (--commit-copy) drops them.
 gate-c    DS-GATE-C: 30 songs stratified by duration, decade, tempo class (metrics.md).
 screen    DS-CUR: structural screening (SP-C3) with frozen parameters; see usn.screen.
-split     DS-DEV / DS-HO: n_HO = max(100, round(0.3 n)), capped at round(0.5 n); stratified by
-          language, decade, tempo class, solo/duet (metrics.md DS-DEV / DS-HO, KPI-G16).
+split     DS-DEV / DS-HO: n_HO = max(100, round(0.3 n)), capped at round(0.5 n); the class shares
+          of every KPI-G16 stratum are balanced between both (procedure split/2).
 
 Selection is a pure function of (manifest, seed, procedure version). The ID lists are written to
 docs/evidence/splits/ with exclusive creation, so a frozen version is never overwritten.
@@ -21,9 +21,11 @@ import hashlib
 import json
 import math
 import random
+import statistics
 import subprocess
 import sys
 import wave
+from collections import Counter
 from pathlib import Path
 
 from usn import codec
@@ -32,12 +34,25 @@ from usn.paths import REPO_ROOT, PathError, fail_json, resolve
 MANIFEST_SCHEMA = "usn.corpus-manifest/0"
 PATH_KEYS = ("audio", "txt")  # folder and file names carry artist and title
 GATE_PROCEDURE = "gate-c/1"
-SPLIT_PROCEDURE = "split/1"
+SPLIT_PROCEDURE = "split/2"
+MIN_STRATUM = 10  # KPI-G16: smaller classes of a dimension count as "other"
 GATE_SIZE = 30
 MANIFEST_DIR = REPO_ROOT / "docs" / "evidence" / "manifests"
 SPLIT_DIR = REPO_ROOT / "docs" / "evidence" / "splits"
 DURATION_EDGES = (150.0, 240.0, 330.0)  # s [PROPOSAL]; classes d0..d3
 TEMPO_EDGES = (90.0, 120.0, 150.0)  # KPI-G16 classes after folding #BPM into 70-180
+RAP_SHARE = 0.1  # KPI-G16: share of rap/freestyle notes from which a song counts as rap
+REGISTER_EDGE = 67  # KPI-G16 [PROPOSAL]: median MIDI pitch as notated below it = low register
+# KPI-G16 genre classes (8 plus "unknown"): the first keyword found in the first #GENRE entry wins.
+GENRE_CLASSES = (
+    ("hip-hop", ("hip hop", "hip-hop", "rap", "urban")),
+    ("schlager", ("schlager", "ballermann")),
+    ("rock", ("rock", "metal", "punk", "grunge", "new wave", "britpop")),
+    ("soul", ("soul", "r&b", "gospel", "funk")),
+    ("folk-country", ("folk", "country", "liedermacher")),
+    ("electronic", ("electr", "dance", "disco", "techno", "house", "trance", "synth")),
+    ("pop", ("pop",)),
+)
 
 # Manifest-level reason codes (codec reasons keep their RC-TXT-* codes).
 SEVERITY = {
@@ -98,7 +113,7 @@ def _probe_duration(path: Path) -> float | None:
     return round(d, 3) if math.isfinite(d) and d > 0 else None
 
 
-def _audio_duration(path: Path) -> float | None:
+def audio_duration(path: Path) -> float | None:
     d = _wav_duration(path)
     return d if d is not None else _probe_duration(path)
 
@@ -123,7 +138,7 @@ def song_record(root: Path, txt: Path) -> dict:
     rec: dict = {"id": None, "txt": rel, "audio": None, "txt_sha256": None, "audio_sha256": None}
     rec |= {"audio_duration_s": None, "notes_end_s": None, "status": "fatal", "reasons": []}
     rec |= {"bpm": None, "language": None, "year": None, "genre": None, "voices": None}
-    rec["encoding"] = None
+    rec |= {"encoding": None, "rap_share": None, "median_pitch": None}
     try:
         data = txt.read_bytes()
     except OSError:
@@ -138,12 +153,22 @@ def song_record(root: Path, txt: Path) -> dict:
         meta, src = m["metadata"], m["provenance"]["source"]
         rec |= {"bpm": m["timing"]["bpm"], "language": meta["language"], "year": meta["year"]}
         rec |= {"genre": meta["genre"], "voices": len(m["voices"]), "encoding": src["encoding"]}
-        rec["notes_end_s"] = _notes_end(m)
+        rec |= note_stats(m) | {"notes_end_s": _notes_end(m)}
         _audio(root, txt.parent, m["media"]["audio"], rec)
     rec["id"] = hashlib.sha256(
         f"{rec['txt_sha256']}\n{rec['audio_sha256'] or ''}".encode()
     ).hexdigest()
     return rec
+
+
+def note_stats(model: dict) -> dict:
+    """Lyric-free note statistics behind the vocal-style and register strata (KPI-G16)."""
+    notes = [n for v in model["voices"] for ln in v["lines"] for n in ln["notes"]]
+    pitched = [n["pitch"] for n in notes if n["kind"] in ("normal", "golden")]
+    return {
+        "rap_share": round(1 - len(pitched) / len(notes), 4) if notes else None,
+        "median_pitch": statistics.median(pitched) if pitched else None,
+    }
 
 
 def _audio(root: Path, folder: Path, name: str, rec: dict) -> None:
@@ -160,7 +185,7 @@ def _audio(root: Path, folder: Path, name: str, rec: dict) -> None:
         rec["reasons"].append(_reason("RC-MAN-AUDIO-UNREADABLE"))
         return
     rec["audio"] = path.relative_to(root.resolve()).as_posix()
-    rec["audio_duration_s"] = _audio_duration(path)
+    rec["audio_duration_s"] = audio_duration(path)
     if rec["audio_duration_s"] is None:
         rec["reasons"].append(_reason("RC-MAN-DURATION-UNKNOWN"))
 
@@ -247,6 +272,34 @@ def vocal(r: dict) -> str:
     return "duet" if (r["voices"] or 1) > 1 else "solo"
 
 
+def genre_class(r: dict) -> str:
+    first = (r.get("genre") or "").split(",")[0].strip().lower()
+    if not first:
+        return "unknown"
+    return next((c for c, keys in GENRE_CLASSES if any(k in first for k in keys)), "other")
+
+
+def rap_class(r: dict) -> str:
+    share = r.get("rap_share")  # absent in manifests older than these strata
+    return "unknown" if share is None else ("rap" if share >= RAP_SHARE else "sung")
+
+
+def register_class(r: dict) -> str:
+    pitch = r.get("median_pitch")
+    return "unknown" if pitch is None else ("low" if pitch < REGISTER_EDGE else "high")
+
+
+SPLIT_DIMS = {
+    "language": language,
+    "decade": decade,
+    "genre": genre_class,
+    "tempo": tempo_class,
+    "vocal": vocal,
+    "rap": rap_class,
+    "register": register_class,
+}
+
+
 def _half_up(x: float) -> int:
     return math.floor(x + 0.5)
 
@@ -300,11 +353,76 @@ def ho_size(n: int) -> int:
     return min(max(100, _half_up(0.3 * n)), _half_up(0.5 * n))
 
 
+def stratum_labels(pool: list[dict]) -> dict[str, list[str]]:
+    """Per dimension of SPLIT_DIMS the class of every record, small classes merged."""
+    out = {}
+    for name, f in SPLIT_DIMS.items():
+        labels = [f(r) for r in pool]
+        n = Counter(labels)
+        out[name] = [x if n[x] >= MIN_STRATUM else "other" for x in labels]
+    return out
+
+
+def balanced_draw(labels: dict[str, list[str]], k: int, rng: random.Random) -> set[int]:
+    """k indices whose class counts approach k/n of every class in every dimension at once.
+
+    Joint cells over seven dimensions are mostly single songs, so cell-wise proportional
+    allocation cannot work. Start from a random draw and swap pairs while the summed squared
+    deviation from the proportional marginal counts falls."""
+    n = len(next(iter(labels.values())))
+    keys = [tuple((d, v[i]) for d, v in labels.items()) for i in range(n)]
+    order = rng.sample(range(n), n)
+    inside, outside = order[:k], order[k:]
+    diff = {key: -k / n * c for key, c in Counter(x for ks in keys for x in ks).items()}
+    for i in inside:
+        for key in keys[i]:
+            diff[key] += 1
+    swapped = True
+    while swapped:
+        swapped = False
+        for a in range(len(inside)):
+            for b in range(len(outside)):
+                old, new = keys[inside[a]], keys[outside[b]]
+                # change of sum(diff^2) when old leaves and new enters
+                delta = sum(
+                    2 * (diff[y] - diff[x] + 1) for x, y in zip(old, new, strict=True) if x != y
+                )
+                if delta < -1e-9:
+                    for x, y in zip(old, new, strict=True):
+                        diff[x] -= 1
+                        diff[y] += 1
+                    inside[a], outside[b] = outside[b], inside[a]
+                    swapped = True
+    return set(inside)
+
+
+def select_balanced_split(recs: list[dict], seed: int, only: set[str] | None = None) -> dict:
+    """split/2: DS-DEV / DS-HO balanced over all KPI-G16 strata."""
+    pool = [r for r in eligible(recs) if only is None or r["id"] in only]
+    if any("rap_share" not in r for r in pool):
+        raise CorpusError("manifest lacks the note statistics; rebuild it")
+    labels = stratum_labels(pool)
+    rng = random.Random(f"{SPLIT_PROCEDURE}:{seed}")
+    ho = balanced_draw(labels, ho_size(len(pool)), rng) if pool else set()
+    marginals = {}
+    for name, values in labels.items():
+        total, held = Counter(values), Counter(values[i] for i in ho)
+        marginals[name] = {c: {"available": total[c], "ho": held[c]} for c in sorted(total)}
+    return {
+        "strata": list(SPLIT_DIMS),
+        "eligible": len(pool),
+        "marginals": marginals,
+        "ho_ids": sorted(pool[i]["id"] for i in ho),
+        "dev_ids": sorted(r["id"] for i, r in enumerate(pool) if i not in ho),
+    }
+
+
 def select_split(recs: list[dict], seed: int, only: set[str] | None = None) -> dict:
+    """split/1, kept only so that the frozen split-v1 stays reproducible."""
     pool = [r for r in eligible(recs) if only is None or r["id"] in only]
     cells = _cells(pool, (language, decade, tempo_class, vocal))
     k = allocate({c: len(v) for c, v in cells.items()}, ho_size(len(pool)))
-    ho = {r["id"] for r in _draw(cells, k, seed, SPLIT_PROCEDURE)}
+    ho = {r["id"] for r in _draw(cells, k, seed, "split/1")}
     return {
         "strata": ["language", "decade", "tempo", "vocal"],
         "eligible": len(pool),
@@ -375,7 +493,8 @@ def _cmd_select(a) -> dict:
         only = None
         if a.ids:
             only = set(a.ids.read_text(encoding="utf-8").split())
-        sel, proc, name = select_split(recs, a.seed, only), SPLIT_PROCEDURE, f"split-{a.version}"
+        sel = select_balanced_split(recs, a.seed, only)
+        proc, name = SPLIT_PROCEDURE, f"split-{a.version}"
         if not sel["ho_ids"]:
             raise CorpusError("no eligible songs")
     doc = {"version": a.version, "procedure": proc, "seed": a.seed, "manifest_sha256": sha} | sel

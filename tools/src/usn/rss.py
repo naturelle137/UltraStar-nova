@@ -7,12 +7,11 @@ It contains a lyric-free manifest.json, expected-<dimension>.json for usn.autopl
 --expected, and inputs/V0, V1, V2/<song-id>/ with audio and, for V2, lyrics.lyrics.
 V1 includes only files with an existing nonempty lyrics tag; the audio is never edited.
 
-Prototype assumptions: unknown language is not guessed; unknown genre labels stay unknown;
-register is low below MIDI 60, high otherwise, using pitched notes only. Vocal style combines
-solo/duet with rap when at least 10% of all notes are rap or freestyle. Tempo classes have
-lower-inclusive edges 90, 120 and 150. Missing/implausible BPM uses librosa beat tracking;
-failed detection is unknown. Genre mapping is deliberately coarse. Sparse classes are merged
-per dimension across RSS-0, before creating expected files. V2 joins syllables by line.
+Prototype assumptions: unknown language is not guessed. Genre, rap and register classes are those
+of usn.corpus; vocal style combines solo/duet with rap. Tempo classes have lower-inclusive edges
+90, 120 and 150. Missing/implausible BPM uses librosa beat tracking; failed detection is unknown.
+Sparse classes are merged per dimension across RSS-0, before creating expected files. V2 joins
+syllables by line.
 No variant is preferred; this is tooling, not maturity evidence.
 """
 
@@ -22,7 +21,6 @@ import hashlib
 import json
 import math
 import shutil
-import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -35,24 +33,6 @@ BIAS = (
     "singable and probably German/English songs; it represents songs people want to sing, "
     "not arbitrary music libraries (KPI-G17, R-07)."
 )
-GENRES = {
-    "pop": "pop",
-    "rock": "rock",
-    "metal": "rock",
-    "punk": "rock",
-    "hip hop": "hip-hop",
-    "hip-hop": "hip-hop",
-    "rap": "hip-hop",
-    "dance": "electronic",
-    "electronic": "electronic",
-    "techno": "electronic",
-    "r&b": "soul",
-    "soul": "soul",
-    "jazz": "jazz",
-    "blues": "jazz",
-    "country": "country",
-    "folk": "folk",
-}
 DIMS = ("language", "decade", "genre", "tempo", "vocal", "register")
 
 
@@ -96,9 +76,7 @@ def tempo(record, audio):
 
 
 def strata(record, model, audio, metadata):
-    notes = [n for v in model["voices"] for line in v["lines"] for n in line["notes"]]
-    pitched = [n["pitch"] for n in notes if n["kind"] in ("normal", "golden")]
-    rap = sum(n["kind"] in ("rap", "rap-golden", "freestyle") for n in notes)
+    record = record | corpus.note_stats(model)
     year = record["year"]
     if year is None:
         raw = str(metadata.get("date", metadata.get("year", "")))[:4]
@@ -106,12 +84,10 @@ def strata(record, model, audio, metadata):
     return {
         "language": corpus.language(record),
         "decade": corpus.decade({"year": year}),
-        "genre": GENRES.get((record["genre"] or "").strip().lower(), "unknown"),
+        "genre": corpus.genre_class(record),
         "tempo": tempo(record, audio),
-        "vocal": corpus.vocal(record) + ("-rap" if notes and rap * 10 >= len(notes) else ""),
-        "register": ("low" if statistics.median(pitched) < 60 else "high")
-        if pitched
-        else "unknown",
+        "vocal": corpus.vocal(record) + ("-rap" if corpus.rap_class(record) == "rap" else ""),
+        "register": corpus.register_class(record),
     }
 
 

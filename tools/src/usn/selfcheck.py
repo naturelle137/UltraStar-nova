@@ -13,6 +13,7 @@ import argparse
 import json
 import math
 import sys
+from pathlib import Path
 
 from usn import corpus, gt, metrics, work
 from usn.paths import PathError, fail_json, resolve
@@ -142,13 +143,13 @@ def evaluate(song: dict, ctx: dict) -> float | None:
     return float(all(ok))
 
 
-def roundtrip(split_version: str, run_id: str) -> dict:
+def roundtrip(split_version: str, run_id: str, manifest: Path | None = None) -> dict:
     """KPI-12 round trip on the corpus sample DS-DEV; per-song rows go to the work dir."""
     wd = resolve("USN_WORK_DIR")
     root = resolve("USN_CORPUS_DIR")
     path = corpus.SPLIT_DIR / f"split-{split_version}.json"
     sp = json.loads(path.read_text(encoding="utf-8"))
-    recs, sha = corpus.load_manifest(wd / "manifests" / "corpus.jsonl")
+    recs, sha = corpus.load_manifest(manifest or wd / "manifests" / "corpus.jsonl")
     if sha != sp["manifest_sha256"]:
         raise ValueError("corpus manifest differs from the one the split was frozen on")
     by_id = {r["id"]: r for r in recs}
@@ -174,9 +175,10 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("roundtrip", help=".txt round trip over DS-DEV")
     r.add_argument("--split-version", required=True, metavar="vN")
     r.add_argument("--run-id", required=True)
+    r.add_argument("--manifest", type=Path, help="default $USN_WORK_DIR/manifests/corpus.jsonl")
     a = ap.parse_args(argv)
     try:
-        out = roundtrip(a.split_version, a.run_id)
+        out = roundtrip(a.split_version, a.run_id, a.manifest)
     except PathError as e:
         return fail_json(e)
     except (gt.GtError, corpus.CorpusError, OSError, ValueError) as e:
