@@ -14,7 +14,7 @@ use usn_core::app::{App, Effect, Reply};
 use usn_core::audio::{self, Driver, RATE};
 use usn_core::capture::{Frame, Live, Replay};
 use usn_core::clock::{AudioClock, Reading};
-use usn_core::control::{self, Command, Dir};
+use usn_core::control::{self, Command, Dir, Search};
 use usn_core::eventlog::{Event, EventLog, Source};
 use usn_core::highscore::Highscores;
 use usn_core::measure::{Recorder, Sample};
@@ -492,17 +492,26 @@ impl UsnApp {
         self.apply(Command::Folder(path.to_string()));
     }
 
-    /// UI input (same commands as the control interface). `name`: navigate|page|sort|select|start|abort|quit.
+    /// UI input (same commands as the control interface). `name`: navigate|page|sort|type|erase|
+    /// keyboard|select|start|abort|quit; `dir` is the direction, for `type` the typed character.
     #[func]
     fn input(&mut self, name: GString, dir: GString) {
         self.last_input_ms = Some(monotonic_ms());
         let cmd = match (name.to_string().as_str(), dir.to_string().as_str()) {
             ("navigate", "up") => Command::Navigate(Dir::Up),
+            ("navigate", "left") => Command::Navigate(Dir::Left),
+            ("navigate", "right") => Command::Navigate(Dir::Right),
             ("navigate", _) => Command::Navigate(Dir::Down),
             ("select", _) => Command::Select,
             ("page", "up") => Command::Page(Dir::Up),
             ("page", _) => Command::Page(Dir::Down),
             ("sort", _) => Command::Sort,
+            ("type", c) => match c.chars().next() {
+                Some(c) => Command::Search(Search::Type(c)),
+                None => return,
+            },
+            ("erase", _) => Command::Search(Search::Erase),
+            ("keyboard", _) => Command::Search(Search::Keyboard),
             ("start", _) => Command::Start,
             ("abort", _) => Command::Abort,
             ("quit", _) => Command::Quit,
@@ -626,6 +635,12 @@ impl UsnApp {
     #[func]
     fn entering_name(&self) -> bool {
         self.app.entering_name()
+    }
+
+    /// The on-screen keyboard of the song list is open: it takes all four directions.
+    #[func]
+    fn keyboard_open(&self) -> bool {
+        self.app.songs.keyboard_open()
     }
 
     /// Effects for the scene: `locale:<id>`, `pick-folder` and `quit`.

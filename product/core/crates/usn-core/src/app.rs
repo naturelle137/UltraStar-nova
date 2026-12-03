@@ -167,8 +167,13 @@ impl App {
 
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
         let moved = match cmd {
+            Command::Navigate(d) if self.songs.keyboard_open() => self.songs.keyboard_move(*d),
+            Command::Select if self.songs.keyboard_open() => self.songs.keyboard_press(),
+            Command::Abort if self.songs.back() => true,
+            Command::Search(s) => return Some(if self.songs.search(s) { Reply::Ok } else { Reply::Err("nothing-to-search") }),
             Command::Navigate(Dir::Down) => self.songs.down(),
             Command::Navigate(Dir::Up) => self.songs.up(),
+            Command::Navigate(Dir::Left | Dir::Right) => false,
             Command::Page(Dir::Down) => self.songs.page_down(),
             Command::Page(Dir::Up) => self.songs.page_up(),
             Command::Sort => self.songs.toggle_sort(),
@@ -195,7 +200,7 @@ impl App {
         }
         let h = self.highscores.as_mut()?;
         match cmd {
-            Command::Navigate(d) => h.turn(*d == Dir::Down),
+            Command::Navigate(d) => h.turn(matches!(d, Dir::Down | Dir::Right)),
             Command::Select => return Some(h.confirm().map_or_else(Reply::Err, |()| Reply::Ok)),
             Command::Abort => h.leave(),
             _ => return None,
@@ -216,16 +221,17 @@ impl App {
         }
         let reply = match cmd {
             Command::State => Reply::State,
-            Command::Page(_) | Command::Sort => Reply::Err("not-on-songs-screen"),
+            Command::Page(_) | Command::Sort | Command::Search(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")
                 } else {
                     let n = items.len();
-                    self.focus = match d {
-                        Dir::Down => (self.focus + 1) % n,
-                        Dir::Up => (self.focus + n - 1) % n,
-                    };
+                    match d {
+                        Dir::Down => self.focus = (self.focus + 1) % n,
+                        Dir::Up => self.focus = (self.focus + n - 1) % n,
+                        Dir::Left | Dir::Right => return (Reply::Err("no-focus"), fx),
+                    }
                     Reply::Ok
                 }
             }
@@ -316,6 +322,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::control::Search;
 
     fn run(app: &mut App, cmds: &[Command]) -> Vec<Effect> {
         cmds.iter().flat_map(|c| app.dispatch(c.clone()).1).collect()
@@ -442,8 +449,16 @@ mod tests {
         assert_eq!(fx, vec![Effect::SongPicked { id: id.clone(), rep: 1 }]);
         assert_eq!(a.chosen.as_ref().map(|c| c.id.as_str()), Some(id.as_str()));
         assert_eq!(a.dispatch(Command::Page(Dir::Down)).0, Reply::Ok);
+        // cancel closes the keyboard, then clears the search, then leaves the list
+        run(&mut a, &[Command::Search(Search::Keyboard), Command::Select]); // types "a"
+        assert!(a.songs.keyboard_open());
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![]);
+        assert!(!a.songs.keyboard_open() && a.songs.query() == "a");
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![]);
+        assert_eq!((a.songs.query(), a.screen), ("", Screen::Songs));
         assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
         assert_eq!(a.dispatch(Command::Sort).0, Reply::Err("not-on-songs-screen"));
+        assert_eq!(a.dispatch(Command::Search(Search::Erase)).0, Reply::Err("not-on-songs-screen"));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

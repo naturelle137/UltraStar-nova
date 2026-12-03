@@ -82,7 +82,7 @@ msgid "SONGS_HINT"
 msgstr "Auf/Ab wählt, Bestätigen wählt den Song, Abbrechen geht zurück."
 
 msgid "SONGS_HINT_PAGING"
-msgstr "Bild auf/ab blättert, Tab wechselt die Sortierung."
+msgstr "Bild auf/ab oder LB/RB blättert, Tab oder Y wechselt die Sortierung."
 
 msgid "SONGS_SCANNING"
 msgstr "Songordner wird durchsucht …"
@@ -245,3 +245,24 @@ msgstr "Leer"
 
 msgid "NAME_HINT"
 msgstr "Links/rechts wählt, Bestätigen übernimmt, Zurück überspringt."
+
+msgid "SONGS_SORT_RECENT"
+msgstr "Zuletzt hinzugefügt zuerst"
+
+msgid "SONGS_SORT_RELEVANCE"
+msgstr "Beste Treffer zuerst"
+
+msgid "SONGS_STATUS"
+msgstr "%s · %s"
+
+msgid "SONGS_NO_MATCH"
+msgstr "Kein Lied passt zur Suche."
+
+msgid "SONGS_SEARCH"
+msgstr "Suche: %s"
+
+msgid "SONGS_HINT_SEARCH"
+msgstr "Tippen oder X sucht; Abbrechen leert zuerst die Suche."
+
+msgid "SONGS_HINT_KEYBOARD"
+msgstr "Richtungen wählen eine Taste, Bestätigen drückt sie, Abbrechen schließt die Tastatur."

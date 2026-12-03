@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Song list state on top of the library scan and the browse list (DR-N25, DR-INT05, ML-C6,
-//! ML-C7). The scan runs on a worker thread so the frame loop never waits for the disk; the
-//! host polls once per frame. Holds no user-facing text: reasons are catalogue ids (DR-IF15).
+//! Song list state on top of the library scan, the ranked library search and the browse list
+//! (DR-N25, DR-M15, DR-INT05, ML-C6, ML-C7). The scan runs on a worker thread so the frame loop
+//! never waits for the disk; the host polls once per frame. Search works on the scanned entries
+//! in memory. Holds no user-facing text: reasons are catalogue ids (DR-IF15).
 
+use crate::control::{Dir, Search};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 use usn_browse::{Browse, Field};
 use usn_library::Entry;
 
@@ -16,6 +18,14 @@ use usn_library::Entry;
 pub const PAGE: usize = 10;
 /// Catalogue id of the reason shown when the folder cannot be scanned.
 pub const ROOT_MISSING: &str = "LIB-ROOT-MISSING";
+/// Longest search query in characters.
+pub const QUERY_MAX: usize = 40;
+/// On-screen keyboard, row by row of `KEY_COLUMNS`; the search folds case and diacritics.
+pub const KEYS: [&str; 39] = [
+    "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t",
+    "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", " ", "del", "done",
+];
+pub const KEY_COLUMNS: usize = 10;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Status {
@@ -58,23 +68,48 @@ pub fn song_id(path: &str) -> String {
     format!("song-{h:016x}")
 }
 
+/// Scanned songs with the time each appeared in the library.
+type Scanned = Result<Vec<(Entry, Option<i64>)>, String>;
+
+/// When the song folder appeared on this disk (creation time, else last change), in ns.
+fn added(dir: &Path) -> Option<i64> {
+    let m = std::fs::metadata(dir).ok()?;
+    let t = m.created().or_else(|_| m.modified()).ok()?;
+    i64::try_from(t.duration_since(UNIX_EPOCH).ok()?.as_nanos()).ok()
+}
+
 pub struct SongList {
     status: Status,
-    rx: Option<Receiver<Result<Vec<Entry>, String>>>,
-    rows: HashMap<String, Entry>,
+    rx: Option<Receiver<Scanned>>,
+    /// Scanned songs in path order (the input of the search).
+    entries: Vec<Entry>,
+    /// Path -> index into `entries`.
+    rows: HashMap<String, usize>,
     browse: Option<Browse>,
     field: Field,
+    query: String,
+    /// Cursor on the open on-screen keyboard.
+    keyboard: Option<usize>,
 }
 
 impl Default for SongList {
     fn default() -> Self {
-        Self { status: Status::Idle, rx: None, rows: HashMap::new(), browse: None, field: Field::Artist }
+        Self {
+            status: Status::Idle,
+            rx: None,
+            entries: Vec::new(),
+            rows: HashMap::new(),
+            browse: None,
+            field: Field::Artist,
+            query: String::new(),
+            keyboard: None,
+        }
     }
 }
 
 impl std::fmt::Debug for SongList {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SongList").field("status", &self.status).field("rows", &self.rows.len()).finish()
+        f.debug_struct("SongList").field("status", &self.status).field("rows", &self.entries.len()).finish()
     }
 }
 
@@ -98,7 +133,11 @@ impl SongList {
         let (tx, rx) = channel();
         std::thread::spawn(move || {
             std::thread::sleep(delay);
-            let _ = tx.send(usn_library::scan(Path::new(&root)));
+            let root = Path::new(&root);
+            let scanned = usn_library::scan(root).map(|es| {
+                es.into_iter().map(|e| { let t = added(&root.join(&e.path)); (e, t) }).collect()
+            });
+            let _ = tx.send(scanned);
         });
         self.rx = Some(rx);
         self.status = Status::Scanning;
@@ -132,21 +171,28 @@ impl SongList {
         })
     }
 
-    fn show(&mut self, mut entries: Vec<Entry>) {
-        // Browse sorts stably by one field: feed it in title order so artist ties fall back to title.
-        entries.sort_by_cached_key(|e| usn_browse::fold::fold(&e.title));
-        let list = entries
-            .iter()
-            .map(|e| usn_browse::Entry {
+    fn show(&mut self, scanned: Vec<(Entry, Option<i64>)>) {
+        // Browse sorts stably by one field: feed it in title order so equal keys fall back to title.
+        let mut by_title: Vec<&(Entry, Option<i64>)> = scanned.iter().collect();
+        by_title.sort_by_cached_key(|(e, _)| usn_browse::fold::fold(&e.title));
+        let list = by_title
+            .into_iter()
+            .map(|(e, added)| usn_browse::Entry {
                 path: e.path.clone(),
                 title: nonempty(&e.title),
                 artist: nonempty(&e.artist),
                 year: None,
                 language: None,
+                added: *added,
             })
             .collect();
-        self.browse = Browse::new(list, self.field, false, PAGE).ok();
-        self.rows = entries.into_iter().map(|e| (e.path.clone(), e)).collect();
+        self.browse = Browse::new(list, self.field, newest_first(self.field), PAGE).ok();
+        self.entries = scanned.into_iter().map(|(e, _)| e).collect();
+        self.rows = self.entries.iter().enumerate().map(|(i, e)| (e.path.clone(), i)).collect();
+    }
+
+    fn entry(&self, path: &str) -> Option<&Entry> {
+        self.entries.get(*self.rows.get(path)?)
     }
 
     fn with(&mut self, f: impl FnOnce(&mut Browse)) -> bool {
@@ -169,15 +215,121 @@ impl SongList {
         self.with(Browse::page_up)
     }
 
-    /// Switch between artist and title order; the selection stays.
+    /// Switch to the next order: artist, title, recently added and, while searching, best match.
+    /// The selection stays.
     pub fn toggle_sort(&mut self) -> bool {
-        self.field = if self.field == Field::Artist { Field::Title } else { Field::Artist };
+        let ranked = self.browse.as_ref().is_some_and(Browse::ranked);
+        if !ranked && self.field == Field::Added && !self.query.trim().is_empty() {
+            return self.with(Browse::rank);
+        }
+        self.field = match self.field {
+            _ if ranked => Field::Artist, // the order after best match
+            Field::Artist => Field::Title,
+            Field::Title => Field::Added,
+            _ => Field::Artist,
+        };
         let field = self.field;
-        self.with(|b| b.sort(field, false))
+        self.with(|b| b.sort(field, newest_first(field)))
+    }
+
+    pub fn query(&self) -> &str {
+        &self.query
+    }
+
+    pub fn keyboard_open(&self) -> bool {
+        self.keyboard.is_some()
+    }
+
+    /// Apply a search command; false when there is no list to search.
+    pub fn search(&mut self, s: &Search) -> bool {
+        if self.browse.is_none() {
+            return false;
+        }
+        let mut q = self.query.clone();
+        match s {
+            Search::Query(new) => q = new.clone(),
+            Search::Type(c) => q.push(*c),
+            Search::Erase => {
+                q.pop();
+            }
+            Search::Keyboard => {
+                self.keyboard = if self.keyboard.is_some() { None } else { Some(0) };
+                return true;
+            }
+        }
+        self.set_query(&q);
+        true
+    }
+
+    /// Narrow the list to the hits for `query`; a blank query shows all songs.
+    fn set_query(&mut self, query: &str) {
+        let q: String = query.chars().filter(|c| !c.is_control()).take(QUERY_MAX).collect();
+        if q == self.query {
+            return;
+        }
+        let hits = (!q.trim().is_empty()).then(|| self.hits(q.trim()));
+        self.query = q;
+        self.with(|b| b.narrow(hits));
+    }
+
+    /// The ranked library search, then every other song whose words start with the typed ones
+    /// (a word in the middle of a title matches before it is complete; unusable songs included).
+    fn hits(&self, q: &str) -> Vec<String> {
+        let mut hits = usn_library::search::search(&self.entries, q);
+        let ranked: HashSet<String> = hits.iter().cloned().collect();
+        hits.extend(
+            self.entries
+                .iter()
+                .filter(|e| !ranked.contains(&e.path) && usn_browse::word_prefix(q, &format!("{} {}", e.artist, e.title)))
+                .map(|e| e.path.clone()),
+        );
+        hits
+    }
+
+    /// Move the keyboard cursor; rows and columns wrap.
+    pub fn keyboard_move(&mut self, d: Dir) -> bool {
+        let Some(i) = self.keyboard else { return false };
+        let (n, w) = (KEYS.len(), KEY_COLUMNS);
+        let (row, col, rows) = (i / w, i % w, n.div_ceil(w));
+        let len = |r: usize| w.min(n - r * w);
+        let at = |r: usize| r * w + col.min(len(r) - 1);
+        self.keyboard = Some(match d {
+            Dir::Left => row * w + (col + len(row) - 1) % len(row),
+            Dir::Right => row * w + (col + 1) % len(row),
+            Dir::Up => at((row + rows - 1) % rows),
+            Dir::Down => at((row + 1) % rows),
+        });
+        true
+    }
+
+    /// Press the key under the cursor.
+    pub fn keyboard_press(&mut self) -> bool {
+        let Some(i) = self.keyboard else { return false };
+        match KEYS[i] {
+            "done" => {
+                self.keyboard = None;
+                true
+            }
+            "del" => self.search(&Search::Erase),
+            k => k.chars().next().is_some_and(|c| self.search(&Search::Type(c))),
+        }
+    }
+
+    /// Cancel one search step: close the keyboard, else clear the query. False when neither was
+    /// open, so the caller leaves the list.
+    pub fn back(&mut self) -> bool {
+        if self.keyboard.take().is_some() {
+            return true;
+        }
+        if self.query.is_empty() {
+            return false;
+        }
+        self.set_query("");
+        true
     }
 
     fn selected_entry(&self) -> Option<&Entry> {
-        self.rows.get(self.browse.as_ref()?.selected()?)
+        self.entry(self.browse.as_ref()?.selected()?)
     }
 
     /// Choose the focused song; `Err` carries the command error code.
@@ -194,6 +346,16 @@ impl SongList {
         if e.valid { None } else { e.reasons.iter().map(String::as_str).find(|r| usn_library::is_fatal(r)) }
     }
 
+    /// Id of the order in which the list is shown.
+    fn order(&self) -> &'static str {
+        match self.field {
+            _ if self.browse.as_ref().is_some_and(Browse::ranked) => "relevance",
+            Field::Title => "title",
+            Field::Added => "recent",
+            _ => "artist",
+        }
+    }
+
     /// State for the presentation layer and the control interface: status, focus position and
     /// the page of rows around the focus (ids and catalogue ids only).
     pub fn to_json(&self, chosen: Option<&Chosen>) -> Value {
@@ -204,7 +366,7 @@ impl SongList {
             focus = b.selected().and_then(|s| view.iter().position(|p| *p == s));
             first = focus.map_or(0, |f| f / PAGE * PAGE);
             for (i, p) in view.iter().enumerate().skip(first).take(PAGE) {
-                let Some(e) = self.rows.get(*p) else { continue };
+                let Some(e) = self.entry(p) else { continue };
                 rows.push(json!({
                     "path": e.path, "artist": e.artist, "title": e.title,
                     "valid": e.valid, "reason": Self::reason(e), "focus": Some(i) == focus,
@@ -214,11 +376,18 @@ impl SongList {
         json!({
             "status": self.status.id(),
             "reason": if let Status::Failed(r) = self.status { Some(r) } else { None },
-            "sort": if self.field == Field::Artist { "artist" } else { "title" },
+            "sort": self.order(),
+            "query": self.query,
+            "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
-            "chosen": chosen.and_then(|c| self.rows.get(&c.path).map(|e| json!({"id": c.id, "artist": e.artist, "title": e.title}))),
+            "chosen": chosen.and_then(|c| self.entry(&c.path).map(|e| json!({"id": c.id, "artist": e.artist, "title": e.title}))),
         })
     }
+}
+
+/// "Recently added" lists the newest first; the other orders ascend.
+fn newest_first(field: Field) -> bool {
+    field == Field::Added
 }
 
 #[cfg(test)]
@@ -306,6 +475,65 @@ mod tests {
         assert_eq!(l.poll(), None);
         assert_eq!(l.status(), &Status::Idle);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn search_narrows_in_memory_and_sort_keeps_the_focused_song() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-e", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        for (d, artist, title) in [("s1", "Beta", "Nacht"), ("s2", "Alpha", "Nachtlied"), ("s3", "Gamma", "Echo")] {
+            song(&dir, d, artist, title, true);
+            std::thread::sleep(Duration::from_millis(20)); // distinct creation times
+        }
+        let mut l = SongList::default();
+        assert!(!l.search(&Search::Query("x".into())), "nothing to search before the scan");
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        fs::remove_dir_all(&dir).unwrap(); // from here on there is nothing left to read
+        assert_eq!(paths(&l), ["s2", "s1", "s3"]);
+        l.toggle_sort(); // title
+        l.toggle_sort(); // recently added, newest first
+        assert_eq!((paths(&l), l.order()), (vec!["s3".into(), "s2".into(), "s1".into()], "recent"));
+        assert_eq!(l.choose().unwrap().path, "s2");
+        for c in "nacht".chars() {
+            assert!(l.search(&Search::Type(c)));
+        }
+        assert_eq!((paths(&l), l.order()), (vec!["s1".into(), "s2".into()], "relevance")); // exact first
+        assert_eq!(l.choose().unwrap().path, "s2");
+        let orders: Vec<_> = (0..4).map(|_| { l.toggle_sort(); assert_eq!(l.choose().unwrap().path, "s2"); l.order() }).collect();
+        assert_eq!(orders, ["artist", "title", "recent", "relevance"]);
+        l.search(&Search::Query("zzzz".into()));
+        assert_eq!((paths(&l).len(), l.choose()), (0, Err("nothing-to-select")));
+        assert!(l.back());
+        assert_eq!((l.order(), l.choose().unwrap().path.as_str()), ("recent", "s2"));
+        assert!(!l.back());
+        l.search(&Search::Query("x".repeat(99)));
+        assert_eq!(l.query().len(), QUERY_MAX);
+    }
+
+    #[test]
+    fn keyboard_cursor_wraps_and_types() {
+        let mut l = SongList::default();
+        l.show(Vec::new());
+        l.search(&Search::Keyboard);
+        let at = |l: &SongList| KEYS[l.keyboard.unwrap()];
+        l.keyboard_move(Dir::Left);
+        assert_eq!(at(&l), "j");
+        l.keyboard_move(Dir::Up); // last row is one key short
+        assert_eq!(at(&l), "done");
+        l.keyboard_move(Dir::Right);
+        assert_eq!(at(&l), "4");
+        l.keyboard_move(Dir::Down);
+        l.keyboard_press();
+        assert_eq!((at(&l), l.query()), ("a", "a"));
+        l.keyboard_move(Dir::Up);
+        l.keyboard_move(Dir::Left);
+        l.keyboard_move(Dir::Left); // "del"
+        l.keyboard_press();
+        assert_eq!(l.query(), "");
+        l.keyboard_move(Dir::Right);
+        l.keyboard_press();
+        assert!(!l.keyboard_open());
     }
 
     #[test]

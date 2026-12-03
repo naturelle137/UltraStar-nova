@@ -11,6 +11,19 @@ use serde_json::Value;
 pub enum Dir {
     Up,
     Down,
+    Left,
+    Right,
+}
+
+/// Search of the song list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Search {
+    /// Replace the query.
+    Query(String),
+    Type(char),
+    Erase,
+    /// Open or close the on-screen keyboard.
+    Keyboard,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,8 +32,10 @@ pub enum Command {
     Select,
     /// Page up/down in the song list.
     Page(Dir),
-    /// Switch the song list between artist and title order.
+    /// Switch the song list to the next order (artist, title, recently added; best match
+    /// while searching).
     Sort,
+    Search(Search),
     Start,
     Abort,
     Quit,
@@ -58,6 +73,8 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
         "navigate" => match field(&v, "dir")?.as_str() {
             "up" => Command::Navigate(Dir::Up),
             "down" => Command::Navigate(Dir::Down),
+            "left" => Command::Navigate(Dir::Left),
+            "right" => Command::Navigate(Dir::Right),
             _ => return Err(ParseError::Unknown),
         },
         "select" => Command::Select,
@@ -67,6 +84,13 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
             _ => return Err(ParseError::Unknown),
         },
         "sort" => Command::Sort,
+        "search" => Command::Search(match v.get("op").and_then(Value::as_str) {
+            None => Search::Query(field(&v, "query")?),
+            Some("type") => Search::Type(field(&v, "char")?.chars().next().ok_or(ParseError::Missing("char"))?),
+            Some("erase") => Search::Erase,
+            Some("keyboard") => Search::Keyboard,
+            Some(_) => return Err(ParseError::Unknown),
+        }),
         "start" => Command::Start,
         "abort" => Command::Abort,
         "quit" => Command::Quit,
@@ -88,6 +112,11 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"select"}"#), Ok(Command::Select));
         assert_eq!(parse(r#"{"cmd":"page","dir":"up"}"#), Ok(Command::Page(Dir::Up)));
         assert_eq!(parse(r#"{"cmd":"sort"}"#), Ok(Command::Sort));
+        assert_eq!(parse(r#"{"cmd":"search","query":"ab"}"#), Ok(Command::Search(Search::Query("ab".into()))));
+        assert_eq!(parse(r#"{"cmd":"search","op":"type","char":"x"}"#), Ok(Command::Search(Search::Type('x'))));
+        assert_eq!(parse(r#"{"cmd":"search","op":"erase"}"#), Ok(Command::Search(Search::Erase)));
+        assert_eq!(parse(r#"{"cmd":"search","op":"keyboard"}"#), Ok(Command::Search(Search::Keyboard)));
+        assert_eq!(parse(r#"{"cmd":"search"}"#), Err(ParseError::Missing("query")));
         assert_eq!(parse(r#"{"cmd":"start"}"#), Ok(Command::Start));
         assert_eq!(parse(r#"{"cmd":"abort"}"#), Ok(Command::Abort));
         assert_eq!(parse(r#"{"cmd":"quit"}"#), Ok(Command::Quit));
@@ -104,7 +133,7 @@ mod tests {
         assert_eq!(parse("nope"), Err(ParseError::Json));
         assert_eq!(parse(r#"{"cmd":"dance"}"#), Err(ParseError::Unknown));
         assert_eq!(parse(r#"{"cmd":"navigate"}"#), Err(ParseError::Missing("dir")));
-        assert_eq!(parse(r#"{"cmd":"navigate","dir":"left"}"#), Err(ParseError::Unknown));
+        assert_eq!(parse(r#"{"cmd":"navigate","dir":"back"}"#), Err(ParseError::Unknown));
         assert_eq!(parse(r#"{"x":1}"#).unwrap_err().code(), "missing-cmd");
     }
 }
