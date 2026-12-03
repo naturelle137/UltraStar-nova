@@ -2,8 +2,8 @@
 id: maturity-levels
 title: Maturity levels – capability ladder, capability inventory, dependencies, product milestones, feasibility proofs, alternative paths
 status: approved
-version: 0.7
-date: 2026-11-29
+version: 0.8
+date: 2026-12-03
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, ADR-0002, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015]
 traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53]
 prefix: ML-
@@ -138,7 +138,7 @@ The sketch is no longer normative; it is read through this table [DECISION ADR-0
 | ML-C20 | Local inference runtime | F4×F3 | In: local execution of admitted F3 models; CPU baseline; optional vendor-independent acceleration. | TL-P5, TL-P4 | FLD-64, SYS-18..20, SP-I3 | L0 |
 | ML-C21 | Packaging and portability | F4 | In: installable build for Bazzite; OS-specific code encapsulated; runs on a non-Bazzite Linux. Not: Windows and later platforms (no level here). | TL-P5 | SYS-25..27, FLD-62, FLD-69, CEO-61 | L1 ([report](../evidence/reports/wp-m1-52-integration.md), [skeleton](../evidence/reports/walking-skeleton-l1.md)) |
 | ML-C22 | UI languages and i18n | cross | In: externalised strings; locale-aware formatting; de (MVP); en (first regular release). Song lyrics are content, not UI. | TL-P1 (all UI) | CEO-20, ADR-0002 | L1 ([report](../evidence/reports/walking-skeleton-l1.md), [skeleton](../evidence/reports/walking-skeleton-l1.md)) |
-| ML-C23 | Evaluation harness and corpus ground truth | cross (enabler) | In: SP-P1 (reference annotations, curated subset, dev/held-out split, metric suite, aggregated reports). Not: recorded vocal performances; these are their own prerequisites of ML-C3 L2 and ML-C15 L2 (ML-D07, ML-D16). | TL-P6 | ADR-0012, SP-P1, SP-C1..C10 | L0 |
+| ML-C23 | Evaluation harness and corpus ground truth | cross (enabler) | In: SP-P1 (reference annotations, curated subset, dev/held-out split, metric suite, aggregated reports). Not: recorded vocal performances; these are their own prerequisites of ML-C3 L2 and ML-C15 L2 (ML-D07, ML-D16). | TL-P6 | ADR-0012, SP-P1, SP-C1..C10 | L2 ([report](../evidence/reports/harness-self-consistency-v1.md)) |
 
 ## 5. Capability level profiles
 

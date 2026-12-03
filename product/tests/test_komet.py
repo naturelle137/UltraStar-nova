@@ -70,3 +70,11 @@ def test_app_runs_with_komet_in_both_glow_levels(tmp_path):
         assert send(p, cmd="quit")["ok"]
         assert p.wait(timeout=10) == 0
         assert "ERROR" not in p.stderr.read() and "SCRIPT ERROR" not in p.stderr.read()
+
+
+def test_song_rows_fit_and_show_translated_reason(probe):
+    assert {(f["locale"], f["res"]) for f in probe["songs"]} == {
+        (loc, res) for loc in ("de", "en") for res in ("1280x800", "1920x1080")
+    }
+    assert all(f["ok"] and "LIB-AUDIO-MISSING" not in f["reason"] for f in probe["songs"]), probe["songs"]
+    assert all(0 < f["width"] <= f["view"] for f in probe["songs"]), probe["songs"]

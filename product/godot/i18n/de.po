@@ -97,7 +97,7 @@ msgid "SONGS_HINT"
 msgstr "Auf/Ab wählt, Bestätigen wählt den Song, Abbrechen geht zurück."
 
 msgid "SONGS_HINT_PAGING"
-msgstr "Bild auf/ab blättert, Tab wechselt die Sortierung."
+msgstr "Bild auf/ab oder LB/RB blättert, Tab oder Y wechselt die Sortierung."
 
 msgid "SONGS_SCANNING"
 msgstr "Songordner wird durchsucht …"
@@ -123,14 +123,8 @@ msgstr "Gewählt: %s"
 msgid "SONG_ROW"
 msgstr "%s – %s"
 
-msgid "SONG_ROW_FOCUS"
-msgstr "> %s – %s"
-
 msgid "SONG_PATH"
 msgstr "%s"
-
-msgid "SONG_PATH_FOCUS"
-msgstr "> %s"
 
 msgid "SONG_ROW_INVALID"
 msgstr "%s (nicht spielbar: %s)"
@@ -233,3 +227,114 @@ msgstr "Eine Verknüpfung führt im Kreis."
 
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "Eine kreisende Verknüpfung wurde übersprungen."
+
+msgid "SCREEN_CALIBRATION"
+msgstr "Mikrofon-Kalibrierung"
+
+msgid "ITEM_CALIBRATION"
+msgstr "Mikrofonverzögerung: %d ms"
+
+msgid "ITEM_CALIBRATE"
+msgstr "Kalibrierung starten"
+
+msgid "ITEM_RETRY"
+msgstr "Nochmal versuchen"
+
+msgid "ITEM_ACCEPT"
+msgstr "Übernehmen"
+
+msgid "ITEM_CANCEL"
+msgstr "Abbrechen"
+
+msgid "CAL_INSTRUCTIONS"
+msgstr "Es erklingen zehn Pieptöne. Halte das Mikrofon dicht an den Lautsprecher oder klatsche bei jedem Piepton mit."
+
+msgid "CAL_CURRENT"
+msgstr "Aktuelle Verzögerung: %d ms"
+
+msgid "CAL_RUNNING"
+msgstr "Hört zu … bitte das Mikrofon nicht bewegen."
+
+msgid "CAL_PROPOSED"
+msgstr "Gemessene Verzögerung: %d ms (Streuung %d ms). Übernimm sie, damit die Wertung sie nutzt."
+
+msgid "CAL_FAILED"
+msgstr "Kein klares Ergebnis: %s"
+
+msgid "CAL_TOO_FEW"
+msgstr "zu wenige Pieptöne wurden gehört. Versuche es noch einmal."
+
+msgid "CAL_AMBIGUOUS"
+msgstr "die Pieptöne ließen sich nicht unterscheiden. Versuche es noch einmal."
+
+msgid "CAL_CLOCK_JUMP"
+msgstr "die Verzögerung hat sich während des Durchlaufs geändert. Versuche es noch einmal."
+
+msgid "CAL_TOO_SCATTERED"
+msgstr "die Antworten waren zu ungleichmäßig. Versuche es noch einmal."
+
+msgid "CAL_NO_MICROPHONE"
+msgstr "es ist kein Mikrofon verfügbar."
+
+msgid "CAL_NO_AUDIO"
+msgstr "die Tonausgabe konnte nicht gestartet werden."
+
+msgid "CAL_OUT_OF_RANGE"
+msgstr "die Verzögerung ist größer als eine Sekunde."
+
+msgid "HS_TITLE"
+msgstr "Bestenliste"
+
+msgid "HS_EMPTY"
+msgstr "Noch kein Eintrag."
+
+msgid "HS_UNAVAILABLE"
+msgstr "Die Bestenliste ist nicht verfügbar."
+
+msgid "HS_NOTICE_REPLACED"
+msgstr "Die Bestenliste war beschädigt. Eine Kopie wurde aufbewahrt, die Liste beginnt neu."
+
+msgid "HS_NOTICE_UNAVAILABLE"
+msgstr "Die Bestenliste ist beschädigt und kann nicht ersetzt werden."
+
+msgid "HS_NOTICE_WRITE_FAILED"
+msgstr "Speichern fehlgeschlagen. Noch einmal bestätigen oder mit Zurück überspringen."
+
+msgid "NAME_PROMPT"
+msgstr "Neuer Highscore! Gib deinen Namen ein."
+
+msgid "NAME_DEL"
+msgstr "Löschen"
+
+msgid "NAME_DONE"
+msgstr "Fertig"
+
+msgid "NAME_SPACE"
+msgstr "Leer"
+
+msgid "NAME_HINT"
+msgstr "Links/rechts wählt, Bestätigen übernimmt, Zurück überspringt."
+
+msgid "SONGS_SORT_RECENT"
+msgstr "Zuletzt hinzugefügt zuerst"
+
+msgid "SONGS_SORT_RELEVANCE"
+msgstr "Beste Treffer zuerst"
+
+msgid "SONGS_STATUS"
+msgstr "%s · %s"
+
+msgid "SONGS_NO_MATCH"
+msgstr "Kein Lied passt zur Suche."
+
+msgid "SONGS_SEARCH"
+msgstr "Suche: %s"
+
+msgid "SONGS_HINT_SEARCH"
+msgstr "Tippen oder X sucht; Abbrechen leert zuerst die Suche."
+
+msgid "SONGS_HINT_KEYBOARD"
+msgstr "Richtungen wählen eine Taste, Bestätigen drückt sie, Abbrechen schließt die Tastatur."
+
+msgid "SONGS_REFUSED"
+msgstr "%s kann nicht gespielt werden: %s"

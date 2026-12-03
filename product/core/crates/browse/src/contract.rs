@@ -31,6 +31,7 @@ fn entries(v: Option<&Json>) -> Result<Vec<Entry>, String> {
                 artist: opt_str(it.get("artist"))?,
                 year,
                 language: opt_str(it.get("language"))?,
+                added: None,
             })
         })
         .collect()
