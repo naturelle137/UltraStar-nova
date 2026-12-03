@@ -11,7 +11,7 @@ import shutil
 import time
 from pathlib import Path
 
-from usn import eventlog, libscale
+from usn import eventlog, libscale, presentcontract
 
 from test_headless import PROJECT, read_po, send, start
 
@@ -37,6 +37,22 @@ def wait_ready(p, status="ready"):
         time.sleep(0.05)
     assert s["status"] == status, s
     return s
+
+
+def wait_screen(p, screen):
+    deadline = time.time() + 30
+    while (st := send(p, cmd="state")["state"])["screen"] != screen:
+        assert time.time() < deadline, f"never reached {screen}: {st}"
+        time.sleep(0.05)
+    return st
+
+
+def wait_t_play(log, n=1):
+    """`playing` precedes the first audio frame; the t_play event marks it."""
+    deadline = time.time() + 30
+    while (seen := log.read_text().count('"kind":"t_play"')) < n:
+        assert time.time() < deadline, f"t_play {seen} of {n}"
+        time.sleep(0.05)
 
 
 def quit_clean(p):
@@ -71,20 +87,103 @@ def test_valid_songs_listed_by_artist_and_title_unsingable_show_reason(tmp_path)
     assert send(p, cmd="select") == {"ok": False, "error": "song-invalid"}
     st = send(p, cmd="state")["state"]
     assert st["selected_song"] is None and st["screen"] == "songs"
-    # a valid song is chosen: id in state and event log, screen stays (playing is WP-M1-54)
+    # a valid song is chosen: id in state and event log; it loads off the frame loop and plays
     send(p, cmd="navigate", dir="down") if idx + 1 < 8 else send(p, cmd="navigate", dir="up")
     assert send(p, cmd="select")["ok"]
-    st = send(p, cmd="state")["state"]
-    assert re.fullmatch(r"song-[0-9a-f]{16}", st["selected_song"]) and st["screen"] == "songs"
-    assert st["songs"]["chosen"]["id"] == st["selected_song"] and not st["playing"]
+    st = wait_screen(p, "play")
+    assert re.fullmatch(r"song-[0-9a-f]{16}", st["selected_song"]) and st["playing"]
+    assert st["playing_song"] == st["selected_song"] == st["song"]["id"] == st["songs"]["chosen"]["id"]
+    wait_t_play(log)
     quit_clean(p)
     events, errors = eventlog.read(log.read_text())
     assert errors == [], errors
     sel = [e for e in events if e["kind"] == "t_sel"]
     assert [e["song"] for e in sel] == [st["selected_song"]] and sel[0]["rep"] == 1
     assert any(e["kind"] == "readiness" and e["state"] == "songs.ready" for e in events)
+    kinds = [e["kind"] for e in events]
+    assert kinds.index("t_sel") < kinds.index("t_play")
     text = log.read_text()
     assert not any(e["artist"] in text or e["title"] in text for e in entries), "no titles in the log"
+
+
+def test_chosen_song_plays_with_trace_and_abort_returns_to_the_list_with_focus(tmp_path):
+    root, entries = lib(tmp_path, 12)
+    trace = tmp_path / "trace.jsonl"
+    p, log = start(tmp_path, f"--usn-present-trace={trace}")
+    send(p, cmd="folder", path=str(root))
+    open_songs(p)
+    wait_ready(p)
+    for _ in range(3):
+        assert send(p, cmd="navigate", dir="down")["ok"]
+    want = sorted(entries, key=key)[3]
+    assert send(p, cmd="select")["ok"]
+    st = wait_screen(p, "play")
+    assert st["song"]["notes"] > 0 and st["audio_backend"] == "null" and st["load_error"] is None
+    assert send(p, cmd="select") == {"ok": False, "error": "nothing-to-select"}  # play screen has no list
+    wait_t_play(log)
+    time.sleep(0.5)
+    assert send(p, cmd="state")["state"]["clock_ms"] > 0
+    assert send(p, cmd="abort")["ok"]
+    st = send(p, cmd="state")["state"]
+    assert (st["screen"], st["playing"], st["song"]) == ("songs", False, None)
+    s = st["songs"]
+    assert (s["status"], s["focus"], s["rows"][3]["title"]) == ("ready", 3, want["title"])
+    assert send(p, cmd="select")["ok"] and wait_screen(p, "play")  # the same list plays another song
+    wait_t_play(log, 2)
+    assert send(p, cmd="abort")["ok"] and send(p, cmd="abort")["ok"]
+    assert send(p, cmd="state")["state"]["screen"] == "menu"
+    quit_clean(p)
+    events, errors = eventlog.read(log.read_text())
+    assert errors == [], errors
+    kinds = [e["kind"] for e in events]
+    assert kinds.count("t_sel") == 2 and kinds.count("t_play") == 2 and "xrun" not in kinds
+    assert [e["rep"] for e in events if e["kind"] == "t_sel"] == [1, 2]
+    assert "song_origin_ms" in json.loads(trace.read_text().splitlines()[0])  # written on abort
+
+
+def test_unreadable_song_shows_its_error_and_stays_on_the_list(tmp_path):
+    root, entries = lib(tmp_path, 4)
+    p, log = start(tmp_path)
+    send(p, cmd="folder", path=str(root))
+    open_songs(p)
+    wait_ready(p)
+    (root / sorted(entries, key=key)[0]["id"] / "song.wav").unlink()  # vanishes after the scan
+    assert send(p, cmd="select")["ok"]
+    deadline = time.time() + 30
+    while not (st := send(p, cmd="state")["state"])["load_error"]:
+        assert time.time() < deadline, "no load result"
+        time.sleep(0.05)
+    assert st["load_error"] == "audio-unreadable" and st["screen"] == "songs"
+    assert st["selected_song"] is None and not st["playing"] and st["songs"]["focus"] == 0
+    send(p, cmd="navigate", dir="down")  # the error clears with the next choice
+    assert send(p, cmd="select")["ok"] and wait_screen(p, "play")["load_error"] is None
+    assert send(p, cmd="abort")["ok"]
+    quit_clean(p)
+    events, errors = eventlog.read(log.read_text())
+    assert errors == [], errors
+    assert any(e["kind"] == "readiness" and e["state"] == "songs.load-failed" for e in events)
+
+
+def test_song_end_returns_to_the_list(tmp_path):
+    root, _ = lib(tmp_path, 3)
+    trace = tmp_path / "trace.jsonl"
+    p, _ = start(tmp_path, f"--usn-present-trace={trace}")
+    send(p, cmd="folder", path=str(root))
+    open_songs(p)
+    wait_ready(p)
+    assert send(p, cmd="select")["ok"]
+    deadline = time.time() + 60
+    seen_play = False
+    while True:
+        st = send(p, cmd="state")["state"]
+        seen_play |= st["screen"] == "play"
+        if seen_play and st["screen"] == "songs":
+            break
+        assert time.time() < deadline, "song did not end"
+        time.sleep(0.1)
+    assert st["songs"]["focus"] == 0 and not st["playing"] and st["song"] is None
+    quit_clean(p)
+    assert presentcontract.validate(trace.read_text()) == []  # same trace schema as --usn-song
 
 
 def test_sort_switch_keeps_selection_and_paging_clamps(tmp_path):
