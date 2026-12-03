@@ -1,0 +1,325 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! Persistent highscores of the app (DR-SUB09, DR-IF08, ML-C3, UID-S4): the top list of the sung
+//! song and voice and the name entry after a song, usable with up, down, confirm and cancel only.
+//! Storage is the `usn-highscores` store (`highscores.json`, atomic writes) in the settings data
+//! directory. A damaged store file is reported, moved aside byte-identical and replaced by a new
+//! one; when it cannot be moved the list is unavailable and the file stays untouched. Everything
+//! runs on the main thread. No user-facing text: only ids and the glyphs of names (DR-IF15).
+
+use crate::score::{Score, RULE};
+use serde_json::{json, Value};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+use usn_highscores::json::{self, quote};
+use usn_highscores::{Store, SubmitCode};
+
+pub const FILE: &str = "highscores.json";
+pub const TOP: usize = 10;
+pub const NAME_MAX: usize = 12;
+const CHARS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ0123456789 -";
+/// Wheel ids after the characters.
+const DELETE: &str = "del";
+const DONE: &str = "done";
+/// Wheel positions shown on each side of the chosen one.
+const AROUND: usize = 3;
+
+fn wheel_len() -> usize {
+    CHARS.chars().count() + 2
+}
+
+fn wheel_id(i: usize) -> String {
+    let n = CHARS.chars().count();
+    match CHARS.chars().nth(i) {
+        Some(c) => c.to_string(),
+        None if i == n => DELETE.into(),
+        None => DONE.into(),
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Pending {
+    song: String,
+    points: u32,
+    rank: usize,
+    name: String,
+    choice: usize,
+}
+
+pub struct Highscores {
+    path: PathBuf,
+    store: Store,
+    pending: Option<Pending>,
+    /// Performance id of the entry stored for the result on screen.
+    new_id: Option<String>,
+    /// Problem to show: `replaced`, `unavailable` or `write-failed`.
+    notice: Option<&'static str>,
+    submitted: u64,
+    /// Event ids (`highscores.*`), drained by the host.
+    pub events: Vec<String>,
+}
+
+impl std::fmt::Debug for Highscores {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Highscores").field("path", &self.path).field("pending", &self.pending).finish()
+    }
+}
+
+fn load(path: &Path) -> Store {
+    Store::open(path, &[RULE.to_string()])
+}
+
+fn damaged(store: &Store) -> bool {
+    store.ranking("", RULE).is_none()
+}
+
+/// Move a damaged file to the first free `<name>.damaged[-N]`; earlier copies are kept.
+fn set_aside(path: &Path) -> bool {
+    (0..1000)
+        .map(|n| {
+            let mut p = path.as_os_str().to_owned();
+            p.push(if n == 0 { ".damaged".to_string() } else { format!(".damaged-{n}") });
+            PathBuf::from(p)
+        })
+        .find(|p| p.symlink_metadata().is_err())
+        .is_some_and(|to| fs::rename(path, to).is_ok())
+}
+
+impl Highscores {
+    /// Open the store in `dir`; nothing is written unless the file there is damaged.
+    pub fn open(dir: &Path) -> Highscores {
+        let path = dir.join(FILE);
+        let mut store = load(&path);
+        let (mut notice, mut events) = (None, Vec::new());
+        if damaged(&store) {
+            let replaced = set_aside(&path);
+            if replaced {
+                store = load(&path);
+            }
+            let what = if replaced { "replaced" } else { "unavailable" };
+            notice = Some(what);
+            events.push(format!("highscores.{what}"));
+        }
+        Highscores { path, store, pending: None, new_id: None, notice, submitted: 0, events }
+    }
+
+    /// A song was scored: open the name entry when the score reaches the top list. A score of 0
+    /// (nothing hit) never does.
+    pub fn offer(&mut self, song: &str, score: &Score) {
+        self.leave();
+        let Some(list) = self.store.ranking(song, RULE) else { return };
+        // equal scores: the earlier entry stays ahead (store order)
+        let rank = 1 + list.iter().take_while(|e| e.score >= score.points).count();
+        if score.points > 0 && rank <= TOP {
+            self.pending = Some(Pending { song: song.into(), points: score.points, rank, name: String::new(), choice: 0 });
+        }
+    }
+
+    /// The result screen is left: an unconfirmed entry is dropped, nothing stays highlighted.
+    pub fn leave(&mut self) {
+        self.pending = None;
+        self.new_id = None;
+        if self.notice == Some("write-failed") {
+            self.notice = None;
+        }
+    }
+
+    pub fn entering(&self) -> bool {
+        self.pending.is_some()
+    }
+
+    /// Turn the character wheel.
+    pub fn turn(&mut self, forward: bool) {
+        if let Some(p) = self.pending.as_mut() {
+            let n = wheel_len();
+            p.choice = (p.choice + if forward { 1 } else { n - 1 }) % n;
+        }
+    }
+
+    /// Confirm the chosen wheel position: append, delete or store the entry.
+    pub fn confirm(&mut self) -> Result<(), &'static str> {
+        let Some(p) = self.pending.as_mut() else { return Err("no-name-entry") };
+        match wheel_id(p.choice).as_str() {
+            DELETE => p.name.pop().map(drop).ok_or("name-empty"),
+            DONE => self.store_pending(),
+            c => {
+                if p.name.chars().count() >= NAME_MAX {
+                    Err("name-full")
+                } else if c == " " && p.name.is_empty() {
+                    Err("name-empty")
+                } else {
+                    p.name.push_str(c);
+                    Ok(())
+                }
+            }
+        }
+    }
+
+    fn store_pending(&mut self) -> Result<(), &'static str> {
+        let Some(p) = self.pending.as_ref() else { return Err("no-name-entry") };
+        let name = p.name.trim();
+        if name.is_empty() {
+            return Err("name-empty");
+        }
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+        self.submitted += 1;
+        let id = format!("{:x}-{:x}-{}", now.as_nanos(), std::process::id(), self.submitted);
+        let fields = format!(
+            "{{\"performance_id\":{},\"song_hash\":{},\"player\":{},\"score\":{},\"rule_version\":{},\"excluded_share\":0,\"timestamp\":{}}}",
+            quote(&id),
+            quote(&p.song),
+            quote(name),
+            p.points,
+            quote(RULE),
+            now.as_millis()
+        );
+        let fields = json::parse(&fields).map_err(|_| "highscore-invalid")?;
+        let dir_ready = self.path.parent().is_none_or(|d| fs::create_dir_all(d).is_ok());
+        let code = if dir_ready { self.store.submit(&fields, false) } else { SubmitCode::WriteFailed };
+        if code != SubmitCode::Stored {
+            // the entry stays open: the player can try again or skip
+            self.notice = Some("write-failed");
+            self.events.push("highscores.write-failed".into());
+            return Err("highscore-write-failed");
+        }
+        if self.notice == Some("write-failed") {
+            self.notice = None;
+        }
+        self.pending = None;
+        self.new_id = Some(id);
+        Ok(())
+    }
+
+    /// Top list of `song` and the open name entry, as reported by `state`.
+    pub fn view(&self, song: &str) -> Value {
+        let list = self.store.ranking(song, RULE);
+        let top: Vec<Value> = list
+            .iter()
+            .flatten()
+            .take(TOP)
+            .enumerate()
+            .map(|(i, e)| {
+                json!({"rank": i + 1, "name": e.player, "points": e.score, "new": self.new_id.as_deref() == Some(e.performance_id.as_str())})
+            })
+            .collect();
+        let entry = self.pending.as_ref().filter(|p| p.song == song).map(|p| {
+            let n = wheel_len();
+            let wheel: Vec<String> = (0..=2 * AROUND).map(|k| wheel_id((p.choice + n + k - AROUND) % n)).collect();
+            json!({"name": p.name, "choice": wheel_id(p.choice), "wheel": wheel, "rank": p.rank, "points": p.points})
+        });
+        json!({
+            "status": if list.is_some() { "ok" } else { "unavailable" },
+            "notice": self.notice,
+            "top": top,
+            "entry": entry,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("usn-hsapp-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        d
+    }
+
+    fn score(points: u32) -> Score {
+        Score { points, pitch_percent: 0, timing_percent: 0, notes: 1 }
+    }
+
+    fn choose(h: &mut Highscores, id: &str) -> Result<(), &'static str> {
+        for _ in 0..wheel_len() {
+            if h.view(SONG)["entry"]["choice"] == id {
+                return h.confirm();
+            }
+            h.turn(true);
+        }
+        panic!("{id} not on the wheel");
+    }
+
+    const SONG: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    fn add(h: &mut Highscores, points: u32, letter: &str) {
+        h.offer(SONG, &score(points));
+        choose(h, letter).unwrap();
+        choose(h, DONE).unwrap();
+    }
+
+    #[test]
+    fn name_entry_edits_stores_and_survives_reopen() {
+        let d = scratch("rt");
+        let mut h = Highscores::open(&d);
+        assert!(!d.exists(), "nothing is written before an entry");
+        h.offer(SONG, &score(100));
+        assert_eq!(choose(&mut h, DONE), Err("name-empty"));
+        assert_eq!(choose(&mut h, " "), Err("name-empty"));
+        h.turn(false); // wheel goes both ways
+        for id in ["A", "B", DELETE, "Ö", " "] {
+            choose(&mut h, id).unwrap();
+        }
+        assert_eq!(h.view(SONG)["entry"]["name"], "AÖ ");
+        choose(&mut h, DONE).unwrap();
+        let v = h.view(SONG);
+        assert_eq!(v["top"], json!([{"rank": 1, "name": "AÖ", "points": 100, "new": true}]));
+        assert!(v["entry"].is_null());
+        let v = Highscores::open(&d).view(SONG);
+        assert_eq!(v["top"], json!([{"rank": 1, "name": "AÖ", "points": 100, "new": false}]));
+    }
+
+    #[test]
+    fn only_scores_that_reach_the_top_ten_open_the_entry() {
+        let d = scratch("top");
+        let mut h = Highscores::open(&d);
+        h.offer(SONG, &score(0));
+        assert!(!h.entering());
+        for i in 1..=10 {
+            add(&mut h, i * 100, "A");
+        }
+        for (points, open) in [(100, false), (99, false), (101, true), (2000, true)] {
+            h.offer(SONG, &score(points));
+            assert_eq!(h.entering(), open, "{points}");
+        }
+        add(&mut h, 1000, "Z"); // tie: behind the earlier entry
+        let top = h.view(SONG)["top"].clone();
+        assert_eq!(top.as_array().unwrap().len(), TOP);
+        assert_eq!((&top[1]["name"], &top[1]["new"]), (&json!("Z"), &json!(true)));
+        h.offer(&"b".repeat(64), &score(1));
+        assert!(h.entering(), "lists are per song");
+    }
+
+    #[test]
+    fn damaged_file_is_reported_kept_aside_and_replaced() {
+        let d = scratch("dmg");
+        fs::create_dir_all(&d).unwrap();
+        for (bytes, copy) in [("garbage", "highscores.json.damaged"), ("{", "highscores.json.damaged-1")] {
+            fs::write(d.join(FILE), bytes).unwrap();
+            let mut h = Highscores::open(&d);
+            assert_eq!(h.events, ["highscores.replaced"]);
+            assert_eq!(h.view(SONG)["notice"], "replaced");
+            assert_eq!(fs::read_to_string(d.join(copy)).unwrap(), bytes);
+            add(&mut h, 5, "A");
+            assert!(Highscores::open(&d).events.is_empty());
+        }
+        assert_eq!(fs::read_to_string(d.join("highscores.json.damaged")).unwrap(), "garbage");
+    }
+
+    #[test]
+    fn failed_write_keeps_the_entry_open() {
+        let d = scratch("ro");
+        fs::create_dir_all(d.join(format!("{FILE}.tmp"))).unwrap();
+        let mut h = Highscores::open(&d);
+        h.offer(SONG, &score(5));
+        choose(&mut h, "A").unwrap();
+        assert_eq!(choose(&mut h, DONE), Err("highscore-write-failed"));
+        assert!(h.entering());
+        assert_eq!(h.view(SONG)["notice"], "write-failed");
+        assert_eq!(h.events, ["highscores.write-failed"]);
+        fs::remove_dir(d.join(format!("{FILE}.tmp"))).unwrap();
+        h.confirm().unwrap();
+        assert!(!h.entering() && h.view(SONG)["notice"].is_null());
+    }
+}
