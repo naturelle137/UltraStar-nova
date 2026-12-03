@@ -82,6 +82,8 @@ Selection is a pure function of (manifest, seed, procedure version); written ver
 | `usn-report check REPORT` | template validator: exit 1 with `RC-RPT-*` codes unless every KPI-G12/G42 element is present and no per-song id or free text is in the report |
 | `usn-report recompute REPORT` | rebuild the report from its runs under `USN_WORK_DIR` and compare byte for byte; exit 1 and list differing paths otherwise (GOV-RV2 precondition) |
 
+Harness self-check on DS-DEV (WP-M1-22, ML-C23): candidate `usn.selfcheck` (KPI SP-K1..SP-K4, `--form share`: ground truth against itself, unchanged and perturbed by known amounts; refuses DS-HO) and `uv run --project tools python -m usn.selfcheck roundtrip --split-version vN --run-id ID` (`.txt` round trip over DS-DEV, rows under `$USN_WORK_DIR/runs/ID/`).
+
 Candidate = importable module with `NAME`, `VERSION`, optional `MODELS` (`name@version` list) and `evaluate(song, ctx) -> float | list[float] | None` (`song` = lyric-free manifest record; list = repetitions; None = excluded, counted in `n_excluded`). CI methods (`usn.stats`, KPI-G06..G09): Wilson (shares; one-sided 95 % bound alongside), song-level percentile bootstrap (2000 resamples, run seed recorded), exact Poisson with rule of three at zero events, nearest-rank percentile with maximum below 20 samples, paired one-sided bootstrap bound (KPI-G07). Reports are canonical JSON without clock; the lyric-free guard refuses result rows with keys beyond `id, rep, value, strata`, non-plain stratum labels and any 64-hex string.
 
 | Command | Purpose |
