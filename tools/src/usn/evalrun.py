@@ -30,12 +30,6 @@ LEDGER = REPO_ROOT / "docs" / "evidence" / "ledger" / "held-out.jsonl"
 HO_CAP = 2  # KPI-G41
 RCSIM_TOML = Path(__file__).with_name("rcsim-v0.1.toml")
 LC_RE = re.compile(r"^(LC-[A-Za-z0-9/]+|n/a)$")
-STRATA = {
-    "language": corpus.language,
-    "decade": corpus.decade,
-    "tempo": corpus.tempo_class,
-    "vocal": corpus.vocal,
-}
 
 
 class EvalError(Exception):
@@ -205,7 +199,7 @@ def run(
     rows = []
     for sid in sp[f"{split}_ids"]:
         rec = by_id[sid]
-        strata = {k: _label(f(rec)) for k, f in STRATA.items()}
+        strata = {k: _label(f(rec)) for k, f in corpus.SPLIT_DIMS.items()}
         out = mod.evaluate(rec, ctx)
         vals = [None] if out is None else (list(out) if isinstance(out, list | tuple) else [out])
         rows += [{"id": sid, "rep": i, "value": v, "strata": strata} for i, v in enumerate(vals)]

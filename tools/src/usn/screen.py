@@ -10,13 +10,14 @@ and holds ids, reason codes and counts only (no titles, lyrics, paths).
 """
 
 import hashlib
+import math
 import tomllib
 from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
 from usn import codec, corpus
-from usn.corpus import CorpusError, decade, language, tempo_class, vocal
+from usn.corpus import CorpusError
 from usn.paths import resolve
 
 CONFIG_DIR = Path(__file__).parent
@@ -62,7 +63,7 @@ def screen_song(rec: dict, model: dict | None, reasons: list[codec.Reason], cfg:
     t, audio = model["timing"], rec["audio_duration_s"]
     if not cfg["bpm"]["min"] <= t["bpm"] <= cfg["bpm"]["max"]:
         codes.append("RC-SCR-BPM-IMPLAUSIBLE")
-    if not cfg["gap"]["min_s"] <= t["gap_s"] <= cfg["gap"]["max_s"] or (
+    if not cfg["gap"]["min_s"] <= t["gap_s"] <= cfg["gap"].get("max_s", math.inf) or (
         audio is not None and t["gap_s"] >= audio
     ):
         codes.append("RC-SCR-GAP-IMPLAUSIBLE")
@@ -71,8 +72,8 @@ def screen_song(rec: dict, model: dict | None, reasons: list[codec.Reason], cfg:
         codes.append("RC-SCR-NOTES-FEW")
     pitches = [n["pitch"] for n in notes if n["kind"] in PITCHED]
     if pitches and (
-        min(pitches) < cfg["notes"]["pitch_min"]
-        or max(pitches) > cfg["notes"]["pitch_max"]
+        min(pitches) < cfg["notes"].get("pitch_min", -math.inf)
+        or max(pitches) > cfg["notes"].get("pitch_max", math.inf)
         or max(pitches) - min(pitches) > cfg["notes"]["max_span"]
     ):
         codes.append("RC-SCR-PITCH-RANGE")
@@ -115,12 +116,7 @@ def screen(
     by_reason = Counter(c for codes in excluded.values() for c in codes)
     strata = {
         name: dict(sorted(Counter(f(r) for r in kept).items()))
-        for name, f in (
-            ("language", language),
-            ("decade", decade),
-            ("tempo", tempo_class),
-            ("vocal", vocal),
-        )
+        for name, f in corpus.SPLIT_DIMS.items()
     }
     return {
         "songs": len(recs),
