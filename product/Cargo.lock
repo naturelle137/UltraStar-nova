@@ -1166,6 +1166,7 @@ dependencies = [
  "usn-loop",
  "usn-pitch",
  "usn-presenttrace",
+ "usn-readiness",
  "usn-settings",
  "usn-songmodel",
  "usn-timeline",

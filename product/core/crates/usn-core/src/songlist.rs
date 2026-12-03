@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Song list state on top of the library scan, the ranked library search and the browse list
-//! (DR-N25, DR-M15, DR-INT05, ML-C6, ML-C7). The scan runs on a worker thread so the frame loop
+//! Song list state on top of the library scan, the ranked library search, the browse list and the
+//! readiness verdict per song (DR-N25, DR-M15, DR-IF03, DR-INT05, ML-C6, ML-C7). The scan runs on a worker thread so the frame loop
 //! never waits for the disk; the host polls once per frame. Search works on the scanned entries
 //! in memory. Holds no user-facing text: reasons are catalogue ids (DR-IF15).
 
@@ -13,6 +13,7 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::{Duration, UNIX_EPOCH};
 use usn_browse::{Browse, Field};
 use usn_library::Entry;
+use usn_readiness::{Readiness, State, View};
 
 /// Rows per page: the size of the window shown and the step of page up/down.
 pub const PAGE: usize = 10;
@@ -68,6 +69,19 @@ pub fn song_id(path: &str) -> String {
     format!("song-{h:016x}")
 }
 
+/// Readiness verdict of a scanned song (DR-IF03). The scan lists classic songs only, so discovery
+/// settles it: `classic-valid` or `classic-invalid` (RDY-15).
+fn readiness(e: &Entry) -> View {
+    // classic verdicts do not depend on a pipeline version (RDY-23)
+    let mut m = Readiness::new("");
+    m.discover_classic(e.valid);
+    m.view().expect("discovery from nothing is an allowed transition").clone()
+}
+
+fn is_ready(v: &View) -> bool {
+    v.state == State::ClassicValid
+}
+
 /// Scanned songs with the time each appeared in the library.
 type Scanned = Result<Vec<(Entry, Option<i64>)>, String>;
 
@@ -90,6 +104,8 @@ pub struct SongList {
     query: String,
     /// Cursor on the open on-screen keyboard.
     keyboard: Option<usize>,
+    /// Path of the not-ready song the player just chose: its reason is on show.
+    refused: Option<String>,
 }
 
 impl Default for SongList {
@@ -103,6 +119,7 @@ impl Default for SongList {
             field: Field::Artist,
             query: String::new(),
             keyboard: None,
+            refused: None,
         }
     }
 }
@@ -315,10 +332,15 @@ impl SongList {
         }
     }
 
-    /// Cancel one search step: close the keyboard, else clear the query. False when neither was
-    /// open, so the caller leaves the list.
+    /// Take the reason of a refused choice off the screen; false when none was shown.
+    pub fn dismiss(&mut self) -> bool {
+        self.refused.take().is_some()
+    }
+
+    /// Cancel one step: dismiss a shown reason, else close the keyboard, else clear the query. False
+    /// when none was open, so the caller leaves the list.
     pub fn back(&mut self) -> bool {
-        if self.keyboard.take().is_some() {
+        if self.dismiss() || self.keyboard.take().is_some() {
             return true;
         }
         if self.query.is_empty() {
@@ -332,18 +354,21 @@ impl SongList {
         self.entry(self.browse.as_ref()?.selected()?)
     }
 
-    /// Choose the focused song; `Err` carries the command error code.
-    pub fn choose(&self) -> Result<Chosen, &'static str> {
+    /// Choose the focused song; `Err` carries the command error code. A song that is not ready is
+    /// refused and its reason is shown until the next command.
+    pub fn choose(&mut self) -> Result<Chosen, &'static str> {
         let e = self.selected_entry().ok_or("nothing-to-select")?;
-        if !e.valid {
+        let path = e.path.clone();
+        if !is_ready(&readiness(e)) {
+            self.refused = Some(path);
             return Err("song-invalid");
         }
-        Ok(Chosen { id: song_id(&e.path), path: e.path.clone() })
+        Ok(Chosen { id: song_id(&path), path })
     }
 
-    /// First fatal reason of an unusable song: the catalogue id shown to the player.
+    /// First fatal reason of a song that is not ready: the catalogue id shown to the player.
     fn reason(e: &Entry) -> Option<&str> {
-        if e.valid { None } else { e.reasons.iter().map(String::as_str).find(|r| usn_library::is_fatal(r)) }
+        if is_ready(&readiness(e)) { None } else { e.reasons.iter().map(String::as_str).find(|r| usn_library::is_fatal(r)) }
     }
 
     /// Id of the order in which the list is shown.
@@ -356,8 +381,9 @@ impl SongList {
         }
     }
 
-    /// State for the presentation layer and the control interface: status, focus position and
-    /// the page of rows around the focus (ids and catalogue ids only).
+    /// State for the presentation layer and the control interface: status, focus position, the
+    /// readiness of the focused song, a refused choice and the page of rows around the focus (ids
+    /// and catalogue ids only).
     pub fn to_json(&self, chosen: Option<&Chosen>) -> Value {
         let (mut total, mut focus, mut first, mut rows) = (0, None, 0, Vec::new());
         if let Some(b) = &self.browse {
@@ -369,10 +395,17 @@ impl SongList {
                 let Some(e) = self.entry(p) else { continue };
                 rows.push(json!({
                     "path": e.path, "artist": e.artist, "title": e.title,
-                    "valid": e.valid, "reason": Self::reason(e), "focus": Some(i) == focus,
+                    "valid": is_ready(&readiness(e)), "reason": Self::reason(e), "focus": Some(i) == focus,
                 }));
             }
         }
+        let focused = self.selected_entry().map(|e| {
+            let v = readiness(e);
+            json!({"state": v.state.as_str(), "reason": v.reason, "offers": v.offers})
+        });
+        let refused = self.refused.as_deref().and_then(|p| self.entry(p)).map(|e| {
+            json!({"path": e.path, "artist": e.artist, "title": e.title, "reason": Self::reason(e)})
+        });
         json!({
             "status": self.status.id(),
             "reason": if let Status::Failed(r) = self.status { Some(r) } else { None },
@@ -380,6 +413,7 @@ impl SongList {
             "query": self.query,
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
+            "readiness": focused, "refused": refused,
             "chosen": chosen.and_then(|c| self.entry(&c.path).map(|e| json!({"id": c.id, "artist": e.artist, "title": e.title}))),
         })
     }
@@ -434,9 +468,14 @@ mod tests {
         assert_eq!(wait(&mut l), "songs.ready");
         assert_eq!(paths(&l), ["s2", "s3", "s1"]); // artist, then title
         assert_eq!(l.choose().unwrap().path, "s2");
+        assert_eq!(l.to_json(None)["readiness"]["state"], "classic-valid");
         l.down();
+        assert_eq!(l.to_json(None)["refused"], Value::Null);
         assert_eq!(l.choose(), Err("song-invalid"));
         let j = l.to_json(None);
+        assert_eq!(j["readiness"], json!({"state": "classic-invalid", "reason": "INVALID_CLASSIC", "offers": ["CLASSIC"]}));
+        assert_eq!((j["refused"]["path"].as_str(), j["refused"]["reason"].as_str()), (Some("s3"), Some("LIB-AUDIO-MISSING")));
+        assert!(l.back() && l.to_json(None)["refused"].is_null() && !l.back());
         assert_eq!(j["rows"][1]["reason"], "LIB-AUDIO-MISSING");
         assert_eq!(j["rows"][0]["reason"], Value::Null);
         l.toggle_sort(); // title order; selection stays on s3

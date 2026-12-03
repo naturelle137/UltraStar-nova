@@ -319,3 +319,6 @@ msgstr "Typing or X searches; cancel clears the search first."
 
 msgid "SONGS_HINT_KEYBOARD"
 msgstr "Directions choose a key, confirm presses it, cancel closes the keyboard."
+
+msgid "SONGS_REFUSED"
+msgstr "%s cannot be played: %s"

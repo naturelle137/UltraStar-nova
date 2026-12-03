@@ -41,10 +41,11 @@ func _run() -> void:
 			var rows := []
 			for i in 10:
 				rows.append({"artist": "A long synthetic artist", "title": "A long synthetic title", "path": "", "valid": i != 3, "reason": "LIB-AUDIO-MISSING", "focus": i == 3})
-			scene.show_state({"status": "ready", "rows": rows, "total": 10, "focus": 3, "sort": "artist", "query": "", "keyboard": null, "chosen": null})
+			scene.show_state({"status": "ready", "rows": rows, "total": 10, "focus": 3, "sort": "artist", "query": "", "keyboard": null, "chosen": null,
+				"refused": null})
 			var list: FocusList = scene.get_node("Rows")
 			await process_frame  # the containers lay the list out; no size override
-			var ok := list.entries.size() == 10 and list.focus == 3 and list.dimmed[3] == 1 and list.custom_minimum_size.y <= 500
+			var ok := list.entries.size() == 10 and list.focus == 3 and list.blocked[3] == 1 and list.custom_minimum_size.y <= 500
 			for i in 10:
 				ok = ok and list.fits(i) and list.fitted_font_size(i) >= 20
 			ok = ok and list.size.x >= list.custom_minimum_size.x and list.size.x <= root.get_visible_rect().size.x
