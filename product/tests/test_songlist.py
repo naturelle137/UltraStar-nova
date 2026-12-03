@@ -47,6 +47,14 @@ def wait_screen(p, screen):
     return st
 
 
+def wait_t_play(log, n=1):
+    """`playing` precedes the first audio frame; the t_play event marks it."""
+    deadline = time.time() + 30
+    while (seen := log.read_text().count('"kind":"t_play"')) < n:
+        assert time.time() < deadline, f"t_play {seen} of {n}"
+        time.sleep(0.05)
+
+
 def quit_clean(p):
     assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
     assert "ERROR" not in p.stderr.read()
@@ -85,6 +93,7 @@ def test_valid_songs_listed_by_artist_and_title_unsingable_show_reason(tmp_path)
     st = wait_screen(p, "play")
     assert re.fullmatch(r"song-[0-9a-f]{16}", st["selected_song"]) and st["playing"]
     assert st["playing_song"] == st["selected_song"] == st["song"]["id"] == st["songs"]["chosen"]["id"]
+    wait_t_play(log)
     quit_clean(p)
     events, errors = eventlog.read(log.read_text())
     assert errors == [], errors
@@ -111,6 +120,7 @@ def test_chosen_song_plays_with_trace_and_abort_returns_to_the_list_with_focus(t
     st = wait_screen(p, "play")
     assert st["song"]["notes"] > 0 and st["audio_backend"] == "null" and st["load_error"] is None
     assert send(p, cmd="select") == {"ok": False, "error": "nothing-to-select"}  # play screen has no list
+    wait_t_play(log)
     time.sleep(0.5)
     assert send(p, cmd="state")["state"]["clock_ms"] > 0
     assert send(p, cmd="abort")["ok"]
@@ -119,6 +129,7 @@ def test_chosen_song_plays_with_trace_and_abort_returns_to_the_list_with_focus(t
     s = st["songs"]
     assert (s["status"], s["focus"], s["rows"][3]["title"]) == ("ready", 3, want["title"])
     assert send(p, cmd="select")["ok"] and wait_screen(p, "play")  # the same list plays another song
+    wait_t_play(log, 2)
     assert send(p, cmd="abort")["ok"] and send(p, cmd="abort")["ok"]
     assert send(p, cmd="state")["state"]["screen"] == "menu"
     quit_clean(p)
