@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 use usn_core::app::{App, Effect, Reply};
-use usn_core::calibration::{self, Phase};
+use usn_core::calibration::{self, Onsets, Phase};
 use usn_core::audio::{self, Driver, RATE};
 use usn_core::capture::{Frame, Live, Replay};
 use usn_core::clock::{AudioClock, Reading};
@@ -64,9 +64,10 @@ struct UsnApp {
     frames: u64,
 }
 
-/// A running calibration: the onsets heard so far (song time, no latency correction).
+/// A running calibration: the response onsets heard so far (song time, no latency correction),
+/// created once the song time of capture sample 0 is known.
 struct CalRun {
-    responses: Vec<f64>,
+    onsets: Option<Onsets>,
 }
 
 /// Where live pitch comes from (`--usn-mic`): a WAV injected as the microphone (replay mode,
@@ -208,7 +209,7 @@ impl UsnApp {
         } else {
             self.start_capture();
             if self.capture.is_some() {
-                self.calib = Some(CalRun { responses: Vec::new() });
+                self.calib = Some(CalRun { onsets: None });
                 None
             } else {
                 self.driver = None;
@@ -222,7 +223,7 @@ impl UsnApp {
 
     fn stop_calibration(&mut self) {
         if self.calib.take().is_some() {
-            self.stop_capture();
+            self.capture = None; // no pitch frames, no pitch log
             self.driver = None;
         }
     }
@@ -230,10 +231,35 @@ impl UsnApp {
     /// Per frame: the run is over once the clock passed the cue track.
     fn poll_calibration(&mut self, song_s: f64) {
         if self.calib.is_some() && song_s >= calibration::end_s() {
-            self.pump_capture(song_s);
-            let responses = self.calib.as_ref().map(|c| c.responses.clone()).unwrap_or_default();
+            self.pump_calibration(song_s);
+            let run = self.calib.as_ref().and_then(|c| c.onsets.as_ref());
+            let phase = calibration::evaluate(run.map(Onsets::times_s).unwrap_or_default());
             self.stop_calibration();
-            self.app.calibration_finished(calibration::evaluate(&responses));
+            self.app.calibration_finished(phase);
+        }
+    }
+
+    /// Render thread: feed the captured samples of a calibration run to the onset detector.
+    fn pump_calibration(&mut self, song_s: f64) {
+        let (Some(run), Some(c)) = (self.calib.as_mut(), self.capture.as_mut()) else { return };
+        match &mut c.input {
+            Input::Replay(r) => {
+                let o = run.onsets.get_or_insert_with(|| Onsets::new(r.rate, 0.0));
+                o.push(r.due(song_s));
+            }
+            #[cfg(feature = "device")]
+            Input::Device { input, tail } => {
+                if run.onsets.is_none() {
+                    if let (Some(co), Some(oo)) = (input.shared.origin_ns(), self.clock.origin_ns()) {
+                        run.onsets = Some(Onsets::new(input.shared.rate, (co as f64 - oo as f64) / 1e9));
+                    }
+                }
+                if let Some(o) = run.onsets.as_mut() {
+                    let mut buf = Vec::new();
+                    o.skip(input.shared.ring.drain(tail, &mut buf));
+                    o.push(&buf);
+                }
+            }
         }
     }
 
@@ -259,8 +285,11 @@ impl UsnApp {
     /// Render thread: move captured samples through the pitch detector. Frames are stamped in
     /// song time; onsets and capture xruns go to the event log, all frames to the pitch log.
     fn pump_capture(&mut self, song_s: f64) {
+        if self.calib.is_some() {
+            return self.pump_calibration(song_s);
+        }
         let Some(c) = self.capture.as_mut() else { return };
-        let lat = if self.calib.is_some() { 0.0 } else { self.mic_latency_s };
+        let lat = self.mic_latency_s;
         let mut new: Vec<Frame> = Vec::new();
         let mut xruns = 0;
         match &mut c.input {
@@ -299,9 +328,6 @@ impl UsnApp {
         }
         for f in &new {
             if f.onset {
-                if let Some(cr) = self.calib.as_mut() {
-                    cr.responses.push(f.t_s);
-                }
                 self.log.emit(monotonic_ms(), &Event::OnsetDetected { pos_ms: (f.t_s * 1000.0).round().max(0.0) as u64 });
             }
         }

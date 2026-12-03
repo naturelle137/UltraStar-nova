@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: EUPL-1.2
 //! Microphone latency calibration (ML-C18, DR-INT07, UID-S6): the cue track played during a run,
 //! the estimate from cue and response times (`usn-latcal`) and the phase the settings screen
-//! shows. No text, no device access: the host plays the cues, captures and feeds the onsets back.
+//! shows. Responses are amplitude onsets in the raw capture samples (sample resolution; beeps
+//! picked up from the speaker and claps alike, which a pitch detector would miss or place on its
+//! frame grid). No text, no device access: the host plays the cues and feeds the capture.
 
 use crate::audio::RATE;
 use crate::wav::Pcm;
@@ -18,6 +20,10 @@ const BEEP_GAIN: f32 = 0.5;
 const TAIL_S: f64 = 0.7;
 /// Largest offset the preferences store accepts.
 pub const MAX_OFFSET_MS: f64 = 1000.0;
+/// Sample magnitude (full scale 1.0) that counts as a response.
+const ONSET_LEVEL: f32 = 0.05;
+/// A new response needs this much time below [`ONSET_LEVEL`] before it.
+const ONSET_QUIET_S: f64 = 0.25;
 
 /// Song time of every cue in seconds.
 pub fn cues_s() -> Vec<f64> {
@@ -63,6 +69,43 @@ impl Phase {
     }
 }
 
+/// Response onsets in a mono capture stream.
+pub struct Onsets {
+    rate: f64,
+    origin_s: f64,
+    pos: u64,
+    last_loud: Option<u64>,
+    times_s: Vec<f64>,
+}
+
+impl Onsets {
+    /// `origin_s`: song time of capture sample 0.
+    pub fn new(rate: u32, origin_s: f64) -> Self {
+        Self { rate: f64::from(rate.max(1)), origin_s, pos: 0, last_loud: None, times_s: Vec::new() }
+    }
+
+    pub fn push(&mut self, samples: &[f32]) {
+        for s in samples {
+            if s.abs() >= ONSET_LEVEL {
+                if self.last_loud.is_none_or(|l| (self.pos - l) as f64 > ONSET_QUIET_S * self.rate) {
+                    self.times_s.push(self.origin_s + self.pos as f64 / self.rate);
+                }
+                self.last_loud = Some(self.pos);
+            }
+            self.pos += 1;
+        }
+    }
+
+    /// Samples lost in capture: time moves on.
+    pub fn skip(&mut self, samples: u64) {
+        self.pos += samples;
+    }
+
+    pub fn times_s(&self) -> &[f64] {
+        &self.times_s
+    }
+}
+
 /// Outcome of a run from the onsets the capture saw (song time, latency 0).
 pub fn evaluate(responses_s: &[f64]) -> Phase {
     let r = usn_latcal::estimate(&cues_s(), responses_s);
@@ -78,24 +121,44 @@ pub fn evaluate(responses_s: &[f64]) -> Phase {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use usn_pitch::detector::Detector;
 
-    /// Onsets the YIN detector reports for the cue track delayed by `delay_s`.
-    fn onsets(delay_s: f64) -> Vec<f64> {
-        let t = cue_track();
-        let lead = vec![0.0; (delay_s * f64::from(RATE)) as usize];
-        let mut d = Detector::new(RATE).unwrap();
-        d.push(&lead);
-        d.push(&t.samples);
-        std::iter::from_fn(|| d.pull()).filter(|f| f.onset).map(|f| f.t_s).collect()
+    /// Onsets heard when the capture is `signal` delayed by `delay_s`, fed in device-sized blocks.
+    fn onsets(signal: &[f32], delay_s: f64) -> Vec<f64> {
+        let mut all = vec![0.0; (delay_s * f64::from(RATE)).round() as usize];
+        all.extend_from_slice(signal);
+        let mut o = Onsets::new(RATE, 0.0);
+        all.chunks(480).for_each(|c| o.push(c));
+        o.times_s().to_vec()
     }
 
     #[test]
-    fn delayed_cue_track_gives_the_delay_back() {
-        for delay in [0.0, 0.12, 0.25] {
-            let Phase::Proposed { offset_ms, .. } = evaluate(&onsets(delay)) else { panic!("{delay}") };
-            assert!((offset_ms - delay * 1000.0).abs() <= 20.0, "{delay}: {offset_ms}");
+    fn delayed_cue_track_gives_the_delay_back_to_the_sample() {
+        for delay in [0.0, 0.1234, 0.25] {
+            let Phase::Proposed { offset_ms, .. } = evaluate(&onsets(&cue_track().samples, delay)) else { panic!("{delay}") };
+            assert!((offset_ms - delay * 1000.0).abs() <= 0.05, "{delay}: {offset_ms}");
         }
+    }
+
+    #[test]
+    fn unpitched_claps_are_heard() {
+        let mut claps = vec![0.0f32; (end_s() * f64::from(RATE)) as usize];
+        for c in cues_s() {
+            let from = (c * f64::from(RATE)) as usize;
+            for (k, s) in claps[from..from + 200].iter_mut().enumerate() {
+                *s = if (k * 7919) % 13 < 6 { 0.4 } else { -0.3 };
+            }
+        }
+        let Phase::Proposed { offset_ms, .. } = evaluate(&onsets(&claps, 0.2)) else { panic!() };
+        assert!((offset_ms - 200.0).abs() <= 0.05, "{offset_ms}");
+    }
+
+    #[test]
+    fn constant_loud_input_gives_one_onset_and_lost_samples_keep_time() {
+        assert_eq!(onsets(&[0.5; 48_000], 0.0), [0.0]);
+        let mut o = Onsets::new(RATE, 1.0);
+        o.skip(u64::from(RATE));
+        o.push(&[0.5]);
+        assert_eq!(o.times_s(), [2.0]);
     }
 
     #[test]

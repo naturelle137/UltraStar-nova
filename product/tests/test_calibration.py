@@ -19,7 +19,9 @@ from test_headless import MIC_SONG, PROJECT, built, send, start  # noqa: F401  (
 
 RATE = 48_000
 BEEP_S, BEEP_HZ, BEEP_GAIN = 0.12, 880.0, 0.5
-TOLERANCE_MS = 20.0  # one 50 Hz pitch frame
+# The latcal suite's 1e-5 ms holds for given timestamps; timestamps read from a capture are
+# quantised to samples (0.021 ms each), so the screen is held to a few samples.
+TOLERANCE_MS = 0.1
 TO_CALIBRATION = [  # menu -> settings -> calibration, the way the keyboard does it
     {"cmd": "navigate", "dir": "down"}, {"cmd": "select"},
     {"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"},

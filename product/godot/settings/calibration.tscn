@@ -7,11 +7,14 @@ visible = false
 script = ExtResource("1")
 
 [node name="Instructions" type="Label" parent="."]
+theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 custom_minimum_size = Vector2(900, 0)
 
 [node name="Current" type="Label" parent="."]
+theme_override_font_sizes/font_size = 22
 
 [node name="Status" type="Label" parent="."]
+theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 custom_minimum_size = Vector2(900, 0)
