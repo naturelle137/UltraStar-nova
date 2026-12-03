@@ -146,6 +146,14 @@ def _latest_gate_list(splits: Path) -> str:
     return found[-1][1]
 
 
+def _require_current(splits: Path, split_name: str) -> None:
+    """A newer split moves songs between DS-DEV and DS-HO, so runs on an older one are refused
+    (KPI-G40). Stored runs of an older split stay recomputable."""
+    versions = [int(p.stem.rsplit("-v", 1)[1]) for p in splits.glob("split-v*.json")]
+    if versions and split_name != f"split-v{max(versions)}":
+        raise EvalError(f"{split_name} is not the latest frozen split (split-v{max(versions)})")
+
+
 def run(
     *,
     wd: Path,
@@ -174,6 +182,7 @@ def run(
         sp = json.loads((splits / f"{split_name}.json").read_text(encoding="utf-8"))
     except OSError:
         raise EvalError(f"split {split_name} is not frozen in {splits}") from None
+    _require_current(splits, split_name)
     gate_list = _latest_gate_list(splits)
     mod = importlib.import_module(candidate)
     method = f"{mod.NAME}@{mod.VERSION}"

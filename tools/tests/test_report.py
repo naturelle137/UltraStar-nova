@@ -197,6 +197,13 @@ def test_ledger_entry_fields_and_validation(env):
         add_entry(env, kpi="X-9")
 
 
+def test_superseded_split_is_refused(env):
+    newer = env["splits"] / "split-v2.json"
+    newer.write_text((env["splits"] / "split-v1.json").read_text())
+    with pytest.raises(evalrun.EvalError, match="not the latest"):
+        do_run(env)
+
+
 # --- report build / check ----------------------------------------------------------------
 
 
