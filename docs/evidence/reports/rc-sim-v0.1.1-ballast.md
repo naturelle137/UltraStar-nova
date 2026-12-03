@@ -12,6 +12,8 @@ host: dev PC, 20 CPUs, kernel 7.3.4, user systemd, measured on the host (M1-R2),
 Measured 2026-11-30. Lyric-free; individual run records are unavailable.
 
 ## Verdict
+**Re-check required:** the host-hygiene validity of the counted runs is unconfirmed ([double-subtracted scope CPU](README.md#rc-sim-records-with-double-subtracted-scope-cpu)).
+
 KPI-11 (d) F = [0.8, 1.25] x 1/f_core = [1.6, 2.5]. Before (profile 0.1, always-on ballast) single thread and 4 threads miss F in every valid run. After (profile 0.1.1, demand-aware ballast) both lie in F in every counted run. KPI-11 (a) was not re-measured (this change touches the ballast only). Calibration (f_core) is unchanged [HYPOTHESIS].
 
 ## Counting rules

@@ -12,6 +12,8 @@ host: dev PC, 20 CPUs, kernel 7.3.4, user systemd (state degraded), UHD 630 rend
 Run records: `$USN_WORK_DIR/runs/chk-{a,d}-*` (run ids below). 2026-11-30, ~1 h wall including repeats. Lyric-free.
 
 ## Verdict
+**Re-check required:** the host-hygiene validity of the counted runs is unconfirmed ([double-subtracted scope CPU](README.md#rc-sim-records-with-double-subtracted-scope-cpu)).
+
 | Item | Result |
 |---|---|
 | KPI-11 (a) PID-in-scope, CPU quota (<= quota +5 %), affinity | pass on hygiene-valid runs |
