@@ -122,7 +122,21 @@ def test_cli_manifest_and_commit_copy(monkeypatch, tmp_path, synth, capsys):
     out = json.loads(capsys.readouterr().out)
     assert out["songs"] == len(corpus.build_manifest(synth))
     copy = tmp_path / "evidence" / "corpus-t.jsonl"
-    assert copy.read_text() == (work / "manifests" / "corpus.jsonl").read_text()
+    recs, full_sha = corpus.load_manifest(work / "manifests" / "corpus.jsonl")
+    head, *rows = [json.loads(ln) for ln in copy.read_text().splitlines()]
+    assert head == {
+        "kind": "header",
+        "schema": corpus.MANIFEST_SCHEMA,
+        "songs": len(recs),
+        "redacted": ["audio", "txt"],
+        "full_manifest_sha256": full_sha,
+    }
+    assert rows == [{k: v for k, v in r.items() if k not in ("audio", "txt")} for r in recs]
+    # no folder name, file name or path of the corpus survives
+    names = {part for p in synth.rglob("*") for part in (p.name, p.relative_to(synth).as_posix())}
+    assert not [n for n in names if n in copy.read_text()]
+    with pytest.raises(corpus.CorpusError, match="redacted"):
+        corpus.load_manifest(copy)
     assert corpus.main(["manifest", "--commit-copy", "corpus-t"]) == 1  # frozen
 
 
