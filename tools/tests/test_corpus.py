@@ -243,7 +243,7 @@ def _song_dir(tmp_path):
 def test_compressed_duration_via_ffprobe(tmp_path, ext):
     out = _song_dir(tmp_path) / f"a.{ext}"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=d=2", str(out)], check=True)
-    d = corpus._audio_duration(out)
+    d = corpus.audio_duration(out)
     assert d is not None and 1.9 < d < 2.2
 
 
@@ -251,9 +251,9 @@ def test_probe_failures_give_unknown(tmp_path, monkeypatch):
     bad = _song_dir(tmp_path) / "bad.mp3"
     bad.write_bytes(b"not audio")
     if shutil.which("ffprobe"):
-        assert corpus._audio_duration(bad) is None  # malformed
+        assert corpus.audio_duration(bad) is None  # malformed
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
-    assert corpus._audio_duration(bad) is None  # ffprobe unavailable
+    assert corpus.audio_duration(bad) is None  # ffprobe unavailable
 
     def run(out):
         return lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=out, stderr="")
