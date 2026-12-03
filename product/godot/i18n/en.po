@@ -217,3 +217,36 @@ msgstr "A link forms a loop."
 
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "A looping link was skipped."
+
+msgid "HS_TITLE"
+msgstr "Highscores"
+
+msgid "HS_EMPTY"
+msgstr "No entry yet."
+
+msgid "HS_UNAVAILABLE"
+msgstr "The highscore list is not available."
+
+msgid "HS_NOTICE_REPLACED"
+msgstr "The highscore file was damaged. A copy was kept and the list starts anew."
+
+msgid "HS_NOTICE_UNAVAILABLE"
+msgstr "The highscore file is damaged and cannot be replaced."
+
+msgid "HS_NOTICE_WRITE_FAILED"
+msgstr "Saving failed. Confirm again or skip with cancel."
+
+msgid "NAME_PROMPT"
+msgstr "New highscore! Enter your name."
+
+msgid "NAME_DEL"
+msgstr "Delete"
+
+msgid "NAME_DONE"
+msgstr "Done"
+
+msgid "NAME_SPACE"
+msgstr "Space"
+
+msgid "NAME_HINT"
+msgstr "Left/right chooses, confirm applies, cancel skips."
