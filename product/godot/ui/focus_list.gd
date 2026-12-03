@@ -15,6 +15,11 @@ const MIN_FONT := 12
 
 var entries := PackedStringArray()
 var focus := 0
+var row_height := ROW_HEIGHT
+var gap := GAP
+var min_width := 520.0
+var dimmed := PackedByteArray()
+var suffixes := PackedStringArray()
 var glow := Komet.Glow.FULL:
 	set(v):
 		glow = v
@@ -24,12 +29,12 @@ var glow := Komet.Glow.FULL:
 func set_entries(texts: PackedStringArray, focused: int) -> void:
 	entries = texts
 	focus = focused
-	custom_minimum_size = Vector2(520, texts.size() * (ROW_HEIGHT + GAP))
+	custom_minimum_size = Vector2(min_width, texts.size() * (row_height + gap))
 	queue_redraw()
 
 
 func entry_rect(i: int) -> Rect2:
-	return Rect2(0, i * (ROW_HEIGHT + GAP), maxf(size.x, custom_minimum_size.x), ROW_HEIGHT)
+	return Rect2(0, i * (row_height + gap), maxf(size.x, custom_minimum_size.x), row_height)
 
 
 func text_room() -> float:
@@ -40,14 +45,14 @@ func text_room() -> float:
 func fitted_font_size(i: int) -> int:
 	var font := ThemeDB.fallback_font
 	for s in range(MAX_FONT, MIN_FONT - 1, -1):
-		if font.get_string_size(entries[i], HORIZONTAL_ALIGNMENT_LEFT, -1, s).x <= text_room():
+		if font.get_string_size(entries[i] + (suffixes[i] if i < suffixes.size() else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, s).x <= text_room():
 			return s
 	return MIN_FONT
 
 
 func fits(i: int) -> bool:
 	var s := fitted_font_size(i)
-	return ThemeDB.fallback_font.get_string_size(entries[i], HORIZONTAL_ALIGNMENT_LEFT, -1, s).x <= text_room()
+	return ThemeDB.fallback_font.get_string_size(entries[i] + (suffixes[i] if i < suffixes.size() else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, s).x <= text_room()
 
 
 func _draw() -> void:
@@ -69,8 +74,15 @@ func _draw() -> void:
 		if focused:
 			_spark(Vector2(x + SPARK_R, r.position.y + r.size.y * 0.5))
 		x += 2.0 * SPARK_R + PAD
-		draw_string(font, Vector2(x, base), entries[i], HORIZONTAL_ALIGNMENT_LEFT, -1, s,
-			Komet.TEXT_FOCUS if focused else Komet.TEXT)
+		var color := Komet.TEXT_FOCUS if focused else Komet.TEXT
+		if i < dimmed.size() and dimmed[i]:
+			color = Color(Komet.ACCENT_LIGHT, 0.8)
+		var suffix := suffixes[i] if i < suffixes.size() else ""
+		var suffix_width := minf(text_room(), font.get_string_size(suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x)
+		var name_width := text_room() - suffix_width
+		draw_string(font, Vector2(x, base), entries[i], HORIZONTAL_ALIGNMENT_LEFT, name_width, s, color)
+		if not suffix.is_empty():
+			draw_string(font, Vector2(x + name_width, base), suffix, HORIZONTAL_ALIGNMENT_LEFT, suffix_width, s, color)
 
 
 func _spark(c: Vector2) -> void:

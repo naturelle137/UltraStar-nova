@@ -31,6 +31,7 @@ Flags after `--` (no flag, no extra behaviour; nothing listens on a socket):
 
 | Flag | Effect |
 |---|---|
+| `--usn-glow=full\|reduced` | set Komet glow for menus and the song list (default full; reduced retains the focus outline and spark) |
 | `--usn-control` | read JSON-line commands from stdin, replies as JSON lines on stdout |
 | `--usn-event-log=PATH` | append the event log there (default `$XDG_STATE_HOME/usn/events/<pid>.jsonl`) |
 | `--usn-audio=auto\|null\|device` | `null`: clock driven by a real-time thread, no sound; `device`: cpal output (`USN_AUDIO_DEVICE` selects by name part); `auto`: device, else null |

@@ -82,3 +82,9 @@ def test_play_screen_frame_layout_and_glow():
     assert len(results) == 8
     assert all(x["fits"] and x["pitch"] and 0 < x["fill"] < x["resolution"] for x in results)
     assert 'Color("#9DFFF9")' in (UI / "komet.gd").read_text()
+def test_song_rows_fit_and_show_translated_reason(probe):
+    assert {(f["locale"], f["res"]) for f in probe["songs"]} == {
+        (loc, res) for loc in ("de", "en") for res in ("1280x800", "1920x1080")
+    }
+    assert all(f["ok"] and "LIB-AUDIO-MISSING" not in f["reason"] for f in probe["songs"]), probe["songs"]
+    assert all(0 < f["width"] <= f["view"] for f in probe["songs"]), probe["songs"]

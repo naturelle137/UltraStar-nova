@@ -63,6 +63,7 @@ func _ready() -> void:
 		if a.begins_with("--usn-glow="):
 			items_box.glow = Komet.glow_from_name(a.substr(11))  # UID-F2: full | reduced
 			highway.glow = items_box.glow
+			song_list.get_node("Rows").glow = items_box.glow
 	title_label.add_theme_font_size_override("font_size", 40)
 	title_label.add_theme_color_override("font_color", Komet.ACCENT)
 	screen_label.add_theme_font_size_override("font_size", 28)
@@ -184,6 +185,7 @@ func _refresh() -> void:
 	if app.entering_name():
 		hint_label.text = tr(KEY_NAME_HINT)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
+	result_label.visible = screen == "result"
 	var sc: String = app.score_json() if screen == "result" else ""
 	if sc.is_empty():
 		result_label.text = String()
