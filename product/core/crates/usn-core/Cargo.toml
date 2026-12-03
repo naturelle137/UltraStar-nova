@@ -25,6 +25,7 @@ usn-highscores = { path = "../highscores" }
 usn-loop = { path = "../loop" }
 usn-songmodel = { path = "../songmodel" }
 usn-timeline = { path = "../timeline" }
+usn-latcal = { path = "../latcal" }
 cpal = { workspace = true, optional = true, features = ["pipewire"] }
 
 [dev-dependencies]
