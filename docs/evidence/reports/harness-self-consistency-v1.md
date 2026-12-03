@@ -54,7 +54,7 @@ CI result on the final head: PR checks (ML-E5).
 | written `.txt` stable | 262 / 262 |
 | re-parse equal | 262 / 262 |
 
-Sample annotations (ML-C23 L1): 262 songs, 267 voices, 109,079 notes derived without a fatal error. Every one carries `RC-GT-DURATION-UNKNOWN` because `usn.gt` measures WAV only (audio: mp3 134, flac 126, m4a 2); the notes-within-audio check for these songs rests on the manifest durations used by `screen/1`. Issue [#370](https://github.com/naturelle137/UltraStar-nova/issues/370).
+Sample annotations (ML-C23 L1): 262 songs, 267 voices, 109,079 notes derived without a fatal error. In this run every one carries `RC-GT-DURATION-UNKNOWN`, because `usn.gt` at the product commit of §1 measured WAV only (audio: mp3 134, flac 126, m4a 2); the notes-within-audio check for these songs rests on the manifest durations used by `screen/1`.
 
 ## 5. Metric sanity on DS-DEV
 
