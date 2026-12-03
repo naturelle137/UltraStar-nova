@@ -3,6 +3,8 @@
 """usn-gt: known-answer tests on hand-computed fixtures, DS-FIX round trip, work-dir rule."""
 
 import json
+import shutil
+import subprocess
 import wave
 
 import pytest
@@ -77,6 +79,24 @@ def test_duration_mismatch_flagged(tmp_path):
     assert gt.derive_file(tmp_path / "s.txt")["flags"] == ["RC-GT-AUDIO-MISSING"]
     (tmp_path / "x.wav").write_bytes(b"not a wav")
     assert gt.derive_file(tmp_path / "s.txt")["flags"] == ["RC-GT-DURATION-UNKNOWN"]
+
+
+@pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="ffmpeg required"
+)
+@pytest.mark.parametrize("ext", ["mp3", "flac", "m4a"])
+def test_compressed_audio_duration_checked(tmp_path, ext):
+    (tmp_path / "s.txt").write_bytes(KAT.replace(b"x.wav", f"x.{ext}".encode()))
+
+    def audio(seconds):
+        src = ["-f", "lavfi", "-i", f"sine=d={seconds}"]
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *src, tmp_path / f"x.{ext}"], check=True)
+
+    audio(4)
+    a = gt.derive_file(tmp_path / "s.txt")
+    assert a["flags"] == [] and 3.9 < a["audio"]["duration_s"] < 4.2
+    audio(3)  # notes end 3.75 > 3 + 0.25 (+ codec padding)
+    assert gt.derive_file(tmp_path / "s.txt")["flags"] == ["RC-GT-DURATION-MISMATCH"]
 
 
 def test_audio_outside_folder_not_paired(tmp_path):
