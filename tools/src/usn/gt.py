@@ -14,10 +14,9 @@ import hashlib
 import json
 import math
 import sys
-import wave
 from pathlib import Path
 
-from usn import codec
+from usn import codec, corpus
 from usn.conformance import _comparable, approx_equal
 from usn.paths import PathError, fail_json, resolve
 from usn.songmodel import verify_model
@@ -29,7 +28,7 @@ PITCHED = ("normal", "golden")  # freestyle/rap carry no pitch truth (unvoiced i
 _HEADER = ("metadata", "media", "timing", "segments", "provenance")
 FLAGS = {
     "RC-GT-AUDIO-MISSING": "declared audio file not found next to the .txt",
-    "RC-GT-DURATION-UNKNOWN": "audio duration unreadable (only WAV is measured)",
+    "RC-GT-DURATION-UNKNOWN": "audio duration unreadable (WAV via wave, else host ffprobe)",
     "RC-GT-DURATION-MISMATCH": "notes end later than the audio plus DURATION_TOL_S",
 }
 
@@ -108,14 +107,6 @@ def to_model(ann: dict) -> dict:
     return {"schema": "usn.song-model/0"} | ann["header"] | {"voices": voices}
 
 
-def wav_duration(path: Path) -> float | None:
-    try:
-        with wave.open(str(path), "rb") as w:
-            return w.getnframes() / w.getframerate()
-    except (wave.Error, EOFError, ZeroDivisionError, OSError):
-        return None
-
-
 def pair_audio(ann: dict, folder: Path) -> dict:
     """Resolve the declared audio below `folder`, measure it, add RC-GT flags (in place)."""
     audio, name = ann["audio"], ann["audio"]["declared"]
@@ -125,7 +116,7 @@ def pair_audio(ann: dict, folder: Path) -> dict:
         flags.append("RC-GT-AUDIO-MISSING")
         return ann
     audio["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
-    dur = wav_duration(path)
+    dur = corpus.audio_duration(path)
     audio["duration_s"] = dur
     if dur is None:
         flags.append("RC-GT-DURATION-UNKNOWN")

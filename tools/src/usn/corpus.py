@@ -98,7 +98,7 @@ def _probe_duration(path: Path) -> float | None:
     return round(d, 3) if math.isfinite(d) and d > 0 else None
 
 
-def _audio_duration(path: Path) -> float | None:
+def audio_duration(path: Path) -> float | None:
     d = _wav_duration(path)
     return d if d is not None else _probe_duration(path)
 
@@ -160,7 +160,7 @@ def _audio(root: Path, folder: Path, name: str, rec: dict) -> None:
         rec["reasons"].append(_reason("RC-MAN-AUDIO-UNREADABLE"))
         return
     rec["audio"] = path.relative_to(root.resolve()).as_posix()
-    rec["audio_duration_s"] = _audio_duration(path)
+    rec["audio_duration_s"] = audio_duration(path)
     if rec["audio_duration_s"] is None:
         rec["reasons"].append(_reason("RC-MAN-DURATION-UNKNOWN"))
 
