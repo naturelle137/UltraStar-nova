@@ -243,6 +243,10 @@ impl App {
     }
 
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
+        // the reason of a refused choice stays until the next command; cancel only dismisses it
+        if !matches!(cmd, Command::State | Command::Abort) {
+            self.songs.dismiss();
+        }
         let moved = match cmd {
             Command::Navigate(d) if self.songs.keyboard_open() => self.songs.keyboard_move(*d),
             Command::Select if self.songs.keyboard_open() => self.songs.keyboard_press(),

@@ -320,3 +320,6 @@ msgstr "Tippen oder X sucht; Abbrechen leert zuerst die Suche."
 
 msgid "SONGS_HINT_KEYBOARD"
 msgstr "Richtungen wählen eine Taste, Bestätigen drückt sie, Abbrechen schließt die Tastatur."
+
+msgid "SONGS_REFUSED"
+msgstr "%s kann nicht gespielt werden: %s"
