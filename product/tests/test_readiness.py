@@ -116,7 +116,7 @@ def test_cancel_and_moving_take_the_reason_away(tmp_path):
 
 
 def probe(tmp_path, root, *extra, window=False):
-    args = [godot(), "--path", str(PROJECT), "--script", str(PROBE), "--", "--usn-audio=null",
+    args = [godot(), "--path", str(PROJECT), "--script", str(PROBE), "--", "--usn-audio=null", "--usn-skip-start",
             f"--usn-event-log={tmp_path / 'events.jsonl'}", f"--usn-config-dir={tmp_path / 'cfg'}",
             f"--usn-folder-probe={root}", *extra]
     if not window:

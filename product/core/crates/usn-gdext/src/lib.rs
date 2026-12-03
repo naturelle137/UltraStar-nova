@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
-use usn_core::app::{App, Effect, Reply};
+use usn_core::app::{App, Effect, Reply, Screen};
 use usn_core::calibration::{self, Onsets, Phase};
 use usn_core::audio::{self, Driver, RATE};
 use usn_core::capture::{Frame, Live, Replay};
@@ -63,6 +63,11 @@ struct UsnApp {
     latency_flag: bool,
     calib: Option<CalRun>,
     frames: u64,
+    /// Set while the capture belongs to the start screen (UID-S1): capture time since this
+    /// monotonic instant, no pitch log.
+    start_ns: Option<u64>,
+    /// RMS level of the newest captured samples (drives the start screen's wave line).
+    level: f32,
 }
 
 /// A running calibration: the response onsets heard so far (song time, no latency correction),
@@ -106,6 +111,13 @@ struct Measure {
     started_ns: u64,
 }
 
+fn rms(samples: &[f32]) -> f32 {
+    if samples.is_empty() {
+        return 0.0;
+    }
+    (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt()
+}
+
 fn arg<'a>(args: &'a [String], key: &str) -> Option<&'a str> {
     args.iter().find_map(|a| a.strip_prefix(key)?.strip_prefix('='))
 }
@@ -142,6 +154,8 @@ impl INode for UsnApp {
             latency_flag: false,
             calib: None,
             frames: 0,
+            start_ns: None,
+            level: 0.0,
         }
     }
 }
@@ -293,20 +307,25 @@ impl UsnApp {
         let lat = self.mic_latency_s;
         let mut new: Vec<Frame> = Vec::new();
         let mut xruns = 0;
+        let mut level = 0.0;
+        let start = self.start_ns.is_some();
         match &mut c.input {
             Input::Replay(r) => {
                 if c.live.is_none() {
                     c.live = Live::new(r.rate, 0.0, lat).ok();
                 }
                 if let Some(l) = c.live.as_mut() {
-                    new.extend_from_slice(l.push(r.due(song_s)));
+                    let due = r.due(song_s);
+                    level = rms(due);
+                    new.extend_from_slice(l.push(due));
                 }
             }
             #[cfg(feature = "device")]
             Input::Device { input, tail } => {
                 if c.live.is_none() {
-                    if let (Some(co), Some(oo)) = (input.shared.origin_ns(), self.clock.origin_ns()) {
-                        let origin = (co as f64 - oo as f64) / 1e9;
+                    let oo = if start { Some(0) } else { self.clock.origin_ns() };
+                    if let (Some(co), Some(oo)) = (input.shared.origin_ns(), oo) {
+                        let origin = if start { 0.0 } else { (co as f64 - oo as f64) / 1e9 };
                         c.live = Live::new(input.shared.rate, origin, lat).ok();
                     }
                 }
@@ -317,6 +336,7 @@ impl UsnApp {
                         input.shared.report_xrun();
                         new.extend_from_slice(l.gap(lost));
                     }
+                    level = rms(&buf);
                     new.extend_from_slice(l.push(&buf));
                 }
                 xruns = input.shared.xruns();
@@ -332,13 +352,32 @@ impl UsnApp {
                 self.log.emit(monotonic_ms(), &Event::OnsetDetected { pos_ms: (f.t_s * 1000.0).round().max(0.0) as u64 });
             }
         }
+        self.level = level;
         if let Some(f) = new.last() {
             self.latest_pitch = Some(*f);
+        }
+        if start && new.iter().any(|f| f.voiced) {
+            let fx = self.app.voiced();
+            self.run_effects(fx);
+        }
+    }
+
+    /// Start screen: capture the microphone for the wave line and the first sung note.
+    fn start_idle_capture(&mut self) {
+        self.start_ns = Some(monotonic_ns());
+        self.start_capture();
+        if self.capture.is_none() {
+            self.start_ns = None;
         }
     }
 
     /// Stop the capture and write the frame log (`--usn-pitch-log`).
     fn stop_capture(&mut self) {
+        if self.start_ns.take().is_some() {
+            self.capture = None; // the start screen's capture writes no frame log
+            self.level = 0.0;
+            return;
+        }
         // replay mode logs the whole WAV, so the log does not depend on when the song stopped
         let replay = matches!(self.capture.as_ref().map(|c| &c.input), Some(Input::Replay(_)));
         let song_s = if replay { f64::MAX } else { self.clock.read(monotonic_ns()).interpolated_frames as f64 / f64::from(RATE) };
@@ -380,6 +419,9 @@ impl UsnApp {
         for e in fx {
             match e {
                 Effect::ScreenChanged(s) => {
+                    if s != Screen::Start && self.start_ns.is_some() {
+                        self.stop_capture();
+                    }
                     self.emit(Event::Readiness { state: format!("screen.{}", s.id()) })
                 }
                 Effect::SongSelected { song, rep } => {
@@ -522,7 +564,7 @@ impl UsnApp {
     /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`,
     /// `--usn-song=TXT`, `--usn-song-audio=WAV`, `--usn-present-trace=PATH`,
     /// `--usn-mic=WAV|device|device:NAME|off`, `--usn-mic-latency-ms=MS`, `--usn-pitch-log=PATH`,
-    /// `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late).
+    /// `--usn-skip-start` (begin at the menu), `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late).
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
         let args: Vec<String> = args.as_slice().iter().map(|s| s.to_string()).collect();
@@ -596,7 +638,13 @@ impl UsnApp {
         self.app.highscores = Some(Highscores::open(&dir));
         self.flush_prefs_events();
         self.flush_highscore_events();
-        self.emit(Event::Readiness { state: "screen.menu".into() });
+        if args.iter().any(|a| a == "--usn-skip-start" || a.starts_with("--usn-measure=")) {
+            self.app.skip_start();
+        }
+        self.emit(Event::Readiness { state: format!("screen.{}", self.app.screen.id()) });
+        if self.app.screen == Screen::Start {
+            self.start_idle_capture();
+        }
     }
 
     /// The user chose a song folder in the scene's dialog (same command as the control interface).
@@ -653,7 +701,10 @@ impl UsnApp {
         }
         let now = monotonic_ns();
         let r = self.clock.read(now);
-        let song_s = r.interpolated_frames as f64 / f64::from(RATE);
+        let song_s = match self.start_ns {
+            Some(t0) => now.saturating_sub(t0) as f64 / 1e9,
+            None => r.interpolated_frames as f64 / f64::from(RATE),
+        };
         self.pump_capture(song_s);
         self.poll_calibration(song_s);
         if self.t_play_pending && r.frames > 0 {
@@ -732,6 +783,18 @@ impl UsnApp {
         let Some(f) = self.latest_pitch else { return GString::new() };
         let midi = f.f0_hz.map(|hz| 69.0 + 12.0 * (hz / 440.0).log2());
         json!({"t_s": f.t_s, "voiced": f.voiced, "midi": midi, "confidence": f.confidence}).to_string().as_str().into()
+    }
+
+    /// RMS level (0..1) of the newest captured microphone samples; 0 without capture.
+    #[func]
+    fn level(&self) -> f64 {
+        f64::from(self.level)
+    }
+
+    /// True while a microphone capture runs (the start screen then invites singing).
+    #[func]
+    fn listening(&self) -> bool {
+        self.capture.is_some()
     }
 
     /// Score of the song just sung as JSON `{rule, points, pitch_percent, timing_percent, notes}`;
