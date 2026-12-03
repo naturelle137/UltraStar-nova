@@ -10,6 +10,7 @@ use crate::highscore::Highscores;
 use crate::score::Score;
 use crate::songlist::{Chosen, SongList};
 use std::time::Duration;
+use usn_session::{Command as Sing, State as SessionState};
 
 pub const LOCALES: [&str; 2] = ["de", "en"];
 pub const FIXTURE_SONG: &str = "tone-440";
@@ -62,6 +63,11 @@ pub enum Effect {
     SongLeft,
     StartAudio,
     StopAudio,
+    /// Hold the audio clock and the capture; continue at the same song time.
+    PauseAudio,
+    ResumeAudio,
+    /// Start the song again from 0 and drop what was sung.
+    RestartAudio,
     SetLocale(&'static str),
     /// The folder changed to this valid path (persisted by the host).
     SetFolder(String),
@@ -92,7 +98,9 @@ pub struct App {
     /// Applied microphone latency offset in ms (accepted calibration or stored).
     pub offset_ms: f64,
     pub calibration: Phase,
-    pub playing: bool,
+    /// State of the sing session (usn-session transition table); none before the first one of
+    /// the chosen song. An ended session stays until the next song is selected or started.
+    pub session: Option<SessionState>,
     pub rep: u64,
     pub songs: SongList,
     pub chosen: Option<Chosen>,
@@ -119,7 +127,7 @@ impl Default for App {
             folder: None,
             offset_ms: 0.0,
             calibration: Phase::Idle,
-            playing: false,
+            session: None,
             rep: 0,
             songs: SongList::default(),
             chosen: None,
@@ -138,6 +146,43 @@ impl App {
     pub fn with_prefs(locale: &str, folder: Option<&str>) -> Self {
         let locale = LOCALES.iter().find(|l| **l == locale).copied().unwrap_or(LOCALES[0]);
         Self { locale, folder: folder.map(String::from), ..Self::default() }
+    }
+
+    /// The song is running (not paused, not ended).
+    pub fn playing(&self) -> bool {
+        self.session == Some(SessionState::Playing)
+    }
+
+    /// The pause overlay is open.
+    pub fn paused(&self) -> bool {
+        self.session == Some(SessionState::Paused)
+    }
+
+    /// A session is open: playing or paused.
+    fn singing(&self) -> bool {
+        self.session.is_some_and(|s| !s.ended())
+    }
+
+    /// Apply a session command through the usn-session transition table.
+    fn sing(&mut self, cmd: Sing, fx: &mut Vec<Effect>) -> Reply {
+        let Some(state) = self.session.filter(|s| !s.ended()) else { return Reply::Err("not-singing") };
+        match state.apply(cmd) {
+            Ok(next) => self.session = Some(next),
+            Err("ALREADY_PAUSED") => return Reply::Err("already-paused"),
+            Err("NOT_PAUSED") => return Reply::Err("not-paused"),
+            Err(_) => return Reply::Err("not-singing"),
+        }
+        self.focus = 0;
+        match cmd {
+            Sing::Pause => fx.push(Effect::PauseAudio),
+            Sing::Resume => fx.push(Effect::ResumeAudio),
+            Sing::Restart => {
+                self.score = None;
+                fx.push(Effect::RestartAudio);
+            }
+            Sing::Abort | Sing::Finish => fx.push(Effect::StopAudio),
+        }
+        Reply::Ok
     }
 
     /// Begin at the menu instead of the start screen (`--usn-skip-start`).
@@ -164,6 +209,9 @@ impl App {
     pub fn items(&self) -> &'static [&'static str] {
         if self.entering_name() {
             return &[];
+        }
+        if self.screen == Screen::Play && self.paused() {
+            return &["resume", "restart", "abort"];
         }
         match (self.screen, &self.calibration) {
             (Screen::Calibration, Phase::Idle) => &["calibrate", "cancel"],
@@ -223,11 +271,9 @@ impl App {
         fx.push(Effect::ScreenChanged(s));
     }
 
+    /// Abort an open session (playing or paused): the audio stops.
     fn stop(&mut self, fx: &mut Vec<Effect>) {
-        if self.playing {
-            self.playing = false;
-            fx.push(Effect::StopAudio);
-        }
+        self.sing(Sing::Abort, fx);
     }
 
     /// Back from the play screen to the song list, focus kept.
@@ -241,7 +287,7 @@ impl App {
     /// otherwise the play screen stays.
     pub fn song_ended(&mut self) -> Vec<Effect> {
         let mut fx = Vec::new();
-        self.stop(&mut fx);
+        self.sing(Sing::Finish, &mut fx);
         if self.from_list {
             self.leave_song(&mut fx);
         }
@@ -257,7 +303,7 @@ impl App {
         self.loading = false;
         self.from_list = true;
         self.goto(Screen::Play, &mut fx);
-        self.playing = true;
+        self.session = Some(SessionState::Playing);
         fx.push(Effect::StartAudio);
         fx
     }
@@ -330,6 +376,7 @@ impl App {
                         self.rep += 1;
                         self.loading = true;
                         self.load_error = None;
+                        self.session = None;
                         fx.push(Effect::SongPicked { id: c.id.clone(), rep: self.rep });
                         self.chosen = Some(c);
                         Reply::Ok
@@ -400,6 +447,7 @@ impl App {
                 }
                 (Screen::Menu, Some("play")) => {
                     self.rep += 1;
+                    self.session = None;
                     fx.push(Effect::SongSelected { song: FIXTURE_SONG, rep: self.rep });
                     self.goto(Screen::Play, &mut fx);
                     Reply::Ok
@@ -438,6 +486,9 @@ impl App {
                     self.leave_calibration(&mut fx);
                     Reply::Ok
                 }
+                (Screen::Play, Some("resume")) => self.sing(Sing::Resume, &mut fx),
+                (Screen::Play, Some("restart")) => self.sing(Sing::Restart, &mut fx),
+                (Screen::Play, Some("abort")) => return self.dispatch(Command::Abort),
                 (Screen::Settings | Screen::Result, Some("back")) => {
                     self.goto(Screen::Menu, &mut fx);
                     Reply::Ok
@@ -447,15 +498,18 @@ impl App {
             Command::Start => {
                 if self.screen != Screen::Play {
                     Reply::Err("not-on-play-screen")
-                } else if self.playing {
+                } else if self.singing() {
                     Reply::Err("already-playing")
                 } else {
-                    self.playing = true;
+                    self.session = Some(SessionState::Playing);
                     self.score = None;
                     fx.push(Effect::StartAudio);
                     Reply::Ok
                 }
             }
+            Command::Pause => self.sing(Sing::Pause, &mut fx),
+            Command::Resume => self.sing(Sing::Resume, &mut fx),
+            Command::Restart => self.sing(Sing::Restart, &mut fx),
             Command::Abort => {
                 self.stop(&mut fx);
                 self.loading = false;
@@ -548,11 +602,37 @@ mod tests {
                 Effect::StartAudio
             ]
         );
-        assert!(a.playing);
+        assert!(a.playing());
         let fx = run(&mut a, &[Command::Abort]);
         assert_eq!(fx, vec![Effect::StopAudio, Effect::ScreenChanged(Screen::Menu)]);
-        assert!(!a.playing);
+        assert!(!a.playing());
         assert_eq!(a.screen, Screen::Menu);
+    }
+
+    #[test]
+    fn pause_menu_resumes_restarts_and_aborts() {
+        let mut a = at_menu();
+        assert_eq!(a.dispatch(Command::Pause).0, Reply::Err("not-singing"));
+        run(&mut a, &[Command::Select]);
+        assert_eq!(a.dispatch(Command::Restart).0, Reply::Err("not-singing")); // not started yet
+        run(&mut a, &[Command::Start]);
+        assert_eq!(a.dispatch(Command::Resume).0, Reply::Err("not-paused"));
+        assert_eq!(run(&mut a, &[Command::Pause]), vec![Effect::PauseAudio]);
+        assert!(a.paused() && !a.playing());
+        assert_eq!(a.items(), ["resume", "restart", "abort"]);
+        assert_eq!(a.dispatch(Command::Pause).0, Reply::Err("already-paused"));
+        assert_eq!(a.dispatch(Command::Start).0, Reply::Err("already-playing"));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ResumeAudio]); // focus: resume
+        assert!(a.playing() && a.items().is_empty());
+        let fx = run(&mut a, &[Command::Pause, Command::Navigate(Dir::Down), Command::Select]);
+        assert_eq!(fx, vec![Effect::PauseAudio, Effect::RestartAudio]);
+        assert!(a.playing() && a.focus == 0);
+        let fx = run(&mut a, &[Command::Pause, Command::Navigate(Dir::Up), Command::Select]);
+        assert_eq!(fx, vec![Effect::PauseAudio, Effect::StopAudio, Effect::ScreenChanged(Screen::Menu)]);
+        assert_eq!(a.session, Some(SessionState::List));
+        assert_eq!(a.dispatch(Command::Resume).0, Reply::Err("not-singing"));
+        run(&mut a, &[Command::Select]);
+        assert_eq!(a.session, None);
     }
 
     #[test]
@@ -715,10 +795,10 @@ mod tests {
         assert!(a.load_error.is_none());
         // loaded: the play screen starts the song; abort and song end return to the list
         assert_eq!(a.song_loaded(), vec![Effect::ScreenChanged(Screen::Play), Effect::StartAudio]);
-        assert!(a.playing && a.from_list);
+        assert!(a.playing() && a.from_list);
         let back = vec![Effect::StopAudio, Effect::SongLeft, Effect::ScreenChanged(Screen::Songs)];
         assert_eq!(run(&mut a, &[Command::Abort]), back);
-        assert!(!a.playing && a.songs.status() == &crate::songlist::Status::Ready);
+        assert!(!a.playing() && a.songs.status() == &crate::songlist::Status::Ready);
         a.dispatch(Command::Select);
         a.song_loaded();
         assert_eq!(a.song_ended(), back);

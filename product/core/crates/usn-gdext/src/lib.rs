@@ -96,6 +96,9 @@ struct Capture {
     input: Input,
     live: Option<Live>,
     xruns_logged: u64,
+    /// Paused time of the audio clock already left out of this capture.
+    #[cfg(feature = "device")]
+    paused_ns: u64,
 }
 
 /// A song read from disk at startup, before any playback: the audio callback never does I/O.
@@ -165,6 +168,11 @@ impl INode for UsnApp {
 impl UsnApp {
     fn emit(&self, ev: Event) {
         self.log.emit(monotonic_ms(), &ev);
+    }
+
+    /// Song time in seconds from the audio clock (DR-AP03).
+    fn song_s(&self) -> f64 {
+        self.clock.read(monotonic_ns()).interpolated_frames as f64 / f64::from(RATE)
     }
 
     fn start_audio(&mut self) {
@@ -294,7 +302,15 @@ impl UsnApp {
             Some(MicConfig::Device(_)) => Err("built without feature device".to_string()),
         };
         match input {
-            Ok(input) => self.capture = Some(Capture { input, live: None, xruns_logged: 0 }),
+            Ok(input) => {
+                self.capture = Some(Capture {
+                    input,
+                    live: None,
+                    xruns_logged: 0,
+                    #[cfg(feature = "device")]
+                    paused_ns: 0,
+                })
+            }
             Err(e) => godot_error!("usn: microphone start failed: {e}"),
         }
     }
@@ -339,7 +355,16 @@ impl UsnApp {
                         new.extend_from_slice(l.gap(lost));
                     }
                     level = rms(&buf);
-                    new.extend_from_slice(l.push(&buf));
+                    if !start && self.clock.stalled() {
+                        l.discard(buf.len() as u64);
+                    } else {
+                        let paused = self.clock.paused_ns();
+                        if !start && paused > c.paused_ns {
+                            new.extend_from_slice(l.resume((paused - c.paused_ns) as f64 / 1e9));
+                            c.paused_ns = paused;
+                        }
+                        new.extend_from_slice(l.push(&buf));
+                    }
                 }
                 xruns = input.shared.xruns();
             }
@@ -382,7 +407,7 @@ impl UsnApp {
         }
         // replay mode logs the whole WAV, so the log does not depend on when the song stopped
         let replay = matches!(self.capture.as_ref().map(|c| &c.input), Some(Input::Replay(_)));
-        let song_s = if replay { f64::MAX } else { self.clock.read(monotonic_ns()).interpolated_frames as f64 / f64::from(RATE) };
+        let song_s = if replay { f64::MAX } else { self.song_s() };
         self.pump_capture(song_s);
         let Some(c) = self.capture.take() else { return };
         if let Some(l) = c.live {
@@ -439,6 +464,25 @@ impl UsnApp {
                     self.playback = None;
                 }
                 Effect::StartAudio => self.start_audio(),
+                Effect::PauseAudio => {
+                    // what was captured up to here still counts
+                    self.pump_capture(self.song_s());
+                    self.clock.set_paused(true);
+                    self.latest_pitch = None;
+                    self.level = 0.0;
+                    self.emit(Event::Readiness { state: "session.pause".into() });
+                }
+                Effect::ResumeAudio => {
+                    self.clock.set_paused(false);
+                    self.emit(Event::Readiness { state: "session.resume".into() });
+                }
+                Effect::RestartAudio => {
+                    // a fresh clock, playback state and capture; the discarded run leaves no log
+                    self.capture = None;
+                    self.driver = None;
+                    self.emit(Event::Readiness { state: "session.restart".into() });
+                    self.start_audio();
+                }
                 Effect::StopAudio => {
                     self.stop_capture();
                     self.driver = None;
@@ -565,11 +609,12 @@ impl UsnApp {
             "calibration": self.app.calibration_json(),
             "locale": self.app.locale,
             "folder": self.app.folder,
-            "playing": self.app.playing,
+            "playing": self.app.playing(),
+            "session": self.app.session.map(|s| s.name()),
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
             "song_error": self.song_error,
             "load_error": self.app.load_error,
-            "playing_song": self.song.as_ref().filter(|_| self.app.playing).map(|l| l.id.as_str()),
+            "playing_song": self.song.as_ref().filter(|_| self.app.playing()).map(|l| l.id.as_str()),
             "score": self.score_value(),
             "highscores": self.highscores_value(),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
@@ -702,7 +747,7 @@ impl UsnApp {
     }
 
     /// UI input (same commands as the control interface). `name`: navigate|page|sort|type|erase|
-    /// keyboard|select|start|abort|quit; `dir` is the direction, for `type` the typed character.
+    /// keyboard|select|start|pause|resume|restart|abort|quit; `dir` is the direction, for `type` the typed character.
     #[func]
     fn input(&mut self, name: GString, dir: GString) {
         self.last_input_ms = Some(monotonic_ms());
@@ -722,6 +767,9 @@ impl UsnApp {
             ("erase", _) => Command::Search(Search::Erase),
             ("keyboard", _) => Command::Search(Search::Keyboard),
             ("start", _) => Command::Start,
+            ("pause", _) => Command::Pause,
+            ("resume", _) => Command::Resume,
+            ("restart", _) => Command::Restart,
             ("abort", _) => Command::Abort,
             ("quit", _) => Command::Quit,
             _ => return,
@@ -786,7 +834,7 @@ impl UsnApp {
     /// its docs); empty when no song plays. Call once per rendered frame before the draw.
     #[func]
     fn frame_json(&mut self) -> GString {
-        let (Some(pb), true) = (self.playback.as_mut(), self.app.playing) else { return GString::new() };
+        let (Some(pb), true) = (self.playback.as_mut(), self.app.playing()) else { return GString::new() };
         let r = self.clock.read(monotonic_ns());
         if let Some(o) = self.clock.origin_ns() {
             pb.set_song_origin_ms(o as f64 / 1e6);
@@ -804,12 +852,13 @@ impl UsnApp {
     /// presentation events and trace of the playing song (also ends the song at its end).
     #[func]
     fn presented(&mut self) {
-        if let Some(pb) = self.playback.as_mut() {
-            let now_ms = monotonic_ns() as f64 / 1e6;
+        // while the song stands still nothing new is presented; the trace leaves pauses out
+        if let (Some(pb), false) = (self.playback.as_mut(), self.clock.stalled()) {
+            let now_ms = monotonic_ns().saturating_sub(self.clock.paused_ns()) as f64 / 1e6;
             for ev in pb.presented(now_ms) {
                 self.log.emit(monotonic_ms(), &ev);
             }
-            if pb.ended() && self.app.playing {
+            if pb.ended() && self.app.playing() {
                 self.emit(Event::Readiness { state: "song.end".into() });
                 let from_list = self.app.from_list;
                 let fx = self.app.song_ended();
@@ -918,7 +967,13 @@ impl UsnApp {
 
     #[func]
     fn playing(&self) -> bool {
-        self.app.playing
+        self.app.playing()
+    }
+
+    /// The sing session is paused: the pause overlay is open.
+    #[func]
+    fn paused(&self) -> bool {
+        self.app.paused()
     }
 
     /// Audio clock in milliseconds (interpolated between callbacks, capped at one buffer).

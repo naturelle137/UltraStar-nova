@@ -45,7 +45,7 @@ msgid "HINT_PLAY_IDLE"
 msgstr "Confirm starts the tone, cancel goes back."
 
 msgid "HINT_PLAY_RUNNING"
-msgstr "The tone is playing; the clock comes from the audio output."
+msgstr "The tone is playing; the clock comes from the audio output. Cancel or Start pauses."
 
 msgid "SCREEN_RESULT"
 msgstr "Result"
@@ -66,7 +66,7 @@ msgid "HINT_SONG_IDLE"
 msgstr "Confirm starts the song, cancel goes back."
 
 msgid "HINT_SONG_RUNNING"
-msgstr "The song is playing; the clock comes from the audio output."
+msgstr "The song is playing; the clock comes from the audio output. Cancel or Start pauses."
 
 msgid "HINT_SONG_ERROR"
 msgstr "The song could not be loaded."
@@ -346,3 +346,18 @@ msgstr "Directions choose a key, confirm presses it, cancel closes the keyboard.
 
 msgid "SONGS_REFUSED"
 msgstr "%s cannot be played: %s"
+
+msgid "PAUSE_TITLE"
+msgstr "Paused"
+
+msgid "ITEM_RESUME"
+msgstr "Resume"
+
+msgid "ITEM_RESTART"
+msgstr "Restart"
+
+msgid "ITEM_ABORT"
+msgstr "Abort song"
+
+msgid "PAUSE_HINT"
+msgstr "Up/down chooses, confirm applies, back resumes."

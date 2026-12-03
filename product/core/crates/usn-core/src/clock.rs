@@ -4,7 +4,7 @@
 //! stores; readers (the render thread) never block it. Time is counted in frames handed to the
 //! output, so the clock does not include device output latency (not measured here).
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 /// One consistent clock sample.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,6 +31,11 @@ pub struct AudioClock {
     last_chunk: AtomicU64,
     origin_ns: AtomicU64,
     xruns: AtomicU64,
+    /// Pause requested (written by the control side, read by the audio thread).
+    paused: AtomicBool,
+    /// The audio thread skipped at least one buffer since it last advanced.
+    held: AtomicBool,
+    paused_ns: AtomicU64,
 }
 
 impl AudioClock {
@@ -43,11 +48,40 @@ impl AudioClock {
             last_chunk: AtomicU64::new(0),
             origin_ns: AtomicU64::new(0),
             xruns: AtomicU64::new(0),
+            paused: AtomicBool::new(false),
+            held: AtomicBool::new(false),
+            paused_ns: AtomicU64::new(0),
         }
     }
 
     pub fn rate(&self) -> u32 {
         self.rate
+    }
+
+    /// Hold or continue the song: while paused the driver delivers silence and calls
+    /// [`AudioClock::hold`] instead of [`AudioClock::advance`], so song time stands still.
+    pub fn set_paused(&self, paused: bool) {
+        self.paused.store(paused, Ordering::Release);
+    }
+
+    pub fn paused(&self) -> bool {
+        self.paused.load(Ordering::Acquire)
+    }
+
+    /// Audio thread: a buffer was skipped because of the pause.
+    pub fn hold(&self) {
+        self.held.store(true, Ordering::Release);
+    }
+
+    /// The song does not run: paused, or resumed with no buffer delivered since.
+    pub fn stalled(&self) -> bool {
+        self.paused() || self.held.load(Ordering::Acquire)
+    }
+
+    /// Monotonic time (ns) the song stood still in finished pauses: subtracting it from a
+    /// monotonic time gives the time of an uninterrupted run. Final once not [`AudioClock::stalled`].
+    pub fn paused_ns(&self) -> u64 {
+        self.paused_ns.load(Ordering::Acquire)
     }
 
     /// Audio thread: `chunk` frames were handed to the output at monotonic time `now_ns`.
@@ -58,10 +92,19 @@ impl AudioClock {
             // song time 0 is when the first buffer started to be consumed
             self.origin_ns.store(now_ns.saturating_sub(chunk * 1_000_000_000 / u64::from(self.rate)).max(1), Ordering::Relaxed);
         }
+        let held = self.held.load(Ordering::Relaxed);
+        if held && s != 0 {
+            // the pause is the gap beyond the one buffer that separates two callbacks anyway
+            let due = self.stamp_ns.load(Ordering::Relaxed) + self.last_chunk.load(Ordering::Relaxed) * 1_000_000_000 / u64::from(self.rate);
+            self.paused_ns.fetch_add(now_ns.saturating_sub(due), Ordering::Release);
+        }
         self.frames.fetch_add(chunk, Ordering::Relaxed);
         self.stamp_ns.store(now_ns, Ordering::Relaxed);
         self.last_chunk.store(chunk, Ordering::Relaxed);
         self.seq.store(s + 2, Ordering::Release);
+        if held {
+            self.held.store(false, Ordering::Release);
+        }
     }
 
     /// Monotonic time (ns) at which song time 0 started, estimated from the first callback
@@ -168,6 +211,26 @@ mod tests {
         c.advance(480, 110_000_000);
         c.advance(480, 120_000_000);
         assert_eq!(c.origin_ns(), Some(100_000_000));
+    }
+
+    #[test]
+    fn pause_freezes_song_time_and_resume_continues_without_a_jump() {
+        let c = AudioClock::new(48_000);
+        c.advance(480, 110_000_000);
+        c.advance(480, 120_000_000);
+        c.set_paused(true);
+        c.hold();
+        let frozen = c.read(900_000_000).interpolated_frames;
+        assert_eq!(c.read(5_000_000_000).interpolated_frames, frozen);
+        c.set_paused(false);
+        assert!(c.stalled(), "no buffer yet");
+        c.advance(480, 2_130_000_000); // 2 s later than due (130 ms)
+        assert!(!c.stalled());
+        assert_eq!(c.paused_ns(), 2_000_000_000);
+        assert_eq!(c.read(2_130_000_000).interpolated_frames, frozen);
+        assert_eq!(c.origin_ns(), Some(100_000_000));
+        c.advance(480, 2_140_000_000);
+        assert_eq!(c.paused_ns(), 2_000_000_000, "only pauses count");
     }
 
     #[test]

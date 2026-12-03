@@ -37,6 +37,10 @@ pub enum Command {
     Sort,
     Search(Search),
     Start,
+    /// Sing session (ML-C4): pause, continue at the same song time, start again from 0.
+    Pause,
+    Resume,
+    Restart,
     Abort,
     Quit,
     /// Folder injection: a song folder path.
@@ -96,6 +100,9 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
             Some(_) => return Err(ParseError::Unknown),
         }),
         "start" => Command::Start,
+        "pause" => Command::Pause,
+        "resume" => Command::Resume,
+        "restart" => Command::Restart,
         "abort" => Command::Abort,
         "quit" => Command::Quit,
         "folder" => Command::Folder(field(&v, "path")?),
@@ -125,6 +132,9 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"search","op":"keyboard"}"#), Ok(Command::Search(Search::Keyboard)));
         assert_eq!(parse(r#"{"cmd":"search"}"#), Err(ParseError::Missing("query")));
         assert_eq!(parse(r#"{"cmd":"start"}"#), Ok(Command::Start));
+        assert_eq!(parse(r#"{"cmd":"pause"}"#), Ok(Command::Pause));
+        assert_eq!(parse(r#"{"cmd":"resume"}"#), Ok(Command::Resume));
+        assert_eq!(parse(r#"{"cmd":"restart"}"#), Ok(Command::Restart));
         assert_eq!(parse(r#"{"cmd":"abort"}"#), Ok(Command::Abort));
         assert_eq!(parse(r#"{"cmd":"quit"}"#), Ok(Command::Quit));
         assert_eq!(parse(r#"{"cmd":"folder","path":"/x"}"#), Ok(Command::Folder("/x".into())));
