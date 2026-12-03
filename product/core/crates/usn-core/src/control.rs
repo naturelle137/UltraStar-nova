@@ -27,6 +27,10 @@ pub enum Command {
     /// Folder injection: a song folder path.
     Folder(String),
     Setting { key: String, value: String },
+    /// Calibration screen: start (or repeat) a run, accept its proposal, leave without changing.
+    Calibrate,
+    Accept,
+    Cancel,
     /// State query.
     State,
 }
@@ -72,6 +76,9 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
         "quit" => Command::Quit,
         "folder" => Command::Folder(field(&v, "path")?),
         "setting" => Command::Setting { key: field(&v, "key")?, value: field(&v, "value")? },
+        "calibrate" => Command::Calibrate,
+        "accept" => Command::Accept,
+        "cancel" => Command::Cancel,
         "state" => Command::State,
         _ => return Err(ParseError::Unknown),
     })
@@ -96,6 +103,9 @@ mod tests {
             parse(r#"{"cmd":"setting","key":"locale","value":"en"}"#),
             Ok(Command::Setting { key: "locale".into(), value: "en".into() })
         );
+        assert_eq!(parse(r#"{"cmd":"calibrate"}"#), Ok(Command::Calibrate));
+        assert_eq!(parse(r#"{"cmd":"accept"}"#), Ok(Command::Accept));
+        assert_eq!(parse(r#"{"cmd":"cancel"}"#), Ok(Command::Cancel));
         assert_eq!(parse(r#"{"cmd":"state"}"#), Ok(Command::State));
     }
 

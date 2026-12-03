@@ -4,16 +4,18 @@
 # comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
 extends Control
 
-const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
+const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
-	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK",
+	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
+	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 }
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
 const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING", "error": "HINT_SONG_ERROR"}
 const Highway := preload("res://highway.gd")
 const SongListScene := preload("res://library/songlist.tscn")
+const CalibrationScene := preload("res://settings/calibration.tscn")
 const HighscoreView := preload("res://ui/highscores.gd")
 # controller buttons the engine does not map to the UI actions by default
 const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
@@ -36,6 +38,7 @@ var result_label := Label.new()
 var highway := Highway.new()
 var highscores := HighscoreView.new()
 var song_list := SongListScene.instantiate()
+var calibration_view := CalibrationScene.instantiate()
 var folder_dialog: FileDialog
 
 
@@ -68,7 +71,7 @@ func _ready() -> void:
 	title_label.add_theme_color_override("font_color", Komet.ACCENT)
 	screen_label.add_theme_font_size_override("font_size", 28)
 	result_label.add_theme_font_size_override("font_size", 24)
-	for n in [title_label, screen_label, result_label, highscores, items_box, song_list, hint_label, clock_label]:
+	for n in [title_label, screen_label, result_label, highscores, items_box, song_list, calibration_view, hint_label, clock_label]:
 		column.add_child(n)
 	add_child(column)
 	highway.singers = [{"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}]
@@ -159,6 +162,9 @@ func _refresh() -> void:
 	for id in items:
 		if id == "locale":
 			texts.append(tr(ITEM_KEYS[id]) % tr(LOCALE_KEYS[app.locale()]))
+		elif id == "calibration":
+			var c: Dictionary = JSON.parse_string(app.calibration_json())
+			texts.append(tr(ITEM_KEYS[id]) % roundi(c["offset_ms"]))
 		elif id == "folder":
 			var f: String = app.folder()
 			texts.append(tr(ITEM_KEYS[id]) % (f if f != "" else tr(KEY_FOLDER_NONE)))
@@ -174,6 +180,10 @@ func _refresh() -> void:
 	song_list.visible = on_songs
 	if on_songs:
 		song_list.show_state(JSON.parse_string(app.songs_json()))
+	var on_calibration := screen == "calibration"
+	calibration_view.visible = on_calibration
+	if on_calibration:
+		calibration_view.show_state(JSON.parse_string(app.calibration_json()))
 	var has_song: bool = app.song_loaded() or app.song_error() != ""
 	var state := "playing" if app.playing() else "idle"
 	if app.song_error() != "":

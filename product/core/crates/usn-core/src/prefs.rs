@@ -93,6 +93,36 @@ impl Prefs {
         code
     }
 
+    /// Stored calibration offset in ms for this microphone (`device` label); `None` when none is
+    /// stored or it belongs to another microphone.
+    pub fn offset_ms(&self, device: &str) -> Option<f64> {
+        let (_, cal) = self.store.values.iter().find(|(k, _)| k == "calibration")?;
+        match (cal.get("device"), cal.get("offset_ms").and_then(Json::as_f64)) {
+            (Some(Json::Str(d)), Some(o)) if d == device => Some(o),
+            _ => None,
+        }
+    }
+
+    /// Persist the calibration offset of the microphone `device` (settings keys `device` and
+    /// `calibration`, one write). Invalid values are never written.
+    pub fn set_offset_ms(&mut self, device: &str, offset_ms: f64) -> SaveCode {
+        let changes = Json::Obj(vec![
+            ("device".into(), Json::Str(device.into())),
+            (
+                "calibration".into(),
+                Json::Obj(vec![
+                    ("device".into(), Json::Str(device.into())),
+                    ("offset_ms".into(), Json::Float(offset_ms)),
+                ]),
+            ),
+        ]);
+        let code = self.store.save(&changes);
+        if code != SaveCode::Ok {
+            self.events.push(format!("prefs.offset-{}", code.as_str().to_lowercase().replace('_', "-")));
+        }
+        code
+    }
+
     /// Persist the song folder if it differs from the stored one. Returns false when the value
     /// is invalid (nothing stored) or the write failed; the app keeps using it in memory.
     pub fn set_folder(&mut self, path: &str) -> bool {
@@ -140,6 +170,21 @@ mod tests {
         assert!(p.set_folder("/songs"));
         let p = Prefs::open(&d.join("cfg"));
         assert_eq!((p.locale(), p.folder()), ("en", Some("/songs")));
+    }
+
+    #[test]
+    fn calibration_offset_survives_reopen_and_belongs_to_its_microphone() {
+        let d = scratch("cal");
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.offset_ms("mic"), None);
+        assert_eq!(p.set_offset_ms("mic", 123.5), SaveCode::Ok);
+        assert_eq!(p.set_locale("en"), SaveCode::Ok); // other keys stay
+        let p = Prefs::open(&d);
+        assert_eq!((p.offset_ms("mic"), p.offset_ms("other"), p.locale()), (Some(123.5), None, "en"));
+        assert!(p.events.is_empty());
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.set_offset_ms("mic", 5000.0), SaveCode::InvalidValue);
+        assert_eq!(p.offset_ms("mic"), Some(123.5));
     }
 
     #[test]
