@@ -1,0 +1,1174 @@
+{
+  "kpis": [
+    {
+      "ci": {
+        "level": 0.95,
+        "lower": 0.985549812893,
+        "method": "wilson",
+        "one_sided_lower": 0.989779044977,
+        "one_sided_upper": 1.0,
+        "upper": 1.0
+      },
+      "estimate": 1.0,
+      "form": "share",
+      "kpi": "SP-K1",
+      "n": 262,
+      "n_excluded": 0,
+      "residual_bias": "DS-DEV only; the method under test is the reference itself (harness check, no method accuracy). cur/v1 keeps 374 of 525 songs; exclusions are dominated by the audio-based reference screen (123), plus structural GAP, pitch-range, parse and duration checks, so songs with hard-to-read mixes, long intros and some older decades are under-represented; genre, vocal style and register are not stratified; community timing and pitch errors passing the screens remain (R-07, KPI-G17). Details: harness-self-consistency-v1.md section 6.",
+      "run_id": "wp-m1-22-selfcheck-v1-sp-k1",
+      "split": "dev",
+      "strata": {
+        "decade": {
+          "1950": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "1960": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.609665712098,
+              "method": "wilson",
+              "one_sided_lower": 0.689216018694,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 6
+          },
+          "1970": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.875444970258,
+              "method": "wilson",
+              "one_sided_lower": 0.908921260495,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 27
+          },
+          "1980": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.929953380101,
+              "method": "wilson",
+              "one_sided_lower": 0.949622640791,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 51
+          },
+          "1990": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.92730218078,
+              "method": "wilson",
+              "one_sided_lower": 0.947674015718,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 49
+          },
+          "2000": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.924442395836,
+              "method": "wilson",
+              "one_sided_lower": 0.945568577143,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 47
+          },
+          "2010": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.944198468677,
+              "method": "wilson",
+              "one_sided_lower": 0.960039557825,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 65
+          },
+          "2020": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.806392319466,
+              "method": "wilson",
+              "one_sided_lower": 0.855361408732,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 16
+          }
+        },
+        "language": {
+          "english": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.981246673194,
+              "method": "wilson",
+              "one_sided_lower": 0.986718361178,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 201
+          },
+          "english__italian": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "english__korean__romaniz": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "french": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "german": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.931207763876,
+              "method": "wilson",
+              "one_sided_lower": 0.950543522955,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 52
+          },
+          "italian": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.438502968245,
+              "method": "wilson",
+              "one_sided_lower": 0.525804425842,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 3
+          },
+          "spanish": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.342380227507,
+              "method": "wilson",
+              "one_sided_lower": 0.425030609006,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 2
+          },
+          "swedish": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          }
+        },
+        "tempo": {
+          "t1": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.961524412142,
+              "method": "wilson",
+              "one_sided_lower": 0.972589751706,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 96
+          },
+          "t2": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.9633593536,
+              "method": "wilson",
+              "one_sided_lower": 0.973911293804,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 101
+          },
+          "t3": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.944198468677,
+              "method": "wilson",
+              "one_sided_lower": 0.960039557825,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 65
+          }
+        },
+        "vocal": {
+          "duet": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.565517535217,
+              "method": "wilson",
+              "one_sided_lower": 0.648883499235,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 5
+          },
+          "solo": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.98527282113,
+              "method": "wilson",
+              "one_sided_lower": 0.989582265291,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 257
+          }
+        }
+      }
+    },
+    {
+      "ci": {
+        "level": 0.95,
+        "lower": 0.985549812893,
+        "method": "wilson",
+        "one_sided_lower": 0.989779044977,
+        "one_sided_upper": 1.0,
+        "upper": 1.0
+      },
+      "estimate": 1.0,
+      "form": "share",
+      "kpi": "SP-K2",
+      "n": 262,
+      "n_excluded": 0,
+      "residual_bias": "DS-DEV only; the method under test is the reference itself (harness check, no method accuracy). cur/v1 keeps 374 of 525 songs; exclusions are dominated by the audio-based reference screen (123), plus structural GAP, pitch-range, parse and duration checks, so songs with hard-to-read mixes, long intros and some older decades are under-represented; genre, vocal style and register are not stratified; community timing and pitch errors passing the screens remain (R-07, KPI-G17). Details: harness-self-consistency-v1.md section 6.",
+      "run_id": "wp-m1-22-selfcheck-v1-sp-k2",
+      "split": "dev",
+      "strata": {
+        "decade": {
+          "1950": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "1960": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.609665712098,
+              "method": "wilson",
+              "one_sided_lower": 0.689216018694,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 6
+          },
+          "1970": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.875444970258,
+              "method": "wilson",
+              "one_sided_lower": 0.908921260495,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 27
+          },
+          "1980": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.929953380101,
+              "method": "wilson",
+              "one_sided_lower": 0.949622640791,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 51
+          },
+          "1990": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.92730218078,
+              "method": "wilson",
+              "one_sided_lower": 0.947674015718,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 49
+          },
+          "2000": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.924442395836,
+              "method": "wilson",
+              "one_sided_lower": 0.945568577143,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 47
+          },
+          "2010": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.944198468677,
+              "method": "wilson",
+              "one_sided_lower": 0.960039557825,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 65
+          },
+          "2020": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.806392319466,
+              "method": "wilson",
+              "one_sided_lower": 0.855361408732,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 16
+          }
+        },
+        "language": {
+          "english": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.981246673194,
+              "method": "wilson",
+              "one_sided_lower": 0.986718361178,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 201
+          },
+          "english__italian": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "english__korean__romaniz": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "french": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "german": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.931207763876,
+              "method": "wilson",
+              "one_sided_lower": 0.950543522955,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 52
+          },
+          "italian": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.438502968245,
+              "method": "wilson",
+              "one_sided_lower": 0.525804425842,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 3
+          },
+          "spanish": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.342380227507,
+              "method": "wilson",
+              "one_sided_lower": 0.425030609006,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 2
+          },
+          "swedish": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          }
+        },
+        "tempo": {
+          "t1": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.961524412142,
+              "method": "wilson",
+              "one_sided_lower": 0.972589751706,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 96
+          },
+          "t2": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.9633593536,
+              "method": "wilson",
+              "one_sided_lower": 0.973911293804,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 101
+          },
+          "t3": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.944198468677,
+              "method": "wilson",
+              "one_sided_lower": 0.960039557825,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 65
+          }
+        },
+        "vocal": {
+          "duet": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.565517535217,
+              "method": "wilson",
+              "one_sided_lower": 0.648883499235,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 5
+          },
+          "solo": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.98527282113,
+              "method": "wilson",
+              "one_sided_lower": 0.989582265291,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 257
+          }
+        }
+      }
+    },
+    {
+      "ci": {
+        "level": 0.95,
+        "lower": 0.985549812893,
+        "method": "wilson",
+        "one_sided_lower": 0.989779044977,
+        "one_sided_upper": 1.0,
+        "upper": 1.0
+      },
+      "estimate": 1.0,
+      "form": "share",
+      "kpi": "SP-K3",
+      "n": 262,
+      "n_excluded": 0,
+      "residual_bias": "DS-DEV only; the method under test is the reference itself (harness check, no method accuracy). cur/v1 keeps 374 of 525 songs; exclusions are dominated by the audio-based reference screen (123), plus structural GAP, pitch-range, parse and duration checks, so songs with hard-to-read mixes, long intros and some older decades are under-represented; genre, vocal style and register are not stratified; community timing and pitch errors passing the screens remain (R-07, KPI-G17). Details: harness-self-consistency-v1.md section 6.",
+      "run_id": "wp-m1-22-selfcheck-v1-sp-k3",
+      "split": "dev",
+      "strata": {
+        "decade": {
+          "1950": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "1960": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.609665712098,
+              "method": "wilson",
+              "one_sided_lower": 0.689216018694,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 6
+          },
+          "1970": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.875444970258,
+              "method": "wilson",
+              "one_sided_lower": 0.908921260495,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 27
+          },
+          "1980": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.929953380101,
+              "method": "wilson",
+              "one_sided_lower": 0.949622640791,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 51
+          },
+          "1990": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.92730218078,
+              "method": "wilson",
+              "one_sided_lower": 0.947674015718,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 49
+          },
+          "2000": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.924442395836,
+              "method": "wilson",
+              "one_sided_lower": 0.945568577143,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 47
+          },
+          "2010": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.944198468677,
+              "method": "wilson",
+              "one_sided_lower": 0.960039557825,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 65
+          },
+          "2020": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.806392319466,
+              "method": "wilson",
+              "one_sided_lower": 0.855361408732,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 16
+          }
+        },
+        "language": {
+          "english": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.981246673194,
+              "method": "wilson",
+              "one_sided_lower": 0.986718361178,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 201
+          },
+          "english__italian": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "english__korean__romaniz": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "french": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "german": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.931207763876,
+              "method": "wilson",
+              "one_sided_lower": 0.950543522955,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 52
+          },
+          "italian": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.438502968245,
+              "method": "wilson",
+              "one_sided_lower": 0.525804425842,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 3
+          },
+          "spanish": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.342380227507,
+              "method": "wilson",
+              "one_sided_lower": 0.425030609006,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 2
+          },
+          "swedish": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          }
+        },
+        "tempo": {
+          "t1": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.961524412142,
+              "method": "wilson",
+              "one_sided_lower": 0.972589751706,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 96
+          },
+          "t2": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.9633593536,
+              "method": "wilson",
+              "one_sided_lower": 0.973911293804,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 101
+          },
+          "t3": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.944198468677,
+              "method": "wilson",
+              "one_sided_lower": 0.960039557825,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 65
+          }
+        },
+        "vocal": {
+          "duet": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.565517535217,
+              "method": "wilson",
+              "one_sided_lower": 0.648883499235,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 5
+          },
+          "solo": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.98527282113,
+              "method": "wilson",
+              "one_sided_lower": 0.989582265291,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 257
+          }
+        }
+      }
+    },
+    {
+      "ci": {
+        "level": 0.95,
+        "lower": 0.985549812893,
+        "method": "wilson",
+        "one_sided_lower": 0.989779044977,
+        "one_sided_upper": 1.0,
+        "upper": 1.0
+      },
+      "estimate": 1.0,
+      "form": "share",
+      "kpi": "SP-K4",
+      "n": 262,
+      "n_excluded": 0,
+      "residual_bias": "DS-DEV only; the method under test is the reference itself (harness check, no method accuracy). cur/v1 keeps 374 of 525 songs; exclusions are dominated by the audio-based reference screen (123), plus structural GAP, pitch-range, parse and duration checks, so songs with hard-to-read mixes, long intros and some older decades are under-represented; genre, vocal style and register are not stratified; community timing and pitch errors passing the screens remain (R-07, KPI-G17). Details: harness-self-consistency-v1.md section 6.",
+      "run_id": "wp-m1-22-selfcheck-v1-sp-k4",
+      "split": "dev",
+      "strata": {
+        "decade": {
+          "1950": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "1960": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.609665712098,
+              "method": "wilson",
+              "one_sided_lower": 0.689216018694,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 6
+          },
+          "1970": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.875444970258,
+              "method": "wilson",
+              "one_sided_lower": 0.908921260495,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 27
+          },
+          "1980": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.929953380101,
+              "method": "wilson",
+              "one_sided_lower": 0.949622640791,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 51
+          },
+          "1990": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.92730218078,
+              "method": "wilson",
+              "one_sided_lower": 0.947674015718,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 49
+          },
+          "2000": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.924442395836,
+              "method": "wilson",
+              "one_sided_lower": 0.945568577143,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 47
+          },
+          "2010": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.944198468677,
+              "method": "wilson",
+              "one_sided_lower": 0.960039557825,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 65
+          },
+          "2020": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.806392319466,
+              "method": "wilson",
+              "one_sided_lower": 0.855361408732,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 16
+          }
+        },
+        "language": {
+          "english": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.981246673194,
+              "method": "wilson",
+              "one_sided_lower": 0.986718361178,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 201
+          },
+          "english__italian": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "english__korean__romaniz": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "french": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          },
+          "german": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.931207763876,
+              "method": "wilson",
+              "one_sided_lower": 0.950543522955,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 52
+          },
+          "italian": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.438502968245,
+              "method": "wilson",
+              "one_sided_lower": 0.525804425842,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 3
+          },
+          "spanish": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.342380227507,
+              "method": "wilson",
+              "one_sided_lower": 0.425030609006,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 2
+          },
+          "swedish": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.206549314377,
+              "method": "wilson",
+              "one_sided_lower": 0.269865948784,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 1
+          }
+        },
+        "tempo": {
+          "t1": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.961524412142,
+              "method": "wilson",
+              "one_sided_lower": 0.972589751706,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 96
+          },
+          "t2": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.9633593536,
+              "method": "wilson",
+              "one_sided_lower": 0.973911293804,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 101
+          },
+          "t3": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.944198468677,
+              "method": "wilson",
+              "one_sided_lower": 0.960039557825,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 65
+          }
+        },
+        "vocal": {
+          "duet": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.565517535217,
+              "method": "wilson",
+              "one_sided_lower": 0.648883499235,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 5
+          },
+          "solo": {
+            "ci": {
+              "level": 0.95,
+              "lower": 0.98527282113,
+              "method": "wilson",
+              "one_sided_lower": 0.989582265291,
+              "one_sided_upper": 1.0,
+              "upper": 1.0
+            },
+            "estimate": 1.0,
+            "n": 257
+          }
+        }
+      }
+    }
+  ],
+  "report_id": "harness-self-consistency-v1",
+  "schema": "usn.evidence-report/0",
+  "stamps": {
+    "gate_list_version": "gate-c-v1",
+    "kpi_block_versions": {
+      "SP-K1": 1,
+      "SP-K2": 1,
+      "SP-K3": 1,
+      "SP-K4": 1
+    },
+    "lc": "n/a",
+    "methods": {
+      "SP-K1": {
+        "name": "harness-self-consistency",
+        "version": "1"
+      },
+      "SP-K2": {
+        "name": "harness-self-consistency",
+        "version": "1"
+      },
+      "SP-K3": {
+        "name": "harness-self-consistency",
+        "version": "1"
+      },
+      "SP-K4": {
+        "name": "harness-self-consistency",
+        "version": "1"
+      }
+    },
+    "metrics_md_version": "0.6",
+    "models": {
+      "SP-K1": [],
+      "SP-K2": [],
+      "SP-K3": [],
+      "SP-K4": []
+    },
+    "product_commit": "26e98bd5a19632bf74726cbbdcecb6c9c1abb66e",
+    "rc": {
+      "calibration": "n/a",
+      "id": "RC-DEV",
+      "version": "rc-dev"
+    },
+    "seeds": {
+      "SP-K1": 20261203,
+      "SP-K2": 20261203,
+      "SP-K3": 20261203,
+      "SP-K4": 20261203
+    },
+    "split_version": "split-v1"
+  }
+}

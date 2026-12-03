@@ -33,7 +33,7 @@ $R selftest                                   # known-answer checks
 $R gen                                        # DS-SYN: 11 songs x 7 conditions -> $USN_WORK_DIR/dr-ex04
 $R eval --run-id RUN                          # offline + streaming metrics -> runs/RUN/eval.json
 $R at02 --run-id RUN2                         # streaming through the AT-02 virtual microphone
-uv run --project tools usn-rcsim run --lc LC-1 --run-id RUN3 -- $R cpu --method yin
+uv run --project tools usn-rcsim run --lc LC-1 --run-id RUN3 -- $R cpu --method yin --audio-s 120
 ```
 
 Songs: the synthetic DS-FIX `.txt` files (no corpus, M1-R1 not needed), single-voice, distinct note sequences. Conditions: harmonic and pure timbre, ±80 cent vibrato, one octave down/up, white noise at 20 and 10 dB SNR. Reference f0 per 10 ms frame is the synthesiser's exact instantaneous f0. Numpy 2.3.4 and librosa 1.0.1 are supplied per call (not in `uv.lock`); aubio 0.4.9 did not build (see report §Limits).

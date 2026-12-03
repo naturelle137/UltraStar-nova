@@ -81,7 +81,7 @@ msgid "SONGS_HINT"
 msgstr "Up/down moves, confirm chooses the song, cancel goes back."
 
 msgid "SONGS_HINT_PAGING"
-msgstr "Page up/down pages, Tab switches the sort order."
+msgstr "Page up/down or LB/RB pages, Tab or Y switches the sort order."
 
 msgid "SONGS_SCANNING"
 msgstr "Scanning the song folder …"
@@ -107,14 +107,8 @@ msgstr "Chosen: %s"
 msgid "SONG_ROW"
 msgstr "%s – %s"
 
-msgid "SONG_ROW_FOCUS"
-msgstr "> %s – %s"
-
 msgid "SONG_PATH"
 msgstr "%s"
-
-msgid "SONG_PATH_FOCUS"
-msgstr "> %s"
 
 msgid "SONG_ROW_INVALID"
 msgstr "%s (cannot be sung: %s)"
@@ -226,3 +220,114 @@ msgstr "Sing a note or press confirm to start."
 
 msgid "START_HINT_CONFIRM"
 msgstr "Press confirm to start."
+
+msgid "SCREEN_CALIBRATION"
+msgstr "Microphone calibration"
+
+msgid "ITEM_CALIBRATION"
+msgstr "Microphone delay: %d ms"
+
+msgid "ITEM_CALIBRATE"
+msgstr "Start calibration"
+
+msgid "ITEM_RETRY"
+msgstr "Try again"
+
+msgid "ITEM_ACCEPT"
+msgstr "Accept"
+
+msgid "ITEM_CANCEL"
+msgstr "Cancel"
+
+msgid "CAL_INSTRUCTIONS"
+msgstr "Ten beeps will play. Hold the microphone close to the speaker, or clap along with every beep."
+
+msgid "CAL_CURRENT"
+msgstr "Current delay: %d ms"
+
+msgid "CAL_RUNNING"
+msgstr "Listening … please keep the microphone in place."
+
+msgid "CAL_PROPOSED"
+msgstr "Measured delay: %d ms (spread %d ms). Accept it to use it for scoring."
+
+msgid "CAL_FAILED"
+msgstr "No clear result: %s"
+
+msgid "CAL_TOO_FEW"
+msgstr "too few beeps were heard. Try again."
+
+msgid "CAL_AMBIGUOUS"
+msgstr "the beeps could not be told apart. Try again."
+
+msgid "CAL_CLOCK_JUMP"
+msgstr "the delay changed during the run. Try again."
+
+msgid "CAL_TOO_SCATTERED"
+msgstr "the responses were too uneven. Try again."
+
+msgid "CAL_NO_MICROPHONE"
+msgstr "no microphone is available."
+
+msgid "CAL_NO_AUDIO"
+msgstr "the sound output could not be started."
+
+msgid "CAL_OUT_OF_RANGE"
+msgstr "the delay is larger than one second."
+
+msgid "HS_TITLE"
+msgstr "Highscores"
+
+msgid "HS_EMPTY"
+msgstr "No entry yet."
+
+msgid "HS_UNAVAILABLE"
+msgstr "The highscore list is not available."
+
+msgid "HS_NOTICE_REPLACED"
+msgstr "The highscore file was damaged. A copy was kept and the list starts anew."
+
+msgid "HS_NOTICE_UNAVAILABLE"
+msgstr "The highscore file is damaged and cannot be replaced."
+
+msgid "HS_NOTICE_WRITE_FAILED"
+msgstr "Saving failed. Confirm again or skip with cancel."
+
+msgid "NAME_PROMPT"
+msgstr "New highscore! Enter your name."
+
+msgid "NAME_DEL"
+msgstr "Delete"
+
+msgid "NAME_DONE"
+msgstr "Done"
+
+msgid "NAME_SPACE"
+msgstr "Space"
+
+msgid "NAME_HINT"
+msgstr "Left/right chooses, confirm applies, cancel skips."
+
+msgid "SONGS_SORT_RECENT"
+msgstr "Recently added first"
+
+msgid "SONGS_SORT_RELEVANCE"
+msgstr "Best match first"
+
+msgid "SONGS_STATUS"
+msgstr "%s · %s"
+
+msgid "SONGS_NO_MATCH"
+msgstr "No song matches the search."
+
+msgid "SONGS_SEARCH"
+msgstr "Search: %s"
+
+msgid "SONGS_HINT_SEARCH"
+msgstr "Typing or X searches; cancel clears the search first."
+
+msgid "SONGS_HINT_KEYBOARD"
+msgstr "Directions choose a key, confirm presses it, cancel closes the keyboard."
+
+msgid "SONGS_REFUSED"
+msgstr "%s cannot be played: %s"

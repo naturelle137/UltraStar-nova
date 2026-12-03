@@ -4,7 +4,9 @@
 //! user-facing text: screens and menu items are ids that the presentation layer maps through
 //! the translation catalogues (DR-IF15).
 
+use crate::calibration::Phase;
 use crate::control::{Command, Dir};
+use crate::highscore::Highscores;
 use crate::score::Score;
 use crate::songlist::{Chosen, SongList};
 use std::time::Duration;
@@ -18,6 +20,7 @@ pub enum Screen {
     Start,
     Menu,
     Settings,
+    Calibration,
     Songs,
     Play,
     Result,
@@ -29,6 +32,7 @@ impl Screen {
             Screen::Start => "start",
             Screen::Menu => "menu",
             Screen::Settings => "settings",
+            Screen::Calibration => "calibration",
             Screen::Songs => "songs",
             Screen::Play => "play",
             Screen::Result => "result",
@@ -38,15 +42,15 @@ impl Screen {
     pub fn items(self) -> &'static [&'static str] {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
-            Screen::Settings => &["locale", "folder", "back"],
+            Screen::Settings => &["locale", "folder", "calibration", "back"],
             Screen::Result => &["back"],
-            Screen::Start | Screen::Songs | Screen::Play => &[],
+            Screen::Start | Screen::Songs | Screen::Play | Screen::Calibration => &[],
         }
     }
 }
 
 /// Side effects the host (gdext/Godot) performs after a command.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
     ScreenChanged(Screen),
     /// A song was selected (event `t_sel`).
@@ -60,6 +64,12 @@ pub enum Effect {
     SetFolder(String),
     /// The scene should let the user choose a song folder.
     PickFolder,
+    /// Play the cue track and capture the responses (the host reports back with
+    /// [`App::calibration_finished`]).
+    StartCalibration,
+    StopCalibration,
+    /// The player accepted this input offset in ms: apply to scoring and persist.
+    SetOffset(f64),
     Quit,
 }
 
@@ -76,12 +86,17 @@ pub struct App {
     pub focus: usize,
     pub locale: &'static str,
     pub folder: Option<String>,
+    /// Applied microphone latency offset in ms (accepted calibration or stored).
+    pub offset_ms: f64,
+    pub calibration: Phase,
     pub playing: bool,
     pub rep: u64,
     pub songs: SongList,
     pub chosen: Option<Chosen>,
     /// Score of the song just sung (result screen).
     pub score: Option<Score>,
+    /// Persistent highscores; none without a settings data directory.
+    pub highscores: Option<Highscores>,
     /// Delay before a library scan starts (test hook for slow disks).
     pub scan_delay: Duration,
 }
@@ -93,11 +108,14 @@ impl Default for App {
             focus: 0,
             locale: LOCALES[0],
             folder: None,
+            offset_ms: 0.0,
+            calibration: Phase::Idle,
             playing: false,
             rep: 0,
             songs: SongList::default(),
             chosen: None,
             score: None,
+            highscores: None,
             scan_delay: Duration::ZERO,
         }
     }
@@ -124,7 +142,70 @@ impl App {
         fx
     }
 
+    /// The name entry of the result screen is open: it takes up, down, confirm and cancel.
+    pub fn entering_name(&self) -> bool {
+        self.screen == Screen::Result && self.highscores.as_ref().is_some_and(Highscores::entering)
+    }
+
+    /// Focusable items of the current screen; none while a name is entered, and the calibration
+    /// screen offers what its phase allows.
+    pub fn items(&self) -> &'static [&'static str] {
+        if self.entering_name() {
+            return &[];
+        }
+        match (self.screen, &self.calibration) {
+            (Screen::Calibration, Phase::Idle) => &["calibrate", "cancel"],
+            (Screen::Calibration, Phase::Running) => &["cancel"],
+            (Screen::Calibration, Phase::Proposed { .. }) => &["accept", "retry", "cancel"],
+            (Screen::Calibration, Phase::Failed(_)) => &["retry", "cancel"],
+            (s, _) => s.items(),
+        }
+    }
+
+    /// The host finished a run: `Proposed` or `Failed`. Ignored unless a run is going.
+    pub fn calibration_finished(&mut self, phase: Phase) {
+        if self.calibration == Phase::Running {
+            self.calibration = phase;
+            self.focus = 0;
+        }
+    }
+
+    fn calibration_state(&self) -> Result<(), &'static str> {
+        if self.screen == Screen::Calibration { Ok(()) } else { Err("not-on-calibration-screen") }
+    }
+
+    /// Leave the calibration screen without changing the stored offset.
+    fn leave_calibration(&mut self, fx: &mut Vec<Effect>) {
+        if self.calibration == Phase::Running {
+            fx.push(Effect::StopCalibration);
+        }
+        self.calibration = Phase::Idle;
+        self.goto(Screen::Settings, fx);
+    }
+
+    fn calibrate(&mut self, fx: &mut Vec<Effect>) -> Reply {
+        if self.calibration == Phase::Running {
+            return Reply::Err("already-running");
+        }
+        self.calibration = Phase::Running;
+        self.focus = 0;
+        fx.push(Effect::StartCalibration);
+        Reply::Ok
+    }
+
+    fn accept(&mut self, fx: &mut Vec<Effect>) -> Reply {
+        let Phase::Proposed { offset_ms, .. } = self.calibration else { return Reply::Err("nothing-to-accept") };
+        self.offset_ms = offset_ms;
+        self.calibration = Phase::Idle;
+        fx.push(Effect::SetOffset(offset_ms));
+        self.goto(Screen::Settings, fx);
+        Reply::Ok
+    }
+
     fn goto(&mut self, s: Screen, fx: &mut Vec<Effect>) {
+        if let Some(h) = self.highscores.as_mut() {
+            h.leave();
+        }
         self.screen = s;
         self.focus = 0;
         fx.push(Effect::ScreenChanged(s));
@@ -144,12 +225,33 @@ impl App {
         fx
     }
 
-    /// The sung song is scored: show the result.
-    pub fn show_result(&mut self, score: Score) -> Vec<Effect> {
+    /// The sung song is scored: show the result and, for a top-list score, ask for the name.
+    /// `song` is the highscore key of the sung song and voice.
+    pub fn show_result(&mut self, score: Score, song: Option<&str>) -> Vec<Effect> {
         let mut fx = Vec::new();
-        self.score = Some(score);
         self.goto(Screen::Result, &mut fx);
+        if let (Some(h), Some(song)) = (self.highscores.as_mut(), song) {
+            h.offer(song, &score);
+        }
+        self.score = Some(score);
         fx
+    }
+
+    /// Calibration state for the state query (cue times let a test build a synthetic capture).
+    pub fn calibration_json(&self) -> serde_json::Value {
+        let (proposed, spread, reason) = match &self.calibration {
+            Phase::Proposed { offset_ms, spread_ms } => (Some(*offset_ms), Some(*spread_ms), None),
+            Phase::Failed(r) => (None, None, Some(*r)),
+            _ => (None, None, None),
+        };
+        serde_json::json!({
+            "phase": self.calibration.id(),
+            "offset_ms": self.offset_ms,
+            "proposed_ms": proposed,
+            "spread_ms": spread,
+            "reason": reason,
+            "cues_s": crate::calibration::cues_s(),
+        })
     }
 
     /// Per-frame poll of the library scan; the readiness state id when the scan finished.
@@ -158,9 +260,18 @@ impl App {
     }
 
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
+        // the reason of a refused choice stays until the next command; cancel only dismisses it
+        if !matches!(cmd, Command::State | Command::Abort) {
+            self.songs.dismiss();
+        }
         let moved = match cmd {
+            Command::Navigate(d) if self.songs.keyboard_open() => self.songs.keyboard_move(*d),
+            Command::Select if self.songs.keyboard_open() => self.songs.keyboard_press(),
+            Command::Abort if self.songs.back() => true,
+            Command::Search(s) => return Some(if self.songs.search(s) { Reply::Ok } else { Reply::Err("nothing-to-search") }),
             Command::Navigate(Dir::Down) => self.songs.down(),
             Command::Navigate(Dir::Up) => self.songs.up(),
+            Command::Navigate(Dir::Left | Dir::Right) => false,
             Command::Page(Dir::Down) => self.songs.page_down(),
             Command::Page(Dir::Up) => self.songs.page_up(),
             Command::Sort => self.songs.toggle_sort(),
@@ -180,26 +291,54 @@ impl App {
         Some(if moved { Reply::Ok } else { Reply::Err("no-focus") })
     }
 
+    /// While a name is entered, up/down turn the wheel, confirm applies and cancel skips.
+    fn name_command(&mut self, cmd: &Command) -> Option<Reply> {
+        if !self.entering_name() {
+            return None;
+        }
+        let h = self.highscores.as_mut()?;
+        match cmd {
+            Command::Navigate(d) => h.turn(matches!(d, Dir::Down | Dir::Right)),
+            Command::Select => return Some(h.confirm().map_or_else(Reply::Err, |()| Reply::Ok)),
+            Command::Abort => h.leave(),
+            _ => return None,
+        }
+        Some(Reply::Ok)
+    }
+
     pub fn dispatch(&mut self, cmd: Command) -> (Reply, Vec<Effect>) {
         let mut fx = Vec::new();
-        let items = self.screen.items();
+        let items = self.items();
         if self.screen == Screen::Songs {
             if let Some(reply) = self.songs_command(&cmd, &mut fx) {
                 return (reply, fx);
             }
         }
+        if let Some(reply) = self.name_command(&cmd) {
+            return (reply, fx);
+        }
         let reply = match cmd {
             Command::State => Reply::State,
-            Command::Page(_) | Command::Sort => Reply::Err("not-on-songs-screen"),
+            Command::Calibrate | Command::Accept | Command::Cancel if self.calibration_state().is_err() => {
+                Reply::Err("not-on-calibration-screen")
+            }
+            Command::Calibrate => self.calibrate(&mut fx),
+            Command::Accept => self.accept(&mut fx),
+            Command::Cancel => {
+                self.leave_calibration(&mut fx);
+                Reply::Ok
+            }
+            Command::Page(_) | Command::Sort | Command::Search(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")
                 } else {
                     let n = items.len();
-                    self.focus = match d {
-                        Dir::Down => (self.focus + 1) % n,
-                        Dir::Up => (self.focus + n - 1) % n,
-                    };
+                    match d {
+                        Dir::Down => self.focus = (self.focus + 1) % n,
+                        Dir::Up => self.focus = (self.focus + n - 1) % n,
+                        Dir::Left | Dir::Right => return (Reply::Err("no-focus"), fx),
+                    }
                     Reply::Ok
                 }
             }
@@ -237,6 +376,17 @@ impl App {
                     fx.push(Effect::PickFolder);
                     Reply::Ok
                 }
+                (Screen::Settings, Some("calibration")) => {
+                    self.calibration = Phase::Idle;
+                    self.goto(Screen::Calibration, &mut fx);
+                    Reply::Ok
+                }
+                (Screen::Calibration, Some("calibrate" | "retry")) => self.calibrate(&mut fx),
+                (Screen::Calibration, Some("accept")) => self.accept(&mut fx),
+                (Screen::Calibration, Some("cancel")) => {
+                    self.leave_calibration(&mut fx);
+                    Reply::Ok
+                }
                 (Screen::Settings | Screen::Result, Some("back")) => {
                     self.goto(Screen::Menu, &mut fx);
                     Reply::Ok
@@ -258,7 +408,10 @@ impl App {
             Command::Abort => {
                 self.stop(&mut fx);
                 self.songs.cancel();
-                if matches!(self.screen, Screen::Start | Screen::Menu) {
+                if self.screen == Screen::Calibration {
+                    self.leave_calibration(&mut fx);
+                    Reply::Ok
+                } else if matches!(self.screen, Screen::Start | Screen::Menu) {
                     Reply::Ok
                 } else {
                     self.goto(Screen::Menu, &mut fx);
@@ -267,6 +420,9 @@ impl App {
             }
             Command::Quit => {
                 self.stop(&mut fx);
+                if self.calibration == Phase::Running {
+                    fx.push(Effect::StopCalibration);
+                }
                 self.songs.cancel();
                 fx.push(Effect::Quit);
                 Reply::Ok
@@ -294,6 +450,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::control::Search;
 
     fn at_menu() -> App {
         let mut a = App::default();
@@ -346,9 +503,76 @@ mod tests {
         run(&mut a, &[Command::Select, Command::Start]);
         let score = Score { points: 1, pitch_percent: 2, timing_percent: 3, notes: 4 };
         assert_eq!(a.song_ended(), vec![Effect::StopAudio]);
-        assert_eq!(a.show_result(score.clone()), vec![Effect::ScreenChanged(Screen::Result)]);
+        assert_eq!(a.show_result(score.clone(), None), vec![Effect::ScreenChanged(Screen::Result)]);
         assert_eq!((a.screen, a.score.clone()), (Screen::Result, Some(score)));
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
+    }
+
+    fn open_calibration(a: &mut App) {
+        if a.screen == Screen::Menu {
+            run(a, &[Command::Navigate(Dir::Down), Command::Select]);
+        }
+        run(a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
+        assert_eq!(a.screen, Screen::Calibration);
+    }
+
+    #[test]
+    fn calibration_flow_accept_retry_and_cancel() {
+        let mut a = App::default();
+        a.offset_ms = 40.0;
+        open_calibration(&mut a);
+        assert_eq!(a.dispatch(Command::Accept).0, Reply::Err("nothing-to-accept"));
+        assert_eq!(run(&mut a, &[Command::Calibrate]), vec![Effect::StartCalibration]);
+        assert_eq!(a.dispatch(Command::Calibrate).0, Reply::Err("already-running"));
+        assert_eq!(a.items(), ["cancel"]);
+        a.calibration_finished(Phase::Failed("too_few"));
+        assert_eq!(a.items(), ["retry", "cancel"]);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::StartCalibration]); // retry
+        a.calibration_finished(Phase::Proposed { offset_ms: 120.0, spread_ms: 2.0 });
+        assert_eq!(a.items(), ["accept", "retry", "cancel"]);
+        assert_eq!(a.offset_ms, 40.0, "a proposal changes nothing yet");
+        assert_eq!(run(&mut a, &[Command::Cancel]), vec![Effect::ScreenChanged(Screen::Settings)]);
+        assert_eq!((a.offset_ms, a.calibration.clone()), (40.0, Phase::Idle));
+        open_calibration(&mut a);
+        run(&mut a, &[Command::Calibrate]);
+        a.calibration_finished(Phase::Proposed { offset_ms: 120.0, spread_ms: 2.0 });
+        let fx = run(&mut a, &[Command::Accept]);
+        assert_eq!(fx, vec![Effect::SetOffset(120.0), Effect::ScreenChanged(Screen::Settings)]);
+        assert_eq!(a.offset_ms, 120.0);
+    }
+
+    #[test]
+    fn calibration_abort_stops_a_running_run_and_commands_need_the_screen() {
+        let mut a = App::default();
+        assert_eq!(a.dispatch(Command::Calibrate).0, Reply::Err("not-on-calibration-screen"));
+        assert_eq!(a.dispatch(Command::Accept).0, Reply::Err("not-on-calibration-screen"));
+        assert_eq!(a.dispatch(Command::Cancel).0, Reply::Err("not-on-calibration-screen"));
+        open_calibration(&mut a);
+        run(&mut a, &[Command::Calibrate]);
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::StopCalibration, Effect::ScreenChanged(Screen::Settings)]);
+        a.calibration_finished(Phase::Failed("x")); // a late result is ignored
+        assert_eq!(a.calibration, Phase::Idle);
+    }
+
+    #[test]
+    fn a_top_score_asks_for_a_name_before_the_menu_items() {
+        let dir = std::env::temp_dir().join(format!("usn-app-hs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let song = "a".repeat(64);
+        let score = Score { points: 7, pitch_percent: 0, timing_percent: 0, notes: 1 };
+        let mut a = App { highscores: Some(Highscores::open(&dir)), ..App::default() };
+        a.show_result(score.clone(), Some(&song));
+        assert!(a.entering_name() && a.items().is_empty());
+        assert_eq!(run(&mut a, &[Command::Select]), vec![]); // appends "A"
+        run(&mut a, &[Command::Navigate(Dir::Up), Command::Select]); // "done" is one step back
+        assert!(!a.entering_name());
+        assert_eq!(a.highscores.as_ref().unwrap().view(&song)["top"][0]["name"], "A");
+        // cancel skips the entry and stays on the result; a second cancel leaves
+        a.show_result(score, Some(&song));
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![]);
+        assert_eq!((a.screen, a.entering_name()), (Screen::Result, false));
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -423,8 +647,16 @@ mod tests {
         assert_eq!(fx, vec![Effect::SongPicked { id: id.clone(), rep: 1 }]);
         assert_eq!(a.chosen.as_ref().map(|c| c.id.as_str()), Some(id.as_str()));
         assert_eq!(a.dispatch(Command::Page(Dir::Down)).0, Reply::Ok);
+        // cancel closes the keyboard, then clears the search, then leaves the list
+        run(&mut a, &[Command::Search(Search::Keyboard), Command::Select]); // types "a"
+        assert!(a.songs.keyboard_open());
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![]);
+        assert!(!a.songs.keyboard_open() && a.songs.query() == "a");
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![]);
+        assert_eq!((a.songs.query(), a.screen), ("", Screen::Songs));
         assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
         assert_eq!(a.dispatch(Command::Sort).0, Reply::Err("not-on-songs-screen"));
+        assert_eq!(a.dispatch(Command::Search(Search::Erase)).0, Reply::Err("not-on-songs-screen"));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -18,6 +18,18 @@ static func glow_from_name(glow_name: String) -> int:
 	return Glow.REDUCED if glow_name == "reduced" else Glow.FULL
 
 
+# Box of a message that needs attention: dark fill, accent outline and glow (UID-L3).
+static func notice_box() -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = FILL
+	b.border_color = ACCENT
+	b.set_border_width_all(2)
+	b.shadow_color = Color(ACCENT, 0.35)
+	b.shadow_size = 8
+	b.set_content_margin_all(8)
+	return b
+
+
 static func build_theme() -> Theme:
 	var t := Theme.new()
 	t.set_color("font_color", "Label", TEXT)
