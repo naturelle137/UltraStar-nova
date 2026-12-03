@@ -18,7 +18,8 @@ const SongListScene := preload("res://library/songlist.tscn")
 const CalibrationScene := preload("res://settings/calibration.tscn")
 const HighscoreView := preload("res://ui/highscores.gd")
 # controller buttons the engine does not map to the UI actions by default
-const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
+const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_focus_next": JOY_BUTTON_Y,
+	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X}
 const KEY_NAME_HINT := "NAME_HINT"
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
@@ -27,6 +28,8 @@ const KEY_RESULT := "RESULT_TEXT"
 const KEY_CLOCK := "CLOCK_LINE"
 const KEY_SONGS_HINT := "SONGS_HINT"
 const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
+const KEY_SONGS_HINT_SEARCH := "SONGS_HINT_SEARCH"
+const KEY_SONGS_HINT_KEYBOARD := "SONGS_HINT_KEYBOARD"
 
 var app: UsnApp
 var title_label := Label.new()
@@ -53,6 +56,8 @@ func _ready() -> void:
 	for action in PAD_BUTTONS:
 		var button := InputEventJoypadButton.new()
 		button.button_index = PAD_BUTTONS[action]
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
 		InputMap.action_add_event(action, button)
 	var backdrop := ColorRect.new()
 	backdrop.color = Komet.BACKGROUND
@@ -96,11 +101,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")):
 		return
-	# the character wheel is horizontal: left/right turn it like up/down
-	if app.entering_name() and event.is_action_pressed("ui_left"):
-		app.input("navigate", "up")
-	elif app.entering_name() and event.is_action_pressed("ui_right"):
-		app.input("navigate", "down")
+	# typing on the song list searches; this comes first so that space is text, not confirm
+	if app.screen() == "songs" and event is InputEventKey and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
+		if event.keycode == KEY_BACKSPACE:
+			app.input("erase", "")
+			return
+		if event.unicode >= 32 and event.unicode != 127:
+			app.input("type", String.chr(event.unicode))
+			return
+	# the character wheel is horizontal and the on-screen keyboard a grid: both take left/right
+	var sideways: bool = app.entering_name() or (app.screen() == "songs" and app.keyboard_open())
+	if sideways and event.is_action_pressed("ui_left"):
+		app.input("navigate", "left")
+	elif sideways and event.is_action_pressed("ui_right"):
+		app.input("navigate", "right")
 	elif event.is_action_pressed("ui_down"):
 		app.input("navigate", "down")
 	elif event.is_action_pressed("ui_up"):
@@ -111,6 +125,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("page", "up")
 	elif event.is_action_pressed("ui_focus_next"):
 		app.input("sort", "")
+	elif app.screen() == "songs" and event.is_action_pressed("usn_search"):
+		app.input("keyboard", "")
 	elif event.is_action_pressed("ui_cancel"):
 		app.input("abort", "")
 	elif event.is_action_pressed("ui_accept"):
@@ -177,6 +193,7 @@ func _refresh() -> void:
 	var on_songs := screen == "songs"
 	song_list.visible = on_songs
 	if on_songs:
+		song_list.glow = items_box.glow
 		song_list.show_state(JSON.parse_string(app.songs_json()))
 	var on_calibration := screen == "calibration"
 	calibration_view.visible = on_calibration
@@ -189,7 +206,10 @@ func _refresh() -> void:
 	var hint_key: String = SONG_HINT_KEYS[state] if has_song else HINT_KEYS[state]
 	hint_label.text = tr(hint_key) if screen == "play" else ""
 	if on_songs:
-		hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING)
+		if app.keyboard_open():
+			hint_label.text = tr(KEY_SONGS_HINT_KEYBOARD)
+		else:
+			hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING) + "\n" + tr(KEY_SONGS_HINT_SEARCH)
 	if app.entering_name():
 		hint_label.text = tr(KEY_NAME_HINT)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
