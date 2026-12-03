@@ -235,7 +235,6 @@ func _refresh() -> void:
 		n.visible = not highway.visible
 	title_label.visible = title_label.visible and not on_start
 	screen_label.visible = screen_label.visible and not on_start
-	items_box.visible = not on_start
 
 
 func _pick_folder() -> void:
