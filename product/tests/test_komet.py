@@ -77,3 +77,4 @@ def test_song_rows_fit_and_show_translated_reason(probe):
         (loc, res) for loc in ("de", "en") for res in ("1280x800", "1920x1080")
     }
     assert all(f["ok"] and "LIB-AUDIO-MISSING" not in f["reason"] for f in probe["songs"]), probe["songs"]
+    assert all(0 < f["width"] <= f["view"] for f in probe["songs"]), probe["songs"]

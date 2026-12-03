@@ -17,6 +17,7 @@ var entries := PackedStringArray()
 var focus := 0
 var row_height := ROW_HEIGHT
 var gap := GAP
+var min_width := 520.0
 var dimmed := PackedByteArray()
 var suffixes := PackedStringArray()
 var glow := Komet.Glow.FULL:
@@ -28,7 +29,7 @@ var glow := Komet.Glow.FULL:
 func set_entries(texts: PackedStringArray, focused: int) -> void:
 	entries = texts
 	focus = focused
-	custom_minimum_size = Vector2(520, texts.size() * (row_height + gap))
+	custom_minimum_size = Vector2(min_width, texts.size() * (row_height + gap))
 	queue_redraw()
 
 

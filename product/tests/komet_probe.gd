@@ -34,18 +34,22 @@ func _run() -> void:
 	for loc in ["de", "en"]:
 		TranslationServer.set_locale(loc)
 		for res in [Vector2i(1280, 800), Vector2i(1920, 1080)]:
+			root.size = res
 			var scene = load("res://library/songlist.tscn").instantiate()
 			root.add_child(scene)
+			scene.visible = true  # as main.gd does; hidden containers are not laid out
 			var rows := []
 			for i in 10:
 				rows.append({"artist": "A long synthetic artist", "title": "A long synthetic title", "path": "", "valid": i != 3, "reason": "LIB-AUDIO-MISSING", "focus": i == 3})
 			scene.show_state({"status": "ready", "rows": rows, "total": 10, "focus": 3, "sort": "artist", "chosen": null})
 			var list: FocusList = scene.get_node("Rows")
-			list.size = Vector2(res.x * 0.5, list.custom_minimum_size.y)
+			await process_frame  # the containers lay the list out; no size override
 			var ok := list.entries.size() == 10 and list.focus == 3 and list.dimmed[3] == 1 and list.custom_minimum_size.y <= 500
 			for i in 10:
-				ok = ok and list.fits(i)
-			out.songs.append({"locale": loc, "res": "%dx%d" % [res.x, res.y], "ok": ok, "reason": list.suffixes[3]})
+				ok = ok and list.fits(i) and list.fitted_font_size(i) >= 20
+			ok = ok and list.size.x >= list.custom_minimum_size.x and list.size.x <= root.get_visible_rect().size.x
+			out.songs.append({"locale": loc, "res": "%dx%d" % [res.x, res.y], "ok": ok, "reason": list.suffixes[3],
+				"width": list.size.x, "view": root.get_visible_rect().size.x, "font": list.fitted_font_size(3)})
 			scene.free()
 	print("PROBE " + JSON.stringify(out))
 	quit()

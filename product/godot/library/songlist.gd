@@ -23,6 +23,7 @@ const KEY_CHOSEN := "SONGS_CHOSEN"
 func _ready() -> void:
 	rows_box.row_height = 42.0
 	rows_box.gap = 4.0
+	rows_box.min_width = 1100.0  # long artist, title and reason stay readable
 
 
 func show_state(d: Dictionary) -> void:
