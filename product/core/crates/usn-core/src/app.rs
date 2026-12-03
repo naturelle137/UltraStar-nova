@@ -509,6 +509,9 @@ mod tests {
     }
 
     fn open_calibration(a: &mut App) {
+        if a.screen == Screen::Start {
+            run(a, &[Command::Select]);
+        }
         if a.screen == Screen::Menu {
             run(a, &[Command::Navigate(Dir::Down), Command::Select]);
         }
