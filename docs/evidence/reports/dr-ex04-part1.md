@@ -1,15 +1,15 @@
 ---
 id: dr-ex04-part1
-evidence: ML-E2 (DS-SYN, offline + streaming) + indicative ML-E4 (CPU share, hygiene-invalid)
+evidence: ML-E2 (DS-SYN, offline + streaming) + indicative ML-E4 (CPU share; valid RC-SIM runs: ACF 1, YIN 1, MPM 0, pYIN 0 of 3 required)
 wp: WP-M1-43 (DR-EX04 part 1; part 2 = DS-REC-R + pitch-method ADR in M2)
 kpis: TL-K4.S (F: RPA ≥ 0.98 synthetic, `[HYPOTHESIS]`), TL-K3.S, KPI-01.FB (detector part), CPU share; metrics.md 0.6, KPI blocks TL-K4 v1, TL-K3 v1 (usn.metrics stamps)
-tool: experiments/DR-EX04-live-pitch (spike, ADR-0022) + usn.metrics tl_k4s/tl_k3s (WP-M1-42), usn-rcsim (WP-M1-23), usn-audio AT-02 (WP-M1-32)
-host: dev PC (i9-10900K, 20 CPUs, kernel 7.3.4), host execution (M1-R2), CPython 3.13.18, numpy 2.3.4, librosa 1.0.1; no corpus (M1-R1 not needed)
+tool: experiments/DR-EX04-live-pitch (spike, ADR-0022) + usn.metrics tl_k4s/tl_k3s (WP-M1-42), usn-rcsim (WP-M1-23, profile rc-sim/0.1.1-uncalibrated), usn-audio AT-02 (WP-M1-32)
+host: dev PC (i9-10900K, 20 CPUs, kernel 7.3.4; yin CPU run kernel 7.3.5), host execution (M1-R2), CPython 3.13.18, numpy 2.3.4, librosa 1.0.1; no corpus (M1-R1 not needed)
 ---
 
 # DR-EX04 part 1: classical live-pitch methods on DS-SYN
 
-Run records under `$USN_WORK_DIR/runs/` (ids below). 2026-11-30. Lyric-free: DS-SYN tones from synthetic DS-FIX songs, song ids `S1..S11`.
+Run records under `$USN_WORK_DIR/runs/` (ids below). Accuracy runs 2026-11-30, RC-SIM CPU runs 2026-12-02/03. Lyric-free: DS-SYN tones from synthetic DS-FIX songs, song ids `S1..S11`.
 
 ## 1. Verdict
 
@@ -18,8 +18,8 @@ Run records under `$USN_WORK_DIR/runs/` (ids below). 2026-11-30. Lyric-free: DS-
 | Does a classical method reach TL-K4.S F (RPA ≥ 0.98, synthetic) on DS-SYN? | **Yes for YIN and McLeod (MPM) in the clean conditions** (clean-harm, clean-pure, vibrato-80; offline and compensated streaming; point estimates 0.982–0.992); at 20 dB SNR 0.973–0.990 (YIN offline 0.973 and MPM offline 0.979 just miss). The CI lies wholly above 0.98 only for MPM compensated streaming in clean-harm, clean-pure, vibrato-80 and noise-20dB. **No at one octave down (0.955–0.958), one octave up (0.965–0.974) and at 10 dB SNR (0.944–0.951)**: the low-octave and noise loss is voicing recall at note boundaries (RPA inside notes = 1.000, §3.2), the high-octave loss is boundary voicing plus octave errors (1.8–2.6 %). Plain autocorrelation (ACF, 0.42–0.88) and pYIN (0.90–0.97) do not reach F in any condition (pYIN's best is 0.966, high octave). |
 | Octave errors | 0.000 for YIN, MPM, pYIN except at one octave up (YIN 0.018, MPM 0.026 of voiced frames, pYIN 0.026); ACF 0.11–0.33 (the textbook failure of picking the highest ACF peak). Reported separately (§3.2). |
 | Algorithmic delay | Window 2048 samples (42.7 ms): offline needs 21.3 ms look-ahead; streaming frames are stamped at window end, so uncompensated onset error is +27–29 ms and RPA falls to 0.90–0.91. Subtracting the known W/2 gives offline-equivalent accuracy (§3.4). Onset-to-first-correct-frame (KPI-01.FB detector part, no render path): MPM 25.2 ms median, YIN 27.7 ms, ACF 55.6 ms (§3.5). |
-| CPU share | Python/numpy prototype: 1.5 % (YIN) to 2.8–4.7 % (MPM), 9–10 % (pYIN, offline) of one core at 10 ms hop. **No hygiene-valid RC-SIM run was obtained (0 of 38 attempts)**: the host carried other agent jobs (non-scope CPU 13–69 %, limit 10 %). The numbers are indicative only; the acceptance item "CPU share from valid RC-SIM runs" is **not met** (§5). |
-| Candidate ranking for part 2 `[PROPOSAL]` | 1. MPM and YIN (statistically indistinguishable at n = 11 songs except streaming-clean, where MPM leads by 0.7 pt; YIN is the cheaper of the two); 2. pYIN only if a later offline use needs it (no streaming path, 2–6× the CPU, lower RPA, onset recall 0.64–0.85); 3. ACF excluded (octave errors). Neural f0 models stay out: the classical family met F in the headline conditions, and every named neural candidate is eval-only or unverified (technology-candidates.md TCN-05). |
+| CPU share | Python/numpy prototype in RC-SIM LC-1, 10 ms hop, % of one core, CPU time (wall time): hygiene-valid ACF 1.43 (2.69), n = 1; YIN 1.68 (3.17), n = 1; **MPM and pYIN have no valid run**. 3 of 118 recorded attempts (incl. noop baseline) were valid; the host carried other agent jobs (non-scope CPU limit 10 %). The acceptance item "CPU share from valid RC-SIM runs" (three runs per method) is **not met** (§5). |
+| Candidate ranking for part 2 `[PROPOSAL]` | 1. MPM and YIN (statistically indistinguishable at n = 11 songs except streaming-clean, where MPM leads by 0.7 pt; YIN had the lower CPU share in the unscoped evaluation and in the RC-SIM attempt medians, but MPM has no valid RC-SIM run, §5); 2. pYIN only if a later offline use needs it (no streaming path, higher CPU in the unscoped evaluation, lower RPA, onset recall 0.64–0.85); 3. ACF excluded (octave errors). Neural f0 models stay out: the classical family met F in the headline conditions, and every named neural candidate is eval-only or unverified (technology-candidates.md TCN-05). |
 | ML-F2 / ML-C2 | Evidence for ML-F2 on synthetic input only; **no maturity level is credited** (ML-C2 L1/L2 need the product path and DS-REC-R; F is judged at L2). |
 
 ## 2. Method
@@ -108,21 +108,33 @@ Each song (peak-normalised to 0.5, preceded by a click at 0.25 s and 1.0 s of le
 Direct streaming (§3.1, no loopback) gave YIN 0.985 and MPM 0.992 RPA comp, so the loopback path costs about 3 points of RPA at identical detector settings; ranking, octave errors (0.000), detector latency (25.9–27.9 ms) and the onset bias after compensation (+6–8 ms) are unchanged. The loss is **not explained**: the offset estimate is per capture and quantised in PipeWire steps (21.3 ms; spread 42.7 ms in run b), so a sub-quantum offset error or drift between the click at the start and the song later in the capture is the leading `[HYPOTHESIS]`; capture-discontinuity checks (`usn-audio discontinuity`) were not run on these captures. Offsets that move by whole quanta between captures are the reason the product needs per-session latency calibration (KPI-01.RTL, AT-02 gives the software path only).
 
 
-## 5. CPU share in RC-SIM LC-1 (indicative, not valid)
+## 5. CPU share in RC-SIM LC-1 (incomplete: 3 valid runs per method required)
 
-Workload: stream 120 s of clean-harm DS-SYN through the candidate (10 ms hop, one thread, `OMP/OPENBLAS/MKL/NUMBA_NUM_THREADS=1`), inside `usn-rcsim run --lc LC-1` (PID-in-scope, CPUs 2–5, quota 200 %, SCHED_IDLE ballast). CPU share = process CPU seconds of the detection loop (`time.process_time()`, excludes interpreter start and imports) per audio second, in % of one core. `noop` = same block loop without detection (0.0 %). The scope's own `cpu_usage_s` counts the ballast spin and is not used.
+Workload: stream 120 s of clean-harm DS-SYN through the candidate (10 ms hop, one thread, `OMP/OPENBLAS/MKL/NUMBA_NUM_THREADS=1`; pYIN offline), inside `usn-rcsim run --lc LC-1` (profile rc-sim/0.1.1-uncalibrated: PID-in-scope, CPUs 2–5, quota 200 %, demand-aware SCHED_IDLE ballast). *CPU share* = process CPU seconds of the detection loop (`time.process_time()`, excludes interpreter start and imports) per audio second, in % of one core. *Wall share* = loop wall time per audio second; unlike CPU time it includes the time the scope is throttled, so it is the figure that reflects the profile's slowdown ([rc-sim-v0.1.1-ballast](rc-sim-v0.1.1-ballast.md)). `noop` = same block loop without detection. The scope's own `cpu_usage_s` counts the ballast spin and is not used.
 
-| Method | attempts | valid | CPU share, % of one core (min / median / max) | non-scope CPU, host % (limit 10) | on scope CPUs % | violations |
-|---|---|---|---|---|---|---|
-| acf (stream) | 3 | 0 | 1.93 / 2.15 / 2.52 | 38.8–65.3 | 55.5–69.0 | 0 |
-| yin (stream) | 7 | 0 | 1.52 / 1.57 / 2.69 | 13.6–64.8 | 26.5–65.4 | 0 |
-| mpm (stream) | 7 | 0 | 2.65 / 2.84 / 4.68 | 12.5–61.9 | 25.7–57.6 | 0 |
-| pyin (offline, librosa) | 3 | 0 | 9.12 / 9.18 / 10.17 | 53.2–68.8 | 55.5–65.8 | 0 |
-| noop | 18 | 0 | 0.0 | 13.3–31.7 | 26.0–47.4 | 0 |
+### 5.1 Hygiene-valid runs
 
-Attempt logs (`$USN_WORK_DIR/dr-ex04-cpu-attempts*.jsonl`, every attempt incl. invalid ones) carry run ids `dr-ex04-cpu-{noop,acf,yin,mpm,pyin}-N` and `dr-ex04-cpu-final-*`. Cause of invalidity: `hygiene` (host non-scope CPU, other agent jobs and, in the earlier attempts, my own concurrent AT-02 and evaluation runs), not PID-in-scope (no violation in any attempt) and not host-runnability. The spread between batches (YIN 1.5–1.6 vs 2.1–2.7 %; MPM 2.7–2.8 vs 4.1–4.7 %) is the effect of the loaded host on a shared core and shows the numbers are not stable enough to rank YIN against MPM by CPU; the ordering YIN < MPM < pYIN held in every batch. RC-SIM v0.1 is uncalibrated and KPI-11 (d) fails its F (rc-sim-v0.1-sanity), so even valid runs would be indicative until WP-M1-25 L2.
+| Run id | Method | CPU share % | wall share % | non-scope CPU host / group % (limit 10) | violations |
+|---|---|---|---|---|---|
+| `dr-ex04-cpu-v1-acf-113` | acf (stream) | 1.43 | 2.69 | 1.7 / 8.8 | 0 |
+| `dr-ex04-cpu-v1-yin-202` | yin (stream) | 1.68 | 3.17 | 1.5 / 3.0 | 0 |
+| `dr-ex04-cpu-v1-noop-115` | noop (baseline) | 0.002 | 0.002 | 8.6 / 3.0 | 0 |
 
-Assessment `[PROPOSAL]`: a numpy prototype at 10 ms hop costs under 5 % of one core for YIN/MPM, so CPU share does not stop the classical family at LC-1 (stop criterion: "CPU share prevents LC-1 F"); this is **provisional** until a hygiene-valid RC-SIM repeat exists and a native/product-stack implementation is measured. Unscoped Python CPU per audio second over the whole evaluation (not RC-SIM): ACF 1.4 %, YIN 1.7 %, MPM 2.8 %, pYIN 4.7 % (clean-harm, tracking only, whole-evaluation run).
+Valid runs per method against the required 3: ACF 1, YIN 1, MPM 0, pYIN 0.
+
+### 5.2 All attempts, valid and invalid (invalid values are not evidence)
+
+| Method | attempts | valid | CPU share % (min / median / max) | wall share % (min / median / max) | non-scope CPU, host % (min–max) |
+|---|---|---|---|---|---|
+| acf (stream) | 23 | 1 | 1.43 / 2.37 / 2.53 | 2.13 / 2.69 / 3.82 | 1.7–90.0 |
+| yin (stream) | 25 | 1 | 1.68 / 2.71 / 3.01 | 2.59 / 3.08 / 3.91 | 1.5–88.9 |
+| mpm (stream) | 24 | 0 | 3.08 / 5.21 / 5.80 | 5.14 / 5.80 / 7.69 | 6.5–88.9 |
+| pyin (offline, librosa) | 23 | 0 | 4.13 / 9.83 / 18.63 | 7.27 / 15.31 / 20.34 | 6.9–89.3 |
+| noop | 23 | 1 | 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.01 | 8.6–94.6 |
+
+Every recorded attempt is in `dr-ex04-part1.json` (`cpu_runs_rcsim_lc1`). No attempt had a scope violation; validity needs host and group non-scope CPU both within 10 %. Retry method: a first loop started attempts back to back; a second loop (from run number 201) started one only after the whole-host busy share over 2 s was at most 8 %, and in about 4 h that condition triggered 2 attempts. The pre-check selects when to try; validity is still decided by the RC-SIM hygiene check alone. The yin run is at harness commit 61513fe, the acf and noop runs at ec3c97d (no change under `tools/` or the experiment between them).
+
+Assessment `[PROPOSAL]`: ACF and YIN cost under 4 % of one core even as wall share in a numpy prototype, and no attempt of MPM exceeded 7.7 % wall share, so nothing indicates that CPU share stops the classical family at LC-1 (stop criterion: "CPU share prevents LC-1 F"). This stays **provisional**: n = 1 for ACF and YIN, none valid for MPM and pYIN, RC-SIM is uncalibrated (f_core `[HYPOTHESIS]`, indicative until WP-M1-25 L2), and a native/product-stack implementation is unmeasured. No CPU ranking between YIN and MPM is claimed. Unscoped Python CPU per audio second over the whole evaluation (not RC-SIM): ACF 1.4 %, YIN 1.7 %, MPM 2.8 %, pYIN 4.7 % (clean-harm, tracking only).
 
 ## 6. Limits, validity, residual bias (R-07)
 
@@ -130,7 +142,7 @@ Assessment `[PROPOSAL]`: a numpy prototype at 10 ms hop costs under 5 % of one c
 - **Reference.** Exact synthesiser f0 per 10 ms; note boundaries are hard steps (a voice glides), which inflates boundary errors for all methods equally. RPA interior is a diagnostic, not a KPI.
 - **n = 11 songs, 4–9 s each**, from synthetic DS-FIX melodies (narrow pitch range before transposition: MIDI 56–64); song-level CIs are wide for YIN/MPM differences and pYIN (few songs dominate). No paired comparison between MPM and YIN was run; the ranking between them is not statistically supported except in the cells named in §1.
 - **Parameters fixed a priori** (no tuning iteration was run: the first full run met F in the headline cells, so ADR-0013 "two iterations below noise" did not trigger). Thresholds (YIN 0.15/0.2, MPM 0.93/0.8, ACF 0.5, RMS gate −60 dBFS) and the shared onset rule are `[PROPOSAL]`; part 2 should tune on DS-REC-R dev data only.
-- **CPU** invalid (§5). **AT-02 loopback** offset resolution = PipeWire quantum (1024 samples, 21.3 ms steps).
+- **CPU** incomplete (§5): one valid run each for ACF and YIN, none for MPM and pYIN. **AT-02 loopback** offset resolution = PipeWire quantum (1024 samples, 21.3 ms steps).
 - **Not run.** aubio 0.4.9 (GPL-3.0, admissible per ADR-0001): `uv run --with aubio` failed to build against numpy 2.3.4 / CPython 3.13 (C extension `ufuncs.c` compile error); not retried with a system package because host uv only (ADR-0021). Neural f0 (CREPE, torchcrepe, PESTO, SwiftF0): eval-only because of research-only/NC training data (technology-candidates.md TCN-05), not needed because the classical family met F in the headline conditions; FCPE and SPICE unverified; RMVPE excluded (no licence). The WP's stop rule (CPU share prevents LC-1 F → small neural f0) was not triggered.
 - **Register (ADR-0027).** No new register row is required: used items are own code (EUPL-1.2), numpy (BSD-3-Clause) and librosa (ISC) as dev/eval tooling whose output enters evidence (ADR-0027 (e) covers only strong copyleft/NC/unknown), per-call `uv --with` packages outside `uv.lock`; no weights, no corpus audio, no media committed. aubio (GPL-3.0) was not used, so no row. A product adoption of any candidate needs its row at DR-AD02.
 - **Maturity.** No level credited (GOV-V2). This report is ML-E2 tooling evidence on DS-SYN for ML-F2; ML-C2 L1 needs the product's live contour, L2 needs DS-REC-R and the method ADR.
@@ -139,9 +151,9 @@ Assessment `[PROPOSAL]`: a numpy prototype at 10 ms hop costs under 5 % of one c
 
 1. Re-run `dr_ex04.py eval` with the DS-REC-R reference tracker output as truth; same candidates, same parameters first, then one tuning iteration on dev data.
 2. Add the two near-ties MPM and YIN to a paired per-song comparison (KPI-G07) and, for voicing at boundaries, test a hangover/lookahead hysteresis (voicing recall is the only gap to F).
-3. Repeat the RC-SIM CPU workload in a hygiene-valid window (`usn-rcsim run --lc LC-1 -- … dr_ex04.py cpu --method yin|mpm`), and a native implementation once the stack (DR-AD01) is fixed.
+3. Complete the RC-SIM CPU workload to three hygiene-valid runs per method on an otherwise idle host (WP-M1-43, `usn-rcsim run --lc LC-1 -- … dr_ex04.py cpu --method yin|mpm|acf|pyin --audio-s 120`: ACF 2, YIN 2, MPM 3, pYIN 3 missing); measure a native implementation once the stack (DR-AD01) is fixed.
 4. Streaming path through the product's real capture (AT-02 with the product binary) to replace the harness's post-hoc analysis of the loopback capture.
 
 ## 8. Reproduce
 
-`experiments/DR-EX04-live-pitch/README.md`. Run ids: `dr-ex04-p1-eval-b` (offline + streaming, 77 performances × 10 candidate variants), `dr-ex04-p1-at02-a`, `dr-ex04-p1-at02-b` (AT-02), `dr-ex04-cpu-*` (RC-SIM attempts). The aggregated machine-readable results are in `dr-ex04-part1.json` next to this file (no per-song truth, audio or text).
+`experiments/DR-EX04-live-pitch/README.md`. Run ids: `dr-ex04-p1-eval-b` (offline + streaming, 77 performances × 10 candidate variants), `dr-ex04-p1-at02-a`, `dr-ex04-p1-at02-b` (AT-02), `dr-ex04-cpu-v1-*` (RC-SIM attempts). The aggregated machine-readable results are in `dr-ex04-part1.json` next to this file (no per-song truth, audio or text).
