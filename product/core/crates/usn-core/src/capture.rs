@@ -122,18 +122,23 @@ pub struct Live {
     rate: u32,
     shift_s: f64,
     frames: Vec<Frame>,
+    /// Samples discarded during the running pause, and samples still to skip after it.
+    discarded: u64,
+    skip: u64,
 }
 
 impl Live {
     /// `origin_song_s`: song time of capture sample 0; `latency_s`: input latency to compensate.
     pub fn new(rate: u32, origin_song_s: f64, latency_s: f64) -> Result<Self, String> {
-        Ok(Self { det: Detector::new(rate)?, rate, shift_s: origin_song_s - latency_s, frames: Vec::new() })
+        Ok(Self { det: Detector::new(rate)?, rate, shift_s: origin_song_s - latency_s, frames: Vec::new(), discarded: 0, skip: 0 })
     }
 
     /// Feed mono samples; returns the new frames (also kept for the log).
     pub fn push(&mut self, samples: &[f32]) -> &[Frame] {
         let from = self.frames.len();
-        self.det.push(samples);
+        let n = self.skip.min(samples.len() as u64);
+        self.skip -= n;
+        self.det.push(&samples[n as usize..]);
         while let Some(mut f) = self.det.pull() {
             f.t_s += self.shift_s;
             self.frames.push(f);
@@ -149,6 +154,21 @@ impl Live {
 
     pub fn frames(&self) -> &[Frame] {
         &self.frames
+    }
+
+    /// A device capture keeps delivering while the song is paused: `samples` are dropped.
+    pub fn discard(&mut self, samples: u64) {
+        self.discarded += samples;
+    }
+
+    /// The song stood still for `paused_s`: exactly that much of the capture must be missing so
+    /// that frames stay in song time. What was discarded too much comes back as silence, what
+    /// is still missing is skipped from the next samples.
+    pub fn resume(&mut self, paused_s: f64) -> &[Frame] {
+        let paused = (paused_s.max(0.0) * f64::from(self.rate)).round() as u64;
+        let discarded = std::mem::take(&mut self.discarded);
+        self.skip = paused.saturating_sub(discarded);
+        self.gap(discarded.saturating_sub(paused))
     }
 
     /// The frame log: DR-IF07 stream JSON (`usn.pitch-frames/0`) of every frame so far. With song
@@ -325,6 +345,28 @@ mod tests {
         assert_eq!(l.gap(24_000).len(), 25); // 0.5 s of silence = 25 frames, all unvoiced
         assert!(l.frames().iter().all(|f| !f.voiced));
         assert!(l.gap(u64::MAX).len() <= 50);
+    }
+
+    #[test]
+    fn a_pause_leaves_exactly_its_length_out_of_the_capture() {
+        let x = sine(48_000, 220.0, 1.0);
+        let offline = usn_pitch::analyze(&x, 48_000).unwrap();
+        // 0.25 s pause in the middle; the render thread discarded less, then more, than that
+        for discarded in [9_000usize, 15_000] {
+            let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
+            l.push(&x[..24_000]);
+            l.discard(discarded as u64);
+            let silence = l.resume(0.25).len();
+            if discarded < 12_000 {
+                assert_eq!(silence, 0);
+                l.push(&vec![0.9; 12_000 - discarded]); // the rest of the pause: skipped
+                l.push(&x[24_000..]);
+                assert_eq!(l.frames(), &offline[..]);
+            } else {
+                l.push(&x[24_000 + (discarded - 12_000)..]); // 3000 samples too many are silence
+                assert_eq!(l.frames().len(), offline.len());
+            }
+        }
     }
 
     #[test]

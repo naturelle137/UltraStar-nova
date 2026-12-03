@@ -29,6 +29,27 @@ impl State {
             State::Result => "RESULT",
         }
     }
+
+    /// The session ended (LIST or RESULT): no command changes it any more.
+    pub fn ended(self) -> bool {
+        matches!(self, State::List | State::Result)
+    }
+
+    /// The transition table, shared by [`Session`] and the product app (whose song time is the
+    /// audio clock, DR-AP03): the next state, or the rejection code that changes nothing.
+    pub fn apply(self, cmd: Command) -> Result<State, &'static str> {
+        Ok(match (self, cmd) {
+            (State::List, _) => return Err("SESSION_ABORTED"),
+            (State::Result, _) => return Err("SESSION_FINISHED"),
+            (State::Paused, Command::Pause) => return Err("ALREADY_PAUSED"),
+            (State::Paused, Command::Finish) => return Err("PAUSED_NO_FINISH"),
+            (State::Playing, Command::Resume) => return Err("NOT_PAUSED"),
+            (_, Command::Pause) => State::Paused,
+            (_, Command::Resume | Command::Restart) => State::Playing,
+            (_, Command::Abort) => State::List,
+            (_, Command::Finish) => State::Result,
+        })
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -192,24 +213,20 @@ impl Session {
         if let Some(r) = self.closed() {
             return Ok(r);
         }
+        let next = match self.state.apply(cmd) {
+            Ok(next) => next,
+            Err(code) => return Ok(self.reply(false, code)),
+        };
         match cmd {
-            Command::Pause if self.state == State::Paused => return Ok(self.reply(false, "ALREADY_PAUSED")),
-            Command::Pause => self.state = State::Paused,
-            Command::Resume if self.state != State::Paused => return Ok(self.reply(false, "NOT_PAUSED")),
-            Command::Resume => self.state = State::Playing,
             Command::Restart => {
-                self.state = State::Playing;
                 self.song_ms = 0;
                 self.accepted.clear();
                 self.dropped = 0;
             }
-            Command::Abort => self.state = State::List,
-            Command::Finish if self.state == State::Paused => return Ok(self.reply(false, "PAUSED_NO_FINISH")),
-            Command::Finish => {
-                self.result = Some(self.score()?);
-                self.state = State::Result;
-            }
+            Command::Finish => self.result = Some(self.score()?),
+            _ => {}
         }
+        self.state = next;
         self.emit(cmd.name());
         Ok(self.reply(true, "OK"))
     }

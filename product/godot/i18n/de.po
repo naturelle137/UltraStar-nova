@@ -46,7 +46,7 @@ msgid "HINT_PLAY_IDLE"
 msgstr "Bestätigen startet den Ton, Abbrechen führt zurück."
 
 msgid "HINT_PLAY_RUNNING"
-msgstr "Der Ton läuft; die Uhr kommt aus dem Audio-Ausgang."
+msgstr "Der Ton läuft; die Uhr kommt aus dem Audio-Ausgang. Abbrechen oder Start pausiert."
 
 msgid "SCREEN_RESULT"
 msgstr "Ergebnis"
@@ -67,7 +67,7 @@ msgid "HINT_SONG_IDLE"
 msgstr "Bestätigen startet den Song, Abbrechen geht zurück."
 
 msgid "HINT_SONG_RUNNING"
-msgstr "Der Song läuft; die Uhr kommt vom Audio-Ausgang."
+msgstr "Der Song läuft; die Uhr kommt vom Audio-Ausgang. Abbrechen oder Start pausiert."
 
 msgid "HINT_SONG_ERROR"
 msgstr "Der Song konnte nicht geladen werden."
@@ -347,3 +347,18 @@ msgstr "Richtungen wählen eine Taste, Bestätigen drückt sie, Abbrechen schlie
 
 msgid "SONGS_REFUSED"
 msgstr "%s kann nicht gespielt werden: %s"
+
+msgid "PAUSE_TITLE"
+msgstr "Pause"
+
+msgid "ITEM_RESUME"
+msgstr "Weitersingen"
+
+msgid "ITEM_RESTART"
+msgstr "Von vorn beginnen"
+
+msgid "ITEM_ABORT"
+msgstr "Song abbrechen"
+
+msgid "PAUSE_HINT"
+msgstr "Auf/Ab wählt, Bestätigen übernimmt, Zurück singt weiter."

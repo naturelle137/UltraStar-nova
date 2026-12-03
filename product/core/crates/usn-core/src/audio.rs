@@ -75,7 +75,11 @@ pub fn start_null(clock: Arc<AudioClock>) -> Driver {
             } else if now - due > 2 * period.as_nanos() as u64 {
                 clock.report_xrun();
             }
-            clock.advance(NULL_CHUNK, monotonic_ns());
+            if clock.paused() {
+                clock.hold();
+            } else {
+                clock.advance(NULL_CHUNK, monotonic_ns());
+            }
         }
     });
     Driver {
@@ -133,6 +137,13 @@ pub fn start_device(clock: Arc<AudioClock>, song: Option<Arc<crate::wav::Pcm>>) 
             move |out: &mut [f32], _| {
                 let now = monotonic_ns();
                 let frames = (out.len() / channels) as u64;
+                if c.paused() {
+                    // silence; neither the source position nor the clock moves
+                    out.fill(0.0);
+                    last = Some((now, frames));
+                    c.hold();
+                    return;
+                }
                 match &song {
                     Some(pcm) => pcm.fill(pos, out, channels),
                     None => tone.fill(out, channels),
