@@ -16,6 +16,7 @@ use usn_core::capture::{Frame, Live, Replay};
 use usn_core::clock::{AudioClock, Reading};
 use usn_core::control::{self, Command, Dir};
 use usn_core::eventlog::{Event, EventLog, Source};
+use usn_core::highscore::Highscores;
 use usn_core::measure::{Recorder, Sample};
 use usn_core::platform::{self, monotonic_ms, monotonic_ns};
 use usn_core::prefs::Prefs;
@@ -312,6 +313,20 @@ impl UsnApp {
             }
         }
         self.flush_prefs_events();
+        self.flush_highscore_events();
+    }
+
+    /// Highscore store problems become readiness events (`highscores.*`).
+    fn flush_highscore_events(&mut self) {
+        let events = self.app.highscores.as_mut().map(|h| std::mem::take(&mut h.events)).unwrap_or_default();
+        for state in events {
+            self.emit(Event::Readiness { state });
+        }
+    }
+
+    /// Top list and name entry of the loaded song.
+    fn highscores_value(&self) -> Option<Value> {
+        Some(self.app.highscores.as_ref()?.view(&self.song.as_ref()?.song.key))
     }
 
     /// Preference problems become readiness events (`prefs.*`); nothing else leaves the module.
@@ -353,13 +368,14 @@ impl UsnApp {
         json!({
             "schema": "usn.state/0",
             "screen": self.app.screen.id(),
-            "focus": self.app.screen.items().get(self.app.focus).copied(),
+            "focus": self.app.items().get(self.app.focus).copied(),
             "locale": self.app.locale,
             "folder": self.app.folder,
             "playing": self.app.playing,
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
             "song_error": self.song_error,
             "score": self.score_value(),
+            "highscores": self.highscores_value(),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
             "frames": self.frames,
@@ -463,7 +479,9 @@ impl UsnApp {
             self.app.scan_delay = std::time::Duration::from_millis(ms);
         }
         self.prefs = Some(prefs);
+        self.app.highscores = Some(Highscores::open(&dir));
         self.flush_prefs_events();
+        self.flush_highscore_events();
         self.emit(Event::Readiness { state: "screen.menu".into() });
     }
 
@@ -571,8 +589,9 @@ impl UsnApp {
                 self.emit(Event::Readiness { state: "song.end".into() });
                 let fx = self.app.song_ended();
                 self.run_effects(fx);
-                let notes = self.song.as_ref().map(|l| l.song.notes.as_slice()).unwrap_or_default();
-                let fx = self.app.show_result(score::naive(notes, &self.performance));
+                let song = self.song.as_ref().map(|l| &l.song);
+                let result = score::naive(song.map(|s| s.notes.as_slice()).unwrap_or_default(), &self.performance);
+                let fx = self.app.show_result(result, song.map(|s| s.key.as_str()));
                 self.run_effects(fx);
             }
         }
@@ -597,6 +616,18 @@ impl UsnApp {
         self.score_value().map_or_else(GString::new, |v| v.to_string().as_str().into())
     }
 
+    /// Top list and name entry of the loaded song as JSON (see `usn_core::highscore`); empty
+    /// without a song.
+    #[func]
+    fn highscores_json(&self) -> GString {
+        self.highscores_value().map_or_else(GString::new, |v| v.to_string().as_str().into())
+    }
+
+    #[func]
+    fn entering_name(&self) -> bool {
+        self.app.entering_name()
+    }
+
     /// Effects for the scene: `locale:<id>`, `pick-folder` and `quit`.
     #[func]
     fn take_effects(&mut self) -> PackedStringArray {
@@ -616,7 +647,7 @@ impl UsnApp {
 
     #[func]
     fn items(&self) -> PackedStringArray {
-        self.app.screen.items().iter().map(|s| GString::from(*s)).collect()
+        self.app.items().iter().map(|s| GString::from(*s)).collect()
     }
 
     #[func]

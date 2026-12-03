@@ -95,6 +95,16 @@ fn track_json(frames: &[usn_pitch::Frame]) -> String {
     format!("{{\"schema\":\"usn.pitch-track/0\",\"frames\":[{}]}}", rows.join(","))
 }
 
+/// Highscore key of a song file: its SHA-256; for one voice of a duet (`usn.duetloop` A-2) the
+/// hash of file hash and voice id, so the lists of two voices never mix.
+pub fn highscore_key(txt: &[u8], duet_voice: Option<&str>) -> String {
+    let hash = sha256::hex(txt);
+    match duet_voice {
+        Some(v) => sha256::hex(format!("[\"usn.duetloop/0\", \"{hash}\", {}]", quote(v)).as_bytes()),
+        None => hash,
+    }
+}
+
 /// Voice ids of the model and whether the voice has a pitched (normal/golden) note.
 fn voices_of(model: &str) -> Vec<(String, bool)> {
     let Ok(j) = json::parse(model) else { return Vec::new() };
@@ -163,12 +173,7 @@ pub fn run(req: &Request) -> Record {
         let audio = entry.reasons.iter().any(|r| r == "LIB-AUDIO-MISSING" || r == "LIB-AUDIO-EMPTY");
         return fail(if audio { "MISSING_AUDIO" } else { "INVALID_SONG" }, entry.reasons.join(","), &sf);
     }
-    let txt_hash = sha256::hex(&bytes);
-    let song_hash = if duet {
-        sha256::hex(format!("[\"usn.duetloop/0\", \"{txt_hash}\", {}]", quote(&chosen)).as_bytes())
-    } else {
-        txt_hash
-    };
+    let song_hash = highscore_key(&bytes, duet.then_some(chosen.as_str()));
     let mut rec = vf(&Some(chosen.clone()));
     rec.extend([("song_hash", quote(&song_hash)), ("player", quote(&req.player))]);
 

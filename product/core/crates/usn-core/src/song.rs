@@ -12,6 +12,8 @@ use usn_codec::Status;
 #[derive(Debug, Clone)]
 pub struct Song {
     model: String,
+    /// Highscore key of this file and the sung voice (`usn_loop::highscore_key`).
+    pub key: String,
     /// `media.audio` of the model (path relative to the `.txt`).
     pub audio: String,
     /// Per line of the voice: start time (s) of each note, document order.
@@ -47,7 +49,13 @@ impl Song {
             Some(Json::Str(s)) => s.clone(),
             _ => return Err("model-invalid".into()),
         };
-        let voice = arr(parsed.get("voices")).first().ok_or("model-invalid")?;
+        let voices = arr(parsed.get("voices"));
+        let voice = voices.first().ok_or("model-invalid")?;
+        let duet_voice = match voice.get("id") {
+            Some(Json::Str(id)) if voices.len() > 1 => Some(id.as_str()),
+            _ => None,
+        };
+        let key = usn_loop::highscore_key(bytes, duet_voice);
         let lines = arr(voice.get("lines"))
             .iter()
             .map(|l| {
@@ -72,7 +80,7 @@ impl Song {
                 Some(score::Note { start_s: num(n, "start_s")?, duration_s: num(n, "duration_s")?, pitch: num(n, "pitch")?, kind })
             })
             .collect();
-        Ok(Song { model, audio, lines, notes })
+        Ok(Song { model, key, audio, lines, notes })
     }
 
     pub fn note_count(&self) -> usize {
@@ -101,6 +109,10 @@ mod tests {
     fn reads_notes_through_the_model_and_frames_from_it() {
         let s = Song::from_txt(TXT.as_bytes()).unwrap();
         assert_eq!(s.audio, "x.wav");
+        assert_eq!(s.key, usn_loop::sha256::hex(TXT.as_bytes()));
+        let duet = TXT.replace(": 0 4 0 ba", "P1\n: 0 4 0 ba").replace("E\n", "P2\n: 0 4 0 du\nE\n");
+        let d = Song::from_txt(duet.as_bytes()).unwrap();
+        assert!(d.key.len() == 64 && d.key != usn_loop::sha256::hex(duet.as_bytes()), "per voice");
         assert_eq!((s.lines.len(), s.note_count()), (2, 3));
         assert_eq!(s.notes.len(), 3);
         assert_eq!((s.notes[2].pitch, s.notes[2].kind.as_str()), (58.0, "normal"));

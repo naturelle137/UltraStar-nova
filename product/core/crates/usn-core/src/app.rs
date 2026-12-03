@@ -5,6 +5,7 @@
 //! the translation catalogues (DR-IF15).
 
 use crate::control::{Command, Dir};
+use crate::highscore::Highscores;
 use crate::score::Score;
 use crate::songlist::{Chosen, SongList};
 use std::time::Duration;
@@ -79,6 +80,8 @@ pub struct App {
     pub chosen: Option<Chosen>,
     /// Score of the song just sung (result screen).
     pub score: Option<Score>,
+    /// Persistent highscores; none without a settings data directory.
+    pub highscores: Option<Highscores>,
     /// Delay before a library scan starts (test hook for slow disks).
     pub scan_delay: Duration,
 }
@@ -95,6 +98,7 @@ impl Default for App {
             songs: SongList::default(),
             chosen: None,
             score: None,
+            highscores: None,
             scan_delay: Duration::ZERO,
         }
     }
@@ -107,7 +111,24 @@ impl App {
         Self { locale, folder: folder.map(String::from), ..Self::default() }
     }
 
+    /// The name entry of the result screen is open: it takes up, down, confirm and cancel.
+    pub fn entering_name(&self) -> bool {
+        self.screen == Screen::Result && self.highscores.as_ref().is_some_and(Highscores::entering)
+    }
+
+    /// Menu items of the current screen; none while a name is entered.
+    pub fn items(&self) -> &'static [&'static str] {
+        if self.entering_name() {
+            &[]
+        } else {
+            self.screen.items()
+        }
+    }
+
     fn goto(&mut self, s: Screen, fx: &mut Vec<Effect>) {
+        if let Some(h) = self.highscores.as_mut() {
+            h.leave();
+        }
         self.screen = s;
         self.focus = 0;
         fx.push(Effect::ScreenChanged(s));
@@ -127,11 +148,15 @@ impl App {
         fx
     }
 
-    /// The sung song is scored: show the result.
-    pub fn show_result(&mut self, score: Score) -> Vec<Effect> {
+    /// The sung song is scored: show the result and, for a top-list score, ask for the name.
+    /// `song` is the highscore key of the sung song and voice.
+    pub fn show_result(&mut self, score: Score, song: Option<&str>) -> Vec<Effect> {
         let mut fx = Vec::new();
-        self.score = Some(score);
         self.goto(Screen::Result, &mut fx);
+        if let (Some(h), Some(song)) = (self.highscores.as_mut(), song) {
+            h.offer(song, &score);
+        }
+        self.score = Some(score);
         fx
     }
 
@@ -163,6 +188,21 @@ impl App {
         Some(if moved { Reply::Ok } else { Reply::Err("no-focus") })
     }
 
+    /// While a name is entered, up/down turn the wheel, confirm applies and cancel skips.
+    fn name_command(&mut self, cmd: &Command) -> Option<Reply> {
+        if !self.entering_name() {
+            return None;
+        }
+        let h = self.highscores.as_mut()?;
+        match cmd {
+            Command::Navigate(d) => h.turn(*d == Dir::Down),
+            Command::Select => return Some(h.confirm().map_or_else(Reply::Err, |()| Reply::Ok)),
+            Command::Abort => h.leave(),
+            _ => return None,
+        }
+        Some(Reply::Ok)
+    }
+
     pub fn dispatch(&mut self, cmd: Command) -> (Reply, Vec<Effect>) {
         let mut fx = Vec::new();
         let items = self.screen.items();
@@ -170,6 +210,9 @@ impl App {
             if let Some(reply) = self.songs_command(&cmd, &mut fx) {
                 return (reply, fx);
             }
+        }
+        if let Some(reply) = self.name_command(&cmd) {
+            return (reply, fx);
         }
         let reply = match cmd {
             Command::State => Reply::State,
@@ -303,9 +346,30 @@ mod tests {
         run(&mut a, &[Command::Select, Command::Start]);
         let score = Score { points: 1, pitch_percent: 2, timing_percent: 3, notes: 4 };
         assert_eq!(a.song_ended(), vec![Effect::StopAudio]);
-        assert_eq!(a.show_result(score.clone()), vec![Effect::ScreenChanged(Screen::Result)]);
+        assert_eq!(a.show_result(score.clone(), None), vec![Effect::ScreenChanged(Screen::Result)]);
         assert_eq!((a.screen, a.score.clone()), (Screen::Result, Some(score)));
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
+    }
+
+    #[test]
+    fn a_top_score_asks_for_a_name_before_the_menu_items() {
+        let dir = std::env::temp_dir().join(format!("usn-app-hs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let song = "a".repeat(64);
+        let score = Score { points: 7, pitch_percent: 0, timing_percent: 0, notes: 1 };
+        let mut a = App { highscores: Some(Highscores::open(&dir)), ..App::default() };
+        a.show_result(score.clone(), Some(&song));
+        assert!(a.entering_name() && a.items().is_empty());
+        assert_eq!(run(&mut a, &[Command::Select]), vec![]); // appends "A"
+        run(&mut a, &[Command::Navigate(Dir::Up), Command::Select]); // "done" is one step back
+        assert!(!a.entering_name());
+        assert_eq!(a.highscores.as_ref().unwrap().view(&song)["top"][0]["name"], "A");
+        // cancel skips the entry and stays on the result; a second cancel leaves
+        a.show_result(score, Some(&song));
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![]);
+        assert_eq!((a.screen, a.entering_name()), (Screen::Result, false));
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
