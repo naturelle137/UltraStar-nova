@@ -218,3 +218,36 @@ msgstr "Eine Verknüpfung führt im Kreis."
 
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "Eine kreisende Verknüpfung wurde übersprungen."
+
+msgid "HS_TITLE"
+msgstr "Bestenliste"
+
+msgid "HS_EMPTY"
+msgstr "Noch kein Eintrag."
+
+msgid "HS_UNAVAILABLE"
+msgstr "Die Bestenliste ist nicht verfügbar."
+
+msgid "HS_NOTICE_REPLACED"
+msgstr "Die Bestenliste war beschädigt. Eine Kopie wurde aufbewahrt, die Liste beginnt neu."
+
+msgid "HS_NOTICE_UNAVAILABLE"
+msgstr "Die Bestenliste ist beschädigt und kann nicht ersetzt werden."
+
+msgid "HS_NOTICE_WRITE_FAILED"
+msgstr "Speichern fehlgeschlagen. Noch einmal bestätigen oder mit Zurück überspringen."
+
+msgid "NAME_PROMPT"
+msgstr "Neuer Highscore! Gib deinen Namen ein."
+
+msgid "NAME_DEL"
+msgstr "Löschen"
+
+msgid "NAME_DONE"
+msgstr "Fertig"
+
+msgid "NAME_SPACE"
+msgstr "Leer"
+
+msgid "NAME_HINT"
+msgstr "Links/rechts wählt, Bestätigen übernimmt, Zurück überspringt."
