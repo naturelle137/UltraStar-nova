@@ -21,8 +21,7 @@ NAME = "harness-self-consistency"
 VERSION = "1"
 MODELS: list[str] = []
 
-VLI_RATE = 16000  # SP-K1 check only: excerpt decoded to mono at this rate
-VLI_WINDOW_S = 20.0  # from the first pitched note
+VLI_WINDOW_S = 20.0  # SP-K1 check only: excerpt from the first pitched note
 VLI_SILENT_DB = -20.0  # a silent accompaniment must read at least this much below the mix
 
 
@@ -110,8 +109,6 @@ def _excerpt(path, ref: list[dict]) -> tuple[list[dict], list[float], int]:
     if dec is None:
         raise ValueError("audio not decodable")
     data, rate = dec
-    if rate != VLI_RATE:
-        raise ValueError(f"unexpected decode rate {rate}")
     t0 = math.floor(min(n["onset_s"] for n in ref if n["kind"] in gt.PITCHED))
     t0 = max(t0, 0)
     mix = data[t0 * rate : round((t0 + VLI_WINDOW_S) * rate)].tolist()
