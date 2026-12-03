@@ -55,8 +55,11 @@ pub enum Effect {
     ScreenChanged(Screen),
     /// A song was selected (event `t_sel`).
     SongSelected { song: &'static str, rep: u64 },
-    /// A song of the song list was chosen (event `t_sel`); playing it is not part of the list.
+    /// A song of the song list was chosen (event `t_sel`); the host loads it off the frame loop
+    /// and reports back through `song_loaded` / `load_failed`.
     SongPicked { id: String, rep: u64 },
+    /// The song sung from the list ends or is aborted: the host drops it.
+    SongLeft,
     StartAudio,
     StopAudio,
     SetLocale(&'static str),
@@ -93,6 +96,12 @@ pub struct App {
     pub rep: u64,
     pub songs: SongList,
     pub chosen: Option<Chosen>,
+    /// A chosen song is being loaded by the host.
+    pub loading: bool,
+    /// The play screen shows the song chosen in the list; abort and song end return to it.
+    pub from_list: bool,
+    /// Code why the chosen song could not be loaded (the view shows its catalogue text).
+    pub load_error: Option<String>,
     /// Score of the song just sung (result screen).
     pub score: Option<Score>,
     /// Persistent highscores; none without a settings data directory.
@@ -114,6 +123,9 @@ impl Default for App {
             rep: 0,
             songs: SongList::default(),
             chosen: None,
+            loading: false,
+            from_list: false,
+            load_error: None,
             score: None,
             highscores: None,
             scan_delay: Duration::ZERO,
@@ -218,11 +230,45 @@ impl App {
         }
     }
 
-    /// The song reached its end: stop the audio, stay on the play screen.
+    /// Back from the play screen to the song list, focus kept.
+    fn leave_song(&mut self, fx: &mut Vec<Effect>) {
+        self.from_list = false;
+        fx.push(Effect::SongLeft);
+        self.goto(Screen::Songs, fx);
+    }
+
+    /// The song reached its end: stop the audio; a song from the list returns to the list,
+    /// otherwise the play screen stays.
     pub fn song_ended(&mut self) -> Vec<Effect> {
         let mut fx = Vec::new();
         self.stop(&mut fx);
+        if self.from_list {
+            self.leave_song(&mut fx);
+        }
         fx
+    }
+
+    /// The host finished loading the chosen song: play it.
+    pub fn song_loaded(&mut self) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        if !self.loading {
+            return fx;
+        }
+        self.loading = false;
+        self.from_list = true;
+        self.goto(Screen::Play, &mut fx);
+        self.playing = true;
+        fx.push(Effect::StartAudio);
+        fx
+    }
+
+    /// The host could not load the chosen song: stay on the list and keep the code.
+    pub fn load_failed(&mut self, code: &str) {
+        if self.loading {
+            self.loading = false;
+            self.chosen = None;
+            self.load_error = Some(code.to_string());
+        }
     }
 
     /// The sung song is scored: show the result and, for a top-list score, ask for the name.
@@ -276,9 +322,14 @@ impl App {
             Command::Page(Dir::Up) => self.songs.page_up(),
             Command::Sort => self.songs.toggle_sort(),
             Command::Select => {
+                if self.loading {
+                    return Some(Reply::Err("song-loading"));
+                }
                 return Some(match self.songs.choose() {
                     Ok(c) => {
                         self.rep += 1;
+                        self.loading = true;
+                        self.load_error = None;
                         fx.push(Effect::SongPicked { id: c.id.clone(), rep: self.rep });
                         self.chosen = Some(c);
                         Reply::Ok
@@ -407,7 +458,13 @@ impl App {
             }
             Command::Abort => {
                 self.stop(&mut fx);
+                self.loading = false;
+                if self.from_list {
+                    self.leave_song(&mut fx);
+                    return (Reply::Ok, fx);
+                }
                 self.songs.cancel();
+                self.load_error = None;
                 if self.screen == Screen::Calibration {
                     self.leave_calibration(&mut fx);
                     Reply::Ok
@@ -420,6 +477,7 @@ impl App {
             }
             Command::Quit => {
                 self.stop(&mut fx);
+                self.loading = false;
                 if self.calibration == Phase::Running {
                     fx.push(Effect::StopCalibration);
                 }
@@ -649,6 +707,21 @@ mod tests {
         let id = crate::songlist::song_id("s1");
         assert_eq!(fx, vec![Effect::SongPicked { id: id.clone(), rep: 1 }]);
         assert_eq!(a.chosen.as_ref().map(|c| c.id.as_str()), Some(id.as_str()));
+        assert_eq!(a.dispatch(Command::Select).0, Reply::Err("song-loading"));
+        // the host reports a failed load: the list stays, the code is kept for the view
+        a.load_failed("audio-unreadable");
+        assert_eq!((a.screen, a.load_error.as_deref(), a.chosen.is_none()), (Screen::Songs, Some("audio-unreadable"), true));
+        assert_eq!(a.dispatch(Command::Select).0, Reply::Ok);
+        assert!(a.load_error.is_none());
+        // loaded: the play screen starts the song; abort and song end return to the list
+        assert_eq!(a.song_loaded(), vec![Effect::ScreenChanged(Screen::Play), Effect::StartAudio]);
+        assert!(a.playing && a.from_list);
+        let back = vec![Effect::StopAudio, Effect::SongLeft, Effect::ScreenChanged(Screen::Songs)];
+        assert_eq!(run(&mut a, &[Command::Abort]), back);
+        assert!(!a.playing && a.songs.status() == &crate::songlist::Status::Ready);
+        a.dispatch(Command::Select);
+        a.song_loaded();
+        assert_eq!(a.song_ended(), back);
         assert_eq!(a.dispatch(Command::Page(Dir::Down)).0, Reply::Ok);
         // cancel closes the keyboard, then clears the search, then leaves the list
         run(&mut a, &[Command::Search(Search::Keyboard), Command::Select]); // types "a"

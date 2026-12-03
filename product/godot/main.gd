@@ -16,7 +16,11 @@ const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING
 const Highway := preload("res://highway.gd")
 const SongListScene := preload("res://library/songlist.tscn")
 const StartScene := preload("res://start/start.tscn")
-
+const LOAD_ERROR_KEYS := {
+	"song-unreadable": "SONG_ERR_UNREADABLE", "audio-unreadable": "SONG_ERR_AUDIO_UNREADABLE",
+	"audio-not-wav": "SONG_ERR_AUDIO_NOT_WAV", "audio-format-unsupported": "SONG_ERR_AUDIO_FORMAT",
+	"model-invalid": "SONG_ERR_MODEL_INVALID",
+}
 const CalibrationScene := preload("res://settings/calibration.tscn")
 const HighscoreView := preload("res://ui/highscores.gd")
 # controller buttons the engine does not map to the UI actions by default
@@ -219,6 +223,9 @@ func _refresh() -> void:
 			hint_label.text = tr(KEY_SONGS_HINT_KEYBOARD)
 		else:
 			hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING) + "\n" + tr(KEY_SONGS_HINT_SEARCH)
+		var code: String = app.load_error()
+		if code != "":
+			hint_label.text += "\n" + tr(LOAD_ERROR_KEYS.get(code, code))
 	if app.entering_name():
 		hint_label.text = tr(KEY_NAME_HINT)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""

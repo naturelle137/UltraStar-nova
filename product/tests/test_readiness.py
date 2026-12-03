@@ -13,7 +13,7 @@ import subprocess
 from usn import eventlog, readyconf
 
 from test_headless import PROJECT, built, godot, read_po, send, start  # noqa: F401  (built = fixture)
-from test_songlist import lib, open_songs, quit_clean, songs, wait_ready
+from test_songlist import lib, open_songs, quit_clean, songs, wait_ready, wait_screen
 
 PROBE = PROJECT.parent / "tests" / "readiness_probe.gd"
 
@@ -83,6 +83,8 @@ def test_state_reports_the_oracle_readiness_of_the_focused_song(tmp_path):
         if ok:  # ready songs are unaffected: chosen as before
             assert reply == {"ok": True} and st["songs"]["refused"] is None
             picked.append(st["selected_song"])
+            wait_screen(p, "play")
+            assert send(p, cmd="abort")["ok"]
         else:  # the reason is shown instead; nothing is chosen or loaded
             assert reply == {"ok": False, "error": "song-invalid"}
             assert (st["songs"]["refused"]["path"], st["songs"]["refused"]["reason"]) == (song, broken[song])
