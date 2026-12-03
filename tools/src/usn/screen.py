@@ -4,8 +4,8 @@
 
 A song is kept iff no check below fires. The structural checks read only the song's own .txt
 (re-parsed with the reference codec; its hash must match the manifest) and the lyric-free manifest
-record; `--refscreen` adds the verdicts of the audio-based reference screen (usn.refscreen). No check
-looks at any candidate's output, so the selection is result-independent. Parameters live in
+record; `--refscreen` adds the verdicts of the audio-based reference screen (usn.refscreen). No
+check looks at any candidate's output, so the selection is result-independent. Parameters live in
 the frozen `screen-vN.toml`; the result `docs/evidence/splits/cur-vN.json` is created exclusively
 and holds ids, reason codes and counts only (no titles, lyrics, paths).
 """
