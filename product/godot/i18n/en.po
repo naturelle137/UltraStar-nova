@@ -212,6 +212,15 @@ msgstr "A link forms a loop."
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "A looping link was skipped."
 
+msgid "SCREEN_START"
+msgstr "Start"
+
+msgid "START_HINT_SING"
+msgstr "Sing a note or press confirm to start."
+
+msgid "START_HINT_CONFIRM"
+msgstr "Press confirm to start."
+
 msgid "SCREEN_CALIBRATION"
 msgstr "Microphone calibration"
 

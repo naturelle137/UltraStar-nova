@@ -123,7 +123,7 @@ def test_corrupt_store_is_reported_kept_aside_and_replaced(tmp_path, song):
 def test_name_entry_works_with_controller_input_only(tmp_path, song):
     r = subprocess.run(
         [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROBE), "--",
-         "--usn-audio=null", f"--usn-event-log={tmp_path / 'events.jsonl'}",
+         "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",
          f"--usn-config-dir={tmp_path / 'cfg'}", *flags(song)],
         capture_output=True, text=True, timeout=120,
     )
