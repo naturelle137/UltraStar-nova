@@ -9,6 +9,7 @@ const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
+	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT",
 }
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
@@ -22,10 +23,12 @@ const LOAD_ERROR_KEYS := {
 	"model-invalid": "SONG_ERR_MODEL_INVALID",
 }
 const CalibrationScene := preload("res://settings/calibration.tscn")
+const PauseScene := preload("res://play/pause_menu.tscn")
 const HighscoreView := preload("res://ui/highscores.gd")
 # controller buttons the engine does not map to the UI actions by default
 const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_focus_next": JOY_BUTTON_Y,
-	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X}
+	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X,
+	"usn_pause": JOY_BUTTON_START}
 const KEY_NAME_HINT := "NAME_HINT"
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
@@ -45,6 +48,8 @@ var hint_label := Label.new()
 var clock_label := Label.new()
 var result_label := Label.new()
 var highway := Highway.new()
+var pause_menu := PauseScene.instantiate()
+var column := VBoxContainer.new()
 var highscores := HighscoreView.new()
 var song_list := SongListScene.instantiate()
 var start_view := StartScene.instantiate()
@@ -71,7 +76,6 @@ func _ready() -> void:
 	backdrop.color = Komet.BACKGROUND
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
-	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	column.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -90,6 +94,7 @@ func _ready() -> void:
 	highway.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	highway.visible = false
 	add_child(highway)
+	add_child(pause_menu)  # above the play screen
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if hz > 0.0:
 		app.set_refresh_hz(hz)
@@ -117,6 +122,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.unicode >= 32 and event.unicode != 127:
 			app.input("type", String.chr(event.unicode))
 			return
+	# singing: cancel and the start button open the pause overlay; there they continue the song
+	if app.screen() == "play" and (app.playing() or app.paused()) \
+			and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("usn_pause")):
+		app.input("resume" if app.paused() else "pause", "")
+		return
 	# the character wheel is horizontal and the on-screen keyboard a grid: both take left/right
 	var sideways: bool = app.entering_name() or (app.screen() == "songs" and app.keyboard_open())
 	if sideways and event.is_action_pressed("ui_left"):
@@ -138,7 +148,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"):
 		app.input("abort", "")
 	elif event.is_action_pressed("ui_accept"):
-		if app.screen() == "play":
+		if app.screen() == "play" and not app.paused():
 			app.input("start", "")
 		else:
 			app.input("select", "")
@@ -194,6 +204,12 @@ func _refresh() -> void:
 			texts.append(tr(ITEM_KEYS[id]) % (f if f != "" else tr(KEY_FOLDER_NONE)))
 		else:
 			texts.append(tr(ITEM_KEYS[id]))
+	var paused: bool = app.paused()
+	pause_menu.visible = paused
+	if paused:
+		pause_menu.show_state(texts, app.focus(), items_box.glow)
+		texts = PackedStringArray()  # the overlay carries the focus list
+	column.visible = not paused
 	items_box.set_entries(texts, app.focus())
 	var on_start := screen == "start"
 	start_view.visible = on_start
