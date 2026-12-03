@@ -66,7 +66,7 @@ Counts of the 525 songs showing each variant (tag and line scan; counts also sto
 | Variant | Songs |
 |---|---|
 | version-modern (`#VERSION` 1.x) | 288 |
-| header-legacy-mp3 (`#MP3`, no `#AUDIO`) | 244 |
+| header-legacy-mp3 (no `#VERSION`, `#MP3`, no `#AUDIO`; a further 7 songs have `#VERSION` and `#MP3` without `#AUDIO`) | 237 |
 | line-endings-crlf | 518 |
 | encoding-utf8-bom | 0 |
 | encoding-legacy-8bit (not strict UTF-8) | 0 |
@@ -74,7 +74,7 @@ Counts of the 525 songs showing each variant (tag and line scan; counts also sto
 | relative-mode | 0 |
 | duet | 9 (8 parse ok, 1 fatal) |
 | note-kinds other than normal | 495 (golden 488, freestyle 153, rap 11, rap-golden 3) |
-| timing-tags | 68 |
+| timing-tags (any of `#START`, `#END`, `#VIDEO`, `#VIDEOGAP`) | 493 |
 | medley-preview | 38 |
 | bpm-change (flagged) | 0 |
 | version-unsupported (flagged) | 0 |

@@ -11,7 +11,7 @@
   support: supported
   summary: "no #VERSION; #MP3 instead of #AUDIO; undeclared encoding: strict UTF-8, else cp1252"
   cases: [header-legacy-mp3]
-  corpus_n: 244
+  corpus_n: 237
 - id: encoding-utf8-bom
   support: supported
   summary: "UTF-8 with byte order mark"
@@ -51,7 +51,7 @@
   support: supported
   summary: "#START (s), #END (ms), #VIDEO, #VIDEOGAP (s) kept in timing/media; note times unaffected"
   cases: [timing-tags, invalid-header-value]
-  corpus_n: 68
+  corpus_n: 493
 - id: medley-preview
   support: supported
   summary: "#PREVIEWSTART (s), #MEDLEYSTARTBEAT/#MEDLEYENDBEAT (beats) become seconds"
