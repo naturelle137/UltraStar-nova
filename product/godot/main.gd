@@ -14,6 +14,10 @@ const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
 const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING", "error": "HINT_SONG_ERROR"}
 const Highway := preload("res://highway.gd")
 const SongListScene := preload("res://library/songlist.tscn")
+const HighscoreView := preload("res://ui/highscores.gd")
+# controller buttons the engine does not map to the UI actions by default
+const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
+const KEY_NAME_HINT := "NAME_HINT"
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
 const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
@@ -30,6 +34,7 @@ var hint_label := Label.new()
 var clock_label := Label.new()
 var result_label := Label.new()
 var highway := Highway.new()
+var highscores := HighscoreView.new()
 var song_list := SongListScene.instantiate()
 var folder_dialog: FileDialog
 
@@ -42,6 +47,10 @@ func _ready() -> void:
 	TranslationServer.set_locale(app.locale())
 	RenderingServer.set_default_clear_color(Komet.BACKGROUND)
 	theme = Komet.build_theme()
+	for action in PAD_BUTTONS:
+		var button := InputEventJoypadButton.new()
+		button.button_index = PAD_BUTTONS[action]
+		InputMap.action_add_event(action, button)
 	var backdrop := ColorRect.new()
 	backdrop.color = Komet.BACKGROUND
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -57,7 +66,7 @@ func _ready() -> void:
 	title_label.add_theme_color_override("font_color", Komet.ACCENT)
 	screen_label.add_theme_font_size_override("font_size", 28)
 	result_label.add_theme_font_size_override("font_size", 24)
-	for n in [title_label, screen_label, result_label, items_box, song_list, hint_label, clock_label]:
+	for n in [title_label, screen_label, result_label, highscores, items_box, song_list, hint_label, clock_label]:
 		column.add_child(n)
 	add_child(column)
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -79,19 +88,28 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo() or not event.is_pressed():
 		return
-	if event.is_action("ui_down"):
-		app.input("navigate", "down")
-	elif event.is_action("ui_up"):
+	# a held stick reports many motion events: only the one that crosses the deadzone counts
+	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
+			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")):
+		return
+	# the character wheel is horizontal: left/right turn it like up/down
+	if app.entering_name() and event.is_action_pressed("ui_left"):
 		app.input("navigate", "up")
-	elif event.is_action("ui_page_down"):
+	elif app.entering_name() and event.is_action_pressed("ui_right"):
+		app.input("navigate", "down")
+	elif event.is_action_pressed("ui_down"):
+		app.input("navigate", "down")
+	elif event.is_action_pressed("ui_up"):
+		app.input("navigate", "up")
+	elif event.is_action_pressed("ui_page_down"):
 		app.input("page", "down")
-	elif event.is_action("ui_page_up"):
+	elif event.is_action_pressed("ui_page_up"):
 		app.input("page", "up")
-	elif event.is_action("ui_focus_next"):
+	elif event.is_action_pressed("ui_focus_next"):
 		app.input("sort", "")
-	elif event.is_action("ui_cancel"):
+	elif event.is_action_pressed("ui_cancel"):
 		app.input("abort", "")
-	elif event.is_action("ui_accept"):
+	elif event.is_action_pressed("ui_accept"):
 		if app.screen() == "play":
 			app.input("start", "")
 		else:
@@ -144,6 +162,11 @@ func _refresh() -> void:
 		else:
 			texts.append(tr(ITEM_KEYS[id]))
 	items_box.set_entries(texts, app.focus())
+	items_box.visible = not texts.is_empty()
+	var hs: String = app.highscores_json() if screen == "result" else ""
+	highscores.visible = not hs.is_empty()
+	if highscores.visible:
+		highscores.show_state(JSON.parse_string(hs), items_box.glow)
 	var on_songs := screen == "songs"
 	song_list.visible = on_songs
 	if on_songs:
@@ -156,6 +179,8 @@ func _refresh() -> void:
 	hint_label.text = tr(hint_key) if screen == "play" else ""
 	if on_songs:
 		hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING)
+	if app.entering_name():
+		hint_label.text = tr(KEY_NAME_HINT)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
 	var sc: String = app.score_json() if screen == "result" else ""
 	if sc.is_empty():
