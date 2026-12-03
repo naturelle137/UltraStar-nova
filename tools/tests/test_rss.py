@@ -23,7 +23,7 @@ def test_boundaries(monkeypatch, tmp_path):
         ]
         return {"voices": [{"lines": [{"notes": notes}]}]}
 
-    s = rss.strata(rec, model(59, 1), tmp_path, {})
+    s = rss.strata(rec, model(66, 1), tmp_path, {})
     assert s == {
         "language": "en",
         "decade": "1990",
@@ -33,10 +33,10 @@ def test_boundaries(monkeypatch, tmp_path):
         "register": "low",
     }
     rec.update(year=2000, genre="unmapped", voices=2)
-    s = rss.strata(rec, model(60, 0), tmp_path, {})
+    s = rss.strata(rec, model(67, 0), tmp_path, {})
     assert (s["decade"], s["genre"], s["vocal"], s["register"]) == (
         "2000",
-        "unknown",
+        "other",
         "duet",
         "high",
     )

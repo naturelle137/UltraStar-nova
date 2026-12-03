@@ -14,6 +14,8 @@ from usn import codec, corpus, fixtures, screen
 CFG, CFG_SHA = screen.load_config("v1")
 # Frozen: a change of screen-v1.toml must be a new screen-vN.toml.
 V1_SHA256 = "692bc70b7b6c15f8b70a27e108dde6288ca36593177e7693504d8d310f436f4a"
+CFG2, CFG2_SHA = screen.load_config("v2")
+V2_SHA256 = "146109097b82887f1326ce037728179ccacab1073b13293abf3fba14a4fc556f"
 
 
 def verdicts(root, cfg=CFG):
@@ -55,6 +57,48 @@ def test_config_frozen():
     assert CFG["procedure"] == "screen/1"
 
 
+def test_config_v2_frozen():
+    assert CFG2_SHA == V2_SHA256
+    assert CFG2["procedure"] == "screen/2"
+
+
+def shift_to_max(model, top):
+    """Move all notes so that the highest one is at MIDI `top` (span unchanged)."""
+    notes = [n for v in model["voices"] for ln in v["lines"] for n in ln["notes"]]
+    shift = top - max(n["pitch"] for n in notes)
+    for n in notes:
+        n["pitch"] += shift
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        lambda m: m["timing"].update(gap_s=175.0),  # long intro
+        lambda m: shift_to_max(m, 127),  # high-octave notation: pitch scoring folds octaves
+    ],
+)
+def test_v2_keeps_well_formed_songs_v1_removed(edit):
+    rec, model, reasons = song({"audio_duration_s": 240.0, "notes_end_s": 230.0})
+    edit(model)
+    assert codes(rec, model, reasons)
+    assert codes(rec, model, reasons, CFG2) == []
+
+
+@pytest.mark.parametrize(
+    ("edit", "code"),
+    [
+        (lambda m: m["timing"].update(gap_s=-1.0), "RC-SCR-GAP-IMPLAUSIBLE"),
+        (lambda m: m["timing"].update(gap_s=60.0), "RC-SCR-GAP-IMPLAUSIBLE"),  # >= audio 60 s
+        (lambda m: shift_to_max(m, 128), "RC-SCR-PITCH-RANGE"),  # beyond MIDI
+        (lambda m: m["voices"][0]["lines"][0]["notes"][0].update(pitch=20), "RC-SCR-PITCH-RANGE"),
+    ],
+)
+def test_v2_still_excludes_implausible(edit, code):
+    rec, model, reasons = song()
+    edit(model)
+    assert codes(rec, model, reasons, CFG2) == [code]
+
+
 def test_missing_config_version():
     with pytest.raises(corpus.CorpusError):
         screen.load_config("v99")
@@ -91,6 +135,7 @@ def test_all_exclusions_catalogued(synth):
 def test_long_song_kept(synth):
     res, ids = verdicts(synth)
     assert ids["long-song"] in res["ids"] and res["kept"] >= 1
+    assert set(res["strata"]) == set(corpus.SPLIT_DIMS)
     assert res["strata"]["vocal"]["solo"] >= 1
 
 

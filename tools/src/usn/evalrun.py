@@ -30,12 +30,6 @@ LEDGER = REPO_ROOT / "docs" / "evidence" / "ledger" / "held-out.jsonl"
 HO_CAP = 2  # KPI-G41
 RCSIM_TOML = Path(__file__).with_name("rcsim-v0.1.toml")
 LC_RE = re.compile(r"^(LC-[A-Za-z0-9/]+|n/a)$")
-STRATA = {
-    "language": corpus.language,
-    "decade": corpus.decade,
-    "tempo": corpus.tempo_class,
-    "vocal": corpus.vocal,
-}
 
 
 class EvalError(Exception):
@@ -152,6 +146,14 @@ def _latest_gate_list(splits: Path) -> str:
     return found[-1][1]
 
 
+def _require_current(splits: Path, split_name: str) -> None:
+    """A newer split moves songs between DS-DEV and DS-HO, so runs on an older one are refused
+    (KPI-G40). Stored runs of an older split stay recomputable."""
+    versions = [int(p.stem.rsplit("-v", 1)[1]) for p in splits.glob("split-v*.json")]
+    if versions and split_name != f"split-v{max(versions)}":
+        raise EvalError(f"{split_name} is not the latest frozen split (split-v{max(versions)})")
+
+
 def run(
     *,
     wd: Path,
@@ -180,6 +182,7 @@ def run(
         sp = json.loads((splits / f"{split_name}.json").read_text(encoding="utf-8"))
     except OSError:
         raise EvalError(f"split {split_name} is not frozen in {splits}") from None
+    _require_current(splits, split_name)
     gate_list = _latest_gate_list(splits)
     mod = importlib.import_module(candidate)
     method = f"{mod.NAME}@{mod.VERSION}"
@@ -205,7 +208,7 @@ def run(
     rows = []
     for sid in sp[f"{split}_ids"]:
         rec = by_id[sid]
-        strata = {k: _label(f(rec)) for k, f in STRATA.items()}
+        strata = {k: _label(f(rec)) for k, f in corpus.SPLIT_DIMS.items()}
         out = mod.evaluate(rec, ctx)
         vals = [None] if out is None else (list(out) if isinstance(out, list | tuple) else [out])
         rows += [{"id": sid, "rep": i, "value": v, "strata": strata} for i, v in enumerate(vals)]
