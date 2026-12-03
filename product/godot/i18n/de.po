@@ -213,6 +213,60 @@ msgstr "Eine Verknüpfung führt im Kreis."
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "Eine kreisende Verknüpfung wurde übersprungen."
 
+msgid "SCREEN_CALIBRATION"
+msgstr "Mikrofon-Kalibrierung"
+
+msgid "ITEM_CALIBRATION"
+msgstr "Mikrofonverzögerung: %d ms"
+
+msgid "ITEM_CALIBRATE"
+msgstr "Kalibrierung starten"
+
+msgid "ITEM_RETRY"
+msgstr "Nochmal versuchen"
+
+msgid "ITEM_ACCEPT"
+msgstr "Übernehmen"
+
+msgid "ITEM_CANCEL"
+msgstr "Abbrechen"
+
+msgid "CAL_INSTRUCTIONS"
+msgstr "Es erklingen zehn Pieptöne. Halte das Mikrofon dicht an den Lautsprecher oder klatsche bei jedem Piepton mit."
+
+msgid "CAL_CURRENT"
+msgstr "Aktuelle Verzögerung: %d ms"
+
+msgid "CAL_RUNNING"
+msgstr "Hört zu … bitte das Mikrofon nicht bewegen."
+
+msgid "CAL_PROPOSED"
+msgstr "Gemessene Verzögerung: %d ms (Streuung %d ms). Übernimm sie, damit die Wertung sie nutzt."
+
+msgid "CAL_FAILED"
+msgstr "Kein klares Ergebnis: %s"
+
+msgid "CAL_TOO_FEW"
+msgstr "zu wenige Pieptöne wurden gehört. Versuche es noch einmal."
+
+msgid "CAL_AMBIGUOUS"
+msgstr "die Pieptöne ließen sich nicht unterscheiden. Versuche es noch einmal."
+
+msgid "CAL_CLOCK_JUMP"
+msgstr "die Verzögerung hat sich während des Durchlaufs geändert. Versuche es noch einmal."
+
+msgid "CAL_TOO_SCATTERED"
+msgstr "die Antworten waren zu ungleichmäßig. Versuche es noch einmal."
+
+msgid "CAL_NO_MICROPHONE"
+msgstr "es ist kein Mikrofon verfügbar."
+
+msgid "CAL_NO_AUDIO"
+msgstr "die Tonausgabe konnte nicht gestartet werden."
+
+msgid "CAL_OUT_OF_RANGE"
+msgstr "die Verzögerung ist größer als eine Sekunde."
+
 msgid "HS_TITLE"
 msgstr "Bestenliste"
 
