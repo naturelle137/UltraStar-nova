@@ -147,6 +147,35 @@ def test_hygiene_host_threshold_alone():
     assert not r["ok"] and r["group_nonscope_pct"] == 0
 
 
+def test_harness_cpu_excludes_scope_tree(tmp_path, monkeypatch):
+    """The scope tree is a direct child of the harness (systemd-run execs it): its reaped CPU is
+    the scope's CPU and must not be subtracted a second time as harness CPU."""
+    burn = (
+        "import json,sys,time\n"
+        "while time.process_time()<1: pass\n"
+        "open(sys.argv[1],'w').write(json.dumps({'cpu_usage_s':time.process_time()}))"
+    )
+    monkeypatch.setattr(  # no systemd: the "scope" is the busy child itself
+        rcsim,
+        "scope_argv",
+        lambda cfg, unit, inner: [sys.executable, "-c", burn, inner[inner.index("--report") + 1]],
+    )
+    monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None)
+    monkeypatch.setenv(rcsim.LOCK_ENV, "1")  # no waiting for a real measurement on this host
+    seen = {}
+    verdict = rcsim.hygiene_verdict
+
+    def spy(start, end, wall_s, scope_cpu_s, harness_cpu_s, *a):
+        seen.update(scope=scope_cpu_s, harness=harness_cpu_s)
+        return verdict(start, end, wall_s, scope_cpu_s, harness_cpu_s, *a)
+
+    monkeypatch.setattr(rcsim, "hygiene_verdict", spy)
+    (tmp_path / "proc").mkdir()  # empty: the harness only waits, its own CPU stays near zero
+    rcsim.run(CFG, "LC-0", ["true"], tmp_path, run_id="harness-cpu", proc_root=tmp_path / "proc")
+    assert seen["scope"] >= 1
+    assert seen["harness"] < 0.5
+
+
 def test_cpu_ticks_sums_busy_fields():
     assert rcsim.cpu_ticks("cpu  1 2 3 100 100 4 5 6 0 0\ncpu0 1 1 1 1 1 1 1 1\nintr 1") == {
         "cpu": 21,
