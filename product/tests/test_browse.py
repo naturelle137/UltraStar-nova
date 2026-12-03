@@ -163,7 +163,7 @@ def test_search_outside_the_song_list_is_refused(tmp_path):
 
 
 def probe(tmp_path, root, *extra, window=False):
-    args = [godot(), "--path", str(PROJECT), "--script", str(PROBE), "--", "--usn-audio=null",
+    args = [godot(), "--path", str(PROJECT), "--script", str(PROBE), "--", "--usn-audio=null", "--usn-skip-start",
             f"--usn-event-log={tmp_path / 'events.jsonl'}", f"--usn-config-dir={tmp_path / 'cfg'}",
             f"--usn-folder-probe={root}", *extra]
     if not window:

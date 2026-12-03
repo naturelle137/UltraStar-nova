@@ -118,6 +118,7 @@ fn scripted_session_follows_the_user_flow() {
         r#"{"cmd":"state"}"#,
     ];
     let mut app = App::default();
+    app.skip_start();
     for l in script {
         let cmd: Command = control::parse(l).unwrap();
         let (_, _) = app.dispatch(cmd);

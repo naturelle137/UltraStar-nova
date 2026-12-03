@@ -4,7 +4,7 @@
 # comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
 extends Control
 
-const SCREEN_KEYS := {"menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
+const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
@@ -15,6 +15,8 @@ const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
 const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING", "error": "HINT_SONG_ERROR"}
 const Highway := preload("res://highway.gd")
 const SongListScene := preload("res://library/songlist.tscn")
+const StartScene := preload("res://start/start.tscn")
+
 const CalibrationScene := preload("res://settings/calibration.tscn")
 const HighscoreView := preload("res://ui/highscores.gd")
 # controller buttons the engine does not map to the UI actions by default
@@ -41,6 +43,8 @@ var result_label := Label.new()
 var highway := Highway.new()
 var highscores := HighscoreView.new()
 var song_list := SongListScene.instantiate()
+var start_view := StartScene.instantiate()
+
 var calibration_view := CalibrationScene.instantiate()
 var folder_dialog: FileDialog
 
@@ -75,7 +79,7 @@ func _ready() -> void:
 	title_label.add_theme_color_override("font_color", Komet.ACCENT)
 	screen_label.add_theme_font_size_override("font_size", 28)
 	result_label.add_theme_font_size_override("font_size", 24)
-	for n in [title_label, screen_label, result_label, highscores, items_box, song_list, calibration_view, hint_label, clock_label]:
+	for n in [title_label, screen_label, result_label, highscores, items_box, song_list, start_view, calibration_view, hint_label, clock_label]:
 		column.add_child(n)
 	add_child(column)
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -136,7 +140,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			app.input("select", "")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var finished: bool = app.tick()
 	for effect in app.take_effects():
 		if effect.begins_with("locale:"):
@@ -146,6 +150,8 @@ func _process(_delta: float) -> void:
 		elif effect == "quit":
 			finished = true
 	_refresh()
+	if app.screen() == "start":
+		start_view.show_state(app.level(), app.listening(), delta)
 	_song_frame()
 	if DisplayServer.get_name() == "headless":
 		app.presented()  # nothing is drawn headless; the refreshed state counts as presented
@@ -185,6 +191,9 @@ func _refresh() -> void:
 		else:
 			texts.append(tr(ITEM_KEYS[id]))
 	items_box.set_entries(texts, app.focus())
+	var on_start := screen == "start"
+	start_view.visible = on_start
+
 	items_box.visible = not texts.is_empty()
 	var hs: String = app.highscores_json() if screen == "result" else ""
 	highscores.visible = not hs.is_empty()
@@ -224,6 +233,8 @@ func _refresh() -> void:
 	highway.visible = screen == "play" and app.song_loaded()
 	for n in [title_label, screen_label, hint_label, clock_label]:
 		n.visible = not highway.visible
+	title_label.visible = title_label.visible and not on_start
+	screen_label.visible = screen_label.visible and not on_start
 
 
 func _pick_folder() -> void:

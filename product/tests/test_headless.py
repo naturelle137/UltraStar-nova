@@ -39,13 +39,15 @@ def built():
     assert (PROJECT / ".godot" / "extension_list.cfg").exists(), "run product/build.sh first"
 
 
-def start(tmp_path, *extra, control=True):
+def start(tmp_path, *extra, control=True, skip_start=True):
     log = tmp_path / "events.jsonl"
     args = [godot(), "--headless", "--path", str(PROJECT), "--"]
     # tests never touch the real user configuration
     args += ["--usn-audio=null", f"--usn-event-log={log}", f"--usn-config-dir={tmp_path / 'cfg'}"]
     if control:
         args.append("--usn-control")
+    if skip_start:
+        args.append("--usn-skip-start")  # the tests begin at the menu; test_start.py covers the start screen
     args += list(extra)
     p = subprocess.Popen(
         args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
