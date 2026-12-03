@@ -60,7 +60,7 @@ The `residual_bias_note_template` frozen in `cur-v2` wrongly says that no audio-
 | Register | notated octave, not the singer's voice type |
 | Pitch notation | `SP-K1` values of songs notated above the sung octave are not valid measurements of vocal leakage (§2) |
 | Small strata | duets (6 in DS-CUR) and every language except English and German are too few to judge |
-| Not covered | decade from audio tags and tempo from beat tracking (KPI-G16 fallbacks) are not applied to the split; those songs are `unknown` |
+| KPI-G16 fallbacks | language detection, decade from audio tags and tempo from beat tracking are not applied to the split; no DS-CUR song is `unknown` in language, decade or tempo |
 | Remaining ground-truth risk | community timing and pitch errors that pass the screens |
 | Representativeness | corpus bias per KPI-G17 applies |
 
