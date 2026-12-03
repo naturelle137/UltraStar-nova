@@ -5,7 +5,8 @@
 manifest  Walk USN_CORPUS_DIR (read-only), parse every .txt with the reference codec and write
           one JSON line per song to USN_WORK_DIR. A record holds only hashes, relative paths,
           durations, stratum metadata and reason codes (code, severity, line); never titles,
-          lyrics or codec messages (those can quote song text; M1-R1, SR-LA1).
+          lyrics or codec messages (those can quote song text; M1-R1, SR-LA1). Paths carry
+          artist and title, so the committed copy (--commit-copy) drops them.
 gate-c    DS-GATE-C: 30 songs stratified by duration, decade, tempo class (metrics.md).
 screen    DS-CUR: structural screening (SP-C3) with frozen parameters; see usn.screen.
 split     DS-DEV / DS-HO: n_HO = max(100, round(0.3 n)), capped at round(0.5 n); stratified by
@@ -20,7 +21,6 @@ import hashlib
 import json
 import math
 import random
-import shutil
 import subprocess
 import sys
 import wave
@@ -30,6 +30,7 @@ from usn import codec
 from usn.paths import REPO_ROOT, PathError, fail_json, resolve
 
 MANIFEST_SCHEMA = "usn.corpus-manifest/0"
+PATH_KEYS = ("audio", "txt")  # folder and file names carry artist and title
 GATE_PROCEDURE = "gate-c/1"
 SPLIT_PROCEDURE = "split/1"
 GATE_SIZE = 30
@@ -176,10 +177,17 @@ def build_manifest(root: Path) -> list[dict]:
     return recs
 
 
-def manifest_lines(recs: list[dict]) -> str:
-    head = {"kind": "header", "schema": MANIFEST_SCHEMA, "songs": len(recs)}
+def manifest_lines(recs: list[dict], **extra) -> str:
+    head = {"kind": "header", "schema": MANIFEST_SCHEMA, "songs": len(recs), **extra}
     lines = [head, *recs]
     return "".join(json.dumps(x, sort_keys=True, ensure_ascii=False) + "\n" for x in lines)
+
+
+def redacted_lines(recs: list[dict]) -> str:
+    """The committable form: no paths; the header pins the full manifest it was cut from."""
+    full = hashlib.sha256(manifest_lines(recs).encode()).hexdigest()
+    bare = [{k: v for k, v in r.items() if k not in PATH_KEYS} for r in recs]
+    return manifest_lines(bare, redacted=list(PATH_KEYS), full_manifest_sha256=full)
 
 
 def load_manifest(path: Path) -> tuple[list[dict], str]:
@@ -188,6 +196,8 @@ def load_manifest(path: Path) -> tuple[list[dict], str]:
     rows = [json.loads(ln) for ln in text.splitlines() if ln]
     if not rows or rows[0].get("schema") != MANIFEST_SCHEMA:
         raise CorpusError(f"{path}: not a {MANIFEST_SCHEMA} file")
+    if "redacted" in rows[0]:
+        raise CorpusError(f"{path}: redacted copy; use the full manifest in USN_WORK_DIR")
     return rows[1:], hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -341,7 +351,7 @@ def _cmd_manifest(a) -> dict:
     out.write_text(manifest_lines(recs), encoding="utf-8")
     if a.commit_copy:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(out, dest)
+        dest.write_text(redacted_lines(recs), encoding="utf-8")
     by_status = {s: sum(r["status"] == s for r in recs) for s in ("ok", "warning", "fatal")}
     return {"songs": len(recs), "by_status": by_status, "out": str(out)}
 
@@ -378,7 +388,11 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("manifest", help="write the lyric-free manifest (JSON lines)")
     m.add_argument("--out", type=Path, help="default $USN_WORK_DIR/manifests/corpus.jsonl")
-    m.add_argument("--commit-copy", metavar="NAME", help="also copy to docs/evidence/manifests/")
+    m.add_argument(
+        "--commit-copy",
+        metavar="NAME",
+        help="also write a path-free copy to docs/evidence/manifests/",
+    )
     for name in ("gate-c", "split"):
         s = sub.add_parser(name, help=f"freeze a {name} list")
         s.add_argument("--version", type=_version, required=True)
