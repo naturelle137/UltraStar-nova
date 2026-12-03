@@ -2,11 +2,11 @@
   "by_reason": {
     "RC-SCR-DURATION-LONGER": 1,
     "RC-SCR-PARSE-FATAL": 2,
-    "RC-SCR-PITCH-RANGE": 2,
+    "RC-SCR-PITCH-RANGE": 3,
     "RC-SCR-REF-FLAGGED": 3,
     "RC-SCR-REF-UNKNOWN": 120
   },
-  "config_sha256": "0d03942e957e5f23540c30c1cf64e9c00a6aec8e3a57dfb213e58edd42cae648",
+  "config_sha256": "146109097b82887f1326ce037728179ccacab1073b13293abf3fba14a4fc556f",
   "duplicates": 0,
   "excluded": {
     "0100f380c4c2f3ebbd038c3e2132bee24c4e4e80ba2d6d7a5862e792d7280e02": [
@@ -249,6 +249,9 @@
     "a1766fae0a8c78ff769ad60eb70f4de12e74f8caf06fdd80e44616f6b53f62c6": [
       "RC-SCR-REF-UNKNOWN"
     ],
+    "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1": [
+      "RC-SCR-PITCH-RANGE"
+    ],
     "a2c4102b90f3c9f5b3f6f2f0a87909b0c3985633632e7bfb2ba2783a58993508": [
       "RC-SCR-REF-UNKNOWN"
     ],
@@ -390,7 +393,7 @@
       "RC-SCR-REF-UNKNOWN"
     ]
   },
-  "excluded_count": 126,
+  "excluded_count": 127,
   "ids": [
     "0012a21f7b553cd8c6efd8f0c3a712f303a8c13ef8176204fdaf601376bb8aed",
     "01147984550a3c20ace19e300a828d792ec390f9e4b117c0e24b345e7ad0934f",
@@ -646,7 +649,6 @@
     "a0a5b492b8c4cd0f25092dd65249cec1f6dedb050a82d5474cc3dfee8a01b85f",
     "a10623a2c215df2fdfc8c6167d05be5f6fe7f9c7c6e33401bf1f7d068952bb41",
     "a1e9dd969cbad49cb181095078bc562e15428e1203b106d77ad859f98c160d78",
-    "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
     "a3ac5909665ffcbf0eaf4d861a54fbc0190b26b199c4bb28fc4fd58ee556d3b8",
     "a421b6bde6e959fdfdf15f2a70e33b0d39f7f1b97f57a91f7de555c0293d9d48",
     "a5a0fecf2bec68ea4efa74911183549354c273da32b1363c7ec6d8c111721503",
@@ -792,7 +794,7 @@
     "fdb1d23f87f66ec22363152b20912308efe2e512a87a060107f860f7cf29f829",
     "ff14d1df7bf0beffdbe46463634db7553ee10377910b464be6da2d86a377fa56"
   ],
-  "kept": 399,
+  "kept": 398,
   "manifest_sha256": "2e906d39e336cb9b6867ac07df9d1c9f8075b927f3bebe198e85407cffbb4caa",
   "procedure": "screen/2",
   "reasons": {
@@ -809,7 +811,7 @@
     "RC-SCR-REF-UNKNOWN": "usn.refscreen could not verify the reference GAP/BPM (unresolved)"
   },
   "refscreen_applied": true,
-  "residual_bias_note_template": "DS-CUR screen/v2: 399 of 525 songs kept; 126 excluded, 0 unreadable, 0 duplicate records skipped.\nExclusions by reason: RC-SCR-DURATION-LONGER 1, RC-SCR-PARSE-FATAL 2, RC-SCR-PITCH-RANGE 2, RC-SCR-REF-FLAGGED 3, RC-SCR-REF-UNKNOWN 120.\nChecks are structural only (no audio-based check): songs whose .txt is malformed, implausibly timed or pitched, or does not fit its audio length are absent from DS-CUR.\nResidual bias to assess: [compare strata of kept vs all songs in the manifest; name strata losing > 20 % of their songs]; [songs with unmeasurable audio duration (non-WAV) skip the duration checks]; [community timing errors passing all structural checks remain].",
+  "residual_bias_note_template": "DS-CUR screen/v2: 398 of 525 songs kept; 127 excluded, 0 unreadable, 0 duplicate records skipped.\nExclusions by reason: RC-SCR-DURATION-LONGER 1, RC-SCR-PARSE-FATAL 2, RC-SCR-PITCH-RANGE 3, RC-SCR-REF-FLAGGED 3, RC-SCR-REF-UNKNOWN 120.\nChecks are structural only (no audio-based check): songs whose .txt is malformed, implausibly timed or pitched, or does not fit its audio length are absent from DS-CUR.\nResidual bias to assess: [compare strata of kept vs all songs in the manifest; name strata losing > 20 % of their songs]; [songs with unmeasurable audio duration (non-WAV) skip the duration checks]; [community timing errors passing all structural checks remain].",
   "songs": 525,
   "strata": {
     "decade": {
@@ -818,7 +820,7 @@
       "1970": 40,
       "1980": 79,
       "1990": 74,
-      "2000": 76,
+      "2000": 75,
       "2010": 97,
       "2020": 23
     },
@@ -831,7 +833,7 @@
       "rock": 52,
       "schlager": 17,
       "soul": 8,
-      "unknown": 149
+      "unknown": 148
     },
     "language": {
       "chinese (romanized)": 1,
@@ -842,26 +844,25 @@
       "german": 75,
       "italian": 4,
       "italian, english": 1,
-      "romanian": 1,
       "spanish": 2,
       "swedish": 1
     },
     "rap": {
       "rap": 31,
-      "sung": 368
+      "sung": 367
     },
     "register": {
-      "high": 206,
+      "high": 205,
       "low": 193
     },
     "tempo": {
       "t1": 143,
-      "t2": 154,
+      "t2": 153,
       "t3": 102
     },
     "vocal": {
       "duet": 6,
-      "solo": 393
+      "solo": 392
     }
   },
   "unreadable": 0,

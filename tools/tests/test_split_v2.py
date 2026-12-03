@@ -10,8 +10,8 @@ import pytest
 from usn import corpus
 
 FROZEN = {
-    "splits/cur-v2.json": "3c9d9484b10073d4f54e07652c02938956abc62fe263eec6558ef88bb8e05e83",
-    "splits/split-v2.json": "114f9858e039274e5995606c1a5cf01c86ecfff44d4bf1ca0826eb65727f5a70",
+    "splits/cur-v2.json": "a659d52dd0cb5de836fdaa3738322c657af9036d60e900a8ac1d6a3a50424b38",
+    "splits/split-v2.json": "983cf2d8ce2e544c52bf8ac450a30ce886ae7c407d529b2ff3673e04decb7f7e",
     "manifests/corpus-v2.jsonl": "956f4916dc301720c04213a25413d0fbd074a10e787791d69aab4a3e2acf9ba1",
 }
 EVIDENCE = corpus.SPLIT_DIR.parent

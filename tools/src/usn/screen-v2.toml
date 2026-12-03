@@ -16,7 +16,8 @@ min_s = 0.0                # no upper limit: long intros are valid; #GAP must be
 
 [notes]
 min_count = 20             # usable notes over all voices
-# no absolute pitch limits: pitch scoring folds octaves and files differ in octave notation
+# no singing-range limits: pitch scoring folds octaves and files differ in octave notation
+pitch_max = 127            # highest MIDI note number; above it the notation is not a MIDI pitch
 max_span = 36              # max - min pitch of normal/golden notes, semitones
 
 [duration]                 # audio duration (WAV header, else ffprobe) vs end of the last note

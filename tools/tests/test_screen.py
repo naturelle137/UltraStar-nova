@@ -15,7 +15,7 @@ CFG, CFG_SHA = screen.load_config("v1")
 # Frozen: a change of screen-v1.toml must be a new screen-vN.toml.
 V1_SHA256 = "692bc70b7b6c15f8b70a27e108dde6288ca36593177e7693504d8d310f436f4a"
 CFG2, CFG2_SHA = screen.load_config("v2")
-V2_SHA256 = "0d03942e957e5f23540c30c1cf64e9c00a6aec8e3a57dfb213e58edd42cae648"
+V2_SHA256 = "146109097b82887f1326ce037728179ccacab1073b13293abf3fba14a4fc556f"
 
 
 def verdicts(root, cfg=CFG):
@@ -62,17 +62,19 @@ def test_config_v2_frozen():
     assert CFG2["procedure"] == "screen/2"
 
 
+def shift_to_max(model, top):
+    """Move all notes so that the highest one is at MIDI `top` (span unchanged)."""
+    notes = [n for v in model["voices"] for ln in v["lines"] for n in ln["notes"]]
+    shift = top - max(n["pitch"] for n in notes)
+    for n in notes:
+        n["pitch"] += shift
+
+
 @pytest.mark.parametrize(
     "edit",
     [
         lambda m: m["timing"].update(gap_s=175.0),  # long intro
-        # high-octave notation: pitch scoring folds octaves
-        lambda m: [
-            n.update(pitch=n["pitch"] + 72)
-            for v in m["voices"]
-            for ln in v["lines"]
-            for n in ln["notes"]
-        ],
+        lambda m: shift_to_max(m, 127),  # high-octave notation: pitch scoring folds octaves
     ],
 )
 def test_v2_keeps_well_formed_songs_v1_removed(edit):
@@ -87,7 +89,8 @@ def test_v2_keeps_well_formed_songs_v1_removed(edit):
     [
         (lambda m: m["timing"].update(gap_s=-1.0), "RC-SCR-GAP-IMPLAUSIBLE"),
         (lambda m: m["timing"].update(gap_s=60.0), "RC-SCR-GAP-IMPLAUSIBLE"),  # >= audio 60 s
-        (lambda m: m["voices"][0]["lines"][0]["notes"][0].update(pitch=140), "RC-SCR-PITCH-RANGE"),
+        (lambda m: shift_to_max(m, 128), "RC-SCR-PITCH-RANGE"),  # beyond MIDI
+        (lambda m: m["voices"][0]["lines"][0]["notes"][0].update(pitch=20), "RC-SCR-PITCH-RANGE"),
     ],
 )
 def test_v2_still_excludes_implausible(edit, code):
