@@ -296,6 +296,14 @@ def test_host_ballast_halves_a_single_thread(tmp_path):
 
 
 @needs_host
+def test_host_workload_sees_the_ballast_cgroup(tmp_path):
+    code = "from usn import rcsim;raise SystemExit(0 if rcsim.ballast_in_cgroup() else 7)"
+    for flags, want in (([], 0), (["--no-ballast"], 7)):
+        _, rec = cli(tmp_path, "run", "--lc", "LC-0", *flags, "--", sys.executable, "-c", code)
+        assert rec["exit_code"] == want
+
+
+@needs_host
 def test_host_clean_run_record_and_ballast_stops(tmp_path):
     rc, rec = cli(
         tmp_path, "run", "--lc", "LC-0", "--", "sh", "-c", "cat /proc/self/cgroup; sleep 1"

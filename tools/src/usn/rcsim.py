@@ -261,8 +261,11 @@ def own_cgroup_dir() -> Path:
 
 
 def ballast_in_cgroup(cgdir: Path | None = None, proc_root: Path = Path("/proc")) -> bool:
-    """True if a ballast process shares the caller's cgroup (False where there is no cgroup v2)."""
-    pids = (_read((cgdir or own_cgroup_dir()) / "cgroup.procs") or "").split()
+    """True if a ballast process shares the caller's cgroup or its sibling `ballast` cgroup
+    (False where there is no cgroup v2)."""
+    own = cgdir or own_cgroup_dir()
+    dirs = [own, own.parent / "ballast"] if own.name == "product" else [own]
+    pids = " ".join(_read(d / "cgroup.procs") or "" for d in dirs).split()
     return any(BALLAST_TAG in (_read(proc_root / p / "cmdline") or "") for p in pids)
 
 

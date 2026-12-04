@@ -255,6 +255,11 @@ def test_ballast_in_cgroup_sees_a_real_ballast_process(tmp_path):
         assert rcsim.ballast_in_cgroup(tmp_path) is False
         (tmp_path / "cgroup.procs").write_text(f"{other.pid}\n{spin.pid}\n")
         assert rcsim.ballast_in_cgroup(tmp_path) is True
+        # delegated scope: the workload is in `product`, the ballast in the sibling cgroup
+        for name, pid in (("product", other.pid), ("ballast", spin.pid)):
+            (tmp_path / name).mkdir()
+            (tmp_path / name / "cgroup.procs").write_text(f"{pid}\n")
+        assert rcsim.ballast_in_cgroup(tmp_path / "product") is True
     finally:
         for p in (spin, other):
             p.kill()
