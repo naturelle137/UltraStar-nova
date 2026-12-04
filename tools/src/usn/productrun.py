@@ -435,6 +435,9 @@ def play_with_tones(
             p.do(cmd="select")
             p.do(cmd="start")
             st = p.state()
+            if st["screen"] == "voice":  # a duet: the first offered voice, voice 0 of the model
+                p.do(cmd="select")
+                st = p.state()
             if st["audio_backend"] != "cpal" or st["mic"] is None:
                 raise RunError("the product has no device output and device microphone")
             player = audio.inject(tone_wav, mic.name)
