@@ -195,4 +195,5 @@ def test_controller_and_keyboard_sort_and_search(tmp_path):
     assert (out["erased"]["query"], out["erased"]["total"]) == ("", 25)
     assert out["many"]["total"] >= 10 and out["fits"], out["many"]  # a full page and the search field fit
     assert out["tabbed"]["sort"] != out["erased"]["sort"]
+    assert out["rescans"] == [{"new": True, "parsed": 0, "total": 25}] * 2  # Select button, then F5
     assert out["left"] == "menu"

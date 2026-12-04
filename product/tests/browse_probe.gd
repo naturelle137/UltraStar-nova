@@ -121,6 +121,15 @@ func _run() -> void:
 	await _key(KEY_BACKSPACE)
 	await _key(KEY_TAB)
 	out.tabbed = _songs()
+	out.rescans = []
+	for press in [_button.bind(JOY_BUTTON_BACK), _key.bind(KEY_F5)]:
+		var before: int = JSON.parse_string(main.app.songs_json())["scan"]
+		await press.call()
+		deadline = Time.get_ticks_msec() + 30000
+		while JSON.parse_string(main.app.songs_json())["rescanning"] and Time.get_ticks_msec() < deadline:
+			await process_frame
+		var after: Dictionary = JSON.parse_string(main.app.songs_json())
+		out.rescans.append({"new": after["scan"] > before, "parsed": after["parsed"], "total": after["total"]})
 	await _button(JOY_BUTTON_B)
 	out.left = main.app.screen()
 	print("BROWSE " + JSON.stringify(out))

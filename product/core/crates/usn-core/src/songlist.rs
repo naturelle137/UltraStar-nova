@@ -1,24 +1,29 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
 //! Song list state on top of the library scan, the ranked library search, the browse list and the
-//! readiness verdict per song (DR-N25, DR-M15, DR-IF03, DR-INT05, ML-C6, ML-C7). The scan runs on a worker thread so the frame loop
-//! never waits for the disk; the host polls once per frame. Search works on the scanned entries
+//! readiness verdict per song (DR-N25, DR-M15, DR-IF03, DR-INT05, ML-C6, ML-C7). A worker thread reads the
+//! persisted index, shows it, then rescans incrementally, so the frame loop never waits for the
+//! disk; the host polls once per frame. Search works on the scanned entries
 //! in memory. Holds no user-facing text: reasons are catalogue ids (DR-IF15).
 
 use crate::control::{Dir, Search};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
-use std::sync::mpsc::{channel, Receiver, TryRecvError};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::time::{Duration, UNIX_EPOCH};
 use usn_browse::{Browse, Field};
-use usn_library::Entry;
+use usn_library::{index, Entry, Library};
 use usn_readiness::{Readiness, State, View};
 
 /// Rows per page: the size of the window shown and the step of page up/down.
 pub const PAGE: usize = 10;
 /// Catalogue id of the reason shown when the folder cannot be scanned.
 pub const ROOT_MISSING: &str = "LIB-ROOT-MISSING";
+/// Catalogue id shown when the index could not be saved; the list itself is complete.
+pub const INDEX_UNSAVED: &str = "LIB-INDEX-WRITE-FAILED";
+/// Catalogue id of the reason an audio file without a `.txt` cannot be sung yet.
+pub const NOT_PREPARED: &str = "SONG_NOT_PREPARED";
 /// Longest search query in characters.
 pub const QUERY_MAX: usize = 40;
 /// On-screen keyboard, row by row of `KEY_COLUMNS`; the search folds case and diacritics.
@@ -80,12 +85,16 @@ pub fn song_id(path: &str) -> String {
     format!("song-{h:016x}")
 }
 
-/// Readiness verdict of a scanned song (DR-IF03). The scan lists classic songs only, so discovery
-/// settles it: `classic-valid` or `classic-invalid` (RDY-15).
+/// Readiness verdict of a scanned song (DR-IF03). No preparation pipeline exists yet, so discovery
+/// settles it: `classic-valid` or `classic-invalid` (RDY-15), plain audio `not-prepared` (RDY-16).
 fn readiness(e: &Entry) -> View {
     // classic verdicts do not depend on a pipeline version (RDY-23)
     let mut m = Readiness::new("");
-    m.discover_classic(e.valid);
+    if e.audio_only {
+        m.discover_audio();
+    } else {
+        m.discover_classic(e.valid);
+    }
     m.view().expect("discovery from nothing is an allowed transition").clone()
 }
 
@@ -102,7 +111,50 @@ struct Found {
     cover: Option<String>,
 }
 
-type Scanned = Result<Vec<Found>, String>;
+/// Songs and audio files of a library with what the view needs from disk.
+fn found(root: &Path, library: &Library) -> Vec<Found> {
+    library
+        .songs
+        .iter()
+        .chain(&library.audio)
+        .map(|entry| Found {
+            added: added(&root.join(&entry.path)),
+            cover: usn_library::cover_file(root, entry).and_then(|p| p.into_os_string().into_string().ok()),
+            entry: entry.clone(),
+        })
+        .collect()
+}
+
+enum Message {
+    /// The persisted index, before the rescan.
+    Cached(Vec<Found>),
+    Scanned(Result<Rescan, String>),
+}
+
+struct Rescan {
+    found: Vec<Found>,
+    /// `.txt` files read and parsed; the others came from the index.
+    parsed: usize,
+    saved: bool,
+}
+
+/// Worker: show the index of `root` (if asked), rescan against it and save the result.
+fn work(root: &Path, index_dir: Option<&Path>, delay: Duration, show_cached: bool, tx: &Sender<Message>) {
+    let key = root.canonicalize().ok();
+    let stored = index_dir.zip(key.as_deref()).and_then(|(d, k)| index::load(d, k));
+    if let Some(library) = stored.as_ref().filter(|_| show_cached) {
+        let _ = tx.send(Message::Cached(found(root, library)));
+    }
+    std::thread::sleep(delay);
+    let scanned = usn_library::rescan(root, stored.as_ref()).map(|(library, parsed)| {
+        let saved = match index_dir.zip(key.as_deref()) {
+            Some((d, k)) if stored.as_ref() != Some(&library) => index::save(d, k, &library).is_ok(),
+            _ => true,
+        };
+        Rescan { found: found(root, &library), parsed, saved }
+    });
+    let _ = tx.send(Message::Scanned(scanned));
+}
 
 /// When the song folder appeared on this disk (creation time, else last change), in ns.
 fn added(dir: &Path) -> Option<i64> {
@@ -113,7 +165,15 @@ fn added(dir: &Path) -> Option<i64> {
 
 pub struct SongList {
     status: Status,
-    rx: Option<Receiver<Scanned>>,
+    /// Where the index is kept, outside the song folder; none: every scan starts from nothing.
+    index_dir: Option<PathBuf>,
+    /// Song folder of the running list.
+    root: Option<String>,
+    rx: Option<Receiver<Message>>,
+    /// `.txt` files parsed by the last finished scan.
+    parsed: Option<usize>,
+    /// The last scan could not save its index.
+    unsaved: bool,
     /// Scanned songs in path order (the input of the search).
     entries: Vec<Entry>,
     /// Path -> index into `entries`.
@@ -127,7 +187,7 @@ pub struct SongList {
     keyboard: Option<usize>,
     /// Path of the not-ready song the player just chose: its reason is on show.
     refused: Option<String>,
-    /// Number of scans started: the view drops what it cached for an earlier one.
+    /// Number of scans started and lists taken: the view drops what it cached for an earlier one.
     scan: u64,
 }
 
@@ -135,7 +195,11 @@ impl Default for SongList {
     fn default() -> Self {
         Self {
             status: Status::Idle,
+            index_dir: None,
+            root: None,
             rx: None,
+            parsed: None,
+            unsaved: false,
             entries: Vec::new(),
             rows: HashMap::new(),
             covers: HashMap::new(),
@@ -164,60 +228,109 @@ impl SongList {
         &self.status
     }
 
-    /// Scan `root` on a worker thread (after `delay`, a test hook for slow disks). A running scan
-    /// is abandoned: its result is dropped.
+    /// Keep the library index in `dir`.
+    pub fn set_index_dir(&mut self, dir: PathBuf) {
+        self.index_dir = Some(dir);
+    }
+
+    /// List `root`: the persisted index first, then the result of an incremental rescan on a
+    /// worker thread (after `delay`, a test hook for slow disks). A running scan is abandoned:
+    /// its result is dropped.
     pub fn start(&mut self, root: Option<&str>, delay: Duration) {
         self.cancel();
-        let Some(root) = root.map(String::from) else {
+        let Some(root) = root else {
             self.status = Status::NoFolder;
             return;
         };
+        self.root = Some(root.to_string());
+        self.spawn(delay, true);
+    }
+
+    /// Rescan on request; the list stays on screen. `Err` carries the command error code.
+    pub fn rescan(&mut self, delay: Duration) -> Result<(), &'static str> {
+        if self.root.is_none() {
+            return Err("no-folder");
+        }
+        if self.rx.is_some() {
+            return Err("already-scanning");
+        }
+        self.refused = None;
+        self.spawn(delay, false);
+        Ok(())
+    }
+
+    fn spawn(&mut self, delay: Duration, show_cached: bool) {
+        let Some(root) = self.root.clone() else { return };
+        let index_dir = self.index_dir.clone();
         let (tx, rx) = channel();
-        std::thread::spawn(move || {
-            std::thread::sleep(delay);
-            let root = Path::new(&root);
-            let scanned = usn_library::scan(root).map(|es| {
-                es.into_iter()
-                    .map(|entry| Found {
-                        added: added(&root.join(&entry.path)),
-                        cover: usn_library::cover_file(&root, &entry).and_then(|p| p.into_os_string().into_string().ok()),
-                        entry,
-                    })
-                    .collect()
-            });
-            let _ = tx.send(scanned);
-        });
+        std::thread::spawn(move || work(Path::new(&root), index_dir.as_deref(), delay, show_cached, &tx));
         self.rx = Some(rx);
         self.scan += 1;
-        self.status = Status::Scanning;
+        if self.status != Status::Ready {
+            self.status = Status::Scanning;
+        }
     }
 
     /// Abandon a running scan and forget the list.
     pub fn cancel(&mut self) {
-        *self = Self { field: self.field, scan: self.scan, ..Self::default() };
+        *self = Self { field: self.field, scan: self.scan, index_dir: self.index_dir.take(), ..Self::default() };
     }
 
-    /// Take a finished scan, if any; returns the readiness state id when the status changed.
+    /// Take what the worker has finished, if anything; returns the readiness state id when the
+    /// list changed.
     pub fn poll(&mut self) -> Option<&'static str> {
-        let res = match self.rx.as_ref()?.try_recv() {
+        let message = match self.rx.as_ref()?.try_recv() {
             Err(TryRecvError::Empty) => return None,
-            Err(TryRecvError::Disconnected) => Err(String::new()),
-            Ok(r) => r,
+            Err(TryRecvError::Disconnected) => Message::Scanned(Err(String::new())),
+            Ok(m) => m,
         };
-        self.rx = None;
-        match res {
-            Ok(entries) if entries.is_empty() => self.status = Status::Empty,
-            Ok(entries) => {
-                self.show(entries);
-                self.status = Status::Ready;
+        match message {
+            // an empty index says nothing yet: keep waiting for the scan
+            Message::Cached(found) if found.is_empty() => None,
+            Message::Cached(found) => {
+                self.take(found);
+                Some("songs.cached")
             }
-            Err(_) => self.status = Status::Failed(ROOT_MISSING),
+            Message::Scanned(Ok(r)) => {
+                self.rx = None;
+                self.parsed = Some(r.parsed);
+                self.unsaved = !r.saved;
+                self.take(r.found);
+                Some(match (&self.status, self.unsaved) {
+                    (_, true) => "songs.index-unsaved",
+                    (Status::Empty, _) => "songs.empty",
+                    _ => "songs.ready",
+                })
+            }
+            Message::Scanned(Err(_)) => {
+                self.rx = None;
+                self.clear();
+                self.status = Status::Failed(ROOT_MISSING);
+                Some("songs.failed")
+            }
         }
-        Some(match self.status {
-            Status::Ready => "songs.ready",
-            Status::Empty => "songs.empty",
-            _ => "songs.failed",
-        })
+    }
+
+    /// Replace the list; query, order and focus stay.
+    fn take(&mut self, found: Vec<Found>) {
+        self.scan += 1;
+        if found.is_empty() {
+            self.clear();
+            self.status = Status::Empty;
+        } else {
+            self.show(found);
+            self.status = Status::Ready;
+        }
+    }
+
+    fn clear(&mut self) {
+        self.entries.clear();
+        self.rows.clear();
+        self.covers.clear();
+        self.browse = None;
+        self.query.clear();
+        self.keyboard = None;
+        self.refused = None;
     }
 
     fn show(&mut self, scanned: Vec<Found>) {
@@ -235,10 +348,27 @@ impl SongList {
                 added: f.added,
             })
             .collect();
-        self.browse = Browse::new(list, self.field, newest_first(self.field), PAGE).ok();
+        let ranked = self.browse.as_ref().is_some_and(Browse::ranked);
+        match &mut self.browse {
+            Some(b) => {
+                // paths are unique, so the update cannot be refused
+                let _ = b.update(list);
+            }
+            None => self.browse = Browse::new(list, self.field, newest_first(self.field), PAGE).ok(),
+        }
         self.covers = scanned.iter().filter_map(|f| Some((f.entry.path.clone(), f.cover.clone()?))).collect();
         self.entries = scanned.into_iter().map(|f| f.entry).collect();
         self.rows = self.entries.iter().enumerate().map(|(i, e)| (e.path.clone(), i)).collect();
+        if !self.query.trim().is_empty() {
+            let hits = self.hits(self.query.trim());
+            let field = self.field;
+            self.with(|b| {
+                b.narrow(Some(hits));
+                if !ranked {
+                    b.sort(field, newest_first(field));
+                }
+            });
+        }
     }
 
     fn entry(&self, path: &str) -> Option<&Entry> {
@@ -401,7 +531,13 @@ impl SongList {
 
     /// First fatal reason of a song that is not ready: the catalogue id shown to the player.
     fn reason(e: &Entry) -> Option<&str> {
-        if is_ready(&readiness(e)) { None } else { e.reasons.iter().map(String::as_str).find(|r| usn_library::is_fatal(r)) }
+        if is_ready(&readiness(e)) {
+            None
+        } else if e.audio_only {
+            Some(NOT_PREPARED)
+        } else {
+            e.reasons.iter().map(String::as_str).find(|r| usn_library::is_fatal(r))
+        }
     }
 
     /// Id of the order in which the list is shown.
@@ -429,6 +565,7 @@ impl SongList {
                 rows.push(json!({
                     "path": e.path, "artist": e.artist, "title": e.title, "cover": self.covers.get(&e.path),
                     "valid": is_ready(&readiness(e)), "reason": Self::reason(e), "focus": Some(i) == focus,
+                    "reasons": e.reasons, "audio_only": e.audio_only,
                 }));
             }
         }
@@ -437,11 +574,14 @@ impl SongList {
             json!({"state": v.state.as_str(), "reason": v.reason, "offers": v.offers})
         });
         let refused = self.refused.as_deref().and_then(|p| self.entry(p)).map(|e| {
-            json!({"path": e.path, "artist": e.artist, "title": e.title, "reason": Self::reason(e)})
+            json!({"path": e.path, "artist": e.artist, "title": e.title, "reason": Self::reason(e), "audio_only": e.audio_only})
         });
         json!({
             "status": self.status.id(),
             "scan": self.scan,
+            "rescanning": self.rx.is_some() && self.status != Status::Scanning,
+            "parsed": self.parsed,
+            "index_error": self.unsaved.then_some(INDEX_UNSAVED),
             "reason": if let Status::Failed(r) = self.status { Some(r) } else { None },
             "sort": self.order(),
             "query": self.query,
@@ -556,6 +696,70 @@ mod tests {
         l.start(dir.to_str(), Duration::ZERO);
         assert_eq!(wait(&mut l), "songs.empty");
         assert_eq!(l.choose(), Err("nothing-to-select"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn index_is_shown_before_the_rescan_and_an_unchanged_library_is_not_parsed_again() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-g", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let root = dir.join("songs");
+        song(&root, "s1", "Beta", "Zeta", true);
+        song(&root, "s2", "Alpha", "Omega", true);
+        fs::write(root.join("tune.mp3"), b"x").unwrap();
+        let list = || {
+            let mut l = SongList::default();
+            l.set_index_dir(dir.join("index"));
+            l.start(root.to_str(), Duration::from_millis(300));
+            l
+        };
+        let mut first = list();
+        assert_eq!(first.rescan(Duration::ZERO), Err("already-scanning"));
+        assert_eq!(wait(&mut first), "songs.ready");
+        assert_eq!(first.to_json(None)["parsed"], 2);
+        let mut l = list();
+        assert_eq!(wait(&mut l), "songs.cached");
+        let j = l.to_json(None);
+        assert_eq!((j["total"].as_u64(), j["rescanning"].as_bool(), j["parsed"].as_u64()), (Some(3), Some(true), None));
+        // the player moves and searches while the rescan runs; both survive its result
+        l.search(&Search::Query("a".into()));
+        l.toggle_sort();
+        l.down();
+        let before = (paths(&l), l.to_json(None)["focus"].clone(), l.order());
+        song(&root, "s3", "Gamma", "Aha", true);
+        assert_eq!(wait(&mut l), "songs.ready");
+        let j = l.to_json(None);
+        assert_eq!((j["rescanning"].as_bool(), j["parsed"].as_u64()), (Some(false), Some(1)));
+        assert_eq!((j["query"].as_str(), l.order()), (Some("a"), before.2));
+        assert!(paths(&l).contains(&"s3".to_string()));
+        l.search(&Search::Query(String::new()));
+        // on request: nothing changed, nothing parsed, the list stays
+        l.rescan(Duration::ZERO).unwrap();
+        assert_eq!((l.status(), l.to_json(None)["total"].as_u64()), (&Status::Ready, Some(4)));
+        assert_eq!(wait(&mut l), "songs.ready");
+        assert_eq!(l.to_json(None)["parsed"], 0);
+        // the folder vanishes: the stale list is not kept
+        fs::remove_dir_all(&root).unwrap();
+        l.rescan(Duration::ZERO).unwrap();
+        assert_eq!(wait(&mut l), "songs.failed");
+        assert_eq!(l.to_json(None)["total"], 0);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn plain_audio_is_listed_not_prepared_and_cannot_be_chosen() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-h", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("tune.flac"), b"x").unwrap();
+        let mut l = SongList::default();
+        l.start(dir.to_str(), Duration::ZERO);
+        assert_eq!(wait(&mut l), "songs.ready");
+        assert_eq!(l.choose(), Err("song-invalid"));
+        let j = l.to_json(None);
+        assert_eq!(j["readiness"], json!({"state": "not-prepared", "reason": null, "offers": []}));
+        assert_eq!(j["rows"][0]["reason"], NOT_PREPARED);
+        assert_eq!((j["rows"][0]["valid"].as_bool(), j["refused"]["audio_only"].as_bool()), (Some(false), Some(true)));
         fs::remove_dir_all(&dir).unwrap();
     }
 
