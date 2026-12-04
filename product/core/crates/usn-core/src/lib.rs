@@ -12,6 +12,7 @@ pub mod capture;
 pub mod clock;
 pub mod control;
 pub mod decode;
+pub mod devices;
 pub mod eventlog;
 pub mod highscore;
 pub mod measure;
