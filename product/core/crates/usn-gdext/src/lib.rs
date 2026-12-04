@@ -549,7 +549,8 @@ impl UsnApp {
                     if let (Some(co), Some(oo)) = (input.shared.origin_ns(), self.clock.origin_ns()) {
                         let paused = self.clock.paused_ns();
                         let origin = (co as f64 - oo as f64 - paused as f64) / 1e9;
-                        if c.live.as_mut().is_some_and(|l| l.switch(input.shared.rate, origin, lat).is_err()) {
+                        let stalled_at = (!start && self.clock.stalled()).then_some(song_s);
+                        if c.live.as_mut().is_some_and(|l| l.take_over(input.shared.rate, origin, lat, stalled_at).is_err()) {
                             godot_warn!("usn: microphone rate unsupported");
                         }
                         (c.takeover, c.paused_ns) = (false, paused);

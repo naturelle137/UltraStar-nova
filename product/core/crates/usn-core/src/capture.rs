@@ -168,6 +168,17 @@ impl Live {
         Ok(())
     }
 
+    /// [`Live::switch`] to a capture that records in real time, also while the song stands still.
+    /// `origin_s`: song time of its sample 0 counting finished pauses only; `stalled_at_s`: the
+    /// position of a standing song. A capture that starts during the pause takes over at that
+    /// position, and the pause before its sample 0 counts as discarded for [`Live::resume`].
+    pub fn take_over(&mut self, rate: u32, origin_s: f64, latency_s: f64, stalled_at_s: Option<f64>) -> Result<(), String> {
+        let at = stalled_at_s.map_or(origin_s, |s| origin_s.min(s));
+        self.switch(rate, at, latency_s)?;
+        self.discard(((origin_s - at) * f64::from(rate)).round() as u64);
+        Ok(())
+    }
+
     /// Feed mono samples; returns the new frames (also kept for the log).
     pub fn push(&mut self, samples: &[f32]) -> &[Frame] {
         let from = self.frames.len();
@@ -202,7 +213,7 @@ impl Live {
     pub fn resume(&mut self, paused_s: f64) -> &[Frame] {
         let paused = (paused_s.max(0.0) * f64::from(self.rate)).round() as u64;
         let discarded = std::mem::take(&mut self.discarded);
-        self.skip = paused.saturating_sub(discarded);
+        self.skip += paused.saturating_sub(discarded); // on top of what a switch still skips
         self.gap(discarded.saturating_sub(paused))
     }
 
@@ -413,6 +424,39 @@ mod tests {
         assert!((f[70].f0_hz.unwrap() - 330.0).abs() < 3.0);
         let stream = usn_pitch::json::parse(&l.log_json()).unwrap();
         assert!(usn_pitch::validate::validate(&stream, None).is_empty());
+    }
+
+    #[test]
+    fn a_microphone_replaced_during_a_pause_keeps_what_is_sung_after_it() {
+        // 1 s sung, pause at song position 1 s; the replacement starts `e` s into the pause of `p` s
+        for (e, p) in [(0.2, 2.0), (30.0, 40.0)] {
+            let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
+            l.push(&sine(48_000, 220.0, 1.0));
+            l.discard(4_800); // the old microphone, before it vanished
+            l.take_over(44_100, 1.0 + e, 0.0, Some(1.0)).unwrap();
+            l.discard((44_100.0 * (p - e)) as u64);
+            l.resume(p);
+            l.push(&sine(44_100, 330.0, 5.0));
+            let f = l.frames();
+            assert!(f.windows(2).all(|w| (w[1].t_s - w[0].t_s - 0.02).abs() < 1e-9), "e={e}");
+            assert!((f.last().unwrap().t_s - 6.0).abs() < 0.1, "e={e}: ends at {}", f.last().unwrap().t_s);
+            let after: Vec<_> = f.iter().filter(|f| f.t_s > 1.06).collect();
+            assert!(after.len() > 240 && after.iter().all(|f| f.f0_hz.is_some_and(|hz| (hz - 330.0).abs() < 3.0)), "e={e}");
+        }
+    }
+
+    #[test]
+    fn a_take_over_in_a_running_song_is_a_switch() {
+        let (mut a, mut b) = (Live::new(48_000, 0.0, 0.0).unwrap(), Live::new(48_000, 0.0, 0.0).unwrap());
+        for l in [&mut a, &mut b] {
+            l.push(&sine(48_000, 220.0, 0.5));
+        }
+        a.switch(48_000, 1.0, 0.0).unwrap();
+        b.take_over(48_000, 1.0, 0.0, None).unwrap();
+        for l in [&mut a, &mut b] {
+            l.push(&sine(48_000, 330.0, 0.5));
+        }
+        assert_eq!(a.frames(), b.frames());
     }
 
     #[test]
