@@ -365,3 +365,12 @@ msgstr "Song abbrechen"
 
 msgid "PAUSE_HINT"
 msgstr "Auf/Ab wählt, Bestätigen übernimmt, Zurück singt weiter."
+
+msgid "VOICE_TITLE"
+msgstr "Stimme wählen"
+
+msgid "VOICE_P1"
+msgstr "P1"
+
+msgid "VOICE_P2"
+msgstr "P2"

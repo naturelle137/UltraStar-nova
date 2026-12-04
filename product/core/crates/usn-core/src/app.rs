@@ -23,6 +23,7 @@ pub enum Screen {
     Settings,
     Calibration,
     Songs,
+    Voice,
     Play,
     Result,
 }
@@ -35,6 +36,7 @@ impl Screen {
             Screen::Settings => "settings",
             Screen::Calibration => "calibration",
             Screen::Songs => "songs",
+            Screen::Voice => "voice",
             Screen::Play => "play",
             Screen::Result => "result",
         }
@@ -45,6 +47,7 @@ impl Screen {
             Screen::Menu => &["play", "settings", "songs", "quit"],
             Screen::Settings => &["locale", "folder", "calibration", "back"],
             Screen::Result => &["back"],
+            Screen::Voice => &["voice-p1", "voice-p2"],
             Screen::Start | Screen::Songs | Screen::Play | Screen::Calibration => &[],
         }
     }
@@ -61,6 +64,7 @@ pub enum Effect {
     SongPicked { id: String, rep: u64 },
     /// The song sung from the list ends or is aborted: the host drops it.
     SongLeft,
+    VoiceChosen(usize),
     StartAudio,
     StopAudio,
     /// Hold the audio clock and the capture; continue at the same song time.
@@ -294,6 +298,38 @@ impl App {
         fx
     }
 
+    /// Prompt for a duet voice before starting the loaded song.
+    pub fn song_loaded_with_voices(&mut self, count: usize) -> Vec<Effect> {
+        if count <= 1 { return self.song_loaded(); }
+        if !self.loading { return Vec::new(); }
+        self.loading = false;
+        self.from_list = true;
+        let mut fx = Vec::new();
+        self.goto(Screen::Voice, &mut fx);
+        fx
+    }
+
+    pub fn prompt_voice(&mut self) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        self.goto(Screen::Voice, &mut fx);
+        fx
+    }
+
+    pub fn finish_for_result(&mut self) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        self.sing(Sing::Finish, &mut fx);
+        fx
+    }
+
+    fn choose_voice(&mut self, voice: usize, fx: &mut Vec<Effect>) -> Reply {
+        if self.screen != Screen::Voice { return Reply::Err("not-on-voice-screen"); }
+        fx.push(Effect::VoiceChosen(voice));
+        self.goto(Screen::Play, fx);
+        self.session = Some(SessionState::Playing);
+        fx.push(Effect::StartAudio);
+        Reply::Ok
+    }
+
     /// The host finished loading the chosen song: play it.
     pub fn song_loaded(&mut self) -> Vec<Effect> {
         let mut fx = Vec::new();
@@ -417,6 +453,11 @@ impl App {
         }
         let reply = match cmd {
             Command::State => Reply::State,
+            Command::Voice(v) => match v.as_str() {
+                "P1" => self.choose_voice(0, &mut fx),
+                "P2" => self.choose_voice(1, &mut fx),
+                _ => Reply::Err("invalid-voice"),
+            },
             Command::Calibrate | Command::Accept | Command::Cancel if self.calibration_state().is_err() => {
                 Reply::Err("not-on-calibration-screen")
             }
@@ -486,9 +527,15 @@ impl App {
                     self.leave_calibration(&mut fx);
                     Reply::Ok
                 }
+                (Screen::Voice, Some("voice-p1")) => self.choose_voice(0, &mut fx),
+                (Screen::Voice, Some("voice-p2")) => self.choose_voice(1, &mut fx),
                 (Screen::Play, Some("resume")) => self.sing(Sing::Resume, &mut fx),
                 (Screen::Play, Some("restart")) => self.sing(Sing::Restart, &mut fx),
                 (Screen::Play, Some("abort")) => return self.dispatch(Command::Abort),
+                (Screen::Result, Some("back")) if self.from_list => {
+                    self.leave_song(&mut fx);
+                    Reply::Ok
+                }
                 (Screen::Settings | Screen::Result, Some("back")) => {
                     self.goto(Screen::Menu, &mut fx);
                     Reply::Ok
@@ -572,6 +619,19 @@ mod tests {
 
     fn run(app: &mut App, cmds: &[Command]) -> Vec<Effect> {
         cmds.iter().flat_map(|c| app.dispatch(c.clone()).1).collect()
+    }
+
+    #[test]
+    fn duet_choice_starts_the_selected_voice_and_cancel_returns_to_songs() {
+        let mut a = App { screen: Screen::Songs, loading: true, ..App::default() };
+        assert_eq!(a.song_loaded_with_voices(2), vec![Effect::ScreenChanged(Screen::Voice)]);
+        assert_eq!(a.items(), &["voice-p1", "voice-p2"]);
+        assert_eq!(a.dispatch(Command::Voice("P3".into())).0, Reply::Err("invalid-voice"));
+        assert_eq!(a.dispatch(Command::Voice("P2".into())).1, vec![Effect::VoiceChosen(1), Effect::ScreenChanged(Screen::Play), Effect::StartAudio]);
+        assert!(a.playing());
+        let mut b = App { screen: Screen::Songs, loading: true, ..App::default() };
+        b.song_loaded_with_voices(2);
+        assert_eq!(b.dispatch(Command::Abort).1, vec![Effect::SongLeft, Effect::ScreenChanged(Screen::Songs)]);
     }
 
     #[test]

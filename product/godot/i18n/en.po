@@ -364,3 +364,12 @@ msgstr "Abort song"
 
 msgid "PAUSE_HINT"
 msgstr "Up/down chooses, confirm applies, back resumes."
+
+msgid "VOICE_TITLE"
+msgstr "Choose voice"
+
+msgid "VOICE_P1"
+msgstr "P1"
+
+msgid "VOICE_P2"
+msgstr "P2"

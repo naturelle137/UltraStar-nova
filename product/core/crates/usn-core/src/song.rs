@@ -8,10 +8,13 @@ use usn_codec::json::{self, float, Json};
 use crate::score;
 use usn_codec::Status;
 
-/// A validated song model v0 and what the presentation layer needs from it (voice 0, ML-C5 L1).
+/// A validated song model v0 and what the presentation layer needs from the selected voice.
 #[derive(Debug, Clone)]
 pub struct Song {
     model: String,
+    pub voice: usize,
+    pub voice_count: usize,
+    source: Vec<u8>,
     /// Highscore key of this file and the sung voice (`usn_loop::highscore_key`).
     pub key: String,
     /// `media.audio` of the model (path relative to the `.txt`).
@@ -32,6 +35,16 @@ fn arr(v: Option<&Json>) -> &[Json] {
 impl Song {
     /// `Err` carries a catalogued code (codec reason code, `model-invalid`).
     pub fn from_txt(bytes: &[u8]) -> Result<Song, String> {
+        Self::from_txt_voice(bytes, 0)
+    }
+
+    /// Select a voice without changing the song identity or its source bytes.
+    pub fn select_voice(&mut self, voice: usize) -> Result<(), String> {
+        *self = Self::from_txt_voice(&self.source, voice)?;
+        Ok(())
+    }
+
+    fn from_txt_voice(bytes: &[u8], voice_index: usize) -> Result<Song, String> {
         let report = usn_codec::parse(bytes);
         let (status, model) = (report.status(), report.model_json);
         let model = match (status, model) {
@@ -50,7 +63,7 @@ impl Song {
             _ => return Err("model-invalid".into()),
         };
         let voices = arr(parsed.get("voices"));
-        let voice = voices.first().ok_or("model-invalid")?;
+        let voice = voices.get(voice_index).ok_or("model-invalid")?;
         let duet_voice = match voice.get("id") {
             Some(Json::Str(id)) if voices.len() > 1 => Some(id.as_str()),
             _ => None,
@@ -80,7 +93,7 @@ impl Song {
                 Some(score::Note { start_s: num(n, "start_s")?, duration_s: num(n, "duration_s")?, pitch: num(n, "pitch")?, kind })
             })
             .collect();
-        Ok(Song { model, key, audio, lines, notes })
+        Ok(Song { model, voice: voice_index, voice_count: voices.len(), source: bytes.to_vec(), key, audio, lines, notes })
     }
 
     pub fn note_count(&self) -> usize {
@@ -90,8 +103,9 @@ impl Song {
     /// Timeline frame at song time `t_s` (the audio clock) as JSON text, see usn-timeline.
     pub fn frame(&self, t_s: f64, window_s: f64) -> Result<String, String> {
         let req = format!(
-            "{{\"model\":{},\"voice\":0,\"time_s\":{},\"window_s\":{}}}",
+            "{{\"model\":{},\"voice\":{},\"time_s\":{},\"window_s\":{}}}",
             self.model,
+            self.voice,
             float(t_s),
             float(window_s)
         );
@@ -111,8 +125,15 @@ mod tests {
         assert_eq!(s.audio, "x.wav");
         assert_eq!(s.key, usn_loop::sha256::hex(TXT.as_bytes()));
         let duet = TXT.replace(": 0 4 0 ba", "P1\n: 0 4 0 ba").replace("E\n", "P2\n: 0 4 0 du\nE\n");
-        let d = Song::from_txt(duet.as_bytes()).unwrap();
+        let mut d = Song::from_txt(duet.as_bytes()).unwrap();
         assert!(d.key.len() == 64 && d.key != usn_loop::sha256::hex(duet.as_bytes()), "per voice");
+        let first_key = d.key.clone();
+        assert_eq!(d.voice_count, 2);
+        d.select_voice(1).unwrap();
+        assert_ne!(d.key, first_key);
+        assert!(d.frame(0.6, 4.0).unwrap().contains("\"text\":\"du\""));
+        assert!(d.select_voice(2).is_err());
+        assert_eq!(d.voice, 1);
         assert_eq!((s.lines.len(), s.note_count()), (2, 3));
         assert_eq!(s.notes.len(), 3);
         assert_eq!((s.notes[2].pitch, s.notes[2].kind.as_str()), (58.0, "normal"));
