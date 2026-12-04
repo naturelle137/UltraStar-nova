@@ -247,8 +247,9 @@ def test_bcal_cmd_invalid_scope_run_exit_3_and_missing_input_exit_1(env, monkeyp
 
 
 def test_ballast_in_cgroup_sees_a_real_ballast_process(tmp_path):
-    spin = subprocess.Popen([sys.executable, "-c", f"import time  # {rcsim.BALLAST_TAG}\ntime.sleep(30)"])
-    other = subprocess.Popen([sys.executable, "-c", "import time\ntime.sleep(30)"])
+    sleep = "import time\ntime.sleep(30)"
+    spin = subprocess.Popen([sys.executable, "-c", f"# {rcsim.BALLAST_TAG}\n{sleep}"])
+    other = subprocess.Popen([sys.executable, "-c", sleep])
     try:
         (tmp_path / "cgroup.procs").write_text(f"{other.pid}\n")
         assert rcsim.ballast_in_cgroup(tmp_path) is False
