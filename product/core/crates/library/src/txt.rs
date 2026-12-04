@@ -26,6 +26,8 @@ pub struct Info {
     pub audio: String,
     pub title: String,
     pub artist: String,
+    /// `#COVER` as written; empty when absent.
+    pub cover: String,
     /// Referenced optional files (`#VIDEO`, `#COVER`, `#INSTRUMENTAL`) and `#BACKGROUND`.
     pub optional_refs: Vec<String>,
     pub other_refs: Vec<String>,
@@ -288,6 +290,7 @@ fn lenient_header(data: &[u8], info: &mut Info) {
 }
 
 fn refs_of<'a>(tag: impl Fn(&str) -> &'a str, info: &mut Info) {
+    info.cover = tag("COVER").to_string();
     for k in ["VIDEO", "COVER", "INSTRUMENTAL"] {
         if !tag(k).is_empty() {
             info.optional_refs.push(tag(k).to_string());
