@@ -89,6 +89,9 @@ msgstr "The audio file is longer than 15 minutes."
 msgid "SONG_ERR_MODEL_INVALID"
 msgstr "The song is not valid."
 
+msgid "SONG_ERR_VOICE_UNSUPPORTED"
+msgstr "The duet has neither P1 nor P2."
+
 msgid "SCREEN_SONGS"
 msgstr "Songs"
 
@@ -367,3 +370,12 @@ msgstr "Abort song"
 
 msgid "PAUSE_HINT"
 msgstr "Up/down chooses, confirm applies, back resumes."
+
+msgid "VOICE_TITLE"
+msgstr "Choose voice"
+
+msgid "VOICE_P1"
+msgstr "P1"
+
+msgid "VOICE_P2"
+msgstr "P2"

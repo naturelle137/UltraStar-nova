@@ -30,6 +30,7 @@ pub enum Search {
 pub enum Command {
     Navigate(Dir),
     Select,
+    Voice(String),
     /// Page up/down in the song list.
     Page(Dir),
     /// Switch the song list to the next order (artist, title, recently added; best match
@@ -86,6 +87,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
             _ => return Err(ParseError::Unknown),
         },
         "select" => Command::Select,
+        "voice" => Command::Voice(field(&v, "voice")?),
         "page" => match field(&v, "dir")?.as_str() {
             "up" => Command::Page(Dir::Up),
             "down" => Command::Page(Dir::Down),
