@@ -14,4 +14,4 @@ Re-check of a preserved record: recorded > 0 → true figure = recorded + `s`; r
 | [rc-sim-v0.1.1-ballast](rc-sim-v0.1.1-ballast.md) | counted valid runs, KPI-11 (d); highest recorded host figure 9.4 % | **re-check**: records unavailable, re-measure |
 | [dr-ex04-part1](dr-ex04-part1.md) | valid `dr-ex04-cpu-v1-*` CPU-share runs (acf-113, yin-202, noop-115); 15 tool-valid `-v2-*` runs without CPU value; invalid runs | `v1`: **re-check**: records not preserved, re-measure. `v2`: verdicts hold (corrected host figure ≤ 9.95 %). Invalid runs: verdicts hold |
 | [wp-m1-52-integration](wp-m1-52-integration.md) | all runs invalid; §3.2 applies the correction | verdicts hold |
-| [dr-ex02-slice-a](dr-ex02-slice-a.md), [dr-ex02-slice-b](dr-ex02-slice-b.md), [dr-ex17](dr-ex17.md), [rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) | invalid runs only | verdicts hold (recorded host figures are lower bounds) |
+| [dr-ex02-slice-a](dr-ex02-slice-a.md), [dr-ex02-slice-b](dr-ex02-slice-b.md), [dr-ex17](dr-ex17.md), [rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) §5 | invalid runs only | verdicts hold (recorded host figures are lower bounds) |
