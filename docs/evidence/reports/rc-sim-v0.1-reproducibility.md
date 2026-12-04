@@ -28,7 +28,7 @@ The ADR-0013 stop rule (CV above F after one tuning round) is not triggered: the
 
 - Attempts run one after another on the host (M1-R2). An attempt starts after a 20 s sample of host CPU use below 8 % (admission only, not a validity criterion).
 - Counted: the first 5 attempts in start order whose record is valid (scope report, no violation, host hygiene ok) with exit 0. Every attempt is listed.
-- Added at 02:10 on 2026-12-04, after attempt 01 (invalid) and before any counted run: `usn-rcsim` subtracts the scope CPU twice in the host-wide hygiene figure (finding of PR #376 §5.3). A counted run must also pass the corrected figure: reported host non-scope % + scope CPU s / (20 x wall s) x 100 <= 10 % (an upper bound when the reported figure clamps at 0).
+- Added at 02:10 on 2026-12-04, after attempt 01 (invalid) and before any counted run: the host-wide hygiene figure of these records subtracts the scope CPU twice ([double-subtracted scope CPU](README.md#rc-sim-records-with-double-subtracted-scope-cpu)). A counted run must also pass the corrected figure: reported host non-scope % + scope CPU s / (20 x wall s) x 100 <= 10 % (an upper bound when the reported figure clamps at 0).
 - CV = sample SD (n - 1) / mean. KPI-11 (b) passes only if CV is within F for all three B-CAL timings used by RC-SIM-CAL (metrics.md §2.3): `inference_wall_s`, 1-thread kernel, 4-thread kernel. Per-song times are reported only.
 - The 5 counted runs must share definition hash, model file hashes, song hashes and transcript hashes.
 - (a) in the counted runs: no violation, affinity as profiled, CPU time / product wall <= quota + 5 %, no OOM kill; plus one `usn-rcsim check --kpi11 a` in the same session (all sub-checks).
@@ -73,13 +73,12 @@ Indicative spread, **not evidence** (invalid runs; attempts 02-07, those with re
 - Attempts 02-07: group non-scope 12.1-12.9 %, corrected host 9.6-9.7 % (upper bound). Attempts 01 and 08 ran beside other jobs (group 20.3 % and 26.9 %).
 - One 30 s per-thread sample during attempt 06: about 0.9 CPUs of non-scope use on the 8 group CPUs (limit 0.8). Largest threads last seen on group CPUs: `kwin_wayland` 0.62 CPUs and a thread named `QThread` 0.28 CPUs (owning process not resolved). This points to the desktop session as a floor above the limit `[HYPOTHESIS]` (one sample).
 - The DR-EX04 CPU window (WP-M1-43) reached group figures within the limit only with agent jobs, containers and the file indexer frozen and the desktop shell moved off the group CPUs, under a CEO order for that window. This job had no such order and changed no process outside its own runs.
-- `usn-rcsim` on `main` subtracts the scope CPU twice in the host figure: [#384](https://github.com/naturelle137/UltraStar-nova/issues/384).
+- All records of this report were written without the [#384](https://github.com/naturelle137/UltraStar-nova/issues/384) fix; the reported host figure reads too low.
 
 ## 5. Remaining work and reproduction
 
-1. Fix #384.
-2. In a controlled quiet window of about 45 min (an attempt takes 5-6 min): five counted B-CAL runs and one counted `check --kpi11 a,d` under the rules of §1.
-3. Only if (a), (b) and (d) pass: ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5.
+1. In a controlled quiet window of about 45 min (an attempt takes 5-6 min): five counted B-CAL runs and one counted `check --kpi11 a,d` under the rules of §1.
+2. Only if (a), (b) and (d) pass: ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5.
 
 Run records: `$USN_WORK_DIR/runs/<run id>/` (`rcsim.json`, `bcal.json`); `check` run ids `chk-a-*-20261204T012104`, `chk-a-*-20261204T021416`.
 
