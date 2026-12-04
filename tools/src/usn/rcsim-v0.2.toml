@@ -1,11 +1,11 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-# RC-SIM v0.1 parameters, mirror of docs/research/qa/metrics.md §2.2 (ADR-0018). Change both together.
-profile = "rc-sim/0.1.2-uncalibrated"
+# RC-SIM v0.2 parameters, mirror of docs/strategy/metrics.md §2.2 (ADR-0018). Change both together.
+profile = "rc-sim/0.2-uncalibrated"
 
 [scope]
 cores = 4                  # N250: 4C/4T
-f_core = 0.5               # [HYPOTHESIS] until RC-SIM-CAL; quota = cores * f_core * 100 %
+f_core = 0.5               # [HYPOTHESIS] until RC-SIM-CAL; quota = cores * f_core * 100 %, ballast share 1 - f_core
 quota_period = "10ms"
 memory_max = "12G"
 memory_swap_max = "0"
@@ -13,8 +13,12 @@ product_cpus = [2, 3, 4, 5]
 harness_cpus = [6, 7, 8, 9]
 
 [ballast]
-enabled = true             # SCHED_IDLE spin per product CPU, bound to the product
-demand_target = 3.8        # CPUs of total demand (runnable product threads + ballast duty); calibrated, ADR-0018
+enabled = true             # one spinner per product CPU, busy 1 - f_core of every period, in phase
+period_ms = 10
+weight = 10000             # cgroup cpu.weight of the ballast ...
+product_weight = 25        # ... and of the product (leak into the ballast phase: about 1 %)
+slice_us = 100             # EEVDF slice of the spinners: they preempt the product on wake-up
+min_share = 0.45           # run invalid if the ballast got less of the product CPUs (nominal 0.5)
 
 [hygiene]
 max_pct = 10.0             # non-scope use, % of host CPUs and % of the group below

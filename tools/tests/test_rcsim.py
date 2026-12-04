@@ -36,47 +36,36 @@ def scan(root, since=0):
     return rcsim.scan_scope(root, 100, UNIT, "r1", CFG["scope_check"]["launchers"], 1, since)
 
 
-@pytest.mark.parametrize(
-    "running,duty",
-    [
-        (0, [1.0, 1.0, 1.0, 0.8]),  # idle product: ballast fills the demand target
-        (1, [1.0, 1.0, 0.8, 0.0]),  # single thread: ballast supplies the rest of the demand
-        (2, [1.0, 0.8, 0.0, 0.0]),
-        (3.8, [0.0, 0.0, 0.0, 0.0]),  # saturating product: no ballast (it would steal quota)
-        (4, [0.0, 0.0, 0.0, 0.0]),
-    ],
-)
-def test_ballast_duty_tops_up_demand_to_target(running, duty):
-    assert rcsim.ballast_duty(running, CFG) == duty
-    assert running + sum(duty) == pytest.approx(max(running, CFG["ballast"]["demand_target"]))
-
-
-def test_running_threads_counted_without_ballast(tmp_path):
-    root = fake_proc(
-        tmp_path,
-        {
-            100: (1, IN, ["bash"], [], 50),
-            101: (100, IN, ["kernel"], [], 51),  # state S
-            102: (100, IN, ["python", "-c", f"import x  # {rcsim.BALLAST_TAG}"], [], 52),
-        },
-    )
-    for pid in (101, 102):  # kernel: 2 of 3 threads running; ballast always running
-        (root / str(pid) / "task").mkdir()
-    for pid, states in ((101, "RRS"), (102, "R")):
-        for n, state in enumerate(states):
-            (root / str(pid) / "task" / str(n)).mkdir()
-            (root / str(pid) / "task" / str(n) / "stat").write_text(f"{pid} (k) {state} 1")
-    st: dict = {}
-    rcsim.scan_scope(root, 100, UNIT, "r1", CFG["scope_check"]["launchers"], 1, 0, st)
-    assert st["running"] == 2
-
-
 def test_scope_argv_mirrors_profile():
-    a = rcsim.scope_argv(CFG, UNIT, ["x"])
+    a = rcsim.scope_argv(CFG, UNIT, ["x"], ballast=False)
     assert rcsim.quota_percent(CFG) == 200
     for p in ("CPUQuota=200%", "CPUQuotaPeriodSec=10ms", "MemoryMax=12G", "MemorySwapMax=0"):
         assert p in a
     assert a[:3] == ["systemd-run", "--user", "--scope"] and a[-2:] == ["--", "x"]
+    b = rcsim.scope_argv(CFG, UNIT, ["x"])  # with ballast a quota would be shared with it
+    assert "Delegate=yes" in b and not any(x.startswith("CPUQuota") for x in b)
+    assert "MemoryMax=12G" in b
+
+
+def test_scope_dir_of_child_cgroup():
+    want = rcsim.Path("/sys/fs/cgroup/user.slice/app.slice") / f"{UNIT}.scope"
+    for cg in (IN, IN.strip() + "/ctl"):
+        assert rcsim.scope_dir(rcsim.cgroup_of(cg), UNIT) == want
+
+
+def test_spinner_takes_its_share_of_one_cpu():
+    """The spinner is busy for the given share of every period and idle for the rest."""
+    p = subprocess.Popen(
+        [sys.executable, "-c", rcsim.SPIN, "0.01", "0.5", "100"], stdout=subprocess.PIPE
+    )
+    try:
+        p.stdout.readline()
+        time.sleep(1.0)
+        ticks = rcsim.parse_stat(rcsim.Path(f"/proc/{p.pid}/stat").read_text())[1]
+    finally:
+        p.kill()
+        p.wait()
+    assert 0.2 <= ticks / os.sysconf("SC_CLK_TCK") <= 0.65  # busy host: below 0.5
 
 
 def test_all_in_scope_is_clean(tmp_path):
@@ -158,7 +147,12 @@ def test_harness_cpu_excludes_scope_tree(tmp_path, monkeypatch):
     monkeypatch.setattr(  # no systemd: the "scope" is the busy child itself
         rcsim,
         "scope_argv",
-        lambda cfg, unit, inner: [sys.executable, "-c", burn, inner[inner.index("--report") + 1]],
+        lambda cfg, unit, inner, ballast: [
+            sys.executable,
+            "-c",
+            burn,
+            inner[inner.index("--report") + 1],
+        ],
     )
     monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None)
     monkeypatch.setattr(rcsim, "host_ticks", lambda: ticks(0, {}))  # CI has fewer than 16 CPUs
@@ -192,7 +186,7 @@ def test_oom_kill_between_polls_is_taken_from_unit_result(tmp_path, monkeypatch,
     proc = types.SimpleNamespace(returncode=-15, poll=lambda: -15)
     monkeypatch.setattr(rcsim, "subprocess", types.SimpleNamespace(
         Popen=lambda *a, **k: proc, run=systemctl))  # fmt: skip
-    monkeypatch.setattr(rcsim, "_watch", lambda *a: ({}, live, 28, 1.0))
+    monkeypatch.setattr(rcsim, "_watch", lambda *a: ({}, live, 28))
     monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None)
     monkeypatch.setattr(rcsim, "host_ticks", lambda: ticks(0, {}))
     monkeypatch.setenv(rcsim.LOCK_ENV, "1")
@@ -218,7 +212,7 @@ def test_no_live_readout_ignores_unit_result(tmp_path, monkeypatch):
     """A scope never seen (e.g. systemd-run refused the unit name) is not judged by a unit."""
     proc = types.SimpleNamespace(returncode=1, poll=lambda: 1)
     monkeypatch.setattr(rcsim, "subprocess", types.SimpleNamespace(Popen=lambda *a, **k: proc))
-    monkeypatch.setattr(rcsim, "_watch", lambda *a: ({}, {}, 1, 0.0))
+    monkeypatch.setattr(rcsim, "_watch", lambda *a: ({}, {}, 1))
     monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None)
     monkeypatch.setattr(rcsim, "host_ticks", lambda: ticks(0, {}))
     monkeypatch.setenv(rcsim.LOCK_ENV, "1")
@@ -343,12 +337,28 @@ def test_host_distrobox_enter_child_invalid(tmp_path):
 
 
 @needs_host
+def test_host_ballast_halves_a_single_thread(tmp_path):
+    code = "import time;e=time.monotonic()+2\nwhile time.monotonic()<e: pass"
+    rc, rec = cli(tmp_path, "run", "--lc", "LC-0", "--", sys.executable, "-c", code)
+    if not rec["valid"]:
+        pytest.skip(f"busy host, run invalid: {rec['hygiene']} {rec['scope']}")
+    s = rec["scope"]
+    assert 0.35 <= (s["cpu_usage_s"] - s["ballast_cpu_s"]) / s["product_wall_s"] <= 0.6
+
+
+@needs_host
 def test_host_clean_run_record_and_ballast_stops(tmp_path):
-    rc, rec = cli(tmp_path, "run", "--lc", "LC-0", "--", "sleep", "1")
-    if not rec["hygiene"]["ok"]:
-        pytest.skip(f"busy host, hygiene verdict invalid: {rec['hygiene']}")
+    rc, rec = cli(
+        tmp_path, "run", "--lc", "LC-0", "--", "sh", "-c", "cat /proc/self/cgroup; sleep 1"
+    )
+    if not rec["hygiene"]["ok"] or not rec["ballast_ok"]:
+        pytest.skip(f"busy host, run invalid: {rec['hygiene']} {rec['scope']}")
     assert rc == 0 and rec["valid"] and rec["violations"] == []
     assert rec["scope"]["ballast"] == 4 and rec["scope"]["affinity"] == [2, 3, 4, 5]
+    # product and ballast CPU are separate cgroups: an idle product leaves the scope's CPU to the
+    # ballast, and ballast CPU is part of the scope CPU once (never added to it)
+    s = rec["scope"]
+    assert 0 < s["ballast_cpu_s"] <= s["cpu_usage_s"] and s["ballast_share"] <= 0.55
     assert (tmp_path / "work/runs" / rec["run_id"] / "rcsim.json").exists()
     left = subprocess.run(["pgrep", "-f", rec["scope_unit"]], capture_output=True)
     assert left.returncode == 1  # no process of the scope survives the product
@@ -362,8 +372,8 @@ def test_host_oom_kill_unseen_by_polls(tmp_path, monkeypatch):
     watch = rcsim._watch
 
     def blind(*a):
-        viol, live, n, running = watch(*a)
-        return viol, {**live, "oom_kill": 0}, n, running
+        viol, live, n = watch(*a)
+        return viol, {**live, "oom_kill": 0}, n
 
     monkeypatch.setattr(rcsim, "_watch", blind)
     affinity = os.sched_getaffinity(0)
