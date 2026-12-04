@@ -21,13 +21,14 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 1. SP-K1 baseline method (input to WP-M1-41): of the two SP-A1.3 variants of `usn.vocalcut` (`centre`, `mask`), the one with the lower (better) mean VLI on the sample, i.e. the stricter anchor.
 2. Candidate "beats the baseline": paired VLI difference against that variant, margin 0 (SP-K1 F form, KPI-G07), one-sided 95 % bound.
 3. Stem source for WP-M1-49/50: among candidates that are admissible (not eval-only, ADR-0023) and pass rule 2, the one with the lowest mean VLI. If none, the baseline of rule 1.
-4. SP-K1 downstream part (SP-K2..K4 with this stem) is not judged here (ML-C11 L2).
+4. Downstream first values (ML-C11 L1: SP-K2..K4 measured, no threshold) come from `downstream.py` with the training-free chain `usn.contour` + `usn.align` on every vocal stem and on the mix. They are not judged (ML-C11 L2) and do not enter rules 1..3.
 
 ## Contents
 
 | Path | Purpose |
 |---|---|
 | `st1.py` | harness: `run` (sample, separate, score), `rcsim`, `report` |
+| `downstream.py` | SP-K2..K4 first values per vocal source (single-voice songs of the sample) |
 | `separate.py` | one-song preparation worker (decode, separate, FLAC stems), CPU only |
 | `models.yaml`, `yaml_lite.py` | model manifest (DR-DX07), verified before every run |
 | `requirements-*.txt` | pinned per-method environments (not part of `tools/uv.lock`) |
@@ -49,6 +50,8 @@ R="with-corpus uv run --project tools python experiments/DR-EX07-st1/st1.py"
 $R rcsim st1-rcsim --venvs $V          # RC-SIM LC-0, 3 songs x 5 methods, waits for a quiet host
 $R run st1-l1-dev60 --venvs $V         # DS-DEV sample; resumable; holds the RC-SIM host lock per song
 $R report st1-l1-dev60 st1-rcsim
+D="with-corpus uv run --project tools python experiments/DR-EX07-st1/downstream.py"
+$D run st1-l1-dev60 && $D report st1-l1-dev60
 ```
 
 Per-song outputs (stems as FLAC, per-song rows) stay under `$USN_WORK_DIR/runs/`; nothing per-song is committed (M1-R1).

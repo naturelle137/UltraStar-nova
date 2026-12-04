@@ -25,7 +25,6 @@ from pathlib import Path
 
 import numpy as np
 import yaml_lite  # local: minimal manifest reader
-
 from usn import corpus, gt, metrics, rcsim, selfcheck, stats, work
 from usn.paths import REPO_ROOT, resolve
 
@@ -145,7 +144,7 @@ def cmd_run(a) -> None:
                 p = subprocess.run(
                     worker_argv(m, a.venvs, rec, d),
                     env=worker_env() | {"ST1_THREADS": str(BULK_THREADS)},
-                    capture_output=True, text=True,
+                    capture_output=True, text=True, check=False,
                 )  # fmt: skip
                 if p.returncode == 0:
                     out[m] = {"worker": json.loads(p.stdout.splitlines()[-1])}
@@ -219,11 +218,12 @@ def cmd_rcsim(a) -> None:
             time.sleep(60)
             continue
         text = (Path(r["run_dir"]) / "stdout.txt").read_text().strip().splitlines()
+        ok = r["exit_code"] == 0 and bool(text)
         row = {"song": k, "method": m, "run_id": rid, "valid": r["valid"],
                "exit_code": r["exit_code"], "wall_s": r["wall_s"], "pre_busy_pct": busy,
                "hygiene": r["hygiene"], "violations": len(r["violations"]),
                "scope": r["scope"], "scope_live": r["scope_live"],
-               "worker": json.loads(text[-1]) if r["exit_code"] == 0 and text else None}  # fmt: skip
+               "worker": json.loads(text[-1]) if ok else None}  # fmt: skip
         with log.open("a") as f:
             f.write(json.dumps(row) + "\n")
         print(m, k, "valid" if r["valid"] else "INVALID", r["exit_code"], r["wall_s"],
@@ -284,7 +284,8 @@ def cmd_report(a) -> None:
         for b in BASELINES:
             if c != b:
                 out["paired"][f"{c}-vs-{b}"] = paired(
-                    {i: vli[c][i] for i in common}, {i: vli[b][i] for i in common})
+                    {i: vli[c][i] for i in common}, {i: vli[b][i] for i in common}
+                )
                 out["paired"][f"{c}-vs-{b}-level-adjusted-diag"] = paired(adj[c], adj[b])
     dims = by["centre"][common[0]]["strata"]
     for d in dims:
@@ -296,7 +297,8 @@ def cmd_report(a) -> None:
     log = wd / "runs" / f"{a.prefix}-attempts.jsonl"
     if log.exists():
         out["rcsim_attempts"] = [
-            {k: v for k, v in json.loads(x).items()} for x in log.read_text().splitlines()]
+            {k: v for k, v in json.loads(x).items()} for x in log.read_text().splitlines()
+        ]
     json.dump(out, sys.stdout, indent=1, sort_keys=True)
 
 
