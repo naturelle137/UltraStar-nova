@@ -260,6 +260,12 @@ def own_cgroup_dir() -> Path:
     return Path("/sys/fs/cgroup") / cgroup_of(_read(Path("/proc/self/cgroup")) or "").lstrip("/")
 
 
+def ballast_in_cgroup(cgdir: Path | None = None, proc_root: Path = Path("/proc")) -> bool:
+    """True if a ballast process shares the caller's cgroup (False where there is no cgroup v2)."""
+    pids = (_read((cgdir or own_cgroup_dir()) / "cgroup.procs") or "").split()
+    return any(BALLAST_TAG in (_read(proc_root / p / "cmdline") or "") for p in pids)
+
+
 def _kv(text: str | None) -> dict[str, int]:
     return {k: int(v) for k, v in (line.split() for line in (text or "").splitlines())}
 
@@ -724,7 +730,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--no-ballast", action="store_true")
     c = sub.add_parser("check", help="usn-rcsim check --kpi11 a,d")
     c.add_argument("--kpi11", default="a,d")
-    b = sub.add_parser("bcal", help="usn-rcsim bcal --version v0 [--lc LC] [--run-id ID]")
+    b = sub.add_parser("bcal", help="usn-rcsim bcal --version v0.1 [--lc LC] [--run-id ID]")
     b.add_argument("--version", required=True)
     b.add_argument("--lc", default="LC-0")
     b.add_argument("--run-id")

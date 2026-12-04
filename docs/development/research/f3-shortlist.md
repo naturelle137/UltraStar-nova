@@ -108,7 +108,7 @@ Reserve designation if the legal row rejects Whisper: Spleeter 2stems, https://g
 
 ## F3S-09 Songs for B-CAL v0
 
-Seven songs with SHA-256 are listed in free-songs-shortlist.md (FSS-01..07); B-CAL v0 uses 3 of them (>= 3 suitable: acceptance met). B-CAL v0 uses FSS-02, FSS-04, FSS-05 in this order (tools/src/usn/bcal-v0.toml).
+Seven songs with SHA-256 are listed in free-songs-shortlist.md (FSS-01..07); B-CAL v0 uses 3 of them (>= 3 suitable: acceptance met). B-CAL v0 uses FSS-02, FSS-04, FSS-05 in this order (tools/src/usn/bcal-v0.1.toml).
 
 ## F3S-10 Open uncertainties
 

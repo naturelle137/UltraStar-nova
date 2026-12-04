@@ -1,8 +1,11 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-# B-CAL v0 workload definition (metrics.md §2.3 step 2, KPI-11 (b), WP-M1-26). FROZEN: a change is a new
+# B-CAL v0.1 workload definition (metrics.md §2.3 step 2, KPI-11 (b), WP-M1-26). FROZEN: a change is a new
 # file bcal-vN.toml; every run records this file's sha256. Same definition runs in RC-SIM-CAL on the NUC.
-workload = "bcal/0"
+workload = "bcal/0.1"
+# false: quota, affinity and memory limits only. The RC-SIM ballast takes most of the quota from this
+# multi-threaded inference and makes its time irreproducible (ADR-0018; evidence rc-sim-v0.1-reproducibility).
+ballast = false
 songs = ["FSS-02", "FSS-04", "FSS-05"]   # tools/fixtures/free-songs.yaml, fixed order
 model_manifest = "bcal-v0-model.yaml"
 backend = "usn.bcal_whisper"
