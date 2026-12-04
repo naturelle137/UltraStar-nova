@@ -87,6 +87,8 @@ def evaluate(data, base=Path(".")):
         scope, live = rec["scope"], rec["scope_live"]
         peak = max(number(s.get("memory_peak", 0), "memory_peak") for s in (scope, live))
         kills = max(number(s.get("oom_kill", 0), "oom_kill") for s in (scope, live))
+        if rec.get("unit_result") == "oom-kill":  # kill that fell between polls (counter stays 0)
+            kills = max(kills, 1)
         if not any("memory_peak" in s and "oom_kill" in s for s in (scope, live)):
             raise ValueError(f"{path}: missing memory measurements")
         key = (rec["profile"], rec["lc"], limit, quota)
@@ -96,7 +98,7 @@ def evaluate(data, base=Path(".")):
         peak = max(r[2] for r in runs)
         kills = sum(r[3] for r in runs)
         ram_f = kills == 0 and peak <= limit
-        ram_q = peak <= 0.85 * limit
+        ram_q = ram_f and peak <= 0.85 * limit  # the last polled peak can predate a kill
         rtfs, songs, storage, cpus, gpus = [], set(), [], [], []
         for item, rec, _, _ in runs:
             scope = rec["scope"]
