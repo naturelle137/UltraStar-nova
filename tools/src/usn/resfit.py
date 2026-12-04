@@ -15,8 +15,8 @@ is preparation time; distinct song IDs determine sample sufficiency; nearest-ran
 percentiles use KPI-G09. Runs are grouped by LC and profile, with identical limits
 required per group. The runtime ledger uses LC-1 peak and CPU usage, a 15% memory
 headroom, and zero CPU headroom (no CPU headroom threshold is specified). CPU scope
-usage includes ballast unless its measured CPU time is supplied; throttling is only
-reported if supplied. DRM busy is delta cumulative engine time / sample interval;
+usage includes ballast; product CPU needs its CPU time (record or input); throttling is
+only reported if supplied. DRM busy is delta cumulative engine time / sample interval;
 multiple engines may exceed 100%. Storage counts regular files without following
 symlinks. SP-K9 LC-2 F additionally requires TL-K5 evidence, so remains undetermined
 when RAM passes. TH-X storage and SP-K8 Q have no verdict. These calculations do not
@@ -121,13 +121,14 @@ def evaluate(data, base=Path(".")):
                 )
             if wall and "cpu_usage_s" in scope:
                 usage = number(scope["cpu_usage_s"], "cpu_usage_s")
-                ballast = number(item.get("ballast_cpu_s", 0), "ballast_cpu_s")
+                known = item.get("ballast_cpu_s", scope.get("ballast_cpu_s"))
+                ballast = number(0 if known is None else known, "ballast_cpu_s")
                 if ballast > usage:
                     raise ValueError("ballast exceeds scope CPU usage")
                 cpu = {
                     "scope_percent": 100 * usage / wall,
                     "product_percent": 100 * (usage - ballast) / wall
-                    if "ballast_cpu_s" in item
+                    if known is not None
                     else None,
                     "nr_throttled": scope.get("nr_throttled"),
                     "throttled_time_share": number(item["throttled_s"], "throttled_s") / wall

@@ -86,3 +86,13 @@ def test_lc2_coupling_and_scope_live(tmp_path):
     item = record(tmp_path, "run", lc="LC-2/MD2")
     group = evaluate({"runs": [item]}, tmp_path)["groups"][0]
     assert group["sp_k9"]["f"] is None
+
+
+def test_ballast_cpu_from_the_record(tmp_path):
+    item = record(tmp_path, "run", lc="LC-1")
+    path = tmp_path / "run"
+    rec = json.loads(path.read_text())
+    rec["scope"]["ballast_cpu_s"] = 5
+    path.write_text(json.dumps(rec))
+    cpu = evaluate({"runs": [item]}, tmp_path)["groups"][0]["cpu"][0]
+    assert (cpu["scope_percent"], cpu["product_percent"]) == (80, 30)

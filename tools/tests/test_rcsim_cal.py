@@ -65,7 +65,7 @@ def test_compare_within_tolerance_stamp_only(tmp_path, monkeypatch):
     s, _ = make(tmp_path, "s.json", 10.0, monkeypatch)
     r = rcsim_cal.compare(n, s)
     assert r["c"] == 1.05 and r["f_core_new"] is None
-    assert r["proposed_stamp"] == "rc-sim/0.1.1-calibrated" and r["calibration_evidence"] is True
+    assert r["proposed_stamp"] == "rc-sim/0.2-calibrated" and r["calibration_evidence"] is True
 
 
 def test_compare_above_tolerance_new_f_core(tmp_path, monkeypatch):
