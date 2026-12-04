@@ -476,6 +476,34 @@ mod tests {
         std::fs::remove_dir_all(d).unwrap();
     }
 
+    /// An ID3v2.3 tag holding one embedded cover of `n` bytes, filled with false MPEG sync words.
+    fn cover_tag(n: usize) -> Vec<u8> {
+        let head = b"\0image/jpeg\0\x03\0"; // text encoding, MIME type, front cover, no description
+        let body: Vec<u8> = head.iter().copied().chain([0xff, 0xfb, 0x90, 0x00].into_iter().cycle().take(n)).collect();
+        let size = body.len() as u32 + 10; // tag size: the frame header and body
+        let syncsafe = [21, 14, 7, 0].map(|s| (size >> s) as u8 & 0x7f);
+        [&b"ID3\x03\0\0"[..], &syncsafe, b"APIC", &(body.len() as u32).to_be_bytes(), &[0, 0], &body].concat()
+    }
+
+    #[test]
+    fn mp3_with_a_large_embedded_cover_keeps_duration_and_start_alignment() {
+        let d = dir("cover");
+        let args = ["-c:a", "libmp3lame", "-b:a", "192k", "-id3v2_version", "0"];
+        let p = fixture(&d, "c.mp3", 44_100, 2, SECONDS, &args);
+        let audio = std::fs::read(&p).unwrap();
+        for n in [3 << 20, 24 << 20] {
+            std::fs::write(&p, [cover_tag(n), audio.clone()].concat()).unwrap();
+            let pcm = load(&p, OUT).unwrap_or_else(|e| panic!("{n} byte cover: {e}"));
+            assert!(pcm.frames().abs_diff(SECONDS * u64::from(OUT)) <= BUFFER, "{n}: {} frames", pcm.frames());
+            let off = click_frame(&pcm) - (CLICK_S * f64::from(OUT)) as i64;
+            assert!(off.abs() <= ALIGN, "{n}: click off by {off} frames");
+        }
+        // cut inside the cover: damaged, not another format
+        std::fs::write(&p, &cover_tag(3 << 20)[..2 << 20]).unwrap();
+        assert_eq!(load(&p, OUT).map(|p| p.frames()), Err(TRUNCATED));
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
     #[test]
     fn mono_stays_mono_and_the_content_decides_not_the_extension() {
         let d = dir("mono");

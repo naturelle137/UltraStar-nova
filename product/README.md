@@ -23,7 +23,7 @@ Toolchain: `cargo` (dev PC: inside distrobox `usn-dev`, the script does this its
 
 ## Song audio
 
-[DR-TE04] Decoder: Symphonia 0.6.1 (MPL-2.0, pure Rust, no system codec; [register](../docs/legal/third-party.md), R-36), features `wav`, `pcm`, `mp3`, `flac`, `isomp4`, `aac`. Chosen over FFmpeg bindings (native dependency and per-build licence options) and one library per format. The resampler is own code (`usn-core::decode::Resampler`).
+[DR-TE04] Decoder: Symphonia 0.6.1 (MPL-2.0, pure Rust, no system codec; [register](../docs/legal/third-party.md), R-36), features `wav`, `pcm`, `mp3`, `flac`, `isomp4`, `aac`, `id3v2` (without it an MP3 whose ID3v2 tag exceeds the 1 MB probe limit, e.g. a large embedded cover, cannot be opened). Chosen over FFmpeg bindings (native dependency and per-build licence options) and one library per format. The resampler is own code (`usn-core::decode::Resampler`).
 
 | Topic | Behaviour |
 |---|---|
