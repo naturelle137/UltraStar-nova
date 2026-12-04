@@ -764,7 +764,7 @@ mod tests {
     fn result_screen_follows_the_song_and_leads_back_to_the_menu() {
         let mut a = at_menu();
         run(&mut a, &[Command::Select, Command::Start]);
-        let score = Score { points: 1, pitch_percent: 2, timing_percent: 3, notes: 4 };
+        let score = Score { points: 1, pitch_percent: 2, notes: 4, ..Score::default() };
         assert_eq!(a.song_ended(), vec![Effect::StopAudio]);
         assert_eq!(a.show_result(score.clone(), None), vec![Effect::ScreenChanged(Screen::Result)]);
         assert_eq!((a.screen, a.score.clone()), (Screen::Result, Some(score)));
@@ -825,7 +825,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("usn-app-hs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let song = "a".repeat(64);
-        let score = Score { points: 7, pitch_percent: 0, timing_percent: 0, notes: 1 };
+        let score = Score { points: 7, notes: 1, ..Score::default() };
         let mut a = App { highscores: Some(Highscores::open(&dir)), ..App::default() };
         a.show_result(score.clone(), Some(&song));
         assert!(a.entering_name() && a.items().is_empty());

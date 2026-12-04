@@ -854,7 +854,7 @@ impl UsnApp {
 
     fn score_value(&self) -> Option<Value> {
         self.app.score.as_ref().map(|s| {
-            json!({"rule": score::RULE, "points": s.points, "pitch_percent": s.pitch_percent, "timing_percent": s.timing_percent, "notes": s.notes})
+            json!({"rules": score::RULES_ID, "rule": score::RULE_VERSION, "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
         })
     }
 
@@ -1153,8 +1153,12 @@ impl UsnApp {
                 self.run_effects(fx);
                 if !from_list || duet {
                     let song = self.song.as_ref().map(|l| &l.song);
-                    let result = score::naive(song.map(|s| s.notes.as_slice()).unwrap_or_default(), &self.performance);
-                    let fx = self.app.show_result(result, song.map(|s| s.key.as_str()));
+                    // a model the rules reject scores nothing (and so never enters a highscore)
+                    let result = song.map(|s| s.score(&self.performance)).transpose().unwrap_or_else(|e| {
+                        godot_error!("usn: score: {e}");
+                        None
+                    });
+                    let fx = self.app.show_result(result.unwrap_or_default(), song.map(|s| s.key.as_str()));
                     self.run_effects(fx);
                 }
             }
@@ -1185,7 +1189,8 @@ impl UsnApp {
         self.capture.is_some()
     }
 
-    /// Score of the song just sung as JSON `{rule, points, pitch_percent, timing_percent, notes}`;
+    /// Score of the song just sung as JSON `{rules, rule, points, note_points, line_bonus,
+    /// pitch_percent, notes}`;
     /// empty when there is none.
     #[func]
     fn score_json(&self) -> GString {

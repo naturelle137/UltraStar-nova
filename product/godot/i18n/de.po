@@ -52,7 +52,7 @@ msgid "SCREEN_RESULT"
 msgstr "Ergebnis"
 
 msgid "RESULT_TEXT"
-msgstr "Punkte: %d\nTonhöhe getroffen: %d %%\nNoten rechtzeitig: %d %%\nWertung: %s"
+msgstr "Punkte: %d\nNotenpunkte: %d · Zeilenbonus: %d\nTonhöhe getroffen: %d %%\nWertung: %s, Version %s"
 
 msgid "CLOCK_LINE"
 msgstr "Audiouhr: %d ms"

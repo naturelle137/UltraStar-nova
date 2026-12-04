@@ -51,7 +51,7 @@ msgid "SCREEN_RESULT"
 msgstr "Result"
 
 msgid "RESULT_TEXT"
-msgstr "Points: %d\nPitch hits: %d %%\nNotes on time: %d %%\nScoring: %s"
+msgstr "Points: %d\nNote points: %d · Line bonus: %d\nPitch hits: %d %%\nScoring: %s, version %s"
 
 msgid "CLOCK_LINE"
 msgstr "Audio clock: %d ms"
