@@ -1446,7 +1446,7 @@ Deferred M1 IDs (stubs; [milestone-02.md](milestone-02.md) re-cuts them) [DECISI
 |---|---|---|
 | WP-M1-08 | DR-N02 library fixtures (DS-LIB-FAULT, DS-LIB-SCALE, DS-Q); with DR-N25 | M2: WP-M2-01, WP-M2-02 |
 | WP-M1-44 | DR-N24 DS-REC-R tooling (frozen offline reference tracker, replay manifests) | M2: WP-M2-03, WP-M2-04 |
-| WP-M1-45 | DR-N24 DS-REC-R v1 creation on DS-GATE-C songs | M2: M2-C10 (coarse) |
+| WP-M1-45 | DR-N24 DS-REC-R v1 creation on DS-GATE-C songs | M2: WP-M2-19 |
 | WP-M1-46 | DR-N11 part 2 (DS-REC-R) + DR-AD02 pitch-method ADR | M2: M2-C11 (coarse) |
 | WP-M1-51 | DR-N17 runtime L1 (DR-EX11 start), optional | M2: M2-C12 (coarse) |
 | WP-M1-59 | DR-N30 readiness semantics draft (kind research) | M2: WP-M2-05 |

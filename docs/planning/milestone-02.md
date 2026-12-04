@@ -1,11 +1,11 @@
 ---
 id: milestone-02
-title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; early partial cut
+title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; partial cut
 status: approved
-version: 0.1
-date: 2026-11-30
-depends_on: [milestone-01, maturity-levels, metrics, development-roadmap, governance, process, ADR-0006, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027]
-traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-AD01..DR-AD04, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
+version: 0.2
+date: 2026-12-04
+depends_on: [milestone-01, maturity-levels, metrics, development-roadmap, governance, process, ADR-0006, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028]
+traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD04, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
 prefix: WP-M2-
 ---
 
@@ -17,9 +17,9 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 
 | ID | Statement | Marker |
 |---|---|---|
-| M2-00 | Trigger: RP-11 / PL-3 (fewer executable WPs than HQ `issue_buffer`, no further M1 WP cuttable). Early partial cut: this plan consumes milestone-01.md §12 (M2-O1..O6 and the deferred stubs) and the DR-N/DR-M rows named there. M2-O5 "cut at DR-AD01 or M1 exit" is applied in two steps: stack- and corpus-independent rows now (§3), the rest by M2-RP1/RP2. | [DERIVED milestone-01.md §11 RP-11, §12; GOV-P2] |
-| M2-R1 | A row is cut in full (WP block, issue) only if it needs neither DR-AD01 (product stack) nor unfinished corpus prerequisites. A row needing DR-AD01 or unfinished corpus prerequisites stays coarse (§5): no WP ID, no issue, no files named (GOV-DOR5, M1-J2, CEO-55). Content is not invented beyond the DR rows; a shortfall is named (§1.3). | [DECISION ADR-0026 cut rules, applied] |
-| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs are created with `hq:hold` by the plan job's brief; the next cto cycle writes the backlog row (`issue_kind` research for WP-M2-05/06; implement rows have none) and removes the label per DoR (GOV-HQ9). They have no condition beyond DoR. | [DERIVED GOV-HQ9, M1-R4] |
+| M2-00 | Partial cut: this plan consumes milestone-01.md §12 (M2-O1..O6 and the deferred stubs) and the DR-N/DR-M rows named there. Rows whose gate is open are cut as WPs (§3); the rest stays coarse (§5) until its gate opens (§6). | [DERIVED milestone-01.md §12; GOV-P2, GOV-DR15] |
+| M2-R1 | A row, or a separable part of it, is cut in full (WP block, issue) only when every input it needs exists or is a WP of this plan linked as blocked-by. A part with an open gate stays coarse (§5): no WP ID, no issue, no files named (GOV-DOR5, CEO-55). Content is not invented beyond the DR rows; a shortfall is named (§1.3). | [DECISION ADR-0026 cut rules, applied] |
+| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs whose DoR is confirmed here carry no `hq:hold` and are sequenced by blocked-by links (PL-2, GOV-HQ9). Backlog `issue_kind`: research for WP-M2-05/06, qa for WP-M2-08/10/16/18/19, none for implement rows. Host-measuring WPs (§3.2 `host_execution` with quiet host) need a quiet host. | [DERIVED GOV-HQ9, M1-R4] |
 | M2-R3 | Field `priority` for M2: P0 = output needed by an M2 exit condition (§2); P1 = lookahead or not exit-gating; P2 = optional, ML-P2 scope, carried over without blocking exit. Other fields as M1-02. | [DECISION ADR-0026, adapted] |
 | M2-R4 | Dependencies on M1 WPs are blocked-by links to the M1 issues (issue map of M1); links to closed issues are recorded for traceability and do not block. | [DERIVED GOV-DOR1] |
 
@@ -30,30 +30,33 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | ID | Item | Content | Marker |
 |---|---|---|---|
 | M2-D1 | Name / target | M2 – classic play loop on the dev PC: ML-P1 reached (AC-P1 rows 1–7); the F3 lane continues toward ML-T2 (not exit-gating). | [PROPOSAL milestone-01.md M2-O1] |
-| M2-D2 | Scope (DR rows) | As milestone-01.md M2-O2. Cut in full now: DR-N02 library part, DR-N24 tooling part, DR-N30, DR-M16 (§3). Coarse: all other rows (§5). | [DERIVED milestone-01.md §12] |
-| M2-D3 | Critical path | F1: audio engine → live pitch in product → scoring v1 → game flow → exit pack (DR §12). Everything on it is coarse until DR-AD01 (M2-RP1). | [HYPOTHESIS DR §12] |
+| M2-D2 | Scope (DR rows) | As milestone-01.md M2-O2. Cut: §3. Coarse: §5. | [DERIVED milestone-01.md §12] |
+| M2-D3 | Critical path | F1: audio decode and measurement → live pitch method → scoring baseline → game flow → exit pack (DR §12). | [HYPOTHESIS DR §12] |
 | M2-D4 | Owner inputs | OB-02: nothing due. OQ-13 reminder falls due at the M1 exit or M2 start (milestone-01.md M2-O4); no bundle drafted. | [DERIVED milestone-01.md M2-O4, GOV-OB1] |
 
 ### 1.2 Why these rows
 
 | ID | Reason | Marker |
 |---|---|---|
-| M2-J1 | DS-LIB-FAULT, DS-LIB-SCALE, DS-Q are generated in `tools/` from the M1 fixture generator; they are inputs of KPI-03/KPI-06 and DR-N25 (AC-P1 row 5) and need no stack and no corpus. | [DERIVED metrics.md DS-*, DR-N02] |
-| M2-J2 | The DS-REC-R reference tracker and replay manifests are tooling; recordings creation needs the DS-GATE-C list (WP-M1-14). Tooling first removes the wait of DR-N11 part 2, DR-N22, DR-N23 (AC-P1 rows 3, 4). | [DERIVED DR-N24, DR-N04] |
+| M2-J1 | DS-LIB-FAULT, DS-LIB-SCALE, DS-Q are generated in `tools/` from the M1 fixture generator; they are inputs of KPI-03/KPI-06 and DR-N25 (AC-P1 row 5). | [DERIVED metrics.md DS-*, DR-N02] |
+| M2-J2 | The DS-REC-R tooling feeds the recordings (WP-M2-19), which feed DR-N11 part 2, DR-N22, DR-N23 (AC-P1 rows 3, 4). | [DERIVED DR-N24, DR-N04] |
 | M2-J3 | DR-N30 (readiness draft) and DR-M16 (CI automation feasibility) have no dependency (DR §12, §13) and no stack coupling. | [DERIVED DR-N30, DR-M16] |
+| M2-J4 | The product plays only 16-bit PCM WAV at the device rate, while the corpus audio is MP3, FLAC and M4A (ml-f4-coverage-v1.md §3): no corpus-based AC-P1 row is measurable in the product before WP-M2-09. | [DERIVED KPI-02, AC-P1 rows 1, 2, 5] |
+| M2-J5 | A song chosen in the song list is not scored (WP-M2-15), the product score is the placeholder `naive-0` (TD-001, WP-M2-12), the library index is not used by the product (WP-M2-13) and the microphone is off unless a flag sets it (WP-M2-11): each blocks a ML-P1 level. | [DERIVED ML-P1, DR-N22, DR-N23, DR-N25, DR-N27] |
 
 ### 1.3 Shortfall (named, not filled)
 
 | ID | Statement | Marker |
 |---|---|---|
-| M2-S1 | Six WPs are cuttable in full against HQ `issue_buffer` 8; two are dependency-free (05, 06), 01..04 follow merged M1 WPs. The gap is not filled with invented scope. Further supply needs DR-AD01 (M2-RP1: product rows) or corpus prerequisites (M2-RP2: corpus rows) or the M1 exit. | [DERIVED GOV-P2, M2-R1] |
-| M2-S2 | DR-N17 (runtime L1) and DR-M15 (search and selection) were named as lookahead candidates but do not qualify: DR-N17 depends on DR-N13 (WP-M1-47, corpus stems), DR-M15 on DR-N25 (library v1, product stack). | [DERIVED DR-N17, DR-M15] |
+| M2-S1 | AC-P1 is not reachable with the WPs of §3 alone: live-pitch method and its evidence (M2-C04, C11), rules v1 with TL-K6/KPI-10 baseline (M2-C05) and the exit pack (M2-C09) keep open gates (§5). The gap is not filled with invented scope. | [DERIVED GOV-P2, M2-R1] |
+| M2-S2 | DR-N17 (runtime L1) depends on DR-N13 (WP-M1-47, open); the F3 lane toward ML-T2 (M2-C14) waits for the M1 strand results and exit. | [DERIVED DR-N17, DR-M01..M05] |
+| M2-S3 | DR-AD03 (classic codec scope) has its evidence (ml-f4-coverage-v1.md) and no ADR: a cto decision, required before ML-C5 L2 is credited. | [DERIVED DR-AD03] |
 
 ## 2. Exit conditions
 
 | ID | Condition | Carrier | Marker |
 |---|---|---|---|
-| M2-X1 | ML-P1 reached: AC-P1 rows 1–7 pass and the listed ML-C levels are credited (ML-R9). | WP-M2-01/02/03/04 feed rows 3, 4, 5; remaining carriers coarse (§5) | [SOURCE ML-P1, AC-P1] |
+| M2-X1 | ML-P1 reached: AC-P1 rows 1–7 pass and the listed ML-C levels are credited (ML-R9). | row 1: WP-M2-09/10; row 2: WP-M2-07/08; rows 3, 4: WP-M2-12/19, M2-C04/C05/C11; row 5: WP-M2-13/15/16; row 6: WP-M2-17; row 7: M2-C09 | [SOURCE ML-P1, AC-P1] |
 | M2-X2 | All P0 WPs merged or superseded by a recorded re-plan; open P1/P2 WPs carried over with reason. | exit report | [DERIVED GOV-AC4] |
 | M2-X3 | Registers reviewed (GOV-RK1), fired TD rows scheduled or deferred (GOV-TD3), ADR revisit triggers checked (GOV-AD2). | exit report | [SOURCE GOV-RK1, GOV-TD3] |
 | M2-X4 | Exit PR scope `exit` (GOV-RV3), `docs/evidence/reports/exit-M2.md`, CEO result notice; carrier DR-N29 (M2-C09). | M2-C09 | [SOURCE GOV-V3, GOV-RP2] |
@@ -62,16 +65,29 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 
 ### 3.1 Summary (authoritative for ID, kind, priority, strand and dependencies)
 
-6 WPs: implement 4, research 2; P0 4, P1 1, P2 1. All size S, `hq:hold` until the cto cycle (M2-R2). `Depends on`: WP-M1-NN = M1 issue (closed at plan time unless stated); WP-M2-NN = this plan.
+19 WPs, all size S. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row.
 
-| WP | Title | Kind | Prio | Crit | Strand | DR | Depends on | Stub |
+| WP | Title | Kind | Prio | Crit | Strand | Row | Depends on | State |
 |---|---|---|---|---|---|---|---|---|
-| WP-M2-01 | Generate the DS-LIB-FAULT fault-injection library with oracle verdicts | implement | P0 | no | F2 | DR-N02, DR-N25 input | WP-M1-05, WP-M1-09 | WP-M1-08 (part) |
-| WP-M2-02 | Generate DS-LIB-SCALE synthetic libraries and DS-Q query sets with oracle results | implement | P0 | no | F2 | DR-N02, DR-N25 input | WP-M1-05, WP-M1-09 | WP-M1-08 (part) |
-| WP-M2-03 | Implement the frozen offline reference tracker for DS-REC-R | implement | P0 | no | F1 | DR-N24 | WP-M1-07, WP-M1-29 | WP-M1-44 (part) |
-| WP-M2-04 | Define the DS-REC-R replay manifest and replay driver on AT-02 | implement | P0 | no | F1 | DR-N24 | WP-M2-03, WP-M1-32 | WP-M1-44 (part) |
-| WP-M2-05 | Draft the readiness semantics: DR-IF03 states, transitions, fallback offers, VM-12 scenarios | research | P1 | no | F2 | DR-N30, DR-IF03 | — | WP-M1-59 |
-| WP-M2-06 | Test headless Gamescope and uinput automation on a hosted runner (DR-EX17) | research | P2 | no | F4 | DR-M16, DR-EX17, DR-TE16 | — | — |
+| WP-M2-01 | Generate the DS-LIB-FAULT fault-injection library with oracle verdicts | implement | P0 | no | F2 | DR-N02, DR-N25 input; WP-M1-08 (part) | WP-M1-05, WP-M1-09 | merged #70 |
+| WP-M2-02 | Generate DS-LIB-SCALE synthetic libraries and DS-Q query sets with oracle results | implement | P0 | no | F2 | DR-N02, DR-N25 input; WP-M1-08 (part) | WP-M1-05, WP-M1-09 | merged #68 |
+| WP-M2-03 | Implement the frozen offline reference tracker for DS-REC-R | implement | P0 | no | F1 | DR-N24; WP-M1-44 (part) | WP-M1-07, WP-M1-29 | merged #72 |
+| WP-M2-04 | Define the DS-REC-R replay manifest and replay driver on AT-02 | implement | P0 | no | F1 | DR-N24; WP-M1-44 (part) | WP-M2-03, WP-M1-32 | merged #84 |
+| WP-M2-05 | Draft the readiness semantics: DR-IF03 states, transitions, fallback offers, VM-12 scenarios | research | P1 | no | F2 | DR-N30, DR-IF03; WP-M1-59 | — | merged #71 |
+| WP-M2-06 | Test headless Gamescope and uinput automation on a hosted runner (DR-EX17) | research | P2 | no | F4 | DR-M16, DR-EX17, DR-TE16 | — | merged #77 |
+| WP-M2-07 | Build the product audio measurement tooling for dropouts, latency and synchronicity on AT-02 | implement | P0 | yes | F1 | M2-C01 (tooling part), M2-C03 (tooling part) | — | open |
+| WP-M2-08 | Measure dropouts, synchronicity and latency on DS-GATE-C songs and propose ML-C18 L2 | qa | P0 | yes | F1 | M2-C01 (qa part), M2-C03 (measurement) | WP-M2-07, WP-M2-09 | open |
+| WP-M2-09 | Product: decode and resample the song audio formats of the corpus | implement | P0 | yes | F1 | M2-C02 (playback of corpus audio), M2-C03 (whole corpus songs) | — | open |
+| WP-M2-10 | Measure KPI-02 and the corpus part of KPI-03 with the product | qa | P0 | no | F2 | M2-C02 (corpus check), M2-C06 (corpus check) | WP-M2-09, WP-M2-13 | open |
+| WP-M2-11 | Product: choose microphone and output device in the settings | implement | P0 | no | F1 | M2-C04 (device selection only) | — | open |
+| WP-M2-12 | Product: score with scoring rules v0 in place of naive-0 | implement | P0 | yes | F1 | M2-C05 (rules v0 and deterministic replay only) | — | open |
+| WP-M2-13 | Product: persistent library with rescan and audio-only entries, passing KPI-03 | implement | P0 | no | F2 | M2-C06 (persistence, rescan, audio-only entries, KPI-03 suite) | — | open |
+| WP-M2-14 | Product: song covers in the song list (UID-S3, DR-N25) | implement | P1 | no | F2 | M2-C06 (cover media) | — | open #385 |
+| WP-M2-15 | Product: sing, see the result and continue with the next song from the list, passing KPI-15 | implement | P0 | yes | F1 | M2-C07 (flow and KPI-15 suite) | WP-M2-12 | open |
+| WP-M2-16 | Measure TL-K2.P on DS-GATE-C songs | qa | P0 | no | F1 | M2-C07 (TL-K2.P measurement) | WP-M2-07, WP-M2-09, WP-M2-15 | open |
+| WP-M2-17 | Product: German and English catalogues complete and checked in the gate (DR-N28, ML-C22, KPI-09) | implement | P0 | no | F1 | M2-C08 | — | open #386 |
+| WP-M2-18 | Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product | qa | P1 | no | F2 | M2-C13 (suite at scale and responsiveness) | WP-M2-13 | open |
+| WP-M2-19 | Create the DS-REC-R v1 recordings on DS-GATE-C songs | qa | P0 | yes | F1 | M2-C10 | WP-M2-03, WP-M2-04 | open |
 
 ### 3.2 WP details
 
@@ -102,7 +118,7 @@ depends_on:
 dor: ready
 host_execution: none
 corpus: none
-notes: Files are the library catalogue of metrics.md DS-LIB-FAULT; the product-side KPI-03 suite is DR-N25 (coarse, M2-C06).
+notes: Files are the library catalogue of metrics.md DS-LIB-FAULT; the product-side KPI-03 suite is WP-M2-13.
 ```
 
 #### WP-M2-02 Generate DS-LIB-SCALE synthetic libraries and DS-Q query sets with oracle results
@@ -131,7 +147,7 @@ depends_on:
 dor: ready
 host_execution: none
 corpus: none
-notes: Search implementation and KPI-06 suite are DR-M15 (coarse, M2-C13).
+notes: 'KPI-06 evidence with the product: WP-M2-18.'
 ```
 
 #### WP-M2-03 Implement the frozen offline reference tracker for DS-REC-R
@@ -161,7 +177,7 @@ depends_on:
 dor: ready
 host_execution: none
 corpus: none
-notes: 'Recordings (>= 10 on >= 5 DS-GATE-C songs) need the gate list and are coarse (M2-C10). R-35: the manifest of WP-M2-04 carries the source-realism note.'
+notes: 'Recordings: WP-M2-19. R-35: the manifest of WP-M2-04 carries the source-realism note.'
 ```
 
 #### WP-M2-04 Define the DS-REC-R replay manifest and replay driver on AT-02
@@ -190,7 +206,7 @@ depends_on:
 dor: ready
 host_execution: host PipeWire (not inside usn-dev); no RC-SIM
 corpus: none
-notes: 'Consumers: DR-N11 part 2, DR-N22, DR-N23 (coarse). Real DS-REC-R v1 manifests come with M2-C10.'
+notes: 'Consumers: DR-N11 part 2, DR-N22, DR-N23. DS-REC-R v1 manifests: WP-M2-19.'
 ```
 
 #### WP-M2-05 Draft the readiness semantics: DR-IF03 states, transitions, fallback offers, VM-12 scenarios
@@ -264,44 +280,426 @@ corpus: none
 notes: 'Gamescope is a dev/test tool here (M1-R3: lockfile or workflow pin covers it; no product admission).'
 ```
 
+#### WP-M2-07 Build the product audio measurement tooling for dropouts, latency and synchronicity on AT-02
+
+```yaml
+id: WP-M2-07
+title: Build the product audio measurement tooling for dropouts, latency and synchronicity on AT-02
+kind: implement
+role: engineer
+priority: P0
+critical: true
+strand: F1
+traces: DR-N19, DR-N21, DR-IF06, DR-IF09, DR-IF10, TL-K5, TL-K7, KPI-01, AT-02, VM-04, ML-C18, ML-C1
+absorbs: M2-C01 (tooling part), M2-C03 (tooling part)
+goal: TL-K5, TL-K7 and KPI-01 can be computed from a scripted run of the product with its output captured on AT-02.
+deliverables:
+- 'tools/src/usn/dropouts.py (new, command usn-audio dropouts): TL-K5 event union per the metrics.md TL-K5 procedure from the product event log (xrun events) and a sink-monitor capture aligned to the rendered reference audio; extends tools/src/usn/audio.py'
+- 'tools/src/usn/productrun.py (new): drives the product through the control interface on AT-02 (song list or --usn-song, --usn-present-trace, --usn-event-log), records the sink monitor, and computes TL-K7 (marker onsets vs present trace via usn.presentcontract), KPI-01.RTL software path and KPI-01.FB per the metrics.md procedures; records only under USN_WORK_DIR'
+- 'product events or flags the metrics need and the product does not yet emit (pitch-indicator presentation for KPI-01.FB, capture timestamps) in product/core/crates/usn-core and usn-gdext; tools/README.md rows'
+acceptance:
+- 'Known-answer tests on synthetic captures: inserted gap, sample discontinuity, shifted marker and delayed tone are each recovered within a stated tolerance; a clean capture yields zero events'
+- One host smoke run on the DS-FIX sync song produces a report with every quantity of TL-K5, TL-K7 and KPI-01 (software path) or the stated reason it is missing (log in the PR)
+- Reports are lyric-free and path-free; no value is presented as threshold evidence
+validation: 'Unit tests (VM-01) plus host smoke log (M1-R2: PipeWire on the host).'
+depends_on: []
+dor: ready
+host_execution: host PipeWire (not inside usn-dev); no threshold evidence
+corpus: none
+notes: 'Test command: scripts/check.sh. AT-03 stays out (OQ-18); a method change to metrics.md is not part of this WP.'
+```
+
+#### WP-M2-08 Measure dropouts, synchronicity and latency on DS-GATE-C songs and propose ML-C18 L2
+
+```yaml
+id: WP-M2-08
+title: Measure dropouts, synchronicity and latency on DS-GATE-C songs and propose ML-C18 L2
+kind: qa
+role: qa
+priority: P0
+critical: true
+strand: F1
+traces: DR-N19, DR-N21, TL-K5, TL-K7, KPI-01, DS-GATE-C, AC-P1 row 2, ML-C18 L2, ML-C1 L2, VM-02, VM-04
+absorbs: M2-C01 (qa part), M2-C03 (measurement)
+goal: AC-P1 row 2 has valid RC-DEV evidence and KPI-01 has measured values.
+deliverables:
+- 'host runs with WP-M2-07 tooling per the metrics.md TL-K5, TL-K7 and KPI-01 procedures on the DS-FIX sync song and DS-GATE-C songs (gate-c/v1), LC-1, RC-DEV'
+- 'docs/evidence/reports/product-audio-sync.md (KPI-G42 stamps, per-song values by id, invalid runs, limits) with proposed credits ML-C18 L2 and ML-C1 L2/L3 where their maturity-levels.md conditions hold; product defects become issues'
+acceptance:
+- TL-K5 exposure and TL-K7 song count meet the metrics.md procedure; each is reported as pass or fail against F without restating or changing it
+- KPI-01 values reported with session count; AT-02 limits (no device path) stated
+- Credit proposal names every unmet ML-D dependency; PR declares scope credit (GOV-RV2) only if a level is proposed
+validation: GOV-RV1 (GOV-RV2 if credit); evidence ML-E2.
+depends_on:
+- WP-M2-07
+- WP-M2-09
+dor: ready
+host_execution: host PipeWire and a visible window on the dev PC, quiet host; RC-DEV (AC-P1 row 2), no RC-SIM
+corpus: read-only through the owner wrapper (M1-R1)
+notes: 'Test command: scripts/check.sh. No code, threshold or profile change.'
+```
+
+#### WP-M2-09 Product: decode and resample the song audio formats of the corpus
+
+```yaml
+id: WP-M2-09
+title: 'Product: decode and resample the song audio formats of the corpus'
+kind: implement
+role: engineer
+priority: P0
+critical: true
+strand: F1
+traces: DR-N20, DR-N21, DR-TE04, DR-IF06, KPI-02, AC-P1 rows 1 and 2, ML-C5, ML-C1, ADR-0028, ADR-0027
+absorbs: M2-C02 (playback of corpus audio), M2-C03 (whole corpus songs)
+goal: A classic song with MP3, FLAC, M4A or WAV audio at any common sample rate plays in the product; today only 16-bit PCM WAV at the device rate does (product/core/crates/usn-core/src/wav.rs).
+deliverables:
+- 'decoding behind product/core/crates/usn-core (wav.rs or a new decode module, song.rs): MP3, FLAC, M4A/AAC and WAV (formats of ml-f4-coverage-v1.md §3), off the real-time path (DR-AP03); resampling to the device rate'
+- 'decoder choice per DR-TE04 with admission: docs/legal/third-party.md rows, runtime SBOM obligations (ADR-0028); the choice is documented in product/README.md; an inadmissible format stays a catalogued error with the finding in the PR'
+- 'audio-start behaviour kept responsive: loading stays off the frame loop; memory per song bounded and reported for the longest corpus duration (KPI-02 data)'
+acceptance:
+- Tests generate fixtures per format and a differing sample rate at test time (no committed media); each plays to the end with the trace valid and duration within one device buffer of the source after resampling
+- Seek-free start alignment is tested per format (encoder delay or padding does not shift a click marker beyond a stated tolerance)
+- Truncated or unsupported audio gives a catalogued reason with de and en strings; no crash
+- scripts/check.sh green locally and in CI; usn-licence-check passes
+validation: Unit and headless product tests (VM-01); GOV-RV1 legal row for the decoder.
+depends_on: []
+dor: ready
+host_execution: none
+corpus: none
+notes: 'Test command: scripts/product-check.sh, then scripts/check.sh. Video playback is not part (research issue #387). No latency or corpus claim.'
+```
+
+#### WP-M2-10 Measure KPI-02 and the corpus part of KPI-03 with the product
+
+```yaml
+id: WP-M2-10
+title: Measure KPI-02 and the corpus part of KPI-03 with the product
+kind: qa
+role: qa
+priority: P0
+critical: false
+strand: F2
+traces: DR-N20, DR-N25, KPI-02, KPI-03, AC-P1 rows 1 and 5, ML-C5 L2, ML-C6 L2, DR-AD03, VM-02
+absorbs: M2-C02 (corpus check), M2-C06 (corpus check)
+goal: The product's parse/playable share and its duplicate and missing-file detection on the full corpus are measured.
+deliverables:
+- 'product/tests/corpus_smoke.py (new, not part of check.sh): imports USN_CORPUS_DIR through the product and runs the KPI-02 smoke playback per song via the control interface'
+- 'docs/evidence/reports/kpi-02-product.md: KPI-02 and KPI-03 corpus values, failures by catalogued reason, duplicate/missing detection compared with the manifest corpus-v2; counts and ids only'
+acceptance:
+- Every corpus song is in the denominator; each failure has a catalogued reason; uncatalogued failures become defect issues
+- Values are reported against the metrics.md F without restating it; ML-C5 L2 is proposed only if DR-AD03 is accepted and its other conditions hold, else the missing decision is named
+- No title, artist, lyric or path in git or in the PR
+validation: GOV-RV1 (GOV-RV2 if credit); evidence ML-E2.
+depends_on:
+- WP-M2-09
+- WP-M2-13
+dor: ready
+host_execution: host, null audio driver admissible for the smoke run if stated; quiet host not required (no timing claim)
+corpus: read-only through the owner wrapper (M1-R1)
+notes: 'Test command: scripts/check.sh. DR-AD03 is a cto decision (M2-C15).'
+```
+
+#### WP-M2-11 Product: choose microphone and output device in the settings
+
+```yaml
+id: WP-M2-11
+title: 'Product: choose microphone and output device in the settings'
+kind: implement
+role: engineer
+priority: P0
+critical: false
+strand: F1
+traces: DR-N22, DR-N19, DR-SUB01, DR-SUB09, DR-IF06, DR-IF10, ML-C2 L3, ML-C18 L3, UID-F2
+absorbs: M2-C04 (device selection only)
+goal: A player selects the microphone and output device in the game and sings without command-line flags.
+deliverables:
+- 'device enumeration in product/core/crates/usn-core (capture.rs, audio.rs, platform layer), persisted choice (prefs.rs); without --usn-mic a normal run captures from the chosen or default input; the stored calibration offset stays per microphone'
+- 'settings UI entries in product/godot (settings, focus list) with strings in i18n/{de,en}.po; control interface and state report the choice'
+- 'a missing or unplugged chosen device falls back to the default with a visible catalogued notice'
+acceptance:
+- Headless tests with an injected device list drive selection, persistence across restart, fallback and controller-only operation; no test needs hardware
+- Flags --usn-mic, --usn-audio and USN_AUDIO_DEVICE keep their precedence; test runs open no real device
+- Screenshots of the settings attached to the PR
+validation: Unit and headless product tests (VM-01); a host smoke log with the real device list.
+depends_on: []
+dor: ready
+host_execution: host smoke only
+corpus: none
+notes: 'Test command: scripts/product-check.sh, then scripts/check.sh. The pitch method stays unchanged (DR-AD02, M2-C04).'
+```
+
+#### WP-M2-12 Product: score with scoring rules v0 in place of naive-0
+
+```yaml
+id: WP-M2-12
+title: 'Product: score with scoring rules v0 in place of naive-0'
+kind: implement
+role: engineer
+priority: P0
+critical: true
+strand: F1
+traces: DR-N23, DR-IF08, DR-IF07, TD-001, ML-C3, R-27
+absorbs: M2-C05 (rules v0 and deterministic replay only)
+goal: Product points come from the conformance-passing Rust scoring rules (product/core/crates/scoring), and a logged performance replays to the same result.
+deliverables:
+- 'product/core/crates/usn-core (score.rs, app.rs, highscore.rs) and usn-gdext call usn-scoring with the song model and the calibrated pitch frames; naive-0 is removed; result screen shows the rule version values'
+- 'replay test: --usn-pitch-log plus the song model scored offline by the reference (usn.scoring) equals the product result'
+- 'TD-001 closed in docs/registers/technical-debt.md; product/README.md updated'
+acceptance:
+- Product result equals the reference scoring for the DS-SYN perfect, detuned and silent takes and for a duet voice fixture
+- Highscores are stamped with the new rule version; older naive-0 entries are neither mixed into the list nor lost
+- The end-to-end ordering test stays green; golden vectors unchanged
+validation: Unit and headless product tests (VM-01).
+depends_on: []
+dor: ready
+host_execution: none
+corpus: none
+notes: 'Test command: scripts/product-check.sh, then scripts/check.sh. Rules v1 (DR-AD04), TL-K6 and the baseline report stay in M2-C05. No edit of the scoring SPEC or vectors.'
+```
+
+#### WP-M2-13 Product: persistent library with rescan and audio-only entries, passing KPI-03
+
+```yaml
+id: WP-M2-13
+title: 'Product: persistent library with rescan and audio-only entries, passing KPI-03'
+kind: implement
+role: engineer
+priority: P0
+critical: false
+strand: F2
+traces: DR-N25, DR-IF03, DR-SUB06, KPI-03, KPI-04, DS-LIB-FAULT, AC-P1 row 5, ML-C6, R-15, R-27
+absorbs: M2-C06 (persistence, rescan, audio-only entries, KPI-03 suite)
+goal: The product keeps its library across restarts, picks up changes, lists plain audio files with their readiness state and passes the fault-injection oracle.
+deliverables:
+- 'product/core/crates/library (index.rs) wired into usn-core/songlist.rs: index outside the song folder, shown at start, incremental rescan off the frame loop and on request'
+- 'audio-only entries (MP3/WAV/FLAC without .txt) in the product list with a readiness state from usn-readiness, not selectable for singing; de and en strings'
+- 'product/tests/test_library_faults.py (new): runs the DS-LIB-FAULT initial state and every mutation step through the product and compares with the oracle'
+acceptance:
+- KPI-03 DS-LIB-FAULT states are reproduced by the product path with no crash; the test is part of scripts/check.sh
+- After a restart the list is shown before the rescan finishes; an unchanged library is not re-parsed (counted, not timed)
+- The song folder is never written; the conformance suites and oracles are unchanged, and a conflict between audio-only entries and the oracle is reported, not edited away
+validation: Headless product tests (VM-01, VM-12).
+depends_on: []
+dor: ready
+host_execution: none
+corpus: none
+notes: 'Test command: scripts/product-check.sh, then scripts/check.sh. Corpus part of KPI-03: WP-M2-10.'
+```
+
+#### WP-M2-14 Product: song covers in the song list
+
+```yaml
+id: WP-M2-14
+title: 'Product: song covers in the song list (UID-S3, DR-N25)'
+kind: implement
+role: engineer
+priority: P1
+critical: false
+strand: F2
+traces: DR-N25, UID-S3, ML-C5
+absorbs: M2-C06 (cover media)
+goal: As issue 385.
+deliverables:
+- 'issue #385 (authoritative for goal, files, acceptance and test command)'
+acceptance:
+- As issue 385
+validation: As issue 385.
+depends_on: []
+dor: ready
+host_execution: none
+corpus: none
+notes: Existing issue; not in the issue-creation input.
+```
+
+#### WP-M2-15 Product: sing, see the result and continue with the next song from the list, passing KPI-15
+
+```yaml
+id: WP-M2-15
+title: 'Product: sing, see the result and continue with the next song from the list, passing KPI-15'
+kind: implement
+role: engineer
+priority: P0
+critical: true
+strand: F1
+traces: DR-N27, DR-SUB09, DR-IF10, KPI-15, AC-P1 row 5, ML-C4 L3:loop, UID-S4
+absorbs: M2-C07 (flow and KPI-15 suite)
+goal: A song chosen in the song list ends on the scored result screen and leads back to the list; today a list-chosen song returns to the list without a score (usn-gdext/src/lib.rs, presented).
+deliverables:
+- 'product/core/crates/usn-core/src/app.rs and usn-gdext: result and highscore entry for list-chosen songs; from the result the player returns to the list with the focus kept (next song)'
+- 'product/tests/kpi15_adapter.py (new) mapping the product control interface to the usn.flow adapter contract (tools/src/usn/flow.py), run by a test in product/tests'
+- 'error paths of the suite (missing audio, invalid song, unplugged microphone) end at the list with a catalogued message (de, en)'
+acceptance:
+- 'select -> sing -> result -> next works repeatedly in one process by control interface and controller-only input'
+- Every usn.flow KPI-15 case passes against the product, or a case that contradicts the product contract is reported as a suite defect and the WP stays open
+- Pause, abort and restart tests stay green; screenshots of the flow attached to the PR
+validation: Headless product tests (VM-01); evidence ML-E5.
+depends_on:
+- WP-M2-12
+dor: ready
+host_execution: none
+corpus: none
+notes: 'Test command: scripts/product-check.sh, then scripts/check.sh. No maturity credit (ML-D08).'
+```
+
+#### WP-M2-16 Measure TL-K2.P on DS-GATE-C songs
+
+```yaml
+id: WP-M2-16
+title: Measure TL-K2.P on DS-GATE-C songs
+kind: qa
+role: qa
+priority: P0
+critical: false
+strand: F1
+traces: DR-N27, TL-K2, KPI-G09, DS-GATE-C, AC-P1 row 5, ML-C4, VM-02
+absorbs: M2-C07 (TL-K2.P measurement)
+goal: The wait from choosing a prepared song to its first singable line is measured in the product on the dev PC.
+deliverables:
+- 'scripted runs per the metrics.md TL-K2 procedure for TL-K2.P (song count, repetitions, restart, page-cache eviction, P-warm diagnostic) with t_play validated at AT-02'
+- 'docs/evidence/reports/tl-k2-product.md: TL-K2.P and TL-K2.raw per song id, aggregation per KPI-G09, invalid sessions, limits'
+acceptance:
+- Procedure conditions of metrics.md are met or each deviation is stated and the value marked diagnostic
+- Pass or fail against F is reported without restating or changing it; defects become issues
+- Counts and ids only; no corpus text or path in git
+validation: GOV-RV1; evidence ML-E2.
+depends_on:
+- WP-M2-07
+- WP-M2-09
+- WP-M2-15
+dor: ready
+host_execution: host PipeWire and a visible window on the dev PC, quiet host; RC-DEV
+corpus: read-only through the owner wrapper (M1-R1)
+notes: 'Test command: scripts/check.sh. No maturity credit (ML-D08).'
+```
+
+#### WP-M2-17 Product: German and English catalogues complete and checked in the gate
+
+```yaml
+id: WP-M2-17
+title: 'Product: German and English catalogues complete and checked in the gate (DR-N28, ML-C22, KPI-09)'
+kind: implement
+role: engineer
+priority: P0
+critical: false
+strand: F1
+traces: DR-N28, KPI-09, AC-P1 row 6, ML-C22 L3:de
+absorbs: M2-C08
+goal: As issue 386.
+deliverables:
+- 'issue #386 (authoritative for goal, files, acceptance and test command)'
+acceptance:
+- As issue 386
+validation: As issue 386.
+depends_on: []
+dor: ready
+host_execution: none
+corpus: none
+notes: Existing issue; not in the issue-creation input. WPs that add strings keep its check green.
+```
+
+#### WP-M2-18 Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product
+
+```yaml
+id: WP-M2-18
+title: Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product
+kind: qa
+role: qa
+priority: P1
+critical: false
+strand: F2
+traces: DR-M15, KPI-06, KPI-04, DS-Q, DS-LIB-SCALE, ML-C7, VM-02
+absorbs: M2-C13 (suite at scale and responsiveness)
+goal: Search in the product is checked at library scale and on the corpus, and first responsiveness values exist.
+deliverables:
+- 'product/tests/measure_search.py (new, not part of check.sh): DS-Q on DS-LIB-SCALE 5,000 and the corpus through the control interface; KPI-04.SRCH/NAV/LIST/IMP from the product event log with tools/src/usn/response.py'
+- 'docs/evidence/reports/kpi-06-04-product.md: results per query class (fuzzy separate), KPI-04 values, RC and LC stamps, limits'
+acceptance:
+- KPI-06 deterministic classes evaluated for every query at both data sets; misses become defect issues
+- KPI-04 quantities follow the metrics.md procedure and conditions or are marked diagnostic with the reason
+- Corpus queries and per-song results stay under USN_WORK_DIR
+validation: GOV-RV1; evidence ML-E2.
+depends_on:
+- WP-M2-13
+dor: ready
+host_execution: host with a visible window, quiet host; RC-DEV
+corpus: read-only through the owner wrapper (M1-R1)
+notes: 'Test command: scripts/check.sh. Search, sort and controller operation are delivered (#367).'
+```
+
+#### WP-M2-19 Create the DS-REC-R v1 recordings on DS-GATE-C songs
+
+```yaml
+id: WP-M2-19
+title: Create the DS-REC-R v1 recordings on DS-GATE-C songs
+kind: qa
+role: qa
+priority: P0
+critical: true
+strand: F1
+traces: DR-N24, DS-REC-R, DS-GATE-C, R-35, AT-02, VM-04, AC-P1 rows 3 and 4, ML-C2, ML-C3
+absorbs: M2-C10
+goal: Fixed recordings with frozen reference truth exist as input for the live-pitch evaluation and the scoring baseline.
+deliverables:
+- 'recordings per metrics.md DS-REC-R (count, song coverage, synthetic or agent-made voice) on gate-c/v1 songs, with at least perfect, deviating and poor takes; generation script under tools/ with seed and parameters; audio only under USN_WORK_DIR'
+- 'reference truth per recording (usn-reftrack) with spot-check, replay manifest (usn-audio replay) and one AT-02 replay record each'
+- 'docs/evidence/reports/ds-rec-r-v1.md: ids, hashes, parameter versions, spot-check findings, source-realism note (R-35); no lyrics, titles or paths'
+acceptance:
+- Every manifest validates and replays without a detected discrepancy, or the recording is excluded with the reason and the count still meets metrics.md
+- Recordings are regenerable from script, seed and corpus hashes
+- A voice generator or model beyond the repo tooling is admitted per docs/legal/third-party.md before use
+validation: GOV-RV1; evidence ML-E2 (dataset record).
+depends_on:
+- WP-M2-03
+- WP-M2-04
+dor: ready
+host_execution: host PipeWire (replay); quiet host
+corpus: read-only through the owner wrapper (M1-R1); DS-GATE-C songs never enter training
+notes: 'Test command: scripts/check.sh. Consumers: M2-C11, M2-C05.'
+```
+
 ## 4. Dependency graph
 
-`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Chains: WP-M1-05/09 → 01 ∥ 02; WP-M1-07/29 → 03 → 04 (also WP-M1-32); 05 and 06 stand alone. No critical path claim (M2-D3 is coarse).
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Chains: WP-M1-05/09 → 01 ∥ 02; WP-M1-07/29 → 03 → 04 (also WP-M1-32) → 19; 07 ∥ 09 → 08; 09 ∥ 13 → 10; 12 → 15 → 16 (also 07, 09); 13 → 18; 05, 06, 11, 14, 17 stand alone.
 
-## 5. Coarse rows (no WP, no issue)
+## 5. Coarse rows and their state
 
-Each row is cut by plan PR (GOV-DR15) when its gate opens: M2-RP1 (DR-AD01 accepted; M1 RP-07) or M2-RP2 (corpus prerequisites available). The cut takes the next free WP-M2 number, lists the C-ID in `absorbs` and names the files (GOV-DOR5).
+`Delivered` lists merged PRs. The remaining part with an open gate has no WP, no issue and no named files; it is cut by plan PR (GOV-DR15) when the gate opens (§6), takes the next free WP-M2 number and lists the C-ID in `absorbs`.
 
-| ID | DR row / stub | Content | Gate | Kind (DR) |
+| ID | DR row: content | Delivered (merged PRs) | Cut as | Remaining coarse part → gate |
 |---|---|---|---|---|
-| M2-C01 | DR-N19 | Audio engine deepen (ML-C18 L2) | DR-AD01 | implement + qa |
-| M2-C02 | DR-N20 | Product codec + song model (ML-C5 L3; KPI-02 F on corpus) | DR-AD01; WP-M1-14 for the corpus check | implement |
-| M2-C03 | DR-N21 | Timeline and presentation (ML-C1 L3) | DR-AD01 | implement |
-| M2-C04 | DR-N22 | Live pitch in product (ML-C2 L3) | DR-AD01; M2-C11 (DR-AD02) | implement |
-| M2-C05 | DR-N23 | Scoring in product + baseline (ML-C3 L3:classic) | DR-AD01; DS-REC-R v1 (M2-C10) | implement + qa |
-| M2-C06 | DR-N25 | Library v1; consumes WP-M2-01/02 for KPI-03 | DR-AD01 | implement |
-| M2-C07 | DR-N27 | Game flow loop (ML-C4 L3:loop) | DR-AD01 | implement |
-| M2-C08 | DR-N28 | German catalogue and KPI-09 check (ML-C22 L3:de) | DR-AD01 | implement |
-| M2-C09 | DR-N29 | ML-P1 exit pack (carrier of M2-X4) | M2-C01..C08, C13 | qa |
-| M2-C10 | DR-N24 creation (stub WP-M1-45) | >= 10 DS-REC-R recordings on DS-GATE-C songs with WP-M2-03/04 | WP-M1-14 (gate list) | qa |
-| M2-C11 | DR-N11 part 2 + DR-AD02 (stub WP-M1-46) | Live-pitch evaluation on DS-REC-R; pitch-method ADR | M2-C10 | research |
-| M2-C12 | DR-N17 (stub WP-M1-51) | Runtime L1 (DR-EX11 start), optional | WP-M1-47 | research |
-| M2-C13 | DR-M15 | Search and selection; KPI-06 suite on WP-M2-02 output | DR-AD01 | implement |
-| M2-C14 | DR-M01..M05 | ML-T2 F3 lane: strands to L2, ST3-R L1, assembly + export prototype | WP-M1-14 and WP-M1-22 (DS-DEV/gate lists), M1 exit | research + implement |
-| M2-C15 | DR-AD02, DR-AD03, DR-AD04 | Decisions by the cto plan cycle, not WPs: after M2-C11 / WP-M1-14 / WP-M1-40 | their evidence | — |
+| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361 | WP-M2-07, 08 | none |
+| M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
+| M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
+| M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344 | WP-M2-11 (device selection) | method per DR-AD02 behind DR-IF07, live feedback to ML-C2 L3, TL-K4.S F → DR-AD02 (M2-C11) |
+| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364 | WP-M2-12 (rules v0) | rules v1, baseline report (TL-K6, KPI-10, sigma_take) → WP-M2-19, DR-AD04, M2-C04 |
+| M2-C06 | DR-N25: library v1 | partial: scan and index in the core #294, #338, song list #345, readiness reasons #372 | WP-M2-10, 13, 14 | none |
+| M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379 | WP-M2-15, 16 | none |
+| M2-C08 | DR-N28: German catalogue and KPI-09 check (ML-C22 L3:de) | partial: catalogues and locale switch #291 | WP-M2-17 | none |
+| M2-C09 | DR-N29: ML-P1 exit pack, carrier of M2-X4 (qa) | — | — | whole row → the WPs of M2-C01..C08 and C13 merged and the coarse parts of M2-C04, C05 delivered |
+| M2-C10 | DR-N24 creation: DS-REC-R v1 | tooling: WP-M2-03/04 | WP-M2-19 | none |
+| M2-C11 | DR-N11 part 2 and DR-AD02: live-pitch evaluation on DS-REC-R, pitch-method ADR (research) | — | — | whole row → WP-M2-19 merged |
+| M2-C12 | DR-N17: runtime L1 (DR-EX11 start), optional (research) | — | — | whole row → WP-M1-47 (#30) |
+| M2-C13 | DR-M15: search and selection, KPI-06 | partial: sort and search core #306, product sort, search and controller operation with oracle tests #367 | WP-M2-18 | none |
+| M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373 | — | DR-M01..M04, rest of DR-M05 → M1 exit (#37) and strand L1 results (#30, #31, #32) |
+| M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 → M2-C11; DR-AD03 due (M2-S3); DR-AD04 → WP-M1-40 (#26) |
+
+Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04).
 
 ## 6. Re-planning triggers
 
 | ID | Trigger (detectable) | Action | Authority | Marker |
 |---|---|---|---|---|
-| M2-RP1 | DR-AD01 accepted (= milestone-01.md RP-07) | Cut M2-C01..C09, C13 into WPs by plan PR; hold per GOV-DOR5 until the cto writes the paths | cto (GOV-DR15) | [DERIVED milestone-01.md RP-07] |
-| M2-RP2 | Corpus prerequisites available | Cut M2-C10..C12, C14 by plan PR | cto | [DERIVED WP-M1-14, WP-M1-22, M1-R1] |
+| M2-RP3 | WP-M2-19 merged | Cut M2-C11 by plan PR | cto (GOV-DR15) | [DERIVED DR-N11] |
+| M2-RP4 | DR-AD02 accepted | Cut the rest of M2-C04 | cto | [DERIVED DR-N22] |
+| M2-RP5 | DR-AD04 accepted and M2-C04 delivered | Cut the rest of M2-C05; then M2-C09 once its gate holds | cto | [DERIVED DR-N23, DR-N29] |
+| M2-RP6 | WP-M1-47 merged | Cut M2-C12 or drop it as optional | cto | [DERIVED DR-N17] |
+| M2-RP7 | M1 exit merged | Cut M2-C14 | cto | [DERIVED DR-M01..M05] |
 
 ## 7. Registers touched
 
 | Item | Reference |
 |---|---|
-| Decisions | none new; cut conventions ADR-0026 |
+| Decisions | none new; cut conventions ADR-0026; DR-AD03 due (M2-S3) |
 | Open questions | OQ-12 Ref (WP-M2-05); none added |
-| Risks | R-35 handled in WP-M2-03/04 and M2-C10; R-28 in WP-M2-06 |
-| Pointer edits | planning/README.md table; docs/README.md prefix and map rows; milestone-01.md §12 stubs, M1-E3, M1-A7 |
+| Risks | R-35 handled in WP-M2-03/04/19; R-28 in WP-M2-06; R-15 in WP-M2-13; R-27 in WP-M2-12/13 |
+| Technical debt | TD-001 paid by WP-M2-12 |
