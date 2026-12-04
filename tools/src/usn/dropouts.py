@@ -27,6 +27,11 @@ Prototype assumptions (choices the block leaves open, not decisions; metrics.md 
       `missing`.
   P-6 only events between `t_play` and the readiness state `song.end` count (playback hours);
       exposure is the analysed reference duration.
+  P-7 lag and gain come from the first of up to 10 windows of 3 s (1 s apart, from the first signal
+      on) that appears unchanged in the capture (none: the best correlating one), so an event in one
+      window cannot bias them. The lag at the reference start is where, within +-0.5 s, the capture
+      turns from digital silence (50 ms) into the reference head (up to 10 ms past its first signal
+      above TOL); without such a place the window lag holds from the start.
 """
 
 import argparse
@@ -48,6 +53,9 @@ MAX_SKIP_S = 2.0
 VERIFY_S = (2.0, 0.1)
 UNIQUE_SAMPLES = 32
 ANCHOR_S = 3.0
+ANCHOR_STEP_S = 1.0
+ANCHOR_TRIES = 10
+PRE_SILENCE_S = 0.05
 MIN_SCORE = 0.5
 CAPTURE_LOG = "usn.capture-log/0"
 
@@ -94,27 +102,63 @@ def _gain(ref: np.ndarray, cap: np.ndarray, rate: int) -> float:
     return float(np.median(ratios)) if ratios else 0.0
 
 
-def _anchor(ref: np.ndarray, cap: np.ndarray, rate: int) -> tuple[int, float]:
-    """Initial lag (capture index - reference index) and gain, from the first signal."""
+def _anchor(ref: np.ndarray, cap: np.ndarray, rate: int, tol: float) -> tuple[int, float]:
+    """(lag = capture index - reference index, gain) of an anchor window (P-7)."""
     loud = np.flatnonzero(np.abs(ref) > syncdrop.SPEECH)
     if not len(loud):
         raise AlignError("reference is silent")
-    start = int(loud[0])
-    win = ref[start : start + round(ANCHOR_S * rate)]
-    found = _lags(win, cap, 0, len(cap))
+    best = None  # (score, lag, gain)
+    for k in range(ANCHOR_TRIES):
+        i = np.searchsorted(loud, loud[0] + k * round(ANCHOR_STEP_S * rate))
+        if i == len(loud):
+            break
+        start = int(loud[i])
+        win = ref[start : start + round(ANCHOR_S * rate)]
+        found = _lags(win, cap, 0, len(cap))
+        if found is None:
+            continue
+        lags, corr, energy = found
+        score = corr / np.sqrt(np.maximum(energy, 1e-12) * _dot(win, win))
+        score[energy < 1e-9] = 0.0
+        top = int(np.argmax(score))
+        if score[top] < MIN_SCORE:
+            continue
+        at = int(lags[top])
+        gain = _gain(win, cap[at : at + len(win)], rate)
+        if gain < 0.05:
+            continue
+        lag = at - start
+        if _bad(ref, cap, start, start + len(win), lag, gain, tol * max(gain, 1.0)) is None:
+            return lag, gain
+        if best is None or score[top] > best[0]:
+            best = score[top], lag, gain
+    if best is None:
+        if len(cap) < len(ref[loud[0] : loud[0] + round(ANCHOR_S * rate)]):
+            raise AlignError("capture shorter than the reference window")
+        raise AlignError("reference not found in the capture")
+    return best[1:]
+
+
+def _start_lag(ref, cap, lag: int, gain: float, rate: int, tol: float) -> int:
+    """Lag at the reference start (P-7); `lag` is that of the anchor window."""
+    signal = np.flatnonzero(np.abs(gain * ref) > tol)
+    if not len(signal):
+        return lag
+    win = ref[: int(signal[0]) + round(BLOCK_S * rate)]
+    reach = round(SEARCH_S * rate)
+    found = _lags(win, cap, lag - reach, lag + reach)
     if found is None:
-        raise AlignError("capture shorter than the reference window")
-    lags, corr, energy = found
-    score = corr / np.sqrt(np.maximum(energy, 1e-12) * _dot(win, win))
-    score[energy < 1e-9] = 0.0
-    best = int(np.argmax(score))
-    if score[best] < MIN_SCORE:
-        raise AlignError("reference not found in the capture")
-    at = int(lags[best])
-    gain = _gain(win, cap[at : at + len(win)], rate)
-    if gain < 0.05:
-        raise AlignError("reference not found in the capture")
-    return at - start, gain
+        return lag
+    at, corr, energy = found
+    sse = energy - 2 * gain * corr + gain * gain * _dot(win, win)
+    loud = np.concatenate(([0], np.cumsum(np.abs(cap) > SILENCE)))
+    onset = loud[at] == loud[np.maximum(at - round(PRE_SILENCE_S * rate), 0)]
+    for k in np.flatnonzero(onset)[np.argsort(sse[onset])]:
+        if sse[k] > len(win) * tol**2:
+            break
+        if _bad(ref, cap, 0, len(win), int(at[k]), gain, tol) is None:
+            return int(at[k])
+    return lag
 
 
 def _bad(ref: np.ndarray, cap: np.ndarray, i: int, end: int, lag: int, gain: float, tol: float):
@@ -164,8 +208,9 @@ def _resync(ref, cap, j: int, lag: int, gain: float, rate: int, tol: float):
 def align(ref: np.ndarray, cap: np.ndarray, rate: int, tol: float = TOL) -> dict:
     """Piecewise alignment of cap to ref. Returns events, segments [(ref index, lag)], gain and
     `truncated` (the capture ends before the reference does)."""
-    lag, gain = _anchor(ref, cap, rate)
+    lag, gain = _anchor(ref, cap, rate, tol)
     tol = tol * max(gain, 1.0)
+    lag = _start_lag(ref, cap, lag, gain, rate, tol)
     min_run = round(MIN_SILENCE_S * rate)
     events, segments, truncated = [], [(0, lag)], False
     i = max(0, -lag)

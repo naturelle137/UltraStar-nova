@@ -57,6 +57,52 @@ def test_inserted_gap_is_one_dropout_at_its_time(material, request):
     )
 
 
+@pytest.fixture(scope="module")
+def long_sync_ref():
+    buf, _ = fixtures.render_clicks(fixtures.sync_song(markers=70))
+    assert len(buf) >= 60 * RATE
+    return np.round(np.asarray(buf) * 32767) / 32768
+
+
+@pytest.fixture(scope="module")
+def long_noise_ref():
+    x = np.random.default_rng(11).uniform(-0.4, 0.4, 62 * RATE)
+    return np.round(x * 32767) / 32768
+
+
+def assert_one_early_event(ref, at_s, change, gain):
+    """One 256-sample gap inserted (change = +256) or removed (-256) at at_s."""
+    at = round(at_s * RATE)
+    tail = (np.zeros(change), ref[at:]) if change > 0 else (ref[at - change :],)
+    cap = captured(np.concatenate((ref[:at], *tail)), gain)
+    res = dropouts.align(ref, cap, RATE)
+    assert len(res["events"]) == 1, res["events"][:5]
+    (e,) = res["events"]
+    assert e["kind"] == ("dropout" if change > 0 else "discontinuity")
+    assert e["ref_s"] == pytest.approx(at_s, abs=TOL_S)
+    assert e["lag_change_ms"] == pytest.approx(change * 1000 / RATE, abs=0.05)
+    assert res["gain"] == pytest.approx(gain, abs=0.01) and not res["truncated"]
+    assert res["segments"][0][1] == LEAD and res["segments"][-1][1] == LEAD + change
+    assert "captured_output" not in dropouts.analyse(ref, cap, RATE)["missing_sources"]
+
+
+EARLY_S = [0.05, 0.2, 0.5, 1.0, 1.3, 1.5, 1.7]
+
+
+@pytest.mark.parametrize("change", [256, -256])
+@pytest.mark.parametrize("at_s", EARLY_S)
+@pytest.mark.parametrize("material", ["sync_ref", "noise_ref", "long_sync_ref", "long_noise_ref"])
+def test_event_near_the_playback_start_is_counted_once(material, at_s, change, request):
+    assert_one_early_event(request.getfixturevalue(material), at_s, change, 1.0)
+
+
+@pytest.mark.parametrize("change", [256, -256])
+@pytest.mark.parametrize("at_s", [0.05, 1.5])
+@pytest.mark.parametrize("material", ["sync_ref", "noise_ref"])
+def test_early_event_with_half_gain(material, at_s, change, request):
+    assert_one_early_event(request.getfixturevalue(material), at_s, change, 0.5)
+
+
 @pytest.mark.parametrize("material", ["sync_ref", "noise_ref"])
 def test_lost_samples_are_one_discontinuity(material, request):
     ref = request.getfixturevalue(material)
