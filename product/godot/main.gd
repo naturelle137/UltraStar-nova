@@ -20,7 +20,8 @@ const SongListScene := preload("res://library/songlist.tscn")
 const StartScene := preload("res://start/start.tscn")
 const LOAD_ERROR_KEYS := {
 	"song-unreadable": "SONG_ERR_UNREADABLE", "audio-unreadable": "SONG_ERR_AUDIO_UNREADABLE",
-	"audio-not-wav": "SONG_ERR_AUDIO_NOT_WAV", "audio-format-unsupported": "SONG_ERR_AUDIO_FORMAT",
+	"audio-format-unsupported": "SONG_ERR_AUDIO_FORMAT", "audio-truncated": "SONG_ERR_AUDIO_TRUNCATED",
+	"audio-too-long": "SONG_ERR_AUDIO_TOO_LONG",
 	"model-invalid": "SONG_ERR_MODEL_INVALID", "voice-unsupported": "SONG_ERR_VOICE_UNSUPPORTED",
 }
 const CalibrationScene := preload("res://settings/calibration.tscn")
