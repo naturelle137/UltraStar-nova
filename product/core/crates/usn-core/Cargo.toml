@@ -24,6 +24,7 @@ usn-library = { path = "../library" }
 usn-browse = { path = "../browse" }
 usn-highscores = { path = "../highscores" }
 usn-loop = { path = "../loop" }
+usn-scoring = { path = "../scoring" }
 usn-songmodel = { path = "../songmodel" }
 usn-readiness = { path = "../readiness" }
 usn-session = { path = "../session" }

@@ -6,7 +6,8 @@
 use usn_codec::json::{self, float, quote, Json};
 use usn_codec::model;
 
-const RULES_ID: &str = "usn.scoring-rules/0";
+pub const RULES_ID: &str = "usn.scoring-rules/0";
+pub const RULE_VERSION: &str = "0";
 const TOLERANCE: f64 = 1.0;
 const MIN_CONFIDENCE: f64 = 0.5;
 const MAX_FRAME_AGE_S: f64 = 0.05;
@@ -229,8 +230,9 @@ pub fn score(song: &str, track: &Track, voice: Option<&str>) -> R<String> {
         })
         .collect();
     Ok(format!(
-        "{{\"rules\":{{\"id\":{},\"version\":\"0\"}},\"params\":{{\"tolerance_semitones\":{},\"min_confidence\":{},\"max_frame_age_s\":{},\"fallback_tick_s\":{},\"max_points\":10000,\"note_points\":9000,\"line_bonus_points\":1000}},\"voice\":{},\"scorable\":{},\"total\":{},\"max_total\":10000,\"note_points\":{note_pts},\"line_bonus\":{bonus},\"earned_weight\":{total_e},\"max_weight\":{total_m},\"excluded\":{{\"notes\":{ex_notes},\"ticks\":{ex_ticks}}},\"unscored_notes\":{unscored},\"lines\":[{}],\"notes\":[{}]}}",
+        "{{\"rules\":{{\"id\":{},\"version\":{}}},\"params\":{{\"tolerance_semitones\":{},\"min_confidence\":{},\"max_frame_age_s\":{},\"fallback_tick_s\":{},\"max_points\":10000,\"note_points\":9000,\"line_bonus_points\":1000}},\"voice\":{},\"scorable\":{},\"total\":{},\"max_total\":10000,\"note_points\":{note_pts},\"line_bonus\":{bonus},\"earned_weight\":{total_e},\"max_weight\":{total_m},\"excluded\":{{\"notes\":{ex_notes},\"ticks\":{ex_ticks}}},\"unscored_notes\":{unscored},\"lines\":[{}],\"notes\":[{}]}}",
         quote(RULES_ID),
+        quote(RULE_VERSION),
         float(TOLERANCE),
         float(MIN_CONFIDENCE),
         float(MAX_FRAME_AGE_S),
