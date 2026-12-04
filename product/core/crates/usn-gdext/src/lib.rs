@@ -433,7 +433,7 @@ impl UsnApp {
         if let (Command::Start, Some(code)) = (&cmd, &self.song_error) {
             return json!({"ok": false, "error": code});
         }
-        if matches!(cmd, Command::Start) && self.app.screen == Screen::Play && !self.app.playing()
+        if matches!(cmd, Command::Start) && self.app.screen == Screen::Play && !self.app.session.is_some_and(|s| !s.ended())
             && self.song.as_ref().is_some_and(|l| l.song.voice_count > 1) {
             let fx = self.app.prompt_voice();
             self.run_effects(fx);

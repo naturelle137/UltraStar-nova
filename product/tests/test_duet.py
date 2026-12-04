@@ -27,6 +27,9 @@ def test_duet_selection_and_solo_skip(tmp_path):
     assert send(p, cmd="voice", voice="P2")["ok"]
     st = wait_screen(p, "play")
     assert st["voice"] == "P2" and st["playing"]
+    assert send(p, cmd="pause")["ok"]
+    assert send(p, cmd="start") == {"ok": False, "error": "already-playing"}
+    assert send(p, cmd="resume")["ok"]
     st = wait_screen(p, "result")
     assert st["voice"] == "P2" and st["score"]["notes"] == 1
     assert send(p, cmd="select")["ok"]
