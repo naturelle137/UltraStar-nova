@@ -216,18 +216,25 @@ def test_bcal_cmd_runs_in_rcsim_and_writes_record(env, monkeypatch, capsys):
     seen = {}
 
     def fake_run(cfg, lc, cmd, w, *, run_id=None, capture=False, **kw):
-        seen.update(cmd=cmd, lc=lc, capture=capture, ballast=kw["ballast"])
+        seen.update(cmd=cmd, lc=lc, capture=capture, ballast=kw["ballast"], cfg=cfg)
         rd = w / "runs" / "r1"
         rd.mkdir(parents=True)
         (rd / "stdout.txt").write_text(json.dumps({"songs": [1], "workload": "bcal/test"}) + "\n")
         return {"run_id": "r1", "valid": True, "exit_code": 0, "profile": "p", "wall_s": 1.0,
-                "violations": [], "run_dir": str(rd)}  # fmt: skip
+                "violations": [], "run_dir": str(rd), "hygiene": {"ok": True}}  # fmt: skip
 
     monkeypatch.setattr(rcsim, "run", fake_run)
-    code = bcal.bcal_cmd({}, work, "v0.1", "LC-0", None)
+    cfg = rcsim.load_config()
+    code = bcal.bcal_cmd(cfg, work, "v0.1", "LC-0", None)
     out = json.loads(capsys.readouterr().out)
     assert code == 0 and out["ok"] and out["run_id"] == "r1" and seen["capture"] is True
     assert seen["ballast"] is False  # the definition, not the profile default, decides
+    # 7.84 % host load (a slowed run of #420): valid for ordinary runs, not for B-CAL
+    zero = {f"cpu{i}": 0 for i in range(20)} | {"cpu": 0}
+    load = zero | {"cpu": 1568}  # 15.68 cpu-s in 10 s on 20 CPUs
+    assert rcsim.hygiene_verdict(zero, load, 10, 0, 0, cfg, 100)["ok"]
+    assert not rcsim.hygiene_verdict(zero, load, 10, 0, 0, seen["cfg"], 100)["ok"]
+    assert seen["cfg"]["hygiene"]["max_pct"] == 3.0 and cfg["hygiene"]["max_pct"] == 10.0
     assert seen["cmd"][:3] == [sys.executable, "-m", "usn.bcal"]
     assert json.loads((work / "runs" / "r1" / "bcal.json").read_text())["ok"] is True
 
@@ -238,11 +245,12 @@ def test_bcal_cmd_invalid_scope_run_exit_3_and_missing_input_exit_1(env, monkeyp
     monkeypatch.setattr(bcal, "load_definition", lambda v: (df, "d" * 64))
     (work / "runs").mkdir(parents=True, exist_ok=True)
     rec = {"run_id": "r2", "valid": False, "exit_code": 0, "profile": "p", "wall_s": 1.0,
-           "violations": [], "run_dir": str(work / "runs")}  # fmt: skip
+           "violations": [], "run_dir": str(work / "runs"), "hygiene": {"ok": False}}  # fmt: skip
     monkeypatch.setattr(rcsim, "run", lambda *a, **k: rec)
-    assert bcal.bcal_cmd({}, work, "v0.1", "LC-0", None) == rcsim.EXIT_INVALID
+    cfg = rcsim.load_config()
+    assert bcal.bcal_cmd(cfg, work, "v0.1", "LC-0", None) == rcsim.EXIT_INVALID
     (mdir / "model.bin").unlink()
-    assert bcal.bcal_cmd({}, work, "v0.1", "LC-0", None) == 1
+    assert bcal.bcal_cmd(cfg, work, "v0.1", "LC-0", None) == 1
     assert "missing" in capsys.readouterr().out
 
 

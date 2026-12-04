@@ -1,6 +1,6 @@
 ---
 id: rc-sim-v0.1-reproducibility
-evidence: ML-E4 (profile reproducibility, KPI-11 (a), (b), (d)); (b) fails in the credit session (§7, CV 5.52 %), (a) and (d) pass
+evidence: ML-E4 (profile reproducibility, KPI-11 (a), (b), (d)); (b) open under KPI-11 v4, failed under v3 in the credit session (§7, CV 5.52 %); (a) and (d) pass
 wp: WP-M1-27 (DR-EX01 part 2), #416, #420
 kpis: KPI-11 v3; metrics.md 0.8 (sessions 1-2 measured under KPI-11 v2, metrics.md 0.7; session 3 before v3 reached main); split and gate list n/a
 profile: rc-sim/0.1.1-uncalibrated (tools/src/usn/rcsim-v0.1.toml sha256 prefix 1cd9461ec430469f); LC-0
@@ -15,15 +15,15 @@ host: dev PC (i9-10900K, 20 CPUs), CPython 3.13.18, measured on the host (M1-R2)
 
 | Item | Result |
 |---|---|
-| KPI-11 (b) CV <= 5 % | **fail** in the credit session (§7): `inference_wall_s` CV **5.52 %**; 1-thread kernel 3.26 %, 4-thread kernel 2.89 % (5 counted runs). Session 3 (§6, quieter host, not credit evidence) had 2.00 % |
+| KPI-11 (b) CV <= 5 % | **open** under KPI-11 v4 (metrics.md 0.9: B-CAL runs need ≤ 3 % non-scope use, #420); no run here counts for it. Under KPI-11 v3: **fail** in the credit session (§7): `inference_wall_s` CV **5.52 %**; 1-thread kernel 3.26 %, 4-thread kernel 2.89 % (5 counted runs). Session 3 (§6, quieter host, not credit evidence) had 2.00 % |
 | KPI-11 (a) | **pass**: counted `check` and the 5 counted runs of §7 |
 | KPI-11 (c) | profile version and `uncalibrated` stamp on every record |
 | KPI-11 (d) | **pass** (§7): single-thread slowdown with ballast 1.89, 4 threads 2.11, F [1.6, 2.5] |
 | KPI-11 (e) | follows once ML-C18 >= L1 (not measured here) |
-| ML-C19 | L2 **not proposed** ((b) fails); AC-T1 row 2 does not pass; decision: [#420](https://github.com/naturelle137/UltraStar-nova/issues/420) |
+| ML-C19 | L2 **not proposed** ((b) failed in §7 and is open under KPI-11 v4); AC-T1 row 2 does not pass |
 | Limitation | (b) does not cover multi-threaded loads under the ballast: they are slowed far beyond 1/f_core and are not reproducible (§4; ADR-0018, R-19). B-CAL v0.1 time rises with host load inside the hygiene limit (§7) |
 
-ADR-0013: the one tuning round (passive thread waiting, §4) did not remove the cause of the §2 failure; the follow-up B-CAL change of ADR-0018 (cto class, GOV-DR12) removed it, but (b) still fails in §7.
+ADR-0013: the one tuning round (passive thread waiting, §4) did not remove the cause of the §2 failure; the follow-up B-CAL change of ADR-0018 (cto class, GOV-DR12) removed it, but (b) still failed in §7 (host load, #420).
 
 ## 1. Counting rules (committed before the first measured run of session 2)
 
@@ -208,10 +208,9 @@ Cause `[HYPOTHESIS]` (5 runs): host load inside the 10 % limit slows the same wo
 
 ## 8. Remaining work and reproduction
 
-1. [#420](https://github.com/naturelle137/UltraStar-nova/issues/420) (cto, GOV-DR12): stricter host hygiene for (b) runs with a new session, or documented limitation (ML-F1).
-2. WP-M1-27: ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5, only after a session in which (a), (b) and (d) pass.
-3. The ballast mechanism for multi-threaded product loads (R-19): until fixed, RC-SIM times of such loads under ballast are not decision-grade.
-4. [#419](https://github.com/naturelle137/UltraStar-nova/issues/419): the (a) OOM sub-check can miss the kill (false fail).
+1. WP-M1-27: new session under KPI-11 v4 and profile rc-sim/0.1.2-uncalibrated (counting rules committed before the first run; 5 counted B-CAL runs and one counted `check --kpi11 a,d`); only from it the ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5.
+2. The ballast mechanism for multi-threaded product loads (R-19): until fixed, RC-SIM times of such loads under ballast are not decision-grade.
+3. [#419](https://github.com/naturelle137/UltraStar-nova/issues/419): the (a) OOM sub-check can miss the kill (false fail).
 
 Run records: `$USN_WORK_DIR/runs/<run id>/` (`rcsim.json`, `bcal.json`).
 
