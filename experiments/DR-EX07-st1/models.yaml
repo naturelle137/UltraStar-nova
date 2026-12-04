@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# DR-EX07 model manifest (DR-DX07, ADR-0027 (b)). Weights never in git; files live below $USN_MODEL_DIR/<dir>/.
+# Every file is re-verified (sha256) before each run. Terms: docs/legal/third-party.md.
+models:
+  - model: spleeter-2stems
+    version: v1.4.0
+    use: admissible-conditional
+    dir: spleeter-2stems/2stems
+    archive_url: https://github.com/deezer/spleeter/releases/download/v1.4.0/2stems.tar.gz
+    archive_sha256: f3a90b39dd2874269e8b05a48a86745df897b848c61f3958efc80a39152bd692
+    runtime: requirements-spleeter.txt
+    files:
+      - {file: checkpoint, sha256: 011c96b970c1f56137037924fe1a0f0851369b0ee6692e120aea798615326f48}
+      - {file: model.data-00000-of-00001, sha256: 7747f9fd2c782306dbec1504360fbb645a097a48446f23486c3ff9c89bc11788}
+      - {file: model.index, sha256: 55661a09f79c86071fc7077b44b4cf1f01b6d82bbbb83ed94cb68a2f9944e378}
+      - {file: model.meta, sha256: 6e1f6d86a22bb452a58cb20e3de87b416f8a79e626ca223e20f763ab2d21ec95}
+  - model: htdemucs
+    version: 955717e8-8726e21a
+    use: eval-only
+    dir: demucs-htdemucs
+    runtime: requirements-htdemucs.txt
+    files:
+      - file: 955717e8-8726e21a.th
+        url: https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th
+        sha256: 8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4
+      - {file: htdemucs.yaml, sha256: 239c445d0b14454d541ad8bd9bb271c9e536d267e8a4625208744cbb2e7bb66c, note: copied from the demucs 4.0.1 wheel (demucs/remote/htdemucs.yaml)}
+  - model: umxhq-vocals
+    version: zenodo-3370489
+    use: eval-only
+    dir: umxhq
+    runtime: requirements-umxhq.txt
+    files:
+      - file: vocals-b62c91ce.pth
+        url: https://zenodo.org/records/3370489/files/vocals-b62c91ce.pth
+        sha256: b62c91cedbc7a066f1778ead5b5cecb377aa3a46a31af1cce7c5c8769339d083
