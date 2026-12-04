@@ -52,7 +52,7 @@ def source_keys(paths=None):
     for path in paths if paths is not None else list(GODOT.rglob("*.gd")) + list(GODOT.rglob("*.tscn")):
         source = path.read_text(encoding="utf-8")
         keys.update(KEY.findall(source))
-        keys.update(re.findall(r'\btr\(\s*"([^"\n]+)"', source))
+        keys.update(ast.literal_eval(m) for m in re.findall(r"""\btr\(\s*((?:"[^"\n]+"|'[^'\n]+'))""", source))
         for literal in LITERAL.findall(source):
             value = ast.literal_eval(literal)
             if path.suffix == ".tscn" and KEY.fullmatch('"' + value + '"'):
