@@ -12,6 +12,7 @@ use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
 use usn_core::app::{App, Effect, Reply, Screen};
 use usn_core::calibration::{self, Onsets, Phase};
+use usn_core::decode;
 use usn_core::audio::{self, Driver, RATE};
 use usn_core::capture::{Frame, Live, Replay};
 use usn_core::clock::{AudioClock, Reading};
@@ -600,14 +601,14 @@ impl UsnApp {
         }
     }
 
-    /// Read the song once at startup: classic .txt -> song model, then its audio into memory.
+    /// Read a song: classic .txt -> song model, then its audio into memory at the clock rate.
     fn load_song(txt: &str, audio: Option<&str>) -> Result<Loaded, String> {
         let bytes = std::fs::read(txt).map_err(|_| "song-unreadable".to_string())?;
         let song = Song::from_txt(&bytes)?;
         let audio_path = audio.map(PathBuf::from).unwrap_or_else(|| {
             std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(&song.audio)
         });
-        let pcm = Pcm::parse(&std::fs::read(audio_path).map_err(|_| "audio-unreadable".to_string())?)?;
+        let pcm = decode::load(&audio_path, RATE)?;
         // path-independent id without title or file name (event log carries no free text)
         let h = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3));
         Ok(Loaded { id: format!("song-{h:016x}"), song, pcm: Arc::new(pcm) })
@@ -630,7 +631,8 @@ impl UsnApp {
             "folder": self.app.folder,
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
-            "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
+            "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count(),
+                "audio_frames": l.pcm.frames(), "audio_bytes": std::mem::size_of_val(l.pcm.samples.as_slice())})),
             "voice": self.song.as_ref().map(|l| l.song.player.as_str()),
             "song_error": self.song_error,
             "load_error": self.app.load_error,
@@ -674,7 +676,7 @@ impl UsnApp {
 impl UsnApp {
     /// Parse user args (after `--`): `--usn-config-dir=PATH` (preferences; default per-user config dir), `--usn-control`, `--usn-event-log=PATH`, `--usn-audio=auto|null|device`,
     /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`,
-    /// `--usn-song=TXT`, `--usn-song-audio=WAV`, `--usn-present-trace=PATH`,
+    /// `--usn-song=TXT`, `--usn-song-audio=FILE`, `--usn-present-trace=PATH`,
     /// `--usn-mic=WAV|device|device:NAME|off`, `--usn-mic-latency-ms=MS`, `--usn-pitch-log=PATH`,
     /// `--usn-skip-start` (begin at the menu), `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late).
     #[func]
