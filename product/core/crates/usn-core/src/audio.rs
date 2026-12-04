@@ -104,10 +104,9 @@ pub fn start_null(clock: Arc<AudioClock>) -> Driver {
 /// Output devices of the audio system (feature `device`).
 #[cfg(feature = "device")]
 pub fn output_devices() -> Vec<crate::devices::Device> {
-    use crate::devices::system;
     use cpal::traits::HostTrait;
     let Ok(all) = cpal::default_host().output_devices() else { return Vec::new() };
-    all.map(|d| system::describe(&d)).filter(system::listable).collect()
+    all.filter_map(|d| crate::devices::system::listable(&d)).collect()
 }
 
 /// Start an output device (feature `device`). Plays the in-memory `song` (decoded before start,

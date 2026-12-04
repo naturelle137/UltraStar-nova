@@ -68,6 +68,8 @@ struct UsnApp {
     calib: Option<CalRun>,
     /// Key of the microphone in use: the calibration offset is stored under it.
     mic_key: Option<String>,
+    /// When the input and output were last replaced (index: [`Kind`]; monotonic ns).
+    replaced_ns: [Option<u64>; 2],
     /// Next look at the injected device list for unplugged devices (monotonic ns).
     unplug_check_ns: u64,
     frames: u64,
@@ -98,6 +100,9 @@ enum Input {
     #[cfg(feature = "device")]
     Device { input: usn_core::capture::Input, tail: u64 },
 }
+
+/// A replacement lost again within this time is not replaced once more.
+const REPLACE_AGAIN_NS: u64 = 2_000_000_000;
 
 /// How often the injected device list is read for unplugged devices.
 const UNPLUG_CHECK_NS: u64 = 200_000_000;
@@ -176,6 +181,7 @@ impl INode for UsnApp {
             latency_flag: false,
             calib: None,
             mic_key: None,
+            replaced_ns: [None; 2],
             unplug_check_ns: 0,
             frames: 0,
             start_ns: None,
@@ -300,7 +306,11 @@ impl UsnApp {
             MicConfig::Chosen => {
                 self.app.devices.refresh();
                 let pick = self.app.devices.pick(Kind::Input);
-                let opened = self.input_for(&pick).or_else(|e| {
+                // PipeWire offers its "default input" even when there is no microphone at all
+                let none = self.app.devices.source == DeviceSource::System
+                    && self.app.devices.available(Kind::Input).next().is_none();
+                let opened = if none { Err("no input device".to_string()) } else { self.input_for(&pick) };
+                let opened = opened.or_else(|e| {
                     if !matches!(pick, Pick::Id(_)) {
                         return Err(e);
                     }
@@ -357,11 +367,33 @@ impl UsnApp {
             return;
         }
         if out_lost {
-            self.replace_output();
+            if self.replaced_just_now(Kind::Output, now) {
+                self.drop_output();
+            } else {
+                self.replace_output();
+            }
         }
         if mic_lost {
-            self.replace_input();
+            if self.replaced_just_now(Kind::Input, now) {
+                self.stop_capture(); // what was sung still counts
+                self.app.devices.set_unavailable(Kind::Input, true);
+            } else {
+                self.replace_input();
+            }
         }
+    }
+
+    fn replaced_just_now(&mut self, kind: Kind, now: u64) -> bool {
+        self.replaced_ns[kind as usize].replace(now).is_some_and(|t| now - t < REPLACE_AGAIN_NS)
+    }
+
+    /// No output holds: the song goes on silently on the null driver.
+    fn drop_output(&mut self) {
+        self.driver = None;
+        self.injected_out = None;
+        self.clock.hold();
+        self.driver = Some(audio::start_null(Arc::clone(&self.clock)));
+        self.app.devices.set_unavailable(Kind::Output, true);
     }
 
     /// The song continues where it stood, on the same clock; the gap counts as a pause.
@@ -474,7 +506,9 @@ impl UsnApp {
             }
             Err(e) => {
                 // what was sung before the microphone vanished still counts
-                self.performance = live.map(|l| l.frames().to_vec()).unwrap_or_default();
+                if let Some(l) = live {
+                    self.keep_frames(&l);
+                }
                 godot_warn!("usn: microphone start failed: {e}")
             }
         }
@@ -594,11 +628,16 @@ impl UsnApp {
         self.pump_capture(song_s);
         let Some(c) = self.capture.take() else { return };
         if let Some(l) = c.live {
-            self.performance = l.frames().to_vec();
-            let Some(path) = self.pitch_log.as_ref() else { return };
-            if let Err(e) = std::fs::write(path, format!("{}\n", l.log_json())) {
-                godot_error!("usn: cannot write pitch log {}: {e}", path.display());
-            }
+            self.keep_frames(&l);
+        }
+    }
+
+    /// The frames of an ended capture: the performance to score and the frame log.
+    fn keep_frames(&mut self, live: &Live) {
+        self.performance = live.frames().to_vec();
+        let Some(path) = self.pitch_log.as_ref() else { return };
+        if let Err(e) = std::fs::write(path, format!("{}\n", live.log_json())) {
+            godot_error!("usn: cannot write pitch log {}: {e}", path.display());
         }
     }
 

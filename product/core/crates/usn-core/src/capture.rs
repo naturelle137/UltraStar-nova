@@ -251,17 +251,13 @@ pub struct Input {
     _stream: cpal::Stream,
 }
 
-/// Capture devices of the audio system (feature `device`). Output monitors (PipeWire lists
-/// sinks as duplex) are no microphones and are left out.
+/// Capture devices of the audio system (feature `device`). PipeWire sinks (listed as duplex:
+/// their monitor) are no microphones and are left out.
 #[cfg(feature = "device")]
 pub fn input_devices() -> Vec<crate::devices::Device> {
-    use crate::devices::system;
-    use cpal::traits::{DeviceTrait, HostTrait};
+    use cpal::traits::HostTrait;
     let Ok(all) = cpal::default_host().input_devices() else { return Vec::new() };
-    all.filter(|d| d.description().is_ok_and(|x| x.direction() == cpal::DeviceDirection::Input))
-        .map(|d| system::describe(&d))
-        .filter(system::listable)
-        .collect()
+    all.filter(|d| !format!("{d:?}").contains("role: Sink")).filter_map(|d| crate::devices::system::listable(&d)).collect()
 }
 
 /// Open a capture device (feature `device`). Mono mix of the first device channels; the callback

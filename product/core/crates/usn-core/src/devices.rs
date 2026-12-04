@@ -298,10 +298,14 @@ pub(crate) mod system {
         }
     }
 
-    /// The PipeWire backend lists "follow the default" stand-ins; the default is its own entry
-    /// of the settings.
-    pub fn listable(d: &Device) -> bool {
-        !d.id.is_empty() && !["input_default", "output_default", "sink_default"].iter().any(|s| d.id.ends_with(s))
+    /// What a player can choose among the PipeWire nodes: no streams of other programs and no
+    /// "follow the default" stand-ins (the default is its own entry of the settings). The node
+    /// role is only visible in the debug form of the pinned cpal (=0.18.2).
+    pub fn listable(d: &cpal::Device) -> Option<Device> {
+        let node = format!("{d:?}");
+        let d = describe(d);
+        let stand_in = ["input_default", "output_default", "sink_default"].iter().any(|s| d.id.ends_with(s));
+        (!d.id.is_empty() && !stand_in && !node.contains("role: Stream")).then_some(d)
     }
 
     /// The device `pick` names among `all`, or the host default.

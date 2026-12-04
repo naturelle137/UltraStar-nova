@@ -4,6 +4,7 @@
 # comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
 extends Control
 
+const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
 const LIST_WIDTH := 520.0
 const SETTINGS_WIDTH := 900.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
@@ -60,6 +61,7 @@ var pause_menu := PauseScene.instantiate()
 var column := VBoxContainer.new()
 var highscores := HighscoreView.new()
 var notice_label := Label.new()
+var notice_since := 0
 var song_list := SongListScene.instantiate()
 var start_view := StartScene.instantiate()
 
@@ -296,6 +298,8 @@ func _device_text(d: Dictionary) -> String:
 
 
 func _show_notices(devices: Dictionary) -> void:
+	if app.screen() != "play":
+		notice_since = Time.get_ticks_msec()
 	var lines := PackedStringArray()
 	for kind in FALLBACK_KEYS:
 		var d: Dictionary = devices[kind]
@@ -304,8 +308,11 @@ func _show_notices(devices: Dictionary) -> void:
 		elif d["fallback"]:
 			lines.append(tr(FALLBACK_KEYS[kind]) % d["chosen_name"])
 	var joined := "\n".join(lines)
-	notice_label.text = joined
-	notice_label.visible = not lines.is_empty()
+	if joined != notice_label.text:
+		notice_label.text = joined
+		notice_since = Time.get_ticks_msec()
+	var in_the_way: bool = app.playing() and Time.get_ticks_msec() - notice_since > NOTICE_ON_PLAY_MS
+	notice_label.visible = not lines.is_empty() and not in_the_way
 
 
 func _pick_folder() -> void:
