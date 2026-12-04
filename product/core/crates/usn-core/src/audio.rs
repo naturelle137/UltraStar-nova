@@ -44,9 +44,17 @@ pub struct Driver {
     /// Output device description (empty for the null driver).
     pub device: String,
     stop: Arc<AtomicBool>,
+    lost: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
     #[cfg(feature = "device")]
     _stream: Option<cpal::Stream>,
+}
+
+impl Driver {
+    /// The output device is gone (unplugged): the clock no longer advances.
+    pub fn lost(&self) -> bool {
+        self.lost.load(Ordering::Relaxed)
+    }
 }
 
 impl Drop for Driver {
@@ -86,32 +94,34 @@ pub fn start_null(clock: Arc<AudioClock>) -> Driver {
         backend: "null",
         device: String::new(),
         stop,
+        lost: Arc::default(),
         thread: Some(thread),
         #[cfg(feature = "device")]
         _stream: None,
     }
 }
 
-/// Start an output device (feature `device`): the first whose description or id contains
-/// `$USN_AUDIO_DEVICE` if set, else the default output device. Plays the in-memory `song`
-/// (decoded before start, the callback does no I/O) or the fixture tone without one.
+/// Output devices of the audio system (feature `device`).
 #[cfg(feature = "device")]
-pub fn start_device(clock: Arc<AudioClock>, song: Option<Arc<crate::wav::Pcm>>) -> Result<Driver, String> {
+pub fn output_devices() -> Vec<crate::devices::Device> {
+    use cpal::traits::HostTrait;
+    let Ok(all) = cpal::default_host().output_devices() else { return Vec::new() };
+    all.filter_map(|d| crate::devices::system::listable(&d)).collect()
+}
+
+/// Start an output device (feature `device`). Plays the in-memory `song` (decoded before start,
+/// the callback does no I/O) or the fixture tone without one, from the position of `clock`: a
+/// clock that already ran continues the song on another device.
+#[cfg(feature = "device")]
+pub fn start_device(
+    clock: Arc<AudioClock>,
+    song: Option<Arc<crate::wav::Pcm>>,
+    pick: &crate::devices::Pick,
+) -> Result<Driver, String> {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     let host = cpal::default_host();
-    let wanted = std::env::var("USN_AUDIO_DEVICE").ok().filter(|w| !w.is_empty());
-    let dev = match wanted {
-        Some(w) => host
-            .output_devices()
-            .map_err(|e| e.to_string())?
-            .find(|d| {
-                let desc = d.description().map(|x| x.to_string()).unwrap_or_default();
-                let id = d.id().map(|x| x.to_string()).unwrap_or_default();
-                desc.contains(&w) || id.contains(&w)
-            })
-            .ok_or(format!("no output device matching {w:?}"))?,
-        None => host.default_output_device().ok_or("no default output device")?,
-    };
+    let all = || Ok(host.output_devices().map_err(|e| e.to_string())?.collect());
+    let dev = crate::devices::system::open(pick, all, host.default_output_device(), "output")?;
     let device = dev.description().map(|x| x.to_string()).unwrap_or_default();
     let cfg = dev.default_output_config().map_err(|e| e.to_string())?;
     if cfg.sample_format() != cpal::SampleFormat::F32 {
@@ -127,10 +137,12 @@ pub fn start_device(clock: Arc<AudioClock>, song: Option<Arc<crate::wav::Pcm>>) 
         return Err(format!("song audio rate != device rate {rate}"));
     }
     let mut tone = Tone::new(rate);
-    let mut pos = 0u64; // source frame, owned by the callback
+    let mut pos = clock.read(monotonic_ns()).frames; // source frame, owned by the callback
     let mut last: Option<(u64, u64)> = None; // (callback ns, frames)
     let c = Arc::clone(&clock);
     let cx = Arc::clone(&clock);
+    let lost = Arc::new(AtomicBool::new(false));
+    let gone = Arc::clone(&lost);
     let stream = dev
         .build_output_stream(
             cfg.config(),
@@ -158,12 +170,15 @@ pub fn start_device(clock: Arc<AudioClock>, song: Option<Arc<crate::wav::Pcm>>) 
                 last = Some((now, frames));
                 c.advance(frames, now);
             },
-            move |_| cx.report_xrun(),
+            move |e: cpal::Error| match e.kind() {
+                cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::StreamInvalidated => gone.store(true, Ordering::Relaxed),
+                _ => cx.report_xrun(),
+            },
             None,
         )
         .map_err(|e| e.to_string())?;
     stream.play().map_err(|e| e.to_string())?;
-    Ok(Driver { backend: "cpal", device, stop: Arc::new(AtomicBool::new(false)), thread: None, _stream: Some(stream) })
+    Ok(Driver { backend: "cpal", device, stop: Arc::default(), lost, thread: None, _stream: Some(stream) })
 }
 
 #[cfg(test)]

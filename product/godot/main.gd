@@ -4,10 +4,13 @@
 # comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
 extends Control
 
+const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
+const LIST_WIDTH := 520.0
+const SETTINGS_WIDTH := 900.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
-	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
+	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT",
@@ -32,6 +35,12 @@ const HighscoreView := preload("res://ui/highscores.gd")
 const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_focus_next": JOY_BUTTON_Y,
 	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X,
 	"usn_pause": JOY_BUTTON_START, "usn_rescan": JOY_BUTTON_BACK}
+const DEVICE_KINDS := {"microphone": "input", "output": "output"}
+const KEY_DEVICE_DEFAULT := "DEVICE_DEFAULT"
+const KEY_DEVICE_FIXED := "DEVICE_FIXED"
+const KEY_DEVICE_MISSING := "DEVICE_MISSING"
+const FALLBACK_KEYS := {"input": "NOTICE_MIC_FALLBACK", "output": "NOTICE_OUTPUT_FALLBACK"}
+const NONE_KEYS := {"input": "NOTICE_MIC_NONE", "output": "NOTICE_OUTPUT_NONE"}
 const KEY_NAME_HINT := "NAME_HINT"
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
@@ -54,6 +63,8 @@ var highway := Highway.new()
 var pause_menu := PauseScene.instantiate()
 var column := VBoxContainer.new()
 var highscores := HighscoreView.new()
+var notice_label := Label.new()
+var notice_since := 0
 var song_list := SongListScene.instantiate()
 var start_view := StartScene.instantiate()
 
@@ -103,6 +114,17 @@ func _ready() -> void:
 	highway.visible = false
 	add_child(highway)
 	add_child(pause_menu)  # above the play screen
+	# device notices stay on top of every screen
+	notice_label.add_theme_stylebox_override("normal", Komet.notice_box())
+	notice_label.add_theme_font_size_override("font_size", 20)
+	notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	notice_label.offset_left = 40
+	notice_label.offset_right = -40
+	notice_label.offset_top = 12
+	notice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(notice_label)
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if hz > 0.0:
 		app.set_refresh_hz(hz)
@@ -203,12 +225,16 @@ func _refresh() -> void:
 	screen_label.text = tr(SCREEN_KEYS[screen])
 	var items: PackedStringArray = app.items()
 	var texts := PackedStringArray()
+	var devices: Dictionary = JSON.parse_string(app.devices_json())
+	_show_notices(devices)
 	for id in items:
 		if id == "locale":
 			texts.append(tr(ITEM_KEYS[id]) % tr(LOCALE_KEYS[app.locale()]))
 		elif id == "calibration":
 			var c: Dictionary = JSON.parse_string(app.calibration_json())
 			texts.append(tr(ITEM_KEYS[id]) % roundi(c["offset_ms"]))
+		elif id in DEVICE_KINDS:
+			texts.append(tr(ITEM_KEYS[id]) % _device_text(devices[DEVICE_KINDS[id]]))
 		elif id == "folder":
 			var f: String = app.folder()
 			texts.append(tr(ITEM_KEYS[id]) % (f if f != "" else tr(KEY_FOLDER_NONE)))
@@ -220,6 +246,7 @@ func _refresh() -> void:
 		pause_menu.show_state(texts, app.focus(), items_box.glow)
 		texts = PackedStringArray()  # the overlay carries the focus list
 	column.visible = not paused
+	items_box.min_width = SETTINGS_WIDTH if screen == "settings" else LIST_WIDTH  # device names are long
 	items_box.set_entries(texts, app.focus())
 	var on_start := screen == "start"
 	start_view.visible = on_start
@@ -268,6 +295,32 @@ func _refresh() -> void:
 		n.visible = not highway.visible
 	title_label.visible = title_label.visible and not on_start
 	screen_label.visible = screen_label.visible and not on_start
+
+
+func _device_text(d: Dictionary) -> String:
+	if d["fixed"]:
+		return tr(KEY_DEVICE_FIXED)
+	if d["chosen"] == null:
+		return tr(KEY_DEVICE_DEFAULT)
+	return tr(KEY_DEVICE_MISSING) % d["chosen_name"] if d["fallback"] else str(d["chosen_name"])
+
+
+func _show_notices(devices: Dictionary) -> void:
+	if app.screen() != "play":
+		notice_since = Time.get_ticks_msec()
+	var lines := PackedStringArray()
+	for kind in FALLBACK_KEYS:
+		var d: Dictionary = devices[kind]
+		if d["unavailable"]:
+			lines.append(tr(NONE_KEYS[kind]))
+		elif d["fallback"]:
+			lines.append(tr(FALLBACK_KEYS[kind]) % d["chosen_name"])
+	var joined := "\n".join(lines)
+	if joined != notice_label.text:
+		notice_label.text = joined
+		notice_since = Time.get_ticks_msec()
+	var in_the_way: bool = app.playing() and Time.get_ticks_msec() - notice_since > NOTICE_ON_PLAY_MS
+	notice_label.visible = not lines.is_empty() and not in_the_way
 
 
 func _pick_folder() -> void:
