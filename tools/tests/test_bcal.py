@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import socket
+import subprocess
 import sys
 
 import pytest
@@ -60,9 +61,9 @@ def test_committed_manifests_are_complete():
     assert all(len(f["sha256"]) == 64 and m["revision"] in f["url"] for f in m["files"])
 
 
-def test_bcal_v0_definition_is_pinned_and_consistent():
-    df, digest = bcal.load_definition("v0")
-    assert len(digest) == 64 and df["workload"] == "bcal/0"
+def test_bcal_definition_is_pinned_and_consistent():
+    df, digest = bcal.load_definition("v0.1")
+    assert len(digest) == 64 and df["workload"] == "bcal/0.1" and df["ballast"] is False
     assert len(df["songs"]) == 3 and set(df["songs"]) <= set(
         fetch.songs_by_id(fetch.load_manifest("free-songs.yaml"))
     )
@@ -175,7 +176,7 @@ def env(tmp_path, monkeypatch):
     df = {
         "workload": "bcal/test", "songs": ["S0", "S1", "S2"], "model_manifest": "m.yaml", "seed": 0,
         "threads": 2, "backend": "x", "backend_packages": ["x==0"], "kernel_iters": 5,
-        "kernel_threads": [1, 2], "decode": {},
+        "kernel_threads": [1, 2], "decode": {}, "ballast": False,
     }  # fmt: skip
     return df, work, models, d
 
@@ -215,7 +216,7 @@ def test_bcal_cmd_runs_in_rcsim_and_writes_record(env, monkeypatch, capsys):
     seen = {}
 
     def fake_run(cfg, lc, cmd, w, *, run_id=None, capture=False, **kw):
-        seen.update(cmd=cmd, lc=lc, capture=capture)
+        seen.update(cmd=cmd, lc=lc, capture=capture, ballast=kw["ballast"])
         rd = w / "runs" / "r1"
         rd.mkdir(parents=True)
         (rd / "stdout.txt").write_text(json.dumps({"songs": [1], "workload": "bcal/test"}) + "\n")
@@ -223,9 +224,10 @@ def test_bcal_cmd_runs_in_rcsim_and_writes_record(env, monkeypatch, capsys):
                 "violations": [], "run_dir": str(rd)}  # fmt: skip
 
     monkeypatch.setattr(rcsim, "run", fake_run)
-    code = bcal.bcal_cmd({}, work, "v0", "LC-0", None)
+    code = bcal.bcal_cmd({}, work, "v0.1", "LC-0", None)
     out = json.loads(capsys.readouterr().out)
     assert code == 0 and out["ok"] and out["run_id"] == "r1" and seen["capture"] is True
+    assert seen["ballast"] is False  # the definition, not the profile default, decides
     assert seen["cmd"][:3] == [sys.executable, "-m", "usn.bcal"]
     assert json.loads((work / "runs" / "r1" / "bcal.json").read_text())["ok"] is True
 
@@ -238,7 +240,29 @@ def test_bcal_cmd_invalid_scope_run_exit_3_and_missing_input_exit_1(env, monkeyp
     rec = {"run_id": "r2", "valid": False, "exit_code": 0, "profile": "p", "wall_s": 1.0,
            "violations": [], "run_dir": str(work / "runs")}  # fmt: skip
     monkeypatch.setattr(rcsim, "run", lambda *a, **k: rec)
-    assert bcal.bcal_cmd({}, work, "v0", "LC-0", None) == rcsim.EXIT_INVALID
+    assert bcal.bcal_cmd({}, work, "v0.1", "LC-0", None) == rcsim.EXIT_INVALID
     (mdir / "model.bin").unlink()
-    assert bcal.bcal_cmd({}, work, "v0", "LC-0", None) == 1
+    assert bcal.bcal_cmd({}, work, "v0.1", "LC-0", None) == 1
     assert "missing" in capsys.readouterr().out
+
+
+def test_ballast_in_cgroup_sees_a_real_ballast_process(tmp_path):
+    spin = subprocess.Popen([sys.executable, "-c", f"import time  # {rcsim.BALLAST_TAG}\ntime.sleep(30)"])
+    other = subprocess.Popen([sys.executable, "-c", "import time\ntime.sleep(30)"])
+    try:
+        (tmp_path / "cgroup.procs").write_text(f"{other.pid}\n")
+        assert rcsim.ballast_in_cgroup(tmp_path) is False
+        (tmp_path / "cgroup.procs").write_text(f"{other.pid}\n{spin.pid}\n")
+        assert rcsim.ballast_in_cgroup(tmp_path) is True
+    finally:
+        for p in (spin, other):
+            p.kill()
+            p.wait()
+
+
+def test_no_ballast_definition_refuses_a_scope_with_ballast(env, monkeypatch):
+    df, work, models, _ = env
+    monkeypatch.setattr(rcsim, "ballast_in_cgroup", lambda: True)
+    with pytest.raises(bcal.BcalError, match="--no-ballast"):
+        bcal.workload(df, "d" * 64, work, models, StubBackend())
+    assert bcal.workload({**df, "ballast": True}, "d" * 64, work, models, StubBackend())["ballast"]

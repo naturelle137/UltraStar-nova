@@ -104,7 +104,15 @@ Records written without the [#384](https://github.com/naturelle137/UltraStar-nov
 
 `check` runs of session 1 (not countable): `chk-a-aff-20261204T012104`, `chk-a-aff-20261204T021416`, `chk-a-cpu-20261204T012104`, `chk-a-cpu-20261204T021416`, `chk-a-gpu-20261204T012104`, `chk-a-gpu-20261204T021416`, `chk-a-oom-20261204T012104`, `chk-a-oom-20261204T021416`, `chk-a-pid-20261204T012104`, `chk-a-pid-20261204T021416`, `chk-d-multi_thread-ballast-20261204T010910`, `chk-d-multi_thread-ballast-20261204T013258`, `chk-d-multi_thread-no_ballast-20261204T010910`, `chk-d-multi_thread-no_ballast-20261204T013258`, `chk-d-single_thread-ballast-20261204T010910`, `chk-d-single_thread-ballast-20261204T013258`, `chk-d-single_thread-no_ballast-20261204T010910`, `chk-d-single_thread-no_ballast-20261204T013258`.
 
-## 6. Remaining work and reproduction
+## 6. Counting rules for session 3 (B-CAL v0.1; committed before its first counted run)
+
+- Workload `bcal/0.1` (`tools/src/usn/bcal-v0.1.toml`): B-CAL v0 without the RC-SIM ballast; profile parameters unchanged.
+- Attempts run one after another on the host (M1-R2). An attempt starts after a 20 s sample of host CPU use below 8 % (admission only). No process of another job or of the desktop is changed.
+- Counted: the first 5 attempts in start order with a valid record (scope report, no violation, host hygiene ok) and exit 0. Every attempt is listed.
+- CV and judged timings as in §1; the 5 counted runs must share definition, model file, song and transcript hashes.
+- (a) in the counted runs as in §1. One counted `check --kpi11 a,d` is not repeated: the profile is unchanged since §3.
+
+## 7. Remaining work and reproduction
 
 1. One tuning round (ADR-0013, [#416](https://github.com/naturelle137/UltraStar-nova/issues/416)), decided by the cto under GOV-DR12 because B-CAL v0 is frozen and a runtime or profile change alters the measured workload. Candidates `[PROPOSAL]`: (i) pin passive thread waiting for the inference runtime in a new workload definition (`bcal-v1.toml`; B-CAL v1 is already named for ML-C16 >= L1, so the version name needs the same decision); (ii) document the limitation (ML-F1).
 2. After the change: 5 counted B-CAL runs and one counted `check` under the rules of §1 (about 36 min on a quiet host).
