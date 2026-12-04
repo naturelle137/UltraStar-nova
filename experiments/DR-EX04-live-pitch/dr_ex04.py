@@ -584,21 +584,24 @@ def cmd_cpu(a) -> int:
             frames += len(st.push(x[lo : lo + dt.HOP]))
     cpu, wall = time.process_time() - t0c, time.perf_counter() - t0w
     audio_s = len(x) / dt.SR
-    print(
-        json.dumps(
-            {
-                "method": a.method,
-                "mode": "offline" if a.method == "pyin" else "stream",
-                "audio_s": audio_s,
-                "frames": frames,
-                "loop_cpu_s": cpu,
-                "loop_wall_s": wall,
-                "cpu_share_one_core_pct": 100 * cpu / audio_s,
-                "realtime_factor": wall / audio_s,
-                "numpy": np.__version__,
-            }
-        )
+    result = json.dumps(
+        {
+            "method": a.method,
+            "mode": "offline" if a.method == "pyin" else "stream",
+            "audio_s": audio_s,
+            "frames": frames,
+            "loop_cpu_s": cpu,
+            "loop_wall_s": wall,
+            "cpu_share_one_core_pct": 100 * cpu / audio_s,
+            "realtime_factor": wall / audio_s,
+            "numpy": np.__version__,
+        }
     )
+    if run_id := os.environ.get("USN_RCSIM_RUN"):
+        # usn-rcsim does not store stdout: keep the value with the run record
+        run = paths.resolve("USN_WORK_DIR") / "runs" / run_id
+        (run / "cpu.json").write_text(result + "\n")
+    print(result)
     return 0
 
 
