@@ -1,4 +1,5 @@
 # Song list view (DR-N25, UID-S3): shows the state of the Rust song list, owns no logic.
+# Covers of the visible rows load in the background (CoverCache); the focused one is shown large.
 # Every string comes from the translation catalogues in i18n/ (DR-IF15); reason codes of songs
 # that cannot be sung are catalogue ids themselves.
 extends VBoxContainer
@@ -17,12 +18,16 @@ const KEY_ROW_INVALID := "SONG_ROW_INVALID"
 const KEY_POSITION := "SONGS_POSITION"
 const KEY_CHOSEN := "SONGS_CHOSEN"
 const KEY_REFUSED := "SONGS_REFUSED"
+const LIST_WIDTH := 1040.0  # long artist, title and reason stay readable beside the large cover
 
 var glow := Komet.Glow.FULL
+var cover_cache := CoverCache.new()
+var _scan := -1  # scan the cached covers belong to
 
 @onready var message: Label = $Message
 @onready var search_box: SearchBox = $Search
-@onready var rows_box: FocusList = $Rows
+@onready var rows_box: FocusList = $Body/Rows
+@onready var preview: CoverView = $Body/Preview
 @onready var position_label: Label = $Position
 @onready var chosen_label: Label = $Chosen
 @onready var notice_label: Label = $Notice
@@ -30,12 +35,19 @@ var glow := Komet.Glow.FULL
 
 func _ready() -> void:
 	rows_box.gap = 4.0
-	rows_box.min_width = 1100.0  # long artist, title and reason stay readable
+	rows_box.min_width = LIST_WIDTH
 	notice_label.custom_minimum_size.x = rows_box.min_width
 	notice_label.add_theme_stylebox_override("normal", Komet.notice_box())
 
 
+func _exit_tree() -> void:
+	cover_cache.clear()  # no decode may outlive the view
+
+
 func show_state(d: Dictionary) -> void:
+	if d.get("scan", 0) != _scan:  # a new scan may find other files
+		_scan = d.get("scan", 0)
+		cover_cache.clear()
 	var status: String = d["status"]
 	if status == "failed":
 		message.text = tr(d["reason"])
@@ -81,6 +93,7 @@ func show_state(d: Dictionary) -> void:
 		if r["focus"]:
 			focused = i
 	rows_box.blocked = blocked
+	_show_covers(rows, focused)
 	rows_box.suffixes = suffixes
 	rows_box.set_entries(texts, focused)
 	var listed: bool = d["total"] > 0
@@ -95,3 +108,25 @@ func show_state(d: Dictionary) -> void:
 		if refused["artist"] != "" or refused["title"] != "":
 			name = tr(KEY_ROW) % [refused["artist"], refused["title"]]
 		notice_label.text = tr(KEY_REFUSED) % [name, tr(refused["reason"])]
+
+
+# Textures of the rows on screen and the large cover of the focused one; the focused cover loads
+# first.
+func _show_covers(rows: Array, focused: int) -> void:
+	var paths := PackedStringArray()
+	for r in rows:
+		var path = r.get("cover")
+		paths.append("" if path == null else path)
+	var wanted := PackedStringArray()
+	if focused >= 0 and paths[focused] != "":
+		wanted.append(paths[focused])
+	for path in paths:
+		if path != "" and not wanted.has(path):
+			wanted.append(path)
+	cover_cache.update(wanted)
+	var textures := []
+	for path in paths:
+		textures.append(cover_cache.texture(path))
+	rows_box.covers = textures
+	preview.visible = focused >= 0
+	preview.show_cover(textures[focused] if focused >= 0 else null, glow)
