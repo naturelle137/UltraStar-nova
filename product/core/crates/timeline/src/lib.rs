@@ -5,7 +5,8 @@
 //! only, so seeking backwards equals a fresh call. Pure Rust, no Godot dependency (ADR-0028).
 //!
 //! Request (one JSON object): `{"model": <song model v0>, "voice": <index or id>, "time_s": f,
-//! "window_s": f}`; `voice` defaults to 0, `window_s` must be > 0, `time_s` may be negative.
+//! "window_s": f, "fallback_end_s": f}`; `voice` defaults to 0, `window_s` must be > 0, `time_s` may be negative,
+//! `fallback_end_s` is optional.
 //!
 //! Response: `{"voice", "time_s", "window_s", "line", "next_line", "line_progress", "syllable",
 //! "sung_fraction", "notes", "song_end", "song_duration_s", "sung_prefix"}`; `line`/`next_line` are `{"index","start_s","end_s",
@@ -30,10 +31,12 @@
 //!   being sung has `x < 0`. `pitch` is the model value, `row = round(pitch) - 60` (classic pitch
 //!   row, C4 = 0; halves round away from zero). Rap and freestyle notes are passed through with
 //!   their `kind`; the renderer decides how to draw them. `active` marks the current syllable.
-//! - `song_duration_s` is `timing.end_s` when present, otherwise the latest note end (or 0).
-//! - `song_end` is `t >= timing.end_s` when that is a number, else `t >=` the latest note end of
-//!   the voice (true for a voice without notes). A voice is selected by integer index or by
-//!   `id`; an unknown voice is a request error.
+//! - The song end is `timing.end_s` when that is a number, else `fallback_end_s` when given (a
+//!   caller passes the latest note end of all voices, so the chosen voice does not shorten a
+//!   duet), else the latest note end of the voice.
+//! - `song_duration_s` is the song end (0 without one); `song_end` is `t >=` the song end (true
+//!   without one). A voice is selected by integer index or by `id`; an unknown voice is a request
+//!   error.
 
 use usn_codec::json::{self, float, quote, Json};
 
@@ -184,6 +187,10 @@ pub fn respond(text: &str) -> Result<String, String> {
         return Err("window_s: must be > 0".into());
     }
     let (idx, lines, end_s) = select_voice(model, field(&req, "voice"))?;
+    let end_s = match field(&req, "fallback_end_s") {
+        None => end_s,
+        Some(_) => end_s.or(Some(number(&req, "fallback_end_s", "$")?)),
+    };
     let (line, next, progress, syllable, fraction, notes, ended) = frame(&lines, end_s, t, window);
     let last = lines.iter().flatten().map(|n| n.end).fold(0.0_f64, f64::max);
     let song_duration = end_s.unwrap_or(last);
@@ -227,6 +234,16 @@ mod tests {
         assert!(r.contains("\"line\":null") && r.contains("\"sung_fraction\":null"));
         let r = respond(&req("0", 7.0)).unwrap();
         assert!(r.contains("\"song_end\":true") && r.contains("\"notes\":[]"));
+    }
+
+    #[test]
+    fn fallback_end_extends_a_voice_but_never_overrides_timing_end() {
+        let with = |r: String| r.replace("\"window_s\":4", "\"window_s\":4,\"fallback_end_s\":9");
+        let r = respond(&with(req("0", 8.0))).unwrap();
+        assert!(r.contains("\"song_end\":false") && r.contains("\"song_duration_s\":9.0"), "{r}");
+        assert!(respond(&with(req("0", 9.0))).unwrap().contains("\"song_end\":true"));
+        let r = respond(&with(req("0", 3.0)).replace("\"end_s\":null", "\"end_s\":2")).unwrap();
+        assert!(r.contains("\"song_end\":true") && r.contains("\"song_duration_s\":2.0"), "{r}");
     }
 
     #[test]

@@ -204,7 +204,8 @@ def cpu_ticks(stat_text: str) -> dict[str, int]:
 
 def hygiene_verdict(start, end, wall_s, scope_cpu_s, harness_cpu_s, cfg, hz=None) -> dict:
     """metrics.md §2.2 rule: non-scope use > max_pct of all host CPUs, or of the group
-    (CPUs 2-5 and siblings), invalidates the run. Scope and harness usage are subtracted."""
+    (CPUs 2-5 and siblings), invalidates the run. Scope and harness usage are subtracted;
+    harness_cpu_s must not contain any scope CPU."""
     hz = hz or os.sysconf("SC_CLK_TCK")
     h = cfg["hygiene"]
     n = len([k for k in end if k != "cpu"])
@@ -355,11 +356,6 @@ def host_ticks() -> dict[str, int]:
     return cpu_ticks(Path("/proc/stat").read_text())
 
 
-def self_cpu_s(hz: int) -> float:
-    t = os.times()
-    return t.user + t.system + t.children_user + t.children_system if hz else 0.0
-
-
 EXIT_LOCK_TIMEOUT = 4
 LOCK_ENV = "USN_RCSIM_LOCK_HELD"  # inherited by children of the holder: nested run() must not wait
 WAIT_LOCK_S = 3600.0
@@ -456,7 +452,9 @@ def run(
     out = open(rdir / "stdout.txt", "w") if capture else None  # noqa: SIM115
     with host_lock(wait_lock):
         since = uptime_ticks() - 1
-        h0, c0, t0 = host_ticks(), self_cpu_s(hz), time.monotonic()
+        # Harness CPU = this process only, never children time: systemd-run execs the scoped tree,
+        # so the reaped child's CPU is the scope's own and would be subtracted twice.
+        h0, c0, t0 = host_ticks(), time.process_time(), time.monotonic()
         proc = subprocess.Popen(argv, env={**os.environ, MARKER: run_id}, stdout=out)
         try:
             viol, live, n, running = _watch(
@@ -468,7 +466,7 @@ def run(
             if out:
                 out.close()
         wall = time.monotonic() - t0
-        h1, c1 = host_ticks(), self_cpu_s(hz)
+        h1, c1 = host_ticks(), time.process_time()
     return _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall,
                    (h0, h1), (c0, c1), hz, running)  # fmt: skip
 

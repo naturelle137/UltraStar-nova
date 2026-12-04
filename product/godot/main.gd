@@ -7,11 +7,12 @@ extends Control
 const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
 const LIST_WIDTH := 520.0
 const SETTINGS_WIDTH := 900.0
-const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "songs": "SCREEN_SONGS", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
+const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
+	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT",
 }
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
@@ -23,7 +24,7 @@ const StartScene := preload("res://start/start.tscn")
 const LOAD_ERROR_KEYS := {
 	"song-unreadable": "SONG_ERR_UNREADABLE", "audio-unreadable": "SONG_ERR_AUDIO_UNREADABLE",
 	"audio-not-wav": "SONG_ERR_AUDIO_NOT_WAV", "audio-format-unsupported": "SONG_ERR_AUDIO_FORMAT",
-	"model-invalid": "SONG_ERR_MODEL_INVALID",
+	"model-invalid": "SONG_ERR_MODEL_INVALID", "voice-unsupported": "SONG_ERR_VOICE_UNSUPPORTED",
 }
 const CalibrationScene := preload("res://settings/calibration.tscn")
 const PauseScene := preload("res://play/pause_menu.tscn")

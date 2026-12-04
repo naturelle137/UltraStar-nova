@@ -87,6 +87,9 @@ msgstr "Das Audioformat wird nicht unterstützt."
 msgid "SONG_ERR_MODEL_INVALID"
 msgstr "Der Song ist ungültig."
 
+msgid "SONG_ERR_VOICE_UNSUPPORTED"
+msgstr "Das Duett hat weder P1 noch P2."
+
 msgid "SCREEN_SONGS"
 msgstr "Songs"
 
@@ -392,3 +395,12 @@ msgstr "Kein Mikrofon verfügbar."
 
 msgid "NOTICE_OUTPUT_NONE"
 msgstr "Keine Tonausgabe verfügbar."
+
+msgid "VOICE_TITLE"
+msgstr "Stimme wählen"
+
+msgid "VOICE_P1"
+msgstr "P1"
+
+msgid "VOICE_P2"
+msgstr "P2"
