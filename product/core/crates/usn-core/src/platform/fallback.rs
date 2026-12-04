@@ -3,6 +3,11 @@
 use super::ProcessStats;
 use std::path::PathBuf;
 
+pub fn monotonic_ns() -> u64 {
+    static EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    EPOCH.get_or_init(std::time::Instant::now).elapsed().as_nanos() as u64
+}
+
 pub fn state_dir() -> PathBuf {
     std::env::temp_dir().join("usn")
 }

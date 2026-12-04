@@ -96,7 +96,7 @@ def test_dev_run_writes_outputs_and_manifest_stamps(env):
 def test_rc_sim_stamp_has_calibration_status(env):
     assert evalrun.rc_stamp("RC-SIM") == {
         "id": "RC-SIM",
-        "version": "rc-sim/0.1.1",
+        "version": "rc-sim/0.1.2",
         "calibration": "uncalibrated",
     }
     with pytest.raises(evalrun.EvalError):

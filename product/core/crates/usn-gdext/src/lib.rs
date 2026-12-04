@@ -61,6 +61,10 @@ struct UsnApp {
     mic: Option<MicConfig>,
     capture: Option<Capture>,
     pitch_log: Option<PathBuf>,
+    capture_log: Option<PathBuf>,
+    /// Capture buffer stamps dropped with captures replaced since this one started.
+    #[cfg(feature = "device")]
+    stamps_replaced: u64,
     latest_pitch: Option<Frame>,
     performance: Vec<Frame>,
     mic_latency_s: f64,
@@ -99,7 +103,7 @@ enum MicConfig {
 enum Input {
     Replay(Replay),
     #[cfg(feature = "device")]
-    Device { input: usn_core::capture::Input, tail: u64 },
+    Device { input: usn_core::capture::Input, tail: u64, stamp_tail: u64, stamps: Vec<usn_core::capture::Stamp>, stamps_lost: u64 },
 }
 
 /// A replacement lost again within this time is not replaced once more.
@@ -176,6 +180,9 @@ impl INode for UsnApp {
             mic: None,
             capture: None,
             pitch_log: None,
+            capture_log: None,
+            #[cfg(feature = "device")]
+            stamps_replaced: 0,
             latest_pitch: None,
             performance: Vec::new(),
             mic_latency_s: 0.0,
@@ -347,7 +354,8 @@ impl UsnApp {
             return Ok((Input::Replay(Replay::new(&pcm)), Some(e.device.id.clone())));
         }
         #[cfg(feature = "device")]
-        return usn_core::capture::start_device(pick).map(|input| (Input::Device { input, tail: 0 }, None));
+        return usn_core::capture::start_device(pick)
+            .map(|input| (Input::Device { input, tail: 0, stamp_tail: 0, stamps: Vec::new(), stamps_lost: 0 }, None));
         #[cfg(not(feature = "device"))]
         Err("built without feature device".to_string())
     }
@@ -424,6 +432,11 @@ impl UsnApp {
             self.stop_capture();
             return self.start_idle_capture();
         }
+        // the capture log covers one capture: stamps of the replaced one count as lost (never clean)
+        #[cfg(feature = "device")]
+        if let Some(Input::Device { stamps, stamps_lost, .. }) = self.capture.as_ref().map(|c| &c.input) {
+            self.stamps_replaced += (stamps.len() as u64 + stamps_lost).max(1);
+        }
         let old = self.capture.take().and_then(|c| c.live);
         self.start_capture_keeping(old);
     }
@@ -476,7 +489,7 @@ impl UsnApp {
                 o.push(r.due(song_s));
             }
             #[cfg(feature = "device")]
-            Input::Device { input, tail } => {
+            Input::Device { input, tail, .. } => {
                 if run.onsets.is_none() {
                     if let (Some(co), Some(oo)) = (input.shared.origin_ns(), self.clock.origin_ns()) {
                         run.onsets = Some(Onsets::new(input.shared.rate, (co as f64 - oo as f64) / 1e9));
@@ -495,6 +508,10 @@ impl UsnApp {
     fn start_capture(&mut self) {
         self.latest_pitch = None;
         self.performance.clear();
+        #[cfg(feature = "device")]
+        {
+            self.stamps_replaced = 0;
+        }
         self.start_capture_keeping(None);
     }
 
@@ -553,7 +570,10 @@ impl UsnApp {
                 }
             }
             #[cfg(feature = "device")]
-            Input::Device { input, tail } => {
+            Input::Device { input, tail, stamp_tail, stamps, stamps_lost } => {
+                if self.capture_log.is_some() && !start {
+                    *stamps_lost += input.shared.stamps.drain(stamp_tail, stamps);
+                }
                 if c.takeover {
                     if let (Some(co), Some(oo)) = (input.shared.origin_ns(), self.clock.origin_ns()) {
                         let paused = self.clock.paused_ns();
@@ -637,6 +657,13 @@ impl UsnApp {
         let song_s = if replay { f64::MAX } else { self.song_s() };
         self.pump_capture(song_s);
         let Some(c) = self.capture.take() else { return };
+        #[cfg(feature = "device")]
+        if let (Some(path), Input::Device { input, stamps, stamps_lost, .. }) = (self.capture_log.as_ref(), &c.input) {
+            let text = usn_core::capture::capture_log(input.shared.rate, stamps, *stamps_lost + self.stamps_replaced);
+            if let Err(e) = std::fs::write(path, text) {
+                godot_error!("usn: cannot write capture log {}: {e}", path.display());
+            }
+        }
         if let Some(l) = c.live {
             self.keep_frames(&l);
         }
@@ -932,7 +959,7 @@ impl UsnApp {
     /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`,
     /// `--usn-song=TXT`, `--usn-song-audio=FILE`, `--usn-present-trace=PATH`,
     /// `--usn-mic=WAV|device|device:NAME|off`, `--usn-mic-latency-ms=MS`, `--usn-pitch-log=PATH`,
-    /// `--usn-devices=FILE` (test hook: an injected device list instead of the audio system),
+    /// `--usn-capture-log=PATH`, `--usn-devices=FILE` (test hook: an injected device list instead of the audio system),
     /// `--usn-skip-start` (begin at the menu), `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late).
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
@@ -955,6 +982,7 @@ impl UsnApp {
         }
         self.trace_path = arg(&args, "--usn-present-trace").map(PathBuf::from);
         self.pitch_log = arg(&args, "--usn-pitch-log").map(PathBuf::from);
+        self.capture_log = arg(&args, "--usn-capture-log").map(PathBuf::from);
         self.mic_latency_s = arg(&args, "--usn-mic-latency-ms").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 1000.0;
         let mic_flag = arg(&args, "--usn-mic");
         match mic_flag {
@@ -1153,6 +1181,9 @@ impl UsnApp {
     fn presented(&mut self) {
         // while the song stands still nothing new is presented; the trace leaves pauses out
         if let (Some(pb), false) = (self.playback.as_mut(), self.clock.stalled()) {
+            if let Some(f) = self.latest_pitch.filter(|f| f.voiced) {
+                pb.pitch_visible(f.t_s);
+            }
             let now_ms = monotonic_ns().saturating_sub(self.clock.paused_ns()) as f64 / 1e6;
             for ev in pb.presented(now_ms) {
                 self.log.emit(monotonic_ms(), &ev);

@@ -15,7 +15,7 @@ host: dev PC (i9-10900K, 20 CPUs), CPython 3.13.18, measured on the host (M1-R2)
 
 | Item | Result |
 |---|---|
-| KPI-11 (b) CV <= 5 % | **pass** with B-CAL v0.1 (§6): `inference_wall_s` CV **2.00 %**; 1-thread kernel 1.90 %, 4-thread kernel 1.54 % (5 counted runs) |
+| KPI-11 (b) CV <= 5 % | **open** under KPI-11 v4 (metrics.md 0.9: B-CAL runs need ≤ 3 % non-scope use, #420); no run here counts for it. Under KPI-11 v3: pass with B-CAL v0.1 (§6): `inference_wall_s` CV **2.00 %**; 1-thread kernel 1.90 %, 4-thread kernel 1.54 % (5 counted runs) |
 | KPI-11 (a) | **pass**: `check` of §3 and the 5 counted runs of §6 |
 | KPI-11 (c) | profile version and `uncalibrated` stamp on every record |
 | KPI-11 (d) | **pass** (§3, profile unchanged): single-thread slowdown with ballast 1.90, F [1.6, 2.5] |
@@ -159,7 +159,7 @@ Without ballast the 1-thread kernel runs at dev-PC speed (compare §3 (d)); in R
 
 ## 7. Remaining work and reproduction
 
-1. WP-M1-27: ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5, from §3 and §6.
+1. WP-M1-27: new session under KPI-11 v4 and profile rc-sim/0.1.2-uncalibrated (counting rules committed before the first run; 5 counted B-CAL runs and one counted `check --kpi11 a,d`); only from it the ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5.
 2. The ballast mechanism for multi-threaded product loads (R-19): until fixed, RC-SIM times of such loads under ballast are not decision-grade.
 
 Run records: `$USN_WORK_DIR/runs/<run id>/` (`rcsim.json`, `bcal.json`).
