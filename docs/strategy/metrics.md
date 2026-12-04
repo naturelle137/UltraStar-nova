@@ -2,8 +2,8 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.7
-date: 2026-12-03
+version: 0.8
+date: 2026-12-04
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
 prefix: KPI- (new metrics KPI-nn; rules KPI-Gnn). Also RC- (reference conditions), LC- (load conditions), AT- (audio test conditions), DS- (data sets), VM- (validation methods), OA- (owner acceptance items), AC- (milestone acceptance checklists), TH- (threshold classes)
@@ -70,7 +70,7 @@ Mechanisms verified on the dev PC on 2026-11-29: the user systemd instance deleg
 | Reference model | ASUS NUC RNUC14MLK2500002 with Intel N250 (NUC 14 Essential class): 4 cores / 4 threads (E-cores), up to 3.8 GHz, 6 W TDP, integrated Intel graphics. | — | Exact SKU not found in published listings (search 2026-11-29); nearest published SKU RNUC14MNK2500002 = NUC 14 Essential, N250, 4C/4T. CPU fixed by the CEO (ADR-0018). | CPU [DECISION ADR-0018] |
 | CPU set | 4 logical CPUs on distinct physical cores, no SMT sibling: CPUs 2–5 (siblings 12–15 kept free of measured or harness load). | `taskset -c 2-5` as the scope's command prefix | 4C/4T (N250); topology `lscpu -e` (cores 0–9, siblings 10–19). | count [DECISION ADR-0018]; mechanism [DERIVED] |
 | CPU throughput | `CPUQuota = 4 × f_core × 100 %`; f_core = 0.5 → 200 %. `CPUQuotaPeriodSec=10ms` to limit throttling bursts. | `systemd-run --user --scope -p CPUQuota=200% -p CPUQuotaPeriodSec=10ms ...` | f_core = per-core throughput ratio NUC/dev. Basis: an E-core at its sustained clock under a 6 W TDP vs a Comet Lake core at about 4.8 GHz all-core; Intel describes this E-core class as roughly Skylake-class IPC. Ratio estimated at about 0.6 and rounded down to be conservative. | [HYPOTHESIS] until RC-SIM-CAL |
-| Single-thread fidelity | CPUQuota throttles only when the group quota is exhausted: one thread runs at full dev-PC speed while the group uses < 200 %. Default mitigation: ballast load inside the scope, one busy-loop process per CPU 2–5 at SCHED_IDLE, started and stopped by the harness wrapper together with the product. The harness sets the total ballast duty to max(0, 3.8 − runnable product threads) CPUs (sampled every 0.1 s, mean of 3), so the group stays over-subscribed and every product thread is throttled to the quota share; a saturating product gets no ballast. Effect measured in KPI-11 (d). | `chrt --idle 0 taskset -c <n> <spin>` × 4 inside the scope (rootless), duty file rewritten by the harness (`[ballast] demand_target` in rcsim-v0.1.toml) | cgroup v2 cpu.max semantics | mechanism [DECISION ADR-0018]; fidelity [HYPOTHESIS] (R-19) |
+| Single-thread fidelity | CPUQuota throttles only when the group quota is exhausted: one thread runs at full dev-PC speed while the group uses < 200 %. Default mitigation: ballast load inside the scope, one busy-loop process per CPU 2–5 at SCHED_IDLE, started and stopped by the harness wrapper together with the product. The harness sets the total ballast duty to max(0, 3.8 − runnable product threads) CPUs (sampled every 0.1 s, mean of 3), so the group stays over-subscribed and every product thread is throttled to the quota share; a saturating product gets no ballast. Effect measured in KPI-11 (d). B-CAL v0 runs without ballast (§2.3); multi-threaded loads under ballast are a known fidelity limit (ADR-0018, R-19). | `chrt --idle 0 taskset -c <n> <spin>` × 4 inside the scope (rootless), duty file rewritten by the harness (`[ballast] demand_target` in rcsim-v0.1.toml) | cgroup v2 cpu.max semantics | mechanism [DECISION ADR-0018]; fidelity [HYPOTHESIS] (R-19) |
 | Optional clock cap | Per-CPU `scaling_max_freq` on CPUs 2–5 via a one-time owner sudo rule; non-blocking (OQ-21). If granted, it complements or replaces the ballast; the profile version changes. | sudo rule (owner) | ADR-0009 "clock cap" | [PROPOSAL]; [OPEN] OQ-21 |
 | CPU clock cap | Not applied. | Quota approximation (ADR-0009 "clock cap or quota"). | root-only | [DERIVED] |
 | RAM | `MemoryMax=12G`, `MemorySwapMax=0` for the whole product process tree (game + preparation workers). | `-p MemoryMax=12G -p MemorySwapMax=0` | 16 GB (SYS-09) minus about 4 GiB reserve for the Bazzite gaming-mode stack (OS, Gamescope, Steam client). Reserve measured in RC-SIM-CAL step 1. | reserve [HYPOTHESIS]; 16 GB [SOURCE SYS-09] |
@@ -91,7 +91,7 @@ Whole-profile invocation (reference form; harness wraps it):
 | Step | Content | Marker |
 |---|---|---|
 | 1 | Owner runs a provided script on the real NUC (once, at a time of the owner's choice or bundled with the first release gate, OA-19). It records `lscpu`, `free -m` idle in gaming mode, iGPU device ID, storage capacity and type. This sets the RAM reserve and checks the N250 spec. | [SOURCE ADR-0009]; steps [PROPOSAL] |
-| 2 | The same script runs benchmark B-CAL. v0 (until ML-C16 ≥ L1): stand-in workload = CPU-only inference of an ML-T1 strand candidate model on 3 freely licensed DS-FIX songs, plus a single-thread reference kernel and a multi-thread CPU micro-benchmark. v1 (from ML-C16 ≥ L1): the product's preparation pipeline on the same songs plus the micro-benchmarks. The agent runs the same B-CAL version in RC-SIM. | [PROPOSAL] |
+| 2 | The same script runs benchmark B-CAL. v0 (until ML-C16 ≥ L1): stand-in workload = CPU-only inference of an ML-T1 strand candidate model on 3 freely licensed DS-FIX songs, plus a single-thread reference kernel and a multi-thread CPU micro-benchmark. v0 runs without the ballast (definition `bcal-v0.1`, ADR-0018): quota, affinity and memory limits only. v1 (from ML-C16 ≥ L1): the product's preparation pipeline on the same songs plus the micro-benchmarks. The agent runs the same B-CAL version in RC-SIM. | [PROPOSAL] |
 | 3 | Calibration factor c = t_NUC / t_SIM on the B-CAL workload (v1 preferred, v0 until then). If abs(c − 1) > 0.1, then f_core_new = f_core / c and the version becomes `rc-sim/1.0-calibrated`; otherwise only the stamp becomes calibrated. | [PROPOSAL] |
 | 4 | A profile version change does not drop credits immediately. L4/L5 credits evidenced under an older profile are re-evidenced at the next milestone exit (KPI-G44). | [DECISION ADR-0016] |
 
@@ -856,7 +856,7 @@ marker: "[PROPOSAL] basis ANA-29, ANA-47"
 
 ```yaml
 id: KPI-11
-version: 2
+version: 3
 name: Simulation profile fidelity and reproducibility
 measures: (a) limits effective; (b) run-to-run noise; (c) calibration status; (d) single-thread fidelity and ballast effect; (e) quota-period sensitivity of TL-K5.
 procedure: >
@@ -864,7 +864,8 @@ procedure: >
   <= CPUQuota +5%; affinity = CPUs 2-5; dGPU absent from device enumeration; iGPU present; every
   process of the measured tree (product, workers, ballast) is in the scope cgroup for the whole run
   (sampled /proc/<pid>/cgroup); any PID outside -> run invalid.
-  (b) B-CAL (v0 until ML-C16 >= L1, then v1; §2.3), 5 runs: coefficient of variation.
+  (b) B-CAL (v0 until ML-C16 >= L1, then v1; §2.3), 5 runs in the ballast mode of its definition
+  (v0: without ballast): coefficient of variation.
   (c) Profile version and calibration stamp recorded.
   (d) Single-thread reference kernel: time in RC-SIM with and without ballast vs RC-DEV; ratio compared with 1/f_core.
   (e) Only once ML-C18 >= L1: TL-K5 at quota period 5 ms and 20 ms vs 10 ms; difference reported.
@@ -1112,3 +1113,4 @@ Change log
 | 0.5 | 2026-11-30 | Editorial: references to answered open questions replaced or removed; no threshold change. |
 | 0.6 | 2026-11-30 | Reference CPU N250 (ADR-0018); KPI-G33 guard: RC-SIM-CAL or explicit CEO decision; DS-REC-I from a dataset, owner recordings only if none fits (GOV-HQ4); DS-REC-R without owner recordings; no threshold change. |
 | 0.7 | 2026-12-03 | KPI-G16: genre classes and register boundary fixed, small strata merged also for split balancing; DS-DEV/DS-HO balanced over all KPI-G16 strata (#371); no threshold change. |
+| 0.8 | 2026-12-04 | KPI-11 version 3: B-CAL v0 runs without the RC-SIM ballast, which made its time irreproducible (§2.3, ADR-0018, #416); no threshold changed. |

@@ -207,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("record", help="steps 1+2 on this machine (NUC or RC-SIM)")
     r.add_argument("--out", required=True, help="new JSON file inside USN_WORK_DIR")
-    r.add_argument("--bcal-version", default="v0")
+    r.add_argument("--bcal-version", default="v0.1")
     c = sub.add_parser("compare", help="step 3: usn-rcsim-cal compare NUC.json SIM.json")
     c.add_argument("nuc", type=Path)
     c.add_argument("sim", type=Path)

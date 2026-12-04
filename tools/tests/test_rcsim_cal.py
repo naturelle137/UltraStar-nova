@@ -29,7 +29,7 @@ def fake_workload(t):
 
 def make(tmp_path, name, t, monkeypatch, **kw):
     monkeypatch.setattr(bcal, "workload", fake_workload(t))
-    rec = rcsim_cal.record("v0", tmp_path, tmp_path, runner_for(**kw), lambda: DRM)
+    rec = rcsim_cal.record("v0.1", tmp_path, tmp_path, runner_for(**kw), lambda: DRM)
     p = tmp_path / name
     p.write_text(json.dumps(rec))
     return p, rec
@@ -45,7 +45,7 @@ def test_record_facts_and_privacy(tmp_path, monkeypatch):
         {"type": "nvme", "transport": "nvme", "size_bytes": 512110190592},
         {"type": "hdd", "transport": "unavailable", "size_bytes": 1000},
     ]
-    assert rec["schema"] == "usn.rcsim-cal/1" and rec["bcal_version"] == "v0"
+    assert rec["schema"] == "usn.rcsim-cal/1" and rec["bcal_version"] == "v0.1"
     assert rec["profile"].startswith("rc-sim/") and rec["tool_version"]
     blob = json.dumps(rec).lower()
     assert "secret-host" not in blob and "serial" not in blob and "hostname" not in blob
@@ -53,7 +53,7 @@ def test_record_facts_and_privacy(tmp_path, monkeypatch):
 
 def test_record_missing_values_unavailable(tmp_path, monkeypatch):
     monkeypatch.setattr(bcal, "workload", fake_workload(1.0))
-    rec = rcsim_cal.record("v0", tmp_path, tmp_path, lambda argv: None, lambda: [])
+    rec = rcsim_cal.record("v0.1", tmp_path, tmp_path, lambda argv: None, lambda: [])
     assert rec["facts"] == {
         "lscpu": "unavailable", "free_m": "unavailable", "igpu": "unavailable",
         "storage": "unavailable",
