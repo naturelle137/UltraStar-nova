@@ -175,6 +175,15 @@ def test_control_replies_are_found_in_a_shared_stdout():
         assert productrun.reply_in(noise) is None
 
 
+def test_calibration_navigation_reaches_product_screen(tmp_path):
+    if not (productrun.PROJECT / ".godot/extension_list.cfg").exists():
+        pytest.skip("product not built; exercised by product tests after build")
+    with productrun.Product(tmp_path / "run", "headless", "test", ["--usn-mic=device:test"]) as p:
+        for cmd in productrun.TO_CALIBRATION:
+            p.do(**cmd)
+        assert p.state()["screen"] == "calibration"
+
+
 def test_without_a_work_dir_nothing_is_written(monkeypatch, capsys):
     monkeypatch.delenv("USN_WORK_DIR", raising=False)
     assert productrun.main([]) == 2
