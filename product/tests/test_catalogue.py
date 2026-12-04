@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GODOT = ROOT / "product/godot"
 CORE = ROOT / "product/core/crates"
 KEY = re.compile(r'"([A-Z][A-Z0-9_]*(?:[_-][A-Z0-9]+)+)"')
-LITERAL = re.compile(r'\b(?:text|tooltip_text|placeholder_text|title)\s*(?:\+?=|:=)\s*"((?:\\.|[^"\\])*)"')
+LITERAL = re.compile(r"""\b(?:text|tooltip_text|placeholder_text|title)\s*(?:\+?=|:=)\s*((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'))""")
 
 
 def catalogue(path):
@@ -54,7 +54,7 @@ def source_keys(paths=None):
         keys.update(KEY.findall(source))
         keys.update(re.findall(r'\btr\(\s*"([^"\n]+)"', source))
         for literal in LITERAL.findall(source):
-            value = ast.literal_eval('"' + literal + '"')
+            value = ast.literal_eval(literal)
             if path.suffix == ".tscn" and KEY.fullmatch('"' + value + '"'):
                 keys.add(value)
             else:
@@ -95,7 +95,7 @@ def test_source_checks(tmp_path):
     import pytest
 
     path = tmp_path / "example.gd"
-    path.write_text('label.text = "Hello"', encoding="utf-8")
+    path.write_text("label.text = 'Hello'", encoding="utf-8")
     with pytest.raises(AssertionError, match="hard-coded"):
         source_keys([path])
     path.write_text('label.text = tr("MISSING_KEY")', encoding="utf-8")
