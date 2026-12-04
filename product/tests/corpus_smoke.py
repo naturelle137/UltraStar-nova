@@ -33,7 +33,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from test_headless import PROJECT, godot  # noqa: E402
-
 from usn import codec, libindex  # noqa: E402
 from usn.corpus import load_manifest  # noqa: E402
 from usn.paths import REPO_ROOT, resolve  # noqa: E402
