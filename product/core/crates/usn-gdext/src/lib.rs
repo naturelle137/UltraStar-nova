@@ -433,6 +433,16 @@ impl UsnApp {
         if let (Command::Start, Some(code)) = (&cmd, &self.song_error) {
             return json!({"ok": false, "error": code});
         }
+        if matches!(cmd, Command::Start) && self.app.screen == Screen::Play && !self.app.session.is_some_and(|s| !s.ended()) {
+            if let Some(voices) = self.song.as_ref().filter(|l| l.song.voice_count > 1).map(|l| l.song.choices) {
+                if voices == [false, false] {
+                    return json!({"ok": false, "error": "voice-unsupported"});
+                }
+                let fx = self.app.prompt_voice(voices);
+                self.run_effects(fx);
+                return json!({"ok": true});
+            }
+        }
         let (reply, fx) = self.app.dispatch(cmd);
         self.run_effects(fx);
         match reply {
@@ -462,6 +472,11 @@ impl UsnApp {
                 Effect::SongLeft => {
                     self.song = None;
                     self.playback = None;
+                }
+                Effect::VoiceChosen(voice) => {
+                    if let Some(song) = self.song.as_mut() {
+                        if let Err(code) = song.song.select_voice(voice) { godot_error!("usn: voice {code}"); }
+                    }
                 }
                 Effect::StartAudio => self.start_audio(),
                 Effect::PauseAudio => {
@@ -552,9 +567,13 @@ impl UsnApp {
         self.loading = None;
         match res {
             Ok(l) if self.app.loading => {
+                let voices = (l.song.voice_count > 1).then_some(l.song.choices);
                 self.song = Some(l);
                 self.song_error = None;
-                let fx = self.app.song_loaded();
+                let fx = self.app.song_loaded_with_voices(voices);
+                if self.app.load_error.is_some() {
+                    self.song = None;
+                }
                 self.run_effects(fx);
             }
             Ok(_) => {} // aborted while loading
@@ -612,6 +631,7 @@ impl UsnApp {
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
+            "voice": self.song.as_ref().map(|l| l.song.player.as_str()),
             "song_error": self.song_error,
             "load_error": self.app.load_error,
             "playing_song": self.song.as_ref().filter(|_| self.app.playing()).map(|l| l.id.as_str()),
@@ -861,9 +881,10 @@ impl UsnApp {
             if pb.ended() && self.app.playing() {
                 self.emit(Event::Readiness { state: "song.end".into() });
                 let from_list = self.app.from_list;
-                let fx = self.app.song_ended();
+                let duet = self.song.as_ref().is_some_and(|l| l.song.voice_count > 1);
+                let fx = if from_list && duet { self.app.finish_for_result() } else { self.app.song_ended() };
                 self.run_effects(fx);
-                if !from_list {
+                if !from_list || duet {
                     let song = self.song.as_ref().map(|l| &l.song);
                     let result = score::naive(song.map(|s| s.notes.as_slice()).unwrap_or_default(), &self.performance);
                     let fx = self.app.show_result(result, song.map(|s| s.key.as_str()));
