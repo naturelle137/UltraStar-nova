@@ -19,6 +19,17 @@ if [ -z "$godot" ]; then
   godot=$(ls "$HOME"/.local/share/usn-godot/Godot_v*_linux.x86_64 2>/dev/null | head -1 || true)
 fi
 [ -n "$godot" ] || { echo "build.sh: Godot not found (set USN_GODOT)" >&2; exit 1; }
-"$godot" --headless --path godot --import >/dev/null 2>&1 || true
-test -f godot/.godot/extension_list.cfg || { echo "build.sh: Godot did not register the extension" >&2; exit 1; }
+# Cold-cache workaround (#381): Godot 4.7.2 aborts (SIGABRT) when --import loads a GDExtension
+# for the first time during its file scan. Listing it beforehand makes Godot load it at startup.
+mkdir -p godot/.godot
+grep -qxF res://usn.gdextension godot/.godot/extension_list.cfg 2>/dev/null \
+  || echo res://usn.gdextension >>godot/.godot/extension_list.cfg
+# --import exits 0 even if a library, script or asset fails to load: check its error lines too.
+rc=0
+log=$("$godot" --headless --path godot --import 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] || sed 's/\x1b\[[0-9;]*m//g' <<<"$log" | grep -E '^(USER )?(SCRIPT |SHADER )?ERROR:' >/dev/null; then
+  printf '%s\n' "$log" >&2
+  echo "build.sh: Godot import failed (exit $rc)" >&2
+  exit 1
+fi
 echo "build.sh: OK ($profile)"
