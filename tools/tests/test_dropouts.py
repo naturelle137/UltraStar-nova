@@ -148,6 +148,21 @@ def test_clustered_gaps_on_periodic_material_never_invent_a_lag(sync_ref):
     assert res["segments"][-1][1] == LEAD + 4 * 256 and not res["truncated"]
 
 
+def test_underrun_storm_never_settles_on_a_wrong_lag(sync_ref):
+    """No full window is unchanged: the last click, with the reference cut 0.36 s after it, fits
+    other clicks exactly and must not decide the lag."""
+    last = 273_040  # a click onset at 5.688 s
+    ref = sync_ref[: last + round(0.36 * RATE)]
+    cuts = list(range(RATE // 2 + 3000, last - 3000, RATE // 5))
+    parts = [ref[a:b] for a, b in zip([0, *cuts], [*cuts, len(ref)], strict=True)]
+    storm = np.concatenate([x for part in parts for x in (part, np.zeros(256))])
+    try:
+        res = dropouts.align(ref, captured(storm), RATE)
+    except dropouts.AlignError:
+        return  # source (2) missing
+    assert all(LEAD <= lag <= LEAD + 256 * len(parts) for _, lag in res["segments"])
+
+
 def test_truncated_and_foreign_captures_are_missing_never_clean(noise_ref):
     short = dropouts.analyse(noise_ref, captured(noise_ref)[: 4 * RATE], RATE)
     assert short["missing_sources"]["captured_output"] == "capture ends before the reference does"

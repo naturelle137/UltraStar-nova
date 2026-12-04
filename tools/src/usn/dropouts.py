@@ -28,10 +28,11 @@ Prototype assumptions (choices the block leaves open, not decisions; metrics.md 
   P-6 only events between `t_play` and the readiness state `song.end` count (playback hours);
       exposure is the analysed reference duration.
   P-7 lag and gain come from the first of up to 10 windows of 3 s (1 s apart, from the first signal
-      on) that appears unchanged in the capture (none: the best correlating one), so an event in one
-      window cannot bias them. The lag at the reference start is where, within +-0.5 s, the capture
-      turns from digital silence (50 ms) into the reference head (up to 10 ms past its first signal
-      above TOL); without such a place the window lag holds from the start.
+      on; later ones only in full length) that appears unchanged in the capture (none: the first
+      one's best correlation), so an event in one window cannot bias them. The lag at the reference
+      start is where, within +-0.5 s, the capture turns from digital silence (50 ms) into the
+      reference head (up to 10 ms past its first signal above TOL); without such a place the window
+      lag holds from the start.
 """
 
 import argparse
@@ -107,10 +108,11 @@ def _anchor(ref: np.ndarray, cap: np.ndarray, rate: int, tol: float) -> tuple[in
     loud = np.flatnonzero(np.abs(ref) > syncdrop.SPEECH)
     if not len(loud):
         raise AlignError("reference is silent")
-    best = None  # (score, lag, gain)
+    first = None  # (lag, gain) of the first window
     for k in range(ANCHOR_TRIES):
         i = np.searchsorted(loud, loud[0] + k * round(ANCHOR_STEP_S * rate))
-        if i == len(loud):
+        # a later window cut short by the reference end fits a wrong place too easily
+        if k and (i == len(loud) or loud[i] + round(ANCHOR_S * rate) > len(ref)):
             break
         start = int(loud[i])
         win = ref[start : start + round(ANCHOR_S * rate)]
@@ -130,13 +132,13 @@ def _anchor(ref: np.ndarray, cap: np.ndarray, rate: int, tol: float) -> tuple[in
         lag = at - start
         if _bad(ref, cap, start, start + len(win), lag, gain, tol * max(gain, 1.0)) is None:
             return lag, gain
-        if best is None or score[top] > best[0]:
-            best = score[top], lag, gain
-    if best is None:
+        if k == 0:
+            first = lag, gain
+    if first is None:
         if len(cap) < len(ref[loud[0] : loud[0] + round(ANCHOR_S * rate)]):
             raise AlignError("capture shorter than the reference window")
         raise AlignError("reference not found in the capture")
-    return best[1:]
+    return first
 
 
 def _start_lag(ref, cap, lag: int, gain: float, rate: int, tol: float) -> int:
