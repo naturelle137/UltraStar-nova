@@ -78,11 +78,14 @@ msgstr "Die Songdatei kann nicht gelesen werden."
 msgid "SONG_ERR_AUDIO_UNREADABLE"
 msgstr "Die Audiodatei kann nicht gelesen werden."
 
-msgid "SONG_ERR_AUDIO_NOT_WAV"
-msgstr "Die Audiodatei ist keine WAV-Datei."
-
 msgid "SONG_ERR_AUDIO_FORMAT"
 msgstr "Das Audioformat wird nicht unterstützt."
+
+msgid "SONG_ERR_AUDIO_TRUNCATED"
+msgstr "Die Audiodatei ist unvollständig oder beschädigt."
+
+msgid "SONG_ERR_AUDIO_TOO_LONG"
+msgstr "Die Audiodatei ist länger als 15 Minuten."
 
 msgid "SONG_ERR_MODEL_INVALID"
 msgstr "Der Song ist ungültig."
