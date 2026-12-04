@@ -87,7 +87,7 @@ fn song_txt(dir: &Path) -> Option<PathBuf> {
 }
 
 /// Pitch frames as the scorer's `usn.pitch-track/0` document.
-fn track_json(frames: &[usn_pitch::Frame]) -> String {
+pub fn track_json(frames: &[usn_pitch::Frame]) -> String {
     let rows: Vec<String> = frames
         .iter()
         .map(|f| format!("[{},{},{}]", float(f.t_s), f.f0_hz.map_or("null".into(), float), float(f.confidence)))
