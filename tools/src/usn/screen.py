@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: EUPL-1.2
 """usn-corpus screen: DS-CUR structural screening procedure (SP-C3, ADR-0012, WP-M1-21).
 
-A song is kept iff no check below fires. The checks read only the song's own .txt (re-parsed with
-the reference codec; its hash must match the manifest) and the lyric-free manifest record. They
-never look at any candidate's output, so the selection is result-independent. Parameters live in
+A song is kept iff no check below fires. The structural checks read only the song's own .txt
+(re-parsed with the reference codec; its hash must match the manifest) and the lyric-free manifest
+record; `--refscreen` adds the verdicts of the audio-based reference screen (usn.refscreen). No
+check looks at any candidate's output, so the selection is result-independent. Parameters live in
 the frozen `screen-vN.toml`; the result `docs/evidence/splits/cur-vN.json` is created exclusively
 and holds ids, reason codes and counts only (no titles, lyrics, paths).
 """
@@ -119,6 +120,8 @@ def screen(
         for name, f in corpus.SPLIT_DIMS.items()
     }
     return {
+        "refscreen_applied": refs is not None,
+        "kept_duration_unknown": sum(r["audio_duration_s"] is None for r in kept),
         "songs": len(recs),
         "unreadable": unreadable,
         "duplicates": dups,
@@ -134,6 +137,19 @@ def screen(
 def bias_note(result: dict, version: str) -> str:
     """Residual-bias note template for R-07; the analyst completes the bracketed parts."""
     reasons = result["by_reason"]
+    if result["refscreen_applied"]:
+        checks = (
+            "Checks: structural (.txt and manifest record) and the audio-based reference screen "
+            "(usn.refscreen, GAP/BPM against the song's own audio): songs whose .txt is malformed, "
+            "implausibly timed or pitched, or does not fit its audio length, or whose reference "
+            "that screen flagged or could not verify, are absent from DS-CUR."
+        )
+    else:
+        checks = (
+            "Checks are structural only (no audio-based reference screen applied): songs whose "
+            ".txt is malformed, implausibly timed or pitched, or does not fit its audio length "
+            "are absent from DS-CUR."
+        )
     lines = [
         f"DS-CUR screen/{version}: {result['kept']} of {result['songs']} songs kept; "
         f"{result['excluded_count']} excluded, {result['unreadable']} unreadable, "
@@ -141,12 +157,12 @@ def bias_note(result: dict, version: str) -> str:
         "Exclusions by reason: "
         + (", ".join(f"{c} {n}" for c, n in reasons.items()) or "none")
         + ".",
-        "Checks are structural only (no audio-based check): songs whose .txt is malformed, "
-        "implausibly timed or pitched, or does not fit its audio length are absent from DS-CUR.",
+        checks,
+        f"Kept songs without a measurable audio duration (duration checks skipped): "
+        f"{result['kept_duration_unknown']}.",
         "Residual bias to assess: [compare strata of kept vs all songs in the manifest; name "
-        "strata losing > 20 % of their songs]; [songs with unmeasurable audio duration (non-WAV) "
-        "skip the duration checks]; "
-        "[community timing errors passing all structural checks remain].",
+        "strata losing > 20 % of their songs]; "
+        "[community timing errors passing all applied checks remain].",
     ]
     return "\n".join(lines)
 
@@ -180,7 +196,6 @@ def run(version: str, manifest: Path, refscreen_file: Path | None = None) -> dic
         raise CorpusError("no song passes the screening")
     doc = {"version": version, "procedure": cfg["procedure"], "config_sha256": cfg_sha}
     doc |= {"manifest_sha256": man_sha, "reasons": REASONS} | result
-    doc["refscreen_applied"] = refs is not None
     doc["residual_bias_note_template"] = bias_note(result, version)
     name = f"cur-{version}.json"
     corpus.write_frozen(corpus.SPLIT_DIR / name, doc)

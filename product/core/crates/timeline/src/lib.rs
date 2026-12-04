@@ -8,7 +8,7 @@
 //! "window_s": f}`; `voice` defaults to 0, `window_s` must be > 0, `time_s` may be negative.
 //!
 //! Response: `{"voice", "time_s", "window_s", "line", "next_line", "line_progress", "syllable",
-//! "sung_fraction", "notes", "song_end"}`; `line`/`next_line` are `{"index","start_s","end_s",
+//! "sung_fraction", "notes", "song_end", "song_duration_s", "sung_prefix"}`; `line`/`next_line` are `{"index","start_s","end_s",
 //! "text"}` or null; `syllable` is `{"line","index","text"}` or null; `notes` lists the visible
 //! notes `{"line","index","x","width","pitch","row","kind","text","active"}`.
 //!
@@ -21,7 +21,8 @@
 //!   `next_line` is the first line (document order) starting after `t`.
 //! - The current syllable is the first note (document order) with `start <= t < end`; between
 //!   notes it is null and `sung_fraction` is null. Otherwise `sung_fraction = (t - start) / duration`,
-//!   in [0, 1] and monotonic in `t` while the syllable lasts.
+//!   in [0, 1] and monotonic in `t` while the syllable lasts. `syllable.prefix` is the
+//!   preceding text on that line; `sung_prefix` is completed text, including during gaps.
 //! - `line_progress` is the sung share of the current line's span `(t - start) / (end - start)`,
 //!   in [0, 1), monotonic in `t` within the line; null when there is no current line.
 //! - Visible notes overlap the open window `(t, t + window_s)`: `end > t` and `start < t + window_s`.
@@ -29,6 +30,7 @@
 //!   being sung has `x < 0`. `pitch` is the model value, `row = round(pitch) - 60` (classic pitch
 //!   row, C4 = 0; halves round away from zero). Rap and freestyle notes are passed through with
 //!   their `kind`; the renderer decides how to draw them. `active` marks the current syllable.
+//! - `song_duration_s` is `timing.end_s` when present, otherwise the latest note end (or 0).
 //! - `song_end` is `t >= timing.end_s` when that is a number, else `t >=` the latest note end of
 //!   the voice (true for a voice without notes). A voice is selected by integer index or by
 //!   `id`; an unknown voice is a request error.
@@ -144,7 +146,7 @@ fn frame(lines: &[Vec<Note>], end_s: Option<f64>, t: f64, window: f64) -> (Strin
         Some((li, k)) => {
             let n = &lines[li][k];
             (
-                format!("{{\"line\":{li},\"index\":{k},\"text\":{}}}", quote(&n.text)),
+                format!("{{\"line\":{li},\"index\":{k},\"text\":{},\"prefix\":{}}}", quote(&n.text), quote(&lines[li][..k].iter().map(|n| n.text.as_str()).collect::<String>())),
                 float(clamp01((t - n.start) / (n.end - n.start))),
             )
         }
@@ -183,10 +185,17 @@ pub fn respond(text: &str) -> Result<String, String> {
     }
     let (idx, lines, end_s) = select_voice(model, field(&req, "voice"))?;
     let (line, next, progress, syllable, fraction, notes, ended) = frame(&lines, end_s, t, window);
+    let last = lines.iter().flatten().map(|n| n.end).fold(0.0_f64, f64::max);
+    let song_duration = end_s.unwrap_or(last);
+    let sung_prefix = lines.iter().find(|line| span(line).is_some_and(|(a, b)| a <= t && t < b))
+        .map(|line| line.iter().take_while(|n| n.end <= t).map(|n| n.text.as_str()).collect::<String>())
+        .unwrap_or_default();
     Ok(format!(
-        "{{\"voice\":{idx},\"time_s\":{},\"window_s\":{},\"line\":{line},\"next_line\":{next},\"line_progress\":{progress},\"syllable\":{syllable},\"sung_fraction\":{fraction},\"notes\":{notes},\"song_end\":{ended}}}",
+        "{{\"voice\":{idx},\"time_s\":{},\"window_s\":{},\"line\":{line},\"next_line\":{next},\"line_progress\":{progress},\"syllable\":{syllable},\"sung_fraction\":{fraction},\"notes\":{notes},\"song_end\":{ended},\"song_duration_s\":{},\"sung_prefix\":{}}}",
         float(t),
         float(window),
+        float(song_duration),
+        quote(&sung_prefix),
     ))
 }
 
@@ -212,6 +221,7 @@ mod tests {
         assert!(r.contains("\"line\":null") && r.contains("\"song_end\":false") && r.contains("\"next_line\":{\"index\":0"));
         let r = respond(&req("\"p1\"", 2.5)).unwrap();
         assert!(r.contains("\"sung_fraction\":0.5") && r.contains("\"line_progress\":0.75"));
+        assert!(r.contains("\"prefix\":\"a\"") && r.contains("\"sung_prefix\":\"a\"") && r.contains("\"song_duration_s\":7.0"));
         assert!(r.contains("\"next_line\":{\"index\":1"));
         let r = respond(&req("0", 4.0)).unwrap();
         assert!(r.contains("\"line\":null") && r.contains("\"sung_fraction\":null"));

@@ -139,6 +139,24 @@ def test_long_song_kept(synth):
     assert res["strata"]["vocal"]["solo"] >= 1
 
 
+@pytest.mark.parametrize("applied", [False, True])
+def test_bias_note_states_applied_checks(synth, applied):
+    recs = corpus.build_manifest(synth)
+    parse = screen.corpus_parser(synth)
+    kept = screen.screen(recs, parse, CFG)["ids"]
+    refs = {i: {"verdict": "ok"} for i in kept} if applied else None
+    for r in recs:  # one kept song without a measurable duration
+        if r["id"] == kept[0]:
+            r["audio_duration_s"] = None
+    res = screen.screen(recs, parse, CFG, refs)
+    note = screen.bias_note(res, "v1")
+    assert res["refscreen_applied"] is applied and res["kept_duration_unknown"] == 1
+    assert ("and the audio-based reference screen" in note) is applied
+    assert ("structural only (no audio-based reference screen applied)" in note) is not applied
+    assert "duration checks skipped): 1." in note
+    assert "WAV" not in note
+
+
 def test_variants_without_audio_are_excluded_missing(synth):
     res, ids = verdicts(synth)
     # DS-FIX audio exists only for some variants: those without are excluded, never kept
@@ -229,7 +247,7 @@ def test_freestyle_pitch_ignored():
         (60.2, 60.0, None),  # within tolerance
         (61.0, 60.0, "RC-SCR-DURATION-LONGER"),
         (20.0, 60.0, "RC-SCR-DURATION-SHORT"),
-        (50.0, None, None),  # audio length unknown (non-WAV): duration checks skipped
+        (50.0, None, None),  # audio length unmeasured: duration checks skipped
     ],
 )
 def test_duration_checks(end, audio, code):

@@ -82,6 +82,7 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("--usn-glow="):
 			items_box.glow = Komet.glow_from_name(a.substr(11))  # UID-F2: full | reduced
+			highway.glow = items_box.glow
 			song_list.get_node("Rows").glow = items_box.glow
 	title_label.add_theme_font_size_override("font_size", 40)
 	title_label.add_theme_color_override("font_color", Komet.ACCENT)
@@ -90,6 +91,7 @@ func _ready() -> void:
 	for n in [title_label, screen_label, result_label, highscores, items_box, song_list, start_view, calibration_view, hint_label, clock_label]:
 		column.add_child(n)
 	add_child(column)
+	highway.singers = [{"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}]
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	highway.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	highway.visible = false
