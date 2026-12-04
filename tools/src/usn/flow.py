@@ -13,11 +13,12 @@ an explicit flag and route controls through the normal user flow.
 Prototype assumptions: `inject_folder` accepts fixture names `valid`, `missing_audio`,
 `invalid_song`, or `unplugged_microphone`, representing external test setup, not song
 parameters. `navigate` takes `target` (song, finish, next, or list), `settings` takes `key` and
-`value`; other controls are select, start, pause, abort, and quit. `query` returns
-screen, library, readiness and score together; each is observable without mutation.
-The fake uses screens list, selected, singing, paused, result, error and exit; error
-readiness identifies the fault, and a completed performance has a numeric score.
-These encodings and fixture identities are provisional, not a product-stack decision.
+`value` (a key and value of the settings contract, usn.settings); other controls are select,
+start, pause, abort, and quit. `query` returns screen, library, readiness and score together;
+each is observable without mutation. The fake uses screens list, selected, singing, paused,
+result, error and exit; error readiness identifies the fault, and a completed performance has a
+numeric score. These encodings and fixture identities are provisional, not a product-stack
+decision.
 """
 
 import argparse
@@ -56,7 +57,7 @@ def cases():
             "valid",
             [
                 check(screen="list", library="valid", readiness="ready", score=None),
-                control("settings", key="volume", value=50),
+                control("settings", key="language", value="en"),
                 *select,
                 *start,
                 *finish,
@@ -165,8 +166,8 @@ class Fake:
         elif (
             op == "settings"
             and self.screen == "list"
-            and req.get("key") == "volume"
-            and req.get("value") == 50
+            and req.get("key") == "language"
+            and req.get("value") in ("de", "en")
         ) or (
             op == "navigate"
             and req.get("target") == "song"

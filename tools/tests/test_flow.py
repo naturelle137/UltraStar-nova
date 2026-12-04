@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from usn import flow
+from usn import flow, settings
 
 FAKE = [sys.executable, "-m", "usn.flow", "--fake"]
 
@@ -46,3 +46,16 @@ def test_runner_rejects_unsupported_command():
         ]
     )
     assert not report["ok"] and "unsupported" in report["failures"]["select-sing-result-next"]
+
+
+def test_suite_sets_only_settings_of_the_contract(tmp_path):
+    changes = [
+        {req["key"]: req["value"]}
+        for steps in flow.cases().values()
+        for req, _ in steps
+        if req["op"] == "settings"
+    ]
+    assert changes
+    for change in changes:
+        assert set(change) <= set(settings.DEFAULTS)
+        assert settings.SettingsStore(tmp_path / "settings.json").save(change) == "OK"
