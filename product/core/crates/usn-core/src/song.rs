@@ -26,8 +26,6 @@ pub struct Song {
     pub audio: String,
     /// Per line of the voice: start time (s) of each note, document order.
     pub lines: Vec<Vec<f64>>,
-    /// The notes of the voice for the score, document order.
-    pub notes: Vec<score::Note>,
 }
 
 fn arr(v: Option<&Json>) -> &[Json] {
@@ -93,24 +91,18 @@ impl Song {
             Some(Json::Num(v, _)) => Some(*v),
             _ => None,
         };
-        let notes = arr(voice.get("lines"))
-            .iter()
-            .flat_map(|l| arr(l.get("notes")))
-            .filter_map(|n| {
-                let kind = match n.get("kind") {
-                    Some(Json::Str(k)) => k.clone(),
-                    _ => return None,
-                };
-                Some(score::Note { start_s: num(n, "start_s")?, duration_s: num(n, "duration_s")?, pitch: num(n, "pitch")?, kind })
-            })
-            .collect();
         let end_s = voices
             .iter()
             .flat_map(|v| arr(v.get("lines")))
             .flat_map(|l| arr(l.get("notes")))
             .filter_map(|n| Some(num(n, "start_s")? + num(n, "duration_s")?))
             .fold(0.0, f64::max);
-        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, source: bytes.to_vec(), key, audio, lines, notes })
+        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, source: bytes.to_vec(), key, audio, lines })
+    }
+
+    /// Rules v0 score of the selected voice for the sung `frames` (song time, DR-IF07).
+    pub fn score(&self, frames: &[usn_pitch::Frame]) -> Result<score::Score, String> {
+        score::score(&self.model, &self.player, frames)
     }
 
     pub fn note_count(&self) -> usize {
@@ -161,8 +153,6 @@ mod tests {
         assert_eq!(r.player, "P1");
         assert_eq!(r.voice, 1);
         assert_eq!((s.lines.len(), s.note_count()), (2, 3));
-        assert_eq!(s.notes.len(), 3);
-        assert_eq!((s.notes[2].pitch, s.notes[2].kind.as_str()), (58.0, "normal"));
         assert!((s.lines[0][1] - 0.5 - 0.5).abs() < 1e-9, "{:?}", s.lines); // gap 0.5 s + beat 8 * 62.5 ms
         let f = s.frame(0.6, 4.0).unwrap();
         assert!(f.contains("\"active\":true") && f.contains("\"text\":\"ba\""), "{f}");
@@ -179,6 +169,22 @@ mod tests {
             assert!(s.frame(4.0, 4.0).unwrap().contains("\"song_end\":true"), "voice {voice}");
         }
         assert_eq!(Song::from_txt(duet.replace("P2", "P3").as_bytes()).unwrap().choices, [true, false]);
+    }
+
+    #[test]
+    fn scores_the_selected_voice_with_rules_v0() {
+        // P1 holds C4, P2 holds G4, both for beats 0..16 (1 s); G4 is sung
+        let duet = "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:0\nP1\n: 0 16 0 ba\nP2\n: 0 16 7 du\nF 16 4 0 la\nE\n";
+        let g4: Vec<_> = (0..60)
+            .map(|i| usn_pitch::Frame { t_s: f64::from(i) * 0.02, voiced: true, f0_hz: Some(391.995), confidence: 1.0, onset: false })
+            .collect();
+        let mut s = Song::from_txt(duet.as_bytes()).unwrap();
+        let p1 = s.score(&g4).unwrap();
+        assert_eq!((p1.points, p1.pitch_percent, p1.notes), (0, 0, 1));
+        s.select_voice(1).unwrap();
+        let p2 = s.score(&g4).unwrap();
+        assert_eq!((p2.points, p2.note_points, p2.line_bonus, p2.pitch_percent, p2.notes), (10_000, 9000, 1000, 100, 1));
+        assert_eq!(s.score(&[]).unwrap().points, 0);
     }
 
     #[test]

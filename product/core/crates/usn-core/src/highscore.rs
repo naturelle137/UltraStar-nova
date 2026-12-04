@@ -7,7 +7,7 @@
 //! one; when it cannot be moved the list is unavailable and the file stays untouched. Everything
 //! runs on the main thread. No user-facing text: only ids and the glyphs of names (DR-IF15).
 
-use crate::score::{Score, RULE};
+use crate::score::{Score, RULE_VERSION as RULE};
 use serde_json::{json, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -228,7 +228,7 @@ mod tests {
     }
 
     fn score(points: u32) -> Score {
-        Score { points, pitch_percent: 0, timing_percent: 0, notes: 1 }
+        Score { points, notes: 1, ..Score::default() }
     }
 
     fn choose(h: &mut Highscores, id: &str) -> Result<(), &'static str> {
