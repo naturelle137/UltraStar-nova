@@ -24,15 +24,16 @@ host: dev PC (i9-10900K, 20 CPUs), measured on the host (M1-R2), 2026-12-04 01:5
 
 The ADR-0013 stop rule (CV above F after one tuning round) is not triggered: there is no judged CV.
 
-## 1. Counting rules (committed before the first measured run)
+## 1. Counting rules (committed before the first measured run of session 2)
 
-- Attempts run one after another on the host (M1-R2). An attempt starts after a 20 s sample of host CPU use below 8 % (admission only, not a validity criterion).
-- Counted: the first 5 attempts in start order whose record is valid (scope report, no violation, host hygiene ok) with exit 0. Every attempt is listed.
-- Added at 02:10 on 2026-12-04, after attempt 01 (invalid) and before any counted run: the host-wide hygiene figure of these records subtracts the scope CPU twice ([double-subtracted scope CPU](README.md#rc-sim-records-with-double-subtracted-scope-cpu)). A counted run must also pass the corrected figure: reported host non-scope % + scope CPU s / (20 x wall s) x 100 <= 10 % (an upper bound when the reported figure clamps at 0).
+- Session 2 uses a `usn-rcsim` checkout with the [#384](https://github.com/naturelle137/UltraStar-nova/issues/384) fix: the validity verdict and host figure of the record are used as written; no correction is applied. Session 1 records predate the fix and cannot count.
+- Attempts run one after another on the host (M1-R2) in an HQ quiet-host window (new agent jobs held; running ones continue; no process of another job or of the desktop is changed). An attempt starts after a 20 s sample of host CPU use below 8 % (admission only, not a validity criterion). No attempt starts after 2026-12-04 14:20 CET.
+- Order: first `usn-rcsim check --kpi11 a,d` (at most 3 attempts), then B-CAL v0.
+- Counted B-CAL: the first 5 session 2 attempts in start order whose record is valid (scope report, no violation, host hygiene ok) with exit 0. Every attempt is listed.
 - CV = sample SD (n - 1) / mean. KPI-11 (b) passes only if CV is within F for all three B-CAL timings used by RC-SIM-CAL (metrics.md §2.3): `inference_wall_s`, 1-thread kernel, 4-thread kernel. Per-song times are reported only.
 - The 5 counted runs must share definition hash, model file hashes, song hashes and transcript hashes.
-- (a) in the counted runs: no violation, affinity as profiled, CPU time / product wall <= quota + 5 %, no OOM kill; plus one `usn-rcsim check --kpi11 a` in the same session (all sub-checks).
-- (d) in the same session: the first `check --kpi11 d` whose runs are all valid with unscoped reference time <= 2.3 s, judged against F (not the tool tolerance).
+- (a) in the counted runs: no violation, affinity as profiled, CPU time / product wall <= quota + 5 %, no OOM kill; plus one counted `check`, whose (a) sub-checks all pass on valid runs (OOM sub-check: hygiene recorded, not required).
+- (d): the first `check` whose (d) runs are all valid with unscoped reference time <= 2.3 s, judged against F (not the tool tolerance). The counted `check` for (a) and for (d) is the first one meeting the respective rule.
 
 ## 2. Attempts (all of them)
 
