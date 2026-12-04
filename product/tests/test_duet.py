@@ -3,8 +3,6 @@
 """Duet voice selection through the real Godot control interface."""
 
 import json
-import time
-
 from usn import fixtures
 from test_headless import send, start
 from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
@@ -17,7 +15,7 @@ def test_duet_selection_and_solo_skip(tmp_path):
     fixtures.write_audio_set(duet)
     header = "#VERSION:1.0.0\n#TITLE:Duet\n#ARTIST:USN\n#AUDIO:sync-song.wav\n#BPM:240\n#GAP:0\n"
     txt = duet / "song.txt"
-    txt.write_text(header + "P1\n: 0 8 0 ba\nP2\n: 0 8 7 du\nE\n")
+    txt.write_text(header + "P1\n: 0 4 0 ba\n: 4 4 2 ko\nP2\n: 0 8 7 du\nE\n")
     trace = tmp_path / "trace.jsonl"
     p, _ = start(tmp_path, f"--usn-present-trace={trace}")
     assert send(p, cmd="folder", path=str(root))["ok"]
@@ -31,9 +29,14 @@ def test_duet_selection_and_solo_skip(tmp_path):
     assert st["voice"] == "P2" and st["playing"]
     st = wait_screen(p, "result")
     assert st["voice"] == "P2" and st["score"]["notes"] == 1
-    assert send(p, cmd="abort")["ok"]  # dismiss name entry
     assert send(p, cmd="select")["ok"]
     assert wait_screen(p, "songs")
+    assert send(p, cmd="select")["ok"]
+    wait_screen(p, "voice")
+    assert send(p, cmd="select")["ok"]
+    assert wait_screen(p, "play")["voice"] == "P1"
+    st = wait_screen(p, "result")
+    assert st["score"]["notes"] == 2 and st["highscores"]["top"] == []
     quit_clean(p)
     assert trace.exists() and json.loads(trace.read_text().splitlines()[0])
 
