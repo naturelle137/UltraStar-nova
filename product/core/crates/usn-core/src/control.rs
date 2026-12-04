@@ -37,6 +37,8 @@ pub enum Command {
     /// while searching).
     Sort,
     Search(Search),
+    /// Scan the song folder again while the list stays on screen.
+    Rescan,
     Start,
     /// Sing session (ML-C4): pause, continue at the same song time, start again from 0.
     Pause,
@@ -94,6 +96,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
             _ => return Err(ParseError::Unknown),
         },
         "sort" => Command::Sort,
+        "rescan" => Command::Rescan,
         "search" => Command::Search(match v.get("op").and_then(Value::as_str) {
             None => Search::Query(field(&v, "query")?),
             Some("type") => Search::Type(field(&v, "char")?.chars().next().ok_or(ParseError::Missing("char"))?),
@@ -133,6 +136,7 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"search","op":"erase"}"#), Ok(Command::Search(Search::Erase)));
         assert_eq!(parse(r#"{"cmd":"search","op":"keyboard"}"#), Ok(Command::Search(Search::Keyboard)));
         assert_eq!(parse(r#"{"cmd":"search"}"#), Err(ParseError::Missing("query")));
+        assert_eq!(parse(r#"{"cmd":"rescan"}"#), Ok(Command::Rescan));
         assert_eq!(parse(r#"{"cmd":"start"}"#), Ok(Command::Start));
         assert_eq!(parse(r#"{"cmd":"pause"}"#), Ok(Command::Pause));
         assert_eq!(parse(r#"{"cmd":"resume"}"#), Ok(Command::Resume));

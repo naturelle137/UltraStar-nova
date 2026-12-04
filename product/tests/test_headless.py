@@ -168,7 +168,7 @@ def test_catalogues_are_complete_and_scene_has_no_user_facing_literal():
         for m in re.finditer(r'\b(?:text|tooltip_text|title|placeholder_text)\s*=\s*"([^"]*)"', src):
             strings.append({"kind": "user-facing", "literal": m.group(1), "where": f.name})
     # the song list shows reason codes of unusable songs as catalogue ids chosen at run time
-    strings += [{"kind": "user-facing", "id": e["id"]} for e in cats["en"] if e["id"].startswith(("LIB-", "RC-"))]
+    strings += [{"kind": "user-facing", "id": e["id"]} for e in cats["en"] if e["id"].startswith(("LIB-", "RC-")) or e["id"] == "SONG_NOT_PREPARED"]
     for f in sorted(PROJECT.rglob("*.tscn")):
         for m in re.finditer(r'^\s*(?:text|tooltip_text|title)\s*=\s*"([^"]*)"', f.read_text(), re.M):
             strings.append({"kind": "user-facing", "literal": m.group(1), "where": f.name})

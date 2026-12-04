@@ -13,11 +13,11 @@ mod legacy;
 pub mod search;
 pub mod txt;
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-/// One song folder of the library.
+/// One song folder of the library, or (`audio_only`) one plain audio file outside song folders.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     /// Folder path relative to the scan root, `/`-separated.
@@ -28,6 +28,56 @@ pub struct Entry {
     pub title: String,
     /// `#COVER` as written (relative to the song folder); empty when absent.
     pub cover: String,
+    /// A plain MP3/WAV/FLAC file without a `.txt`; `path` names the file, `title` is its stem.
+    pub audio_only: bool,
+}
+
+impl Entry {
+    fn audio(path: String) -> Self {
+        let name = path.rsplit('/').next().unwrap_or_default();
+        let title = name.rsplit_once('.').map_or(name, |(stem, _)| stem).to_string();
+        Entry { path, valid: false, reasons: Vec::new(), artist: String::new(), title, cover: String::new(), audio_only: true }
+    }
+}
+
+/// Content of one parsed `.txt` and the file state it was read from.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Parsed {
+    pub stamp: String,
+    pub reasons: Vec<String>,
+    pub audio: String,
+    pub title: String,
+    pub artist: String,
+    pub cover: String,
+    pub optional_refs: Vec<String>,
+    pub other_refs: Vec<String>,
+}
+
+impl Parsed {
+    fn read(stamp: String, data: &[u8]) -> Self {
+        let i = txt::check(data);
+        Parsed {
+            stamp,
+            reasons: i.reasons.iter().map(|r| r.to_string()).collect(),
+            audio: i.audio,
+            title: i.title,
+            artist: i.artist,
+            cover: i.cover,
+            optional_refs: i.optional_refs,
+            other_refs: i.other_refs,
+        }
+    }
+}
+
+/// Result of a scan; what the index keeps.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Library {
+    /// One entry per song folder, sorted by path.
+    pub songs: Vec<Entry>,
+    /// Plain audio files in folders without a `.txt` that no song refers to, sorted by path.
+    pub audio: Vec<Entry>,
+    /// Song folder -> parsed `.txt`, reused while the file is unchanged.
+    pub parsed: BTreeMap<String, Parsed>,
 }
 
 fn lib_fatal(code: &str) -> bool {
@@ -116,26 +166,42 @@ fn push(reasons: &mut Vec<String>, code: &str) {
     }
 }
 
-fn evaluate(dir: &Path, path: String, txt_name: &str, names: &[(String, bool)]) -> Entry {
-    let mut e = Entry { path, valid: true, reasons: Vec::new(), artist: String::new(), title: String::new(), cover: String::new() };
+fn evaluate(
+    dir: &Path,
+    path: String,
+    txt_name: &str,
+    names: &[(String, bool)],
+    previous: Option<&Parsed>,
+    reads: &mut usize,
+) -> (Entry, Option<Parsed>) {
+    let mut e = Entry { path, valid: true, reasons: Vec::new(), artist: String::new(), title: String::new(), cover: String::new(), audio_only: false };
     let txt_path = dir.join(txt_name);
-    let data = if link_loop(&txt_path) {
+    let info = if link_loop(&txt_path) {
         push(&mut e.reasons, "LIB-SYMLINK-LOOP");
         None
     } else {
         match fs::metadata(&txt_path) {
-            Ok(m) if !platform::no_read_bits(&m) => fs::read(&txt_path).ok(),
+            Ok(m) if !platform::no_read_bits(&m) => {
+                // taken before the read: a change during the read shows up in the next scan
+                let stamp = format!("{txt_name}/{}", platform::stamp(&m));
+                match previous.filter(|p| p.stamp == stamp) {
+                    Some(p) => Some(p.clone()),
+                    None => fs::read(&txt_path).ok().map(|data| {
+                        *reads += 1;
+                        Parsed::read(stamp, &data)
+                    }),
+                }
+            }
             _ => None,
         }
     };
-    let Some(data) = data else {
+    let Some(info) = info else {
         if e.reasons.is_empty() {
             push(&mut e.reasons, "LIB-FILE-UNREADABLE");
         }
         e.valid = false;
-        return e;
+        return (e, None);
     };
-    let info = txt::check(&data);
     for r in &info.reasons {
         push(&mut e.reasons, r);
     }
@@ -165,10 +231,10 @@ fn evaluate(dir: &Path, path: String, txt_name: &str, names: &[(String, bool)]) 
         }
     }
     e.valid = !e.reasons.iter().any(|r| is_fatal(r));
-    e
+    (e, Some(info))
 }
 
-fn walk(dir: &Path, rel: &str, out: &mut Vec<Entry>) -> std::io::Result<()> {
+fn walk(dir: &Path, rel: &str, previous: Option<&Library>, out: &mut Library, reads: &mut usize) -> std::io::Result<()> {
     let mut files: Vec<(String, bool)> = Vec::new(); // (name, symlink to directory or cyclic)
     let mut dirs: Vec<String> = Vec::new();
     for item in fs::read_dir(dir)? {
@@ -187,15 +253,28 @@ fn walk(dir: &Path, rel: &str, out: &mut Vec<Entry>) -> std::io::Result<()> {
     }
     files.sort();
     dirs.sort();
-    if !rel.is_empty() {
-        if let Some((txt_name, _)) = files.iter().find(|(n, _)| is_txt(n)) {
-            out.push(evaluate(dir, rel.to_string(), txt_name, &files));
+    let join = |name: &str| if rel.is_empty() { name.to_string() } else { format!("{rel}/{name}") };
+    match files.iter().find(|(n, _)| is_txt(n)) {
+        Some((txt_name, _)) => {
+            if !rel.is_empty() {
+                let cached = previous.and_then(|p| p.parsed.get(rel));
+                let (entry, parsed) = evaluate(dir, rel.to_string(), txt_name, &files, cached, reads);
+                out.songs.push(entry);
+                if let Some(p) = parsed {
+                    out.parsed.insert(rel.to_string(), p);
+                }
+            }
         }
+        None => out.audio.extend(
+            files
+                .iter()
+                .filter(|(n, skipped)| !skipped && is_audio(n) && fs::metadata(dir.join(n)).is_ok_and(|m| m.is_file()))
+                .map(|(n, _)| Entry::audio(join(n))),
+        ),
     }
     for d in dirs {
-        let sub = if rel.is_empty() { d.clone() } else { format!("{rel}/{d}") };
         // An unreadable sub folder is skipped, not fatal for the library.
-        let _ = walk(&dir.join(&d), &sub, out);
+        let _ = walk(&dir.join(&d), &join(&d), previous, out, reads);
     }
     Ok(())
 }
@@ -204,17 +283,36 @@ fn walk(dir: &Path, rel: &str, out: &mut Vec<Entry>) -> std::io::Result<()> {
 /// whose `.txt` the codec accepts (also with a fatal file-level fault such as missing audio)
 /// sharing artist and title with an earlier path carry `LIB-DUPLICATE`.
 pub fn scan(root: &Path) -> Result<Vec<Entry>, String> {
-    let mut out = Vec::new();
-    walk(root, "", &mut out).map_err(|e| format!("{}: {e}", root.display()))?;
-    out.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(rescan(root, None)?.0.songs)
+}
+
+/// Scan `root`, reusing `previous` for every `.txt` whose file state is unchanged. Referenced
+/// files are always looked at again. Also returns the number of `.txt` files read and parsed.
+pub fn rescan(root: &Path, previous: Option<&Library>) -> Result<(Library, usize), String> {
+    let mut out = Library::default();
+    let mut reads = 0;
+    walk(root, "", previous, &mut out, &mut reads).map_err(|e| format!("{}: {e}", root.display()))?;
+    out.songs.sort_by(|a, b| a.path.cmp(&b.path));
+    let referenced: HashSet<String> = out
+        .parsed
+        .iter()
+        .flat_map(|(folder, p)| {
+            std::iter::once(&p.audio)
+                .chain(&p.optional_refs)
+                .chain(&p.other_refs)
+                .map(move |r| format!("{folder}/{r}"))
+        })
+        .collect();
+    out.audio.retain(|e| !referenced.contains(&e.path));
+    out.audio.sort_by(|a, b| a.path.cmp(&b.path));
     let mut seen = HashSet::new();
     let accepted = |e: &Entry| {
         !e.title.is_empty() && !e.reasons.iter().any(|r| r.starts_with("RC-") && txt::is_fatal(r))
     };
-    for e in out.iter_mut().filter(|e| accepted(e)) {
+    for e in out.songs.iter_mut().filter(|e| accepted(e)) {
         if !seen.insert((fold::fold(&e.artist), fold::fold(&e.title))) {
             push(&mut e.reasons, "LIB-DUPLICATE");
         }
     }
-    Ok(out)
+    Ok((out, reads))
 }
