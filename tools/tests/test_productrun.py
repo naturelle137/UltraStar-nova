@@ -112,6 +112,8 @@ def test_scoring_drift_is_recovered(sync):
 def test_delayed_tone_response_is_the_feedback_latency():
     tones = productrun.tone_bursts(5, productrun.FB_PERIOD_S)
     mic = recording(tones, 1.0, 10.0)
+    gap = round((1.0 + productrun.LEAD_S + 0.08) * RATE)
+    mic[gap : gap + 2400] = 0.0  # 50 ms lost inside the first tone: still one stimulus
     onsets = [MIC_T0 + 1.0 + productrun.LEAD_S + k * productrun.FB_PERIOD_S for k in range(5)]
     shown = [t + 0.083 + d for t in onsets for d in (0.0, 0.016, 0.032)]
     got_onsets, presented, hz = productrun.fb_session(

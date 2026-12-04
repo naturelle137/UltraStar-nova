@@ -61,6 +61,7 @@ MARKED_MUSIC_GAIN = 0.25
 SCORE_PERIOD_S = 1.0
 FB_PERIOD_S = 1.2
 TONE_S = 0.2
+TONE_QUIET_S = 0.5  # a gap inside a tone (an underrun of the injection) starts no second stimulus
 LEAD_S = 0.5
 SONG_CUT_S = 0.1  # the last output buffers are dropped when the product stops the stream
 MIN_K7_SONGS = 6  # sync song + >= 5 further songs
@@ -199,7 +200,7 @@ def _tl_k7(ref, notes_s, out_cap, out_t0, mic_cap, mic_t0, events, trace, rate) 
     else:
         b, a = origin
         last = max(end for _, end in notes_s) - TONE_S
-        injected = [(mic_t0 + t - a) / b for t in bursts(mic_cap, rate, 0.25)]
+        injected = [(mic_t0 + t - a) / b for t in bursts(mic_cap, rate, 0.25, TONE_QUIET_S)]
         injected = [s for s in injected if 0 <= s <= last]
         if not injected:
             scoring = {"missing_reason": "no injected tone inside the song"}
@@ -527,7 +528,7 @@ def fb_session(trace: str, mic_cap: np.ndarray, mic_t0: float) -> tuple[list, li
     if presentcontract.validate(trace):
         raise RunError("invalid presentation trace")
     head, events = presentcontract.parse(trace)
-    onsets = [mic_t0 + t for t in bursts(mic_cap, RATE, 0.25)]
+    onsets = [mic_t0 + t for t in bursts(mic_cap, RATE, 0.25, TONE_QUIET_S)]
     shown = [e["t_ms"] / 1000 for e in events if e["kind"] == "pitch_update"]
     return onsets, shown, 1000 / head["frame_period_ms"]
 
