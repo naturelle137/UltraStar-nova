@@ -87,6 +87,21 @@ def test_two_gaps_half_a_second_apart_are_two_events(noise_ref):
     assert [e["ref_s"] for e in events] == pytest.approx([5.0, 5.5], abs=TOL_S)
 
 
+def test_clustered_gaps_on_periodic_material_never_invent_a_lag(sync_ref):
+    """Several underruns within 0.1 s of the sine bed: no short window may settle on an alias."""
+    cuts = [5 * RATE + k * 2400 for k in range(4)]
+    parts = [sync_ref[a:b] for a, b in zip([0, *cuts], [*cuts, len(sync_ref)], strict=True)]
+    shifted = parts[0]
+    for part in parts[1:]:
+        shifted = np.concatenate((shifted, np.zeros(256), part))
+    res = dropouts.align(sync_ref, captured(shifted), RATE)
+    assert res["events"] and res["events"][0]["ref_s"] == pytest.approx(5.0, abs=TOL_S)
+    changes = [e.get("lag_change_ms", 0.0) * 48 for e in res["events"]]
+    assert all(c % 256 == pytest.approx(0, abs=1) or c % 256 == pytest.approx(256, abs=1)
+               for c in changes), changes  # fmt: skip
+    assert res["segments"][-1][1] == LEAD + 4 * 256 and not res["truncated"]
+
+
 def test_truncated_and_foreign_captures_are_missing_never_clean(noise_ref):
     short = dropouts.analyse(noise_ref, captured(noise_ref)[: 4 * RATE], RATE)
     assert short["missing_sources"]["captured_output"] == "capture ends before the reference does"

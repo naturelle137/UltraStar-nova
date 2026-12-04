@@ -18,7 +18,8 @@ Prototype assumptions (choices the block leaves open, not decisions; metrics.md 
       reference is not silent, else a `discontinuity` (also: gain change, foreign signal).
   P-3 after an event the lag is searched within +-0.5 s of the old one, from the event on in 10 ms
       steps up to 2 s, verified over 2 s of reference, or over 0.1 s if no 2 s match starts within
-      the following 0.1 s (a further event close by). Longer disturbances give one event per 2 s.
+      the following 0.1 s (a further event close by). A window shorter than 2 s counts only if it
+      fits one lag (within 32 samples). Longer disturbances give one event per 2 s.
       Reference silence cannot show a lag change; it appears when signal returns.
   P-4 a capture ending before the analysed reference makes the source `missing`, never clean.
   P-5 source (3): the interval between two buffer timestamps differs from the earlier buffer's
@@ -45,6 +46,7 @@ BLOCK_S = 0.01
 SEARCH_S = 0.5
 MAX_SKIP_S = 2.0
 VERIFY_S = (2.0, 0.1)
+UNIQUE_SAMPLES = 32
 ANCHOR_S = 3.0
 MIN_SCORE = 0.5
 CAPTURE_LOG = "usn.capture-log/0"
@@ -132,6 +134,10 @@ def _match(ref, cap, r: int, seconds: float, lag: int, gain: float, rate: int, t
         return None
     at, corr, energy = found
     sse = energy - 2 * gain * corr + gain * gain * _dot(win, win)
+    if len(win) < round(VERIFY_S[0] * rate):  # a short window must fit one place only
+        fits = at[sse <= sse.min() + len(win) * tol**2]
+        if fits[-1] - fits[0] > UNIQUE_SAMPLES:
+            return None
     near = at[sse <= sse.min() + len(win) * (tol / 4) ** 2]
     new = int(near[np.argmin(np.abs(near - r - lag))]) - r
     return new if _bad(ref, cap, r, r + len(win), new, gain, tol) is None else None
