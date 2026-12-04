@@ -47,8 +47,8 @@ impl Screen {
             Screen::Menu => &["play", "settings", "songs", "quit"],
             Screen::Settings => &["locale", "folder", "calibration", "back"],
             Screen::Result => &["back"],
-            Screen::Voice => &["voice-p1", "voice-p2"],
-            Screen::Start | Screen::Songs | Screen::Play | Screen::Calibration => &[],
+            // the voice items depend on the loaded song (`App::items`)
+            Screen::Start | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
         }
     }
 }
@@ -112,6 +112,8 @@ pub struct App {
     pub loading: bool,
     /// The play screen shows the song chosen in the list; abort and song end return to it.
     pub from_list: bool,
+    /// Which of `P1`, `P2` the loaded duet offers on the voice screen.
+    pub voices: [bool; 2],
     /// Code why the chosen song could not be loaded (the view shows its catalogue text).
     pub load_error: Option<String>,
     /// Score of the song just sung (result screen).
@@ -137,6 +139,7 @@ impl Default for App {
             chosen: None,
             loading: false,
             from_list: false,
+            voices: [true; 2],
             load_error: None,
             score: None,
             highscores: None,
@@ -216,6 +219,14 @@ impl App {
         }
         if self.screen == Screen::Play && self.paused() {
             return &["resume", "restart", "abort"];
+        }
+        if self.screen == Screen::Voice {
+            return match self.voices {
+                [true, true] => &["voice-p1", "voice-p2"],
+                [true, false] => &["voice-p1"],
+                [false, true] => &["voice-p2"],
+                [false, false] => &[],
+            };
         }
         match (self.screen, &self.calibration) {
             (Screen::Calibration, Phase::Idle) => &["calibrate", "cancel"],
@@ -298,19 +309,27 @@ impl App {
         fx
     }
 
-    /// Prompt for a duet voice before starting the loaded song.
-    pub fn song_loaded_with_voices(&mut self, count: usize) -> Vec<Effect> {
-        if count <= 1 { return self.song_loaded(); }
-        if !self.loading { return Vec::new(); }
-        self.loading = false;
-        self.from_list = true;
-        let mut fx = Vec::new();
-        self.goto(Screen::Voice, &mut fx);
-        fx
+    /// The chosen song is loaded: `voices` says which of `P1`, `P2` a duet has (`None`: solo,
+    /// which plays at once). A duet with neither stays on the list with `voice-unsupported`.
+    pub fn song_loaded_with_voices(&mut self, voices: Option<[bool; 2]>) -> Vec<Effect> {
+        match voices {
+            None => self.song_loaded(),
+            Some([false, false]) => {
+                self.load_failed("voice-unsupported");
+                Vec::new()
+            }
+            Some(v) if self.loading => {
+                self.loading = false;
+                self.from_list = true;
+                self.prompt_voice(v)
+            }
+            Some(_) => Vec::new(),
+        }
     }
 
-    pub fn prompt_voice(&mut self) -> Vec<Effect> {
+    pub fn prompt_voice(&mut self, voices: [bool; 2]) -> Vec<Effect> {
         let mut fx = Vec::new();
+        self.voices = voices;
         self.goto(Screen::Voice, &mut fx);
         fx
     }
@@ -323,6 +342,7 @@ impl App {
 
     fn choose_voice(&mut self, voice: usize, fx: &mut Vec<Effect>) -> Reply {
         if self.screen != Screen::Voice { return Reply::Err("not-on-voice-screen"); }
+        if !self.voices[voice] { return Reply::Err("voice-missing"); }
         fx.push(Effect::VoiceChosen(voice));
         self.goto(Screen::Play, fx);
         self.session = Some(SessionState::Playing);
@@ -624,14 +644,26 @@ mod tests {
     #[test]
     fn duet_choice_starts_the_selected_voice_and_cancel_returns_to_songs() {
         let mut a = App { screen: Screen::Songs, loading: true, ..App::default() };
-        assert_eq!(a.song_loaded_with_voices(2), vec![Effect::ScreenChanged(Screen::Voice)]);
+        assert_eq!(a.song_loaded_with_voices(Some([true; 2])), vec![Effect::ScreenChanged(Screen::Voice)]);
         assert_eq!(a.items(), &["voice-p1", "voice-p2"]);
         assert_eq!(a.dispatch(Command::Voice("P3".into())).0, Reply::Err("invalid-voice"));
         assert_eq!(a.dispatch(Command::Voice("P2".into())).1, vec![Effect::VoiceChosen(1), Effect::ScreenChanged(Screen::Play), Effect::StartAudio]);
         assert!(a.playing());
         let mut b = App { screen: Screen::Songs, loading: true, ..App::default() };
-        b.song_loaded_with_voices(2);
+        b.song_loaded_with_voices(Some([true; 2]));
         assert_eq!(b.dispatch(Command::Abort).1, vec![Effect::SongLeft, Effect::ScreenChanged(Screen::Songs)]);
+    }
+
+    #[test]
+    fn a_missing_duet_voice_is_neither_offered_nor_started() {
+        let mut a = App { screen: Screen::Songs, loading: true, ..App::default() };
+        a.song_loaded_with_voices(Some([true, false]));
+        assert_eq!(a.items(), &["voice-p1"]);
+        assert_eq!(a.dispatch(Command::Voice("P2".into())), (Reply::Err("voice-missing"), vec![]));
+        assert!(a.screen == Screen::Voice && !a.playing());
+        let mut b = App { screen: Screen::Songs, loading: true, ..App::default() };
+        assert_eq!(b.song_loaded_with_voices(Some([false; 2])), vec![]);
+        assert_eq!((b.screen, b.load_error.as_deref(), b.playing()), (Screen::Songs, Some("voice-unsupported"), false));
     }
 
     #[test]

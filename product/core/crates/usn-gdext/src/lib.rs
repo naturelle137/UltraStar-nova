@@ -433,11 +433,15 @@ impl UsnApp {
         if let (Command::Start, Some(code)) = (&cmd, &self.song_error) {
             return json!({"ok": false, "error": code});
         }
-        if matches!(cmd, Command::Start) && self.app.screen == Screen::Play && !self.app.session.is_some_and(|s| !s.ended())
-            && self.song.as_ref().is_some_and(|l| l.song.voice_count > 1) {
-            let fx = self.app.prompt_voice();
-            self.run_effects(fx);
-            return json!({"ok": true});
+        if matches!(cmd, Command::Start) && self.app.screen == Screen::Play && !self.app.session.is_some_and(|s| !s.ended()) {
+            if let Some(voices) = self.song.as_ref().filter(|l| l.song.voice_count > 1).map(|l| l.song.choices) {
+                if voices == [false, false] {
+                    return json!({"ok": false, "error": "voice-unsupported"});
+                }
+                let fx = self.app.prompt_voice(voices);
+                self.run_effects(fx);
+                return json!({"ok": true});
+            }
         }
         let (reply, fx) = self.app.dispatch(cmd);
         self.run_effects(fx);
@@ -563,9 +567,13 @@ impl UsnApp {
         self.loading = None;
         match res {
             Ok(l) if self.app.loading => {
+                let voices = (l.song.voice_count > 1).then_some(l.song.choices);
                 self.song = Some(l);
                 self.song_error = None;
-                let fx = self.app.song_loaded_with_voices(self.song.as_ref().map_or(0, |l| l.song.voice_count));
+                let fx = self.app.song_loaded_with_voices(voices);
+                if self.app.load_error.is_some() {
+                    self.song = None;
+                }
                 self.run_effects(fx);
             }
             Ok(_) => {} // aborted while loading
