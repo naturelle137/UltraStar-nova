@@ -364,3 +364,30 @@ msgstr "Abort song"
 
 msgid "PAUSE_HINT"
 msgstr "Up/down chooses, confirm applies, back resumes."
+
+msgid "ITEM_MICROPHONE"
+msgstr "Microphone: %s"
+
+msgid "ITEM_OUTPUT"
+msgstr "Sound output: %s"
+
+msgid "DEVICE_DEFAULT"
+msgstr "System default"
+
+msgid "DEVICE_FIXED"
+msgstr "set at start"
+
+msgid "DEVICE_MISSING"
+msgstr "%s (not available)"
+
+msgid "NOTICE_MIC_FALLBACK"
+msgstr "The chosen microphone “%s” is not available. The system default is used."
+
+msgid "NOTICE_OUTPUT_FALLBACK"
+msgstr "The chosen sound output “%s” is not available. The system default is used."
+
+msgid "NOTICE_MIC_NONE"
+msgstr "No microphone is available."
+
+msgid "NOTICE_OUTPUT_NONE"
+msgstr "No sound output is available."

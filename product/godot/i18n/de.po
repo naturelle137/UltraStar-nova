@@ -365,3 +365,30 @@ msgstr "Song abbrechen"
 
 msgid "PAUSE_HINT"
 msgstr "Auf/Ab wählt, Bestätigen übernimmt, Zurück singt weiter."
+
+msgid "ITEM_MICROPHONE"
+msgstr "Mikrofon: %s"
+
+msgid "ITEM_OUTPUT"
+msgstr "Tonausgabe: %s"
+
+msgid "DEVICE_DEFAULT"
+msgstr "Systemstandard"
+
+msgid "DEVICE_FIXED"
+msgstr "beim Start festgelegt"
+
+msgid "DEVICE_MISSING"
+msgstr "%s (nicht verfügbar)"
+
+msgid "NOTICE_MIC_FALLBACK"
+msgstr "Das gewählte Mikrofon „%s“ ist nicht verfügbar. Der Systemstandard wird verwendet."
+
+msgid "NOTICE_OUTPUT_FALLBACK"
+msgstr "Die gewählte Tonausgabe „%s“ ist nicht verfügbar. Der Systemstandard wird verwendet."
+
+msgid "NOTICE_MIC_NONE"
+msgstr "Kein Mikrofon verfügbar."
+
+msgid "NOTICE_OUTPUT_NONE"
+msgstr "Keine Tonausgabe verfügbar."

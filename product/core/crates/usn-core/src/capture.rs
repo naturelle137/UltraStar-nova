@@ -14,7 +14,7 @@
 //! The device input stream (feature `device`) is [`start_device`].
 
 use crate::wav::Pcm;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 #[cfg(feature = "device")]
 use std::sync::Arc;
 pub use usn_pitch::Frame;
@@ -24,6 +24,8 @@ use usn_pitch::Detector;
 pub const RING_SAMPLES: usize = 1 << 17;
 /// Longest gap filled with silence after an overrun (1 s at 48 kHz); a longer loss is clamped.
 const MAX_GAP_S: f64 = 1.0;
+/// Longest song time a replaced microphone can leave empty (1 h of frames).
+const MAX_SWITCH_FRAMES: f64 = 180_000.0;
 
 /// Single-producer single-consumer sample ring (f32 bits in atomics).
 pub struct Ring {
@@ -78,6 +80,7 @@ pub struct Shared {
     first_cb_ns: AtomicU64,
     first_frames: AtomicU64,
     xruns: AtomicU64,
+    lost: AtomicBool,
 }
 
 impl Shared {
@@ -88,6 +91,7 @@ impl Shared {
             first_cb_ns: AtomicU64::new(0),
             first_frames: AtomicU64::new(0),
             xruns: AtomicU64::new(0),
+            lost: AtomicBool::new(false),
         }
     }
 
@@ -106,6 +110,15 @@ impl Shared {
 
     pub fn xruns(&self) -> u64 {
         self.xruns.load(Ordering::Relaxed)
+    }
+
+    /// The device is gone (unplugged): no more samples will come from this capture.
+    pub fn report_lost(&self) {
+        self.lost.store(true, Ordering::Relaxed);
+    }
+
+    pub fn lost(&self) -> bool {
+        self.lost.load(Ordering::Relaxed)
     }
 
     /// Monotonic time (ns) at which capture sample 0 was recorded (first callback minus its
@@ -131,6 +144,28 @@ impl Live {
     /// `origin_song_s`: song time of capture sample 0; `latency_s`: input latency to compensate.
     pub fn new(rate: u32, origin_song_s: f64, latency_s: f64) -> Result<Self, String> {
         Ok(Self { det: Detector::new(rate)?, rate, shift_s: origin_song_s - latency_s, frames: Vec::new(), discarded: 0, skip: 0 })
+    }
+
+    /// Another capture takes over (the microphone was replaced during the song): its sample 0
+    /// lies at song time `origin_song_s`. The frames stay one gapless stream on the same grid;
+    /// the time without a microphone is unvoiced.
+    pub fn switch(&mut self, rate: u32, origin_song_s: f64, latency_s: f64) -> Result<(), String> {
+        let det = Detector::new(rate)?;
+        let period = 1.0 / f64::from(usn_pitch::RATE_HZ);
+        let first = self.frames.first().map_or(self.shift_s + period - usn_pitch::DELAY_S, |f| f.t_s);
+        let grid0 = first - (period - usn_pitch::DELAY_S);
+        let shift = origin_song_s - latency_s;
+        let ahead = ((shift - grid0) / period).floor().clamp(0.0, MAX_SWITCH_FRAMES) as usize;
+        let index = ahead.max(self.frames.len());
+        for i in self.frames.len()..index {
+            self.frames.push(Frame { t_s: first + i as f64 * period, voiced: false, f0_hz: None, confidence: 0.0, onset: false });
+        }
+        let grid = grid0 + index as f64 * period;
+        (self.det, self.rate, self.shift_s, self.discarded) = (det, rate, grid, 0);
+        let off = ((shift - grid).clamp(-MAX_GAP_S, MAX_GAP_S) * f64::from(rate)).round();
+        self.skip = (-off).max(0.0) as u64;
+        self.det.push(&vec![0.0; off.max(0.0) as usize]);
+        Ok(())
     }
 
     /// Feed mono samples; returns the new frames (also kept for the log).
@@ -216,32 +251,27 @@ pub struct Input {
     _stream: cpal::Stream,
 }
 
-/// Open the capture device (feature `device`): the first input whose description or id contains
-/// `wanted` (default `$USN_MIC_DEVICE`), else the default input device. Mono mix of the first
-/// device channels; the callback only copies into the ring.
+/// Capture devices of the audio system (feature `device`). Output monitors (PipeWire lists
+/// sinks as duplex) are no microphones and are left out.
 #[cfg(feature = "device")]
-pub fn start_device(wanted: Option<&str>) -> Result<Input, String> {
+pub fn input_devices() -> Vec<crate::devices::Device> {
+    use crate::devices::system;
+    use cpal::traits::{DeviceTrait, HostTrait};
+    let Ok(all) = cpal::default_host().input_devices() else { return Vec::new() };
+    all.filter(|d| d.description().is_ok_and(|x| x.direction() == cpal::DeviceDirection::Input))
+        .map(|d| system::describe(&d))
+        .filter(system::listable)
+        .collect()
+}
+
+/// Open a capture device (feature `device`). Mono mix of the first device channels; the callback
+/// only copies into the ring.
+#[cfg(feature = "device")]
+pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     let host = cpal::default_host();
-    let env = std::env::var("USN_MIC_DEVICE").ok();
-    let wanted = wanted.or(env.as_deref()).filter(|w| !w.is_empty());
-    let name = |d: &cpal::Device| {
-        let desc = d.description().map(|x| x.to_string()).unwrap_or_default();
-        format!("{desc} [{}]", d.id().map(|x| x.to_string()).unwrap_or_default())
-    };
-    let dev = match wanted {
-        Some(w) => {
-            let all: Vec<_> = host.input_devices().map_err(|e| e.to_string())?.collect();
-            match all.iter().position(|d| name(d).contains(w)) {
-                Some(i) => all.into_iter().nth(i).ok_or("input device vanished")?,
-                None => {
-                    let names: Vec<_> = all.iter().map(name).collect();
-                    return Err(format!("no input device matching {w:?}; available: {}", names.join("; ")));
-                }
-            }
-        }
-        None => host.default_input_device().ok_or("no default input device")?,
-    };
+    let all = || Ok(host.input_devices().map_err(|e| e.to_string())?.collect());
+    let dev = crate::devices::system::open(pick, all, host.default_input_device(), "input")?;
     let device = dev.description().map(|x| x.to_string()).unwrap_or_default();
     let cfg = dev.default_input_config().map_err(|e| e.to_string())?;
     if cfg.sample_format() != cpal::SampleFormat::F32 {
@@ -269,7 +299,10 @@ pub fn start_device(wanted: Option<&str>) -> Result<Input, String> {
                 last = Some((now, frames));
                 cb.deliver(&mono, now);
             },
-            move |_| err.report_xrun(),
+            move |e: cpal::Error| match e.kind() {
+                cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::StreamInvalidated => err.report_lost(),
+                _ => err.report_xrun(),
+            },
             None,
         )
         .map_err(|e| e.to_string())?;
@@ -367,6 +400,23 @@ mod tests {
                 assert_eq!(l.frames().len(), offline.len());
             }
         }
+    }
+
+    #[test]
+    fn a_replaced_microphone_continues_the_same_frame_stream() {
+        let x = sine(48_000, 220.0, 0.5);
+        let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
+        l.push(&x);
+        // unplugged at 0.5 s; a 44.1 kHz microphone starts at song time 1.0 s
+        l.switch(44_100, 1.0, 0.0).unwrap();
+        l.push(&sine(44_100, 330.0, 0.5));
+        let f = l.frames();
+        assert_eq!(f.len(), 75);
+        assert!(f.windows(2).all(|w| (w[1].t_s - w[0].t_s - 0.02).abs() < 1e-9));
+        assert!(f[25..50].iter().all(|f| !f.voiced));
+        assert!((f[70].f0_hz.unwrap() - 330.0).abs() < 3.0);
+        let stream = usn_pitch::json::parse(&l.log_json()).unwrap();
+        assert!(usn_pitch::validate::validate(&stream, None).is_empty());
     }
 
     #[test]
