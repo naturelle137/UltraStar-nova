@@ -37,6 +37,8 @@ pub struct Playback {
     flat: Vec<(f64, usize)>, // (start_s, line) per note in order
     events: Vec<String>,
     ended: bool,
+    pitch_t: Option<f64>,
+    pitch_pending: bool,
 }
 
 fn idx(v: Option<&Json>) -> Option<u64> {
@@ -64,6 +66,8 @@ impl Playback {
             flat,
             events: Vec::new(),
             ended: false,
+            pitch_t: None,
+            pitch_pending: false,
         }
     }
 
@@ -115,6 +119,15 @@ impl Playback {
         Ok(f)
     }
 
+    /// The frame about to be presented shows the pitch indicator for the voiced pitch frame of
+    /// time `t_s`. A new one becomes a `pitch_update` of the trace (KPI-01.FB).
+    pub fn pitch_visible(&mut self, t_s: f64) {
+        if self.pitch_t != Some(t_s) {
+            self.pitch_t = Some(t_s);
+            self.pitch_pending = true;
+        }
+    }
+
     /// The frame computed by the last [`Playback::frame`] is on screen at monotonic `now_ms`.
     /// Returns the event-log events of that frame.
     pub fn presented(&mut self, now_ms: f64) -> Vec<Event> {
@@ -132,6 +145,9 @@ impl Playback {
             let s = self.flat[self.next_note].0;
             self.events.push(format!("{{\"kind\":\"note_start\",\"note\":{},\"song_ms\":{},\"t_ms\":{}}}", self.next_note, float(s * 1000.0), float(present)));
             self.next_note += 1;
+        }
+        if std::mem::take(&mut self.pitch_pending) {
+            self.events.push(format!("{{\"kind\":\"pitch_update\",\"t_ms\":{}}}", float(present)));
         }
         std::mem::take(&mut self.pending)
     }
@@ -187,6 +203,20 @@ mod tests {
         let trace = p.trace().unwrap();
         assert_eq!(usn_presenttrace::validate(&trace, usn_presenttrace::FRAME_TOL_MS), vec![]);
         assert_eq!(trace.matches("\"note_start\"").count(), 3);
+    }
+
+    #[test]
+    fn a_new_voiced_pitch_on_screen_is_one_pitch_update() {
+        let mut p = play();
+        for (i, pitch) in [None, Some(0.10), Some(0.10), Some(0.12)].into_iter().enumerate() {
+            p.frame(i as f64 / 60.0).unwrap();
+            if let Some(t) = pitch {
+                p.pitch_visible(t);
+            }
+            p.presented(1000.0 + i as f64 * DEFAULT_PERIOD_MS);
+        }
+        let tr = p.trace().unwrap();
+        assert_eq!(tr.matches("\"pitch_update\"").count(), 2, "{tr}");
     }
 
     #[test]

@@ -73,16 +73,16 @@ DECODE_RATE = 22050
 DECODE_TIMEOUT_S = 300
 
 
-def _decode_ffmpeg(path: Path) -> tuple[np.ndarray, int] | None:
+def _decode_ffmpeg(path: Path, rate: int = DECODE_RATE) -> tuple[np.ndarray, int] | None:
     """Any audio as mono 16-bit PCM via host ffmpeg piped to stdout (no copy written)."""
     cmd = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-vn", "-ac", "1"]
-    cmd += ["-ar", str(DECODE_RATE), "-f", "s16le", "-"]
+    cmd += ["-ar", str(rate), "-f", "s16le", "-"]
     try:
         p = subprocess.run(cmd, capture_output=True, timeout=DECODE_TIMEOUT_S, check=True)
     except (OSError, subprocess.SubprocessError):
         return None
     data = np.frombuffer(p.stdout[: len(p.stdout) // 2 * 2], dtype="<i2")
-    return (data.astype(np.float32) / 32768, DECODE_RATE) if data.size else None
+    return (data.astype(np.float32) / 32768, rate) if data.size else None
 
 
 def read_mono(path: Path) -> tuple[np.ndarray, int] | None:

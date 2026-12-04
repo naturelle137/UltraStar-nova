@@ -6,8 +6,6 @@
 //! A source scan in product/tests enforces that no `cfg(target_os` or `/proc` appears elsewhere.
 
 use std::path::PathBuf;
-use std::sync::OnceLock;
-use std::time::Instant;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -18,11 +16,11 @@ mod fallback;
 #[cfg(not(target_os = "linux"))]
 use fallback as imp;
 
-static EPOCH: OnceLock<Instant> = OnceLock::new();
-
-/// Monotonic nanoseconds since the first call in this process.
+/// Monotonic nanoseconds. On Linux the system's `CLOCK_MONOTONIC`: the clock of PipeWire's
+/// stream timestamps and of external measurement tooling (`usn-productrun`), so product times
+/// compare with theirs. Other targets count from the first call in this process.
 pub fn monotonic_ns() -> u64 {
-    EPOCH.get_or_init(Instant::now).elapsed().as_nanos() as u64
+    imp::monotonic_ns()
 }
 
 /// Monotonic milliseconds, the `t_ms` of the event log.

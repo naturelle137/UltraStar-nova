@@ -9,6 +9,7 @@ binary and built extension as test_headless.py.
 
 import array
 import math
+import runpy
 import time
 import wave
 
@@ -95,6 +96,11 @@ def open_screen(p):
         assert send(p, **c)["ok"]
     st = send(p, cmd="state")["state"]
     assert st["screen"] == "calibration" and st["calibration"]["phase"] == "idle"
+
+
+def test_productrun_navigation(tmp_path):
+    test = runpy.run_path(str(PROJECT.parents[1] / "tools/tests/test_productrun.py"))
+    test["test_calibration_navigation_reaches_product_screen"](tmp_path)
 
 
 def test_proposes_the_delay_and_scoring_uses_it_after_accept_and_after_restart(tmp_path):
