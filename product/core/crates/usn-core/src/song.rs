@@ -14,6 +14,7 @@ pub struct Song {
     model: String,
     pub voice: usize,
     pub voice_count: usize,
+    pub player: String,
     source: Vec<u8>,
     /// Highscore key of this file and the sung voice (`usn_loop::highscore_key`).
     pub key: String,
@@ -40,7 +41,10 @@ impl Song {
 
     /// Select a voice without changing the song identity or its source bytes.
     pub fn select_voice(&mut self, voice: usize) -> Result<(), String> {
-        *self = Self::from_txt_voice(&self.source, voice)?;
+        let parsed = json::parse(&self.model).map_err(|_| "model-invalid".to_string())?;
+        let id = match voice { 0 => "P1", 1 => "P2", _ => return Err("model-invalid".into()) };
+        let index = arr(parsed.get("voices")).iter().position(|v| matches!(v.get("id"), Some(Json::Str(s)) if s == id)).ok_or("model-invalid")?;
+        *self = Self::from_txt_voice(&self.source, index)?;
         Ok(())
     }
 
@@ -64,6 +68,7 @@ impl Song {
         };
         let voices = arr(parsed.get("voices"));
         let voice = voices.get(voice_index).ok_or("model-invalid")?;
+        let player = match voice.get("id") { Some(Json::Str(id)) => id.clone(), _ => return Err("model-invalid".into()) };
         let duet_voice = match voice.get("id") {
             Some(Json::Str(id)) if voices.len() > 1 => Some(id.as_str()),
             _ => None,
@@ -93,7 +98,7 @@ impl Song {
                 Some(score::Note { start_s: num(n, "start_s")?, duration_s: num(n, "duration_s")?, pitch: num(n, "pitch")?, kind })
             })
             .collect();
-        Ok(Song { model, voice: voice_index, voice_count: voices.len(), source: bytes.to_vec(), key, audio, lines, notes })
+        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, source: bytes.to_vec(), key, audio, lines, notes })
     }
 
     pub fn note_count(&self) -> usize {
@@ -134,6 +139,14 @@ mod tests {
         assert!(d.frame(0.6, 4.0).unwrap().contains("\"text\":\"du\""));
         assert!(d.select_voice(2).is_err());
         assert_eq!(d.voice, 1);
+        let reverse = TXT.replace(": 0 4 0 ba", "P2\n: 0 4 0 ba").replace("E\n", "P1\n: 0 4 0 du\nE\n");
+        let mut r = Song::from_txt(reverse.as_bytes()).unwrap();
+        r.select_voice(1).unwrap();
+        assert_eq!(r.player, "P2");
+        assert_eq!(r.voice, 0);
+        r.select_voice(0).unwrap();
+        assert_eq!(r.player, "P1");
+        assert_eq!(r.voice, 1);
         assert_eq!((s.lines.len(), s.note_count()), (2, 3));
         assert_eq!(s.notes.len(), 3);
         assert_eq!((s.notes[2].pitch, s.notes[2].kind.as_str()), (58.0, "normal"));

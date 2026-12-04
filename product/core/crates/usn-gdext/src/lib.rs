@@ -623,7 +623,7 @@ impl UsnApp {
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count()})),
-            "voice": self.song.as_ref().map(|l| if l.song.voice == 0 { "P1" } else { "P2" }),
+            "voice": self.song.as_ref().map(|l| l.song.player.as_str()),
             "song_error": self.song_error,
             "load_error": self.app.load_error,
             "playing_song": self.song.as_ref().filter(|_| self.app.playing()).map(|l| l.id.as_str()),
