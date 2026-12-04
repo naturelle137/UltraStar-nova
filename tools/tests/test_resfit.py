@@ -86,3 +86,13 @@ def test_lc2_coupling_and_scope_live(tmp_path):
     item = record(tmp_path, "run", lc="LC-2/MD2")
     group = evaluate({"runs": [item]}, tmp_path)["groups"][0]
     assert group["sp_k9"]["f"] is None
+
+
+def test_oom_kill_known_only_from_unit_result(tmp_path):
+    live = {"memory_peak": 50, "oom_kill": 0}  # last poll predates the kill
+    item = record(tmp_path, "run", scope={}, scope_live=live, unit_result="oom-kill")
+    item.pop("audio_s")
+    group = evaluate({"runs": [item]}, tmp_path)["groups"][0]
+    assert group["oom_kills"] >= 1
+    assert group["tl_k8"]["ram_f"] is False and group["tl_k8"]["ram_q"] is False
+    assert group["sp_k9"]["f"] is False and group["sp_k9"]["ram_q"] is False

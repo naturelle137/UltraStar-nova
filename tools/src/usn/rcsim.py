@@ -487,6 +487,23 @@ def _stop_scope(proc: subprocess.Popen, unit: str) -> None:
         proc.wait()
 
 
+def _unit_result(unit: str, wait_s: float = 5.0) -> str:
+    """systemd's `Result` of the ended scope ("oom-kill" after an OOM kill); "" if unavailable.
+    Waits until systemd has seen the scope end. A failed unit stays loaded until reset."""
+    deadline = time.monotonic() + wait_s
+    while True:
+        p = subprocess.run(
+            ["systemctl", "--user", "show", f"{unit}.scope", "-p", "ActiveState", "-p", "Result"],
+            capture_output=True, text=True,
+        )  # fmt: skip
+        props = dict(line.split("=", 1) for line in p.stdout.splitlines() if "=" in line)
+        if props.get("ActiveState") in ("failed", "inactive"):
+            return props.get("Result", "")
+        if p.returncode != 0 or time.monotonic() >= deadline:
+            return ""
+        time.sleep(0.05)
+
+
 def _watch(proc, cfg, unit, run_id, proc_root, since, duty_file=None):
     viol, live, n = {}, {}, 0
     recent: list[int] = []  # runnable product threads, last 3 samples
@@ -527,7 +544,10 @@ def _record(
     rep = json.loads(report.read_text()) if report.exists() else {}
     # A scope-wide OOM kill takes the inner wrapper too: no report, so account the scope CPU
     # (page faulting up to the cap) from the last live cgroup readout, else it counts as non-scope.
-    killed = not rep and live.get("oom_kill", 0) >= 1
+    # The kill may fall between polls, so systemd's unit result counts as well. Both need a live
+    # readout: without one the scope was never seen and a unit of this name may be an older one.
+    unit_result = _unit_result(unit) if live and not rep else ""
+    killed = not rep and (live.get("oom_kill", 0) >= 1 or unit_result == "oom-kill")
     scope_cpu = rep.get("cpu_usage_s") if rep else live.get("cpu_usage_s", 0.0)
     hyg = hygiene_verdict(h0, h1, wall, scope_cpu or 0.0, c1 - c0, cfg, hz)
     violations = list(viol.values())
@@ -547,6 +567,7 @@ def _record(
         "hygiene": hyg,
         "scope": rep,
         "scope_live": live,
+        "unit_result": unit_result,
         "product_running_mean": running,
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
     }
@@ -673,10 +694,11 @@ def check_a(cfg: dict, work: Path) -> dict:
     # Functional check, no timing: host hygiene is recorded but not required, because kernel reclaim
     # (kswapd, mm_percpu_wq) outside the scope is part of enforcing MemoryMax (issue #78).
     res["oom"] = {  # scope-wide kill also takes the inner wrapper and may fall between polls
-        "ok": (kills >= 1 or r["exit_code"] in (-9, -15, 137))
+        "ok": (kills >= 1 or r["unit_result"] == "oom-kill")
         and not r["violations"]
         and 0.9 * gib_cap * 2**30 <= peak <= gib_cap * 2**30,
-        "exit_code": r["exit_code"], "oom_kill": kills, "hygiene": r["hygiene"],
+        "exit_code": r["exit_code"], "oom_kill": kills, "unit_result": r["unit_result"],
+        "hygiene": r["hygiene"],
         "peak_gib": round(peak / 2**30, 2), "run_id": r["run_id"],
     }  # fmt: skip
     return {"ok": all(c["ok"] for c in res.values()), "checks": res}
