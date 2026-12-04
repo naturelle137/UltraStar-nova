@@ -28,7 +28,7 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 | Path | Purpose |
 |---|---|
 | `st1.py` | harness: `run` (sample, separate, score), `rcsim`, `report` |
-| `downstream.py` | SP-K2..K4 first values per vocal source (single-voice songs of the sample) |
+| `downstream.py` | SP-K2..K4 first values per vocal source (first 20 single-voice songs of the sample in id order) |
 | `separate.py` | one-song preparation worker (decode, separate, FLAC stems), CPU only |
 | `models.yaml`, `yaml_lite.py` | model manifest (DR-DX07), verified before every run |
 | `requirements-*.txt` | pinned per-method environments (not part of `tools/uv.lock`) |

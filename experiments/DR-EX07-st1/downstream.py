@@ -8,7 +8,8 @@ Run with the tools environment through the corpus wrapper, after `st1.py run RUN
   downstream.py report RUN     lyric-free aggregate JSON on stdout
 Chain: the training-free tooling baselines only, no pretrained transcription or alignment model;
 it does not choose the ST2/ST3-A baselines (WP-M1-49/50). Sources: the mix (lower anchor) and the
-vocals.flac of every ST1 method. Single-voice songs only (single lead voice first). SP-K3 tempo
+vocals.flac of every ST1 method. Single-voice songs only (single lead voice first), the first
+--limit (20) of them in sample order (ids are content hashes). SP-K3 tempo
 ratio is omitted (the tempo grid comes from the mix, not from a stem). Lyrics are read in memory
 only; per-song rows (numbers only) stay under USN_WORK_DIR.
 """
@@ -64,6 +65,8 @@ def cmd_run(a) -> None:
         done = {json.loads(x)["id"] for x in rows.read_text().splitlines()}
     songs = st1.sample(a.n)
     for i, rec in enumerate(songs):
+        if len(done) >= a.limit:
+            break
         if rec["id"] in done or rec["voices"] != 1:
             continue
         stems = rdir / "stems" / rec["id"]
@@ -82,6 +85,7 @@ def cmd_run(a) -> None:
             f.write(
                 json.dumps({"id": rec["id"], "language": rec["language"], "sources": out}) + "\n"
             )
+        done.add(rec["id"])
         print(i + 1, "/", len(songs), {s: round(out[s]["k2"]["match"] or 0, 2) for s in out},
               flush=True)  # fmt: skip
         time.sleep(3)
@@ -140,6 +144,7 @@ def main() -> None:
         p.add_argument("run")
         p.set_defaults(f=f)
     sub.choices["run"].add_argument("--n", type=int, default=60)
+    sub.choices["run"].add_argument("--limit", type=int, default=20)
     a = ap.parse_args()
     a.f(a)
 
