@@ -21,7 +21,7 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 | Path | Purpose |
 |---|---|
 | `detectors.py` | numpy estimators ACF, YIN, MPM (own code, EUPL-1.2) with one per-window path for offline (centred windows, non-causal) and streaming (ring buffer fed in 10 ms blocks, arrival-time stamps); parameters fixed a priori from the papers |
-| `dr_ex04.py` | harness: `selftest`, `gen`, `eval`, `at02`, `cpu` (see its docstring); pYIN (librosa, offline only) is called from here |
+| `dr_ex04.py` | harness: `selftest`, `gen`, `eval`, `at02`, `cpu` (see its docstring; under `usn-rcsim` the `cpu` result is also written to `cpu.json` in the run directory); pYIN (librosa, offline only) is called from here |
 
 ## Reproduce (host, not usn-dev; ADR-0021)
 
