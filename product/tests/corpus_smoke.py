@@ -266,6 +266,11 @@ def first_note_s(model: dict) -> float:
     return voice["lines"][0]["notes"][0]["start_s"]
 
 
+def song_ends(p: Product) -> int:
+    """Normal song ends so far, from the product event log."""
+    return p.log.read_text().count('"song.end"') if p.log.exists() else 0
+
+
 def smoke(p: Product, index: int, path: str, rec: dict, root: Path) -> dict:
     """Play one listed song and return its record; `failures` holds reason codes."""
     out = {"id": rec["id"], "failures": []}
@@ -273,9 +278,11 @@ def smoke(p: Product, index: int, path: str, rec: dict, root: Path) -> dict:
     if row["path"] != path:
         raise RuntimeError("list order changed")
     if not row["valid"]:
-        out["failures"] = [c for c in row["reasons"] if c.startswith(("RC-", "LIB-")) and c != "LIB-DUPLICATE"]
+        # only the fatal codes explain it; warnings are not failure reasons
+        out["failures"] = [c for c in row["reasons"] if c in libindex.FATAL or codec.SEVERITY.get(c) == "fatal"] or ["smoke-invalid-without-reason"]
         out["listed"] = "invalid"
         return out
+    ends = song_ends(p)
     t0 = time.monotonic()
     p.ok(cmd="select")
     voiced = False
@@ -318,7 +325,7 @@ def smoke(p: Product, index: int, path: str, rec: dict, root: Path) -> dict:
         else:
             # the song may end inside the window; anything earlier or an error is a failure
             out["ended_at_ms"] = round(clock)
-            if st["load_error"] or clock / 1000 < min(first + SMOKE_S, decoded) - 3.0:
+            if st["load_error"] or song_ends(p) == ends:
                 out["failures"].append("smoke-playback-stopped")
             break
         if time.monotonic() - t1 > first + SMOKE_S + 60:
@@ -418,8 +425,8 @@ def main() -> int:
                for k in range(a.workers)]
     for t in threads:
         t.start()
-    while any(t.is_alive() for t in threads):
-        time.sleep(60)
+    while running := [t for t in threads if t.is_alive()]:
+        running[0].join(60)
         n = len(results.read_text().splitlines()) if results.exists() else 0
         print(f"smoke: {n} done", flush=True)
 
