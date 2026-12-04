@@ -323,6 +323,9 @@ msgstr "Space"
 msgid "NAME_HINT"
 msgstr "Left/right chooses, confirm applies, cancel skips."
 
+msgid "PLAY_SCORE_UNAVAILABLE"
+msgstr "Score: –"
+
 msgid "SONGS_SORT_RECENT"
 msgstr "Recently added first"
 
