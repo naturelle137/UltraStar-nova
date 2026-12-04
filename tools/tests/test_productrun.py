@@ -153,6 +153,14 @@ def test_totals_and_missing_reasons(sync):
     assert any(m["quantity"] == "songs[0].tl_k5.capture_timestamps" for m in missing)
 
 
+def test_control_replies_are_found_in_a_shared_stdout():
+    assert productrun.reply_in('{"ok":true}\n') == {"ok": True}
+    assert productrun.reply_in('Godot Engine v4{"error":"x","ok":false}\n')["ok"] is False
+    assert productrun.reply_in('{"ok":true,"state":{"screen":"menu"}}trailing')["ok"]
+    for noise in ("Godot Engine v4.7\n", '{"ok":tr', '{"error":"only"}'):
+        assert productrun.reply_in(noise) is None
+
+
 def test_without_a_work_dir_nothing_is_written(monkeypatch, capsys):
     monkeypatch.delenv("USN_WORK_DIR", raising=False)
     assert productrun.main([]) == 2

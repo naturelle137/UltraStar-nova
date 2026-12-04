@@ -36,6 +36,7 @@ import json
 import math
 import os
 import queue
+import re
 import shutil
 import signal
 import statistics
@@ -66,6 +67,7 @@ LEAD_S = 0.5
 SONG_CUT_S = 0.1  # the last output buffers are dropped when the product stops the stream
 MIN_K7_SONGS = 6  # sync song + >= 5 further songs
 CHUNK = 65536
+REPLY = re.compile(r'\{"(?:ok|error)":')
 
 
 class RunError(RuntimeError):
@@ -339,6 +341,18 @@ def command(display: str, user: list[str]) -> list[str]:
     return [*wrap, *engine, "--display-driver", "x11", "--", *user]
 
 
+def reply_in(line: str) -> dict | None:
+    """The control reply of a stdout line. Engine and compositor share the stream, so their
+    output can precede a reply on its line."""
+    if (m := REPLY.search(line)) is None:
+        return None
+    try:
+        reply = json.JSONDecoder().raw_decode(line, m.start())[0]
+    except ValueError:
+        return None
+    return reply if "ok" in reply else None
+
+
 class Product:
     """One product process on the control interface (DR-IF10)."""
 
@@ -358,13 +372,16 @@ class Product:
             text=True,
             start_new_session=True,
         )
+        self.stdout = (run_dir / "stdout.log").open("w")
         self.replies: queue.Queue = queue.Queue()
-        threading.Thread(target=self._read, daemon=True).start()
+        self.reader = threading.Thread(target=self._read, daemon=True)
+        self.reader.start()
 
     def _read(self):
         for line in self.proc.stdout:
-            if line.startswith('{"'):
-                self.replies.put(line)
+            self.stdout.write(line)
+            if found := reply_in(line):
+                self.replies.put(found)
         self.replies.put(None)
 
     def send(self, timeout: float = 60.0, **cmd) -> dict:
@@ -372,12 +389,10 @@ class Product:
             self.proc.stdin.write(json.dumps(cmd) + "\n")
             self.proc.stdin.flush()
             while True:
-                line = self.replies.get(timeout=timeout)
-                if line is None:
+                reply = self.replies.get(timeout=timeout)
+                if reply is None:
                     raise RunError(f"the product ended before replying to {cmd['cmd']}")
-                reply = json.loads(line)
-                if "ok" in reply:
-                    return reply
+                return reply
         except (queue.Empty, BrokenPipeError):
             raise RunError(f"no reply to {cmd['cmd']}") from None
 
@@ -414,6 +429,8 @@ class Product:
             if self.proc.poll() is None:
                 os.killpg(self.proc.pid, signal.SIGKILL)
                 self.proc.wait()
+            self.reader.join(timeout=5)
+            self.stdout.close()
             self.stderr.close()
 
 
