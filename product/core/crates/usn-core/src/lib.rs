@@ -11,6 +11,7 @@ pub mod calibration;
 pub mod capture;
 pub mod clock;
 pub mod control;
+pub mod decode;
 pub mod eventlog;
 pub mod highscore;
 pub mod measure;

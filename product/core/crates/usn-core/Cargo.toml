@@ -17,6 +17,7 @@ device = ["dep:cpal"]
 [dependencies]
 serde_json.workspace = true
 libc.workspace = true
+symphonia.workspace = true
 usn-settings = { path = "../settings" }
 usn-codec = { path = "../codec" }
 usn-pitch = { path = "../pitch" }

@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Song audio in memory: RIFF/WAVE PCM 16-bit, mono or stereo, decoded before playback starts
-//! so the output callback never touches the disk (DR-AP03). Other formats are a catalogued
-//! error, not a misread.
+//! Audio in memory, decoded before playback starts so the output callback never touches the
+//! disk (DR-AP03). Song files are read by [`crate::decode`]; [`Pcm::parse`] reads the 16-bit PCM
+//! WAV of the injected microphone, other formats are a catalogued error there, not a misread.
 
-/// Decoded song audio (channels kept; the callback maps them to the device channels).
+/// Decoded audio (channels kept; the callback maps them to the device channels).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pcm {
     pub rate: u32,

@@ -16,9 +16,9 @@ Prototype assumptions (choices the blocks leave open, not decisions; metrics.md 
       recorded times late by an unknown amount below one recorder chunk (about 21 ms), the same
       for all events of a recording.
   P-2 TL-K7 audio timeline: onsets of click markers in the out capture. The DS-FIX sync song has
-      them; any other song is played from a copy (mono, channel 0 at 0.25) with a click mixed in
-      at every note start of voice 0. The detector's own delay, measured on the reference, is
-      subtracted.
+      them; any other song (corpus formats, decoded by the host ffmpeg) is played from a 48 kHz
+      copy (mono downmix at 0.25) with a click mixed in at every note start of voice 0. The
+      detector's own delay, measured on the reference, is subtracted.
   P-3 TL-K7 scoring timeline: tones injected every 1 s; their song time is read from the audio
       timeline (linear fit of the captured markers) and compared with the song time of the
       product's `onset_detected` events. The constant part holds capture and detector delay;
@@ -50,7 +50,16 @@ from pathlib import Path
 
 import numpy as np
 
-from usn import audio, dropouts, eventlog, fixtures, latency, presentcontract, syncdrop
+from usn import (
+    audio,
+    dropouts,
+    eventlog,
+    fixtures,
+    latency,
+    presentcontract,
+    refscreen,
+    syncdrop,
+)
 from usn.paths import REPO_ROOT, PathError, fail_json, resolve
 
 SCHEMA = "usn.productrun/0"
@@ -496,17 +505,19 @@ def song_notes(txt: Path) -> list[tuple[float, float]]:
     ]
 
 
+def song_music(path: Path) -> np.ndarray:
+    """Song audio in any corpus format as mono float at RATE, decoded by the host ffmpeg."""
+    got = refscreen._decode_ffmpeg(path, RATE)
+    if got is None:
+        raise RunError("song audio cannot be decoded (host ffmpeg)")
+    return got[0]
+
+
 def song_pass(work: Path, tag: str, display: str, out, mic, txt: Path, wav: Path | None) -> dict:
     """One pass of a song; `wav` None: the generated sync song, whose audio has the markers."""
     notes = song_notes(txt)
     if wav is None:
-        declared = fixtures.load_model(txt)["media"]["audio"]
-        try:
-            music, rate = dropouts.read_mono(txt.parent / declared)
-        except (OSError, wave.Error, ValueError):
-            raise RunError("song audio is no 16-bit PCM WAV (decoding is WP-M2-09)") from None
-        if rate != RATE:
-            raise RunError("song audio is not at 48 kHz (resampling is WP-M2-09)")
+        music = song_music(txt.parent / fixtures.load_model(txt)["media"]["audio"])
         wav = work / f"{tag}-marked.wav"
         write_wav(wav, add_markers(music, [s for s, _ in notes]))
     ref, _ = dropouts.read_mono(wav)

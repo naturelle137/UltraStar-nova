@@ -4,6 +4,8 @@
 The host part (null sinks, product process) needs PipeWire and is not run here."""
 
 import json
+import shutil
+import subprocess
 
 import numpy as np
 import pytest
@@ -131,6 +133,18 @@ def test_markers_mixed_into_any_song_are_found():
     assert np.abs(marked).max() <= 1.0
     found = productrun.bursts(marked, RATE, productrun.MARKER_THRESHOLD)
     assert found == pytest.approx([0.5, 1.5, 3.0], abs=0.003)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="no host ffmpeg")
+def test_song_audio_in_a_corpus_format_is_decoded_to_the_run_rate(tmp_path):
+    src = tmp_path / "-in 44k.flac"
+    make = ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=f=440:r=44100:d=1", "-ac", "2"]
+    subprocess.run([*make, str(src)], check=True)
+    music = productrun.song_music(src)
+    assert abs(len(music) - productrun.RATE) <= 2 and 0.05 < np.abs(music).max() <= 1
+    with pytest.raises(productrun.RunError, match="cannot be decoded") as e:
+        productrun.song_music(tmp_path / "absent.mp3")
+    assert str(tmp_path) not in str(e.value)
 
 
 def test_recording_start_is_the_least_delayed_chunk():
