@@ -78,6 +78,20 @@ Host figure: these records were written without the [#384](https://github.com/na
 
 Source of the non-scope load, per-process CPU time over 18 s inside run 22 (CPU s): `plasmashell` 17.3, `baloo_file` 11.2, `kwin_wayland` 10.0, RC-SIM harness (subtracted by the check) 4.3, each kernel worker about 0.5; scope processes 35.9. A 15 s sample just after run 22 with no measurement running: `plasmashell` 0.94, `kwin_wayland` 0.60, `baloo_file` 0.26 CPUs, together 1.80 CPUs = 9.0 % of 20. The desktop session alone therefore takes most of the 10 % budget [HYPOTHESIS: on this host a valid run needs that load reduced; why `plasmashell` uses about one CPU was not analysed].
 
+### 3.3 RC-SIM attempts, 2026-12-04 (#335): no hygiene-valid run, no values
+
+Environment: dev PC, kernel 7.3.5-ogc3.1.fc45.x86_64, Intel iGPU `8086:9bc5`, `rc-sim/0.1.1-uncalibrated`, product commit `3bdb4db`, release build `libusn_gdext.so` SHA-256 `02d6b618a10aab580760c0f95b949d2fc4b85d4aa5e4538b55b7a6389769c496`. The corrected host CPU accounting from #403 was present. Method: §2, three sequential host runs of `product/tests/measure.py --seconds 30 --lc LC-1`; the LC label does not imply the complete LC-1 workload (§3.2). No NUC, calibrated-hardware or maturity claim.
+
+Window 09:01–09:03 CET: the HQ scheduler and other running HQ job units were frozen and verified frozen, then all were thawed and verified running. The host-wide RC-SIM lock was free before the window. Freezing those units did not stop compiler and linker processes in the separately scoped `skat-dev` toolbox, observed during the second run. Desktop load was not reduced. The window therefore did not achieve exclusive workload isolation.
+
+| RC-SIM run | Host non-scope (%) | Group non-scope (%) | Verdict |
+|---|---:|---:|---|
+| `rcsim-20261204T080101Z-3995350` | 30.35 | 28.17 | invalid (host, group) |
+| `rcsim-20261204T080132Z-3996510` | 89.04 | 81.19 | invalid (host, group) |
+| `rcsim-20261204T080206Z-3998781` | 63.88 | 55.63 | invalid (host, group) |
+
+All three measured commands exited 0 with no recorded scope violations; the corrected hygiene limit is 10% for each column. No clock monotonicity, xrun, frame-pacing or drift values are reported because none of these runs is valid. Raw records remain under `$USN_WORK_DIR/runs/m52-*/result.json`. Obtain at least three valid runs in a window that also accounts for container workloads and reduces desktop load; do not infer performance from these attempts.
+
 ## 4. Findings and limits
 
 - The boundary works: no API-compatibility, thread-ownership or FFI-lifetime failure appeared. The control reader is a Rust thread; the audio callback only does atomic stores.
