@@ -1,13 +1,13 @@
 ---
 id: milestone-02-issue-map
 status: living
-date: 2026-11-30
-source: docs/planning/milestone-02-issues.yaml (consumed 2026-11-30)
+date: 2026-12-04
+source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04)
 ---
 
 # Milestone 2 – WP → GitHub issue map
 
-Fully cut WPs only (milestone-02.md §3); coarse rows (§5) have no issue. All issues carry `work-package` + `hq:hold`; the cto cycle writes backlog rows (`issue_kind` research for WP-M2-05, WP-M2-06) and removes the hold. Blocked-by links (7) created from depends_on; links to WP-M1 issues point to closed issues.
+Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package` except the existing issues of WP-M2-14/17; none carries `hq:hold` (M2-R2, backlog `issue_kind` there). Blocked-by links follow depends_on; the issues created 2026-12-04 are also blocked by the plan issue #388. Links to closed issues do not block.
 
 | WP | Issue | REST id | Title | Blocked by | Created |
 |---|---|---|---|---|---|
@@ -17,3 +17,16 @@ Fully cut WPs only (milestone-02.md §3); coarse rows (§5) have no issue. All i
 | WP-M2-04 | [#64](https://github.com/naturelle137/UltraStar-nova/issues/64) | 6690554981 | Define the DS-REC-R replay manifest and replay driver on AT-02 | #63, #21 | 2026-11-30 |
 | WP-M2-05 | [#65](https://github.com/naturelle137/UltraStar-nova/issues/65) | 6690555573 | Draft the readiness semantics: DR-IF03 states, transitions, fallback offers, VM-12 scenarios | — | 2026-11-30 |
 | WP-M2-06 | [#66](https://github.com/naturelle137/UltraStar-nova/issues/66) | 6690556209 | Test headless Gamescope and uinput automation on a hosted runner (DR-EX17) | — | 2026-11-30 |
+| WP-M2-07 | [#391](https://github.com/naturelle137/UltraStar-nova/issues/391) | 6783242317 | Build the product audio measurement tooling for dropouts, latency and synchronicity on AT-02 | #388 | 2026-12-04 |
+| WP-M2-08 | [#392](https://github.com/naturelle137/UltraStar-nova/issues/392) | 6783243932 | Measure dropouts, synchronicity and latency on DS-GATE-C songs and propose ML-C18 L2 | #388, #391, #393 | 2026-12-04 |
+| WP-M2-09 | [#393](https://github.com/naturelle137/UltraStar-nova/issues/393) | 6783247648 | Product: decode and resample the song audio formats of the corpus | #388 | 2026-12-04 |
+| WP-M2-10 | [#394](https://github.com/naturelle137/UltraStar-nova/issues/394) | 6783248654 | Measure KPI-02 and the corpus part of KPI-03 with the product | #388, #393, #397 | 2026-12-04 |
+| WP-M2-11 | [#395](https://github.com/naturelle137/UltraStar-nova/issues/395) | 6783249857 | Product: choose microphone and output device in the settings | #388 | 2026-12-04 |
+| WP-M2-12 | [#396](https://github.com/naturelle137/UltraStar-nova/issues/396) | 6783250850 | Product: score with scoring rules v0 in place of naive-0 | #388 | 2026-12-04 |
+| WP-M2-13 | [#397](https://github.com/naturelle137/UltraStar-nova/issues/397) | 6783251823 | Product: persistent library with rescan and audio-only entries, passing KPI-03 | #388 | 2026-12-04 |
+| WP-M2-14 | [#385](https://github.com/naturelle137/UltraStar-nova/issues/385) | 6783013995 | Product: song covers in the song list (UID-S3, DR-N25) | — | existing issue |
+| WP-M2-15 | [#398](https://github.com/naturelle137/UltraStar-nova/issues/398) | 6783252854 | Product: sing, see the result and continue with the next song from the list, passing KPI-15 | #388, #396 | 2026-12-04 |
+| WP-M2-16 | [#399](https://github.com/naturelle137/UltraStar-nova/issues/399) | 6783253870 | Measure TL-K2.P on DS-GATE-C songs | #388, #391, #393, #398 | 2026-12-04 |
+| WP-M2-17 | [#386](https://github.com/naturelle137/UltraStar-nova/issues/386) | 6783014257 | Product: German and English catalogues complete and checked in the gate (DR-N28, ML-C22, KPI-09) | — | existing issue |
+| WP-M2-18 | [#401](https://github.com/naturelle137/UltraStar-nova/issues/401) | 6783254964 | Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product | #388, #397 | 2026-12-04 |
+| WP-M2-19 | [#402](https://github.com/naturelle137/UltraStar-nova/issues/402) | 6783256125 | Create the DS-REC-R v1 recordings on DS-GATE-C songs | #388, #63, #64 | 2026-12-04 |
