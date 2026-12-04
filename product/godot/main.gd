@@ -255,7 +255,7 @@ func _refresh() -> void:
 		result_label.text = String()
 	else:
 		var r: Dictionary = JSON.parse_string(sc)
-		result_label.text = tr(KEY_RESULT) % [r["points"], r["pitch_percent"], r["timing_percent"], r["rule"]]
+		result_label.text = tr(KEY_RESULT) % [r["points"], r["note_points"], r["line_bonus"], r["pitch_percent"], r["rules"], r["rule"]]
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	for n in [title_label, screen_label, hint_label, clock_label]:

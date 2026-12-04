@@ -199,7 +199,7 @@ def test_sync_song_plays_end_to_end_and_tl_k7_first_value(tmp_path):
     st = send(p, cmd="state")["state"]
     # the song ended: the result screen follows (no microphone: nothing sung, no points)
     assert st["screen"] == "result" and st["song"]["notes"] == 10 and st["song_error"] is None
-    assert st["score"]["rule"] == "naive-0" and st["score"]["points"] == 0
+    assert st["score"]["rule"] == "0" and st["score"]["points"] == 0
     assert st["clock_ms"] >= markers["markers"][-1]["time_s"] * 1000  # played to the end
     assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
     assert "ERROR" not in p.stderr.read()
@@ -300,7 +300,7 @@ def test_injected_syn_performance_gives_live_pitch_frames_and_tl_k4s_first_value
 
 def test_playable_loop_end_to_end_orders_perfect_detuned_silence(tmp_path):
     """WP-M1-57 / DR-TV04 (ML-E5): headless start -> load the song -> inject a DS-SYN WAV as the
-    microphone -> sing to the end -> result screen with the naive score -> quit. Deterministic."""
+    microphone -> sing to the end -> result screen with the rules v0 score -> quit. Deterministic."""
     fixtures.write_audio_set(tmp_path)
     (tmp_path / "mic-song.txt").write_text(MIC_SONG)
     model = fixtures.load_model(tmp_path / "mic-song.txt")
@@ -314,9 +314,9 @@ def test_playable_loop_end_to_end_orders_perfect_detuned_silence(tmp_path):
         _, _, err, scores[name] = mic_run(tmp_path, name, w["wav"], name=name)
         assert "ERROR" not in err
     again = mic_run(tmp_path, "again", wavs["perfect"]["wav"])[3]
-    print("naive-0 scores:", scores)
+    print("rules v0 scores:", scores)
     assert again == scores["perfect"], "same input, same score"
-    assert all(s["rule"] == "naive-0" for s in scores.values())
+    assert all((s["rules"], s["rule"]) == ("usn.scoring-rules/0", "0") for s in scores.values())
     assert scores["perfect"]["points"] > scores["detuned"]["points"] > scores["silence"]["points"] == 0, scores
 
 

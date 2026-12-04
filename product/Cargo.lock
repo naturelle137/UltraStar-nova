@@ -1325,6 +1325,7 @@ dependencies = [
  "usn-pitch",
  "usn-presenttrace",
  "usn-readiness",
+ "usn-scoring",
  "usn-session",
  "usn-settings",
  "usn-songmodel",

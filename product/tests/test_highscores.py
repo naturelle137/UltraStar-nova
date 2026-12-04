@@ -6,6 +6,7 @@ Headless runs of the real app with a generated DS-SYN song and performance as th
 each test has its own config directory. No corpus, media or real lyrics.
 """
 
+import hashlib
 import json
 import subprocess
 import time
@@ -95,7 +96,33 @@ def test_sung_song_adds_an_entry_that_survives_a_restart(tmp_path, song):
     finish(p, log)
     stored = json.loads((tmp_path / "cfg" / "highscores.json").read_text())
     assert stored["schema"] == "usn.highscores/0" and len(stored["entries"]) == 1
-    assert stored["entries"][0]["rule_version"] == "naive-0"
+    assert stored["entries"][0]["rule_version"] == "0"
+
+
+def test_naive_0_entries_are_not_listed_and_not_lost(tmp_path, song):
+    """A store written by the former product rule `naive-0` stays; its entries never rank
+    against rules v0 scores."""
+    cfg = tmp_path / "cfg"
+    cfg.mkdir()
+    old = {
+        "performance_id": "old-1",
+        "song_hash": hashlib.sha256(song["txt"].read_bytes()).hexdigest(),
+        "player": "OLD",
+        "score": 10000,
+        "rule_version": "naive-0",
+        "excluded_share": 0,
+        "timestamp": 1,
+    }
+    (cfg / "highscores.json").write_text(json.dumps({"schema": "usn.highscores/0", "entries": [old]}))
+    p, log = run(tmp_path, *flags(song))
+    assert state(p)["highscores"]["top"] == []
+    st = sing(p)
+    assert st["highscores"]["notice"] is None and st["highscores"]["entry"]["rank"] == 1
+    assert turn_to(p, "A")["ok"] and turn_to(p, "done")["ok"]
+    assert [e["name"] for e in state(p)["highscores"]["top"]] == ["A"]
+    finish(p, log)
+    stored = json.loads((cfg / "highscores.json").read_text())["entries"]
+    assert old in stored and [e["rule_version"] for e in stored] == ["naive-0", "0"]
 
 
 def test_nothing_sung_asks_for_no_name_and_writes_nothing(tmp_path, song):
