@@ -157,7 +157,18 @@ The counted runs share one set of definition, model file, song and transcript ha
 
 Without ballast the 1-thread kernel runs at dev-PC speed (compare §3 (d)); in RC-SIM-CAL its ratio is informative only, c uses `inference_wall_s`.
 
-## 7. Remaining work and reproduction
+## 7. Session 4: credit runs for ML-C19 L2
+
+### Counting rules (committed before the first run of session 4)
+
+- Purpose: judged evidence with KPI-11 v3 (metrics.md 0.8) on `main` before the run (GOV-RV2); session 3 ran before that version reached `main`. Tool code and definitions equal `main` at 95109c9.
+- Attempts run one after another on the host (M1-R2) under the host-wide RC-SIM lock. An attempt starts after a 20 s sample of host CPU use below 8 % with the lock free (admission only). No process of another job or of the desktop is changed.
+- Order: first `usn-rcsim check --kpi11 a,d` (at most 5 attempts), then `usn-rcsim bcal --version v0.1` (at most 12 attempts). No attempt starts after 2026-12-04 23:00 CET. Every attempt is listed.
+- Counted `check`: the first attempt whose (d) runs are all valid with unscoped reference time <= 2.3 s and whose (a) runs are valid (OOM sub-check: hygiene recorded, not required). (a): all sub-checks pass. (d): judged against F.
+- Counted B-CAL: the first 5 attempts in start order with a valid record (scope report, no violation, host hygiene ok) and exit 0. CV, judged timings, shared hashes and (a) in these runs as in §1.
+- Decision rule: ML-C19 L2 is proposed only if (a), (b) and (d) all pass in session 4.
+
+## 8. Remaining work and reproduction
 
 1. WP-M1-27: ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5, from §3 and §6.
 2. The ballast mechanism for multi-threaded product loads (R-19): until fixed, RC-SIM times of such loads under ballast are not decision-grade.
