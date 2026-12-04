@@ -218,6 +218,14 @@ impl UsnApp {
                 p
             });
             self.start_capture();
+            // a song from the list is not sung into a microphone that cannot be opened
+            if self.mic.is_some() && self.capture.is_none() {
+                let fx = self.app.sing_failed("mic-unavailable");
+                if !fx.is_empty() {
+                    self.emit(Event::Readiness { state: "songs.mic-unavailable".into() });
+                    self.run_effects(fx);
+                }
+            }
         }
     }
 
@@ -1182,20 +1190,16 @@ impl UsnApp {
             }
             if pb.ended() && self.app.playing() {
                 self.emit(Event::Readiness { state: "song.end".into() });
-                let from_list = self.app.from_list;
-                let duet = self.song.as_ref().is_some_and(|l| l.song.voice_count > 1);
-                let fx = if from_list && duet { self.app.finish_for_result() } else { self.app.song_ended() };
+                let fx = self.app.song_ended();
                 self.run_effects(fx);
-                if !from_list || duet {
-                    let song = self.song.as_ref().map(|l| &l.song);
-                    // a model the rules reject scores nothing (and so never enters a highscore)
-                    let result = song.map(|s| s.score(&self.performance)).transpose().unwrap_or_else(|e| {
-                        godot_error!("usn: score: {e}");
-                        None
-                    });
-                    let fx = self.app.show_result(result.unwrap_or_default(), song.map(|s| s.key.as_str()));
-                    self.run_effects(fx);
-                }
+                let song = self.song.as_ref().map(|l| &l.song);
+                // a model the rules reject scores nothing (and so never enters a highscore)
+                let result = song.map(|s| s.score(&self.performance)).transpose().unwrap_or_else(|e| {
+                    godot_error!("usn: score: {e}");
+                    None
+                });
+                let fx = self.app.show_result(result.unwrap_or_default(), song.map(|s| s.key.as_str()));
+                self.run_effects(fx);
             }
         }
         if let Some(t) = self.last_input_ms.take() {

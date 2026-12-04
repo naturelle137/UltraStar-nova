@@ -65,9 +65,9 @@ def test_each_format_plays_to_the_end_with_a_valid_trace(tmp_path, title, audio,
     st = wait_screen(p, "play")
     assert abs(st["song"]["audio_frames"] - SECONDS * RATE) <= BUFFER, st["song"]
     assert st["song"]["audio_bytes"] == st["song"]["audio_frames"] * 2 * 4
-    back = wait_screen(p, "songs")  # a chosen song returns to the list at its end
-    assert back["session"] == "RESULT" and back["load_error"] is None
-    assert back["clock_ms"] >= SECONDS * 1000  # played to the end
+    ended = wait_screen(p, "result")
+    assert ended["session"] == "RESULT" and ended["load_error"] is None
+    assert ended["clock_ms"] >= SECONDS * 1000  # played to the end
     quit_clean(p)
     assert presentcontract.validate(trace.read_text()) == []
     events, errors = eventlog.read(log.read_text())
