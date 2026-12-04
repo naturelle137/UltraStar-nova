@@ -3,7 +3,8 @@
 # Neon focus list (UID-L2, UID-L3, UID-F2): entries are dark-filled rounded boxes; the focused
 # entry carries a turquoise outline, outer glow and a four-point spark. Outline, thick stroke
 # and spark make focus visible without colour alone. A blocked entry (not ready, DR-IF03) is
-# dimmed and carries a struck ring at its right end. Drawn in code, no imported art.
+# dimmed and carries a struck ring at its right end. A list with `covers` shows one in front of
+# each entry (null: placeholder, UID-S3). Drawn in code, no imported art.
 class_name FocusList
 extends Control
 
@@ -22,10 +23,15 @@ var gap := GAP
 var min_width := 520.0
 var blocked := PackedByteArray()
 var suffixes := PackedStringArray()
+var covers: Array = []  # one Texture2D or null per entry; empty for a list without covers
 var glow := Komet.Glow.FULL:
 	set(v):
 		glow = v
 		queue_redraw()
+
+
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func set_entries(texts: PackedStringArray, focused: int) -> void:
@@ -43,9 +49,14 @@ func is_blocked(i: int) -> bool:
 	return i < blocked.size() and blocked[i] == 1
 
 
+# Width taken by the cover in front of an entry.
+func cover_room() -> float:
+	return 0.0 if covers.is_empty() else row_height - 4.0 + PAD
+
+
 func text_room(i: int) -> float:
 	var mark := 2.0 * MARK_R + PAD if is_blocked(i) else 0.0
-	return maxf(size.x, custom_minimum_size.x) - 2.0 * PAD - 2.0 * SPARK_R - PAD - mark
+	return maxf(size.x, custom_minimum_size.x) - 2.0 * PAD - 2.0 * SPARK_R - PAD - mark - cover_room()
 
 
 # Largest font size (<= MAX_FONT) at which the entry fits its box; MIN_FONT if none does.
@@ -81,6 +92,9 @@ func _draw() -> void:
 		if focused:
 			_spark(Vector2(x + SPARK_R, r.position.y + r.size.y * 0.5))
 		x += 2.0 * SPARK_R + PAD
+		if i < covers.size():
+			CoverView.paint(self, Rect2(x, r.position.y + 2.0, r.size.y - 4.0, r.size.y - 4.0), covers[i])
+			x += cover_room()
 		var color := Komet.TEXT_FOCUS if focused else Komet.TEXT
 		if is_blocked(i):
 			_blocked_mark(Vector2(r.end.x - PAD - MARK_R, r.position.y + r.size.y * 0.5))

@@ -6,7 +6,7 @@ use crate::Entry;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const MAGIC: &str = "usn-library-index/1";
+const MAGIC: &str = "usn-library-index/2";
 
 fn file_for(dir: &Path, root: &Path) -> PathBuf {
     let mut h: u64 = 0xcbf29ce484222325; // FNV-1a over the root path
@@ -67,12 +67,13 @@ pub fn save(dir: &Path, root: &Path, entries: &[Entry]) -> Result<(), String> {
     let mut text = format!("{MAGIC}\t{}\n", esc(&root.to_string_lossy()));
     for e in entries {
         text += &format!(
-            "{}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{}\t{}\n",
             esc(&e.path),
             u8::from(e.valid),
             esc(&e.reasons.join(",")),
             esc(&e.artist),
-            esc(&e.title)
+            esc(&e.title),
+            esc(&e.cover)
         );
     }
     let target = file_for(dir, root);
@@ -91,13 +92,14 @@ pub fn load(dir: &Path, root: &Path) -> Option<Vec<Entry>> {
     lines
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            let [path, valid, reasons, artist, title] = f.as_slice() else { return None };
+            let [path, valid, reasons, artist, title, cover] = f.as_slice() else { return None };
             Some(Entry {
                 path: unesc(path),
                 valid: *valid == "1",
                 reasons: unesc(reasons).split(',').filter(|r| !r.is_empty()).map(str::to_string).collect(),
                 artist: unesc(artist),
                 title: unesc(title),
+                cover: unesc(cover),
             })
         })
         .collect()

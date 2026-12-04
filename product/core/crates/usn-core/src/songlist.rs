@@ -93,8 +93,16 @@ fn is_ready(v: &View) -> bool {
     v.state == State::ClassicValid
 }
 
-/// Scanned songs with the time each appeared in the library.
-type Scanned = Result<Vec<(Entry, Option<i64>)>, String>;
+/// A scanned song with what the worker thread looked up on disk.
+struct Found {
+    entry: Entry,
+    /// Time the song appeared in the library.
+    added: Option<i64>,
+    /// Cover file to show; `None` shows the placeholder.
+    cover: Option<String>,
+}
+
+type Scanned = Result<Vec<Found>, String>;
 
 /// When the song folder appeared on this disk (creation time, else last change), in ns.
 fn added(dir: &Path) -> Option<i64> {
@@ -110,6 +118,8 @@ pub struct SongList {
     entries: Vec<Entry>,
     /// Path -> index into `entries`.
     rows: HashMap<String, usize>,
+    /// Path -> cover file, for the songs that have one.
+    covers: HashMap<String, String>,
     browse: Option<Browse>,
     field: Field,
     query: String,
@@ -117,6 +127,8 @@ pub struct SongList {
     keyboard: Option<usize>,
     /// Path of the not-ready song the player just chose: its reason is on show.
     refused: Option<String>,
+    /// Number of scans started: the view drops what it cached for an earlier one.
+    scan: u64,
 }
 
 impl Default for SongList {
@@ -126,11 +138,13 @@ impl Default for SongList {
             rx: None,
             entries: Vec::new(),
             rows: HashMap::new(),
+            covers: HashMap::new(),
             browse: None,
             field: Field::Artist,
             query: String::new(),
             keyboard: None,
             refused: None,
+            scan: 0,
         }
     }
 }
@@ -163,17 +177,24 @@ impl SongList {
             std::thread::sleep(delay);
             let root = Path::new(&root);
             let scanned = usn_library::scan(root).map(|es| {
-                es.into_iter().map(|e| { let t = added(&root.join(&e.path)); (e, t) }).collect()
+                es.into_iter()
+                    .map(|entry| Found {
+                        added: added(&root.join(&entry.path)),
+                        cover: usn_library::cover_file(&root, &entry).and_then(|p| p.into_os_string().into_string().ok()),
+                        entry,
+                    })
+                    .collect()
             });
             let _ = tx.send(scanned);
         });
         self.rx = Some(rx);
+        self.scan += 1;
         self.status = Status::Scanning;
     }
 
     /// Abandon a running scan and forget the list.
     pub fn cancel(&mut self) {
-        *self = Self { field: self.field, ..Self::default() };
+        *self = Self { field: self.field, scan: self.scan, ..Self::default() };
     }
 
     /// Take a finished scan, if any; returns the readiness state id when the status changed.
@@ -199,23 +220,24 @@ impl SongList {
         })
     }
 
-    fn show(&mut self, scanned: Vec<(Entry, Option<i64>)>) {
+    fn show(&mut self, scanned: Vec<Found>) {
         // Browse sorts stably by one field: feed it in title order so equal keys fall back to title.
-        let mut by_title: Vec<&(Entry, Option<i64>)> = scanned.iter().collect();
-        by_title.sort_by_cached_key(|(e, _)| usn_browse::fold::fold(&e.title));
+        let mut by_title: Vec<&Found> = scanned.iter().collect();
+        by_title.sort_by_cached_key(|f| usn_browse::fold::fold(&f.entry.title));
         let list = by_title
             .into_iter()
-            .map(|(e, added)| usn_browse::Entry {
-                path: e.path.clone(),
-                title: nonempty(&e.title),
-                artist: nonempty(&e.artist),
+            .map(|f| usn_browse::Entry {
+                path: f.entry.path.clone(),
+                title: nonempty(&f.entry.title),
+                artist: nonempty(&f.entry.artist),
                 year: None,
                 language: None,
-                added: *added,
+                added: f.added,
             })
             .collect();
         self.browse = Browse::new(list, self.field, newest_first(self.field), PAGE).ok();
-        self.entries = scanned.into_iter().map(|(e, _)| e).collect();
+        self.covers = scanned.iter().filter_map(|f| Some((f.entry.path.clone(), f.cover.clone()?))).collect();
+        self.entries = scanned.into_iter().map(|f| f.entry).collect();
         self.rows = self.entries.iter().enumerate().map(|(i, e)| (e.path.clone(), i)).collect();
     }
 
@@ -405,7 +427,7 @@ impl SongList {
             for (i, p) in view.iter().enumerate().skip(first).take(PAGE) {
                 let Some(e) = self.entry(p) else { continue };
                 rows.push(json!({
-                    "path": e.path, "artist": e.artist, "title": e.title,
+                    "path": e.path, "artist": e.artist, "title": e.title, "cover": self.covers.get(&e.path),
                     "valid": is_ready(&readiness(e)), "reason": Self::reason(e), "focus": Some(i) == focus,
                 }));
             }
@@ -419,6 +441,7 @@ impl SongList {
         });
         json!({
             "status": self.status.id(),
+            "scan": self.scan,
             "reason": if let Status::Failed(r) = self.status { Some(r) } else { None },
             "sort": self.order(),
             "query": self.query,
@@ -492,6 +515,30 @@ mod tests {
         l.toggle_sort(); // title order; selection stays on s3
         assert_eq!(paths(&l), ["s3", "s2", "s1"]);
         assert_eq!(l.to_json(None)["focus"], 0);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn rows_carry_the_cover_file_inside_the_song_folder() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-f", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let cases = [("s1", "c.png"), ("s2", "gone.png"), ("s3", "../s1/c.png"), ("s4", ""), ("s5", "e.png"), ("s6", ".")];
+        for (d, cover) in cases {
+            song(&dir, d, d, "T", true);
+            let txt = dir.join(d).join("a.txt");
+            let text = fs::read_to_string(&txt).unwrap();
+            fs::write(&txt, format!("#COVER:{cover}\n{text}")).unwrap();
+        }
+        fs::write(dir.join("s1/c.png"), b"x").unwrap();
+        fs::write(dir.join("s5/e.png"), b"").unwrap();
+        let mut l = SongList::default();
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        let j = l.to_json(None);
+        let rows = j["rows"].as_array().unwrap();
+        assert_eq!(rows[0]["cover"].as_str(), dir.join("s1/c.png").to_str());
+        assert!(rows[1..].iter().all(|r| r["cover"].is_null()), "{rows:?}");
+        assert!(rows.iter().all(|r| r["valid"] == true), "a cover never changes readiness");
         fs::remove_dir_all(&dir).unwrap();
     }
 

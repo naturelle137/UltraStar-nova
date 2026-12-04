@@ -26,6 +26,8 @@ pub struct Entry {
     pub reasons: Vec<String>,
     pub artist: String,
     pub title: String,
+    /// `#COVER` as written (relative to the song folder); empty when absent.
+    pub cover: String,
 }
 
 fn lib_fatal(code: &str) -> bool {
@@ -73,6 +75,21 @@ fn inside(dir: &Path, name: &str) -> Option<PathBuf> {
     rel.components().all(|c| matches!(c, Component::Normal(_))).then(|| dir.join(rel))
 }
 
+/// Largest cover file offered for display.
+pub const COVER_MAX_BYTES: u64 = 16 << 20;
+
+/// The cover image of a scanned song: `#COVER` resolved inside the song folder, if it is a
+/// readable, non-empty regular file of at most `COVER_MAX_BYTES`. Says nothing about whether the
+/// content decodes; a cover never changes the verdict of a song.
+pub fn cover_file(root: &Path, e: &Entry) -> Option<PathBuf> {
+    if e.cover.is_empty() {
+        return None;
+    }
+    let p = inside(&root.join(&e.path), &e.cover)?;
+    let m = fs::metadata(&p).ok()?;
+    (m.is_file() && !platform::no_read_bits(&m) && (1..=COVER_MAX_BYTES).contains(&m.len())).then_some(p)
+}
+
 /// Reason for a referenced file that must exist (`audio`) or may be absent.
 enum Probe {
     Ok,
@@ -100,7 +117,7 @@ fn push(reasons: &mut Vec<String>, code: &str) {
 }
 
 fn evaluate(dir: &Path, path: String, txt_name: &str, names: &[(String, bool)]) -> Entry {
-    let mut e = Entry { path, valid: true, reasons: Vec::new(), artist: String::new(), title: String::new() };
+    let mut e = Entry { path, valid: true, reasons: Vec::new(), artist: String::new(), title: String::new(), cover: String::new() };
     let txt_path = dir.join(txt_name);
     let data = if link_loop(&txt_path) {
         push(&mut e.reasons, "LIB-SYMLINK-LOOP");
@@ -124,6 +141,7 @@ fn evaluate(dir: &Path, path: String, txt_name: &str, names: &[(String, bool)]) 
     }
     e.artist = info.artist.clone();
     e.title = info.title.clone();
+    e.cover = info.cover.clone();
     if !info.audio.is_empty() {
         match probe(dir, &info.audio) {
             Probe::Ok => {}
