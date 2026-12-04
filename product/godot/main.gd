@@ -26,6 +26,7 @@ const LOAD_ERROR_KEYS := {
 	"audio-format-unsupported": "SONG_ERR_AUDIO_FORMAT", "audio-truncated": "SONG_ERR_AUDIO_TRUNCATED",
 	"audio-too-long": "SONG_ERR_AUDIO_TOO_LONG",
 	"model-invalid": "SONG_ERR_MODEL_INVALID", "voice-unsupported": "SONG_ERR_VOICE_UNSUPPORTED",
+	"mic-unavailable": "SONG_ERR_MIC",
 }
 const CalibrationScene := preload("res://settings/calibration.tscn")
 const PauseScene := preload("res://play/pause_menu.tscn")

@@ -164,7 +164,7 @@ def test_unreadable_song_shows_its_error_and_stays_on_the_list(tmp_path):
     assert any(e["kind"] == "readiness" and e["state"] == "songs.load-failed" for e in events)
 
 
-def test_song_end_returns_to_the_list(tmp_path):
+def test_song_end_shows_the_result_which_leads_back_to_the_list(tmp_path):
     root, _ = lib(tmp_path, 3)
     trace = tmp_path / "trace.jsonl"
     p, _ = start(tmp_path, f"--usn-present-trace={trace}")
@@ -172,16 +172,11 @@ def test_song_end_returns_to_the_list(tmp_path):
     open_songs(p)
     wait_ready(p)
     assert send(p, cmd="select")["ok"]
-    deadline = time.time() + 60
-    seen_play = False
-    while True:
-        st = send(p, cmd="state")["state"]
-        seen_play |= st["screen"] == "play"
-        if seen_play and st["screen"] == "songs":
-            break
-        assert time.time() < deadline, "song did not end"
-        time.sleep(0.1)
-    assert st["songs"]["focus"] == 0 and not st["playing"] and st["song"] is None
+    st = wait_screen(p, "result")  # no microphone: nothing sung, no points
+    assert not st["playing"] and st["score"]["points"] == 0 and st["focus"] == "back"
+    assert send(p, cmd="select")["ok"]
+    st = send(p, cmd="state")["state"]
+    assert (st["screen"], st["songs"]["focus"], st["song"]) == ("songs", 0, None)
     quit_clean(p)
     assert presentcontract.validate(trace.read_text()) == []  # same trace schema as --usn-song
 
