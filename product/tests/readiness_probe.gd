@@ -109,6 +109,11 @@ func _run() -> void:
 	await _button(JOY_BUTTON_A)
 	out.picked = _view()
 	await _shot("3_ready_chosen")
+	deadline = Time.get_ticks_msec() + 30000
+	while main.app.screen() != "play" and Time.get_ticks_msec() < deadline:
+		await process_frame
+	main.app.input("abort", "")  # leave the chosen song: back on the list
+	await _frames(3)
 	# the tightest layout: a full page, the search field and the reason of a refused song
 	main.app.input("type", "q")
 	await _frames(3)

@@ -89,6 +89,9 @@ msgstr "The song is not valid."
 msgid "SONG_ERR_VOICE_UNSUPPORTED"
 msgstr "The duet has neither P1 nor P2."
 
+msgid "SONG_ERR_MIC"
+msgstr "The microphone is not available. Connect it and choose the song again."
+
 msgid "SCREEN_SONGS"
 msgstr "Songs"
 

@@ -90,6 +90,9 @@ msgstr "Der Song ist ungültig."
 msgid "SONG_ERR_VOICE_UNSUPPORTED"
 msgstr "Das Duett hat weder P1 noch P2."
 
+msgid "SONG_ERR_MIC"
+msgstr "Das Mikrofon ist nicht verfügbar. Bitte anschließen und den Song erneut wählen."
+
 msgid "SCREEN_SONGS"
 msgstr "Songs"
 

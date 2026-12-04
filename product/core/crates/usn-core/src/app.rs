@@ -110,11 +110,12 @@ pub struct App {
     pub chosen: Option<Chosen>,
     /// A chosen song is being loaded by the host.
     pub loading: bool,
-    /// The play screen shows the song chosen in the list; abort and song end return to it.
+    /// The song sung comes from the list: abort and leaving its result return there.
     pub from_list: bool,
     /// Which of `P1`, `P2` the loaded duet offers on the voice screen.
     pub voices: [bool; 2],
-    /// Code why the chosen song could not be loaded (the view shows its catalogue text).
+    /// Code why the chosen song could not be loaded or sung (the view shows its catalogue text;
+    /// cancel dismisses it).
     pub load_error: Option<String>,
     /// Score of the song just sung (result screen).
     pub score: Option<Score>,
@@ -291,19 +292,27 @@ impl App {
         self.sing(Sing::Abort, fx);
     }
 
-    /// Back from the play screen to the song list, focus kept.
+    /// Back from the play or result screen to the song list, focus kept.
     fn leave_song(&mut self, fx: &mut Vec<Effect>) {
         self.from_list = false;
         fx.push(Effect::SongLeft);
         self.goto(Screen::Songs, fx);
     }
 
-    /// The song reached its end: stop the audio; a song from the list returns to the list,
-    /// otherwise the play screen stays.
+    /// The song reached its end: stop the audio. The host scores it and calls [`App::show_result`].
     pub fn song_ended(&mut self) -> Vec<Effect> {
         let mut fx = Vec::new();
         self.sing(Sing::Finish, &mut fx);
+        fx
+    }
+
+    /// The song chosen in the list cannot be sung: back to the list, which shows `code`.
+    pub fn sing_failed(&mut self, code: &str) -> Vec<Effect> {
+        let mut fx = Vec::new();
         if self.from_list {
+            self.stop(&mut fx);
+            self.chosen = None;
+            self.load_error = Some(code.to_string());
             self.leave_song(&mut fx);
         }
         fx
@@ -331,12 +340,6 @@ impl App {
         let mut fx = Vec::new();
         self.voices = voices;
         self.goto(Screen::Voice, &mut fx);
-        fx
-    }
-
-    pub fn finish_for_result(&mut self) -> Vec<Effect> {
-        let mut fx = Vec::new();
-        self.sing(Sing::Finish, &mut fx);
         fx
     }
 
@@ -413,6 +416,7 @@ impl App {
             self.songs.dismiss();
         }
         let moved = match cmd {
+            Command::Abort if self.load_error.is_some() => self.load_error.take().is_some(),
             Command::Navigate(d) if self.songs.keyboard_open() => self.songs.keyboard_move(*d),
             Command::Select if self.songs.keyboard_open() => self.songs.keyboard_press(),
             Command::Abort if self.songs.back() => true,
@@ -433,6 +437,7 @@ impl App {
                         self.loading = true;
                         self.load_error = None;
                         self.session = None;
+                        self.score = None;
                         fx.push(Effect::SongPicked { id: c.id.clone(), rep: self.rep });
                         self.chosen = Some(c);
                         Reply::Ok
@@ -891,9 +896,23 @@ mod tests {
         let back = vec![Effect::StopAudio, Effect::SongLeft, Effect::ScreenChanged(Screen::Songs)];
         assert_eq!(run(&mut a, &[Command::Abort]), back);
         assert!(!a.playing() && a.songs.status() == &crate::songlist::Status::Ready);
+        // song end: result, whose only item and cancel lead back to the list; again and again
+        for leave in [Command::Select, Command::Abort] {
+            assert_eq!(a.dispatch(Command::Select).0, Reply::Ok);
+            assert!(a.score.is_none(), "the former score is gone");
+            a.song_loaded();
+            assert_eq!(a.song_ended(), vec![Effect::StopAudio]);
+            assert_eq!(a.show_result(Score::default(), None), vec![Effect::ScreenChanged(Screen::Result)]);
+            assert_eq!(run(&mut a, &[leave]), vec![Effect::SongLeft, Effect::ScreenChanged(Screen::Songs)]);
+            assert!(!a.from_list);
+        }
+        // the song cannot be sung: back on the list with the code, which cancel dismisses
         a.dispatch(Command::Select);
         a.song_loaded();
-        assert_eq!(a.song_ended(), back);
+        assert_eq!(a.sing_failed("mic-unavailable"), back);
+        assert_eq!((a.screen, a.load_error.as_deref()), (Screen::Songs, Some("mic-unavailable")));
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![]);
+        assert_eq!((a.screen, a.load_error.as_deref()), (Screen::Songs, None));
         assert_eq!(a.dispatch(Command::Page(Dir::Down)).0, Reply::Ok);
         // cancel closes the keyboard, then clears the search, then leaves the list
         run(&mut a, &[Command::Search(Search::Keyboard), Command::Select]); // types "a"

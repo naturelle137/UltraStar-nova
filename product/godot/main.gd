@@ -22,6 +22,7 @@ const LOAD_ERROR_KEYS := {
 	"song-unreadable": "SONG_ERR_UNREADABLE", "audio-unreadable": "SONG_ERR_AUDIO_UNREADABLE",
 	"audio-not-wav": "SONG_ERR_AUDIO_NOT_WAV", "audio-format-unsupported": "SONG_ERR_AUDIO_FORMAT",
 	"model-invalid": "SONG_ERR_MODEL_INVALID", "voice-unsupported": "SONG_ERR_VOICE_UNSUPPORTED",
+	"mic-unavailable": "SONG_ERR_MIC",
 }
 const CalibrationScene := preload("res://settings/calibration.tscn")
 const PauseScene := preload("res://play/pause_menu.tscn")
