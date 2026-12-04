@@ -7,7 +7,7 @@ source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04)
 
 # Milestone 2 – WP → GitHub issue map
 
-Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package` except the existing issues of WP-M2-14/17; none carries `hq:hold` (M2-R2, backlog `issue_kind` there). Blocked-by links follow depends_on; the issues created 2026-12-04 are also blocked by the plan issue #388. Links to closed issues do not block.
+Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package`; none carries `hq:hold` (M2-R2, backlog `issue_kind` there). Blocked-by links follow depends_on; the issues created 2026-12-04 are also blocked by the plan issue #388. Links to closed issues do not block.
 
 | WP | Issue | REST id | Title | Blocked by | Created |
 |---|---|---|---|---|---|

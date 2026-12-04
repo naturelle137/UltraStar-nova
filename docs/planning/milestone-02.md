@@ -147,7 +147,7 @@ depends_on:
 dor: ready
 host_execution: none
 corpus: none
-notes: KPI-06 evidence with the product: WP-M2-18.
+notes: 'KPI-06 evidence with the product: WP-M2-18.'
 ```
 
 #### WP-M2-03 Implement the frozen offline reference tracker for DS-REC-R
@@ -298,10 +298,10 @@ deliverables:
 - 'tools/src/usn/productrun.py (new): drives the product through the control interface on AT-02 (song list or --usn-song, --usn-present-trace, --usn-event-log), records the sink monitor, and computes TL-K7 (marker onsets vs present trace via usn.presentcontract), KPI-01.RTL software path and KPI-01.FB per the metrics.md procedures; records only under USN_WORK_DIR'
 - 'product events or flags the metrics need and the product does not yet emit (pitch-indicator presentation for KPI-01.FB, capture timestamps) in product/core/crates/usn-core and usn-gdext; tools/README.md rows'
 acceptance:
-- Known-answer tests on synthetic captures: inserted gap, sample discontinuity, shifted marker and delayed tone are each recovered within a stated tolerance; a clean capture yields zero events
+- 'Known-answer tests on synthetic captures: inserted gap, sample discontinuity, shifted marker and delayed tone are each recovered within a stated tolerance; a clean capture yields zero events'
 - One host smoke run on the DS-FIX sync song produces a report with every quantity of TL-K5, TL-K7 and KPI-01 (software path) or the stated reason it is missing (log in the PR)
 - Reports are lyric-free and path-free; no value is presented as threshold evidence
-validation: Unit tests (VM-01) plus host smoke log (M1-R2: PipeWire on the host).
+validation: 'Unit tests (VM-01) plus host smoke log (M1-R2: PipeWire on the host).'
 depends_on: []
 dor: ready
 host_execution: host PipeWire (not inside usn-dev); no threshold evidence
