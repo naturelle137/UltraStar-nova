@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
 //! `usn-library`: reads one JSON request on stdin, writes one JSON response on stdout (adapter
-//! contract of tests/conformance/library/README.md). Ops: `scan`, `rescan` (both rebuild the
-//! persisted index of `root`) and `search`. The index lives in `$USN_INDEX_DIR`, else
+//! contract of tests/conformance/library/README.md). Ops: `scan` (rebuilds the persisted index of
+//! `root`), `rescan` (updates it) and `search`. The index lives in `$USN_INDEX_DIR`, else
 //! `$USN_WORK_DIR/usn-library-index`. Exit 0 on success, 2 on a bad request or I/O failure.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use usn_library::{index, json::{parse_object, quote}, scan, search::search};
+use usn_library::{index, json::{parse_object, quote}, rescan, search::search};
 
 fn index_dir() -> Result<PathBuf, String> {
     if let Some(d) = std::env::var_os("USN_INDEX_DIR") {
@@ -28,9 +28,11 @@ fn run() -> Result<String, String> {
     let root = root.canonicalize().map_err(|e| format!("{}: {e}", root.display()))?;
     let dir = index_dir()?;
     match get("op").ok_or("missing op")? {
-        "scan" | "rescan" => {
-            let entries = scan(&root)?;
-            index::save(&dir, &root, &entries)?;
+        op @ ("scan" | "rescan") => {
+            let previous = (op == "rescan").then(|| index::load(&dir, &root)).flatten();
+            let (library, _) = rescan(&root, previous.as_ref())?;
+            index::save(&dir, &root, &library)?;
+            let entries = library.songs;
             let rows: Vec<String> = entries
                 .iter()
                 .map(|e| {
@@ -49,11 +51,12 @@ fn run() -> Result<String, String> {
             let entries = match index::load(&dir, &root) {
                 Some(e) => e,
                 None => {
-                    let e = scan(&root)?;
+                    let (e, _) = rescan(&root, None)?;
                     index::save(&dir, &root, &e)?;
                     e
                 }
-            };
+            }
+            .songs;
             let ids: Vec<String> = search(&entries, get("query").ok_or("missing query")?).iter().map(|i| quote(i)).collect();
             Ok(format!("{{\"ids\":[{}]}}", ids.join(",")))
         }

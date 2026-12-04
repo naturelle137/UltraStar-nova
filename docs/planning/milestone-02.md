@@ -42,7 +42,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | M2-J2 | The DS-REC-R tooling feeds the recordings (WP-M2-19), which feed DR-N11 part 2, DR-N22, DR-N23 (AC-P1 rows 3, 4). | [DERIVED DR-N24, DR-N04] |
 | M2-J3 | DR-N30 (readiness draft) and DR-M16 (CI automation feasibility) have no dependency (DR §12, §13) and no stack coupling. | [DERIVED DR-N30, DR-M16] |
 | M2-J4 | The product plays only 16-bit PCM WAV at the device rate, while the corpus audio is MP3, FLAC and M4A (ml-f4-coverage-v1.md §3): no corpus-based AC-P1 row is measurable in the product before WP-M2-09. | [DERIVED KPI-02, AC-P1 rows 1, 2, 5] |
-| M2-J5 | A song chosen in the song list is not scored (WP-M2-15), the library index is not used by the product (WP-M2-13) and the microphone is off unless a flag sets it (WP-M2-11): each blocks a ML-P1 level. | [DERIVED ML-P1, DR-N22, DR-N23, DR-N25, DR-N27] |
+| M2-J5 | A song chosen in the song list is not scored (WP-M2-15) and the microphone is off unless a flag sets it (WP-M2-11): each blocks a ML-P1 level. | [DERIVED ML-P1, DR-N22, DR-N23, DR-N25, DR-N27] |
 
 ### 1.3 Shortfall (named, not filled)
 

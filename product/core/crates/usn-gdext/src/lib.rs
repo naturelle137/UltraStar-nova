@@ -986,6 +986,7 @@ impl UsnApp {
         let dir = arg(&args, "--usn-config-dir").map(PathBuf::from).unwrap_or_else(platform::config_dir);
         let prefs = Prefs::open(&dir);
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
+        self.app.songs.set_index_dir(dir.join("library-index"));
         self.latency_flag = arg(&args, "--usn-mic-latency-ms").is_some();
         self.app.offset_ms = self.mic_latency_s * 1000.0;
         // an injected list replaces the audio system; `--usn-audio=null` alone touches no device
@@ -1048,6 +1049,7 @@ impl UsnApp {
             ("page", "up") => Command::Page(Dir::Up),
             ("page", _) => Command::Page(Dir::Down),
             ("sort", _) => Command::Sort,
+            ("rescan", _) => Command::Rescan,
             ("type", c) => match c.chars().next() {
                 Some(c) => Command::Search(Search::Type(c)),
                 None => return,

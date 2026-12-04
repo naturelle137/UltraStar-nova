@@ -18,6 +18,7 @@ const KEY_ROW_INVALID := "SONG_ROW_INVALID"
 const KEY_POSITION := "SONGS_POSITION"
 const KEY_CHOSEN := "SONGS_CHOSEN"
 const KEY_REFUSED := "SONGS_REFUSED"
+const KEY_RESCANNING := "SONGS_RESCANNING"
 const LIST_WIDTH := 1040.0  # long artist, title and reason stay readable beside the large cover
 
 var glow := Komet.Glow.FULL
@@ -56,6 +57,8 @@ func show_state(d: Dictionary) -> void:
 	var query: String = d["query"]
 	if status == "ready" and d["total"] == 0:
 		message.text = tr(KEY_NO_MATCH)
+	if message.text == "" and d["index_error"] != null:
+		message.text = tr(d["index_error"])
 	message.visible = message.text != ""
 	var keyboard = d["keyboard"]
 	search_box.visible = keyboard != null or query != ""
@@ -79,7 +82,7 @@ func show_state(d: Dictionary) -> void:
 	for i in rows.size():
 		var r: Dictionary = rows[i]
 		var text: String
-		if r["artist"] == "" and r["title"] == "":
+		if r["audio_only"] or (r["artist"] == "" and r["title"] == ""):
 			text = tr(KEY_PATH) % r["path"]
 		else:
 			text = tr(KEY_ROW) % [r["artist"], r["title"]]
@@ -99,13 +102,16 @@ func show_state(d: Dictionary) -> void:
 	var listed: bool = d["total"] > 0
 	var position: String = tr(KEY_POSITION) % [int(d["focus"]) + 1, int(d["total"])] if listed else ""
 	position_label.text = tr(KEY_STATUS) % [position, tr(SORT_KEYS[d["sort"]])] if listed else ""
+	if d["rescanning"]:
+		var scanning: String = tr(KEY_RESCANNING)
+		position_label.text = tr(KEY_STATUS) % [position_label.text, scanning] if listed else scanning
 	var c = d["chosen"]
 	chosen_label.text = tr(KEY_CHOSEN) % (tr(KEY_ROW) % [c["artist"], c["title"]]) if c != null else ""
 	chosen_label.visible = keyboard == null and c != null and refused == null
 	notice_label.visible = refused != null
 	if refused != null:
 		var name: String = tr(KEY_PATH) % refused["path"]
-		if refused["artist"] != "" or refused["title"] != "":
+		if not refused["audio_only"] and (refused["artist"] != "" or refused["title"] != ""):
 			name = tr(KEY_ROW) % [refused["artist"], refused["title"]]
 		notice_label.text = tr(KEY_REFUSED) % [name, tr(refused["reason"])]
 

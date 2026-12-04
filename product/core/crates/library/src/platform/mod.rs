@@ -14,3 +14,16 @@ pub(crate) fn no_read_bits(m: &fs::Metadata) -> bool {
 pub(crate) fn no_read_bits(_: &fs::Metadata) -> bool {
     false
 }
+
+/// State of a file: a different value means the content may have changed.
+#[cfg(unix)]
+pub(crate) fn stamp(m: &fs::Metadata) -> String {
+    use std::os::unix::fs::MetadataExt;
+    format!("{}:{}.{}:{}.{}:{}:{}", m.len(), m.mtime(), m.mtime_nsec(), m.ctime(), m.ctime_nsec(), m.ino(), m.mode())
+}
+
+#[cfg(not(unix))]
+pub(crate) fn stamp(m: &fs::Metadata) -> String {
+    let t = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
+    format!("{}:{}", m.len(), t.map_or(0, |d| d.as_nanos()))
+}

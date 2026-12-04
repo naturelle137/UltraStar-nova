@@ -88,3 +88,5 @@ def test_song_rows_fit_and_show_translated_reason(probe):
     }
     assert all(f["ok"] and "LIB-AUDIO-MISSING" not in f["reason"] for f in probe["songs"]), probe["songs"]
     assert all(0 < f["width"] <= f["view"] for f in probe["songs"]), probe["songs"]
+    # audio-only row: the file path and a translated "not prepared" reason, no catalogue id
+    assert all(".flac" in f["audio_only"] and "SONG_NOT_PREPARED" not in f["audio_only"] for f in probe["songs"]), probe["songs"]
