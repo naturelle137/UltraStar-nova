@@ -348,7 +348,7 @@ msgid "SONGS_SEARCH"
 msgstr "Search: %s"
 
 msgid "SONGS_HINT_SEARCH"
-msgstr "Typing or X searches; cancel clears the search first."
+msgstr "Typing or X searches; cancel clears the search first. F5 or Select rescans."
 
 msgid "SONGS_HINT_KEYBOARD"
 msgstr "Directions choose a key, confirm presses it, cancel closes the keyboard."
@@ -379,3 +379,9 @@ msgstr "P1"
 
 msgid "VOICE_P2"
 msgstr "P2"
+
+msgid "SONGS_RESCANNING"
+msgstr "Rescanning …"
+
+msgid "SONG_NOT_PREPARED"
+msgstr "not prepared yet"

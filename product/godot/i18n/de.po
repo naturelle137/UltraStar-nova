@@ -349,7 +349,7 @@ msgid "SONGS_SEARCH"
 msgstr "Suche: %s"
 
 msgid "SONGS_HINT_SEARCH"
-msgstr "Tippen oder X sucht; Abbrechen leert zuerst die Suche."
+msgstr "Tippen oder X sucht; Abbrechen leert zuerst die Suche. F5 oder Select liest neu ein."
 
 msgid "SONGS_HINT_KEYBOARD"
 msgstr "Richtungen wählen eine Taste, Bestätigen drückt sie, Abbrechen schließt die Tastatur."
@@ -380,3 +380,9 @@ msgstr "P1"
 
 msgid "VOICE_P2"
 msgstr "P2"
+
+msgid "SONGS_RESCANNING"
+msgstr "Ordner wird neu gelesen …"
+
+msgid "SONG_NOT_PREPARED"
+msgstr "noch nicht aufbereitet"

@@ -32,7 +32,7 @@ def songs(p):
 
 def wait_ready(p, status="ready"):
     deadline = time.time() + 30
-    while (s := songs(p))["status"] == "scanning":
+    while (s := songs(p))["status"] == "scanning" or s["rescanning"]:
         assert time.time() < deadline, "scan did not finish"
         time.sleep(0.05)
     assert s["status"] == status, s
