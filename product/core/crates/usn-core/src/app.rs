@@ -427,6 +427,7 @@ impl App {
             Command::Page(Dir::Down) => self.songs.page_down(),
             Command::Page(Dir::Up) => self.songs.page_up(),
             Command::Sort => self.songs.toggle_sort(),
+            Command::Rescan => return Some(self.songs.rescan(self.scan_delay).map_or_else(Reply::Err, |()| Reply::Ok)),
             Command::Select => {
                 if self.loading {
                     return Some(Reply::Err("song-loading"));
@@ -492,7 +493,7 @@ impl App {
                 self.leave_calibration(&mut fx);
                 Reply::Ok
             }
-            Command::Page(_) | Command::Sort | Command::Search(_) => Reply::Err("not-on-songs-screen"),
+            Command::Page(_) | Command::Sort | Command::Rescan | Command::Search(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")

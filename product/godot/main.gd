@@ -31,7 +31,7 @@ const HighscoreView := preload("res://ui/highscores.gd")
 # controller buttons the engine does not map to the UI actions by default
 const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_focus_next": JOY_BUTTON_Y,
 	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X,
-	"usn_pause": JOY_BUTTON_START}
+	"usn_pause": JOY_BUTTON_START, "usn_rescan": JOY_BUTTON_BACK}
 const KEY_NAME_HINT := "NAME_HINT"
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
@@ -75,6 +75,9 @@ func _ready() -> void:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 		InputMap.action_add_event(action, button)
+	var f5 := InputEventKey.new()
+	f5.keycode = KEY_F5
+	InputMap.action_add_event("usn_rescan", f5)
 	var backdrop := ColorRect.new()
 	backdrop.color = Komet.BACKGROUND
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -150,6 +153,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("sort", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_search"):
 		app.input("keyboard", "")
+	elif app.screen() == "songs" and event.is_action_pressed("usn_rescan"):
+		app.input("rescan", "")
 	elif event.is_action_pressed("ui_cancel"):
 		app.input("abort", "")
 	elif event.is_action_pressed("ui_accept"):

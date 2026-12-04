@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 mod platform;
-use usn_library::{fold::fold, index, scan, search::search, txt};
+use usn_library::{fold::fold, index, rescan, scan, search::search, txt};
 
 const SONG: &str = "#VERSION:1.0.0\n#TITLE:Synthetic One\n#ARTIST:Gen Erator\n#AUDIO:a.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\n- 8\n* 8 4 2 la\nE\n";
 
@@ -83,11 +83,13 @@ fn index_roundtrip_and_search() {
     let root = scratch("index");
     song(&root, "S1", &SONG.replace("Synthetic One", "Café Lumière").replace("Gen Erator", "Ørsted"), Some(b"x"));
     song(&root, "S2", &SONG.replace("Synthetic One", "River Stone"), Some(b"x"));
-    let entries = scan(&root).unwrap();
+    let (library, reads) = rescan(&root, None).unwrap();
+    assert_eq!(reads, 2);
     let dir = scratch("index-store");
-    index::save(&dir, &root, &entries).unwrap();
-    assert_eq!(index::load(&dir, &root), Some(entries.clone()));
-    assert!(index::save(&root.join("inside"), &root, &entries).is_err());
+    index::save(&dir, &root, &library).unwrap();
+    assert_eq!(index::load(&dir, &root), Some(library.clone()));
+    assert!(index::save(&root.join("inside"), &root, &library).is_err());
+    let entries = library.songs;
     assert!(!root.join("inside").exists());
     assert_eq!(search(&entries, "CAFE LUMIERE")[0], "S1");
     assert_eq!(search(&entries, "orst")[0], "S1");
@@ -150,4 +152,67 @@ fn extra_files_duplicates_and_refs_follow_the_reference() {
     assert!(reasons(&root, "enc").1.contains(&"LIB-AUDIO-MISSING".to_string()));
     fs::write(dir.join("a.wav"), "x").unwrap();
     assert!(!reasons(&root, "enc").1.contains(&"LIB-AUDIO-MISSING".to_string()));
+}
+
+#[test]
+fn rescan_parses_only_changed_text_files() {
+    let root = scratch("incremental");
+    for d in ["a", "b", "c"] {
+        song(&root, d, &SONG.replace("#AUDIO:a.wav", "#AUDIO:a.wav\n#VIDEO:v,1.mp4"), Some(b"x"));
+    }
+    let (first, reads) = rescan(&root, None).unwrap();
+    assert_eq!(reads, 3);
+    let dir = scratch("incremental-store");
+    index::save(&dir, &root, &first).unwrap();
+    let stored = index::load(&dir, &root).unwrap();
+    assert_eq!(stored, first);
+    let (same, reads) = rescan(&root, Some(&stored)).unwrap();
+    assert_eq!((reads, &same), (0, &first));
+    // a referenced file changes: the verdict follows without parsing any text
+    fs::remove_file(root.join("a/a.wav")).unwrap();
+    let (gone, reads) = rescan(&root, Some(&same)).unwrap();
+    assert_eq!(reads, 0);
+    assert!(gone.songs[0].reasons.contains(&"LIB-AUDIO-MISSING".to_string()));
+    // one text changes, one folder is added, one removed
+    let txt = fs::read_to_string(root.join("b/s.txt")).unwrap();
+    fs::write(root.join("b/s.txt"), txt.replace("Synthetic b", "Renamed title")).unwrap();
+    song(&root, "d", SONG, Some(b"x"));
+    fs::remove_dir_all(root.join("c")).unwrap();
+    let (changed, reads) = rescan(&root, Some(&gone)).unwrap();
+    assert_eq!(reads, 2);
+    assert_eq!(changed, rescan(&root, None).unwrap().0);
+    assert_eq!(changed.songs.iter().map(|e| e.path.as_str()).collect::<Vec<_>>(), ["a", "b", "d"]);
+}
+
+#[test]
+fn plain_audio_outside_song_folders_is_listed_apart_from_the_songs() {
+    let root = scratch("audio-only");
+    song(&root, "song", &SONG.replace("#AUDIO:a.wav", "#AUDIO:a.wav\n#INSTRUMENTAL:stems/i.wav"), Some(b"x"));
+    for f in ["loose.MP3", "album/one.flac", "album/two.wav", "album/cover.png", "song/stems/i.wav", "song/extra.mp3"] {
+        let p = root.join(f);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, "x").unwrap();
+    }
+    let (library, _) = rescan(&root, None).unwrap();
+    let audio: Vec<_> = library.audio.iter().map(|e| (e.path.as_str(), e.title.as_str())).collect();
+    assert_eq!(audio, [("album/one.flac", "one"), ("album/two.wav", "two"), ("loose.MP3", "loose")]);
+    assert!(library.audio.iter().all(|e| e.audio_only && !e.valid && e.reasons.is_empty()));
+    assert_eq!(library.songs.len(), 1);
+    let dir = scratch("audio-only-store");
+    index::save(&dir, &root, &library).unwrap();
+    assert_eq!(index::load(&dir, &root), Some(library));
+}
+
+#[test]
+fn a_damaged_or_foreign_index_is_not_used() {
+    let root = scratch("damaged");
+    song(&root, "a", SONG, Some(b"x"));
+    let dir = scratch("damaged-store");
+    index::save(&dir, &root, &rescan(&root, None).unwrap().0).unwrap();
+    let file = fs::read_dir(&dir).unwrap().next().unwrap().unwrap().path();
+    let text = fs::read_to_string(&file).unwrap();
+    for bad in [String::new(), "x".into(), text.clone() + "Z\tjunk\n", text.replacen("index/3", "index/2", 1)] {
+        fs::write(&file, bad).unwrap();
+        assert_eq!(index::load(&dir, &root), None);
+    }
 }
