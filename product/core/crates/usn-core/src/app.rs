@@ -6,6 +6,7 @@
 
 use crate::calibration::Phase;
 use crate::control::{Command, Dir};
+use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
 use crate::score::Score;
 use crate::songlist::{Chosen, SongList};
@@ -45,7 +46,7 @@ impl Screen {
     pub fn items(self) -> &'static [&'static str] {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
-            Screen::Settings => &["locale", "folder", "calibration", "back"],
+            Screen::Settings => &["locale", "folder", "microphone", "output", "calibration", "back"],
             Screen::Result => &["back"],
             // the voice items depend on the loaded song (`App::items`)
             Screen::Start | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
@@ -75,6 +76,8 @@ pub enum Effect {
     SetLocale(&'static str),
     /// The folder changed to this valid path (persisted by the host).
     SetFolder(String),
+    /// The player chose this microphone or output (persisted by the host).
+    SetDevice(Kind),
     /// The scene should let the user choose a song folder.
     PickFolder,
     /// Play the cue track and capture the responses (the host reports back with
@@ -122,6 +125,8 @@ pub struct App {
     pub highscores: Option<Highscores>,
     /// Delay before a library scan starts (test hook for slow disks).
     pub scan_delay: Duration,
+    /// Microphone and output: lists, choice, fallback.
+    pub devices: Devices,
 }
 
 impl Default for App {
@@ -144,6 +149,7 @@ impl Default for App {
             score: None,
             highscores: None,
             scan_delay: Duration::ZERO,
+            devices: Devices::default(),
         }
     }
 }
@@ -281,9 +287,23 @@ impl App {
         if let Some(h) = self.highscores.as_mut() {
             h.leave();
         }
+        // settings and calibration show what is plugged in now
+        if matches!(s, Screen::Settings | Screen::Calibration) {
+            self.devices.refresh();
+        }
         self.screen = s;
         self.focus = 0;
         fx.push(Effect::ScreenChanged(s));
+    }
+
+    fn device_chosen(kind: Kind, result: Result<(), &'static str>, fx: &mut Vec<Effect>) -> Reply {
+        match result {
+            Ok(()) => {
+                fx.push(Effect::SetDevice(kind));
+                Reply::Ok
+            }
+            Err(code) => Reply::Err(code),
+        }
     }
 
     /// Abort an open session (playing or paused): the audio stops.
@@ -537,6 +557,14 @@ impl App {
                     fx.push(Effect::PickFolder);
                     Reply::Ok
                 }
+                (Screen::Settings, Some("microphone")) => {
+                    let r = self.devices.cycle(Kind::Input);
+                    Self::device_chosen(Kind::Input, r, &mut fx)
+                }
+                (Screen::Settings, Some("output")) => {
+                    let r = self.devices.cycle(Kind::Output);
+                    Self::device_chosen(Kind::Output, r, &mut fx)
+                }
                 (Screen::Settings, Some("calibration")) => {
                     self.calibration = Phase::Idle;
                     self.goto(Screen::Calibration, &mut fx);
@@ -612,6 +640,11 @@ impl App {
                 self.folder = Some(p.clone());
                 fx.push(Effect::SetFolder(p));
                 Reply::Ok
+            }
+            Command::Setting { key, value } if key == "microphone" || key == "output" => {
+                let kind = if key == "microphone" { Kind::Input } else { Kind::Output };
+                let r = self.devices.choose(kind, &value);
+                Self::device_chosen(kind, r, &mut fx)
             }
             Command::Setting { key, value } => match (key.as_str(), LOCALES.iter().find(|l| **l == value)) {
                 ("locale", Some(l)) => {
@@ -746,7 +779,7 @@ mod tests {
         if a.screen == Screen::Menu {
             run(a, &[Command::Navigate(Dir::Down), Command::Select]);
         }
-        run(a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
+        run(a, &[Command::Navigate(Dir::Up), Command::Navigate(Dir::Up), Command::Select]);
         assert_eq!(a.screen, Screen::Calibration);
     }
 
@@ -831,6 +864,24 @@ mod tests {
         assert_eq!((r, fx), (Reply::Ok, vec![Effect::SetLocale("de")]));
         let (r, _) = a.dispatch(Command::Setting { key: "locale".into(), value: "xx".into() });
         assert_eq!(r, Reply::Err("unsupported-locale"));
+    }
+
+    #[test]
+    fn devices_are_chosen_in_the_settings_and_by_setting() {
+        let list = std::env::temp_dir().join(format!("usn-app-devices-{}.json", std::process::id()));
+        std::fs::write(&list, r#"{"inputs":[{"id":"m","name":"Mic"}],"outputs":[{"id":"o","name":"Out"}]}"#).unwrap();
+        let mut a = App { devices: Devices::new(crate::devices::Source::Injected(list.clone())), ..App::default() };
+        a.skip_start();
+        run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
+        assert_eq!(fx, vec![Effect::SetDevice(Kind::Input)]);
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
+        assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
+        assert_eq!(a.devices.chosen(Kind::Input).unwrap().id, "m");
+        let set = |key: &str, value: &str| Command::Setting { key: key.into(), value: value.into() };
+        assert_eq!(a.dispatch(set("microphone", "default")), (Reply::Ok, vec![Effect::SetDevice(Kind::Input)]));
+        assert_eq!(a.dispatch(set("output", "zz")), (Reply::Err("unknown-device"), vec![]));
+        std::fs::remove_file(list).unwrap();
     }
 
     #[test]

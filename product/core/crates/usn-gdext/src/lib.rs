@@ -17,6 +17,7 @@ use usn_core::audio::{self, Driver, RATE};
 use usn_core::capture::{Frame, Live, Replay};
 use usn_core::clock::{AudioClock, Reading};
 use usn_core::control::{self, Command, Dir, Search};
+use usn_core::devices::{Devices, Kind, Pick, Source as DeviceSource};
 use usn_core::eventlog::{Event, EventLog, Source};
 use usn_core::highscore::Highscores;
 use usn_core::measure::{Recorder, Sample};
@@ -42,6 +43,8 @@ struct UsnApp {
     clock: Arc<AudioClock>,
     log: Arc<EventLog>,
     driver: Option<Driver>,
+    /// The injected output device the driver stands for (unplug watch).
+    injected_out: Option<String>,
     audio_pref: String,
     control: Option<Receiver<String>>,
     effects: VecDeque<String>,
@@ -64,6 +67,12 @@ struct UsnApp {
     /// `--usn-mic-latency-ms` was given: it wins over the stored calibration.
     latency_flag: bool,
     calib: Option<CalRun>,
+    /// Key of the microphone in use: the calibration offset is stored under it.
+    mic_key: Option<String>,
+    /// When the input and output were last replaced (index: [`Kind`]; monotonic ns).
+    replaced_ns: [Option<u64>; 2],
+    /// Next look at the injected device list for unplugged devices (monotonic ns).
+    unplug_check_ns: u64,
     frames: u64,
     /// Set while the capture belongs to the start screen (UID-S1): capture time since this
     /// monotonic instant, no pitch log.
@@ -78,11 +87,13 @@ struct CalRun {
     onsets: Option<Onsets>,
 }
 
-/// Where live pitch comes from (`--usn-mic`): a WAV injected as the microphone (replay mode,
-/// AT-02 without a device) or the capture device.
+/// Where live pitch comes from: a WAV injected as the microphone (`--usn-mic=WAV`, replay mode,
+/// AT-02 without a device), the capture device a start option names, or (without the option) the
+/// microphone chosen in the settings.
 enum MicConfig {
     Wav(Arc<Pcm>),
     Device(Option<String>),
+    Chosen,
 }
 
 enum Input {
@@ -91,11 +102,21 @@ enum Input {
     Device { input: usn_core::capture::Input, tail: u64 },
 }
 
+/// A replacement lost again within this time is not replaced once more.
+const REPLACE_AGAIN_NS: u64 = 2_000_000_000;
+
+/// How often the injected device list is read for unplugged devices.
+const UNPLUG_CHECK_NS: u64 = 200_000_000;
+
 /// A running capture: its source and the pitch pipeline (created once the song time of capture
 /// sample 0 is known).
 struct Capture {
     input: Input,
     live: Option<Live>,
+    /// The injected device this capture reads (unplug watch).
+    injected: Option<String>,
+    /// `live` belongs to the replaced capture and has to switch over to this one.
+    takeover: bool,
     xruns_logged: u64,
     /// Paused time of the audio clock already left out of this capture.
     #[cfg(feature = "device")]
@@ -138,6 +159,7 @@ impl INode for UsnApp {
             clock: Arc::new(AudioClock::new(RATE)),
             log: Arc::new(log),
             driver: None,
+            injected_out: None,
             audio_pref: "auto".into(),
             control: None,
             effects: VecDeque::new(),
@@ -159,6 +181,9 @@ impl INode for UsnApp {
             mic_latency_s: 0.0,
             latency_flag: false,
             calib: None,
+            mic_key: None,
+            replaced_ns: [None; 2],
+            unplug_check_ns: 0,
             frames: 0,
             start_ns: None,
             level: 0.0,
@@ -192,18 +217,7 @@ impl UsnApp {
     /// Start the output (song audio or cue track) on a fresh clock; false when it failed.
     fn open_driver(&mut self, pcm: Option<Arc<Pcm>>) -> bool {
         let clock = Arc::new(AudioClock::new(RATE));
-        let driver = match self.audio_pref.as_str() {
-            "null" => Ok(audio::start_null(Arc::clone(&clock))),
-            _ => Self::start_device(&clock, pcm).or_else(|e| {
-                if self.audio_pref == "device" {
-                    Err(e)
-                } else {
-                    godot_warn!("usn: no audio device ({e}); using null driver");
-                    Ok(audio::start_null(Arc::clone(&clock)))
-                }
-            }),
-        };
-        match driver {
+        match self.output_on(&clock, pcm) {
             Ok(d) => {
                 self.clock = clock;
                 self.xruns_logged = 0;
@@ -217,13 +231,193 @@ impl UsnApp {
         }
     }
 
-    /// Label of the configured microphone: the key the calibration offset is stored under.
-    fn mic_label(&self) -> Option<&str> {
-        match self.mic.as_ref()? {
-            MicConfig::Wav(_) => Some("replay"),
-            MicConfig::Device(None) => Some("default"),
-            MicConfig::Device(Some(n)) => Some(n),
+    /// An output driver on `clock`: the chosen device, else the default; `--usn-audio` decides
+    /// whether a device is used at all.
+    fn output_on(&mut self, clock: &Arc<AudioClock>, pcm: Option<Arc<Pcm>>) -> Result<Driver, String> {
+        self.injected_out = None;
+        let injected = matches!(self.app.devices.source, DeviceSource::Injected(_));
+        if self.audio_pref == "null" && !injected {
+            return Ok(audio::start_null(Arc::clone(clock)));
         }
+        self.app.devices.refresh();
+        let mut pick = self.app.devices.pick(Kind::Output);
+        let opened = if injected {
+            // nothing real is opened: the null driver stands for the injected device
+            self.injected_out = self.app.devices.injected(Kind::Output, &pick).map(|e| e.device.id.clone());
+            match (&self.injected_out, &pick) {
+                (None, Pick::NamePart(p)) => Err(format!("no output device matching {p:?}")),
+                _ => Ok(audio::start_null(Arc::clone(clock))),
+            }
+        } else {
+            Self::start_device(clock, pcm.clone(), &pick).or_else(|e| {
+                if !matches!(pick, Pick::Id(_)) {
+                    return Err(e);
+                }
+                godot_warn!("usn: chosen output failed ({e}); using the default");
+                self.app.devices.open_failed(Kind::Output);
+                pick = Pick::Default;
+                Self::start_device(clock, pcm, &pick)
+            })
+        };
+        self.app.devices.set_unavailable(Kind::Output, opened.is_err());
+        opened.or_else(|e| {
+            if self.audio_pref == "device" {
+                Err(e)
+            } else {
+                godot_warn!("usn: no audio device ({e}); using null driver");
+                Ok(audio::start_null(Arc::clone(clock)))
+            }
+        })
+    }
+
+    /// Follow a change of the selected microphone: its stored calibration offset applies
+    /// (`--usn-mic-latency-ms` wins).
+    fn use_mic_key(&mut self, key: Option<String>) {
+        if self.mic_key == key {
+            return;
+        }
+        if !self.latency_flag {
+            let stored = key.as_deref().and_then(|k| self.prefs.as_ref()?.offset_ms(k));
+            self.mic_latency_s = stored.unwrap_or(0.0) / 1000.0;
+        }
+        self.mic_key = key;
+        self.app.offset_ms = self.mic_latency_s * 1000.0;
+    }
+
+    /// Key of the microphone that would be opened now.
+    fn selected_mic_key(&self) -> Option<String> {
+        Some(match self.mic.as_ref()? {
+            MicConfig::Wav(_) => "replay".into(),
+            MicConfig::Device(None) => "default".into(),
+            MicConfig::Device(Some(n)) => n.clone(),
+            MicConfig::Chosen => self.app.devices.pick(Kind::Input).label().into(),
+        })
+    }
+
+    /// Open the configured microphone; a chosen one that is missing or fails gives way to the
+    /// default.
+    fn open_input(&mut self) -> Option<Result<(Input, Option<String>), String>> {
+        let opened = match self.mic.as_ref()? {
+            MicConfig::Wav(pcm) => Ok((Input::Replay(Replay::new(pcm)), None)),
+            MicConfig::Device(name) => {
+                let name = name.clone().or_else(|| std::env::var("USN_MIC_DEVICE").ok()).filter(|n| !n.is_empty());
+                self.app.devices.refresh();
+                self.input_for(&name.map_or(Pick::Default, Pick::NamePart))
+            }
+            MicConfig::Chosen => {
+                self.app.devices.refresh();
+                let pick = self.app.devices.pick(Kind::Input);
+                // PipeWire offers its "default input" even when there is no microphone at all
+                let none = self.app.devices.source == DeviceSource::System
+                    && self.app.devices.available(Kind::Input).next().is_none();
+                let opened = if none { Err("no input device".to_string()) } else { self.input_for(&pick) };
+                let opened = opened.or_else(|e| {
+                    if !matches!(pick, Pick::Id(_)) {
+                        return Err(e);
+                    }
+                    godot_warn!("usn: chosen microphone failed ({e}); using the default");
+                    self.app.devices.open_failed(Kind::Input);
+                    self.input_for(&Pick::Default)
+                });
+                self.app.devices.set_unavailable(Kind::Input, opened.is_err());
+                opened
+            }
+        };
+        let key = self.selected_mic_key();
+        self.use_mic_key(key);
+        Some(opened)
+    }
+
+    /// The input `pick` names, and its id when it is an injected device.
+    fn input_for(&self, pick: &Pick) -> Result<(Input, Option<String>), String> {
+        if matches!(self.app.devices.source, DeviceSource::Injected(_)) {
+            let e = self.app.devices.injected(Kind::Input, pick).ok_or_else(|| format!("no input device {:?}", pick.label()))?;
+            let pcm = match &e.wav {
+                Some(p) => Pcm::parse(&std::fs::read(p).map_err(|_| "audio-unreadable".to_string())?)?,
+                None => Pcm { rate: RATE, channels: 1, samples: Vec::new() },
+            };
+            return Ok((Input::Replay(Replay::new(&pcm)), Some(e.device.id.clone())));
+        }
+        #[cfg(feature = "device")]
+        return usn_core::capture::start_device(pick).map(|input| (Input::Device { input, tail: 0 }, None));
+        #[cfg(not(feature = "device"))]
+        Err("built without feature device".to_string())
+    }
+
+    /// A device in use was unplugged: continue on the default and show the notice.
+    fn watch_devices(&mut self) {
+        #[cfg(feature = "device")]
+        let mut mic_lost = matches!(self.capture.as_ref().map(|c| &c.input), Some(Input::Device { input, .. }) if input.shared.lost());
+        #[cfg(not(feature = "device"))]
+        let mut mic_lost = false;
+        let mut out_lost = self.driver.as_ref().is_some_and(Driver::lost);
+        let now = monotonic_ns();
+        let in_id = self.capture.as_ref().and_then(|c| c.injected.clone());
+        if (in_id.is_some() || self.injected_out.is_some()) && now >= self.unplug_check_ns {
+            self.unplug_check_ns = now + UNPLUG_CHECK_NS;
+            self.app.devices.refresh();
+            let gone = |kind, id: &String| !self.app.devices.available(kind).any(|d| d.id == *id);
+            mic_lost |= in_id.as_ref().is_some_and(|id| gone(Kind::Input, id));
+            out_lost |= self.driver.is_some() && self.injected_out.as_ref().is_some_and(|id| gone(Kind::Output, id));
+        }
+        if (mic_lost || out_lost) && self.calib.is_some() {
+            // a run across two devices measures nothing
+            self.stop_calibration();
+            self.app.calibration_finished(Phase::Failed(if mic_lost { "no-microphone" } else { "no-audio" }));
+            self.app.devices.refresh();
+            return;
+        }
+        if out_lost {
+            if self.replaced_just_now(Kind::Output, now) {
+                self.drop_output();
+            } else {
+                self.replace_output();
+            }
+        }
+        if mic_lost {
+            if self.replaced_just_now(Kind::Input, now) {
+                self.stop_capture(); // what was sung still counts
+                self.app.devices.set_unavailable(Kind::Input, true);
+            } else {
+                self.replace_input();
+            }
+        }
+    }
+
+    fn replaced_just_now(&mut self, kind: Kind, now: u64) -> bool {
+        self.replaced_ns[kind as usize].replace(now).is_some_and(|t| now - t < REPLACE_AGAIN_NS)
+    }
+
+    /// No output holds: the song goes on silently on the null driver.
+    fn drop_output(&mut self) {
+        self.driver = None;
+        self.injected_out = None;
+        self.clock.hold();
+        self.driver = Some(audio::start_null(Arc::clone(&self.clock)));
+        self.app.devices.set_unavailable(Kind::Output, true);
+    }
+
+    /// The song continues where it stood, on the same clock; the gap counts as a pause.
+    fn replace_output(&mut self) {
+        self.driver = None;
+        self.clock.hold();
+        let clock = Arc::clone(&self.clock);
+        let pcm = self.song.as_ref().map(|l| Arc::clone(&l.pcm));
+        match self.output_on(&clock, pcm) {
+            Ok(d) => self.driver = Some(d),
+            Err(e) => godot_error!("usn: audio restart failed: {e}"),
+        }
+        self.emit(Event::Readiness { state: "audio.output-replaced".into() });
+    }
+
+    fn replace_input(&mut self) {
+        self.emit(Event::Readiness { state: "audio.input-replaced".into() });
+        if self.start_ns.is_some() {
+            self.stop_capture();
+            return self.start_idle_capture();
+        }
+        let old = self.capture.take().and_then(|c| c.live);
+        self.start_capture_keeping(old);
     }
 
     /// Calibration run: cue track out, capture in with no correction; ends in `poll_calibration`.
@@ -289,30 +483,35 @@ impl UsnApp {
         }
     }
 
-    /// Duplex: the capture starts with the output (replay: a WAV as the microphone).
+    /// Duplex: the capture starts with the output.
     fn start_capture(&mut self) {
         self.latest_pitch = None;
         self.performance.clear();
-        let input = match &self.mic {
-            None => return,
-            Some(MicConfig::Wav(pcm)) => Ok(Input::Replay(Replay::new(pcm))),
-            #[cfg(feature = "device")]
-            Some(MicConfig::Device(name)) => usn_core::capture::start_device(name.as_deref())
-                .map(|input| Input::Device { input, tail: 0 }),
-            #[cfg(not(feature = "device"))]
-            Some(MicConfig::Device(_)) => Err("built without feature device".to_string()),
-        };
-        match input {
-            Ok(input) => {
+        self.start_capture_keeping(None);
+    }
+
+    /// `live`: the frames of a replaced capture, continued by the new one.
+    fn start_capture_keeping(&mut self, live: Option<Live>) {
+        let Some(opened) = self.open_input() else { return };
+        match opened {
+            Ok((input, injected)) => {
                 self.capture = Some(Capture {
                     input,
-                    live: None,
+                    takeover: live.is_some(),
+                    live,
+                    injected,
                     xruns_logged: 0,
                     #[cfg(feature = "device")]
                     paused_ns: 0,
                 })
             }
-            Err(e) => godot_error!("usn: microphone start failed: {e}"),
+            Err(e) => {
+                // what was sung before the microphone vanished still counts
+                if let Some(l) = live {
+                    self.keep_frames(&l);
+                }
+                godot_warn!("usn: microphone start failed: {e}")
+            }
         }
     }
 
@@ -333,6 +532,12 @@ impl UsnApp {
                 if c.live.is_none() {
                     c.live = Live::new(r.rate, 0.0, lat).ok();
                 }
+                if std::mem::take(&mut c.takeover) && song_s < f64::MAX {
+                    r.due(song_s); // the new microphone hears from now on
+                    if c.live.as_mut().is_some_and(|l| l.switch(r.rate, song_s, lat).is_err()) {
+                        godot_warn!("usn: microphone rate unsupported");
+                    }
+                }
                 if let Some(l) = c.live.as_mut() {
                     let due = r.due(song_s);
                     level = rms(due);
@@ -341,6 +546,19 @@ impl UsnApp {
             }
             #[cfg(feature = "device")]
             Input::Device { input, tail } => {
+                if c.takeover {
+                    if let (Some(co), Some(oo)) = (input.shared.origin_ns(), self.clock.origin_ns()) {
+                        let paused = self.clock.paused_ns();
+                        let origin = (co as f64 - oo as f64 - paused as f64) / 1e9;
+                        let stalled_at = (!start && self.clock.stalled()).then_some(song_s);
+                        if c.live.as_mut().is_some_and(|l| l.take_over(input.shared.rate, origin, lat, stalled_at).is_err()) {
+                            godot_warn!("usn: microphone rate unsupported");
+                        }
+                        (c.takeover, c.paused_ns) = (false, paused);
+                    } else {
+                        return; // no samples yet
+                    }
+                }
                 if c.live.is_none() {
                     let oo = if start { Some(0) } else { self.clock.origin_ns() };
                     if let (Some(co), Some(oo)) = (input.shared.origin_ns(), oo) {
@@ -412,21 +630,26 @@ impl UsnApp {
         self.pump_capture(song_s);
         let Some(c) = self.capture.take() else { return };
         if let Some(l) = c.live {
-            self.performance = l.frames().to_vec();
-            let Some(path) = self.pitch_log.as_ref() else { return };
-            if let Err(e) = std::fs::write(path, format!("{}\n", l.log_json())) {
-                godot_error!("usn: cannot write pitch log {}: {e}", path.display());
-            }
+            self.keep_frames(&l);
+        }
+    }
+
+    /// The frames of an ended capture: the performance to score and the frame log.
+    fn keep_frames(&mut self, live: &Live) {
+        self.performance = live.frames().to_vec();
+        let Some(path) = self.pitch_log.as_ref() else { return };
+        if let Err(e) = std::fs::write(path, format!("{}\n", live.log_json())) {
+            godot_error!("usn: cannot write pitch log {}: {e}", path.display());
         }
     }
 
     #[cfg(feature = "device")]
-    fn start_device(clock: &Arc<AudioClock>, pcm: Option<Arc<Pcm>>) -> Result<Driver, String> {
-        audio::start_device(Arc::clone(clock), pcm)
+    fn start_device(clock: &Arc<AudioClock>, pcm: Option<Arc<Pcm>>, pick: &Pick) -> Result<Driver, String> {
+        audio::start_device(Arc::clone(clock), pcm, pick)
     }
 
     #[cfg(not(feature = "device"))]
-    fn start_device(_: &Arc<AudioClock>, _: Option<Arc<Pcm>>) -> Result<Driver, String> {
+    fn start_device(_: &Arc<AudioClock>, _: Option<Arc<Pcm>>, _: &Pick) -> Result<Driver, String> {
         Err("built without feature device".into())
     }
 
@@ -460,7 +683,24 @@ impl UsnApp {
                     if s != Screen::Start && self.start_ns.is_some() {
                         self.stop_capture();
                     }
+                    if s == Screen::Settings {
+                        let key = self.selected_mic_key();
+                        self.use_mic_key(key);
+                    }
                     self.emit(Event::Readiness { state: format!("screen.{}", s.id()) })
+                }
+                Effect::SetDevice(kind) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_device(kind, self.app.devices.chosen(kind));
+                    }
+                    if kind == Kind::Input {
+                        let key = self.selected_mic_key();
+                        self.use_mic_key(key);
+                        if self.start_ns.is_some() {
+                            self.stop_capture();
+                            self.start_idle_capture();
+                        }
+                    }
                 }
                 Effect::SongSelected { song, rep } => {
                     let id = self.song.as_ref().map_or(song, |l| l.id.as_str());
@@ -520,8 +760,7 @@ impl UsnApp {
                 Effect::StopCalibration => self.stop_calibration(),
                 Effect::SetOffset(ms) => {
                     self.mic_latency_s = ms / 1000.0;
-                    let label = self.mic_label().map(String::from);
-                    if let (Some(p), Some(label)) = (self.prefs.as_mut(), label) {
+                    if let (Some(p), Some(label)) = (self.prefs.as_mut(), self.mic_key.clone()) {
                         p.set_offset_ms(&label, ms);
                     }
                 }
@@ -640,13 +879,20 @@ impl UsnApp {
             "score": self.score_value(),
             "highscores": self.highscores_value(),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
+            "devices": self.app.devices.to_json(),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
             "frames": self.frames,
             "audio_backend": self.driver.as_ref().map(|d| d.backend),
             "clock_ms": Reading::ms(r.interpolated_frames, RATE),
             "xruns": self.clock.xruns(),
             "mic": self.capture.as_ref().map(|c| json!({
-                "source": match c.input { Input::Replay(_) => "replay", #[cfg(feature = "device")] Input::Device { .. } => "device" },
+                "source": match c.input {
+                    Input::Replay(_) if c.injected.is_some() => "injected",
+                    Input::Replay(_) => "replay",
+                    #[cfg(feature = "device")]
+                    Input::Device { .. } => "device",
+                },
+                "device": self.mic_key,
                 "frames": c.live.as_ref().map_or(0, |l| l.frames().len()),
             })),
             "events": self.log.count(),
@@ -678,6 +924,7 @@ impl UsnApp {
     /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`,
     /// `--usn-song=TXT`, `--usn-song-audio=FILE`, `--usn-present-trace=PATH`,
     /// `--usn-mic=WAV|device|device:NAME|off`, `--usn-mic-latency-ms=MS`, `--usn-pitch-log=PATH`,
+    /// `--usn-devices=FILE` (test hook: an injected device list instead of the audio system),
     /// `--usn-skip-start` (begin at the menu), `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late).
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
@@ -701,7 +948,8 @@ impl UsnApp {
         self.trace_path = arg(&args, "--usn-present-trace").map(PathBuf::from);
         self.pitch_log = arg(&args, "--usn-pitch-log").map(PathBuf::from);
         self.mic_latency_s = arg(&args, "--usn-mic-latency-ms").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 1000.0;
-        match arg(&args, "--usn-mic") {
+        let mic_flag = arg(&args, "--usn-mic");
+        match mic_flag {
             None | Some("off") => {}
             Some("device") => self.mic = Some(MicConfig::Device(None)),
             Some(name) if name.starts_with("device:") => self.mic = Some(MicConfig::Device(Some(name["device:".len()..].to_string()))),
@@ -740,16 +988,34 @@ impl UsnApp {
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.latency_flag = arg(&args, "--usn-mic-latency-ms").is_some();
-        if !self.latency_flag {
-            if let Some(ms) = self.mic_label().and_then(|l| prefs.offset_ms(l)) {
-                self.mic_latency_s = ms / 1000.0;
-            }
-        }
         self.app.offset_ms = self.mic_latency_s * 1000.0;
+        // an injected list replaces the audio system; `--usn-audio=null` alone touches no device
+        let source = match arg(&args, "--usn-devices") {
+            Some(p) => DeviceSource::Injected(p.into()),
+            None if self.audio_pref != "null" && cfg!(feature = "device") => DeviceSource::System,
+            None => DeviceSource::None,
+        };
+        // a measurement run captures only when `--usn-mic` asks for it
+        let measuring = arg(&args, "--usn-measure").is_some();
+        let env = |name| std::env::var(name).ok().filter(|_| source != DeviceSource::None);
+        let mic_env = env("USN_MIC_DEVICE").filter(|_| mic_flag.is_none());
+        let out_env = env("USN_AUDIO_DEVICE");
+        if mic_flag.is_none() && !measuring && source != DeviceSource::None {
+            self.mic = Some(MicConfig::Chosen);
+        }
+        self.app.devices = Devices::new(source);
+        self.app.devices.override_with(Kind::Input, mic_flag.is_some() || measuring, mic_env);
+        self.app.devices.override_with(Kind::Output, false, out_env);
+        for kind in Kind::ALL {
+            self.app.devices.restore(kind, prefs.device(kind).cloned());
+        }
+        self.app.devices.refresh();
         if let Some(ms) = arg(&args, "--usn-scan-delay-ms").and_then(|v| v.parse().ok()) {
             self.app.scan_delay = std::time::Duration::from_millis(ms);
         }
         self.prefs = Some(prefs);
+        let key = self.selected_mic_key();
+        self.use_mic_key(key);
         self.app.highscores = Some(Highscores::open(&dir));
         self.flush_prefs_events();
         self.flush_highscore_events();
@@ -815,6 +1081,7 @@ impl UsnApp {
             println!("{reply}");
         }
         self.frames += 1;
+        self.watch_devices();
         self.poll_loading();
         if let Some(state) = self.app.poll_songs() {
             self.emit(Event::Readiness { state: state.into() });
@@ -972,6 +1239,12 @@ impl UsnApp {
     #[func]
     fn items(&self) -> PackedStringArray {
         self.app.items().iter().map(|s| GString::from(*s)).collect()
+    }
+
+    /// Device lists, choices and fallback as JSON (see `usn_core::devices`).
+    #[func]
+    fn devices_json(&self) -> GString {
+        self.app.devices.to_json().to_string().as_str().into()
     }
 
     /// Calibration state as JSON `{phase, offset_ms, proposed_ms, spread_ms, reason, cues_s}`.

@@ -3,19 +3,23 @@
 //! Persistent preferences of the app shell (DR-SUB09, DR-IF10): locale and song folder survive a
 //! restart. Locale is the `language` key of the settings store (`settings.json`, atomic writes,
 //! damaged files kept); the song folder lives in `song-folder.json` next to it with the same
-//! rules. The directory comes from the platform layer; callers and tests pass their own.
+//! rules, and the chosen audio devices in `audio-devices.json`. The directory comes from the platform layer; callers and tests pass their own.
 //! Everything here runs on the main thread, never on the audio thread. A failing disk never
 //! panics and never blocks the app: the in-memory value stays in effect.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use crate::devices::{Device, Kind};
 use usn_settings::json::{self, Json};
 use usn_settings::{commit, SaveCode, SettingsStore};
 
 pub const SETTINGS_FILE: &str = "settings.json";
 pub const FOLDER_FILE: &str = "song-folder.json";
+pub const DEVICES_FILE: &str = "audio-devices.json";
 const FOLDER_VERSION: &str = "1";
+const DEVICES_VERSION: &str = "1";
+const MAX_DEVICE_CHARS: usize = 256;
 const MAX_FOLDER_CHARS: usize = 4096;
 
 /// A song folder is an absolute path without control characters. Existence is not required
@@ -27,12 +31,40 @@ pub fn valid_folder(p: &str) -> bool {
         && !p.chars().any(|c| (c as u32) < 32 || c as u32 == 127)
 }
 
+fn valid_text(s: &str) -> bool {
+    !s.is_empty() && s.chars().count() <= MAX_DEVICE_CHARS && !s.chars().any(|c| (c as u32) < 32 || c as u32 == 127)
+}
+
+/// `{"version":1,"input":{"id","name"}|null,"output":...}`; none when anything is off.
+fn parse_devices(text: &str) -> Option<[Option<Device>; 2]> {
+    let rec = json::parse(text).ok()?;
+    if !matches!(rec.get("version"), Some(Json::Int(v)) if v == DEVICES_VERSION) {
+        return None;
+    }
+    let mut out: [Option<Device>; 2] = Default::default();
+    for kind in Kind::ALL {
+        let v = rec.get(kind.id())?;
+        if *v != Json::Null {
+            match (v.get("id"), v.get("name")) {
+                (Some(Json::Str(id)), Some(Json::Str(name))) if valid_text(id) && valid_text(name) => {
+                    out[kind as usize] = Some(Device { id: id.clone(), name: name.clone() });
+                }
+                _ => return None,
+            }
+        }
+    }
+    Some(out)
+}
+
 pub struct Prefs {
     dir: PathBuf,
     store: SettingsStore,
     folder: Option<String>,
     /// The folder file exists but cannot be used: it is kept and never overwritten.
     folder_preserved: bool,
+    /// Chosen input and output device (index: [`Kind`]); none follows the system default.
+    devices: [Option<Device>; 2],
+    devices_preserved: bool,
     /// Event ids (`prefs.*`) raised while loading or saving, drained by the host.
     pub events: Vec<String>,
 }
@@ -65,7 +97,18 @@ impl Prefs {
         if folder_preserved {
             events.push("prefs.folder-damaged".to_string());
         }
-        Prefs { dir: dir.to_path_buf(), store, folder, folder_preserved, events }
+        let (devices, devices_preserved) = match fs::read(dir.join(DEVICES_FILE)) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
+            Err(_) => (Default::default(), true),
+            Ok(b) => match String::from_utf8(b).ok().and_then(|t| parse_devices(&t)) {
+                Some(d) => (d, false),
+                None => (Default::default(), true),
+            },
+        };
+        if devices_preserved {
+            events.push("prefs.devices-damaged".to_string());
+        }
+        Prefs { dir: dir.to_path_buf(), store, folder, folder_preserved, devices, devices_preserved, events }
     }
 
     /// Stored locale; the default when nothing valid is stored.
@@ -91,6 +134,38 @@ impl Prefs {
             self.events.push(format!("prefs.locale-{}", code.as_str().to_lowercase().replace('_', "-")));
         }
         code
+    }
+
+    /// The stored device choice; none follows the system default.
+    pub fn device(&self, kind: Kind) -> Option<&Device> {
+        self.devices[kind as usize].as_ref()
+    }
+
+    /// Persist the device choice if it differs. Returns false when the value is invalid (nothing
+    /// stored) or the write failed; the app keeps using it in memory.
+    pub fn set_device(&mut self, kind: Kind, device: Option<&Device>) -> bool {
+        if device.is_some_and(|d| !valid_text(&d.id) || !valid_text(&d.name)) {
+            return false;
+        }
+        if self.device(kind) == device {
+            return true;
+        }
+        self.devices[kind as usize] = device.cloned();
+        if self.devices_preserved {
+            self.events.push("prefs.devices-source-preserved".into());
+            return false;
+        }
+        let one = |d: &Option<Device>| match d {
+            None => Json::Null,
+            Some(d) => Json::Obj(vec![("id".into(), Json::Str(d.id.clone())), ("name".into(), Json::Str(d.name.clone()))]),
+        };
+        let mut rec = vec![("version".into(), Json::Int(DEVICES_VERSION.into()))];
+        rec.extend(Kind::ALL.map(|k| (k.id().to_string(), one(&self.devices[k as usize]))));
+        if commit(&self.dir.join(DEVICES_FILE), &json::dump(&Json::Obj(rec))).is_err() {
+            self.events.push("prefs.devices-write-failed".into());
+            return false;
+        }
+        true
     }
 
     /// Stored calibration offset in ms for this microphone (`device` label); `None` when none is
@@ -185,6 +260,26 @@ mod tests {
         let mut p = Prefs::open(&d);
         assert_eq!(p.set_offset_ms("mic", 5000.0), SaveCode::InvalidValue);
         assert_eq!(p.offset_ms("mic"), Some(123.5));
+    }
+
+    #[test]
+    fn device_choice_survives_reopen_and_damage_is_preserved() {
+        let d = scratch("dev");
+        let mic = Device { id: "pipewire:mic".into(), name: "USB \"Mic\"".into() };
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.device(Kind::Input), None);
+        assert!(p.set_device(Kind::Input, Some(&mic)));
+        assert!(!p.set_device(Kind::Output, Some(&Device { id: "a\nb".into(), name: "x".into() })));
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.device(Kind::Input), p.device(Kind::Output)), (Some(&mic), None));
+        assert!(p.set_device(Kind::Input, None));
+        assert_eq!(Prefs::open(&d).device(Kind::Input), None);
+        fs::write(d.join(DEVICES_FILE), b"{\"version\": 2}").unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.events, ["prefs.devices-damaged"]);
+        assert!(!p.set_device(Kind::Input, Some(&mic)));
+        assert_eq!(p.device(Kind::Input), Some(&mic)); // in effect for this run
+        assert_eq!(fs::read(d.join(DEVICES_FILE)).unwrap(), b"{\"version\": 2}");
     }
 
     #[test]
