@@ -189,8 +189,8 @@ def _tl_k7(ref, notes_s, out_cap, out_t0, mic_cap, mic_t0, events, trace, rate) 
             if m is not None
         ]
         if len(pairs) >= 2 and pairs[-1][0] > pairs[0][0]:
-            origin = np.polyfit([s for s, _ in pairs], [m - pairs[0][1] for _, m in pairs], 1)
-            origin = (float(origin[0]), float(origin[1]) + pairs[0][1])
+            fit = statistics.linear_regression(*zip(*pairs, strict=True))
+            origin = (fit.slope, fit.intercept)
     detected = sorted(e["pos_ms"] / 1000 for e in events if e["kind"] == "onset_detected")
     if origin is None:
         scoring = {"missing_reason": "no audio timeline: fewer than two markers captured"}

@@ -75,14 +75,20 @@ def _lags(ref: np.ndarray, cap: np.ndarray, lo: int, hi: int):
     return np.arange(lo, hi + 1), corr, np.maximum(total[len(ref) :] - total[: -len(ref)], 0.0)
 
 
+def _dot(a: np.ndarray, b: np.ndarray) -> float:
+    """a . b without BLAS: its worker threads spin on after the call and would be counted as CPU
+    of whatever the process does next (`usn.rcsim` harness accounting)."""
+    return float(np.sum(a * b))
+
+
 def _gain(ref: np.ndarray, cap: np.ndarray, rate: int) -> float:
     block = max(1, round(BLOCK_S * rate))
     ratios = []
     for i in range(0, len(ref) - block + 1, block):
         r = ref[i : i + block]
-        power = float(r @ r)
+        power = _dot(r, r)
         if power > block * 1e-6:
-            ratios.append(float(r @ cap[i : i + block]) / power)
+            ratios.append(_dot(r, cap[i : i + block]) / power)
     return float(np.median(ratios)) if ratios else 0.0
 
 
@@ -97,7 +103,7 @@ def _anchor(ref: np.ndarray, cap: np.ndarray, rate: int) -> tuple[int, float]:
     if found is None:
         raise AlignError("capture shorter than the reference window")
     lags, corr, energy = found
-    score = corr / np.sqrt(np.maximum(energy, 1e-12) * float(win @ win))
+    score = corr / np.sqrt(np.maximum(energy, 1e-12) * _dot(win, win))
     score[energy < 1e-9] = 0.0
     best = int(np.argmax(score))
     if score[best] < MIN_SCORE:
@@ -125,7 +131,7 @@ def _match(ref, cap, r: int, seconds: float, lag: int, gain: float, rate: int, t
     if found is None:
         return None
     at, corr, energy = found
-    sse = energy - 2 * gain * corr + gain * gain * float(win @ win)
+    sse = energy - 2 * gain * corr + gain * gain * _dot(win, win)
     near = at[sse <= sse.min() + len(win) * (tol / 4) ** 2]
     new = int(near[np.argmin(np.abs(near - r - lag))]) - r
     return new if _bad(ref, cap, r, r + len(win), new, gain, tol) is None else None
