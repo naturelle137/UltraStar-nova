@@ -1,0 +1,157 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""usn-productrun analysis: known answers on synthetic captures, traces and logs (WP-M2-07).
+The host part (null sinks, product process) needs PipeWire and is not run here."""
+
+import json
+
+import numpy as np
+import pytest
+
+from usn import fixtures, latency, productrun
+
+RATE = 48000
+OUT_T0, MIC_T0 = 5000.0, 5000.25  # clock time of sample 0 of the two recordings
+SONG_ORIGIN = 5001.0
+OUTPUT_DELAY = 0.040  # the audio reaches the monitor this much after the nominal song time
+
+
+@pytest.fixture(scope="module")
+def sync():
+    song = fixtures.sync_song()
+    buf, marks = fixtures.render_clicks(song)
+    notes = [(m["time_s"], m["time_s"] + song.sec_per_beat) for m in marks]
+    return np.asarray(buf), notes
+
+
+def lines(rows):
+    return "".join(json.dumps(r) + "\n" for r in rows)
+
+
+def trace_of(notes, pitch_s=()):
+    """1 ms frame grid: every note is presented at its nominal time."""
+    origin = SONG_ORIGIN * 1000
+    ev = [
+        {"kind": "note_start", "note": i, "song_ms": s * 1000, "t_ms": round(origin + s * 1000)}
+        for i, (s, _) in enumerate(notes)
+    ]
+    ev += [{"kind": "pitch_update", "t_ms": round(t * 1000)} for t in pitch_s]
+    ev.sort(key=lambda e: e["t_ms"])
+    head = {
+        "kind": "header", "version": 0, "clock": "monotonic_ms", "frame_period_ms": 1.0,
+        "frame_origin_ms": 0.0, "song_origin_ms": origin, "notes": len(notes), "lines": 0,
+    }  # fmt: skip
+    return lines([head, *ev, {"kind": "end", "t_ms": ev[-1]["t_ms"]}])
+
+
+def recording(signal, at_s, length_s):
+    out = np.zeros(round(length_s * RATE))
+    i = round(at_s * RATE)
+    out[i : i + len(signal)] += signal[: len(out) - i]
+    return out
+
+
+def run(sync, out_signal, detect=lambda song_s: song_s + 0.025):
+    ref, notes = sync
+    length = len(ref) / RATE
+    tones = productrun.tone_bursts(int(length - 0.5), productrun.SCORE_PERIOD_S)
+    mic = recording(tones, SONG_ORIGIN - MIC_T0, length + 3)
+    out = recording(out_signal, SONG_ORIGIN - OUT_T0 + OUTPUT_DELAY, length + 3)
+    # song time (audio timeline) at which each tone entered the microphone, and its detection
+    injected = [productrun.LEAD_S + k - OUTPUT_DELAY for k in range(int(length - 0.5))]
+    rows = [
+        {"t_ms": 0, "kind": "log_start", "schema": "usn.eventlog/0"},
+        {"t_ms": 5000900, "kind": "t_sel", "song": "song-0123", "rep": 1},
+        {"t_ms": 5001000, "kind": "t_play"},
+        *(
+            {"t_ms": 5001001, "kind": "onset_detected", "pos_ms": round(detect(s) * 1000)}
+            for s in injected
+        ),
+        {"t_ms": round((SONG_ORIGIN + length) * 1000), "kind": "readiness", "state": "song.end"},
+    ]
+    return productrun.analyse_song(
+        ref, notes, out, OUT_T0, mic, MIC_T0, lines(rows), trace_of(notes), None
+    )
+
+
+def test_clean_run_gives_every_quantity_and_zero_events(sync):
+    res = run(sync, sync[0])
+    assert res["song_id"] == "song-0123" and res["completed"]
+    assert res["tl_k5"]["events"] == 0
+    assert set(res["tl_k5"]["missing_sources"]) == {"capture_timestamps"}
+    display, scoring = res["tl_k7"]["display"], res["tl_k7"]["scoring"]
+    # display - audio: the picture is OUTPUT_DELAY ahead of the audio (negative); tolerance 1 ms
+    assert display["offsets_ms"] == pytest.approx([-40.0] * 10, abs=1.0)
+    assert display["accumulated_drift_ms"] == pytest.approx(0.0, abs=0.5)
+    assert display["every_event_within_f_window"] is True and "verdict" not in display
+    assert scoring["matched"] == scoring["injected_tones"] >= 5
+    assert scoring["offsets_ms"] == pytest.approx([25.0] * scoring["matched"], abs=1.5)
+    assert scoring["accumulated_drift_ms"] == pytest.approx(0.0, abs=1.0)
+    assert "/" not in json.dumps(res["tl_k7"]["scoring"])
+
+
+def test_shifted_marker_is_recovered(sync):
+    ref, notes = sync
+    shifted = ref.copy()
+    i, n = round(notes[4][0] * RATE), 240
+    click = shifted[i : i + n].copy()
+    shifted[i : i + n] = shifted[i - n : i]
+    shifted[i + 1440 : i + 1440 + n] = click  # 30 ms late
+    display = run(sync, shifted)["tl_k7"]["display"]
+    expected = [-40.0] * 10
+    expected[4] = -70.0
+    assert display["offsets_ms"] == pytest.approx(expected, abs=1.0)
+
+
+def test_scoring_drift_is_recovered(sync):
+    res = run(sync, sync[0], detect=lambda s: s * 1.004 + 0.025)  # 4 ms per second
+    scoring = res["tl_k7"]["scoring"]
+    assert scoring["slope_ms_per_min"] == pytest.approx(240.0, abs=15.0)
+
+
+def test_delayed_tone_response_is_the_feedback_latency():
+    tones = productrun.tone_bursts(5, productrun.FB_PERIOD_S)
+    mic = recording(tones, 1.0, 10.0)
+    onsets = [MIC_T0 + 1.0 + productrun.LEAD_S + k * productrun.FB_PERIOD_S for k in range(5)]
+    shown = [t + 0.083 + d for t in onsets for d in (0.0, 0.016, 0.032)]
+    got_onsets, presented, hz = productrun.fb_session(
+        trace_of([(0.0, 1.0)], sorted(shown)), mic, MIC_T0
+    )
+    assert got_onsets == pytest.approx(onsets, abs=0.001) and hz == 1000.0
+    res = latency.fb_report([(got_onsets, presented)])
+    assert res["matched"] == 5 and res["median_ms"] == pytest.approx(83.0, abs=1.5)
+
+
+def test_markers_mixed_into_any_song_are_found():
+    music = np.random.default_rng(3).uniform(-1, 1, 4 * RATE)
+    times = [0.5, 0.52, 1.5, 3.0]  # the second is too close to the first for its own marker
+    marked = productrun.add_markers(music, times)
+    assert np.abs(marked).max() <= 1.0
+    found = productrun.bursts(marked, RATE, productrun.MARKER_THRESHOLD)
+    assert found == pytest.approx([0.5, 1.5, 3.0], abs=0.003)
+
+
+def test_recording_start_is_the_least_delayed_chunk():
+    chunks = [(100.0 + n / RATE + d, n) for n, d in ((1024, 0.01), (2048, 0.001), (3072, 0.02))]
+    assert productrun.capture_t0(chunks) == pytest.approx(100.001)
+    with pytest.raises(productrun.RunError):
+        productrun.capture_t0([])
+
+
+def test_totals_and_missing_reasons(sync):
+    songs = [run(sync, sync[0]), {"missing_reason": "no reply to start"}]
+    k5 = productrun.tl_k5_total(songs)
+    assert k5["events"] == 0 and k5["failed_passes"] == 1
+    assert k5["verdict"] == "insufficient_exposure"
+    assert productrun.tl_k7_total(songs, 1)["display_verdict"] == "insufficient"
+    assert productrun.tl_k7_total(songs, 6)["display_verdict"] == "incomplete"
+    assert productrun.tl_k7_total(songs[:1], 6)["display_verdict"] == "pass"
+    missing = productrun.missing_quantities({"songs": songs})
+    assert {"quantity": "songs[1]", "reason": "no reply to start"} in missing
+    assert any(m["quantity"] == "songs[0].tl_k5.capture_timestamps" for m in missing)
+
+
+def test_without_a_work_dir_nothing_is_written(monkeypatch, capsys):
+    monkeypatch.delenv("USN_WORK_DIR", raising=False)
+    assert productrun.main([]) == 2
+    assert json.loads(capsys.readouterr().out)["var"] == "USN_WORK_DIR"

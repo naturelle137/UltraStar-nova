@@ -305,9 +305,13 @@ def main(argv: list[str] | None = None) -> int:
     st = a2s.add_parser("selftest", help="recover an injected delay; fail beyond one quantum")
     st.add_argument("--delay-ms", type=float, default=100.0)
     st.add_argument("--quantum", type=int, default=QUANTUM)
+    dr = sub.add_parser("dropouts", help="TL-K5 event union of one captured playback")
     rp = sub.add_parser("replay", help="replay a validated DS-REC-R recording")
     rp.add_argument("--manifest", type=Path, required=True)
     rp.add_argument("--out", type=Path)
+    from usn import dropouts  # imports this module
+
+    dropouts.add_arguments(dr)
     a = ap.parse_args(argv)
     try:
         if a.cmd == "gen":
@@ -322,6 +326,8 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "discontinuity":
             c, cr = read_wav(a.capture)
             return _out(discontinuities(c[0], a.freq, cr))
+        if a.cmd == "dropouts":
+            return _out(dropouts.run(a))
         if a.cmd == "replay":
             from usn.replay import replay
 

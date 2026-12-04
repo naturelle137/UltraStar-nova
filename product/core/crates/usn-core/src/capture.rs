@@ -71,9 +71,67 @@ impl Ring {
     }
 }
 
+/// Buffers whose timestamps the stamp ring holds (over 10 s at 256 samples per buffer): the
+/// render thread drains it every frame.
+pub const RING_STAMPS: usize = 1 << 12;
+
+/// Capture buffer timestamp (TL-K5 source 3): when the buffer's first sample was captured
+/// according to the backend (PipeWire: `CLOCK_MONOTONIC`), and its length.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stamp {
+    pub capture_ns: u64,
+    pub frames: u64,
+}
+
+/// Single-producer single-consumer stamp ring; wait-free producer like [`Ring`].
+pub struct Stamps {
+    buf: Vec<(AtomicU64, AtomicU64)>,
+    written: AtomicU64,
+}
+
+impl Stamps {
+    pub fn new(capacity: usize) -> Self {
+        Self { buf: (0..capacity.max(1)).map(|_| (AtomicU64::new(0), AtomicU64::new(0))).collect(), written: AtomicU64::new(0) }
+    }
+
+    pub fn push(&self, s: Stamp) {
+        let w = self.written.load(Ordering::Relaxed);
+        let slot = &self.buf[(w % self.buf.len() as u64) as usize];
+        slot.0.store(s.capture_ns, Ordering::Relaxed);
+        slot.1.store(s.frames, Ordering::Relaxed);
+        self.written.store(w + 1, Ordering::Release);
+    }
+
+    /// Append the stamps after `*tail` to `out`; returns how many were lost to an overrun.
+    pub fn drain(&self, tail: &mut u64, out: &mut Vec<Stamp>) -> u64 {
+        let cap = self.buf.len() as u64;
+        let w = self.written.load(Ordering::Acquire);
+        // the oldest slot may be rewritten during the copy: keep one slot of distance
+        let from = (*tail).max((w + 1).saturating_sub(cap));
+        let lost = from - *tail;
+        out.extend((from..w).map(|i| {
+            let slot = &self.buf[(i % cap) as usize];
+            Stamp { capture_ns: slot.0.load(Ordering::Relaxed), frames: slot.1.load(Ordering::Relaxed) }
+        }));
+        *tail = w;
+        lost
+    }
+}
+
+/// Capture timestamp log `usn.capture-log/0` (`--usn-capture-log`): a header line, then one line
+/// per capture buffer; `lost` buffers whose stamps were overwritten are counted at the end.
+pub fn capture_log(rate: u32, stamps: &[Stamp], lost: u64) -> String {
+    let mut out = format!("{{\"schema\":\"usn.capture-log/0\",\"rate\":{rate},\"lost\":{lost}}}\n");
+    for s in stamps {
+        out.push_str(&format!("{{\"capture_ns\":{},\"frames\":{}}}\n", s.capture_ns, s.frames));
+    }
+    out
+}
+
 /// State shared between the capture callback and the render thread.
 pub struct Shared {
     pub ring: Ring,
+    pub stamps: Stamps,
     pub rate: u32,
     first_cb_ns: AtomicU64,
     first_frames: AtomicU64,
@@ -84,6 +142,7 @@ impl Shared {
     pub fn new(rate: u32) -> Self {
         Self {
             ring: Ring::new(RING_SAMPLES),
+            stamps: Stamps::new(RING_STAMPS),
             rate,
             first_cb_ns: AtomicU64::new(0),
             first_frames: AtomicU64::new(0),
@@ -256,7 +315,7 @@ pub fn start_device(wanted: Option<&str>) -> Result<Input, String> {
     let stream = dev
         .build_input_stream(
             cfg.config(),
-            move |data: &[f32], _| {
+            move |data: &[f32], info: &cpal::InputCallbackInfo| {
                 let now = crate::platform::monotonic_ns();
                 downmix(data, channels, &mut mono);
                 let frames = mono.len() as u64;
@@ -267,6 +326,7 @@ pub fn start_device(wanted: Option<&str>) -> Result<Input, String> {
                     }
                 }
                 last = Some((now, frames));
+                cb.stamps.push(Stamp { capture_ns: info.timestamp().capture.as_nanos() as u64, frames });
                 cb.deliver(&mono, now);
             },
             move |_| err.report_xrun(),
@@ -297,6 +357,25 @@ mod tests {
         out.clear();
         assert_eq!(r.drain(&mut tail, &mut out), 5);
         assert_eq!(out, big[5..]);
+    }
+
+    #[test]
+    fn stamps_arrive_in_order_and_overruns_are_counted() {
+        let r = Stamps::new(4);
+        let (mut tail, mut out) = (0, Vec::new());
+        let st = |i: u64| Stamp { capture_ns: i * 10, frames: 480 };
+        r.push(st(1));
+        r.push(st(2));
+        assert_eq!(r.drain(&mut tail, &mut out), 0);
+        assert_eq!(out, [st(1), st(2)]);
+        (3..=9).for_each(|i| r.push(st(i)));
+        out.clear();
+        assert_eq!(r.drain(&mut tail, &mut out), 4);
+        assert_eq!(out, [st(7), st(8), st(9)]);
+        assert_eq!(
+            capture_log(48_000, &out[..1], 4),
+            "{\"schema\":\"usn.capture-log/0\",\"rate\":48000,\"lost\":4}\n{\"capture_ns\":70,\"frames\":480}\n"
+        );
     }
 
     #[test]

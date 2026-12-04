@@ -1157,6 +1157,7 @@ name = "usn-core"
 version = "0.0.1"
 dependencies = [
  "cpal",
+ "libc",
  "serde_json",
  "usn-browse",
  "usn-codec",
