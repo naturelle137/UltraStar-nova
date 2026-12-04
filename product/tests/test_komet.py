@@ -72,6 +72,16 @@ def test_app_runs_with_komet_in_both_glow_levels(tmp_path):
         assert "ERROR" not in p.stderr.read() and "SCRIPT ERROR" not in p.stderr.read()
 
 
+def test_play_screen_frame_layout_and_glow():
+    script = PROJECT.parent / "tests" / "playscreen_probe.gd"
+    r = subprocess.run([godot(), "--headless", "--path", str(PROJECT), "--script", str(script)],
+                       capture_output=True, text=True, timeout=120)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("PLAY_PROBE ")), None)
+    assert r.returncode == 0 and line, r.stdout + r.stderr
+    results = json.loads(line[len("PLAY_PROBE "):])
+    assert len(results) == 8
+    assert all(x["fits"] and x["pitch"] and 0 < x["fill"] < x["resolution"] for x in results)
+    assert 'Color("#9DFFF9")' in (UI / "komet.gd").read_text()
 def test_song_rows_fit_and_show_translated_reason(probe):
     assert {(f["locale"], f["res"]) for f in probe["songs"]} == {
         (loc, res) for loc in ("de", "en") for res in ("1280x800", "1920x1080")
