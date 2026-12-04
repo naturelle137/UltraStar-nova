@@ -85,13 +85,13 @@ static func decode(path: String) -> Image:
 		return null
 	var image := Image.new()
 	var error := ERR_FILE_UNRECOGNIZED
-	if data.slice(0, 4) == PackedByteArray([0x89, 0x50, 0x4e, 0x47]):
+	if data.slice(0, 4).hex_encode() == "89504e47":  # PNG
 		error = image.load_png_from_buffer(data)
-	elif data.slice(0, 3) == PackedByteArray([0xff, 0xd8, 0xff]):
+	elif data.slice(0, 3).hex_encode() == "ffd8ff":  # JPEG
 		error = image.load_jpg_from_buffer(data)
-	elif data.slice(0, 4).get_string_from_ascii() == "RIFF" and data.slice(8, 12).get_string_from_ascii() == "WEBP":
+	elif data.slice(0, 4).hex_encode() == "52494646" and data.slice(8, 12).hex_encode() == "57454250":  # RIFF, WEBP
 		error = image.load_webp_from_buffer(data)
-	elif data.slice(0, 2).get_string_from_ascii() == "BM":
+	elif data.slice(0, 2).hex_encode() == "424d":  # BM
 		error = image.load_bmp_from_buffer(data)
 	if error != OK or image.is_empty():
 		return null

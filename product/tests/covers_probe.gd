@@ -84,14 +84,19 @@ func _view() -> Dictionary:
 	var view: Node = main.song_list
 	var list: FocusList = view.rows_box
 	var rows := _songs()["rows"] as Array
+	var at := 0
+	for i in rows.size():
+		if rows[i]["focus"]:
+			at = i
+	var first := at - list.focus  # beside the on-screen keyboard only a window of the page shows
 	var shown := {}
 	var focused := ""
 	var fits := true
-	for i in rows.size():
-		shown[rows[i]["path"]] = list.covers[i] != null
+	for i in list.entries.size():
+		shown[rows[first + i]["path"]] = list.covers[i] != null
 		fits = fits and list.fits(i)
-		if rows[i]["focus"]:
-			focused = rows[i]["path"]
+		if i == list.focus:
+			focused = rows[first + i]["path"]
 	var column: Control = view.get_parent()
 	var need := column.get_combined_minimum_size()
 	var screen := root.get_visible_rect().size

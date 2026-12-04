@@ -94,7 +94,8 @@ def test_list_shows_covers_and_a_placeholder_for_unreadable_ones(tmp_path):
         assert view["rows"] == {s: c in GOOD for s, c in cases.items()}, view
         assert (view["focused"], view["preview"], view["large"]) == (song, True, case in GOOD), (case, view)
         assert view["large_side"] > 3 * view["row_side"] and view["fits"], view
-    assert out["keyboard"]["open"] and out["keyboard"]["preview"] and out["keyboard"]["fits"], out["keyboard"]
+    keyboard = out["keyboard"]
+    assert keyboard["open"] and len(keyboard["rows"]) == 5 and keyboard["preview"] and keyboard["fits"], keyboard
     assert out["screen"] == "play"  # the focused song has no readable cover and is still sung
 
 
