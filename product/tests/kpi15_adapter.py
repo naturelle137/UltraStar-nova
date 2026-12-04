@@ -4,7 +4,10 @@
 control interface on a real headless Godot run. Run by test_kpi15.py, or by hand with
 `uv run --project tools python -m usn.flow --timeout 60 --impl "python product/tests/kpi15_adapter.py"`.
 
-Every state answered comes from the product's state query. Mapping:
+Every state answered comes from the product's state query, with one exception: the product plays
+a solo song on one confirm, so it has no "selected" state of its own there. The suite's `select`
+sends nothing to the product; "selected" is the adapter's note on the focused list row, and the
+product's confirm is sent and verified with the suite's `start`. Mapping:
 
 | usn.flow | product |
 |---|---|
@@ -14,7 +17,7 @@ Every state answered comes from the product's state query. Mapping:
 | pause | `pause`, or `resume` while paused |
 | navigate finish | wait for the song to end |
 | navigate list / next | `abort` skips an open name entry or dismisses a message; `select` on the result's "back" |
-| settings K V | `setting` K V |
+| settings K V | `setting` K V; the settings-contract key `language` is the product's `locale` |
 | screen "error" | the list showing why: refused song or load error |
 | readiness | list readiness "ready", else the fault named by the product's reason id |
 
@@ -155,7 +158,9 @@ class Adapter:
         elif op == "query":
             return self.query()
         elif op == "settings":
-            self.command(cmd="setting", key=str(req.get("key")), value=str(req.get("value")))
+            key = str(req.get("key"))
+            key = "locale" if key == "language" else key
+            self.command(cmd="setting", key=key, value=str(req.get("value")))
         elif op == "navigate" and req.get("target") == "song":
             self.focused()
         elif op == "select":
