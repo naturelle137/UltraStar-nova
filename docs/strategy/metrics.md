@@ -2,7 +2,7 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.8
+version: 0.9
 date: 2026-12-04
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
@@ -81,7 +81,7 @@ Mechanisms verified on the dev PC on 2026-11-29: the user systemd instance deleg
 | Storage I/O | Not limited. | — | NUC storage type unknown; revisit after RC-SIM-CAL. | [PROPOSAL] |
 | Scope membership | Every measured process runs on the host inside the scope for the whole run; membership sampled via /proc/<pid>/cgroup (KPI-11 (a)). | host execution, PID check | Container-exec (distrobox) and sandbox launchers (Flatpak) place processes outside the scope (observed 2026-11-29; R-25). | [DECISION ADR-0021] |
 | Harness placement | Harness and loggers outside the scope on CPUs 6–9. | `taskset -c 6-9` | Avoid perturbing measured workload. | [PROPOSAL] |
-| Host hygiene | No job exclusivity: agent work on the dev PC continues. Non-scope CPU use is sampled during the run (per-process accounting). The run is invalid and is repeated if non-scope use averages > 10 % of the host's 20 CPUs, or > 10 % on CPUs 2–5 or their siblings 12–15 (no cpuset, so host processes can use CPUs 2–5; R-19). Long exposures (TL-K5 Q, SP-K10 Q) may be split across runs; exposures and counts add. Long runs are scheduled overnight. | /proc sampling by the harness | Reproducibility (KPI-11) without locking the dev PC | [PROPOSAL] |
+| Host hygiene | No job exclusivity: agent work on the dev PC continues. Non-scope CPU use is sampled during the run (per-process accounting). The run is invalid and is repeated if non-scope use averages > 10 % of the host's 20 CPUs, or > 10 % on CPUs 2–5 or their siblings 12–15 (no cpuset, so host processes can use CPUs 2–5; R-19). B-CAL runs (`usn-rcsim bcal`, KPI-11 (b)) use 3 % for both figures: load within 10 % slowed B-CAL v0 by about 10 % (ADR-0018). Long exposures (TL-K5 Q, SP-K10 Q) may be split across runs; exposures and counts add. Long runs are scheduled overnight. | /proc sampling by the harness | Reproducibility (KPI-11) without locking the dev PC | [PROPOSAL] |
 
 Whole-profile invocation (reference form; harness wraps it):
 `systemd-run --user --scope -p CPUQuota=200% -p CPUQuotaPeriodSec=10ms -p MemoryMax=12G -p MemorySwapMax=0 <wrapper>`. The wrapper starts 4 ballast processes (`chrt --idle 0 taskset -c N <spin>`, N = 2..5; duty set by the harness from the runnable product threads), then runs `taskset -c 2-5 <product command>`, and stops the ballast at exit. [DECISION ADR-0018]
@@ -856,7 +856,7 @@ marker: "[PROPOSAL] basis ANA-29, ANA-47"
 
 ```yaml
 id: KPI-11
-version: 3
+version: 4
 name: Simulation profile fidelity and reproducibility
 measures: (a) limits effective; (b) run-to-run noise; (c) calibration status; (d) single-thread fidelity and ballast effect; (e) quota-period sensitivity of TL-K5.
 procedure: >
@@ -865,7 +865,7 @@ procedure: >
   process of the measured tree (product, workers, ballast) is in the scope cgroup for the whole run
   (sampled /proc/<pid>/cgroup); any PID outside -> run invalid.
   (b) B-CAL (v0 until ML-C16 >= L1, then v1; §2.3), 5 runs in the ballast mode of its definition
-  (v0: without ballast): coefficient of variation.
+  (v0: without ballast), each valid under the B-CAL host-hygiene limit (§2.2): coefficient of variation.
   (c) Profile version and calibration stamp recorded.
   (d) Single-thread reference kernel: time in RC-SIM with and without ballast vs RC-DEV; ratio compared with 1/f_core.
   (e) Only once ML-C18 >= L1: TL-K5 at quota period 5 ms and 20 ms vs 10 ms; difference reported.
@@ -1114,3 +1114,4 @@ Change log
 | 0.6 | 2026-11-30 | Reference CPU N250 (ADR-0018); KPI-G33 guard: RC-SIM-CAL or explicit CEO decision; DS-REC-I from a dataset, owner recordings only if none fits (GOV-HQ4); DS-REC-R without owner recordings; no threshold change. |
 | 0.7 | 2026-12-03 | KPI-G16: genre classes and register boundary fixed, small strata merged also for split balancing; DS-DEV/DS-HO balanced over all KPI-G16 strata (#371); no threshold change. |
 | 0.8 | 2026-12-04 | KPI-11 version 3: B-CAL v0 runs without the RC-SIM ballast, which made its time irreproducible (§2.3, ADR-0018, #416); no threshold changed. |
+| 0.9 | 2026-12-04 | KPI-11 version 4: B-CAL runs of (b) are valid only with non-scope CPU use ≤ 3 % (other runs: 10 %), profile `rc-sim/0.1.2-uncalibrated`; chosen after the runs of #420, which cannot count under it; no threshold changed. |
