@@ -1,0 +1,1666 @@
+{
+  "frame_s": 0.005,
+  "grid": {
+    "jitter": [
+      0,
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      80,
+      100,
+      150,
+      200,
+      300
+    ],
+    "offset_early": [
+      0,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      40,
+      50,
+      60,
+      80,
+      100,
+      150,
+      200
+    ],
+    "offset_late": [
+      0,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      40,
+      50,
+      60,
+      80,
+      100,
+      150,
+      200
+    ],
+    "pitch": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      15,
+      20,
+      30,
+      50
+    ],
+    "shift": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "injectors": {
+    "jitter": {
+      "candidates": {
+        "F": {
+          "ci95_kpi": [
+            34.73717406954,
+            38.177506155049
+          ],
+          "ci95_level": [
+            68.858447488584,
+            78.606965174129
+          ],
+          "kpi": 36.479601154503,
+          "level": 73.979591836735,
+          "margin": 0.9,
+          "reached": true,
+          "resamples_reached": 1.0
+        },
+        "Q": {
+          "ci95_kpi": [
+            21.317912485979,
+            22.87087867899
+          ],
+          "ci95_level": [
+            33.59756097561,
+            36.264367816092
+          ],
+          "kpi": 22.064005753244,
+          "level": 34.867724867725,
+          "margin": 0.95,
+          "reached": true,
+          "resamples_reached": 1.0
+        }
+      },
+      "curve": [
+        {
+          "kpi_mean": 0.0,
+          "kpi_n": 279,
+          "level": 0,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 6.743936004259,
+          "kpi_n": 279,
+          "level": 10,
+          "n": 279,
+          "ratio_mean": 0.998260617192,
+          "ratio_median": 0.9992,
+          "ratio_median_ci95": [
+            0.9989,
+            0.9993
+          ],
+          "ratio_p10": 0.9947
+        },
+        {
+          "kpi_mean": 13.423083748046,
+          "kpi_n": 279,
+          "level": 20,
+          "n": 279,
+          "ratio_mean": 0.978692184908,
+          "ratio_median": 0.9795,
+          "ratio_median_ci95": [
+            0.9783,
+            0.9817
+          ],
+          "ratio_p10": 0.9659
+        },
+        {
+          "kpi_mean": 19.49797039847,
+          "kpi_n": 279,
+          "level": 30,
+          "n": 279,
+          "ratio_mean": 0.957058076027,
+          "ratio_median": 0.9592,
+          "ratio_median_ci95": [
+            0.9562,
+            0.961
+          ],
+          "ratio_p10": 0.9375
+        },
+        {
+          "kpi_mean": 24.769499551213,
+          "kpi_n": 279,
+          "level": 40,
+          "n": 279,
+          "ratio_mean": 0.939322300618,
+          "ratio_median": 0.9403,
+          "ratio_median_ci95": [
+            0.9386,
+            0.9434
+          ],
+          "ratio_p10": 0.9127
+        },
+        {
+          "kpi_mean": 29.270889342404,
+          "kpi_n": 279,
+          "level": 50,
+          "n": 279,
+          "ratio_mean": 0.924456230763,
+          "ratio_median": 0.9269,
+          "ratio_median_ci95": [
+            0.924,
+            0.9287
+          ],
+          "ratio_p10": 0.8918
+        },
+        {
+          "kpi_mean": 32.660612512361,
+          "kpi_n": 279,
+          "level": 60,
+          "n": 279,
+          "ratio_mean": 0.911737585526,
+          "ratio_median": 0.9137,
+          "ratio_median_ci95": [
+            0.9099,
+            0.9182
+          ],
+          "ratio_p10": 0.8732
+        },
+        {
+          "kpi_mean": 38.124275095279,
+          "kpi_n": 279,
+          "level": 80,
+          "n": 279,
+          "ratio_mean": 0.890140071845,
+          "ratio_median": 0.8941,
+          "ratio_median_ci95": [
+            0.8869,
+            0.8986
+          ],
+          "ratio_p10": 0.8437
+        },
+        {
+          "kpi_mean": 42.298539814211,
+          "kpi_n": 279,
+          "level": 100,
+          "n": 279,
+          "ratio_mean": 0.873279088725,
+          "ratio_median": 0.8756,
+          "ratio_median_ci95": [
+            0.8695,
+            0.883
+          ],
+          "ratio_p10": 0.8212
+        },
+        {
+          "kpi_mean": 49.199345876718,
+          "kpi_n": 279,
+          "level": 150,
+          "n": 279,
+          "ratio_mean": 0.842827950106,
+          "ratio_median": 0.8449,
+          "ratio_median_ci95": [
+            0.8378,
+            0.8538
+          ],
+          "ratio_p10": 0.7814
+        },
+        {
+          "kpi_mean": 53.913962244614,
+          "kpi_n": 279,
+          "level": 200,
+          "n": 279,
+          "ratio_mean": 0.822431692393,
+          "ratio_median": 0.8251,
+          "ratio_median_ci95": [
+            0.8157,
+            0.8332
+          ],
+          "ratio_p10": 0.7568
+        },
+        {
+          "kpi_mean": 59.155263326228,
+          "kpi_n": 279,
+          "level": 300,
+          "n": 279,
+          "ratio_mean": 0.795043756683,
+          "ratio_median": 0.7967,
+          "ratio_median_ci95": [
+            0.7826,
+            0.805
+          ],
+          "ratio_p10": 0.721
+        }
+      ],
+      "kpi_direction": "max",
+      "monotone": true,
+      "other_seeds": {
+        "2": {
+          "F": {
+            "kpi": 36.356173641931,
+            "level": 72.622222222222,
+            "reached": true
+          },
+          "Q": {
+            "kpi": 22.217849090268,
+            "level": 34.941176470588,
+            "reached": true
+          }
+        },
+        "3": {
+          "F": {
+            "kpi": 36.197522612467,
+            "level": 72.017543859649,
+            "reached": true
+          },
+          "Q": {
+            "kpi": 21.808285421596,
+            "level": 34.251497005988,
+            "reached": true
+          }
+        }
+      },
+      "per_song": {
+        "F": {
+          "song_share": 0.8,
+          "songs_never_below_margin": 12,
+          "tolerated_level": 52.932330827068
+        },
+        "Q": {
+          "song_share": 0.9,
+          "songs_never_below_margin": 0,
+          "tolerated_level": 25.885057471264
+        }
+      },
+      "strata": {
+        "language": {
+          "english": {
+            "F": {
+              "kpi": 36.79947521507,
+              "level": 75.428571428571,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.230126630611,
+              "level": 35.421052631579,
+              "reached": true
+            },
+            "n": 217
+          },
+          "german": {
+            "F": {
+              "kpi": 35.0012362678,
+              "level": 66.962025316456,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 21.688737939746,
+              "level": 32.982005141388,
+              "reached": true
+            },
+            "n": 52
+          }
+        },
+        "rap": {
+          "rap": {
+            "F": {
+              "kpi": 30.757263639356,
+              "level": 62.377358490566,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 20.045371949108,
+              "level": 32.865013774105,
+              "reached": true
+            },
+            "n": 22
+          },
+          "sung": {
+            "F": {
+              "kpi": 37.075914595841,
+              "level": 75.211267605634,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.298045691058,
+              "level": 35.10989010989,
+              "reached": true
+            },
+            "n": 257
+          }
+        },
+        "tempo": {
+          "t1": {
+            "F": {
+              "kpi": 35.401154738359,
+              "level": 70.619047619048,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 21.606487744968,
+              "level": 35.025125628141,
+              "reached": true
+            },
+            "n": 100
+          },
+          "t2": {
+            "F": {
+              "kpi": 35.772521999356,
+              "level": 71.801801801802,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.560565805871,
+              "level": 34.924623115578,
+              "reached": true
+            },
+            "n": 107
+          },
+          "t3": {
+            "F": {
+              "kpi": 39.418223985679,
+              "level": 82.547770700637,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.101964407503,
+              "level": 34.822695035461,
+              "reached": true
+            },
+            "n": 72
+          }
+        }
+      },
+      "x_axis": "SP-K3 (i) median |onset deviation| ms"
+    },
+    "offset_early": {
+      "candidates": {
+        "F": {
+          "ci95_kpi": [
+            24.48430493274,
+            26.846282372602
+          ],
+          "ci95_level": [
+            24.484304932735,
+            26.846282372598
+          ],
+          "kpi": 25.268571428577,
+          "level": 25.268571428571,
+          "margin": 0.9,
+          "reached": true,
+          "resamples_reached": 1.0
+        },
+        "Q": {
+          "ci95_kpi": [
+            22.242152466372,
+            24.62107208873
+          ],
+          "ci95_level": [
+            22.242152466368,
+            24.621072088725
+          ],
+          "kpi": 22.623294858347,
+          "level": 22.623294858342,
+          "margin": 0.95,
+          "reached": true,
+          "resamples_reached": 1.0
+        }
+      },
+      "curve": [
+        {
+          "kpi_mean": 0.0,
+          "kpi_n": 279,
+          "level": 0,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 4.999999999996,
+          "kpi_n": 279,
+          "level": 5,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 9.999999999996,
+          "kpi_n": 279,
+          "level": 10,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 14.999999999996,
+          "kpi_n": 279,
+          "level": 15,
+          "n": 279,
+          "ratio_mean": 0.997741551375,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 20.000000000004,
+          "kpi_n": 279,
+          "level": 20,
+          "n": 279,
+          "ratio_mean": 0.953130075237,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 0.8396
+        },
+        {
+          "kpi_mean": 25.000000000005,
+          "kpi_n": 279,
+          "level": 25,
+          "n": 279,
+          "ratio_mean": 0.902383806052,
+          "ratio_median": 0.9047,
+          "ratio_median_ci95": [
+            0.8885,
+            0.9459
+          ],
+          "ratio_p10": 0.7717
+        },
+        {
+          "kpi_mean": 30.000000000001,
+          "kpi_n": 279,
+          "level": 30,
+          "n": 279,
+          "ratio_mean": 0.819585700479,
+          "ratio_median": 0.8172,
+          "ratio_median_ci95": [
+            0.8056,
+            0.8269
+          ],
+          "ratio_p10": 0.705694648994
+        },
+        {
+          "kpi_mean": 39.999999999998,
+          "kpi_n": 279,
+          "level": 40,
+          "n": 279,
+          "ratio_mean": 0.767420109081,
+          "ratio_median": 0.7753,
+          "ratio_median_ci95": [
+            0.7643,
+            0.7912
+          ],
+          "ratio_p10": 0.6555
+        },
+        {
+          "kpi_mean": 50.000000000003,
+          "kpi_n": 279,
+          "level": 50,
+          "n": 279,
+          "ratio_mean": 0.766484901461,
+          "ratio_median": 0.7753,
+          "ratio_median_ci95": [
+            0.7643,
+            0.7912
+          ],
+          "ratio_p10": 0.6479
+        },
+        {
+          "kpi_mean": 60.000000000002,
+          "kpi_n": 279,
+          "level": 60,
+          "n": 279,
+          "ratio_mean": 0.743574608392,
+          "ratio_median": 0.7589,
+          "ratio_median_ci95": [
+            0.7506,
+            0.7688
+          ],
+          "ratio_p10": 0.6051
+        },
+        {
+          "kpi_mean": 80.000000000001,
+          "kpi_n": 279,
+          "level": 80,
+          "n": 279,
+          "ratio_mean": 0.678519418031,
+          "ratio_median": 0.6919,
+          "ratio_median_ci95": [
+            0.6727,
+            0.7054
+          ],
+          "ratio_p10": 0.5313
+        },
+        {
+          "kpi_mean": 98.184770609313,
+          "kpi_n": 279,
+          "level": 100,
+          "n": 279,
+          "ratio_mean": 0.580858516172,
+          "ratio_median": 0.6036,
+          "ratio_median_ci95": [
+            0.5789,
+            0.6214
+          ],
+          "ratio_p10": 0.374
+        },
+        {
+          "kpi_mean": 108.686249103942,
+          "kpi_n": 279,
+          "level": 150,
+          "n": 279,
+          "ratio_mean": 0.492083023655,
+          "ratio_median": 0.4944,
+          "ratio_median_ci95": [
+            0.4704,
+            0.515
+          ],
+          "ratio_p10": 0.3177
+        },
+        {
+          "kpi_mean": 68.942094982075,
+          "kpi_n": 279,
+          "level": 200,
+          "n": 279,
+          "ratio_mean": 0.431262879722,
+          "ratio_median": 0.4285,
+          "ratio_median_ci95": [
+            0.4156,
+            0.4484
+          ],
+          "ratio_p10": 0.2664
+        }
+      ],
+      "kpi_direction": "max",
+      "monotone": true,
+      "per_song": {
+        "F": {
+          "song_share": 0.8,
+          "songs_never_below_margin": 0,
+          "tolerated_level": 19.363738738739
+        },
+        "Q": {
+          "song_share": 0.9,
+          "songs_never_below_margin": 0,
+          "tolerated_level": 16.510574018127
+        }
+      },
+      "strata": {
+        "language": {
+          "english": {
+            "F": {
+              "kpi": 25.280764635608,
+              "level": 25.280764635603,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.623294858347,
+              "level": 22.623294858342,
+              "reached": true
+            },
+            "n": 217
+          },
+          "german": {
+            "F": {
+              "kpi": 25.000000000006,
+              "level": 25.0,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.500000000004,
+              "level": 22.5,
+              "reached": true
+            },
+            "n": 52
+          }
+        },
+        "rap": {
+          "rap": {
+            "F": {
+              "kpi": 23.225806451617,
+              "level": 23.225806451613,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 21.61290322581,
+              "level": 21.612903225806,
+              "reached": true
+            },
+            "n": 22
+          },
+          "sung": {
+            "F": {
+              "kpi": 25.591216216221,
+              "level": 25.591216216216,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.79329608939,
+              "level": 22.793296089385,
+              "reached": true
+            },
+            "n": 257
+          }
+        },
+        "tempo": {
+          "t1": {
+            "F": {
+              "kpi": 28.610108303251,
+              "level": 28.610108303249,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 26.805054151628,
+              "level": 26.805054151625,
+              "reached": true
+            },
+            "n": 100
+          },
+          "t2": {
+            "F": {
+              "kpi": 26.514824797848,
+              "level": 26.514824797844,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 25.16711590297,
+              "level": 25.167115902965,
+              "reached": true
+            },
+            "n": 107
+          },
+          "t3": {
+            "F": {
+              "kpi": 21.093434343438,
+              "level": 21.093434343434,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 18.190810465859,
+              "level": 18.190810465858,
+              "reached": true
+            },
+            "n": 72
+          }
+        }
+      },
+      "x_axis": "SP-K3 (ii) |GAP error| ms, data early"
+    },
+    "offset_late": {
+      "candidates": {
+        "F": {
+          "ci95_kpi": [
+            28.968253968256,
+            31.806833114324
+          ],
+          "ci95_level": [
+            28.968253968254,
+            31.806833114323
+          ],
+          "kpi": 30.126883425853,
+          "level": 30.126883425852,
+          "margin": 0.9,
+          "reached": true,
+          "resamples_reached": 1.0
+        },
+        "Q": {
+          "ci95_kpi": [
+            26.984126984131,
+            28.477051460364
+          ],
+          "ci95_level": [
+            26.984126984127,
+            28.477051460362
+          ],
+          "kpi": 27.540650406507,
+          "level": 27.540650406504,
+          "margin": 0.95,
+          "reached": true,
+          "resamples_reached": 1.0
+        }
+      },
+      "curve": [
+        {
+          "kpi_mean": 0.0,
+          "kpi_n": 279,
+          "level": 0,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 4.999999999996,
+          "kpi_n": 279,
+          "level": 5,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 9.999999999996,
+          "kpi_n": 279,
+          "level": 10,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 14.999999999996,
+          "kpi_n": 279,
+          "level": 15,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 20.000000000004,
+          "kpi_n": 279,
+          "level": 20,
+          "n": 279,
+          "ratio_mean": 0.997138792013,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 25.000000000005,
+          "kpi_n": 279,
+          "level": 25,
+          "n": 279,
+          "ratio_mean": 0.949149788499,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 0.8376
+        },
+        {
+          "kpi_mean": 30.000000000001,
+          "kpi_n": 279,
+          "level": 30,
+          "n": 279,
+          "ratio_mean": 0.896634391096,
+          "ratio_median": 0.9016,
+          "ratio_median_ci95": [
+            0.874,
+            0.928
+          ],
+          "ratio_p10": 0.7706
+        },
+        {
+          "kpi_mean": 39.999999999998,
+          "kpi_n": 279,
+          "level": 40,
+          "n": 279,
+          "ratio_mean": 0.770494302629,
+          "ratio_median": 0.7755,
+          "ratio_median_ci95": [
+            0.7662,
+            0.7916
+          ],
+          "ratio_p10": 0.6592
+        },
+        {
+          "kpi_mean": 50.000000000003,
+          "kpi_n": 279,
+          "level": 50,
+          "n": 279,
+          "ratio_mean": 0.767420109081,
+          "ratio_median": 0.7753,
+          "ratio_median_ci95": [
+            0.7643,
+            0.7912
+          ],
+          "ratio_p10": 0.6555
+        },
+        {
+          "kpi_mean": 60.000000000002,
+          "kpi_n": 279,
+          "level": 60,
+          "n": 279,
+          "ratio_mean": 0.760846714738,
+          "ratio_median": 0.7707,
+          "ratio_median_ci95": [
+            0.7614,
+            0.7838
+          ],
+          "ratio_p10": 0.6362
+        },
+        {
+          "kpi_mean": 80.000000000001,
+          "kpi_n": 279,
+          "level": 80,
+          "n": 279,
+          "ratio_mean": 0.691719848953,
+          "ratio_median": 0.7033,
+          "ratio_median_ci95": [
+            0.6898,
+            0.7217
+          ],
+          "ratio_p10": 0.5484
+        },
+        {
+          "kpi_mean": 98.184770609313,
+          "kpi_n": 279,
+          "level": 100,
+          "n": 279,
+          "ratio_mean": 0.601818378425,
+          "ratio_median": 0.6249,
+          "ratio_median_ci95": [
+            0.5988,
+            0.6477
+          ],
+          "ratio_p10": 0.4075
+        },
+        {
+          "kpi_mean": 108.686249103942,
+          "kpi_n": 279,
+          "level": 150,
+          "n": 279,
+          "ratio_mean": 0.501936442708,
+          "ratio_median": 0.503,
+          "ratio_median_ci95": [
+            0.479,
+            0.5244
+          ],
+          "ratio_p10": 0.3291
+        },
+        {
+          "kpi_mean": 68.942094982075,
+          "kpi_n": 279,
+          "level": 200,
+          "n": 279,
+          "ratio_mean": 0.434867448077,
+          "ratio_median": 0.4281,
+          "ratio_median_ci95": [
+            0.4157,
+            0.4446
+          ],
+          "ratio_p10": 0.2692
+        }
+      ],
+      "kpi_direction": "max",
+      "monotone": true,
+      "per_song": {
+        "F": {
+          "song_share": 0.8,
+          "songs_never_below_margin": 0,
+          "tolerated_level": 23.987240829346
+        },
+        "Q": {
+          "song_share": 0.9,
+          "songs_never_below_margin": 0,
+          "tolerated_level": 21.478415138971
+        }
+      },
+      "strata": {
+        "language": {
+          "english": {
+            "F": {
+              "kpi": 30.316666666667,
+              "level": 30.316666666667,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.598752598756,
+              "level": 27.598752598753,
+              "reached": true
+            },
+            "n": 217
+          },
+          "german": {
+            "F": {
+              "kpi": 29.060089321967,
+              "level": 29.060089321965,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.030044660986,
+              "level": 27.030044660983,
+              "reached": true
+            },
+            "n": 52
+          }
+        },
+        "rap": {
+          "rap": {
+            "F": {
+              "kpi": 28.201024327786,
+              "level": 28.201024327785,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 26.600512163895,
+              "level": 26.600512163892,
+              "reached": true
+            },
+            "n": 22
+          },
+          "sung": {
+            "F": {
+              "kpi": 30.242914979758,
+              "level": 30.242914979757,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.577319587632,
+              "level": 27.577319587629,
+              "reached": true
+            },
+            "n": 257
+          }
+        },
+        "tempo": {
+          "t1": {
+            "F": {
+              "kpi": 34.323389537397,
+              "level": 34.323389537397,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 32.161694768699,
+              "level": 32.161694768699,
+              "reached": true
+            },
+            "n": 100
+          },
+          "t2": {
+            "F": {
+              "kpi": 32.471022128556,
+              "level": 32.471022128556,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 29.708097928438,
+              "level": 29.708097928437,
+              "reached": true
+            },
+            "n": 107
+          },
+          "t3": {
+            "F": {
+              "kpi": 25.317414094356,
+              "level": 25.317414094351,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.644103648868,
+              "level": 22.644103648863,
+              "reached": true
+            },
+            "n": 72
+          }
+        }
+      },
+      "x_axis": "SP-K3 (ii) |GAP error| ms, data late"
+    },
+    "pitch": {
+      "candidates": {
+        "F": {
+          "ci95_kpi": [
+            0.896501162269,
+            0.899164321641
+          ],
+          "ci95_level": [
+            10.021052631579,
+            10.383177570093
+          ],
+          "kpi": 0.897812467186,
+          "level": 10.209583426165,
+          "margin": 0.9,
+          "reached": true,
+          "resamples_reached": 1.0
+        },
+        "Q": {
+          "ci95_kpi": [
+            0.947198096378,
+            0.948893439725
+          ],
+          "ci95_level": [
+            5.061855670103,
+            5.267015706806
+          ],
+          "kpi": 0.948068338368,
+          "level": 5.170984455959,
+          "margin": 0.95,
+          "reached": true,
+          "resamples_reached": 1.0
+        }
+      },
+      "curve": [
+        {
+          "kpi_mean": 1.0,
+          "kpi_n": 279,
+          "level": 0,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 0.979516402111,
+          "kpi_n": 279,
+          "level": 2,
+          "n": 279,
+          "ratio_mean": 0.97952813924,
+          "ratio_median": 0.9813,
+          "ratio_median_ci95": [
+            0.9805,
+            0.9819
+          ],
+          "ratio_p10": 0.9709
+        },
+        {
+          "kpi_mean": 0.959372756588,
+          "kpi_n": 279,
+          "level": 4,
+          "n": 279,
+          "ratio_mean": 0.959352963034,
+          "ratio_median": 0.9613,
+          "ratio_median_ci95": [
+            0.9602,
+            0.9622
+          ],
+          "ratio_p10": 0.9467
+        },
+        {
+          "kpi_mean": 0.940065210425,
+          "kpi_n": 279,
+          "level": 6,
+          "n": 279,
+          "ratio_mean": 0.940019601154,
+          "ratio_median": 0.942,
+          "ratio_median_ci95": [
+            0.9409,
+            0.9431
+          ],
+          "ratio_p10": 0.9263
+        },
+        {
+          "kpi_mean": 0.920300271213,
+          "kpi_n": 279,
+          "level": 8,
+          "n": 279,
+          "ratio_mean": 0.920380910411,
+          "ratio_median": 0.9221,
+          "ratio_median_ci95": [
+            0.9205,
+            0.9236
+          ],
+          "ratio_p10": 0.9025
+        },
+        {
+          "kpi_mean": 0.899894299226,
+          "kpi_n": 279,
+          "level": 10,
+          "n": 279,
+          "ratio_mean": 0.899636876983,
+          "ratio_median": 0.9021,
+          "ratio_median_ci95": [
+            0.9001,
+            0.9038
+          ],
+          "ratio_p10": 0.8792
+        },
+        {
+          "kpi_mean": 0.880027918776,
+          "kpi_n": 279,
+          "level": 12,
+          "n": 279,
+          "ratio_mean": 0.880044818089,
+          "ratio_median": 0.882060247445,
+          "ratio_median_ci95": [
+            0.8812,
+            0.8851
+          ],
+          "ratio_p10": 0.8572
+        },
+        {
+          "kpi_mean": 0.850153023645,
+          "kpi_n": 279,
+          "level": 15,
+          "n": 279,
+          "ratio_mean": 0.850551347129,
+          "ratio_median": 0.8526,
+          "ratio_median_ci95": [
+            0.8505,
+            0.8552
+          ],
+          "ratio_p10": 0.8292
+        },
+        {
+          "kpi_mean": 0.800291146647,
+          "kpi_n": 279,
+          "level": 20,
+          "n": 279,
+          "ratio_mean": 0.800829161907,
+          "ratio_median": 0.8025,
+          "ratio_median_ci95": [
+            0.7997,
+            0.8057
+          ],
+          "ratio_p10": 0.7769
+        },
+        {
+          "kpi_mean": 0.700369897598,
+          "kpi_n": 279,
+          "level": 30,
+          "n": 279,
+          "ratio_mean": 0.700588680845,
+          "ratio_median": 0.7014,
+          "ratio_median_ci95": [
+            0.6966,
+            0.7041
+          ],
+          "ratio_p10": 0.6718
+        },
+        {
+          "kpi_mean": 0.500785100162,
+          "kpi_n": 279,
+          "level": 50,
+          "n": 279,
+          "ratio_mean": 0.501466175503,
+          "ratio_median": 0.5,
+          "ratio_median_ci95": [
+            0.496,
+            0.5038
+          ],
+          "ratio_p10": 0.4696
+        }
+      ],
+      "kpi_direction": "min",
+      "monotone": true,
+      "other_seeds": {
+        "2": {
+          "F": {
+            "kpi": 0.898238184492,
+            "level": 10.149253731343,
+            "reached": true
+          },
+          "Q": {
+            "kpi": 0.948026972965,
+            "level": 5.16,
+            "reached": true
+          }
+        },
+        "3": {
+          "F": {
+            "kpi": 0.898328094049,
+            "level": 10.078431372549,
+            "reached": true
+          },
+          "Q": {
+            "kpi": 0.948514833519,
+            "level": 5.080808080808,
+            "reached": true
+          }
+        }
+      },
+      "per_song": {
+        "F": {
+          "song_share": 0.8,
+          "songs_never_below_margin": 0,
+          "tolerated_level": 8.952380952381
+        },
+        "Q": {
+          "song_share": 0.9,
+          "songs_never_below_margin": 0,
+          "tolerated_level": 3.743016759777
+        }
+      },
+      "strata": {
+        "language": {
+          "english": {
+            "F": {
+              "kpi": 0.897549865536,
+              "level": 10.278606965174,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.94810917979,
+              "level": 5.166666666667,
+              "reached": true
+            },
+            "n": 217
+          },
+          "german": {
+            "F": {
+              "kpi": 0.900232975242,
+              "level": 9.682926829268,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.947747264427,
+              "level": 5.190839694656,
+              "reached": true
+            },
+            "n": 52
+          }
+        },
+        "rap": {
+          "rap": {
+            "F": {
+              "kpi": 0.897806845727,
+              "level": 10.817438692098,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.948657279643,
+              "level": 5.895669001928,
+              "reached": true
+            },
+            "n": 22
+          },
+          "sung": {
+            "F": {
+              "kpi": 0.898066177465,
+              "level": 10.133333333333,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.947967667946,
+              "level": 5.123711340206,
+              "reached": true
+            },
+            "n": 257
+          }
+        },
+        "tempo": {
+          "t1": {
+            "F": {
+              "kpi": 0.898372342303,
+              "level": 10.180103890173,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.948265522755,
+              "level": 5.250673854447,
+              "reached": true
+            },
+            "n": 100
+          },
+          "t2": {
+            "F": {
+              "kpi": 0.897262236663,
+              "level": 10.131979695431,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.948269734648,
+              "level": 5.03,
+              "reached": true
+            },
+            "n": 107
+          },
+          "t3": {
+            "F": {
+              "kpi": 0.898293889838,
+              "level": 10.325581395349,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.948432733096,
+              "level": 5.186528497409,
+              "reached": true
+            },
+            "n": 72
+          }
+        }
+      },
+      "x_axis": "SP-K2 pitch match share"
+    },
+    "shift": {
+      "candidates": {
+        "F": {
+          "ci95_kpi": [
+            3.9339264e-05,
+            0.000994070262
+          ],
+          "ci95_level": [
+            3,
+            3
+          ],
+          "kpi": 0.000416177204,
+          "level": 3,
+          "margin": 0.9,
+          "reached": false,
+          "resamples_reached": 0.0
+        },
+        "Q": {
+          "ci95_kpi": [
+            3.9339264e-05,
+            0.000994070262
+          ],
+          "ci95_level": [
+            3,
+            3
+          ],
+          "kpi": 0.000416177204,
+          "level": 3,
+          "margin": 0.95,
+          "reached": false,
+          "resamples_reached": 0.0
+        }
+      },
+      "curve": [
+        {
+          "kpi_mean": 1.0,
+          "kpi_n": 279,
+          "level": 0,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 0.494495455903,
+          "kpi_n": 279,
+          "level": 1,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 0.026788230697,
+          "kpi_n": 279,
+          "level": 2,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        },
+        {
+          "kpi_mean": 0.000416177204,
+          "kpi_n": 279,
+          "level": 3,
+          "n": 279,
+          "ratio_mean": 1.0,
+          "ratio_median": 1.0,
+          "ratio_median_ci95": [
+            1.0,
+            1.0
+          ],
+          "ratio_p10": 1.0
+        }
+      ],
+      "kpi_direction": "min",
+      "monotone": true,
+      "per_song": {
+        "F": {
+          "song_share": 0.8,
+          "songs_never_below_margin": 279,
+          "tolerated_level": 3.0
+        },
+        "Q": {
+          "song_share": 0.9,
+          "songs_never_below_margin": 279,
+          "tolerated_level": 3.0
+        }
+      },
+      "strata": {
+        "language": {
+          "english": {
+            "F": {
+              "kpi": 0.000503417998,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000503417998,
+              "level": 3,
+              "reached": false
+            },
+            "n": 217
+          },
+          "german": {
+            "F": {
+              "kpi": 3.9246468e-05,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 3.9246468e-05,
+              "level": 3,
+              "reached": false
+            },
+            "n": 52
+          }
+        },
+        "rap": {
+          "rap": {
+            "F": {
+              "kpi": 0.0046559486,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.0046559486,
+              "level": 3,
+              "reached": false
+            },
+            "n": 22
+          },
+          "sung": {
+            "F": {
+              "kpi": 5.3239574e-05,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 5.3239574e-05,
+              "level": 3,
+              "reached": false
+            },
+            "n": 257
+          }
+        },
+        "tempo": {
+          "t1": {
+            "F": {
+              "kpi": 0.000400599077,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000400599077,
+              "level": 3,
+              "reached": false
+            },
+            "n": 100
+          },
+          "t2": {
+            "F": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "n": 107
+          },
+          "t3": {
+            "F": {
+              "kpi": 0.001056299056,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.001056299056,
+              "level": 3,
+              "reached": false
+            },
+            "n": 72
+          }
+        }
+      },
+      "x_axis": "SP-K4 syllable share"
+    }
+  },
+  "joint": {
+    "F": {
+      "k2_mean": 0.761053146059,
+      "k3i_mean": 46.712721347575,
+      "k3ii_mean": 30.302244227675,
+      "n": 279,
+      "ratio_median": 0.751,
+      "ratio_median_ci95": [
+        0.7392,
+        0.7614
+      ],
+      "ratio_p10": 0.6633
+    },
+    "Q": {
+      "k2_mean": 0.825735974806,
+      "k3i_mean": 30.976523094357,
+      "k3ii_mean": 27.640152319742,
+      "n": 279,
+      "ratio_median": 0.8674,
+      "ratio_median_ci95": [
+        0.8491,
+        0.8767
+      ],
+      "ratio_p10": 0.7487
+    }
+  },
+  "joint_levels": {
+    "F": {
+      "jitter": 73.979591836735,
+      "offset_late": 30.126883425852,
+      "pitch": 10.209583426165
+    },
+    "Q": {
+      "jitter": 34.867724867725,
+      "offset_late": 27.540650406504,
+      "pitch": 5.170984455959
+    }
+  },
+  "resamples": 2000,
+  "results_sha256": "9bab5f10c906e427dbd41f764f7eb42a2d8234354d43b9ce7ae372cc54286ac4",
+  "run_id": "job7412-vm08-dev-5ms",
+  "schema": "usn.vm08-report/0",
+  "songs_scored": 279,
+  "songs_split": 279,
+  "split": "dev",
+  "stamps": {
+    "gate_list_version": "gate-c-v1",
+    "kpi_block_versions": {
+      "SP-K2": 1,
+      "SP-K3": 1,
+      "SP-K4": 1,
+      "SP-K6": 1
+    },
+    "lc": "n/a",
+    "manifest_sha256": "2e906d39e336cb9b6867ac07df9d1c9f8075b927f3bebe198e85407cffbb4caa",
+    "methods": {
+      "injectors": "usn.degrade/0-prototype synthetic",
+      "scoring": "usn.scoring-rules/0"
+    },
+    "metrics_md_version": "0.9",
+    "models": [],
+    "product_commit": "22de74d9b792300e494f1d897de429e6622cd4a7",
+    "rc": {
+      "calibration": "n/a",
+      "id": "RC-DEV",
+      "version": "rc-dev"
+    },
+    "seeds": {
+      "bootstrap": 1,
+      "injection": [
+        1,
+        2,
+        3
+      ]
+    },
+    "split_version": "split-v2"
+  }
+}
