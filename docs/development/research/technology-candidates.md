@@ -2,7 +2,7 @@
 id: technology-candidates
 title: Technology candidates under evaluation (research note for development-roadmap.md §4)
 status: draft
-version: 0.3
+version: 0.4
 date: 2026-12-05
 depends_on: [development-roadmap, ADR-0001, ADR-0011, ADR-0020, ADR-0023]
 traces: [CEO-14, ANA-111, ANA-112, SYS-16, SYS-18..SYS-20, DR-TE01..DR-TE17, DR-DS01..DR-DS03, DR-TC01]

@@ -2,7 +2,7 @@
 id: f3-shortlist
 title: F3 strand, live-pitch and runtime shortlists with B-CAL v0 designation (WP-M1-29)
 status: draft
-version: 0.2
+version: 0.3
 date: 2026-12-05
 depends_on: [technology-candidates, development-roadmap, ADR-0001, ADR-0011, ADR-0023]
 traces: [DR-N09, DR-TE06..DR-TE11, DR-TC01, DR-TC10, DR-DX07, ML-C2, ML-C11..ML-C16, ML-C20, R-02, R-10, R-14]

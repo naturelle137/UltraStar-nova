@@ -2,10 +2,10 @@
 id: st3a-l1
 evidence: ML-E1 (scripted run) + ML-E2 (DS-DEV sample, RC-DEV)
 wp: WP-M1-50 (DR-N15, DR-EX09 L1 part)
-kpis: SP-K4 v1 (metrics.md 0.9 at run time; 0.10 on main changes SP-K2/K3 matching only); no threshold judged
+kpis: SP-K4 v1 (metrics.md 0.9 at run time; 0.10 changes SP-K2/K3 matching only); no threshold judged
 tool: experiments/DR-EX09-st3a (spike, ADR-0022) + usn.metrics, usn.corpus, usn.gt, usn.contour, usn.align
 host: dev PC (i9-10900K, 20 CPUs, kernel 7.3.5), host execution (M1-R2), CPU only, shared and heavily loaded; tools CPython 3.13, aligner environment CPython 3.11, Spleeter environment CPython 3.10
-stamps: split v2 (manifest sha256 2e906d39…); gate list n/a; RC-DEV; LC n/a; run commits 544d65c (rows 1–47) and d08e0d4 (rows 48–95, differs only in the MMS_FA cut of §2); models and versions experiments/DR-EX09-st3a/models.yaml and requirements-ctc.txt, DR-EX07-st1/models.yaml (Spleeter); bootstrap seed 20261204; product commit n/a
+stamps: split v2 (manifest sha256 2e906d39…); gate list n/a; RC-DEV; LC n/a; run commits 544d65c (rows 1–47) and d08e0d4 (rows 48–95, differs only in the MMS_FA cut of §2), on the merged branch rebased as b16f307 and d63a456; models and versions experiments/DR-EX09-st3a/models.yaml and requirements-ctc.txt, DR-EX07-st1/models.yaml (Spleeter); bootstrap seed 20261204; product commit n/a
 data: DS-DEV only (M1-R5); corpus read-only through the owner wrapper
 ---
 
@@ -31,6 +31,7 @@ Aggregates: [st3a-l1.json](st3a-l1.json). Per-song rows (onset times, no text) a
 - **`MMS_FA` cut** (eval-only diagnostic): not run on German songs outside the WP-M1-47 draw, for compute time; de n = 11.
 - `mask` and mix controls: WP-M1-47 draw only (en 47, de 11), as pre-registered.
 - GPU: a bulk run on the dev PC's AMD GPU was tried and dropped after `amdgpu` page faults and hangs; no counted value comes from it.
+- Shortlist ranks not run: WhisperX code (its ASR segmentation is unnecessary with known text; only its aligner model class is used), aeneas (F3S-05 rank 2), NeMo (unverified, rank 3).
 - Note-informed placement SP-A3.4 on ST2 notes: **not measured** (DR-EX09 asks for it once EX08 exists; WP-M1-49 was open at run time). The training-free baseline places syllables on its own pYIN notes.
 
 ## 3. SP-K4 per language (DS-DEV, RC-DEV; mean over songs [95 % CI], song-level bootstrap)
