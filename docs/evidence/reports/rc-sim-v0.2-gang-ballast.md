@@ -38,3 +38,29 @@ Spinners with `cpu.weight` alone. Five `check` attempts; every 4-thread (d) run 
 | 4 threads: ballast share / kernel s | 0.379 / 3.49 | 0.389 / 4.02 | 0.384 / 3.54 | 0.381 / 3.46 | 0.381 / 3.52 |
 | 1 thread: ballast share / kernel s | 0.464 / 3.43 | 0.460 / 3.82 | 0.463 / 3.40 | 0.462 / 3.38 | 0.463 / 3.37 |
 | 4 threads: non-scope host / group % | 0.8 / 0.3 | 40.7 / 12.3 | 8.8 / 0.3 | 6.4 / 0.2 | 0.7 / 0.4 |
+
+## 4. Iteration 2 (2026-12-05, 0.1 ms slice, wall-clock window): negative result, experiment A stopped
+
+Rules of §2. Three attempts passed host hygiene and were invalid because the ballast was starved under 4 threads (1, 2, 4): the iteration fails. No D2, D3 or D5 attempt.
+
+| `check` attempt (`chk-d-*-ballast-20261205T`) | 104107 | 104635 | 104805 | 105717 |
+|---|---|---|---|---|
+| 4 threads: ballast share / slowdown | 0.407 / 1.70 | 0.407 / 1.72 | 0.407 / 1.56 | 0.407 / 1.74 |
+| 4 threads: host / group %, hygiene | 0.6 / 0.2 ok | 5.9 / 0.3 ok | 13.1 / 4.8 fail | 9.4 / 1.7 ok |
+| 1 thread: ballast share / slowdown | 0.467 / 1.63 | 0.468 / 1.68 | 0.445 / 1.69 | 0.467 / 1.68 |
+| (a) CPU quota, % of 200 expected | 232 | 234 | 230 | 235 |
+
+The slice setting moved the 4-thread share from 0.38 to 0.41 only. A spinner whose busy time is a wall-clock window loses whatever delay it meets on a busy CPU.
+
+## 5. Experiment B declaration (ADR-0013 redirect to the next alternative; committed before its first counted run)
+
+| Field | Content |
+|---|---|
+| Capability | as §1 |
+| Hypothesis | A spinner whose budget is CPU time (from each period start until it has used 5 ms of CPU, instead of until 5 ms of wall time passed) gets 0.5 of every product CPU independent of the product's thread count, and slows 1- and multi-threaded loads to f_core |
+| Metrics, decision rule | D1-D5 of §1, unchanged. Adopt only if D1-D5 pass |
+| Timebox | until 2026-12-05 22:00 CET (the end of the §1 extension; nothing added). One iteration |
+| Fallback | as §1 |
+| Counting rules | §2, with new attempt numbering; only runs of this mechanism started after this commit count |
+
+Exploratory, not counted (one run each, `w7709-xb-*`): ballast share 0.501 at 1 and 4 threads; kernel 4.12 s (1 thread) and 4.27 s (4 threads) against an unscoped reference of about 2.1 s.

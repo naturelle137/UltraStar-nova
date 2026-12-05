@@ -34,12 +34,14 @@ MARKER = "USN_RCSIM_RUN"
 LC_RE = re.compile(r"^LC-[0-9A-Z]+(/MD[0-9])?$")
 EXIT_INVALID = 3
 BALLAST_TAG = "usn_ballast"
-# Ballast spinner of one product CPU: busy during the first `1 - f_core` of every period, on the
-# CLOCK_MONOTONIC grid, so all CPUs are taken at the same time and a multi-threaded product is
-# slowed as a whole (no thread waits for a throttled partner). Its cgroup outweighs the product's.
-# Weight alone does not make a waking spinner preempt: it would wait for the running product
-# thread's slice (~3 ms). Hence the short custom EEVDF slice (sched_setattr, x86_64 syscall 314,
-# struct sched_attr with SCHED_NORMAL and sched_runtime = slice; unprivileged, Linux >= 6.12).
+# Ballast spinner of one product CPU: from the start of every period (CLOCK_MONOTONIC grid) it
+# spins until it has used `1 - f_core` of a period in CPU time. All CPUs are taken at about the
+# same time, so a multi-threaded product is slowed as a whole (no thread waits for a throttled
+# partner). The budget is CPU time, not a wall-clock window: when the product delays the spinner
+# on a busy CPU, a window would lose that time (share 0.41 instead of 0.5 under 4 threads).
+# The ballast cgroup outweighs the product's, and a short custom EEVDF slice lets a waking spinner
+# preempt early (sched_setattr: x86_64 syscall 314, struct sched_attr with SCHED_NORMAL and
+# sched_runtime = slice; unprivileged, Linux >= 6.12).
 # argv: period_s busy_share slice_us. Prints one line when running; dies with the inner wrapper.
 SPIN = f"""import ctypes,struct,sys,time  # {BALLAST_TAG}
 c=ctypes.CDLL(None)
@@ -47,14 +49,13 @@ c.prctl(1,15)  # PDEATHSIG=SIGTERM
 p,b=float(sys.argv[1]),float(sys.argv[2])
 a=struct.pack("IIQiIQQQ",48,0,0,0,0,int(sys.argv[3])*1000,0,0)
 if c.syscall(314,0,a,0): sys.exit("usn_ballast: sched_setattr failed")
-m=time.monotonic
+m,cpu=time.monotonic,time.thread_time
 print(flush=True)
 while True:
-    t=m();x=t%p
-    if x<b*p:
-        e=t-x+b*p
-        while m()<e: pass
-    else: time.sleep(p-x)
+    t=m();e=t-t%p+p
+    c=cpu()+b*p
+    while cpu()<c and m()<e: pass
+    time.sleep(max(e-m(),0))
 """
 
 
