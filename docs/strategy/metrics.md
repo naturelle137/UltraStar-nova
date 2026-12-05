@@ -2,8 +2,8 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.9
-date: 2026-12-04
+version: 0.10
+date: 2026-12-05
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
 prefix: KPI- (new metrics KPI-nn; rules KPI-Gnn). Also RC- (reference conditions), LC- (load conditions), AT- (audio test conditions), DS- (data sets), VM- (validation methods), OA- (owner acceptance items), AC- (milestone acceptance checklists), TH- (threshold classes)
@@ -483,7 +483,7 @@ marker: "[DERIVED BZ-19, SYS-15, HKS-26]"
 
 Common rules for SP-K2..K5 [PROPOSAL]:
 - Ground truth: curated .txt converted to absolute times (SP-C2).
-- Note matching: generated and reference notes are matched by maximum time overlap.
+- Note matching: the global offset (generated minus reference) is estimated first, independently of any matching: peak of the histogram of all pairwise onset differences (10 ms bins, triangular kernel with weights 11 − |k| for |k| ≤ 10 bins; ties: smaller |offset|, then earlier). Generated and reference notes are then matched one-to-one by maximum time overlap after removing that offset. Deviations of matched pairs are measured on the unshifted times. Time-coverage shares (SP-K2 match) use no matching.
 - Pitch is compared octave-folded (karaoke scoring is octave-agnostic; .txt octaves vary), with octave errors also reported.
 - Scores are reported raw and after best global offset (diagnostic; separates GAP errors).
 - Per-song distributions and outlier review per SP-C8.
@@ -526,7 +526,7 @@ marker: "[PROPOSAL]; listening at gate [DERIVED SP-K1 measurement idea]"
 
 ```yaml
 id: SP-K2
-version: 1
+version: 2
 name: Pitch accuracy of generated notes
 measures: Agreement of generated note pitches with reference notes, as used for pitch scoring.
 unit: >
@@ -556,7 +556,7 @@ marker: "[PROPOSAL]"
 
 ```yaml
 id: SP-K3
-version: 1
+version: 2
 name: Note timing accuracy of generated notes
 measures: Onset/offset timing and tempo grid of generated notes vs reference.
 unit: >
@@ -1115,3 +1115,4 @@ Change log
 | 0.7 | 2026-12-03 | KPI-G16: genre classes and register boundary fixed, small strata merged also for split balancing; DS-DEV/DS-HO balanced over all KPI-G16 strata (#371); no threshold change. |
 | 0.8 | 2026-12-04 | KPI-11 version 3: B-CAL v0 runs without the RC-SIM ballast, which made its time irreproducible (§2.3, ADR-0018, #416); no threshold changed. |
 | 0.9 | 2026-12-04 | KPI-11 version 4: B-CAL runs of (b) are valid only with non-scope CPU use ≤ 3 % (other runs: 10 %), profile `rc-sim/0.1.2-uncalibrated`; chosen after the runs of #420, which cannot count under it; no threshold changed. |
+| 0.10 | 2026-12-05 | SP-K2 version 2 and SP-K3 version 2: note matching removes a separately estimated global offset before the overlap matching (§6.2 common rules); overlap matching on raw times read large offsets as small (#425). SP-K2 match share unchanged (its matching-based diagnostics change); no threshold changed. |

@@ -24,16 +24,19 @@ import math
 import random
 import statistics
 import unicodedata
+from collections import Counter
 from collections.abc import Sequence
+from itertools import accumulate
+from operator import sub
 from pathlib import Path
 
 from usn import audio
 
-METRICS_MD_VERSION = "0.9"
+METRICS_MD_VERSION = "0.10"
 KPI_VERSIONS = {
     "SP-K1": 1,
-    "SP-K2": 1,
-    "SP-K3": 1,
+    "SP-K2": 2,
+    "SP-K3": 2,
     "SP-K4": 1,
     "SP-K5": 1,
     "SP-K6": 1,
@@ -45,6 +48,9 @@ EPS = 1e-9  # tolerance edges are inclusive; absorbs float noise
 PITCHED = ("normal", "golden")  # freestyle/rap carry no pitch truth (as usn.gt)
 
 # KPI-block parameters
+OFFSET_BIN_S = 0.01  # global offset estimate before note matching (common rules SP-K2..K5)
+OFFSET_KERNEL_BINS = 10  # triangular kernel, zero from +-110 ms on
+_MATCHING = f"overlap after onset-histogram offset ({OFFSET_BIN_S} s, +-{OFFSET_KERNEL_BINS} bins)"
 K2_TOL_SEMITONES = 1.0
 K3_ONSET_TOL_S = 0.05  # mir_eval transcription convention
 K4_SYLLABLE_TOL_S = 0.3
@@ -114,7 +120,8 @@ def _overlap(a: dict, b: dict) -> float:
 
 
 def match_notes(ref: Sequence[dict], gen: Sequence[dict]) -> list[tuple[int, int]]:
-    """One-to-one matching by maximum time overlap (greedy, largest overlap first).
+    """One-to-one matching by maximum time overlap (greedy, largest overlap first), on the times
+    as given; the SP-K measures use `match_aligned`.
 
     Ties break on lower reference index, then lower generated index. Returns (ref, gen) index
     pairs sorted by reference index. Notes without positive overlap are never matched.
@@ -131,6 +138,36 @@ def match_notes(ref: Sequence[dict], gen: Sequence[dict]) -> list[tuple[int, int
             used_g.add(j)
             pairs.append((i, j))
     return sorted(pairs)
+
+
+def global_offset_s(ref: Sequence[dict], gen: Sequence[dict]) -> float:
+    """Global offset of `gen` against `ref` (s, positive = generated late), independent of any
+    note matching: the peak of the histogram of all onset differences (generated minus reference,
+    OFFSET_BIN_S bins, smoothed with a triangular kernel). Ties go to the smaller |offset|, then
+    the earlier one; 0 if either side has no note."""
+    starts = [r["onset_s"] for r in ref]
+    votes = Counter(round((g["onset_s"] - r) / OFFSET_BIN_S) for g in gen for r in starts)
+    if not votes:
+        return 0.0
+    # triangular kernel = two box sums of width w (prefix sums over the dense histogram), which
+    # moves a vote at bin b to the peak index b - low + 2 * w
+    w = OFFSET_KERNEL_BINS + 1
+    low = min(votes)
+    dense = [0] * (max(votes) - low + 3 * w)
+    for b, count in votes.items():
+        dense[b - low + w + 1] = count
+    for _ in range(2):
+        total = list(accumulate(dense))
+        dense = total[:w] + list(map(sub, total[w:], total))
+    # a sum of triangles peaks on one of their centres, so only occupied bins are candidates
+    return min(votes, key=lambda b: (-dense[b - low + 2 * w], abs(b), b)) * OFFSET_BIN_S
+
+
+def match_aligned(ref: Sequence[dict], gen: Sequence[dict]) -> list[tuple[int, int]]:
+    """SP-K note matching: `match_notes` after removing the estimated global offset, so that an
+    offset beyond the note spacing does not pair notes with their neighbours. Deviations of the
+    returned pairs are to be measured on the unshifted times."""
+    return match_notes(ref, _shifted(gen, -global_offset_s(ref, gen)))
 
 
 def _union_length(intervals: list[tuple[float, float]]) -> float:
@@ -186,10 +223,10 @@ def sp_k2_song(ref: Sequence[dict], gen: Sequence[dict], tol: float = K2_TOL_SEM
     """Note-time pitch match of one song: share of voiced reference time covered by generated
     notes within ±tol semitones (octave-folded). Also: exact (0 semitones) share, octave-error
     share (pitch class right, octave wrong), median signed folded pitch deviation of the
-    overlap-matched notes (global transposition, semitones), and the match share after the best
+    matched notes (global transposition, semitones), and the match share after the best
     global offset (generated notes moved by minus the SP-K3 GAP error; diagnostic)."""
     out = _k2_shares(ref, gen, tol)
-    pairs = match_notes(ref, gen)
+    pairs = match_aligned(ref, gen)
     devs = [fold(gen[j]["pitch"] - ref[i]["pitch"]) for i, j in pairs]
     out["transposition_semitones"] = statistics.median(devs) if devs else None
     onset_devs = [gen[j]["onset_s"] - ref[i]["onset_s"] for i, j in pairs]
@@ -204,7 +241,7 @@ def sp_k2(songs: Sequence[dict], tol: float = K2_TOL_SEMITONES) -> dict:
     per = {s["id"]: sp_k2_song(s["ref"], s["gen"], tol) for s in songs}
     keys = ("match", "exact", "octave_error", "match_after_offset")
     return {
-        "stamp": stamp("SP-K2", tolerance_semitones=tol, matching="overlap, octave-folded"),
+        "stamp": stamp("SP-K2", tolerance_semitones=tol, matching=_MATCHING + ", octave-folded"),
         "per_song": per,
         "macro": {k: macro([p[k] for p in per.values()]) for k in keys},
     }
@@ -239,9 +276,9 @@ def sp_k3_song(
     onset_tol_s: float = K3_ONSET_TOL_S,
 ) -> dict:
     """Timing of one song, all notes (pitch-agnostic): median |onset deviation| (ms) and signed
-    GAP error (ms, generated minus reference, median) of overlap-matched notes, onset F-measure
+    GAP error (ms, generated minus reference, median) of matched notes, onset F-measure
     (±50 ms), tempo ratio error |bpm_gen / bpm_ref - 1| when both BPM are given."""
-    pairs = match_notes(ref, gen)
+    pairs = match_aligned(ref, gen)
     devs = [(gen[j]["onset_s"] - ref[i]["onset_s"]) * 1000 for i, j in pairs]
     f = onset_f_measure([n["onset_s"] for n in ref], [n["onset_s"] for n in gen], onset_tol_s)
     gap = statistics.median(devs) if devs else None
@@ -287,7 +324,7 @@ def sp_k3(songs: Sequence[dict], onset_tol_s: float = K3_ONSET_TOL_S) -> dict:
     }
     keys = ("median_abs_onset_ms", "abs_gap_error_ms", "onset_f", "tempo_ratio_error")
     return {
-        "stamp": stamp("SP-K3", onset_tolerance_s=onset_tol_s, matching="overlap"),
+        "stamp": stamp("SP-K3", onset_tolerance_s=onset_tol_s, matching=_MATCHING),
         "per_song": per,
         "macro": {k: macro([p[k] for p in per.values()]) for k in keys},
         "share_within": {str(ms): share_within(list(per.values()), ms) for ms in (100, 50)},
