@@ -1,0 +1,67 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# DR-EX10 model manifest (DR-DX07, ADR-0027 (b)). Weights never in git; files live below $USN_MODEL_DIR/<dir>/.
+# Every file is re-verified (sha256) before each run. Terms: docs/legal/third-party.md.
+# The vocal stems use experiments/DR-EX07-st1/models.yaml (Spleeter). The Silero VAD weights of the *-vad
+# methods ship inside the pinned faster-whisper wheel (assets/silero_vad_v6.onnx,
+# sha256 4cbf549b8326f60f80f2536d9eefeb450a9abe83365a098031c89719f1be17d2).
+models:
+  - model: faster-whisper-tiny
+    version: d90ca5fe260221311c53c58e660288d3deb8d356
+    use: admissible-conditional
+    dir: whisper-tiny-ct2/d90ca5fe260221311c53c58e660288d3deb8d356
+    url: https://huggingface.co/Systran/faster-whisper-tiny
+    runtime: requirements-asr.txt
+    files:
+      - {file: config.json, sha256: a73a28cdfe1c43ccc7202fa333d1f89c202477271407ae9a7f19afa52039cac8}
+      - {file: model.bin, sha256: dcb76c6586fc06cbdac6dd21f14cfd129cc4cdd9dce19bf4ffa62e59cbe6e6d1}
+      - {file: tokenizer.json, sha256: fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab}
+      - {file: vocabulary.txt, sha256: 34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913}
+  - model: faster-whisper-base
+    version: ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66
+    use: admissible-conditional
+    dir: whisper-base-ct2/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66
+    url: https://huggingface.co/Systran/faster-whisper-base
+    runtime: requirements-asr.txt
+    files:
+      - {file: config.json, sha256: 56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a}
+      - {file: model.bin, sha256: d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9}
+      - {file: tokenizer.json, sha256: fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab}
+      - {file: vocabulary.txt, sha256: 34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913}
+  - model: faster-whisper-small
+    version: 536b0662742c02347bc0e980a01041f333bce120
+    use: admissible-conditional
+    dir: whisper-small-ct2/536b0662742c02347bc0e980a01041f333bce120
+    url: https://huggingface.co/Systran/faster-whisper-small
+    runtime: requirements-asr.txt
+    files:
+      - {file: config.json, sha256: b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828}
+      - {file: model.bin, sha256: 3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671}
+      - {file: tokenizer.json, sha256: fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab}
+      - {file: vocabulary.txt, sha256: 34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913}
+  - model: whisper.cpp ggml tiny/base/small
+    version: 5359861c739e955e79d9a303bcbc70fb988958b1
+    use: admissible-conditional
+    dir: whisper-cpp
+    url: https://huggingface.co/ggerganov/whisper.cpp
+    runtime: requirements-asr.txt
+    files:
+      - {file: ggml-tiny.bin, sha256: be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21}
+      - {file: ggml-base.bin, sha256: 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe}
+      - {file: ggml-small.bin, sha256: 1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b}
+  - model: vosk-model-small-en-us-0.15
+    version: "0.15"
+    use: unverified
+    dir: vosk
+    url: https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+    runtime: requirements-asr.txt
+    files:
+      - {file: vosk-model-small-en-us-0.15.zip, sha256: 30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498}
+  - model: vosk-model-small-de-0.15
+    version: "0.15"
+    use: unverified
+    dir: vosk
+    url: https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip
+    runtime: requirements-asr.txt
+    files:
+      - {file: vosk-model-small-de-0.15.zip, sha256: b7e53c90b1f0a38456f4cd62b366ecd58803cd97cd42b06438e2c131713d5e43}
