@@ -25,6 +25,8 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 5. A model is equivalent when all 5 songs are within. L1 (ML-C20) is proposed when >= 1 model runs and is equivalent.
 6. Counts within the CI, the spread of runtime-minus-framework VLI and the sample difference of the stems are reported; the last two are diagnostics and enter no rule.
 
+Runs: `ex11-l1` scored the runtime with the Wiener filter in float32 (commit 069caf3) and showed a numerically broken umxhq residual on a near-mono song. `ex11-l1b` repeats the whole spot check with the filter in float64 under the unchanged rule; it is the reported run, both are in the report.
+
 Timings [PROPOSAL], diagnostic only (no SP-K8 or SP-K9 judgement, no RC-SIM run): the median-duration song of the five; thread caps 1, 2, 4, 8 (`ST1_THREADS`: torch threads, or ONNX Runtime intra-op threads with 1 inter-op thread); 3 repetitions in interleaved order; CPU time per wall time and host load stated per cell.
 
 ## Contents
@@ -51,7 +53,7 @@ for m in htdemucs umxhq; do uv venv --python 3.11 $V/$m && VIRTUAL_ENV=$V/$m uv 
 $V/export/bin/python export.py          # writes $USN_MODEL_DIR/ex11-onnx/, prints the hashes
 # from the repository root, through the owner's read-only corpus wrapper:
 E="with-corpus uv run --project tools python experiments/DR-EX11-runtime/ex11.py"
-$E run ex11-l1 --venvs $V && $E time ex11-l1 --venvs $V && $E report ex11-l1
+$E run ex11-l1b --venvs $V && $E time ex11-l1b --venvs $V && $E report ex11-l1b
 ```
 
-Per-song stems and rows stay under `$USN_WORK_DIR/runs/ex11-l1/`; nothing per-song is committed (M1-R1).
+Per-song stems and rows stay under `$USN_WORK_DIR/runs/ex11-l1b/`; nothing per-song is committed (M1-R1).

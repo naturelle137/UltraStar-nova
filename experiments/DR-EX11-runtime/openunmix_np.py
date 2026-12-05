@@ -3,9 +3,13 @@
 # SPDX-License-Identifier: MIT
 # Source: https://github.com/sigsep/open-unmix-pytorch/tree/814f144e34b2d1ed517eb605ce928dcb838abbed
 # (v1.3.0: openunmix/filtering.py wiener/expectation_maximization, openunmix/model.py Separator).
-# Ported from PyTorch to numpy and modified, 2026-12, UltraStar nova contributors.
+# Ported from PyTorch to numpy and modified, 2026-12, UltraStar nova contributors: double
+# precision throughout the filter (upstream: the input's float32).
 """The multichannel Wiener filter of Open-Unmix, which stays outside the ONNX graph (DR-EX11,
-disposable). Only one target plus the residual, stereo, mixture-phase initialisation."""
+disposable). Only one target plus the residual, stereo, mixture-phase initialisation.
+
+Double precision is required: on near-mono audio the 2x2 mixture covariance is close to singular
+and the float32 filter returns a wrong residual or NaN (upstream's docstring asks for float64)."""
 
 import numpy as np
 
@@ -15,15 +19,15 @@ EM_BATCH = 200  # frames; same accumulation order as upstream
 
 
 def _em(y: np.ndarray, x: np.ndarray, iterations: int) -> np.ndarray:
-    """y (T, F, C=2, J) and x (T, F, 2), both complex64."""
+    """y (T, F, C=2, J) and x (T, F, 2), both complex128."""
     frames, bins, _, sources = y.shape
-    reg = np.sqrt(np.float32(EPS)) * np.eye(2, dtype=np.complex64)
+    reg = np.sqrt(EPS) * np.eye(2, dtype=np.complex128)
     for _ in range(iterations):
         v = np.mean(y.real**2 + y.imag**2, axis=2)  # (T, F, J)
         cov = []
         for j in range(sources):
-            r = np.zeros((bins, 2, 2), np.complex64)
-            weight = np.full(bins, EPS, np.float32)
+            r = np.zeros((bins, 2, 2), np.complex128)
+            weight = np.full(bins, EPS)
             for a in range(0, frames, EM_BATCH):
                 s = y[a : a + EM_BATCH, :, :, j]
                 r += np.sum(s[..., :, None] * np.conj(s[..., None, :]), axis=0)
@@ -44,15 +48,15 @@ def _em(y: np.ndarray, x: np.ndarray, iterations: int) -> np.ndarray:
 
 
 def wiener(target_mag: np.ndarray, mix: np.ndarray, iterations: int = 1) -> np.ndarray:
-    """target_mag (T, F, 2) magnitude, mix (T, F, 2) complex64 -> (T, F, 2, 2): target and
-    residual."""
-    mix = np.array(mix, np.complex64)
+    """target_mag (T, F, 2) magnitude, mix (T, F, 2) complex -> (T, F, 2, 2) complex128: target
+    and residual."""
+    mix = np.array(mix, np.complex128)
     mix.real[(mix.real == 0) & (mix.imag == 0)] = 1.0  # upstream atan2 writes into its input
-    target = (target_mag * np.exp(1j * np.angle(mix))).astype(np.complex64)
+    target = target_mag.astype(np.float64) * np.exp(1j * np.angle(mix))
     y = np.stack([target, mix - target], axis=-1)
     if iterations == 0:
         return y
-    max_abs = np.float32(max(1.0, np.abs(mix).max() / SCALE_FACTOR))
+    max_abs = max(1.0, float(np.abs(mix).max()) / SCALE_FACTOR)
     return _em(y / max_abs, mix / max_abs, iterations) * max_abs
 
 

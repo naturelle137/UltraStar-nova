@@ -80,6 +80,8 @@ def main() -> int:
     n = len(x)
     if len(acc) != n or len(voc) != n:
         raise ValueError(f"length mismatch {len(acc)}, {len(voc)} != {n}")
+    if not (np.isfinite(acc).all() and np.isfinite(voc).all()):
+        raise ValueError("non-finite samples in a stem")  # 16-bit encoding would hide them
     clipped = {k: st1.encode(outdir / f"{k}.flac", a) for k, a in
                (("accompaniment", acc), ("vocals", voc))}  # fmt: skip
     wall = time.monotonic() - st1.START
