@@ -570,9 +570,9 @@ strand: F4
 absorbs:
 - WP-M1-24
 traces: DR-N07a, DR-EX01 part 1, DR-IF12, ADR-0018, ADR-0021, metrics.md §2.2, KPI-11 (a), KPI-11 (d), R-25, ML-F1, ML-C19 L1
-goal: Any host command runs inside RC-SIM v0.1 with a run record; runs with a process outside the scope or invalid host hygiene are invalid by construction; fidelity checks exist.
+goal: Any host command runs inside RC-SIM with a run record; runs with a process outside the scope or invalid host hygiene are invalid by construction; fidelity checks exist.
 deliverables:
-- 'usn-rcsim run --lc <LC> -- <host command>: systemd-run --user --scope with MemoryMax, CPUQuota (10 ms period), affinity from a config mirroring metrics.md §2.2; SCHED_IDLE ballast bound to the product; harness pinned outside the scope; PID-in-scope sampling; run record JSON; re-executes on the host via distrobox-host-exec when called inside usn-dev'
+- 'usn-rcsim run --lc <LC> -- <host command>: systemd-run --user --scope with MemoryMax, CPUQuota (10 ms period), affinity from a config mirroring metrics.md §2.2; ballast bound to the product; harness pinned outside the scope; PID-in-scope sampling; run record JSON; re-executes on the host via distrobox-host-exec when called inside usn-dev'
 - host-hygiene sampler (metrics.md §2.2 rule); DRM enumeration in scope + recorded iGPU device-selection variables; usn-rcsim check --kpi11 a,d (OOM allocation, CPU time vs quota, affinity, single-thread reference kernel, multi-thread micro-benchmark)
 acceptance:
 - 'Unit tests with fakes; host integration test: a child started via distrobox enter is detected outside the scope -> run invalid (reproduces DR-05)'

@@ -1,6 +1,6 @@
 ---
 id: ADR-0018
-title: NUC simulation profile RC-SIM v0.1 (rootless approximation on the dev PC)
+title: NUC simulation profile RC-SIM v0.2 (rootless approximation on the dev PC)
 status: accepted
 date: 2026-11-29
 authority: agent
@@ -22,15 +22,15 @@ The NUC SKU RNUC14MLK2500002 is not in published listings. The CEO fixed the ref
 ## Decision
 Reference CPU: Intel N250 [DECISION CEO]; no owner check on the device is requested.
 
-Define RC-SIM v0.1 (uncalibrated) as in metrics.md §2.2:
+Define RC-SIM v0.2 (uncalibrated, stamp `rc-sim/0.2-uncalibrated`) as in metrics.md §2.2:
 - `taskset -c 2-5` (4 physical cores, no SMT).
-- `systemd-run --user --scope` with CPUQuota = 4 × f_core × 100 % (f_core = 0.5 → 200 %) and CPUQuotaPeriodSec = 10 ms.
+- `systemd-run --user --scope`; product CPU share = 4 × f_core × 100 % (f_core = 0.5 → 200 %), set by the ballast. Runs without ballast set it as CPUQuota with CPUQuotaPeriodSec = 10 ms.
 - MemoryMax = 12G and MemorySwapMax = 0 for the whole product.
 - iGPU-only rendering; CPU-only compute by default; dGPU hidden.
-- Ballast: 4 SCHED_IDLE busy-loop processes (one per CPU 2–5) inside the scope, with a harness-controlled duty. A quota alone does not slow a single thread until the group quota is exhausted; the ballast keeps the group over-subscribed so quota throttling hits every product thread. The harness samples the runnable product threads r (state R in /proc, ballast excluded, mean of the last 3 samples at 0.1 s) and sets the total ballast duty to max(0, `demand_target` − r) CPUs (`demand_target` = 3.8, profile stamp `rc-sim/0.1.2-uncalibrated`). A saturating product gets no ballast. Always-on ballast (one full spinner per CPU) over-throttled: it takes quota in every gap of the product (even at SCHED_IDLE) and the throttle windows then cost the product more than its quota share (single thread 3.5–6.1x, 4 threads 3.0–3.6x instead of 2x; evidence rc-sim-v0.1.1-ballast). `demand_target` was chosen by measurement (3.6 lies in F for 1 and 4 threads; 4.0 was measured only at 1 thread) and stays a calibration parameter. Effect measured in KPI-11 (d).
+- Ballast (replaces the quota): one spinner per CPU 2–5 that uses 5 ms (1 − f_core) of CPU time from the start of every 10 ms period of a common clock grid, then sleeps. The scope is delegated and split into the cgroups `ctl`, `product` (cpu.weight 25) and `ballast` (10000); the spinners request a 0.1 ms EEVDF slice. Every product thread runs at f_core independent of thread count and of thread synchronisation, because all product CPUs are taken at about the same time. The budget is CPU time because a wall-clock window loses whatever delay a spinner meets on a busy CPU. A run whose ballast got less than 90 % of its nominal share (0.45 of the product CPUs at f_core 0.5) is invalid. Evidence rc-sim-v0.2-gang-ballast.
 - Nested Gamescope 1080p60 for runtime loads; harness on CPUs 6–9.
 - No exclusive measurement jobs. A run is valid if non-scope CPU use stays ≤ 10 % (host and CPUs 2–5 / 12–15); B-CAL runs (`usn-rcsim bcal`, KPI-11 (b)) need ≤ 3 % on both. Long exposures may be split across runs and scheduled overnight.
-- Benchmark B-CAL v0 (strand-candidate inference plus CPU micro-benchmarks) until ML-C16 ≥ L1, then v1 (product pipeline). B-CAL v0 runs in the scope without the ballast (definition `bcal-v0.1`), in RC-SIM and in RC-SIM-CAL: its inference saturates the quota alone, while the ballast took about 90 % of the scope CPU from it, made it take 8–13x as long and spread its time beyond KPI-11 (b) (CV 6.3 %; without ballast 2.0 %; evidence rc-sim-v0.1-reproducibility). 
+- Benchmark B-CAL v0 (strand-candidate inference plus CPU micro-benchmarks) until ML-C16 ≥ L1, then v1 (product pipeline). B-CAL v0 runs in the scope without the ballast (frozen definition `bcal-v0.1`, quota only), in RC-SIM and in RC-SIM-CAL: its 4-thread inference saturates the quota alone.
 - B-CAL hygiene limit 3 % (`[hygiene] bcal_max_pct`): in 5 runs valid under 10 %, the two at 7.8–8.3 % host load (group 6.2–6.3 %) took about 10 % longer and more CPU time than the three at 0.5–1.0 % (group 0.4–1.3 %), giving a B-CAL v0 inference CV of 5.5 % against F 5 % (#420; cause [HYPOTHESIS]). 3 % admits the quiet-host runs seen so far (host ≤ 1.4 %, group ≤ 1.7 %) and rejects the slowed ones. It was chosen after seeing these runs, so none of them, and no run made before this limit was on `main`, counts for (b).
 - Optional, non-blocking: a one-time owner sudo rule for a per-CPU scaling_max_freq cap on CPUs 2–5 (OQ-21).
 - Guard (KPI-G33): strategic or irreversible redirects based on RC-SIM evidence (ML-A5 permanent, ML-A6 performance-class split, dropping ML-P5/P6) require RC-SIM-CAL done or an explicit CEO decision. The N250 decision alone does not satisfy the guard, because f_core and the RAM reserve stay uncalibrated.
@@ -45,17 +45,19 @@ All NUC-derived values except the CPU model are [HYPOTHESIS] until RC-SIM-CAL. A
 | Wait for the owner to confirm the NUC spec before defining the profile | Would block ML-C19/ML-T1, contradicting CEO-61 and ADR-0009 (the CPU model suffices). |
 | AllowedCPUs in the scope | Not enforced without cpuset delegation (checked). |
 | Quota without ballast | Single threads would run at full dev-PC speed while the group quota is not exhausted, so single-thread work would be optimistic. |
-| Passive thread waiting in B-CAL, keeping the ballast (`OMP_WAIT_POLICY=PASSIVE`) | Measured: slower and with a larger ballast share; the inference's own CPU time barely depends on it. |
-| Static ballast (one full spinner per CPU, or a fixed count) | Measured: 3.5–6.1x for one thread, 3.0–3.6x for four threads. A count that fits one thread (about 2.5 spinners) overshoots at four threads (2.7x) because the spinners steal quota in the product's gaps; no static count fits 1 and 4 threads together. |
+| Quota plus SCHED_IDLE ballast with a demand-sampled duty | Took about 90 % of the scope CPU from 4-thread inference: 8–13x as long as under the quota alone and irreproducible (evidence rc-sim-v0.1-reproducibility §4). |
+| Duty-cycling the product with `cgroup.freeze` | Slows all thread counts alike, but every `epoll_wait` and receive with timeout returned `EINTR` (evidence rc-sim-v0.2-gang-ballast). |
+| Ballast spinners busy for a wall-clock window | Starved on busy CPUs: 0.38 of the CPU under 4 threads with cgroup weight alone, 0.41 with the short slice (evidence rc-sim-v0.2-gang-ballast). |
+| Static SCHED_IDLE ballast under a quota (one full spinner per CPU, or a fixed count) | Measured: 3.5–6.1x for one thread, 3.0–3.6x for four threads. A count that fits one thread (about 2.5 spinners) overshoots at four threads (2.7x) because the spinners steal quota in the product's gaps; no static count fits 1 and 4 threads together (evidence rc-sim-v0.1.1-ballast). |
 | Leave 10 % and record KPI-11 (b) as not establishable on a shared dev PC (ML-F1) | Would keep ML-C19 at L1 and block every L4 credit (ML-D01) while quiet-host runs are obtainable without locking the dev PC. |
 | 3 % for all runs | Would invalidate and repeat far more measured runs; the measured need is B-CAL reproducibility only. |
 | Exclusive measurement jobs | Would lock the dev PC for agent work; the measured hygiene criterion suffices. |
 
 ## Consequences
 Known fidelity limits (R-19):
-- Quota throttling makes real-time behaviour burstier than a slow CPU would, which can produce pessimistic dropout results.
-- Single-thread speed depends on the ballast. The ballast follows the product's runnable-thread count with 0.1 s latency, so bursty or short-lived (< 0.3 s) parallelism is throttled with the previous demand estimate; product threads that are idle part of the time still lose quota to the ballast in their gaps; 2-thread loads were measured only exploratorily (1.7–1.8x at demand_target 3.6, under F's centre 2.0 but inside F); 3-thread loads were not measured.
-- Multi-threaded loads with fine-grained synchronisation (the B-CAL inference) are badly distorted under ballast: far slower than 1/f_core and not reproducible. Their times under ballast are not decision-grade until the ballast mechanism is changed. B-CAL v0 therefore says nothing about the ballast, and its single-thread kernel runs unthrottled; single-thread fidelity stays with KPI-11 (d).
+- Throttling in 5 ms blocks (all 4 CPUs lose the same half of every 10 ms) makes real-time behaviour burstier than a slow CPU would, which can produce pessimistic dropout results. A single thread cannot use the other CPUs' budget: the product gets f_core per CPU, also when other product CPUs are idle.
+- Product speed in ballast runs depends on the ballast: the ballast runs also while the product is idle (it uses about half of CPUs 2–5 for the whole run), and `cpu.stat` shows no quota throttling (`nr_throttled` 0), so a throttled-time share cannot be read from ballast runs. The spinners are phase-aligned only up to their wake-up delay on busy CPUs. Fidelity was shown with a SHA-256 kernel at 1 and 4 threads and with the B-CAL v0 inference; other thread counts and real-time loads were not measured.
+- Host load inside the 10 % hygiene limit also slows ballast runs (B-CAL v0 workload under ballast: +6 % at 5.7 % non-scope host use; rc-sim-v0.2-gang-ballast).
 - KPI-11 (b) shows reproducibility for B-CAL runs under ≤ 3 % non-scope use only. Other measured runs stay valid up to 10 %, where the same CPU work was observed about 10 % slower: differences of that size between such runs are not evidence of an effect.
 - B-CAL sessions need a quiet host and may take several attempts.
 - Memory bandwidth and cache differences are not modelled.

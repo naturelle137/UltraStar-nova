@@ -1,10 +1,12 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""usn-rcsim: run a host command inside RC-SIM v0.1 (metrics.md §2.2, ADR-0018, ADR-0021).
+"""usn-rcsim: run a host command inside RC-SIM v0.2 (metrics.md §2.2, ADR-0018, ADR-0021).
 
 Mechanism: harness (pinned outside the scope) -> `systemd-run --user --scope` ->
-inner wrapper (ballast + `taskset` product). Runs with a measured process outside the
-scope, a container launcher inside it, or invalid host hygiene are invalid (R-25, M1-R2).
+inner wrapper (ballast + `taskset` product).
+The ballast alone sets the product speed; without ballast CPUQuota does. Runs with a measured
+process outside the scope, a container launcher inside it, a starved ballast, or invalid host
+hygiene are invalid (R-25, M1-R2).
 """
 
 import argparse
@@ -26,27 +28,34 @@ from pathlib import Path
 from usn.paths import PathError, fail_json, resolve
 from usn.work import new_run
 
-CONFIG = Path(__file__).with_name("rcsim-v0.1.toml")
+CONFIG = Path(__file__).with_name("rcsim-v0.2.toml")
 TOOLS_DIR = Path(__file__).resolve().parents[2]
 MARKER = "USN_RCSIM_RUN"
 LC_RE = re.compile(r"^LC-[0-9A-Z]+(/MD[0-9])?$")
 EXIT_INVALID = 3
 BALLAST_TAG = "usn_ballast"
-# SCHED_IDLE ballast process i: spins `duty` of every 2 ms slice, duty = field i of the duty file
-# (rewritten by the harness every sample, see ballast_duty()); dies with the inner wrapper.
-SPIN = f"""import ctypes,sys,time  # {BALLAST_TAG}
-ctypes.CDLL(None).prctl(1,15)  # PDEATHSIG=SIGTERM
-f,i,d,t=sys.argv[1],int(sys.argv[2]),1.0,0.0
+# Ballast spinner of one product CPU: from the start of every period (CLOCK_MONOTONIC grid) it
+# spins until it has used `1 - f_core` of a period in CPU time. All CPUs are taken at about the
+# same time, so a multi-threaded product is slowed as a whole (no thread waits for a throttled
+# partner). The budget is CPU time, not a wall-clock window: when the product delays the spinner
+# on a busy CPU, a window would lose that time (share 0.41 instead of 0.5 under 4 threads).
+# The ballast cgroup outweighs the product's, and a short custom EEVDF slice lets a waking spinner
+# preempt early (sched_setattr: x86_64 syscall 314, struct sched_attr with SCHED_NORMAL and
+# sched_runtime = slice; unprivileged, Linux >= 6.12).
+# argv: period_s busy_share slice_us. Prints one line when running; dies with the inner wrapper.
+SPIN = f"""import ctypes,struct,sys,time  # {BALLAST_TAG}
+c=ctypes.CDLL(None)
+c.prctl(1,15)  # PDEATHSIG=SIGTERM
+p,b=float(sys.argv[1]),float(sys.argv[2])
+a=struct.pack("IIQiIQQQ",48,0,0,0,0,int(sys.argv[3])*1000,0,0)
+if c.syscall(314,0,a,0): sys.exit("usn_ballast: sched_setattr failed")
+m,cpu=time.monotonic,time.thread_time
+print(flush=True)
 while True:
-    n=time.monotonic()
-    if n>t:
-        t=n+0.05
-        try: d=float(open(f).read().split()[i])
-        except (OSError,ValueError,IndexError): pass
-    if d>=1: continue
-    e=n+d*0.002
-    while time.monotonic()<e: pass
-    time.sleep((1-d)*0.002)
+    t=m();e=t-t%p+p
+    c=cpu()+b*p
+    while cpu()<c and m()<e: pass
+    time.sleep(max(e-m(),0))
 """
 
 
@@ -62,25 +71,21 @@ def quota_percent(cfg: dict) -> int:
     return round(cfg["scope"]["cores"] * cfg["scope"]["f_core"] * 100)
 
 
-def scope_argv(cfg: dict, unit: str, inner: list[str]) -> list[str]:
+def scope_argv(cfg: dict, unit: str, inner: list[str], ballast: bool = True) -> list[str]:
+    """With ballast: no CPUQuota (the ballast would consume it), a delegated cgroup subtree."""
     s = cfg["scope"]
+    cpu = (
+        ["-p", "Delegate=yes"]
+        if ballast and cfg["ballast"]["enabled"]
+        else ["-p", f"CPUQuota={quota_percent(cfg)}%",
+              "-p", f"CPUQuotaPeriodSec={s['quota_period']}"]
+    )  # fmt: skip
     return [
-        "systemd-run", "--user", "--scope", "--quiet", f"--unit={unit}",
-        "-p", f"CPUQuota={quota_percent(cfg)}%",
-        "-p", f"CPUQuotaPeriodSec={s['quota_period']}",
+        "systemd-run", "--user", "--scope", "--quiet", f"--unit={unit}", *cpu,
         "-p", f"MemoryMax={s['memory_max']}",
         "-p", f"MemorySwapMax={s['memory_swap_max']}",
         "--", *inner,
     ]  # fmt: skip
-
-
-def ballast_duty(running: float, cfg: dict) -> list[float]:
-    """Per-CPU ballast duty for `running` runnable product threads. The group must stay
-    over-subscribed at `demand_target` CPUs: product threads (full priority) plus ballast
-    fill it, so quota throttling hits every product thread equally. A saturating product
-    needs no ballast (ballast only steals quota in its gaps)."""
-    b = min(max(cfg["ballast"]["demand_target"] - running, 0.0), float(cfg["scope"]["cores"]))
-    return [round(min(max(b - i, 0.0), 1.0), 3) for i in range(cfg["scope"]["cores"])]
 
 
 def in_container(env=os.environ, containerenv: Path = Path("/run/.containerenv")) -> bool:
@@ -129,7 +134,6 @@ def scan_scope(
     launchers,
     harness: int,
     since_ticks: int = 0,
-    stats: dict | None = None,
 ):
     """Return violations for processes of the measured tree (descendants of root_pid or
     carrying the run marker in their environment). Pure function of the /proc contents.
@@ -164,14 +168,11 @@ def scan_scope(
     members |= {pid for pid, p in procs.items() if p["marked"]}
     members.discard(harness)
     out = []
-    running = 0
     for pid in sorted(members):
         p = procs[pid]
         # cmdline only for members: reading it can block for seconds on some foreign processes
         raw = _read(proc_root / str(pid) / "cmdline") or ""
         argv = [a for a in raw.split("\0") if a]
-        if stats is not None and BALLAST_TAG not in raw:
-            running += _running_threads(proc_root / str(pid))
         names = {Path(a).name for a in argv[:2]}
         if "systemd-run" in names:  # before it moved itself into the scope
             continue
@@ -180,15 +181,7 @@ def scan_scope(
             out.append({**base, "reason": "outside_scope"})
         elif names & set(launchers):
             out.append({**base, "reason": "container_launcher"})
-    if stats is not None:
-        stats["running"] = running
     return out
-
-
-def _running_threads(pdir: Path) -> int:
-    """Threads of one process in state R (runnable, incl. cgroup-throttled)."""
-    tasks = list(pdir.glob("task/*/stat")) or [pdir / "stat"]
-    return sum((_read(t) or "").rpartition(")")[2].split()[:1] == ["R"] for t in tasks)
 
 
 def cpu_ticks(stat_text: str) -> dict[str, int]:
@@ -275,8 +268,11 @@ def own_cgroup_dir() -> Path:
 
 
 def ballast_in_cgroup(cgdir: Path | None = None, proc_root: Path = Path("/proc")) -> bool:
-    """True if a ballast process shares the caller's cgroup (False where there is no cgroup v2)."""
-    pids = (_read((cgdir or own_cgroup_dir()) / "cgroup.procs") or "").split()
+    """True if a ballast process shares the caller's cgroup or its sibling `ballast` cgroup
+    (False where there is no cgroup v2)."""
+    own = cgdir or own_cgroup_dir()
+    dirs = [own, own.parent / "ballast"] if own.name == "product" else [own]
+    pids = " ".join(_read(d / "cgroup.procs") or "" for d in dirs).split()
     return any(BALLAST_TAG in (_read(proc_root / p / "cmdline") or "") for p in pids)
 
 
@@ -284,52 +280,77 @@ def _kv(text: str | None) -> dict[str, int]:
     return {k: int(v) for k, v in (line.split() for line in (text or "").splitlines())}
 
 
+def scope_dir(cgroup: str, unit: str) -> Path:
+    """cgroupfs directory of the scope itself, from a cgroup path in or below it."""
+    head, sep, _ = cgroup.partition(f"/{unit}.scope")
+    return Path("/sys/fs/cgroup") / (head + sep).lstrip("/")
+
+
+def _enter(cgdir: Path) -> None:
+    (cgdir / "cgroup.procs").write_text(str(os.getpid()))
+
+
+def start_ballast(cfg: dict, scope: Path) -> list[subprocess.Popen]:
+    """Split the delegated scope into `ctl` (this wrapper), `product` and `ballast` cgroups and
+    start one running spinner per product CPU in `ballast`."""
+    b = cfg["ballast"]
+    for name in ("ctl", "product", "ballast"):
+        (scope / name).mkdir()
+    _enter(scope / "ctl")  # controllers can only be enabled once the scope itself is empty
+    (scope / "cgroup.subtree_control").write_text("+cpu")
+    (scope / "product/cpu.weight").write_text(str(b["product_weight"]))
+    (scope / "ballast/cpu.weight").write_text(str(b["weight"]))
+    argv = [sys.executable, "-c", SPIN, str(b["period_ms"] / 1000), str(1 - cfg["scope"]["f_core"]),
+            str(b["slice_us"])]  # fmt: skip
+    out = []
+    for c in cfg["scope"]["product_cpus"]:
+
+        def place(c=c):
+            _enter(scope / "ballast")
+            os.sched_setaffinity(0, [c])
+
+        out.append(subprocess.Popen(argv, preexec_fn=place, stdout=subprocess.PIPE))
+    for p in out:
+        p.stdout.readline()
+    return out
+
+
+def _cpu_s(cgdir: Path) -> float:
+    return _kv(_read(cgdir / "cpu.stat")).get("usage_usec", 0) / 1e6
+
+
 def inner_main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="usn-rcsim _inner")
     ap.add_argument("--report", required=True)
     ap.add_argument("--config", required=True)
     ap.add_argument("--no-ballast", action="store_true")
-    ap.add_argument("--duty-file", required=True)
     i = argv.index("--")
     a, cmd = ap.parse_args(argv[:i]), argv[i + 1 :]
     cfg = load_config(Path(a.config))
+    cg = own_cgroup_dir()  # the scope; read before start_ballast moves this process
     cpus = cfg["scope"]["product_cpus"]
     os.sched_setaffinity(0, cpus)
     nodes = drm_enumerate()
     gpu = igpu_env(nodes, cfg["gpu"]["vendor"])
     env = {**os.environ, **(gpu if cfg["gpu"]["apply_env"] else {})}
-    ballast = []
-    if cfg["ballast"]["enabled"] and not a.no_ballast:
-        for n, c in enumerate(cpus):
-            ballast.append(
-                subprocess.Popen(
-                    [
-                        "chrt",
-                        "--idle",
-                        "0",
-                        "taskset",
-                        "-c",
-                        str(c),
-                        sys.executable,
-                        "-c",
-                        SPIN,
-                        a.duty_file,
-                        str(n),
-                    ]  # fmt: skip
-                )
-            )
+    with_ballast = cfg["ballast"]["enabled"] and not a.no_ballast
+    ballast = start_ballast(cfg, cg) if with_ballast else []
+    place = (lambda: _enter(cg / "product")) if ballast else None
+    b0 = _cpu_s(cg / "ballast") if ballast else 0.0
     t0 = time.monotonic()
     try:
-        rc = subprocess.run(["taskset", "-c", cpulist(cpus), *cmd], env=env).returncode
+        rc = subprocess.run(
+            ["taskset", "-c", cpulist(cpus), *cmd], env=env, preexec_fn=place
+        ).returncode
     except OSError as e:
         print(f"usn-rcsim: cannot start command: {e}", file=sys.stderr)
         rc = 127
     wall = time.monotonic() - t0
+    b1 = _cpu_s(cg / "ballast") if ballast else 0.0  # end of the product window
     for b in ballast:
         b.terminate()
     for b in ballast:
         b.wait()
-    cg = own_cgroup_dir()
     stat, ev = _kv(_read(cg / "cpu.stat")), _kv(_read(cg / "memory.events"))
     Path(a.report).write_text(
         json.dumps(
@@ -342,6 +363,12 @@ def inner_main(argv: list[str]) -> int:
                 "memory_peak": int(_read(cg / "memory.peak") or 0),
                 "affinity": sorted(cpus),
                 "ballast": len(ballast),
+                # all CPU of the ballast cgroup (part of cpu_usage_s, which covers the whole scope)
+                "ballast_cpu_s": round(_cpu_s(cg / "ballast"), 3) if ballast else 0.0,
+                # share of the product CPUs' time the ballast took; nominal 1 - f_core
+                "ballast_share": round((b1 - b0) / max(wall, 1e-9) / len(cpus), 3)
+                if ballast
+                else None,
                 "drm": nodes,
                 "gpu_env": gpu,
                 "gpu_env_applied": bool(cfg["gpu"]["apply_env"]),
@@ -446,13 +473,11 @@ def run(
     unit = f"usn-rcsim-{run_id}"
     rdir = new_run(work, run_id, command)
     report = rdir / "scope-report.json"
-    duty_file = rdir / "ballast-duty"
-    duty_file.write_text(" ".join(map(str, ballast_duty(1, cfg))))
     inner = [sys.executable, "-m", "usn.rcsim", "_inner", "--report", str(report),
-             "--config", str(CONFIG), "--duty-file", str(duty_file)]  # fmt: skip
+             "--config", str(CONFIG)]  # fmt: skip
     if not ballast:
         inner.append("--no-ballast")
-    argv = scope_argv(cfg, unit, [*inner, "--", *command])
+    argv = scope_argv(cfg, unit, [*inner, "--", *command], ballast)
     os.sched_setaffinity(0, cfg["scope"]["harness_cpus"])  # harness outside the product CPUs
     hz = os.sysconf("SC_CLK_TCK")
     out = open(rdir / "stdout.txt", "w") if capture else None  # noqa: SIM115
@@ -463,9 +488,7 @@ def run(
         h0, c0, t0 = host_ticks(), time.process_time(), time.monotonic()
         proc = subprocess.Popen(argv, env={**os.environ, MARKER: run_id}, stdout=out)
         try:
-            viol, live, n, running = _watch(
-                proc, cfg, unit, run_id, proc_root, since, duty_file if ballast else None
-            )
+            viol, live, n = _watch(proc, cfg, unit, run_id, proc_root, since)
         finally:
             if proc.poll() is None:
                 _stop_scope(proc, unit)
@@ -474,7 +497,7 @@ def run(
         wall = time.monotonic() - t0
         h1, c1 = host_ticks(), time.process_time()
     return _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall,
-                   (h0, h1), (c0, c1), hz, running)  # fmt: skip
+                   (h0, h1), (c0, c1), hz)  # fmt: skip
 
 
 def _stop_scope(proc: subprocess.Popen, unit: str) -> None:
@@ -504,14 +527,12 @@ def _unit_result(unit: str, wait_s: float = 5.0) -> str:
         time.sleep(0.05)
 
 
-def _watch(proc, cfg, unit, run_id, proc_root, since, duty_file=None):
+def _watch(proc, cfg, unit, run_id, proc_root, since):
     viol, live, n = {}, {}, 0
-    recent: list[int] = []  # runnable product threads, last 3 samples
-    seen = 0
     while proc.poll() is None:
         cg = cgroup_of(_read(proc_root / str(proc.pid) / "cgroup") or "")
         if in_scope(cg, unit):  # last readout survives a scope-wide OOM kill (no inner report)
-            d = Path("/sys/fs/cgroup") / cg.lstrip("/")
+            d = scope_dir(cg, unit)
             live = {
                 "oom_kill": _kv(_read(d / "memory.events")).get(
                     "oom_kill", live.get("oom_kill", 0)
@@ -522,24 +543,15 @@ def _watch(proc, cfg, unit, run_id, proc_root, since, duty_file=None):
                 )
                 / 1e6,
             }
-        st: dict = {}
         for v in scan_scope(proc_root, proc.pid, unit, run_id, cfg["scope_check"]["launchers"],
-                            os.getpid(), since, st):  # fmt: skip
+                            os.getpid(), since):  # fmt: skip
             viol.setdefault((v["pid"], v["reason"]), v)
-        recent = [*recent[-2:], st["running"]]
-        seen += st["running"]
-        if duty_file:
-            tmp = duty_file.with_suffix(".tmp")
-            tmp.write_text(" ".join(map(str, ballast_duty(sum(recent) / len(recent), cfg))))
-            tmp.replace(duty_file)
         n += 1
         time.sleep(cfg["scope_check"]["interval_s"])
-    return viol, live, n, round(seen / n, 2) if n else None
+    return viol, live, n
 
 
-def _record(
-    cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall, h, c, hz, running
-):
+def _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, wall, h, c, hz):
     (h0, h1), (c0, c1) = h, c
     rep = json.loads(report.read_text()) if report.exists() else {}
     # A scope-wide OOM kill takes the inner wrapper too: no report, so account the scope CPU
@@ -551,7 +563,9 @@ def _record(
     scope_cpu = rep.get("cpu_usage_s") if rep else live.get("cpu_usage_s", 0.0)
     hyg = hygiene_verdict(h0, h1, wall, scope_cpu or 0.0, c1 - c0, cfg, hz)
     violations = list(viol.values())
-    valid = (bool(rep) or killed) and not violations and hyg["ok"] and n > 0
+    share = rep.get("ballast_share")  # starved or dead ballast: the product ran too fast
+    ballast_ok = share is None or share >= cfg["ballast"]["min_fill"] * (1 - cfg["scope"]["f_core"])
+    valid = (bool(rep) or killed) and not violations and hyg["ok"] and ballast_ok and n > 0
     rec = {
         "run_id": run_id,
         "profile": cfg["profile"],
@@ -568,7 +582,7 @@ def _record(
         "scope": rep,
         "scope_live": live,
         "unit_result": unit_result,
-        "product_running_mean": running,
+        "ballast_ok": ballast_ok,
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     (rdir / "rcsim.json").write_text(json.dumps(rec, indent=2) + "\n")
@@ -658,7 +672,8 @@ def check_a(cfg: dict, work: Path) -> dict:
     res["pid_in_scope"] = {"ok": r["valid"], "run_id": r["run_id"], "violations": r["violations"]}
     r = run(cfg, "LC-0", _py("_burn", "3", str(cfg["scope"]["cores"] + 2)), work,
             run_id=f"chk-a-cpu-{tag}", capture=True)  # fmt: skip
-    ratio = r["scope"].get("cpu_usage_s", 0) * 100 / max(r["scope"].get("product_wall_s", 1), 1e-9)
+    used = r["scope"].get("cpu_usage_s", 0) - r["scope"].get("ballast_cpu_s", 0)  # product only
+    ratio = used * 100 / max(r["scope"].get("product_wall_s", 1), 1e-9)
     want = quota_percent(cfg)
     res["cpu_quota"] = {
         "ok": r["valid"] and abs(ratio - want) <= want * f["quota_tolerance"],
