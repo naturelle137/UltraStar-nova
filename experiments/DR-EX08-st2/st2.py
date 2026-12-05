@@ -333,11 +333,9 @@ def cmd_report(a) -> None:
             cell: dict = {"n": len(ids)}
             for k in shown:
                 match = [per[k][i]["match"] for i in ids if per[k][i]["match"] is not None]
-                onset = [per[k][i]["median_abs_onset_ms"] for i in ids
-                         if per[k][i]["median_abs_onset_ms"] is not None]  # fmt: skip
                 cell[k] = {
                     "k2_match": stats.mean(match) if match else None,
-                    "k3_median_abs_onset_ms": stats.mean(onset) if onset else None,
+                    "k3_share_within_100ms": metrics.share_within([per[k][i] for i in ids], 100),
                 }
             out["strata"][f"{d}={label}"] = cell
     json.dump(out, sys.stdout, indent=1, sort_keys=True)
