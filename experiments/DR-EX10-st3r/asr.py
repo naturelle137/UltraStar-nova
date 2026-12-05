@@ -4,9 +4,9 @@
 
 Run in the ASR environment (requirements-asr.txt): python asr.py. stdin: one JSON object
 {"method": name of METHODS, "jobs": [{"id", "language": "en"|"de", "audio": path}]}.
-stdout: one JSON line per job {"id", "words": [[start_s, end_s, text]], "wall_s", "audio_s"}. The words
-are recognised lyrics: the harness writes them only below USN_WORK_DIR. Weights come from
-USN_MODEL_DIR, are verified by the harness against models.yaml and are never downloaded here.
+stdout: one JSON line per job {"id", "words": [[start_s, end_s, text]], "wall_s", "audio_s"}.
+The words are recognised lyrics: the harness writes them only below USN_WORK_DIR. Weights come
+from USN_MODEL_DIR, are verified by the harness against models.yaml and are never downloaded here.
 """
 
 import json

@@ -43,7 +43,6 @@ GAP_S, MARGIN_S = 7.0, 1.0  # non-vocal passage: note-free stretch, shrunk next 
 QUIET_DB = -30.0  # below the 95th percentile of the stem's frame RMS
 FRAME_S = 0.05
 THREADS = 4
-RCSIM_METHODS = METHODS
 
 
 def verify_models() -> None:
@@ -221,13 +220,15 @@ def cmd_run(a) -> None:
             with rcsim.host_lock(6 * 3600, poll_s=0.05):
                 t0 = time.monotonic()
                 with ThreadPoolExecutor(len(chunks)) as ex:
-                    list(ex.map(lambda c, m=method: recognise(a.venv, m, c, rdir), chunks))
-                missing = [j for j in batch
-                           if not (rdir / "words" / method / f"{j['id']}.json").exists()]  # fmt: skip
+                    list(ex.map(recognise, *zip(*((a.venv, method, c, rdir) for c in chunks),
+                                                 strict=True)))  # fmt: skip
+                have = {p.stem for p in (rdir / "words" / method).glob("*.json")}
+                missing = [j for j in batch if j["id"] not in have]
                 for job in missing:  # once more alone, keeping the error text
                     recognise(a.venv, method, [job], rdir)
             print(method, min(start + a.batch, len(todo)), "/", len(todo),
-                  round(time.monotonic() - t0), "s", "retried", len(missing), flush=True)  # fmt: skip
+                  round(time.monotonic() - t0), "s retried", len(missing),
+                  flush=True)  # fmt: skip
             time.sleep(3)  # let a waiting job take the lock
 
 
@@ -257,7 +258,8 @@ def rcsim_child(a) -> None:
     )  # fmt: skip
     out = json.loads(p.stdout.splitlines()[-1])
     # numbers only: the recognised words must not reach the run record
-    print(json.dumps({"wall_s": out["wall_s"], "audio_s": out["audio_s"], "words": len(out["words"])}))
+    numbers = {k: out[k] for k in ("wall_s", "audio_s")} | {"words": len(out["words"])}
+    print(json.dumps(numbers))
 
 
 def rcsim_picks() -> dict:
@@ -336,9 +338,8 @@ def load_stem(path: Path) -> tuple[np.ndarray, int]:
     return np.frombuffer(raw, dtype="<f4"), 16000
 
 
-def score_song(job: tuple) -> list[dict]:
+def score_song(rec: dict, rdir: Path) -> list[dict]:
     """Rows of one song, all methods that recognised it (numbers only)."""
-    rec, rdir = job
     notes, ref = reference(rec)
     wave, rate = load_stem(stem(rec["id"]))
     spans, db = passages(notes, len(wave) / rate), frame_db(wave, rate)
@@ -351,7 +352,7 @@ def score_song(job: tuple) -> list[dict]:
         hyp = " ".join(w[2] for w in words)
         k5 = metrics.sp_k5([{"id": rec["id"], "language": rec["lang"], "ref": ref, "hyp": hyp}])
         one = k5["per_song"][rec["id"]]
-        r, h = metrics.normalise_text(ref), metrics.normalise_text(hyp)
+        h = metrics.normalise_text(hyp)
         rows.append(one | {
             "id": rec["id"], "method": method, "group": rec["group"],
             "hyp_words": len(h.split()), "hyp_chars": len(h), "empty": not h,
@@ -361,7 +362,8 @@ def score_song(job: tuple) -> list[dict]:
 
 def interval(values: list) -> dict:
     ci = stats.bootstrap([[x] for x in values], stats.mean, SEED)
-    return {"n": len(values), "mean": metrics.macro(values), "median": stats.percentile(values, 50)[0],
+    return {"n": len(values), "mean": metrics.macro(values),
+            "median": stats.percentile(values, 50)[0],
             "ci95": [ci["lower"], ci["upper"]]}  # fmt: skip
 
 
@@ -408,12 +410,23 @@ def paired(rows: list[dict], cand: str, ref: str) -> dict:
             "candidate_better_songs": sum(x < 0 for x in d)}  # fmt: skip
 
 
+def lowest(methods: dict) -> dict:
+    """Rule 3: per sample the admissible method with the lowest mean WER, among those that
+    recognised every song of it (whisper.cpp has no "de-ext" songs, so none under "de")."""
+    out = {}
+    for key in ("en", "de_draw", "de"):
+        have = {m: methods[m][key] for m in ADMISSIBLE if key in methods[m]}
+        most = max((g["songs"] for g in have.values()), default=0)
+        means = {m: g["wer"]["mean"] for m, g in have.items() if g["songs"] == most}
+        out[key] = min(means, key=means.get, default=None)
+    return out
+
+
 def cmd_report(a) -> None:
     wd = resolve("USN_WORK_DIR")
     rdir = wd / "runs" / a.run
     chosen = songs()
-    with ThreadPoolExecutor(1) as ex:  # CER is pure Python; processes would need a fork guard
-        rows = [r for part in ex.map(score_song, [(s, rdir) for s in chosen]) for r in part]
+    rows = [r for s in chosen for r in score_song(s, rdir)]
     (rdir / "rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     out: dict = {
         "stamp": metrics.stamp("SP-K5", normalisation="lower,-punct,-hyphen/~,collapse-ws"),
@@ -443,6 +456,7 @@ def cmd_report(a) -> None:
     for lang in ("en", "de"):
         part = [r for r in rows if r["language"] == lang]
         out["paired"][lang] = {f"{c} - {b}": paired(part, c, b) for c, b in pairs}
+    out["lowest_mean_wer_admissible"] = lowest(out["methods"])  # rule 3
     log = wd / "runs" / f"{a.prefix}-attempts.jsonl"
     if log.exists():
         out["rcsim_attempts"] = [json.loads(x) for x in log.read_text().splitlines()]
@@ -462,7 +476,7 @@ def main() -> None:
     p.set_defaults(f=cmd_run)
     p = sub.add_parser("rcsim")
     p.add_argument("prefix")
-    p.add_argument("--methods", default=",".join(RCSIM_METHODS))
+    p.add_argument("--methods", default=",".join(METHODS))
     p.add_argument("--quiet-pct", type=float, default=7.0)
     p.add_argument("--budget-s", type=float, default=3600)
     p.set_defaults(f=cmd_rcsim)
