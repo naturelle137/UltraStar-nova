@@ -1,11 +1,11 @@
 ---
 id: rc-sim-v0.1-reproducibility
-evidence: ML-E4 (profile reproducibility, KPI-11 (a), (b), (d)); 5 counted B-CAL v0.1 runs pass (b); the ballast-loaded B-CAL v0 runs fail it
-wp: WP-M1-27 (DR-EX01 part 2), #416
-kpis: KPI-11 v3; metrics.md 0.8 (sessions 1-2 measured under KPI-11 v2, metrics.md 0.7); split and gate list n/a
+evidence: ML-E4 (profile reproducibility, KPI-11 (a), (b), (d)); (b) open under KPI-11 v4, failed under v3 in the credit session (§7, CV 5.52 %); (a) and (d) pass
+wp: WP-M1-27 (DR-EX01 part 2), #416, #420
+kpis: KPI-11 v3; metrics.md 0.8 (sessions 1-2 measured under KPI-11 v2, metrics.md 0.7; session 3 before v3 reached main); split and gate list n/a
 profile: rc-sim/0.1.1-uncalibrated (tools/src/usn/rcsim-v0.1.toml sha256 prefix 1cd9461ec430469f); LC-0
 workload: bcal/0.1 (definition sha256 prefix 94dce020c2edf4a4; no ballast; model whisper-base-ct2 revision ebe41f70d5b6; faster-whisper 1.2.1, av 16.1.0; songs FSS-02/04/05; seed 0; 4 threads). Sessions 1-2: bcal/0 (prefix 1938af0ad5039a7a; the same with ballast)
-tool: usn-rcsim at product commit 322e8d7 (session 3); 3d064b0 (session 2, includes the #384 fix); 94fff27 (session 1)
+tool: usn-rcsim with tool code of main 95109c9 (session 4, run at fd2d55b); 322e8d7 (session 3); 3d064b0 (session 2, includes the #384 fix); 94fff27 (session 1)
 host: dev PC (i9-10900K, 20 CPUs), CPython 3.13.18, measured on the host (M1-R2), 2026-12-04, no corpus
 ---
 
@@ -15,15 +15,15 @@ host: dev PC (i9-10900K, 20 CPUs), CPython 3.13.18, measured on the host (M1-R2)
 
 | Item | Result |
 |---|---|
-| KPI-11 (b) CV <= 5 % | **open** under KPI-11 v4 (metrics.md 0.9: B-CAL runs need ≤ 3 % non-scope use, #420); no run here counts for it. Under KPI-11 v3: pass with B-CAL v0.1 (§6): `inference_wall_s` CV **2.00 %**; 1-thread kernel 1.90 %, 4-thread kernel 1.54 % (5 counted runs) |
-| KPI-11 (a) | **pass**: `check` of §3 and the 5 counted runs of §6 |
+| KPI-11 (b) CV <= 5 % | **open** under KPI-11 v4 (metrics.md 0.9: B-CAL runs need ≤ 3 % non-scope use, #420); no run here counts for it. Under KPI-11 v3: **fail** in the credit session (§7): `inference_wall_s` CV **5.52 %**; 1-thread kernel 3.26 %, 4-thread kernel 2.89 % (5 counted runs). Session 3 (§6, quieter host, not credit evidence) had 2.00 % |
+| KPI-11 (a) | **pass**: counted `check` and the 5 counted runs of §7 |
 | KPI-11 (c) | profile version and `uncalibrated` stamp on every record |
-| KPI-11 (d) | **pass** (§3, profile unchanged): single-thread slowdown with ballast 1.90, F [1.6, 2.5] |
+| KPI-11 (d) | **pass** (§7): single-thread slowdown with ballast 1.89, 4 threads 2.11, F [1.6, 2.5] |
 | KPI-11 (e) | follows once ML-C18 >= L1 (not measured here) |
-| ML-C19 | no credit proposed here; the L2 proposal belongs to WP-M1-27 |
-| Limitation | (b) does not cover multi-threaded loads under the ballast: they are slowed far beyond 1/f_core and are not reproducible (§4; ADR-0018, R-19) |
+| ML-C19 | L2 **not proposed** ((b) failed in §7 and is open under KPI-11 v4); AC-T1 row 2 does not pass |
+| Limitation | (b) does not cover multi-threaded loads under the ballast: they are slowed far beyond 1/f_core and are not reproducible (§4; ADR-0018, R-19). B-CAL v0.1 time rises with host load inside the hygiene limit (§7) |
 
-ADR-0013: the one tuning round (passive thread waiting, §4) did not remove the cause; the follow-up is the B-CAL change of ADR-0018 (cto class, GOV-DR12).
+ADR-0013: the one tuning round (passive thread waiting, §4) did not remove the cause of the §2 failure; the follow-up B-CAL change of ADR-0018 (cto class, GOV-DR12) removed it, but (b) still failed in §7 (host load, #420).
 
 ## 1. Counting rules (committed before the first measured run of session 2)
 
@@ -157,7 +157,56 @@ The counted runs share one set of definition, model file, song and transcript ha
 
 Without ballast the 1-thread kernel runs at dev-PC speed (compare §3 (d)); in RC-SIM-CAL its ratio is informative only, c uses `inference_wall_s`.
 
-## 7. Remaining work and reproduction
+## 7. Session 4: credit runs for ML-C19 L2
+
+### Counting rules (committed before the first run of session 4)
+
+- Purpose: judged evidence with KPI-11 v3 (metrics.md 0.8) on `main` before the run (GOV-RV2); session 3 ran before that version reached `main`. Tool code and definitions equal `main` at 95109c9.
+- Attempts run one after another on the host (M1-R2) under the host-wide RC-SIM lock. An attempt starts after a 20 s sample of host CPU use below 8 % with the lock free (admission only). No process of another job or of the desktop is changed.
+- Order: first `usn-rcsim check --kpi11 a,d` (at most 5 attempts), then `usn-rcsim bcal --version v0.1` (at most 12 attempts). No attempt starts after 2026-12-04 23:00 CET. Every attempt is listed.
+- Counted `check`: the first attempt whose (d) runs are all valid with unscoped reference time <= 2.3 s and whose (a) runs are valid (OOM sub-check: hygiene recorded, not required). (a): all sub-checks pass. (d): judged against F.
+- Counted B-CAL: the first 5 attempts in start order with a valid record (scope report, no violation, host hygiene ok) and exit 0. CV, judged timings, shared hashes and (a) in these runs as in §1.
+- Decision rule: ML-C19 L2 is proposed only if (a), (b) and (d) all pass in session 4.
+
+Rules committed in fd2d55b; attempts 19:36-19:44 CET under the lock. Result: (a) pass, (b) **fail**, (d) pass.
+
+### `check --kpi11 a,d` (all attempts)
+
+| Attempt | UTC tag | counted | why not | (a) | (d) 1 thread: ballast / none | (d) 4 threads: ballast / none | t_ref 1t / 4t s |
+|---|---|---|---|---|---|---|---|
+| 1 | `20261204T183604` (d: `T183612`) | no | `gpu` run invalid (host 13.35 %) | not counted; `oom` missed the kill ([#419](https://github.com/naturelle137/UltraStar-nova/issues/419)) | 1.83 / 1.00 | 2.20 / 2.09 | 2.160 / 2.136 |
+| 2 | `20261204T183652` (d: `T183700`) | no | `pid` run invalid (group 11.84 %); t_ref > 2.3 s | not counted; `oom` missed the kill (#419) | 1.80 / 1.00 | 1.90 / 1.82 | 2.130 / 2.403 |
+| 3 | `20261204T183808` (d: `T183815`) | **yes** | | **all pass** | **1.89** / 1.01 | **2.11** / 2.05 | 2.113 / 2.129 |
+
+Counted (a): `chk-a-pid-20261204T183808` 0 violations; `chk-a-cpu-20261204T183808` 200.9 % of 200 %; `chk-a-aff-20261204T183808` CPUs 2-5; `chk-a-gpu-20261204T183808` only the integrated Intel GPU; `chk-a-oom-20261204T183808` OOM kill at peak 12.0 GiB (hygiene ok). Counted (d): `chk-d-single_thread-ballast-20261204T183815`, `chk-d-single_thread-no_ballast-20261204T183815`, `chk-d-multi_thread-ballast-20261204T183815`, `chk-d-multi_thread-no_ballast-20261204T183815`.
+
+Uncounted run ids: `chk-a-pid-20261204T183604`, `chk-a-cpu-20261204T183604`, `chk-a-aff-20261204T183604`, `chk-a-gpu-20261204T183604`, `chk-a-oom-20261204T183604`, `chk-d-single_thread-ballast-20261204T183612`, `chk-d-single_thread-no_ballast-20261204T183612`, `chk-d-multi_thread-ballast-20261204T183612`, `chk-d-multi_thread-no_ballast-20261204T183612`, `chk-a-pid-20261204T183652`, `chk-a-cpu-20261204T183652`, `chk-a-aff-20261204T183652`, `chk-a-gpu-20261204T183652`, `chk-a-oom-20261204T183652`, `chk-d-single_thread-ballast-20261204T183700`, `chk-d-single_thread-no_ballast-20261204T183700`, `chk-d-multi_thread-ballast-20261204T183700`, `chk-d-multi_thread-no_ballast-20261204T183700`.
+
+### B-CAL v0.1 runs (all attempts)
+
+All 5: valid, exit 0, no violation, affinity [2, 3, 4, 5], no OOM kill, peak 0.54-0.73 GiB. CPU % = scope CPU time / product wall time.
+
+| Run id | created (UTC) | host % | group % | inference_wall_s | kernel 1t s | kernel 4t s | CPU % | scope CPU s |
+|---|---|---|---|---|---|---|---|---|
+| `wp27c-bcal-v01-01` | 18:39:47 | 8.34 | 6.17 | 42.8 | 2.11 | 4.41 | 173.7 | 87.9 |
+| `wp27c-bcal-v01-02` | 18:40:56 | 7.84 | 6.29 | 41.5 | 2.14 | 4.34 | 176.5 | 86.6 |
+| `wp27c-bcal-v01-03` | 18:42:02 | 0.96 | 1.20 | 37.7 | 2.01 | 4.15 | 176.3 | 79.4 |
+| `wp27c-bcal-v01-04` | 18:43:08 | 0.53 | 0.40 | 38.8 | 2.01 | 4.15 | 175.0 | 80.5 |
+| `wp27c-bcal-v01-05` | 18:44:15 | 0.87 | 1.33 | 38.4 | 1.99 | 4.37 | 175.6 | 80.4 |
+
+The counted runs share one set of definition, model file, song and transcript hashes; the transcript hashes equal those of sessions 1-3.
+
+| Timing (5 counted runs) | mean s | sample SD s | CV | F (<= 5 %) |
+|---|---|---|---|---|
+| `inference_wall_s` (judged) | 39.85 | 2.20 | **5.52 %** | **fail** |
+| 1-thread kernel (judged) | 2.051 | 0.067 | 3.26 % | pass |
+| 4-thread kernel (judged) | 4.282 | 0.124 | 2.89 % | pass |
+| FSS-02 / FSS-04 / FSS-05 (reported) | 12.6 / 16.1 / 11.1 | 0.61 / 1.00 / 0.70 | 4.8 / 6.2 / 6.3 % | n/a |
+| scope CPU time (reported) | 83.0 (CPU s) | 4.0 | 4.79 % | n/a |
+
+Cause `[HYPOTHESIS]` (5 runs): host load inside the 10 % limit slows the same work (runs 01-02: about 10 % longer and more CPU time than runs 03-05); without cpuset, host processes can share CPUs 2-5 and their siblings (R-19).
+
+## 8. Remaining work and reproduction
 
 1. WP-M1-27: new session under KPI-11 v4 and profile rc-sim/0.1.2-uncalibrated (counting rules committed before the first run; 5 counted B-CAL runs and one counted `check --kpi11 a,d`); only from it the ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5.
 2. The ballast mechanism for multi-threaded product loads (R-19): until fixed, RC-SIM times of such loads under ballast are not decision-grade.

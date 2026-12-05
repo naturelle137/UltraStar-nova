@@ -126,6 +126,8 @@ Limits: n = 3 (SP-K8 L2 needs ≥ 20 songs); one repetition; RC-SIM uncalibrated
 
 Chain: vocal source → `usn.contour` (pYIN + rule segmentation) → SP-K2, SP-K3; its notes + the timing-stripped .txt syllables → `usn.align` (training-free) → SP-K4. The first 20 single-voice songs of the sample in id (content-hash) order; the limit was set for run time after 28 VLI songs; the only downstream values seen before it were a one-song smoke test of the Spleeter stem. SP-K3 tempo ratio omitted (not stem-dependent). Means over songs [95 % CI]; SP-K3 onset deviation only for songs with at least one overlapping note pair.
 
+The SP-K3 columns "median abs onset" and "songs ≤ 100 ms" are SP-K3 block version 1 (notes matched by overlap on raw times, which can read a large offset as small, #425). They are not comparable with the current block version ([metrics.md](../../strategy/metrics.md) §6.2) and must be re-measured before they are used. SP-K2 match, exact and octave error, SP-K3 onset F and SP-K4 do not use that matching.
+
 | Source | SP-K2 match | exact | octave error | SP-K3 median abs onset (ms) (n) | songs ≤ 100 ms | onset F | SP-K4 syllable share | line share |
 |---|---|---|---|---|---|---|---|---|
 | mix | 0.004 [0.001, 0.007] | 0.002 | 0.002 | 162 [97, 251] (10) | 0.20 | 0.005 [0.002, 0.008] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] |
