@@ -1,4 +1,4 @@
-# Variant catalogue of the classic .txt codec (DR-IF02, DR-AD03 default scope).
+# Variant catalogue of the classic .txt codec (DR-IF02, DR-AD03 scope: ADR-0030).
 # support: supported = parsed to the song model; flagged = rejected or repaired with a reason code.
 # corpus_n = songs of the 525-song classic corpus that show the variant (counts only, WP-M1-14, docs/evidence/reports/ml-f4-coverage-v1.md; sync-song not determinable by tag scan, omitted).
 # Every DS-FIX variant class has an entry and >= 1 case (test-enforced). Subset YAML, see README.

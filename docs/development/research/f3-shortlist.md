@@ -2,7 +2,7 @@
 id: f3-shortlist
 title: F3 strand, live-pitch and runtime shortlists with B-CAL v0 designation (WP-M1-29)
 status: draft
-version: 0.2
+version: 0.3
 date: 2026-12-05
 depends_on: [technology-candidates, development-roadmap, ADR-0001, ADR-0011, ADR-0023]
 traces: [DR-N09, DR-TE06..DR-TE11, DR-TC01, DR-TC10, DR-DX07, ML-C2, ML-C11..ML-C16, ML-C20, R-02, R-10, R-14]
@@ -55,7 +55,7 @@ Stated gap: no quality-oriented model with clean weights and training data (BS-R
 | Rank | Candidate | Class | Note |
 |---|---|---|---|
 | baseline | pYIN + heuristic segmentation + beat grid (librosa, ISC) | admissible | |
-| 1 | basic-pitch (Apache-2.0) | admissible, conditional | training data not verified |
+| 1 | basic-pitch (Apache-2.0) | eval-only | training data include MedleyDB (non-commercial research) and iKala (terms not read); [third-party.md](../../legal/third-party.md) |
 | 2 | Beat This! small/final (MIT, tempo/beat grid only) | admissible, conditional | README disclaims training-file licences |
 | 3 | SOME (MIT code) | unverified | weights terms not stated |
 
@@ -64,7 +64,7 @@ Stated gap: no quality-oriented model with clean weights and training data (BS-R
 | Rank | Candidate | Class | Note |
 |---|---|---|---|
 | baseline | line-level fallback (SP-F7) + hyphenation syllabification | admissible | |
-| 1 | WhisperX with wav2vec2 aligners (en: wav2vec2-base-960h Apache-2.0, LibriSpeech; de: XLSR-53 German Apache-2.0, Common Voice) | admissible, conditional | XLSR-53 pre-training data not verified for de |
+| 1 | WhisperX with wav2vec2 aligners (en: wav2vec2-base-960h Apache-2.0, LibriSpeech; de: XLSR-53 German Apache-2.0, Common Voice) | admissible, conditional | XLSR-53 pre-training includes IARPA BABEL (LDC catalogue), terms not read (TCN-08) |
 | 2 | aeneas (AGPL-3.0) | admissible | speech-oriented DTW; weak on singing [HYPOTHESIS] |
 | 3 | NeMo Forced Aligner | unverified | model card lists Fisher/SPGI among training corpora; terms not read |
 
@@ -115,6 +115,6 @@ Seven songs with SHA-256 are listed in free-songs-shortlist.md (FSS-01..07); B-C
 - U1 Whisper training-data terms undisclosed (F3S-08). Accepting or rejecting is a GOV-RV1/GOV-DR decision, not an agent finding.
 - U2 Spleeter weights terms are implicit in the repository licence; Deezer training data are not itemised in the README.
 - U3 github.com/microsoft/onnxruntime returned HTTP 404 on 2026-11-30 (also via the API); the MIT finding rests on PyPI metadata and onnxruntime.ai. Re-check before the register row.
-- U4 Not verified (no primary source read): FCPE weights, SPICE, basic-pitch training datasets, SOME weights, MFA acoustic models, NeMo licence file (repository moved), IREE, Vosk models, MedleyDB 2.0 terms, BS-RoFormer/MDX checkpoints. These stay UNV, not ADM.
+- U4 Not verified (no primary source read): FCPE weights, SPICE, iKala terms, SOME weights, MFA acoustic models, NeMo licence file (repository moved), IREE, Vosk models, MedleyDB 2.0 terms, BS-RoFormer/MDX checkpoints. These stay UNV, not ADM.
 - U5 CPU feasibility is stated qualitatively; measured numbers come from RC-SIM runs in WP-M1-26 and DR-EX07..EX11. [HYPOTHESIS]
 - U6 The scan is bounded by the research timebox; absence from this list is not evidence of a licence problem.

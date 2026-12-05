@@ -30,14 +30,14 @@ from itertools import accumulate
 from operator import sub
 from pathlib import Path
 
-from usn import audio
+from usn import audio, stats
 
-METRICS_MD_VERSION = "0.10"
+METRICS_MD_VERSION = "0.11"
 KPI_VERSIONS = {
-    "SP-K1": 1,
-    "SP-K2": 2,
-    "SP-K3": 2,
-    "SP-K4": 1,
+    "SP-K1": 2,
+    "SP-K2": 3,
+    "SP-K3": 3,
+    "SP-K4": 2,
     "SP-K5": 1,
     "SP-K6": 1,
     "SP-K7": 1,
@@ -296,23 +296,20 @@ def sp_k3_song(
     }
 
 
-def share_within(per_song: Sequence[dict], limit_ms: float) -> dict:
-    """KPI F/Q form: share of songs with (i) and (ii) both <= limit_ms, Wilson CI. A song
-    without a matched note fails (no timing was produced)."""
-    ok = sum(
-        1
-        for p in per_song
-        if p["n_matched"]
-        and p["median_abs_onset_ms"] <= limit_ms + EPS
-        and p["abs_gap_error_ms"] <= limit_ms + EPS
+def median_over_songs(values: Sequence[float | None]) -> dict:
+    """KPI F/Q value of SP-K3: median over songs. A song without a matched note (None) ranks above
+    every limit; `value` is None when the median is such a song."""
+    vals = [math.inf if v is None else v for v in values]
+    if not vals:
+        return {"songs": 0, "value": None, "ci95": None}
+    ci = stats.bootstrap(
+        [[v] for v in vals], statistics.median, BOOTSTRAP["seed"], BOOTSTRAP["resamples"]
     )
-    n = len(per_song)
+    finite = lambda v: v if math.isfinite(v) else None  # noqa: E731
     return {
-        "limit_ms": limit_ms,
-        "songs": n,
-        "ok": ok,
-        "share": ok / n if n else None,
-        "ci95": wilson(ok, n),
+        "songs": len(vals),
+        "value": finite(statistics.median(vals)),
+        "ci95": (finite(ci["lower"]), finite(ci["upper"])),
     }
 
 
@@ -327,7 +324,10 @@ def sp_k3(songs: Sequence[dict], onset_tol_s: float = K3_ONSET_TOL_S) -> dict:
         "stamp": stamp("SP-K3", onset_tolerance_s=onset_tol_s, matching=_MATCHING),
         "per_song": per,
         "macro": {k: macro([p[k] for p in per.values()]) for k in keys},
-        "share_within": {str(ms): share_within(list(per.values()), ms) for ms in (100, 50)},
+        "median_over_songs": {
+            k: median_over_songs([p[k] for p in per.values()])
+            for k in ("median_abs_onset_ms", "abs_gap_error_ms")
+        },
     }
 
 

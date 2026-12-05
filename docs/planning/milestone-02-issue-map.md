@@ -1,13 +1,13 @@
 ---
 id: milestone-02-issue-map
 status: living
-date: 2026-12-04
-source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04)
+date: 2026-12-05
+source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20 2026-12-05)
 ---
 
 # Milestone 2 – WP → GitHub issue map
 
-Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package`; none carries `hq:hold` (M2-R2, backlog `issue_kind` there). Blocked-by links follow depends_on; the issues created 2026-12-04 are also blocked by the plan issue #388. Links to closed issues do not block.
+Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package`; none carries `hq:hold` (M2-R2, backlog `issue_kind` there). Blocked-by links follow depends_on; the issues created from the input are also blocked by the plan issue that cut them (#388; WP-M2-20: #428). Links to closed issues do not block.
 
 | WP | Issue | REST id | Title | Blocked by | Created |
 |---|---|---|---|---|---|
@@ -30,3 +30,4 @@ Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All 
 | WP-M2-17 | [#386](https://github.com/naturelle137/UltraStar-nova/issues/386) | 6783014257 | Product: German and English catalogues complete and checked in the gate (DR-N28, ML-C22, KPI-09) | — | existing issue |
 | WP-M2-18 | [#401](https://github.com/naturelle137/UltraStar-nova/issues/401) | 6783254964 | Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product | #388, #397 | 2026-12-04 |
 | WP-M2-19 | [#402](https://github.com/naturelle137/UltraStar-nova/issues/402) | 6783256125 | Create the DS-REC-R v1 recordings on DS-GATE-C songs | #388, #63, #64 | 2026-12-04 |
+| WP-M2-20 | [#431](https://github.com/naturelle137/UltraStar-nova/issues/431) | 6809044204 | Export the pretrained ST1 models to an ONNX-class CPU runtime and check equivalence (DR-EX11 runtime L1) | #428, #30 | 2026-12-05 |

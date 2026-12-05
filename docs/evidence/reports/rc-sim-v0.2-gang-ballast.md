@@ -3,7 +3,7 @@ id: rc-sim-v0.2-gang-ballast
 evidence: ML-E4 (profile fidelity for multi-threaded loads, R-19; KPI-11 (a), (b), (d))
 wp: RC-SIM ballast fix (#429, follow-up of #416)
 profile: rc-sim/0.2-uncalibrated (counted session: tool commit 33db2c3, rcsim-v0.2.toml sha256 prefix 071a020ba83707e7); LC-0
-kpis: KPI-11 (a), (d); metrics.md 0.11
+kpis: KPI-11 (a), (d); metrics.md 0.12
 workload: bcal/0.1 definition sha256 prefix 94dce020c2edf4a4 (model whisper-base-ct2 revision ebe41f70d5b6, faster-whisper 1.2.1, av 16.1.0, songs FSS-02/04/05, 4 threads), CPython 3.13.18
 host: dev PC (i9-10900K, 20 CPUs), measured on the host (M1-R2), no corpus
 ---
@@ -20,7 +20,7 @@ host: dev PC (i9-10900K, 20 CPUs), measured on the host (M1-R2), no corpus
 | D4 KPI-11 (a) | all five sub-checks pass | all pass |
 | D5 spurious `EINTR` | 0 of 20 `epoll_wait`, 0 of 20 receive (pass) | none |
 
-Under the replaced SCHED_IDLE ballast the same inference took 8-13x its quota-only time ([rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) §4). No maturity level is credited here; KPI-11 (b) stays open.
+Under the replaced SCHED_IDLE ballast the same inference took 8-13x its quota-only time ([rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) §4). No maturity level is credited or changed here. KPI-11 (b) passed under profile 0.1.2 with B-CAL v0.1 ([rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) §8), which runs without ballast; that quota-only path is unchanged in 0.2. The ML-C19 credit is re-evidenced under 0.2 at the next milestone exit (KPI-G44, metrics.md §2.3 step 4).
 
 ## 1. Experiment declaration (ADR-0013; committed before the first counted run)
 

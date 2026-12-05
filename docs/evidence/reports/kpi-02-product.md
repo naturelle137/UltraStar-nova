@@ -90,7 +90,7 @@ None proposed; no level changes.
 
 | Level | State |
 |---|---|
-| ML-C5 L2 | Not proposed: **DR-AD03** (classic codec scope; decision of the cto, M2-C15) has no accepted ADR (M2-S3). Met by this report or on `main`: KPI-02 ≥ F, variant catalogue, decoder admission ([third-party register](../../legal/third-party.md)) |
+| ML-C5 L2 | Not proposed by this report; a credit is a separate PR (GOV-V1). Met by this report or on `main`: KPI-02 ≥ F, variant catalogue, decoder admission ([third-party register](../../legal/third-party.md)), codec scope ([ADR-0030](../../decisions/0030-classic-codec-scope.md)) |
 | ML-C6 L2 | Not proposed: ML-C6 is credited at L0, so L1 is outstanding (ML-R1), and no ML-E7 record exists for the library storage choice (DR-TE14). This report supplies the corpus part of KPI-03 at RC-DEV |
 
 ## 6. Limits and residual bias

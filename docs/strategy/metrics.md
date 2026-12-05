@@ -2,7 +2,7 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.11
+version: 0.12
 date: 2026-12-05
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
@@ -181,8 +181,8 @@ Classes: B-SRC / B-QA / A / H / X per §1.1. B-QA rows marked "suite" are VM-01 
 | TL-K7 | Synchronicity offset and drift | ms | ML-C1 L2/L4/L5, ML-P1/P2/P4 | H | H | yes |
 | TL-K8 | Resource fit | bytes, share | ML-C4/C5/C6 L4, ML-C21 L4, all release exits | B-QA (no OOM) + H | H (RAM), X (storage) | yes |
 | SP-K1 | Accompaniment quality | dB proxy, ACR | ML-C11 L1/L2/L5 | X (relative) | X (listening) | yes |
-| SP-K2 | Pitch accuracy (generated) | share | ML-C11/C12 L2/L4/L5 | H → X (VM-08) | H → X (VM-08) | no |
-| SP-K3 | Note timing accuracy (generated) | ms, share | ML-C11/C12 L2/L4/L5 | H → X | H → X | no |
+| SP-K2 | Pitch accuracy (generated) | share | ML-C11/C12 L2/L4/L5 | X (VM-08) | X (VM-08) | no |
+| SP-K3 | Note timing accuracy (generated) | ms | ML-C11/C12 L2/L4/L5 | X (VM-08) | X (VM-08) | no |
 | SP-K4 | Lyrics alignment accuracy | share | ML-C11/C13 L2/L4/L5 | H | H | no |
 | SP-K5 | Lyrics recognition accuracy | WER/CER | ML-C14 | X (downstream) | X (owner) | no |
 | SP-K6 | Scoring fit | % of max score, ρ | ML-C12 L5, ML-C15 L2/L5, ML-P3/P4 | X (anchored) | X (anchored) | yes |
@@ -488,9 +488,14 @@ Common rules for SP-K2..K5 [PROPOSAL]:
 - Scores are reported raw and after best global offset (diagnostic; separates GAP errors).
 - Per-song distributions and outlier review per SP-C8.
 
+VM-10 notes on the SP-K2..K4 values (cto):
+- The VM-08 margins are not additive: errors that each sit at their single-error candidate level give a joint median SP-K6.S ratio far below the margin ([vm-08-sensitivity-v1](../evidence/reports/vm-08-sensitivity-v1.md) V8-1). Meeting SP-K2 and SP-K3 does not show that the margin holds; the end-to-end SP-K6.S stays the binding product check. This note sets no SP-K6.S threshold.
+- The spread between strata (V8-6) is reported; it is not a separate limit.
+- Revisit the values when scoring rules v1 (DR-AD04) or the VM-09 ceiling land.
+
 ```yaml
 id: SP-K1
-version: 1
+version: 2
 name: Accompaniment quality
 measures: Whether the generated accompaniment can be sung over (lead vocal suppressed, artefacts not disturbing).
 unit: (a) vocal leakage index VLI in dB; (b) listening ratings, 5-point ACR scale (ITU-T P.800 labels) plus a binary "suitable to sing along"; (c) SDR/SI-SDR in dB on DS-MT (diagnostic).
@@ -505,10 +510,14 @@ procedure:
 data: DS-DEV (L2), DS-HO / DS-LISTEN (L5)
 F:
   value: >
-    VLI of the candidate is better than VLI of the classical vocal-reduction baseline SP-A1.3 (paired by
-    song, KPI-G07 with margin 0). Downstream SP-K2..K4 with this stem >= F.
+    VLI of the candidate is better than VLI of the classical vocal-reduction baseline `mask` (SP-A1.3
+    spectral masking, `usn.vocalcut`; paired by song, KPI-G07 with margin 0). Downstream SP-K2..K4 with
+    this stem meet F.
   class: X (relative anchor)
-  basis: A separation method must beat the trivial signal-processing baseline and must feed transcription and alignment.
+  basis: >
+    A separation method must beat the trivial signal-processing baseline and must feed transcription and
+    alignment. Baseline method set by the cto (VM-10) from [st1-l1](../evidence/reports/st1-l1.md) §1.
+    VLI depends on level (OQ-28); re-check the baseline if the metric changes.
   marker: "[PROPOSAL]"
 Q:
   value: >
@@ -526,7 +535,7 @@ marker: "[PROPOSAL]; listening at gate [DERIVED SP-K1 measurement idea]"
 
 ```yaml
 id: SP-K2
-version: 2
+version: 3
 name: Pitch accuracy of generated notes
 measures: Agreement of generated note pitches with reference notes, as used for pitch scoring.
 unit: >
@@ -536,17 +545,18 @@ unit: >
 procedure: Common rules above; per song, then macro over songs.
 data: DS-DEV (L2), DS-HO (L4/L5)
 F:
-  value: ">= 0.80 (provisional) -> replaced by VM-08 (F margin of SP-K6.S)"
-  class: H -> X
+  value: ">= 0.90"
+  class: X
   basis: >
-    Maps to <= 20% induced note-score loss for a perfect performance at medium-difficulty tolerance.
-    Weak absolute basis; VM-08 derives the product-anchored value before the ML-T2 evidence.
-  marker: "[HYPOTHESIS]; procedure [PROPOSAL]"
+    VM-08 candidate at the SP-K6.S F margin (0.898 [0.896, 0.899];
+    [vm-08-sensitivity-v1](../evidence/reports/vm-08-sensitivity-v1.md) §1: DS-DEV, all songs, 5 ms hop,
+    scoring rules v0). Set by the cto (VM-10).
+  marker: "[DERIVED VM-08]; margin [HYPOTHESIS]; procedure [PROPOSAL]"
 Q:
-  value: ">= 0.90 (provisional) -> replaced by VM-08 (Q margin); capped by the ground-truth ceiling (VM-09)"
-  class: H -> X
-  basis: <= 10% induced note-score loss, about one rank tier of classic scoring [HYPOTHESIS, verify].
-  marker: "[HYPOTHESIS]; procedure [PROPOSAL]"
+  value: ">= 0.95; capped by the ground-truth ceiling (VM-09)"
+  class: X
+  basis: VM-08 candidate at the SP-K6.S Q margin (0.948 [0.947, 0.949]), same report and conditions. Set by the cto (VM-10).
+  marker: "[DERIVED VM-08]; margin [HYPOTHESIS]; procedure [PROPOSAL]"
 tolerance: KPI-G06, KPI-G08.
 responsible: produce researcher; harness qa.
 evidence: ML-E2 (L1/L2), ML-E3 (L4/L5).
@@ -556,25 +566,31 @@ marker: "[PROPOSAL]"
 
 ```yaml
 id: SP-K3
-version: 2
+version: 3
 name: Note timing accuracy of generated notes
 measures: Onset/offset timing and tempo grid of generated notes vs reference.
 unit: >
   (i) median |onset deviation| of matched notes (ms); (ii) |global offset| (GAP error, ms) =
   median signed onset deviation; (iii) onset F-measure with 50 ms tolerance, pitch-agnostic (mir_eval
   transcription convention, diagnostic); (iv) tempo ratio error (diagnostic).
-procedure: Common rules above.
+procedure: >
+  Common rules above. F and Q judge the median over songs of the per-song (i) and, separately, of the
+  per-song (ii). A song without a matched note ranks above every limit [PROPOSAL].
 data: DS-DEV (L2), DS-HO (L4/L5)
 F:
-  value: "(i) <= 100 ms and (ii) <= 100 ms in >= 80% of songs (provisional) -> VM-08"
-  class: H -> X
-  basis: ≈ 2 UltraStar beats at #BPM 300 (one beat = 15/#BPM s; tempo-dependent). The song share is a placeholder.
-  marker: "[HYPOTHESIS]"
+  value: "median over songs: (i) <= 36 ms and (ii) <= 25 ms"
+  class: X
+  basis: >
+    VM-08 candidates at the SP-K6.S F margin ([vm-08-sensitivity-v1](../evidence/reports/vm-08-sensitivity-v1.md)
+    §1: DS-DEV, all songs, 5 ms hop, scoring rules v0): (i) 36.5 ms; (ii) 25.3 ms with the data early, the
+    stricter sign, applied to both signs. The report's x axis is the macro mean over songs (§2). Set by the
+    cto (VM-10).
+  marker: "[DERIVED VM-08]; margin [HYPOTHESIS]"
 Q:
-  value: "(i) <= 50 ms and (ii) <= 50 ms in >= 90% of songs (provisional) -> VM-08; capped by VM-09 ceiling"
-  class: H -> X
-  basis: ≈ 1 beat at #BPM 300 (tempo-dependent); mir_eval/MIREX 50 ms onset tolerance.
-  marker: "[HYPOTHESIS]"
+  value: "median over songs: (i) <= 22 ms and (ii) <= 23 ms; capped by the ground-truth ceiling (VM-09)"
+  class: X
+  basis: "VM-08 candidates at the SP-K6.S Q margin, same report and conditions: (i) 22.1 ms; (ii) 22.6 ms, data early, applied to both signs. Set by the cto (VM-10)."
+  marker: "[DERIVED VM-08]; margin [HYPOTHESIS]"
 tolerance: KPI-G06 (point estimate, CI reported).
 responsible: produce researcher; harness qa.
 evidence: ML-E2, ML-E3.
@@ -584,7 +600,7 @@ marker: "[PROPOSAL]"
 
 ```yaml
 id: SP-K4
-version: 1
+version: 2
 name: Lyrics alignment accuracy (ST3-A)
 measures: Timing of aligned known lyrics vs reference syllable/word timing, for display.
 unit: >
@@ -592,8 +608,8 @@ unit: >
   share of line starts within ±0.5 s. Per language.
 procedure: Lyrics text from the .txt with timing stripped (V2 simulation) aligned on the selected stem; compare with .txt timing.
 data: DS-DEV (L2), DS-HO (L4/L5); languages by corpus share.
-F: {value: "syllable share >= 0.80 for each prioritised language", class: H, basis: "Display purpose. ±0.3 s is the order of magnitude used in lyrics-to-audio alignment evaluations [HYPOTHESIS: verify]. Share placeholder.", marker: "[HYPOTHESIS]"}
-Q: {value: "syllable share >= 0.90 and line share >= 0.95 for each prioritised language; optional owner display-sync rating (OA-08)", class: H, basis: idem, marker: "[HYPOTHESIS]"}
+F: {value: "syllable share >= 0.80 for each prioritised language", class: H, basis: "Display purpose. ±0.3 s is the order of magnitude used in lyrics-to-audio alignment evaluations [HYPOTHESIS: verify]. Share placeholder. VM-08 cannot derive a value: scoring rules v0 do not read lyric text (vm-08-sensitivity-v1 §5).", marker: "[HYPOTHESIS]; provisional, confirmed by the cto (VM-10)"}
+Q: {value: "syllable share >= 0.90 and line share >= 0.95 for each prioritised language; optional owner display-sync rating (OA-08)", class: H, basis: idem, marker: "[HYPOTHESIS]; provisional, confirmed by the cto (VM-10)"}
 tolerance: KPI-G06 per language; languages with n < 10 songs reported, not judged.
 responsible: produce researcher.
 evidence: ML-E2, ML-E3.
@@ -1117,4 +1133,5 @@ Change log
 | 0.8 | 2026-12-04 | KPI-11 version 3: B-CAL v0 runs without the RC-SIM ballast, which made its time irreproducible (§2.3, ADR-0018, #416); no threshold changed. |
 | 0.9 | 2026-12-04 | KPI-11 version 4: B-CAL runs of (b) are valid only with non-scope CPU use ≤ 3 % (other runs: 10 %), profile `rc-sim/0.1.2-uncalibrated`; chosen after the runs of #420, which cannot count under it; no threshold changed. |
 | 0.10 | 2026-12-05 | SP-K2 version 2 and SP-K3 version 2: note matching removes a separately estimated global offset before the overlap matching (§6.2 common rules); overlap matching on raw times read large offsets as small (#425). SP-K2 match share unchanged (its matching-based diagnostics change); no threshold changed. |
-| 0.11 | 2026-12-05 | RC-SIM profile `rc-sim/0.2-uncalibrated`: phase-locked CPU-time ballast replaces quota plus demand ballast, which starved multi-threaded loads (§2.2, ADR-0018, #429); KPI-11 version 5: (a) and (e) worded for a profile without quota in ballast runs; no threshold changed. |
+| 0.11 | 2026-12-05 | VM-10 values for ML-T2 (cto), basis VM-08 (vm-08-sensitivity-v1): SP-K2 version 3: F ≥ 0.90, Q ≥ 0.95, class X. SP-K3 version 3: judged as median over songs instead of a share of songs; F (i) ≤ 36 ms and (ii) ≤ 25 ms, Q (i) ≤ 22 ms and (ii) ≤ 23 ms, class X; TL-K3.G and TL-K4.G follow by reference. SP-K4 version 2: values unchanged, confirmed as provisional (class H). SP-K1 version 2: baseline method `mask`. §6.2 VM-10 notes. No other threshold changed. |
+| 0.12 | 2026-12-05 | RC-SIM profile `rc-sim/0.2-uncalibrated`: phase-locked CPU-time ballast replaces quota plus demand ballast, which starved multi-threaded loads (§2.2, ADR-0018, #429); KPI-11 version 5: (a) and (e) worded for a profile without quota in ballast runs; no threshold changed. |
