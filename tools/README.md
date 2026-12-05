@@ -122,6 +122,10 @@ Definition `src/usn/bcal-v0.1.toml` is frozen (a change is a new `bcal-vN.toml`)
 
 Prototype assumptions (not decisions; metrics.md and ADRs unchanged): P-1 pitch error = +3 semitones on a seeded, nested share of the pitched notes (check: error share within 0.15 of the level, the time-weighted share is reported); P-2 jitter = Gaussian onset shift, a boundary shared with the previous note moves with it, clamped to 25 % of the adjacent durations and to the free gap, so realised jitter is below nominal for large sigma (check: measured median |onset deviation| equals the realised one within 1 ms); P-3 offset moves grid gap and notes alike (check: SP-K3 GAP error within 1 ms); P-4 syllable shift = texts of a voice rotated by k notes, aligned syllable i = onset of the note carrying its text (check: SP-K4 syllable share equals the share computed from the onsets); P-5 first voice only, songs weighted equally. Finding: scoring rules v0 ignore lyrics, so the SP-K6.S ratio is 1 for every syllable shift.
 
+## usn.vm08 (WP-M1-40, VM-08)
+
+`python -m usn.vm08 run --run-id ID --split-version vN --manifest $USN_WORK_DIR/manifests/corpus-vN.jsonl [--jobs N] [--frame-s S]` applies the `usn.degrade` injectors on a level grid to every DS-DEV song (first voice; pitch-track hop `--frame-s`, default 20 ms; DS-HO is never read; only the latest split) and writes per-song numbers and KPI-G42 stamps to `$USN_WORK_DIR/runs/ID/`. `report --run-id ID --out FILE` aggregates them into the lyric-free report (curves, candidate method-KPI levels at the VM-08 margins with song-level bootstrap CI, joint check, all KPI-G16 strata with n < 10 merged into "other"); `recompute FILE` rebuilds it from the run and compares byte for byte. Corpus commands run through the read-only corpus wrapper. Proposes candidates only (VM-10: cto).
+
 ## usn-rcsim-cal (RC-SIM-CAL, DR-M14, metrics.md §2.3, OA-19)
 
 Owner calibration, optional. Same command on the NUC and in RC-SIM; `--out` must be a new file inside `$USN_WORK_DIR`.

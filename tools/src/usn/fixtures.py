@@ -483,6 +483,7 @@ def synth(
     transpose: int = 0,
     timbre: str = "harmonic",
     vibrato_cents: float = 20.0,
+    audio: bool = True,
 ) -> tuple[list[float], dict]:
     """Render a DS-SYN performance of a song model; return (samples, truth).
 
@@ -492,7 +493,8 @@ def synth(
     shift    every note starts `level` UltraStar beats late (duration unchanged).
     silence  nothing is sung (all-zero samples of the full length).
     Pitched notes are `normal` and `golden`; freestyle/rap notes are never sung. The truth JSON
-    holds exact onset and f0 per note and carries no lyric text.
+    holds exact onset and f0 per note and carries no lyric text. `audio=False` returns the
+    same truth with empty samples (no rendering).
     """
     if family not in SYN_FAMILIES:
         raise ValueError(f"unknown family {family!r}")
@@ -521,7 +523,7 @@ def synth(
     shift_s = level * beat_s if family == "shift" else 0.0
     partials = (1, 2, 3, 4) if timbre == "harmonic" else (1,)
     last = max(n["start_s"] + n["duration_s"] for _, n in notes)
-    buf = [0.0] * int((last + shift_s + SYN_TAIL_S) * SAMPLE_RATE)
+    buf = [0.0] * int((last + shift_s + SYN_TAIL_S) * SAMPLE_RATE) if audio else []
     out = []
     for i, (vi, n) in enumerate(notes):
         sung = family != "silence" and i in pset
@@ -529,7 +531,7 @@ def synth(
         ref_f0 = 440.0 * 2 ** ((n["pitch"] + transpose - 69) / 12)
         f0 = ref_f0 * 2 ** (cents / 1200)
         t0, t1 = n["start_s"] + shift_s, n["start_s"] + n["duration_s"] + shift_s
-        if sung:
+        if sung and audio:
             s0, s1 = int(round(t0 * SAMPLE_RATE)), int(round(t1 * SAMPLE_RATE))
             _add_note(buf, s0, s1, f0, partials, vibrato_cents / 100)
         out.append(
