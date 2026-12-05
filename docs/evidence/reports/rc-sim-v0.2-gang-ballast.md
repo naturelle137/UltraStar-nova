@@ -20,7 +20,7 @@ host: dev PC (i9-10900K, 20 CPUs), measured on the host (M1-R2), no corpus
 | D4 KPI-11 (a) | all five sub-checks pass | all pass |
 | D5 spurious `EINTR` | 0 of 20 `epoll_wait`, 0 of 20 receive (pass) | none |
 
-Under the replaced SCHED_IDLE ballast the same inference took 8-13x its quota-only time ([rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) §4). No maturity level is credited or changed here. KPI-11 (b) passed under profile 0.1.2 with B-CAL v0.1 ([rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) §8), which runs without ballast; that quota-only path is unchanged in 0.2. The ML-C19 credit is re-evidenced under 0.2 at the next milestone exit (KPI-G44, metrics.md §2.3 step 4).
+Under the replaced SCHED_IDLE ballast the same inference took 8-13x its quota-only time ([rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) §4). No maturity level is credited or changed here. KPI-11 (b) passed under profile 0.1.2 with B-CAL v0.1 ([rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) §8), which runs without ballast; that quota-only path is unchanged in 0.2. Re-evidence of ML-C19 L2 under 0.2: §8.
 
 ## 1. Experiment declaration (ADR-0013; committed before the first counted run)
 
@@ -135,3 +135,16 @@ Counted runs share definition, model file, song and transcript hashes (one disti
 - Host load inside the 10 % limit still matters: B-05 (5.7 %) was 6 % slower than the mean of the other four B runs.
 - Ballast runs show no quota throttling in `cpu.stat`; the ballast also runs while the product is idle.
 - The code after the counted session differs from commit 33db2c3 in the form of the starvation limit only (`min_fill` x (1 - f_core) instead of the constant 0.45; equal at f_core 0.5).
+
+## 8. ML-C19 L2 under profile 0.2 (M1 exit, 2026-12-05; metrics.md 0.12, KPI-11 v5)
+
+Assessment of the stored records of §6; no new runs.
+
+| KPI-11 | Records | Result | F |
+|---|---|---|---|
+| (a) | `chk-a-*-20261205T110353` (§6.1) | all sub-checks pass | all pass |
+| (b) | the five counted quota-only B-CAL v0.1 runs `w7709b-Q-01`, `-02`, `-04`, `-05`, `-06` (§6.2): profile 0.2, no ballast, each valid under the 3 % limit, one definition, model, song and transcript hash set; tool commit 33db2c3 | CV `inference_wall_s` 1.91 %, 1-thread kernel 0.49 %, 4-thread kernel 1.81 %: **pass** | CV <= 5 % |
+| (c) | profile `rc-sim/0.2-uncalibrated` | recorded | — |
+| (d) | `chk-d-*-20261205T110401` (§6.1) | slowdown 2.05 (1 thread), 2.04 (4 threads): **pass** | [1.6, 2.5] |
+
+ML-C19 L2 holds under profile 0.2. (e) follows ML-C18 >= L1.
