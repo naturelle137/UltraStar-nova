@@ -103,6 +103,10 @@ Library, no CLI: `from usn import metrics`. Per KPI block in metrics.md §6.2 (v
 
 `usn-reftrack run --wav FILE --out "$USN_WORK_DIR/ref.json"` writes deterministic `usn.reftrack/1` JSON: WAV SHA-256, frozen parameter version and SHA-256, high-confidence pYIN frames (`t_s`, `f0_hz`, `confidence`) and spectral-flux `onsets_s`. Input is downmixed and resampled to 22050 Hz; output is confined to `USN_WORK_DIR`. The tracker imports no live-pitch tooling; a live candidate must also use a distinct method. Parameters in `src/usn/reftrack-v1.toml` are frozen by a hash test. `usn-reftrack spot-check --input "$USN_WORK_DIR/ref.json" --seed 1 --count 10` prints a reproducible sample of up to 10 frames and 10 onsets for manual listening/inspection. On DS-SYN pure tones the test requires pitch within 30 cents and onsets within 80 ms; these are fixture tolerances, not validated accuracy claims for singing. The probability cutoff is a heuristic, not a calibrated confidence guarantee; spot-check recordings.
 
+## usn-dsrecr (DS-REC-R v1, WP-M2-19)
+
+Synthetic-voice takes (own additive formant synthesiser, no lyrics) on five gate-c/v1 songs, families perfect / deviating / poor, in `$USN_WORK_DIR/runs/ds-rec-r-v1/`. Order, through the owner corpus wrapper, replay on the host with PipeWire on a quiet host: `usn-dsrecr generate` (needs `$USN_WORK_DIR/manifests/corpus.jsonl`, the manifest gate-c/v1 was frozen on) → `track` (usn-reftrack truth, replay manifests, spot-check against generator truth) → `replay` (AT-02 record per take; takes with a clean record are skipped, failed attempts are kept) → `summary --out FILE.json` (lyric-free). `usn-audio at02 teardown` afterwards. Evidence: [ds-rec-r-v1](../docs/evidence/reports/ds-rec-r-v1.md).
+
 ## usn-fixtures fetch / usn-rcsim bcal (WP-M1-26, DR-DX06/DX07, KPI-11 (b))
 
 | Command | Purpose |
