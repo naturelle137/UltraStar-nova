@@ -202,6 +202,34 @@ def test_sort_switch_keeps_selection_and_paging_clamps(tmp_path):
     quit_clean(p)
 
 
+def test_a_song_added_while_the_game_runs_is_listed_without_a_rescan(tmp_path):
+    root, entries = lib(tmp_path, 5)
+    staged = tmp_path / "staged"
+    shutil.move(root / entries[0]["id"], staged)
+    p, log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    assert wait_ready(p)["total"] == 4
+    assert send(p, cmd="navigate", dir="down")["ok"]
+    before = songs(p)
+    focused = before["rows"][before["focus"]]["path"]
+    shutil.move(staged, root / entries[0]["id"])
+    added = time.monotonic()
+    while (s := songs(p))["total"] != 5:
+        assert not s["rescanning"] and s["status"] == "ready", s  # nothing flickers while it looks
+        assert time.monotonic() - added < 10, "not listed within KPI-04.LIST (10 s)"
+        time.sleep(0.1)
+    assert s["rows"][s["focus"]]["path"] == focused  # the selection stays
+    quit_clean(p)
+    events, errors = eventlog.read(log.read_text())
+    assert errors == [], errors
+    # the opening scan and the one that found the song; unchanged looks log nothing
+    assert [e["state"] for e in events if e["kind"] == "readiness" and e["state"].startswith("songs.")] == [
+        "songs.ready",
+        "songs.ready",
+    ]
+
+
 def test_missing_empty_and_unset_folder_show_a_catalogue_message(tmp_path):
     empty = tmp_path / "empty"
     empty.mkdir()

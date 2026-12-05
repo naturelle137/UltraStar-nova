@@ -3,7 +3,9 @@
 //! Song list state on top of the library scan, the ranked library search, the browse list and the
 //! readiness verdict per song (DR-N25, DR-M15, DR-IF03, DR-INT05, ML-C6, ML-C7). A worker thread reads the
 //! persisted index, shows it, then rescans incrementally, so the frame loop never waits for the
-//! disk; the host polls once per frame. Search works on the scanned entries
+//! disk; the host polls once per frame. While the host watches the folder, the same incremental
+//! rescan repeats silently, so a song added while the game runs is listed by itself
+//! (KPI-04.LIST). Search works on the scanned entries
 //! in memory. Holds no user-facing text: reasons are catalogue ids (DR-IF15).
 
 use crate::control::{Dir, Search};
@@ -11,7 +13,7 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use usn_browse::{Browse, Field};
 use usn_library::{index, Entry, Library};
 use usn_readiness::{Readiness, State, View};
@@ -26,6 +28,11 @@ pub const INDEX_UNSAVED: &str = "LIB-INDEX-WRITE-FAILED";
 pub const NOT_PREPARED: &str = "SONG_NOT_PREPARED";
 /// Longest search query in characters.
 pub const QUERY_MAX: usize = 40;
+/// Pause between the end of a scan and the next automatic one. Together with the scan itself it
+/// stays within the provisional KPI-04.LIST value of 10 s.
+pub const WATCH_EVERY: Duration = Duration::from_secs(5);
+/// A slow disk or huge library: the pause is at least this many times the last scan's duration.
+const WATCH_REST: u32 = 10;
 /// On-screen keyboard, row by row of `KEY_COLUMNS`; the search folds case and diacritics.
 pub const KEYS: [&str; 39] = [
     "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t",
@@ -105,10 +112,18 @@ fn is_ready(v: &View) -> bool {
 /// A scanned song with what the worker thread looked up on disk.
 struct Found {
     entry: Entry,
+    look: Look,
+}
+
+/// What the view shows of a song beyond its entry.
+#[derive(PartialEq)]
+struct Look {
     /// Time the song appeared in the library.
     added: Option<i64>,
     /// Cover file to show; `None` shows the placeholder.
     cover: Option<String>,
+    /// Size and change time of the cover: a file still being copied must be loaded again.
+    cover_state: Option<(u64, Option<SystemTime>)>,
 }
 
 /// Songs and audio files of a library with what the view needs from disk.
@@ -117,10 +132,10 @@ fn found(root: &Path, library: &Library) -> Vec<Found> {
         .songs
         .iter()
         .chain(&library.audio)
-        .map(|entry| Found {
-            added: added(&root.join(&entry.path)),
-            cover: usn_library::cover_file(root, entry).and_then(|p| p.into_os_string().into_string().ok()),
-            entry: entry.clone(),
+        .map(|entry| {
+            let cover = usn_library::cover_file(root, entry).and_then(|p| p.into_os_string().into_string().ok());
+            let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state }, entry: entry.clone() }
         })
         .collect()
 }
@@ -136,6 +151,7 @@ struct Rescan {
     /// `.txt` files read and parsed; the others came from the index.
     parsed: usize,
     saved: bool,
+    took: Duration,
 }
 
 /// Worker: show the index of `root` (if asked), rescan against it and save the result.
@@ -146,12 +162,14 @@ fn work(root: &Path, index_dir: Option<&Path>, delay: Duration, show_cached: boo
         let _ = tx.send(Message::Cached(found(root, library)));
     }
     std::thread::sleep(delay);
+    let started = Instant::now();
     let scanned = usn_library::rescan(root, stored.as_ref()).map(|(library, parsed)| {
         let saved = match index_dir.zip(key.as_deref()) {
             Some((d, k)) if stored.as_ref() != Some(&library) => index::save(d, k, &library).is_ok(),
             _ => true,
         };
-        Rescan { found: found(root, &library), parsed, saved }
+        let found = found(root, &library);
+        Rescan { found, parsed, saved, took: started.elapsed() }
     });
     let _ = tx.send(Message::Scanned(scanned));
 }
@@ -170,6 +188,11 @@ pub struct SongList {
     /// Song folder of the running list.
     root: Option<String>,
     rx: Option<Receiver<Message>>,
+    /// The running scan was started by [`SongList::watch`], not by opening the list or on request.
+    automatic: bool,
+    /// Earliest start of the next automatic scan; set when a scan ends.
+    due: Option<Instant>,
+    watch_every: Duration,
     /// `.txt` files parsed by the last finished scan.
     parsed: Option<usize>,
     /// The last scan could not save its index.
@@ -178,8 +201,8 @@ pub struct SongList {
     entries: Vec<Entry>,
     /// Path -> index into `entries`.
     rows: HashMap<String, usize>,
-    /// Path -> cover file, for the songs that have one.
-    covers: HashMap<String, String>,
+    /// Parallel to `entries`.
+    looks: Vec<Look>,
     browse: Option<Browse>,
     field: Field,
     query: String,
@@ -198,11 +221,14 @@ impl Default for SongList {
             index_dir: None,
             root: None,
             rx: None,
+            automatic: false,
+            due: None,
+            watch_every: WATCH_EVERY,
             parsed: None,
             unsaved: false,
             entries: Vec::new(),
             rows: HashMap::new(),
-            covers: HashMap::new(),
+            looks: Vec::new(),
             browse: None,
             field: Field::Artist,
             query: String::new(),
@@ -246,12 +272,13 @@ impl SongList {
         self.spawn(delay, true);
     }
 
-    /// Rescan on request; the list stays on screen. `Err` carries the command error code.
+    /// Rescan on request; the list stays on screen. `Err` carries the command error code. A
+    /// running automatic scan may have missed what the player just added: it is replaced.
     pub fn rescan(&mut self, delay: Duration) -> Result<(), &'static str> {
         if self.root.is_none() {
             return Err("no-folder");
         }
-        if self.rx.is_some() {
+        if self.rx.is_some() && !self.automatic {
             return Err("already-scanning");
         }
         self.refused = None;
@@ -259,21 +286,47 @@ impl SongList {
         Ok(())
     }
 
+    /// Call every frame while the list is on show: starts the next automatic rescan when due.
+    /// It is silent: the view and the status change only if the scan finds a difference.
+    pub fn watch(&mut self, delay: Duration) {
+        if self.rx.is_none() && self.due.is_some_and(|t| Instant::now() >= t) {
+            self.start_worker(delay, false);
+            self.automatic = true;
+        }
+    }
+
+    /// Drop the result of a running automatic scan: nothing changes the list during a song.
+    pub fn unwatch(&mut self) {
+        if self.automatic {
+            self.rx = None;
+            self.automatic = false;
+        }
+    }
+
     fn spawn(&mut self, delay: Duration, show_cached: bool) {
-        let Some(root) = self.root.clone() else { return };
-        let index_dir = self.index_dir.clone();
-        let (tx, rx) = channel();
-        std::thread::spawn(move || work(Path::new(&root), index_dir.as_deref(), delay, show_cached, &tx));
-        self.rx = Some(rx);
+        if self.root.is_none() {
+            return;
+        }
+        self.start_worker(delay, show_cached);
+        self.automatic = false;
         self.scan += 1;
         if self.status != Status::Ready {
             self.status = Status::Scanning;
         }
     }
 
+    fn start_worker(&mut self, delay: Duration, show_cached: bool) {
+        let Some(root) = self.root.clone() else { return };
+        let index_dir = self.index_dir.clone();
+        let (tx, rx) = channel();
+        std::thread::spawn(move || work(Path::new(&root), index_dir.as_deref(), delay, show_cached, &tx));
+        self.rx = Some(rx);
+    }
+
     /// Abandon a running scan and forget the list.
     pub fn cancel(&mut self) {
-        *self = Self { field: self.field, scan: self.scan, index_dir: self.index_dir.take(), ..Self::default() };
+        let (field, scan, watch_every) = (self.field, self.scan, self.watch_every);
+        *self = Self { field, scan, watch_every, index_dir: self.index_dir.take(), ..Self::default() };
     }
 
     /// Take what the worker has finished, if anything; returns the readiness state id when the
@@ -292,7 +345,10 @@ impl SongList {
                 Some("songs.cached")
             }
             Message::Scanned(Ok(r)) => {
-                self.rx = None;
+                let automatic = self.finish(r.took);
+                if automatic && self.shows(&r) {
+                    return None;
+                }
                 self.parsed = Some(r.parsed);
                 self.unsaved = !r.saved;
                 self.take(r.found);
@@ -303,12 +359,29 @@ impl SongList {
                 })
             }
             Message::Scanned(Err(_)) => {
-                self.rx = None;
+                if self.finish(Duration::ZERO) && matches!(self.status, Status::Failed(_)) {
+                    return None;
+                }
                 self.clear();
                 self.status = Status::Failed(ROOT_MISSING);
                 Some("songs.failed")
             }
         }
+    }
+
+    /// The running scan has ended: schedule the next automatic one. True if this one was automatic.
+    fn finish(&mut self, took: Duration) -> bool {
+        self.rx = None;
+        self.due = Some(Instant::now() + self.watch_every.max(took * WATCH_REST));
+        std::mem::take(&mut self.automatic)
+    }
+
+    /// The list on screen already is what the scan found.
+    fn shows(&self, r: &Rescan) -> bool {
+        matches!(self.status, Status::Ready | Status::Empty)
+            && self.unsaved != r.saved
+            && r.found.len() == self.entries.len()
+            && r.found.iter().zip(self.entries.iter().zip(&self.looks)).all(|(f, (e, l))| f.entry == *e && f.look == *l)
     }
 
     /// Replace the list; query, order and focus stay.
@@ -326,7 +399,7 @@ impl SongList {
     fn clear(&mut self) {
         self.entries.clear();
         self.rows.clear();
-        self.covers.clear();
+        self.looks.clear();
         self.browse = None;
         self.query.clear();
         self.keyboard = None;
@@ -345,7 +418,7 @@ impl SongList {
                 artist: nonempty(&f.entry.artist),
                 year: None,
                 language: None,
-                added: f.added,
+                added: f.look.added,
             })
             .collect();
         let ranked = self.browse.as_ref().is_some_and(Browse::ranked);
@@ -356,9 +429,12 @@ impl SongList {
             }
             None => self.browse = Browse::new(list, self.field, newest_first(self.field), PAGE).ok(),
         }
-        self.covers = scanned.iter().filter_map(|f| Some((f.entry.path.clone(), f.cover.clone()?))).collect();
-        self.entries = scanned.into_iter().map(|f| f.entry).collect();
+        (self.entries, self.looks) = scanned.into_iter().map(|f| (f.entry, f.look)).unzip();
         self.rows = self.entries.iter().enumerate().map(|(i, e)| (e.path.clone(), i)).collect();
+        // a shown reason goes with its song: removed, or ready now
+        if self.refused.as_deref().is_some_and(|p| self.entry(p).is_none_or(|e| is_ready(&readiness(e)))) {
+            self.refused = None;
+        }
         if !self.query.trim().is_empty() {
             let hits = self.hits(self.query.trim());
             let field = self.field;
@@ -369,6 +445,10 @@ impl SongList {
                 }
             });
         }
+    }
+
+    fn cover(&self, path: &str) -> Option<&str> {
+        self.looks.get(*self.rows.get(path)?)?.cover.as_deref()
     }
 
     fn entry(&self, path: &str) -> Option<&Entry> {
@@ -563,7 +643,7 @@ impl SongList {
             for (i, p) in view.iter().enumerate().skip(first).take(PAGE) {
                 let Some(e) = self.entry(p) else { continue };
                 rows.push(json!({
-                    "path": e.path, "artist": e.artist, "title": e.title, "cover": self.covers.get(&e.path),
+                    "path": e.path, "artist": e.artist, "title": e.title, "cover": self.cover(&e.path),
                     "valid": is_ready(&readiness(e)), "reason": Self::reason(e), "focus": Some(i) == focus,
                     "reasons": e.reasons, "audio_only": e.audio_only,
                 }));
@@ -579,7 +659,7 @@ impl SongList {
         json!({
             "status": self.status.id(),
             "scan": self.scan,
-            "rescanning": self.rx.is_some() && self.status != Status::Scanning,
+            "rescanning": self.rx.is_some() && !self.automatic && self.status != Status::Scanning,
             "parsed": self.parsed,
             "index_error": self.unsaved.then_some(INDEX_UNSAVED),
             "reason": if let Status::Failed(r) = self.status { Some(r) } else { None },
@@ -744,6 +824,117 @@ mod tests {
         assert_eq!(wait(&mut l), "songs.failed");
         assert_eq!(l.to_json(None)["total"], 0);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Watch until a scan changes the list; its readiness state id.
+    fn watch(l: &mut SongList) -> &'static str {
+        let t = Instant::now();
+        loop {
+            l.watch(Duration::ZERO);
+            assert_eq!(l.to_json(None)["rescanning"], false, "an automatic scan is silent");
+            if let Some(s) = l.poll() {
+                return s;
+            }
+            assert!(t.elapsed() < Duration::from_secs(20), "the change was not seen");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Watch through two whole automatic scans that must report nothing; none is left running.
+    fn watch_unchanged(l: &mut SongList) {
+        let t = Instant::now();
+        for _ in 0..2 {
+            while !l.automatic {
+                l.watch(Duration::ZERO);
+                assert!(t.elapsed() < Duration::from_secs(20), "no automatic scan ran");
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            while l.automatic {
+                assert_eq!(l.poll(), None);
+                assert!(t.elapsed() < Duration::from_secs(20), "the automatic scan did not finish");
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+    }
+
+    #[test]
+    fn watching_lists_added_songs_without_a_request_and_is_silent_otherwise() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-i", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let root = dir.join("songs");
+        fs::create_dir_all(&root).unwrap();
+        let mut l = SongList { watch_every: Duration::from_millis(20), ..SongList::default() };
+        l.set_index_dir(dir.join("index"));
+        l.watch(Duration::ZERO);
+        assert!(l.rx.is_none(), "no list, nothing to watch");
+        l.start(root.to_str(), Duration::ZERO);
+        assert_eq!(wait(&mut l), "songs.empty");
+        watch_unchanged(&mut l);
+        assert_eq!(l.status(), &Status::Empty, "an empty folder does not flicker to scanning");
+        song(&root, "s2", "Beta", "Zeta", false);
+        assert_eq!(watch(&mut l), "songs.ready");
+        assert_eq!(l.choose(), Err("song-invalid"));
+        let scan = l.scan;
+        watch_unchanged(&mut l);
+        let j = l.to_json(None);
+        assert_eq!((l.scan, j["refused"]["path"].as_str(), j["parsed"].as_u64()), (scan, Some("s2"), Some(1)));
+        // the missing audio arrives (the reason goes) and another song sorts before the focused one
+        fs::write(root.join("s2/a.wav"), [0u8; 8]).unwrap();
+        song(&root, "s1", "Alpha", "Omega", true);
+        assert_eq!(watch(&mut l), "songs.ready");
+        assert_eq!((paths(&l), l.to_json(None)["focus"].as_u64()), (vec!["s1".into(), "s2".into()], Some(1)));
+        assert!(l.to_json(None)["refused"].is_null() && l.scan > scan);
+        // a cover that grows under the same name is a change: the view loads it again
+        let txt = fs::read_to_string(root.join("s1/a.txt")).unwrap();
+        fs::write(root.join("s1/c.png"), b"x").unwrap();
+        fs::write(root.join("s1/a.txt"), format!("#COVER:c.png\n{txt}")).unwrap();
+        while l.to_json(None)["rows"][0]["cover"].is_null() {
+            watch(&mut l);
+        }
+        fs::write(root.join("s1/c.png"), b"xy").unwrap();
+        assert_eq!(watch(&mut l), "songs.ready");
+        // a vanished folder fails once and the list returns with it
+        fs::rename(&root, dir.join("away")).unwrap();
+        assert_eq!(watch(&mut l), "songs.failed");
+        watch_unchanged(&mut l);
+        fs::rename(dir.join("away"), &root).unwrap();
+        assert_eq!(watch(&mut l), "songs.ready");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_request_replaces_an_automatic_scan_and_unwatching_drops_its_result() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-j", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        song(&dir, "s1", "A", "B", true);
+        let mut l = SongList { watch_every: Duration::ZERO, ..SongList::default() };
+        l.start(dir.to_str(), Duration::ZERO);
+        l.watch(Duration::ZERO);
+        assert!(!l.automatic, "the first scan is still running");
+        wait(&mut l);
+        song(&dir, "s2", "C", "D", true);
+        l.watch(Duration::from_millis(100));
+        l.unwatch();
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!((l.poll(), l.to_json(None)["total"].as_u64()), (None, Some(1)));
+        l.watch(Duration::from_secs(60));
+        l.rescan(Duration::ZERO).unwrap();
+        l.unwatch(); // a requested scan is kept
+        assert_eq!(l.rescan(Duration::ZERO), Err("already-scanning"));
+        assert_eq!(l.to_json(None)["rescanning"], true);
+        assert_eq!(wait(&mut l), "songs.ready");
+        assert_eq!(l.to_json(None)["total"], 2);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_pause_between_automatic_scans_grows_with_a_slow_scan() {
+        let mut l = SongList::default();
+        let t = Instant::now();
+        l.finish(Duration::from_millis(100));
+        assert!(l.due.unwrap() >= t + WATCH_EVERY && l.due.unwrap() < t + WATCH_EVERY * 2);
+        l.finish(Duration::from_secs(3));
+        assert!(l.due.unwrap() >= t + Duration::from_secs(30));
     }
 
     #[test]
