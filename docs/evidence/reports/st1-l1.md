@@ -156,7 +156,7 @@ SP-K4 by language (German n = 4: below the 10 songs of SP-K4):
 | German | 4 | htdemucs | 0.020 [0.000, 0.055] | 0.035 [0.000, 0.071] |
 | German | 4 | umxhq | 0.006 [0.001, 0.010] | 0.022 [0.007, 0.030] |
 
-Reading: the chain is far from usable on any stem (best SP-K2 match about 0.2, SP-K4 syllable share below 0.02). It separates the sources (pretrained stems ≫ classical stems ≈ mix) but says nothing about reachable SP-K2..K4. ST2 and ST3-A baselines, admitted candidates and the ML-C12/C13 L1 proposals remain WP-M1-49/50.
+Reading: the chain is far from usable on any stem (best SP-K2 match about 0.2, SP-K4 syllable share below 0.02). It separates the sources (pretrained stems ≫ classical stems ≈ mix) but says nothing about reachable SP-K2..K4. The ST2 baseline is in [st2-l1](st2-l1.md) (it shows that the default voicing gate of `usn.contour` limits these values); the ST3-A baseline and the ML-C13 L1 proposal remain WP-M1-50.
 
 ## 6. Residual bias (R-07) and uncertainties
 
