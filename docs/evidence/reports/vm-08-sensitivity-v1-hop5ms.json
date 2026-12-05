@@ -300,6 +300,166 @@
         }
       },
       "strata": {
+        "decade": {
+          "1970": {
+            "F": {
+              "kpi": 39.708507471546,
+              "level": 80.921985815603,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 23.701582841996,
+              "level": 37.225609756098,
+              "reached": true
+            },
+            "n": 28
+          },
+          "1980": {
+            "F": {
+              "kpi": 37.898012891477,
+              "level": 75.458937198068,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.852963033775,
+              "level": 35.435897435897,
+              "reached": true
+            },
+            "n": 55
+          },
+          "1990": {
+            "F": {
+              "kpi": 38.890714540144,
+              "level": 83.5,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.869024807733,
+              "level": 36.265060240964,
+              "reached": true
+            },
+            "n": 52
+          },
+          "2000": {
+            "F": {
+              "kpi": 36.808285329067,
+              "level": 75.299539170507,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.537105836059,
+              "level": 36.023391812866,
+              "reached": true
+            },
+            "n": 53
+          },
+          "2010": {
+            "F": {
+              "kpi": 31.953399521642,
+              "level": 62.584745762712,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 20.468753028981,
+              "level": 32.193211488251,
+              "reached": true
+            },
+            "n": 68
+          },
+          "2020": {
+            "F": {
+              "kpi": 31.373385843243,
+              "level": 57.898832684825,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 18.681145775514,
+              "level": 29.615384615385,
+              "reached": true
+            },
+            "n": 16
+          },
+          "other": {
+            "F": {
+              "kpi": 49.885992943209,
+              "level": 119.277108433735,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.320372612296,
+              "level": 42.823529411765,
+              "reached": true
+            },
+            "n": 7
+          }
+        },
+        "genre": {
+          "other": {
+            "F": {
+              "kpi": 35.98206144097,
+              "level": 75.545454545455,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.375356272345,
+              "level": 35.798816568047,
+              "reached": true
+            },
+            "n": 33
+          },
+          "pop": {
+            "F": {
+              "kpi": 33.66822138536,
+              "level": 66.724511930586,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 20.739452942446,
+              "level": 32.804878048781,
+              "reached": true
+            },
+            "n": 94
+          },
+          "rock": {
+            "F": {
+              "kpi": 38.76847410469,
+              "level": 81.528662420382,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.649848279119,
+              "level": 35.819209039548,
+              "reached": true
+            },
+            "n": 36
+          },
+          "schlager": {
+            "F": {
+              "kpi": 37.433862002651,
+              "level": 74.803149606299,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.590794116718,
+              "level": 34.545454545455,
+              "reached": true
+            },
+            "n": 12
+          },
+          "unknown": {
+            "F": {
+              "kpi": 39.854616005246,
+              "level": 83.277777777778,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 23.530474097136,
+              "level": 37.242424242424,
+              "reached": true
+            },
+            "n": 104
+          }
+        },
         "language": {
           "english": {
             "F": {
@@ -326,6 +486,19 @@
               "reached": true
             },
             "n": 52
+          },
+          "other": {
+            "F": {
+              "kpi": 39.083752765728,
+              "level": 87.588235294118,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 21.96367162973,
+              "level": 36.754807692308,
+              "reached": true
+            },
+            "n": 10
           }
         },
         "rap": {
@@ -354,6 +527,34 @@
               "reached": true
             },
             "n": 257
+          }
+        },
+        "register": {
+          "high": {
+            "F": {
+              "kpi": 38.039481409179,
+              "level": 76.758104738155,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.819516690923,
+              "level": 35.95988538682,
+              "reached": true
+            },
+            "n": 144
+          },
+          "low": {
+            "F": {
+              "kpi": 34.139812569849,
+              "level": 68.240343347639,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 21.468629069296,
+              "level": 34.011627906977,
+              "reached": true
+            },
+            "n": 135
           }
         },
         "tempo": {
@@ -395,6 +596,34 @@
               "reached": true
             },
             "n": 72
+          }
+        },
+        "vocal": {
+          "other": {
+            "F": {
+              "kpi": 37.813457779688,
+              "level": 87.722007722008,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 23.354104869632,
+              "level": 38.313253012048,
+              "reached": true
+            },
+            "n": 4
+          },
+          "solo": {
+            "F": {
+              "kpi": 36.352977820049,
+              "level": 73.43137254902,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.061343102089,
+              "level": 34.842105263158,
+              "reached": true
+            },
+            "n": 275
           }
         }
       },
@@ -632,6 +861,166 @@
         }
       },
       "strata": {
+        "decade": {
+          "1970": {
+            "F": {
+              "kpi": 27.605263157898,
+              "level": 27.605263157895,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 25.960526315794,
+              "level": 25.960526315789,
+              "reached": true
+            },
+            "n": 28
+          },
+          "1980": {
+            "F": {
+              "kpi": 27.24021592443,
+              "level": 27.240215924426,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 25.553306342785,
+              "level": 25.55330634278,
+              "reached": true
+            },
+            "n": 55
+          },
+          "1990": {
+            "F": {
+              "kpi": 23.821864111504,
+              "level": 23.821864111498,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 21.644163763071,
+              "level": 21.644163763066,
+              "reached": true
+            },
+            "n": 52
+          },
+          "2000": {
+            "F": {
+              "kpi": 23.97637795276,
+              "level": 23.976377952756,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 20.695538057746,
+              "level": 20.695538057743,
+              "reached": true
+            },
+            "n": 53
+          },
+          "2010": {
+            "F": {
+              "kpi": 26.204889406291,
+              "level": 26.204889406286,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 23.625815808562,
+              "level": 23.625815808557,
+              "reached": true
+            },
+            "n": 68
+          },
+          "2020": {
+            "F": {
+              "kpi": 27.354573980211,
+              "level": 27.354573980208,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 26.147719044176,
+              "level": 26.147719044171,
+              "reached": true
+            },
+            "n": 16
+          },
+          "other": {
+            "F": {
+              "kpi": 29.222972972975,
+              "level": 29.222972972973,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.11148648649,
+              "level": 27.111486486486,
+              "reached": true
+            },
+            "n": 7
+          }
+        },
+        "genre": {
+          "other": {
+            "F": {
+              "kpi": 26.312335958009,
+              "level": 26.312335958005,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 23.571428571433,
+              "level": 23.571428571429,
+              "reached": true
+            },
+            "n": 33
+          },
+          "pop": {
+            "F": {
+              "kpi": 26.752629793014,
+              "level": 26.75262979301,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 25.055989141505,
+              "level": 25.0559891415,
+              "reached": true
+            },
+            "n": 94
+          },
+          "rock": {
+            "F": {
+              "kpi": 23.976269315679,
+              "level": 23.976269315673,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 21.216887417223,
+              "level": 21.216887417219,
+              "reached": true
+            },
+            "n": 36
+          },
+          "schlager": {
+            "F": {
+              "kpi": 24.164931278639,
+              "level": 24.164931278634,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.082465639321,
+              "level": 22.082465639317,
+              "reached": true
+            },
+            "n": 12
+          },
+          "unknown": {
+            "F": {
+              "kpi": 24.992511233156,
+              "level": 24.99251123315,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.49625561658,
+              "level": 22.496255616575,
+              "reached": true
+            },
+            "n": 104
+          }
+        },
         "language": {
           "english": {
             "F": {
@@ -658,6 +1047,19 @@
               "reached": true
             },
             "n": 52
+          },
+          "other": {
+            "F": {
+              "kpi": 28.088929219603,
+              "level": 28.088929219601,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 26.274047186937,
+              "level": 26.274047186933,
+              "reached": true
+            },
+            "n": 10
           }
         },
         "rap": {
@@ -686,6 +1088,34 @@
               "reached": true
             },
             "n": 257
+          }
+        },
+        "register": {
+          "high": {
+            "F": {
+              "kpi": 25.07526178011,
+              "level": 25.075261780105,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.529084471426,
+              "level": 22.529084471421,
+              "reached": true
+            },
+            "n": 144
+          },
+          "low": {
+            "F": {
+              "kpi": 26.26262626263,
+              "level": 26.262626262626,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 23.571428571433,
+              "level": 23.571428571429,
+              "reached": true
+            },
+            "n": 135
           }
         },
         "tempo": {
@@ -727,6 +1157,34 @@
               "reached": true
             },
             "n": 72
+          }
+        },
+        "vocal": {
+          "other": {
+            "F": {
+              "kpi": 26.995921488661,
+              "level": 26.995921488657,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 25.721386693862,
+              "level": 25.721386693857,
+              "reached": true
+            },
+            "n": 4
+          },
+          "solo": {
+            "F": {
+              "kpi": 25.270737327194,
+              "level": 25.270737327189,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 22.623294858347,
+              "level": 22.623294858342,
+              "reached": true
+            },
+            "n": 275
           }
         }
       },
@@ -964,6 +1422,166 @@
         }
       },
       "strata": {
+        "decade": {
+          "1970": {
+            "F": {
+              "kpi": 33.940110323089,
+              "level": 33.940110323089,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 31.313370107697,
+              "level": 31.313370107696,
+              "reached": true
+            },
+            "n": 28
+          },
+          "1980": {
+            "F": {
+              "kpi": 33.186033824332,
+              "level": 33.186033824332,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 30.458265139117,
+              "level": 30.458265139116,
+              "reached": true
+            },
+            "n": 55
+          },
+          "1990": {
+            "F": {
+              "kpi": 28.487500000003,
+              "level": 28.4875,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 25.987500000005,
+              "level": 25.9875,
+              "reached": true
+            },
+            "n": 52
+          },
+          "2000": {
+            "F": {
+              "kpi": 28.760869565219,
+              "level": 28.760869565217,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 25.137681159425,
+              "level": 25.13768115942,
+              "reached": true
+            },
+            "n": 53
+          },
+          "2010": {
+            "F": {
+              "kpi": 29.083299305841,
+              "level": 29.083299305839,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.041649652923,
+              "level": 27.04164965292,
+              "reached": true
+            },
+            "n": 68
+          },
+          "2020": {
+            "F": {
+              "kpi": 33.542595403217,
+              "level": 33.542595403216,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 31.629746913359,
+              "level": 31.629746913359,
+              "reached": true
+            },
+            "n": 16
+          },
+          "other": {
+            "F": {
+              "kpi": 35.555555555556,
+              "level": 35.555555555556,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 32.777777777779,
+              "level": 32.777777777778,
+              "reached": true
+            },
+            "n": 7
+          }
+        },
+        "genre": {
+          "other": {
+            "F": {
+              "kpi": 31.145617667357,
+              "level": 31.145617667357,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.997601918467,
+              "level": 27.997601918465,
+              "reached": true
+            },
+            "n": 33
+          },
+          "pop": {
+            "F": {
+              "kpi": 32.165034965035,
+              "level": 32.165034965035,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 29.078303425777,
+              "level": 29.078303425775,
+              "reached": true
+            },
+            "n": 94
+          },
+          "rock": {
+            "F": {
+              "kpi": 28.873025516406,
+              "level": 28.873025516403,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 25.835358444719,
+              "level": 25.835358444714,
+              "reached": true
+            },
+            "n": 36
+          },
+          "schlager": {
+            "F": {
+              "kpi": 28.516174402253,
+              "level": 28.51617440225,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 26.758087201129,
+              "level": 26.758087201125,
+              "reached": true
+            },
+            "n": 12
+          },
+          "unknown": {
+            "F": {
+              "kpi": 29.494382022474,
+              "level": 29.494382022472,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.24719101124,
+              "level": 27.247191011236,
+              "reached": true
+            },
+            "n": 104
+          }
+        },
         "language": {
           "english": {
             "F": {
@@ -990,6 +1608,19 @@
               "reached": true
             },
             "n": 52
+          },
+          "other": {
+            "F": {
+              "kpi": 34.195121951218,
+              "level": 34.19512195122,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 31.756097560976,
+              "level": 31.756097560976,
+              "reached": true
+            },
+            "n": 10
           }
         },
         "rap": {
@@ -1018,6 +1649,34 @@
               "reached": true
             },
             "n": 257
+          }
+        },
+        "register": {
+          "high": {
+            "F": {
+              "kpi": 29.440497335703,
+              "level": 29.440497335702,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.220248667854,
+              "level": 27.220248667851,
+              "reached": true
+            },
+            "n": 144
+          },
+          "low": {
+            "F": {
+              "kpi": 30.527075812275,
+              "level": 30.527075812274,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.696871628913,
+              "level": 27.69687162891,
+              "reached": true
+            },
+            "n": 135
           }
         },
         "tempo": {
@@ -1059,6 +1718,34 @@
               "reached": true
             },
             "n": 72
+          }
+        },
+        "vocal": {
+          "other": {
+            "F": {
+              "kpi": 33.684458029625,
+              "level": 33.684458029626,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 31.333176581237,
+              "level": 31.333176581237,
+              "reached": true
+            },
+            "n": 4
+          },
+          "solo": {
+            "F": {
+              "kpi": 30.11272141707,
+              "level": 30.112721417069,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 27.535496957407,
+              "level": 27.535496957404,
+              "reached": true
+            },
+            "n": 275
           }
         }
       },
@@ -1283,6 +1970,166 @@
         }
       },
       "strata": {
+        "decade": {
+          "1970": {
+            "F": {
+              "kpi": 0.897809119999,
+              "level": 10.153846153846,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.948517502824,
+              "level": 5.135593220339,
+              "reached": true
+            },
+            "n": 28
+          },
+          "1980": {
+            "F": {
+              "kpi": 0.897565668575,
+              "level": 9.980676328502,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.946849774545,
+              "level": 5.118811881188,
+              "reached": true
+            },
+            "n": 55
+          },
+          "1990": {
+            "F": {
+              "kpi": 0.897251471818,
+              "level": 10.071979434447,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.94559253463,
+              "level": 5.258241758242,
+              "reached": true
+            },
+            "n": 52
+          },
+          "2000": {
+            "F": {
+              "kpi": 0.897376834317,
+              "level": 10.502512562814,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.948286205425,
+              "level": 5.257142857143,
+              "reached": true
+            },
+            "n": 53
+          },
+          "2010": {
+            "F": {
+              "kpi": 0.900800931096,
+              "level": 10.065934065934,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.949803108867,
+              "level": 5.119221411192,
+              "reached": true
+            },
+            "n": 68
+          },
+          "2020": {
+            "F": {
+              "kpi": 0.895285723683,
+              "level": 10.814070351759,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.948241921794,
+              "level": 5.392855651824,
+              "reached": true
+            },
+            "n": 16
+          },
+          "other": {
+            "F": {
+              "kpi": 0.908473464082,
+              "level": 8.881355932203,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.951140501848,
+              "level": 4.911392405063,
+              "reached": true
+            },
+            "n": 7
+          }
+        },
+        "genre": {
+          "other": {
+            "F": {
+              "kpi": 0.899114994929,
+              "level": 10.011299435028,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.949688018186,
+              "level": 5.084577114428,
+              "reached": true
+            },
+            "n": 33
+          },
+          "pop": {
+            "F": {
+              "kpi": 0.899724043709,
+              "level": 10.134408602151,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.949228217051,
+              "level": 5.090425531915,
+              "reached": true
+            },
+            "n": 94
+          },
+          "rock": {
+            "F": {
+              "kpi": 0.893274980247,
+              "level": 10.602469135802,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.943879965948,
+              "level": 5.354651162791,
+              "reached": true
+            },
+            "n": 36
+          },
+          "schlager": {
+            "F": {
+              "kpi": 0.893123578557,
+              "level": 10.666666666667,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.945519888701,
+              "level": 5.615925058548,
+              "reached": true
+            },
+            "n": 12
+          },
+          "unknown": {
+            "F": {
+              "kpi": 0.897258381755,
+              "level": 10.200488997555,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.948058856091,
+              "level": 5.172251726376,
+              "reached": true
+            },
+            "n": 104
+          }
+        },
         "language": {
           "english": {
             "F": {
@@ -1309,6 +2156,19 @@
               "reached": true
             },
             "n": 52
+          },
+          "other": {
+            "F": {
+              "kpi": 0.900373024897,
+              "level": 10.635616438356,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.949488110564,
+              "level": 5.087826153754,
+              "reached": true
+            },
+            "n": 10
           }
         },
         "rap": {
@@ -1337,6 +2197,34 @@
               "reached": true
             },
             "n": 257
+          }
+        },
+        "register": {
+          "high": {
+            "F": {
+              "kpi": 0.897934656147,
+              "level": 10.158163265306,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.94831171381,
+              "level": 5.168367346939,
+              "reached": true
+            },
+            "n": 144
+          },
+          "low": {
+            "F": {
+              "kpi": 0.897640670027,
+              "level": 10.27,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.947868776872,
+              "level": 5.167567567568,
+              "reached": true
+            },
+            "n": 135
           }
         },
         "tempo": {
@@ -1378,6 +2266,34 @@
               "reached": true
             },
             "n": 72
+          }
+        },
+        "vocal": {
+          "other": {
+            "F": {
+              "kpi": 0.896498971928,
+              "level": 10.149068322981,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.947636255998,
+              "level": 4.81512605042,
+              "reached": true
+            },
+            "n": 4
+          },
+          "solo": {
+            "F": {
+              "kpi": 0.897841528388,
+              "level": 10.209583426165,
+              "reached": true
+            },
+            "Q": {
+              "kpi": 0.948124212926,
+              "level": 5.170984455959,
+              "reached": true
+            },
+            "n": 275
           }
         }
       },
@@ -1485,6 +2401,166 @@
         }
       },
       "strata": {
+        "decade": {
+          "1970": {
+            "F": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "n": 28
+          },
+          "1980": {
+            "F": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "n": 55
+          },
+          "1990": {
+            "F": {
+              "kpi": 0.000825798549,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000825798549,
+              "level": 3,
+              "reached": false
+            },
+            "n": 52
+          },
+          "2000": {
+            "F": {
+              "kpi": 0.000164437609,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000164437609,
+              "level": 3,
+              "reached": false
+            },
+            "n": 53
+          },
+          "2010": {
+            "F": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "n": 68
+          },
+          "2020": {
+            "F": {
+              "kpi": 0.00402854512,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.00402854512,
+              "level": 3,
+              "reached": false
+            },
+            "n": 16
+          },
+          "other": {
+            "F": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "n": 7
+          }
+        },
+        "genre": {
+          "other": {
+            "F": {
+              "kpi": 0.000323041048,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000323041048,
+              "level": 3,
+              "reached": false
+            },
+            "n": 33
+          },
+          "pop": {
+            "F": {
+              "kpi": 2.1710812e-05,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 2.1710812e-05,
+              "level": 3,
+              "reached": false
+            },
+            "n": 94
+          },
+          "rock": {
+            "F": {
+              "kpi": 0.000134192163,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000134192163,
+              "level": 3,
+              "reached": false
+            },
+            "n": 36
+          },
+          "schlager": {
+            "F": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.0,
+              "level": 3,
+              "reached": false
+            },
+            "n": 12
+          },
+          "unknown": {
+            "F": {
+              "kpi": 0.000947897606,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000947897606,
+              "level": 3,
+              "reached": false
+            },
+            "n": 104
+          }
+        },
         "language": {
           "english": {
             "F": {
@@ -1511,6 +2587,19 @@
               "reached": false
             },
             "n": 52
+          },
+          "other": {
+            "F": {
+              "kpi": 0.000483091787,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000483091787,
+              "level": 3,
+              "reached": false
+            },
+            "n": 10
           }
         },
         "rap": {
@@ -1539,6 +2628,34 @@
               "reached": false
             },
             "n": 257
+          }
+        },
+        "register": {
+          "high": {
+            "F": {
+              "kpi": 9.7000915e-05,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 9.7000915e-05,
+              "level": 3,
+              "reached": false
+            },
+            "n": 144
+          },
+          "low": {
+            "F": {
+              "kpi": 0.000756631912,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000756631912,
+              "level": 3,
+              "reached": false
+            },
+            "n": 135
           }
         },
         "tempo": {
@@ -1580,6 +2697,34 @@
               "reached": false
             },
             "n": 72
+          }
+        },
+        "vocal": {
+          "other": {
+            "F": {
+              "kpi": 0.001207729469,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.001207729469,
+              "level": 3,
+              "reached": false
+            },
+            "n": 4
+          },
+          "solo": {
+            "F": {
+              "kpi": 0.000404663716,
+              "level": 3,
+              "reached": false
+            },
+            "Q": {
+              "kpi": 0.000404663716,
+              "level": 3,
+              "reached": false
+            },
+            "n": 275
           }
         }
       },
@@ -1626,7 +2771,7 @@
   },
   "resamples": 2000,
   "results_sha256": "9bab5f10c906e427dbd41f764f7eb42a2d8234354d43b9ce7ae372cc54286ac4",
-  "run_id": "job7412-vm08-dev-5ms",
+  "run_id": "job7685-vm08-dev-5ms",
   "schema": "usn.vm08-report/0",
   "songs_scored": 279,
   "songs_split": 279,
@@ -1647,7 +2792,7 @@
     },
     "metrics_md_version": "0.9",
     "models": [],
-    "product_commit": "22de74d9b792300e494f1d897de429e6622cd4a7",
+    "product_commit": "ed383893023702a17122917d6d2f27fddacd85f6",
     "rc": {
       "calibration": "n/a",
       "id": "RC-DEV",
@@ -1662,5 +2807,32 @@
       ]
     },
     "split_version": "split-v2"
+  },
+  "strata_merged": {
+    "decade": {
+      "1950": 1,
+      "1960": 6
+    },
+    "genre": {
+      "electronic": 7,
+      "folk-country": 2,
+      "hip-hop": 2,
+      "soul": 8
+    },
+    "language": {
+      "english__italian": 2,
+      "english__korean__romaniz": 1,
+      "french": 1,
+      "italian": 2,
+      "italian__english": 1,
+      "spanish": 2,
+      "swedish": 1
+    },
+    "rap": {},
+    "register": {},
+    "tempo": {},
+    "vocal": {
+      "duet": 4
+    }
   }
 }

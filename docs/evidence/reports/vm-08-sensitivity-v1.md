@@ -29,12 +29,13 @@ Candidate = method-KPI level at which the median SP-K6.S ratio reaches the VM-08
 | V8-3 | The timing candidates are below the resolution of the reference: median beat length on DS-DEV is 54 ms (p10 40, p90 67 ms). With one scoring tick per beat (rules v0) an offset costs nothing until tick centres leave their note, about half a beat. The timing candidates therefore follow tempo and rules v0, and community `.txt` timing may not support limits this tight. The ground-truth ceiling (VM-09 (b)) is not measured. | `[DERIVED]`; ceiling effect `[HYPOTHESIS]` |
 | V8-4 | The provisional SP-K2 F value gives a median ratio of 0.80, below the F margin. The score ratio follows the SP-K2 share almost one to one. | `[DERIVED]` |
 | V8-5 | SP-K3 under-reads large offsets: 140 of 279 songs shifted by 200 ms pass the provisional per-song F form (§6, [#425](https://github.com/naturelle137/UltraStar-nova/issues/425)). Resolve before judged SP-K3 evidence. | `[DERIVED]` |
+| V8-6 | Strata (§4.5, classes with n ≥ 10 without `other`, 5 ms hop): SP-K2 candidates hardly move (F 0.893 to 0.901, Q 0.944 to 0.950). SP-K3 candidates do: (i) F 30.8 (rap) to 39.9 ms (genre unknown), Q 18.7 to 23.7 ms; (ii) early F 21.1 (tempo t3) to 28.6 ms (t1), Q 18.2 to 26.8 ms; late F 25.3 to 34.3 ms, Q 22.6 to 32.2 ms. A single SP-K3 limit at the all-song value is looser than the margin of the strictest stratum. Point values without CI. | `[DERIVED]` |
 
 | ID | Recommendation to the cto | Marker |
 |---|---|---|
-| V8-R1 | SP-K2: take the candidates; they are stable over hop, error placement and strata. | `[PROPOSAL]` |
+| V8-R1 | SP-K2: take the candidates; they are stable over hop, error placement and strata (V8-6). | `[PROPOSAL]` |
 | V8-R2 | SP-K4: keep the provisional value as cto-confirmed (AC-T1 row 4 fallback). | `[PROPOSAL]` |
-| V8-R3 | SP-K3: do not adopt the single-error candidates unchecked. Decide with V8-1, V8-3 and #425 in view. The 5 ms values are preferred over the 20 ms values (§3.2); this preference was formed after seeing the 20 ms offset asymmetry, so both are listed. | `[PROPOSAL]` |
+| V8-R3 | SP-K3: do not adopt the single-error candidates unchecked. Decide with V8-1, V8-3, V8-6 (all-song value or strictest stratum) and #425 in view. The 5 ms values are preferred over the 20 ms values (§3.2); this preference was formed after seeing the 20 ms offset asymmetry, so both are listed. | `[PROPOSAL]` |
 
 ## 2. Method
 
@@ -63,11 +64,11 @@ Candidate = method-KPI level at which the median SP-K6.S ratio reaches the VM-08
 | metrics.md / KPI blocks | 0.9; SP-K2 v1, SP-K3 v1, SP-K4 v1, SP-K6 v1 |
 | Split / gate list / manifest | `split-v2` / `gate-c-v1` / sha256 `2e906d39…` (full value in the JSON) |
 | RC / LC | RC-DEV, offline / n/a (no RC-SIM: pure computation, no performance KPI) |
-| Code commit | `22de74d` |
+| Code commit | `ed38389` |
 | Methods / models | `usn.scoring-rules/0`, `usn.degrade/0-prototype synthetic`; no models |
-| Runs | `job7412-vm08-dev-20ms` ([JSON](vm-08-sensitivity-v1.json)), `job7412-vm08-dev-5ms` ([JSON](vm-08-sensitivity-v1-hop5ms.json)), under `$USN_WORK_DIR/runs/` |
+| Runs | `job7685-vm08-dev-20ms` ([JSON](vm-08-sensitivity-v1.json)), `job7685-vm08-dev-5ms` ([JSON](vm-08-sensitivity-v1-hop5ms.json)), under `$USN_WORK_DIR/runs/` |
 
-Recompute (GOV-RV2): `USN_WORK_DIR=… uv run --project tools python -m usn.vm08 recompute docs/evidence/reports/vm-08-sensitivity-v1.json` (same for `-hop5ms`); both byte-identical on 2026-12-05. Rerun: `python -m usn.vm08 run` (tools/README.md), about 7 min (20 ms) on 14 processes. A repeated 20 ms run on a later commit produced the identical results hash.
+Recompute (GOV-RV2): `USN_WORK_DIR=… uv run --project tools python -m usn.vm08 recompute docs/evidence/reports/vm-08-sensitivity-v1.json` (same for `-hop5ms`); both byte-identical on 2026-12-05. Rerun: `python -m usn.vm08 run` (tools/README.md), about 7 min (20 ms) on 14 processes.
 
 ### 3.2 Pitch-track hop
 
@@ -160,17 +161,36 @@ x = measured KPI mean at the injected level.
 | 150 | 108.7 | 0.516 [0.501, 0.540] | 0.334 | 0.503 [0.479, 0.524] | 0.329 |
 | 200 | 68.9 | 0.435 [0.423, 0.456] | 0.277 | 0.428 [0.416, 0.445] | 0.269 |
 
-### 4.5 Strata (5 ms hop; F / Q candidates, point values; strata with n ≥ 10, KPI-G16)
+### 4.5 Strata (5 ms hop; F / Q candidates, point values; all KPI-G16 dimensions)
+
+Classes with n < 10 are merged into `other` (KPI-G16): decade: `1950` 1, `1960` 6; genre: `electronic` 7, `folk-country` 2, `hip-hop` 2, `soul` 8; language: `english__italian` 2, `english__korean__romaniz` 1, `french` 1, `italian` 2, `italian__english` 1, `spanish` 2, `swedish` 1; vocal: `duet` 4. `genre other` also holds the songs whose genre maps to the KPI-G16 class `other`. A merged class that stays below 10 is listed and marked; it supports no statement. `vocal other` is the duets (first voice only). The 20 ms hop values are under `strata` in the [JSON](vm-08-sensitivity-v1.json).
 
 | Stratum | n | SP-K2 | (i) ms | (ii) early ms | (ii) late ms |
 |---|---|---|---|---|---|
+| decade 1970 | 28 | 0.898 / 0.949 | 39.7 / 23.7 | 27.6 / 26.0 | 33.9 / 31.3 |
+| decade 1980 | 55 | 0.898 / 0.947 | 37.9 / 22.9 | 27.2 / 25.6 | 33.2 / 30.5 |
+| decade 1990 | 52 | 0.897 / 0.946 | 38.9 / 22.9 | 23.8 / 21.6 | 28.5 / 26.0 |
+| decade 2000 | 53 | 0.897 / 0.948 | 36.8 / 22.5 | 24.0 / 20.7 | 28.8 / 25.1 |
+| decade 2010 | 68 | 0.901 / 0.950 | 32.0 / 20.5 | 26.2 / 23.6 | 29.1 / 27.0 |
+| decade 2020 | 16 | 0.895 / 0.948 | 31.4 / 18.7 | 27.4 / 26.1 | 33.5 / 31.6 |
+| decade other (n < 10) | 7 | 0.908 / 0.951 | 49.9 / 27.3 | 29.2 / 27.1 | 35.6 / 32.8 |
+| genre pop | 94 | 0.900 / 0.949 | 33.7 / 20.7 | 26.8 / 25.1 | 32.2 / 29.1 |
+| genre rock | 36 | 0.893 / 0.944 | 38.8 / 22.6 | 24.0 / 21.2 | 28.9 / 25.8 |
+| genre schlager | 12 | 0.893 / 0.946 | 37.4 / 22.6 | 24.2 / 22.1 | 28.5 / 26.8 |
+| genre unknown | 104 | 0.897 / 0.948 | 39.9 / 23.5 | 25.0 / 22.5 | 29.5 / 27.2 |
+| genre other | 33 | 0.899 / 0.950 | 36.0 / 22.4 | 26.3 / 23.6 | 31.1 / 28.0 |
 | language english | 217 | 0.898 / 0.948 | 36.8 / 22.2 | 25.3 / 22.6 | 30.3 / 27.6 |
 | language german | 52 | 0.900 / 0.948 | 35.0 / 21.7 | 25.0 / 22.5 | 29.1 / 27.0 |
-| rap | 22 | 0.898 / 0.949 | 30.8 / 20.0 | 23.2 / 21.6 | 28.2 / 26.6 |
-| sung | 257 | 0.898 / 0.948 | 37.1 / 22.3 | 25.6 / 22.8 | 30.2 / 27.6 |
+| language other | 10 | 0.900 / 0.949 | 39.1 / 22.0 | 28.1 / 26.3 | 34.2 / 31.8 |
+| rap rap | 22 | 0.898 / 0.949 | 30.8 / 20.0 | 23.2 / 21.6 | 28.2 / 26.6 |
+| rap sung | 257 | 0.898 / 0.948 | 37.1 / 22.3 | 25.6 / 22.8 | 30.2 / 27.6 |
+| register high | 144 | 0.898 / 0.948 | 38.0 / 22.8 | 25.1 / 22.5 | 29.4 / 27.2 |
+| register low | 135 | 0.898 / 0.948 | 34.1 / 21.5 | 26.3 / 23.6 | 30.5 / 27.7 |
 | tempo t1 | 100 | 0.898 / 0.948 | 35.4 / 21.6 | 28.6 / 26.8 | 34.3 / 32.2 |
 | tempo t2 | 107 | 0.897 / 0.948 | 35.8 / 22.6 | 26.5 / 25.2 | 32.5 / 29.7 |
 | tempo t3 | 72 | 0.898 / 0.948 | 39.4 / 22.1 | 21.1 / 18.2 | 25.3 / 22.6 |
+| vocal solo | 275 | 0.898 / 0.948 | 36.4 / 22.1 | 25.3 / 22.6 | 30.1 / 27.5 |
+| vocal other (n < 10) | 4 | 0.896 / 0.948 | 37.8 / 23.4 | 27.0 / 25.7 | 33.7 / 31.3 |
 
 ### 4.6 Song-share view
 
