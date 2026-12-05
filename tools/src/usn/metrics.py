@@ -598,7 +598,8 @@ def sp_k1_vli(
     """Vocal leakage index of one song (dB, more negative = better): median over reference-note
     frames of salience(accompaniment) - salience(mix) at the reference pitch. Frames are
     VLI_PARAMS['frame_s'] long every 'hop_s', centred inside a voiced reference note and fully
-    inside the audio. No frame -> `vli_db` None (undefined)."""
+    inside the audio. No frame -> `vli_db` None (undefined). `diffs_db` are the per-frame
+    differences the median is taken over, in note and time order."""
     size = round(VLI_PARAMS["frame_s"] * rate)
     hop = VLI_PARAMS["hop_s"]
     n = min(len(mix), len(accompaniment))
@@ -616,6 +617,7 @@ def sp_k1_vli(
         "stamp": stamp("SP-K1", procedure="a", **VLI_PARAMS),
         "frames": len(diffs),
         "vli_db": statistics.median(diffs) if diffs else None,
+        "diffs_db": diffs,
     }
 
 
