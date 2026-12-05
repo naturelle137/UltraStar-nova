@@ -34,7 +34,7 @@ Prototype assumptions (the specs leave these open):
   LIB-EXTRA-FILE.
 - A mode without any read bit counts as unreadable even for root (as the oracle README states).
 - Preserved readiness of audio-only entries is reset to `not-prepared` when the file changes.
-- Search tiers: exact, fold-equal, prefix, fold-prefix, all tokens, edit distance <= 1 on title.
+- Search: the ranking of `usn.libsearch.search` (it owns the tiers), then titles within one edit.
 """
 
 import errno
@@ -46,7 +46,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from usn import codec, readiness
+from usn import codec, libsearch, readiness
 from usn.paths import PathError, fail_json, resolve
 
 FORMAT = "usn.libindex/0"
@@ -361,31 +361,21 @@ def _edit1(a, b):
     return any(t[:i] + t[i + 1 :] == s for i in range(len(t)))
 
 
-def _tier(rec, q):
-    title, artist = rec.get("title") or "", rec.get("artist") or ""
-    fq = _fold(q)
-    if q in (title, artist):
-        return 0
-    if fq in (_fold(title), _fold(artist)):
-        return 1
-    if title.startswith(q) or artist.startswith(q):
-        return 2
-    if _fold(title).startswith(fq) or _fold(artist).startswith(fq):
-        return 3
-    tokens = set(_fold(f"{artist} {title}").split())
-    if fq.split() and all(w in tokens for w in fq.split()):
-        return 4
-    return 5 if title and _edit1(title, q) else None
-
-
 def search(root, query):
+    """Ranking of `usn.libsearch.search`, then the remaining titles within one edit."""
     root = Path(root)
     idx, _ = _load(root)
     if not idx["songs"]:
         scan(root, False)
         idx, _ = _load(root)
-    hits = [(t, _nfc(p)) for p, r in idx["songs"].items() if (t := _tier(r, query)) is not None]
-    return {"ids": [p for _, p in sorted(hits)]}
+    entries = [
+        {"id": _nfc(p), "title": r.get("title") or "", "artist": r.get("artist") or ""}
+        for p, r in idx["songs"].items()
+    ]
+    ids = [e["id"] for e in libsearch.search(entries, query)]
+    ranked = set(ids)
+    fuzzy = [e["id"] for e in entries if e["title"] and _edit1(e["title"], query)]
+    return {"ids": ids + sorted(i for i in fuzzy if i not in ranked)}
 
 
 def main(argv=None):

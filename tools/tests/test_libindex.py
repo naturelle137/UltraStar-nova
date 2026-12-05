@@ -225,6 +225,19 @@ def test_unreadable_directory_and_bad_requests(work, tmp_path):
     assert p.returncode == 2 and "LIB-REQUEST-INVALID" in p.stdout
 
 
+def test_search_keeps_a_title_prefix_beside_a_prolific_artist(work, tmp_path):
+    root = tmp_path / "fjord"
+    names = [("Fjord", f"Lantern {i:02d}") for i in range(12)] + [("Willow", "Fjordland")]
+    for i, (artist, title) in enumerate(names):
+        d = root / f"S{i:02d}"
+        d.mkdir(parents=True)
+        e = {"id": d.name, "artist": artist, "title": title, "genre": "Pop"}
+        (d / "song.txt").write_bytes(libscale._txt({**e, "language": "English", "year": 2000}, 7))
+        (d / "song.wav").write_bytes(b"RIFF")
+    _, out = request("search", root, query="Fjord")
+    assert "S12" in out["ids"][:10], out
+
+
 def test_search_ranks_exact_before_fuzzy(work, scale):
     root = scale[0]
     request("scan", root)

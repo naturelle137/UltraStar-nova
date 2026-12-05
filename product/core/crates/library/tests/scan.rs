@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 mod platform;
-use usn_library::{fold::fold, index, rescan, scan, search::search, txt};
+use usn_library::{fold::fold, index, rescan, scan, search::search, txt, Entry};
 
 const SONG: &str = "#VERSION:1.0.0\n#TITLE:Synthetic One\n#ARTIST:Gen Erator\n#AUDIO:a.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\n- 8\n* 8 4 2 la\nE\n";
 
@@ -95,6 +95,31 @@ fn index_roundtrip_and_search() {
     assert_eq!(search(&entries, "orst")[0], "S1");
     assert_eq!(search(&entries, "River Stine")[0], "S2"); // one-edit fuzzy
     assert_eq!(fold("Ångström Łódź Straße"), "angstrom lodz strasse");
+}
+
+#[test]
+fn neither_field_crowds_the_other_out_of_the_first_rows() {
+    let song = |path: String, artist: &str, title: &str| Entry {
+        path,
+        valid: true,
+        reasons: Vec::new(),
+        artist: artist.to_string(),
+        title: title.to_string(),
+        cover: String::new(),
+        audio_only: false,
+    };
+    let mut entries: Vec<Entry> = (0..12).map(|i| song(format!("A{i:02}"), "Fjord", &format!("Lantern {i:02}"))).collect();
+    entries.push(song("P".into(), "Willow", "fjordland")); // folded prefix, the weakest name tier
+    entries.push(song("T".into(), "Willow", "Fjordlight")); // prefix, ahead of it
+    entries.push(song("W".into(), "Willow", "Fjord Song")); // prefix ending at a word end
+    let hits = search(&entries, "Fjord");
+    assert_eq!(hits[..6], ["T", "A00", "W", "A01", "P", "A02"]);
+    assert_eq!(hits.len(), 15);
+    // the trailing space is part of the query: the title starting with the word comes first
+    assert_eq!(search(&entries, "Fjord ")[0], "W");
+    // an exact title stays the first row
+    entries.push(song("X".into(), "Willow", "Fjord"));
+    assert_eq!(search(&entries, "Fjord")[..2], ["X", "A00"]);
 }
 
 #[test]
