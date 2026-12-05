@@ -1,0 +1,879 @@
+{
+ "corpus_manifest_sha256": "69c49262b8a0cfd43a66e3a31d70c45a6186a8587ec18666c1f032d9b1ae6259",
+ "families": {
+  "deviating": {
+   "breath": 0.03,
+   "cents": 45,
+   "flat": -10,
+   "max_semi": 2,
+   "miss": 0.03,
+   "onset_ms": 60,
+   "wrong": 0.2
+  },
+  "perfect": {
+   "breath": 0.02,
+   "cents": 8,
+   "flat": 0,
+   "max_semi": 0,
+   "miss": 0.0,
+   "onset_ms": 10,
+   "wrong": 0.0
+  },
+  "poor": {
+   "breath": 0.06,
+   "cents": 90,
+   "flat": -40,
+   "max_semi": 6,
+   "miss": 0.2,
+   "onset_ms": 150,
+   "wrong": 0.6
+  }
+ },
+ "gate": "gate-c/v1",
+ "gate_file_sha256": "5ba96e141b6b92ddf470e374e2b9b6a281110e4801c8f6b13417509032b3c04a",
+ "generator_sha256": "b2f558f915903288ffa1486926a83bd22f70fcc09c130b9144ebeeb1485bf66a",
+ "quantum": 1024,
+ "realism_note": "Additive formant synthesis (random vowels, no words, no consonant articulation), modelled vibrato, pitch wander, scoops, timing jitter and breath noise; one synthetic voice, dry, no room or bleed. Under-represents real singing (R-35).",
+ "schema": "usn.dsrecr-index/1",
+ "seed": 20261205,
+ "songs": [
+  {
+   "song_id": "1d30cb6e031138acd7cc226fa3fb6d7c0b59956c5a30780558d82434cf9adc22",
+   "txt_sha256": "7cd575d1ed5c707fb58e4b89b4ff37aed250c0afd78f49df1d6c02841ae4d0e8"
+  },
+  {
+   "song_id": "d5720ad9b7ba59652abc2d544357d6665599ecc9dfeb739e3505ff22c439ab14",
+   "txt_sha256": "1a49808e4e1adea1de06feeac0a6c40ed4f8b250624d23ea02081d45f9996603"
+  },
+  {
+   "song_id": "2408c96face50270cb9b10d372019a3b0f6ca0875477e8e323549e7ec5416133",
+   "txt_sha256": "8361a15e8fb31e0d55f1b68af1c6707c8dee5ea8187473fa5c4a3e5f49a6b00c"
+  },
+  {
+   "song_id": "0800ebc96e7bdce5c7caeba2e87e383db0b70b0e8c87c378951deb18961ad31b",
+   "txt_sha256": "790a6958544f95330f831a29645d56c86ce64023b73d1542cf88a5715faaaa09"
+  },
+  {
+   "song_id": "361afc076bbcbcd815720d2bdf94065cb3f7b9241abd422d038bbcf4ce144be2",
+   "txt_sha256": "91df5d1d668fd40bc29e21ec377e4a235f0e032e4f24fc96176ad83d7be07199"
+  }
+ ],
+ "takes": [
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 226.077,
+   "failed_replays": [],
+   "family": "perfect",
+   "manifest_sha256": "6a6a74d8ec2cc2fddfb20303e87b3c4353d6fb631469ef9c302a8242eca8e7f5",
+   "pitched_notes": 651,
+   "play_started_unix_ns": 1796481464077200968,
+   "record_sha256": "4bee160ef5374893cc452fca188943cee65a08882a21a710eb2b8802228c97d0",
+   "seed": 10156244513168010258,
+   "song_id": "1d30cb6e031138acd7cc226fa3fb6d7c0b59956c5a30780558d82434cf9adc22",
+   "spot_check": {
+    "all": {
+     "frames": 9403,
+     "median_abs_cents": 6.54,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1315,
+     "p95_abs_cents": 22.4,
+     "within_50_cents": 8079
+    },
+    "onset_precision_50ms": 0.9716,
+    "onset_recall_50ms": 1.0,
+    "onsets_reference": 670,
+    "onsets_truth": 651,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 5.62,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 11.29,
+     "within_50_cents": 9
+    },
+    "sample_seed": 10156244513168010258,
+    "voiced_coverage": 0.8364
+   },
+   "sung_notes": 651,
+   "synth_truth_sha256": "65b35f66b6515c93837a421ffea063c66b4231617cfa27978f7246b95b233dc4",
+   "take_id": "1d30cb6e0311.perfect",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": -24,
+   "truth_sha256": "917f0cdef037445d45dbf9cbc4592a7fe4f44c70741f89fbdff3d7b0e01d63e1",
+   "wav_sha256": "0b26f198c5b372c16873a70c8a9eb3679a273d7c0b1f74fee1cb894411966634"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 226.057,
+   "failed_replays": [],
+   "family": "deviating",
+   "manifest_sha256": "668c34399015f0e417606b0d9d2661b9e2d17f998befb668699e1ff79ab6f27b",
+   "pitched_notes": 651,
+   "play_started_unix_ns": 1796481695786460128,
+   "record_sha256": "ae6f1667997660a05ee0acf4df4e4ded2046dd7a7c91c23bd9886602982b78e8",
+   "seed": 15129383162640487697,
+   "song_id": "1d30cb6e031138acd7cc226fa3fb6d7c0b59956c5a30780558d82434cf9adc22",
+   "spot_check": {
+    "all": {
+     "frames": 8328,
+     "median_abs_cents": 6.57,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1193,
+     "p95_abs_cents": 23.99,
+     "within_50_cents": 7110
+    },
+    "onset_precision_50ms": 0.9555,
+    "onset_recall_50ms": 0.9921,
+    "onsets_reference": 652,
+    "onsets_truth": 631,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 6.63,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 2,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 20.49,
+     "within_50_cents": 8
+    },
+    "sample_seed": 15129383162640487697,
+    "voiced_coverage": 0.8002
+   },
+   "sung_notes": 631,
+   "synth_truth_sha256": "205c24d3a811c624a2ac85c4116a5baac99611c8247ab14d6aef0cc4f92613f7",
+   "take_id": "1d30cb6e0311.deviating",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": -24,
+   "truth_sha256": "2521228618decaa8db32ffb3a7921b4d01884dd6f308d4fa449dd29cc048b08b",
+   "wav_sha256": "40cae1f5826b850029923e9b6ea348e336df1ff466ac49340c8efb0e42fd7710"
+  },
+  {
+   "capture_offset_samples": 29696,
+   "discontinuities": 0,
+   "duration_s": 226.105,
+   "failed_replays": [],
+   "family": "poor",
+   "manifest_sha256": "914be01c13338ad052b6c79de5aa40c405bfd117d8916d4597347c6892b6653f",
+   "pitched_notes": 651,
+   "play_started_unix_ns": 1796481929905883600,
+   "record_sha256": "684aaa99191f7cad532e09c2dd8e38f411f968e5eb15ac3c6ded9f00c10935b1",
+   "seed": 17713353977885155834,
+   "song_id": "1d30cb6e031138acd7cc226fa3fb6d7c0b59956c5a30780558d82434cf9adc22",
+   "spot_check": {
+    "all": {
+     "frames": 5080,
+     "median_abs_cents": 6.21,
+     "octave_errors": 15,
+     "on_unvoiced_truth": 826,
+     "p95_abs_cents": 26.46,
+     "within_50_cents": 4228
+    },
+    "onset_precision_50ms": 0.9915,
+    "onset_recall_50ms": 0.9539,
+    "onsets_reference": 472,
+    "onsets_truth": 521,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 6.01,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 23.86,
+     "within_50_cents": 9
+    },
+    "sample_seed": 17713353977885155834,
+    "voiced_coverage": 0.677
+   },
+   "sung_notes": 521,
+   "synth_truth_sha256": "f0da7000bf95def2416b5cc5f566b2ebe304362119f76c05a421424d672fa2b6",
+   "take_id": "1d30cb6e0311.poor",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": -24,
+   "truth_sha256": "18d8327d0e7c019f4696162f052caa38d12fc1381fb667d736fc519995061c70",
+   "wav_sha256": "4941cc01854549804796c28cdee69c4927d627bfa40c5ffe752c7d1ba5af9df2"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 194.397,
+   "failed_replays": [],
+   "family": "perfect",
+   "manifest_sha256": "9ce46ba0354af0ffd9668cd1dfb01fca2b578bf749098f9422b5cd07f8d7ace3",
+   "pitched_notes": 292,
+   "play_started_unix_ns": 1796482161650406095,
+   "record_sha256": "5c0faf5f2e937a3354b832401db7f9df1fbaea8c2465f8ac42b390fa286bdfda",
+   "seed": 14824268979464075364,
+   "song_id": "d5720ad9b7ba59652abc2d544357d6665599ecc9dfeb739e3505ff22c439ab14",
+   "spot_check": {
+    "all": {
+     "frames": 9249,
+     "median_abs_cents": 4.22,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 766,
+     "p95_abs_cents": 22.88,
+     "within_50_cents": 8452
+    },
+    "onset_precision_50ms": 0.7684,
+    "onset_recall_50ms": 1.0,
+    "onsets_reference": 380,
+    "onsets_truth": 292,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 3.55,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1,
+     "onsets": 10,
+     "onsets_within_50_ms": 8,
+     "p95_abs_cents": 31.22,
+     "within_50_cents": 9
+    },
+    "sample_seed": 14824268979464075364,
+    "voiced_coverage": 0.9365
+   },
+   "sung_notes": 292,
+   "synth_truth_sha256": "5c28e177e6a6367351d839f73d93faaf66f4174134187d3f9479dc5e1c453ec1",
+   "take_id": "d5720ad9b7ba.perfect",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": -12,
+   "truth_sha256": "79d553f9b40446526defbefc070311e507d86d2fb1782a55e2cdceffc0add6a2",
+   "wav_sha256": "4eb33ea690f1d8192bb01d6ceb102a1d52c50ac77abf0ea4db8ae96211badefc"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 194.397,
+   "failed_replays": [],
+   "family": "deviating",
+   "manifest_sha256": "9a5c13f9af4b39edc3851458a050876b46ac7f035bac81c72b5745c0501c71dc",
+   "pitched_notes": 292,
+   "play_started_unix_ns": 1796482361171680887,
+   "record_sha256": "5a8b27ffabd8a3e1421f980427700489fff4fa65b043c07d8dc75ea43ce2bac1",
+   "seed": 12571513022261102423,
+   "song_id": "d5720ad9b7ba59652abc2d544357d6665599ecc9dfeb739e3505ff22c439ab14",
+   "spot_check": {
+    "all": {
+     "frames": 8289,
+     "median_abs_cents": 4.22,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 558,
+     "p95_abs_cents": 22.58,
+     "within_50_cents": 7708
+    },
+    "onset_precision_50ms": 0.8029,
+    "onset_recall_50ms": 0.9929,
+    "onsets_reference": 350,
+    "onsets_truth": 283,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 3.28,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1,
+     "onsets": 10,
+     "onsets_within_50_ms": 8,
+     "p95_abs_cents": 6.8,
+     "within_50_cents": 9
+    },
+    "sample_seed": 12571513022261102423,
+    "voiced_coverage": 0.897
+   },
+   "sung_notes": 283,
+   "synth_truth_sha256": "5c316b57f957cbbcf7dca44ab2fde1319616822d906265e22ee608d44c8a41a2",
+   "take_id": "d5720ad9b7ba.deviating",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": -12,
+   "truth_sha256": "7c93b4f3902d64075200fc5fe8e72f91906824cf41e0e429caafce7cc34178c4",
+   "wav_sha256": "65ca8aefdc25f7b6d86826307b7d2eb33a8304ae0971f613eaffe936f4c2f741"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 194.397,
+   "failed_replays": [],
+   "family": "poor",
+   "manifest_sha256": "674cac9ca841dd9fc9a95f75d34cab9a3735a45c1fc470033ab84567057a0602",
+   "pitched_notes": 292,
+   "play_started_unix_ns": 1796482560639527076,
+   "record_sha256": "03a4e4d4e1df52d79b9bb2b912a2c65a8a1c71445cef98ecb865797561cc3b13",
+   "seed": 15809457441656020723,
+   "song_id": "d5720ad9b7ba59652abc2d544357d6665599ecc9dfeb739e3505ff22c439ab14",
+   "spot_check": {
+    "all": {
+     "frames": 5783,
+     "median_abs_cents": 4.03,
+     "octave_errors": 53,
+     "on_unvoiced_truth": 431,
+     "p95_abs_cents": 22.28,
+     "within_50_cents": 5287
+    },
+    "onset_precision_50ms": 0.987,
+    "onset_recall_50ms": 0.9744,
+    "onsets_reference": 230,
+    "onsets_truth": 234,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 8.13,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 3,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 22.44,
+     "within_50_cents": 7
+    },
+    "sample_seed": 15809457441656020723,
+    "voiced_coverage": 0.8501
+   },
+   "sung_notes": 234,
+   "synth_truth_sha256": "f979ec26c71bbdd3d231d8b5a6746fef21febba92258012588aecd61150cf9ff",
+   "take_id": "d5720ad9b7ba.poor",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": -12,
+   "truth_sha256": "9c808f283ed376ec0cd5f94a4645e1ec3627ba310cceca4a967da23a1ba4cf4e",
+   "wav_sha256": "9bb2307d77e217088b2844676daa9d4f0af77ee4858aec1d0f29f0cb2dc69c92"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 219.13,
+   "failed_replays": [],
+   "family": "perfect",
+   "manifest_sha256": "60987ea1f6dc81a826a525aeabf0999857535db47ff577eb3dd8fbb7a706e711",
+   "pitched_notes": 356,
+   "play_started_unix_ns": 1796482760216766392,
+   "record_sha256": "8df6d44998039cd744e59bacbe565f53e65208ae4edc6032f8ebf0c4da96ec2f",
+   "seed": 17849540348105111040,
+   "song_id": "2408c96face50270cb9b10d372019a3b0f6ca0875477e8e323549e7ec5416133",
+   "spot_check": {
+    "all": {
+     "frames": 7396,
+     "median_abs_cents": 5.07,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 906,
+     "p95_abs_cents": 27.61,
+     "within_50_cents": 6471
+    },
+    "onset_precision_50ms": 0.8298,
+    "onset_recall_50ms": 1.0,
+    "onsets_reference": 429,
+    "onsets_truth": 356,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 6.99,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1,
+     "onsets": 10,
+     "onsets_within_50_ms": 8,
+     "p95_abs_cents": 32.96,
+     "within_50_cents": 9
+    },
+    "sample_seed": 17849540348105111040,
+    "voiced_coverage": 0.9118
+   },
+   "sung_notes": 356,
+   "synth_truth_sha256": "b85c650a0dc96c7b5b43d41f7ddad4a7b9f836f9245e3b5a6c8aa57a9d74319d",
+   "take_id": "2408c96face5.perfect",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": 0,
+   "truth_sha256": "b22c7ec1113bf90403729292b5df3df184d75cd3e7ae6179c04bdc26fd71185b",
+   "wav_sha256": "eb7668b0520142314be7804deefcf70a1bb68d2087c2b91e9b3cc60a1990f629"
+  },
+  {
+   "capture_offset_samples": 30720,
+   "discontinuities": 0,
+   "duration_s": 219.258,
+   "failed_replays": [],
+   "family": "deviating",
+   "manifest_sha256": "a2d0221ab51d79a85da28b55bcd8a66bd91d74d9541e30d7580846c04e39afa9",
+   "pitched_notes": 356,
+   "play_started_unix_ns": 1796482984888377489,
+   "record_sha256": "d594e303f6c4084ab6974ed6d776efa7a75ca438c32c6a07fb74e124de61880d",
+   "seed": 11872909583687889013,
+   "song_id": "2408c96face50270cb9b10d372019a3b0f6ca0875477e8e323549e7ec5416133",
+   "spot_check": {
+    "all": {
+     "frames": 6688,
+     "median_abs_cents": 4.67,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 710,
+     "p95_abs_cents": 24.38,
+     "within_50_cents": 5967
+    },
+    "onset_precision_50ms": 0.913,
+    "onset_recall_50ms": 0.9797,
+    "onsets_reference": 368,
+    "onsets_truth": 345,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 5.22,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 0,
+     "onsets": 10,
+     "onsets_within_50_ms": 7,
+     "p95_abs_cents": 15.66,
+     "within_50_cents": 10
+    },
+    "sample_seed": 11872909583687889013,
+    "voiced_coverage": 0.8785
+   },
+   "sung_notes": 345,
+   "synth_truth_sha256": "dac168b48ee479ddfa3e59be4b80810c93086c767ecb52b0b0dc458cd73da2c5",
+   "take_id": "2408c96face5.deviating",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": 0,
+   "truth_sha256": "de8def4f513d5167ac95479a3188faea1f54287c50eb5f474423e4071316893c",
+   "wav_sha256": "6509903b9b933305d638a1e85bbac6d34f7479b8668d3ca7f9c8bb4daa7dc2a4"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 219.229,
+   "failed_replays": [],
+   "family": "poor",
+   "manifest_sha256": "5022b916db352160a098da60fa169d5d9241b56d1f94c1327018c5e12c3fc5f5",
+   "pitched_notes": 356,
+   "play_started_unix_ns": 1796483209587666325,
+   "record_sha256": "eb68ff2d7dca78e14c5ccb56c7f131ad019b8219b55184ea2c3568104dfc4e9b",
+   "seed": 1848273596369755537,
+   "song_id": "2408c96face50270cb9b10d372019a3b0f6ca0875477e8e323549e7ec5416133",
+   "spot_check": {
+    "all": {
+     "frames": 4668,
+     "median_abs_cents": 5.19,
+     "octave_errors": 35,
+     "on_unvoiced_truth": 519,
+     "p95_abs_cents": 26.89,
+     "within_50_cents": 4101
+    },
+    "onset_precision_50ms": 0.9891,
+    "onset_recall_50ms": 0.9649,
+    "onsets_reference": 274,
+    "onsets_truth": 285,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 8.38,
+     "octave_errors": 1,
+     "on_unvoiced_truth": 1,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 725.42,
+     "within_50_cents": 8
+    },
+    "sample_seed": 1848273596369755537,
+    "voiced_coverage": 0.8092
+   },
+   "sung_notes": 285,
+   "synth_truth_sha256": "1bb10063c8808bce470a812d929b7f67344c4b2cf44a6402a9909262d38acbab",
+   "take_id": "2408c96face5.poor",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": 0,
+   "truth_sha256": "3d4065ae7f9f835624bc4d82b99d6c112b97dad827d1d788df9373de51865524",
+   "wav_sha256": "7b1a4cf393e7834dcaddad306ed35d6744a7a65041be054ffb370759793e3a16"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 214.493,
+   "failed_replays": [],
+   "family": "perfect",
+   "manifest_sha256": "b63e98bfab3a8634ae7e64730404587e6a69affd7cf64a5a7432e3d424c200e6",
+   "pitched_notes": 629,
+   "play_started_unix_ns": 1796483434239374518,
+   "record_sha256": "473816840ae5fe25a67a5b210be44c02ef5970734d1efb9155f4aca38268be02",
+   "seed": 12631497303298584368,
+   "song_id": "0800ebc96e7bdce5c7caeba2e87e383db0b70b0e8c87c378951deb18961ad31b",
+   "spot_check": {
+    "all": {
+     "frames": 11032,
+     "median_abs_cents": 4.59,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1535,
+     "p95_abs_cents": 28.56,
+     "within_50_cents": 9458
+    },
+    "onset_precision_50ms": 0.9223,
+    "onset_recall_50ms": 1.0,
+    "onsets_reference": 682,
+    "onsets_truth": 629,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 3.35,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 2,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 14.16,
+     "within_50_cents": 8
+    },
+    "sample_seed": 12631497303298584368,
+    "voiced_coverage": 0.897
+   },
+   "sung_notes": 629,
+   "synth_truth_sha256": "cd1e725d0de10382242542498799f9bb1a3eeba0e758730b26cc035602381eb1",
+   "take_id": "0800ebc96e7b.perfect",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": -24,
+   "truth_sha256": "bbd2d2e15cc332b5aac2f706ac039703aa24fd6e4672842b2347b73323ba33f2",
+   "wav_sha256": "78784838abaf309d2d150b7a86be05db6756f6cf6a346e18db79258d85c626d3"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 214.49,
+   "failed_replays": [],
+   "family": "deviating",
+   "manifest_sha256": "035305dacee86de533de4e493e06d5c233a4b04c430937320ecc956f7fe12627",
+   "pitched_notes": 629,
+   "play_started_unix_ns": 1796483654031552218,
+   "record_sha256": "4eef9530633661b3066fa54e26f3a5baa4298312833f5be19737854e29666725",
+   "seed": 118448095226575012,
+   "song_id": "0800ebc96e7bdce5c7caeba2e87e383db0b70b0e8c87c378951deb18961ad31b",
+   "spot_check": {
+    "all": {
+     "frames": 9482,
+     "median_abs_cents": 4.54,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1159,
+     "p95_abs_cents": 27.05,
+     "within_50_cents": 8296
+    },
+    "onset_precision_50ms": 0.9545,
+    "onset_recall_50ms": 0.9705,
+    "onsets_reference": 616,
+    "onsets_truth": 610,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 3.96,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 2,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 10.89,
+     "within_50_cents": 8
+    },
+    "sample_seed": 118448095226575012,
+    "voiced_coverage": 0.8451
+   },
+   "sung_notes": 610,
+   "synth_truth_sha256": "1260b6e6977edb89c9c6f3c389998d5a4c249899d8ef4542cd4dc9b96c5982e7",
+   "take_id": "0800ebc96e7b.deviating",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": -24,
+   "truth_sha256": "579683cc262871b7e591a86f936ee2efd64ba00a839e01207f89424bddd8ed90",
+   "wav_sha256": "a86b4d21ec9dbf2e2d07dd456b68b4143604c89a4ab685845c65c93c8a1654d2"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 214.526,
+   "failed_replays": [],
+   "family": "poor",
+   "manifest_sha256": "12d66bc70bcf4700fd43a50c5638c788472284006b74e25dab65ac582b6bf369",
+   "pitched_notes": 629,
+   "play_started_unix_ns": 1796483873987342356,
+   "record_sha256": "6898803827459982d9587f75b24b00a9f70ef22fc563f59bf785978818821e7d",
+   "seed": 486571933196178489,
+   "song_id": "0800ebc96e7bdce5c7caeba2e87e383db0b70b0e8c87c378951deb18961ad31b",
+   "spot_check": {
+    "all": {
+     "frames": 5766,
+     "median_abs_cents": 4.71,
+     "octave_errors": 53,
+     "on_unvoiced_truth": 812,
+     "p95_abs_cents": 29.49,
+     "within_50_cents": 4883
+    },
+    "onset_precision_50ms": 0.9978,
+    "onset_recall_50ms": 0.9364,
+    "onsets_reference": 447,
+    "onsets_truth": 503,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 5.45,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 0,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 25.49,
+     "within_50_cents": 10
+    },
+    "sample_seed": 486571933196178489,
+    "voiced_coverage": 0.7176
+   },
+   "sung_notes": 503,
+   "synth_truth_sha256": "c22946afab08890e3a841e388cd786b4fc93863f8d9dba4fb2f645db6afcb4c7",
+   "take_id": "0800ebc96e7b.poor",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": -24,
+   "truth_sha256": "cd3e6ac14f74bcf46b786bb6cf24b758f0371f218d4d2cc9ec9bef0372386e80",
+   "wav_sha256": "9b7f809376bd00a6d967bc005d616d7a39163fc8dae9b0767375546ee0bbba7f"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 225.664,
+   "failed_replays": [],
+   "family": "perfect",
+   "manifest_sha256": "f311a16e58d41c9a0b7218d27eb0bc6abe9306ec4d5f233c7cf4d964839f9d18",
+   "pitched_notes": 451,
+   "play_started_unix_ns": 1796484093945871497,
+   "record_sha256": "06666c43ebedc6a98a313ddc8ac2586fb20069381608fafdf485f91560d99ae1",
+   "seed": 9677769019963212118,
+   "song_id": "361afc076bbcbcd815720d2bdf94065cb3f7b9241abd422d038bbcf4ce144be2",
+   "spot_check": {
+    "all": {
+     "frames": 9371,
+     "median_abs_cents": 5.06,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 1222,
+     "p95_abs_cents": 28.53,
+     "within_50_cents": 8097
+    },
+    "onset_precision_50ms": 0.8843,
+    "onset_recall_50ms": 1.0,
+    "onsets_reference": 510,
+    "onsets_truth": 451,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 8.04,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 2,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 12.6,
+     "within_50_cents": 8
+    },
+    "sample_seed": 9677769019963212118,
+    "voiced_coverage": 0.9489
+   },
+   "sung_notes": 451,
+   "synth_truth_sha256": "a218bbcf8cfe8c89bd7a219b7640c1c1439af6d987d09e624f5cc056396d47dd",
+   "take_id": "361afc076bbc.perfect",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": 0,
+   "truth_sha256": "a6ddc8e132ade84fa7d1b459e22f9d16cc69e58cc72a6455f995ed705cbff143",
+   "wav_sha256": "1e4a37f5ead8fac083e72a15461b3e793edb6b0bed99b1a8b2816c614e6b6132"
+  },
+  {
+   "capture_offset_samples": 29696,
+   "discontinuities": 0,
+   "duration_s": 225.701,
+   "failed_replays": [],
+   "family": "deviating",
+   "manifest_sha256": "83c3f195e55f91bca88d967ba49585bd301e59b3971659708b4dc2581a7d09ee",
+   "pitched_notes": 451,
+   "play_started_unix_ns": 1796484328841109652,
+   "record_sha256": "a1cbc446b642f8ec1606f6e0c16a8afe301fbdccb61b1ba995412f92c5929a77",
+   "seed": 7324138271768704345,
+   "song_id": "361afc076bbcbcd815720d2bdf94065cb3f7b9241abd422d038bbcf4ce144be2",
+   "spot_check": {
+    "all": {
+     "frames": 8483,
+     "median_abs_cents": 4.95,
+     "octave_errors": 10,
+     "on_unvoiced_truth": 1002,
+     "p95_abs_cents": 27.76,
+     "within_50_cents": 7420
+    },
+    "onset_precision_50ms": 0.9197,
+    "onset_recall_50ms": 0.9977,
+    "onsets_reference": 473,
+    "onsets_truth": 437,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 5.39,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 2,
+     "onsets": 10,
+     "onsets_within_50_ms": 8,
+     "p95_abs_cents": 36.52,
+     "within_50_cents": 8
+    },
+    "sample_seed": 7324138271768704345,
+    "voiced_coverage": 0.9254
+   },
+   "sung_notes": 437,
+   "synth_truth_sha256": "eb4c8a946b9f7adac7ab23e9e4847b4e0f4aadf2a174919bd14904c6db644040",
+   "take_id": "361afc076bbc.deviating",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": 0,
+   "truth_sha256": "3b7143bbced20e372cfdd48892cfb0f01a079df8b6dd406cca341598ad62ecd8",
+   "wav_sha256": "5a41ac797b8605e5a9fc78e69eeb969cd093e6c012d803ec6920b3f1da616b1e"
+  },
+  {
+   "capture_offset_samples": 28672,
+   "discontinuities": 0,
+   "duration_s": 225.704,
+   "failed_replays": [],
+   "family": "poor",
+   "manifest_sha256": "3a19cff00d26e8cc0ef44b5b0a16835897d4642ff9f97f9d3c55a7cd1b2cbfb7",
+   "pitched_notes": 451,
+   "play_started_unix_ns": 1796484563916438569,
+   "record_sha256": "8cfd8b0640cb1301e2092f8984a0e94e7ac7204e97f724a5e02b3ae3d91cf3fe",
+   "seed": 1449660064072171046,
+   "song_id": "361afc076bbcbcd815720d2bdf94065cb3f7b9241abd422d038bbcf4ce144be2",
+   "spot_check": {
+    "all": {
+     "frames": 5506,
+     "median_abs_cents": 5.04,
+     "octave_errors": 73,
+     "on_unvoiced_truth": 770,
+     "p95_abs_cents": 31.52,
+     "within_50_cents": 4648
+    },
+    "onset_precision_50ms": 0.9942,
+    "onset_recall_50ms": 0.9723,
+    "onsets_reference": 343,
+    "onsets_truth": 361,
+    "sample": {
+     "frames": 10,
+     "median_abs_cents": 2.77,
+     "octave_errors": 0,
+     "on_unvoiced_truth": 3,
+     "onsets": 10,
+     "onsets_within_50_ms": 10,
+     "p95_abs_cents": 7.17,
+     "within_50_cents": 7
+    },
+    "sample_seed": 1449660064072171046,
+    "voiced_coverage": 0.8328
+   },
+   "sung_notes": 361,
+   "synth_truth_sha256": "dc19e6ace78be705cc26f7be5370234fecc849d2c47b2242a68f2f23f045b92d",
+   "take_id": "361afc076bbc.poor",
+   "tracker_parameter_sha256": "dd36ff4e9286373ddb06f5de1e67ca69a488b3fe3518ea4d7a42409b243b1fcf",
+   "tracker_version": "v1",
+   "transpose_semitones": 0,
+   "truth_sha256": "f2bd4938742a94d2c2567bb57f73c3950d3599ba4cb1c10284f459720efdcec7",
+   "wav_sha256": "62087e1260269c59715650bb3778edb466062c4b6ff570a39408e2355b968a01"
+  }
+ ],
+ "version": "ds-rec-r/v1",
+ "voice": {
+  "attack_s": 0.025,
+  "level": 0.2,
+  "max_harmonic_hz": 7000,
+  "noise_floor": 0.0006,
+  "release_s": 0.05,
+  "scoop_cents": [
+   -180,
+   -40
+  ],
+  "scoop_s": 0.06,
+  "tilt": 1.1,
+  "vibrato_cents": [
+   25,
+   60
+  ],
+  "vibrato_hz": [
+   5.0,
+   6.2
+  ],
+  "vibrato_onset_s": 0.25,
+  "vowels": [
+   [
+    [
+     800,
+     90,
+     1.0
+    ],
+    [
+     1150,
+     100,
+     0.5
+    ],
+    [
+     2900,
+     130,
+     0.15
+    ]
+   ],
+   [
+    [
+     400,
+     70,
+     1.0
+    ],
+    [
+     1700,
+     100,
+     0.3
+    ],
+    [
+     2600,
+     130,
+     0.2
+    ]
+   ],
+   [
+    [
+     300,
+     60,
+     1.0
+    ],
+    [
+     2200,
+     110,
+     0.2
+    ],
+    [
+     3000,
+     130,
+     0.15
+    ]
+   ],
+   [
+    [
+     450,
+     70,
+     1.0
+    ],
+    [
+     800,
+     90,
+     0.5
+    ],
+    [
+     2800,
+     130,
+     0.08
+    ]
+   ],
+   [
+    [
+     325,
+     60,
+     1.0
+    ],
+    [
+     700,
+     90,
+     0.25
+    ],
+    [
+     2550,
+     130,
+     0.05
+    ]
+   ]
+  ],
+  "wander_cents": 9
+ }
+}

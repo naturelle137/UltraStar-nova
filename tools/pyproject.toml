@@ -11,6 +11,7 @@ dependencies = [
 ]
 
 [project.scripts]
+usn-dsrecr = "usn.dsrecr:main"
 usn-reftrack = "usn.reftrack:main"
 usn-version = "usn.version:main"
 usn-licence-check = "usn.licence_check:main"
