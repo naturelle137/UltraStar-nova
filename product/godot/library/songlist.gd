@@ -39,13 +39,15 @@ func _ready() -> void:
 	rows_box.min_width = LIST_WIDTH
 	notice_label.custom_minimum_size.x = rows_box.min_width
 	notice_label.add_theme_stylebox_override("normal", Komet.notice_box())
+	notice_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
 
 
 func _exit_tree() -> void:
 	cover_cache.clear()  # no decode may outlive the view
 
 
-func show_state(d: Dictionary) -> void:
+# `error` is the translated reason why the last choice did not start, empty without one.
+func show_state(d: Dictionary, error := "") -> void:
 	if d.get("scan", 0) != _scan:  # a new scan may find other files
 		_scan = d.get("scan", 0)
 		cover_cache.clear()
@@ -108,7 +110,8 @@ func show_state(d: Dictionary) -> void:
 	var c = d["chosen"]
 	chosen_label.text = tr(KEY_CHOSEN) % (tr(KEY_ROW) % [c["artist"], c["title"]]) if c != null else ""
 	chosen_label.visible = keyboard == null and c != null and refused == null
-	notice_label.visible = refused != null
+	notice_label.visible = refused != null or error != ""
+	notice_label.text = error  # a refused choice is the newer message
 	if refused != null:
 		var name: String = tr(KEY_PATH) % refused["path"]
 		if not refused["audio_only"] and (refused["artist"] != "" or refused["title"] != ""):
