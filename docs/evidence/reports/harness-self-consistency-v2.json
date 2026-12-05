@@ -15,7 +15,7 @@
       "n": 279,
       "n_excluded": 0,
       "residual_bias": "DS-DEV only; the method under test is the reference itself (harness check, no method accuracy). cur/v2 keeps 398 of 525 songs; exclusions are dominated by the audio-based reference screen (123), so songs with hard-to-read mixes, rap-heavy songs, rock and the 1960s to 1980s are under-represented; community timing and pitch errors passing the screens remain (R-07, KPI-G17). Details: ds-cur-v2.md section 4.",
-      "run_id": "job7379b-selfcheck-v2-sp-k1",
+      "run_id": "job7724-selfcheck-v2-sp-k1",
       "split": "dev",
       "strata": {
         "decade": {
@@ -469,7 +469,7 @@
       "n": 279,
       "n_excluded": 0,
       "residual_bias": "DS-DEV only; the method under test is the reference itself (harness check, no method accuracy). cur/v2 keeps 398 of 525 songs; exclusions are dominated by the audio-based reference screen (123), so songs with hard-to-read mixes, rap-heavy songs, rock and the 1960s to 1980s are under-represented; community timing and pitch errors passing the screens remain (R-07, KPI-G17). Details: ds-cur-v2.md section 4.",
-      "run_id": "job7379b-selfcheck-v2-sp-k2",
+      "run_id": "job7724-selfcheck-v2-sp-k2",
       "split": "dev",
       "strata": {
         "decade": {
@@ -923,7 +923,7 @@
       "n": 279,
       "n_excluded": 0,
       "residual_bias": "DS-DEV only; the method under test is the reference itself (harness check, no method accuracy). cur/v2 keeps 398 of 525 songs; exclusions are dominated by the audio-based reference screen (123), so songs with hard-to-read mixes, rap-heavy songs, rock and the 1960s to 1980s are under-represented; community timing and pitch errors passing the screens remain (R-07, KPI-G17). Details: ds-cur-v2.md section 4.",
-      "run_id": "job7379b-selfcheck-v2-sp-k3",
+      "run_id": "job7724-selfcheck-v2-sp-k3",
       "split": "dev",
       "strata": {
         "decade": {
@@ -1377,7 +1377,7 @@
       "n": 279,
       "n_excluded": 0,
       "residual_bias": "DS-DEV only; the method under test is the reference itself (harness check, no method accuracy). cur/v2 keeps 398 of 525 songs; exclusions are dominated by the audio-based reference screen (123), so songs with hard-to-read mixes, rap-heavy songs, rock and the 1960s to 1980s are under-represented; community timing and pitch errors passing the screens remain (R-07, KPI-G17). Details: ds-cur-v2.md section 4.",
-      "run_id": "job7379b-selfcheck-v2-sp-k4",
+      "run_id": "job7724-selfcheck-v2-sp-k4",
       "split": "dev",
       "strata": {
         "decade": {
@@ -1822,10 +1822,10 @@
   "stamps": {
     "gate_list_version": "gate-c-v1",
     "kpi_block_versions": {
-      "SP-K1": 1,
-      "SP-K2": 1,
-      "SP-K3": 1,
-      "SP-K4": 1
+      "SP-K1": 2,
+      "SP-K2": 3,
+      "SP-K3": 3,
+      "SP-K4": 2
     },
     "lc": "n/a",
     "methods": {
@@ -1846,14 +1846,14 @@
         "version": "1"
       }
     },
-    "metrics_md_version": "0.7",
+    "metrics_md_version": "0.11",
     "models": {
       "SP-K1": [],
       "SP-K2": [],
       "SP-K3": [],
       "SP-K4": []
     },
-    "product_commit": "6e4aaff520a30f787b33fef11ad51c3b9d84392b",
+    "product_commit": "178063136003772b239fc5e9a3e144601324564b",
     "rc": {
       "calibration": "n/a",
       "id": "RC-DEV",
