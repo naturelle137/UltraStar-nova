@@ -1,17 +1,17 @@
 ---
 id: st3a-l1
-evidence: ML-E1 (scripted run) + ML-E2 (DS-DEV sample, RC-DEV)
+evidence: ML-E1 (scripted run) + ML-E2 (DS-DEV sample, RC-DEV) + indicative ML-E4 (RC-SIM LC-0, alignment step)
 wp: WP-M1-50 (DR-N15, DR-EX09 L1 part)
 kpis: SP-K4 v1 (metrics.md 0.9 at run time; 0.10 changes SP-K2/K3 matching only); no threshold judged
 tool: experiments/DR-EX09-st3a (spike, ADR-0022) + usn.metrics, usn.corpus, usn.gt, usn.contour, usn.align
-host: dev PC (i9-10900K, 20 CPUs, kernel 7.3.5), host execution (M1-R2), CPU only, shared and heavily loaded; tools CPython 3.13, aligner environment CPython 3.11, Spleeter environment CPython 3.10
-stamps: split v2 (manifest sha256 2e906d39…); gate list n/a; RC-DEV; LC n/a; run commits 544d65c (rows 1–47) and d08e0d4 (rows 48–95, differs only in the MMS_FA cut of §2), on the merged branch rebased as b16f307 and d63a456; models and versions experiments/DR-EX09-st3a/models.yaml and requirements-ctc.txt, DR-EX07-st1/models.yaml (Spleeter); bootstrap seed 20261204; product commit n/a
+host: dev PC (i9-10900K, 20 CPUs, kernel 7.3.5), host execution (M1-R2), CPU only (accuracy run on a shared, heavily loaded host); tools CPython 3.13, aligner environment CPython 3.11, Spleeter environment CPython 3.10
+stamps: split v2 (manifest sha256 2e906d39…); gate list n/a; RC-DEV and RC-SIM rc-sim/0.1.2-uncalibrated LC-0; run commits 544d65c (rows 1–47) and d08e0d4 (rows 48–95, differs only in the MMS_FA cut of §2), on the merged branch rebased as b16f307 and d63a456; models and versions experiments/DR-EX09-st3a/models.yaml and requirements-ctc.txt, DR-EX07-st1/models.yaml (Spleeter); bootstrap seed 20261204; product commit n/a
 data: DS-DEV only (M1-R5); corpus read-only through the owner wrapper
 ---
 
 # DR-EX09 L1: ST3-A known-lyrics alignment on L1 stems (WP-M1-50)
 
-Aggregates: [st3a-l1.json](st3a-l1.json). Per-song rows (onset times, no text) and new stems: `$USN_WORK_DIR/runs/st3a-l1/`; WP-M1-47 stems: `$USN_WORK_DIR/runs/st1-l1-dev60/`. Run 2026-12-05. Rules committed before any song was scored: [experiment README](../../../experiments/DR-EX09-st3a/README.md#decision-rules).
+Aggregates: [st3a-l1.json](st3a-l1.json). Per-song rows (onset times, no text) and new stems: `$USN_WORK_DIR/runs/st3a-l1/`; RC-SIM records: `$USN_WORK_DIR/runs/st3a-rcsim-*` and `st3a-rcsim-attempts.jsonl`; WP-M1-47 stems: `$USN_WORK_DIR/runs/st1-l1-dev60/`. Run 2026-12-05. Rules committed before any song was scored: [experiment README](../../../experiments/DR-EX09-st3a/README.md#decision-rules).
 
 ## 1. Verdict
 
@@ -94,7 +94,14 @@ Languages in corpus-share order (DS-DEV: 279 songs, of them 275 single-voice: en
 
 ## 5. Resource profile
 
-@@RESOURCE@@
+Indicative SP-K8-style values for the **alignment step only**: RC-SIM rc-sim/0.1.2-uncalibrated, LC-0 (4 CPUs). One run per song: aligner process on an existing Spleeter stem; wall time = RC-SIM run (scope start, model load, decode, emissions, forced alignment). Separation cost comes on top ([st1-l1](st1-l1.md) §4). Songs at duration Q1 / median / Q3 of each language group.
+
+| Model | valid runs | audio (s) | wall (s) | wall / audio | memory.peak, max (GiB) | OOM |
+|---|---|---|---|---|---|---|
+| CTC en (base) | 3 of 3 | 201 / 233 / 265 | 32.4 / 39.2 / 41.8 | 0.16–0.17 | 1.95 | 0 |
+| CTC de (XLSR-53 large) | 2 of 3 | 197 / 221 | 72.2 / 81.1 | 0.37 | 2.09 | 0 |
+
+One en attempt was invalid (host non-scope use 10.27 %) and repeated. The third de run and `MMS_FA` (eval-only) were not obtained: the host and the measurement lock were held by parallel jobs. Limits: n ≤ 3, one repetition, RC-SIM uncalibrated (R-19, R-20; KPI-G33: no strategic redirect), CPU share and LC-2/MD2 not measured, no SP-K8 judgement. No ADR-0013 resource stop. Wall times of the bulk run were taken on a loaded host and are not performance values.
 
 ## 6. Licences and admission
 
@@ -118,7 +125,7 @@ Register rows: [third-party.md](../../legal/third-party.md). All three weights a
 ## 8. Recommendations `[PROPOSAL]`
 
 1. cto credits ML-C13 L1 with this report.
-2. ML-C13 L2 (DR-M03): full DS-DEV (en 216), the 11 missing songs, resource profile on ≥ 20 songs including LC-2/MD2, and a plain-lyrics variant with `usn.syllabify`.
+2. ML-C13 L2 (DR-M03): full DS-DEV (en 216), the 11 missing songs, a resource profile with enough songs for SP-K8 including LC-2/MD2, and a plain-lyrics variant with `usn.syllabify`.
 3. Keep the Spleeter stem as ST3-A input: on English it beats `mask` and the mix by a wide margin.
 4. English has the thinner margin: at L2 compare a larger or singing-adapted admissible English acoustic model, and a global-offset check against the note strand (SP-A3.4) once WP-M1-49 is merged.
 5. Decide OQ-29 before the L2 judgement; settle the BABEL terms question before admitting the German model.
