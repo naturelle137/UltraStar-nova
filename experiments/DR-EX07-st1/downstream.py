@@ -39,7 +39,7 @@ def evaluate(job: tuple) -> dict:
              "-ar", "44100", "-c:a", "pcm_s16le", str(wav)],
             check=True,
         )  # fmt: skip
-        gen = contour.contour(wav)["notes"]
+        gen = contour.contour(wav, {"min_probability": 0.5})["notes"]  # gate of st1-l1 §5
     pitched = [n for n in notes if n["kind"] in gt.PITCHED]
     k2 = metrics.sp_k2_song(pitched, gen)
     k3 = metrics.sp_k3_song(pitched, gen)

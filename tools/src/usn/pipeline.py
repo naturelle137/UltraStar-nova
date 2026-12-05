@@ -47,6 +47,7 @@ Prototype assumptions (the specs leave these open; none is a decision, no ADR):
 """
 
 import argparse
+import hashlib
 import json
 import resource
 import statistics
@@ -131,7 +132,8 @@ class VocalCutStage(_Stage, vocalcut.VocalCut):
 
 class ContourStage(_Stage):
     id = "contour"
-    version = contour.SCHEMA
+    # the parameter hash invalidates cached contours when a usn.contour default changes
+    version = f"{contour.SCHEMA}+{hashlib.sha256(_json(contour.PARAMS)).hexdigest()[:12]}"
 
     def run(self, inputs):
         t0 = self._begin(inputs)

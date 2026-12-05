@@ -72,11 +72,12 @@ def test_end_to_end_cache_and_accuracy(env, song_wav):
     assert (env / "work" / "o2" / "song.txt").read_bytes() == (out / "song.txt").read_bytes()
 
     # Changed contour version: contour + lyricline + assemble rerun; vocalcut and beatgrid do not.
+    version = pipeline.ContourStage.version
     pipeline.ContourStage.version = "usn.contour/test-bump"
     try:
         third = pipeline.run_pipeline(song_wav, LYRICS, variant="centre")
     finally:
-        pipeline.ContourStage.version = pipeline.contour.SCHEMA
+        pipeline.ContourStage.version = version
     ran = {k for k, v in third.stages.items() if v["ran"]}
     assert ran == {"contour", "lyricline", "assemble"}
 

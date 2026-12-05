@@ -116,7 +116,7 @@ def baseline(job: tuple) -> list:
              "-ar", "44100", "-c:a", "pcm_s16le", str(wav)],
             check=True,
         )  # fmt: skip
-        gen = contour.contour(wav)["notes"]
+        gen = contour.contour(wav, {"min_probability": 0.5})["notes"]  # gate of st3a-l1
     return [None if a is None else a["onset_s"] for a in align.align(lines, gen)["aligned"]]
 
 

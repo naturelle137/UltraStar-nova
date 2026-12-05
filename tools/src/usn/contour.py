@@ -19,7 +19,10 @@ Result (`usn.contour/1`, canonical JSON, deterministic for fixed input and param
   (`unvoiced`, or `short` for a voiced run too brief to be a note). They yield no notes.
 
 Rules: a frame is reliable when pYIN calls it voiced, its voicing probability reaches
-`min_probability`, f0 is finite and the frame RMS reaches `min_rms`. A note is a maximal run of
+`min_probability`, f0 is finite and the frame RMS reaches `min_rms`. The default
+`min_probability` is 0: pYIN's own voicing decision plus the RMS gate decide, because the voicing
+probability is not calibrated for a cut on separated vocal stems (docs/evidence/reports/st2-l1.md
+§5). A note is a maximal run of
 reliable frames; a gap of unreliable frames ends it (so repeated same-pitch notes need a gap).
 Inside a run a pitch step starts a new note when `split_frames` consecutive frames deviate from the
 running median of the current note by more than `split_semitones`. Notes shorter than
@@ -55,7 +58,7 @@ PARAMS = {
     "fmax_hz": 1047.0,
     "frame_length": 2048,
     "hop_length": 256,
-    "min_probability": 0.5,
+    "min_probability": 0.0,
     "min_rms": 0.005,
     "split_semitones": 0.7,
     "split_frames": 3,
