@@ -53,7 +53,7 @@ Pass rule per query: an oracle result among the first 10 rows after the query is
 
 | Finding | Detail |
 |---|---|
-| `prefix` misses (13) | All are title-prefix queries. In 8 the typed text is also the full name of 51–66 artists, whose songs fill the first rows: the product ranks every exact match before any prefix match. The other 5 end in a space, which the product trims, leading to the same case (49–67 artists). With 20 queries per class (generator default) 17 / 20 pass. `usn.libsearch` passes 100 / 100 on the same queries |
+| `prefix` misses (13) | All are title-prefix queries. In 8 the typed text is also the full name of one artist with 51–66 songs, which fill the first rows: the product ranks every exact match before any prefix match. The other 5 end in a space, which the product trims, leading to the same case (one artist name with 49–67 songs). With 20 queries per class (generator default) 17 / 20 pass. `usn.libsearch` passes 100 / 100 on the same queries |
 | Corpus fuzzy misses (13) | 11 queries are longer than the 40 characters the search accepts (`QUERY_MAX`), so the cut query is more than one edit from the title; 2 target the two songs listed invalid, which the typo match skips |
 | Corpus queries over 40 characters | 12 exact-title, 2 exact-artist, 1 case/diacritics: all pass, the cut query still matches as a prefix |
 
