@@ -425,8 +425,15 @@ impl App {
         })
     }
 
-    /// Per-frame poll of the library scan; the readiness state id when the scan finished.
+    /// Per-frame poll of the library scan; the readiness state id when the scan finished. The
+    /// song folder is watched while the list is on show and no song is being started, never
+    /// during singing.
     pub fn poll_songs(&mut self) -> Option<&'static str> {
+        if self.screen == Screen::Songs && !self.loading {
+            self.songs.watch(self.scan_delay);
+        } else {
+            self.songs.unwatch();
+        }
         self.songs.poll()
     }
 
