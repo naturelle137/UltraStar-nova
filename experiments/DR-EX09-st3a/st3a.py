@@ -367,6 +367,36 @@ def group(rows: list[dict]) -> dict:
     return out
 
 
+def breakdown(rows: list[dict]) -> dict:
+    """Candidate on Spleeter: percentiles, KPI-G16 strata, hit rate of text vs rule-placed
+    syllables, and the selected songs without a row."""
+    wd = resolve("USN_WORK_DIR")
+    recs, _ = corpus.load_manifest(wd / "manifests" / "corpus-v2.jsonl")
+    dev = set(json.loads(SPLIT.read_text())["dev_ids"])
+    pool = sorted((r for r in recs if r["id"] in dev), key=lambda r: r["id"])
+    labels = corpus.stratum_labels(pool)
+    index = {r["id"]: i for i, r in enumerate(pool)}
+    shares = {r["id"]: r["methods"]["ctc/spleeter"]["syllable_share"] for r in rows}
+    strata: dict = {}
+    for dim, values in labels.items():
+        for label in sorted({values[index[i]] for i in shares}):
+            v = [s for i, s in shares.items() if values[index[i]] == label]
+            strata[f"{dim}={label}"] = {"n": len(v), "mean": stats.mean(v)}
+    by_id = {r["id"]: r for r in songs()}
+    hits = {"text": [0, 0], "without_characters": [0, 0]}
+    for row in rows:
+        notes, _ = reference(by_id[row["id"]])
+        for note, t in zip(notes, row["methods"]["ctc/spleeter"]["onsets"], strict=True):
+            h = hits["text" if any(c.isalpha() for c in note["syllable"]) else "without_characters"]
+            h[0] += t is not None and abs(t - note["onset_s"]) <= metrics.K4_SYLLABLE_TOL_S + 1e-9
+            h[1] += 1
+    v = sorted(shares.values())
+    sung = stats.bootstrap([[x] for x in v], stats.mean, SEED)
+    return {"percentiles": {str(p): stats.percentile(v, p)[0] for p in (10, 25, 50, 75, 90)},
+            "one_sided_lower_95": sung["one_sided_lower"], "strata": strata,
+            "pooled_hit_share": {k: {"n": n, "share": h / n} for k, (h, n) in hits.items()}}  # fmt: skip
+
+
 def cmd_report(a) -> None:
     wd = resolve("USN_WORK_DIR")
     rows = [json.loads(x) for x in (wd / "runs" / a.run / "results.jsonl").read_text().splitlines()]
@@ -379,6 +409,11 @@ def cmd_report(a) -> None:
         "languages": {x: group([r for r in ok if r["language"] == x]) for x in ("en", "de", "other")},
         "de_st1_sample_only": group([r for r in ok if r["language"] == "de" and r["st1_sample"]]),
     }  # fmt: skip
+    for lang in ("en", "de"):
+        out["languages"][lang]["candidate"] = breakdown([r for r in ok if r["language"] == lang])
+    ran = {r["id"] for r in rows}
+    missing = [LANG.get(r["language"], "other") for r in songs() if r["id"] not in ran]
+    out["songs_missing_by_language"] = {x: missing.count(x) for x in sorted(set(missing))}
     log = wd / "runs" / f"{a.prefix}-attempts.jsonl"
     if log.exists():
         out["rcsim_attempts"] = [json.loads(x) for x in log.read_text().splitlines()]
