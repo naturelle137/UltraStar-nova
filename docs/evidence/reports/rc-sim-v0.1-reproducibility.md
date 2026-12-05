@@ -210,7 +210,6 @@ Cause `[HYPOTHESIS]` (5 runs): host load inside the 10 % limit slows the same wo
 
 1. WP-M1-27: new session under KPI-11 v4 and profile rc-sim/0.1.2-uncalibrated (counting rules committed before the first run; 5 counted B-CAL runs and one counted `check --kpi11 a,d`); only from it the ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5.
 2. The ballast mechanism for multi-threaded product loads (R-19): until fixed, RC-SIM times of such loads under ballast are not decision-grade.
-3. [#419](https://github.com/naturelle137/UltraStar-nova/issues/419): the (a) OOM sub-check can miss the kill (false fail).
 
 Run records: `$USN_WORK_DIR/runs/<run id>/` (`rcsim.json`, `bcal.json`).
 
