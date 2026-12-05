@@ -37,7 +37,8 @@ Timings [PROPOSAL], diagnostic only (no SP-K8 or SP-K9 judgement, no RC-SIM run)
 | `separate_onnx.py` | one-song CPU worker on ONNX Runtime; decode and stem encoding imported from DR-EX07 |
 | `dsp.py` | numpy STFT/iSTFT |
 | `demucs_np.py`, `openunmix_np.py` | steps outside the graphs, ported from Demucs and Open-Unmix (MIT, file headers) |
-| `ex11.py` | harness: `run` (spot check), `time` (thread-cap sweep), `report` |
+| `ex11.py` | harness: `run` (spot check), `time` (thread-cap sweep), `diag`, `report` |
+| `wiener_diag.py` | umxhq Wiener filter of one song against torch float64 |
 | `models.yaml` | exported files with SHA-256, verified before every run |
 | `requirements-export.txt`, `requirements-onnx.txt` | pinned environments (not part of `tools/uv.lock`) |
 
@@ -53,7 +54,7 @@ for m in htdemucs umxhq; do uv venv --python 3.11 $V/$m && VIRTUAL_ENV=$V/$m uv 
 $V/export/bin/python export.py          # writes $USN_MODEL_DIR/ex11-onnx/, prints the hashes
 # from the repository root, through the owner's read-only corpus wrapper:
 E="with-corpus uv run --project tools python experiments/DR-EX11-runtime/ex11.py"
-$E run ex11-l1b --venvs $V && $E time ex11-l1b --venvs $V && $E report ex11-l1b
+$E run ex11-l1b --venvs $V && $E time ex11-l1b --venvs $V && $E diag ex11-l1b --venvs $V && $E report ex11-l1b
 ```
 
 Per-song stems and rows stay under `$USN_WORK_DIR/runs/ex11-l1b/`; nothing per-song is committed (M1-R1).

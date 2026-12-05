@@ -5,6 +5,7 @@
 Run with the tools environment through the corpus wrapper, from the repository root:
   ex11.py run RUN --venvs DIR     spot check: 5 songs x model x (framework, runtime), SP-K1 (a)
   ex11.py time RUN --venvs DIR    RC-DEV wall time, RTF, peak RSS at thread caps 1, 2, 4, 8
+  ex11.py diag RUN --venvs DIR    umxhq Wiener filter on the worst song: float32 vs float64
   ex11.py report RUN              aggregates as JSON on stdout (lyric-free, no song ids)
 --venvs: DIR/{htdemucs,umxhq}/bin/python (DR-EX07 requirements), DIR/onnx/bin/python
 (requirements-onnx.txt). Per-song outputs only under USN_WORK_DIR/runs/. No RC-SIM run.
@@ -193,6 +194,22 @@ def cmd_time(a) -> None:
         time.sleep(3)
 
 
+def cmd_diag(a) -> None:
+    """wiener_diag.py on the umxhq song whose runtime stem is furthest from the framework stem."""
+    rdir = resolve("USN_WORK_DIR") / "runs" / a.run
+    worst = min((r for r in rows(rdir / "spot.jsonl") if r["model"] == "umxhq"),
+                key=lambda r: r["stem_difference"]["snr_db"])  # fmt: skip
+    rec = next(r for r in songs() if r["id"] == worst["id"])
+    argv = [str(a.venvs / "umxhq/bin/python"), str(HERE / "wiener_diag.py"),
+            str(resolve("USN_CORPUS_DIR") / rec["audio"]),
+            str(rdir / "stems" / rec["id"] / "umxhq" / "framework")]  # fmt: skip
+    with rcsim.host_lock(6 * 3600):
+        env = st1.worker_env() | {"ST1_THREADS": str(SPOT_THREADS)}
+        p = subprocess.run(argv, env=env, check=True, capture_output=True, text=True)
+    (rdir / "wiener-diag.json").write_text(p.stdout.splitlines()[-1] + "\n")
+    print(p.stdout.splitlines()[-1])
+
+
 def span(values: list[float]) -> dict:
     return {"median": float(np.median(values)), "min": min(values), "max": max(values)}
 
@@ -242,7 +259,8 @@ def cmd_report(a) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(required=True)
-    for name, f in (("run", cmd_run), ("time", cmd_time), ("report", cmd_report)):
+    commands = (("run", cmd_run), ("time", cmd_time), ("diag", cmd_diag), ("report", cmd_report))
+    for name, f in commands:
         p = sub.add_parser(name)
         p.add_argument("run")
         p.set_defaults(f=f)
