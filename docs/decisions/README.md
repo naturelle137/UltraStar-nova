@@ -43,3 +43,4 @@ Rules:
 | [0027](0027-third-party-register-scope.md) | Third-party register scope: rows for shipped/runtime components, weights, data/media, assets, evidence-relevant programs; tooling via lockfile + licence check | accepted | agent | high |
 | [0028](0028-product-stack.md) | Product stack DR-AD01 | accepted | CEO | medium |
 | [0029](0029-ui-direction-komet.md) | UI direction Komet: neon look, adjustable view, Hi-Fi as a later theme | accepted | CEO | medium |
+| [0030](0030-classic-codec-scope.md) | Classic codec scope DR-AD03: reference-codec variants supported, the rest flagged; conformance suite v1 | accepted | agent | high |

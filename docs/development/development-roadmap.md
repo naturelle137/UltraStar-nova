@@ -2,9 +2,9 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.9
+version: 0.10
 date: 2026-12-05
-depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023]
+depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0030]
 traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14]
 prefix: DR-
 ---
@@ -299,7 +299,7 @@ Rule: an ADR in this table is taken only after its preceding evidence exists, an
 | DR-AD00 | Tooling language, dev environment, repo layout | — | now | cto (agent) | high: tooling is separate from product | [DECISION ADR-0020, ADR-0021, ADR-0022] |
 | DR-AD01 | Product stack: Godot 4, Rust gdext core and separate Python preparation | [ADR-0028](../decisions/0028-product-stack.md); integration and RC-SIM evidence in WP-M1-52 | Before product code | CEO | medium | First integration verifies the unmeasured combination |
 | DR-AD02 | Live pitch method (DR-TE06) | DR-EX04 | ML-C2 L2 credit | cto | high (behind DR-IF07) | Simplest classical method used in the walking skeleton (DR-N18) |
-| DR-AD03 | Classic codec scope: supported variants, reason codes, conformance suite v1 | DR-EX05 (ML-F4) | DS-CUR screening (ML-D29); ML-C5 L2 | cto | high | Parse what the reference parser handles; flag the rest |
+| DR-AD03 | Classic codec scope: supported variants, reason codes, conformance suite v1: [ADR-0030](../decisions/0030-classic-codec-scope.md) | DR-EX05 (ML-F4) | DS-CUR screening (ML-D29); ML-C5 L2 | cto | high | [DECISION ADR-0030]: parse what the reference parser handles; flag the rest |
 | DR-AD04 | Scoring rules v1 (tolerances, reduced mode, versioning) | DR-EX06 (ML-F5), VM-09 (a) | ML-C3 L2:classic | cto; CEO confirms perceived fairness at the gate (OA-09) | medium: changes invalidate highscore comparability → rule version stamped (DR-IF08) | Rules v0 used for VM-08 |
 | DR-AD05 | Strand selection ADRs ST1, ST2, ST3-A (ST3-R iff OQ-13) incl. admission results (DR-TE07..10) | DR-EX07..EX10 at F (AC-T2) | ML-T2 exit | cto | high (behind DR-IF04/IF05) | Best dev-subset candidate, flagged provisional |
 | DR-AD06 | Inference runtime and acceleration policy (DR-TE11) | DR-EX11; ≥ 1 strand at L2 (ML-D26) | ML-C20 L2 (before ML-P3 needs ML-C20 L3) | cto | medium (model export formats) | CPU runtime used in DR-EX07..10 |

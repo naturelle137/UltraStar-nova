@@ -4,8 +4,9 @@
 # whose issues are created from it (WP-M2-14/17 map to existing issues). Consumed at creation; NOT maintained
 # afterwards. GitHub issues are the operational copy; changes go through re-plan PRs to milestone-02.md. Procedure as
 # docs/planning/milestone-01-issues.yaml header (GOV-HQ9, GOV-P2), except: label work-package only, no hq:hold
-# (M2-R2); blocked-by links for every depends_on plus one to the plan issue #388, which releases them when the plan
-# merges. Backlog issue_kind: qa for qa WPs, none for implement.
+# (M2-R2); blocked-by links for every depends_on plus one to the plan issue that cut the WP (#388; WP-M2-20: #428),
+# which releases them when the plan merges. Backlog issue_kind: qa for qa WPs, research for research WPs, none for
+# implement.
 format: usn-wp-issues/2
 plan: docs/planning/milestone-02.md
 milestone: M2
@@ -590,3 +591,58 @@ work_packages:
 
     ### Notes
     Test command: scripts/check.sh. Consumers: M2-C11, M2-C05.
+- id: WP-M2-20
+  title: "Export the pretrained ST1 models to an ONNX-class CPU runtime and check equivalence (DR-EX11 runtime L1)"
+  labels:
+  - work-package
+  hq_kind: research
+  priority: P2
+  critical: false
+  priority_rank_in_project: 12
+  depends_on: ["WP-M1-47"]
+  delivery: issue-puller
+  backlog_issue_kind: research
+  body: |
+    ### Goal / outcome
+    It is known whether the pretrained ST1 models of WP-M1-47 (htdemucs, umxhq) run CPU-only on a vendor-neutral runtime with results equivalent to their framework, and at what RC-DEV cost.
+
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-20 (authoritative).
+
+    ### Files / areas
+    - experiments/DR-EX11-runtime/ (new, disposable): README.md, export.py, separate_onnx.py, ex11.py, requirements-*.txt, models.yaml
+    - tools/src/usn/metrics.py: sp_k1_vli also exposes per-frame differences (values and stamp unchanged), with a test
+    - docs/evidence/reports/dr-ex11-l1.md and .json; docs/legal/third-party.md rows; development-roadmap.md DR-EX11 result link; maturity-levels.md §4 ML-C20 only if L1 is proposed
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-20 / DR-N17 / DR-EX11 / DR-TE11 / DR-AD06 / ML-C20 L1 / ML-F14 / SP-K1 (a) / DR-DX07 / ADR-0013 / ADR-0023
+
+    ### Acceptance criteria
+    - Each of htdemucs and umxhq runs one song end to end on CPU through the runtime, or the report names the failing step with its error; both infeasible is reported without a drop decision
+    - Equivalence per exported model on 5 DS-DEV songs (seeded draw from the WP-M1-47 sample): per-song SP-K1 (a) of the runtime stem within the 95 % CI of the framework run (CI definition in the plan block); rule committed before scoring
+    - RC-DEV wall time, RTF and peak RSS for framework and runtime, thread caps 1, 2, 4, 8, CPU only, host load stated, diagnostic; no RC-SIM run
+    - ML-C20 L1 proposed only if at least one model runs and passes the spot check; eval-only status stated
+    - Weights and exports only under USN_MODEL_DIR, per-song outputs only under USN_WORK_DIR; usn-work headroom checked
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    - WP-M1-47 (#30, closed)
+
+    ### Host execution / corpus
+    host, RC-DEV, CPU only / read-only through the owner wrapper (M1-R1); DS-DEV only (M1-R5)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1 (GOV-RV2 if ML-C20 L1 is proposed); evidence ML-E1 + ML-E2.
+
+    ### Notes
+    Test command: scripts/check.sh. Experiment fields (ADR-0013) in the plan block. No runtime choice (DR-AD06).
