@@ -57,7 +57,7 @@ import wave
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from usn import assemble, beatgrid, codec, contour, lyricline, stages, vocalcut
+from usn import assemble, beatgrid, codec, contour, lyricline, songmodel, stages, vocalcut
 from usn.paths import PathError, fail_json, resolve
 
 
@@ -253,6 +253,8 @@ def reimport(model: dict, txt: bytes) -> dict:
     parsed = codec.parse(txt)
     if parsed.model is None or parsed.status == "fatal":
         return {"ok": False, "reasons": [r.code for r in parsed.reasons]}
+    if errs := songmodel.verify_model(parsed.model):  # the product refuses such a song
+        return {"ok": False, "invariants": errs[:3]}
     a, b = _flat(model), _flat(parsed.model)
     beat = model["timing"]["beat_s"]
     if len(a) != len(b):

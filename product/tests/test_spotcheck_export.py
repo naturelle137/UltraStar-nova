@@ -22,14 +22,21 @@ TXT = "#TITLE:Spot\n#ARTIST:A\n#MP3:x.wav\n#BPM:240\n#GAP:0\n" + "".join(
 
 
 def export(tmp_path, name, audio_s):
-    """Notes of 0.25 s every 0.5 s from 0.5 s on, over a silent stem of `audio_s` seconds."""
+    """Eight notes between 0.8 s and 4.2 s, some back to back, over a silent stem of `audio_s`
+    seconds. The fractional tempo is one a beat tracker gives: touching notes at beats 5+4 and 12+4
+    of this grid were once refused by the product as model-invalid."""
     stem = tmp_path / f"{name}.wav"
     with wave.open(str(stem), "wb") as w:
         w.setparams((2, 2, 44100, 0, "NONE", ""))
         w.writeframes(bytes(int(4 * 44100 * audio_s)))
-    onsets = [0.5 + i * 0.5 for i in range(8)]
-    notes = [{"start_s": t + 0.01, "duration_s": 0.25, "pitch": 60 + i, "confidence": 0.4} for i, t in enumerate(onsets)]
-    st2 = {"sources": {"spleeter": {"notes": {"voiced": notes}}}, "lgrid": {"beat_grid": {"bpm": 240.0, "gap_s": 0.0}}}
+    bpm, gap = 174.97428029327673, 0.333569101
+    beats = [(5, 4), (9, 3), (12, 4), (16, 2), (24, 2), (30, 2), (36, 2), (42, 2)]
+    notes = [
+        {"start_s": gap + a * 15 / bpm, "duration_s": d * 15 / bpm, "pitch": 60 + i, "confidence": 0.4}
+        for i, (a, d) in enumerate(beats)
+    ]
+    onsets = [n["start_s"] for n in notes]
+    st2 = {"sources": {"spleeter": {"notes": {"voiced": notes}}}, "lgrid": {"beat_grid": {"bpm": bpm, "gap_s": gap}}}
     row = strandrun.convert(TXT.encode(), st2, onsets, stem, tmp_path / "export" / name)
     assert row["outcome"] == "export" and row["counts"]["paired"] == 8, row
 

@@ -322,7 +322,8 @@ def parse(data: bytes) -> Result:
             lines[-1]["notes"].append(
                 {
                     "start_s": at(n.start),
-                    "duration_s": round(n.duration * beat_s, TIME_DIGITS),
+                    # end minus start, both rounded: back-to-back notes must not overlap
+                    "duration_s": round(at(n.start + n.duration) - at(n.start), TIME_DIGITS),
                     "start_beat": n.start,
                     "duration_beat": n.duration,
                     "pitch": MIDI_C4 + n.pitch,
