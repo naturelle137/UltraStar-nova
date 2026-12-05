@@ -6,7 +6,7 @@ audience: autonomous agents (ADR-0008)
 
 # Operational planning (docs/planning/)
 
-Current milestone: **M1** – [milestone-01.md](milestone-01.md) (status approved; WP prefix WP-M1-; scope ADR-0026; authoritative). `milestone-01-issues.yaml` = one-time issue-creation input (not maintained after activation); `milestone-01-issue-map.md` = WP → issue mapping written by the coordinator at creation.
+Current milestone: **M2** – [milestone-02.md](milestone-02.md) (status approved, partial cut; WP prefix WP-M2-; authoritative). `milestone-02-issues.yaml` = one-time issue-creation input (not maintained after consumption); [milestone-02-issue-map.md](milestone-02-issue-map.md) = WP → issue mapping.
 
 | ID | Rule | Ref |
 |---|---|---|
@@ -19,9 +19,9 @@ Current milestone: **M1** – [milestone-01.md](milestone-01.md) (status approve
 
 | File | Milestone | State |
 |---|---|---|
-| [milestone-01.md](milestone-01.md) | M1 – evidence baseline (ML-T1), product-stack decision, walking skeleton | approved |
+| [milestone-01.md](milestone-01.md) | M1 – evidence baseline (ML-T1), product-stack decision, walking skeleton | closed ([exit report](../evidence/reports/exit-M1.md)) |
 | `milestone-01-issues.yaml` | M1 issue-creation input (37 WPs) | approved |
 | [milestone-01-issue-map.md](milestone-01-issue-map.md) | M1 WP → issue mapping (#1–#37) | created 2026-11-30 |
-| [milestone-02.md](milestone-02.md) | M2 – classic play loop (ML-P1), F3 lane; WP-M2- cut for rows with open gates, rest coarse (not the current milestone) | approved (partial cut) |
-| `milestone-02-issues.yaml` | M2 issue-creation input (12 WPs) | consumed |
+| [milestone-02.md](milestone-02.md) | M2 – classic play loop (ML-P1), F3 lane; WP-M2- cut for rows with open gates, rest coarse (current milestone) | approved (partial cut) |
+| `milestone-02-issues.yaml` | M2 issue-creation input (17 WPs) | consumed |
 | [milestone-02-issue-map.md](milestone-02-issue-map.md) | M2 WP → issue mapping | created |
