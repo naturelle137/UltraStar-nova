@@ -23,7 +23,7 @@ Judged under KPI-11 v4: session 5 (§8). Sections 2-7 are earlier sessions and d
 | KPI-11 (d) | **pass**: single-thread slowdown with ballast 1.91, 4 threads 2.17, F [1.6, 2.5] |
 | KPI-11 (e) | follows once ML-C18 >= L1 (not measured here) |
 | ML-C19 | **L2 proposed** (maturity-levels.md §4); evidence for AC-T1 row 2 |
-| Limitation | (b) holds for B-CAL runs under <= 3 % non-scope use only. It does not cover multi-threaded loads under the ballast: they are slowed far beyond 1/f_core and are not reproducible (§4; ADR-0018, R-19). All NUC-derived values except the CPU model are uncalibrated assumptions (metrics.md §2.2, ADR-0018) |
+| Limitation | (b) holds for B-CAL runs under <= 3 % non-scope use only. It does not cover multi-threaded loads under the ballast of profiles 0.1.x (§4); profile 0.2 replaces that ballast ([rc-sim-v0.2-gang-ballast](rc-sim-v0.2-gang-ballast.md)). All NUC-derived values except the CPU model are uncalibrated assumptions (metrics.md §2.2, ADR-0018) |
 
 ADR-0013: the one tuning round (passive thread waiting, §4) did not remove the cause of the §2 failure; the follow-up B-CAL change of ADR-0018 (cto class, GOV-DR12) removed it. The host-load failure of §7 led to the B-CAL hygiene limit of 3 % (#420, ADR-0018).
 

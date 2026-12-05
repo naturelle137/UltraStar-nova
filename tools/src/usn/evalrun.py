@@ -28,7 +28,7 @@ from usn.paths import REPO_ROOT, PathError, fail_json, resolve
 
 LEDGER = REPO_ROOT / "docs" / "evidence" / "ledger" / "held-out.jsonl"
 HO_CAP = 2  # KPI-G41
-RCSIM_TOML = Path(__file__).with_name("rcsim-v0.1.toml")
+RCSIM_TOML = Path(__file__).with_name("rcsim-v0.2.toml")
 LC_RE = re.compile(r"^(LC-[A-Za-z0-9/]+|n/a)$")
 
 
