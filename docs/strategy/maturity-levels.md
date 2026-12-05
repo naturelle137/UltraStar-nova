@@ -2,7 +2,7 @@
 id: maturity-levels
 title: Maturity levels – capability ladder, capability inventory, dependencies, product milestones, feasibility proofs, alternative paths
 status: approved
-version: 0.11
+version: 0.12
 date: 2026-12-05
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, ADR-0002, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015]
 traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53]
@@ -127,7 +127,7 @@ The sketch is no longer normative; it is read through this table [DECISION ADR-0
 | ML-C9 | Song readiness and preparation orchestration | F2×F3 | In: readiness state per song (OQ-12); progress; triggering of on-demand/background preparation; fallback offers. | TL-P3, TL-P4 | FLD-86/87, SP-I2, SP-A4.5 | L0 |
 | ML-C10 | Music videos and online sources as karaoke source | F2 | Long-term; no target level in ML-P1..P6; trigger HKS-33. | — | FLD-37/38, VIS-25/26, VIS-52, TL-05 | L0 |
 | ML-C11 | Vocal separation and accompaniment | F3 ST1 | As SP-ST1 / hoshin-song-processing §3. | TL-P4 | SP-G1.1..1.3 | L1 ([report](../evidence/reports/st1-l1.md)) |
-| ML-C12 | Musical transcription | F3 ST2 | As SP-ST2 / §4; single lead voice first. | TL-P4, TL-P2 | SP-G2.1..2.3 | L0 |
+| ML-C12 | Musical transcription | F3 ST2 | As SP-ST2 / §4; single lead voice first. | TL-P4, TL-P2 | SP-G2.1..2.3 | L1 ([report](../evidence/reports/st2-l1.md)) |
 | ML-C13 | Known-lyrics alignment | F3 ST3-A | As SP-ST3 variant A / §5. | TL-P4, TL-P1 | SP-G3.1, SP-G3.3 | L1 ([report](../evidence/reports/st3a-l1.md)) |
 | ML-C14 | Lyrics recognition | F3 ST3-R | As SP-ST3 variant R / §5. L1 required for ML-T2; scope of L2+ [OPEN] OQ-13. | TL-P4 | SP-G3.2 | L0 |
 | ML-C15 | Song-data integration | F3 ST4 (+F1 correction UI) | As SP-ST4 / §6: assembly, classic .txt export, confidence flags, readiness verdict, fallback chain, minimal correction. | TL-P4, TL-P3, TL-P1 | SP-G4.1..4.3 | L0 |

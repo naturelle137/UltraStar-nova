@@ -2,7 +2,7 @@
 id: st3a-l1
 evidence: ML-E1 (scripted run) + ML-E2 (DS-DEV sample, RC-DEV) + indicative ML-E4 (RC-SIM LC-0, alignment step)
 wp: WP-M1-50 (DR-N15, DR-EX09 L1 part)
-kpis: SP-K4 v1 (metrics.md 0.9 at run time; 0.10 changes SP-K2/K3 matching only); no threshold judged
+kpis: SP-K4 v2 (metrics.md 0.11); computed as v1 at run time (metrics.md 0.9), v2 leaves computation and F/Q values unchanged; no threshold judged
 tool: experiments/DR-EX09-st3a (spike, ADR-0022) + usn.metrics, usn.corpus, usn.gt, usn.contour, usn.align
 host: dev PC (i9-10900K, 20 CPUs, kernel 7.3.5), host execution (M1-R2), CPU only (accuracy run on a shared, heavily loaded host); tools CPython 3.13, aligner environment CPython 3.11, Spleeter environment CPython 3.10
 stamps: split v2 (manifest sha256 2e906d39…); gate list n/a; RC-DEV and RC-SIM rc-sim/0.1.2-uncalibrated LC-0; run commits 544d65c (rows 1–47) and d08e0d4 (rows 48–95, differs only in the MMS_FA cut of §2), on the merged branch rebased as b16f307 and d63a456; models and versions experiments/DR-EX09-st3a/models.yaml and requirements-ctc.txt, DR-EX07-st1/models.yaml (Spleeter); bootstrap seed 20261204; product commit n/a
@@ -32,7 +32,7 @@ Aggregates: [st3a-l1.json](st3a-l1.json). Per-song rows (onset times, no text) a
 - `mask` and mix controls: WP-M1-47 draw only (en 47, de 11), as pre-registered.
 - GPU: a bulk run on the dev PC's AMD GPU was tried and dropped after `amdgpu` page faults and hangs; no counted value comes from it.
 - Shortlist ranks not run: WhisperX code (its ASR segmentation is unnecessary with known text; only its aligner model class is used), aeneas (F3S-05 rank 2), NeMo (unverified, rank 3).
-- Note-informed placement SP-A3.4 on ST2 notes: **not measured** (DR-EX09 asks for it once EX08 exists; WP-M1-49 was open at run time). The training-free baseline places syllables on its own pYIN notes.
+- Note-informed placement SP-A3.4 on ST2 notes: **not measured**. DR-EX09 asks for it once EX08 exists; the [st2-l1](st2-l1.md) notes did not exist at run time (follow-up §8). The training-free baseline places syllables on its own pYIN notes.
 
 ## 3. SP-K4 per language (DS-DEV, RC-DEV; mean over songs [95 % CI], song-level bootstrap)
 
@@ -74,7 +74,7 @@ Languages in corpus-share order (DS-DEV: 279 songs, of them 275 single-voice: en
 | de | 43 of 47 | 0 | 0.807 / 0.901 / 0.986 / 0.997 | −12 / 51 | 0.923 |
 
 - A constant offset per song explains little on average (oracle diagnostic +0.021 en, ±0.000 de). The one en song below 0.2 (0.03) reaches 0.81 with its offset removed (median signed error 0.45 s): a global timing offset, either in the `.txt` or in the alignment.
-- Syllables without any vocabulary character (almost all UltraStar continuation notes `~`; 6.5 % of reference entries en, 1.7 % de) are placed by rule: hit share 0.51 (en) / 0.58 (de) against 0.86 / 0.94 for text syllables (pooled). OQ-29.
+- Syllables without any vocabulary character (almost all UltraStar continuation notes `~`; 6.5 % of reference entries en, 1.7 % de) are placed by rule: hit share 0.51 (en) / 0.58 (de) against 0.86 / 0.94 for text syllables (pooled). OQ-30.
 
 ### 3.3 Strata (CTC on Spleeter, mean syllable share; small cells, no judgement)
 
@@ -127,8 +127,8 @@ Register rows: [third-party.md](../../legal/third-party.md). All three weights a
 1. cto credits ML-C13 L1 with this report.
 2. ML-C13 L2 (DR-M03): full DS-DEV (en 216), the 11 missing songs, a resource profile with enough songs for SP-K8 including LC-2/MD2, and a plain-lyrics variant with `usn.syllabify`.
 3. Keep the Spleeter stem as ST3-A input: on English it beats `mask` and the mix by a wide margin.
-4. English has the thinner margin: at L2 compare a larger or singing-adapted admissible English acoustic model, and a global-offset check against the note strand (SP-A3.4) once WP-M1-49 is merged.
-5. Decide OQ-29 before the L2 judgement; settle the BABEL terms question before admitting the German model.
+4. English has the thinner margin: at L2 compare a larger or singing-adapted admissible English acoustic model, and measure note-informed placement and a global-offset check (SP-A3.4) on the ST2 notes of [st2-l1](st2-l1.md).
+5. Decide OQ-30 before the L2 judgement; settle the BABEL terms question before admitting the German model.
 6. Other languages stay line-level (SP-F7) until an admissible model per language exists; measure them with n ≥ 10 before judging.
 
 ## 9. Reproduce

@@ -10,7 +10,7 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 |---|---|
 | served capability | TL-P4/TL-P1 + BZ-11 (ML-C13) |
 | hypothesis | DR-EX09 / ML-F8 (L1 part): on the WP-M1-47 vocal stem, an admissible pretrained aligner places more syllable onsets within the SP-K4 tolerance than the training-free baseline, for each prioritised language (en, de) |
-| metric | SP-K4 v1 per language (syllable share; line share) |
+| metric | SP-K4 v2 per language (syllable share; line share) |
 | decision rule | below (written and committed before any song was scored) |
 | timebox | 1 research job (size S); at most one extension by the cto (ADR-0013) |
 | stop | language without admissible model -> line-level for that language; ADR-0013: resource demand above the budget with no reduction path (KPI-G32); no admissible candidate |
