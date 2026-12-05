@@ -347,6 +347,30 @@ def test_host_ballast_halves_a_single_thread(tmp_path):
 
 
 @needs_host
+def test_host_product_and_ballast_cpu_counted_once(tmp_path):
+    """Real processes: scope CPU = ballast + product (+ wrapper); neither contains the other."""
+    code = (
+        "import time,json;e=time.monotonic()+2\n"
+        "while time.monotonic()<e: pass\n"
+        "print(json.dumps(time.process_time()))"
+    )
+    out = tmp_path / "own"
+    cmd = ["sh", "-c", f'"$0" -c "$1" > {out}', sys.executable, code]
+    _, rec = cli(tmp_path, "run", "--lc", "LC-0", "--", *cmd)
+    s, own = rec["scope"], float(out.read_text())
+    assert s["ballast_cpu_s"] > 1  # 4 CPUs, about half of at least 2 s each
+    rest = s["cpu_usage_s"] - s["ballast_cpu_s"]
+    assert own * 0.95 <= rest <= own + 0.5  # rest = product plus the inner wrapper
+
+
+@needs_host
+def test_host_ballast_causes_no_eintr(tmp_path):
+    probe = str(rcsim.TOOLS_DIR / "tests" / "eintr_probe.py")
+    _, rec = cli(tmp_path, "run", "--lc", "LC-0", "--", sys.executable, probe)
+    assert rec["exit_code"] == 0
+
+
+@needs_host
 def test_host_workload_sees_the_ballast_cgroup(tmp_path):
     code = "from usn import rcsim;raise SystemExit(0 if rcsim.ballast_in_cgroup() else 7)"
     for flags, want in (([], 0), (["--no-ballast"], 7)):

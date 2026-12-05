@@ -345,7 +345,7 @@ def inner_main(argv: list[str]) -> int:
         print(f"usn-rcsim: cannot start command: {e}", file=sys.stderr)
         rc = 127
     wall = time.monotonic() - t0
-    ballast_cpu = _cpu_s(cg / "ballast") - b0 if ballast else 0.0
+    b1 = _cpu_s(cg / "ballast") if ballast else 0.0  # end of the product window
     for b in ballast:
         b.terminate()
     for b in ballast:
@@ -362,9 +362,10 @@ def inner_main(argv: list[str]) -> int:
                 "memory_peak": int(_read(cg / "memory.peak") or 0),
                 "affinity": sorted(cpus),
                 "ballast": len(ballast),
-                "ballast_cpu_s": round(ballast_cpu, 3),
+                # all CPU of the ballast cgroup (part of cpu_usage_s, which covers the whole scope)
+                "ballast_cpu_s": round(_cpu_s(cg / "ballast"), 3) if ballast else 0.0,
                 # share of the product CPUs' time the ballast took; nominal 1 - f_core
-                "ballast_share": round(ballast_cpu / max(wall, 1e-9) / len(cpus), 3)
+                "ballast_share": round((b1 - b0) / max(wall, 1e-9) / len(cpus), 3)
                 if ballast
                 else None,
                 "drm": nodes,
