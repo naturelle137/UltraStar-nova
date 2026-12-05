@@ -55,9 +55,19 @@ def read_mono(path: Path) -> np.ndarray:
         return pcm[:: w.getnchannels()].astype(np.float32) / 32768
 
 
+def write_exact(path: Path, x: np.ndarray) -> None:
+    """16-bit WAV that gives back `read_mono` samples bit for bit (scale 32768, not 32767)."""
+    pcm = np.clip(np.round(x * 32768.0), -32768, 32767).astype("<i2")
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+
+
 def native(x: np.ndarray, tmp: Path) -> list[dict]:
     """Frames of the native `usn-pitch` command on samples x."""
-    productrun.write_wav(tmp, x)
+    write_exact(tmp, x)
     out = subprocess.run(
         [str(PITCH_BIN), str(tmp)], capture_output=True, text=True, check=True
     )
@@ -271,9 +281,6 @@ def capture_one(d: Path, wav: Path) -> dict:
         e.get("event") == "xrun" and e.get("source") == "capture" for e in events
     )
     check["event_log_errors"] = len(errors)
-    (d / "product-frames.json").write_text(
-        json.dumps(to_wav_time(frames, align["k_samples"], seconds))
-    )
     return check
 
 
@@ -483,9 +490,13 @@ def cmd_eval(a) -> int:
     for sid, s in index.items():
         d = Path(s["dir"])
         x = read_mono(Path(s["wav"]))
+        # alignment is recomputed from the stored product log, so eval depends on this code only
+        product = json.loads((d / "pitch.json").read_text())["frames"]
+        s["check"] |= product_offset(product, x, d / "tmp.wav")
+        product = to_wav_time(product, s["check"]["k_samples"], len(x) / SR)
         offset = s["check"]["offset_samples"]
         cap = read_mono(d / "capture.wav")[offset : offset + len(x)]
-        frames = all_frames(cap, json.loads((d / "product-frames.json").read_text()))
+        frames = all_frames(cap, product)
         if s["set"] == "ds-rec-r":
             ref = json.loads(Path(s["truth"]).read_text())
             synth = json.loads((work / REC / f"{sid}.synth.json").read_text())
@@ -639,6 +650,9 @@ def selftest() -> list[str]:
         bad.append("align_offset")
     if PITCH_BIN.exists():
         tmp = p1.data_dir() / "p2-selftest.wav"
+        write_exact(tmp, x)
+        if not np.array_equal(read_mono(tmp), x):
+            bad.append("write_exact")
         product = native(capture, tmp)
         for f in product:
             f["t_s"] += 0.123  # an arbitrary song time of capture sample 0
