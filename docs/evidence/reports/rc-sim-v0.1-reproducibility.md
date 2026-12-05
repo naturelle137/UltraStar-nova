@@ -206,7 +206,20 @@ The counted runs share one set of definition, model file, song and transcript ha
 
 Cause `[HYPOTHESIS]` (5 runs): host load inside the 10 % limit slows the same work (runs 01-02: about 10 % longer and more CPU time than runs 03-05); without cpuset, host processes can share CPUs 2-5 and their siblings (R-19).
 
-## 8. Remaining work and reproduction
+## 8. Session 5: credit runs under KPI-11 v4
+
+### Counting rules (committed and pushed before the first run of session 5)
+
+- Purpose: judged evidence for ML-C19 L2 with KPI-11 v4 (B-CAL hygiene limit 3 %, #420; on `main` in e9416a1). Profile `rc-sim/0.1.2-uncalibrated`, workload `bcal/0.1`; tool code and definitions equal `main` at 816ecc4.
+- Attempts run one after another on the host (M1-R2), each under the host-wide RC-SIM lock, only through `usn-rcsim`. No process of another job or of the desktop is changed.
+- Admission (not a validity criterion): a 20 s sample of host CPU use with the lock held, below 8 % before a `check`, below 2.5 % before a B-CAL attempt.
+- Order: first `usn-rcsim check --kpi11 a,d` (at most 5 attempts), then `usn-rcsim bcal --version v0.1` (at most 12 attempts). No attempt starts after 2026-12-06 08:00 CET. Every attempt is listed.
+- Counted `check`: the first attempt whose (d) runs are all valid with unscoped reference time <= 2.3 s and whose (a) runs are valid (OOM sub-check: hygiene recorded, not required). (a): all sub-checks pass. (d): judged against F.
+- Counted B-CAL: the first 5 attempts in start order with a valid record (scope report, no violation, host and group non-scope use <= 3 %) and exit 0. Counted runs share definition, model file, song and transcript hashes.
+- (b): CV = sample SD (n - 1) / mean, within F for all three judged timings of §1. (a) in the counted runs as in §1.
+- Decision rule: ML-C19 L2 is proposed only if (a), (b) and (d) all pass in session 5. A failed or incomplete session is reported and not repeated.
+
+## 9. Remaining work and reproduction
 
 1. WP-M1-27: new session under KPI-11 v4 and profile rc-sim/0.1.2-uncalibrated (counting rules committed before the first run; 5 counted B-CAL runs and one counted `check --kpi11 a,d`); only from it the ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5.
 2. The ballast mechanism for multi-threaded product loads (R-19): until fixed, RC-SIM times of such loads under ballast are not decision-grade.
