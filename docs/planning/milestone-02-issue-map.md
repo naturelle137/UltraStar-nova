@@ -2,12 +2,12 @@
 id: milestone-02-issue-map
 status: living
 date: 2026-12-05
-source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20 2026-12-05)
+source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05)
 ---
 
 # Milestone 2 – WP → GitHub issue map
 
-Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package`; none carries `hq:hold` (M2-R2, backlog `issue_kind` there). Blocked-by links follow depends_on; the issues created from the input are also blocked by the plan issue that cut them (#388; WP-M2-20: #428). Links to closed issues do not block.
+Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package`; none carries `hq:hold` (M2-R2, backlog `issue_kind` there). Blocked-by links follow depends_on; the issues created from the input are also blocked by the plan issue that cut them (#388; WP-M2-20: #428; WP-M2-21..25: #451). Links to closed issues do not block.
 
 | WP | Issue | REST id | Title | Blocked by | Created |
 |---|---|---|---|---|---|
@@ -31,3 +31,8 @@ Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All 
 | WP-M2-18 | [#401](https://github.com/naturelle137/UltraStar-nova/issues/401) | 6783254964 | Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product | #388, #397 | 2026-12-04 |
 | WP-M2-19 | [#402](https://github.com/naturelle137/UltraStar-nova/issues/402) | 6783256125 | Create the DS-REC-R v1 recordings on DS-GATE-C songs | #388, #63, #64 | 2026-12-04 |
 | WP-M2-20 | [#431](https://github.com/naturelle137/UltraStar-nova/issues/431) | 6809044204 | Export the pretrained ST1 models to an ONNX-class CPU runtime and check equivalence (DR-EX11 runtime L1) | #428, #30 | 2026-12-05 |
+| WP-M2-21 | [#452](https://github.com/naturelle137/UltraStar-nova/issues/452) | 6817787345 | Compare the live-pitch methods on DS-REC-R v1 and DS-SYN and draft the pitch-method ADR (DR-EX04 part 2) | #451, #29, #35, #402 | 2026-12-05 |
+| WP-M2-22 | [#453](https://github.com/naturelle137/UltraStar-nova/issues/453) | 6817789156 | Measure lyrics recognition on DS-DEV stems and propose ML-C14 L1 (DR-EX10 L1) | #451, #30, #32 | 2026-12-05 |
+| WP-M2-23 | [#454](https://github.com/naturelle137/UltraStar-nova/issues/454) | 6817790644 | Assemble auto-prepared DS-DEV songs from the L1 strand outputs, export classic .txt, spot-check play and propose ML-C15 L1 | #451, #30, #31, #32, #34 | 2026-12-05 |
+| WP-M2-24 | [#455](https://github.com/naturelle137/UltraStar-nova/issues/455) | 6817792606 | Iterate on the ST2 pitch estimate and note segmentation on DS-DEV stems (DR-EX08, no L2 judgement) | #451, #30, #31 | 2026-12-05 |
+| WP-M2-25 | [#456](https://github.com/naturelle137/UltraStar-nova/issues/456) | 6817794032 | Measure note-informed placement and the plain-lyrics variant of ST3-A on DS-DEV (DR-EX09, no L2 judgement) | #451, #31, #32 | 2026-12-05 |

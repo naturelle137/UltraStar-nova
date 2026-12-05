@@ -37,8 +37,8 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | F3, live-pitch and runtime shortlists, B-CAL v0 designation | development/research/f3-shortlist.md | draft |
 | Free vocal songs, multitrack and singing-dataset findings (OQ-16) | development/research/free-songs-shortlist.md (FSS-) | draft |
 | Governance and process | governance/governance.md, governance/process.md (GOV-) | approved |
-| Operational plan (current milestone M1; WP-M1-) | planning/README.md → planning/milestone-01.md (+ milestone-01-issues.yaml) | approved |
-| Next operational plan (M2, partial cut; WP-M2-) | planning/milestone-02.md (+ milestone-02-issues.yaml) | approved |
+| Operational plan (current milestone M2, partial cut; WP-M2-) | planning/README.md → planning/milestone-02.md (+ milestone-02-issues.yaml) | approved |
+| Operational plan M1 (closed; rules M1-R1..R6 referenced by M2; WP-M1-) | planning/milestone-01.md (+ milestone-01-issues.yaml) | approved |
 | Management report of the bootstrap order | reports/2026-11-30-management-report.md | final |
 | CEO brief, language, licensing, principles | sources/src-00-ceo-brief.md | source |
 | Source conflicts and their handling | sources/README.md | living |
