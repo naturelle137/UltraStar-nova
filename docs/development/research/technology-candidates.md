@@ -2,8 +2,8 @@
 id: technology-candidates
 title: Technology candidates under evaluation (research note for development-roadmap.md §4)
 status: draft
-version: 0.2
-date: 2026-11-29
+version: 0.3
+date: 2026-12-05
 depends_on: [development-roadmap, ADR-0001, ADR-0011, ADR-0020, ADR-0023]
 traces: [CEO-14, ANA-111, ANA-112, SYS-16, SYS-18..SYS-20, DR-TE01..DR-TE17, DR-DS01..DR-DS03, DR-TC01]
 prefix: TCN-
@@ -112,7 +112,7 @@ Gap: no neural f0 model with admissible weights AND training-data terms found. T
 |---|---|---|---|---|---|
 | Classical centre-channel / REPET / NMF (librosa) | ISC | none | none | none | ADM (baseline SP-A1.3) |
 | Spleeter 2/4/5 stems (deezer/spleeter v1.4.0) | MIT (LICENSE file) | no separate weights licence stated; release assets sit in the MIT repository; README names none | Deezer-internal data (not in README; not verified in this job) | 2stems.tar.gz 73 109 797 B, 4stems 146 MB, 5stems 183 MB; TensorFlow, CPU-capable | ADM (conditional: weights licence implicit; confirm in register row, GOV-DR4) |
-| Demucs v4 / HTDemucs (adefossez/demucs, repo MIT; facebookresearch/demucs archived 2024-04-24) | MIT | "not clear" (README License section) | MUSDB HQ + 800 extra songs; 6-source variant on Meta-internal data, "likely CC-NC-BY"; MUSDB has research-only parts | size not measured; CPU cost to be measured (DR-EX07) | EVAL (provisional; weights not admissible while terms unclear) |
+| Demucs v4 / HTDemucs (adefossez/demucs, repo MIT; facebookresearch/demucs archived 2024-04-24) | MIT | no free licence: the author states the weights "are not covered by the MIT license, and are provided only for scientific purposes" ([demucs issue #327](https://github.com/facebookresearch/demucs/issues/327), 2022-05-23, read 2026-12-04) | MUSDB HQ + 800 extra songs; 6-source variant on Meta-internal data, "likely CC-NC-BY"; MUSDB has research-only parts | size not measured; CPU cost to be measured (DR-EX07) | EVAL (provisional; weights not admissible while terms unclear) |
 | Open-Unmix umxhq | MIT | MIT (Zenodo 3370489) | MUSDB18-HQ (Zenodo 1117372: other-NC) | size not measured | EVAL (training data) |
 | Open-Unmix umxl | MIT | CC BY-NC-SA 4.0 (README) | private stems dataset | — | EVAL (NC weights) |
 | BS-RoFormer (lucidrains) / ZFTurbo Music-Source-Separation-Training | MIT / MIT | none shipped in the code repos; community checkpoints carry no checked terms | unknown | size not measured | UNV (per-checkpoint check; R-02) |
