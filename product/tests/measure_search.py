@@ -1,0 +1,470 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""Search correctness (KPI-06) and library responsiveness (KPI-04) measured with the product
+(WP-M2-18, VM-02). Host only, not part of check.sh (the name keeps pytest from collecting it).
+
+  uv run --project tools --locked python -I product/tests/measure_search.py --run-id ID \
+      --set 5000 --phase kpi06
+  with-corpus uv run ... measure_search.py --run-id ID --set corpus --phase kpi04
+
+`--set` is a DS-LIB-SCALE size (generated for the run) or `corpus` (USN_CORPUS_DIR, read-only).
+kpi06: every DS-Q query through the control interface of a headless product; the oracle comes from
+the generator or, for the corpus, from the reference scanner and codec. kpi04: a product in a
+window; IMP, SRCH, NAV and (generated libraries) LIST from the product event log, converted to
+`usn.response` input. Queries, paths, config and logs stay under USN_WORK_DIR/runs/ID; the
+printed summary holds counts, numbers and query ids only (M1-R1).
+"""
+
+import argparse
+import bisect
+import contextlib
+import json
+import os
+import random
+import select
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+import unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from corpus_smoke import Dead, Product  # noqa: E402
+from test_headless import PROJECT, godot  # noqa: E402
+from usn import codec, libindex, libscale, rcsim, response, stats  # noqa: E402
+from usn.paths import REPO_ROOT, resolve  # noqa: E402
+
+LIB_SEED = 7
+TOP = 10
+REFRESH_HZ = 60
+MIN_FPS = 0.9 * REFRESH_HZ  # a window that is not presented (no active output) draws about once a second
+QUERY_MAX = 40  # usn_core::songlist::QUERY_MAX
+QUIET_PCT = 10.0  # host busy outside a run (ADR-0018 non-scope figure)
+BUSY_RUN_PCT = 20.0  # host busy during a run, product and harness included
+QUIET_WINDOW_S = 10.0
+TYPED_MAX = 12  # characters typed per query
+LIST_WATCH_S = 60.0  # wait for an unprompted listing before the first rescan
+REPLY_TIMEOUT_S = 120.0
+
+
+def now_ms() -> int:
+    return time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1_000_000  # the event log's clock
+
+
+class App(Product):
+    """The product under control; remembers send and reply time of every command."""
+
+    def __init__(self, work: Path, display: str):
+        work.mkdir(parents=True, exist_ok=True)
+        self.log, self.err = work / "events.jsonl", work / "stderr.log"
+        self.banner: list[str] = []
+        args = [godot(), "--path", str(PROJECT)]
+        if display == "headless":
+            args.append("--headless")
+        else:
+            args += ["--resolution", "1920x1080"]
+        if display == "gamescope":
+            args = ["gamescope", "--backend", "headless", "-W", "1920", "-H", "1080", "-r", str(REFRESH_HZ),
+                    "--", *args, "--display-driver", "x11"]
+        args += ["--", "--usn-audio=null", "--usn-control", "--usn-skip-start",
+                 f"--usn-event-log={self.log}", f"--usn-config-dir={work / 'cfg'}"]
+        # Godot's own logs may name song files: keep them in the run directory
+        env = dict(os.environ, XDG_DATA_HOME=str(work / "data"), XDG_STATE_HOME=str(work / "state"))
+        with self.err.open("a") as err:
+            self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, env=env)
+        self.buf = b""
+        self.sent: tuple[int, int] = (0, 0)
+
+    def send(self, **cmd) -> dict:
+        t0 = now_ms()
+        try:
+            self.p.stdin.write((json.dumps(cmd) + "\n").encode())
+            self.p.stdin.flush()
+        except OSError as e:
+            raise Dead(str(e)) from None
+        deadline = time.monotonic() + REPLY_TIMEOUT_S
+        while True:
+            line, sep, rest = self.buf.partition(b"\n")
+            if sep:
+                self.buf = rest
+                if line.startswith(b"{"):
+                    self.sent = (t0, now_ms())
+                    return json.loads(line)
+                self.banner.append(line.decode(errors="replace"))
+                continue
+            if not select.select([self.p.stdout], [], [], max(0.0, deadline - time.monotonic()))[0]:
+                raise Dead("no reply")
+            chunk = os.read(self.p.stdout.fileno(), 1 << 16)
+            if not chunk:
+                raise Dead(f"process ended with {self.p.wait()}")
+            self.buf += chunk
+
+    def events(self) -> list[dict]:
+        text = self.log.read_text()
+        return [json.loads(x) for x in text[: text.rfind("\n") + 1].splitlines()]
+
+    def wait_event(self, state: str, after_ms: int, timeout_s: float = 600) -> dict:
+        deadline = time.monotonic() + timeout_s
+        while True:
+            for e in self.events():
+                if e["kind"] == "readiness" and e["state"] == state and e["t_ms"] >= after_ms:
+                    return e
+            if time.monotonic() > deadline:
+                raise Dead(f"no {state} event")
+            time.sleep(0.2)
+
+
+def presentations(events: list[dict], commands: list[dict]) -> list[dict]:
+    """Join every command to the `ui_presented` whose input time lies between its send and its
+    reply. Commands are serial, so a window holds the input time of its own command only; a missing
+    or second one (a real key press, a window that does not draw) fails the run. Times are
+    truncated to ms on both sides."""
+    shown = sorted((e for e in events if e["kind"] == "ui_presented"), key=lambda e: e["input_t_ms"])
+    inputs = [e["input_t_ms"] for e in shown]
+    out = []
+    for c in commands:
+        lo, hi = c["sent_ms"], c["reply_ms"]
+        i = next((k for k in range(bisect.bisect_left(inputs, lo), len(inputs)) if inputs[k] <= hi), None)
+        if i is None or (i + 1 < len(inputs) and inputs[i + 1] < hi):
+            raise ValueError(f"command {c['id']}: no unique presentation in [{lo}, {hi}] ms")
+        out.append({**c, "input_ms": inputs[i], "shown_ms": shown[i]["t_ms"]})
+    return out
+
+
+# ---------- libraries ----------
+
+
+def corpus_entries(root: Path) -> list[dict]:
+    """Title and artist of every song folder the reference scanner lists, read from its `.txt`
+    through the reference codec (raw header where the codec rejects the file)."""
+    out = []
+    for e in libindex.scan(root, False)["entries"]:
+        folder = root / e["path"]
+        txt = sorted(n for n in os.listdir(folder) if n.lower().endswith(".txt"))[0]
+        data = (folder / txt).read_bytes()
+        res = codec.parse(data)
+        meta = (res.model or {}).get("metadata") or {}
+        tags = libindex._header(data) if res.status == "fatal" else {}
+        out.append({"id": e["path"], "title": meta.get("title") or tags.get("TITLE") or "",
+                    "artist": meta.get("artist") or tags.get("ARTIST") or ""})
+    return out
+
+
+def library(a, run: Path) -> tuple[Path, list[dict]]:
+    if a.set == "corpus":
+        root = resolve("USN_CORPUS_DIR")
+        return root, corpus_entries(root)
+    root = run / f"lib-{a.set}"
+    shutil.rmtree(root, ignore_errors=True)
+    root.mkdir(parents=True)
+    return root, libscale.write_library(root, int(a.set), LIB_SEED)["songs"]
+
+
+def queries(entries: list[dict], per_class: int) -> list[dict]:
+    return libscale.make_queries({"songs": entries, "size": len(entries), "seed": LIB_SEED}, per_class)["queries"]
+
+
+# ---------- KPI-06 ----------
+
+
+def top_hits(app: App, query: str) -> tuple[dict, list[str]]:
+    app.ok(cmd="search", query=query)
+    s = app.state()["songs"]
+    while s["first"]:
+        app.ok(cmd="page", dir="up")
+        s = app.state()["songs"]
+    return s, [unicodedata.normalize("NFC", r["path"]) for r in s["rows"][:TOP]]
+
+
+def kpi06(a, run: Path, root: Path, entries: list[dict]) -> dict:
+    qs = queries(entries, a.per_class)
+    app = App(run / "kpi06", "headless")
+    records = []
+    try:
+        listed = app.open_songs(root)["total"]
+        for q in qs:
+            s, hits = top_hits(app, q["query"])
+            oracle = {unicodedata.normalize("NFC", x) for x in q["oracle"]}
+            records.append({
+                "id": q["id"], "class": q["class"], "query": q["query"], "oracle": sorted(oracle),
+                "top": hits, "total": s["total"], "pass": bool(oracle & set(hits)),
+                "cut": len(q["query"]) > QUERY_MAX, "sort": s["sort"],
+            })
+    finally:
+        exit_code = app.close()
+    with (run / "kpi06" / "queries.jsonl").open("w") as f:
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
+    classes = {}
+    for cls in libscale.CLASSES:
+        rs = [r for r in records if r["class"] == cls]
+        classes[cls] = {
+            "n": len(rs), "pass": sum(r["pass"] for r in rs),
+            "judged": cls in libscale.DETERMINISTIC,
+            "over_query_max": sum(r["cut"] for r in rs),
+            "missed": [r["id"] for r in rs if not r["pass"]][:20],
+        }
+    judged = [c for c in classes.values() if c["judged"]]
+    return {
+        "listed": listed, "entries": len(entries), "per_class": a.per_class, "seed": LIB_SEED,
+        "classes": classes, "exit_code": exit_code,
+        "green": all(c["n"] and c["pass"] == c["n"] for c in judged),
+    }
+
+
+# ---------- KPI-04 ----------
+
+
+def busy_pct(start: dict, end: dict, wall_s: float) -> float:
+    n = len(end) - 1
+    return (end["cpu"] - start["cpu"]) / os.sysconf("SC_CLK_TCK") / (n * wall_s) * 100
+
+
+def idle_window(seconds: float) -> float:
+    h0, t0 = rcsim.host_ticks(), time.monotonic()
+    time.sleep(seconds)
+    return busy_pct(h0, rcsim.host_ticks(), time.monotonic() - t0)
+
+
+def gpu_busy() -> dict:
+    out = {}
+    for p in sorted(Path("/sys/class/drm").glob("card[0-9]/device/gpu_busy_percent")):
+        with contextlib.suppress(OSError, ValueError):
+            out[p.parts[-3]] = int(p.read_text())
+    return out
+
+
+def wait_quiet(window_s: float, wait_s: float) -> tuple[float, float]:
+    """(host busy % of the last window, seconds waited); gives up after wait_s."""
+    t0 = time.monotonic()
+    while (pct := idle_window(window_s)) > QUIET_PCT and time.monotonic() - t0 < wait_s:
+        print(f"host busy {pct:.1f} %, waiting", file=sys.stderr, flush=True)
+        time.sleep(window_s)
+    return pct, time.monotonic() - t0
+
+
+class Session:
+    """Commands of one run with their kind, for the join with the event log."""
+
+    def __init__(self, app: App, seed: int):
+        self.app, self.rng, self.commands = app, random.Random(seed), []
+
+    def act(self, kind: str, **cmd) -> dict:
+        time.sleep(self.rng.uniform(0.03, 0.08))  # inputs arrive at any phase of a frame
+        self.app.ok(**cmd)
+        c = {"id": f"c{len(self.commands)}", "kind": kind,
+             "sent_ms": self.app.sent[0], "reply_ms": self.app.sent[1]}
+        self.commands.append(c)
+        return c
+
+
+def srch(s: Session, qs: list[dict], n: int) -> None:
+    """Type queries key by key and erase them again; every key is one sample."""
+    pool = [q["query"][:TYPED_MAX] for q in qs if q["deterministic"]]
+    s.rng.shuffle(pool)
+    count = 0
+    while count < n:
+        for q in pool:
+            for ch in q:
+                s.act("SRCH", cmd="search", op="type", char=ch)
+            for _ in q:
+                s.act("SRCH", cmd="search", op="erase")
+            count += 2 * len(q)
+            if count >= n:
+                break
+    assert s.app.state()["songs"]["query"] == ""
+
+
+def nav(s: Session, n: int) -> None:
+    moves = [("navigate", "down")] * 3 + [("navigate", "up"), ("page", "down"), ("page", "down"), ("page", "up")]
+    total = s.app.state()["songs"]["total"]
+    for _ in range(n):
+        focus = s.app.state()["songs"]["focus"]
+        cmd, d = s.rng.choice(moves)
+        # a move against the end of the list changes nothing visible: turn round
+        if focus == 0:
+            d = "down"
+        elif focus == total - 1:
+            d = "up"
+        s.act("NAV", cmd=cmd, dir=d)
+
+
+def new_song(staging: Path, n: int) -> tuple[Path, str]:
+    title = f"Qzx Listprobe {n:03d}"
+    e = {"id": f"ZZ{n:03d}", "artist": "Listprobe", "title": title, "genre": "Pop", "language": "English", "year": 2000}
+    d = staging / e["id"]
+    d.mkdir(parents=True)
+    (d / "song.txt").write_bytes(libscale._txt(e, LIB_SEED))
+    return d, title
+
+
+def listing(s: Session, root: Path, run: Path, n: int, watch_s: float) -> dict:
+    """KPI-04.LIST, requested-rescan path (diagnostic): the first file is watched without a command,
+    every later one gets a rescan as soon as it is there: file in place -> next `songs.ready`.
+    The automatic listing of the product (#447) is not timed here."""
+    staging = run / "staging"
+    shutil.rmtree(staging, ignore_errors=True)
+    samples, watched, added = [], None, []
+    stub = next(root.glob("*/song.wav")).read_bytes()
+    try:
+        for i in range(n):
+            d, title = new_song(staging, i)
+            (d / "song.wav").write_bytes(stub)
+            before = s.app.state()["songs"]["total"]
+            appeared = now_ms()
+            d.rename(root / d.name)
+            added.append(root / d.name)
+            if watched is None:
+                time.sleep(watch_s)
+                watched = {"seconds": watch_s, "listed_without_rescan": s.app.state()["songs"]["total"] > before}
+                appeared = None  # the watch window is not a sample
+                asked = now_ms()
+            else:
+                asked = appeared
+            s.app.ok(cmd="rescan")
+            ready = s.app.wait_event("songs.ready", asked)
+            s.app.ok(cmd="search", query=title)
+            st = s.app.state()["songs"]
+            assert d.name in [r["path"] for r in st["rows"]], f"the new song is not listed: {st}"
+            s.app.ok(cmd="search", query="")
+            if appeared is not None:
+                samples.append((f"f{i}", appeared, ready["t_ms"]))
+    finally:
+        for d in added:
+            shutil.rmtree(d, ignore_errors=True)
+    return {"watch": watched, "samples": samples}
+
+
+def response_log(size: int, shown: list[dict], imports: list[tuple], files: list[tuple]) -> str:
+    """`usn.response` input from the joined commands, import intervals and file samples."""
+    rows = []
+    for c in shown:
+        rows.append({"kind": "input", "t_ms": c["input_ms"], "size": size, "id": c["id"], "action": c["kind"]})
+        rows.append({"kind": "presentation", "t_ms": c["shown_ms"], "size": size, "id": c["id"]})
+    for i, start, end, songs in imports:
+        rows.append({"kind": "import_start", "t_ms": start, "size": size, "id": i})
+        rows.append({"kind": "import_end", "t_ms": end, "size": size, "id": i, "songs": songs, "success": True})
+    for i, start, end in files:
+        rows.append({"kind": "file_appeared", "t_ms": start, "size": size, "id": i})
+        rows.append({"kind": "entry_listed", "t_ms": end, "size": size, "id": i})
+    rows.sort(key=lambda r: r["t_ms"])  # stable: a start stays before its end at equal times
+    return "".join(json.dumps(r) + "\n" for r in rows)
+
+
+def pct(values: list[float], q: int) -> float | None:
+    return stats.percentile(values, q)[0] if values else None
+
+
+def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
+    work = run / f"kpi04-r{rep}"
+    shutil.rmtree(work, ignore_errors=True)  # a fresh configuration: the import is the initial one
+    work.mkdir(parents=True)
+    with rcsim.host_lock():  # no RC-SIM run of another job beside this one
+        before, waited = wait_quiet(a.quiet_window, a.wait_quiet)
+        gpu_before = gpu_busy()
+        h0, t0 = rcsim.host_ticks(), time.monotonic()
+        app = App(work, a.display)
+        try:
+            app.ok(cmd="folder", path=str(root))
+            for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}):
+                app.ok(**c)
+            start = app.wait_event("screen.songs", 0)["t_ms"]
+            end = app.wait_event("songs.ready", start)["t_ms"]
+            time.sleep(2.0)  # covers and the first frames of the list
+            st = app.state()
+            size = st["songs"]["total"]
+            f0, w0 = st["frames"], time.monotonic()
+            time.sleep(3.0)
+            fps = (app.state()["frames"] - f0) / (time.monotonic() - w0)
+            if a.display != "headless" and fps < MIN_FPS:
+                raise Dead(f"the window presents {fps:.1f} frames/s: no valid presentation timestamps")
+            s = Session(app, LIB_SEED + rep)
+            srch(s, qs, a.samples)
+            nav(s, a.samples)
+            files = listing(s, root, run, a.files, a.watch) if a.set != "corpus" and a.files else None
+            time.sleep(0.5)
+            shown = presentations(app.events(), s.commands)
+        finally:
+            exit_code = app.close()
+        wall = time.monotonic() - t0
+        during = busy_pct(h0, rcsim.host_ticks(), wall)
+        after = idle_window(a.quiet_window)
+    log = response_log(size, shown, [(f"imp{rep}", start, end, size)], files["samples"] if files else [])
+    (work / "response.jsonl").write_text(log)
+    report = response.compute(log)["sizes"][str(size)]
+    queued = {k: [c["shown_ms"] - c["sent_ms"] for c in shown if c["kind"] == k] for k in ("SRCH", "NAV")}
+    return {
+        "rep": rep, "size": size, "fps": round(fps, 1), "display": a.display,
+        "quiet": before <= QUIET_PCT and after <= QUIET_PCT and during <= BUSY_RUN_PCT,
+        "host_busy_pct": {"before": round(before, 1), "during_incl_product": round(during, 1),
+                          "after": round(after, 1), "waited_s": round(waited)},
+        "gpu_busy_pct": {"before": gpu_before, "after": gpu_busy()},
+        "response": report,
+        "max_ms": {k: max((c["shown_ms"] - c["input_ms"] for c in shown if c["kind"] == k), default=None)
+                   for k in ("SRCH", "NAV")},
+        "send_to_presented_ms": {k: {"median": statistics.median(v), "p95": pct(v, 95)} for k, v in queued.items() if v},
+        "list_watch": files["watch"] if files else None,
+        "renderer": [x for x in app.banner if "Using Device" in x or x.startswith("Godot Engine")],
+        "exit_code": exit_code,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--set", required=True, help="DS-LIB-SCALE size or 'corpus'")
+    ap.add_argument("--phase", choices=("kpi06", "kpi04"), required=True)
+    ap.add_argument("--per-class", type=int, default=100, help="DS-Q queries per class")
+    ap.add_argument("--reps", type=int, default=3)
+    ap.add_argument("--samples", type=int, default=300, help="SRCH and NAV inputs per run")
+    ap.add_argument("--files", type=int, default=11, help="files added per run (the first one is watched)")
+    ap.add_argument("--watch", type=float, default=LIST_WATCH_S)
+    ap.add_argument("--wait-quiet", type=float, default=1800, help="longest wait for a quiet host per run, s")
+    ap.add_argument("--quiet-window", type=float, default=QUIET_WINDOW_S)
+    ap.add_argument("--display", choices=("window", "gamescope", "headless"), default="window",
+                    help="kpi04: desktop window, nested headless Gamescope 1080p60, or no drawing (harness test only)")
+    a = ap.parse_args(argv)
+    run = resolve("USN_WORK_DIR") / "runs" / a.run_id
+    run.mkdir(parents=True, exist_ok=True)
+    os.environ["USN_WORK_DIR"] = str(run)  # the reference scanner's index stays with the run
+    root, entries = library(a, run)
+    commit = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"],
+                            capture_output=True, text=True).stdout.strip()
+    out = {"schema": "usn.measure-search/0", "set": a.set, "phase": a.phase, "commit": commit,
+           "date": time.strftime("%Y-%m-%d")}
+    if a.phase == "kpi06":
+        out["kpi06"] = kpi06(a, run, root, entries)
+    else:
+        qs = queries(entries, a.per_class)
+        out["runs"] = []
+        logs = []
+        for rep in range(1, a.reps + 1):
+            out["runs"].append(kpi04_run(a, run, root, qs, rep))
+            logs.append((run / f"kpi04-r{rep}" / "response.jsonl").read_text())
+            print(json.dumps(out["runs"][-1]), file=sys.stderr, flush=True)
+        out["pooled"] = pooled(logs)
+    if a.set != "corpus":
+        shutil.rmtree(root, ignore_errors=True)
+    (run / f"summary-{a.phase}.json").write_text(json.dumps(out, indent=1) + "\n")
+    print(json.dumps(out, indent=1))
+    return 0
+
+
+def pooled(logs: list[str]) -> dict:
+    """One `usn.response` report over all runs: ids made unique, clocks shifted one after another."""
+    rows, offset = [], 0
+    for n, text in enumerate(logs):
+        part = [json.loads(x) for x in text.splitlines()]
+        base = part[0]["t_ms"]
+        for r in part:
+            r["t_ms"] += offset - base
+            r["id"] = f"r{n}.{r['id']}"
+        rows += part
+        offset = rows[-1]["t_ms"] + 1
+    return response.compute("".join(json.dumps(r) + "\n" for r in rows))["sizes"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

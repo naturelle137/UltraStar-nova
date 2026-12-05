@@ -1,0 +1,1303 @@
+{
+ "kpi06/5000": {
+  "run_id": "job7769-l5000",
+  "schema": "usn.measure-search/0",
+  "set": "5000",
+  "phase": "kpi06",
+  "commit": "963c554",
+  "date": "2026-12-05",
+  "kpi06": {
+   "listed": 5000,
+   "entries": 5000,
+   "per_class": 100,
+   "seed": 7,
+   "classes": {
+    "exact-title": {
+     "n": 100,
+     "pass": 100,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "exact-artist": {
+     "n": 100,
+     "pass": 100,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "prefix": {
+     "n": 100,
+     "pass": 100,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "fold": {
+     "n": 100,
+     "pass": 100,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "multi-word": {
+     "n": 100,
+     "pass": 100,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "fuzzy": {
+     "n": 100,
+     "pass": 100,
+     "judged": false,
+     "over_query_max": 0,
+     "missed": []
+    }
+   },
+   "exit_code": 0,
+   "green": true
+  }
+ },
+ "kpi06/5000-per-class-20": {
+  "run_id": "job7769-l5000-c20",
+  "schema": "usn.measure-search/0",
+  "set": "5000",
+  "phase": "kpi06",
+  "commit": "963c554",
+  "date": "2026-12-05",
+  "kpi06": {
+   "listed": 5000,
+   "entries": 5000,
+   "per_class": 20,
+   "seed": 7,
+   "classes": {
+    "exact-title": {
+     "n": 20,
+     "pass": 20,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "exact-artist": {
+     "n": 20,
+     "pass": 20,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "prefix": {
+     "n": 20,
+     "pass": 20,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "fold": {
+     "n": 20,
+     "pass": 20,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "multi-word": {
+     "n": 20,
+     "pass": 20,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "fuzzy": {
+     "n": 20,
+     "pass": 20,
+     "judged": false,
+     "over_query_max": 0,
+     "missed": []
+    }
+   },
+   "exit_code": 0,
+   "green": true
+  }
+ },
+ "kpi06/corpus": {
+  "run_id": "job7769-corpus",
+  "schema": "usn.measure-search/0",
+  "set": "corpus",
+  "phase": "kpi06",
+  "commit": "963c554",
+  "date": "2026-12-05",
+  "kpi06": {
+   "listed": 525,
+   "entries": 525,
+   "per_class": 1000,
+   "seed": 7,
+   "classes": {
+    "exact-title": {
+     "n": 525,
+     "pass": 525,
+     "judged": true,
+     "over_query_max": 12,
+     "missed": []
+    },
+    "exact-artist": {
+     "n": 525,
+     "pass": 525,
+     "judged": true,
+     "over_query_max": 2,
+     "missed": []
+    },
+    "prefix": {
+     "n": 522,
+     "pass": 522,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "fold": {
+     "n": 15,
+     "pass": 15,
+     "judged": true,
+     "over_query_max": 1,
+     "missed": []
+    },
+    "multi-word": {
+     "n": 420,
+     "pass": 420,
+     "judged": true,
+     "over_query_max": 0,
+     "missed": []
+    },
+    "fuzzy": {
+     "n": 524,
+     "pass": 511,
+     "judged": false,
+     "over_query_max": 14,
+     "missed": [
+      "Q2015",
+      "Q2062",
+      "Q2091",
+      "Q2133",
+      "Q2147",
+      "Q2177",
+      "Q2320",
+      "Q2355",
+      "Q2384",
+      "Q2491",
+      "Q2504",
+      "Q2519",
+      "Q2529"
+     ]
+    }
+   },
+   "exit_code": 0,
+   "green": true
+  }
+ },
+ "kpi04/500": {
+  "run_id": "job7568-k04-500",
+  "schema": "usn.measure-search/0",
+  "set": "500",
+  "phase": "kpi04",
+  "commit": "cae3ccc",
+  "date": "2026-12-05",
+  "runs": [
+   {
+    "rep": 1,
+    "size": 500,
+    "fps": 60.0,
+    "display": "gamescope",
+    "quiet": true,
+    "host_busy_pct": {
+     "before": 0.4,
+     "during_incl_product": 1.6,
+     "after": 0.5,
+     "waited_s": 10
+    },
+    "gpu_busy_pct": {
+     "before": {
+      "card2": 0
+     },
+     "after": {
+      "card2": 0
+     }
+    },
+    "response": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.016,
+        "songs": 500,
+        "songs_per_min": 1875000.0,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 10,
+      "p90": 0.034,
+      "unit": "s",
+      "percentile_is_max": true,
+      "F": "n/a",
+      "Q": "pass"
+     },
+     "SRCH": {
+      "n": 322,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "NAV": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.SRCH": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     }
+    },
+    "max_ms": {
+     "SRCH": 17,
+     "NAV": 17
+    },
+    "send_to_presented_ms": {
+     "SRCH": {
+      "median": 25.0,
+      "p95": 32
+     },
+     "NAV": {
+      "median": 25.0,
+      "p95": 32
+     }
+    },
+    "list_watch": {
+     "seconds": 60.0,
+     "listed_without_rescan": false
+    },
+    "renderer": [
+     "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+     "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+    ],
+    "exit_code": 0
+   },
+   {
+    "rep": 2,
+    "size": 500,
+    "fps": 60.0,
+    "display": "gamescope",
+    "quiet": true,
+    "host_busy_pct": {
+     "before": 0.4,
+     "during_incl_product": 1.4,
+     "after": 0.4,
+     "waited_s": 10
+    },
+    "gpu_busy_pct": {
+     "before": {
+      "card2": 0
+     },
+     "after": {
+      "card2": 0
+     }
+    },
+    "response": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.017,
+        "songs": 500,
+        "songs_per_min": 1764705.8823529412,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 10,
+      "p90": 0.034,
+      "unit": "s",
+      "percentile_is_max": true,
+      "F": "n/a",
+      "Q": "pass"
+     },
+     "SRCH": {
+      "n": 318,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "NAV": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.SRCH": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     }
+    },
+    "max_ms": {
+     "SRCH": 17,
+     "NAV": 17
+    },
+    "send_to_presented_ms": {
+     "SRCH": {
+      "median": 25.0,
+      "p95": 32
+     },
+     "NAV": {
+      "median": 25.0,
+      "p95": 33
+     }
+    },
+    "list_watch": {
+     "seconds": 60.0,
+     "listed_without_rescan": false
+    },
+    "renderer": [
+     "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+     "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+    ],
+    "exit_code": 0
+   },
+   {
+    "rep": 3,
+    "size": 500,
+    "fps": 60.0,
+    "display": "gamescope",
+    "quiet": true,
+    "host_busy_pct": {
+     "before": 0.4,
+     "during_incl_product": 1.4,
+     "after": 0.4,
+     "waited_s": 10
+    },
+    "gpu_busy_pct": {
+     "before": {
+      "card2": 0
+     },
+     "after": {
+      "card2": 0
+     }
+    },
+    "response": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.017,
+        "songs": 500,
+        "songs_per_min": 1764705.8823529412,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 10,
+      "p90": 0.034,
+      "unit": "s",
+      "percentile_is_max": true,
+      "F": "n/a",
+      "Q": "pass"
+     },
+     "SRCH": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "NAV": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.SRCH": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     }
+    },
+    "max_ms": {
+     "SRCH": 17,
+     "NAV": 17
+    },
+    "send_to_presented_ms": {
+     "SRCH": {
+      "median": 26.0,
+      "p95": 33
+     },
+     "NAV": {
+      "median": 25.0,
+      "p95": 32
+     }
+    },
+    "list_watch": {
+     "seconds": 60.0,
+     "listed_without_rescan": false
+    },
+    "renderer": [
+     "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+     "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+    ],
+    "exit_code": 0
+   }
+  ],
+  "pooled": {
+   "500": {
+    "IMP": {
+     "runs": [
+      {
+       "duration_s": 0.016,
+       "songs": 500,
+       "songs_per_min": 1875000.0,
+       "success": true
+      },
+      {
+       "duration_s": 0.017,
+       "songs": 500,
+       "songs_per_min": 1764705.8823529412,
+       "success": true
+      },
+      {
+       "duration_s": 0.017,
+       "songs": 500,
+       "songs_per_min": 1764705.8823529412,
+       "success": true
+      }
+     ],
+     "F": "n/a",
+     "Q": "unresolved"
+    },
+    "LIST": {
+     "n": 30,
+     "p90": 0.034,
+     "unit": "s",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "pass"
+    },
+    "SRCH": {
+     "n": 940,
+     "p95": 17.0,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "n/a"
+    },
+    "NAV": {
+     "n": 900,
+     "p95": 17.0,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "n/a"
+    },
+    "BG.SRCH": {
+     "n": 0,
+     "p95": null,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "n/a"
+    },
+    "BG.NAV": {
+     "n": 0,
+     "p95": null,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "n/a"
+    }
+   }
+  }
+ },
+ "kpi04/5000": {
+  "run_id": "job7568-k04-5000",
+  "schema": "usn.measure-search/0",
+  "set": "5000",
+  "phase": "kpi04",
+  "commit": "cae3ccc",
+  "date": "2026-12-05",
+  "runs": [
+   {
+    "rep": 1,
+    "size": 5000,
+    "fps": 60.0,
+    "display": "gamescope",
+    "quiet": true,
+    "host_busy_pct": {
+     "before": 0.9,
+     "during_incl_product": 1.6,
+     "after": 0.4,
+     "waited_s": 10
+    },
+    "gpu_busy_pct": {
+     "before": {
+      "card2": 0
+     },
+     "after": {
+      "card2": 0
+     }
+    },
+    "response": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.154,
+        "songs": 5000,
+        "songs_per_min": 1948051.948051948,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 10,
+      "p90": 0.156,
+      "unit": "s",
+      "percentile_is_max": true,
+      "F": "n/a",
+      "Q": "pass"
+     },
+     "SRCH": {
+      "n": 316,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     },
+     "NAV": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     },
+     "BG.SRCH": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "insufficient",
+      "Q": "insufficient"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "insufficient",
+      "Q": "insufficient"
+     }
+    },
+    "max_ms": {
+     "SRCH": 46,
+     "NAV": 17
+    },
+    "send_to_presented_ms": {
+     "SRCH": {
+      "median": 25.0,
+      "p95": 33
+     },
+     "NAV": {
+      "median": 25.0,
+      "p95": 32
+     }
+    },
+    "list_watch": {
+     "seconds": 60.0,
+     "listed_without_rescan": false
+    },
+    "renderer": [
+     "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+     "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+    ],
+    "exit_code": 0
+   },
+   {
+    "rep": 2,
+    "size": 5000,
+    "fps": 60.0,
+    "display": "gamescope",
+    "quiet": true,
+    "host_busy_pct": {
+     "before": 0.6,
+     "during_incl_product": 1.5,
+     "after": 0.6,
+     "waited_s": 10
+    },
+    "gpu_busy_pct": {
+     "before": {
+      "card2": 0
+     },
+     "after": {
+      "card2": 0
+     }
+    },
+    "response": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.137,
+        "songs": 5000,
+        "songs_per_min": 2189781.02189781,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 10,
+      "p90": 0.123,
+      "unit": "s",
+      "percentile_is_max": true,
+      "F": "n/a",
+      "Q": "pass"
+     },
+     "SRCH": {
+      "n": 304,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     },
+     "NAV": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     },
+     "BG.SRCH": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "insufficient",
+      "Q": "insufficient"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "insufficient",
+      "Q": "insufficient"
+     }
+    },
+    "max_ms": {
+     "SRCH": 42,
+     "NAV": 17
+    },
+    "send_to_presented_ms": {
+     "SRCH": {
+      "median": 25.0,
+      "p95": 32
+     },
+     "NAV": {
+      "median": 24.5,
+      "p95": 32
+     }
+    },
+    "list_watch": {
+     "seconds": 60.0,
+     "listed_without_rescan": false
+    },
+    "renderer": [
+     "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+     "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+    ],
+    "exit_code": 0
+   },
+   {
+    "rep": 3,
+    "size": 5000,
+    "fps": 60.0,
+    "display": "gamescope",
+    "quiet": true,
+    "host_busy_pct": {
+     "before": 0.5,
+     "during_incl_product": 1.5,
+     "after": 0.4,
+     "waited_s": 10
+    },
+    "gpu_busy_pct": {
+     "before": {
+      "card2": 0
+     },
+     "after": {
+      "card2": 0
+     }
+    },
+    "response": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.137,
+        "songs": 5000,
+        "songs_per_min": 2189781.02189781,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 10,
+      "p90": 0.123,
+      "unit": "s",
+      "percentile_is_max": true,
+      "F": "n/a",
+      "Q": "pass"
+     },
+     "SRCH": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     },
+     "NAV": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     },
+     "BG.SRCH": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "insufficient",
+      "Q": "insufficient"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "insufficient",
+      "Q": "insufficient"
+     }
+    },
+    "max_ms": {
+     "SRCH": 44,
+     "NAV": 17
+    },
+    "send_to_presented_ms": {
+     "SRCH": {
+      "median": 25.0,
+      "p95": 33
+     },
+     "NAV": {
+      "median": 25.0,
+      "p95": 32
+     }
+    },
+    "list_watch": {
+     "seconds": 60.0,
+     "listed_without_rescan": false
+    },
+    "renderer": [
+     "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+     "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+    ],
+    "exit_code": 0
+   }
+  ],
+  "pooled": {
+   "5000": {
+    "IMP": {
+     "runs": [
+      {
+       "duration_s": 0.154,
+       "songs": 5000,
+       "songs_per_min": 1948051.948051948,
+       "success": true
+      },
+      {
+       "duration_s": 0.137,
+       "songs": 5000,
+       "songs_per_min": 2189781.02189781,
+       "success": true
+      },
+      {
+       "duration_s": 0.137,
+       "songs": 5000,
+       "songs_per_min": 2189781.02189781,
+       "success": true
+      }
+     ],
+     "F": "n/a",
+     "Q": "unresolved"
+    },
+    "LIST": {
+     "n": 30,
+     "p90": 0.123,
+     "unit": "s",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "pass"
+    },
+    "SRCH": {
+     "n": 920,
+     "p95": 17.0,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "pass",
+     "Q": "pass"
+    },
+    "NAV": {
+     "n": 900,
+     "p95": 17.0,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "pass",
+     "Q": "pass"
+    },
+    "BG.SRCH": {
+     "n": 0,
+     "p95": null,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "insufficient",
+     "Q": "insufficient"
+    },
+    "BG.NAV": {
+     "n": 0,
+     "p95": null,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "insufficient",
+     "Q": "insufficient"
+    }
+   }
+  }
+ },
+ "kpi04/corpus": {
+  "run_id": "job7568-k04-corpus",
+  "schema": "usn.measure-search/0",
+  "set": "corpus",
+  "phase": "kpi04",
+  "commit": "cae3ccc",
+  "date": "2026-12-05",
+  "runs": [
+   {
+    "rep": 1,
+    "size": 525,
+    "fps": 60.0,
+    "display": "gamescope",
+    "quiet": true,
+    "host_busy_pct": {
+     "before": 0.5,
+     "during_incl_product": 1.6,
+     "after": 0.5,
+     "waited_s": 10
+    },
+    "gpu_busy_pct": {
+     "before": {
+      "card2": 0
+     },
+     "after": {
+      "card2": 0
+     }
+    },
+    "response": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.134,
+        "songs": 525,
+        "songs_per_min": 235074.62686567163,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 0,
+      "p90": null,
+      "unit": "s",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "insufficient"
+     },
+     "SRCH": {
+      "n": 320,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "NAV": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.SRCH": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     }
+    },
+    "max_ms": {
+     "SRCH": 19,
+     "NAV": 17
+    },
+    "send_to_presented_ms": {
+     "SRCH": {
+      "median": 25.0,
+      "p95": 32
+     },
+     "NAV": {
+      "median": 25.0,
+      "p95": 32
+     }
+    },
+    "list_watch": null,
+    "renderer": [
+     "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+     "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+    ],
+    "exit_code": 0
+   },
+   {
+    "rep": 2,
+    "size": 525,
+    "fps": 60.0,
+    "display": "gamescope",
+    "quiet": true,
+    "host_busy_pct": {
+     "before": 0.4,
+     "during_incl_product": 1.9,
+     "after": 0.4,
+     "waited_s": 10
+    },
+    "gpu_busy_pct": {
+     "before": {
+      "card2": 0
+     },
+     "after": {
+      "card2": 0
+     }
+    },
+    "response": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.133,
+        "songs": 525,
+        "songs_per_min": 236842.1052631579,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 0,
+      "p90": null,
+      "unit": "s",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "insufficient"
+     },
+     "SRCH": {
+      "n": 306,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "NAV": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.SRCH": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     }
+    },
+    "max_ms": {
+     "SRCH": 21,
+     "NAV": 17
+    },
+    "send_to_presented_ms": {
+     "SRCH": {
+      "median": 24.0,
+      "p95": 32
+     },
+     "NAV": {
+      "median": 24.0,
+      "p95": 32
+     }
+    },
+    "list_watch": null,
+    "renderer": [
+     "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+     "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+    ],
+    "exit_code": 0
+   },
+   {
+    "rep": 3,
+    "size": 525,
+    "fps": 60.0,
+    "display": "gamescope",
+    "quiet": true,
+    "host_busy_pct": {
+     "before": 0.4,
+     "during_incl_product": 1.5,
+     "after": 0.4,
+     "waited_s": 10
+    },
+    "gpu_busy_pct": {
+     "before": {
+      "card2": 0
+     },
+     "after": {
+      "card2": 0
+     }
+    },
+    "response": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.134,
+        "songs": 525,
+        "songs_per_min": 235074.62686567163,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 0,
+      "p90": null,
+      "unit": "s",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "insufficient"
+     },
+     "SRCH": {
+      "n": 320,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "NAV": {
+      "n": 300,
+      "p95": 17.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.SRCH": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     }
+    },
+    "max_ms": {
+     "SRCH": 17,
+     "NAV": 17
+    },
+    "send_to_presented_ms": {
+     "SRCH": {
+      "median": 26.0,
+      "p95": 33
+     },
+     "NAV": {
+      "median": 24.5,
+      "p95": 32
+     }
+    },
+    "list_watch": null,
+    "renderer": [
+     "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+     "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+    ],
+    "exit_code": 0
+   }
+  ],
+  "pooled": {
+   "525": {
+    "IMP": {
+     "runs": [
+      {
+       "duration_s": 0.134,
+       "songs": 525,
+       "songs_per_min": 235074.62686567163,
+       "success": true
+      },
+      {
+       "duration_s": 0.133,
+       "songs": 525,
+       "songs_per_min": 236842.1052631579,
+       "success": true
+      },
+      {
+       "duration_s": 0.134,
+       "songs": 525,
+       "songs_per_min": 235074.62686567163,
+       "success": true
+      }
+     ],
+     "F": "n/a",
+     "Q": "unresolved"
+    },
+    "LIST": {
+     "n": 0,
+     "p90": null,
+     "unit": "s",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "insufficient"
+    },
+    "SRCH": {
+     "n": 946,
+     "p95": 17.0,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "n/a"
+    },
+    "NAV": {
+     "n": 900,
+     "p95": 17.0,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "n/a"
+    },
+    "BG.SRCH": {
+     "n": 0,
+     "p95": null,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "n/a"
+    },
+    "BG.NAV": {
+     "n": 0,
+     "p95": null,
+     "unit": "ms",
+     "percentile_is_max": false,
+     "F": "n/a",
+     "Q": "n/a"
+    }
+   }
+  }
+ }
+}
