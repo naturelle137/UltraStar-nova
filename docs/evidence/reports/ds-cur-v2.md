@@ -2,7 +2,7 @@
 id: ds-cur-v2
 evidence: ML-E2 (frozen curated subset and split, residual-bias note)
 traces: DS-CUR, DS-DEV, DS-HO, KPI-G16, KPI-G40, SP-C3, ADR-0012, ADR-0017, R-07, ML-R3
-date: 2026-12-03
+date: 2026-12-05
 ---
 
 # DS-CUR `cur/v2` and `split/v2`
@@ -75,19 +75,19 @@ The `residual_bias_note_template` frozen in `cur-v2` wrongly says that no audio-
 | Rule | new runs use the latest split only (`usn-eval` refuses an older one). Training excludes the DS-HO of every frozen split (SP-C5) |
 | `gate-c/v1` overlap (30 songs) | 22 DS-DEV, 7 DS-HO, 1 outside DS-CUR. Work on gate-list songs must not tune anything on those 7 (KPI-G40) |
 
-## 6. Re-evidence of ML-C23 after the split change (ML-R3)
+## 6. Re-evidence of ML-C23 on the current split and KPI versions (ML-R3)
 
-Machine-readable report: [harness-self-consistency-v2.json](harness-self-consistency-v2.json) (KPI-G42 stamps; methods, procedure and checks as in [harness-self-consistency-v1](harness-self-consistency-v1.md) §3..§5). Seeds 20261203; host `ffmpeg` decodes `SP-K1` excerpts to memory. Runs under `$USN_WORK_DIR/runs/`: `job7379b-selfcheck-v2-sp-k1`..`-sp-k4`, `job7379b-roundtrip-v2`.
+Machine-readable report: [harness-self-consistency-v2.json](harness-self-consistency-v2.json) (KPI-G42 stamps: metrics.md 0.11; SP-K1 v2, SP-K2 v3, SP-K3 v3, SP-K4 v2; `split/v2`; commit `1780631`; RC-DEV; methods, procedure and checks as in [harness-self-consistency-v1](harness-self-consistency-v1.md) §3..§5). Run 2026-12-05 (WP-M1-61), needed because SP-K2/SP-K3 note matching changed after the split change (#425). Seeds 20261203; host `ffmpeg` decodes `SP-K1` excerpts to memory. Runs under `$USN_WORK_DIR/runs/`: `job7724-selfcheck-v2-sp-k1`..`-sp-k4`, `job7724-roundtrip-v2`.
 
 | Element | Result on `split/v2` DS-DEV |
 |---|---|
-| Round trip `.txt` → annotation → `.txt` (model equal, text stable, re-parse equal) | 279 / 279 each; 283 voices, 116,240 notes derived without a fatal error (mp3 147, flac 129, m4a 3) |
+| Round trip `.txt` → annotation → `.txt` (model equal, text stable, re-parse equal) | 279 / 279 each |
 | Metric sanity `SP-K1` (a), `SP-K2`, `SP-K3`, `SP-K4` | 279 / 279 each (Wilson 95 % CI 0.986..1.000) |
 | Known-answer tests; split frozen, hashed and re-derived; ledger | `scripts/check.sh` (`test_split_v2.py`, `test_evidence_baseline.py`) |
 | Residual-bias note | §4 |
 | Curated subset, frozen dev/held-out split (ADR-0012) | §1 |
 
-Proposal (GOV-V1): ML-C23 stays at L2 on `cur/v2` and `split/v2`.
+ML-C23 is at L2 on `cur/v2` and `split/v2`.
 
 ## 7. Recompute (GOV-RV2)
 

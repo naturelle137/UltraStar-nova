@@ -2,7 +2,7 @@
 id: maturity-levels
 title: Maturity levels – capability ladder, capability inventory, dependencies, product milestones, feasibility proofs, alternative paths
 status: approved
-version: 0.12
+version: 0.13
 date: 2026-12-05
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, ADR-0002, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015]
 traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53]
@@ -118,7 +118,7 @@ The sketch is no longer normative; it is read through this table [DECISION ADR-0
 |---|---|---|---|---|---|---|
 | ML-C1 | Playback and synchronous presentation | F1 | In: audio playback; lyrics + note display synchronous to audio over the whole song; live pitch-feedback display. Classic background video optional [PROPOSAL]. Not: video as karaoke source (ML-C10). | TL-P1, TL-P2 | FLD-21, BZ-14, BZ-20 | L1 ([report](../evidence/reports/wp-m1-54-playback.md), [skeleton](../evidence/reports/walking-skeleton-l1.md)) |
 | ML-C2 | Microphone input and live pitch detection | F1×F4 | In: capture of one microphone; real-time pitch/onset of sung input. Not up to ML-P2: simultaneous multi-singer (ADR-0015; first regular release, levels OQ-27). | TL-P1, TL-P5 | FLD-17, FLD-67, FLD-92/93, ANA-29 | L1 ([report](../evidence/reports/wp-m1-56-live-pitch.md), [skeleton](../evidence/reports/walking-skeleton-l1.md)) |
-| ML-C3 | Scoring | F1 | In: pitch + timing scoring against song data; points; reproducibility. Scope auto adds confidence-flagged or reduced data (§2.4). Not: new scoring methods (TL-05, HKS-32). | TL-P1, TL-P2 | FLD-17, FLD-26, FLD-98, BZ-16, BZ-18, ANA-28/29 | L1:classic ([report](../evidence/reports/walking-skeleton-l1.md), [skeleton](../evidence/reports/walking-skeleton-l1.md)) |
+| ML-C3 | Scoring | F1 | In: pitch + timing scoring against song data; points; reproducibility. Scope auto adds confidence-flagged or reduced data (§2.4). Not: new scoring methods (TL-05, HKS-32). | TL-P1, TL-P2 | FLD-17, FLD-26, FLD-98, BZ-16, BZ-18, ANA-28/29 | L1:classic ([rules](../evidence/reports/scoring-rules-v0-kpi10.md), [skeleton](../evidence/reports/walking-skeleton-l1.md)) |
 | ML-C4 | Game flow, results, highscores | F1 | In: select → sing → result; highscores/personal bests; pause/abort; spontaneous flow. Not: new game modes (TL-05); online/social functions (ANA-117). | TL-P1 | FLD-18, FLD-22, VIS-20 | L0 |
 | ML-C5 | Classic song support | F2×F1 | In: parse/validate classic UltraStar .txt + audio (cover/video optional media); flag unsupported variants; play. Duets detected, played as one selected voice (ADR-0015). Not: on-disk native format (OQ-14). | TL-P1, TL-P3 | CEO-05, VIS-36, ANA-37, ANA-83, SP-F1 | L1 ([report](../evidence/reports/wp-m1-54-playback.md), [skeleton](../evidence/reports/walking-skeleton-l1.md)) |
 | ML-C6 | Library import and persistence | F2 | In: song-folder scan of classic songs and plain audio files (MP3/WAV/FLAC); metadata; persistence; rescan/change detection. | TL-P3 | FLD-31/32, BZ-09, ANA-18 | L0 |
@@ -137,7 +137,7 @@ The sketch is no longer normative; it is read through this table [DECISION ADR-0
 | ML-C19 | NUC simulation profile and resource fit | F4 (enabler) | In: profile per ADR-0009 (cores, RAM, clock, iGPU, no dGPU); automated measurement jobs; whole-product resource fit (TL-K8). | TL-P5, TL-P6 | ADR-0009, SYS-15, ADR-0018 | L2 ([report](../evidence/reports/rc-sim-v0.1-reproducibility.md), [ADR-0018](../decisions/0018-nuc-simulation-profile-v0-1.md)) |
 | ML-C20 | Local inference runtime | F4×F3 | In: local execution of admitted F3 models; CPU baseline; optional vendor-independent acceleration. | TL-P5, TL-P4 | FLD-64, SYS-18..20, SP-I3 | L0 |
 | ML-C21 | Packaging and portability | F4 | In: installable build for Bazzite; OS-specific code encapsulated; runs on a non-Bazzite Linux. Not: Windows and later platforms (no level here). | TL-P5 | SYS-25..27, FLD-62, FLD-69, CEO-61 | L1 ([report](../evidence/reports/wp-m1-52-integration.md), [skeleton](../evidence/reports/walking-skeleton-l1.md)) |
-| ML-C22 | UI languages and i18n | cross | In: externalised strings; locale-aware formatting; de (MVP); en (first regular release). Song lyrics are content, not UI. | TL-P1 (all UI) | CEO-20, ADR-0002 | L1 ([report](../evidence/reports/walking-skeleton-l1.md), [skeleton](../evidence/reports/walking-skeleton-l1.md)) |
+| ML-C22 | UI languages and i18n | cross | In: externalised strings; locale-aware formatting; de (MVP); en (first regular release). Song lyrics are content, not UI. | TL-P1 (all UI) | CEO-20, ADR-0002 | L1 ([skeleton](../evidence/reports/walking-skeleton-l1.md)) |
 | ML-C23 | Evaluation harness and corpus ground truth | cross (enabler) | In: SP-P1 (reference annotations, curated subset, dev/held-out split, metric suite, aggregated reports). Not: recorded vocal performances; these are their own prerequisites of ML-C3 L2 and ML-C15 L2 (ML-D07, ML-D16). | TL-P6 | ADR-0012, SP-P1, SP-C1..C10 | L2 ([report](../evidence/reports/ds-cur-v2.md)) |
 
 ## 5. Capability level profiles
@@ -305,7 +305,7 @@ Work in all tracks may start at any time (ML-R2). Credits depend across tracks o
 |---|---|---|---|---|---|
 | ML-P1 | Classic play loop on dev PC | product, internal | TL-M1 (part) | none (internal) | not reached |
 | ML-P2 | Classic play on the reference platform | product, release | TL-M1 (part), TL-M4 (classic part) | MVP candidate (ML-V1) | not reached |
-| ML-T1 | Evidence baseline | technology | TL-M2 (part), SP-M1 | none | not reached |
+| ML-T1 | Evidence baseline | technology | TL-M2 (part), SP-M1 | none | reached ([exit report](../evidence/reports/exit-M1.md)) |
 | ML-T2 | Offline feasibility proven | technology | TL-M2 (part), SP-M2 | none | not reached |
 | ML-P3 | Auto-prepared offline play on dev PC | product, internal | TL-M3, SP-M3 | none (internal) | not reached |
 | ML-P4 | Auto-prepared play on the reference platform | product, release | TL-M3 (budget part), TL-M4, SP-M4 | first-regular-release candidate (ML-V2) | not reached |
