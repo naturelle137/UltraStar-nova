@@ -1,10 +1,10 @@
 {
  "kpi06/5000": {
-  "run_id": "job7568-l5000",
+  "run_id": "job7769-l5000",
   "schema": "usn.measure-search/0",
   "set": "5000",
   "phase": "kpi06",
-  "commit": "cae3ccc",
+  "commit": "963c554",
   "date": "2026-12-05",
   "kpi06": {
    "listed": 5000,
@@ -28,24 +28,10 @@
     },
     "prefix": {
      "n": 100,
-     "pass": 87,
+     "pass": 100,
      "judged": true,
      "over_query_max": 0,
-     "missed": [
-      "Q0206",
-      "Q0214",
-      "Q0215",
-      "Q0222",
-      "Q0225",
-      "Q0233",
-      "Q0236",
-      "Q0240",
-      "Q0257",
-      "Q0261",
-      "Q0273",
-      "Q0274",
-      "Q0285"
-     ]
+     "missed": []
     },
     "fold": {
      "n": 100,
@@ -70,15 +56,15 @@
     }
    },
    "exit_code": 0,
-   "green": false
+   "green": true
   }
  },
  "kpi06/5000-per-class-20": {
-  "run_id": "job7568-l5000-c20",
+  "run_id": "job7769-l5000-c20",
   "schema": "usn.measure-search/0",
   "set": "5000",
   "phase": "kpi06",
-  "commit": "cae3ccc",
+  "commit": "963c554",
   "date": "2026-12-05",
   "kpi06": {
    "listed": 5000,
@@ -102,14 +88,10 @@
     },
     "prefix": {
      "n": 20,
-     "pass": 17,
+     "pass": 20,
      "judged": true,
      "over_query_max": 0,
-     "missed": [
-      "Q0052",
-      "Q0058",
-      "Q0059"
-     ]
+     "missed": []
     },
     "fold": {
      "n": 20,
@@ -134,15 +116,15 @@
     }
    },
    "exit_code": 0,
-   "green": false
+   "green": true
   }
  },
  "kpi06/corpus": {
-  "run_id": "job7568-corpus",
+  "run_id": "job7769-corpus",
   "schema": "usn.measure-search/0",
   "set": "corpus",
   "phase": "kpi06",
-  "commit": "cae3ccc",
+  "commit": "963c554",
   "date": "2026-12-05",
   "kpi06": {
    "listed": 525,

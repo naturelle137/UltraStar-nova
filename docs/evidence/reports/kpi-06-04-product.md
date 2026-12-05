@@ -14,12 +14,12 @@ Counts and query ids only; no title, artist, lyric or path. Corpus queries and p
 
 | Quantity | Data | Result |
 |---|---|---|
-| KPI-06 deterministic classes | DS-LIB-SCALE 5,000 | **fail**: class `prefix` 87 / 100; the other four classes complete. Defect [#446](https://github.com/naturelle137/UltraStar-nova/issues/446) |
+| KPI-06 deterministic classes | DS-LIB-SCALE 5,000 | pass: every query of every class |
 | KPI-06 deterministic classes | corpus (525) | pass: every query of every class |
 | KPI-04.SRCH, NAV p95 | DS-LIB-SCALE 5,000 | 17 ms, 17 ms: within F (1.0 s) and Q (0.1 s) of KPI-04 v1, with the limits of §5 |
 | KPI-04.SRCH, NAV p95 | DS-LIB-SCALE 500, corpus | 17 ms (no threshold at these sizes) |
 | KPI-04.IMP | 500 / 5,000 / corpus | completes in every run: 0.016–0.017 s / 0.137–0.154 s / 0.133–0.134 s (warm file cache) |
-| KPI-04.LIST | 500 / 5,000 | **diagnostic**: the product lists an added song only after a rescan. Gap [#447](https://github.com/naturelle137/UltraStar-nova/issues/447) |
+| KPI-04.LIST | 500 / 5,000 | **diagnostic**: rescan requested by the harness; the automatic listing of the product is not timed (§4) |
 | KPI-04.BG | – | not measured (§4) |
 
 ## 2. Stamps (KPI-G42)
@@ -31,12 +31,12 @@ Counts and query ids only; no title, artist, lyric or path. Corpus queries and p
 | Split / gate list | none (full corpus) |
 | Manifest | corpus-v2, full manifest sha256 `2e906d39…4caa`; 525 `.txt` files, 0 changed against it (checked after the runs; audio not read by these runs) |
 | RC / LC | RC-DEV (dev PC, host, no RC-SIM; calibration not applicable); LC-U |
-| Product commit | `product/core` and `product/godot` as at `fefde8b`; harness `cae3ccc` |
+| Product commit (`product/core`, `product/godot`) | KPI-06: as at `2af34ac`, harness `963c554`. KPI-04: as at `fefde8b`, harness `cae3ccc` (before the search ranking, query trimming and automatic rescan of `2af34ac`) |
 | Methods | `product/tests/measure_search.py` through the control interface (DR-IF10); oracles `usn.libscale` (DS-Q), for the corpus over title and artist read by `usn.libindex` / `usn.codec`; evaluation `usn.response`; Rust core release build; Godot 4.7.2 (Compatibility renderer, OpenGL, Mesa 26.3.1, RX 6900 XT); null audio driver |
 | Display | KPI-06: headless. KPI-04: window 1920×1080 in a nested headless Gamescope 3.17.0 at 60 Hz (§5) |
 | Seeds | library and DS-Q 7; input order and pauses 8, 9, 10 (runs 1–3) |
 | Corpus access | read-only through the owner wrapper (M1-R1) |
-| Run ids | `job7568-l5000`, `job7568-l5000-c20`, `job7568-corpus`, `job7568-k04-500`, `job7568-k04-5000`, `job7568-k04-corpus` |
+| Run ids | `job7769-l5000`, `job7769-l5000-c20`, `job7769-corpus`, `job7568-k04-500`, `job7568-k04-5000`, `job7568-k04-corpus` |
 
 ## 3. KPI-06
 
@@ -46,14 +46,14 @@ Pass rule per query: an oracle result among the first 10 rows after the query is
 |---|---|---|
 | exact title | 100 / 100 (0.963..1) | 525 / 525 (0.993..1) |
 | exact artist | 100 / 100 (0.963..1) | 525 / 525 (0.993..1) |
-| prefix | **87 / 100** (0.790..0.922) | 522 / 522 (0.993..1) |
+| prefix | 100 / 100 (0.963..1) | 522 / 522 (0.993..1) |
 | case/diacritics | 100 / 100 (0.963..1) | 15 / 15 (0.796..1) |
 | multi-word | 100 / 100 (0.963..1) | 420 / 420 (0.991..1) |
 | fuzzy (reported, not judged; Q is TH-X, OA-04) | 100 / 100 | 511 / 524 (0.958..0.985) |
 
 | Finding | Detail |
 |---|---|
-| `prefix` misses (13) | All are title-prefix queries. In 8 the typed text is also the full name of one artist with 51–66 songs, which fill the first rows: the product ranks every exact match before any prefix match. The other 5 end in a space, which the product trims, leading to the same case (one artist name with 49–67 songs). With 20 queries per class (generator default) 17 / 20 pass. `usn.libsearch` passes 100 / 100 on the same queries |
+| Generator default, 20 queries per class (5,000) | every class 20 / 20 |
 | Corpus fuzzy misses (13) | 11 queries are longer than the 40 characters the search accepts (`QUERY_MAX`), so the cut query is more than one edit from the title; 2 target the two songs listed invalid, which the typo match skips |
 | Corpus queries over 40 characters | 12 exact-title, 2 exact-artist, 1 case/diacritics: all pass, the cut query still matches as a prefix |
 
@@ -79,7 +79,7 @@ The values are one frame period: the list is updated in the frame that handles t
 |---|---|
 | SRCH, NAV | follows procedure and conditions (scripted automation, product log, RC-DEV LC-U); limits in §5 |
 | IMP | completes without failure (F); Q is TH-X (OA-16), not judged |
-| LIST | diagnostic. Reason: no automatic detection exists (6 of 6 watches of 60 s: not listed). The values are file in place → `songs.ready` of a rescan requested at once |
+| LIST | diagnostic. Reason: the values are file in place → `songs.ready` of a rescan requested at once, on a product without automatic listing (6 of 6 watches of 60 s: not listed). The automatic listing of the product at `2af34ac` is not timed |
 | BG | not measured. Reason: not a deliverable of WP-M2-18; the initial import shows no list to search or move in, and an import lasts under 0.2 s at 5,000 generated songs |
 | 10,000 entries | not triggered: the owner collection has 525 songs, and p95 at 5,000 is below the Q limit by more than a factor of 2 |
 
@@ -89,20 +89,21 @@ The values are one frame period: the list is updated in the frame that handles t
 - "Input" is the product taking a control command, not a hardware key or controller event; "presentation" is the frame after drawing (`frame_post_draw`), not light on a screen. Device, input queue (at most one frame, in the send-to-presentation figure) and display delay are not in the product-log values.
 - IMP ran on freshly written (generated) or previously read (corpus) files: no cold-cache value. The product polls the scan once per frame, so IMP has a resolution of one frame.
 - RC-DEV only: no statement for the reference platform (L4 needs RC-SIM LC-U).
-- Generated libraries use a small vocabulary, so many artists equal one word; this makes the `prefix` case of #446 far more frequent than on the owner corpus, where it did not occur. One corpus of one owner (R-07).
+- Generated libraries use a small vocabulary, so many artists equal one word. One corpus of one owner (R-07).
 - The corpus oracle reads title and artist with the reference tooling the product mirrors; a shared misreading would not show.
 
 ## 6. Credits
 
-None proposed. ML-C7 L2 needs KPI-06 green: open until #446 is fixed and §3 is re-measured.
+None proposed.
 
 ## 7. Recompute (GOV-RV2)
 
 ```
-# host, after product/build.sh --release; M = uv run --project tools --locked python -I product/tests/measure_search.py
+# host, after product/build.sh --release (dev PC: inside usn-dev); M = uv run --project tools --locked python -I product/tests/measure_search.py
 # W = owner corpus wrapper (read-only mount, sets USN_WORK_DIR)
 W $M --run-id NEW_A --set 5000 --phase kpi06 --per-class 100
 W $M --run-id NEW_B --set corpus --phase kpi06 --per-class 1000
+# KPI-04 values: product and harness as at cae3ccc
 # Gamescope needs its own X socket directory inside the wrapper's user namespace
 W bwrap --dev-bind / / --tmpfs /tmp/.X11-unix --die-with-parent -- $M --run-id NEW_C --set 5000 --phase kpi04 --display gamescope
 #   likewise --set 500 and --set corpus
