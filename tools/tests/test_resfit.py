@@ -96,3 +96,13 @@ def test_oom_kill_known_only_from_unit_result(tmp_path):
     assert group["oom_kills"] >= 1
     assert group["tl_k8"]["ram_f"] is False and group["tl_k8"]["ram_q"] is False
     assert group["sp_k9"]["f"] is False and group["sp_k9"]["ram_q"] is False
+
+
+def test_ballast_cpu_from_the_record(tmp_path):
+    item = record(tmp_path, "run", lc="LC-1")
+    path = tmp_path / "run"
+    rec = json.loads(path.read_text())
+    rec["scope"]["ballast_cpu_s"] = 5
+    path.write_text(json.dumps(rec))
+    cpu = evaluate({"runs": [item]}, tmp_path)["groups"][0]["cpu"][0]
+    assert (cpu["scope_percent"], cpu["product_percent"]) == (80, 30)
