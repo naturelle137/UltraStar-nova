@@ -39,7 +39,7 @@ SHARE_TOL = 1e-9
 LEVELS = {
     "pitch": [0, 10, 30, 60, 100],  # % of pitched notes
     "jitter": [0, 25, 50, 100, 200],  # sigma in ms
-    "offset": [0, 50, 100, 200],  # ms (overlap matching of SP-K3 fails beyond a note length)
+    "offset": [0, 50, 100, 200, 500],  # ms
     "shift": [0, 1, 2, 3],  # notes
 }
 UNITS = {"pitch": "% of pitched notes", "jitter": "ms sigma", "offset": "ms", "shift": "notes"}

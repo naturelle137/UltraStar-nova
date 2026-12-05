@@ -4,6 +4,7 @@
 
 import json
 import math
+import random
 import re
 
 import pytest
@@ -34,6 +35,7 @@ def test_kpi_versions_match_metrics_md():
 
 def test_stamps_on_every_result():
     ref = [note(0, 1)]
+    versions = {"SP-K2": 2, "SP-K3": 2}
     for res, kpi in (
         (metrics.sp_k2([{"id": "a", "ref": ref, "gen": ref}]), "SP-K2"),
         (metrics.sp_k3([{"id": "a", "ref": ref, "gen": ref}]), "SP-K3"),
@@ -43,7 +45,7 @@ def test_stamps_on_every_result():
         (metrics.sp_k1_vli(ref, [0.0] * 800, [0.0] * 800, 8000), "SP-K1"),
     ):
         s = res["stamp"]
-        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, 1, "0.9")
+        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, versions.get(kpi, 1), "0.10")
 
 
 def test_k567_stamps():
@@ -295,6 +297,54 @@ def test_k3_song_shares_with_wilson():
     assert res["macro"]["median_abs_onset_ms"]["n"] == 2
 
 
+def _irregular(count: int = 60) -> list[dict]:
+    """Legato and detached notes at seeded irregular spacing of 120..400 ms."""
+    rng, t, notes = random.Random(425), 5.0, []
+    for i in range(count):
+        step = rng.uniform(0.12, 0.4)
+        notes.append(note(t, t + step * rng.choice((0.6, 1.0)), pitch=60 + i % 5))
+        t += step
+    return notes
+
+
+@pytest.mark.parametrize("sign", [1, -1], ids=["late", "early"])
+def test_k3_global_offset_curve_is_not_folded_back(sign):
+    """#425: overlap matching on raw times paired a shifted note with its neighbour."""
+    ref = _irregular()
+    for ms in (0, 5, 50, 100, 150, 200, 300, 500, 1000, 5000, 60000):
+        dt = sign * ms / 1000
+        gen = [note(n["onset_s"] + dt, n["offset_s"] + dt, n["pitch"]) for n in ref]
+        r = metrics.sp_k3_song(ref, gen)
+        assert r["n_matched"] == len(ref)
+        assert r["gap_error_ms"] == pytest.approx(sign * ms, abs=1e-6)
+        assert r["median_abs_onset_ms"] == pytest.approx(ms, abs=1e-6)
+        assert metrics.share_within([r], 100)["ok"] == (ms <= 100)
+        k2 = metrics.sp_k2_song(ref, gen)
+        assert k2["offset_s"] == pytest.approx(sign * ms / 1000)
+        assert k2["match_after_offset"] == pytest.approx(1.0)
+        assert k2["transposition_semitones"] == 0
+
+
+def test_k3_offset_beyond_spacing_of_a_periodic_melody():
+    ref = [note(i * 0.2, i * 0.2 + 0.2) for i in range(20)]
+    r = metrics.sp_k3_song(ref, [note(n["onset_s"] + 0.4, n["offset_s"] + 0.4) for n in ref])
+    assert r["gap_error_ms"] == pytest.approx(400)
+
+
+def test_global_offset_estimate_under_jitter_missing_notes_and_ties():
+    ref, rng = _irregular(), random.Random(7)
+    gen = []
+    for n in ref[::2]:  # half the notes missing, +-30 ms jitter around +700 ms
+        dt = 0.7 + rng.uniform(-0.03, 0.03)
+        gen.append(note(n["onset_s"] + dt, n["offset_s"] + dt))
+    assert metrics.global_offset_s(ref, gen) == pytest.approx(0.7, abs=0.03)
+    assert metrics.match_aligned(ref, gen) == [(2 * j, j) for j in range(len(gen))]
+    assert metrics.global_offset_s(ref, []) == 0 and metrics.global_offset_s([], gen) == 0
+    # two equally supported offsets: the smaller magnitude wins, then the earlier one
+    assert metrics.global_offset_s([note(10, 11)], [note(9, 10), note(12, 13)]) == -1
+    assert metrics.global_offset_s([note(10, 11)], [note(11, 12), note(9, 10)]) == -1
+
+
 # ---------------------------------------------------------------- SP-K4
 REF4 = [note(0, 1, line=0), note(1, 2, line=0), note(2, 3, line=0)] + [
     note(3 + i, 4 + i, line=1) for i in range(3)
@@ -466,7 +516,7 @@ def test_tlk4s_perfect_and_stamp():
     tr = truth_tone()
     res = metrics.tl_k4s([{"id": "a", "group": "synthetic", "truth": tr, "frames": det(tr)}])
     s = res["stamp"]
-    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.9")
+    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.10")
     g = res["per_group"]["synthetic"]
     assert g["rpa"]["mean"] == 1.0 and g["voicing_recall"]["mean"] == 1.0
     assert g["voicing_false_alarm"]["n"] == 0  # no unvoiced truth: undefined, not 0
