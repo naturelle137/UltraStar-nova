@@ -130,7 +130,7 @@ def evaluate(job: tuple) -> dict:
 def l1_stored() -> dict:
     path = resolve("USN_WORK_DIR") / "runs" / L1_RUN / "results.jsonl"
     rows = map(json.loads, path.read_text().splitlines())
-    return {r["id"]: r["methods"]["ctc/spleeter"]["onsets"] for r in rows if "error" not in r}
+    return {r["id"]: r["methods"]["ctc/spleeter"]["onsets"] for r in rows if "ctc/spleeter" in r["methods"]}
 
 
 def read_rows(rdir: Path) -> dict:
