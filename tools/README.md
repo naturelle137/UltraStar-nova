@@ -10,6 +10,7 @@ One uv project (DR-DX03, ADR-0020). CPython 3.13 pinned in `.python-version`: ne
 | `uv run --project tools ruff check tools` / `ruff format --check tools` | lint / format |
 | `uv run --project tools pytest` | tests (no network) |
 | `scripts/check.sh` | full gate incl. step (f) tools |
+| `scripts/dev/with-cargo.sh CMD...` | run host `CMD` with cargo: from PATH, else from `usn-dev` (shim `scripts/dev/toolbox-bin/cargo`); exit 1 if neither; step (f) runs pytest through it |
 
 `licence-fixtures/` holds a negative test lockfile (fake NC package), not a dependency.
 

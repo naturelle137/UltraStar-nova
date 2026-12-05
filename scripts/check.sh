@@ -65,7 +65,8 @@ if command -v uv >/dev/null 2>&1; then
   uv sync --project tools --locked || fail=1
   uv run --project tools --locked ruff check tools || fail=1
   uv run --project tools --locked ruff format --check tools || fail=1
-  uv run --project tools --locked pytest tools/tests || fail=1
+  # Rust differential/conformance tests need cargo; without it they would skip (#439).
+  scripts/dev/with-cargo.sh uv run --project tools --locked pytest tools/tests || fail=1
   uv run --project tools --locked usn-licence-check || fail=1
 else
   echo "ERROR: 'uv' not found (https://docs.astral.sh/uv/)." >&2
