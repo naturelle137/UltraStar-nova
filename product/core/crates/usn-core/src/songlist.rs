@@ -360,7 +360,7 @@ impl SongList {
         self.entries = scanned.into_iter().map(|f| f.entry).collect();
         self.rows = self.entries.iter().enumerate().map(|(i, e)| (e.path.clone(), i)).collect();
         if !self.query.trim().is_empty() {
-            let hits = self.hits(self.query.trim());
+            let hits = self.hits(&self.query);
             let field = self.field;
             self.with(|b| {
                 b.narrow(Some(hits));
@@ -447,7 +447,7 @@ impl SongList {
         if q == self.query {
             return;
         }
-        let hits = (!q.trim().is_empty()).then(|| self.hits(q.trim()));
+        let hits = (!q.trim().is_empty()).then(|| self.hits(&q));
         self.query = q;
         self.with(|b| b.narrow(hits));
     }
@@ -455,6 +455,7 @@ impl SongList {
     /// The ranked library search, then every other song whose words start with the typed ones
     /// (a word in the middle of a title matches before it is complete; unusable songs included).
     fn hits(&self, q: &str) -> Vec<String> {
+        let q = q.trim_start(); // a trailing space counts: "Paper " asks for the whole word
         let mut hits = usn_library::search::search(&self.entries, q);
         let ranked: HashSet<String> = hits.iter().cloned().collect();
         hits.extend(

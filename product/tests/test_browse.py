@@ -197,3 +197,26 @@ def test_controller_and_keyboard_sort_and_search(tmp_path):
     assert out["tabbed"]["sort"] != out["erased"]["sort"]
     assert out["rescans"] == [{"new": True, "parsed": 0, "total": 25}] * 2  # Select button, then F5
     assert out["left"] == "menu"
+
+
+def fjord_library(root):
+    """12 songs by the artist `Fjord`, and one each titled `Fjordland` and `Fjord Song`."""
+    names = [("Fjord", f"Lantern {i:02d}") for i in range(12)] + [("Willow", "Fjordland"), ("Willow", "Fjord Song")]
+    for i, (artist, title) in enumerate(names):
+        e = {"id": f"S{i:02d}", "artist": artist, "title": title, "genre": "Pop", "language": "English", "year": 2000}
+        (root / e["id"]).mkdir(parents=True)
+        (root / e["id"] / "song.txt").write_bytes(libscale._txt(e, SEED))
+        (root / e["id"] / "song.wav").write_bytes(b"RIFF")
+    return root
+
+
+def test_title_prefix_matches_stay_beside_a_prolific_artist_and_a_trailing_space_counts(tmp_path):
+    p, _ = open_library(tmp_path, fjord_library(tmp_path / "songs"))
+    shown = [r["path"] for r in search(p, "Fjord")["rows"]]
+    assert {"S12", "S13"} <= set(shown), shown
+    assert len([x for x in shown if x < "S12"]) == 8, shown  # the artist keeps the other rows
+    s = search(p, "Fjord ")  # a title starting with the word, not the artist of that name
+    assert s["query"] == "Fjord " and s["rows"][0]["path"] == "S13", s
+    assert "S12" in view(p)  # the longer word is still listed, behind
+    assert s["total"] == 14
+    quit_clean(p)
