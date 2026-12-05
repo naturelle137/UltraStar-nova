@@ -11,7 +11,7 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 | served capability | TL-P3/TL-P4 + BZ-10, BZ-14 (ML-C11) |
 | hypothesis | DR-EX07 / ML-F6 (L1 part): at least one admissible pretrained candidate beats the classical SP-A1.3 baseline on SP-K1 (a) VLI, and its CPU profile in RC-SIM is plausible for MD2 (SP-K8 F: p90 RTF <= 15) |
 | metric | SP-K1 (a) VLI (paired by song, KPI-G07); SP-K8/SP-K9 indicative in RC-SIM LC-0 |
-| decision rule | below (fixed before the sample was scored) |
+| decision rule | below (written after a one-song smoke test, committed before the sample was scored) |
 | timebox | 1 research job (size M); at most one extension by the cto (ADR-0013) |
 | stop | ADR-0013: resource demand above the budget with no reduction path (KPI-G32); two iterations without improvement beyond noise; no admissible candidate |
 | fallback | SP-A1.3 baseline as stem source; SP-F2/F3/F4; ML-A2 if no candidate passes DR-TC01 |
