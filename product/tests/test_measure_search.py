@@ -45,7 +45,7 @@ def test_inputs_imports_and_added_files_reach_the_response_report(tmp_path):
         assert r["SRCH"]["n"] >= 20 and r["NAV"]["n"] == 20
         assert r["LIST"]["n"] == 2  # the watched file is no sample
         assert [i["songs"] for i in r["IMP"]["runs"]] == [40]
-        assert run["list_watch"] == {"seconds": 1.0, "listed_without_rescan": False}
+        assert run["list_watch"]["seconds"] == 1.0  # whether the automatic scan fell into it is chance
     pooled = out["pooled"]["40"]
     assert pooled["NAV"]["n"] == 40 and pooled["LIST"]["n"] == 4 and len(pooled["IMP"]["runs"]) == 2
 
@@ -60,7 +60,6 @@ def test_a_command_without_exactly_one_presentation_fails_the_run():
         presentations([shown, {**shown, "input_t_ms": 115}], [command])  # a real key press in between
 
 
-@pytest.mark.xfail(strict=True, reason="#446: exact artist matches push every title-prefix match out of the top 10")
 def test_a_title_prefix_match_stays_in_the_top_ten_beside_a_prolific_artist(tmp_path):
     root = tmp_path / "songs"
     names = [("Fjord", f"Lantern {i:02d}") for i in range(12)] + [("Willow", "Fjordland")]

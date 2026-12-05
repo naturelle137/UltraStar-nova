@@ -301,8 +301,9 @@ def new_song(staging: Path, n: int) -> tuple[Path, str]:
 
 
 def listing(s: Session, root: Path, run: Path, n: int, watch_s: float) -> dict:
-    """KPI-04.LIST. The product has no watcher, so after the watch window every sample asks for a
-    rescan as soon as the file is there: file in place -> `songs.ready` of that rescan."""
+    """KPI-04.LIST, requested-rescan path (diagnostic): the first file is watched without a command,
+    every later one gets a rescan as soon as it is there: file in place -> next `songs.ready`.
+    The automatic listing of the product (#447) is not timed here."""
     staging = run / "staging"
     shutil.rmtree(staging, ignore_errors=True)
     samples, watched, added = [], None, []
