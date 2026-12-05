@@ -125,6 +125,8 @@ def ctc_jobs(rec: dict, sources: dict) -> list[dict]:
     lang = LANG.get(rec["language"])
     jobs = [{"id": f"ctc/{s}", "model": lang, "audio": str(p)}
             for s, p in sources.items() if lang]  # fmt: skip
+    if lang == "de" and not rec["st1_sample"]:
+        return jobs  # compute cut during the run (README, deviations)
     return jobs + [{"id": "mms/spleeter", "model": "mms", "audio": str(sources["spleeter"])}]
 
 

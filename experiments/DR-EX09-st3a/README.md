@@ -33,6 +33,11 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 - Diagnostics (not KPIs): median signed / absolute onset error; `offset_oracle_share` (one constant offset per song taken from the reference).
 - Resource profile: indicative, RC-SIM LC-0, 3 songs per model, one Spleeter stem each (separation cost: st1-l1.md §4).
 
+## Deviations (during the run, compute time on a shared host; no method constant changed)
+
+- `MMS_FA` (eval-only diagnostic, rule 4) is not run on the German songs outside the WP-M1-47 sample. Rows scored before the cut keep their values; the report states the n per method.
+- A bulk run on the dev PC GPU (ROCm) was tried and dropped after `amdgpu` page faults when a second model was loaded; every counted value is from CPU.
+
 ## Reproduce (host, not usn-dev; ADR-0021)
 
 ```
