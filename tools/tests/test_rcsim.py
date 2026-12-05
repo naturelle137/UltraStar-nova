@@ -177,6 +177,55 @@ def test_harness_cpu_excludes_scope_tree(tmp_path, monkeypatch):
     assert seen["harness"] < 0.5
 
 
+@pytest.mark.parametrize("result,killed", [("oom-kill", True), ("success", False)])
+def test_oom_kill_between_polls_is_taken_from_unit_result(tmp_path, monkeypatch, result, killed):
+    """Issue #419: the scope dies (no inner report) and no poll sees `oom_kill`."""
+    peak = int(11.9 * 2**30)
+    live = {"oom_kill": 0, "memory_peak": peak, "cpu_usage_s": 0.0}
+    shown = iter(["ActiveState=active\nResult=success\n",  # systemd has not seen the end yet
+                  f"ActiveState=failed\nResult={result}\n"])  # fmt: skip
+
+    def systemctl(argv, **kw):
+        assert argv[:3] == ["systemctl", "--user", "show"] and argv[3].endswith(".scope")
+        return types.SimpleNamespace(returncode=0, stdout=next(shown))
+
+    proc = types.SimpleNamespace(returncode=-15, poll=lambda: -15)
+    monkeypatch.setattr(rcsim, "subprocess", types.SimpleNamespace(
+        Popen=lambda *a, **k: proc, run=systemctl))  # fmt: skip
+    monkeypatch.setattr(rcsim, "_watch", lambda *a: ({}, live, 28, 1.0))
+    monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None)
+    monkeypatch.setattr(rcsim, "host_ticks", lambda: ticks(0, {}))
+    monkeypatch.setenv(rcsim.LOCK_ENV, "1")
+    rec = rcsim.run(CFG, "LC-0", ["alloc"], tmp_path, run_id="oom", ballast=False)
+    assert (rec["valid"], rec["unit_result"]) == (killed, result)
+
+
+@pytest.mark.parametrize("result,ok", [("oom-kill", True), ("success", False), ("", False)])
+def test_check_a_oom_needs_evidence_of_the_kill(tmp_path, monkeypatch, result, ok):
+    """SIGTERM near the cap alone is not an OOM kill."""
+    rec = {
+        "run_id": "r", "run_dir": str(tmp_path), "valid": True, "exit_code": -15,
+        "violations": [], "hygiene": {}, "scope": {}, "unit_result": result,
+        "scope_live": {"oom_kill": 0, "memory_peak": int(11.9 * 2**30)},
+    }  # fmt: skip
+    (tmp_path / "stdout.txt").write_text("")
+    monkeypatch.setattr(rcsim, "run", lambda *a, **k: rec)
+    oom = rcsim.check_a(CFG, tmp_path)["checks"]["oom"]
+    assert (oom["ok"], oom["unit_result"]) == (ok, result)
+
+
+def test_no_live_readout_ignores_unit_result(tmp_path, monkeypatch):
+    """A scope never seen (e.g. systemd-run refused the unit name) is not judged by a unit."""
+    proc = types.SimpleNamespace(returncode=1, poll=lambda: 1)
+    monkeypatch.setattr(rcsim, "subprocess", types.SimpleNamespace(Popen=lambda *a, **k: proc))
+    monkeypatch.setattr(rcsim, "_watch", lambda *a: ({}, {}, 1, 0.0))
+    monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None)
+    monkeypatch.setattr(rcsim, "host_ticks", lambda: ticks(0, {}))
+    monkeypatch.setenv(rcsim.LOCK_ENV, "1")
+    rec = rcsim.run(CFG, "LC-0", ["x"], tmp_path, run_id="unseen", ballast=False)
+    assert (rec["valid"], rec["unit_result"]) == (False, "")
+
+
 def test_cpu_ticks_sums_busy_fields():
     assert rcsim.cpu_ticks("cpu  1 2 3 100 100 4 5 6 0 0\ncpu0 1 1 1 1 1 1 1 1\nintr 1") == {
         "cpu": 21,
@@ -303,6 +352,30 @@ def test_host_clean_run_record_and_ballast_stops(tmp_path):
     assert (tmp_path / "work/runs" / rec["run_id"] / "rcsim.json").exists()
     left = subprocess.run(["pgrep", "-f", rec["scope_unit"]], capture_output=True)
     assert left.returncode == 1  # no process of the scope survives the product
+
+
+@needs_host
+def test_host_oom_kill_unseen_by_polls(tmp_path, monkeypatch):
+    """Real scope with a small cap; the live `oom_kill` readout is blanked."""
+    cfg = rcsim.load_config()
+    cfg["scope"]["memory_max"] = "1G"
+    watch = rcsim._watch
+
+    def blind(*a):
+        viol, live, n, running = watch(*a)
+        return viol, {**live, "oom_kill": 0}, n, running
+
+    monkeypatch.setattr(rcsim, "_watch", blind)
+    affinity = os.sched_getaffinity(0)
+    run_id = f"test-oom-{os.getpid()}"
+    try:
+        rec = rcsim.run(cfg, "LC-0", rcsim._py("_alloc", "2"), tmp_path,
+                        run_id=run_id, ballast=False)  # fmt: skip
+    finally:
+        os.sched_setaffinity(0, affinity)
+        unit = f"usn-rcsim-{run_id}.scope"
+        subprocess.run(["systemctl", "--user", "reset-failed", unit], capture_output=True)
+    assert rec["unit_result"] == "oom-kill" and rec["scope"] == {}
 
 
 # ---------- host-wide lock (issue #86) ----------

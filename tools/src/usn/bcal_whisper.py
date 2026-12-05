@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""B-CAL v0 backend: faster-whisper (CTranslate2) CPU inference; needs the pinned package.
+"""B-CAL v0.1 backend: faster-whisper (CTranslate2) CPU inference; needs the pinned package.
 
 Run: `uv run --project tools --with faster-whisper==<pin> --with av==<pin> \
-  usn-rcsim bcal --version v0` (pins: bcal-v0.toml).
+  usn-rcsim bcal --version v0.1` (pins: bcal-v0.1.toml).
 """
 
 from importlib import metadata

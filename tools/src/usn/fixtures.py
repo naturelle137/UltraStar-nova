@@ -598,7 +598,7 @@ def write_synth(out: Path, name: str, model: dict, family: str, level, **kw) -> 
 def _fetch_cmd(a) -> int:
     try:
         res = {}
-        df = tomllib.loads((Path(__file__).parent / "bcal-v0.toml").read_text())
+        df = tomllib.loads((Path(__file__).parent / "bcal-v0.1.toml").read_text())
         if a.which in ("free-songs", "bcal-v0"):
             ids = df["songs"] if a.which == "bcal-v0" else a.id
             res["songs"] = fetch.fetch_songs(resolve("USN_WORK_DIR"), ids)

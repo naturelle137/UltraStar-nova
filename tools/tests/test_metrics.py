@@ -43,7 +43,7 @@ def test_stamps_on_every_result():
         (metrics.sp_k1_vli(ref, [0.0] * 800, [0.0] * 800, 8000), "SP-K1"),
     ):
         s = res["stamp"]
-        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, 1, "0.7")
+        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, 1, "0.9")
 
 
 def test_k567_stamps():
@@ -466,7 +466,7 @@ def test_tlk4s_perfect_and_stamp():
     tr = truth_tone()
     res = metrics.tl_k4s([{"id": "a", "group": "synthetic", "truth": tr, "frames": det(tr)}])
     s = res["stamp"]
-    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.7")
+    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.9")
     g = res["per_group"]["synthetic"]
     assert g["rpa"]["mean"] == 1.0 and g["voicing_recall"]["mean"] == 1.0
     assert g["voicing_false_alarm"]["n"] == 0  # no unvoiced truth: undefined, not 0

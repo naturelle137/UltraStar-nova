@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""B-CAL v0 calibration workload (metrics.md §2.3 step 2, KPI-11 (b); WP-M1-26).
+"""B-CAL v0.1 calibration workload (metrics.md §2.3 step 2, KPI-11 (b); WP-M1-26).
 
-`usn-rcsim bcal --version v0` runs the frozen definition `bcal-v0.toml` inside RC-SIM on the host:
+`usn-rcsim bcal --version v0.1` runs the frozen definition `bcal-v0.1.toml` inside RC-SIM on the
+host (without the ballast, see the definition;
+host hygiene limit `[hygiene] bcal_max_pct`):
 CPU-only inference of the manifest model on 3 admitted free songs, plus the single-thread reference
 kernel and the multi-thread micro-benchmark of usn-rcsim. The same command is the RC-SIM-CAL
 workload on the NUC. Inputs are hash-verified (no network inside the scope); outputs carry hashes,
@@ -60,6 +62,8 @@ def verify_inputs(df: dict, work: Path, models: Path) -> tuple[list[tuple[dict, 
 
 def workload(df: dict, def_sha: str, work: Path, models: Path, backend=None) -> dict:
     """Run the workload; `backend` (object with transcribe(path) -> str) is injectable for tests."""
+    if not df["ballast"] and rcsim.ballast_in_cgroup():
+        raise BcalError("this definition runs without ballast: use `usn-rcsim run --no-ballast`")
     songs, mm, mdir = verify_inputs(df, work, models)
     random.seed(df["seed"])
     t0 = time.perf_counter()
@@ -82,7 +86,8 @@ def workload(df: dict, def_sha: str, work: Path, models: Path, backend=None) -> 
         })  # fmt: skip
     return {
         "workload": df["workload"], "definition_sha256": def_sha, "threads": df["threads"],
-        "seed": df["seed"], "backend": df["backend"], "backend_packages": df["backend_packages"],
+        "seed": df["seed"], "ballast": df["ballast"],
+        "backend": df["backend"], "backend_packages": df["backend_packages"],
         "model": {"model": mm["model"], "revision": mm["revision"],
                   "files": {f["file"]: f["sha256"] for f in mm["files"]}},
         "python": platform.python_version(), "model_load_s": round(load_s, 4),
@@ -102,13 +107,15 @@ def bcal_cmd(cfg: dict, work: Path, version: str, lc: str, run_id: str | None) -
         print(json.dumps({"ok": False, "error": str(e)}))
         return 1
     cmd = [sys.executable, "-m", "usn.bcal", "_workload", "--version", version]
-    rec = rcsim.run(cfg, lc, cmd, work, run_id=run_id, capture=True)
+    # B-CAL times are judged for reproducibility, so these runs need the stricter hygiene limit.
+    cfg = {**cfg, "hygiene": {**cfg["hygiene"], "max_pct": cfg["hygiene"]["bcal_max_pct"]}}
+    rec = rcsim.run(cfg, lc, cmd, work, run_id=run_id, capture=True, ballast=df["ballast"])
     result = rcsim._stdout_json(rec)
     out = {
         "ok": rec["valid"] and rec["exit_code"] == 0 and "songs" in result,
         "run_id": rec["run_id"], "rcsim_valid": rec["valid"], "profile": rec["profile"],
         "lc": lc, "exit_code": rec["exit_code"], "scope_wall_s": rec["wall_s"],
-        "violations": rec["violations"], "result": result,
+        "violations": rec["violations"], "hygiene": rec["hygiene"], "result": result,
     }  # fmt: skip
     (Path(rec["run_dir"]) / "bcal.json").write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps(out))

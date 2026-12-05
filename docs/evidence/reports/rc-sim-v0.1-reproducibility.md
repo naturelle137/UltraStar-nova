@@ -1,12 +1,12 @@
 ---
 id: rc-sim-v0.1-reproducibility
-evidence: ML-E4 (profile reproducibility, KPI-11 (a), (b), (d)); 5 counted B-CAL v0 runs; (b) fails F
-wp: WP-M1-27 (DR-EX01 part 2)
-kpis: KPI-11 v2; metrics.md 0.7; split and gate list n/a
+evidence: ML-E4 (profile reproducibility, KPI-11 (a), (b), (d)); 5 counted B-CAL v0.1 runs pass (b); the ballast-loaded B-CAL v0 runs fail it
+wp: WP-M1-27 (DR-EX01 part 2), #416
+kpis: KPI-11 v3; metrics.md 0.8 (sessions 1-2 measured under KPI-11 v2, metrics.md 0.7); split and gate list n/a
 profile: rc-sim/0.1.1-uncalibrated (tools/src/usn/rcsim-v0.1.toml sha256 prefix 1cd9461ec430469f); LC-0
-workload: bcal/0 (definition sha256 prefix 1938af0ad5039a7a; model whisper-base-ct2 revision ebe41f70d5b6; faster-whisper 1.2.1, av 16.1.0; songs FSS-02/04/05; seed 0; 4 threads)
-tool: usn-rcsim at product commit 3d064b0 (includes the #384 fix); session 1 at 94fff27
-host: dev PC (i9-10900K, 20 CPUs), CPython 3.13.18, measured on the host (M1-R2), 2026-12-04 13:26-14:02 CET (session 2), no corpus
+workload: bcal/0.1 (definition sha256 prefix 94dce020c2edf4a4; no ballast; model whisper-base-ct2 revision ebe41f70d5b6; faster-whisper 1.2.1, av 16.1.0; songs FSS-02/04/05; seed 0; 4 threads). Sessions 1-2: bcal/0 (prefix 1938af0ad5039a7a; the same with ballast)
+tool: usn-rcsim at product commit 322e8d7 (session 3); 3d064b0 (session 2, includes the #384 fix); 94fff27 (session 1)
+host: dev PC (i9-10900K, 20 CPUs), CPython 3.13.18, measured on the host (M1-R2), 2026-12-04, no corpus
 ---
 
 # RC-SIM reproducibility with B-CAL v0: KPI-11 (b)
@@ -15,14 +15,15 @@ host: dev PC (i9-10900K, 20 CPUs), CPython 3.13.18, measured on the host (M1-R2)
 
 | Item | Result |
 |---|---|
-| KPI-11 (b) CV <= 5 % | **fail**: `inference_wall_s` CV **6.27 %**; 1-thread kernel 1.90 %, 4-thread kernel 0.86 % (5 counted runs) |
-| KPI-11 (a) | **pass**: 5 counted runs and `check` of 12:27 UTC (all sub-checks) |
+| KPI-11 (b) CV <= 5 % | **open** under KPI-11 v4 (metrics.md 0.9: B-CAL runs need ≤ 3 % non-scope use, #420); no run here counts for it. Under KPI-11 v3: pass with B-CAL v0.1 (§6): `inference_wall_s` CV **2.00 %**; 1-thread kernel 1.90 %, 4-thread kernel 1.54 % (5 counted runs) |
+| KPI-11 (a) | **pass**: `check` of §3 and the 5 counted runs of §6 |
 | KPI-11 (c) | profile version and `uncalibrated` stamp on every record |
-| KPI-11 (d) | **pass**: single-thread slowdown with ballast 1.90, F [1.6, 2.5] |
+| KPI-11 (d) | **pass** (§3, profile unchanged): single-thread slowdown with ballast 1.90, F [1.6, 2.5] |
 | KPI-11 (e) | follows once ML-C18 >= L1 (not measured here) |
-| ML-C19 | **no L2 proposal**; AC-T1 row 2 does not pass |
+| ML-C19 | no credit proposed here; the L2 proposal belongs to WP-M1-27 |
+| Limitation | (b) does not cover multi-threaded loads under the ballast: they are slowed far beyond 1/f_core and are not reproducible (§4; ADR-0018, R-19) |
 
-ADR-0013 stop rule (CV above F after one tuning round): **no tuning round has run yet** (§6).
+ADR-0013: the one tuning round (passive thread waiting, §4) did not remove the cause; the follow-up is the B-CAL change of ADR-0018 (cto class, GOV-DR12).
 
 ## 1. Counting rules (committed before the first measured run of session 2)
 
@@ -35,7 +36,7 @@ ADR-0013 stop rule (CV above F after one tuning round): **no tuning round has ru
 - (a) in the counted runs: no violation, affinity as profiled, CPU time / product wall <= quota + 5 %, no OOM kill; plus one counted `check`, whose (a) sub-checks all pass on valid runs (OOM sub-check: hygiene recorded, not required).
 - (d): the first `check` whose (d) runs are all valid with unscoped reference time <= 2.3 s, judged against F (not the tool tolerance). The counted `check` for (a) and for (d) is the first one meeting the respective rule.
 
-## 2. B-CAL v0 attempts of session 2 (all of them)
+## 2. B-CAL v0 attempts of session 2 (all of them; with ballast)
 
 Limit: host and group non-scope use <= 10 %. CPU % = scope CPU time / product wall time (quota 200 %). All attempts: exit 0, no violation, affinity [2, 3, 4, 5], no OOM kill.
 
@@ -81,11 +82,29 @@ In the counted B-CAL runs (a) holds too: CPU % 197.1-198.2 (<= 210), affinity as
 | attempt 2, 1 thread | 2.108 | 1.84 | 0.97 | `chk-d-single_thread-ballast-20261204T122744`; `chk-d-single_thread-no_ballast-20261204T122744` |
 | attempt 2, 4 threads | 2.107 | 2.05 | 2.02 | `chk-d-multi_thread-ballast-20261204T122744`; `chk-d-multi_thread-no_ballast-20261204T122744` |
 
-## 4. Why (b) fails
+## 4. Why B-CAL v0 failed (b): the ballast takes the quota
 
-- Host noise does not explain it: the counted runs had at most 3.65 % host and 1.81 % group non-scope use, and both kernels, measured in the same processes, stay below 2 % CV.
-- The spread is in the CPU time the inference consumes (CV 6.09 %) at an unchanged quota share and identical transcripts. Per song it is 9-12 %.
-- Likely cause `[HYPOTHESIS]`, not tested: the inference runtime's 4 threads wait actively for each other while the quota throttles them, so consumed CPU time depends on scheduling phase. Invalid attempt 02 (12.53 % group non-scope) ran FSS-04 in 83.8 s against 127-159 s in the counted runs.
+Tuning round (hypothesis: the inference runtime's threads wait actively while the quota throttles them): `OMP_WAIT_POLICY=PASSIVE` (libgomp spin count 300000 -> 0, read with `OMP_DISPLAY_ENV=VERBOSE`) on B-CAL v0. **Rejected.** Diagnostic runs, not counted for (b):
+
+| Run id | ballast | waiting | host valid | host % / group % | inference_wall_s | scope CPU s |
+|---|---|---|---|---|---|---|
+| `diag416-passive-01` | yes | passive | yes | 7.4 / 6.58 | 425.7 | 850 |
+| `diag416-passive-02` | yes | passive | no | 66.33 / 60.2 | 162.6 | 234 |
+
+Decomposition on one song (FSS-02), same model and decode settings, a script outside the repository that also reads the process CPU time of the transcription; the four variants ran interleaved. Rows list the hygiene-valid runs.
+
+| Variant | run ids | transcription wall s | process CPU s (transcription) | scope CPU s |
+|---|---|---|---|---|
+| ballast, default waiting | `diag416-1500-active-2` | 95.5 | 22.2 | 191.7 |
+| ballast, passive | `diag416-1500-passive-1`, `-passive-2` | 146.5, 153.8 | 21.3, 21.2 | 292.5, 306.3 |
+| no ballast, default | `diag416-1500-active-nob-1`, `-active-nob-2` | 12.1, 12.4 | 21.9, 22.0 | 23.4, 23.6 |
+| no ballast, passive | `diag416-1500-passive-nob-1`, `-passive-nob-2` | 11.5, 11.5 | 21.0, 21.0 | 21.8, 21.9 |
+
+- The inference itself needs a steady 21-22 CPU s on a quiet host. With ballast, the rest of the scope CPU (about 88-93 %) is not inference; without ballast, the scope holds nothing else of weight.
+- With ballast the song takes 8-13x as long as without. Without ballast the inference is already held at the quota (about 1.9 of 2 CPUs; throttled in most periods), the slowdown f_core intends.
+- The ballast sampler saw 1.4-1.6 runnable product threads with ballast and 2.3-2.6 without, so it adds ballast to a load that saturates the quota alone `[HYPOTHESIS]` on the feedback: a throttled or ballast-delayed thread leaves its team partners waiting, they leave state R, and the ballast duty rises. Passive waiting makes them leave sooner and made the run slower.
+- On a busy host the SCHED_IDLE ballast gets less CPU and the same work finishes faster (invalid runs `diag416-passive-02`, `diag416-1500-passive-0`: 162.6 s, 47.4 s). Consumed CPU time and wall time therefore follow ballast scheduling, not the workload.
+- The CPU-bound kernels do not show this: the 4-thread kernel takes the same time with and without ballast (§3 (d)).
 
 ## 5. Session 1 (2026-12-04 01:58-03:20 CET): no counted run
 
@@ -104,11 +123,44 @@ Records written without the [#384](https://github.com/naturelle137/UltraStar-nov
 
 `check` runs of session 1 (not countable): `chk-a-aff-20261204T012104`, `chk-a-aff-20261204T021416`, `chk-a-cpu-20261204T012104`, `chk-a-cpu-20261204T021416`, `chk-a-gpu-20261204T012104`, `chk-a-gpu-20261204T021416`, `chk-a-oom-20261204T012104`, `chk-a-oom-20261204T021416`, `chk-a-pid-20261204T012104`, `chk-a-pid-20261204T021416`, `chk-d-multi_thread-ballast-20261204T010910`, `chk-d-multi_thread-ballast-20261204T013258`, `chk-d-multi_thread-no_ballast-20261204T010910`, `chk-d-multi_thread-no_ballast-20261204T013258`, `chk-d-single_thread-ballast-20261204T010910`, `chk-d-single_thread-ballast-20261204T013258`, `chk-d-single_thread-no_ballast-20261204T010910`, `chk-d-single_thread-no_ballast-20261204T013258`.
 
-## 6. Remaining work and reproduction
+## 6. Session 3: B-CAL v0.1 (15:56-16:05 CET)
 
-1. One tuning round (ADR-0013, [#416](https://github.com/naturelle137/UltraStar-nova/issues/416)), decided by the cto under GOV-DR12 because B-CAL v0 is frozen and a runtime or profile change alters the measured workload. Candidates `[PROPOSAL]`: (i) pin passive thread waiting for the inference runtime in a new workload definition (`bcal-v1.toml`; B-CAL v1 is already named for ML-C16 >= L1, so the version name needs the same decision); (ii) document the limitation (ML-F1).
-2. After the change: 5 counted B-CAL runs and one counted `check` under the rules of §1 (about 36 min on a quiet host).
-3. Only if (a), (b) and (d) pass: ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5.
+### Counting rules (committed in 8254446, before the first counted run)
+
+- Workload `bcal/0.1` (`tools/src/usn/bcal-v0.1.toml`): B-CAL v0 without the RC-SIM ballast; profile parameters unchanged.
+- Attempts run one after another on the host (M1-R2). An attempt starts after a 20 s sample of host CPU use below 8 % (admission only). No process of another job or of the desktop is changed.
+- Counted: the first 5 attempts in start order with a valid record (scope report, no violation, host hygiene ok) and exit 0. Every attempt is listed.
+- CV and judged timings as in §1; the 5 counted runs must share definition, model file, song and transcript hashes.
+- (a) in the counted runs as in §1. One counted `check --kpi11 a,d` is not repeated: the profile is unchanged since §3.
+
+### Runs (all attempts)
+
+All 5: valid, exit 0, no violation, no ballast process, affinity [2, 3, 4, 5], no OOM kill, peak 0.54 GiB.
+
+| Run id | created (UTC) | host % | group % | inference_wall_s | kernel 1t s | kernel 4t s | CPU % | scope CPU s |
+|---|---|---|---|---|---|---|---|---|
+| `wp416-bcal-v01-01` | 14:57:06 | 1.18 | 1.51 | 37.8 | 2.04 | 4.36 | 177.7 | 80.7 |
+| `wp416-bcal-v01-02` | 14:58:13 | 0.75 | 0.88 | 38.5 | 2.00 | 4.18 | 175.5 | 80.6 |
+| `wp416-bcal-v01-03` | 14:59:17 | 1.07 | 1.58 | 37.1 | 1.99 | 4.26 | 177.9 | 78.9 |
+| `wp416-bcal-v01-04` | 15:00:23 | 1.38 | 1.67 | 37.4 | 2.09 | 4.30 | 176.2 | 79.0 |
+| `wp416-bcal-v01-05` | 15:04:36 | 1.02 | 0.95 | 38.9 | 2.01 | 4.32 | 175.6 | 81.4 |
+
+The counted runs share one set of definition, model file, song and transcript hashes; the transcript hashes equal those of sessions 1 and 2.
+
+| Timing (5 counted runs) | mean s | sample SD s | CV | F (<= 5 %) |
+|---|---|---|---|---|
+| `inference_wall_s` (judged) | 37.94 | 0.76 | 2.00 % | pass |
+| 1-thread kernel (judged) | 2.026 | 0.038 | 1.90 % | pass |
+| 4-thread kernel (judged) | 4.284 | 0.066 | 1.54 % | pass |
+| FSS-02 / FSS-04 / FSS-05 (reported) | 12.0 / 15.1 / 10.8 | 0.31 / 0.25 / 0.36 | 2.6 / 1.7 / 3.3 % | n/a |
+| scope CPU time (reported) | 80.1 (CPU s) | 1.1 | 1.42 % | n/a |
+
+Without ballast the 1-thread kernel runs at dev-PC speed (compare §3 (d)); in RC-SIM-CAL its ratio is informative only, c uses `inference_wall_s`.
+
+## 7. Remaining work and reproduction
+
+1. WP-M1-27: new session under KPI-11 v4 and profile rc-sim/0.1.2-uncalibrated (counting rules committed before the first run; 5 counted B-CAL runs and one counted `check --kpi11 a,d`); only from it the ML-C19 L2 proposal in maturity-levels.md §4 and the part 2 result link in DR §5.
+2. The ballast mechanism for multi-threaded product loads (R-19): until fixed, RC-SIM times of such loads under ballast are not decision-grade.
 
 Run records: `$USN_WORK_DIR/runs/<run id>/` (`rcsim.json`, `bcal.json`).
 
@@ -116,6 +168,6 @@ Run records: `$USN_WORK_DIR/runs/<run id>/` (`rcsim.json`, `bcal.json`).
 export USN_WORK_DIR=<dir outside repo> USN_MODEL_DIR=<dir outside repo>
 uv run --project tools usn-fixtures fetch --set bcal-v0
 uv run --project tools --with faster-whisper==1.2.1 --with av==16.1.0 usn-rcsim check --kpi11 a,d
-uv run --project tools --with faster-whisper==1.2.1 --with av==16.1.0 usn-rcsim bcal --version v0 --run-id <id>
+uv run --project tools --with faster-whisper==1.2.1 --with av==16.1.0 usn-rcsim bcal --version v0.1 --run-id <id>
 ```
 CV = `statistics.stdev(x) / statistics.mean(x)` over `result.inference_wall_s` and `result.kernels[*].wall_s` of the counted `bcal.json` files; scope CPU time = `scope.cpu_usage_s` in `rcsim.json`.

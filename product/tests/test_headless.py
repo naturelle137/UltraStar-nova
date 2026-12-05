@@ -133,6 +133,16 @@ def test_scripted_user_flow_event_log_and_no_network(tmp_path):
     assert kinds.index("t_sel") < kinds.index("t_play")
 
 
+def test_product_times_are_the_system_monotonic_clock(tmp_path):
+    """External measurement tooling compares product times with its own (usn-productrun P-1)."""
+    before = time.clock_gettime(time.CLOCK_MONOTONIC) * 1000
+    p, log = start(tmp_path)
+    assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
+    after = time.clock_gettime(time.CLOCK_MONOTONIC) * 1000
+    events, errors = eventlog.read(log.read_text())
+    assert errors == [] and all(before - 1 <= e["t_ms"] <= after + 1 for e in events)
+
+
 def test_ui_input_path_switches_locale_through_settings(tmp_path):
     # the same commands the controller/keyboard produce: down, select (settings), select (locale)
     p, _ = start(tmp_path)
@@ -241,8 +251,10 @@ def mic_run(tmp_path, tag, wav, name="pitch"):
     (pitch-frames document, event list, stderr)."""
     pitch_log = tmp_path / f"{name}.{tag}.json"
     (tmp_path / tag).mkdir()  # one event log per run
+    trace = tmp_path / tag / "trace.jsonl"
     p, log = start(
-        tmp_path / tag, f"--usn-song={tmp_path / 'mic-song.txt'}", f"--usn-mic={wav}", f"--usn-pitch-log={pitch_log}"
+        tmp_path / tag, f"--usn-song={tmp_path / 'mic-song.txt'}", f"--usn-mic={wav}", f"--usn-pitch-log={pitch_log}",
+        f"--usn-present-trace={trace}",
     )
     assert send(p, cmd="select")["ok"] and send(p, cmd="start")["ok"]
     deadline = time.time() + 60
@@ -273,6 +285,10 @@ def test_injected_syn_performance_gives_live_pitch_frames_and_tl_k4s_first_value
     doc, events, err, _ = mic_run(tmp_path, "a", perfect["wav"])
     again, _, _, _ = mic_run(tmp_path, "b", perfect["wav"])
     assert "ERROR" not in err
+    # every newly shown voiced pitch is a pitch_update of the trace (KPI-01.FB)
+    shown = (tmp_path / "a" / "trace.jsonl").read_text()
+    assert presentcontract.validate(shown) == []
+    assert sum(e["kind"] == "pitch_update" for e in presentcontract.parse(shown)[1]) > 5
     assert doc == again, "same input, same frames (DR-IF07 deterministic replay)"
     assert frames_mod.validate(doc) == [], "origin 0, no latency: a valid DR-IF07 stream"
     kinds = [e["kind"] for e in events]
