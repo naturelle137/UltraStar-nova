@@ -153,7 +153,9 @@ def make_queries(manifest: dict, per_class: int = 20) -> dict:
             }
         )
 
-    for s in pick(per_class):
+    # The pool conditions only drop real-library entries a class cannot be built from (empty or
+    # short text, one-word titles); every generated entry meets them.
+    for s in pick(per_class, lambda s: s["title"]):
         add(
             "exact-title",
             s["title"],
@@ -161,7 +163,7 @@ def make_queries(manifest: dict, per_class: int = 20) -> dict:
             "equals",
             ids(lambda x, s=s: x["title"] == s["title"]),
         )
-    for s in pick(per_class):
+    for s in pick(per_class, lambda s: s["artist"]):
         add(
             "exact-artist",
             s["artist"],
@@ -169,14 +171,14 @@ def make_queries(manifest: dict, per_class: int = 20) -> dict:
             "equals",
             ids(lambda x, s=s: x["artist"] == s["artist"]),
         )
-    for s in pick(per_class):
+    for s in pick(per_class, lambda s: min(len(s["title"]), len(s["artist"])) >= MIN_PREFIX):
         fld = rng.choice(["title", "artist"])
         p = s[fld][: rng.randrange(MIN_PREFIX, 7)]
         add("prefix", p, fld, "startswith", ids(lambda x, p=p, f=fld: x[f].startswith(p)))
     for s in pick(per_class, lambda s: fold(s["title"]) != s["title"].casefold()):
         q = fold(s["title"]).upper()
         add("fold", q, "title", "fold-equals", ids(lambda x, q=q: fold(x["title"]) == fold(q)))
-    for s in pick(per_class):
+    for s in pick(per_class, lambda s: len(s["title"].split()) >= 2):
         words = rng.sample(s["title"].split(), 2)
         q = " ".join(w.upper() for w in words)
 
@@ -187,7 +189,7 @@ def make_queries(manifest: dict, per_class: int = 20) -> dict:
             return all(w in tokens for w in ws)
 
         add("multi-word", q, "artist+title", "all-tokens-fold", ids(hit))
-    for s in pick(per_class):
+    for s in pick(per_class, lambda s: len(s["title"]) >= MIN_PREFIX):
         q = _typo(rng, s["title"])
         add(
             "fuzzy",
