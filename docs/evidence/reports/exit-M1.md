@@ -43,7 +43,7 @@ ML-T1 required levels (maturity-levels.md §7.2): ML-C23 L2, ML-C19 L2, ML-C11/C
 | M1-X2 | met | [ADR-0028](../../decisions/0028-product-stack.md) accepted (WP-M1-37) |
 | M1-X3 | met | credits [walking-skeleton-l1](walking-skeleton-l1.md); DR-IF10 contract tests and CI end-to-end test green on `main` at `1780631` ([CI run, job `product`](https://github.com/naturelle137/UltraStar-nova/actions/runs/47521884094)) |
 | M1-X4 | met | [owner-bundle-01](../../planning/owner-bundle-01.md), [#41](https://github.com/naturelle137/UltraStar-nova/issues/41): all five items answered (§6) |
-| M1-X5 | met | the other 36 WP issues are closed; P1 WP-M1-40 (#426) and WP-M1-43 (#436) merged; no WP carry-over. Open follow-up outside the WP list: [#335](https://github.com/naturelle137/UltraStar-nova/issues/335) |
+| M1-X5 | met | the other 36 WP issues are closed; P1 WP-M1-40 (#426) and WP-M1-43 (#436) merged; no WP carry-over. Follow-up outside the WP list: [#335](https://github.com/naturelle137/UltraStar-nova/issues/335), app-shell RC-SIM runs ([wp-m1-52-integration](wp-m1-52-integration.md) §3.1) |
 | M1-X6 | met | §7 |
 | M1-X7 | with merge | this report; GOV-RV3 review of the exit PR; CEO notice in the exit job result |
 
@@ -109,7 +109,7 @@ Credits lost (ML-R3): none after the ML-C23 and ML-C19 re-evidence. KPI-G44 flag
 | R-23, R-31 | OB-01, escalations | no owner input blocks; E22 listed (§6) |
 | R-24 | corpus runs | headroom checked in the strand reports |
 | R-27 | codec/scoring changes | differential tests green in CI; local gap #439; debt row TD-003 |
-| R-33 | "valid measurement fails": fired | no hygiene-valid RC-SIM run of the app shell yet; #335 open |
+| R-33 | "valid measurement fails": fired | trigger fired; the app shell now has hygiene-valid RC-SIM runs: [wp-m1-52-integration](wp-m1-52-integration.md) §3.1 (null sink, fixture tone) |
 | R-03, R-08, R-09, R-11, R-12, R-15, R-18, R-21, R-22, R-26, R-28, R-35, R-36 | no trigger observed in this review | unchanged; R-26 and R-15 are due at the ML-P1 exit, R-36 before a public build |
 | R-29, R-30, R-32, R-34 | HQ-operational | not assessed from HQ logs here |
 
@@ -144,7 +144,7 @@ TD-001, TD-002 closed. TD-003 added here (reference/product duplication, GOV-TD1
 | M1 hypothesis (M1-CP-B) | the strand chain through DS-CUR and ST1 held; the last evidence to land was on the F4 branch (KPI-11 (b) reproducibility, ML-C19 L2). Delays seen: corpus drive not mounted (E26), quiet-host windows for RC-SIM (E27, E28) |
 | ML-P1 `[HYPOTHESIS]` | unchanged from milestone-02.md M2-D3; DS-REC-R recordings (WP-M2-19) open the live-pitch method (DR-AD02) and scoring-baseline rows; ML-C18 L2 (WP-M2-08) |
 | ML-T2 `[HYPOTHESIS]` | critical strand F3 ST2: SP-K2 far from F; then ST4 assembly (ML-C15 L1) and ST3-R L1 (ML-C14). Before judging: OQ-28..OQ-30, admission decisions for the eval-only Spleeter and CTC weights |
-| F4 | measurement capacity: a quiet host; app-shell RC-SIM run (#335); real-time loads under profile 0.2 not yet measured |
+| F4 | measurement capacity: a quiet host; real-time loads under profile 0.2 not yet measured |
 | Decision points | none moves to "decided" through ML-T1; no strategic redirect (KPI-G33) |
 
 ## 9. Feedback loop and next inputs
