@@ -126,7 +126,7 @@ Gap: no separation model with fully verified weights AND training-data terms. Sp
 | Candidate | Code licence | Weights licence | Training-data terms | Size / CPU | Status |
 |---|---|---|---|---|---|
 | pYIN on stem (librosa) + heuristic segmentation | ISC | none | none | none | ADM (baseline) |
-| basic-pitch (spotify/basic-pitch) | Apache-2.0 | model files ship in the repository under the repository licence | not verified (paper arXiv 2203.09893 names the datasets) | small CNN, CPU/ONNX | ADM (conditional: training data unchecked) |
+| basic-pitch (spotify/basic-pitch) | Apache-2.0 | model files ship in the repository under the repository licence | GuitarSet, MAESTRO, Slakh, iKala, MedleyDB (paper arXiv 2203.09893, Table 1); MedleyDB is non-commercial research only (zenodo.org/records/1649325) | small CNN, CPU/ONNX | EVAL (training data) |
 | Beat This! (CPJKU/beat_this) beat/downbeat | MIT | MIT ("published model weights", README) | 16 beat datasets; README: "some of the training files are fully copyrighted or under limited Creative Commons licenses", user must assess | small 8.1 MB, final 78 MB per model | ADM (conditional: README disclaims training-data terms; GOV-RV1) |
 | SOME (OpenVPI/SOME) singing note extraction | MIT | not stated in README | not stated | — | UNV |
 | ROSVOT | not verified (no canonical repository found) | — | — | — | UNV |
