@@ -19,6 +19,7 @@ import json
 import multiprocessing
 import random
 import sys
+from collections import Counter
 from pathlib import Path
 
 from usn import corpus, degrade, fixtures, metrics, report, scoring, scoring_suite, stats, work
@@ -45,7 +46,7 @@ AXES = {
     "shift": ("SP-K4 syllable share", "k4", "min"),
 }
 JOINT = ("pitch", "offset_late", "jitter")  # combined check at the single-error candidate levels
-STRATA = ("language", "tempo", "rap")
+STRATA = tuple(corpus.SPLIT_DIMS)  # every KPI-G16 dimension
 
 
 def inject(name: str, model: dict, level: float, seed: int) -> dict:
@@ -124,6 +125,18 @@ def joint_rows(
 # --- aggregation ---------------------------------------------------------------------------
 
 
+def merge_small(strata: dict[str, dict]) -> tuple[dict[str, dict], dict[str, dict]]:
+    """KPI-G16: classes with n < MIN_STRATUM count as "other". Returns the song labels per
+    dimension and, per dimension, the classes merged away with their n."""
+    labels, merged = {}, {}
+    for dim in STRATA:
+        n = Counter(s[dim] for s in strata.values())
+        small = {x: k for x, k in n.items() if k < corpus.MIN_STRATUM and x != "other"}
+        labels[dim] = {i: "other" if s[dim] in small else s[dim] for i, s in strata.items()}
+        merged[dim] = dict(sorted(small.items()))
+    return labels, merged
+
+
 def crossing(points: list[tuple[float, float, float]], margin: float) -> dict:
     """points = (injected level, measured KPI, median ratio) in level order. First level step
     where the ratio falls below `margin`, linearly interpolated in the ratio; if it never does,
@@ -192,6 +205,7 @@ def per_song_levels(levels: list, table: list, n: int) -> dict:
 
 
 def aggregate(rows: list[dict], strata: dict[str, dict], seed: int, resamples: int) -> dict:
+    labels_by_dim, merged = merge_small(strata)
     injectors = {}
     for name, (axis, key, direction) in AXES.items():
         if not any(r["injector"] == name for r in rows):
@@ -232,11 +246,9 @@ def aggregate(rows: list[dict], strata: dict[str, dict], seed: int, resamples: i
                 entry["other_seeds"][str(s)] = {tag: crossing(pts, m) for tag, m in MARGINS.items()}
         by = {}
         for dim in STRATA:
-            labels = [strata[i][dim] for i in ids]
+            labels = [labels_by_dim[dim][i] for i in ids]
             for lab in sorted(set(labels)):
                 pick = [k for k, x in enumerate(labels) if x == lab]
-                if len(pick) < corpus.MIN_STRATUM:
-                    continue
                 pts = _points(levels, table, pick)
                 by.setdefault(dim, {})[lab] = {"n": len(pick)} | {
                     tag: crossing(pts, m) for tag, m in MARGINS.items()
@@ -258,7 +270,7 @@ def aggregate(rows: list[dict], strata: dict[str, dict], seed: int, resamples: i
                 "k3i_mean": stats.mean([r["k3i"] for r in sel if r["k3i"] is not None]),
                 "k3ii_mean": stats.mean([r["k3ii"] for r in sel if r["k3ii"] is not None]),
             }
-    return {"injectors": injectors, "joint": joint}
+    return {"strata_merged": merged, "injectors": injectors, "joint": joint}
 
 
 # --- run / report --------------------------------------------------------------------------

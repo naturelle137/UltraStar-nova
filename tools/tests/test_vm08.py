@@ -68,6 +68,24 @@ def test_report_recomputes_byte_for_byte_and_carries_no_song_id(done):
     assert not lyrics["candidates"]["F"]["reached"]
 
 
+def test_report_covers_every_kpi_g16_stratum(done):
+    wd, _ = done
+    out = vm08.build(wd, "t1", 10)
+    assert set(vm08.STRATA) == set(corpus.SPLIT_DIMS)
+    for entry in out["injectors"].values():
+        assert set(entry["strata"]) == set(corpus.SPLIT_DIMS)
+        for classes in entry["strata"].values():  # no song is dropped from any dimension
+            assert sum(c["n"] for c in classes.values()) == 2
+
+
+def test_small_strata_are_merged_into_other_and_listed():
+    classes = ["a"] * 10 + ["b"] * 3 + ["other"] * 2
+    strata = {str(i): dict.fromkeys(vm08.STRATA, c) for i, c in enumerate(classes)}
+    labels, merged = vm08.merge_small(strata)
+    assert sorted(labels["genre"].values()) == ["a"] * 10 + ["other"] * 5
+    assert merged["genre"] == {"b": 3}
+
+
 def test_changed_results_are_refused(done):
     wd, _ = done
     vm08.build(wd, "t1", 10)
