@@ -2,7 +2,7 @@
 id: dr-ex11-l1
 evidence: ML-E1 (scripted run) + ML-E2 (DS-DEV songs, RC-DEV)
 wp: WP-M2-20 (DR-N17, DR-EX11 L1 part)
-kpis: SP-K1 (a) VLI v1 (metrics.md 0.10) as equivalence measure; no threshold judged; RC-DEV time and peak RSS diagnostic (no SP-K8 or SP-K9 judgement)
+kpis: SP-K1 (a) VLI v1 (metrics.md 0.10 at run time) as equivalence measure; no threshold judged; RC-DEV time and peak RSS diagnostic (no SP-K8 or SP-K9 judgement)
 tool: experiments/DR-EX11-runtime (spike, ADR-0022) + experiments/DR-EX07-st1 (framework worker, sample) + usn.metrics, usn.gt, usn.corpus, usn.rcsim (host lock only)
 host: dev PC (i9-10900K, 20 CPUs, 32 GB, kernel 7.3.5), host execution (ADR-0021), CPU only, shared host (load per timing cell in §4), FFmpeg 9.0.2; CPython 3.11 environments; tools CPython 3.13
 stamps: split v2 (manifest sha256 2e906d39…); gate list n/a; RC-DEV; RC-SIM and LC n/a; run ids ex11-l1b (reported; commit cfe6bf5) and ex11-l1 (first run; commit 069caf3, equivalence rule committed there before scoring); onnxruntime 1.32.0, opset 17, torch 2.5.1; model hashes experiments/DR-EX07-st1/models.yaml and experiments/DR-EX11-runtime/models.yaml; seed 20261205 (song draw, frame bootstrap)

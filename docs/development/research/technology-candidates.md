@@ -2,7 +2,7 @@
 id: technology-candidates
 title: Technology candidates under evaluation (research note for development-roadmap.md §4)
 status: draft
-version: 0.3
+version: 0.4
 date: 2026-12-05
 depends_on: [development-roadmap, ADR-0001, ADR-0011, ADR-0020, ADR-0023]
 traces: [CEO-14, ANA-111, ANA-112, SYS-16, SYS-18..SYS-20, DR-TE01..DR-TE17, DR-DS01..DR-DS03, DR-TC01]
@@ -138,7 +138,7 @@ Gap: no separation model with fully verified weights AND training-data terms. Sp
 
 | Candidate | Code licence | Weights licence | Training-data terms | Size / CPU | Status |
 |---|---|---|---|---|---|
-| WhisperX (m-bain/whisperX) + wav2vec2 CTC aligners | BSD-2-Clause | facebook/wav2vec2-base-960h Apache-2.0; jonatasgrosman/wav2vec2-large-xlsr-53-german Apache-2.0 (HF cards) | LibriSpeech (en); Common Voice (de); XLSR-53 pre-training data not verified | size not measured | ADM (en conditional on LibriSpeech terms; de conditional on XLSR-53 pre-training) |
+| WhisperX (m-bain/whisperX) + wav2vec2 CTC aligners | BSD-2-Clause | facebook/wav2vec2-base-960h Apache-2.0; jonatasgrosman/wav2vec2-large-xlsr-53-german Apache-2.0 (HF cards) | LibriSpeech (en, CC BY 4.0, https://www.openslr.org/12); Common Voice (de fine-tuning); XLSR-53 pre-training: Multilingual LibriSpeech, CommonVoice, IARPA BABEL (LDC catalogue; https://arxiv.org/abs/2006.13979 §3), BABEL terms not read | size not measured | ADM (en conditional on LibriSpeech terms; de conditional on BABEL pre-training terms) |
 | NeMo Forced Aligner (NVIDIA-NeMo/NeMo) | Apache-2.0 [existing note; repository moved, licence file not re-read] | nvidia/stt_en_fastconformer_hybrid_large_pc CC-BY-4.0 (HF card) | card lists LibriSpeech, Fisher, Common Voice, National Singapore Corpus, VCTK, SPGI, VoxPopuli, Europarl, MLS; Fisher/SPGI terms not verified | large dependency tree | UNV (training data) |
 | Montreal Forced Aligner | MIT | acoustic-model licences not checked | not checked | CPU OK | UNV |
 | aeneas (ReadBeyond/aeneas) | AGPL-3.0 | none | none | DTW on synthetic speech; speech-oriented | ADM (AGPL admissible, ADR-0001) |

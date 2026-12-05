@@ -36,7 +36,7 @@ def test_kpi_versions_match_metrics_md():
 
 def test_stamps_on_every_result():
     ref = [note(0, 1)]
-    versions = {"SP-K2": 2, "SP-K3": 2}
+    versions = {"SP-K1": 2, "SP-K2": 3, "SP-K3": 3, "SP-K4": 2}
     for res, kpi in (
         (metrics.sp_k2([{"id": "a", "ref": ref, "gen": ref}]), "SP-K2"),
         (metrics.sp_k3([{"id": "a", "ref": ref, "gen": ref}]), "SP-K3"),
@@ -46,7 +46,7 @@ def test_stamps_on_every_result():
         (metrics.sp_k1_vli(ref, [0.0] * 800, [0.0] * 800, 8000), "SP-K1"),
     ):
         s = res["stamp"]
-        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, versions.get(kpi, 1), "0.10")
+        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, versions.get(kpi, 1), "0.11")
 
 
 def test_k567_stamps():
@@ -284,18 +284,22 @@ def test_k3_empty():
     assert metrics.sp_k3_song([], [])["onset_f"] is None
 
 
-def test_k3_song_shares_with_wilson():
+def test_k3_median_over_songs():
     exact = [note(0, 1), note(2, 3)]
     songs = [
-        {"id": "ok", "ref": exact, "gen": [note(0.05, 1.05), note(2.05, 3.05)]},  # 50/50 edge
+        {"id": "ok", "ref": exact, "gen": [note(0.02, 1.02), note(2.02, 3.02)]},  # 20/20
         {"id": "late", "ref": exact, "gen": [note(0.2, 1.2), note(2.2, 3.2)]},  # 200/200
         {"id": "none", "ref": exact, "gen": []},
     ]
     res = metrics.sp_k3(songs)
-    assert res["share_within"]["50"]["ok"] == 1 and res["share_within"]["100"]["ok"] == 1
-    assert res["share_within"]["50"]["share"] == pytest.approx(1 / 3)
-    assert res["share_within"]["50"]["ci95"] == pytest.approx(metrics.wilson(1, 3))
+    for key in ("median_abs_onset_ms", "abs_gap_error_ms"):
+        m = res["median_over_songs"][key]
+        assert m["songs"] == 3 and m["value"] == pytest.approx(200)  # "none" ranks last
     assert res["macro"]["median_abs_onset_ms"]["n"] == 2
+    two_of_three_fail = [songs[0], songs[2], songs[2] | {"id": "none2"}]
+    failed = metrics.sp_k3(two_of_three_fail)["median_over_songs"]["abs_gap_error_ms"]
+    assert failed["value"] is None
+    json.dumps(res, allow_nan=False)
 
 
 def _irregular(count: int = 60) -> list[dict]:
@@ -319,7 +323,6 @@ def test_k3_global_offset_curve_is_not_folded_back(sign):
         assert r["n_matched"] == len(ref)
         assert r["gap_error_ms"] == pytest.approx(sign * ms, abs=1e-6)
         assert r["median_abs_onset_ms"] == pytest.approx(ms, abs=1e-6)
-        assert metrics.share_within([r], 100)["ok"] == (ms <= 100)
         k2 = metrics.sp_k2_song(ref, gen)
         assert k2["offset_s"] == pytest.approx(sign * ms / 1000)
         assert k2["match_after_offset"] == pytest.approx(1.0)
@@ -529,7 +532,7 @@ def test_tlk4s_perfect_and_stamp():
     tr = truth_tone()
     res = metrics.tl_k4s([{"id": "a", "group": "synthetic", "truth": tr, "frames": det(tr)}])
     s = res["stamp"]
-    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.10")
+    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.11")
     g = res["per_group"]["synthetic"]
     assert g["rpa"]["mean"] == 1.0 and g["voicing_recall"]["mean"] == 1.0
     assert g["voicing_false_alarm"]["n"] == 0  # no unvoiced truth: undefined, not 0
