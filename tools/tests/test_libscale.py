@@ -113,3 +113,19 @@ def test_cli_requires_work_dir_and_roundtrips(tmp_path, monkeypatch, capsys):
     assert fixtures.main(["queries", "--library", str(out), "--out", str(qf)]) == 0
     assert json.loads(qf.read_text())["set"] == "DS-Q"
     capsys.readouterr()
+
+
+def test_queries_from_real_library_metadata_skip_what_a_class_cannot_use():
+    # one-word and two-letter titles and a missing artist, as a real collection has them
+    songs = [
+        {"id": "a", "artist": "", "title": "Go"},
+        {"id": "b", "artist": "Xy", "title": "Fjord"},
+        {"id": "c", "artist": "Willow", "title": "Stone River"},
+    ]
+    qs = libscale.make_queries({"songs": songs, "size": 3, "seed": 1}, per_class=3)["queries"]
+    by = {c: [q for q in qs if q["class"] == c] for c in libscale.CLASSES}
+    assert {q["oracle"][0] for q in by["exact-title"]} == {"a", "b", "c"}
+    assert {q["oracle"][0] for q in by["exact-artist"]} == {"b", "c"}
+    assert [q["oracle"] for q in by["prefix"]] == [["c"]]
+    assert [q["oracle"] for q in by["multi-word"]] == [["c"]]
+    assert len(by["fuzzy"]) == 2 and all(q["query"] for q in qs)
