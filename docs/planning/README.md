@@ -23,5 +23,5 @@ Current milestone: **M1** – [milestone-01.md](milestone-01.md) (status approve
 | `milestone-01-issues.yaml` | M1 issue-creation input (37 WPs) | approved |
 | [milestone-01-issue-map.md](milestone-01-issue-map.md) | M1 WP → issue mapping (#1–#37) | created 2026-11-30 |
 | [milestone-02.md](milestone-02.md) | M2 – classic play loop (ML-P1), F3 lane; WP-M2- cut for rows with open gates, rest coarse (not the current milestone) | approved (partial cut) |
-| `milestone-02-issues.yaml` | M2 issue-creation input (11 WPs) | consumed |
+| `milestone-02-issues.yaml` | M2 issue-creation input (12 WPs) | consumed |
 | [milestone-02-issue-map.md](milestone-02-issue-map.md) | M2 WP → issue mapping | created |

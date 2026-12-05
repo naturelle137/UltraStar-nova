@@ -2,10 +2,10 @@
 id: milestone-02
 title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; partial cut
 status: approved
-version: 0.2
-date: 2026-12-04
-depends_on: [milestone-01, maturity-levels, metrics, development-roadmap, governance, process, ADR-0006, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028]
-traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD04, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
+version: 0.3
+date: 2026-12-05
+depends_on: [milestone-01, maturity-levels, metrics, development-roadmap, governance, process, ADR-0006, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030]
+traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD04, DR-EX11, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
 prefix: WP-M2-
 ---
 
@@ -19,7 +19,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 |---|---|---|
 | M2-00 | Partial cut: this plan consumes milestone-01.md §12 (M2-O1..O6 and the deferred stubs) and the DR-N/DR-M rows named there. Rows whose gate is open are cut as WPs (§3); the rest stays coarse (§5) until its gate opens (§6). | [DERIVED milestone-01.md §12; GOV-P2, GOV-DR15] |
 | M2-R1 | A row, or a separable part of it, is cut in full (WP block, issue) only when every input it needs exists or is a WP of this plan linked as blocked-by. A part with an open gate stays coarse (§5): no WP ID, no issue, no files named (GOV-DOR5, CEO-55). Content is not invented beyond the DR rows; a shortfall is named (§1.3). | [DECISION ADR-0026 cut rules, applied] |
-| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs whose DoR is confirmed here carry no `hq:hold` and are sequenced by blocked-by links (PL-2, GOV-HQ9). Backlog `issue_kind`: research for WP-M2-05/06, qa for WP-M2-08/10/16/18/19, none for implement rows. Host-measuring WPs (§3.2 `host_execution` with quiet host) need a quiet host. | [DERIVED GOV-HQ9, M1-R4] |
+| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs whose DoR is confirmed here carry no `hq:hold` and are sequenced by blocked-by links (PL-2, GOV-HQ9). Backlog `issue_kind`: research for WP-M2-05/06/20, qa for WP-M2-08/10/16/18/19, none for implement rows. Host-measuring WPs (§3.2 `host_execution` with quiet host) need a quiet host. | [DERIVED GOV-HQ9, M1-R4] |
 | M2-R3 | Field `priority` for M2: P0 = output needed by an M2 exit condition (§2); P1 = lookahead or not exit-gating; P2 = optional, ML-P2 scope, carried over without blocking exit. Other fields as M1-02. | [DECISION ADR-0026, adapted] |
 | M2-R4 | Dependencies on M1 WPs are blocked-by links to the M1 issues (issue map of M1); links to closed issues are recorded for traceability and do not block. | [DERIVED GOV-DOR1] |
 
@@ -49,8 +49,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | ID | Statement | Marker |
 |---|---|---|
 | M2-S1 | AC-P1 is not reachable with the WPs of §3 alone: live-pitch method and its evidence (M2-C04, C11), rules v1 with TL-K6/KPI-10 baseline (M2-C05) and the exit pack (M2-C09) keep open gates (§5). The gap is not filled with invented scope. | [DERIVED GOV-P2, M2-R1] |
-| M2-S2 | DR-N17 (runtime L1) depends on DR-N13 (WP-M1-47, open); the F3 lane toward ML-T2 (M2-C14) waits for the M1 strand results and exit. | [DERIVED DR-N17, DR-M01..M05] |
-| M2-S3 | DR-AD03 (classic codec scope) has its evidence (ml-f4-coverage-v1.md) and no ADR: a cto decision, required before ML-C5 L2 is credited. | [DERIVED DR-AD03] |
+| M2-S2 | The F3 lane toward ML-T2 (M2-C14) waits for the M1 strand results and exit. | [DERIVED DR-M01..M05] |
 
 ## 2. Exit conditions
 
@@ -65,7 +64,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 
 ### 3.1 Summary (authoritative for ID, kind, priority, strand and dependencies)
 
-19 WPs, all size S. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row.
+20 WPs, all size S. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row.
 
 | WP | Title | Kind | Prio | Crit | Strand | Row | Depends on | State |
 |---|---|---|---|---|---|---|---|---|
@@ -88,6 +87,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | WP-M2-17 | Product: German and English catalogues complete and checked in the gate (DR-N28, ML-C22, KPI-09) | implement | P0 | no | F1 | M2-C08 | — | open #386 |
 | WP-M2-18 | Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product | qa | P1 | no | F2 | M2-C13 (suite at scale and responsiveness) | WP-M2-13 | open |
 | WP-M2-19 | Create the DS-REC-R v1 recordings on DS-GATE-C songs | qa | P0 | yes | F1 | M2-C10 | WP-M2-03, WP-M2-04 | open |
+| WP-M2-20 | Export the pretrained ST1 models to an ONNX-class CPU runtime and check equivalence (DR-EX11 runtime L1) | research | P2 | no | F4 | M2-C12 | WP-M1-47 | open |
 
 ### 3.2 WP details
 
@@ -657,9 +657,50 @@ corpus: read-only through the owner wrapper (M1-R1); DS-GATE-C songs never enter
 notes: 'Test command: scripts/check.sh. Consumers: M2-C11, M2-C05.'
 ```
 
+#### WP-M2-20 Export the pretrained ST1 models to an ONNX-class CPU runtime and check equivalence (DR-EX11 runtime L1)
+
+```yaml
+id: WP-M2-20
+title: Export the pretrained ST1 models to an ONNX-class CPU runtime and check equivalence (DR-EX11 runtime L1)
+kind: research
+role: researcher
+priority: P2
+critical: false
+strand: F4
+traces: DR-N17, DR-EX11, DR-TE11, DR-AD06, ML-C20 L1, ML-F14, SP-K1 (a), DR-DX07, WP-M1-47, SR-H1.F4, SR-SY-T1, ADR-0013, ADR-0023
+absorbs: M2-C12
+goal: It is known whether the pretrained ST1 models of WP-M1-47 (htdemucs, umxhq) run CPU-only on a vendor-neutral runtime with results equivalent to their framework, and at what RC-DEV cost.
+deliverables:
+- 'experiments/DR-EX11-runtime/ (new; disposable, ADR-0022): README.md (ADR-0013 fields, equivalence rule); export.py (htdemucs and umxhq from the files pinned in experiments/DR-EX07-st1/models.yaml to an ONNX-class format); separate_onnx.py (one-song CPU worker with the decode and stem outputs of experiments/DR-EX07-st1/separate.py); ex11.py (spot check, timings, thread-cap sweep); requirements-*.txt (pinned); models.yaml (exported files with SHA-256)'
+- 'tools/src/usn/metrics.py: sp_k1_vli also exposes its per-frame differences (SP-K1 values and stamp unchanged), with a test in tools/tests/'
+- 'docs/evidence/reports/dr-ex11-l1.md and dr-ex11-l1.json (aggregates): export notes per model (runtime and version, steps left outside the exported graph and whether they need the framework), equivalence, RC-DEV timings, limits'
+- 'docs/legal/third-party.md rows (runtime, exporter, exported weights); docs/development/development-roadmap.md DR-EX11 result link; docs/strategy/maturity-levels.md §4 ML-C20 only if L1 is proposed'
+acceptance:
+- 'Each of htdemucs and umxhq either runs one song end to end on CPU through the runtime, or the report names the failing export or inference step with its error; if both are infeasible within the WP, the report states that and takes no drop decision'
+- 'Equivalence spot check per exported model on 5 DS-DEV songs drawn with a stated seed from the WP-M1-47 sample: per song, SP-K1 (a) of the runtime stem lies within the 95 % CI of the framework run on the same host (CI: seeded bootstrap over the reference-note frames of that song [PROPOSAL]); the rule is committed before runtime stems are scored; counts within CI and the spread of differences are reported, a miss is reported as not equivalent'
+- 'RC-DEV wall time, RTF and peak RSS for framework and runtime per exported model, with a thread-cap sweep at 1, 2, 4 and 8 threads [PROPOSAL]; CPU only; host load stated; values are diagnostic (no SP-K8 or SP-K9 judgement); no RC-SIM run'
+- 'ML-C20 L1 is proposed only if at least one model runs on CPU through the runtime and passes the spot check; the proposal states the eval-only status of both models (ADR-0023)'
+- 'Weights and exported models only under USN_MODEL_DIR, stems and per-song rows only under USN_WORK_DIR; usn-work headroom checked before runs (R-24)'
+validation: GOV-RV1 (GOV-RV2 if ML-C20 L1 is proposed, with GOV-V2); evidence ML-E1 + ML-E2.
+depends_on:
+- WP-M1-47
+dor: ready
+experiment:
+  served: TL-P5, TL-P4 + BZ-15 (ML-C20)
+  hypothesis: 'DR-EX11 L1 part: >= 1 of htdemucs and umxhq exports to a vendor-neutral CPU runtime and is equivalent to its framework run'
+  metric: SP-K1 (a) VLI per song (equivalence); RC-DEV time and peak RSS (diagnostic)
+  decision_rule: model equivalent when all 5 songs lie within the CI; L1 proposal when >= 1 model is equivalent
+  timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
+  stop: ADR-0013 stop criteria; no export path for either model within the timebox -> report it
+  fallback: reference framework in a worker process (DR-ARC-B) or another model (DR-EX11); the cto decides
+host_execution: host (ADR-0021), RC-DEV, CPU only
+corpus: read-only through the owner wrapper (M1-R1); DS-DEV only (M1-R5)
+notes: 'Test command: scripts/check.sh. Both models are eval-only (ADR-0023); exported weights inherit that and never enter CI, git or the product. The runtime contract prototype tools/src/usn/runtime.py (DR-IF05) exists. No runtime choice (DR-AD06). RC-SIM timings are not part of this WP.'
+```
+
 ## 4. Dependency graph
 
-`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Chains: WP-M1-05/09 → 01 ∥ 02; WP-M1-07/29 → 03 → 04 (also WP-M1-32) → 19; 07 ∥ 09 → 08; 09 ∥ 13 → 10; 12 → 15 → 16 (also 07, 09); 13 → 18; 05, 06, 11, 14, 17 stand alone.
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Chains: WP-M1-05/09 → 01 ∥ 02; WP-M1-07/29 → 03 → 04 (also WP-M1-32) → 19; 07 ∥ 09 → 08; 09 ∥ 13 → 10; 12 → 15 → 16 (also 07, 09); 13 → 18; WP-M1-47 → 20; 05, 06, 11, 14, 17 stand alone.
 
 ## 5. Coarse rows and their state
 
@@ -678,10 +719,10 @@ notes: 'Test command: scripts/check.sh. Consumers: M2-C11, M2-C05.'
 | M2-C09 | DR-N29: ML-P1 exit pack, carrier of M2-X4 (qa) | — | — | whole row → the WPs of M2-C01..C08 and C13 merged and the coarse parts of M2-C04, C05 delivered |
 | M2-C10 | DR-N24 creation: DS-REC-R v1 | tooling: WP-M2-03/04 | WP-M2-19 | none |
 | M2-C11 | DR-N11 part 2 and DR-AD02: live-pitch evaluation on DS-REC-R, pitch-method ADR (research) | — | — | whole row → WP-M2-19 merged |
-| M2-C12 | DR-N17: runtime L1 (DR-EX11 start), optional (research) | — | — | whole row → WP-M1-47 (#30) |
+| M2-C12 | DR-N17: runtime L1 (DR-EX11 start), optional (research) | — | WP-M2-20 | none |
 | M2-C13 | DR-M15: search and selection, KPI-06 | partial: sort and search core #306, product sort, search and controller operation with oracle tests #367 | WP-M2-18 | none |
 | M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373 | — | DR-M01..M04, rest of DR-M05 → M1 exit (#37) and strand L1 results (#30, #31, #32) |
-| M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 → M2-C11; DR-AD03 due (M2-S3); DR-AD04 → WP-M1-40 (#26) |
+| M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 → M2-C11; DR-AD03 done (ADR-0030); DR-AD04 → WP-M1-40 (#26) |
 
 Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04).
 
@@ -692,14 +733,13 @@ Open product issues outside the coarse rows: duet voice choice (#354), song vide
 | M2-RP3 | WP-M2-19 merged | Cut M2-C11 by plan PR | cto (GOV-DR15) | [DERIVED DR-N11] |
 | M2-RP4 | DR-AD02 accepted | Cut the rest of M2-C04 | cto | [DERIVED DR-N22] |
 | M2-RP5 | DR-AD04 accepted and M2-C04 delivered | Cut the rest of M2-C05; then M2-C09 once its gate holds | cto | [DERIVED DR-N23, DR-N29] |
-| M2-RP6 | WP-M1-47 merged | Cut M2-C12 or drop it as optional | cto | [DERIVED DR-N17] |
 | M2-RP7 | M1 exit merged | Cut M2-C14 | cto | [DERIVED DR-M01..M05] |
 
 ## 7. Registers touched
 
 | Item | Reference |
 |---|---|
-| Decisions | none new; cut conventions ADR-0026; DR-AD03 due (M2-S3) |
+| Decisions | DR-AD03: ADR-0030; cut conventions ADR-0026 |
 | Open questions | OQ-12 Ref (WP-M2-05); none added |
 | Risks | R-35 handled in WP-M2-03/04/19; R-28 in WP-M2-06; R-15 in WP-M2-13; R-27 in WP-M2-12/13 |
 | Technical debt | TD-001 paid by WP-M2-12 |
