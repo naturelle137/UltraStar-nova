@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# DR-EX09 model manifest (DR-DX07, ADR-0027 (b)). Weights never in git; files live below $USN_MODEL_DIR/<dir>/.
+# Every file is re-verified (sha256) before each run. Terms: docs/legal/third-party.md.
+# The Spleeter stems use experiments/DR-EX07-st1/models.yaml.
+models:
+  - model: wav2vec2-base-960h
+    version: 22aad52d435eb6dbaf354bdad9b0da84ce7d6156
+    use: admissible-conditional
+    dir: w2v2-en-base960h
+    url: https://huggingface.co/facebook/wav2vec2-base-960h
+    runtime: requirements-ctc.txt
+    files:
+      - {file: model.safetensors, sha256: 8aa76ab2243c81747a1f832954586bc566090c83a0ac167df6f31f0fa917d74a}
+      - {file: config.json, sha256: d3ec255c063d9f95057b553b19c20135b259875834a4fe9deb218a6be25b4cf3}
+      - {file: vocab.json, sha256: 19727f8944fe6459fc3f240ae2c198395b740f6a029bd23e06656266b83bcf64}
+      - {file: preprocessor_config.json, sha256: b225d617c025463b9e157e06afea8b90dc7078fc70b013c533328423e0486b4a}
+  - model: wav2vec2-large-xlsr-53-german
+    version: 4b8a02957378d0f2da2ef74091156b032c485a89
+    use: admissible-conditional
+    dir: w2v2-de-xlsr53
+    url: https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-german
+    runtime: requirements-ctc.txt
+    files:
+      - {file: pytorch_model.bin, sha256: bff6d75ab89d8ca9cd103df9beb9c10f547501cf5a34aeabea1c8d736c1b81cb}
+      - {file: config.json, sha256: 42175a918795a7343c58dbcad995603912a0d85c729cc4d7b8eb089a7a569183}
+      - {file: vocab.json, sha256: 31d0914432f4492a24ce83abfd767421844afe5cef20346a48c6c877dee28378}
+      - {file: preprocessor_config.json, sha256: ca5999a45e98bb76ea87a461ba28a23ad32a5bb9f733b8e0f6546ff38b6c612d}
+  - model: mms-fa
+    version: torchaudio MMS_FA ctc_alignment_mling_uroman
+    use: eval-only
+    dir: mms-fa
+    runtime: requirements-ctc.txt
+    files:
+      - file: model.pt
+        url: https://dl.fbaipublicfiles.com/mms/torchaudio/ctc_alignment_mling_uroman/model.pt
+        sha256: 20ef12963ab4924bef49ac4fc7f58ad5da2ee43b2c11bc8c853c9b90ecdbc680

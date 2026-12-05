@@ -64,7 +64,7 @@ Stated gap: no quality-oriented model with clean weights and training data (BS-R
 | Rank | Candidate | Class | Note |
 |---|---|---|---|
 | baseline | line-level fallback (SP-F7) + hyphenation syllabification | admissible | |
-| 1 | WhisperX with wav2vec2 aligners (en: wav2vec2-base-960h Apache-2.0, LibriSpeech; de: XLSR-53 German Apache-2.0, Common Voice) | admissible, conditional | XLSR-53 pre-training data not verified for de |
+| 1 | WhisperX with wav2vec2 aligners (en: wav2vec2-base-960h Apache-2.0, LibriSpeech; de: XLSR-53 German Apache-2.0, Common Voice) | admissible, conditional | XLSR-53 pre-training includes IARPA BABEL (LDC catalogue), terms not read (TCN-08) |
 | 2 | aeneas (AGPL-3.0) | admissible | speech-oriented DTW; weak on singing [HYPOTHESIS] |
 | 3 | NeMo Forced Aligner | unverified | model card lists Fisher/SPGI among training corpora; terms not read |
 
