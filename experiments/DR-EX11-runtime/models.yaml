@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# DR-EX11 exported models (DR-DX07, ADR-0027 (b)). Never in git; files live below $USN_MODEL_DIR/<dir>/.
+# Written by export.py (opset 17, requirements-export.txt) from the files pinned in
+# ../DR-EX07-st1/models.yaml; re-verified before every run. Terms: docs/legal/third-party.md.
+models:
+  - model: htdemucs-onnx
+    version: 955717e8-8726e21a
+    use: eval-only
+    dir: ex11-onnx
+    runtime: requirements-onnx.txt
+    files:
+      - {file: htdemucs.onnx, sha256: bb9c34cda89c3412fd1c4b743f178497665abd602e62c5121cb6eee856bcd0e6}
+  - model: umxhq-vocals-onnx
+    version: zenodo-3370489
+    use: eval-only
+    dir: ex11-onnx
+    runtime: requirements-onnx.txt
+    files:
+      - {file: umxhq.onnx, sha256: cca486440c870d56eb52e23668e88d19fd78cb5091571be26a03a3809314da52}
