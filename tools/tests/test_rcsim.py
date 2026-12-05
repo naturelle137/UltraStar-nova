@@ -220,6 +220,29 @@ def test_no_live_readout_ignores_unit_result(tmp_path, monkeypatch):
     assert (rec["valid"], rec["unit_result"]) == (False, "")
 
 
+@pytest.mark.parametrize(
+    "f_core,share,ok", [(0.5, 0.46, True), (0.5, 0.41, False), (0.6, 0.4, True), (0.4, 0.5, False)]
+)
+def test_starved_ballast_invalidates_the_run(tmp_path, monkeypatch, f_core, share, ok):
+    """The limit follows the nominal ballast share 1 - f_core."""
+    cfg = rcsim.load_config()
+    cfg["scope"]["f_core"] = f_core
+    proc = types.SimpleNamespace(returncode=0, poll=lambda: 0)
+
+    def popen(*a, **k):
+        report = tmp_path / "runs" / "starve" / "scope-report.json"
+        report.write_text(json.dumps({"exit_code": 0, "ballast_share": share, "cpu_usage_s": 0}))
+        return proc
+
+    monkeypatch.setattr(rcsim, "subprocess", types.SimpleNamespace(Popen=popen))
+    monkeypatch.setattr(rcsim, "_watch", lambda *a: ({}, {}, 1))
+    monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None)
+    monkeypatch.setattr(rcsim, "host_ticks", lambda: ticks(0, {}))
+    monkeypatch.setenv(rcsim.LOCK_ENV, "1")
+    rec = rcsim.run(cfg, "LC-0", ["x"], tmp_path, run_id="starve")
+    assert (rec["ballast_ok"], rec["valid"]) == (ok, ok)
+
+
 def test_cpu_ticks_sums_busy_fields():
     assert rcsim.cpu_ticks("cpu  1 2 3 100 100 4 5 6 0 0\ncpu0 1 1 1 1 1 1 1 1\nintr 1") == {
         "cpu": 21,
@@ -337,13 +360,15 @@ def test_host_distrobox_enter_child_invalid(tmp_path):
 
 
 @needs_host
-def test_host_ballast_halves_a_single_thread(tmp_path):
-    code = "import time;e=time.monotonic()+2\nwhile time.monotonic()<e: pass"
-    rc, rec = cli(tmp_path, "run", "--lc", "LC-0", "--", sys.executable, "-c", code)
-    if not rec["valid"]:
-        pytest.skip(f"busy host, run invalid: {rec['hygiene']} {rec['scope']}")
+@pytest.mark.parametrize("procs", [1, 4])
+def test_host_ballast_halves_the_product_per_cpu(tmp_path, procs):
+    """With every product CPU busy, a spinner with a wall-clock window got only 0.41 (#429)."""
+    rc, rec = cli(tmp_path, "run", "--lc", "LC-0", "--", *rcsim._py("_burn", "2", str(procs)))
+    if not rec["hygiene"]["ok"]:
+        pytest.skip(f"busy host, run invalid: {rec['hygiene']}")
     s = rec["scope"]
-    assert 0.35 <= (s["cpu_usage_s"] - s["ballast_cpu_s"]) / s["product_wall_s"] <= 0.6
+    assert rec["ballast_ok"], s
+    assert 0.35 <= (s["cpu_usage_s"] - s["ballast_cpu_s"]) / s["product_wall_s"] / procs <= 0.6
 
 
 @needs_host

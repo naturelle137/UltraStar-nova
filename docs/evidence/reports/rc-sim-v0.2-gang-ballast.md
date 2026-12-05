@@ -2,11 +2,25 @@
 id: rc-sim-v0.2-gang-ballast
 evidence: ML-E4 (profile fidelity for multi-threaded loads, R-19; KPI-11 (a), (b), (d))
 wp: RC-SIM ballast fix (#429, follow-up of #416)
-profile: rc-sim/0.2-uncalibrated; LC-0
+profile: rc-sim/0.2-uncalibrated (counted session: tool commit 33db2c3, rcsim-v0.2.toml sha256 prefix 071a020ba83707e7); LC-0
+kpis: KPI-11 (a), (d); metrics.md 0.11
+workload: bcal/0.1 definition sha256 prefix 94dce020c2edf4a4 (model whisper-base-ct2 revision ebe41f70d5b6, faster-whisper 1.2.1, av 16.1.0, songs FSS-02/04/05, 4 threads), CPython 3.13.18
 host: dev PC (i9-10900K, 20 CPUs), measured on the host (M1-R2), no corpus
 ---
 
 # RC-SIM phase-locked ballast (rc-sim/0.2)
+
+## Verdict (2026-12-05): experiment B passes D1-D5; profile `rc-sim/0.2-uncalibrated` adopted (ADR-0018)
+
+| Rule | Result | Limit |
+|---|---|---|
+| D1 slowdown, 1 / 4 threads | **2.05 / 2.04** (pass) | [1.6, 2.5] |
+| D2 B-CAL v0 `inference_wall_s`, ballast / quota only | **1.04** (39.80 s / 38.25 s; pass) | [0.8, 1.25] |
+| D3 CV of the ballast runs | **3.71 %** (quota only 1.91 %; pass) | <= 5 % |
+| D4 KPI-11 (a) | all five sub-checks pass | all pass |
+| D5 spurious `EINTR` | 0 of 20 `epoll_wait`, 0 of 20 receive (pass) | none |
+
+Under the replaced SCHED_IDLE ballast the same inference took 8-13x its quota-only time ([rc-sim-v0.1-reproducibility](rc-sim-v0.1-reproducibility.md) §4). No maturity level is credited here; KPI-11 (b) stays open.
 
 ## 1. Experiment declaration (ADR-0013; committed before the first counted run)
 
@@ -64,3 +78,60 @@ The slice setting moved the 4-thread share from 0.38 to 0.41 only. A spinner who
 | Counting rules | §2, with new attempt numbering; only runs of this mechanism started after this commit count |
 
 Exploratory, not counted (one run each, `w7709-xb-*`): ballast share 0.501 at 1 and 4 threads; kernel 4.12 s (1 thread) and 4.27 s (4 threads) against an unscoped reference of about 2.1 s.
+
+## 6. Experiment B, counted session (2026-12-05, all counted-session attempts)
+
+Times UTC. Run records under `USN_WORK_DIR/runs/`. Every attempt exit 0, no violation, affinity [2, 3, 4, 5], no OOM kill.
+
+### 6.1 D1, D4: `check --kpi11 a,d`
+
+| Attempt | `chk-*-20261205T` | Counted | Why |
+|---|---|---|---|
+| 1 | 110219 / 110227 | no | (d) runs invalid on host hygiene (up to 38 % host); t_ref 3.09 s |
+| 2 | 110353 / 110401 | yes | all (d) runs valid, t_ref 2.03 / 2.09 s |
+
+| (d), attempt 2 | t_ref s | with ballast s (slowdown) | without ballast s (slowdown) |
+|---|---|---|---|
+| 1 thread | 2.033 | 4.164 (2.05) | 2.024 (1.00) |
+| 4 threads | 2.086 | 4.263 (2.04) | 4.228 (2.03) |
+
+(a), attempt 2: PID in scope ok; product CPU 194.3 % of 200 %; affinity ok; dGPU absent / iGPU present ok; OOM: scope killed (`Result=oom-kill`) at peak 11.61 GiB.
+
+### 6.2 D2, D3: B-CAL v0 workload, B (ballast) and Q (quota only)
+
+Product CPU % = (scope CPU time - ballast CPU time) / product wall time.
+
+| Run id | created | counted | host % | group % | inference_wall_s | kernel 1t s | kernel 4t s | ballast share | product CPU % |
+|---|---|---|---|---|---|---|---|---|---|
+| `w7709b-B-01` | 11:12:54 | yes | 0.45 | 0.37 | 38.80 | 4.09 | 4.23 | 0.501 | 160.6 |
+| `w7709b-Q-01` | 11:16:19 | yes | 1.19 | 2.05 | 38.21 | 2.00 | 4.24 | - | 177.2 |
+| `w7709b-B-02` | 11:19:35 | yes | 0.68 | 0.60 | 38.75 | 4.09 | 4.36 | 0.501 | 160.7 |
+| `w7709b-Q-02` | 11:27:19 | yes | 1.09 | 1.69 | 37.79 | 2.01 | 4.36 | - | 177.4 |
+| `w7709b-B-03` | 11:29:35 | yes | 3.35 | 0.40 | 40.41 | 4.05 | 4.17 | 0.501 | 161.7 |
+| `w7709b-Q-03` | 12:36:27 | no (host hygiene, limit 3 %) | 5.32 | 1.69 | 38.39 | 2.08 | 4.58 | - | 173.6 |
+| `w7709b-B-04` | 12:39:42 | yes | 3.48 | 1.16 | 38.91 | 4.15 | 4.19 | 0.501 | 160.5 |
+| `w7709b-Q-04` | 12:41:25 | yes | 0.95 | 1.41 | 37.80 | 2.02 | 4.24 | - | 174.7 |
+| `w7709b-B-05` | 12:43:16 | yes | 5.73 | 0.82 | 42.14 | 4.13 | 4.20 | 0.501 | 161.3 |
+| `w7709b-Q-05` | 12:46:18 | yes | 2.76 | 1.76 | 37.92 | 2.01 | 4.40 | - | 176.7 |
+| `w7709b-Q-06` | 12:51:45 | yes | 0.92 | 1.49 | 39.52 | 2.00 | 4.39 | - | 174.8 |
+
+Counted runs share definition, model file, song and transcript hashes (one distinct set).
+
+| Timing (5 counted each) | B mean s (CV) | Q mean s (CV) | B / Q (slowdown against quota alone) |
+|---|---|---|---|
+| `inference_wall_s` | 39.80 (3.71 %) | 38.25 (1.91 %) | 1.04 |
+| 1-thread kernel | 4.10 (0.95 %) | 2.01 (0.49 %) | 2.04 |
+| 4-thread kernel | 4.23 (1.77 %) | 4.33 (1.81 %) | 0.98 |
+| FSS-02 / FSS-04 / FSS-05 | 12.44 / 15.92 / 11.44 (1.4 / 4.5 / 5.8 %) | 12.01 / 15.36 / 10.87 (0.9 / 3.1 / 2.5 %) | 1.04 / 1.04 / 1.05 |
+
+### 6.3 D5
+
+`w7709b-d5-01` (11:06:51, valid, host 0.4 %, ballast share 0.501): `epoll_wait_eintr` 0 of 20, `recv_eintr` 0 of 20.
+
+## 7. Limits
+
+- Shown for the SHA-256 kernel at 1 and 4 threads and for the B-CAL v0 inference; 2 and 3 threads, real-time loads (TL-K5) and the game were not measured.
+- B uses the `bcal/0.1` workload with the ballast; it is not a KPI-11 (b) run (that definition runs without ballast).
+- Host load inside the 10 % limit still matters: B-05 (5.7 %) was 6 % slower than the mean of the other four B runs.
+- Ballast runs show no quota throttling in `cpu.stat`; the ballast also runs while the product is idle.
+- The code after the counted session differs from commit 33db2c3 in the form of the starvation limit only (`min_fill` x (1 - f_core) instead of the constant 0.45; equal at f_core 0.5).

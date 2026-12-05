@@ -564,7 +564,7 @@ def _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, w
     hyg = hygiene_verdict(h0, h1, wall, scope_cpu or 0.0, c1 - c0, cfg, hz)
     violations = list(viol.values())
     share = rep.get("ballast_share")  # starved or dead ballast: the product ran too fast
-    ballast_ok = share is None or share >= cfg["ballast"]["min_share"]
+    ballast_ok = share is None or share >= cfg["ballast"]["min_fill"] * (1 - cfg["scope"]["f_core"])
     valid = (bool(rep) or killed) and not violations and hyg["ok"] and ballast_ok and n > 0
     rec = {
         "run_id": run_id,

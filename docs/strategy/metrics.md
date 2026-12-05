@@ -2,7 +2,7 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.10
+version: 0.11
 date: 2026-12-05
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
@@ -57,22 +57,22 @@ SSOT for definition, measurement procedure, data set, reference condition and th
 | RC-DEV | Development PC unrestricted: i9-10900K 10C/20T, 32 GB, RX 6900 XT, Bazzite-DX (SYS-02..05). | L1 and L2 credit of all KPIs (L2 thresholds per KPI block); ML-P1, ML-P3 exits. | L4/L5 credit (reference-platform claims). | [SOURCE SYS-02..05]; [DERIVED ML-05, SYS-32] |
 | RC-DEV dGPU rule | Accuracy KPIs may be computed with dGPU acceleration only if the model variant, weights, precision and parameters are executable on the reference platform and give equivalent results (spot check on 5 songs: per-song KPI difference within CI). dGPU-only variants are never credited (SYS-16). | — | — | [SOURCE SYS-16]; rule [DECISION ADR-0018] |
 | RC-SIM | NUC simulation profile on the dev PC (§2.2). Version stamp `rc-sim/<x.y>-calibrated` or `rc-sim/<x.y>-uncalibrated`. | L4, L5, every time/resource/real-time KPI, ML-P2/P4/P5/P6 exits. | Non-simulatable checks (OA-*). | [SOURCE ADR-0009, CEO-60]; parameters [DECISION ADR-0018] |
-| RC-SIM-STRESS | RC-SIM with f_core × 0.8 (CPUQuota 160 %). | Only when triggered: while RC-SIM is uncalibrated, a real-time KPI (TL-K5, SP-K10, TL-K2) passes with < 20 % margin to its threshold, or any event is observed in a TL-K5 zero-event run. Then report; F must hold. | Credit on its own. | [DECISION ADR-0018] |
+| RC-SIM-STRESS | RC-SIM with f_core × 0.8 (product CPU share 160 %). | Only when triggered: while RC-SIM is uncalibrated, a real-time KPI (TL-K5, SP-K10, TL-K2) passes with < 20 % margin to its threshold, or any event is observed in a TL-K5 zero-event run. Then report; F must hold. | Credit on its own. | [DECISION ADR-0018] |
 | RC-SIM-iGPU | RC-SIM with GPU compute on the iGPU allowed. | Only when a runtime ADR (ML-C20) names iGPU acceleration; always reported next to the CPU-only RC-SIM result. | Sole basis of L4/L5 while the iGPU generation differs from the NUC's (§2.2). | [DECISION ADR-0018] |
 | RC-NUC | Real reference NUC, Bazzite gaming mode (Gamescope), owner-operated. | OA-* items at release gates (ML-R7); optional calibration RC-SIM-CAL. | Any agent-run measurement; never blocks L1–L4, ML-T*, ML-P1, ML-P3. | [SOURCE ADR-0009, CEO-61] |
 
-### 2.2 RC-SIM parameters, version 0.1 (uncalibrated)
+### 2.2 RC-SIM parameters, version 0.2 (uncalibrated)
 
 Mechanisms verified on the dev PC on 2026-11-29: the user systemd instance delegates the cgroup controllers `cpu io memory pids` but not `cpuset`. `CPUQuota`, `MemoryMax` and `MemorySwapMax` are enforced in `systemd-run --user --scope`; `AllowedCPUs` is not enforced; `scaling_max_freq` is root-only. UHD 630 is enumerated at PCI 00:02.0 (`/dev/dri/renderD128`, vendor 0x8086), next to the RX 6900 XT (`renderD129`). PipeWire defaults: 48 kHz, quantum 1024. [DERIVED observation]
 
-| Parameter | Value v0.1 | Rootless mechanism | Basis | Marker |
+| Parameter | Value v0.2 | Rootless mechanism | Basis | Marker |
 |---|---|---|---|---|
 | Reference model | ASUS NUC RNUC14MLK2500002 with Intel N250 (NUC 14 Essential class): 4 cores / 4 threads (E-cores), up to 3.8 GHz, 6 W TDP, integrated Intel graphics. | — | Exact SKU not found in published listings (search 2026-11-29); nearest published SKU RNUC14MNK2500002 = NUC 14 Essential, N250, 4C/4T. CPU fixed by the CEO (ADR-0018). | CPU [DECISION ADR-0018] |
 | CPU set | 4 logical CPUs on distinct physical cores, no SMT sibling: CPUs 2–5 (siblings 12–15 kept free of measured or harness load). | `taskset -c 2-5` as the scope's command prefix | 4C/4T (N250); topology `lscpu -e` (cores 0–9, siblings 10–19). | count [DECISION ADR-0018]; mechanism [DERIVED] |
-| CPU throughput | `CPUQuota = 4 × f_core × 100 %`; f_core = 0.5 → 200 %. `CPUQuotaPeriodSec=10ms` to limit throttling bursts. | `systemd-run --user --scope -p CPUQuota=200% -p CPUQuotaPeriodSec=10ms ...` | f_core = per-core throughput ratio NUC/dev. Basis: an E-core at its sustained clock under a 6 W TDP vs a Comet Lake core at about 4.8 GHz all-core; Intel describes this E-core class as roughly Skylake-class IPC. Ratio estimated at about 0.6 and rounded down to be conservative. | [HYPOTHESIS] until RC-SIM-CAL |
-| Single-thread fidelity | CPUQuota throttles only when the group quota is exhausted: one thread runs at full dev-PC speed while the group uses < 200 %. Default mitigation: ballast load inside the scope, one busy-loop process per CPU 2–5 at SCHED_IDLE, started and stopped by the harness wrapper together with the product. The harness sets the total ballast duty to max(0, 3.8 − runnable product threads) CPUs (sampled every 0.1 s, mean of 3), so the group stays over-subscribed and every product thread is throttled to the quota share; a saturating product gets no ballast. Effect measured in KPI-11 (d). B-CAL v0 runs without ballast (§2.3); multi-threaded loads under ballast are a known fidelity limit (ADR-0018, R-19). | `chrt --idle 0 taskset -c <n> <spin>` × 4 inside the scope (rootless), duty file rewritten by the harness (`[ballast] demand_target` in rcsim-v0.1.toml) | cgroup v2 cpu.max semantics | mechanism [DECISION ADR-0018]; fidelity [HYPOTHESIS] (R-19) |
+| CPU throughput | Product CPU share `4 × f_core × 100 %`; f_core = 0.5 → 200 %. Set by the ballast (next row); runs without ballast use `CPUQuota` at the same value with `CPUQuotaPeriodSec=10ms`. | ballast; without it `-p CPUQuota=200% -p CPUQuotaPeriodSec=10ms` | f_core = per-core throughput ratio NUC/dev. Basis: an E-core at its sustained clock under a 6 W TDP vs a Comet Lake core at about 4.8 GHz all-core; Intel describes this E-core class as roughly Skylake-class IPC. Ratio estimated at about 0.6 and rounded down to be conservative. | [HYPOTHESIS] until RC-SIM-CAL |
+| Ballast | One spinner per CPU 2–5 that, from the start of every 10 ms period (common clock grid), uses `1 − f_core` = 5 ms of CPU time and then sleeps; every product thread therefore runs at f_core whatever the thread count. A quota alone does not slow a single thread until the group quota is exhausted, so a ballast run has no `CPUQuota`. The spinners sit in a sibling cgroup of the product inside the delegated scope (`cpu.weight` 10000 against 25) with a 0.1 ms EEVDF slice; their CPU time is part of the scope's `cpu.stat` and recorded separately. The run is invalid if they got less than 90 % of that share (0.45 of the product CPUs). B-CAL v0 runs without ballast (§2.3). | `-p Delegate=yes`, child cgroups, `sched_setattr` (rootless, Linux ≥ 6.12); `[ballast]` in rcsim-v0.2.toml | cgroup v2 cpu.weight; EEVDF; evidence [rc-sim-v0.2-gang-ballast](../evidence/reports/rc-sim-v0.2-gang-ballast.md) | mechanism [DECISION ADR-0018]; fidelity [HYPOTHESIS] (R-19) |
 | Optional clock cap | Per-CPU `scaling_max_freq` on CPUs 2–5 via a one-time owner sudo rule; non-blocking (OQ-21). If granted, it complements or replaces the ballast; the profile version changes. | sudo rule (owner) | ADR-0009 "clock cap" | [PROPOSAL]; [OPEN] OQ-21 |
-| CPU clock cap | Not applied. | Quota approximation (ADR-0009 "clock cap or quota"). | root-only | [DERIVED] |
+| CPU clock cap | Not applied. | Ballast or quota approximation (ADR-0009 "clock cap or quota"). | root-only | [DERIVED] |
 | RAM | `MemoryMax=12G`, `MemorySwapMax=0` for the whole product process tree (game + preparation workers). | `-p MemoryMax=12G -p MemorySwapMax=0` | 16 GB (SYS-09) minus about 4 GiB reserve for the Bazzite gaming-mode stack (OS, Gamescope, Steam client). Reserve measured in RC-SIM-CAL step 1. | reserve [HYPOTHESIS]; 16 GB [SOURCE SYS-09] |
 | GPU (rendering) | iGPU UHD 630 only; dGPU hidden from the product. | Mesa device selection of the Intel render node (env var per graphics API; variables recorded by DR-EX01 (DR-N07a), fixed by DR-AD01). Enumeration test in KPI-11 (a): "absent" = absent from Vulkan enumeration in scope (`MESA_VK_DEVICE_SELECT=<vendor>:<device>!`); the dGPU render node stays visible rootless. | SYS-10, SYS-16; ADR-0018 | [DERIVED] |
 | GPU (compute) | CPU-only by default; RC-SIM-iGPU variant per §2.1. | Runtime device restriction (DR-AD06). | UHD 630 (Gen9.5) is not the NUC's iGPU generation, so iGPU numbers are indicative only. | [HYPOTHESIS] |
@@ -84,7 +84,7 @@ Mechanisms verified on the dev PC on 2026-11-29: the user systemd instance deleg
 | Host hygiene | No job exclusivity: agent work on the dev PC continues. Non-scope CPU use is sampled during the run (per-process accounting). The run is invalid and is repeated if non-scope use averages > 10 % of the host's 20 CPUs, or > 10 % on CPUs 2–5 or their siblings 12–15 (no cpuset, so host processes can use CPUs 2–5; R-19). B-CAL runs (`usn-rcsim bcal`, KPI-11 (b)) use 3 % for both figures: load within 10 % slowed B-CAL v0 by about 10 % (ADR-0018). Long exposures (TL-K5 Q, SP-K10 Q) may be split across runs; exposures and counts add. Long runs are scheduled overnight. | /proc sampling by the harness | Reproducibility (KPI-11) without locking the dev PC | [PROPOSAL] |
 
 Whole-profile invocation (reference form; harness wraps it):
-`systemd-run --user --scope -p CPUQuota=200% -p CPUQuotaPeriodSec=10ms -p MemoryMax=12G -p MemorySwapMax=0 <wrapper>`. The wrapper starts 4 ballast processes (`chrt --idle 0 taskset -c N <spin>`, N = 2..5; duty set by the harness from the runnable product threads), then runs `taskset -c 2-5 <product command>`, and stops the ballast at exit. [DECISION ADR-0018]
+`systemd-run --user --scope -p Delegate=yes -p MemoryMax=12G -p MemorySwapMax=0 <wrapper>`. The wrapper splits the scope into the cgroups `ctl` (itself), `product` and `ballast`, starts one ballast spinner per CPU 2–5 in `ballast`, runs `taskset -c 2-5 <product command>` in `product`, and stops the ballast at exit. Without ballast the scope gets `-p CPUQuota=200% -p CPUQuotaPeriodSec=10ms` instead of the delegation. [DECISION ADR-0018]
 
 ### 2.3 RC-SIM calibration (RC-SIM-CAL; optional, non-blocking)
 
@@ -856,19 +856,20 @@ marker: "[PROPOSAL] basis ANA-29, ANA-47"
 
 ```yaml
 id: KPI-11
-version: 4
+version: 5
 name: Simulation profile fidelity and reproducibility
 measures: (a) limits effective; (b) run-to-run noise; (c) calibration status; (d) single-thread fidelity and ballast effect; (e) quota-period sensitivity of TL-K5.
 procedure: >
-  (a) Inside RC-SIM: an allocation test is OOM-killed at MemoryMax; product CPU time / wall time is
-  <= CPUQuota +5%; affinity = CPUs 2-5; dGPU absent from device enumeration; iGPU present; every
+  (a) Inside RC-SIM: an allocation test is OOM-killed at MemoryMax; product CPU time (scope minus
+  ballast) / wall time is <= 4 x f_core x 100% +5%; affinity = CPUs 2-5; dGPU absent from device enumeration; iGPU present; every
   process of the measured tree (product, workers, ballast) is in the scope cgroup for the whole run
   (sampled /proc/<pid>/cgroup); any PID outside -> run invalid.
   (b) B-CAL (v0 until ML-C16 >= L1, then v1; §2.3), 5 runs in the ballast mode of its definition
   (v0: without ballast), each valid under the B-CAL host-hygiene limit (§2.2): coefficient of variation.
   (c) Profile version and calibration stamp recorded.
   (d) Single-thread reference kernel: time in RC-SIM with and without ballast vs RC-DEV; ratio compared with 1/f_core.
-  (e) Only once ML-C18 >= L1: TL-K5 at quota period 5 ms and 20 ms vs 10 ms; difference reported.
+  (e) Only once ML-C18 >= L1: TL-K5 at throttle period (ballast period; CPUQuotaPeriodSec without
+  ballast) 5 ms and 20 ms vs 10 ms; difference reported.
 F: {value: "(a) all checks pass; (b) CV <= 5%; (d) with ballast, single-thread slowdown within [0.8, 1.25] x 1/f_core", class: "B-QA (a); H (b, d)", basis: "Noise must stay below the effect sizes acted on; single-thread speed must follow the assumed per-core ratio", marker: "[DECISION ADR-0016]; [HYPOTHESIS]"}
 Q: {value: n/a, reason: "enabler (ML-C19 L5 n/a)"}
 responsible: produce qa.
@@ -1116,3 +1117,4 @@ Change log
 | 0.8 | 2026-12-04 | KPI-11 version 3: B-CAL v0 runs without the RC-SIM ballast, which made its time irreproducible (§2.3, ADR-0018, #416); no threshold changed. |
 | 0.9 | 2026-12-04 | KPI-11 version 4: B-CAL runs of (b) are valid only with non-scope CPU use ≤ 3 % (other runs: 10 %), profile `rc-sim/0.1.2-uncalibrated`; chosen after the runs of #420, which cannot count under it; no threshold changed. |
 | 0.10 | 2026-12-05 | SP-K2 version 2 and SP-K3 version 2: note matching removes a separately estimated global offset before the overlap matching (§6.2 common rules); overlap matching on raw times read large offsets as small (#425). SP-K2 match share unchanged (its matching-based diagnostics change); no threshold changed. |
+| 0.11 | 2026-12-05 | RC-SIM profile `rc-sim/0.2-uncalibrated`: phase-locked CPU-time ballast replaces quota plus demand ballast, which starved multi-threaded loads (§2.2, ADR-0018, #429); KPI-11 version 5: (a) and (e) worded for a profile without quota in ballast runs; no threshold changed. |
