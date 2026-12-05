@@ -4,9 +4,9 @@
 # whose issues are created from it (WP-M2-14/17 map to existing issues). Consumed at creation; NOT maintained
 # afterwards. GitHub issues are the operational copy; changes go through re-plan PRs to milestone-02.md. Procedure as
 # docs/planning/milestone-01-issues.yaml header (GOV-HQ9, GOV-P2), except: label work-package only, no hq:hold
-# (M2-R2); blocked-by links for every depends_on plus one to the plan issue that cut the WP (#388; WP-M2-20: #428),
-# which releases them when the plan merges. Backlog issue_kind: qa for qa WPs, research for research WPs, none for
-# implement.
+# (M2-R2); blocked-by links for every depends_on plus one to the plan issue that cut the WP (#388; WP-M2-20: #428;
+# WP-M2-21..25: #451), which releases them when the plan merges. Backlog issue_kind: qa for qa WPs, research for
+# research WPs, none for implement.
 format: usn-wp-issues/2
 plan: docs/planning/milestone-02.md
 milestone: M2
@@ -646,3 +646,329 @@ work_packages:
 
     ### Notes
     Test command: scripts/check.sh. Experiment fields (ADR-0013) in the plan block. No runtime choice (DR-AD06).
+- id: WP-M2-21
+  title: "Compare the live-pitch methods on DS-REC-R v1 and DS-SYN and draft the pitch-method ADR (DR-EX04 part 2)"
+  labels:
+  - work-package
+  hq_kind: research
+  priority: P0
+  critical: true
+  priority_rank_in_project: 13
+  depends_on: ["WP-M1-43", "WP-M1-56", "WP-M2-19"]
+  delivery: issue-puller
+  backlog_issue_kind: research
+  body: |
+    ### Goal / outcome
+    The cto can decide DR-AD02 from TL-K4.S values per candidate method on synthetic input and on the DS-REC-R v1 recordings.
+
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-21 (authoritative).
+
+    ### Files / areas
+    - experiments/DR-EX04-live-pitch/ (extended; disposable, ADR-0022): dr_ex04.py evaluates against DS-REC-R v1 (replay manifests and reference truth under USN_WORK_DIR/runs/ds-rec-r-v1/) and compares methods paired per recording (KPI-G07); README.md part 2 with ADR-0013 fields and decision rules
+    - methods: the walking-skeleton method of DR-N18 (product/core/crates/pitch, measured from the product per-frame pitch log) and the classical candidates of dr-ex04-part1.md §1; a small neural model of f3-shortlist F3S-01 only if no classical method meets TL-K4.S F on DS-REC-R (eval-only unless admitted)
+    - docs/evidence/reports/dr-ex04-part2.md and dr-ex04-part2.json: per method TL-K4.S on DS-SYN and DS-REC-R v1 with the reported companion values, TL-K3.S, KPI-01.FB detector part, algorithmic delay, CPU share in RC-SIM LC-1, limits including R-35
+    - docs/decisions/NNNN-live-pitch-method.md (next free number; status proposed; DR-AD02) with its row in docs/decisions/README.md
+    - docs/development/development-roadmap.md DR-EX04 result link; docs/legal/third-party.md rows for any new item
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-21 / DR-N11 / DR-EX04 / DR-TE06 / DR-AD02 / DR-N18 / DR-IF07 / TL-K4.S / TL-K3.S / KPI-01 / DS-REC-R / DS-SYN / AT-02 / VM-04 / ML-F2 / AC-P1 row 3 / R-35 / ADR-0013 / ADR-0023
+
+    ### Acceptance criteria
+    - TL-K4.S is reported for every method on DS-SYN and on DS-REC-R v1 with CI, injected via AT-02 per the metrics.md procedure, or the deviation is stated and the value marked diagnostic; pass or fail against F is stated without restating or changing it
+    - Decision rules, parameters and the treatment of note-edge frames and reference onsets (ds-rec-r-v1.md §4) are committed before any method is scored on DS-REC-R; a variant tuned on DS-REC-R is reported separately as selection-biased
+    - CPU share of the walking-skeleton method (native) is measured in RC-SIM LC-1; part 1 values are reused only for unchanged prototypes and are marked as prototype values
+    - The ADR draft names one method or states that none qualifies, with alternatives and revisit trigger; it stays proposed (the cto accepts, M2-RP4)
+    - No maturity level is credited; recordings and per-frame outputs stay under USN_WORK_DIR
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    - WP-M1-43 (#29, closed)
+    - WP-M1-56 (#35, closed)
+    - WP-M2-19 (#402, closed)
+
+    ### Experiment (ADR-0013)
+    - served: TL-P1/TL-P2 + BZ-14, BZ-16 (ML-C2)
+    - hypothesis: DR-EX04: a classical method meets TL-K4.S F on DS-SYN and DS-REC-R v1 with acceptable feedback latency and a small CPU share in RC-SIM LC-1
+    - metric: TL-K4.S; TL-K3.S, KPI-01.FB detector part and CPU share reported
+    - decision_rule: TL-K4.S F per data set; ranking by paired difference (KPI-G07), then octave errors, delay and CPU share; rule committed before scoring
+    - timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
+    - stop: ADR-0013 stop criteria; CPU share prevents LC-1 F -> next candidate
+    - fallback: keep the walking-skeleton method (DR-AD02 interim); coarser pitch classes (ML-F2 fallback)
+
+    ### Host execution / corpus
+    host PipeWire (AT-02) and RC-SIM LC-1 (M1-R2), quiet host; RC-DEV / none read directly; DS-REC-R v1 files under USN_WORK_DIR derive from DS-GATE-C songs and never enter training (M1-R1)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1; evidence ML-E2 + ML-E4 (CPU share).
+
+    ### Notes
+    Test command: scripts/check.sh. Part 1: dr-ex04-part1.md §7. Dataset record: ds-rec-r-v1.md. Product adoption of a method is M2-C04.
+- id: WP-M2-22
+  title: "Measure lyrics recognition on DS-DEV stems and propose ML-C14 L1 (DR-EX10 L1)"
+  labels:
+  - work-package
+  hq_kind: research
+  priority: P2
+  critical: false
+  priority_rank_in_project: 16
+  depends_on: ["WP-M1-47", "WP-M1-50"]
+  delivery: issue-puller
+  backlog_issue_kind: research
+  body: |
+    ### Goal / outcome
+    First SP-K5 values per language and the RAM need of the ASR candidates exist, as input for ML-T2 and for OQ-13.
+
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-22 (authoritative).
+
+    ### Files / areas
+    - experiments/DR-EX10-st3r/ (new; disposable, ADR-0022): README.md (ADR-0013 fields, sample and decision rules), harness, requirements-*.txt (pinned), models.yaml (weights with URL and SHA-256)
+    - ASR candidates of f3-shortlist F3S-06 on the WP-M1-47 vocal stems of a stated DS-DEV sample (English and German at least), CPU only
+    - docs/evidence/reports/st3r-l1.md and st3r-l1.json: SP-K5 per language and candidate (usn.metrics.sp_k5), observed text hallucination on non-vocal passages, indicative peak RAM and time in RC-SIM LC-0 on >= 3 songs, limits
+    - docs/legal/third-party.md rows; docs/strategy/maturity-levels.md §4 ML-C14 (L1 proposal); docs/development/development-roadmap.md DR-EX10 result link
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-22 / DR-M04 / DR-EX10 / DR-TE10 / ML-C14 L1 / ML-D14 / SP-K5 / AC-T2 row 4 / OQ-13 / R-02 / R-06 / R-24 / ADR-0013 / ADR-0023
+
+    ### Acceptance criteria
+    - Sample and decision rules are committed before any song is scored; DS-DEV only (M1-R5); usn-work headroom checked before runs (R-24)
+    - ML-C14 L1 is proposed only if at least one candidate runs end to end and SP-K5 is reported per language; no SP-K5 F or Q judgement and no L2 claim
+    - RC-SIM runs are valid (PID in scope, host hygiene) or reported as not obtained; weights only under USN_MODEL_DIR; transcripts and per-song rows only under USN_WORK_DIR
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    - WP-M1-47 (#30, closed)
+    - WP-M1-50 (#32, closed)
+
+    ### Experiment (ADR-0013)
+    - served: TL-P4 + BZ-11 (ML-C14)
+    - hypothesis: DR-EX10 L1 part: >= 1 admissible-conditional ASR candidate produces text from a vocal stem with measurable SP-K5 within the RC-SIM memory limit
+    - metric: SP-K5 (WER, CER) per language; peak RAM in RC-SIM (indicative)
+    - decision_rule: no threshold at L1
+    - timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
+    - stop: ADR-0013 stop criteria; model RAM exceeds the RC-SIM memory limit with no smaller variant
+    - fallback: ML-A3 (user-supplied or embedded lyrics)
+
+    ### Host execution / corpus
+    host; RC-DEV, RC-SIM LC-0 for the RAM values (M1-R2) / read-only through the owner wrapper (M1-R1); DS-DEV only
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV2 with GOV-V2 (L1); evidence ML-E1 + ML-E2 (+ indicative ML-E4).
+
+    ### Notes
+    Test command: scripts/check.sh. L2 stays behind OQ-13 (M2-C14). Recognition is not adopted by this WP.
+- id: WP-M2-23
+  title: "Assemble auto-prepared DS-DEV songs from the L1 strand outputs, export classic .txt, spot-check play and propose ML-C15 L1"
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P1
+  critical: false
+  priority_rank_in_project: 14
+  depends_on: ["WP-M1-47", "WP-M1-49", "WP-M1-50", "WP-M1-54"]
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    A classic .txt assembled from real strand outputs parses with the reference codec and plays in the product.
+
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-23 (authoritative).
+
+    ### Files / areas
+    - tools/src/usn/strandrun.py (new) with tools/tests/test_strandrun.py (synthetic input only): converts the ST1 stem (WP-M1-47), ST2 notes (variant voiced, st2-l1.md §7), ST3-A syllable onsets (WP-M1-50, text from the .txt with timing stripped) and a beat grid (st2-l1.md §7) into usn.strands/0, runs usn.assemble and exports through the reference codec
+    - product/tests/spotcheck_export.py (new): plays an exported .txt with its accompaniment stem in the product through the control interface; a headless test of the same path on a synthetic fixture runs in scripts/check.sh
+    - docs/evidence/reports/st4-l1.md: selected song ids, outcome and reason code per song, counts of unpaired notes and syllables, KPI-16 results, spot-check records, limits
+    - docs/strategy/maturity-levels.md §4 ML-C15 (L1 proposal); docs/legal/third-party.md use field of the eval-only inputs
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-23 / DR-M05 / ML-C15 L1 / ML-D15 / KPI-16 / AC-T2 row 5 / ML-C1 L1 / ML-C5 / DR-IF01 / OQ-14 / ADR-0013 / ADR-0023
+
+    ### Acceptance criteria
+    - The pairing rule for strand notes and syllables is written before the corpus run; it invents no note, syllable or timing, and everything left unpaired is counted
+    - On a seeded draw of >= 5 DS-DEV songs that have all strand outputs, every song ends in an export or a catalogued reason code
+    - Every export passes KPI-16 against the reference codec; the KPI-16 suite is green in scripts/check.sh
+    - ML-C15 L1 is proposed only if at least one corpus song is exported and its spot-check play in the product succeeds; otherwise the report names the blocking reasons and the PR is a partial delivery
+    - Stems, lyrics, exports and per-song rows stay under USN_WORK_DIR
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-47 (#30, closed)
+    - WP-M1-49 (#31, closed)
+    - WP-M1-50 (#32, closed)
+    - WP-M1-54 (#34, closed)
+
+    ### Experiment (ADR-0013)
+    - served: TL-P4/TL-P3 + BZ-11 (ML-C15)
+    - hypothesis: ML-C15 L1: the L1 strand outputs of at least one DS-DEV song assemble into a .txt that passes KPI-16 and plays
+    - metric: KPI-16; export count per reason code (diagnostic); no SP-K6 or SP-K7
+    - decision_rule: L1 proposed when >= 1 song is exported, passes KPI-16 and plays
+    - timebox: 1 implement job (size S); at most one extension by the cto (ADR-0013)
+    - stop: ADR-0013 stop criteria; no selected song assembles under the written pairing rule
+    - fallback: line-level placement (SP-F7, usn.lyricline); classic .txt (SP-F1)
+
+    ### Host execution / corpus
+    host with a visible window for the spot-check play; RC-DEV; no RC-SIM / read-only through the owner wrapper (M1-R1); DS-DEV only (M1-R5)
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV2 with GOV-V2 (L1); evidence ML-E1 + ML-E2; VM-01 (KPI-16).
+
+    ### Notes
+    Test command: scripts/check.sh. Existing parts: usn.assemble, usn.lyricline, usn.pipeline, product assembly crate (#337). Readiness verdict, confidence-driven display and SP-K6 belong to ML-C15 L2/L3. No data-model decision (OQ-14).
+- id: WP-M2-24
+  title: "Iterate on the ST2 pitch estimate and note segmentation on DS-DEV stems (DR-EX08, no L2 judgement)"
+  labels:
+  - work-package
+  hq_kind: research
+  priority: P1
+  critical: false
+  priority_rank_in_project: 15
+  depends_on: ["WP-M1-47", "WP-M1-49"]
+  delivery: issue-puller
+  backlog_issue_kind: research
+  body: |
+    ### Goal / outcome
+    It is known how far a better f0 estimate and segmentation move SP-K2 and SP-K3 from the L1 diagnostic best.
+
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-24 (authoritative).
+
+    ### Files / areas
+    - tools/src/usn/contour.py: default voicing gate changed per st2-l1.md §7 recommendation 1, with known-answer tests in tools/tests/test_contour.py
+    - experiments/DR-EX08-st2/ (extended): further f0 estimator and segmentation variants per st2-l1.md §7 recommendations 2 and 3; decision rules for this iteration in README.md
+    - docs/evidence/reports/st2-iter2.md and st2-iter2.json: SP-K2, SP-K3 and the frame diagnostic on the st2-l1 sample, paired against variant voiced; docs/development/development-roadmap.md DR-EX08 result link; docs/legal/third-party.md rows for new items
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-24 / DR-M02 / DR-EX08 / DR-TE08 / ML-C12 / SP-K2 / SP-K3 / OQ-29 / R-05 / R-24 / ADR-0013 / ADR-0023
+
+    ### Acceptance criteria
+    - Variants and decision rules are committed before the sample is scored; DS-DEV only (M1-R5)
+    - At least one further admissible f0 estimator is compared, or the report names why none ran; eval-only items are diagnostics only (ADR-0023)
+    - SP-K2 and SP-K3 are reported per variant with CI and paired differences; no F judgement, no L2 claim, no selection; selection bias is stated (KPI-G40)
+    - Stems, notes and per-song rows stay under USN_WORK_DIR
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    - WP-M1-47 (#30, closed)
+    - WP-M1-49 (#31, closed)
+
+    ### Experiment (ADR-0013)
+    - served: TL-P4/TL-P2 + BZ-11, BZ-16 (ML-C12)
+    - hypothesis: a second admissible f0 estimator or an added onset cue improves SP-K2 or the onset F over variant voiced beyond the paired CI
+    - metric: SP-K2; SP-K3
+    - decision_rule: a variant is a DR-M02 candidate when its paired difference to voiced has a 95 % CI above zero
+    - timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
+    - stop: ADR-0013 stop criteria, including two consecutive iterations below noise
+    - fallback: ML-A4 contour scoring (SP-F5)
+
+    ### Host execution / corpus
+    host, RC-DEV, CPU only; no resource claim / read-only through the owner wrapper (M1-R1); DS-DEV only
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1; evidence ML-E1 + ML-E2.
+
+    ### Notes
+    Test command: scripts/check.sh. L2 judgement and ST2 selection ADR stay coarse (M2-C14: OQ-29, ML-D12).
+- id: WP-M2-25
+  title: "Measure note-informed placement and the plain-lyrics variant of ST3-A on DS-DEV (DR-EX09, no L2 judgement)"
+  labels:
+  - work-package
+  hq_kind: research
+  priority: P2
+  critical: false
+  priority_rank_in_project: 17
+  depends_on: ["WP-M1-49", "WP-M1-50"]
+  delivery: issue-puller
+  backlog_issue_kind: research
+  body: |
+    ### Goal / outcome
+    The open ST3-A method questions of DR-EX09 are measured before the L2 judgement run.
+
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-25 (authoritative).
+
+    ### Files / areas
+    - experiments/DR-EX09-st3a/ (extended): note-informed placement on the ST2 notes of WP-M1-49 (SP-A3.4), a per-song global-offset check, and a plain-lyrics input variant through usn.syllabify (SP-F6); decision rules in README.md
+    - docs/evidence/reports/st3a-iter2.md and st3a-iter2.json: SP-K4 per language and variant on the WP-M1-50 sample, paired against the L1 candidate, with the text-syllable diagnostic; docs/development/development-roadmap.md DR-EX09 result link; docs/legal/third-party.md use field
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-25 / DR-M03 / DR-EX09 / DR-TE09 / ML-C13 / SP-K4 / SP-A3.4 / SP-F6 / OQ-30 / R-06 / R-24 / ADR-0013 / ADR-0023
+
+    ### Acceptance criteria
+    - Variants and decision rules are committed before the sample is scored; DS-DEV only (M1-R5)
+    - Every variant reports SP-K4 per prioritised language with CI and paired differences; songs not scored are counted
+    - No F judgement, no L2 claim, no admission of weights; the weights stay as registered
+    - Lyrics text, stems and per-song rows stay under USN_WORK_DIR
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    - WP-M1-49 (#31, closed)
+    - WP-M1-50 (#32, closed)
+
+    ### Experiment (ADR-0013)
+    - served: TL-P4/TL-P1 + BZ-11 (ML-C13)
+    - hypothesis: note-informed placement or an offset check raises the SP-K4 syllable share over the L1 candidate for at least one prioritised language
+    - metric: SP-K4 per language
+    - decision_rule: a variant is kept for the L2 run when its paired difference has a one-sided 95 % lower bound above zero
+    - timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
+    - stop: ADR-0013 stop criteria
+    - fallback: the L1 candidate unchanged; line-level SP-F7
+
+    ### Host execution / corpus
+    host, RC-DEV, CPU only; no resource claim / read-only through the owner wrapper (M1-R1); DS-DEV only
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1; evidence ML-E1 + ML-E2.
+
+    ### Notes
+    Test command: scripts/check.sh. Full DS-DEV L2 judgement, resource profile for it and ST3-A selection ADR stay coarse (M2-C14: OQ-30, ML-D13, admission).
