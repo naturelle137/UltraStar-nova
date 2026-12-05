@@ -56,11 +56,11 @@ def inject(name: str, model: dict, level: float, seed: int) -> dict:
     return degrade.INJECTORS["pitch" if name == "pitch" else name](model, level, seed)
 
 
-def prepare(model: dict) -> tuple[dict, tuple, int]:
+def prepare(model: dict, frame_s: float = scoring_suite.FRAME_S) -> tuple[dict, tuple, int]:
     """First voice only (P-5), its DS-SYN perfect pitch track and the clean score."""
     m = model | {"voices": model["voices"][:1]}
     _, truth = fixtures.synth(m, "perfect", audio=False)
-    track = scoring.load_track(scoring_suite.render_track(truth))
+    track = scoring.load_track(scoring_suite.render_track(truth, frame_s=frame_s))
     return m, track, scoring.score(m, track)["total"]
 
 
@@ -79,9 +79,11 @@ def measure(clean: dict, bad: dict, name: str, level: float, track: tuple, base:
     }
 
 
-def song_rows(song_id: str, model: dict, plan: list[tuple[str, float, int]]) -> list[dict]:
+def song_rows(
+    song_id: str, model: dict, plan: list[tuple[str, float, int]], frame_s: float
+) -> list[dict]:
     """One row per (injector, level, seed); [] if the clean data cannot be scored."""
-    m, track, base = prepare(model)
+    m, track, base = prepare(model, frame_s)
     if not base or not any(n["kind"] in metrics.PITCHED for n in degrade._ref(m)):
         return []
     rows = []
@@ -101,9 +103,11 @@ def full_plan() -> list[tuple[str, float, int]]:
     ]
 
 
-def joint_rows(song_id: str, model: dict, levels: dict[str, dict], seed: int) -> list[dict]:
+def joint_rows(
+    song_id: str, model: dict, levels: dict[str, dict], seed: int, frame_s: float
+) -> list[dict]:
     """All JOINT errors at once, each at its single-error candidate injection level."""
-    m, track, base = prepare(model)
+    m, track, base = prepare(model, frame_s)
     if not base:
         return []
     rows = []
@@ -268,17 +272,18 @@ def _load(root: Path, rec: dict) -> dict:
 
 
 def _work_single(job: tuple) -> tuple[str, list[dict]]:
-    root, rec = job
-    return rec["id"], song_rows(rec["id"], _load(root, rec), full_plan())
+    root, rec, frame_s = job
+    return rec["id"], song_rows(rec["id"], _load(root, rec), full_plan(), frame_s)
 
 
 def _work_joint(job: tuple) -> list[dict]:
-    root, rec, levels = job
-    return joint_rows(rec["id"], _load(root, rec), levels, SEEDS[0])
+    root, rec, levels, frame_s = job
+    return joint_rows(rec["id"], _load(root, rec), levels, SEEDS[0], frame_s)
 
 
 def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
-        splits: Path | None = None, jobs: int = 8) -> dict:  # fmt: skip
+        splits: Path | None = None, jobs: int = 8,
+        frame_s: float = scoring_suite.FRAME_S) -> dict:  # fmt: skip
     from usn import evalrun  # split rules and stamps (DS-DEV only)
 
     splits = splits or corpus.SPLIT_DIR
@@ -291,9 +296,11 @@ def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
     by_id = {r["id"]: r for r in recs}
     todo = [by_id[i] for i in sp["dev_ids"]]
     metrics_md = report.parse_metrics()
-    d = work.new_run(wd, run_id, ["usn.vm08", "run", "--split-version", split_version])
+    d = work.new_run(
+        wd, run_id, ["usn.vm08", "run", "--split-version", split_version, "--frame-s", str(frame_s)]
+    )
     with multiprocessing.Pool(jobs) as pool:
-        done = pool.map(_work_single, [(root, r) for r in todo], chunksize=1)
+        done = pool.map(_work_single, [(root, r, frame_s) for r in todo], chunksize=1)
         rows = [row for _, rs in done for row in rs]
         used = [by_id[i] for i, rs in done if rs]
         strata = {r["id"]: {k: evalrun._label(corpus.SPLIT_DIMS[k](r)) for k in STRATA}
@@ -305,7 +312,7 @@ def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
                 lv, ids, table = _table(rows, inj, SEEDS[0], AXES[inj][1])
                 c = crossing(_points(lv, table, list(range(len(ids)))), margin)
                 levels[tag][inj] = c["level"] if c["reached"] else None
-        for rs in pool.map(_work_joint, [(root, r, levels) for r in used], chunksize=1):
+        for rs in pool.map(_work_joint, [(root, r, levels, frame_s) for r in used], chunksize=1):
             rows += rs
     text = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
     (d / "results.jsonl").write_text(text, encoding="utf-8")
@@ -314,6 +321,7 @@ def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
     kpis = ("SP-K2", "SP-K3", "SP-K4", "SP-K6")
     man |= {
         "kind": "vm08",
+        "frame_s": frame_s,
         "joint_levels": levels,
         "results_sha256": report.sha256_file(d / "results.jsonl"),
         "strata_sha256": report.sha256_file(d / "strata.json"),
@@ -358,6 +366,7 @@ def build(wd: Path, run_id: str, resamples: int = stats.RESAMPLES) -> dict:
         "songs_split": man["songs_split"],
         "songs_scored": man["songs_scored"],
         "grid": GRID,
+        "frame_s": man["frame_s"],
         "joint_levels": man["joint_levels"],
         "resamples": resamples,
     } | aggregate(rows, strata, SEEDS[0], resamples)
@@ -374,6 +383,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--split-version", required=True, metavar="vN")
     r.add_argument("--manifest", type=Path, required=True, help="full corpus manifest")
     r.add_argument("--jobs", type=int, default=8)
+    r.add_argument(
+        "--frame-s", type=float, default=scoring_suite.FRAME_S, help="DS-SYN pitch frame hop"
+    )
     b = sub.add_parser("report")
     b.add_argument("--run-id", required=True)
     b.add_argument("--out", type=Path, required=True)
@@ -384,7 +396,9 @@ def main(argv: list[str] | None = None) -> int:
         wd = resolve("USN_WORK_DIR")
         if a.cmd == "run":
             root = resolve("USN_CORPUS_DIR")
-            res = run(wd, root, a.run_id, a.split_version, a.manifest, jobs=a.jobs)
+            res = run(
+                wd, root, a.run_id, a.split_version, a.manifest, jobs=a.jobs, frame_s=a.frame_s
+            )
         elif a.cmd == "report":
             a.out.write_text(report.canonical(build(wd, a.run_id)), encoding="utf-8")
             res = {"ok": True, "written": str(a.out)}

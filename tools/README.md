@@ -124,7 +124,7 @@ Prototype assumptions (not decisions; metrics.md and ADRs unchanged): P-1 pitch 
 
 ## usn.vm08 (WP-M1-40, VM-08)
 
-`python -m usn.vm08 run --run-id ID --split-version vN --manifest $USN_WORK_DIR/manifests/corpus-vN.jsonl [--jobs N]` applies the `usn.degrade` injectors on a level grid to every DS-DEV song (first voice; DS-HO is never read; only the latest split) and writes per-song numbers and KPI-G42 stamps to `$USN_WORK_DIR/runs/ID/`. `report --run-id ID --out FILE` aggregates them into the lyric-free report (curves, candidate method-KPI levels at the VM-08 margins with song-level bootstrap CI, joint check, strata); `recompute FILE` rebuilds it from the run and compares byte for byte. Corpus commands run through the read-only corpus wrapper. Proposes candidates only (VM-10: cto).
+`python -m usn.vm08 run --run-id ID --split-version vN --manifest $USN_WORK_DIR/manifests/corpus-vN.jsonl [--jobs N] [--frame-s S]` applies the `usn.degrade` injectors on a level grid to every DS-DEV song (first voice; pitch-track hop `--frame-s`, default 20 ms; DS-HO is never read; only the latest split) and writes per-song numbers and KPI-G42 stamps to `$USN_WORK_DIR/runs/ID/`. `report --run-id ID --out FILE` aggregates them into the lyric-free report (curves, candidate method-KPI levels at the VM-08 margins with song-level bootstrap CI, joint check, strata); `recompute FILE` rebuilds it from the run and compares byte for byte. Corpus commands run through the read-only corpus wrapper. Proposes candidates only (VM-10: cto).
 
 ## usn-rcsim-cal (RC-SIM-CAL, DR-M14, metrics.md §2.3, OA-19)
 
