@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# uv pip compile (CPU); experiment-only environment, not in tools/uv.lock
+flatbuffers==25.12.19
+numpy==1.26.4
+onnxruntime==1.32.0
+packaging==26.4
+protobuf==7.36.2

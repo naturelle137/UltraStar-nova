@@ -6,6 +6,7 @@ import json
 import math
 import random
 import re
+import statistics
 
 import pytest
 
@@ -439,6 +440,18 @@ def test_vli_monotone_in_residual_level():
         vli.append(metrics.sp_k1_vli(ref, mix, cand, RATE)["vli_db"])
     assert all(a < b for a, b in zip(vli, vli[1:], strict=False)), vli
     assert vli[0] < -50  # clean accompaniment: only window leakage remains
+
+
+def test_vli_exposes_per_frame_differences():
+    """Mix = vocal throughout; the candidate keeps it in the first half and halves it after."""
+    mix = _tone(440, 0.4)
+    cand = mix[: RATE // 2] + [0.5 * x for x in mix[RATE // 2 :]]
+    r = metrics.sp_k1_vli([note(0.1, 0.9, 69)], mix, cand, RATE)
+    assert len(r["diffs_db"]) == r["frames"] == 16
+    assert r["vli_db"] == statistics.median(r["diffs_db"])
+    assert r["diffs_db"][:7] == pytest.approx([0.0] * 7, abs=1e-9)  # frame order is time order
+    assert r["diffs_db"][-7:] == pytest.approx([20 * math.log10(0.5)] * 7, abs=0.01)
+    assert metrics.sp_k1_vli([], mix, cand, RATE)["diffs_db"] == []
 
 
 def test_vli_undefined_without_frames():

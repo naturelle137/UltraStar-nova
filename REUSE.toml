@@ -28,3 +28,16 @@ path = "tests/fixtures/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 naturelle137 and UltraStar nova contributors"
 SPDX-License-Identifier = "EUPL-1.2"
+
+# DR-EX11 inference steps ported from Demucs and Open-Unmix (licensing.md §Third-party code).
+[[annotations]]
+path = "experiments/DR-EX11-runtime/demucs_np.py"
+precedence = "override"
+SPDX-FileCopyrightText = "Meta Platforms, Inc. and affiliates"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "experiments/DR-EX11-runtime/openunmix_np.py"
+precedence = "override"
+SPDX-FileCopyrightText = "2019 Inria (Fabian-Robert Stöter, Antoine Liutkus)"
+SPDX-License-Identifier = "MIT"
