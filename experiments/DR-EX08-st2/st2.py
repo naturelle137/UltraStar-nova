@@ -194,17 +194,17 @@ def cmd_run(a) -> None:
     chosen, _ = songs()
     chosen = chosen[: a.limit] if a.limit else chosen
     todo = [r for r in chosen if not (rdir / "songs" / f"{r['id']}.json").exists()]
-    with ProcessPoolExecutor(a.workers) as ex:
-        for i in range(0, len(todo), a.workers):
-            # the RC-SIM host lock keeps this load out of other jobs' measured runs
-            with rcsim.host_lock(6 * 3600):
-                batch = todo[i : i + a.workers]
-                for out in ex.map(process, [(r, rdir) for r in batch]):
-                    path = rdir / "songs" / f"{out['id']}.json"
-                    path.with_suffix(".tmp").write_text(json.dumps(out))
-                    path.with_suffix(".tmp").rename(path)
-            print(min(i + a.workers, len(todo)), "/", len(todo), flush=True)
-            time.sleep(3)
+    for i in range(0, len(todo), a.workers):
+        # The RC-SIM host lock keeps this load out of other jobs' measured runs. The pool must end
+        # inside the lock: forked workers inherit the lock descriptor and would keep holding it.
+        with rcsim.host_lock(6 * 3600), ProcessPoolExecutor(a.workers) as ex:
+            batch = todo[i : i + a.workers]
+            for out in ex.map(process, [(r, rdir) for r in batch]):
+                path = rdir / "songs" / f"{out['id']}.json"
+                path.with_suffix(".tmp").write_text(json.dumps(out))
+                path.with_suffix(".tmp").rename(path)
+        print(min(i + a.workers, len(todo)), "/", len(todo), flush=True)
+        time.sleep(3)
 
 
 def cmd_basicpitch(a) -> None:
