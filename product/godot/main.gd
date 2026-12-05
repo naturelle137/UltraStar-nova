@@ -260,7 +260,8 @@ func _refresh() -> void:
 	song_list.visible = on_songs
 	if on_songs:
 		song_list.glow = items_box.glow
-		song_list.show_state(JSON.parse_string(app.songs_json()))
+		var code: String = app.load_error()
+		song_list.show_state(JSON.parse_string(app.songs_json()), tr(LOAD_ERROR_KEYS.get(code, code)) if code != "" else "")
 	var on_calibration := screen == "calibration"
 	calibration_view.visible = on_calibration
 	if on_calibration:
@@ -276,9 +277,6 @@ func _refresh() -> void:
 			hint_label.text = tr(KEY_SONGS_HINT_KEYBOARD)
 		else:
 			hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING) + "\n" + tr(KEY_SONGS_HINT_SEARCH)
-		var code: String = app.load_error()
-		if code != "":
-			hint_label.text += "\n" + tr(LOAD_ERROR_KEYS.get(code, code))
 	if app.entering_name():
 		hint_label.text = tr(KEY_NAME_HINT)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""

@@ -102,6 +102,12 @@ def test_unavailable_microphone_returns_to_the_list_with_a_message(tmp_path, lib
 def test_controller_only(tmp_path, library, mic):
     root, wav = library
     source = wav if mic == "performance" else "device:usn-test-unplugged"
+    if mic == "unplugged":  # more than a page of songs: the message must fit below a full list
+        root = shutil.copytree(root, tmp_path / "library")
+        for i in range(12):
+            shutil.copytree(root / "A", root / f"D{i}")
+            txt = root / f"D{i}" / "song.txt"
+            txt.write_text(txt.read_text().replace("Mic Song A", f"Mic Song D{i:02}"))
     r = subprocess.run(
         [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROBE), "--",
          "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",
@@ -118,3 +124,7 @@ def test_controller_only(tmp_path, library, mic):
         ], out
     else:
         assert (out["screen"], out["error"], out["dismissed"]) == ("songs", "mic-unavailable", ["songs", ""]), out
+        # the message is its own panel above the help text, in another colour (#440)
+        n = out["notice"]
+        assert (out["rows"], n["shown"], n["panel"], n["in_help"], n["above_help"], n["fits"]) == (10, True, True, False, True, True), out
+        assert n["font"] >= 16 and n["white"] and out["notice_after"] is False, out

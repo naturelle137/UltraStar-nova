@@ -12,6 +12,21 @@ func _songs() -> Dictionary:
 	return JSON.parse_string(main.app.songs_json())
 
 
+# The error panel as the real containers lay it out, and the help text it must not be part of.
+func _notice() -> Dictionary:
+	var label: Label = main.song_list.notice_label
+	var message: String = TranslationServer.translate("SONG_ERR_MIC")
+	var screen := root.get_visible_rect()
+	var need: Vector2 = main.column.get_combined_minimum_size()
+	return {"shown": label.is_visible_in_tree() and label.text == message,
+		"panel": label.get_theme_stylebox("normal") is StyleBoxFlat,
+		"in_help": message in main.hint_label.text,
+		"font": label.get_theme_font_size("font_size"),
+		"white": label.get_theme_color("font_color") != main.hint_label.get_theme_color("font_color"),
+		"above_help": label.get_global_rect().end.y <= main.hint_label.global_position.y,
+		"fits": screen.encloses(label.get_global_rect()) and need.x <= screen.size.x and need.y <= screen.size.y}
+
+
 func _run() -> void:
 	var library := ""
 	var unplugged := false
@@ -32,15 +47,20 @@ func _run() -> void:
 	while _songs().status == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame
 	if unplugged:
+		main.app.input("type", "m")  # the tallest list: a full page below the search field
+		await _frames(3)
 		await _button(JOY_BUTTON_A)
 		while main.app.load_error() == "" and Time.get_ticks_msec() < deadline:
 			await process_frame
 		await _frames(3)
 		out.screen = main.app.screen()
 		out.error = main.app.load_error()
+		out.rows = main.song_list.rows_box.entries.size()
+		out.notice = _notice()
 		await _shot("mic-unavailable")
 		await _button(JOY_BUTTON_B)
 		out.dismissed = [main.app.screen(), main.app.load_error()]
+		out.notice_after = main.song_list.notice_label.visible
 	else:
 		out.songs = []
 		for i in 3:
