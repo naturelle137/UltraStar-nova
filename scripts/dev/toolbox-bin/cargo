@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# cargo of distrobox usn-dev for host processes; put on PATH only by ../with-cargo.sh.
+# The caller (and the binaries it builds) stays on the host.
+# distrobox forwards PATH: drop this directory, or the container resolves cargo to this file again.
+dir=$(cd "$(dirname "$0")" && pwd)
+PATH=":$PATH:"
+PATH=${PATH//":$dir:"/:}
+PATH=${PATH#:}
+export PATH=${PATH%:}
+exec distrobox enter usn-dev -- cargo "$@"
