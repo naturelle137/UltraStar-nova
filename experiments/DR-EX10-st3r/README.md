@@ -43,6 +43,11 @@ Fixed settings (no tuning on the sample): CPU, 4 threads, language given from th
 5. Hallucination on non-vocal passages: a passage is a stretch of at least 7 s without a `.txt` note, shrunk by 1 s next to notes (intro and outro included). Counted: recognised words whose midpoint lies in a passage, and among them the *quiet* ones, where the vocal stem stays 30 dB below its 95th-percentile frame level over the whole word. A `.txt` need not annotate every sung sound and the stem leaks, so the first count is an upper bound; the quiet count is text on near silence.
 6. Resources: RC-SIM LC-0, one recognition process per song on an existing stem; whisper methods on 3 English songs, Vosk on 3 English and 3 German songs (duration Q1 / median / Q3 of the `draw` songs of the language). At most 3 attempts per cell; a cell without a valid run is reported as not obtained.
 
+## Deviations (after the rules were committed; no method constant changed)
+
+- The bulk run reached the 2 h limit of a background command and was not restarted; `fw-tiny` is complete, `fw-base` has 31 songs, the other methods have none. RC-SIM cells without a valid run are reported as not obtained. Counts and limits: the report.
+- `report` aggregates with `usn.metrics.macro` (instead of a local interval helper).
+
 ## Contents
 
 | Path | Purpose |

@@ -2,8 +2,8 @@
 id: technology-candidates
 title: Technology candidates under evaluation (research note for development-roadmap.md §4)
 status: draft
-version: 0.4
-date: 2026-12-05
+version: 0.5
+date: 2026-12-06
 depends_on: [development-roadmap, ADR-0001, ADR-0011, ADR-0020, ADR-0023]
 traces: [CEO-14, ANA-111, ANA-112, SYS-16, SYS-18..SYS-20, DR-TE01..DR-TE17, DR-DS01..DR-DS03, DR-TC01]
 prefix: TCN-
@@ -152,7 +152,7 @@ Gap: no separation model with fully verified weights AND training-data terms. Sp
 | Whisper (openai/whisper) tiny/base/small | MIT | MIT ("model weights are released under the MIT License", README; HF card of whisper-tiny says Apache-2.0) | 680 k h weakly supervised web audio, not itemised (model card) | base.pt 145 262 807 B, SHA-256 in release URL; CPU OK for tiny/base | ADM (conditional: training data undisclosed; GOV-RV1) |
 | faster-whisper + CTranslate2 | MIT / MIT | Systran/faster-whisper-* MIT (HF) | as Whisper | CT2 int8 CPU; base model.bin 145 217 532 B | ADM (same condition) |
 | whisper.cpp (ggml) | MIT | converts Whisper weights | as Whisper | CPU, no Python | ADM (same condition) |
-| Vosk | Apache-2.0 | per model (not checked) | per model | small offline models | UNV (per model) |
+| Vosk | Apache-2.0 | per model; small en-us 0.15 and de 0.15: Apache-2.0 (model page, read 2026-12-06), other models not checked | per model; not stated for these two | small offline models | UNV (per model) |
 | wav2vec2-CTC per language | — | see TCN-08 | see TCN-08 | — | see TCN-08 |
 
 ## TCN-10 Inference runtime (DR-TE11)
