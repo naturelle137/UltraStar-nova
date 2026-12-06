@@ -2,8 +2,8 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.12
-date: 2026-12-05
+version: 0.13
+date: 2026-12-06
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
 prefix: KPI- (new metrics KPI-nn; rules KPI-Gnn). Also RC- (reference conditions), LC- (load conditions), AT- (audio test conditions), DS- (data sets), VM- (validation methods), OA- (owner acceptance items), AC- (milestone acceptance checklists), TH- (threshold classes)
@@ -495,30 +495,44 @@ VM-10 notes on the SP-K2..K4 values (cto):
 
 ```yaml
 id: SP-K1
-version: 2
+version: 3
 name: Accompaniment quality
 measures: Whether the generated accompaniment can be sung over (lead vocal suppressed, artefacts not disturbing).
-unit: (a) vocal leakage index VLI in dB; (b) listening ratings, 5-point ACR scale (ITU-T P.800 labels) plus a binary "suitable to sing along"; (c) SDR/SI-SDR in dB on DS-MT (diagnostic).
+unit: (a) level-adjusted vocal leakage index VLI-L in dB and accompaniment level change ΔL in dB; (b) listening ratings, 5-point ACR scale (ITU-T P.800 labels) plus a binary "suitable to sing along"; (c) SDR/SI-SDR in dB on DS-MT (diagnostic).
 procedure:
   - >
-    (a) VLI per song: median over reference-note frames (curated .txt) of the harmonic salience at the
-    reference pitch in the accompaniment, minus the same in the original mix (dB; more negative =
-    better). Reference-free with respect to stems; uses .txt notes only.
+    (a) VLI per song: median over reference-note frames (curated .txt; 40 ms frames every 50 ms, first 4
+    harmonics of the reference pitch) of the harmonic salience at the reference pitch in the accompaniment,
+    minus the same in the original mix (dB; more negative = better). ΔL per song: 10·log10 of the energy of
+    the accompaniment divided by the energy of the mix, over all samples outside every reference note ± 0.1 s
+    (mono downmixes; dB; 0 = accompaniment level kept). VLI-L = VLI − ΔL. A gain on the whole accompaniment
+    moves VLI and ΔL equally and leaves VLI-L unchanged, so muting or attenuating the mix no longer scores
+    as low leakage. Songs without off-note samples or with zero energy have no ΔL: excluded from (a) and
+    counted. Reference-free with respect to stems; uses .txt notes only.
   - (b) Listening test VM-05 on DS-LISTEN.
   - (c) Objective separation metrics on DS-MT if admitted (R-14); diagnostic, never a threshold.
   - Downstream fitness of the vocal stem is judged by SP-K2..K4 (ML-C11 L2).
 data: DS-DEV (L2), DS-HO / DS-LISTEN (L5)
 F:
   value: >
-    VLI of the candidate is better than VLI of the classical vocal-reduction baseline `mask` (SP-A1.3
-    spectral masking, `usn.vocalcut`; paired by song, KPI-G07 with margin 0). Downstream SP-K2..K4 with
-    this stem meet F.
-  class: X (relative anchor)
+    (1) VLI-L of the candidate is better than VLI-L of the classical vocal-reduction baseline `centre`
+    (SP-A1.3 centre cancellation, `usn.vocalcut`; mean over songs, paired by song, KPI-G07 with margin 0);
+    (2) the median over songs of ΔL of the candidate is >= -3 dB (the accompaniment keeps its level);
+    (3) downstream SP-K2..K4 with this stem meet F.
+  class: X (relative anchor) for (1); H for the -3 dB of (2)
   basis: >
-    A separation method must beat the trivial signal-processing baseline and must feed transcription and
-    alignment. Baseline method set by the cto (VM-10) from [st1-l1](../evidence/reports/st1-l1.md) §1.
-    VLI depends on level (OQ-28); re-check the baseline if the metric changes.
-  marker: "[PROPOSAL]"
+    A separation method must beat the trivial signal-processing baseline without buying low leakage by
+    removing the accompaniment, and must feed transcription and alignment. Version 3 answers OQ-28 on the
+    DS-DEV sample of [st1-l1](../evidence/reports/st1-l1.md) recomputed in
+    [oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md) §2: on raw VLI the classical
+    methods win by muting (ΔL mean -11.8/-13.6 dB for `centre`/`mask`), with VLI-L every pretrained
+    candidate beats both on 55 of 60 songs. Baseline method (cto, VM-10, rule 1 of the DR-EX07 README
+    applied to VLI-L: the stricter anchor is the lower mean): `centre` (-5.05 dB against -4.58 dB for
+    `mask`; the paired difference is unresolved, CI includes 0, so the choice is a tie-break by the
+    pre-registered rule). The -3 dB lies between the pretrained candidates (median ΔL -0.3 to -0.5 dB; at
+    most 1 of 60 songs below -3 dB) and the classical methods (median -8 to -10 dB); any limit from 2 to
+    6 dB gives the same verdicts on that sample. Hypothesis until DS-LISTEN shows what level loss is audible.
+  marker: "[DERIVED st1-l1 recomputation]; -3 dB [HYPOTHESIS]"
 Q:
   value: >
     TH-X via VM-05. After the first listening session on DS-DEV (threshold setting), the CEO sets the
@@ -575,7 +589,10 @@ unit: >
   transcription convention, diagnostic); (iv) tempo ratio error (diagnostic).
 procedure: >
   Common rules above. F and Q judge the median over songs of the per-song (i) and, separately, of the
-  per-song (ii). A song without a matched note ranks above every limit [PROPOSAL].
+  per-song (ii). A song without a matched note ranks above every limit [PROPOSAL]. (i) and (ii) cover
+  matched notes only; note coverage is judged by SP-K2, never by SP-K3 alone: ML-C12 L2 needs SP-K2 F and
+  SP-K3 F on the same notes (OQ-29, [oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md) §3).
+  Onset recall is reported with (iii) and is no limit.
 data: DS-DEV (L2), DS-HO (L4/L5)
 F:
   value: "median over songs: (i) <= 36 ms and (ii) <= 25 ms"
@@ -600,15 +617,18 @@ marker: "[PROPOSAL]"
 
 ```yaml
 id: SP-K4
-version: 2
+version: 3
 name: Lyrics alignment accuracy (ST3-A)
 measures: Timing of aligned known lyrics vs reference syllable/word timing, for display.
 unit: >
-  Syllable share = share of reference syllable onsets with the aligned onset within ±0.3 s. Line share =
-  share of line starts within ±0.5 s. Per language.
+  Syllable share = share of reference text syllables whose aligned onset is within ±0.3 s of the reference
+  onset. A text syllable is a reference note whose lyric text contains at least one letter or digit
+  (Unicode L or N); continuation notes (`~`) and notes without letters or digits are not counted, neither
+  in numerator nor in denominator, and are reported as a count. Line share = share of line starts within
+  ±0.5 s (unchanged, over all notes). Per language.
 procedure: Lyrics text from the .txt with timing stripped (V2 simulation) aligned on the selected stem; compare with .txt timing.
 data: DS-DEV (L2), DS-HO (L4/L5); languages by corpus share.
-F: {value: "syllable share >= 0.80 for each prioritised language", class: H, basis: "Display purpose. ±0.3 s is the order of magnitude used in lyrics-to-audio alignment evaluations [HYPOTHESIS: verify]. Share placeholder. VM-08 cannot derive a value: scoring rules v0 do not read lyric text (vm-08-sensitivity-v1 §5).", marker: "[HYPOTHESIS]; provisional, confirmed by the cto (VM-10)"}
+F: {value: "syllable share >= 0.80 for each prioritised language", class: H, basis: "Display purpose. Version 3 counts text syllables only (OQ-30): continuation notes carry no text, text-based aligners place them by rule (hit share 0.51 en / 0.58 de against 0.86 / 0.94), and user-supplied plain lyrics (SP-F6) contain none; recomputed on st3a-l1 in oq28-30-kpi-versions §4: en 0.851 against 0.831, de 0.928 against 0.923, values and class unchanged. ±0.3 s is the order of magnitude used in lyrics-to-audio alignment evaluations [HYPOTHESIS: verify]. Share placeholder. VM-08 cannot derive a value: scoring rules v0 do not read lyric text (vm-08-sensitivity-v1 §5).", marker: "[HYPOTHESIS]; provisional, confirmed by the cto (VM-10)"}
 Q: {value: "syllable share >= 0.90 and line share >= 0.95 for each prioritised language; optional owner display-sync rating (OA-08)", class: H, basis: idem, marker: "[HYPOTHESIS]; provisional, confirmed by the cto (VM-10)"}
 tolerance: KPI-G06 per language; languages with n < 10 songs reported, not judged.
 responsible: produce researcher.
@@ -1135,3 +1155,4 @@ Change log
 | 0.10 | 2026-12-05 | SP-K2 version 2 and SP-K3 version 2: note matching removes a separately estimated global offset before the overlap matching (§6.2 common rules); overlap matching on raw times read large offsets as small (#425). SP-K2 match share unchanged (its matching-based diagnostics change); no threshold changed. |
 | 0.11 | 2026-12-05 | VM-10 values for ML-T2 (cto), basis VM-08 (vm-08-sensitivity-v1): SP-K2 version 3: F ≥ 0.90, Q ≥ 0.95, class X. SP-K3 version 3: judged as median over songs instead of a share of songs; F (i) ≤ 36 ms and (ii) ≤ 25 ms, Q (i) ≤ 22 ms and (ii) ≤ 23 ms, class X; TL-K3.G and TL-K4.G follow by reference. SP-K4 version 2: values unchanged, confirmed as provisional (class H). SP-K1 version 2: baseline method `mask`. §6.2 VM-10 notes. No other threshold changed. |
 | 0.12 | 2026-12-05 | RC-SIM profile `rc-sim/0.2-uncalibrated`: phase-locked CPU-time ballast replaces quota plus demand ballast, which starved multi-threaded loads (§2.2, ADR-0018, #429); KPI-11 version 5: (a) and (e) worded for a profile without quota in ballast runs; no threshold changed. |
+| 0.13 | 2026-12-06 | SP-K1 version 3: (a) level-adjusted VLI-L = VLI minus the off-note accompaniment level change ΔL, F adds ΔL median >= -3 dB, baseline method `centre` (OQ-28). SP-K3 version 3 kept: note coverage is judged by SP-K2 on the same notes (OQ-29). SP-K4 version 3: syllable share over text syllables only; F/Q values unchanged (OQ-30). Recomputed from existing evidence ([oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md)); no threshold changed except the SP-K1 F form. |
