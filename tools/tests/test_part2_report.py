@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
 import json
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 
 def test_report_excludes_individual_results(tmp_path, monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "experiments/DR-EX04-live-pitch"))
+    monkeypatch.syspath_prepend(
+        str(Path(__file__).resolve().parents[2] / "experiments/DR-EX04-live-pitch")
+    )
     import part2
 
     run = tmp_path / "runs" / "eval"
@@ -16,7 +17,9 @@ def test_report_excludes_individual_results(tmp_path, monkeypatch):
     evaluation = {
         "per_recording_A": {"song-id": 0.5},
         "capture": {"song-id": {"gain": 1}},
-        "paired_ds_rec_r_A": {"a - b": {"rpa": {"per_recording": aggregate, "per_song": aggregate}}},
+        "paired_ds_rec_r_A": {
+            "a - b": {"rpa": {"per_recording": aggregate, "per_song": aggregate}}
+        },
     }
     (run / "eval.json").write_text(json.dumps(evaluation))
     (run / "manifest.json").write_text(json.dumps({"git_commit": "abc"}))
