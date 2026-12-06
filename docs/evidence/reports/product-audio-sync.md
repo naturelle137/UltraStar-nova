@@ -18,7 +18,7 @@ Ids only (song ids of [corpus-v2](../manifests/corpus-v2.jsonl) = ids of [gate-c
 | TL-K5 against F | **fail**: 51 events, 25.3 per hour (exact Poisson 95 % CI 18.9..33.3). Without the 27 stream-start events (§4.2): 24 events, 11.9 per hour (CI 7.6..17.7): fail as well |
 | TL-K7 song count | DS-FIX sync song (33 passes) and 30 DS-GATE-C songs: **meets** the procedure (sync song and >= 5 gate songs) |
 | TL-K7 audio↔display against F | 14,096 of 14,097 gate markers measured, all within the window (offset −12.4..+55.9 ms); the one unmatched marker (song `9725fec8`, §5.1) leaves that song **not shown to pass**: tool verdict `incomplete`; no marker outside the window |
-| TL-K7 audio↔scoring drift against F | **fail**: 3 of 30 songs above 25 ms (37.5, 36.8, 29.8 ms); the other 27 at most 15.0 ms |
+| TL-K7 audio↔scoring drift against F | at `a7c9f94`: **fail**, 3 of 30 songs above 25 ms (37.5, 36.8, 29.8 ms), the other 27 at most 15.0 ms. After the fix of [#472](https://github.com/naturelle137/UltraStar-nova/issues/472) the 3 songs re-measured in RC-SIM (§5.4) have 0.007..0.031 ms; the other 27 are not re-measured |
 | KPI-01 (software path, AT-02) | RTL 10 sessions × 20 stimuli: mean 42.79 ms, SD 0.032 ms; FB 200/200 matched, median 50.7 ms, p95 65.3 ms (§6); no device path |
 | AC-P1 row 2 | **not met** (TL-K5 F and TL-K7 F fail) |
 | Credit | **none proposed** (§8) |
@@ -132,6 +132,23 @@ The unmatched marker (marker 554 of song `9725fec8d765`) has an audio onset and 
 
 Events: union per pass, summed over the passes of the song. Drift and offsets: per pass.
 
+### 5.4 Scoring drift of the 3 failing songs after the capture-clock fix (#472)
+
+| Item | Value |
+|---|---|
+| Product commit | `5e3801bd6201` (contains the fix of [#472](https://github.com/naturelle137/UltraStar-nova/issues/472), PR #473; `product/build.sh --release`) |
+| Run | `productrun-20261206T085140-cfe6ee` inside RC-SIM (`usn-rcsim run --lc LC-1 --no-ballast`, run `rcsim-20261206T074959Z-2900939`, profile `rc-sim/0.2-uncalibrated`): valid, non-scope host CPU 3.17 %, no violation |
+| Command | `usn-productrun --song <3 gate .txt> --display headless --skip rtl --skip fb`: the sync song and the 3 songs, one pass each |
+| Result | all 3 songs: accumulated scoring drift **at most 0.031 ms** (F: 25 ms): met |
+
+| Song id (prefix) | Markers matched (display) | Injected tones matched | Scoring drift ms |
+|---|---|---|---|
+| `0727de9fab06` | 550/550 | 223 | 0.031 |
+| `8ae83319c6ab` | 365/365 | 247 | 0.010 |
+| `18dbff982b78` | 393/393 | 191 | 0.007 |
+
+Sync song: 0.014 ms. Limits: single pass per song; headless display (the nested gamescope refused to start inside the tool sandbox, `/tmp/.X11-unix` ownership), so display offsets of this run (at most 22.6 ms in magnitude) are not reported against F; the other 27 songs are not re-measured; RC-SIM profile uncalibrated. Per-run JSON stays under `$USN_WORK_DIR/runs/`. TL-K7 as a whole keeps "not shown to pass" through song `9725fec8` (§5.1).
+
 ## 6. KPI-01 (software path)
 
 One run (`productrun-20261206T063702-7a1225`, valid, non-run CPU 0.62 %), product restarted for every session.
@@ -152,7 +169,7 @@ AT-02 limits: RTL is the software path only (no converters, no device buffers, n
 | Level | Condition (maturity-levels.md) | Status | Unmet |
 |---|---|---|---|
 | ML-C18 L2 | TL-K5 ≥F; latency measured (KPI-01); compensation concept | KPI-01 measured (§6); TL-K5 F **fails** | TL-K5 F ([#470](https://github.com/naturelle137/UltraStar-nova/issues/470)); ML-C18 is L0 today, so L1 evidence is also open (ML-R1) |
-| ML-C1 L2 | TL-K7, TL-K5 ≥F over whole songs | TL-K5 F fails; TL-K7 scoring drift F fails, display not shown for one song | TL-K5 F, TL-K7 F ([#470](https://github.com/naturelle137/UltraStar-nova/issues/470), [#472](https://github.com/naturelle137/UltraStar-nova/issues/472)) |
+| ML-C1 L2 | TL-K7, TL-K5 ≥F over whole songs | TL-K5 F fails; TL-K7 scoring drift of the 3 failing songs within F after the fix (§5.4), display not shown for one song | TL-K5 F ([#470](https://github.com/naturelle137/UltraStar-nova/issues/470)), TL-K7 display for song `9725fec8` |
 | ML-C1 L3 | L2 plus product flow and CI timeline test | ML-R1: L2 not credited | ML-C1 L2 |
 
 ML-D dependencies of these rows: ML-D02 (c) (ML-C23 ≥ L1 and a frozen gate list) holds; ML-D05 (ML-C5 L1 for ML-C1 L1) holds. ML-D23 (ML-C18 L2 before ML-C1, ML-C2, ML-C3 L4) is unmet and stays so until ML-C18 L2. The L2 clause "every third-party component used passes licence admission, technology choice recorded" was not assessed here, since the KPI condition already fails. This report claims no maturity level and no exit; the PR is not a credit PR.
