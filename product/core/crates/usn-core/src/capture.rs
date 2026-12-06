@@ -130,6 +130,13 @@ pub fn capture_log(rate: u32, stamps: &[Stamp], lost: u64) -> String {
     out
 }
 
+/// Capture callback state of [`Shared::deliver_stamped`]: first timestamp, samples on the timeline.
+#[derive(Debug, Default)]
+pub struct Resync {
+    first_ns: u64,
+    pushed: u64,
+}
+
 /// State shared between the capture callback and the render thread.
 pub struct Shared {
     pub ring: Ring,
@@ -161,6 +168,40 @@ impl Shared {
             self.first_cb_ns.store(now_ns.max(1), Ordering::Release);
         }
         self.ring.push(mono);
+    }
+
+    /// [`Shared::deliver`] with the backend's capture timestamp of the buffer's first sample:
+    /// the sample-count timeline is kept on the capture clock (TL-K7). A buffer the backend lost
+    /// becomes silence of its length, a repeated one is dropped, so the timeline cannot step
+    /// away from the audio clock by multiples of the buffer. Wait-free like `deliver`.
+    /// `capture_ns == 0` (no timestamp) delivers unchanged.
+    pub fn deliver_stamped(&self, sync: &mut Resync, mono: &[f32], now_ns: u64, capture_ns: u64) {
+        if capture_ns == 0 {
+            return self.deliver(mono, now_ns);
+        }
+        if sync.pushed == 0 {
+            sync.first_ns = capture_ns;
+        }
+        let elapsed = capture_ns as i128 - i128::from(sync.first_ns);
+        let due = (elapsed * i128::from(self.rate) + 500_000_000).div_euclid(1_000_000_000) as i64;
+        let drift = due - sync.pushed as i64;
+        let tolerance = (mono.len() * 3 / 4).max(1) as i64;
+        let mut keep = mono;
+        if sync.pushed > 0 && drift >= tolerance {
+            let (mut left, zeros) = (drift.min(i64::from(self.rate)), [0.0; 512]);
+            while left > 0 {
+                let n = left.min(512);
+                self.ring.push(&zeros[..n as usize]);
+                left -= n;
+            }
+            sync.pushed += drift as u64;
+            self.report_xrun();
+        } else if sync.pushed > 0 && drift <= -tolerance {
+            keep = &mono[((-drift) as usize).min(mono.len())..];
+            self.report_xrun();
+        }
+        sync.pushed += keep.len() as u64;
+        self.deliver(keep, now_ns);
     }
 
     pub fn report_xrun(&self) {
@@ -348,6 +389,7 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
     let (cb, err) = (Arc::clone(&shared), Arc::clone(&shared));
     let mut mono = Vec::with_capacity(8192);
     let mut last: Option<(u64, u64)> = None;
+    let mut sync = Resync::default();
     let rate = u64::from(cfg.sample_rate());
     let stream = dev
         .build_input_stream(
@@ -363,8 +405,9 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
                     }
                 }
                 last = Some((now, frames));
-                cb.stamps.push(Stamp { capture_ns: info.timestamp().capture.as_nanos() as u64, frames });
-                cb.deliver(&mono, now);
+                let capture_ns = info.timestamp().capture.as_nanos() as u64;
+                cb.stamps.push(Stamp { capture_ns, frames });
+                cb.deliver_stamped(&mut sync, &mono, now, capture_ns);
             },
             move |e: cpal::Error| match e.kind() {
                 cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::StreamInvalidated => err.report_lost(),
@@ -427,6 +470,46 @@ mod tests {
         assert_eq!(s.origin_ns(), Some(100_000_000));
         s.report_xrun();
         assert_eq!(s.xruns(), 1);
+    }
+
+    /// Everything the ring holds, as the render thread would drain it.
+    fn drained(s: &Shared) -> Vec<f32> {
+        let mut out = Vec::new();
+        s.ring.drain(&mut 0, &mut out);
+        out
+    }
+
+    #[test]
+    fn a_lost_buffer_becomes_silence_and_a_repeated_one_is_dropped() {
+        let (s, mut r) = (Shared::new(48_000), Resync::default());
+        let buf_ns = 256 * 1_000_000_000 / 48_000;
+        let ramp = |k: u64| (0..256).map(|i| (k * 256 + i) as f32 + 1.0).collect::<Vec<f32>>();
+        // buffers 0, 1, [2 lost], 3, 3 again (repeated), 4 with a 40 us timestamp jitter
+        for (k, ts) in [(0, 0), (1, 1), (3, 3), (3, 3), (4, 4)] {
+            let jitter = if k == 4 { 40_000 } else { 0 };
+            s.deliver_stamped(&mut r, &ramp(k), 1, 1_000_000_000 + ts * buf_ns + jitter);
+        }
+        let out = drained(&s);
+        assert_eq!(out.len(), 5 * 256, "one buffer in, one out: the timeline follows the capture clock");
+        assert!(out[512..768].iter().all(|&x| x == 0.0));
+        assert_eq!(out[768], 3.0 * 256.0 + 1.0);
+        assert_eq!(out[1024], 4.0 * 256.0 + 1.0);
+        assert_eq!(s.xruns(), 2);
+        // without timestamps nothing is corrected
+        let s = Shared::new(48_000);
+        s.deliver_stamped(&mut Resync::default(), &ramp(0), 1, 0);
+        assert_eq!((drained(&s).len(), s.xruns()), (256, 0));
+    }
+
+    #[test]
+    fn timestamp_jitter_below_a_buffer_changes_nothing() {
+        let (s, mut r) = (Shared::new(48_000), Resync::default());
+        let buf_ns = 256 * 1_000_000_000 / 48_000;
+        for k in 0..100u64 {
+            let jitter = if k % 2 == 0 { 0 } else { 2_000_000 }; // 2 ms < 3/4 buffer
+            s.deliver_stamped(&mut r, &[0.5; 256], 1, 5_000_000_000 + k * buf_ns + jitter);
+        }
+        assert_eq!((drained(&s).len(), s.xruns()), (100 * 256, 0));
     }
 
     #[test]
