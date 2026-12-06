@@ -376,7 +376,8 @@ def cmd_recompute(a) -> None:
         notes[i] = [n for voice in selfcheck.voices(ann) for n in voice]
     ok = [r for r in rows if r.get("vli_db") is not None]
     jobs = [(resolve("USN_CORPUS_DIR") / recs[r["id"]]["audio"],
-             rdir / "stems" / r["id"] / r["method"] / "accompaniment.flac", notes[r["id"]])
+             rdir.parent / r.get("source_run", rdir.name) / "stems" / r["id"] / r["method"]
+             / "accompaniment.flac", notes[r["id"]])
             for r in ok]  # fmt: skip
     with ProcessPoolExecutor(a.workers) as ex:
         res = list(ex.map(score, jobs))
