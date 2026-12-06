@@ -5,7 +5,7 @@
 # afterwards. GitHub issues are the operational copy; changes go through re-plan PRs to milestone-02.md. Procedure as
 # docs/planning/milestone-01-issues.yaml header (GOV-HQ9, GOV-P2), except: label work-package only, no hq:hold
 # (M2-R2); blocked-by links for every depends_on plus one to the plan issue that cut the WP (#388; WP-M2-20: #428;
-# WP-M2-21..25: #451; WP-M2-26..27: #478), which releases them when the plan merges. Backlog issue_kind: qa for qa WPs, research for
+# WP-M2-21..25: #451; WP-M2-26/27: #461; WP-M2-28: #468; WP-M2-29..30: #478), which releases them when the plan merges. Backlog issue_kind: qa for qa WPs, research for
 # research WPs, none for implement.
 format: usn-wp-issues/2
 plan: docs/planning/milestone-02.md
@@ -667,7 +667,7 @@ work_packages:
     - experiments/DR-EX04-live-pitch/ (extended; disposable, ADR-0022): dr_ex04.py evaluates against DS-REC-R v1 (replay manifests and reference truth under USN_WORK_DIR/runs/ds-rec-r-v1/) and compares methods paired per recording (KPI-G07); README.md part 2 with ADR-0013 fields and decision rules
     - methods: the walking-skeleton method of DR-N18 (product/core/crates/pitch, measured from the product per-frame pitch log) and the classical candidates of dr-ex04-part1.md §1; a small neural model of f3-shortlist F3S-01 only if no classical method meets TL-K4.S F on DS-REC-R (eval-only unless admitted)
     - docs/evidence/reports/dr-ex04-part2.md and dr-ex04-part2.json: per method TL-K4.S on DS-SYN and DS-REC-R v1 with the reported companion values, TL-K3.S, KPI-01.FB detector part, algorithmic delay, CPU share in RC-SIM LC-1, limits including R-35
-    - docs/decisions/NNNN-live-pitch-method.md (next free number; status proposed; DR-AD02) with its row in docs/decisions/README.md
+    - docs/decisions/NNNN-live-pitch-method.md (next free number; DR-AD02) with its row in docs/decisions/README.md
     - docs/development/development-roadmap.md DR-EX04 result link; docs/legal/third-party.md rows for any new item
 
     ### Size
@@ -680,7 +680,7 @@ work_packages:
     - TL-K4.S is reported for every method on DS-SYN and on DS-REC-R v1 with CI, injected via AT-02 per the metrics.md procedure, or the deviation is stated and the value marked diagnostic; pass or fail against F is stated without restating or changing it
     - Decision rules, parameters and the treatment of note-edge frames and reference onsets (ds-rec-r-v1.md §4) are committed before any method is scored on DS-REC-R; a variant tuned on DS-REC-R is reported separately as selection-biased
     - CPU share of the walking-skeleton method (native) is measured in RC-SIM LC-1; part 1 values are reused only for unchanged prototypes and are marked as prototype values
-    - The ADR draft names one method or states that none qualifies, with alternatives and revisit trigger; it stays proposed (the cto accepts, M2-RP4)
+    - The ADR names one method or states that none qualifies, with alternatives and revisit trigger
     - No maturity level is credited; recordings and per-frame outputs stay under USN_WORK_DIR
 
     ### Test command
@@ -871,7 +871,7 @@ work_packages:
     S (one HQ job, one PR)
 
     ### Traceability IDs
-    WP-M2-24 / DR-M02 / DR-EX08 / DR-TE08 / ML-C12 / SP-K2 / SP-K3 / R-05 / R-24 / ADR-0013 / ADR-0023
+    WP-M2-24 / DR-M02 / DR-EX08 / DR-TE08 / ML-C12 / SP-K2 / SP-K3 / OQ-29 / R-05 / R-24 / ADR-0013 / ADR-0023
 
     ### Acceptance criteria
     - Variants and decision rules are committed before the sample is scored; DS-DEV only (M1-R5)
@@ -908,7 +908,7 @@ work_packages:
     GOV-RV1; evidence ML-E1 + ML-E2.
 
     ### Notes
-    Test command: scripts/check.sh. L2 judgement and ST2 selection ADR stay coarse (M2-C14: ML-D12).
+    Test command: scripts/check.sh. L2 judgement and ST2 selection ADR stay coarse (M2-C14: OQ-29, ML-D12).
 - id: WP-M2-25
   title: "Measure note-informed placement and the plain-lyrics variant of ST3-A on DS-DEV (DR-EX09, no L2 judgement)"
   labels:
@@ -934,7 +934,7 @@ work_packages:
     S (one HQ job, one PR)
 
     ### Traceability IDs
-    WP-M2-25 / DR-M03 / DR-EX09 / DR-TE09 / ML-C13 / SP-K4 / SP-A3.4 / SP-F6 / R-06 / R-24 / ADR-0013 / ADR-0023
+    WP-M2-25 / DR-M03 / DR-EX09 / DR-TE09 / ML-C13 / SP-K4 / SP-A3.4 / SP-F6 / OQ-30 / R-06 / R-24 / ADR-0013 / ADR-0023
 
     ### Acceptance criteria
     - Variants and decision rules are committed before the sample is scored; DS-DEV only (M1-R5)
@@ -971,8 +971,141 @@ work_packages:
     GOV-RV1; evidence ML-E1 + ML-E2.
 
     ### Notes
-    Test command: scripts/check.sh. Full DS-DEV L2 judgement, resource profile for it and ST3-A selection ADR stay coarse (M2-C14: ML-D13, admission).
+    Test command: scripts/check.sh. Full DS-DEV L2 judgement, resource profile for it and ST3-A selection ADR stay coarse (M2-C14: OQ-30, ML-D13, admission).
+
 - id: WP-M2-26
+  title: "Product: implement MPM live pitch and feedback"
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  depends_on: ["WP-M2-11", "WP-M2-12", "WP-M2-21"]
+  delivery: issue-puller
+  body: |
+    Full work package: https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-26 (authoritative after plan merge).
+
+    ```yaml
+    id: WP-M2-26
+    title: 'Product: implement MPM live pitch and feedback'
+    kind: implement
+    role: engineer
+    priority: P0
+    critical: true
+    strand: F1
+    traces: DR-N22, DR-IF07, DR-AD02, ADR-0031, ML-C2, TL-K4.S
+    absorbs: M2-C04
+    goal: Native MPM supplies the product live pitch and feedback with deterministic scoring replay.
+    deliverables:
+    - 'product/core/crates/pitch: own MPM implementation behind DR-IF07 with ADR-0031 prototype parameters; no DS-REC-R-tuned thresholds'
+    - 'product/core/crates/usn-core and product/godot: integrate live feedback to ML-C2 L3 and preserve per-frame pitch logging and WP-M2-12 scoring replay'
+    acceptance:
+    - DS-SYN known-answer vectors test voiced, unvoiced and pitch cases; DR-IF07 contract and existing scoring replay remain deterministic
+    - Live capture and feedback use the native detector; retain the walking-skeleton method until WP-M2-27 verifies ADR-0031 adoption conditions
+    validation: 'scripts/product-check.sh; scripts/check.sh.'
+    depends_on:
+    - WP-M2-11
+    - WP-M2-12
+    - WP-M2-21
+    dor: ready
+    host_execution: none
+    corpus: none
+    notes: 'Native adoption and ML-C2 credit depend on WP-M2-27; no maturity level is credited here.'
+    ```
+
+    Delivery: issue-puller; PR uses Closes #N.
+
+- id: WP-M2-27
+  title: "Measure native MPM pitch and feedback in RC-SIM"
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: true
+  depends_on: ["WP-M2-07", "WP-M2-19", "WP-M2-26"]
+  delivery: issue-puller
+  backlog_issue_kind: qa
+  body: |
+    Full work package: https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-27 (authoritative after plan merge).
+
+    ```yaml
+    id: WP-M2-27
+    title: Measure native MPM pitch and feedback in RC-SIM
+    kind: qa
+    role: qa
+    priority: P0
+    critical: true
+    strand: F1
+    traces: DR-N22, DR-EX04, DR-IF07, ADR-0031, TL-K4.S, TL-K3.S, KPI-01.FB, AT-02, ML-C2, R-35
+    absorbs: M2-C04
+    goal: Verify ADR-0031 adoption against product measurements and report live-feedback evidence.
+    deliverables:
+    - 'docs/evidence/reports/native-mpm.md and native-mpm.json: product per-frame pitch log on DS-SYN and DS-REC-R v1 via AT-02; TL-K4.S, TL-K3.S, KPI-01.FB and RC-SIM LC-1 CPU share with ML-E2 and ML-E4 evidence'
+    acceptance:
+    - TL-K4.S F holds on both datasets and CPU wall share stays below the DR-EX04 stop value for adoption; otherwise retain the walking-skeleton method and report the failed condition
+    - Report measured feedback latency and pitch metrics, host hygiene, uncertainty and R-35 limits; no per-song corpus outputs enter the repo
+    - Scoring replay remains deterministic; propose ML-C2 credit only with required evidence and declared PR scope
+    validation: 'scripts/check.sh; host AT-02 and quiet-host RC-SIM measurements per M1-R4 and ADR-0018.'
+    depends_on:
+    - WP-M2-07
+    - WP-M2-19
+    - WP-M2-26
+    dor: ready
+    host_execution: 'host AT-02; RC-SIM LC-1, quiet_host'
+    corpus: 'DS-REC-R v1 under USN_WORK_DIR; no corpus copy'
+    notes: 'Use product per-frame pitch logs; prototype measurements do not establish native adoption.'
+    ```
+
+    Delivery: issue-puller; PR uses Closes #N.
+
+- id: WP-M2-28
+  title: "Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1"
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: false
+  depends_on: ["WP-M2-07", "WP-M2-12", "WP-M2-19"]
+  delivery: issue-puller
+  backlog_issue_kind: qa
+  body: |
+    Full work package: https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-28 (authoritative after plan merge).
+
+    ```yaml
+    id: WP-M2-28
+    title: 'Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1'
+    kind: qa
+    role: qa
+    priority: P0
+    critical: false
+    strand: F1
+    traces: DR-EX06, DR-AD04, DR-N23, VM-09, VM-04, KPI-10, TL-K6, SP-K6, DS-SYN, DS-REC-R, AT-02, ML-C3, ML-D07, ADR-0015, R-35, AC-P1 rows 3 and 4
+    absorbs: M2-C05 (baseline report), M2-C15 (DR-AD04 input)
+    goal: DR-AD04 (scoring rules v1) has its VM-09 (a) input, measured on agent-available data (M2-C15): the ML-C3 L2:classic baseline of rules v0.
+    deliverables:
+    - 'KPI-10 on DS-SYN error families over at least 10 songs with the frozen scoring rules v0 (WP-M2-12 product scoring; usn-conformance kpi10 as the reference cross-check)'
+    - 'TL-K6.D per metrics.md TL-K6 on the DS-REC-R v1 recordings of WP-M2-19 (15 takes on 5 songs, 10 AT-02 replays each, same difficulty and settings), evaluated with `python -m usn.repro` (tools/src/usn/repro.py); RC-DEV LC-1 for the baseline, one RC-SIM LC-1 repeat for the spread (ADR-0018 wrapper); live-pitch method and product commit stamped per run'
+    - 'sigma_take and rho_take (VM-09 (a), SP-K6 anchor): a second take per song and family from the WP-M2-19 generator with a second recorded seed (take 2); per song and family the score difference take 1 minus take 2 on the same rules and settings; take pairs as ids, seeds and parameter hashes, audio only under USN_WORK_DIR'
+    - 'docs/evidence/reports/scoring-baseline-classic.md and scoring-baseline-classic.json: per-recording TL-K6 range and SD, headline max range and median SD, KPI-10 per family and song, sigma_take, rho_take with song-level bootstrap CI (KPI-G08), rule version (DR-IF08), host hygiene, invalid runs, limits'
+    acceptance:
+    - TL-K6.D and KPI-10 are reported against their F values without restating or changing them; Q parts that need DS-REC-I or OA-09 are marked not evaluated, never passed
+    - sigma_take and rho_take are recorded as the DS-REC-R value and named the ML-C3 L2:classic anchor (ML-D07); the report states that synthetic takes carry no human take-to-take variability, that the value is not the DS-REC-I sigma_take of metrics.md, and makes no DS-REC-I claim (R-35, OQ-16)
+    - Fewer than 10 recordings, 5 songs or 10 replays gives no verdict (usn.repro); a failed replay or a recording with a detected discontinuity is excluded with the reason and counted
+    - No credit is claimed; the report proposes the ML-C3 L2:classic evidence for the cto and names the values DR-AD04 consumes; counts, ids and statistics only, no corpus text or path in git
+    validation: 'GOV-RV1; evidence ML-E2 (RC-DEV) and ML-E4 (RC-SIM repeat); scripts/check.sh.'
+    depends_on:
+    - WP-M2-07
+    - WP-M2-12
+    - WP-M2-19
+    dor: ready
+    host_execution: 'host PipeWire (AT-02 replay); RC-DEV LC-1 and RC-SIM LC-1, quiet_host (M1-R4)'
+    corpus: 'DS-REC-R v1 under USN_WORK_DIR and DS-GATE-C songs read-only through the owner wrapper (M1-R1); no corpus copy'
+    notes: 'Test command: scripts/check.sh. WP-M2-07, 12 and 19 are merged; links to closed issues do not block (M2-R4). No dependency on WP-M2-26/27: the report stamps the live-pitch method of the measured build, and a later method change re-runs TL-K6 as a diagnostic. DR-AD04 (rules v1 ADR) stays a cto decision after this report (§5 M2-C15).'
+    ```
+
+    Delivery: issue-puller; PR uses Closes #N.
+
+- id: WP-M2-29
   title: "Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values"
   labels:
   - work-package
@@ -986,7 +1119,7 @@ work_packages:
     ### Goal / outcome
     The DR-EX07 and DR-EX09 harnesses compute SP-K1 (a) and SP-K4 as defined in metrics.md 0.13 through usn.metrics (functions and known-answer tests delivered with the plan PR #478) and reproduce the recomputed report values, before any judged run (ML-R5).
 
-    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-26 (authoritative).
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-29 (authoritative).
 
     ### Files / areas
     - experiments/DR-EX07-st1/st1.py: ΔL and VLI-L through the vectorised equivalent of usn.metrics.sp_k1_level_change_db (equal within 0.01 dB on synthetic audio, test in tools/tests/); a report command that recomputes ΔL and VLI-L from the stored stems
@@ -996,7 +1129,7 @@ work_packages:
     S (one HQ job, one PR)
 
     ### Traceability IDs
-    WP-M2-26 / DR-M01 / DR-M03 / ML-C11 / ML-C13 / SP-K1 / SP-K4 / KPI-G42 / KPI-G43 / ADR-0020
+    WP-M2-29 / DR-M01 / DR-M03 / ML-C11 / ML-C13 / SP-K1 / SP-K4 / KPI-G42 / KPI-G43 / ADR-0020
 
     ### Acceptance criteria
     - ΔL and VLI-L of the five methods on the stored st1-l1 stems reproduce the values of oq28-30-kpi-versions §2.1 within 0.01 dB (run through the owner wrapper; the stored rows are the oracle, not committed)
@@ -1025,7 +1158,7 @@ work_packages:
 
     ### Notes
     Test command: scripts/check.sh. The definitions are in metrics.md (SP-K1, SP-K4) and the functions in usn.metrics; this WP changes no definition and no threshold.
-- id: WP-M2-27
+- id: WP-M2-30
   title: "Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2)"
   labels:
   - work-package
@@ -1033,14 +1166,14 @@ work_packages:
   priority: P1
   critical: false
   priority_rank_in_project: 19
-  depends_on: ["WP-M2-26", "WP-M1-47"]
+  depends_on: ["WP-M2-29", "WP-M1-47"]
   delivery: issue-puller
   backlog_issue_kind: research
   body: |
     ### Goal / outcome
     The SP-K1 (a) criterion of ML-C11 L2 is judged on full DS-DEV with the metrics.md 0.13 definition, and the ST1 selection and the admission rows are proposed, so that the open L2 criteria are named exactly.
 
-    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-27 (authoritative).
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-30 (authoritative).
 
     ### Files / areas
     - experiments/DR-EX07-st1/ (extended): decision rules for this run in README.md, committed before any song is scored; the baseline `centre` and the admissible candidate (Spleeter 2stems) on every DS-DEV song; eval-only separators only on the songs of the L1 sample as upper reference (ADR-0023); resumable batches
@@ -1051,11 +1184,11 @@ work_packages:
     S (one HQ job, one PR)
 
     ### Traceability IDs
-    WP-M2-27 / DR-M01 / DR-EX07 / DR-TE07 / ML-C11 / ML-D12 / SP-K1 / R-02 / R-14 / R-24 / ADR-0011 / ADR-0013 / ADR-0023
+    WP-M2-30 / DR-M01 / DR-EX07 / DR-TE07 / ML-C11 / ML-D12 / SP-K1 / R-02 / R-14 / R-24 / ADR-0011 / ADR-0013 / ADR-0023
 
     ### Acceptance criteria
     - Rules and the sample are committed before scoring; DS-DEV only (M1-R5); no held-out song (KPI-G40); usn-work headroom checked before the run (R-24)
-    - SP-K1 (a) is computed by usn.metrics version 3 (WP-M2-26) and stamped (KPI-G42); the judged statistic is recomputable from the stored rows with the harness report command
+    - SP-K1 (a) is computed by usn.metrics version 3 (WP-M2-29) and stamped (KPI-G42); the judged statistic is recomputable from the stored rows with the harness report command
     - The report states which criteria of ML-C11 L2 hold and which stay open: downstream F, admission, selection ADR; it claims no L2 credit
     - Stems, per-song rows and weights only under USN_WORK_DIR and USN_MODEL_DIR
 
@@ -1066,7 +1199,7 @@ work_packages:
     research
 
     ### Dependencies
-    - WP-M2-26 (blocked-by)
+    - WP-M2-29 (blocked-by)
     - WP-M1-47 (#30, closed)
 
     ### Experiment (ADR-0013)

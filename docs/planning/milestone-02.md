@@ -2,10 +2,10 @@
 id: milestone-02
 title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; partial cut
 status: approved
-version: 0.5
+version: 0.7
 date: 2026-12-06
-depends_on: [milestone-01, maturity-levels, metrics, oq28-30-kpi-versions, development-roadmap, governance, process, ADR-0006, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030]
-traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD04, DR-EX04, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
+depends_on: [milestone-01, maturity-levels, metrics, oq28-30-kpi-versions, development-roadmap, governance, process, ADR-0006, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030, ADR-0031]
+traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD04, DR-EX04, DR-EX06, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
 prefix: WP-M2-
 ---
 
@@ -19,7 +19,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 |---|---|---|
 | M2-00 | Partial cut: this plan consumes milestone-01.md §12 (M2-O1..O6 and the deferred stubs) and the DR-N/DR-M rows named there. Rows whose gate is open are cut as WPs (§3); the rest stays coarse (§5) until its gate opens (§6). | [DERIVED milestone-01.md §12; GOV-P2, GOV-DR15] |
 | M2-R1 | A row, or a separable part of it, is cut in full (WP block, issue) only when every input it needs exists or is a WP of this plan linked as blocked-by. A part with an open gate stays coarse (§5): no WP ID, no issue, no files named (GOV-DOR5, CEO-55). Content is not invented beyond the DR rows; a shortfall is named (§1.3). | [DECISION ADR-0026 cut rules, applied] |
-| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs whose DoR is confirmed here carry no `hq:hold` and are sequenced by blocked-by links (PL-2, GOV-HQ9). Backlog `issue_kind`: research for WP-M2-05/06/20/21/22/24/25/27, qa for WP-M2-08/10/16/18/19, none for implement rows (WP-M2-26 included). Host-measuring WPs (§3.2 `host_execution` with quiet host) need a quiet host. | [DERIVED GOV-HQ9, M1-R4] |
+| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs whose DoR is confirmed here carry no `hq:hold` and are sequenced by blocked-by links (PL-2, GOV-HQ9). Backlog `issue_kind`: research for WP-M2-05/06/20/21/22/24/25/30, qa for WP-M2-08/10/16/18/19/27/28, none for implement rows (WP-M2-29 included). Host-measuring WPs (§3.2 `host_execution` with quiet host) need a quiet host. | [DERIVED GOV-HQ9, M1-R4] |
 | M2-R3 | Field `priority` for M2: P0 = output needed by an M2 exit condition (§2); P1 = lookahead or not exit-gating; P2 = optional, ML-P2 scope, carried over without blocking exit. Other fields as M1-02. | [DECISION ADR-0026, adapted] |
 | M2-R4 | Dependencies on M1 WPs are blocked-by links to the M1 issues (issue map of M1); links to closed issues are recorded for traceability and do not block. | [DERIVED GOV-DOR1] |
 
@@ -45,20 +45,20 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | M2-J5 | A song chosen in the song list is not scored (WP-M2-15) and the microphone is off unless a flag sets it (WP-M2-11): each blocks a ML-P1 level. | [DERIVED ML-P1, DR-N22, DR-N23, DR-N25, DR-N27] |
 | M2-J6 | DS-REC-R v1 exists (WP-M2-19), so the live-pitch comparison and the DR-AD02 draft have every input (AC-P1 row 3). | [DERIVED DR-N11, DR-EX04] |
 | M2-J7 | The M1 strand L1 results are merged: ST3-R L1, the ST4 assembly and export prototype and the parts of ST2 and ST3-A experimentation that need no open KPI decision have every input. | [DERIVED DR-M02..DR-M05, ML-D14, ML-D15, M2-R1] |
-| M2-J8 | OQ-28..OQ-30 are answered ([oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md), metrics.md 0.13: SP-K1 version 3, SP-K3 version 3 kept, SP-K4 version 3). The functions of both versions are in usn.metrics (stamps version 3); the harness integration remains (WP-M2-26). The SP-K1 part of ML-C11 L2 then has every input (stems of the L1 run, split v2, harness). | [DERIVED metrics.md 0.13, ML-R5, M2-RP8] |
+| M2-J8 | OQ-28..OQ-30 are answered ([oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md), metrics.md 0.13: SP-K1 version 3, SP-K3 version 3 kept, SP-K4 version 3). The functions of both versions are in usn.metrics (stamps version 3); the harness integration remains (WP-M2-29). The SP-K1 part of ML-C11 L2 then has every input (stems of the L1 run, split v2, harness). | [DERIVED metrics.md 0.13, ML-R5, M2-RP8] |
 
 ### 1.3 Shortfall (named, not filled)
 
 | ID | Statement | Marker |
 |---|---|---|
-| M2-S1 | AC-P1 is not reachable with the WPs of §3 alone: the live-pitch method in the product and its evidence (M2-C04, after DR-AD02), rules v1 with TL-K6/KPI-10 baseline (M2-C05) and the exit pack (M2-C09) keep open gates (§5). The gap is not filled with invented scope. | [DERIVED GOV-P2, M2-R1] |
-| M2-S2 | ML-T2 is not reachable with the WPs of §3 alone. Gates that stay open (named in §5): ML-D12 and ML-D13 (ML-C12 and ML-C13 L2 need ML-C11 L2, which is not credited and lists downstream SP-K2..K4 ≥ F as a criterion, today far from met); admission of the aligner weights (German model: BABEL terms unread) and of the Spleeter weights (GOV-DR11); the ordering of ML-D12 against that downstream criterion (cto, before the C12/C13 L2 cut); OQ-13 for DR-M04 L2. OQ-28..OQ-30 no longer gate. WP-M2-26 and 27 carry the SP-K1 part of ML-C11 L2 only. | [DERIVED DR-M01..DR-M03, ML-R5, ML-D12, ML-D13, M2-R1] |
+| M2-S1 | AC-P1 is not reachable with the WPs of §3 alone: rules v1 (DR-AD04, cto decision after WP-M2-28) and the exit pack (M2-C09) keep open gates (§5). WP-M2-28 delivers sigma_take and rho_take on synthetic-voice takes only (no human variability, no DS-REC-I; OQ-16 open): the value anchors ML-C3 L2:classic (ML-D07) and does not stand in for the DS-REC-I sigma_take of metrics.md. The gap is not filled with invented scope. | [DERIVED GOV-P2, M2-R1] |
+| M2-S2 | ML-T2 is not reachable with the WPs of §3 alone. Gates that stay open (named in §5): ML-D12 and ML-D13 (ML-C12 and ML-C13 L2 need ML-C11 L2, which is not credited and lists downstream SP-K2..K4 ≥ F as a criterion, today far from met); admission of the aligner weights (German model: BABEL terms unread) and of the Spleeter weights (GOV-DR11); the ordering of ML-D12 against that downstream criterion (cto, before the C12/C13 L2 cut); OQ-13 for DR-M04 L2. OQ-28..OQ-30 no longer gate. WP-M2-29 and 30 carry the SP-K1 part of ML-C11 L2 only. | [DERIVED DR-M01..DR-M03, ML-R5, ML-D12, ML-D13, M2-R1] |
 
 ## 2. Exit conditions
 
 | ID | Condition | Carrier | Marker |
 |---|---|---|---|
-| M2-X1 | ML-P1 reached: AC-P1 rows 1–7 pass and the listed ML-C levels are credited (ML-R9). | row 1: WP-M2-09/10; row 2: WP-M2-07/08; rows 3, 4: WP-M2-12/19/21, M2-C04/C05; row 5: WP-M2-13/15/16; row 6: WP-M2-17; row 7: M2-C09 | [SOURCE ML-P1, AC-P1] |
+| M2-X1 | ML-P1 reached: AC-P1 rows 1–7 pass and the listed ML-C levels are credited (ML-R9). | row 1: WP-M2-09/10; row 2: WP-M2-07/08; rows 3, 4: WP-M2-12/19/21/26/27/28, M2-C05; row 5: WP-M2-13/15/16; row 6: WP-M2-17; row 7: M2-C09 | [SOURCE ML-P1, AC-P1] |
 | M2-X2 | All P0 WPs merged or superseded by a recorded re-plan; open P1/P2 WPs carried over with reason. | exit report | [DERIVED GOV-AC4] |
 | M2-X3 | Registers reviewed (GOV-RK1), fired TD rows scheduled or deferred (GOV-TD3), ADR revisit triggers checked (GOV-AD2). | exit report | [SOURCE GOV-RK1, GOV-TD3] |
 | M2-X4 | Exit PR scope `exit` (GOV-RV3), `docs/evidence/reports/exit-M2.md`, CEO result notice; carrier DR-N29 (M2-C09). | M2-C09 | [SOURCE GOV-V3, GOV-RP2] |
@@ -67,7 +67,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 
 ### 3.1 Summary (authoritative for ID, kind, priority, strand and dependencies)
 
-27 WPs, all size S. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row.
+30 WPs, all size S. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row.
 
 | WP | Title | Kind | Prio | Crit | Strand | Row | Depends on | State |
 |---|---|---|---|---|---|---|---|---|
@@ -91,13 +91,17 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | WP-M2-18 | Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product | qa | P1 | no | F2 | M2-C13 (suite at scale and responsiveness) | WP-M2-13 | open |
 | WP-M2-19 | Create the DS-REC-R v1 recordings on DS-GATE-C songs | qa | P0 | yes | F1 | M2-C10 | WP-M2-03, WP-M2-04 | merged #444 |
 | WP-M2-20 | Export the pretrained ST1 models to an ONNX-class CPU runtime and check equivalence (DR-EX11 runtime L1) | research | P2 | no | F4 | M2-C12 | WP-M1-47 | merged #437 |
-| WP-M2-21 | Compare the live-pitch methods on DS-REC-R v1 and DS-SYN and draft the pitch-method ADR (DR-EX04 part 2) | research | P0 | yes | F1 | M2-C11 | WP-M1-43, WP-M1-56, WP-M2-19 | open |
+| WP-M2-21 | Compare the live-pitch methods on DS-REC-R v1 and DS-SYN and draft the pitch-method ADR (DR-EX04 part 2) | research | P0 | yes | F1 | M2-C11 | WP-M1-43, WP-M1-56, WP-M2-19 | merged #459 |
 | WP-M2-22 | Measure lyrics recognition on DS-DEV stems and propose ML-C14 L1 (DR-EX10 L1) | research | P2 | no | F3 | M2-C14 (DR-M04, L1) | WP-M1-47, WP-M1-50 | open |
 | WP-M2-23 | Assemble auto-prepared DS-DEV songs from the L1 strand outputs, export classic .txt, spot-check play and propose ML-C15 L1 | implement | P1 | no | F3 | M2-C14 (rest of DR-M05) | WP-M1-47, WP-M1-49, WP-M1-50, WP-M1-54 | open |
 | WP-M2-24 | Iterate on the ST2 pitch estimate and note segmentation on DS-DEV stems (DR-EX08, no L2 judgement) | research | P1 | no | F3 | M2-C14 (DR-M02, separable part) | WP-M1-47, WP-M1-49 | open |
 | WP-M2-25 | Measure note-informed placement and the plain-lyrics variant of ST3-A on DS-DEV (DR-EX09, no L2 judgement) | research | P2 | no | F3 | M2-C14 (DR-M03, separable part) | WP-M1-49, WP-M1-50 | open |
-| WP-M2-26 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | open |
-| WP-M2-27 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-26, WP-M1-47 | open |
+
+| WP-M2-26 | Product: implement MPM live pitch and feedback | implement | P0 | yes | F1 | M2-C04 | WP-M2-11, WP-M2-12, WP-M2-21 | open |
+| WP-M2-27 | Measure native MPM pitch and feedback in RC-SIM | qa | P0 | yes | F1 | M2-C04 | WP-M2-07, WP-M2-19, WP-M2-26 | open |
+| WP-M2-28 | Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1 | qa | P0 | no | F1 | M2-C05 (baseline report), M2-C15 (DR-AD04 input) | WP-M2-07, WP-M2-12, WP-M2-19 | open |
+| WP-M2-29 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | open |
+| WP-M2-30 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-29, WP-M1-47 | open |
 
 ### 3.2 WP details
 
@@ -725,13 +729,13 @@ deliverables:
 - 'experiments/DR-EX04-live-pitch/ (extended; disposable, ADR-0022): dr_ex04.py evaluates against DS-REC-R v1 (replay manifests and reference truth under USN_WORK_DIR/runs/ds-rec-r-v1/) and compares methods paired per recording (KPI-G07); README.md part 2 with ADR-0013 fields and decision rules'
 - 'methods: the walking-skeleton method of DR-N18 (product/core/crates/pitch, measured from the product per-frame pitch log) and the classical candidates of dr-ex04-part1.md §1; a small neural model of f3-shortlist F3S-01 only if no classical method meets TL-K4.S F on DS-REC-R (eval-only unless admitted)'
 - 'docs/evidence/reports/dr-ex04-part2.md and dr-ex04-part2.json: per method TL-K4.S on DS-SYN and DS-REC-R v1 with the reported companion values, TL-K3.S, KPI-01.FB detector part, algorithmic delay, CPU share in RC-SIM LC-1, limits including R-35'
-- 'docs/decisions/NNNN-live-pitch-method.md (next free number; status proposed; DR-AD02) with its row in docs/decisions/README.md'
+- 'docs/decisions/NNNN-live-pitch-method.md (next free number; DR-AD02) with its row in docs/decisions/README.md'
 - 'docs/development/development-roadmap.md DR-EX04 result link; docs/legal/third-party.md rows for any new item'
 acceptance:
 - TL-K4.S is reported for every method on DS-SYN and on DS-REC-R v1 with CI, injected via AT-02 per the metrics.md procedure, or the deviation is stated and the value marked diagnostic; pass or fail against F is stated without restating or changing it
 - Decision rules, parameters and the treatment of note-edge frames and reference onsets (ds-rec-r-v1.md §4) are committed before any method is scored on DS-REC-R; a variant tuned on DS-REC-R is reported separately as selection-biased
 - CPU share of the walking-skeleton method (native) is measured in RC-SIM LC-1; part 1 values are reused only for unchanged prototypes and are marked as prototype values
-- The ADR draft names one method or states that none qualifies, with alternatives and revisit trigger; it stays proposed (the cto accepts, M2-RP4)
+- The ADR names one method or states that none qualifies, with alternatives and revisit trigger
 - No maturity level is credited; recordings and per-frame outputs stay under USN_WORK_DIR
 validation: GOV-RV1; evidence ML-E2 + ML-E4 (CPU share).
 depends_on:
@@ -915,10 +919,104 @@ corpus: read-only through the owner wrapper (M1-R1); DS-DEV only
 notes: 'Test command: scripts/check.sh. Full DS-DEV L2 judgement, resource profile for it and ST3-A selection ADR stay coarse (M2-C14: ML-D13, admission).'
 ```
 
-#### WP-M2-26 Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values
+#### WP-M2-26 Product: implement MPM live pitch and feedback
 
 ```yaml
 id: WP-M2-26
+title: 'Product: implement MPM live pitch and feedback'
+kind: implement
+role: engineer
+priority: P0
+critical: true
+strand: F1
+traces: DR-N22, DR-IF07, DR-AD02, ADR-0031, ML-C2, TL-K4.S
+absorbs: M2-C04
+goal: Native MPM supplies the product live pitch and feedback with deterministic scoring replay.
+deliverables:
+- 'product/core/crates/pitch: own MPM implementation behind DR-IF07 with ADR-0031 prototype parameters; no DS-REC-R-tuned thresholds'
+- 'product/core/crates/usn-core and product/godot: integrate live feedback to ML-C2 L3 and preserve per-frame pitch logging and WP-M2-12 scoring replay'
+acceptance:
+- DS-SYN known-answer vectors test voiced, unvoiced and pitch cases; DR-IF07 contract and existing scoring replay remain deterministic
+- Live capture and feedback use the native detector; retain the walking-skeleton method until WP-M2-27 verifies ADR-0031 adoption conditions
+validation: 'scripts/product-check.sh; scripts/check.sh.'
+depends_on:
+- WP-M2-11
+- WP-M2-12
+- WP-M2-21
+dor: ready
+host_execution: none
+corpus: none
+notes: 'Native adoption and ML-C2 credit depend on WP-M2-27; no maturity level is credited here.'
+```
+
+#### WP-M2-27 Measure native MPM pitch and feedback in RC-SIM
+
+```yaml
+id: WP-M2-27
+title: Measure native MPM pitch and feedback in RC-SIM
+kind: qa
+role: qa
+priority: P0
+critical: true
+strand: F1
+traces: DR-N22, DR-EX04, DR-IF07, ADR-0031, TL-K4.S, TL-K3.S, KPI-01.FB, AT-02, ML-C2, R-35
+absorbs: M2-C04
+goal: Verify ADR-0031 adoption against product measurements and report live-feedback evidence.
+deliverables:
+- 'docs/evidence/reports/native-mpm.md and native-mpm.json: product per-frame pitch log on DS-SYN and DS-REC-R v1 via AT-02; TL-K4.S, TL-K3.S, KPI-01.FB and RC-SIM LC-1 CPU share with ML-E2 and ML-E4 evidence'
+acceptance:
+- TL-K4.S F holds on both datasets and CPU wall share stays below the DR-EX04 stop value for adoption; otherwise retain the walking-skeleton method and report the failed condition
+- Report measured feedback latency and pitch metrics, host hygiene, uncertainty and R-35 limits; no per-song corpus outputs enter the repo
+- Scoring replay remains deterministic; propose ML-C2 credit only with required evidence and declared PR scope
+validation: 'scripts/check.sh; host AT-02 and quiet-host RC-SIM measurements per M1-R4 and ADR-0018.'
+depends_on:
+- WP-M2-07
+- WP-M2-19
+- WP-M2-26
+dor: ready
+host_execution: 'host AT-02; RC-SIM LC-1, quiet_host'
+corpus: 'DS-REC-R v1 under USN_WORK_DIR; no corpus copy'
+notes: 'Use product per-frame pitch logs; prototype measurements do not establish native adoption.'
+```
+
+#### WP-M2-28 Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1
+
+```yaml
+id: WP-M2-28
+title: 'Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1'
+kind: qa
+role: qa
+priority: P0
+critical: false
+strand: F1
+traces: DR-EX06, DR-AD04, DR-N23, VM-09, VM-04, KPI-10, TL-K6, SP-K6, DS-SYN, DS-REC-R, AT-02, ML-C3, ML-D07, ADR-0015, R-35, AC-P1 rows 3 and 4
+absorbs: M2-C05 (baseline report), M2-C15 (DR-AD04 input)
+goal: DR-AD04 (scoring rules v1) has its VM-09 (a) input, measured on agent-available data (M2-C15): the ML-C3 L2:classic baseline of rules v0.
+deliverables:
+- 'KPI-10 on DS-SYN error families over at least 10 songs with the frozen scoring rules v0 (WP-M2-12 product scoring; usn-conformance kpi10 as the reference cross-check)'
+- 'TL-K6.D per metrics.md TL-K6 on the DS-REC-R v1 recordings of WP-M2-19 (15 takes on 5 songs, 10 AT-02 replays each, same difficulty and settings), evaluated with `python -m usn.repro` (tools/src/usn/repro.py); RC-DEV LC-1 for the baseline, one RC-SIM LC-1 repeat for the spread (ADR-0018 wrapper); live-pitch method and product commit stamped per run'
+- 'sigma_take and rho_take (VM-09 (a), SP-K6 anchor): a second take per song and family from the WP-M2-19 generator with a second recorded seed (take 2); per song and family the score difference take 1 minus take 2 on the same rules and settings; take pairs as ids, seeds and parameter hashes, audio only under USN_WORK_DIR'
+- 'docs/evidence/reports/scoring-baseline-classic.md and scoring-baseline-classic.json: per-recording TL-K6 range and SD, headline max range and median SD, KPI-10 per family and song, sigma_take, rho_take with song-level bootstrap CI (KPI-G08), rule version (DR-IF08), host hygiene, invalid runs, limits'
+acceptance:
+- TL-K6.D and KPI-10 are reported against their F values without restating or changing them; Q parts that need DS-REC-I or OA-09 are marked not evaluated, never passed
+- sigma_take and rho_take are recorded as the DS-REC-R value and named the ML-C3 L2:classic anchor (ML-D07); the report states that synthetic takes carry no human take-to-take variability, that the value is not the DS-REC-I sigma_take of metrics.md, and makes no DS-REC-I claim (R-35, OQ-16)
+- Fewer than 10 recordings, 5 songs or 10 replays gives no verdict (usn.repro); a failed replay or a recording with a detected discontinuity is excluded with the reason and counted
+- No credit is claimed; the report proposes the ML-C3 L2:classic evidence for the cto and names the values DR-AD04 consumes; counts, ids and statistics only, no corpus text or path in git
+validation: 'GOV-RV1; evidence ML-E2 (RC-DEV) and ML-E4 (RC-SIM repeat); scripts/check.sh.'
+depends_on:
+- WP-M2-07
+- WP-M2-12
+- WP-M2-19
+dor: ready
+host_execution: 'host PipeWire (AT-02 replay); RC-DEV LC-1 and RC-SIM LC-1, quiet_host (M1-R4)'
+corpus: 'DS-REC-R v1 under USN_WORK_DIR and DS-GATE-C songs read-only through the owner wrapper (M1-R1); no corpus copy'
+notes: 'Test command: scripts/check.sh. WP-M2-07, 12 and 19 are merged; links to closed issues do not block (M2-R4). No dependency on WP-M2-26/27: the report stamps the live-pitch method of the measured build, and a later method change re-runs TL-K6 as a diagnostic. DR-AD04 (rules v1 ADR) stays a cto decision after this report (§5 M2-C15).'
+```
+
+#### WP-M2-29 Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values
+
+```yaml
+id: WP-M2-29
 title: 'Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values'
 kind: implement
 role: engineer
@@ -946,10 +1044,10 @@ corpus: fixtures for the tests; the stored runs only through the owner wrapper (
 notes: 'Test command: scripts/check.sh. The definitions are in metrics.md (SP-K1, SP-K4) and the functions in usn.metrics; this WP changes no definition and no threshold.'
 ```
 
-#### WP-M2-27 Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection
+#### WP-M2-30 Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection
 
 ```yaml
-id: WP-M2-27
+id: WP-M2-30
 title: Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2)
 kind: research
 role: researcher
@@ -965,12 +1063,12 @@ deliverables:
 - 'docs/legal/third-party.md: admission checklist result proposed for the Spleeter weights (use, terms read, training data statement); docs/development/development-roadmap.md DR-EX07 result link; the ST1 selection proposal (candidate, baseline fallback per f3-shortlist F3S-03 stated gap) as a section of the report, no ADR file and no ML-C11 L2 credit'
 acceptance:
 - Rules and the sample are committed before scoring; DS-DEV only (M1-R5); no held-out song (KPI-G40); usn-work headroom checked before the run (R-24)
-- SP-K1 (a) is computed by usn.metrics version 3 (WP-M2-26) and stamped (KPI-G42); the judged statistic is recomputable from the stored rows with the harness report command
+- SP-K1 (a) is computed by usn.metrics version 3 (WP-M2-29) and stamped (KPI-G42); the judged statistic is recomputable from the stored rows with the harness report command
 - The report states which criteria of ML-C11 L2 hold and which stay open: downstream F, admission, selection ADR; it claims no L2 credit
 - Stems, per-song rows and weights only under USN_WORK_DIR and USN_MODEL_DIR
 validation: GOV-RV1 (legal row for the register rows); evidence ML-E2.
 depends_on:
-- WP-M2-26
+- WP-M2-29
 - WP-M1-47
 dor: ready
 experiment:
@@ -988,7 +1086,7 @@ notes: 'Test command: scripts/check.sh. Stays coarse (M2-C14): ML-C11 L2 credit 
 
 ## 4. Dependency graph
 
-`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Chains: WP-M1-05/09 → 01 ∥ 02; WP-M1-07/29 → 03 → 04 (also WP-M1-32) → 19; 07 ∥ 09 → 08; 09 ∥ 13 → 10; 12 → 15 → 16 (also 07, 09); 13 → 18; WP-M1-47 → 20; WP-M1-43/56 and 19 → 21; WP-M1-47/50 → 22; WP-M1-47/49/50/54 → 23; WP-M1-47/49 → 24; WP-M1-49/50 → 25; WP-M1-47/50 → 26 → 27 (also WP-M1-47); 05, 06, 11, 14, 17 stand alone.
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Chains: WP-M1-05/09 → 01 ∥ 02; WP-M1-07/29 → 03 → 04 (also WP-M1-32) → 19; 07 ∥ 09 → 08; 09 ∥ 13 → 10; 12 → 15 → 16 (also 07, 09); 13 → 18; WP-M1-47 → 20; WP-M1-43/56 and 19 → 21; WP-M1-47/50 → 22; WP-M1-47/49/50/54 → 23; WP-M1-47/49 → 24; WP-M1-49/50 → 25; 11/12/21 → 26; 07/19/26 → 27; 07/12/19 → 28; WP-M1-47/50 → 29 → 30 (also WP-M1-47); 05, 06, 11, 14, 17 stand alone.
 
 ## 5. Coarse rows and their state
 
@@ -999,18 +1097,18 @@ notes: 'Test command: scripts/check.sh. Stays coarse (M2-C14): ML-C11 L2 credit 
 | M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361 | WP-M2-07, 08 | none |
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
-| M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344 | WP-M2-11 (device selection) | method per DR-AD02 behind DR-IF07, live feedback to ML-C2 L3, TL-K4.S F → DR-AD02 (draft: WP-M2-21; M2-RP4) |
-| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364 | WP-M2-12 (rules v0) | rules v1, baseline report (TL-K6, KPI-10, sigma_take) → WP-M2-19, DR-AD04, M2-C04 |
+| M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344 | WP-M2-11, 26, 27 | none |
+| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364 | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
 | M2-C06 | DR-N25: library v1 | partial: scan and index in the core #294, #338, song list #345, readiness reasons #372 | WP-M2-10, 13, 14 | none |
 | M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379 | WP-M2-15, 16 | none |
 | M2-C08 | DR-N28: German catalogue and KPI-09 check (ML-C22 L3:de) | partial: catalogues and locale switch #291 | WP-M2-17 | none |
-| M2-C09 | DR-N29: ML-P1 exit pack, carrier of M2-X4 (qa) | — | — | whole row → the WPs of M2-C01..C08 and C13 merged and the coarse parts of M2-C04, C05 delivered |
+| M2-C09 | DR-N29: ML-P1 exit pack, carrier of M2-X4 (qa) | — | — | whole row → the WPs of M2-C01..C08 and C13 merged and the coarse part of M2-C05 delivered |
 | M2-C10 | DR-N24 creation: DS-REC-R v1 | tooling: WP-M2-03/04 | WP-M2-19 | none |
-| M2-C11 | DR-N11 part 2 and DR-AD02: live-pitch evaluation on DS-REC-R, pitch-method ADR (research) | — | WP-M2-21 | none (acceptance of DR-AD02: M2-C15) |
+| M2-C11 | DR-N11 part 2 and DR-AD02: live-pitch evaluation on DS-REC-R, pitch-method ADR (research) | — | WP-M2-21 | none |
 | M2-C12 | DR-N17: runtime L1 (DR-EX11 start), optional (research) | — | WP-M2-20 | none |
 | M2-C13 | DR-M15: search and selection, KPI-06 | partial: sort and search core #306, product sort, search and controller operation with oracle tests #367 | WP-M2-18 | none |
-| M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373 | WP-M2-22 (DR-M04 L1), 23 (rest of DR-M05), 24 (DR-M02 part), 25 (DR-M03 part), 26 (harness integration of SP-K1/SP-K4 version 3), 27 (DR-M01, SP-K1 part) | DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, admission of the Spleeter weights (GOV-DR11), selection ADR; DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
-| M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 → draft of WP-M2-21; DR-AD03 done (ADR-0030); DR-AD04 → WP-M1-40 (#26) |
+| M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373 | WP-M2-22 (DR-M04 L1), 23 (rest of DR-M05), 24 (DR-M02 part), 25 (DR-M03 part), 29 (harness integration of SP-K1/SP-K4 version 3), 30 (DR-M01, SP-K1 part) | DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, admission of the Spleeter weights (GOV-DR11), selection ADR; DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
+| M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 accepted (ADR-0031); DR-AD03 accepted (ADR-0030); DR-AD04 → rules-v1 ADR after the WP-M2-28 report (VM-09 (a)); the draft consumes its values and is not cut before they exist (M2-R1) |
 
 Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04).
 
@@ -1018,16 +1116,15 @@ Open product issues outside the coarse rows: duet voice choice (#354), song vide
 
 | ID | Trigger (detectable) | Action | Authority | Marker |
 |---|---|---|---|---|
-| M2-RP4 | DR-AD02 accepted | Cut the rest of M2-C04 | cto | [DERIVED DR-N22] |
 | M2-RP5 | DR-AD04 accepted and M2-C04 delivered | Cut the rest of M2-C05; then M2-C09 once its gate holds | cto | [DERIVED DR-N23, DR-N29] |
-| M2-RP8 | WP-M2-27 merged, or ML-C11 L2 credited, or the ML-D12 ordering decided (§1.3) | Cut the parts of M2-C14 (DR-M01 rest, DR-M02, DR-M03) whose gates (§5) then all hold | cto (GOV-DR15) | [DERIVED ML-R5, ML-D12, ML-D13] |
+| M2-RP8 | WP-M2-30 merged, or ML-C11 L2 credited, or the ML-D12 ordering decided (§1.3) | Cut the parts of M2-C14 (DR-M01 rest, DR-M02, DR-M03) whose gates (§5) then all hold | cto (GOV-DR15) | [DERIVED ML-R5, ML-D12, ML-D13] |
 | M2-RP9 | OQ-13 answered so that recognition is required for BZ1 | Cut DR-M04 L2 | cto (GOV-DR15) | [DERIVED DR-M04, ML-D14] |
 
 ## 7. Registers touched
 
 | Item | Reference |
 |---|---|
-| Decisions | DR-AD02: proposed ADR from WP-M2-21; DR-AD03: ADR-0030; cut conventions ADR-0026 |
+| Decisions | DR-AD02: ADR-0031; DR-AD03: ADR-0030; cut conventions ADR-0026 |
 | Open questions | OQ-12 Ref (WP-M2-05); OQ-13 gates DR-M04 L2 (§5); none added |
-| Risks | R-35 handled in WP-M2-03/04/19/21; R-05 in WP-M2-24; R-06 in WP-M2-22/25; R-02 in WP-M2-21..25, 27 (register rows); R-24 in WP-M2-22..25, 27; R-28 in WP-M2-06; R-15 in WP-M2-13; R-27 in WP-M2-12/13 |
+| Risks | R-35 handled in WP-M2-03/04/19/21/28; R-05 in WP-M2-24; R-06 in WP-M2-22/25; R-02 in WP-M2-21..25, 30 (register rows); R-24 in WP-M2-22..25, 30; R-28 in WP-M2-06; R-15 in WP-M2-13; R-27 in WP-M2-12/13 |
 | Technical debt | TD-001 paid by WP-M2-12 |

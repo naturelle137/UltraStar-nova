@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 #[cfg(feature = "device")]
 use std::sync::Arc;
 pub use usn_pitch::Frame;
-use usn_pitch::Detector;
+use usn_pitch::mpm::Detector;
 
 /// Ring capacity in samples (about 2.7 s at 48 kHz): the render thread drains every frame.
 pub const RING_SAMPLES: usize = 1 << 17;
@@ -251,9 +251,9 @@ impl Live {
     /// the time without a microphone is unvoiced.
     pub fn switch(&mut self, rate: u32, origin_song_s: f64, latency_s: f64) -> Result<(), String> {
         let det = Detector::new(rate)?;
-        let period = 1.0 / f64::from(usn_pitch::RATE_HZ);
-        let first = self.frames.first().map_or(self.shift_s + period - usn_pitch::DELAY_S, |f| f.t_s);
-        let grid0 = first - (period - usn_pitch::DELAY_S);
+        let period = 1.0 / f64::from(usn_pitch::mpm::RATE_HZ);
+        let first = self.frames.first().map_or(self.shift_s + period - usn_pitch::mpm::DELAY_S, |f| f.t_s);
+        let grid0 = first - (period - usn_pitch::mpm::DELAY_S);
         let shift = origin_song_s - latency_s;
         let ahead = ((shift - grid0) / period).floor().clamp(0.0, MAX_SWITCH_FRAMES) as usize;
         let index = ahead.max(self.frames.len());
@@ -320,7 +320,7 @@ impl Live {
     /// The frame log: DR-IF07 stream JSON (`usn.pitch-frames/0`) of every frame so far. With song
     /// time origin 0 and no latency it is a valid stream (`usn.frames validate`).
     pub fn log_json(&self) -> String {
-        usn_pitch::stream::to_json(&self.frames)
+        usn_pitch::stream::with_timing(&self.frames, usn_pitch::mpm::RATE_HZ, usn_pitch::mpm::DELAY_S)
     }
 }
 
@@ -515,7 +515,7 @@ mod tests {
     #[test]
     fn replay_frames_equal_offline_analysis_whatever_the_chunking() {
         let x = sine(48_000, 220.0, 1.0);
-        let offline = usn_pitch::analyze(&x, 48_000).unwrap();
+        let offline = usn_pitch::mpm::analyze(&x, 48_000).unwrap();
         let (mut a, mut b) = (Live::new(48_000, 0.0, 0.0).unwrap(), Live::new(48_000, 0.0, 0.0).unwrap());
         a.push(&x);
         for c in x.chunks(441) {
@@ -544,15 +544,15 @@ mod tests {
     #[test]
     fn a_gap_keeps_alignment_and_is_clamped() {
         let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
-        assert_eq!(l.gap(24_000).len(), 25); // 0.5 s of silence = 25 frames, all unvoiced
+        assert_eq!(l.gap(24_000).len(), 50); // 0.5 s of silence
         assert!(l.frames().iter().all(|f| !f.voiced));
-        assert!(l.gap(u64::MAX).len() <= 50);
+        assert!(l.gap(u64::MAX).len() <= 100);
     }
 
     #[test]
     fn a_pause_leaves_exactly_its_length_out_of_the_capture() {
         let x = sine(48_000, 220.0, 1.0);
-        let offline = usn_pitch::analyze(&x, 48_000).unwrap();
+        let offline = usn_pitch::mpm::analyze(&x, 48_000).unwrap();
         // 0.25 s pause in the middle; the render thread discarded less, then more, than that
         for discarded in [9_000usize, 15_000] {
             let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
@@ -580,10 +580,10 @@ mod tests {
         l.switch(44_100, 1.0, 0.0).unwrap();
         l.push(&sine(44_100, 330.0, 0.5));
         let f = l.frames();
-        assert_eq!(f.len(), 75);
-        assert!(f.windows(2).all(|w| (w[1].t_s - w[0].t_s - 0.02).abs() < 1e-9));
-        assert!(f[25..50].iter().all(|f| !f.voiced));
-        assert!((f[70].f0_hz.unwrap() - 330.0).abs() < 3.0);
+        assert_eq!(f.len(), 150);
+        assert!(f.windows(2).all(|w| (w[1].t_s - w[0].t_s - 0.01).abs() < 1e-9));
+        assert!(f[50..100].iter().all(|f| !f.voiced));
+        assert!((f[140].f0_hz.unwrap() - 330.0).abs() < 3.0);
         let stream = usn_pitch::json::parse(&l.log_json()).unwrap();
         assert!(usn_pitch::validate::validate(&stream, None).is_empty());
     }
@@ -600,7 +600,7 @@ mod tests {
             l.resume(p);
             l.push(&sine(44_100, 330.0, 5.0));
             let f = l.frames();
-            assert!(f.windows(2).all(|w| (w[1].t_s - w[0].t_s - 0.02).abs() < 1e-9), "e={e}");
+            assert!(f.windows(2).all(|w| (w[1].t_s - w[0].t_s - 0.01).abs() < 1e-9), "e={e}");
             assert!((f.last().unwrap().t_s - 6.0).abs() < 0.1, "e={e}: ends at {}", f.last().unwrap().t_s);
             let after: Vec<_> = f.iter().filter(|f| f.t_s > 1.06).collect();
             assert!(after.len() > 240 && after.iter().all(|f| f.f0_hz.is_some_and(|hz| (hz - 330.0).abs() < 3.0)), "e={e}");
@@ -643,7 +643,7 @@ mod tests {
         let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
         l.push(&sine(48_000, 330.0, 0.3));
         let j = l.log_json();
-        assert!(j.starts_with("{\"schema\":\"usn.pitch-frames/0\",\"frame_rate_hz\":50,"), "{j}");
+        assert!(j.starts_with("{\"schema\":\"usn.pitch-frames/0\",\"frame_rate_hz\":100,"), "{j}");
         assert!(j.contains("\"voiced\":true"));
     }
 }
