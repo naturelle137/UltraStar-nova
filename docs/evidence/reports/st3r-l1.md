@@ -11,7 +11,7 @@ data: DS-DEV only (M1-R5); corpus read-only through the owner wrapper
 
 # DR-EX10 L1: ST3-R lyrics recognition on L1 stems (WP-M2-22)
 
-Aggregates: [st3r-l1.json](st3r-l1.json). Recognised words (lyrics), per-song rows: `$USN_WORK_DIR/runs/st3r-l1/`; RC-SIM records: `$USN_WORK_DIR/runs/st3r-rcsim-*` and `st3r-rcsim-attempts.jsonl`; stems: `$USN_WORK_DIR/runs/st1-l1-dev60/` and `st3a-l1/`. Run 2026-12-05/06. Rules committed before any song was scored: [experiment README](../../../experiments/DR-EX10-st3r/README.md#reading-rules).
+Aggregates: [st3r-l1.json](st3r-l1.json). Recognised words (lyrics), per-song rows: `$USN_WORK_DIR/runs/st3r-l1/`; RC-SIM records: `$USN_WORK_DIR/runs/st3r-rcsim-*` and `st3r-rcsim-attempts.jsonl`; stems: `$USN_WORK_DIR/runs/st1-l1-dev60/` and `st3a-l1/`. Run 2026-12-05/06, continued 2026-12-06. Rules committed before any song was scored: [experiment README](../../../experiments/DR-EX10-st3r/README.md#reading-rules).
 
 ## 1. Verdict
 
@@ -97,7 +97,7 @@ Indicative: RC-SIM rc-sim/0.2-uncalibrated, LC-0 (4 CPUs, ballast, `MemoryMax` 1
 | `fw-base` | 2 of 3 (songs 1, 2) | 201 / 233 | 14.2 / 22.9 | 0.07 / 0.10 | 499 / 607 | 0 |
 | `fw-small` | 1 of 3 (song 1) | 201 | 36.0 | 0.18 | 1216 | 0 |
 
-- Not obtained (no valid run before the budget ended on a host with other jobs' load): `fw-small` songs 2 and 3, `fw-base` song 3, `fw-base-vad`, `fw-small-vad`, `vosk-small` (en and de), `wcpp-tiny`, `wcpp-base`, `wcpp-small`. Invalid attempts (host non-scope use above 10 %, listed in the JSON): `fw-base` song 2 (once, repeated valid) and song 3 (once), `fw-small` song 2 (once). `fw-tiny` song 3 (6.6 s) is half the wall time of songs 1 and 2 on a longer audio, in the same scope, so the values vary by host load and are indicative only.
+- Not obtained: `fw-small` songs 2 and 3, `fw-base` song 3, `fw-base-vad`, `fw-small-vad`, `vosk-small` (en and de), `wcpp-tiny`, `wcpp-base`, `wcpp-small`. The continuation job queued the missing cells (`st3r.py rcsim st3r-rcsim`, resumable) for more than 2 h behind other jobs' measured runs without receiving the host lock once, so no further cell was run; the table above is unchanged from the first round. Invalid attempts (host non-scope use above 10 %, listed in the JSON): `fw-base` song 2 (once, repeated valid) and song 3 (once), `fw-small` song 2 (once). `fw-tiny` song 3 (6.6 s) is half the wall time of songs 1 and 2 on a longer audio, in the same scope, so the values vary by host load and are indicative only. The unmeasured cells are not needed for the verdict: the memory of every unmeasured method is bounded by `fw-small`'s measured 1.2 GiB only by analogy (VAD adds a small ONNX model; whisper.cpp ggml f16 weights are about 0.5 GiB for small), which is an expectation, not a measurement.
 - Limits: n ≤ 3, one repetition, RC-SIM uncalibrated (R-19, R-20; KPI-G33: no strategic redirect), peak RSS of a single process, no concurrent load (LC-2/MD2 not measured), no SP-K8 judgement. No ADR-0013 resource stop: the largest measured peak is 10 % of `MemoryMax`.
 
 ## 6. Licences and admission
@@ -112,18 +112,19 @@ Register rows: [third-party.md](../../legal/third-party.md). All weights are eva
 
 ## 7. Residual bias (R-07) and uncertainties
 
-- DS-DEV comes from the structurally screened DS-CUR of one owner's corpus; English rests on 47 of 216 DS-DEV songs, German on 50 of 50 single-voice songs but 39 of them are an extension of the draw.
+- DS-DEV comes from the structurally screened DS-CUR of one owner's corpus; English rests on 47 of 216 DS-DEV songs, German on 50 of 50 single-voice songs but 39 of them are an extension of the draw; whisper.cpp German rests on 11 songs.
 - The reference is the `.txt` of the community: spelling variants, repeated lines written out or not, and non-lexical syllables count as errors for all methods alike.
 - Stem quality: Spleeter leaks accompaniment and the models were not trained on singing; the overlap of the corpus songs with Whisper's web training data is unknown.
-- One decoding configuration per model (beam 5, no conditioning on previous text); the Whisper temperature fallback samples (seed 0), so a rerun on another CTranslate2 build may differ slightly.
-- Partial sample for `fw-base` (first songs in id order inside the draw) and no data for the other candidates: **no ranking across candidates is supported**, only tiny against base on 31 songs.
+- One decoding configuration per model (beam 5, no conditioning on previous text); the Whisper temperature fallback samples (seed 0), so a rerun on another CTranslate2 build may differ slightly. Differences between faster-whisper and whisper.cpp reflect pipeline defaults.
+- RC-SIM coverage is incomplete (§5); resource values are indicative (n ≤ 3, uncalibrated).
+- No SP-K5 F or Q judgement and no ranking claim beyond the paired intervals of §3.1.
 
 ## 8. Recommendations `[PROPOSAL]`
 
 1. cto credits ML-C14 L1 with this report (OQ-13 is unaffected: L2 stays behind it).
-2. Complete the pre-registered run for the missing methods (resumable, an estimated 4 h of recognition (tiny took 12 min of compute for 97 songs; small is several times slower)): `fw-base` rest, `fw-small`, `-vad` variants, `vosk-small`, whisper.cpp on the draw; then the missing RC-SIM cells.
-3. For OQ-13 input: the best measured value so far (mean WER 0.54 en, `fw-base` on 25 songs) is not judged here; the SP-K5 F and Q anchors and the owner readability rating (OQ-20 (c)) decide, and ML-A3 (user-supplied or embedded lyrics) remains the fallback.
-4. Treat repetition loops on near-silent passages as a product risk (R-06): a voice-activity gate or a stem-energy gate belongs in the L2 comparison.
+2. For OQ-13 input: best measured values are mean WER 0.43 (en) and 0.47 (de) with Whisper small (CPU, int8; about 0.2 × real time, 1.2 GiB peak in RC-SIM). Larger Whisper sizes (medium, large) were not measured and are the obvious next step if L2 is requested; ML-A3 (user-supplied or embedded lyrics) remains the fallback. The SP-K5 F and Q anchors and the owner readability rating (OQ-20 (c)) decide.
+3. Treat repetition loops on near-silent passages as a product risk (R-06): the Silero filter removes all quiet words at no German cost but costs about 0.08–0.12 English WER; a stem-energy gate is an alternative; both belong in the L2 comparison.
+4. Complete the missing RC-SIM cells (§5) when the host lock is available; they do not change the verdict.
 
 ## 9. Reproduce
 

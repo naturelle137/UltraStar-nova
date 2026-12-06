@@ -45,7 +45,7 @@ Fixed settings (no tuning on the sample): CPU, 4 threads, language given from th
 
 ## Deviations (after the rules were committed; no method constant changed)
 
-- The bulk run reached the 2 h limit of a background command and was not restarted; `fw-tiny` is complete, `fw-base` has 31 songs, the other methods have none. RC-SIM cells without a valid run are reported as not obtained. Counts and limits: the report.
+- The bulk run reached the 2 h limit of a background command after `fw-tiny` and 31 songs of `fw-base`; it was resumed (`run`, resumable by song, same arguments) and completed all methods. RC-SIM cells without a valid run are reported as not obtained. Counts and limits: the report.
 - `report` aggregates with `usn.metrics.macro` (instead of a local interval helper).
 
 ## Contents
