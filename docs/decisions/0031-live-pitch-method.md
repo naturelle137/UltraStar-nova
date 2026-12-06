@@ -1,7 +1,7 @@
 ---
 id: ADR-0031
 title: "Live pitch method DR-AD02: McLeod pitch method (MPM), own implementation"
-status: proposed
+status: accepted
 date: 2026-12-06
 authority: agent
 reversibility: high
@@ -10,7 +10,7 @@ traces: [DR-AD02, DR-EX04, DR-TE06, DR-N11, DR-N18, DR-IF07, TL-K4.S, ML-F2, ML-
 
 ## Context
 
-DR-AD02 is a cto decision (M2-RP4) with the default "simplest classical method used in the walking skeleton" (DR-N18: plain YIN, `product/core/crates/pitch`). Its evidence DR-EX04 is [part 1](../evidence/reports/dr-ex04-part1.md) (DS-SYN) and [part 2](../evidence/reports/dr-ex04-part2.md) (DS-SYN and DS-REC-R v1 through AT-02, rules committed before scoring). TL-K4.S F (RPA ≥ 0.98 synthetic, ≥ 0.90 sung, `[HYPOTHESIS]` metrics.md):
+DR-AD02 is a cto decision with the default "simplest classical method used in the walking skeleton" (DR-N18: plain YIN, `product/core/crates/pitch`). Its evidence DR-EX04 is [part 1](../evidence/reports/dr-ex04-part1.md) (DS-SYN) and [part 2](../evidence/reports/dr-ex04-part2.md) (DS-SYN and DS-REC-R v1 through AT-02, rules committed before scoring). TL-K4.S F (RPA ≥ 0.98 synthetic, ≥ 0.90 sung, `[HYPOTHESIS]` metrics.md):
 
 | Method | DS-SYN pure tones | DS-REC-R v1 | Verdict |
 |---|---|---|---|
@@ -21,7 +21,7 @@ DR-AD02 is a cto decision (M2-RP4) with the default "simplest classical method u
 
 ## Decision
 
-[PROPOSAL until accepted] Use the McLeod pitch method as own native implementation behind DR-IF07, with the parameters of the DR-EX04 prototype: window 2048 samples at 48 kHz, hop 480, 70–1000 Hz, RMS gate −60 dBFS, key-maximum factor k = 0.93, voiced iff the highest key maximum ≥ 0.8, W/2 (21.33 ms) as the method's configured delay, parabolic interpolation (`experiments/DR-EX04-live-pitch/detectors.py`). Do not adopt the thresholds tuned on DS-REC-R (selection-biased). Adoption in the product is M2-C04 and stands only if the native implementation, measured from the product per-frame pitch log, meets TL-K4.S F on both data sets and its CPU share in RC-SIM LC-1 stays below the DR-EX04 stop value; until then the walking-skeleton method stays (DR-AD02 interim).
+Use the McLeod pitch method as own native implementation behind DR-IF07, with the parameters of the DR-EX04 prototype: window 2048 samples at 48 kHz, hop 480, 70–1000 Hz, RMS gate −60 dBFS, key-maximum factor k = 0.93, voiced iff the highest key maximum ≥ 0.8, W/2 (21.33 ms) as the method's configured delay, parabolic interpolation (`experiments/DR-EX04-live-pitch/detectors.py`). Do not adopt the thresholds tuned on DS-REC-R (selection-biased). Adoption in the product is M2-C04 and stands only if the native implementation, measured from the product per-frame pitch log, meets TL-K4.S F on both data sets and its CPU share in RC-SIM LC-1 stays below the DR-EX04 stop value; until then the walking-skeleton method stays (DR-AD02 interim).
 
 ## Alternatives considered
 
