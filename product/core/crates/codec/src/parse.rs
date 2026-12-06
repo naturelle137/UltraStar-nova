@@ -496,8 +496,7 @@ fn parse_inner(data: &[u8], res: &mut Res) -> Option<String> {
             let js = format!(
                 "{{\"start_s\":{},\"duration_s\":{},\"start_beat\":{},\"duration_beat\":{},\"pitch\":{},\"kind\":{},\"text\":{},\"confidence\":null}}",
                 float(at(n.start as f64)),
-                // end minus start, both rounded: back-to-back notes must not overlap
-                float(round_us(at(n.start as f64 + n.duration as f64) - at(n.start as f64))),
+                float(round_us(n.duration as f64 * beat_s)),
                 n.start,
                 n.duration,
                 MIDI_C4.saturating_add(n.pitch),

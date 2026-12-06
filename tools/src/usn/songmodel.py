@@ -16,6 +16,8 @@ from usn.paths import REPO_ROOT
 
 SCHEMA_PATH = REPO_ROOT / "tests" / "conformance" / "song-model" / "schema-v0.json"
 TOLERANCE_S = 1e-6
+# start, duration and next start are each rounded to 1 us by the codec: up to 1.5 us apparent overlap
+OVERLAP_TOLERANCE_S = 2e-6
 
 _TYPES = {
     "object": lambda v: isinstance(v, dict),
@@ -115,7 +117,7 @@ def _inv_order(model: dict) -> bool:
 def _inv_no_overlap(model: dict) -> bool:
     end: dict[int, float] = {}
     for vi, n in _notes(model):
-        if n["start_s"] < end.get(vi, float("-inf")) - TOLERANCE_S:
+        if n["start_s"] < end.get(vi, float("-inf")) - OVERLAP_TOLERANCE_S:
             return False
         end[vi] = n["start_s"] + n["duration_s"]
     return True
