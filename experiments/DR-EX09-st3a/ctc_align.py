@@ -4,6 +4,7 @@
 
 Run in the CTC environment (requirements-ctc.txt): python ctc_align.py. stdin: one JSON object
 {"lines": [[syllable, ...], ...], "jobs": [{"id", "model": "en"|"de"|"mms", "audio": path}]}.
+A job may carry its own "lines"; jobs of one model and audio share one emission pass.
 stdout: one JSON line {"results": {id: {"onsets": [s|null], "offsets": [s|null], ...}}}, one entry
 per syllable in order. Numbers only: no lyrics are printed or written. Weights come from
 USN_MODEL_DIR, are verified by the harness against models.yaml and are never downloaded here.
@@ -151,13 +152,15 @@ def fill(onsets: list, offsets: list) -> list[bool]:
     return ruled
 
 
-def align(run, vocab, blank, delim, wave, lines) -> dict:
+def align(run, vocab, blank, delim, wave, lines, cache: dict, key) -> dict:
     n = sum(len(x) for x in lines)
     ids, owner = targets(lines, vocab, delim)
     onsets, offsets = [None] * n, [None] * n
     if ids:
-        with torch.inference_mode():
-            logp = emissions(run, wave)
+        if key not in cache:
+            with torch.inference_mode():
+                cache[key] = emissions(run, wave)
+        logp = cache[key]
         path, scores = torchaudio.functional.forced_align(
             logp[None], torch.tensor([ids], dtype=torch.int32), blank=blank
         )
@@ -176,7 +179,7 @@ def align(run, vocab, blank, delim, wave, lines) -> dict:
 def main() -> None:
     start = time.monotonic()
     req = json.load(sys.stdin)
-    models, waves, results = {}, {}, {}
+    models, waves, logps, results = {}, {}, {}, {}
     for job in req["jobs"]:
         t0 = time.monotonic()
         if job["model"] not in models:
@@ -184,7 +187,8 @@ def main() -> None:
         if job["audio"] not in waves:
             waves[job["audio"]] = decode(job["audio"])
         wave = waves[job["audio"]]
-        res = align(*models[job["model"]], wave, req["lines"])
+        key = (job["model"], job["audio"])
+        res = align(*models[job["model"]], wave, job.get("lines", req["lines"]), logps, key)
         res["wall_s"] = time.monotonic() - t0
         res["audio_s"] = len(wave) / RATE
         results[job["id"]] = res

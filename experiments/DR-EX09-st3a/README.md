@@ -56,3 +56,47 @@ $D report st3a-l1 st3a-rcsim
 In a new tools environment run the baseline once in a single process before `run`: parallel first-time numba compilation of librosa corrupted its cache here (segfault).
 
 Per-song outputs (stems, per-song rows with onset times, no text) stay under `$USN_WORK_DIR/runs/`.
+
+## Iteration 2 (WP-M2-25): note-informed placement, global offset, plain lyrics
+
+Results: [docs/evidence/reports/st3a-iter2.md](../../docs/evidence/reports/st3a-iter2.md). No F judgement, no ML-C13 L2 claim, no admission of weights.
+
+| Field | Content |
+|---|---|
+| served capability | TL-P4/TL-P1 + BZ-11 (ML-C13) |
+| hypothesis | note-informed placement (SP-A3.4) or an offset check raises the SP-K4 syllable share over the L1 candidate for at least one prioritised language (en, de) |
+| metric | SP-K4 per language (syllable share; line share and text-syllable share as diagnostics) |
+| decision rule | below (written and committed before the sample was scored) |
+| timebox | 1 research job (size S); at most one extension by the cto (ADR-0013) |
+| stop | ADR-0013 stop criteria |
+| fallback | the L1 candidate unchanged; line-level SP-F7 |
+
+### Decision rules of iteration 2
+
+1. Sample: every English and German song of the WP-M1-50 sample (DS-DEV, 47 + 50, including those the L1 run did not reach). Other languages have no L1 candidate; they are counted as not scored.
+2. Reference of every pair: the L1 candidate (rule 1 above), recomputed in the same run on the same Spleeter stem; its onsets are compared with the stored L1 rows.
+3. A variant is kept for the L2 run, per language, when its paired syllable share difference to the L1 candidate has a one-sided 95 % lower bound above zero (song-level bootstrap). Nothing else is chosen; no constant is tuned on the sample; no SP-K4 threshold is judged.
+4. Inputs of a variant never include reference timing.
+
+### Variants (`variants.py`; all constants [PROPOSAL])
+
+| Key | Definition |
+|---|---|
+| `note-snap` | SP-A3.4. Each text syllable onset moves to the nearest ST2 note onset within 0.15 s, if the order of the syllables stays strict. |
+| `note-fill` | SP-A3.4. Syllables without any model character (`~` and the like) take the following ST2 note onsets in order: at least 0.05 s after the previous syllable and before the next text syllable, at most 2.0 s per step; the rest keeps the L1 spacing rule. |
+| `note-snapfill` | `note-snap`, then `note-fill`. |
+| `offset` | One shift per song for all onsets, from CTC onsets against ST2 note onsets only: the shift in -1.0..+1.0 s (step 0.01) with most text onsets within 0.05 s of a note onset (then the closest fit); applied only if it is at least 0.10 s and matches at least 1.25 times as many onsets as no shift. It cannot see an error that audio-derived onsets share, e.g. a wrong `#GAP` in the `.txt`. |
+| `plain` | SP-F6. Input without the author's syllable split and without `~`: words and line breaks of the `.txt`, split by `usn.syllabify` for the language, then the L1 aligner. SP-K4 stays per reference syllable: it counts the onset of the plain syllable that starts at the same character of the same word; a reference syllable without one is unplaced (a miss). Diagnostics: share of reference syllables with such a counterpart, hit share among those. |
+
+ST2 notes: variant `voiced` of WP-M1-49 on the Spleeter stem (its recommendation 1), read from run `st2-l1-dev`; for sample songs that run did not cover, the same `usn.contour` chain is run by `iter2.py`. `voiced` was picked from DS-DEV results (selection bias, R-07).
+
+### Reproduce iteration 2
+
+Environment as above (only `$V/ctc`); needs the runs `st1-l1-dev60`, `st3a-l1`, `st2-l1-dev`.
+
+```
+D="with-corpus uv run --project tools python experiments/DR-EX09-st3a/iter2.py"
+$D run st3a-iter2 --venvs $V        # resumable; holds the RC-SIM host lock per batch of songs
+$D report st3a-iter2                # > docs/evidence/reports/st3a-iter2.json
+uv run --project tools pytest experiments/DR-EX09-st3a/test_variants.py
+```
