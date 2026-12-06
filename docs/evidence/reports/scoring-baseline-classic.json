@@ -1,4 +1,70 @@
 {
+ "aligned_replay": {
+  "full_run": {
+   "reason": "two attempts (15 and 5 parallel product processes) on a host at load average 33..58 from other jobs: 13 of 30 and 10 of 10 replays failed on product xruns; no recording reached 10 clean replays; no verdict",
+   "run_ids": [
+    "wp-m2-28-dev-aligned",
+    "wp-m2-28-dev-aligned2"
+   ],
+   "status": "not obtained"
+  },
+  "host": "RC-DEV, sequential, one product, host load average below 2 at start",
+  "method": "usn-scorebase replay --aligned (PacedInjector): one pw-cat raw stream into the product microphone from before the song, take started on the product song clock (clock_ms), first (clock_ms + lead_ms) of the take skipped",
+  "product_commit": "a1b3cad (release build of the tool tree)",
+  "recording": "361afc076bbc.perfect",
+  "runs": [
+   {
+    "injection_offset_s": [
+     0.08,
+     0.09,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "lead_ms": 0,
+    "range_pct": 6.7,
+    "replays": 5,
+    "totals": [
+     5722,
+     5052,
+     5513,
+     5513,
+     5624
+    ]
+   },
+   {
+    "injection_offset_s": [
+     0.0,
+     0.0,
+     -0.01,
+     -0.01
+    ],
+    "lead_ms": 85,
+    "range_pct": 2.6,
+    "replays": 4,
+    "totals": [
+     9573,
+     9461,
+     9616,
+     9721
+    ]
+   }
+  ],
+  "unaligned_injection_offset_s": [
+   0.03,
+   0.07,
+   0.03,
+   0.05,
+   0.07
+  ],
+  "unaligned_reference_totals": [
+   8116,
+   6130,
+   8116,
+   6572,
+   6136
+  ]
+ },
  "anchor": {
   "bootstrap": {
    "resamples": 2000,

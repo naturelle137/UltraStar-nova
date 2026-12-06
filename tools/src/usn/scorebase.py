@@ -26,6 +26,7 @@ Prototype assumptions (choices WP-M2-28 leaves open, not decisions; metrics.md u
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import statistics
@@ -98,8 +99,85 @@ def injection_offset_s(frames: list[dict], f0_100hz: list[float], span_s: float 
     return {"offset_s": best[0], "agree": round(best[1], 3)}
 
 
+class PacedInjector:
+    """AT-02 injection paced on the product's song clock (aligned replay).
+
+    One `pw-cat` raw stream into the product's microphone runs from before the song starts and
+    carries silence (small pipe, 2.5 ms chunks, so the writer is paced by the stream and the queue
+    depth is constant). `go(song_ms)` starts the take: its first `song_ms + lead_ms` are skipped, so
+    take sample k sits at song time k (plus the constant queue depth). A freshly spawned player
+    (`audio.inject`) starts 30..70 ms apart from replay to replay (report §3.2)."""
+
+    CHUNK = 120  # frames (2.5 ms at 48 kHz)
+
+    def __init__(self, wav: Path, sink: str, lead_ms: float = 0.0):
+        import fcntl
+        import threading
+
+        import numpy as np
+
+        samples, rate = audio.read_wav(wav)
+        x = np.asarray(
+            samples[0] if isinstance(samples[0], (list, tuple)) else samples, dtype=float
+        )
+        self.rate = rate
+        self.pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2").tobytes()
+        self.lead_ms = lead_ms
+        self.proc = subprocess.Popen(
+            ["pw-cat", "--playback", "--raw", "--target", sink, "--rate", str(rate),
+             "--channels", "1", "--format", "s16", "--latency", "20ms", "-"],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )  # fmt: skip
+        fcntl.fcntl(self.proc.stdin.fileno(), 1031, 4096)  # F_SETPIPE_SZ
+        self._skip: int | None = None
+        self._go = threading.Event()
+        self._stop = False
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        step = 2 * self.CHUNK
+        silence = bytes(step)
+        pos = None  # byte position in the take; None until go
+        try:
+            while not self._stop:
+                chunk = silence
+                if self._go.is_set():
+                    if pos is None:
+                        pos = 2 * (self._skip or 0)
+                    chunk = self.pcm[pos : pos + step].ljust(step, b"\0")
+                    pos += step
+                    if pos >= len(self.pcm):
+                        self._go.clear()
+                self.proc.stdin.write(chunk)
+                self.proc.stdin.flush()
+        except (BrokenPipeError, ValueError, OSError):
+            pass
+
+    def go(self, song_ms: float) -> None:
+        """Start the take at song time `song_ms` (now)."""
+        self._skip = max(0, round((song_ms + self.lead_ms) / 1000 * self.rate))
+        self._go.set()
+
+    def close(self) -> None:
+        self._stop = True
+        self.thread.join(timeout=2)
+        with contextlib.suppress(OSError):
+            self.proc.stdin.close()
+        if self.proc.poll() is None:
+            self.proc.kill()
+        self.proc.wait()
+
+
 def replay_once(
-    run_dir: Path, display: str, txt: Path, wav: Path, duration_s: float, pitch_log: bool = False
+    run_dir: Path,
+    display: str,
+    txt: Path,
+    wav: Path,
+    duration_s: float,
+    pitch_log: bool = False,
+    aligned: bool = False,
+    lead_ms: float = 0.0,
 ) -> dict:
     """One product replay of `wav` on `txt`; the score of the product state."""
     from usn import productrun as pr
@@ -110,6 +188,8 @@ def replay_once(
             flags.append(f"--usn-pitch-log={run_dir / 'pitch.json'}")
         player = None
         try:
+            if aligned:
+                player = PacedInjector(wav, mic.name, lead_ms)
             with pr.Product(run_dir, display, out.name, flags) as p:
                 p.do(cmd="select")
                 p.do(cmd="start")
@@ -119,14 +199,27 @@ def replay_once(
                     st = p.state()
                 if st["audio_backend"] != "cpal" or st["mic"] is None:
                     raise RunError("the product has no device output and device microphone")
-                player = audio.inject(wav, mic.name)
+                if aligned:
+                    t_end = time.monotonic() + 30
+                    while True:  # the first state reading on the running song clock
+                        t0 = time.monotonic()
+                        st = p.state()
+                        if st["playing"] and (st["clock_ms"] or 0) > 0:
+                            player.go(st["clock_ms"] + (time.monotonic() - t0) * 500)
+                            break
+                        if time.monotonic() > t_end:
+                            raise RunError("the song clock did not start")
+                else:
+                    player = audio.inject(wav, mic.name)
                 p.wait(lambda s: not s["playing"], duration_s + 60)
                 time.sleep(0.5)
                 st = p.state()
         except pr.RunError as e:
             raise RunError(str(e)) from None
         finally:
-            if player is not None and player.poll() is None:
+            if isinstance(player, PacedInjector):
+                player.close()
+            elif player is not None and player.poll() is None:
                 player.kill()
                 player.wait()
     score = st.get("score")
@@ -186,7 +279,9 @@ def replay(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
             row = {"take_id": tid, "replay": len(rows) + 1, **stamp}
             try:
                 rdir = out / f"{tid}.{row['replay']}"
-                row |= replay_once(rdir, a.display, txt, wav, take["duration_s"], a.pitch_log)
+                row |= replay_once(
+                    rdir, a.display, txt, wav, take["duration_s"], a.pitch_log, a.aligned, a.lead_ms
+                )
             except (RunError, subprocess.SubprocessError, OSError, KeyError, ValueError) as e:
                 row["failed"] = str(e) if isinstance(e, RunError) else type(e).__name__
             with log.open("a", encoding="utf-8") as f:
@@ -437,6 +532,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument(
         "--pitch-log", action="store_true", help="diagnostic: injection start per replay"
     )
+    r.add_argument("--aligned", action="store_true", help="inject paced on the song clock")
+    r.add_argument("--lead-ms", type=float, default=0.0, help="aligned: queue depth compensation")
     r.add_argument("--lc", default="LC-1")
     r.add_argument("--host", default="RC-DEV", help="RC-DEV or RC-SIM (stamp only)")
     r.add_argument("--display", choices=("gamescope", "window", "headless"), default="headless")
