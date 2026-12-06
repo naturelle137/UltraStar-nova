@@ -16,7 +16,7 @@ from usn.paths import REPO_ROOT
 
 SCHEMA_PATH = REPO_ROOT / "tests" / "conformance" / "song-model" / "schema-v0.json"
 TOLERANCE_S = 1e-6
-# start, duration and next start are each rounded to 1 us by the codec: up to 1.5 us apparent overlap
+# the codec rounds start, duration and next start to 1 us each: up to 1.5 us apparent overlap
 OVERLAP_TOLERANCE_S = 2e-6
 
 _TYPES = {
