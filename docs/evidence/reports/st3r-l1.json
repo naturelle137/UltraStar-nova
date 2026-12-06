@@ -1,156 +1,534 @@
 {
  "judged": false,
  "lowest_mean_wer_admissible": {
-  "de": "fw-tiny",
-  "de_draw": "fw-tiny",
-  "en": "fw-tiny"
+  "de": "fw-small-vad",
+  "de_draw": "wcpp-small",
+  "en": "fw-small"
  },
  "methods": {
   "fw-base": {
    "de": {
     "cer": {
      "ci95": [
-      0.29753276873752704,
-      0.46529724254639687
+      0.34605545501608787,
+      0.488013217094652
      ],
-     "mean": 0.3727293708449538,
-     "median": 0.3608857662798216,
-     "n": 6,
+     "mean": 0.4140735589444822,
+     "median": 0.41036438097238265,
+     "n": 50,
      "n_undefined": 0
     },
-    "hyp_to_ref_words": 0.867334167709637,
+    "hyp_to_ref_words": 0.9074533721012694,
     "non_vocal": {
-     "passage_quiet_s": 139.6,
-     "passage_s": 166.036631,
-     "passages": 11,
-     "quiet_words_per_quiet_minute": 0.0,
-     "share_of_words_in_passages": 0.004325883201153569,
-     "songs_with_passage": 5,
-     "songs_with_quiet_word": 0,
-     "songs_with_word_in_passage": 1,
-     "words": 1387,
-     "words_in_passages": 6,
-     "words_in_passages_quiet": 0,
-     "words_per_passage_minute": 2.1681962458031325
+     "passage_quiet_s": 1427.95,
+     "passage_s": 1784.9359625,
+     "passages": 107,
+     "quiet_words_per_quiet_minute": 2.5210966770545187,
+     "share_of_words_in_passages": 0.03894482166549598,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 8,
+     "songs_with_word_in_passage": 16,
+     "words": 12813,
+     "words_in_passages": 499,
+     "words_in_passages_quiet": 60,
+     "words_per_passage_minute": 16.773711006452984
     },
-    "pooled_cer_weighted": 0.3953123112238734,
-    "pooled_wer_weighted": 0.6439299123904881,
-    "songs": 6,
+    "pooled_cer_weighted": 0.39861462671130343,
+    "pooled_wer_weighted": 0.6352031770796397,
+    "songs": 50,
     "songs_empty": 0,
-    "songs_wer_ge_1": 0,
+    "songs_wer_ge_1": 4,
     "wer": {
      "ci95": [
-      0.521203025369692,
-      0.7350076121559463
+      0.5687624263729893,
+      0.7301617054374936
      ],
-     "mean": 0.6144406361244895,
-     "median": 0.5891961085509473,
-     "n": 6,
+     "mean": 0.6483847444639627,
+     "median": 0.6381806282722513,
+     "n": 50,
      "n_undefined": 0
     }
    },
    "de_draw": {
     "cer": {
      "ci95": [
-      0.29753276873752704,
-      0.46529724254639687
+      0.24284540864579093,
+      0.4015466213105393
      ],
-     "mean": 0.3727293708449538,
-     "median": 0.3608857662798216,
-     "n": 6,
+     "mean": 0.3217793864173333,
+     "median": 0.3108935128518972,
+     "n": 11,
      "n_undefined": 0
     },
-    "hyp_to_ref_words": 0.867334167709637,
+    "hyp_to_ref_words": 0.9210889042039972,
     "non_vocal": {
-     "passage_quiet_s": 139.6,
-     "passage_s": 166.036631,
-     "passages": 11,
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
      "quiet_words_per_quiet_minute": 0.0,
-     "share_of_words_in_passages": 0.004325883201153569,
-     "songs_with_passage": 5,
+     "share_of_words_in_passages": 0.0048543689320388345,
+     "songs_with_passage": 9,
      "songs_with_quiet_word": 0,
-     "songs_with_word_in_passage": 1,
-     "words": 1387,
-     "words_in_passages": 6,
+     "songs_with_word_in_passage": 2,
+     "words": 2678,
+     "words_in_passages": 13,
      "words_in_passages_quiet": 0,
-     "words_per_passage_minute": 2.1681962458031325
+     "words_per_passage_minute": 2.3838743917023018
     },
-    "pooled_cer_weighted": 0.3953123112238734,
-    "pooled_wer_weighted": 0.6439299123904881,
-    "songs": 6,
+    "pooled_cer_weighted": 0.32952886529528863,
+    "pooled_wer_weighted": 0.5737422467263956,
+    "songs": 11,
     "songs_empty": 0,
     "songs_wer_ge_1": 0,
     "wer": {
      "ci95": [
-      0.521203025369692,
-      0.7350076121559463
+      0.46079911619591574,
+      0.6527883464541296
      ],
-     "mean": 0.6144406361244895,
-     "median": 0.5891961085509473,
-     "n": 6,
+     "mean": 0.5544931959518844,
+     "median": 0.5518867924528302,
+     "n": 11,
      "n_undefined": 0
     }
    },
    "en": {
     "cer": {
      "ci95": [
-      0.3302131312246952,
-      0.43919759511417517
+      0.353139616385435,
+      0.4380471282752004
      ],
-     "mean": 0.3838273178049449,
-     "median": 0.39717618170656843,
-     "n": 25,
+     "mean": 0.39574038039182763,
+     "median": 0.4290375203915171,
+     "n": 47,
      "n_undefined": 0
     },
-    "hyp_to_ref_words": 0.8740653286107831,
+    "hyp_to_ref_words": 0.8807495741056218,
     "non_vocal": {
-     "passage_quiet_s": 968.6500000000001,
-     "passage_s": 1171.5331615,
-     "passages": 71,
-     "quiet_words_per_quiet_minute": 1.9821400918804521,
-     "share_of_words_in_passages": 0.01784910754462277,
-     "songs_with_passage": 24,
-     "songs_with_quiet_word": 12,
-     "songs_with_word_in_passage": 14,
-     "words": 6667,
-     "words_in_passages": 119,
-     "words_in_passages_quiet": 32,
-     "words_per_passage_minute": 6.094577801671557
+     "passage_quiet_s": 1664.0500000000002,
+     "passage_s": 2127.4448825,
+     "passages": 130,
+     "quiet_words_per_quiet_minute": 7.427661428442654,
+     "share_of_words_in_passages": 0.03834071687474829,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 23,
+     "songs_with_word_in_passage": 31,
+     "words": 12415,
+     "words_in_passages": 476,
+     "words_in_passages_quiet": 206,
+     "words_per_passage_minute": 13.424554607703216
     },
-    "pooled_cer_weighted": 0.39255485470914875,
-    "pooled_wer_weighted": 0.5563426472517382,
-    "songs": 25,
+    "pooled_cer_weighted": 0.4027749138362742,
+    "pooled_wer_weighted": 0.5650908574673481,
+    "songs": 47,
     "songs_empty": 0,
     "songs_wer_ge_1": 0,
     "wer": {
      "ci95": [
-      0.4790514987400493,
-      0.6051939868624748
+      0.5024318615801707,
+      0.6041927024727486
      ],
-     "mean": 0.5418481670369119,
-     "median": 0.5811320754716981,
-     "n": 25,
+     "mean": 0.5540121092304328,
+     "median": 0.6030534351145038,
+     "n": 47,
      "n_undefined": 0
     }
    },
    "errors": 0,
    "songs_expected": 97,
-   "songs_recognised": 31
+   "songs_recognised": 97
   },
   "fw-base-vad": {
+   "de": {
+    "cer": {
+     "ci95": [
+      0.3646617979370629,
+      0.49335803574835807
+     ],
+     "mean": 0.4266980577128067,
+     "median": 0.4244475593077127,
+     "n": 50,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.81107722856535,
+    "non_vocal": {
+     "passage_quiet_s": 1427.95,
+     "passage_s": 1784.9359625,
+     "passages": 107,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.034157421158382106,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 9,
+     "words": 11447,
+     "words_in_passages": 391,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 13.143328664374984
+    },
+    "pooled_cer_weighted": 0.421314063308021,
+    "pooled_wer_weighted": 0.634068505779732,
+    "songs": 50,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 3,
+    "wer": {
+     "ci95": [
+      0.5692633420650514,
+      0.7126759398886335
+     ],
+     "mean": 0.6380196693355598,
+     "median": 0.6361104664655373,
+     "n": 50,
+     "n_undefined": 0
+    }
+   },
+   "de_draw": {
+    "cer": {
+     "ci95": [
+      0.2588811064614722,
+      0.4627643001179347
+     ],
+     "mean": 0.35973132871248414,
+     "median": 0.30258014073494915,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.78118538938663,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.00176444640494045,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 1,
+     "words": 2267,
+     "words_in_passages": 4,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 0.7334998128314775
+    },
+    "pooled_cer_weighted": 0.36934306569343067,
+    "pooled_wer_weighted": 0.5623707787732598,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.4497298593222229,
+      0.6564503443574192
+     ],
+     "mean": 0.5519686181013991,
+     "median": 0.5047619047619047,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "en": {
+    "cer": {
+     "ci95": [
+      0.46986198337493223,
+      0.5790624030624901
+     ],
+     "mean": 0.5246391181059076,
+     "median": 0.5420028476506882,
+     "n": 47,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.6245741056218058,
+    "non_vocal": {
+     "passage_quiet_s": 1664.0500000000002,
+     "passage_s": 2127.4448825,
+     "passages": 130,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.011363636363636364,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 5,
+     "words": 8800,
+     "words_in_passages": 100,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 2.8202845814502555
+    },
+    "pooled_cer_weighted": 0.5240227413320765,
+    "pooled_wer_weighted": 0.6394094264622374,
+    "songs": 47,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.5799897866378666,
+      0.6906761583466607
+     ],
+     "mean": 0.6370013968385008,
+     "median": 0.6435643564356436,
+     "n": 47,
+     "n_undefined": 0
+    }
+   },
    "errors": 0,
    "songs_expected": 97,
-   "songs_recognised": 0
+   "songs_recognised": 97
   },
   "fw-small": {
+   "de": {
+    "cer": {
+     "ci95": [
+      0.22299872015392652,
+      0.3852604031459846
+     ],
+     "mean": 0.29215669302378994,
+     "median": 0.24690600772767862,
+     "n": 50,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.9209275937876746,
+    "non_vocal": {
+     "passage_quiet_s": 1427.95,
+     "passage_s": 1784.9359625,
+     "passages": 107,
+     "quiet_words_per_quiet_minute": 1.0924752267236246,
+     "share_of_words_in_passages": 0.03249153064367108,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 6,
+     "songs_with_word_in_passage": 14,
+     "words": 12988,
+     "words_in_passages": 422,
+     "words_in_passages_quiet": 26,
+     "words_per_passage_minute": 14.185382855156632
+    },
+    "pooled_cer_weighted": 0.27178084428839716,
+    "pooled_wer_weighted": 0.4536557690943905,
+    "songs": 50,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 1,
+    "wer": {
+     "ci95": [
+      0.3857356832954379,
+      0.5998101761637782
+     ],
+     "mean": 0.4766717475625742,
+     "median": 0.412647209421403,
+     "n": 50,
+     "n_undefined": 0
+    }
+   },
+   "de_draw": {
+    "cer": {
+     "ci95": [
+      0.16628925982753512,
+      0.2710303697321385
+     ],
+     "mean": 0.2180258077882429,
+     "median": 0.2141982864137087,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.9207443142660234,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 0.20366598778004072,
+     "share_of_words_in_passages": 0.0029940119760479044,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 1,
+     "songs_with_word_in_passage": 2,
+     "words": 2672,
+     "words_in_passages": 8,
+     "words_in_passages_quiet": 1,
+     "words_per_passage_minute": 1.466999625662955
+    },
+    "pooled_cer_weighted": 0.22295952222959523,
+    "pooled_wer_weighted": 0.3859407305306685,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.30104574824052865,
+      0.45870261594382133
+     ],
+     "mean": 0.3773660764613551,
+     "median": 0.40131578947368424,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "en": {
+    "cer": {
+     "ci95": [
+      0.27479026500366116,
+      0.3528330414997007
+     ],
+     "mean": 0.3130406448588844,
+     "median": 0.32470334412081986,
+     "n": 47,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8869250425894378,
+    "non_vocal": {
+     "passage_quiet_s": 1664.0500000000002,
+     "passage_s": 2127.4448825,
+     "passages": 130,
+     "quiet_words_per_quiet_minute": 0.9735284396502507,
+     "share_of_words_in_passages": 0.020166453265044813,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 15,
+     "songs_with_word_in_passage": 28,
+     "words": 12496,
+     "words_in_passages": 252,
+     "words_in_passages_quiet": 27,
+     "words_per_passage_minute": 7.1071171452546436
+    },
+    "pooled_cer_weighted": 0.3250066279789083,
+    "pooled_wer_weighted": 0.4399488926746167,
+    "songs": 47,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.38170337281483996,
+      0.4743618349851934
+     ],
+     "mean": 0.4275549483648833,
+     "median": 0.44223107569721115,
+     "n": 47,
+     "n_undefined": 0
+    }
+   },
    "errors": 0,
    "songs_expected": 97,
-   "songs_recognised": 0
+   "songs_recognised": 97
   },
   "fw-small-vad": {
+   "de": {
+    "cer": {
+     "ci95": [
+      0.25935805536707435,
+      0.36738345403582634
+     ],
+     "mean": 0.3142604267058022,
+     "median": 0.2761168358821356,
+     "n": 50,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8339124884759946,
+    "non_vocal": {
+     "passage_quiet_s": 1427.95,
+     "passage_s": 1784.9359625,
+     "passages": 107,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.03251825437255901,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 7,
+     "words": 11778,
+     "words_in_passages": 383,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 12.874411453850687
+    },
+    "pooled_cer_weighted": 0.30757192237554776,
+    "pooled_wer_weighted": 0.46691723991206296,
+    "songs": 50,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 1,
+    "wer": {
+     "ci95": [
+      0.4028148914346413,
+      0.5285698999345776
+     ],
+     "mean": 0.465196483195085,
+     "median": 0.47388666090010745,
+     "n": 50,
+     "n_undefined": 0
+    }
+   },
+   "de_draw": {
+    "cer": {
+     "ci95": [
+      0.18131504975253754,
+      0.3318088581258778
+     ],
+     "mean": 0.25123825274714406,
+     "median": 0.2529335071707953,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.853893866299104,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.002003205128205128,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 1,
+     "words": 2496,
+     "words_in_passages": 5,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 0.9168747660393469
+    },
+    "pooled_cer_weighted": 0.2605839416058394,
+    "pooled_wer_weighted": 0.419710544452102,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.3118477008323697,
+      0.4836973062804686
+     ],
+     "mean": 0.39517926961593713,
+     "median": 0.3746031746031746,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "en": {
+    "cer": {
+     "ci95": [
+      0.4029835477311782,
+      0.5238571621367322
+     ],
+     "mean": 0.4627560017770031,
+     "median": 0.42760690172543137,
+     "n": 47,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.6521862578080636,
+    "non_vocal": {
+     "passage_quiet_s": 1664.0500000000002,
+     "passage_s": 2127.4448825,
+     "passages": 130,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.0136002611250136,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 6,
+     "words": 9191,
+     "words_in_passages": 125,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 3.525355726812819
+    },
+    "pooled_cer_weighted": 0.454694081951277,
+    "pooled_wer_weighted": 0.5457126632595116,
+    "songs": 47,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.48951361592342646,
+      0.606877873313467
+     ],
+     "mean": 0.5489626245887138,
+     "median": 0.5783582089552238,
+     "n": 47,
+     "n_undefined": 0
+    }
+   },
    "errors": 0,
    "songs_expected": 97,
-   "songs_recognised": 0
+   "songs_recognised": 97
   },
   "fw-tiny": {
    "de": {
@@ -284,89 +662,677 @@
    "songs_recognised": 97
   },
   "vosk-small": {
+   "de": {
+    "cer": {
+     "ci95": [
+      0.49956380671743233,
+      0.5955505095841537
+     ],
+     "mean": 0.5486931740538717,
+     "median": 0.5736214150367729,
+     "n": 50,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.6836394581944543,
+    "non_vocal": {
+     "passage_quiet_s": 1427.95,
+     "passage_s": 1784.9359625,
+     "passages": 107,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.036721991701244815,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 10,
+     "words": 9640,
+     "words_in_passages": 354,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 11.899586565700114
+    },
+    "pooled_cer_weighted": 0.5456166135924444,
+    "pooled_wer_weighted": 0.7851925395362032,
+    "songs": 50,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 1,
+    "wer": {
+     "ci95": [
+      0.7350377436256416,
+      0.8244764572841268
+     ],
+     "mean": 0.7823023137017385,
+     "median": 0.8171024912987727,
+     "n": 50,
+     "n_undefined": 0
+    }
+   },
+   "de_draw": {
+    "cer": {
+     "ci95": [
+      0.45577375049664853,
+      0.649663797254557
+     ],
+     "mean": 0.5637114468802499,
+     "median": 0.5826882477128783,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.6030323914541695,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.0034285714285714284,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 1,
+     "words": 1750,
+     "words_in_passages": 6,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 1.1002497192472163
+    },
+    "pooled_cer_weighted": 0.5708029197080292,
+    "pooled_wer_weighted": 0.8049620951068229,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.6789272464587475,
+      0.8752006786129591
+     ],
+     "mean": 0.7882043521685344,
+     "median": 0.8089622641509434,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "en": {
+    "cer": {
+     "ci95": [
+      0.5819150019139027,
+      0.641159012968581
+     ],
+     "mean": 0.6123810704233695,
+     "median": 0.6261925411968777,
+     "n": 47,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.6427455990914254,
+    "non_vocal": {
+     "passage_quiet_s": 1664.0500000000002,
+     "passage_s": 2127.4448825,
+     "passages": 130,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.012810601877415792,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 13,
+     "words": 9055,
+     "words_in_passages": 116,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 3.2715301144822964
+    },
+    "pooled_cer_weighted": 0.6152973753203523,
+    "pooled_wer_weighted": 0.8204855195911414,
+    "songs": 47,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.7895322124024571,
+      0.8461609957873595
+     ],
+     "mean": 0.81900758386602,
+     "median": 0.850415512465374,
+     "n": 47,
+     "n_undefined": 0
+    }
+   },
    "errors": 0,
    "songs_expected": 97,
-   "songs_recognised": 0
+   "songs_recognised": 97
   },
   "wcpp-base": {
+   "de": {
+    "cer": {
+     "ci95": [
+      0.26299749816095647,
+      0.5474529892117659
+     ],
+     "mean": 0.39077762738462235,
+     "median": 0.3316151202749141,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8059958649207443,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 10.386965376782078,
+     "share_of_words_in_passages": 0.02902818679007152,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 6,
+     "songs_with_word_in_passage": 8,
+     "words": 2377,
+     "words_in_passages": 69,
+     "words_in_passages_quiet": 51,
+     "words_per_passage_minute": 12.652871771342987
+    },
+    "pooled_cer_weighted": 0.4008626410086264,
+    "pooled_wer_weighted": 0.593039283252929,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 1,
+    "wer": {
+     "ci95": [
+      0.4673985532308124,
+      0.7097902621487527
+     ],
+     "mean": 0.5866708610228515,
+     "median": 0.5333333333333333,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "de_draw": {
+    "cer": {
+     "ci95": [
+      0.26299749816095647,
+      0.5474529892117659
+     ],
+     "mean": 0.39077762738462235,
+     "median": 0.3316151202749141,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8059958649207443,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 10.386965376782078,
+     "share_of_words_in_passages": 0.02902818679007152,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 6,
+     "songs_with_word_in_passage": 8,
+     "words": 2377,
+     "words_in_passages": 69,
+     "words_in_passages_quiet": 51,
+     "words_per_passage_minute": 12.652871771342987
+    },
+    "pooled_cer_weighted": 0.4008626410086264,
+    "pooled_wer_weighted": 0.593039283252929,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 1,
+    "wer": {
+     "ci95": [
+      0.4673985532308124,
+      0.7097902621487527
+     ],
+     "mean": 0.5866708610228515,
+     "median": 0.5333333333333333,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "en": {
+    "cer": {
+     "ci95": [
+      0.4705807421368761,
+      0.6311867333367556
+     ],
+     "mean": 0.5499097250866635,
+     "median": 0.5161862527716187,
+     "n": 47,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.9535775127768313,
+    "non_vocal": {
+     "passage_quiet_s": 1664.0500000000002,
+     "passage_s": 2127.4448825,
+     "passages": 130,
+     "quiet_words_per_quiet_minute": 13.016435804212612,
+     "share_of_words_in_passages": 0.05779100037188546,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 37,
+     "songs_with_word_in_passage": 42,
+     "words": 13445,
+     "words_in_passages": 777,
+     "words_in_passages_quiet": 361,
+     "words_per_passage_minute": 21.913611197868484
+    },
+    "pooled_cer_weighted": 0.5513889298023389,
+    "pooled_wer_weighted": 0.7283503691084611,
+    "songs": 47,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 13,
+    "wer": {
+     "ci95": [
+      0.630801351602875,
+      0.8300580506056159
+     ],
+     "mean": 0.7290534317400759,
+     "median": 0.726643598615917,
+     "n": 47,
+     "n_undefined": 0
+    }
+   },
    "errors": 0,
    "songs_expected": 58,
-   "songs_recognised": 0
+   "songs_recognised": 58
   },
   "wcpp-small": {
+   "de": {
+    "cer": {
+     "ci95": [
+      0.15403976743958137,
+      0.33715350820979534
+     ],
+     "mean": 0.22961591103157494,
+     "median": 0.1880552813425469,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8866299104066161,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 16.700610997963338,
+     "share_of_words_in_passages": 0.04275165176836378,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 6,
+     "songs_with_word_in_passage": 8,
+     "words": 2573,
+     "words_in_passages": 110,
+     "words_in_passages_quiet": 82,
+     "words_per_passage_minute": 20.17124485286563
+    },
+    "pooled_cer_weighted": 0.24538818845388188,
+    "pooled_wer_weighted": 0.40041350792556857,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.29055333401089745,
+      0.48966122426478215
+     ],
+     "mean": 0.37424740719155913,
+     "median": 0.34615384615384615,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "de_draw": {
+    "cer": {
+     "ci95": [
+      0.15403976743958137,
+      0.33715350820979534
+     ],
+     "mean": 0.22961591103157494,
+     "median": 0.1880552813425469,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8866299104066161,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 16.700610997963338,
+     "share_of_words_in_passages": 0.04275165176836378,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 6,
+     "songs_with_word_in_passage": 8,
+     "words": 2573,
+     "words_in_passages": 110,
+     "words_in_passages_quiet": 82,
+     "words_per_passage_minute": 20.17124485286563
+    },
+    "pooled_cer_weighted": 0.24538818845388188,
+    "pooled_wer_weighted": 0.40041350792556857,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.29055333401089745,
+      0.48966122426478215
+     ],
+     "mean": 0.37424740719155913,
+     "median": 0.34615384615384615,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "en": {
+    "cer": {
+     "ci95": [
+      0.29269067642979907,
+      0.4449696027203637
+     ],
+     "mean": 0.3627984948020309,
+     "median": 0.31679819616685456,
+     "n": 47,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 1.0890119250425894,
+    "non_vocal": {
+     "passage_quiet_s": 1664.0500000000002,
+     "passage_s": 2127.4448825,
+     "passages": 130,
+     "quiet_words_per_quiet_minute": 11.790511102430814,
+     "share_of_words_in_passages": 0.04749495081112776,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 34,
+     "songs_with_word_in_passage": 43,
+     "words": 15349,
+     "words_in_passages": 729,
+     "words_in_passages_quiet": 327,
+     "words_per_passage_minute": 20.55987459877236
+    },
+    "pooled_cer_weighted": 0.38981353286004655,
+    "pooled_wer_weighted": 0.5516042021578649,
+    "songs": 47,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 2,
+    "wer": {
+     "ci95": [
+      0.4221339864094222,
+      0.657390727360664
+     ],
+     "mean": 0.5242112023171329,
+     "median": 0.4498977505112474,
+     "n": 47,
+     "n_undefined": 0
+    }
+   },
    "errors": 0,
    "songs_expected": 58,
-   "songs_recognised": 0
+   "songs_recognised": 58
   },
   "wcpp-tiny": {
+   "de": {
+    "cer": {
+     "ci95": [
+      0.46654206363083756,
+      0.8347918340093485
+     ],
+     "mean": 0.6512696347046377,
+     "median": 0.6199407699901284,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.49931082012405237,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 4.684317718940937,
+     "share_of_words_in_passages": 0.025407166123778503,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 7,
+     "songs_with_word_in_passage": 9,
+     "words": 1535,
+     "words_in_passages": 39,
+     "words_in_passages_quiet": 23,
+     "words_per_passage_minute": 7.151623175106906
+    },
+    "pooled_cer_weighted": 0.6475779694757797,
+    "pooled_wer_weighted": 0.8118538938662991,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 5,
+    "wer": {
+     "ci95": [
+      0.6584188549378424,
+      0.9333916083916084
+     ],
+     "mean": 0.8040364431276779,
+     "median": 0.9481132075471698,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "de_draw": {
+    "cer": {
+     "ci95": [
+      0.46654206363083756,
+      0.8347918340093485
+     ],
+     "mean": 0.6512696347046377,
+     "median": 0.6199407699901284,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.49931082012405237,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 4.684317718940937,
+     "share_of_words_in_passages": 0.025407166123778503,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 7,
+     "songs_with_word_in_passage": 9,
+     "words": 1535,
+     "words_in_passages": 39,
+     "words_in_passages_quiet": 23,
+     "words_per_passage_minute": 7.151623175106906
+    },
+    "pooled_cer_weighted": 0.6475779694757797,
+    "pooled_wer_weighted": 0.8118538938662991,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 5,
+    "wer": {
+     "ci95": [
+      0.6584188549378424,
+      0.9333916083916084
+     ],
+     "mean": 0.8040364431276779,
+     "median": 0.9481132075471698,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "en": {
+    "cer": {
+     "ci95": [
+      0.5060469826402032,
+      0.6482138757718878
+     ],
+     "mean": 0.575381228018935,
+     "median": 0.521982414068745,
+     "n": 47,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8711669505962522,
+    "non_vocal": {
+     "passage_quiet_s": 1664.0500000000002,
+     "passage_s": 2127.4448825,
+     "passages": 130,
+     "quiet_words_per_quiet_minute": 10.99726570716024,
+     "share_of_words_in_passages": 0.04911256990031607,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 31,
+     "songs_with_word_in_passage": 42,
+     "words": 12339,
+     "words_in_passages": 606,
+     "words_in_passages_quiet": 305,
+     "words_per_passage_minute": 17.090924563588548
+    },
+    "pooled_cer_weighted": 0.5894187998939523,
+    "pooled_wer_weighted": 0.7813032367972743,
+    "songs": 47,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 9,
+    "wer": {
+     "ci95": [
+      0.678827299063527,
+      0.845180047903317
+     ],
+     "mean": 0.7556383948814176,
+     "median": 0.7108167770419426,
+     "n": 47,
+     "n_undefined": 0
+    }
+   },
    "errors": 0,
    "songs_expected": 58,
-   "songs_recognised": 0
+   "songs_recognised": 58
   }
  },
  "paired": {
   "de": {
    "fw-base - fw-tiny": {
-    "candidate_better_songs": 5,
+    "candidate_better_songs": 38,
     "ci95": [
-     -0.2049264007597341,
-     -0.06316280873613857
+     -0.14168987688410292,
+     -0.03460641951376636
     ],
-    "mean_difference": -0.13848226008018008,
-    "n": 6
+    "mean_difference": -0.08766699911810434,
+    "n": 50
    },
    "fw-base-vad - fw-base": {
-    "n": 0
+    "candidate_better_songs": 26,
+    "ci95": [
+     -0.06499294004595937,
+     0.043060558724164436
+    ],
+    "mean_difference": -0.010365075128402878,
+    "n": 50
    },
    "fw-small - fw-base": {
-    "n": 0
+    "candidate_better_songs": 48,
+    "ci95": [
+     -0.23367711463985072,
+     -0.10480749653386567
+    ],
+    "mean_difference": -0.17171299690138841,
+    "n": 50
    },
    "fw-small-vad - fw-small": {
-    "n": 0
+    "candidate_better_songs": 23,
+    "ci95": [
+     -0.09410394004804219,
+     0.0445352604516657
+    ],
+    "mean_difference": -0.011475264367489206,
+    "n": 50
    },
    "vosk-small - fw-small": {
-    "n": 0
+    "candidate_better_songs": 1,
+    "ci95": [
+     0.20306624195955122,
+     0.37651195518934544
+    ],
+    "mean_difference": 0.30563056613916434,
+    "n": 50
    },
    "wcpp-base - fw-base": {
-    "n": 0
+    "candidate_better_songs": 3,
+    "ci95": [
+     -0.042585019080343615,
+     0.09011956250239232
+    ],
+    "mean_difference": 0.03217766507096706,
+    "n": 11
    },
    "wcpp-small - fw-small": {
-    "n": 0
+    "candidate_better_songs": 6,
+    "ci95": [
+     -0.05558200833706129,
+     0.05152919102191717
+    ],
+    "mean_difference": -0.0031186692697960624,
+    "n": 11
    },
    "wcpp-tiny - fw-tiny": {
-    "n": 0
+    "candidate_better_songs": 3,
+    "ci95": [
+     0.024061329775836436,
+     0.19874225371204668
+    ],
+    "mean_difference": 0.11140988982802905,
+    "n": 11
    }
   },
   "en": {
    "fw-base - fw-tiny": {
-    "candidate_better_songs": 24,
+    "candidate_better_songs": 44,
     "ci95": [
-     -0.23143061135824783,
-     -0.10972404297305072
+     -0.16350345036653116,
+     -0.09317760391243195
     ],
-    "mean_difference": -0.162507527353854,
-    "n": 25
+    "mean_difference": -0.12363882456339655,
+    "n": 47
    },
    "fw-base-vad - fw-base": {
-    "n": 0
+    "candidate_better_songs": 15,
+    "ci95": [
+     0.0423677860425198,
+     0.12892463403363988
+    ],
+    "mean_difference": 0.08298928760806797,
+    "n": 47
    },
    "fw-small - fw-base": {
-    "n": 0
+    "candidate_better_songs": 43,
+    "ci95": [
+     -0.15374427199167612,
+     -0.10020004916996854
+    ],
+    "mean_difference": -0.12645716086554948,
+    "n": 47
    },
    "fw-small-vad - fw-small": {
-    "n": 0
+    "candidate_better_songs": 13,
+    "ci95": [
+     0.07195735573451553,
+     0.17274707270785064
+    ],
+    "mean_difference": 0.12140767622383053,
+    "n": 47
    },
    "vosk-small - fw-small": {
-    "n": 0
+    "candidate_better_songs": 0,
+    "ci95": [
+     0.3561204877212471,
+     0.42601689028540757
+    ],
+    "mean_difference": 0.39145263550113685,
+    "n": 47
    },
    "wcpp-base - fw-base": {
-    "n": 0
+    "candidate_better_songs": 13,
+    "ci95": [
+     0.10607963271047982,
+     0.2501639739887557
+    ],
+    "mean_difference": 0.1750413225096432,
+    "n": 47
    },
    "wcpp-small - fw-small": {
-    "n": 0
+    "candidate_better_songs": 20,
+    "ci95": [
+     0.010476544488088518,
+     0.21611190297844596
+    ],
+    "mean_difference": 0.09665625395224958,
+    "n": 47
    },
    "wcpp-tiny - fw-tiny": {
-    "n": 0
+    "candidate_better_songs": 14,
+    "ci95": [
+     0.02266617603655886,
+     0.14088961688945523
+    ],
+    "mean_difference": 0.0779874610875883,
+    "n": 47
    }
   }
  },

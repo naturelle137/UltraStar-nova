@@ -29,7 +29,7 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 - Sample (DS-DEV only, split v2, single-voice songs): the English songs of the WP-M1-47 sample (n = 60 draw) plus **every** German and other-language DS-DEV song. Run order: WP-M1-47 sample, other German, other languages (id order inside each), so a run cut short stays unbiased within a group.
 - Reference: all notes of the curated `.txt` (as the WP-M1-47 downstream values), onsets from `usn.gt`.
 - Aligner: `ctc_align.py` (30 s emission windows with 2 s context, `torchaudio.functional.forced_align`; no VAD, ASR or line timing; not the WhisperX code, only its aligner model class).
-- UltraStar continuation notes (`~`) and other syllables without a vocabulary character are SP-K4 reference entries but carry no acoustic evidence: placed by the fixed rule in the `ctc_align.py` docstring. Diagnostic `text_syllable_share` leaves them out.
+- UltraStar continuation notes (`~`) and other syllables without a vocabulary character are SP-K4 reference entries but carry no acoustic evidence: placed by the fixed rule in the `ctc_align.py` docstring. SP-K4 version 3 (`usn.metrics.sp_k4_song`) counts text syllables only and reports `n_uncounted`.
 - Diagnostics (not KPIs): median signed / absolute onset error; `offset_oracle_share` (one constant offset per song taken from the reference).
 - Resource profile: indicative, RC-SIM LC-0, 3 songs per model, one Spleeter stem each (separation cost: st1-l1.md §4).
 
@@ -51,6 +51,7 @@ D="with-corpus uv run --project tools python experiments/DR-EX09-st3a/st3a.py"
 $D run st3a-l1 --venvs $V           # resumable; holds the RC-SIM host lock per batch of songs
 $D rcsim st3a-rcsim --venvs $V      # RC-SIM LC-0, waits for a quiet host
 $D report st3a-l1 st3a-rcsim
+$D recompute st3a-l1                # SP-K4 version 3 from the stored onsets; reproduces oq28-30-kpi-versions §4.1 (ctc/spleeter en 0.851, de 0.928)
 ```
 
 In a new tools environment run the baseline once in a single process before `run`: parallel first-time numba compilation of librosa corrupted its cache here (segfault).

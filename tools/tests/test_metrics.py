@@ -36,7 +36,7 @@ def test_kpi_versions_match_metrics_md():
 
 def test_stamps_on_every_result():
     ref = [note(0, 1)]
-    versions = {"SP-K1": 2, "SP-K2": 3, "SP-K3": 3, "SP-K4": 2}
+    versions = {"SP-K1": 3, "SP-K2": 3, "SP-K3": 3, "SP-K4": 3}
     for res, kpi in (
         (metrics.sp_k2([{"id": "a", "ref": ref, "gen": ref}]), "SP-K2"),
         (metrics.sp_k3([{"id": "a", "ref": ref, "gen": ref}]), "SP-K3"),
@@ -46,7 +46,7 @@ def test_stamps_on_every_result():
         (metrics.sp_k1_vli(ref, [0.0] * 800, [0.0] * 800, 8000), "SP-K1"),
     ):
         s = res["stamp"]
-        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, versions.get(kpi, 1), "0.12")
+        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, versions.get(kpi, 1), "0.13")
 
 
 def test_k567_stamps():
@@ -532,7 +532,7 @@ def test_tlk4s_perfect_and_stamp():
     tr = truth_tone()
     res = metrics.tl_k4s([{"id": "a", "group": "synthetic", "truth": tr, "frames": det(tr)}])
     s = res["stamp"]
-    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.12")
+    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.13")
     g = res["per_group"]["synthetic"]
     assert g["rpa"]["mean"] == 1.0 and g["voicing_recall"]["mean"] == 1.0
     assert g["voicing_false_alarm"]["n"] == 0  # no unvoiced truth: undefined, not 0
@@ -641,3 +641,58 @@ def test_tlk3s_aggregate_pooled_p95_and_songs():
     assert res["pooled"]["p95_abs_e_ms"] == pytest.approx(10)  # 1 outlier in 100: rank 95
     assert res["stamp"]["kpi"] == "TL-K3" and res["stamp"]["kpi_version"] == 1
     assert res["macro"]["median_e_ms"]["n"] == 5
+
+
+# ---------------------------------------------------------------- SP-K1 version 3, SP-K4 version 3
+def _sine(f, n, rate=8000, amp=1.0):
+    return [amp * math.sin(2 * math.pi * f * i / rate) for i in range(n)]
+
+
+def test_k1_level_adjusted_vli_ignores_gain_and_sees_leakage():
+    rate, n = 8000, 8000  # 1 s: note 0.4..0.6 s at 440 Hz (pitch 69), rest off-note noise-free hum
+    ref = [note(0.4, 0.6, pitch=69)]
+    hum = _sine(100.0, n, rate, 0.5)
+    voice = [0.0] * n
+    for i in range(round(0.4 * rate), round(0.6 * rate)):
+        voice[i] = math.sin(2 * math.pi * 440.0 * i / rate)
+    mix = [a + b for a, b in zip(hum, voice, strict=True)]
+    residual = [h + 0.05 * v for h, v in zip(hum, voice, strict=True)]  # vocal at -26 dB
+    kept = metrics.sp_k1_vli(ref, mix, residual, rate)  # accompaniment level kept
+    assert abs(kept["delta_l_db"]) < 0.1  # only the 0.2 s of residual voice differ
+    assert kept["vli_l_db"] == pytest.approx(kept["vli_db"] - kept["delta_l_db"])
+    assert kept["vli_db"] == pytest.approx(-26.0, abs=0.5)  # leakage removed
+    quiet = metrics.sp_k1_vli(
+        ref, mix, [0.01 * x for x in residual], rate
+    )  # whole accompaniment x 0.01
+    assert quiet["delta_l_db"] == pytest.approx(kept["delta_l_db"] - 40.0, abs=1e-6)
+    assert quiet["vli_db"] == pytest.approx(kept["vli_db"] - 40.0, abs=1e-6)
+    assert quiet["vli_l_db"] == pytest.approx(kept["vli_l_db"], abs=1e-6)  # muting does not score
+    leak = metrics.sp_k1_vli(ref, mix, mix, rate)  # nothing removed
+    assert leak["vli_l_db"] == pytest.approx(0.0, abs=1e-9)
+    assert leak["stamp"]["kpi_version"] == 3
+
+
+def test_k1_level_change_undefined_cases():
+    assert metrics.sp_k1_level_change_db([note(0, 1)], [1.0] * 8000, [1.0] * 8000, 8000) is None
+    assert metrics.sp_k1_level_change_db([], [0.0] * 100, [1.0] * 100, 8000) is None
+    # guard: samples within 0.1 s of the note (0.1..0.4 s) do not count, however loud
+    mix = [1.0] * 800 + [10.0] * 2400 + [1.0] * 4800
+    acc = [0.5] * 800 + [10.0] * 2400 + [0.5] * 4800
+    got = metrics.sp_k1_level_change_db([note(0.2, 0.3)], mix, acc, 8000)
+    assert got == pytest.approx(10 * math.log10(0.25))
+
+
+def test_k4_counts_text_syllables_only():
+    ref = [
+        note(0, 1) | {"syllable": "ha"},
+        note(1, 2) | {"syllable": "~"},
+        note(2, 3) | {"syllable": "..."},
+        note(3, 4) | {"syllable": "42"},
+    ]
+    aligned = [{"onset_s": 0.1}, {"onset_s": 9.0}, None, {"onset_s": 3.5}]
+    row = metrics.sp_k4_song(ref, aligned)
+    assert (row["n_syllables"], row["n_uncounted"]) == (2, 2)
+    assert row["syllable_share"] == pytest.approx(0.5)  # "ha" hit, "42" 0.5 s off
+    assert row["line_share"] == pytest.approx(1.0)  # line start unchanged, over all notes
+    only = metrics.sp_k4_song([note(0, 1) | {"syllable": "~"}], [{"onset_s": 0.0}])
+    assert only["syllable_share"] is None and only["n_uncounted"] == 1

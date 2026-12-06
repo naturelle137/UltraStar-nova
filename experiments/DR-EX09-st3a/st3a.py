@@ -6,6 +6,8 @@ Run with the tools environment through the corpus wrapper, from the repository r
   st3a.py run RUN --venvs DIR     per song: missing WP-M1-47 stems, then SP-K4 per source and method
   st3a.py rcsim PREFIX --venvs DIR   indicative resource profile: RC-SIM LC-0
   st3a.py report RUN PREFIX       lyric-free aggregate JSON on stdout
+  st3a.py recompute RUN           SP-K4 version 3 from the stored onsets of RUN: per language and
+                                  method the text-syllable share (usn.metrics.sp_k4_song)
 --venvs DIR holds {spleeter,ctc}/bin/python (requirements: DR-EX07 requirements-spleeter.txt,
 requirements-ctc.txt). Lyrics are read from the .txt in memory and passed to workers by pipe; per-song
 rows (numbers only) and stems stay
@@ -135,15 +137,13 @@ def worker_argv(venvs: Path) -> list[str]:
 
 
 def score(notes: list[dict], onsets: list, by_rule: list | None) -> dict:
-    """SP-K4 (v1, every reference note) plus diagnostics; numbers only."""
+    """SP-K4 (version 3: text syllables, usn.metrics.sp_k4_song) plus diagnostics; numbers only."""
     aligned = [None if t is None else {"onset_s": t} for t in onsets]
     k4 = metrics.sp_k4_song(notes, aligned)
     text = [i for i, n in enumerate(notes) if any(c.isalpha() for c in n["syllable"])]
     err = sorted(onsets[i] - notes[i]["onset_s"] for i in text if onsets[i] is not None)
-    out = {k: k4[k] for k in ("syllable_share", "line_share", "n_syllables", "n_lines")}
-    out["text_syllable_share"] = metrics.sp_k4_song(
-        [notes[i] for i in text], [aligned[i] for i in text]
-    )["syllable_share"]
+    out = {k: k4[k] for k in ("syllable_share", "line_share", "n_syllables", "n_uncounted",
+                              "n_lines")}  # fmt: skip
     out["onsets"] = onsets
     if by_rule is not None:
         out["by_rule"] = sum(by_rule)
@@ -349,8 +349,7 @@ def group(rows: list[dict]) -> dict:
         m = [r["methods"][key] for r in rows if key in r["methods"]]
         out["methods"][key] = {
             f: summary([x.get(f) for x in m])
-            for f in ("syllable_share", "line_share", "text_syllable_share",
-                      "offset_oracle_share", "median_signed_error_s", "median_abs_error_s")
+            for f in ("syllable_share", "line_share", "offset_oracle_share", "median_signed_error_s", "median_abs_error_s")
         } | {
             "songs_syllable_share_ge_fit": sum(x["syllable_share"] >= FIT for x in m),
             "songs_syllable_share_lt_0.2": sum(x["syllable_share"] < 0.2 for x in m),
@@ -395,6 +394,33 @@ def breakdown(rows: list[dict]) -> dict:
     return {"percentiles": {str(p): stats.percentile(v, p)[0] for p in (10, 25, 50, 75, 90)},
             "one_sided_lower_95": sung["one_sided_lower"], "strata": strata,
             "pooled_hit_share": {k: {"n": n, "share": h / n} for k, (h, n) in hits.items()}}  # fmt: skip
+
+
+def cmd_recompute(a) -> None:
+    """SP-K4 version 3 from the stored onsets of RUN (no alignment): per language and method the
+    mean and median share and the one-sided 95 % lower bound, through usn.metrics.sp_k4_song."""
+    resolve("USN_CORPUS_DIR")
+    rdir = resolve("USN_WORK_DIR") / "runs" / a.run
+    rows = [json.loads(x) for x in (rdir / "results.jsonl").read_text().splitlines()]
+    by_id = {r["id"]: r for r in songs()}
+    shares: dict = {}
+    for row in (r for r in rows if "error" not in r):
+        notes, _ = reference(by_id[row["id"]])
+        for key, res in row["methods"].items():
+            aligned = [None if t is None else {"onset_s": t} for t in res["onsets"]]
+            k4 = metrics.sp_k4_song(notes, aligned)
+            shares.setdefault((row["language"], key), []).append(k4["syllable_share"])
+    out: dict = {"stamp": metrics.stamp("SP-K4", syllable_tol_s=metrics.K4_SYLLABLE_TOL_S,
+                                        line_tol_s=metrics.K4_LINE_TOL_S,
+                                        min_songs=metrics.K4_MIN_SONGS), "languages": {}}  # fmt: skip
+    for (lang, key), v in sorted(shares.items()):
+        v = [x for x in v if x is not None]
+        ci = stats.bootstrap([[x] for x in v], stats.mean, SEED)
+        out["languages"].setdefault(lang, {})[key] = {
+            "n": len(v), "mean": stats.mean(v), "median": stats.percentile(v, 50)[0],
+            "ci95": [ci["lower"], ci["upper"]], "one_sided_lower_95": ci["one_sided_lower"],
+            "songs_ge_fit": sum(x >= FIT for x in v)}  # fmt: skip
+    json.dump(out, sys.stdout, indent=1, sort_keys=True)
 
 
 def cmd_report(a) -> None:
@@ -446,6 +472,9 @@ def main() -> None:
     p.add_argument("run")
     p.add_argument("prefix")
     p.set_defaults(f=cmd_report)
+    p = sub.add_parser("recompute")
+    p.add_argument("run")
+    p.set_defaults(f=cmd_recompute)
     for name in ("run", "rcsim", "rcsim-child"):
         sub.choices[name].add_argument("--venvs", type=Path, required=True)
     a = ap.parse_args()

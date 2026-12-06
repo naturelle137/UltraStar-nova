@@ -2,8 +2,8 @@
 id: f3-shortlist
 title: F3 strand, live-pitch and runtime shortlists with B-CAL v0 designation (WP-M1-29)
 status: draft
-version: 0.3
-date: 2026-12-05
+version: 0.4
+date: 2026-12-06
 depends_on: [technology-candidates, development-roadmap, ADR-0001, ADR-0011, ADR-0023]
 traces: [DR-N09, DR-TE06..DR-TE11, DR-TC01, DR-TC10, DR-DX07, ML-C2, ML-C11..ML-C16, ML-C20, R-02, R-10, R-14]
 prefix: F3S-
@@ -48,7 +48,7 @@ Reference-quality ranking among these needs SP-K2/K3 on DS-DEV (DR-EX08); this s
 | 2 | Demucs htdemucs | eval-only | weights "provided only for scientific purposes" (TCN-06), MUSDB research-only parts |
 | 3 | Open-Unmix umxhq | eval-only | weights MIT but trained on MUSDB18-HQ (non-commercial) |
 
-Stated gap: no quality-oriented model with clean weights and training data (BS-RoFormer/MDX community checkpoints unverified). If Spleeter fails SP-K1 proxies, ST1 relies on the baseline until a per-checkpoint check (R-02) or ADR-0011 applies. First DS-DEV values: [st1-l1](../../evidence/reports/st1-l1.md) (L1, no threshold; SP-K1 (a) level dependence: OQ-28).
+Stated gap: no quality-oriented model with clean weights and training data (BS-RoFormer/MDX community checkpoints unverified). If Spleeter fails SP-K1 proxies, ST1 relies on the baseline until a per-checkpoint check (R-02) or ADR-0011 applies. First DS-DEV values: [st1-l1](../../evidence/reports/st1-l1.md) (L1, no threshold); SP-K1 (a) is level-adjusted since version 3 ([oq28-30-kpi-versions](../../evidence/reports/oq28-30-kpi-versions.md) §2).
 
 ## F3S-04 ST2 transcription (DR-TE08)
 
