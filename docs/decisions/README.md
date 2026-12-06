@@ -44,3 +44,4 @@ Rules:
 | [0028](0028-product-stack.md) | Product stack DR-AD01 | accepted | CEO | medium |
 | [0029](0029-ui-direction-komet.md) | UI direction Komet: neon look, adjustable view, Hi-Fi as a later theme | accepted | CEO | medium |
 | [0030](0030-classic-codec-scope.md) | Classic codec scope DR-AD03: reference-codec variants supported, the rest flagged; conformance suite v1 | accepted | agent | high |
+| [0031](0031-live-pitch-method.md) | Live pitch method DR-AD02: McLeod pitch method (MPM), own implementation | proposed | agent | high |
