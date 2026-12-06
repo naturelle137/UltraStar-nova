@@ -1,0 +1,1816 @@
+{
+ "constants": {
+  "GAP_S": 0.05,
+  "HOLD_S": 2.0,
+  "OFFSET_GAIN": 1.25,
+  "OFFSET_MATCH_S": 0.05,
+  "OFFSET_MIN_S": 0.1,
+  "OFFSET_RANGE_S": 1.0,
+  "OFFSET_STEP_S": 0.01,
+  "SNAP_S": 0.15,
+  "STEP_S": 0.5
+ },
+ "errors": [],
+ "l1_reproduction": {
+  "max_abs_onset_diff_s": 0.0,
+  "songs_compared": 39,
+  "songs_identical": 39
+ },
+ "languages": {
+  "de": {
+   "judged_n_ge_min": true,
+   "kept_for_l2": {
+    "note-fill": true,
+    "note-snap": false,
+    "note-snapfill": false,
+    "offset": false,
+    "plain": false
+   },
+   "offset_check": {
+    "shifted_songs_better": 0,
+    "shifted_songs_worse": 0,
+    "shifts_s_sorted": [],
+    "songs_shifted": 0
+   },
+   "paired_to_l1": {
+    "note-fill": {
+     "line_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 21,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     },
+     "syllable_share": {
+      "ci95": [
+       0.0,
+       0.0009569776709690281
+      ],
+      "mean_difference": 0.00042184147193362396,
+      "n": 21,
+      "one_sided_lower_95": 9.54289531443841e-05,
+      "songs_better": 3,
+      "songs_worse": 0
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 21,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     }
+    },
+    "note-snap": {
+     "line_share": {
+      "ci95": [
+       -0.0017857142857142794,
+       0.0016420361247947435
+      ],
+      "mean_difference": -4.789272030651196e-05,
+      "n": 21,
+      "one_sided_lower_95": -0.0012383689107826983,
+      "songs_better": 1,
+      "songs_worse": 1
+     },
+     "syllable_share": {
+      "ci95": [
+       -0.0021286979196804426,
+       0.0014405980570597187
+      ],
+      "mean_difference": -0.0004055001653823326,
+      "n": 21,
+      "one_sided_lower_95": -0.0019184940183113982,
+      "songs_better": 4,
+      "songs_worse": 7
+     },
+     "text_syllable_share": {
+      "ci95": [
+       -0.002148323009571658,
+       0.0014388004777210314
+      ],
+      "mean_difference": -0.00041271861657474337,
+      "n": 21,
+      "one_sided_lower_95": -0.0019343478712841404,
+      "songs_better": 4,
+      "songs_worse": 7
+     }
+    },
+    "note-snapfill": {
+     "line_share": {
+      "ci95": [
+       -0.0017857142857142794,
+       0.0016420361247947435
+      ],
+      "mean_difference": -4.789272030651196e-05,
+      "n": 21,
+      "one_sided_lower_95": -0.0012383689107826983,
+      "songs_better": 1,
+      "songs_worse": 1
+     },
+     "syllable_share": {
+      "ci95": [
+       -0.0019483843440588305,
+       0.0018698594907929065
+      ],
+      "mean_difference": -7.908764659309273e-05,
+      "n": 21,
+      "one_sided_lower_95": -0.001727686508598796,
+      "songs_better": 5,
+      "songs_worse": 7
+     },
+     "text_syllable_share": {
+      "ci95": [
+       -0.002148323009571658,
+       0.0014388004777210314
+      ],
+      "mean_difference": -0.00041271861657474337,
+      "n": 21,
+      "one_sided_lower_95": -0.0019343478712841404,
+      "songs_better": 4,
+      "songs_worse": 7
+     }
+    },
+    "offset": {
+     "line_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 21,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     },
+     "syllable_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 21,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 21,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     }
+    },
+    "plain": {
+     "line_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 21,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     },
+     "syllable_share": {
+      "ci95": [
+       -0.03137944903981781,
+       -0.016710457115243802
+      ],
+      "mean_difference": -0.023932600640691006,
+      "n": 21,
+      "one_sided_lower_95": -0.02999857667544923,
+      "songs_better": 0,
+      "songs_worse": 21
+     },
+     "text_syllable_share": {
+      "ci95": [
+       -0.02743139285644029,
+       -0.014601568137667881
+      ],
+      "mean_difference": -0.021021799428281935,
+      "n": 21,
+      "one_sided_lower_95": -0.02644240485893327,
+      "songs_better": 0,
+      "songs_worse": 21
+     }
+    }
+   },
+   "placement": {
+    "share_without_characters": 0.004409603135717786,
+    "syllables": 8164,
+    "syllables_moved_by_snap": 5881,
+    "without_characters_moved_by_fill": 31
+   },
+   "pooled_hit_share": {
+    "l1": {
+     "no_characters": {
+      "n": 36,
+      "share": 0.75
+     },
+     "text": {
+      "n": 8128,
+      "share": 0.9418061023622047
+     }
+    },
+    "note-fill": {
+     "no_characters": {
+      "n": 36,
+      "share": 0.8611111111111112
+     },
+     "text": {
+      "n": 8128,
+      "share": 0.9418061023622047
+     }
+    },
+    "note-snap": {
+     "no_characters": {
+      "n": 36,
+      "share": 0.75
+     },
+     "text": {
+      "n": 8128,
+      "share": 0.9413139763779528
+     }
+    },
+    "note-snapfill": {
+     "no_characters": {
+      "n": 36,
+      "share": 0.8333333333333334
+     },
+     "text": {
+      "n": 8128,
+      "share": 0.9413139763779528
+     }
+    },
+    "offset": {
+     "no_characters": {
+      "n": 36,
+      "share": 0.75
+     },
+     "text": {
+      "n": 8128,
+      "share": 0.9418061023622047
+     }
+    },
+    "plain": {
+     "no_characters": {
+      "n": 36,
+      "share": 0.0
+     },
+     "text": {
+      "n": 8128,
+      "share": 0.921136811023622
+     }
+    }
+   },
+   "songs": 21,
+   "songs_in_l1_report": {
+    "judged_n_ge_min": true,
+    "kept_for_l2": {
+     "note-fill": true,
+     "note-snap": false,
+     "note-snapfill": false,
+     "offset": false,
+     "plain": false
+    },
+    "offset_check": {
+     "shifted_songs_better": 0,
+     "shifted_songs_worse": 0,
+     "shifts_s_sorted": [],
+     "songs_shifted": 0
+    },
+    "paired_to_l1": {
+     "note-fill": {
+      "line_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 21,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      },
+      "syllable_share": {
+       "ci95": [
+        0.0,
+        0.0009569776709690281
+       ],
+       "mean_difference": 0.00042184147193362396,
+       "n": 21,
+       "one_sided_lower_95": 9.54289531443841e-05,
+       "songs_better": 3,
+       "songs_worse": 0
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 21,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      }
+     },
+     "note-snap": {
+      "line_share": {
+       "ci95": [
+        -0.0017857142857142794,
+        0.0016420361247947435
+       ],
+       "mean_difference": -4.789272030651196e-05,
+       "n": 21,
+       "one_sided_lower_95": -0.0012383689107826983,
+       "songs_better": 1,
+       "songs_worse": 1
+      },
+      "syllable_share": {
+       "ci95": [
+        -0.0021286979196804426,
+        0.0014405980570597187
+       ],
+       "mean_difference": -0.0004055001653823326,
+       "n": 21,
+       "one_sided_lower_95": -0.0019184940183113982,
+       "songs_better": 4,
+       "songs_worse": 7
+      },
+      "text_syllable_share": {
+       "ci95": [
+        -0.002148323009571658,
+        0.0014388004777210314
+       ],
+       "mean_difference": -0.00041271861657474337,
+       "n": 21,
+       "one_sided_lower_95": -0.0019343478712841404,
+       "songs_better": 4,
+       "songs_worse": 7
+      }
+     },
+     "note-snapfill": {
+      "line_share": {
+       "ci95": [
+        -0.0017857142857142794,
+        0.0016420361247947435
+       ],
+       "mean_difference": -4.789272030651196e-05,
+       "n": 21,
+       "one_sided_lower_95": -0.0012383689107826983,
+       "songs_better": 1,
+       "songs_worse": 1
+      },
+      "syllable_share": {
+       "ci95": [
+        -0.0019483843440588305,
+        0.0018698594907929065
+       ],
+       "mean_difference": -7.908764659309273e-05,
+       "n": 21,
+       "one_sided_lower_95": -0.001727686508598796,
+       "songs_better": 5,
+       "songs_worse": 7
+      },
+      "text_syllable_share": {
+       "ci95": [
+        -0.002148323009571658,
+        0.0014388004777210314
+       ],
+       "mean_difference": -0.00041271861657474337,
+       "n": 21,
+       "one_sided_lower_95": -0.0019343478712841404,
+       "songs_better": 4,
+       "songs_worse": 7
+      }
+     },
+     "offset": {
+      "line_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 21,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      },
+      "syllable_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 21,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 21,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      }
+     },
+     "plain": {
+      "line_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 21,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      },
+      "syllable_share": {
+       "ci95": [
+        -0.03137944903981781,
+        -0.016710457115243802
+       ],
+       "mean_difference": -0.023932600640691006,
+       "n": 21,
+       "one_sided_lower_95": -0.02999857667544923,
+       "songs_better": 0,
+       "songs_worse": 21
+      },
+      "text_syllable_share": {
+       "ci95": [
+        -0.02743139285644029,
+        -0.014601568137667881
+       ],
+       "mean_difference": -0.021021799428281935,
+       "n": 21,
+       "one_sided_lower_95": -0.02644240485893327,
+       "songs_better": 0,
+       "songs_worse": 21
+      }
+     }
+    },
+    "placement": {
+     "share_without_characters": 0.004409603135717786,
+     "syllables": 8164,
+     "syllables_moved_by_snap": 5881,
+     "without_characters_moved_by_fill": 31
+    },
+    "songs": 21,
+    "variants": {
+     "l1": {
+      "line_share": {
+       "ci95": [
+        0.886198081593619,
+        0.9583887343537275
+       ],
+       "mean": 0.9260246137227429,
+       "median": 0.96,
+       "n": 21
+      },
+      "pooled_syllable_share": 0.9409603135717786,
+      "syllable_share": {
+       "ci95": [
+        0.9018337978479775,
+        0.9660348969451291
+       ],
+       "mean": 0.9374138637058615,
+       "median": 0.9634831460674157,
+       "n": 21
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.9024033337710902,
+        0.9668055117728345
+       ],
+       "mean": 0.9381540060380781,
+       "median": 0.963276836158192,
+       "n": 21
+      }
+     },
+     "note-fill": {
+      "line_share": {
+       "ci95": [
+        0.886198081593619,
+        0.9583887343537275
+       ],
+       "mean": 0.9260246137227429,
+       "median": 0.96,
+       "n": 21
+      },
+      "pooled_syllable_share": 0.9414502694757472,
+      "syllable_share": {
+       "ci95": [
+        0.9021527904049672,
+        0.966680302020908
+       ],
+       "mean": 0.9378357051777952,
+       "median": 0.9634831460674157,
+       "n": 21
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.9024033337710902,
+        0.9668055117728345
+       ],
+       "mean": 0.9381540060380781,
+       "median": 0.963276836158192,
+       "n": 21
+      }
+     },
+     "note-snap": {
+      "line_share": {
+       "ci95": [
+        0.8866847361013949,
+        0.9584173088022814
+       ],
+       "mean": 0.9259767210024363,
+       "median": 0.96,
+       "n": 21
+      },
+      "pooled_syllable_share": 0.9404703576678098,
+      "syllable_share": {
+       "ci95": [
+        0.9024376781054422,
+        0.9649168527646645
+       ],
+       "mean": 0.9370083635404792,
+       "median": 0.9634831460674157,
+       "n": 21
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.9029358349389863,
+        0.9659626765568858
+       ],
+       "mean": 0.9377412874215034,
+       "median": 0.963276836158192,
+       "n": 21
+      }
+     },
+     "note-snapfill": {
+      "line_share": {
+       "ci95": [
+        0.8866847361013949,
+        0.9584173088022814
+       ],
+       "mean": 0.9259767210024363,
+       "median": 0.96,
+       "n": 21
+      },
+      "pooled_syllable_share": 0.9408378245957864,
+      "syllable_share": {
+       "ci95": [
+        0.902629053640687,
+        0.9652700694281949
+       ],
+       "mean": 0.9373347760592685,
+       "median": 0.9634831460674157,
+       "n": 21
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.9029358349389863,
+        0.9659626765568858
+       ],
+       "mean": 0.9377412874215034,
+       "median": 0.963276836158192,
+       "n": 21
+      }
+     },
+     "offset": {
+      "line_share": {
+       "ci95": [
+        0.886198081593619,
+        0.9583887343537275
+       ],
+       "mean": 0.9260246137227429,
+       "median": 0.96,
+       "n": 21
+      },
+      "pooled_syllable_share": 0.9409603135717786,
+      "syllable_share": {
+       "ci95": [
+        0.9018337978479775,
+        0.9660348969451291
+       ],
+       "mean": 0.9374138637058615,
+       "median": 0.9634831460674157,
+       "n": 21
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.9024033337710902,
+        0.9668055117728345
+       ],
+       "mean": 0.9381540060380781,
+       "median": 0.963276836158192,
+       "n": 21
+      }
+     },
+     "plain": {
+      "correspondence_share": {
+       "ci95": [
+        0.9608171671671968,
+        0.9816064072714654
+       ],
+       "mean": 0.9717868357744841,
+       "median": 0.9787798408488063,
+       "n": 21
+      },
+      "line_share": {
+       "ci95": [
+        0.886198081593619,
+        0.9583887343537275
+       ],
+       "mean": 0.9260246137227429,
+       "median": 0.96,
+       "n": 21
+      },
+      "matched_syllable_share": {
+       "ci95": [
+        0.903560428298168,
+        0.9687560617104773
+       ],
+       "mean": 0.9398689365794608,
+       "median": 0.9701789264413518,
+       "n": 21
+      },
+      "pooled_syllable_share": 0.9170749632533072,
+      "syllable_share": {
+       "ci95": [
+        0.8769270337719284,
+        0.9432427821335222
+       ],
+       "mean": 0.9134812630651706,
+       "median": 0.9395248380129589,
+       "n": 21
+      },
+      "text_correspondence_share": {
+       "ci95": [
+        0.9667387279322925,
+        0.983771898807067
+       ],
+       "mean": 0.9756236887503646,
+       "median": 0.9830508474576272,
+       "n": 21
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.8811520442084193,
+        0.9466847919126982
+       ],
+       "mean": 0.9171322066097962,
+       "median": 0.9463276836158192,
+       "n": 21
+      }
+     }
+    }
+   },
+   "variants": {
+    "l1": {
+     "line_share": {
+      "ci95": [
+       0.886198081593619,
+       0.9583887343537275
+      ],
+      "mean": 0.9260246137227429,
+      "median": 0.96,
+      "n": 21
+     },
+     "pooled_syllable_share": 0.9409603135717786,
+     "syllable_share": {
+      "ci95": [
+       0.9018337978479775,
+       0.9660348969451291
+      ],
+      "mean": 0.9374138637058615,
+      "median": 0.9634831460674157,
+      "n": 21
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.9024033337710902,
+       0.9668055117728345
+      ],
+      "mean": 0.9381540060380781,
+      "median": 0.963276836158192,
+      "n": 21
+     }
+    },
+    "note-fill": {
+     "line_share": {
+      "ci95": [
+       0.886198081593619,
+       0.9583887343537275
+      ],
+      "mean": 0.9260246137227429,
+      "median": 0.96,
+      "n": 21
+     },
+     "pooled_syllable_share": 0.9414502694757472,
+     "syllable_share": {
+      "ci95": [
+       0.9021527904049672,
+       0.966680302020908
+      ],
+      "mean": 0.9378357051777952,
+      "median": 0.9634831460674157,
+      "n": 21
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.9024033337710902,
+       0.9668055117728345
+      ],
+      "mean": 0.9381540060380781,
+      "median": 0.963276836158192,
+      "n": 21
+     }
+    },
+    "note-snap": {
+     "line_share": {
+      "ci95": [
+       0.8866847361013949,
+       0.9584173088022814
+      ],
+      "mean": 0.9259767210024363,
+      "median": 0.96,
+      "n": 21
+     },
+     "pooled_syllable_share": 0.9404703576678098,
+     "syllable_share": {
+      "ci95": [
+       0.9024376781054422,
+       0.9649168527646645
+      ],
+      "mean": 0.9370083635404792,
+      "median": 0.9634831460674157,
+      "n": 21
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.9029358349389863,
+       0.9659626765568858
+      ],
+      "mean": 0.9377412874215034,
+      "median": 0.963276836158192,
+      "n": 21
+     }
+    },
+    "note-snapfill": {
+     "line_share": {
+      "ci95": [
+       0.8866847361013949,
+       0.9584173088022814
+      ],
+      "mean": 0.9259767210024363,
+      "median": 0.96,
+      "n": 21
+     },
+     "pooled_syllable_share": 0.9408378245957864,
+     "syllable_share": {
+      "ci95": [
+       0.902629053640687,
+       0.9652700694281949
+      ],
+      "mean": 0.9373347760592685,
+      "median": 0.9634831460674157,
+      "n": 21
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.9029358349389863,
+       0.9659626765568858
+      ],
+      "mean": 0.9377412874215034,
+      "median": 0.963276836158192,
+      "n": 21
+     }
+    },
+    "offset": {
+     "line_share": {
+      "ci95": [
+       0.886198081593619,
+       0.9583887343537275
+      ],
+      "mean": 0.9260246137227429,
+      "median": 0.96,
+      "n": 21
+     },
+     "pooled_syllable_share": 0.9409603135717786,
+     "syllable_share": {
+      "ci95": [
+       0.9018337978479775,
+       0.9660348969451291
+      ],
+      "mean": 0.9374138637058615,
+      "median": 0.9634831460674157,
+      "n": 21
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.9024033337710902,
+       0.9668055117728345
+      ],
+      "mean": 0.9381540060380781,
+      "median": 0.963276836158192,
+      "n": 21
+     }
+    },
+    "plain": {
+     "correspondence_share": {
+      "ci95": [
+       0.9608171671671968,
+       0.9816064072714654
+      ],
+      "mean": 0.9717868357744841,
+      "median": 0.9787798408488063,
+      "n": 21
+     },
+     "line_share": {
+      "ci95": [
+       0.886198081593619,
+       0.9583887343537275
+      ],
+      "mean": 0.9260246137227429,
+      "median": 0.96,
+      "n": 21
+     },
+     "matched_syllable_share": {
+      "ci95": [
+       0.903560428298168,
+       0.9687560617104773
+      ],
+      "mean": 0.9398689365794608,
+      "median": 0.9701789264413518,
+      "n": 21
+     },
+     "pooled_syllable_share": 0.9170749632533072,
+     "syllable_share": {
+      "ci95": [
+       0.8769270337719284,
+       0.9432427821335222
+      ],
+      "mean": 0.9134812630651706,
+      "median": 0.9395248380129589,
+      "n": 21
+     },
+     "text_correspondence_share": {
+      "ci95": [
+       0.9667387279322925,
+       0.983771898807067
+      ],
+      "mean": 0.9756236887503646,
+      "median": 0.9830508474576272,
+      "n": 21
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.8811520442084193,
+       0.9466847919126982
+      ],
+      "mean": 0.9171322066097962,
+      "median": 0.9463276836158192,
+      "n": 21
+     }
+    }
+   }
+  },
+  "en": {
+   "judged_n_ge_min": true,
+   "kept_for_l2": {
+    "note-fill": false,
+    "note-snap": false,
+    "note-snapfill": false,
+    "offset": false,
+    "plain": false
+   },
+   "offset_check": {
+    "shifted_songs_better": 0,
+    "shifted_songs_worse": 0,
+    "shifts_s_sorted": [],
+    "songs_shifted": 0
+   },
+   "paired_to_l1": {
+    "note-fill": {
+     "line_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 18,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     },
+     "syllable_share": {
+      "ci95": [
+       -0.003908553742033934,
+       0.004739575279223406
+      ],
+      "mean_difference": 0.0004659397726123646,
+      "n": 18,
+      "one_sided_lower_95": -0.0030078120253545257,
+      "songs_better": 6,
+      "songs_worse": 8
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 18,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     }
+    },
+    "note-snap": {
+     "line_share": {
+      "ci95": [
+       0.0,
+       0.004387850132530988
+      ],
+      "mean_difference": 0.0016029085178021361,
+      "n": 18,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 2,
+      "songs_worse": 0
+     },
+     "syllable_share": {
+      "ci95": [
+       -0.008748951382725375,
+       -0.0025564558398470504
+      ],
+      "mean_difference": -0.005244891636720434,
+      "n": 18,
+      "one_sided_lower_95": -0.008072969515121832,
+      "songs_better": 2,
+      "songs_worse": 15
+     },
+     "text_syllable_share": {
+      "ci95": [
+       -0.008975280244928533,
+       -0.002731780686353016
+      ],
+      "mean_difference": -0.005449678953467985,
+      "n": 18,
+      "one_sided_lower_95": -0.008293798941328392,
+      "songs_better": 2,
+      "songs_worse": 15
+     }
+    },
+    "note-snapfill": {
+     "line_share": {
+      "ci95": [
+       0.0,
+       0.004387850132530988
+      ],
+      "mean_difference": 0.0016029085178021361,
+      "n": 18,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 2,
+      "songs_worse": 0
+     },
+     "syllable_share": {
+      "ci95": [
+       -0.00986809906729686,
+       -0.0010442994224431129
+      ],
+      "mean_difference": -0.005375892770251362,
+      "n": 18,
+      "one_sided_lower_95": -0.009209530080522098,
+      "songs_better": 4,
+      "songs_worse": 14
+     },
+     "text_syllable_share": {
+      "ci95": [
+       -0.008975280244928533,
+       -0.002731780686353016
+      ],
+      "mean_difference": -0.005449678953467985,
+      "n": 18,
+      "one_sided_lower_95": -0.008293798941328392,
+      "songs_better": 2,
+      "songs_worse": 15
+     }
+    },
+    "offset": {
+     "line_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 18,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     },
+     "syllable_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 18,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 18,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     }
+    },
+    "plain": {
+     "line_share": {
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "mean_difference": 0.0,
+      "n": 18,
+      "one_sided_lower_95": 0.0,
+      "songs_better": 0,
+      "songs_worse": 0
+     },
+     "syllable_share": {
+      "ci95": [
+       -0.06742668233536965,
+       -0.047218553480778774
+      ],
+      "mean_difference": -0.05684293453257713,
+      "n": 18,
+      "one_sided_lower_95": -0.0654864640265805,
+      "songs_better": 0,
+      "songs_worse": 18
+     },
+     "text_syllable_share": {
+      "ci95": [
+       -0.04451097325094326,
+       -0.029028120354757284
+      ],
+      "mean_difference": -0.03659391256378263,
+      "n": 18,
+      "one_sided_lower_95": -0.04325047854002986,
+      "songs_better": 0,
+      "songs_worse": 18
+     }
+    }
+   },
+   "placement": {
+    "share_without_characters": 0.04623728813559322,
+    "syllables": 7375,
+    "syllables_moved_by_snap": 4873,
+    "without_characters_moved_by_fill": 290
+   },
+   "pooled_hit_share": {
+    "l1": {
+     "no_characters": {
+      "n": 341,
+      "share": 0.4897360703812317
+     },
+     "text": {
+      "n": 7034,
+      "share": 0.8869775376741541
+     }
+    },
+    "note-fill": {
+     "no_characters": {
+      "n": 341,
+      "share": 0.5161290322580645
+     },
+     "text": {
+      "n": 7034,
+      "share": 0.8869775376741541
+     }
+    },
+    "note-snap": {
+     "no_characters": {
+      "n": 341,
+      "share": 0.4897360703812317
+     },
+     "text": {
+      "n": 7034,
+      "share": 0.8820017059994313
+     }
+    },
+    "note-snapfill": {
+     "no_characters": {
+      "n": 341,
+      "share": 0.49853372434017595
+     },
+     "text": {
+      "n": 7034,
+      "share": 0.8820017059994313
+     }
+    },
+    "offset": {
+     "no_characters": {
+      "n": 341,
+      "share": 0.4897360703812317
+     },
+     "text": {
+      "n": 7034,
+      "share": 0.8869775376741541
+     }
+    },
+    "plain": {
+     "no_characters": {
+      "n": 341,
+      "share": 0.0
+     },
+     "text": {
+      "n": 7034,
+      "share": 0.849161216946261
+     }
+    }
+   },
+   "songs": 18,
+   "songs_in_l1_report": {
+    "judged_n_ge_min": true,
+    "kept_for_l2": {
+     "note-fill": false,
+     "note-snap": false,
+     "note-snapfill": false,
+     "offset": false,
+     "plain": false
+    },
+    "offset_check": {
+     "shifted_songs_better": 0,
+     "shifted_songs_worse": 0,
+     "shifts_s_sorted": [],
+     "songs_shifted": 0
+    },
+    "paired_to_l1": {
+     "note-fill": {
+      "line_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 18,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      },
+      "syllable_share": {
+       "ci95": [
+        -0.003908553742033934,
+        0.004739575279223406
+       ],
+       "mean_difference": 0.0004659397726123646,
+       "n": 18,
+       "one_sided_lower_95": -0.0030078120253545257,
+       "songs_better": 6,
+       "songs_worse": 8
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 18,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      }
+     },
+     "note-snap": {
+      "line_share": {
+       "ci95": [
+        0.0,
+        0.004387850132530988
+       ],
+       "mean_difference": 0.0016029085178021361,
+       "n": 18,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 2,
+       "songs_worse": 0
+      },
+      "syllable_share": {
+       "ci95": [
+        -0.008748951382725375,
+        -0.0025564558398470504
+       ],
+       "mean_difference": -0.005244891636720434,
+       "n": 18,
+       "one_sided_lower_95": -0.008072969515121832,
+       "songs_better": 2,
+       "songs_worse": 15
+      },
+      "text_syllable_share": {
+       "ci95": [
+        -0.008975280244928533,
+        -0.002731780686353016
+       ],
+       "mean_difference": -0.005449678953467985,
+       "n": 18,
+       "one_sided_lower_95": -0.008293798941328392,
+       "songs_better": 2,
+       "songs_worse": 15
+      }
+     },
+     "note-snapfill": {
+      "line_share": {
+       "ci95": [
+        0.0,
+        0.004387850132530988
+       ],
+       "mean_difference": 0.0016029085178021361,
+       "n": 18,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 2,
+       "songs_worse": 0
+      },
+      "syllable_share": {
+       "ci95": [
+        -0.00986809906729686,
+        -0.0010442994224431129
+       ],
+       "mean_difference": -0.005375892770251362,
+       "n": 18,
+       "one_sided_lower_95": -0.009209530080522098,
+       "songs_better": 4,
+       "songs_worse": 14
+      },
+      "text_syllable_share": {
+       "ci95": [
+        -0.008975280244928533,
+        -0.002731780686353016
+       ],
+       "mean_difference": -0.005449678953467985,
+       "n": 18,
+       "one_sided_lower_95": -0.008293798941328392,
+       "songs_better": 2,
+       "songs_worse": 15
+      }
+     },
+     "offset": {
+      "line_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 18,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      },
+      "syllable_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 18,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 18,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      }
+     },
+     "plain": {
+      "line_share": {
+       "ci95": [
+        0.0,
+        0.0
+       ],
+       "mean_difference": 0.0,
+       "n": 18,
+       "one_sided_lower_95": 0.0,
+       "songs_better": 0,
+       "songs_worse": 0
+      },
+      "syllable_share": {
+       "ci95": [
+        -0.06742668233536965,
+        -0.047218553480778774
+       ],
+       "mean_difference": -0.05684293453257713,
+       "n": 18,
+       "one_sided_lower_95": -0.0654864640265805,
+       "songs_better": 0,
+       "songs_worse": 18
+      },
+      "text_syllable_share": {
+       "ci95": [
+        -0.04451097325094326,
+        -0.029028120354757284
+       ],
+       "mean_difference": -0.03659391256378263,
+       "n": 18,
+       "one_sided_lower_95": -0.04325047854002986,
+       "songs_better": 0,
+       "songs_worse": 18
+      }
+     }
+    },
+    "placement": {
+     "share_without_characters": 0.04623728813559322,
+     "syllables": 7375,
+     "syllables_moved_by_snap": 4873,
+     "without_characters_moved_by_fill": 290
+    },
+    "songs": 18,
+    "variants": {
+     "l1": {
+      "line_share": {
+       "ci95": [
+        0.8255601433633228,
+        0.9120788920593051
+       ],
+       "mean": 0.8700972932040317,
+       "median": 0.8780487804878049,
+       "n": 18
+      },
+      "pooled_syllable_share": 0.8686101694915255,
+      "syllable_share": {
+       "ci95": [
+        0.8358045666197085,
+        0.8926568898687862
+       ],
+       "mean": 0.8655484515060948,
+       "median": 0.8731563421828908,
+       "n": 18
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.8554752556129945,
+        0.9100488838810795
+       ],
+       "mean": 0.8839414157078375,
+       "median": 0.8902077151335311,
+       "n": 18
+      }
+     },
+     "note-fill": {
+      "line_share": {
+       "ci95": [
+        0.8255601433633228,
+        0.9120788920593051
+       ],
+       "mean": 0.8700972932040317,
+       "median": 0.8780487804878049,
+       "n": 18
+      },
+      "pooled_syllable_share": 0.8698305084745763,
+      "syllable_share": {
+       "ci95": [
+        0.8364161203972067,
+        0.8932016762148335
+       ],
+       "mean": 0.8660143912787073,
+       "median": 0.8731563421828908,
+       "n": 18
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.8554752556129945,
+        0.9100488838810795
+       ],
+       "mean": 0.8839414157078375,
+       "median": 0.8902077151335311,
+       "n": 18
+      }
+     },
+     "note-snap": {
+      "line_share": {
+       "ci95": [
+        0.8266261254414853,
+        0.9137785885396986
+       ],
+       "mean": 0.8717002017218339,
+       "median": 0.8780487804878049,
+       "n": 18
+      },
+      "pooled_syllable_share": 0.863864406779661,
+      "syllable_share": {
+       "ci95": [
+        0.8307599989767968,
+        0.8873287389590807
+       ],
+       "mean": 0.8603035598693745,
+       "median": 0.8517441860465116,
+       "n": 18
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.8507817303335247,
+        0.9045259248062612
+       ],
+       "mean": 0.8784917367543694,
+       "median": 0.8792650918635171,
+       "n": 18
+      }
+     },
+     "note-snapfill": {
+      "line_share": {
+       "ci95": [
+        0.8266261254414853,
+        0.9137785885396986
+       ],
+       "mean": 0.8717002017218339,
+       "median": 0.8780487804878049,
+       "n": 18
+      },
+      "pooled_syllable_share": 0.864271186440678,
+      "syllable_share": {
+       "ci95": [
+        0.8314336908090927,
+        0.8872400769383021
+       ],
+       "mean": 0.8601725587358435,
+       "median": 0.8601823708206687,
+       "n": 18
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.8507817303335247,
+        0.9045259248062612
+       ],
+       "mean": 0.8784917367543694,
+       "median": 0.8792650918635171,
+       "n": 18
+      }
+     },
+     "offset": {
+      "line_share": {
+       "ci95": [
+        0.8255601433633228,
+        0.9120788920593051
+       ],
+       "mean": 0.8700972932040317,
+       "median": 0.8780487804878049,
+       "n": 18
+      },
+      "pooled_syllable_share": 0.8686101694915255,
+      "syllable_share": {
+       "ci95": [
+        0.8358045666197085,
+        0.8926568898687862
+       ],
+       "mean": 0.8655484515060948,
+       "median": 0.8731563421828908,
+       "n": 18
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.8554752556129945,
+        0.9100488838810795
+       ],
+       "mean": 0.8839414157078375,
+       "median": 0.8902077151335311,
+       "n": 18
+      }
+     },
+     "plain": {
+      "correspondence_share": {
+       "ci95": [
+        0.8871659403883747,
+        0.9209604037074117
+       ],
+       "mean": 0.9045500381276678,
+       "median": 0.8975155279503105,
+       "n": 18
+      },
+      "line_share": {
+       "ci95": [
+        0.8255601433633228,
+        0.9120788920593051
+       ],
+       "mean": 0.8700972932040317,
+       "median": 0.8780487804878049,
+       "n": 18
+      },
+      "matched_syllable_share": {
+       "ci95": [
+        0.8683884512463768,
+        0.9179200877663141
+       ],
+       "mean": 0.8940414531112351,
+       "median": 0.9096573208722741,
+       "n": 18
+      },
+      "pooled_syllable_share": 0.8098983050847458,
+      "syllable_share": {
+       "ci95": [
+        0.7801141030209304,
+        0.8359764961893759
+       ],
+       "mean": 0.8087055169735177,
+       "median": 0.8183760683760684,
+       "n": 18
+      },
+      "text_correspondence_share": {
+       "ci95": [
+        0.937759689572553,
+        0.957349099920513
+       ],
+       "mean": 0.94766201504995,
+       "median": 0.9504504504504504,
+       "n": 18
+      },
+      "text_syllable_share": {
+       "ci95": [
+        0.8201371082520008,
+        0.8725510791702287
+       ],
+       "mean": 0.8473475031440548,
+       "median": 0.8511111111111112,
+       "n": 18
+      }
+     }
+    }
+   },
+   "variants": {
+    "l1": {
+     "line_share": {
+      "ci95": [
+       0.8255601433633228,
+       0.9120788920593051
+      ],
+      "mean": 0.8700972932040317,
+      "median": 0.8780487804878049,
+      "n": 18
+     },
+     "pooled_syllable_share": 0.8686101694915255,
+     "syllable_share": {
+      "ci95": [
+       0.8358045666197085,
+       0.8926568898687862
+      ],
+      "mean": 0.8655484515060948,
+      "median": 0.8731563421828908,
+      "n": 18
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.8554752556129945,
+       0.9100488838810795
+      ],
+      "mean": 0.8839414157078375,
+      "median": 0.8902077151335311,
+      "n": 18
+     }
+    },
+    "note-fill": {
+     "line_share": {
+      "ci95": [
+       0.8255601433633228,
+       0.9120788920593051
+      ],
+      "mean": 0.8700972932040317,
+      "median": 0.8780487804878049,
+      "n": 18
+     },
+     "pooled_syllable_share": 0.8698305084745763,
+     "syllable_share": {
+      "ci95": [
+       0.8364161203972067,
+       0.8932016762148335
+      ],
+      "mean": 0.8660143912787073,
+      "median": 0.8731563421828908,
+      "n": 18
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.8554752556129945,
+       0.9100488838810795
+      ],
+      "mean": 0.8839414157078375,
+      "median": 0.8902077151335311,
+      "n": 18
+     }
+    },
+    "note-snap": {
+     "line_share": {
+      "ci95": [
+       0.8266261254414853,
+       0.9137785885396986
+      ],
+      "mean": 0.8717002017218339,
+      "median": 0.8780487804878049,
+      "n": 18
+     },
+     "pooled_syllable_share": 0.863864406779661,
+     "syllable_share": {
+      "ci95": [
+       0.8307599989767968,
+       0.8873287389590807
+      ],
+      "mean": 0.8603035598693745,
+      "median": 0.8517441860465116,
+      "n": 18
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.8507817303335247,
+       0.9045259248062612
+      ],
+      "mean": 0.8784917367543694,
+      "median": 0.8792650918635171,
+      "n": 18
+     }
+    },
+    "note-snapfill": {
+     "line_share": {
+      "ci95": [
+       0.8266261254414853,
+       0.9137785885396986
+      ],
+      "mean": 0.8717002017218339,
+      "median": 0.8780487804878049,
+      "n": 18
+     },
+     "pooled_syllable_share": 0.864271186440678,
+     "syllable_share": {
+      "ci95": [
+       0.8314336908090927,
+       0.8872400769383021
+      ],
+      "mean": 0.8601725587358435,
+      "median": 0.8601823708206687,
+      "n": 18
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.8507817303335247,
+       0.9045259248062612
+      ],
+      "mean": 0.8784917367543694,
+      "median": 0.8792650918635171,
+      "n": 18
+     }
+    },
+    "offset": {
+     "line_share": {
+      "ci95": [
+       0.8255601433633228,
+       0.9120788920593051
+      ],
+      "mean": 0.8700972932040317,
+      "median": 0.8780487804878049,
+      "n": 18
+     },
+     "pooled_syllable_share": 0.8686101694915255,
+     "syllable_share": {
+      "ci95": [
+       0.8358045666197085,
+       0.8926568898687862
+      ],
+      "mean": 0.8655484515060948,
+      "median": 0.8731563421828908,
+      "n": 18
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.8554752556129945,
+       0.9100488838810795
+      ],
+      "mean": 0.8839414157078375,
+      "median": 0.8902077151335311,
+      "n": 18
+     }
+    },
+    "plain": {
+     "correspondence_share": {
+      "ci95": [
+       0.8871659403883747,
+       0.9209604037074117
+      ],
+      "mean": 0.9045500381276678,
+      "median": 0.8975155279503105,
+      "n": 18
+     },
+     "line_share": {
+      "ci95": [
+       0.8255601433633228,
+       0.9120788920593051
+      ],
+      "mean": 0.8700972932040317,
+      "median": 0.8780487804878049,
+      "n": 18
+     },
+     "matched_syllable_share": {
+      "ci95": [
+       0.8683884512463768,
+       0.9179200877663141
+      ],
+      "mean": 0.8940414531112351,
+      "median": 0.9096573208722741,
+      "n": 18
+     },
+     "pooled_syllable_share": 0.8098983050847458,
+     "syllable_share": {
+      "ci95": [
+       0.7801141030209304,
+       0.8359764961893759
+      ],
+      "mean": 0.8087055169735177,
+      "median": 0.8183760683760684,
+      "n": 18
+     },
+     "text_correspondence_share": {
+      "ci95": [
+       0.937759689572553,
+       0.957349099920513
+      ],
+      "mean": 0.94766201504995,
+      "median": 0.9504504504504504,
+      "n": 18
+     },
+     "text_syllable_share": {
+      "ci95": [
+       0.8201371082520008,
+       0.8725510791702287
+      ],
+      "mean": 0.8473475031440548,
+      "median": 0.8511111111111112,
+      "n": 18
+     }
+    }
+   }
+  }
+ },
+ "notes_from": {
+  "computed": 17,
+  "st2-l1-dev": 22
+ },
+ "run": {
+  "command": [
+   "experiments/DR-EX09-st3a/iter2.py",
+   "run",
+   "st3a-iter2",
+   "--venvs",
+   "/var/home/critter/lokal/dev/agent-hq/var/jobs/7783/tmp/venvs"
+  ],
+  "created": "2026-12-05T22:43:18+00:00",
+  "git_commit": "f9ea8458c9f3f0a88588a527c6291faa8c8d76b9",
+  "run_id": "st3a-iter2"
+ },
+ "seed": 20261206,
+ "songs_not_scored": {
+  "de: not run": 29,
+  "en: not run": 29,
+  "other: no L1 candidate (no admitted model, SP-F7)": 9
+ },
+ "songs_scored": 39,
+ "songs_selected": 106,
+ "songs_without_l1_row": 0,
+ "stamp": {
+  "kpi": "SP-K4",
+  "kpi_version": 2,
+  "metrics_md": "0.12",
+  "params": {
+   "line_tol_s": 0.5,
+   "min_songs": 10,
+   "syllable_tol_s": 0.3
+  }
+ }
+}
