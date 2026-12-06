@@ -51,13 +51,15 @@ class Dead(Exception):
 
 
 class Product:
-    """One headless product process with its own configuration, driven over stdin/stdout."""
+    """One product process (headless unless `window`) with its own configuration, driven over
+    stdin/stdout; `window` is the command prefix and display arguments of a windowed start."""
 
-    def __init__(self, work: Path):
+    def __init__(self, work: Path, window: tuple[list[str], list[str]] | None = None):
         work.mkdir(parents=True, exist_ok=True)
         self.log, self.trace = work / "events.jsonl", work / "trace.jsonl"
         self.err = work / "stderr.log"
-        args = [godot(), "--headless", "--path", str(PROJECT), "--", "--usn-audio=null", "--usn-control"]
+        prefix, display = window or ([], ["--headless"])
+        args = [*prefix, godot(), *display, "--path", str(PROJECT), "--", "--usn-audio=null", "--usn-control"]
         args += ["--usn-skip-start", f"--usn-event-log={self.log}", f"--usn-config-dir={work / 'cfg'}"]
         args.append(f"--usn-present-trace={self.trace}")
         with self.err.open("a") as err:
@@ -271,7 +273,7 @@ def song_ends(p: Product) -> int:
     return p.log.read_text().count('"song.end"') if p.log.exists() else 0
 
 
-def smoke(p: Product, index: int, path: str, rec: dict, root: Path) -> dict:
+def smoke(p: Product, index: int, path: str, rec: dict, root: Path, seconds: float = SMOKE_S) -> dict:
     """Play one listed song and return its record; `failures` holds reason codes."""
     out = {"id": rec["id"], "failures": []}
     row = p.focus(index)
@@ -311,7 +313,7 @@ def smoke(p: Product, index: int, path: str, rec: dict, root: Path) -> dict:
     if rec["notes_end_s"] is not None and rec["notes_end_s"] > decoded + NOTES_TOLERANCE_S:
         out["failures"].append("RC-SCR-DURATION-LONGER")
     first = first_note_s(codec.parse((root / rec["txt"]).read_bytes()).model)
-    target_ms = (first + SMOKE_S) * 1000
+    target_ms = (first + seconds) * 1000
     out["first_note_s"] = round(first, 3)
     t1 = time.monotonic()
     clock = 0.0
@@ -328,7 +330,7 @@ def smoke(p: Product, index: int, path: str, rec: dict, root: Path) -> dict:
             if st["load_error"] or song_ends(p) == ends:
                 out["failures"].append("smoke-playback-stopped")
             break
-        if time.monotonic() - t1 > first + SMOKE_S + 60:
+        if time.monotonic() - t1 > first + seconds + 60:
             out["failures"].append("smoke-clock-stalled")
             break
         time.sleep(min(0.5, max(0.05, (target_ms - clock) / 1000)))
