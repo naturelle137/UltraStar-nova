@@ -29,8 +29,8 @@ HERE = Path(__file__).resolve().parent
 SPLIT = REPO_ROOT / "docs/evidence/splits/split-v2.json"
 STEM_RUN = "st1-l1-dev60"
 SOURCES = ("spleeter", "mask", "mix")  # primary, control, lower anchor
-# Segmentation variants; `base` is the headline (usn.contour defaults, frozen before this WP).
-VARIANTS = {"base": {}, "voiced": {"min_probability": 0.0}}
+# Segmentation variants; `base` is the L1 headline (usn.contour defaults as of WP-M1-49).
+VARIANTS = {"base": {"min_probability": 0.5}, "voiced": {"min_probability": 0.0}}
 # Grid suffix -> row key: usn.beatgrid (DR-TE08 tooling) and librosa beat_track, both on the mix.
 GRIDS = {"+grid": "grid", "+lgrid": "lgrid"}
 SEED = 20261205

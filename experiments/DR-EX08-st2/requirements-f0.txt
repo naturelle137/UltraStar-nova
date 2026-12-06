@@ -1,0 +1,9 @@
+flatbuffers==25.12.19
+numpy==2.5.5
+onnxruntime==1.32.0
+packaging==26.4
+praat-parselmouth==0.4.7
+protobuf==7.36.2
+pyworld==0.3.5
+setuptools==75.8.0
+swift-f0==0.3.0

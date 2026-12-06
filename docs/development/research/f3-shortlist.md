@@ -37,7 +37,7 @@ Stated gap: no neural live-pitch model with admissible training data. DR-EX04 ad
 | 2 | SwiftF0 | eval-only |
 | 3 | torchcrepe | eval-only |
 
-Reference-quality ranking among these needs SP-K2/K3 on DS-DEV (DR-EX08); this shortlist fixes only admissibility.
+Reference-quality ranking among these needs SP-K2/K3 on DS-DEV (DR-EX08); this shortlist fixes only admissibility. DS-DEV comparison of pYIN, SwiftF0 and two admissible estimators outside this table (Praat, WORLD Harvest): [st2-iter2](../../evidence/reports/st2-iter2.md).
 
 ## F3S-03 ST1 separation (DR-TE07)
 

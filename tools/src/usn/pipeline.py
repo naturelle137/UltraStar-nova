@@ -132,6 +132,8 @@ class VocalCutStage(_Stage, vocalcut.VocalCut):
 class ContourStage(_Stage):
     id = "contour"
     version = contour.SCHEMA
+    # TD-004: line grouping and assembly need the gaps of the former usn.contour voicing gate
+    params = {"min_probability": 0.5}
 
     def run(self, inputs):
         t0 = self._begin(inputs)
@@ -140,7 +142,7 @@ class ContourStage(_Stage):
             wav = Path(d) / "vocals.wav"
             wav.write_bytes(vocals)
             try:
-                res = contour.contour(wav)
+                res = contour.contour(wav, self.params)
             except (ValueError, OSError, RuntimeError) as e:
                 raise PipelineError("contour", "unreadable", str(e)) from e
             seconds = _seconds(wav)

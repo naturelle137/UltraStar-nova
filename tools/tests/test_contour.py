@@ -3,6 +3,8 @@
 import json
 import random
 
+import numpy as np
+
 from usn import contour, fixtures, metrics
 
 SR = fixtures.SAMPLE_RATE
@@ -29,7 +31,7 @@ def _check(res, truth, tol_s=0.08):
         assert n["pitch"] == midi
         assert abs(n["onset_s"] - t0) < tol_s
         assert abs(n["offset_s"] - t1) < tol_s
-        assert 0.5 <= n["confidence"] <= 1.0
+        assert 0.5 <= n["confidence"] <= 1.0  # clean synthetic tones are confident
 
 
 def _truth(notes):
@@ -62,9 +64,37 @@ def test_silence_and_noise_yield_no_notes(tmp_path):
     assert silent["notes"] == []
     assert silent["unreliable_regions"][0]["reason"] == "unvoiced"
     noisy = contour.contour(_render(tmp_path, "noise", [], 1.0, noise=3))
-    assert noisy["notes"] == []
+    # Known cost of the voicing-decision gate: pYIN calls some noise frames voiced, so short notes
+    # can appear; their confidence marks them, and the old probability gate still removes them.
+    assert all(n["confidence"] < 0.1 for n in noisy["notes"])
+    gated = contour.contour(tmp_path / "noise.wav", {"min_probability": 0.5})
+    assert gated["notes"] == []
     assert noisy["unreliable_regions"]
     assert len(noisy["frames"]) > 10  # contour-only result stays usable
+
+
+def test_default_gate_is_pyins_voicing_decision_plus_rms(tmp_path, monkeypatch):
+    """Known answer: pYIN output fixed by hand. A low voicing probability does not reject a frame
+    pYIN calls voiced; unvoiced frames and frames below the RMS gate stay rejected."""
+    wav = _render(tmp_path, "gate", [(0.0, 1.0, 69)], 1.5)  # tone, then digital silence
+    hop_s = contour.PARAMS["hop_length"] / contour.PARAMS["sample_rate"]
+
+    def fake_pyin(y, **kw):
+        n = 1 + len(y) // kw["hop_length"]
+        t = np.arange(n) * hop_s
+        voiced = (t < 0.4) | (t >= 0.6)  # includes the silent tail
+        return np.where(voiced, 440.0, np.nan), voiced, np.full(n, 0.01)
+
+    monkeypatch.setattr(contour.librosa, "pyin", fake_pyin)
+    res = contour.contour(wav)
+    assert [n["pitch"] for n in res["notes"]] == [69, 69]
+    first, second = res["notes"]
+    assert first["onset_s"] == 0.0
+    assert abs(first["offset_s"] - 0.4) < 2 * hop_s
+    assert abs(second["onset_s"] - 0.6) < 2 * hop_s
+    assert 0.95 < second["offset_s"] < 1.1  # ends with the tone (RMS), although pYIN stays voiced
+    assert first["confidence"] == 0.01
+    assert contour.contour(wav, {"min_probability": 0.5})["notes"] == []
 
 
 def test_short_voiced_run_is_listed_not_a_note(tmp_path):
