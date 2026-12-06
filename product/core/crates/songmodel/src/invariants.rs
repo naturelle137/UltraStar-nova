@@ -9,6 +9,8 @@ use usn_codec::json::Json;
 use usn_codec::nfc::is_nfc;
 
 const TOLERANCE_S: f64 = 1e-6;
+/// Start, duration and next start are each rounded to 1 us by the codec: up to 1.5 us apparent overlap.
+const OVERLAP_TOLERANCE_S: f64 = 2e-6;
 
 fn field<'a>(v: &'a Json, k: &str) -> Option<&'a Json> {
     match v {
@@ -55,7 +57,7 @@ fn ordered(model: &Json, end_of_prev: bool) -> Option<bool> {
     all_notes(model, |vi, n| {
         let start = number(n, "start_s")?;
         let prev = last.iter().find(|(i, _)| *i == vi).map_or(f64::NEG_INFINITY, |p| p.1);
-        let bad = start < prev - TOLERANCE_S;
+        let bad = start < prev - if end_of_prev { OVERLAP_TOLERANCE_S } else { TOLERANCE_S };
         let mark = if end_of_prev { start + number(n, "duration_s")? } else { start };
         last.retain(|(i, _)| *i != vi);
         last.push((vi, mark));

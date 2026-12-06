@@ -189,7 +189,7 @@ def kpi10_songs(n: int = 10, seed: int = fixtures.DEFAULT_SEED) -> dict[str, dic
     out = {}
     for i in range(n):
         rng = fixtures._rng(seed, f"kpi10-{i}")
-        bpm = rng.choice([120.0, 150.0, 240.0])  # beat_s exact to 1 us (no INV-NO-OVERLAP drift)
+        bpm = rng.choice([120.0, 150.0, 240.0])  # beat_s exact to 1 us
         song = fixtures.make_song(rng, kinds=("normal", "golden", "freestyle"), bpm=bpm)
         out[f"song-{i}"] = expected_model("kpi10", fixtures.song_model(song))
     return out
