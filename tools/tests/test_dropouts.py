@@ -206,6 +206,16 @@ def test_union_of_the_three_sources_inside_the_playback(noise_ref):
         dropouts.analyse(noise_ref, cap, RATE, None, log)
 
 
+def test_stamp_events_skip_start_burst_only():
+    ms = 1_000_000
+    period = 256 * 1_000_000_000 // RATE
+    t = -15 * ms
+    burst = [(t, 256), (t, 256), (t + period, 256), (t + 2 * period, 256)]
+    assert dropouts.stamp_events(burst, RATE) == []
+    again = [*burst, (burst[-1][0], 256)]  # same stamp later in the stream: still an event
+    assert dropouts.stamp_events(again, RATE) == [burst[-1][0] / 1e9]
+
+
 def test_cli_reports_one_line_without_paths(tmp_path, capsys, noise_ref):
     write_wav(tmp_path / "ref.wav", noise_ref)
     write_wav(tmp_path / "cap.wav", captured(noise_ref))

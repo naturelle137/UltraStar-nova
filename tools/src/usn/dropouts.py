@@ -24,7 +24,9 @@ Prototype assumptions (choices the block leaves open, not decisions; metrics.md 
   P-4 a capture ending before the analysed reference makes the source `missing`, never clean.
   P-5 source (3): the interval between two buffer timestamps differs from the earlier buffer's
       duration by more than half of that duration. Buffers whose stamps were lost make the source
-      `missing`.
+      `missing`. A burst of buffers at stream start sharing the first stamp (the backend delivers
+      its first period at once) is not a discontinuity: the zero intervals before the first
+      distinct stamp are skipped; the same stamp later in the stream counts.
   P-6 only events between `t_play` and the readiness state `song.end` count (playback hours);
       exposure is the analysed reference duration.
   P-7 lag and gain come from the first of up to 10 windows of 3 s (1 s apart, from the first signal
@@ -270,6 +272,10 @@ def read_capture_log(text: str) -> tuple[list[tuple[int, int]], int, int]:
 def stamp_events(stamps: list[tuple[int, int]], rate: int) -> list[float]:
     """Source (3): times (s) of capture buffer timestamp discontinuities (P-5)."""
     out = []
+    first = 0
+    while first + 1 < len(stamps) and stamps[first + 1][0] == stamps[0][0]:
+        first += 1  # start burst (P-5)
+    stamps = stamps[first:]
     for (t0, n0), (t1, _) in zip(stamps, stamps[1:], strict=False):
         period = n0 / rate
         if abs((t1 - t0) / 1e9 - period) > period / 2:
