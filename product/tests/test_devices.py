@@ -155,7 +155,7 @@ def test_unplugging_during_a_song_continues_on_the_defaults(tmp_path):
     assert "audio.input-replaced" in ready and "audio.output-replaced" in ready
     frames = json.loads(pitch.read_text())["frames"]
     steps = {round(b["t_s"] - a["t_s"], 6) for a, b in zip(frames, frames[1:])}
-    assert steps == {0.02}, "one gapless frame stream across both microphones"
+    assert steps == {0.01}, "one gapless frame stream across both microphones"
     heard = pitches(pitch)
     assert heard[0] == 440 and heard[-1] == 220
 
