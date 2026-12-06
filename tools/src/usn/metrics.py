@@ -348,10 +348,10 @@ def _line_starts(ref: Sequence[dict]) -> list[int]:
 
 def _is_text_syllable(note: dict) -> bool:
     """SP-K4 version 3: a reference note counts when its syllable text has a letter or digit.
-    Continuation notes (`~`) and punctuation-only notes do not; a note without a text field is
+    Continuation notes (`~`) and punctuation-only notes do not; a note without a text string is
     counted (the text is not known)."""
     text = note.get("syllable")
-    return text is None or any(c.isalnum() for c in text)
+    return not isinstance(text, str) or any(c.isalnum() for c in text)
 
 
 def sp_k4_song(
