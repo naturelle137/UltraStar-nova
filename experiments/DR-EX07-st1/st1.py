@@ -8,6 +8,9 @@ Run with the tools environment through the corpus wrapper, from the repository r
   st1.py report RUN PREFIX     aggregate to JSON on stdout (lyric-free, no song ids)
   st1.py recompute RUN         SP-K1 version 3 (VLI, dL, VLI-L) from the stored stems: aggregate
                                JSON on stdout, plus the deviation of VLI from the stored rows
+  st1.py l2 RUN                L2 (WP-M2-30): centre and spleeter on every DS-DEV song in the
+                               pre-registered order, eval-only stems of the L1 sample rescored
+  st1.py judge RUN             L2 judgement of SP-K1 (a) version 3 from the stored rows: JSON on stdout
 Method environments: --venvs DIR with DIR/{spleeter,htdemucs,umxhq}/bin/python (requirements-*.txt).
 Per-song outputs (FLAC stems, per-song rows) only under USN_WORK_DIR/runs/.
 """
@@ -22,7 +25,7 @@ import subprocess
 import sys
 import time
 import tomllib
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +40,13 @@ SEED = 20261204
 SPLIT = REPO_ROOT / "docs/evidence/splits/split-v2.json"
 GUARD_S = 0.1
 BULK_THREADS = 8
+L2_METHODS = ("centre", "spleeter")  # baseline and the admissible candidate (WP-M2-30)
+L2_UPPER = ("htdemucs", "umxhq")  # eval-only, only on the L1 sample (ADR-0023)
+L2_BASELINE, L2_CANDIDATE = "centre", "spleeter"
+L2_ORDER_SEED = f"st1-l2:{SEED}"
+L1_RUN = "st1-l1-dev60"
+L2_BATCH, L2_THREADS = 3, 6  # songs in parallel and threads per song
+LEVEL_LIMIT_DB = -3.0  # SP-K1 F (2): median dL of the candidate >= this
 
 
 def verify_models() -> int:
@@ -383,6 +393,179 @@ def cmd_recompute(a) -> None:
     json.dump(out, sys.stdout, indent=1, sort_keys=True)
 
 
+# --- L2 (WP-M2-30) -------------------------------------------------------------------------
+
+
+def l2_order() -> list[dict]:
+    """Every DS-DEV song in the pre-registered order (seeded permutation of the sorted ids), with
+    its KPI-G16 stratum labels. A cut run therefore scores an unbiased prefix."""
+    pool = dev_pool()
+    labels = corpus.stratum_labels(pool)
+    order = list(range(len(pool)))
+    random.Random(L2_ORDER_SEED).shuffle(order)
+    return [pool[i] | {"strata": {d: v[i] for d, v in labels.items()}} for i in order]
+
+
+def read_rows(path: Path) -> list[dict]:
+    return [json.loads(x) for x in path.read_text().splitlines()] if path.exists() else []
+
+
+def l2_song(rec: dict, rdir: Path, venvs: Path, todo: list[str]) -> dict:
+    """Separate one song with the todo methods (sequentially, ST1 threads each)."""
+    out = {}
+    for m in todo:
+        d = rdir / "stems" / rec["id"] / m
+        p = subprocess.run(
+            worker_argv(m, venvs, rec, d),
+            env=worker_env() | {"ST1_THREADS": str(L2_THREADS)},
+            capture_output=True, text=True, check=False,
+        )  # fmt: skip
+        if p.returncode == 0:
+            out[m] = {"worker": json.loads(p.stdout.splitlines()[-1])}
+        else:
+            out[m] = {"error": (p.stderr.strip().splitlines() or ["?"])[-1][:300]}
+    return out
+
+
+def cmd_l2(a) -> None:
+    corpus_dir = resolve("USN_CORPUS_DIR")
+    wd = resolve("USN_WORK_DIR")
+    verify_models()
+    rdir = wd / "runs" / a.run
+    if not rdir.exists():
+        room = work.headroom(wd, need_gb=a.need_gb)
+        if not room["ok"]:
+            raise SystemExit(f"headroom: {room}")
+        rdir = work.new_run(wd, a.run, sys.argv)
+        (rdir / "headroom.json").write_text(json.dumps(room))
+    rows = rdir / "results.jsonl"
+    done = {(r["id"], r["method"]) for r in read_rows(rows)}
+    songs = l2_order()
+    notes_of = {}
+
+    def notes(rec):
+        if rec["id"] not in notes_of:
+            ann = gt.derive_file(corpus_dir / rec["txt"])
+            notes_of[rec["id"]] = [n for voice in selfcheck.voices(ann) for n in voice]
+        return notes_of[rec["id"]]
+
+    def append(rec, method, row):
+        with rows.open("a") as f:
+            f.write(json.dumps({"id": rec["id"], "method": method, "strata": rec["strata"]}
+                               | row) + "\n")  # fmt: skip
+
+    # Upper reference: the eval-only stems of the L1 sample (same weights, hashes verified above),
+    # rescored with the version 3 tool and stamped in this run's rows.
+    sample_ids = {r["id"] for r in sample(60)}
+    l1 = wd / "runs" / L1_RUN
+    jobs = [(rec, m) for rec in songs if rec["id"] in sample_ids for m in L2_UPPER
+            if (rec["id"], m) not in done]  # fmt: skip
+    if jobs:
+        with rcsim.host_lock(6 * 3600):
+            with ProcessPoolExecutor(a.workers) as ex:
+                res = list(ex.map(score, [(corpus_dir / rec["audio"],
+                                           l1 / "stems" / rec["id"] / m / "accompaniment.flac",
+                                           notes(rec)) for rec, m in jobs]))  # fmt: skip
+        for (rec, m), r in zip(jobs, res, strict=True):
+            append(rec, m, {"source_run": L1_RUN} | r)
+        print("upper reference rows", len(jobs), flush=True)
+    pending = [rec for rec in songs if any((rec["id"], m) not in done for m in L2_METHODS)]
+    for b in range(0, len(pending), L2_BATCH):
+        batch = pending[b : b + L2_BATCH]
+        # Holding the RC-SIM host lock keeps this load out of other jobs' measured runs. The
+        # worker pools end inside the lock (a forked pool would keep the lock held).
+        with rcsim.host_lock(6 * 3600):
+            todo = {r["id"]: [m for m in L2_METHODS if (r["id"], m) not in done] for r in batch}
+            with ThreadPoolExecutor(len(batch)) as tx:
+                seps = list(tx.map(lambda r: l2_song(r, rdir, a.venvs, todo[r["id"]]), batch))
+            jobs = {(r["id"], m): (corpus_dir / r["audio"],
+                                   rdir / "stems" / r["id"] / m / "accompaniment.flac", notes(r))
+                    for r, sep in zip(batch, seps, strict=True) for m in sep
+                    if "worker" in sep[m]}  # fmt: skip
+            with ProcessPoolExecutor(a.workers) as ex:
+                scored = dict(zip(jobs, ex.map(score, jobs.values()), strict=True))
+        for r, sep in zip(batch, seps, strict=True):
+            for m in todo[r["id"]]:
+                append(r, m, sep[m] | scored.get((r["id"], m), {}))
+        print(b + len(batch), "/", len(pending), flush=True)
+        time.sleep(3)  # let a waiting measured run take the lock
+
+
+def judge_rows(rows: list[dict], population: int, sample_n: int) -> dict:
+    """SP-K1 (a) version 3 judgement from stored rows (pure function of the rows).
+
+    A song counts for a method when VLI and dL are both defined; others are counted as not scored
+    (with the worker error or the undefined quantity). The pairing set of a comparison is the
+    songs scored for both methods."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["method"], {})[r["id"]] = r
+
+    def vli_l(r):
+        d = level(r) if ("delta_l_db" in r or "off_note_level_db" in r) else None
+        v = r.get("vli_db")
+        return None if v is None or d is None else v - d
+
+    vl = {m: {i: x for i, r in by[m].items() if (x := vli_l(r)) is not None} for m in by}
+    out = {"stamp": metrics.stamp("SP-K1", procedure="a", level_guard_s=metrics.LEVEL_GUARD_S,
+                                  **metrics.VLI_PARAMS), "population_ds_dev": population,
+           "seed": SEED, "methods": {}, "paired": {}, "strata": {}}  # fmt: skip
+    for m, ids in by.items():
+        scored = vl[m]
+        notnot = sorted({r.get("error") or ("undefined_vli_or_dl" if i not in scored else "")
+                         for i, r in ids.items() if i not in scored})  # fmt: skip
+        expected = population if m in L2_METHODS else sample_n
+        dl = [level(by[m][i]) for i in scored]
+        vli = [by[m][i]["vli_db"] for i in scored]
+        out["methods"][m] = {
+            "expected_songs": expected, "scored": len(scored),
+            "not_scored": expected - len(scored), "not_scored_reasons": [x for x in notnot if x],
+            "vli_l_db": summary(list(scored.values())),
+            "delta_l_db": summary(dl), "vli_db": summary(vli),
+            "songs_delta_l_below_limit": sum(v < LEVEL_LIMIT_DB for v in dl),
+        }  # fmt: skip
+    base = vl[L2_BASELINE]
+    for c in by:
+        if c == L2_BASELINE:
+            continue
+        ids = sorted(set(vl[c]) & set(base))
+        res = paired({i: vl[c][i] for i in ids}, {i: base[i] for i in ids})
+        res["median_difference_db"] = stats.median([vl[c][i] - base[i] for i in ids])
+        res["pass"] = res["one_sided_upper_db"] < 0
+        out["paired"][f"{c}-vs-{L2_BASELINE}"] = res
+    cand = L2_CANDIDATE
+    f1 = out["paired"][f"{cand}-vs-{L2_BASELINE}"]
+    f2 = out["methods"][cand]["delta_l_db"]["median"]
+    out["f"] = {"candidate": cand, "baseline": L2_BASELINE,
+                "component_1_vli_l_better_than_baseline": f1["pass"],
+                "component_1_one_sided_upper_db": f1["one_sided_upper_db"],
+                "component_2_median_delta_l_db": f2, "component_2_limit_db": LEVEL_LIMIT_DB,
+                "component_2_holds": f2 >= LEVEL_LIMIT_DB,
+                "component_3_downstream": "not judged here"}  # fmt: skip
+    out["f"]["components_1_and_2_hold"] = (
+        out["f"]["component_1_vli_l_better_than_baseline"] and out["f"]["component_2_holds"])
+    dims = {d: v for r in by[L2_BASELINE].values() for d, v in r["strata"].items()}
+    for d in sorted(dims):
+        for label in sorted({r["strata"][d] for r in by[L2_BASELINE].values()}):
+            ids = [i for i in sorted(set(vl[cand]) & set(base))
+                   if by[L2_BASELINE][i]["strata"][d] == label]  # fmt: skip
+            if not ids:
+                continue
+            diff = [vl[cand][i] - base[i] for i in ids]
+            out["strata"][f"{d}={label}"] = {
+                "n": len(ids), "mean_diff_vli_l_db": stats.mean(diff),
+                "median_delta_l_db_candidate": stats.median([level(by[cand][i]) for i in ids]),
+                "candidate_better_songs": sum(x < 0 for x in diff)}  # fmt: skip
+    return out
+
+
+def cmd_judge(a) -> None:
+    rdir = resolve("USN_WORK_DIR") / "runs" / a.run
+    rows = read_rows(rdir / "results.jsonl")
+    json.dump(judge_rows(rows, a.population or len(dev_pool()), a.sample_n), sys.stdout, indent=1,
+              sort_keys=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(required=True)
@@ -405,7 +588,17 @@ def main() -> None:
     p.add_argument("run")
     p.add_argument("--workers", type=int, default=4)
     p.set_defaults(f=cmd_recompute)
-    for name in ("run", "rcsim"):
+    p = sub.add_parser("l2")
+    p.add_argument("run")
+    p.add_argument("--need-gb", type=float, default=25)
+    p.add_argument("--workers", type=int, default=5)
+    p.set_defaults(f=cmd_l2)
+    p = sub.add_parser("judge")
+    p.add_argument("run")
+    p.add_argument("--population", type=int, default=0)
+    p.add_argument("--sample-n", type=int, default=60)
+    p.set_defaults(f=cmd_judge)
+    for name in ("run", "rcsim", "l2"):
         sub.choices[name].add_argument("--venvs", type=Path, required=True)
     a = ap.parse_args()
     a.f(a)
