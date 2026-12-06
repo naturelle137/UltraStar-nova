@@ -99,7 +99,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 
 | WP-M2-26 | Product: implement MPM live pitch and feedback | implement | P0 | yes | F1 | M2-C04 | WP-M2-11, WP-M2-12, WP-M2-21 | open |
 | WP-M2-27 | Measure native MPM pitch and feedback in RC-SIM | qa | P0 | yes | F1 | M2-C04 | WP-M2-07, WP-M2-19, WP-M2-26 | open |
-| WP-M2-28 | Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1 | qa | P0 | no | F1 | M2-C05 (baseline report), M2-C15 (DR-AD04 input) | WP-M2-07, WP-M2-12, WP-M2-19 | open |
+| WP-M2-28 | Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1 | qa | P0 | no | F1 | M2-C05 (baseline report), M2-C15 (DR-AD04 input) | WP-M2-07, WP-M2-12, WP-M2-19 | partial #489: valid RC-SIM LC-1 repeat and AT-02 start alignment open |
 | WP-M2-29 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | open |
 | WP-M2-30 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-29, WP-M1-47 | open |
 
@@ -1098,7 +1098,7 @@ notes: 'Test command: scripts/check.sh. Stays coarse (M2-C14): ML-C11 L2 credit 
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
 | M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344 | WP-M2-11, 26, 27 | none |
-| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364 | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
+| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364; baseline report #489 (TL-K6.D F fail, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
 | M2-C06 | DR-N25: library v1 | partial: scan and index in the core #294, #338, song list #345, readiness reasons #372 | WP-M2-10, 13, 14 | none |
 | M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379 | WP-M2-15, 16 | none |
 | M2-C08 | DR-N28: German catalogue and KPI-09 check (ML-C22 L3:de) | partial: catalogues and locale switch #291 | WP-M2-17 | none |
