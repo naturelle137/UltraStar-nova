@@ -109,6 +109,21 @@ pub fn output_devices() -> Vec<crate::devices::Device> {
     all.filter_map(|d| crate::devices::system::listable(&d)).collect()
 }
 
+/// Frames per callback requested from the audio server. The server default quantum (256 frames,
+/// 5.3 ms) leaves so little slack that a small amount of other host load slips a buffer (#470);
+/// 1024 frames (21 ms) gives each wakeup four times the scheduling margin. Clamped into the
+/// supported range; the server default when the range is unknown.
+#[cfg(feature = "device")]
+const WANTED_BUFFER: u32 = 1024;
+
+#[cfg(feature = "device")]
+fn wanted_buffer(range: &cpal::SupportedBufferSize) -> cpal::BufferSize {
+    match *range {
+        cpal::SupportedBufferSize::Range { min, max } if min <= max => cpal::BufferSize::Fixed(WANTED_BUFFER.clamp(min, max)),
+        _ => cpal::BufferSize::Default,
+    }
+}
+
 /// Start an output device (feature `device`). Plays the in-memory `song` (decoded before start,
 /// the callback does no I/O) or the fixture tone without one, from the position of `clock`: a
 /// clock that already ran continues the song on another device.
@@ -143,9 +158,11 @@ pub fn start_device(
     let cx = Arc::clone(&clock);
     let lost = Arc::new(AtomicBool::new(false));
     let gone = Arc::clone(&lost);
+    let mut config = cfg.config();
+    config.buffer_size = wanted_buffer(cfg.buffer_size());
     let stream = dev
         .build_output_stream(
-            cfg.config(),
+            config,
             move |out: &mut [f32], _| {
                 let now = monotonic_ns();
                 let frames = (out.len() / channels) as u64;
