@@ -132,3 +132,26 @@ def test_injection_offset_finds_the_shift():
         frames.append({"t_s": t, "voiced": hz > 0, "f0_hz": hz or None})
     got = sb.injection_offset_s(frames, f0)
     assert got["offset_s"] == pytest.approx(0.34, abs=0.011) and got["agree"] > 0.95
+
+
+def test_build_marks_an_invalid_rcsim_run(tmp_path):
+    import argparse
+
+    idx = _index()
+    (tmp_path / sb.TAKES).mkdir(parents=True)
+    (tmp_path / sb.TAKES / "index.json").write_text(json.dumps(idx))
+    for run, rows in (("dev", _rows(idx)), ("sim", _rows(idx))):
+        (tmp_path / "runs" / run).mkdir(parents=True)
+        text = "".join(json.dumps(r) + "\n" for r in rows)
+        (tmp_path / "runs" / run / "replays.jsonl").write_text(text)
+    (tmp_path / "runs" / "sim-rc").mkdir()
+    rec = {"run_id": "sim-rc", "valid": False, "hygiene": {"ok": False, "host_nonscope_pct": 10.4}}
+    (tmp_path / "runs" / "sim-rc" / "rcsim.json").write_text(json.dumps(rec))
+    a = argparse.Namespace(
+        take_run=None, take2_run=None, dev="dev", sim="sim", extra=[], rcsim=["sim=sim-rc"],
+        diag=None, take2=None, score_impl=None,
+    )  # fmt: skip
+    out = sb.build(a, tmp_path)
+    assert out["tl_k6"]["sim"]["run_valid"] is False and "run_valid" not in out["tl_k6"]["dev"]
+    assert out["rcsim"][0]["hygiene"]["host_nonscope_pct"] == 10.4
+    assert out["credit"] == "none claimed"

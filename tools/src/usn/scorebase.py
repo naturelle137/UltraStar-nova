@@ -185,9 +185,8 @@ def replay(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
                 break
             row = {"take_id": tid, "replay": len(rows) + 1, **stamp}
             try:
-                row |= replay_once(
-                    out / f"{tid}.{row['replay']}", a.display, txt, wav, take["duration_s"]
-                )
+                rdir = out / f"{tid}.{row['replay']}"
+                row |= replay_once(rdir, a.display, txt, wav, take["duration_s"], a.pitch_log)
             except (RunError, subprocess.SubprocessError, OSError, KeyError, ValueError) as e:
                 row["failed"] = str(e) if isinstance(e, RunError) else type(e).__name__
             with log.open("a", encoding="utf-8") as f:
@@ -361,10 +360,37 @@ def kpi10(impl: list[str] | None = None) -> dict:
     }
 
 
+def rcsim_record(work: Path, run_id: str) -> dict:
+    """Validity and host hygiene of one RC-SIM run (the tool's own record)."""
+    rec = json.loads((work / "runs" / run_id / "rcsim.json").read_text())
+    keys = ("run_id", "profile", "lc", "valid", "wall_s", "violations", "hygiene")
+    return {
+        **{k: rec.get(k) for k in keys},
+        "quota_percent": rec.get("quota_percent"),
+        "nr_throttled": rec.get("scope", {}).get("nr_throttled"),
+        "scope_cpu_s": rec.get("scope", {}).get("cpu_usage_s"),
+    }
+
+
+def diagnostic(rows: list[dict]) -> dict:
+    """Injection start on the song clock per replay of the sequential diagnostic run."""
+    got = [
+        (r["total"], r["injection"]["offset_s"], r["injection"]["agree"])
+        for r in rows
+        if "injection" in r
+    ]
+    return {
+        "replays": len(got),
+        "totals": [g[0] for g in got],
+        "injection_offset_s": [g[1] for g in got],
+        "agree": [g[2] for g in got],
+    }
+
+
 def build(a: argparse.Namespace, work: Path) -> dict:
     take_run, take2_run = work / (a.take_run or TAKES), work / (a.take2_run or TAKES2)
     index1 = json.loads((take_run / "index.json").read_text())
-    runs = {"dev": a.dev, "sim": a.sim}
+    runs = {"dev": a.dev, "sim": a.sim, **dict(x.split("=", 1) for x in a.extra)}
     logs = {k: _done(work / "runs" / v / "replays.jsonl") for k, v in runs.items() if v}
     report = {
         "schema": SCHEMA,
@@ -382,6 +408,16 @@ def build(a: argparse.Namespace, work: Path) -> dict:
             for k, rows in logs.items()
         },
     }
+    report["rcsim"] = []
+    for item in a.rcsim:
+        label, run = item.split("=", 1)
+        rec = rcsim_record(work, run)
+        report["rcsim"].append({"label": label, **rec})
+        if label in report["tl_k6"] and not rec["valid"]:
+            # an invalid RC-SIM run (host hygiene, violation) credits no verdict (ADR-0018)
+            report["tl_k6"][label]["run_valid"] = False
+    if a.diag:
+        report["diagnostic"] = diagnostic(_done(work / "runs" / a.diag / "replays.jsonl"))
     if a.take2:
         index2 = json.loads((take2_run / "index.json").read_text())
         rows2 = _done(work / "runs" / a.take2 / "replays.jsonl")
@@ -409,6 +445,14 @@ def main(argv: list[str] | None = None) -> int:
     rp.add_argument("--sim", help="run id of the RC-SIM repeat")
     rp.add_argument("--take2", help="run id of the take-2 replays")
     rp.add_argument("--score-impl", help="product scoring binary for the KPI-10 cross-check")
+    rp.add_argument("--extra", action="append", default=[], help="LABEL=RUN_ID, e.g. sim_invalid")
+    rp.add_argument(
+        "--rcsim",
+        action="append",
+        default=[],
+        help="LABEL=RC-SIM run id (record), LABEL as in --sim/--extra",
+    )
+    rp.add_argument("--diag", help="run id of the sequential injection diagnostic")
     rp.add_argument("--take-run")
     rp.add_argument("--take2-run")
     rp.add_argument("--out", type=Path, required=True)
