@@ -626,6 +626,13 @@ def cpu_record(work: Path, run_id: str) -> dict:
 def cmd_report(a) -> int:
     work = p1.work_dir()
     res = json.loads((work / "runs" / a.eval / "eval.json").read_text())
+    res.pop("per_recording_A", None)
+    res.pop("capture", None)
+    for comparison in res["paired_ds_rec_r_A"].values():
+        for metric in comparison.values():
+            for level in ("per_recording", "per_song"):
+                for name, value in metric.pop(level).items():
+                    metric[f"{level.removeprefix('per_')}_{name}"] = value
     res = {"schema": "usn.dr-ex04-part2/1", "eval_run": a.eval} | res
     res["cpu_runs_rcsim_lc1"] = [cpu_record(work, r) for r in a.cpu]
     manifest = json.loads((work / "runs" / a.eval / "manifest.json").read_text())

@@ -6912,230 +6912,182 @@
   "paired_ds_rec_r_A": {
    "usn-pitch - yin": {
     "rpa": {
-     "per_recording": {
-      "n": 15,
-      "mean": 0.008266165412738577,
-      "ci95": [
-       0.0038007631245650466,
-       0.01322366892797578
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": 0.008266165412738547,
-      "ci95": [
-       0.004643694841240498,
-       0.012392808830282109
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": 0.008266165412738577,
+     "recording_ci95": [
+      0.0038007631245650466,
+      0.01322366892797578
+     ],
+     "song_n": 5,
+     "song_mean": 0.008266165412738547,
+     "song_ci95": [
+      0.004643694841240498,
+      0.012392808830282109
+     ]
     },
     "octave_error": {
-     "per_recording": {
-      "n": 15,
-      "mean": -0.004435481350379663,
-      "ci95": [
-       -0.009367914062940965,
-       -0.0012236525601496573
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": -0.004435481350379663,
-      "ci95": [
-       -0.00842294429100152,
-       -0.001346862965843087
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": -0.004435481350379663,
+     "recording_ci95": [
+      -0.009367914062940965,
+      -0.0012236525601496573
+     ],
+     "song_n": 5,
+     "song_mean": -0.004435481350379663,
+     "song_ci95": [
+      -0.00842294429100152,
+      -0.001346862965843087
+     ]
     }
    },
    "usn-pitch - mpm": {
     "rpa": {
-     "per_recording": {
-      "n": 15,
-      "mean": 0.0006851219795089847,
-      "ci95": [
-       0.00014337086203498975,
-       0.001340662359234764
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": 0.0006851219795089181,
-      "ci95": [
-       0.00026116511995410985,
-       0.0011463554999879388
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": 0.0006851219795089847,
+     "recording_ci95": [
+      0.00014337086203498975,
+      0.001340662359234764
+     ],
+     "song_n": 5,
+     "song_mean": 0.0006851219795089181,
+     "song_ci95": [
+      0.00026116511995410985,
+      0.0011463554999879388
+     ]
     },
     "octave_error": {
-     "per_recording": {
-      "n": 15,
-      "mean": 5.790158422357334e-05,
-      "ci95": [
-       -0.00011014446003927774,
-       0.0002449256485911829
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": 5.79015842235733e-05,
-      "ci95": [
-       -0.00017495921674772573,
-       0.00028740180413212217
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": 5.790158422357334e-05,
+     "recording_ci95": [
+      -0.00011014446003927774,
+      0.0002449256485911829
+     ],
+     "song_n": 5,
+     "song_mean": 5.79015842235733e-05,
+     "song_ci95": [
+      -0.00017495921674772573,
+      0.00028740180413212217
+     ]
     }
    },
    "usn-pitch - acf": {
     "rpa": {
-     "per_recording": {
-      "n": 15,
-      "mean": 0.3565600835722983,
-      "ci95": [
-       0.33721738040025223,
-       0.3747100578090466
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": 0.3565600835722983,
-      "ci95": [
-       0.3251067262201463,
-       0.3816828778432423
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": 0.3565600835722983,
+     "recording_ci95": [
+      0.33721738040025223,
+      0.3747100578090466
+     ],
+     "song_n": 5,
+     "song_mean": 0.3565600835722983,
+     "song_ci95": [
+      0.3251067262201463,
+      0.3816828778432423
+     ]
     },
     "octave_error": {
-     "per_recording": {
-      "n": 15,
-      "mean": -0.19249852775337065,
-      "ci95": [
-       -0.20839407011993816,
-       -0.17743353016722366
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": -0.19249852775337065,
-      "ci95": [
-       -0.21867970202663192,
-       -0.16856536015758328
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": -0.19249852775337065,
+     "recording_ci95": [
+      -0.20839407011993816,
+      -0.17743353016722366
+     ],
+     "song_n": 5,
+     "song_mean": -0.19249852775337065,
+     "song_ci95": [
+      -0.21867970202663192,
+      -0.16856536015758328
+     ]
     }
    },
    "yin - mpm": {
     "rpa": {
-     "per_recording": {
-      "n": 15,
-      "mean": -0.007581043433229591,
-      "ci95": [
-       -0.012378359442432913,
-       -0.0031428778192139554
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": -0.007581043433229628,
-      "ci95": [
-       -0.01132914412593411,
-       -0.0043698574716058095
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": -0.007581043433229591,
+     "recording_ci95": [
+      -0.012378359442432913,
+      -0.0031428778192139554
+     ],
+     "song_n": 5,
+     "song_mean": -0.007581043433229628,
+     "song_ci95": [
+      -0.01132914412593411,
+      -0.0043698574716058095
+     ]
     },
     "octave_error": {
-     "per_recording": {
-      "n": 15,
-      "mean": 0.004493382934603236,
-      "ci95": [
-       0.001225474522928389,
-       0.009496031419885151
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": 0.004493382934603236,
-      "ci95": [
-       0.0012749468662737649,
-       0.008513132878335074
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": 0.004493382934603236,
+     "recording_ci95": [
+      0.001225474522928389,
+      0.009496031419885151
+     ],
+     "song_n": 5,
+     "song_mean": 0.004493382934603236,
+     "song_ci95": [
+      0.0012749468662737649,
+      0.008513132878335074
+     ]
     }
    },
    "yin - acf": {
     "rpa": {
-     "per_recording": {
-      "n": 15,
-      "mean": 0.34829391815955973,
-      "ci95": [
-       0.3256551820133936,
-       0.36916251841334424
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": 0.34829391815955973,
-      "ci95": [
-       0.3127139173898642,
-       0.37665695702880003
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": 0.34829391815955973,
+     "recording_ci95": [
+      0.3256551820133936,
+      0.36916251841334424
+     ],
+     "song_n": 5,
+     "song_mean": 0.34829391815955973,
+     "song_ci95": [
+      0.3127139173898642,
+      0.37665695702880003
+     ]
     },
     "octave_error": {
-     "per_recording": {
-      "n": 15,
-      "mean": -0.18806304640299096,
-      "ci95": [
-       -0.2056028487211901,
-       -0.1703806972407612
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": -0.18806304640299096,
-      "ci95": [
-       -0.21755727226240248,
-       -0.15991798266496812
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": -0.18806304640299096,
+     "recording_ci95": [
+      -0.2056028487211901,
+      -0.1703806972407612
+     ],
+     "song_n": 5,
+     "song_mean": -0.18806304640299096,
+     "song_ci95": [
+      -0.21755727226240248,
+      -0.15991798266496812
+     ]
     }
    },
    "mpm - acf": {
     "rpa": {
-     "per_recording": {
-      "n": 15,
-      "mean": 0.3558749615927893,
-      "ci95": [
-       0.3364842826294558,
-       0.3742295877898537
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": 0.3558749615927893,
-      "ci95": [
-       0.3240430615157983,
-       0.3810630738997299
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": 0.3558749615927893,
+     "recording_ci95": [
+      0.3364842826294558,
+      0.3742295877898537
+     ],
+     "song_n": 5,
+     "song_mean": 0.3558749615927893,
+     "song_ci95": [
+      0.3240430615157983,
+      0.3810630738997299
+     ]
     },
     "octave_error": {
-     "per_recording": {
-      "n": 15,
-      "mean": -0.1925564293375942,
-      "ci95": [
-       -0.2084158636355094,
-       -0.17742636434258405
-      ]
-     },
-     "per_song": {
-      "n": 5,
-      "mean": -0.1925564293375942,
-      "ci95": [
-       -0.21858196016833129,
-       -0.16868137450364812
-      ]
-     }
+     "recording_n": 15,
+     "recording_mean": -0.1925564293375942,
+     "recording_ci95": [
+      -0.2084158636355094,
+      -0.17742636434258405
+     ],
+     "song_n": 5,
+     "song_mean": -0.1925564293375942,
+     "song_ci95": [
+      -0.21858196016833129,
+      -0.16868137450364812
+     ]
     }
    }
   },
@@ -7209,1237 +7161,6 @@
     ],
     "p95_ms": 119.33366666666689,
     "max_ms": 122.66666666666737
-   }
-  },
-  "per_recording_A": {
-   "native-mpm": {
-    "0800ebc96e7b.deviating": {
-     "rpa": 0.9186880404977853,
-     "rpa_folded": 0.9210082261126344,
-     "octave_error": 0.002320185614849188,
-     "voicing_recall": 0.9222737819025522,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.perfect": {
-     "rpa": 0.9151559100797679,
-     "rpa_folded": 0.917422044960116,
-     "octave_error": 0.0022661348803480782,
-     "voicing_recall": 0.9181472081218274,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.poor": {
-     "rpa": 0.8747832119320152,
-     "rpa_folded": 0.885709330558446,
-     "octave_error": 0.010926118626430802,
-     "voicing_recall": 0.8870967741935484,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.deviating": {
-     "rpa": 0.9129442843419788,
-     "rpa_folded": 0.9149855907780979,
-     "octave_error": 0.002041306436119116,
-     "voicing_recall": 0.9157060518731989,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.perfect": {
-     "rpa": 0.9176858449431032,
-     "rpa_folded": 0.9200255237690099,
-     "octave_error": 0.0023396788259066256,
-     "voicing_recall": 0.9216207593321281,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.poor": {
-     "rpa": 0.8724409448818897,
-     "rpa_folded": 0.8765748031496063,
-     "octave_error": 0.004133858267716535,
-     "voicing_recall": 0.8771653543307086,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.deviating": {
-     "rpa": 0.9364533492822966,
-     "rpa_folded": 0.937200956937799,
-     "octave_error": 0.0007476076555023923,
-     "voicing_recall": 0.937200956937799,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.perfect": {
-     "rpa": 0.9260411032990806,
-     "rpa_folded": 0.9265819361817198,
-     "octave_error": 0.0005408328826392645,
-     "voicing_recall": 0.9273931855056787,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.poor": {
-     "rpa": 0.9115252784918595,
-     "rpa_folded": 0.9200942587832048,
-     "octave_error": 0.00856898029134533,
-     "voicing_recall": 0.9215938303341902,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.deviating": {
-     "rpa": 0.9279735942473182,
-     "rpa_folded": 0.9291524224920429,
-     "octave_error": 0.0011788282447247435,
-     "voicing_recall": 0.9308027820346576,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.perfect": {
-     "rpa": 0.9265820083235514,
-     "rpa_folded": 0.9267954327179596,
-     "octave_error": 0.00021342439440828086,
-     "voicing_recall": 0.9276491302955928,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.poor": {
-     "rpa": 0.8815837268434435,
-     "rpa_folded": 0.8957500908100254,
-     "octave_error": 0.014166363966581911,
-     "voicing_recall": 0.8981111514711224,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.deviating": {
-     "rpa": 0.9598262757871878,
-     "rpa_folded": 0.9598262757871878,
-     "octave_error": 0.0,
-     "voicing_recall": 0.9604294848594522,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.perfect": {
-     "rpa": 0.950373013298735,
-     "rpa_folded": 0.9506973726889394,
-     "octave_error": 0.0003243593902043464,
-     "voicing_recall": 0.9509136122824089,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.poor": {
-     "rpa": 0.9380944146636694,
-     "rpa_folded": 0.9472592080235172,
-     "octave_error": 0.00916479335984783,
-     "voicing_recall": 0.9479508905412416,
-     "voicing_false_alarm": null
-    }
-   },
-   "yin": {
-    "0800ebc96e7b.deviating": {
-     "rpa": 0.9124657245306897,
-     "rpa_folded": 0.9246994304998946,
-     "octave_error": 0.01223370596920481,
-     "voicing_recall": 0.9261759122547986,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.perfect": {
-     "rpa": 0.9088107324147934,
-     "rpa_folded": 0.9195068890500363,
-     "octave_error": 0.01069615663524293,
-     "voicing_recall": 0.9200507614213198,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.poor": {
-     "rpa": 0.8570933055844606,
-     "rpa_folded": 0.8674991328477281,
-     "octave_error": 0.01040582726326743,
-     "voicing_recall": 0.8888310787374263,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.deviating": {
-     "rpa": 0.912223823246878,
-     "rpa_folded": 0.9181075888568684,
-     "octave_error": 0.005883765609990394,
-     "voicing_recall": 0.9189481268011528,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.perfect": {
-     "rpa": 0.8930128682335425,
-     "rpa_folded": 0.9273636073593534,
-     "octave_error": 0.03435073912581091,
-     "voicing_recall": 0.9278953525470595,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.poor": {
-     "rpa": 0.852755905511811,
-     "rpa_folded": 0.8557086614173228,
-     "octave_error": 0.002952755905511811,
-     "voicing_recall": 0.8862204724409449,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.deviating": {
-     "rpa": 0.9380980861244019,
-     "rpa_folded": 0.9397428229665071,
-     "octave_error": 0.001644736842105263,
-     "voicing_recall": 0.94063995215311,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.perfect": {
-     "rpa": 0.9282044348296377,
-     "rpa_folded": 0.9303677663601947,
-     "octave_error": 0.002163331530557058,
-     "voicing_recall": 0.9303677663601947,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.poor": {
-     "rpa": 0.8873179091688089,
-     "rpa_folded": 0.8950299914310197,
-     "octave_error": 0.007712082262210797,
-     "voicing_recall": 0.9192373607540703,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.deviating": {
-     "rpa": 0.9266768831781209,
-     "rpa_folded": 0.9318637274549099,
-     "octave_error": 0.005186844276788872,
-     "voicing_recall": 0.9325710244017447,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.perfect": {
-     "rpa": 0.9246611887738768,
-     "rpa_folded": 0.9294632376480632,
-     "octave_error": 0.004802048874186319,
-     "voicing_recall": 0.9295699498452673,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.poor": {
-     "rpa": 0.8628768616055212,
-     "rpa_folded": 0.8763167453686888,
-     "octave_error": 0.013439883763167454,
-     "voicing_recall": 0.9002905920813657,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.deviating": {
-     "rpa": 0.9598262757871878,
-     "rpa_folded": 0.9617565448184341,
-     "octave_error": 0.0019302690312462299,
-     "voicing_recall": 0.9621184702617928,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.perfect": {
-     "rpa": 0.9511298518758785,
-     "rpa_folded": 0.9543734457779219,
-     "octave_error": 0.003243593902043464,
-     "voicing_recall": 0.9551302843550654,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.poor": {
-     "rpa": 0.9310046688569946,
-     "rpa_folded": 0.9398236209579803,
-     "octave_error": 0.008818952100985648,
-     "voicing_recall": 0.9501988587238458,
-     "voicing_false_alarm": null
-    }
-   },
-   "mpm": {
-    "0800ebc96e7b.deviating": {
-     "rpa": 0.9196372073402236,
-     "rpa_folded": 0.9212191520776207,
-     "octave_error": 0.0015819447373971735,
-     "voicing_recall": 0.9225901708500316,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.perfect": {
-     "rpa": 0.9145213923132705,
-     "rpa_folded": 0.9161530094271211,
-     "octave_error": 0.0016316171138506164,
-     "voicing_recall": 0.9164249456127629,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.poor": {
-     "rpa": 0.8737426292056886,
-     "rpa_folded": 0.8846687478321194,
-     "octave_error": 0.010926118626430802,
-     "voicing_recall": 0.8860561914672217,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.deviating": {
-     "rpa": 0.909221902017291,
-     "rpa_folded": 0.9106628242074928,
-     "octave_error": 0.001440922190201729,
-     "voicing_recall": 0.9119836695485111,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.perfect": {
-     "rpa": 0.9173667978304796,
-     "rpa_folded": 0.9198128256939274,
-     "octave_error": 0.0024460278634478357,
-     "voicing_recall": 0.9209826651068808,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.poor": {
-     "rpa": 0.8726377952755906,
-     "rpa_folded": 0.8769685039370079,
-     "octave_error": 0.004330708661417323,
-     "voicing_recall": 0.8779527559055118,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.deviating": {
-     "rpa": 0.9360047846889952,
-     "rpa_folded": 0.9366028708133971,
-     "octave_error": 0.0005980861244019139,
-     "voicing_recall": 0.937200956937799,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.perfect": {
-     "rpa": 0.9253650621957815,
-     "rpa_folded": 0.9256354786371012,
-     "octave_error": 0.00027041644131963225,
-     "voicing_recall": 0.925770686857761,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.poor": {
-     "rpa": 0.9089545844044559,
-     "rpa_folded": 0.9173093401885176,
-     "octave_error": 0.008354755784061696,
-     "voicing_recall": 0.918808911739503,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.deviating": {
-     "rpa": 0.9277378285983732,
-     "rpa_folded": 0.9291524224920429,
-     "octave_error": 0.0014145938936696923,
-     "voicing_recall": 0.9303312507367677,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.perfect": {
-     "rpa": 0.9261551595347348,
-     "rpa_folded": 0.9264752961263473,
-     "octave_error": 0.0003201365916124213,
-     "voicing_recall": 0.9273289937039804,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.poor": {
-     "rpa": 0.8801307664366146,
-     "rpa_folded": 0.8944787504540501,
-     "octave_error": 0.014347984017435525,
-     "voicing_recall": 0.8975662913185616,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.deviating": {
-     "rpa": 0.9595849921582821,
-     "rpa_folded": 0.9598262757871878,
-     "octave_error": 0.00024128362890577873,
-     "voicing_recall": 0.9603088430449994,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.perfect": {
-     "rpa": 0.950373013298735,
-     "rpa_folded": 0.9510217320791436,
-     "octave_error": 0.0006487187804086928,
-     "voicing_recall": 0.951886690453022,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.poor": {
-     "rpa": 0.9384402559225316,
-     "rpa_folded": 0.9479508905412416,
-     "octave_error": 0.009510634618710012,
-     "voicing_recall": 0.9486425730589659,
-     "voicing_false_alarm": null
-    }
-   },
-   "acf": {
-    "0800ebc96e7b.deviating": {
-     "rpa": 0.5707656612529002,
-     "rpa_folded": 0.7521619911411095,
-     "octave_error": 0.18139632988820925,
-     "voicing_recall": 0.9377768403290445,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.perfect": {
-     "rpa": 0.5503081943437274,
-     "rpa_folded": 0.7385786802030457,
-     "octave_error": 0.18827048585931835,
-     "voicing_recall": 0.9300217548948514,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.poor": {
-     "rpa": 0.5551508844953174,
-     "rpa_folded": 0.7556364897676032,
-     "octave_error": 0.20048560527228582,
-     "voicing_recall": 0.9233437391605966,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.deviating": {
-     "rpa": 0.5989433237271854,
-     "rpa_folded": 0.7614073006724303,
-     "octave_error": 0.16246397694524495,
-     "voicing_recall": 0.9244716618635928,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.perfect": {
-     "rpa": 0.5974688929065192,
-     "rpa_folded": 0.7488035733276613,
-     "octave_error": 0.15133468042114218,
-     "voicing_recall": 0.9308731255982133,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.poor": {
-     "rpa": 0.6086614173228346,
-     "rpa_folded": 0.7641732283464567,
-     "octave_error": 0.15551181102362205,
-     "voicing_recall": 0.9137795275590551,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.deviating": {
-     "rpa": 0.5405203349282297,
-     "rpa_folded": 0.753438995215311,
-     "octave_error": 0.21291866028708134,
-     "voicing_recall": 0.9439294258373205,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.perfect": {
-     "rpa": 0.5425905895078421,
-     "rpa_folded": 0.727149810708491,
-     "octave_error": 0.184559221200649,
-     "voicing_recall": 0.9322606814494321,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.poor": {
-     "rpa": 0.5407026563838904,
-     "rpa_folded": 0.7146529562982005,
-     "octave_error": 0.17395029991431019,
-     "voicing_recall": 0.9400171379605827,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.deviating": {
-     "rpa": 0.5409642815041849,
-     "rpa_folded": 0.7458446304373453,
-     "octave_error": 0.20488034893316043,
-     "voicing_recall": 0.9354002121890841,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.perfect": {
-     "rpa": 0.5420979617970334,
-     "rpa_folded": 0.7518941415003735,
-     "octave_error": 0.20979617970334008,
-     "voicing_recall": 0.9326646035641873,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.poor": {
-     "rpa": 0.5423174718488921,
-     "rpa_folded": 0.7346531057028696,
-     "octave_error": 0.19233563385397748,
-     "voicing_recall": 0.9258990192517254,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.deviating": {
-     "rpa": 0.5805284111473037,
-     "rpa_folded": 0.8235010254554228,
-     "octave_error": 0.2429726143081192,
-     "voicing_recall": 0.9645313065508505,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.perfect": {
-     "rpa": 0.5682776516380149,
-     "rpa_folded": 0.8193318196561791,
-     "octave_error": 0.2510541680181641,
-     "voicing_recall": 0.9557790031354741,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.poor": {
-     "rpa": 0.5424520145253329,
-     "rpa_folded": 0.7769323880338924,
-     "octave_error": 0.23448037350855958,
-     "voicing_recall": 0.9583261283071071,
-     "voicing_false_alarm": null
-    }
-   },
-   "pyin": {
-    "0800ebc96e7b.deviating": {
-     "rpa": 0.8683821978485552,
-     "rpa_folded": 0.8683821978485552,
-     "octave_error": 0.0,
-     "voicing_recall": 0.8694368276734866,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.perfect": {
-     "rpa": 0.8509789702683104,
-     "rpa_folded": 0.8515228426395939,
-     "octave_error": 0.0005438723712835388,
-     "voicing_recall": 0.8517947788252357,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.poor": {
-     "rpa": 0.8192854665279223,
-     "rpa_folded": 0.8218869233437391,
-     "octave_error": 0.0026014568158168575,
-     "voicing_recall": 0.8352410683315991,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.deviating": {
-     "rpa": 0.840778097982709,
-     "rpa_folded": 0.840778097982709,
-     "octave_error": 0.0,
-     "voicing_recall": 0.8411383285302594,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.perfect": {
-     "rpa": 0.8422843773263852,
-     "rpa_folded": 0.8422843773263852,
-     "octave_error": 0.0,
-     "voicing_recall": 0.8422843773263852,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.poor": {
-     "rpa": 0.7942913385826772,
-     "rpa_folded": 0.7952755905511811,
-     "octave_error": 0.000984251968503937,
-     "voicing_recall": 0.8108267716535433,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.deviating": {
-     "rpa": 0.8814294258373205,
-     "rpa_folded": 0.8824760765550239,
-     "octave_error": 0.0010466507177033493,
-     "voicing_recall": 0.8824760765550239,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.perfect": {
-     "rpa": 0.8630340724716062,
-     "rpa_folded": 0.8630340724716062,
-     "octave_error": 0.0,
-     "voicing_recall": 0.8631692806922661,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.poor": {
-     "rpa": 0.8496143958868895,
-     "rpa_folded": 0.8541131105398457,
-     "octave_error": 0.004498714652956298,
-     "voicing_recall": 0.8676092544987146,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.deviating": {
-     "rpa": 0.87374749498998,
-     "rpa_folded": 0.87374749498998,
-     "octave_error": 0.0,
-     "voicing_recall": 0.873983260638925,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.perfect": {
-     "rpa": 0.8625546900010671,
-     "rpa_folded": 0.8625546900010671,
-     "octave_error": 0.0,
-     "voicing_recall": 0.8625546900010671,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.poor": {
-     "rpa": 0.8261896113330912,
-     "rpa_folded": 0.8343625136215038,
-     "octave_error": 0.00817290228841264,
-     "voicing_recall": 0.8450780966218671,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.deviating": {
-     "rpa": 0.9256846422970202,
-     "rpa_folded": 0.9256846422970202,
-     "octave_error": 0.0,
-     "voicing_recall": 0.9256846422970202,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.perfect": {
-     "rpa": 0.9084225321656395,
-     "rpa_folded": 0.9084225321656395,
-     "octave_error": 0.0,
-     "voicing_recall": 0.9084225321656395,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.poor": {
-     "rpa": 0.9097354314369704,
-     "rpa_folded": 0.9130209233961611,
-     "octave_error": 0.0032854919591907314,
-     "voicing_recall": 0.9159605740964897,
-     "voicing_false_alarm": null
-    }
-   },
-   "yin-vmax0.3": {
-    "0800ebc96e7b.deviating": {
-     "rpa": 0.9249103564648808,
-     "rpa_folded": 0.9391478591014554,
-     "octave_error": 0.014237502636574563,
-     "voicing_recall": 0.9424172115587429,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.perfect": {
-     "rpa": 0.9193255982596084,
-     "rpa_folded": 0.9326504713560552,
-     "octave_error": 0.0133248730964467,
-     "voicing_recall": 0.9352791878172588,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.poor": {
-     "rpa": 0.8876170655567117,
-     "rpa_folded": 0.8997571973638571,
-     "octave_error": 0.012140131807145335,
-     "voicing_recall": 0.9235171696149844,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.deviating": {
-     "rpa": 0.9245917387127762,
-     "rpa_folded": 0.9327569644572526,
-     "octave_error": 0.008165225744476465,
-     "voicing_recall": 0.9359990393852066,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.perfect": {
-     "rpa": 0.9025842816122515,
-     "rpa_folded": 0.9388493034138041,
-     "octave_error": 0.036265021801552694,
-     "voicing_recall": 0.9429969158779113,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.poor": {
-     "rpa": 0.8818897637795275,
-     "rpa_folded": 0.887007874015748,
-     "octave_error": 0.005118110236220472,
-     "voicing_recall": 0.9204724409448819,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.deviating": {
-     "rpa": 0.9464712918660287,
-     "rpa_folded": 0.9491626794258373,
-     "octave_error": 0.0026913875598086126,
-     "voicing_recall": 0.9514055023923444,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.perfect": {
-     "rpa": 0.9372633856138454,
-     "rpa_folded": 0.9398323418063819,
-     "octave_error": 0.002568956192536506,
-     "voicing_recall": 0.9413196322336398,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.poor": {
-     "rpa": 0.9095972579263067,
-     "rpa_folded": 0.919451585261354,
-     "octave_error": 0.00985432733504713,
-     "voicing_recall": 0.9460154241645244,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.deviating": {
-     "rpa": 0.9332783213485795,
-     "rpa_folded": 0.9384651656253684,
-     "octave_error": 0.005186844276788872,
-     "voicing_recall": 0.9404691736414005,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.perfect": {
-     "rpa": 0.9313840571977376,
-     "rpa_folded": 0.9366129548607406,
-     "octave_error": 0.0052288976630028815,
-     "voicing_recall": 0.9377867890299861,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.poor": {
-     "rpa": 0.8852161278605158,
-     "rpa_folded": 0.8995641118779514,
-     "octave_error": 0.014347984017435525,
-     "voicing_recall": 0.9257173992008718,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.deviating": {
-     "rpa": 0.9644106647363976,
-     "rpa_folded": 0.9667028592110025,
-     "octave_error": 0.002292194474604898,
-     "voicing_recall": 0.9679092773555314,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.perfect": {
-     "rpa": 0.9545896853713915,
-     "rpa_folded": 0.9583738782571088,
-     "octave_error": 0.003784192885717375,
-     "voicing_recall": 0.9614012325656828,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.poor": {
-     "rpa": 0.9425903510288778,
-     "rpa_folded": 0.9515822237592945,
-     "octave_error": 0.008991872730416739,
-     "voicing_recall": 0.9633408265606087,
-     "voicing_false_alarm": null
-    }
-   },
-   "yin-vmax0.5": {
-    "0800ebc96e7b.deviating": {
-     "rpa": 0.9312381354144695,
-     "rpa_folded": 0.9467411938409618,
-     "octave_error": 0.015503058426492302,
-     "voicing_recall": 0.9542290655979752,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.perfect": {
-     "rpa": 0.9271211022480058,
-     "rpa_folded": 0.9416243654822335,
-     "octave_error": 0.014503263234227702,
-     "voicing_recall": 0.9508701957940536,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.poor": {
-     "rpa": 0.9018383628165105,
-     "rpa_folded": 0.9151925078043704,
-     "octave_error": 0.013354144987859869,
-     "voicing_recall": 0.9472771418661117,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.deviating": {
-     "rpa": 0.930835734870317,
-     "rpa_folded": 0.9414024975984631,
-     "octave_error": 0.010566762728146013,
-     "voicing_recall": 0.9534101825168108,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.perfect": {
-     "rpa": 0.908965223864724,
-     "rpa_folded": 0.9468254812293949,
-     "octave_error": 0.03786025736467085,
-     "voicing_recall": 0.957992130171222,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.poor": {
-     "rpa": 0.8950787401574803,
-     "rpa_folded": 0.9029527559055118,
-     "octave_error": 0.007874015748031496,
-     "voicing_recall": 0.9460629921259842,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.deviating": {
-     "rpa": 0.9506578947368421,
-     "rpa_folded": 0.9537978468899522,
-     "octave_error": 0.0031399521531100478,
-     "voicing_recall": 0.961872009569378,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.perfect": {
-     "rpa": 0.9424012979989184,
-     "rpa_folded": 0.9457815035154138,
-     "octave_error": 0.0033802055164954027,
-     "voicing_recall": 0.9525419145484045,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.poor": {
-     "rpa": 0.9173093401885176,
-     "rpa_folded": 0.9280205655526992,
-     "octave_error": 0.010711225364181662,
-     "voicing_recall": 0.9610111396743788,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.deviating": {
-     "rpa": 0.9368148060827537,
-     "rpa_folded": 0.942591064481905,
-     "octave_error": 0.005776258399151244,
-     "voicing_recall": 0.9488388541789461,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.perfect": {
-     "rpa": 0.9360793938747198,
-     "rpa_folded": 0.9419485647209476,
-     "octave_error": 0.005869170846227724,
-     "voicing_recall": 0.947604311172767,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.poor": {
-     "rpa": 0.8939338903014893,
-     "rpa_folded": 0.9091899745731928,
-     "octave_error": 0.015256084271703597,
-     "voicing_recall": 0.9402470032691609,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.deviating": {
-     "rpa": 0.9675473519121728,
-     "rpa_folded": 0.9702014718301363,
-     "octave_error": 0.002654119917963566,
-     "voicing_recall": 0.9744239353359875,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.perfect": {
-     "rpa": 0.9570764406962915,
-     "rpa_folded": 0.9611849929722132,
-     "octave_error": 0.004108552275921721,
-     "voicing_recall": 0.9677803005730349,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.poor": {
-     "rpa": 0.9470862873940861,
-     "rpa_folded": 0.9565969220127961,
-     "octave_error": 0.009510634618710012,
-     "voicing_recall": 0.9709493342555767,
-     "voicing_false_alarm": null
-    }
-   },
-   "mpm-vmin0.6": {
-    "0800ebc96e7b.deviating": {
-     "rpa": 0.9370385994515925,
-     "rpa_folded": 0.9437882303311538,
-     "octave_error": 0.006749630879561274,
-     "voicing_recall": 0.9479012866483865,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.perfect": {
-     "rpa": 0.9310188542422045,
-     "rpa_folded": 0.9377266134880348,
-     "octave_error": 0.006707759245830312,
-     "voicing_recall": 0.9408992023205222,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.poor": {
-     "rpa": 0.9150190773499827,
-     "rpa_folded": 0.9292403746097815,
-     "octave_error": 0.01422129725979882,
-     "voicing_recall": 0.9356573014221298,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.deviating": {
-     "rpa": 0.9290345821325648,
-     "rpa_folded": 0.9352785782901056,
-     "octave_error": 0.006243996157540826,
-     "voicing_recall": 0.9396013448607109,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.perfect": {
-     "rpa": 0.9333191534616612,
-     "rpa_folded": 0.9394873976390513,
-     "octave_error": 0.006168244177390194,
-     "voicing_recall": 0.9457619908539828,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.poor": {
-     "rpa": 0.9135826771653544,
-     "rpa_folded": 0.9251968503937008,
-     "octave_error": 0.011614173228346457,
-     "voicing_recall": 0.9299212598425197,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.deviating": {
-     "rpa": 0.9467703349282297,
-     "rpa_folded": 0.9494617224880383,
-     "octave_error": 0.0026913875598086126,
-     "voicing_recall": 0.9520035885167464,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.perfect": {
-     "rpa": 0.9406435911303407,
-     "rpa_folded": 0.9422660897782585,
-     "octave_error": 0.0016224986479177934,
-     "voicing_recall": 0.9445646295294754,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.poor": {
-     "rpa": 0.9323050556983719,
-     "rpa_folded": 0.9438731790916881,
-     "octave_error": 0.011568123393316195,
-     "voicing_recall": 0.9498714652956298,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.deviating": {
-     "rpa": 0.937639985854061,
-     "rpa_folded": 0.9395261110456207,
-     "octave_error": 0.0018861251915595898,
-     "voicing_recall": 0.9422374160084875,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.perfect": {
-     "rpa": 0.9373599402411695,
-     "rpa_folded": 0.9385337744104151,
-     "octave_error": 0.0011738341692455448,
-     "voicing_recall": 0.9402411695656814,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.poor": {
-     "rpa": 0.9106429349800218,
-     "rpa_folded": 0.9269887395568471,
-     "octave_error": 0.01634580457682528,
-     "voicing_recall": 0.9349800217944061,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.deviating": {
-     "rpa": 0.9664615755820968,
-     "rpa_folded": 0.9675473519121728,
-     "octave_error": 0.0010857763300760044,
-     "voicing_recall": 0.9692363373145132,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.perfect": {
-     "rpa": 0.9577251594767002,
-     "rpa_folded": 0.9595631960211914,
-     "octave_error": 0.0018380365444912964,
-     "voicing_recall": 0.9626986701265001,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.poor": {
-     "rpa": 0.9526197475358811,
-     "rpa_folded": 0.9633408265606087,
-     "octave_error": 0.01072107902472765,
-     "voicing_recall": 0.9659346360020751,
-     "voicing_false_alarm": null
-    }
-   },
-   "mpm-vmin0.4": {
-    "0800ebc96e7b.deviating": {
-     "rpa": 0.9419953596287703,
-     "rpa_folded": 0.9495886943682768,
-     "octave_error": 0.007593334739506433,
-     "voicing_recall": 0.9571820291077832,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.perfect": {
-     "rpa": 0.9360043509789703,
-     "rpa_folded": 0.9439811457577955,
-     "octave_error": 0.007976794778825236,
-     "voicing_recall": 0.9510514865844815,
-     "voicing_false_alarm": null
-    },
-    "0800ebc96e7b.poor": {
-     "rpa": 0.921436004162331,
-     "rpa_folded": 0.9368713146028442,
-     "octave_error": 0.015435310440513354,
-     "voicing_recall": 0.9490114464099896,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.deviating": {
-     "rpa": 0.9339577329490875,
-     "rpa_folded": 0.9421229586935639,
-     "octave_error": 0.008165225744476465,
-     "voicing_recall": 0.9513688760806917,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.perfect": {
-     "rpa": 0.9382112091885568,
-     "rpa_folded": 0.9455492927789003,
-     "octave_error": 0.007338083590343507,
-     "voicing_recall": 0.9568222907582686,
-     "voicing_false_alarm": null
-    },
-    "1d30cb6e0311.poor": {
-     "rpa": 0.9202755905511811,
-     "rpa_folded": 0.9336614173228347,
-     "octave_error": 0.013385826771653543,
-     "voicing_recall": 0.9446850393700787,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.deviating": {
-     "rpa": 0.9518540669856459,
-     "rpa_folded": 0.9552930622009569,
-     "octave_error": 0.003438995215311005,
-     "voicing_recall": 0.9611244019138756,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.perfect": {
-     "rpa": 0.9436181719848566,
-     "rpa_folded": 0.9468631692806923,
-     "octave_error": 0.003244997295835587,
-     "voicing_recall": 0.9520010816657652,
-     "voicing_false_alarm": null
-    },
-    "2408c96face5.poor": {
-     "rpa": 0.9393744644387317,
-     "rpa_folded": 0.9520137103684662,
-     "octave_error": 0.012639245929734361,
-     "voicing_recall": 0.9616538131962297,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.deviating": {
-     "rpa": 0.9404691736414005,
-     "rpa_folded": 0.9430625957797949,
-     "octave_error": 0.002593422138394436,
-     "voicing_recall": 0.9486030885300012,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.perfect": {
-     "rpa": 0.9417351403265394,
-     "rpa_folded": 0.9432291110873973,
-     "octave_error": 0.001493970760857966,
-     "voicing_recall": 0.9471774623839505,
-     "voicing_false_alarm": null
-    },
-    "361afc076bbc.poor": {
-     "rpa": 0.9153650563022158,
-     "rpa_folded": 0.9320741009807483,
-     "octave_error": 0.01670904467853251,
-     "voicing_recall": 0.942063203777697,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.deviating": {
-     "rpa": 0.9687537700567016,
-     "rpa_folded": 0.9703221136445892,
-     "octave_error": 0.0015683435878875618,
-     "voicing_recall": 0.973820726263723,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.perfect": {
-     "rpa": 0.9596713158179263,
-     "rpa_folded": 0.9619418315493566,
-     "octave_error": 0.0022705157314304248,
-     "voicing_recall": 0.968212779759974,
-     "voicing_false_alarm": null
-    },
-    "d5720ad9b7ba.poor": {
-     "rpa": 0.9552135569773474,
-     "rpa_folded": 0.9662804772609372,
-     "octave_error": 0.011066920283589833,
-     "voicing_recall": 0.9709493342555767,
-     "voicing_false_alarm": null
-    }
-   }
-  },
-  "capture": {
-   "syn-clean-harm": {
-    "offset_samples": 49152,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 48128,
-    "frames_compared": 8188,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "syn-clean-pure": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 8188,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "syn-vibrato-80": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 8188,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "syn-low-oct": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 8188,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "syn-high-oct": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 8188,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "syn-noise-20dB": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 8188,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "syn-noise-10dB": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 8188,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "0800ebc96e7b.deviating": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 21449,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "0800ebc96e7b.perfect": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 21449,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "0800ebc96e7b.poor": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 21453,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "1d30cb6e0311.deviating": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 22606,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "1d30cb6e0311.perfect": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 22608,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "1d30cb6e0311.poor": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 22610,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "2408c96face5.deviating": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 21926,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "2408c96face5.perfect": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 21913,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "2408c96face5.poor": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 21923,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "361afc076bbc.deviating": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 22570,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "361afc076bbc.perfect": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 22566,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "361afc076bbc.poor": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 22570,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "d5720ad9b7ba.deviating": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 19440,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "d5720ad9b7ba.perfect": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 19440,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
-   },
-   "d5720ad9b7ba.poor": {
-    "offset_samples": 50176,
-    "gain": 1.0,
-    "max_abs_residual": 0.0,
-    "bad_blocks": 0,
-    "k_samples": 49152,
-    "frames_compared": 19440,
-    "frames_identical_share": 1.0,
-    "capture_xruns": 0,
-    "event_log_errors": 0,
-    "failed_attempts": 0
    }
   },
   "stamps": {
