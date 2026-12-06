@@ -1,0 +1,134 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""usn.scorebase: TL-K6 aggregation, exclusions, take pairs, sigma_take and rho_take."""
+
+import json
+import statistics
+
+import pytest
+
+from usn import scorebase as sb
+
+
+def _row(take, n, total, **kw):
+    return {
+        "take_id": take,
+        "replay": n,
+        "total": total,
+        "max_total": 10000,
+        "rules": {"id": "usn.scoring-rules/0", "version": "0"},
+        **kw,
+    }
+
+
+def _index(n_songs=5, seed0=1):
+    takes = [
+        {
+            "take_id": f"s{s}.{f}",
+            "song_id": f"s{s}" + "0" * 62,
+            "family": f,
+            "seed": seed0 + 10 * s + i,
+            "wav_sha256": "ab" * 32,
+            "duration_s": 1.0,
+        }
+        for s in range(n_songs)
+        for i, f in enumerate(("perfect", "deviating", "poor"))
+    ]
+    return {"takes": takes}
+
+
+def _rows(index, replays=10, spread=0):
+    return [
+        _row(t["take_id"], j + 1, 9000 - 100 * k + (j % 2) * spread)
+        for k, t in enumerate(index["takes"])
+        for j in range(replays)
+    ]
+
+
+def test_tl_k6_counts_and_verdicts():
+    idx = _index()
+    out = sb.tl_k6(_rows(idx, spread=150), idx)["repro"]
+    assert out["recordings"] == 15 and out["songs"] == 5 and out["sufficient"]
+    assert out["max_range_pct"] == pytest.approx(1.5)
+    assert out["F"]["verdict"] == "pass" and out["Q"]["verdict"] == "fail"
+    assert out["Q"]["refined"] == "not_evaluated"
+
+
+def test_tl_k6_excludes_failed_replay_and_discontinuity():
+    idx = _index()
+    rows = _rows(idx)
+    rows.append({"take_id": "s0.perfect", "replay": 11, "failed": "xruns reported: 1"})
+    rows.append({"take_id": "s1.poor", "excluded": "discontinuity"})
+    rows = [r for r in rows if not (r["take_id"] == "s1.poor" and "total" in r)]
+    out = sb.tl_k6(rows, idx)
+    assert out["failed_replay_count"] == 1
+    assert out["excluded_recordings"] == {"s1.poor": "discontinuity"}
+    assert out["repro"]["recordings"] == 14
+
+
+def test_tl_k6_short_run_gives_no_verdict():
+    idx = _index()
+    out = sb.tl_k6(_rows(idx, replays=3), idx)["repro"]
+    assert out["F"]["verdict"] == "insufficient" and not out["sufficient"]
+
+
+def test_spearman_known_answers():
+    assert sb.spearman([(1, 1), (2, 2), (3, 3), (4, 4)]) == pytest.approx(1.0)
+    assert sb.spearman([(1, 4), (2, 3), (3, 2), (4, 1)]) == pytest.approx(-1.0)
+    assert sb.spearman([(1, 1), (1, 2), (1, 3)]) is None  # constant side
+    assert sb.spearman([(1, 1), (2, 2)]) is None  # fewer than 3 pairs
+    # ties take average ranks: x ranks 1,2.5,2.5,4 against y ranks 1,2,3,4
+    assert sb.spearman([(1, 1), (2, 2), (2, 3), (3, 4)]) == pytest.approx(0.9486833, abs=1e-6)
+
+
+def test_take_pairs_and_anchor():
+    i1, i2 = _index(seed0=1), _index(seed0=500)
+    r1 = _rows(i1)
+    # take 2 differs from the median of take 1 by +/- 0.5 % (alternating)
+    r2 = [
+        _row(t["take_id"], 1, 9000 - 100 * k + (50 if k % 2 else -50))
+        for k, t in enumerate(i2["takes"])
+    ]
+    pairs = sb.take_pairs(r1, r2, i1, i2)
+    assert len(pairs) == 15
+    assert pairs[0]["take1"]["seed"] != pairs[0]["take2"]["seed"]
+    assert {p["diff_pct"] for p in pairs} == {0.5, -0.5}
+    a = sb.anchor(pairs)
+    assert a["pairs"] == 15 and a["songs"] == 5
+    assert a["sigma_take_pct"] == pytest.approx(statistics.stdev([p["diff_pct"] for p in pairs]))
+    assert a["rho_take"] > 0.99
+    assert a["bootstrap"] == {"resamples": 2000, "seed": sb.SEED, "unit": "song"}
+    assert json.dumps(a)  # lyric-free, serialisable
+
+
+def test_anchor_with_too_few_pairs_has_no_verdict():
+    assert sb.anchor([])["verdict"] == "insufficient"
+
+
+def test_kpi10_report_is_reference_and_ok():
+    k = sb.kpi10()
+    assert k["ok"] and k["songs"] >= 10 and k["rules"]["version"] == "0"
+    assert k["implementation"].startswith("reference")
+    one = next(iter(k["per_song"].values()))
+    assert one["detune_monotone"] and one["shift_monotone"] and one["silence_ok"]
+
+
+def test_kpi10_through_the_batch_contract():
+    """The `impl` path runs a command with the `batch` contract; the reference CLI is one."""
+    ref = sb.kpi10()
+    via = sb.kpi10(["uv", "run", "--project", str(sb.REPO_ROOT / "tools"), "usn-score"])
+    assert via["implementation"].startswith("product")
+    assert via["per_song"] == ref["per_song"]
+
+
+def test_injection_offset_finds_the_shift():
+    # a take with f0 steps of 1 s; the product hears it 0.34 s after the song start
+    f0 = ([220.0] * 100 + [330.0] * 100 + [0.0] * 50 + [262.0] * 100) * 2
+    frames = []
+    for i in range(0, len(f0) * 2):  # 50 Hz frames on the song clock
+        t = i * 0.02
+        j = round((t - 0.34) * 100)
+        hz = f0[j] if 0 <= j < len(f0) else 0.0
+        frames.append({"t_s": t, "voiced": hz > 0, "f0_hz": hz or None})
+    got = sb.injection_offset_s(frames, f0)
+    assert got["offset_s"] == pytest.approx(0.34, abs=0.011) and got["agree"] > 0.95

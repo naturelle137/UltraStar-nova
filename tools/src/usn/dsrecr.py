@@ -243,12 +243,15 @@ def make_take(model: dict, song_id: str, family: str, seed: int, out: Path) -> d
     }
 
 
-def generate(corpus_dir: Path, work: Path, manifest: Path, seed: int) -> dict:
+def generate(
+    corpus_dir: Path, work: Path, manifest: Path, seed: int, take_seed: int | None = None,
+    run: str = RUN,
+) -> dict:  # fmt: skip
     gate = json.loads(GATE.read_text())
     records, digest = corpus.load_manifest(manifest)
     if digest != gate["manifest_sha256"]:
         raise ValueError("corpus manifest does not match the one gate-c/v1 was frozen on")
-    out = work / RUN
+    out = work / run
     out.mkdir(parents=True, exist_ok=True)
     takes, songs = [], []
     for r in candidates(records, gate["ids"], seed):
@@ -263,14 +266,15 @@ def generate(corpus_dir: Path, work: Path, manifest: Path, seed: int) -> dict:
         if rap_share(model) > MAX_RAP_SHARE:
             continue
         songs.append({"song_id": r["id"], "txt_sha256": r["txt_sha256"]})
-        takes += [make_take(model, r["id"], f, seed, out) for f in FAMILIES]
+        takes += [make_take(model, r["id"], f, take_seed or seed, out) for f in FAMILIES]
         print(f"rendered {r['id'][:12]}", file=sys.stderr)
     if len(songs) < SONGS:
         raise ValueError(f"only {len(songs)} eligible gate songs, need {SONGS}")
     index = {
         "schema": "usn.dsrecr-index/1",
         "version": VERSION,
-        "seed": seed,
+        "seed": take_seed or seed,
+        **({"selection_seed": seed} if take_seed else {}),
         "gate": "gate-c/v1",
         "gate_file_sha256": sha256(GATE),
         "corpus_manifest_sha256": digest,
@@ -433,7 +437,9 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     gen = sub.add_parser("generate")
     gen.add_argument("--manifest", type=Path, help="full corpus manifest (default: in work dir)")
-    gen.add_argument("--seed", type=int, default=SEED)
+    gen.add_argument("--seed", type=int, default=SEED, help="song selection seed")
+    gen.add_argument("--take-seed", type=int, help="take seed (default: --seed); take 2 of VM-09")
+    gen.add_argument("--run", default=RUN, help="output under USN_WORK_DIR")
     sub.add_parser("track").add_argument("--jobs", type=int, default=4)
     sub.add_parser("replay")
     summ = sub.add_parser("summary")
@@ -443,7 +449,9 @@ def main(argv=None) -> int:
         work = resolve("USN_WORK_DIR")
         if args.cmd == "generate":
             manifest = args.manifest or work / "manifests/corpus.jsonl"
-            result = generate(resolve("USN_CORPUS_DIR"), work, manifest, args.seed)
+            result = generate(
+                resolve("USN_CORPUS_DIR"), work, manifest, args.seed, args.take_seed, args.run
+            )
         elif args.cmd == "track":
             result = track(work, args.jobs)
         elif args.cmd == "replay":
