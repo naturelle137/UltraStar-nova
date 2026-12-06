@@ -1,0 +1,936 @@
+{
+ "judged": false,
+ "lowest_mean_wer_admissible": {
+  "de": "fw-tiny",
+  "de_draw": "fw-tiny",
+  "en": "fw-tiny"
+ },
+ "methods": {
+  "fw-base": {
+   "de": {
+    "cer": {
+     "ci95": [
+      0.29753276873752704,
+      0.46529724254639687
+     ],
+     "mean": 0.3727293708449538,
+     "median": 0.3608857662798216,
+     "n": 6,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.867334167709637,
+    "non_vocal": {
+     "passage_quiet_s": 139.6,
+     "passage_s": 166.036631,
+     "passages": 11,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.004325883201153569,
+     "songs_with_passage": 5,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 1,
+     "words": 1387,
+     "words_in_passages": 6,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 2.1681962458031325
+    },
+    "pooled_cer_weighted": 0.3953123112238734,
+    "pooled_wer_weighted": 0.6439299123904881,
+    "songs": 6,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.521203025369692,
+      0.7350076121559463
+     ],
+     "mean": 0.6144406361244895,
+     "median": 0.5891961085509473,
+     "n": 6,
+     "n_undefined": 0
+    }
+   },
+   "de_draw": {
+    "cer": {
+     "ci95": [
+      0.29753276873752704,
+      0.46529724254639687
+     ],
+     "mean": 0.3727293708449538,
+     "median": 0.3608857662798216,
+     "n": 6,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.867334167709637,
+    "non_vocal": {
+     "passage_quiet_s": 139.6,
+     "passage_s": 166.036631,
+     "passages": 11,
+     "quiet_words_per_quiet_minute": 0.0,
+     "share_of_words_in_passages": 0.004325883201153569,
+     "songs_with_passage": 5,
+     "songs_with_quiet_word": 0,
+     "songs_with_word_in_passage": 1,
+     "words": 1387,
+     "words_in_passages": 6,
+     "words_in_passages_quiet": 0,
+     "words_per_passage_minute": 2.1681962458031325
+    },
+    "pooled_cer_weighted": 0.3953123112238734,
+    "pooled_wer_weighted": 0.6439299123904881,
+    "songs": 6,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.521203025369692,
+      0.7350076121559463
+     ],
+     "mean": 0.6144406361244895,
+     "median": 0.5891961085509473,
+     "n": 6,
+     "n_undefined": 0
+    }
+   },
+   "en": {
+    "cer": {
+     "ci95": [
+      0.3302131312246952,
+      0.43919759511417517
+     ],
+     "mean": 0.3838273178049449,
+     "median": 0.39717618170656843,
+     "n": 25,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8740653286107831,
+    "non_vocal": {
+     "passage_quiet_s": 968.6500000000001,
+     "passage_s": 1171.5331615,
+     "passages": 71,
+     "quiet_words_per_quiet_minute": 1.9821400918804521,
+     "share_of_words_in_passages": 0.01784910754462277,
+     "songs_with_passage": 24,
+     "songs_with_quiet_word": 12,
+     "songs_with_word_in_passage": 14,
+     "words": 6667,
+     "words_in_passages": 119,
+     "words_in_passages_quiet": 32,
+     "words_per_passage_minute": 6.094577801671557
+    },
+    "pooled_cer_weighted": 0.39255485470914875,
+    "pooled_wer_weighted": 0.5563426472517382,
+    "songs": 25,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.4790514987400493,
+      0.6051939868624748
+     ],
+     "mean": 0.5418481670369119,
+     "median": 0.5811320754716981,
+     "n": 25,
+     "n_undefined": 0
+    }
+   },
+   "errors": 0,
+   "songs_expected": 97,
+   "songs_recognised": 31
+  },
+  "fw-base-vad": {
+   "errors": 0,
+   "songs_expected": 97,
+   "songs_recognised": 0
+  },
+  "fw-small": {
+   "errors": 0,
+   "songs_expected": 97,
+   "songs_recognised": 0
+  },
+  "fw-small-vad": {
+   "errors": 0,
+   "songs_expected": 97,
+   "songs_recognised": 0
+  },
+  "fw-tiny": {
+   "de": {
+    "cer": {
+     "ci95": [
+      0.4339995465690112,
+      0.5566724617967642
+     ],
+     "mean": 0.49412168017242686,
+     "median": 0.5246078338787776,
+     "n": 50,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8082405503155805,
+    "non_vocal": {
+     "passage_quiet_s": 1427.95,
+     "passage_s": 1784.9359625,
+     "passages": 107,
+     "quiet_words_per_quiet_minute": 7.059070695752652,
+     "share_of_words_in_passages": 0.057608506187903086,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 18,
+     "songs_with_word_in_passage": 22,
+     "words": 11474,
+     "words_in_passages": 661,
+     "words_in_passages_quiet": 168,
+     "words_per_passage_minute": 22.219284519569985
+    },
+    "pooled_cer_weighted": 0.4906779891674152,
+    "pooled_wer_weighted": 0.7345578327778172,
+    "songs": 50,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 3,
+    "wer": {
+     "ci95": [
+      0.6737318551364065,
+      0.7987119739294565
+     ],
+     "mean": 0.7360517435820669,
+     "median": 0.7456223700285054,
+     "n": 50,
+     "n_undefined": 0
+    }
+   },
+   "de_draw": {
+    "cer": {
+     "ci95": [
+      0.35115175654372077,
+      0.5285600829483765
+     ],
+     "mean": 0.4466636298446342,
+     "median": 0.479702300405954,
+     "n": 11,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.7729152308752585,
+    "non_vocal": {
+     "passage_quiet_s": 294.6,
+     "passage_s": 327.1984475,
+     "passages": 20,
+     "quiet_words_per_quiet_minute": 1.2219959266802443,
+     "share_of_words_in_passages": 0.005714285714285714,
+     "songs_with_passage": 9,
+     "songs_with_quiet_word": 2,
+     "songs_with_word_in_passage": 2,
+     "words": 2275,
+     "words_in_passages": 13,
+     "words_in_passages_quiet": 6,
+     "words_per_passage_minute": 2.3838743917023018
+    },
+    "pooled_cer_weighted": 0.46071665560716657,
+    "pooled_wer_weighted": 0.7074431426602343,
+    "songs": 11,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 0,
+    "wer": {
+     "ci95": [
+      0.5925748797428684,
+      0.7748929134390011
+     ],
+     "mean": 0.6926265532996488,
+     "median": 0.7148148148148148,
+     "n": 11,
+     "n_undefined": 0
+    }
+   },
+   "en": {
+    "cer": {
+     "ci95": [
+      0.4465818723686391,
+      0.5590518454998262
+     ],
+     "mean": 0.5014994947619136,
+     "median": 0.525948539031836,
+     "n": 47,
+     "n_undefined": 0
+    },
+    "hyp_to_ref_words": 0.8655593412833618,
+    "non_vocal": {
+     "passage_quiet_s": 1664.0500000000002,
+     "passage_s": 2127.4448825,
+     "passages": 130,
+     "quiet_words_per_quiet_minute": 5.769057420149634,
+     "share_of_words_in_passages": 0.03557960321364158,
+     "songs_with_passage": 45,
+     "songs_with_quiet_word": 10,
+     "songs_with_word_in_passage": 26,
+     "words": 12198,
+     "words_in_passages": 434,
+     "words_in_passages_quiet": 160,
+     "words_per_passage_minute": 12.240035083494108
+    },
+    "pooled_cer_weighted": 0.5126815329778773,
+    "pooled_wer_weighted": 0.689877910278251,
+    "songs": 47,
+    "songs_empty": 0,
+    "songs_wer_ge_1": 1,
+    "wer": {
+     "ci95": [
+      0.6162653716449485,
+      0.7403735793029725
+     ],
+     "mean": 0.6776509337938293,
+     "median": 0.6818181818181818,
+     "n": 47,
+     "n_undefined": 0
+    }
+   },
+   "errors": 0,
+   "songs_expected": 97,
+   "songs_recognised": 97
+  },
+  "vosk-small": {
+   "errors": 0,
+   "songs_expected": 97,
+   "songs_recognised": 0
+  },
+  "wcpp-base": {
+   "errors": 0,
+   "songs_expected": 58,
+   "songs_recognised": 0
+  },
+  "wcpp-small": {
+   "errors": 0,
+   "songs_expected": 58,
+   "songs_recognised": 0
+  },
+  "wcpp-tiny": {
+   "errors": 0,
+   "songs_expected": 58,
+   "songs_recognised": 0
+  }
+ },
+ "paired": {
+  "de": {
+   "fw-base - fw-tiny": {
+    "candidate_better_songs": 5,
+    "ci95": [
+     -0.2049264007597341,
+     -0.06316280873613857
+    ],
+    "mean_difference": -0.13848226008018008,
+    "n": 6
+   },
+   "fw-base-vad - fw-base": {
+    "n": 0
+   },
+   "fw-small - fw-base": {
+    "n": 0
+   },
+   "fw-small-vad - fw-small": {
+    "n": 0
+   },
+   "vosk-small - fw-small": {
+    "n": 0
+   },
+   "wcpp-base - fw-base": {
+    "n": 0
+   },
+   "wcpp-small - fw-small": {
+    "n": 0
+   },
+   "wcpp-tiny - fw-tiny": {
+    "n": 0
+   }
+  },
+  "en": {
+   "fw-base - fw-tiny": {
+    "candidate_better_songs": 24,
+    "ci95": [
+     -0.23143061135824783,
+     -0.10972404297305072
+    ],
+    "mean_difference": -0.162507527353854,
+    "n": 25
+   },
+   "fw-base-vad - fw-base": {
+    "n": 0
+   },
+   "fw-small - fw-base": {
+    "n": 0
+   },
+   "fw-small-vad - fw-small": {
+    "n": 0
+   },
+   "vosk-small - fw-small": {
+    "n": 0
+   },
+   "wcpp-base - fw-base": {
+    "n": 0
+   },
+   "wcpp-small - fw-small": {
+    "n": 0
+   },
+   "wcpp-tiny - fw-tiny": {
+    "n": 0
+   }
+  }
+ },
+ "passage_rule": {
+  "frame_s": 0.05,
+  "gap_s": 7.0,
+  "margin_s": 1.0,
+  "quiet_db": -30.0
+ },
+ "rcsim_attempts": [
+  {
+   "exit_code": 0,
+   "hygiene": {
+    "group_nonscope_pct": 1.36,
+    "host_cpus": 20,
+    "host_nonscope_pct": 2.98,
+    "max_pct": 10.0,
+    "ok": true
+   },
+   "language": "en",
+   "method": "fw-tiny",
+   "pre_busy_pct": 5.332081439019564,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "st3r-rcsim-fw-tiny-en1-1796519305",
+   "scope": {
+    "affinity": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "ballast": 4,
+    "ballast_cpu_s": 23.055,
+    "ballast_share": 0.501,
+    "cpu_usage_s": 39.993851,
+    "drm": [
+     {
+      "device": "0x9bc5",
+      "node": "renderD128",
+      "pci": "0000:00:02.0",
+      "vendor": "0x8086"
+     },
+     {
+      "device": "0x73bf",
+      "node": "renderD129",
+      "pci": "0000:03:00.0",
+      "vendor": "0x1002"
+     }
+    ],
+    "exit_code": 0,
+    "gpu_env": {
+     "DRI_PRIME": "pci-0000_00_02_0",
+     "MESA_VK_DEVICE_SELECT": "8086:9bc5!"
+    },
+    "gpu_env_applied": true,
+    "memory_peak": 504238080,
+    "nr_throttled": 0,
+    "oom_kill": 0,
+    "product_wall_s": 11.474
+   },
+   "song": 1,
+   "valid": true,
+   "violations": 0,
+   "wall_s": 11.565,
+   "worker": {
+    "audio_s": 200.5275625,
+    "wall_s": 10.488347424019594,
+    "words": 274
+   }
+  },
+  {
+   "exit_code": 0,
+   "hygiene": {
+    "group_nonscope_pct": 0.73,
+    "host_cpus": 20,
+    "host_nonscope_pct": 3.58,
+    "max_pct": 10.0,
+    "ok": true
+   },
+   "language": "en",
+   "method": "fw-tiny",
+   "pre_busy_pct": 6.336307891719429,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "st3r-rcsim-fw-tiny-en2-1796520072",
+   "scope": {
+    "affinity": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "ballast": 4,
+    "ballast_cpu_s": 22.145,
+    "ballast_share": 0.501,
+    "cpu_usage_s": 38.269625,
+    "drm": [
+     {
+      "device": "0x9bc5",
+      "node": "renderD128",
+      "pci": "0000:00:02.0",
+      "vendor": "0x8086"
+     },
+     {
+      "device": "0x73bf",
+      "node": "renderD129",
+      "pci": "0000:03:00.0",
+      "vendor": "0x1002"
+     }
+    ],
+    "exit_code": 0,
+    "gpu_env": {
+     "DRI_PRIME": "pci-0000_00_02_0",
+     "MESA_VK_DEVICE_SELECT": "8086:9bc5!"
+    },
+    "gpu_env_applied": true,
+    "memory_peak": 516927488,
+    "nr_throttled": 0,
+    "oom_kill": 0,
+    "product_wall_s": 11.02
+   },
+   "song": 2,
+   "valid": true,
+   "violations": 0,
+   "wall_s": 11.128,
+   "worker": {
+    "audio_s": 233.2444375,
+    "wall_s": 10.034598878002726,
+    "words": 216
+   }
+  },
+  {
+   "exit_code": 0,
+   "hygiene": {
+    "group_nonscope_pct": 0.38,
+    "host_cpus": 20,
+    "host_nonscope_pct": 0.48,
+    "max_pct": 10.0,
+    "ok": true
+   },
+   "language": "en",
+   "method": "fw-tiny",
+   "pre_busy_pct": 0.7344858598980708,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "st3r-rcsim-fw-tiny-en3-1796522092",
+   "scope": {
+    "affinity": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "ballast": 4,
+    "ballast_cpu_s": 12.931,
+    "ballast_share": 0.501,
+    "cpu_usage_s": 21.651441,
+    "drm": [
+     {
+      "device": "0x9bc5",
+      "node": "renderD128",
+      "pci": "0000:00:02.0",
+      "vendor": "0x8086"
+     },
+     {
+      "device": "0x73bf",
+      "node": "renderD129",
+      "pci": "0000:03:00.0",
+      "vendor": "0x1002"
+     }
+    ],
+    "exit_code": 0,
+    "gpu_env": {
+     "DRI_PRIME": "pci-0000_00_02_0",
+     "MESA_VK_DEVICE_SELECT": "8086:9bc5!"
+    },
+    "gpu_env_applied": true,
+    "memory_peak": 576671744,
+    "nr_throttled": 0,
+    "oom_kill": 0,
+    "product_wall_s": 6.428
+   },
+   "song": 3,
+   "valid": true,
+   "violations": 0,
+   "wall_s": 6.56,
+   "worker": {
+    "audio_s": 265.2415625,
+    "wall_s": 5.321169133996591,
+    "words": 148
+   }
+  },
+  {
+   "exit_code": 0,
+   "hygiene": {
+    "group_nonscope_pct": 2.85,
+    "host_cpus": 20,
+    "host_nonscope_pct": 8.26,
+    "max_pct": 10.0,
+    "ok": true
+   },
+   "language": "en",
+   "method": "fw-base",
+   "pre_busy_pct": 4.858661632470563,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "st3r-rcsim-fw-base-en1-1796522356",
+   "scope": {
+    "affinity": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "ballast": 4,
+    "ballast_cpu_s": 28.363,
+    "ballast_share": 0.501,
+    "cpu_usage_s": 51.217946,
+    "drm": [
+     {
+      "device": "0x9bc5",
+      "node": "renderD128",
+      "pci": "0000:00:02.0",
+      "vendor": "0x8086"
+     },
+     {
+      "device": "0x73bf",
+      "node": "renderD129",
+      "pci": "0000:03:00.0",
+      "vendor": "0x1002"
+     }
+    ],
+    "exit_code": 0,
+    "gpu_env": {
+     "DRI_PRIME": "pci-0000_00_02_0",
+     "MESA_VK_DEVICE_SELECT": "8086:9bc5!"
+    },
+    "gpu_env_applied": true,
+    "memory_peak": 522973184,
+    "nr_throttled": 0,
+    "oom_kill": 0,
+    "product_wall_s": 14.128
+   },
+   "song": 1,
+   "valid": true,
+   "violations": 0,
+   "wall_s": 14.246,
+   "worker": {
+    "audio_s": 200.5275625,
+    "wall_s": 13.08066953800153,
+    "words": 261
+   }
+  },
+  {
+   "exit_code": 0,
+   "hygiene": {
+    "group_nonscope_pct": 2.75,
+    "host_cpus": 20,
+    "host_nonscope_pct": 11.03,
+    "max_pct": 10.0,
+    "ok": false
+   },
+   "language": "en",
+   "method": "fw-base",
+   "pre_busy_pct": 4.431829499053874,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "st3r-rcsim-fw-base-en2-1796523793",
+   "scope": {
+    "affinity": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "ballast": 4,
+    "ballast_cpu_s": 49.295,
+    "ballast_share": 0.501,
+    "cpu_usage_s": 89.004809,
+    "drm": [
+     {
+      "device": "0x9bc5",
+      "node": "renderD128",
+      "pci": "0000:00:02.0",
+      "vendor": "0x8086"
+     },
+     {
+      "device": "0x73bf",
+      "node": "renderD129",
+      "pci": "0000:03:00.0",
+      "vendor": "0x1002"
+     }
+    ],
+    "exit_code": 0,
+    "gpu_env": {
+     "DRI_PRIME": "pci-0000_00_02_0",
+     "MESA_VK_DEVICE_SELECT": "8086:9bc5!"
+    },
+    "gpu_env_applied": true,
+    "memory_peak": 661422080,
+    "nr_throttled": 0,
+    "oom_kill": 0,
+    "product_wall_s": 24.565
+   },
+   "song": 2,
+   "valid": false,
+   "violations": 0,
+   "wall_s": 24.749,
+   "worker": {
+    "audio_s": 233.2444375,
+    "wall_s": 23.390206680021947,
+    "words": 222
+   }
+  },
+  {
+   "exit_code": 0,
+   "hygiene": {
+    "group_nonscope_pct": 0.55,
+    "host_cpus": 20,
+    "host_nonscope_pct": 4.27,
+    "max_pct": 10.0,
+    "ok": true
+   },
+   "language": "en",
+   "method": "fw-base",
+   "pre_busy_pct": 2.2370714700755356,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "st3r-rcsim-fw-base-en2-1796525348",
+   "scope": {
+    "affinity": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "ballast": 4,
+    "ballast_cpu_s": 45.602,
+    "ballast_share": 0.501,
+    "cpu_usage_s": 83.074449,
+    "drm": [
+     {
+      "device": "0x9bc5",
+      "node": "renderD128",
+      "pci": "0000:00:02.0",
+      "vendor": "0x8086"
+     },
+     {
+      "device": "0x73bf",
+      "node": "renderD129",
+      "pci": "0000:03:00.0",
+      "vendor": "0x1002"
+     }
+    ],
+    "exit_code": 0,
+    "gpu_env": {
+     "DRI_PRIME": "pci-0000_00_02_0",
+     "MESA_VK_DEVICE_SELECT": "8086:9bc5!"
+    },
+    "gpu_env_applied": true,
+    "memory_peak": 636739584,
+    "nr_throttled": 0,
+    "oom_kill": 0,
+    "product_wall_s": 22.729
+   },
+   "song": 2,
+   "valid": true,
+   "violations": 0,
+   "wall_s": 22.898,
+   "worker": {
+    "audio_s": 233.2444375,
+    "wall_s": 21.567696790996706,
+    "words": 222
+   }
+  },
+  {
+   "exit_code": 0,
+   "hygiene": {
+    "group_nonscope_pct": 22.01,
+    "host_cpus": 20,
+    "host_nonscope_pct": 32.75,
+    "max_pct": 10.0,
+    "ok": false
+   },
+   "language": "en",
+   "method": "fw-base",
+   "pre_busy_pct": 5.153815421494212,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "st3r-rcsim-fw-base-en3-1796526120",
+   "scope": {
+    "affinity": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "ballast": 4,
+    "ballast_cpu_s": 46.67,
+    "ballast_share": 0.498,
+    "cpu_usage_s": 77.375965,
+    "drm": [
+     {
+      "device": "0x9bc5",
+      "node": "renderD128",
+      "pci": "0000:00:02.0",
+      "vendor": "0x8086"
+     },
+     {
+      "device": "0x73bf",
+      "node": "renderD129",
+      "pci": "0000:03:00.0",
+      "vendor": "0x1002"
+     }
+    ],
+    "exit_code": 0,
+    "gpu_env": {
+     "DRI_PRIME": "pci-0000_00_02_0",
+     "MESA_VK_DEVICE_SELECT": "8086:9bc5!"
+    },
+    "gpu_env_applied": true,
+    "memory_peak": 690335744,
+    "nr_throttled": 0,
+    "oom_kill": 0,
+    "product_wall_s": 23.372
+   },
+   "song": 3,
+   "valid": false,
+   "violations": 0,
+   "wall_s": 23.489,
+   "worker": {
+    "audio_s": 265.2415625,
+    "wall_s": 22.116738607001025,
+    "words": 148
+   }
+  },
+  {
+   "exit_code": 0,
+   "hygiene": {
+    "group_nonscope_pct": 0.58,
+    "host_cpus": 20,
+    "host_nonscope_pct": 5.94,
+    "max_pct": 10.0,
+    "ok": true
+   },
+   "language": "en",
+   "method": "fw-small",
+   "pre_busy_pct": 6.647398843930641,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "st3r-rcsim-fw-small-en1-1796526386",
+   "scope": {
+    "affinity": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "ballast": 4,
+    "ballast_cpu_s": 71.891,
+    "ballast_share": 0.501,
+    "cpu_usage_s": 131.721604,
+    "drm": [
+     {
+      "device": "0x9bc5",
+      "node": "renderD128",
+      "pci": "0000:00:02.0",
+      "vendor": "0x8086"
+     },
+     {
+      "device": "0x73bf",
+      "node": "renderD129",
+      "pci": "0000:03:00.0",
+      "vendor": "0x1002"
+     }
+    ],
+    "exit_code": 0,
+    "gpu_env": {
+     "DRI_PRIME": "pci-0000_00_02_0",
+     "MESA_VK_DEVICE_SELECT": "8086:9bc5!"
+    },
+    "gpu_env_applied": true,
+    "memory_peak": 1275060224,
+    "nr_throttled": 0,
+    "oom_kill": 0,
+    "product_wall_s": 35.833
+   },
+   "song": 1,
+   "valid": true,
+   "violations": 0,
+   "wall_s": 35.954,
+   "worker": {
+    "audio_s": 200.5275625,
+    "wall_s": 34.03838303798693,
+    "words": 294
+   }
+  },
+  {
+   "exit_code": 0,
+   "hygiene": {
+    "group_nonscope_pct": 2.69,
+    "host_cpus": 20,
+    "host_nonscope_pct": 11.84,
+    "max_pct": 10.0,
+    "ok": false
+   },
+   "language": "en",
+   "method": "fw-small",
+   "pre_busy_pct": 5.330075787794176,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "st3r-rcsim-fw-small-en2-1796527159",
+   "scope": {
+    "affinity": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "ballast": 4,
+    "ballast_cpu_s": 104.74,
+    "ballast_share": 0.501,
+    "cpu_usage_s": 191.048215,
+    "drm": [
+     {
+      "device": "0x9bc5",
+      "node": "renderD128",
+      "pci": "0000:00:02.0",
+      "vendor": "0x8086"
+     },
+     {
+      "device": "0x73bf",
+      "node": "renderD129",
+      "pci": "0000:03:00.0",
+      "vendor": "0x1002"
+     }
+    ],
+    "exit_code": 0,
+    "gpu_env": {
+     "DRI_PRIME": "pci-0000_00_02_0",
+     "MESA_VK_DEVICE_SELECT": "8086:9bc5!"
+    },
+    "gpu_env_applied": true,
+    "memory_peak": 1511903232,
+    "nr_throttled": 0,
+    "oom_kill": 0,
+    "product_wall_s": 52.26
+   },
+   "song": 2,
+   "valid": false,
+   "violations": 0,
+   "wall_s": 52.393,
+   "worker": {
+    "audio_s": 233.2444375,
+    "wall_s": 50.380071316001704,
+    "words": 221
+   }
+  }
+ ],
+ "seed": 20261205,
+ "songs_selected": {
+  "de/de-ext": 39,
+  "de/draw": 11,
+  "en/de-ext": 0,
+  "en/draw": 47
+ },
+ "stamp": {
+  "kpi": "SP-K5",
+  "kpi_version": 1,
+  "metrics_md": "0.12",
+  "params": {
+   "normalisation": "lower,-punct,-hyphen/~,collapse-ws"
+  }
+ }
+}
