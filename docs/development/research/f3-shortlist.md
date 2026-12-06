@@ -26,7 +26,7 @@ Ranking basis: DR-TC01 gate first (licence), then the criteria of the DR-TE row 
 | 2 | SwiftF0 | eval-only | MIT code and weights, 14 386 parameters, ONNX; training data are research-licensed (CC BY-NC-SA compilation); 176 ms lookahead must be weighed against live latency |
 | 3 | torchcrepe/CREPE or PESTO | eval-only | training data include MIR-1K / MedleyDB (research/NC) |
 
-Stated gap: no neural live-pitch model with admissible training data. DR-EX04 compares the classical set against the eval-only models; a neural model enters the product only after an own-trained or re-licensed variant (ADR-0011 trigger). FCPE and SPICE are unverified; RMVPE has no licence file (excluded).
+Stated gap: no neural live-pitch model with admissible training data. DR-EX04 adds an eval-only model only if no classical method meets TL-K4.S F on DS-REC-R (not triggered: [dr-ex04-part2](../../evidence/reports/dr-ex04-part2.md)); a neural model enters the product only after an own-trained or re-licensed variant (ADR-0011 trigger). FCPE and SPICE are unverified; RMVPE has no licence file (excluded).
 
 ## F3S-02 Offline reference tracker (DR-TE08 f0 part, SP-A2)
 
