@@ -360,13 +360,6 @@ def score_song(rec: dict, rdir: Path) -> list[dict]:
     return rows
 
 
-def interval(values: list) -> dict:
-    ci = stats.bootstrap([[x] for x in values], stats.mean, SEED)
-    return {"n": len(values), "mean": metrics.macro(values),
-            "median": stats.percentile(values, 50)[0],
-            "ci95": [ci["lower"], ci["upper"]]}  # fmt: skip
-
-
 def group(rows: list[dict]) -> dict:
     h = [r["halluc"] for r in rows]
     total = {k: sum(x[k] for x in h) for k in h[0]}
@@ -374,8 +367,8 @@ def group(rows: list[dict]) -> dict:
     minutes = total["passage_s"] / 60
     return {
         "songs": len(rows),
-        "wer": interval([r["wer"] for r in rows]),
-        "cer": interval([r["cer"] for r in rows]),
+        "wer": metrics.macro([r["wer"] for r in rows]),
+        "cer": metrics.macro([r["cer"] for r in rows]),
         "pooled_wer_weighted": sum(r["wer"] * r["ref_words"] for r in rows)
         / sum(r["ref_words"] for r in rows),
         "pooled_cer_weighted": sum(r["cer"] * r["ref_chars"] for r in rows)
