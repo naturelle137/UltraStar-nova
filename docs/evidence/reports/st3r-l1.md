@@ -17,59 +17,75 @@ Aggregates: [st3r-l1.json](st3r-l1.json). Recognised words (lyrics), per-song ro
 
 | Question | Result |
 |---|---|
-| ML-C14 L1 | **Proposed: met** `[PROPOSAL]`. Rule 4: `fw-tiny` (Whisper tiny, faster-whisper int8, CPU) returned a hypothesis for all 97 sample songs (0 failures) and SP-K5 is reported for English and German (§3); the RC-SIM run of the same model is valid (§5). No threshold applies at L1; credit applies with the merge (GOV-V2). |
-| Hypothesis (README) | **Supported** for `fw-tiny` and `fw-base`: both produced text with measurable SP-K5 (§3) and ran in RC-SIM with a peak of 0.5–0.6 GiB against `MemoryMax` 12 GiB (§5). `fw-small` ran in RC-SIM (1.2 GiB) but has no SP-K5. |
-| Accuracy level | Weak on singing, as expected for speech models without singing training: mean WER 0.68 (en) and 0.74 (de) for `fw-tiny`; `fw-base` is better by about 0.14–0.16 WER on the songs both recognised (§3.1). Whether any candidate is good enough is not judged here; the SP-K5 F and Q anchors need the downstream SP-K4 comparison and OQ-13. |
-| Hallucination | Present on non-vocal passages: 3.6 % (en) and 5.8 % (de) of the `fw-tiny` words fall into them, concentrated in few songs (§4). |
-| Completeness | **Partial.** Of the nine pre-registered methods only `fw-tiny` ran on the whole sample; `fw-base` on 31 of 97 songs; `fw-small`, both `-vad` variants, `vosk-small` and the three whisper.cpp variants have no SP-K5 (§2). RC-SIM values exist for `fw-tiny`, `fw-base` and `fw-small` only (§5). |
+| ML-C14 L1 | **Proposed: met** `[PROPOSAL]`. Rule 4: all nine pre-registered methods returned a hypothesis for every song of their sample (0 failures) and SP-K5 is reported for English and German (§3). RC-SIM values: §5. No threshold applies at L1; credit applies with the merge (GOV-V2). |
+| Hypothesis (README) | **Supported**: every candidate produced text with measurable SP-K5 (§3); the RC-SIM peaks of §5 are far below `MemoryMax` 12 GiB. |
+| Rule 3 (lowest mean WER, admissible-conditional ranks 1 and 2) | en: `fw-small` (Whisper small, faster-whisper int8) 0.428 [0.382, 0.474]. de (50 songs): `fw-small-vad` 0.465 [0.403, 0.529], not distinguishable from `fw-small` 0.477 (paired −0.011 [−0.094, 0.045]). de draw (11): `wcpp-small` 0.374 against `fw-small` 0.377 (paired −0.003 [−0.056, 0.052]). Nothing is adopted. |
+| Accuracy level | Weak to moderate on singing, as expected for speech models without singing training. Model size dominates: tiny → base → small lowers mean WER by about 0.12–0.13 per step in English (§3.1). Whether any candidate is good enough is not judged; the SP-K5 F and Q anchors need the SP-K4 comparison and OQ-13. |
+| Hallucination | Present on non-vocal passages for all Whisper methods without the voice-activity filter (2–6 % of the words); the Silero filter removes all "quiet" words (stem 30 dB down) but costs English WER (§4). |
+| Completeness | **Full** for the pre-registered sample (97 songs for the faster-whisper and Vosk methods, the 58-song draw for whisper.cpp). RC-SIM cells: §5. |
 
 ## 2. Method and deviations
 
-- Method, sample, candidates and reading rules: [experiment README](../../../experiments/DR-EX10-st3r/README.md). Sample: 97 single-voice DS-DEV songs on their Spleeter vocal stems (6.2 h of audio): English 47 (WP-M1-47 draw), German 50 (11 of the draw, 39 further with WP-M1-50 stems).
-- **Run cut.** The bulk run is one background command; the job harness stops such a command after 2 h and forbids restarting it. Most of that time was spent waiting for the shared RC-SIM host lock (parallel jobs held it for up to 1 h at a time; the run took it per batch of 16 songs as the README says). It completed `fw-tiny` (97 of 97) and 31 songs of `fw-base` (25 en, 6 de; the first songs of the pre-registered id order inside the draw, so not selected by result). Everything after that point in the order of the README is unmeasured. The remaining scope is a resumable command: `st3r.py run st3r-l1` with the same arguments.
-- **RC-SIM** (README rule 6) ran in two rounds under a busy host (non-scope use above the 10 % hygiene limit and quiet-host waits); invalid runs are listed in §5, cells without a valid run are "not obtained". No candidate other than the three of §5 was run.
+- Method, sample, candidates and reading rules: [experiment README](../../../experiments/DR-EX10-st3r/README.md). Sample: 97 single-voice DS-DEV songs on their Spleeter vocal stems (6.2 h of audio): English 47 (WP-M1-47 draw), German 50 (11 of the draw, 39 further with WP-M1-50 stems). whisper.cpp ran on the draw only (47 en, 11 de).
+- **Run history.** The first background run was cut at the 2 h limit of the job harness (host-lock waits) after `fw-tiny` (97) and 31 songs of `fw-base`; the continuation job resumed the same command (`st3r.py run st3r-l1`, resumable by song) and completed all other methods. The run was restarted several times (session restarts); every restart resumed from the stored per-song results, so no song was scored twice. Rules, order and settings are unchanged.
+- **RC-SIM** (README rule 6): see §5 for valid runs and cells not obtained.
 - Aggregation in `st3r.py report` uses `usn.metrics.macro` (mean, median, bootstrap CI over songs) and `usn.metrics.sp_k5_song` per song; no rule or setting was changed after the first song was scored.
 - Language was given to the recogniser from the manifest; automatic language detection is not measured (README). Duets, other languages and held-out songs are not used.
 
-## 3. SP-K5 per language (DS-DEV, RC-DEV; mean over songs [95 % CI], bootstrap)
+## 3. SP-K5 per language (DS-DEV, RC-DEV; mean WER / CER over songs [95 % CI], bootstrap)
 
-Normalisation of `usn.metrics.normalise_text`. WER above 1 is possible (insertions).
+Normalisation of `usn.metrics.normalise_text`. WER above 1 is possible (insertions). Rank: faster-whisper = 1, whisper.cpp = 2, Vosk = 3 (unverified).
 
-| Language | sample | n | method | WER | CER | median WER / CER |
-|---|---|---|---|---|---|---|
-| en | draw | 47 | `fw-tiny` | 0.678 [0.616, 0.740] | 0.501 [0.447, 0.559] | 0.682 / 0.526 |
-| en | first 25 of draw | 25 | `fw-base` | 0.542 [0.479, 0.605] | 0.384 [0.330, 0.439] | 0.581 / 0.397 |
-| de | draw + extension | 50 | `fw-tiny` | 0.736 [0.674, 0.799] | 0.494 [0.434, 0.557] | 0.746 / 0.525 |
-| de | draw | 11 | `fw-tiny` | 0.693 [0.593, 0.775] | 0.447 [0.351, 0.529] | 0.715 / 0.480 |
-| de | draw (first 6) | 6 | `fw-base` | 0.614 [0.521, 0.735] | 0.373 [0.298, 0.465] | 0.589 / 0.361 |
+| Method | en WER (n = 47) | en CER | de WER (n = 50) | de CER | de draw WER (n = 11) |
+|---|---|---|---|---|---|
+| `fw-tiny` | 0.678 [0.616, 0.740] | 0.501 [0.447, 0.559] | 0.736 [0.674, 0.799] | 0.494 [0.434, 0.557] | 0.693 [0.593, 0.775] |
+| `fw-base` | 0.554 [0.502, 0.604] | 0.396 [0.353, 0.438] | 0.648 [0.569, 0.730] | 0.414 [0.346, 0.488] | 0.554 [0.461, 0.653] |
+| `fw-small` | **0.428** [0.382, 0.474] | **0.313** [0.275, 0.353] | 0.477 [0.386, 0.600] | **0.292** [0.223, 0.385] | 0.377 [0.301, 0.459] |
+| `fw-base-vad` | 0.637 [0.580, 0.691] | 0.525 [0.470, 0.579] | 0.638 [0.569, 0.713] | 0.427 [0.365, 0.493] | 0.552 [0.450, 0.656] |
+| `fw-small-vad` | 0.549 [0.490, 0.607] | 0.463 [0.403, 0.524] | **0.465** [0.403, 0.529] | 0.314 [0.259, 0.367] | 0.395 [0.312, 0.484] |
+| `wcpp-tiny` | 0.756 [0.679, 0.845] | 0.575 [0.506, 0.648] | — | — | 0.804 [0.658, 0.933] |
+| `wcpp-base` | 0.729 [0.631, 0.830] | 0.550 [0.471, 0.631] | — | — | 0.587 [0.467, 0.710] |
+| `wcpp-small` | 0.524 [0.422, 0.657] | 0.363 [0.293, 0.445] | — | — | **0.374** [0.291, 0.490] |
+| `vosk-small` | 0.819 [0.790, 0.846] | 0.612 [0.582, 0.641] | 0.782 [0.735, 0.824] | 0.549 [0.500, 0.596] | 0.788 [0.679, 0.875] |
 
-`fw-base` German has n = 6 (below 10 songs, reported not judged). Rule 3 (lowest mean WER among the admissible methods that recognised every song of the sample) names only `fw-tiny`, because no other method completed. On the songs both recognised the larger `fw-base` is clearly better (§3.1), so the larger Whisper sizes are the ones to complete. Nothing is adopted.
+Median WER (en / de): `fw-small` 0.442 / 0.413, `fw-base` 0.603 / 0.638, `fw-tiny` 0.682 / 0.746, `vosk-small` 0.850 / 0.817. Hypothesis-to-reference word ratio: 0.87–0.92 for the faster-whisper methods without filter, 0.62–0.65 (en) and 0.81–0.83 (de) with filter, 0.64 / 0.68 for Vosk, 1.09 (en) for `wcpp-small` (insertions). Pooled (word-weighted) WER is within 0.03 of the mean WER for every method. No method returned an empty hypothesis for a song.
 
-Distribution of `fw-tiny` song WER: en p10 / p25 / p75 / p90 = 0.40 / 0.52 / 0.84 / 0.89, one song above 1 (1.35); de 0.46 / 0.60 / 0.87 / 0.94, three songs above 1 (maximum 1.41). The recognised text is shorter than the reference: hypothesis-to-reference word ratio 0.87 (en), 0.81 (de). Pooled (word-weighted) WER 0.690 (en), 0.735 (de).
+Rule 3 (§1) names `fw-small` for English and, for German, `fw-small-vad` by a margin inside the interval; the German 50-song figure has a wide interval (0.39–0.60 for `fw-small`) because a few songs are far worse than the rest (Spleeter stem quality and sung-versus-written text differ by song). Sample sizes below 10 are not judged; German is 50 songs (39 of them an extension of the draw), so it is reported and not generalised.
 
 ### 3.1 Paired difference, WER (candidate − reference, same songs; negative = candidate better)
 
-| Pair | en | de |
-|---|---|---|
-| `fw-base` − `fw-tiny` | −0.163 [−0.231, −0.110] (n = 25; better on 24) | −0.138 [−0.205, −0.063] (n = 6; better on 5) |
+| Pair | en (n = 47) | de (n = 50) | de draw (n = 11) |
+|---|---|---|---|
+| `fw-base` − `fw-tiny` | −0.124 [−0.164, −0.093] (44 better) | −0.088 [−0.142, −0.035] (38) | — |
+| `fw-small` − `fw-base` | −0.126 [−0.154, −0.100] (43) | −0.172 [−0.234, −0.105] (48) | — |
+| `-vad` − same size, base | +0.083 [0.042, 0.129] (15) | −0.010 [−0.065, 0.043] (26) | — |
+| `-vad` − same size, small | +0.121 [0.072, 0.173] (13) | −0.011 [−0.094, 0.045] (23) | — |
+| `vosk-small` − `fw-small` | +0.391 [0.356, 0.426] (0) | +0.306 [0.203, 0.377] (1) | — |
+| `wcpp-tiny` − `fw-tiny` | +0.078 [0.023, 0.141] (14) | — | +0.111 [0.024, 0.199] (3) |
+| `wcpp-base` − `fw-base` | +0.175 [0.106, 0.250] (13) | — | +0.032 [−0.043, 0.090] (3) |
+| `wcpp-small` − `fw-small` | +0.097 [0.010, 0.216] (20) | — | −0.003 [−0.056, 0.052] (6) |
 
-Other pairs of the README have no data (§2).
+Reading: the larger Whisper size is clearly better in both languages; the voice-activity filter is neutral in German and worse in English (it drops sung words: word ratio 0.62–0.65); Vosk is clearly worse than every Whisper size; whisper.cpp with the same weights is worse than faster-whisper in English at every size and indistinguishable in German on 11 songs (the two decoders use different default thresholds and fallbacks, so the difference is a pipeline difference, not a weight difference).
 
 ## 4. Hallucination on non-vocal passages (README rule 5)
 
-A passage: at least 7 s without a `.txt` note, shrunk by 1 s next to notes. `fw-tiny`, all songs: en 130 passages in 45 songs (35.5 min), de 107 passages in 45 songs (29.7 min).
+A passage: at least 7 s without a `.txt` note, shrunk by 1 s next to notes. English: 130 passages in 45 songs (35.5 min); German: 107 passages in 45 songs (29.7 min). Cells: words per passage minute / "quiet" words (stem 30 dB down) / songs with a quiet word. Share of all recognised words in passages in brackets.
 
-| Language, method (songs) | words in passages | per passage minute | share of all words | songs with such a word | "quiet" words (stem 30 dB down) | songs with a quiet word |
-|---|---|---|---|---|---|---|
-| en `fw-tiny` (47) | 434 | 12.2 | 3.6 % | 26 of 45 | 160 | 10 |
-| de `fw-tiny` (50) | 661 | 22.2 | 5.8 % | 22 of 45 | 168 | 18 |
-| de `fw-tiny`, draw (11) | 13 | 2.4 | 0.6 % | 2 of 9 | 6 | 2 |
-| en `fw-tiny`, the 25 songs of `fw-base` | 322 | 16.5 | — | 16 of 24 | 142 | — |
-| en `fw-base` (25) | 119 | 6.1 | 1.8 % | 14 of 24 | 32 | 12 |
+| Method | en | de |
+|---|---|---|
+| `fw-tiny` | 12.2 / 160 / 10 (3.6 %) | 22.2 / 168 / 18 (5.8 %) |
+| `fw-base` | 13.4 / 206 / 23 (3.8 %) | 16.8 / 60 / 8 (3.9 %) |
+| `fw-small` | 7.1 / 27 / 15 (2.0 %) | 14.2 / 26 / 6 (3.2 %) |
+| `fw-base-vad` | 2.8 / 0 / 0 (1.1 %) | 13.1 / 0 / 0 (3.4 %) |
+| `fw-small-vad` | 3.5 / 0 / 0 (1.4 %) | 12.9 / 0 / 0 (3.3 %) |
+| `wcpp-tiny` (draw) | 17.1 / 305 / 31 (4.9 %) | 7.2 / 23 / 7 (2.5 %, n = 11) |
+| `wcpp-base` (draw) | 21.9 / 361 / 37 (5.8 %) | 12.7 / 51 / 6 (2.9 %, n = 11) |
+| `wcpp-small` (draw) | 20.6 / 327 / 34 (4.7 %) | 20.2 / 82 / 6 (4.3 %, n = 11) |
+| `vosk-small` | 3.3 / 0 / 0 (1.3 %) | 11.9 / 0 / 0 (3.7 %) |
 
-- Concentrated: one song holds 133 of the 160 quiet English words (a repetition loop on near silence) and one German song 120 of 168; the three largest songs hold 295 of 434 (en) and 482 of 661 (de) of the words in passages.
-- On the same 25 English songs `fw-base` has about a third of the `fw-tiny` rate (6.1 against 16.5 words per passage minute; 32 against 142 quiet words).
-- Upper bound: a `.txt` need not annotate every sung sound (backing vocals, ad libs) and the Spleeter stem leaks accompaniment, so not every word in a passage is invented; the quiet count is text on near silence. Not measured: the effect of the voice-activity filter (`-vad` methods, no data), recognition on the mix.
+- The voice-activity filter and Vosk produce no quiet words; the Whisper methods without the filter do, concentrated in few songs (repetition loops on near silence; for `fw-tiny` one song holds 133 of the 160 quiet English words). whisper.cpp shows more quiet words than faster-whisper at the same size.
+- Larger models do not remove the problem: `fw-small` still has quiet words in 15 of 45 English songs with a passage, but about half the passage rate of `fw-tiny`/`fw-base`.
+- Upper bound: a `.txt` need not annotate every sung sound (backing vocals, ad libs) and the Spleeter stem leaks accompaniment, so not every word in a passage is invented; the quiet count is text on near silence. Not measured: recognition on the mix.
 
 ## 5. Resource profile
 
