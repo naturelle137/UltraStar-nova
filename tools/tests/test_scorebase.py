@@ -155,3 +155,33 @@ def test_build_marks_an_invalid_rcsim_run(tmp_path):
     assert out["tl_k6"]["sim"]["run_valid"] is False and "run_valid" not in out["tl_k6"]["dev"]
     assert out["rcsim"][0]["hygiene"]["host_nonscope_pct"] == 10.4
     assert out["credit"] == "none claimed"
+
+
+def test_paced_injector_places_the_take_at_the_song_clock(tmp_path, monkeypatch):
+    """The take starts `song_ms + lead_ms` into itself: take sample k then sits at song time k."""
+    import stat
+    import time
+
+    import numpy as np
+
+    from usn import audio
+
+    out = tmp_path / "stream.raw"
+    fake = tmp_path / "bin" / "pw-cat"
+    fake.parent.mkdir()
+    fake.write_text(f"#!/bin/sh\nexec cat > {out}\n")
+    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setenv("PATH", f"{fake.parent}:/usr/bin:/bin")
+    take = [((i % 20000) + 1) / 32768 for i in range(48_000)]  # nonzero ramp, 1 s
+    wav = tmp_path / "take.wav"
+    audio.write_wav(wav, [take])
+    inj = sb.PacedInjector(wav, "mic", lead_ms=5.0)
+    time.sleep(0.2)
+    inj.go(40.0)  # 40 ms + 5 ms lead = sample 2160
+    time.sleep(0.3)
+    inj.close()
+    x = np.frombuffer(out.read_bytes(), dtype="<i2")
+    first = int(np.flatnonzero(x)[0])
+    assert x[first] == round(take[2160] * 32767)
+    assert (x[:first] == 0).all()
+    assert x[first : first + 1000].tolist() == [round(v * 32767) for v in take[2160:3160]]
