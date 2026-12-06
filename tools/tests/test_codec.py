@@ -118,3 +118,12 @@ def test_declared_encoding_wins_over_utf8_probe():
     # bytes valid as UTF-8 but declared CP1252: mojibake is the declared reading
     r = p("#ENCODING:CP1252\n" + HEAD + ": 0 1 0 ä\nE\n")
     assert notes(r)[0]["text"] == "Ã¤" and r.model["provenance"]["source"]["encoding"] == "cp1252"
+
+
+def test_back_to_back_notes_stay_free_of_overlap_after_microsecond_rounding():
+    """Start and duration rounded apart read as 1.000000005 us overlap at this tempo, and the
+    product refused the song as model-invalid although the parse was `ok`."""
+    head = "#TITLE:T\n#ARTIST:A\n#AUDIO:a.wav\n#BPM:174.974280293\n#GAP:4133.569101035\n"
+    r = p(head + ": 325 4 0 la\n: 329 4 0 la\nE\n")
+    assert r.status == "ok"
+    assert songmodel.verify_model(r.model) == []

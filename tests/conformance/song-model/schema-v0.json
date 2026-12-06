@@ -135,7 +135,7 @@
   },
   "x-usn-invariants": [
     {"id": "INV-ORDER", "text": "Notes within a voice are ordered by start_s (non-decreasing across lines)."},
-    {"id": "INV-NO-OVERLAP", "text": "Notes within a voice do not overlap (each start_s >= previous start_s + duration_s, tolerance 1e-6 s)."},
+    {"id": "INV-NO-OVERLAP", "text": "Notes within a voice do not overlap (each start_s >= previous start_s + duration_s, tolerance 2e-6 s: the three times are each rounded to 1e-6 s)."},
     {"id": "INV-DURATION", "text": "Every note duration_s > 0."},
     {"id": "INV-NFC", "text": "All text fields are Unicode NFC."},
     {"id": "INV-CLASSIC-GRID", "text": "Classic data (provenance.origin = classic): beat fields set, confidence null, beat grid consistent with timing (start_s = gap_s + start_beat * beat_s within 1e-6 s)."},

@@ -7,6 +7,8 @@ use crate::json::Json;
 use crate::nfc::is_nfc;
 
 const TOLERANCE_S: f64 = 1e-6;
+/// Start, duration and next start are each rounded to 1 us by the parser: up to 1.5 us apparent overlap.
+const OVERLAP_TOLERANCE_S: f64 = 2e-6;
 
 pub struct Note {
     pub start_s: f64,
@@ -268,7 +270,7 @@ fn invariants(m: &Model) -> R<()> {
             if n.start_s < last_start - TOLERANCE_S {
                 return Err("INV-ORDER".into());
             }
-            if n.start_s < last_end - TOLERANCE_S {
+            if n.start_s < last_end - OVERLAP_TOLERANCE_S {
                 return Err("INV-NO-OVERLAP".into());
             }
             last_start = n.start_s;
