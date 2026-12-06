@@ -221,7 +221,7 @@ def cmd_run(a) -> None:
     os.environ["OMP_NUM_THREADS"] = os.environ["OPENBLAS_NUM_THREADS"] = "2"
     for i in range(0, len(todo), a.workers):
         # The pool must end inside the host lock: forked workers inherit the lock descriptor.
-        with rcsim.host_lock(6 * 3600), ProcessPoolExecutor(a.workers) as ex:
+        with rcsim.host_lock(6 * 3600, poll_s=0.05), ProcessPoolExecutor(a.workers) as ex:
             jobs = [(r, rdir, a.venv, cues.get(r["id"])) for r in todo[i : i + a.workers]]
             for out in ex.map(process, jobs):
                 path = rdir / "songs" / f"{out['id']}.json"
