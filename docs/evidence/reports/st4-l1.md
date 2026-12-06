@@ -5,13 +5,13 @@ wp: WP-M2-23 (DR-M05, AC-T2 row 5)
 kpis: KPI-16 (VM-01); no SP-K6, no SP-K7, no other threshold judged
 tool: usn.strandrun, usn.assemble, usn.codec (reference codec), product/tests/spotcheck_export.py
 host: dev PC (i9-10900K), host execution (M1-R2), CPU assembly; spot-check product process in a nested headless gamescope window (see §5)
-stamps: split v2 (manifest sha256 2e906d39…); RC-DEV; RC-SIM and LC n/a; seed 20261205 (draw); pairing rule committed at 7b962e7 before the first corpus run; counted assembly run st4-l1-v2 at 51b7d40, spot-check run st4-spot-full at f908417 (same code); strand inputs st1-l1-dev60 (Spleeter stems), st2-l1-dev (variant voiced, grid lgrid), st3a-l1 (ctc/spleeter)
+stamps: split v2 (manifest sha256 2e906d39…); RC-DEV; RC-SIM and LC n/a; seed 20261205 (draw); pairing rule committed at 7b962e7 before the first corpus run; counted assembly run st4-l1-v3 and spot-check run st4-spot-v3 at 1c703ca; strand inputs st1-l1-dev60 (Spleeter stems), st2-l1-dev (variant voiced, grid lgrid), st3a-l1 (ctc/spleeter)
 data: DS-DEV only (M1-R5); corpus read-only through the owner wrapper
 ---
 
 # ST4 L1: classic .txt from the L1 strand outputs, spot-check play (WP-M2-23)
 
-Stems, lyrics, exports, strand files and per-song rows: `$USN_WORK_DIR/runs/st4-l1-v2/` and `st4-spot-full/`. Nothing of them is committed.
+Stems, lyrics, exports, strand files and per-song rows: `$USN_WORK_DIR/runs/st4-l1-v3/` and `st4-spot-v3/`. Nothing of them is committed.
 
 ## 1. Verdict
 
@@ -60,15 +60,15 @@ Export count per reason code: none (8 exports, 0 reason outcomes). The catalogue
 
 ## 5. Spot-check play
 
-Run st4-spot-full, all 8 exports, whole songs, through the control interface (choose in the song list, play, wait for the normal end).
+Run st4-spot-v3, all 8 exports, whole songs, through the control interface (choose in the song list, play, wait for the normal end).
 
 | Check | Result |
 |---|---|
-| Listed as valid and selectable; stem loaded | 8 of 8; load 0.3–1.5 s |
+| Listed as valid and selectable; stem loaded | 8 of 8; load 0.3–1.1 s |
 | Decoded length equals the stem's `ffprobe` duration | 8 of 8 |
 | Normal song end (`song.end`), no load error, no crash | 8 of 8; process exit 0 |
 | First line presented; notes presented | 8 of 8; 2511 of 2511 exported notes |
-| Audio underruns reported | 0 |
+| Audio underruns counted by the product (diagnostic, shared host, no threshold; TL-K5 not judged) | 22 in 4 songs (2, 3, 7, 10); 0 in the other 4. An earlier run of the same exports (st4-spot-full) counted 0 in all 8 |
 
 The exports have no `#END`, so the product ends a song at its last note; up to 34 s of the stem's outro were not played.
 
@@ -99,8 +99,8 @@ The first spot-check (run st4-spot-smoke) was refused by the product with `model
 
 ```
 # repository root; needs the three strand runs under $USN_WORK_DIR/runs
-with-corpus uv run --project tools --locked python -m usn.strandrun st4-l1-v2
+with-corpus uv run --project tools --locked python -m usn.strandrun st4-l1-v3
 scripts/dev/with-cargo.sh product/build.sh
 uv run --project tools --locked python -I product/tests/spotcheck_export.py \
-  "$USN_WORK_DIR/runs/st4-l1-v2/export" --run-id st4-spot-full --gamescope --seconds 1000
+  "$USN_WORK_DIR/runs/st4-l1-v3/export" --run-id st4-spot-v3 --gamescope --seconds 1000
 ```
