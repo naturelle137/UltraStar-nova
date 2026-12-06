@@ -1,7 +1,7 @@
 ---
 id: dr-ex04-part1
 evidence: ML-E2 (DS-SYN, offline + streaming) + indicative ML-E4 (CPU share; three hygiene-valid RC-SIM LC-1 runs per method, §5)
-wp: WP-M1-43 (DR-EX04 part 1; part 2 = DS-REC-R + pitch-method ADR in M2)
+wp: WP-M1-43 (DR-EX04 part 1; part 2 = DS-REC-R + pitch-method ADR: dr-ex04-part2.md)
 kpis: TL-K4.S (F: RPA ≥ 0.98 synthetic, `[HYPOTHESIS]`), TL-K3.S, KPI-01.FB (detector part), CPU share; metrics.md 0.6, KPI blocks TL-K4 v1, TL-K3 v1 (usn.metrics stamps)
 tool: experiments/DR-EX04-live-pitch (spike, ADR-0022) + usn.metrics tl_k4s/tl_k3s (WP-M1-42), usn-rcsim (WP-M1-23, profile rc-sim/0.1.1-uncalibrated), usn-audio AT-02 (WP-M1-32)
 host: dev PC (i9-10900K, 20 CPUs, kernel 7.3.4; CPU runs yin-202 and v2..v6 kernel 7.3.5), host execution (M1-R2), CPython 3.13.18, numpy 2.3.4, librosa 1.0.1; no corpus (M1-R1 not needed)
@@ -169,18 +169,15 @@ Assessment `[PROPOSAL]`, `v6` runs: every candidate costs below 4 % of one core 
 - **Synthetic input only.** Harmonic tones are not a singing voice (no formants, breathiness, glides, vibrato irregularity, consonants, reverberation); real voices lower RPA for every method. The F value for sung input (RPA ≥ 0.90) needs DS-REC-R (part 2, M2). Results here rank methods, they do not prove the product meets F.
 - **Reference.** Exact synthesiser f0 per 10 ms; note boundaries are hard steps (a voice glides), which inflates boundary errors for all methods equally. RPA interior is a diagnostic, not a KPI.
 - **n = 11 songs, 4–9 s each**, from synthetic DS-FIX melodies (narrow pitch range before transposition: MIDI 56–64); song-level CIs are wide for YIN/MPM differences and pYIN (few songs dominate). No paired comparison between MPM and YIN was run; the ranking between them is not statistically supported except in the cells named in §1.
-- **Parameters fixed a priori** (no tuning iteration was run: the first full run met F in the headline cells, so ADR-0013 "two iterations below noise" did not trigger). Thresholds (YIN 0.15/0.2, MPM 0.93/0.8, ACF 0.5, RMS gate −60 dBFS) and the shared onset rule are `[PROPOSAL]`; part 2 should tune on DS-REC-R dev data only.
+- **Parameters fixed a priori** (no tuning iteration was run: the first full run met F in the headline cells, so ADR-0013 "two iterations below noise" did not trigger). Thresholds (YIN 0.15/0.2, MPM 0.93/0.8, ACF 0.5, RMS gate −60 dBFS) and the shared onset rule are `[PROPOSAL]`.
 - **CPU** (§5): three runs per method on one development PC under an uncalibrated profile; Python/numpy prototype cost, not product cost; pYIN is measured offline and is not comparable as a live path. **AT-02 loopback** offset resolution = PipeWire quantum (1024 samples, 21.3 ms steps).
 - **Not run.** aubio 0.4.9 (GPL-3.0, admissible per ADR-0001): `uv run --with aubio` failed to build against numpy 2.3.4 / CPython 3.13 (C extension `ufuncs.c` compile error); not retried with a system package because host uv only (ADR-0021). Neural f0 (CREPE, torchcrepe, PESTO, SwiftF0): eval-only because of research-only/NC training data (technology-candidates.md TCN-05), not needed because the classical family met F in the headline conditions; FCPE and SPICE unverified; RMVPE excluded (no licence). The WP's stop rule (CPU share prevents LC-1 F → small neural f0) was not triggered.
 - **Register (ADR-0027).** No new register row is required: used items are own code (EUPL-1.2), numpy (BSD-3-Clause) and librosa (ISC) as dev/eval tooling whose output enters evidence (ADR-0027 (e) covers only strong copyleft/NC/unknown), per-call `uv --with` packages outside `uv.lock`; no weights, no corpus audio, no media committed. aubio (GPL-3.0) was not used, so no row. A product adoption of any candidate needs its row at DR-AD02.
 - **Maturity.** No level credited (GOV-V2). This report is ML-E2 tooling evidence on DS-SYN for ML-F2; ML-C2 L1 needs the product's live contour, L2 needs DS-REC-R and the method ADR.
 
-## 7. Hand-off to part 2 (M2, DS-REC-R + ADR)
+## 7. Hand-off to part 2 (DS-REC-R)
 
-1. Re-run `dr_ex04.py eval` with the DS-REC-R reference tracker output as truth; same candidates, same parameters first, then one tuning iteration on dev data.
-2. Add the two near-ties MPM and YIN to a paired per-song comparison (KPI-G07) and, for voicing at boundaries, test a hangover/lookahead hysteresis (voicing recall is the only gap to F).
-3. Measure a native implementation in RC-SIM LC-1 once the stack (DR-AD01) is fixed (workload as in §5, `dr_ex04.py cpu`).
-4. Streaming path through the product's real capture (AT-02 with the product binary) to replace the harness's post-hoc analysis of the loopback capture.
+Part 2: [dr-ex04-part2](dr-ex04-part2.md).
 
 ## 8. Reproduce
 

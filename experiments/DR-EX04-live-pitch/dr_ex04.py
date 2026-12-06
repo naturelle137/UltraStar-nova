@@ -7,6 +7,7 @@
   eval [--run-id ID]       TL-K4.S / TL-K3.S per candidate x mode x condition (usn.metrics)
   at02 [--run-id ID]       streaming path through the AT-02 virtual microphone (host PipeWire)
   cpu --method M           CPU workload for `usn-rcsim run --lc LC-1` (process CPU per audio second)
+  p2-capture|p2-eval|p2-bench|p2-report   part 2: DS-SYN + DS-REC-R v1 through AT-02 (part2.py)
 
 Run with: uv run --project tools --with numpy==2.3.4 [--with librosa==1.0.1] python dr_ex04.py ...
 Songs are the synthetic DS-FIX fixtures (no corpus); everything written stays under USN_WORK_DIR.
@@ -455,6 +456,9 @@ def cmd_selftest(_a) -> int:
             ref = dt.estimate(x[k * dt.HOP : k * dt.HOP + dt.WINDOW][None], m)[0][0]
             if not (fs[k] == ref or (np.isnan(fs[k]) and np.isnan(ref))):
                 bad.append(f"{m}: streaming frame {k} differs from the window estimate")
+    import part2
+
+    bad += part2.selftest()
     ok = not bad
     print(json.dumps({"ok": ok, "failures": bad}))
     return 0 if ok else 1
@@ -626,6 +630,9 @@ def main(argv=None) -> int:
     )
     s.add_argument("--audio-s", type=float, default=60.0)
     s.set_defaults(fn=cmd_cpu)
+    import part2
+
+    part2.register(sub)
     a = p.parse_args(argv)
     try:
         return a.fn(a)
@@ -635,4 +642,5 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    sys.modules["dr_ex04"] = sys.modules[__name__]  # part2 imports this module by name
     sys.exit(main())
