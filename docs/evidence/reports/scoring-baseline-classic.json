@@ -1,0 +1,1236 @@
+{
+ "anchor": {
+  "bootstrap": {
+   "resamples": 2000,
+   "seed": 482,
+   "unit": "song"
+  },
+  "mean_diff_pct": 2.433666666666667,
+  "pairs": 15,
+  "rho_take": 0.925,
+  "rho_take_ci95": [
+   0.851985559566787,
+   1.0
+  ],
+  "sigma_take_ci95": [
+   3.1307677439673935,
+   10.77574698548728
+  ],
+  "sigma_take_pct": 8.33385639310832,
+  "songs": 5
+ },
+ "credit": "none claimed",
+ "diagnostic": {
+  "agree": [
+   0.939,
+   0.939,
+   0.939,
+   0.916,
+   0.939
+  ],
+  "injection_offset_s": [
+   0.03,
+   0.07,
+   0.03,
+   0.05,
+   0.07
+  ],
+  "replays": 5,
+  "totals": [
+   8116,
+   6130,
+   8116,
+   6572,
+   6136
+  ]
+ },
+ "kpi10": {
+  "product": {
+   "implementation": "product (usn-scoring)",
+   "kpi": "KPI-10",
+   "ok": true,
+   "per_song": {
+    "song-0": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      6330,
+      3817,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7432,
+      4865,
+      1307
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-1": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      7753,
+      4904,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      6852,
+      3704,
+      562
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-2": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      6851,
+      3412,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7561,
+      5603,
+      2659
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-3": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      5333,
+      2133,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7794,
+      5589,
+      2244
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-4": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      6889,
+      3419,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7999,
+      5997,
+      1995
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-5": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      8009,
+      4122,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7596,
+      5193,
+      2067
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-6": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      5145,
+      3843,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7582,
+      5327,
+      2265
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-7": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      4715,
+      3201,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7547,
+      5465,
+      2445
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-8": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      5661,
+      3618,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7029,
+      4624,
+      2644
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-9": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      6215,
+      2613,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7382,
+      4764,
+      1430
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    }
+   },
+   "rules": {
+    "id": "usn.scoring-rules/0",
+    "version": "0"
+   },
+   "songs": 10
+  },
+  "reference": {
+   "implementation": "reference (usn.scoring)",
+   "kpi": "KPI-10",
+   "ok": true,
+   "per_song": {
+    "song-0": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      6330,
+      3817,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7432,
+      4865,
+      1307
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-1": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      7753,
+      4904,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      6852,
+      3704,
+      562
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-2": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      6851,
+      3412,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7561,
+      5603,
+      2659
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-3": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      5333,
+      2133,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7794,
+      5589,
+      2244
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-4": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      6889,
+      3419,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7999,
+      5997,
+      1995
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-5": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      8009,
+      4122,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7596,
+      5193,
+      2067
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-6": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      5145,
+      3843,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7582,
+      5327,
+      2265
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-7": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      4715,
+      3201,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7547,
+      5465,
+      2445
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-8": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      5661,
+      3618,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7029,
+      4624,
+      2644
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    },
+    "song-9": {
+     "detune_monotone": true,
+     "detune_totals": [
+      10000,
+      6215,
+      2613,
+      0
+     ],
+     "shift_monotone": true,
+     "shift_totals": [
+      10000,
+      7382,
+      4764,
+      1430
+     ],
+     "silence_ok": true,
+     "silence_total": 0
+    }
+   },
+   "rules": {
+    "id": "usn.scoring-rules/0",
+    "version": "0"
+   },
+   "songs": 10
+  }
+ },
+ "rcsim": [
+  {
+   "hygiene": {
+    "group_nonscope_pct": 8.37,
+    "host_cpus": 20,
+    "host_nonscope_pct": 10.97,
+    "max_pct": 10.0,
+    "ok": false
+   },
+   "label": "sim",
+   "lc": "LC-1",
+   "nr_throttled": 10909,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "quota_percent": 200,
+   "run_id": "wp-m2-28-sim2-rcsim",
+   "scope_cpu_s": 5293.725695,
+   "valid": false,
+   "violations": [],
+   "wall_s": 5205.779
+  },
+  {
+   "hygiene": {
+    "group_nonscope_pct": 7.98,
+    "host_cpus": 20,
+    "host_nonscope_pct": 10.45,
+    "max_pct": 10.0,
+    "ok": false
+   },
+   "label": "sim1",
+   "lc": "LC-1",
+   "nr_throttled": 8107,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "quota_percent": 200,
+   "run_id": "wp-m2-28-sim-rcsim",
+   "scope_cpu_s": 5114.164284,
+   "valid": false,
+   "violations": [],
+   "wall_s": 5066.405
+  }
+ ],
+ "schema": "usn.scorebase/0",
+ "stamps": {
+  "dev": [
+   [
+    "476c1cb51cd1-dirty",
+    "mpm (ADR-0031, usn_pitch::mpm)",
+    "LC-1",
+    "RC-DEV"
+   ]
+  ],
+  "seq": [
+   [
+    "714ebb76bf21-dirty",
+    "mpm (ADR-0031, usn_pitch::mpm)",
+    "LC-1",
+    "RC-DEV"
+   ]
+  ],
+  "sim": [
+   [
+    "714ebb76bf21",
+    "mpm (ADR-0031, usn_pitch::mpm)",
+    "LC-1",
+    "RC-SIM"
+   ],
+   [
+    "714ebb76bf21-dirty",
+    "mpm (ADR-0031, usn_pitch::mpm)",
+    "LC-1",
+    "RC-SIM"
+   ]
+  ],
+  "sim1": [
+   [
+    "476c1cb51cd1-dirty",
+    "mpm (ADR-0031, usn_pitch::mpm)",
+    "LC-1",
+    "RC-SIM"
+   ]
+  ]
+ },
+ "take_pairs": [
+  {
+   "diff_pct": 0.6800000000000068,
+   "family": "perfect",
+   "score1_pct": 75.39,
+   "score2_pct": 74.71,
+   "song": "1d30cb6e0311",
+   "take1": {
+    "id": "1d30cb6e0311.perfect",
+    "seed": 10156244513168010258,
+    "wav_sha256": "0b26f198c5b372c16873a70c8a9eb3679a273d7c0b1f74fee1cb894411966634"
+   },
+   "take2": {
+    "id": "1d30cb6e0311.perfect",
+    "seed": 5384888199839413662,
+    "wav_sha256": "cb8ea41a4226242b15c4d416cc6a34d28d2de508a39bf88313b89f7e74bc403d"
+   }
+  },
+  {
+   "diff_pct": 18.455,
+   "family": "deviating",
+   "score1_pct": 42.315,
+   "score2_pct": 23.86,
+   "song": "1d30cb6e0311",
+   "take1": {
+    "id": "1d30cb6e0311.deviating",
+    "seed": 15129383162640487697,
+    "wav_sha256": "40cae1f5826b850029923e9b6ea348e336df1ff466ac49340c8efb0e42fd7710"
+   },
+   "take2": {
+    "id": "1d30cb6e0311.deviating",
+    "seed": 11778045875862863433,
+    "wav_sha256": "f1cb6965ce8fb07beeeb8cc5e4752663b51f16129d845850298f621991505efa"
+   }
+  },
+  {
+   "diff_pct": 2.42,
+   "family": "poor",
+   "score1_pct": 9.57,
+   "score2_pct": 7.15,
+   "song": "1d30cb6e0311",
+   "take1": {
+    "id": "1d30cb6e0311.poor",
+    "seed": 17713353977885155834,
+    "wav_sha256": "4941cc01854549804796c28cdee69c4927d627bfa40c5ffe752c7d1ba5af9df2"
+   },
+   "take2": {
+    "id": "1d30cb6e0311.poor",
+    "seed": 994211484768277059,
+    "wav_sha256": "8c11f2548a2ffdf260ec662628b783640268098266d6bf7123be8b00d7f06f7c"
+   }
+  },
+  {
+   "diff_pct": 24.460000000000008,
+   "family": "perfect",
+   "score1_pct": 88.37,
+   "score2_pct": 63.91,
+   "song": "d5720ad9b7ba",
+   "take1": {
+    "id": "d5720ad9b7ba.perfect",
+    "seed": 14824268979464075364,
+    "wav_sha256": "4eb33ea690f1d8192bb01d6ceb102a1d52c50ac77abf0ea4db8ae96211badefc"
+   },
+   "take2": {
+    "id": "d5720ad9b7ba.perfect",
+    "seed": 11264615501919133404,
+    "wav_sha256": "2754cee59a98e8ab29c69d772fe11137c70881ea117a1e07d92faa2c30aeac31"
+   }
+  },
+  {
+   "diff_pct": 1.5200000000000031,
+   "family": "deviating",
+   "score1_pct": 63.84,
+   "score2_pct": 62.32,
+   "song": "d5720ad9b7ba",
+   "take1": {
+    "id": "d5720ad9b7ba.deviating",
+    "seed": 12571513022261102423,
+    "wav_sha256": "65ca8aefdc25f7b6d86826307b7d2eb33a8304ae0971f613eaffe936f4c2f741"
+   },
+   "take2": {
+    "id": "d5720ad9b7ba.deviating",
+    "seed": 6692445240165087521,
+    "wav_sha256": "a93afb1b2f800646cbf1a4d64034cc8079244085ff686db80ae476fc5bbc9930"
+   }
+  },
+  {
+   "diff_pct": -0.9199999999999999,
+   "family": "poor",
+   "score1_pct": 12.67,
+   "score2_pct": 13.59,
+   "song": "d5720ad9b7ba",
+   "take1": {
+    "id": "d5720ad9b7ba.poor",
+    "seed": 15809457441656020723,
+    "wav_sha256": "9bb2307d77e217088b2844676daa9d4f0af77ee4858aec1d0f29f0cb2dc69c92"
+   },
+   "take2": {
+    "id": "d5720ad9b7ba.poor",
+    "seed": 5034692978309093170,
+    "wav_sha256": "951a01052a492fea6e35f8f30ce62d73c105ec03da9b10523bc2a213f05b4d5d"
+   }
+  },
+  {
+   "diff_pct": -4.365000000000009,
+   "family": "perfect",
+   "score1_pct": 77.615,
+   "score2_pct": 81.98,
+   "song": "2408c96face5",
+   "take1": {
+    "id": "2408c96face5.perfect",
+    "seed": 17849540348105111040,
+    "wav_sha256": "eb7668b0520142314be7804deefcf70a1bb68d2087c2b91e9b3cc60a1990f629"
+   },
+   "take2": {
+    "id": "2408c96face5.perfect",
+    "seed": 10537658470879858200,
+    "wav_sha256": "49f0ab8cedb504ad39482006ccc9813c0bd50076ecc1c65888068566e5a9d1ef"
+   }
+  },
+  {
+   "diff_pct": -3.6600000000000037,
+   "family": "deviating",
+   "score1_pct": 52.19,
+   "score2_pct": 55.85,
+   "song": "2408c96face5",
+   "take1": {
+    "id": "2408c96face5.deviating",
+    "seed": 11872909583687889013,
+    "wav_sha256": "6509903b9b933305d638a1e85bbac6d34f7479b8668d3ca7f9c8bb4daa7dc2a4"
+   },
+   "take2": {
+    "id": "2408c96face5.deviating",
+    "seed": 12532514587489579984,
+    "wav_sha256": "8d556c358bff61874ceb0eb62aa8be04ff6819423a22873a193cdca75021709b"
+   }
+  },
+  {
+   "diff_pct": 1.33,
+   "family": "poor",
+   "score1_pct": 13.69,
+   "score2_pct": 12.36,
+   "song": "2408c96face5",
+   "take1": {
+    "id": "2408c96face5.poor",
+    "seed": 1848273596369755537,
+    "wav_sha256": "7b1a4cf393e7834dcaddad306ed35d6744a7a65041be054ffb370759793e3a16"
+   },
+   "take2": {
+    "id": "2408c96face5.poor",
+    "seed": 9992085802031345675,
+    "wav_sha256": "1b3c435e10049055e7160b998adec5a47c01c8aa25a85b5ebf04fb19c79feebb"
+   }
+  },
+  {
+   "diff_pct": -1.8799999999999955,
+   "family": "perfect",
+   "score1_pct": 79.42,
+   "score2_pct": 81.3,
+   "song": "0800ebc96e7b",
+   "take1": {
+    "id": "0800ebc96e7b.perfect",
+    "seed": 12631497303298584368,
+    "wav_sha256": "78784838abaf309d2d150b7a86be05db6756f6cf6a346e18db79258d85c626d3"
+   },
+   "take2": {
+    "id": "0800ebc96e7b.perfect",
+    "seed": 18318127628846911906,
+    "wav_sha256": "654223f33038d21c03d20ab6cb3af3d8269e4065b4e9f8b9dfbba8359ceb3b14"
+   }
+  },
+  {
+   "diff_pct": -5.170000000000002,
+   "family": "deviating",
+   "score1_pct": 47.4,
+   "score2_pct": 52.57,
+   "song": "0800ebc96e7b",
+   "take1": {
+    "id": "0800ebc96e7b.deviating",
+    "seed": 118448095226575012,
+    "wav_sha256": "a86b4d21ec9dbf2e2d07dd456b68b4143604c89a4ab685845c65c93c8a1654d2"
+   },
+   "take2": {
+    "id": "0800ebc96e7b.deviating",
+    "seed": 13601364423079787797,
+    "wav_sha256": "86f31ae291f147823dd278b7662371940e5a9e97b97d2e521fd2e4a4d4c3ec57"
+   }
+  },
+  {
+   "diff_pct": -0.9299999999999997,
+   "family": "poor",
+   "score1_pct": 10.63,
+   "score2_pct": 11.56,
+   "song": "0800ebc96e7b",
+   "take1": {
+    "id": "0800ebc96e7b.poor",
+    "seed": 486571933196178489,
+    "wav_sha256": "9b7f809376bd00a6d967bc005d616d7a39163fc8dae9b0767375546ee0bbba7f"
+   },
+   "take2": {
+    "id": "0800ebc96e7b.poor",
+    "seed": 17437072742012182517,
+    "wav_sha256": "89cd65fd3a866982d8a05274ca4c707575878f6c6d7fb6ad36505c3b60135672"
+   }
+  },
+  {
+   "diff_pct": -0.10000000000000853,
+   "family": "perfect",
+   "score1_pct": 81.16,
+   "score2_pct": 81.26,
+   "song": "361afc076bbc",
+   "take1": {
+    "id": "361afc076bbc.perfect",
+    "seed": 9677769019963212118,
+    "wav_sha256": "1e4a37f5ead8fac083e72a15461b3e793edb6b0bed99b1a8b2816c614e6b6132"
+   },
+   "take2": {
+    "id": "361afc076bbc.perfect",
+    "seed": 9103988823532504398,
+    "wav_sha256": "c008bbd4d22f8930d8c80b075f51f74ea88831363462950eb7993df67854c325"
+   }
+  },
+  {
+   "diff_pct": 6.6100000000000065,
+   "family": "deviating",
+   "score1_pct": 54.02,
+   "score2_pct": 47.41,
+   "song": "361afc076bbc",
+   "take1": {
+    "id": "361afc076bbc.deviating",
+    "seed": 7324138271768704345,
+    "wav_sha256": "5a41ac797b8605e5a9fc78e69eeb969cd093e6c012d803ec6920b3f1da616b1e"
+   },
+   "take2": {
+    "id": "361afc076bbc.deviating",
+    "seed": 10314747175099293986,
+    "wav_sha256": "6cac797eaa03c913ffdfb697f5fba287a5fe04138a10eda35fe8e9f2d714fa25"
+   }
+  },
+  {
+   "diff_pct": -1.9450000000000003,
+   "family": "poor",
+   "score1_pct": 12.205,
+   "score2_pct": 14.15,
+   "song": "361afc076bbc",
+   "take1": {
+    "id": "361afc076bbc.poor",
+    "seed": 1449660064072171046,
+    "wav_sha256": "62087e1260269c59715650bb3778edb466062c4b6ff570a39408e2355b968a01"
+   },
+   "take2": {
+    "id": "361afc076bbc.poor",
+    "seed": 2987696437821949395,
+    "wav_sha256": "6a494ed452a879bb53166b2545c213009b2c90f3587ea9768978105bbeb2d948"
+   }
+  }
+ ],
+ "tl_k6": {
+  "dev": {
+   "excluded_recordings": {},
+   "failed_replay_count": 0,
+   "failed_replays": [],
+   "repro": {
+    "F": {
+     "limit_pct": 2,
+     "verdict": "fail"
+    },
+    "Q": {
+     "limit_pct": 1,
+     "refined": "not_evaluated",
+     "sigma_take_pct": null,
+     "verdict": "fail"
+    },
+    "identical": false,
+    "insufficient_reasons": [],
+    "kpi": "TL-K6",
+    "marking": "TL-K6.D (headline only without TL-K6.L)",
+    "max_range_pct": 47.16,
+    "median_sd_pct": 6.095948107828128,
+    "per_recording": [
+     {
+      "id": "0800ebc96e7b.deviating",
+      "range_pct": 24.14,
+      "replays": 10,
+      "sd_pct": 7.804124906455275,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "0800ebc96e7b.perfect",
+      "range_pct": 43.88,
+      "replays": 10,
+      "sd_pct": 17.596281172768045,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "0800ebc96e7b.poor",
+      "range_pct": 1.36,
+      "replays": 10,
+      "sd_pct": 0.4129891039724898,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "1d30cb6e0311.deviating",
+      "range_pct": 23.17,
+      "replays": 10,
+      "sd_pct": 8.288358703627637,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "1d30cb6e0311.perfect",
+      "range_pct": 16.2,
+      "replays": 10,
+      "sd_pct": 7.82190833492697,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "1d30cb6e0311.poor",
+      "range_pct": 3.31,
+      "replays": 10,
+      "sd_pct": 1.050016401988295,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "2408c96face5.deviating",
+      "range_pct": 19.55,
+      "replays": 10,
+      "sd_pct": 6.095948107828128,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "2408c96face5.perfect",
+      "range_pct": 35.98,
+      "replays": 10,
+      "sd_pct": 13.914602282015345,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "2408c96face5.poor",
+      "range_pct": 1.01,
+      "replays": 10,
+      "sd_pct": 0.31836387288063256,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "361afc076bbc.deviating",
+      "range_pct": 18.34,
+      "replays": 10,
+      "sd_pct": 6.675873725588285,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "361afc076bbc.perfect",
+      "range_pct": 47.16,
+      "replays": 10,
+      "sd_pct": 19.173123231347688,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "361afc076bbc.poor",
+      "range_pct": 0.72,
+      "replays": 10,
+      "sd_pct": 0.28401877872187725,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "d5720ad9b7ba.deviating",
+      "range_pct": 19.36,
+      "replays": 10,
+      "sd_pct": 6.044126625631421,
+      "song": "d5720ad9b7ba"
+     },
+     {
+      "id": "d5720ad9b7ba.perfect",
+      "range_pct": 6.34,
+      "replays": 10,
+      "sd_pct": 2.671099648708998,
+      "song": "d5720ad9b7ba"
+     },
+     {
+      "id": "d5720ad9b7ba.poor",
+      "range_pct": 2.32,
+      "replays": 10,
+      "sd_pct": 0.7983204591863818,
+      "song": "d5720ad9b7ba"
+     }
+    ],
+    "recordings": 15,
+    "rules": {
+     "id": "usn.scoring-rules/0",
+     "version": "0"
+    },
+    "songs": 5,
+    "sub": "TL-K6.D",
+    "sufficient": true
+   }
+  },
+  "seq": {
+   "excluded_recordings": {},
+   "failed_replay_count": 0,
+   "failed_replays": [],
+   "repro": {
+    "F": {
+     "limit_pct": 2,
+     "verdict": "insufficient"
+    },
+    "Q": {
+     "limit_pct": 1,
+     "refined": "not_evaluated",
+     "sigma_take_pct": null,
+     "verdict": "insufficient"
+    },
+    "identical": false,
+    "insufficient_reasons": [
+     "recordings 1 < 10",
+     "songs 1 < 5",
+     "replays < 10 for ['361afc076bbc.perfect']"
+    ],
+    "kpi": "TL-K6",
+    "marking": "TL-K6.D (headline only without TL-K6.L)",
+    "max_range_pct": 23.25,
+    "median_sd_pct": 9.355421957346445,
+    "per_recording": [
+     {
+      "id": "361afc076bbc.perfect",
+      "range_pct": 23.25,
+      "replays": 5,
+      "sd_pct": 9.355421957346445,
+      "song": "361afc076bbc"
+     }
+    ],
+    "recordings": 1,
+    "rules": {
+     "id": "usn.scoring-rules/0",
+     "version": "0"
+    },
+    "songs": 1,
+    "sub": "TL-K6.D",
+    "sufficient": false
+   }
+  },
+  "sim": {
+   "excluded_recordings": {},
+   "failed_replay_count": 9,
+   "failed_replays": [
+    {
+     "reason": "xruns reported: 1",
+     "replay": 1,
+     "take_id": "1d30cb6e0311.perfect"
+    },
+    {
+     "reason": "xruns reported: 2",
+     "replay": 2,
+     "take_id": "0800ebc96e7b.perfect"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 2,
+     "take_id": "361afc076bbc.perfect"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 2,
+     "take_id": "1d30cb6e0311.perfect"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 3,
+     "take_id": "d5720ad9b7ba.perfect"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 4,
+     "take_id": "2408c96face5.perfect"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 2,
+     "take_id": "361afc076bbc.deviating"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 9,
+     "take_id": "2408c96face5.deviating"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 9,
+     "take_id": "1d30cb6e0311.deviating"
+    }
+   ],
+   "repro": {
+    "F": {
+     "limit_pct": 2,
+     "verdict": "fail"
+    },
+    "Q": {
+     "limit_pct": 1,
+     "refined": "not_evaluated",
+     "sigma_take_pct": null,
+     "verdict": "fail"
+    },
+    "identical": false,
+    "insufficient_reasons": [],
+    "kpi": "TL-K6",
+    "marking": "TL-K6.D (headline only without TL-K6.L)",
+    "max_range_pct": 38.56,
+    "median_sd_pct": 5.131030515566499,
+    "per_recording": [
+     {
+      "id": "0800ebc96e7b.deviating",
+      "range_pct": 14.84,
+      "replays": 10,
+      "sd_pct": 5.070557716420902,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "0800ebc96e7b.perfect",
+      "range_pct": 32.7,
+      "replays": 10,
+      "sd_pct": 10.76088472199196,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "1d30cb6e0311.deviating",
+      "range_pct": 7.96,
+      "replays": 10,
+      "sd_pct": 2.6490300111550265,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "1d30cb6e0311.perfect",
+      "range_pct": 21.91,
+      "replays": 10,
+      "sd_pct": 7.376541571465286,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "2408c96face5.deviating",
+      "range_pct": 13.51,
+      "replays": 10,
+      "sd_pct": 4.096412522629472,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "2408c96face5.perfect",
+      "range_pct": 20.16,
+      "replays": 10,
+      "sd_pct": 7.644528980475732,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "361afc076bbc.deviating",
+      "range_pct": 12.43,
+      "replays": 10,
+      "sd_pct": 4.801913507481506,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "361afc076bbc.perfect",
+      "range_pct": 38.56,
+      "replays": 10,
+      "sd_pct": 11.277083941437263,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "d5720ad9b7ba.deviating",
+      "range_pct": 11.53,
+      "replays": 10,
+      "sd_pct": 3.9519587267300476,
+      "song": "d5720ad9b7ba"
+     },
+     {
+      "id": "d5720ad9b7ba.perfect",
+      "range_pct": 17.85,
+      "replays": 10,
+      "sd_pct": 5.191503314712095,
+      "song": "d5720ad9b7ba"
+     }
+    ],
+    "recordings": 10,
+    "rules": {
+     "id": "usn.scoring-rules/0",
+     "version": "0"
+    },
+    "songs": 5,
+    "sub": "TL-K6.D",
+    "sufficient": true
+   },
+   "run_valid": false
+  },
+  "sim1": {
+   "excluded_recordings": {},
+   "failed_replay_count": 5,
+   "failed_replays": [
+    {
+     "reason": "xruns reported: 1",
+     "replay": 2,
+     "take_id": "361afc076bbc.perfect"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 2,
+     "take_id": "1d30cb6e0311.perfect"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 9,
+     "take_id": "1d30cb6e0311.deviating"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 10,
+     "take_id": "0800ebc96e7b.deviating"
+    },
+    {
+     "reason": "xruns reported: 1",
+     "replay": 11,
+     "take_id": "0800ebc96e7b.deviating"
+    }
+   ],
+   "repro": {
+    "F": {
+     "limit_pct": 2,
+     "verdict": "fail"
+    },
+    "Q": {
+     "limit_pct": 1,
+     "refined": "not_evaluated",
+     "sigma_take_pct": null,
+     "verdict": "fail"
+    },
+    "identical": false,
+    "insufficient_reasons": [],
+    "kpi": "TL-K6",
+    "marking": "TL-K6.D (headline only without TL-K6.L)",
+    "max_range_pct": 44.58,
+    "median_sd_pct": 3.9723703532789028,
+    "per_recording": [
+     {
+      "id": "0800ebc96e7b.deviating",
+      "range_pct": 16.75,
+      "replays": 10,
+      "sd_pct": 5.411553586745882,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "0800ebc96e7b.perfect",
+      "range_pct": 8.74,
+      "replays": 10,
+      "sd_pct": 2.9641682363410706,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "1d30cb6e0311.deviating",
+      "range_pct": 12.94,
+      "replays": 10,
+      "sd_pct": 3.8821551860904386,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "1d30cb6e0311.perfect",
+      "range_pct": 44.58,
+      "replays": 10,
+      "sd_pct": 16.04407086745755,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "2408c96face5.deviating",
+      "range_pct": 13.08,
+      "replays": 10,
+      "sd_pct": 4.062585520467367,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "2408c96face5.perfect",
+      "range_pct": 7.28,
+      "replays": 10,
+      "sd_pct": 1.8818655046994666,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "361afc076bbc.deviating",
+      "range_pct": 17.73,
+      "replays": 10,
+      "sd_pct": 7.099909545589687,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "361afc076bbc.perfect",
+      "range_pct": 18.71,
+      "replays": 10,
+      "sd_pct": 5.201337434844149,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "d5720ad9b7ba.deviating",
+      "range_pct": 6.11,
+      "replays": 10,
+      "sd_pct": 2.3997546170853017,
+      "song": "d5720ad9b7ba"
+     },
+     {
+      "id": "d5720ad9b7ba.perfect",
+      "range_pct": 10.23,
+      "replays": 10,
+      "sd_pct": 3.228709580553128,
+      "song": "d5720ad9b7ba"
+     }
+    ],
+    "recordings": 10,
+    "rules": {
+     "id": "usn.scoring-rules/0",
+     "version": "0"
+    },
+    "songs": 5,
+    "sub": "TL-K6.D",
+    "sufficient": true
+   },
+   "run_valid": false
+  }
+ },
+ "wp": "WP-M2-28"
+}
