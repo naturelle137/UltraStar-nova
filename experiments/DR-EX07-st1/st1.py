@@ -6,6 +6,8 @@ Run with the tools environment through the corpus wrapper, from the repository r
   st1.py run RUN [--n 60]      stratified DS-DEV sample: separate with all methods, score SP-K1 (a)
   st1.py rcsim PREFIX          indicative SP-K8/SP-K9: RC-SIM LC-0, 3 songs x all methods
   st1.py report RUN PREFIX     aggregate to JSON on stdout (lyric-free, no song ids)
+  st1.py recompute RUN         SP-K1 version 3 (VLI, dL, VLI-L) from the stored stems: aggregate
+                               JSON on stdout, plus the deviation of VLI from the stored rows
 Method environments: --venvs DIR with DIR/{spleeter,htdemucs,umxhq}/bin/python (requirements-*.txt).
 Per-song outputs (FLAC stems, per-song rows) only under USN_WORK_DIR/runs/.
 """
@@ -92,26 +94,68 @@ def mono(path: Path) -> np.ndarray:
     return np.frombuffer(raw, dtype="<i2").reshape(-1, 2).mean(axis=1) / 32768.0
 
 
-def off_note_level_db(notes: list[dict], mix: np.ndarray, acc: np.ndarray) -> float | None:
-    """Diagnostic (not SP-K1): energy of acc relative to mix outside all notes (+- GUARD_S)."""
-    off = np.ones(len(mix), bool)
-    for n in notes:
-        a, b = max(0, int((n["onset_s"] - GUARD_S) * 44100)), int((n["offset_s"] + GUARD_S) * 44100)
+def level_change_db(notes: list[dict], mix: np.ndarray, acc: np.ndarray) -> float | None:
+    """Vectorised usn.metrics.sp_k1_level_change_db (SP-K1 version 3, dL in dB)."""
+    n = min(len(mix), len(acc))
+    off = np.ones(n, bool)
+    for r in notes:
+        a = max(0, round((r["onset_s"] - metrics.LEVEL_GUARD_S) * 44100))
+        b = min(n, round((r["offset_s"] + metrics.LEVEL_GUARD_S) * 44100))
         off[a : max(a, b)] = False
-    em, ea = float(np.sum(mix[off] ** 2)), float(np.sum(acc[off] ** 2))
+    em, ea = float(np.sum(mix[:n][off] ** 2)), float(np.sum(acc[:n][off] ** 2))
     return 10 * math.log10(ea / em) if em > 0 and ea > 0 else None
+
+
+def _salience_db(frames: np.ndarray, win: np.ndarray, f0: float) -> np.ndarray:
+    """Harmonic salience in dB of every row of `frames` (as usn.metrics._salience_db)."""
+    seg = frames * win
+    k = np.arange(seg.shape[1])
+    total = np.zeros(len(seg))
+    for h in range(1, metrics.VLI_PARAMS["harmonics"] + 1):
+        f = h * f0
+        if f >= 44100 / 2:
+            break
+        total += np.abs(seg @ np.exp(-2j * math.pi * f / 44100 * k)) ** 2 / np.sum(win**2)
+    return 10 * np.log10(total + metrics.VLI_PARAMS["floor"])
+
+
+def vli_diffs_db(notes: list[dict], mix: np.ndarray, acc: np.ndarray) -> list[float]:
+    """Vectorised frame differences of usn.metrics.sp_k1_vli (same frames, same order)."""
+    size = round(metrics.VLI_PARAMS["frame_s"] * 44100)
+    hop, n = metrics.VLI_PARAMS["hop_s"], min(len(mix), len(acc))
+    win = 0.5 - 0.5 * np.cos(2 * np.pi * np.arange(size) / size)
+    idx = np.arange(size)
+    diffs: list[float] = []
+    for r in (r for r in notes if r.get("kind", "normal") in metrics.PITCHED):
+        k0 = math.ceil(r["onset_s"] / hop - metrics.EPS)
+        ks = np.arange(k0, math.ceil((r["offset_s"] - metrics.EPS) / hop) + 1)
+        ks = ks[ks * hop < r["offset_s"] - metrics.EPS]
+        starts = np.array([round(k * hop * 44100) - size // 2 for k in ks], dtype=int)
+        starts = starts[(starts >= 0) & (starts + size <= n)]
+        if not len(starts):
+            continue
+        f0 = metrics._hz(r["pitch"])
+        at = starts[:, None] + idx
+        diffs += (_salience_db(acc[at], win, f0) - _salience_db(mix[at], win, f0)).tolist()
+    return diffs
+
+
+def sp_k1(notes: list[dict], mix: np.ndarray, acc: np.ndarray) -> dict:
+    """SP-K1 (a) version 3 for one song: the result of usn.metrics.sp_k1_vli without `diffs_db`."""
+    diffs = vli_diffs_db(notes, mix, acc)
+    vli = float(np.median(diffs)) if diffs else None
+    level = level_change_db(notes, mix, acc)
+    return {
+        "stamp": metrics.stamp("SP-K1", procedure="a", level_guard_s=metrics.LEVEL_GUARD_S,
+                               **metrics.VLI_PARAMS),
+        "frames": len(diffs), "vli_db": vli, "delta_l_db": level,
+        "vli_l_db": vli - level if vli is not None and level is not None else None,
+    }  # fmt: skip
 
 
 def score(job: tuple) -> dict:
     audio, acc_path, notes = job
-    mix, acc = mono(audio), mono(acc_path)
-    res = metrics.sp_k1_vli(notes, mix.tolist(), acc.tolist(), 44100)
-    return {
-        "vli_db": res["vli_db"],
-        "frames": res["frames"],
-        "off_note_level_db": off_note_level_db(notes, mix, acc),
-        "stamp": res["stamp"],
-    }
+    return sp_k1(notes, mono(audio), mono(acc_path))
 
 
 def cmd_run(a) -> None:
@@ -255,6 +299,11 @@ def paired(cand: dict, ref: dict) -> dict:
             "pass": res["pass"]}  # fmt: skip
 
 
+def level(row: dict) -> float:
+    """dL of a stored row (rows of the first run name it off_note_level_db: same definition)."""
+    return row["delta_l_db"] if "delta_l_db" in row else row["off_note_level_db"]
+
+
 def cmd_report(a) -> None:
     wd = resolve("USN_WORK_DIR")
     rows = [json.loads(x) for x in (wd / "runs" / a.run / "results.jsonl").read_text().splitlines()]
@@ -262,23 +311,24 @@ def cmd_report(a) -> None:
     vli = {m: {i: r["vli_db"] for i, r in by[m].items() if r.get("vli_db") is not None}
            for m in METHODS}  # fmt: skip
     common = sorted(set.intersection(*(set(v) for v in vli.values())))
-    out = {"songs_sampled": len({r["id"] for r in rows}), "songs_common": len(common),
+    out = {"stamp": metrics.stamp("SP-K1", procedure="a", level_guard_s=metrics.LEVEL_GUARD_S,
+                                  **metrics.VLI_PARAMS), "songs_sampled": len({r["id"] for r in rows}), "songs_common": len(common),
            "seed": SEED, "methods": {}, "paired": {}, "strata": {}}  # fmt: skip
     for m in METHODS:
         ok = [by[m][i] for i in common]
-        off = [r["off_note_level_db"] for r in ok]
+        off = [level(r) for r in ok]
         out["methods"][m] = {
             "vli_db": summary([r["vli_db"] for r in ok]),
             "off_note_level_db": summary(off),
             "vli_minus_off_note_level_db": summary(
-                [r["vli_db"] - r["off_note_level_db"] for r in ok]),
+                [r["vli_db"] - level(r) for r in ok]),
             "rc_dev_rtf_p90_diag": stats.percentile([r["worker"]["rtf"] for r in ok], 90)[0],
             "stem_bytes_mean": stats.mean([r["worker"]["bytes"] for r in ok]),
             "clipped_samples_acc": sum(r["worker"]["clipped"]["accompaniment"] for r in ok),
             "errors": sorted({r["error"] for r in by[m].values() if "error" in r}),
             "undefined_or_failed": len(by[m]) - len(vli[m]),
         }  # fmt: skip
-    adj = {m: {i: by[m][i]["vli_db"] - by[m][i]["off_note_level_db"] for i in common}
+    adj = {m: {i: by[m][i]["vli_db"] - level(by[m][i]) for i in common}
            for m in METHODS}  # fmt: skip
     for c in METHODS:
         for b in BASELINES:
@@ -302,6 +352,37 @@ def cmd_report(a) -> None:
     json.dump(out, sys.stdout, indent=1, sort_keys=True)
 
 
+def cmd_recompute(a) -> None:
+    """SP-K1 version 3 from the stored stems of RUN (no separation): per method VLI, dL and
+    VLI-L (mean and median over the songs with a value), songs with dL < -3 dB, and the largest
+    deviation of the recomputed VLI from the run's stored `vli_db` (the oracle)."""
+    resolve("USN_CORPUS_DIR")
+    rdir = resolve("USN_WORK_DIR") / "runs" / a.run
+    rows = [json.loads(x) for x in (rdir / "results.jsonl").read_text().splitlines()]
+    recs = {r["id"]: r for r in dev_pool()}
+    notes = {}
+    for i in {r["id"] for r in rows}:
+        ann = gt.derive_file(resolve("USN_CORPUS_DIR") / recs[i]["txt"])
+        notes[i] = [n for voice in selfcheck.voices(ann) for n in voice]
+    ok = [r for r in rows if r.get("vli_db") is not None]
+    jobs = [(resolve("USN_CORPUS_DIR") / recs[r["id"]]["audio"],
+             rdir / "stems" / r["id"] / r["method"] / "accompaniment.flac", notes[r["id"]])
+            for r in ok]  # fmt: skip
+    with ProcessPoolExecutor(a.workers) as ex:
+        res = list(ex.map(score, jobs))
+    out = {"stamp": res[0]["stamp"], "songs": len({r["id"] for r in ok}), "methods": {}}
+    for m in METHODS:
+        pick = [(r, x) for r, x in zip(ok, res, strict=True) if r["method"] == m]
+        col = {k: [x[k] for _, x in pick if x[k] is not None]
+               for k in ("vli_db", "delta_l_db", "vli_l_db")}  # fmt: skip
+        out["methods"][m] = {k: {"n": len(v), "mean": stats.mean(v), "median": stats.median(v)}
+                             for k, v in col.items()} | {
+            "songs_level_loss_gt_3db": sum(v < -3 for v in col["delta_l_db"]),
+            "max_abs_vli_deviation_db": max(abs(x["vli_db"] - r["vli_db"]) for r, x in pick),
+        }  # fmt: skip
+    json.dump(out, sys.stdout, indent=1, sort_keys=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(required=True)
@@ -320,6 +401,10 @@ def main() -> None:
     p.add_argument("run")
     p.add_argument("prefix")
     p.set_defaults(f=cmd_report)
+    p = sub.add_parser("recompute")
+    p.add_argument("run")
+    p.add_argument("--workers", type=int, default=4)
+    p.set_defaults(f=cmd_recompute)
     for name in ("run", "rcsim"):
         sub.choices[name].add_argument("--venvs", type=Path, required=True)
     a = ap.parse_args()
