@@ -8,9 +8,13 @@ use crate::json::float;
 pub const SCHEMA: &str = "usn.pitch-frames/0";
 
 pub fn to_json(frames: &[Frame]) -> String {
+    with_timing(frames, RATE_HZ, DELAY_S)
+}
+
+pub fn with_timing(frames: &[Frame], rate: u32, delay: f64) -> String {
     let mut o = format!(
-        "{{\"schema\":\"{SCHEMA}\",\"frame_rate_hz\":{RATE_HZ},\"algorithmic_delay_s\":{},\"frames\":[",
-        float(DELAY_S)
+        "{{\"schema\":\"{SCHEMA}\",\"frame_rate_hz\":{rate},\"algorithmic_delay_s\":{},\"frames\":[",
+        float(delay)
     );
     for (i, f) in frames.iter().enumerate() {
         if i > 0 {

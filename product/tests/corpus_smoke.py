@@ -54,14 +54,15 @@ class Product:
     """One product process (headless unless `window`) with its own configuration, driven over
     stdin/stdout; `window` is the command prefix and display arguments of a windowed start."""
 
-    def __init__(self, work: Path, window: tuple[list[str], list[str]] | None = None):
+    def __init__(self, work: Path, window: tuple[list[str], list[str]] | None = None, audio: str = "null", extra: tuple[str, ...] = ()):
         work.mkdir(parents=True, exist_ok=True)
         self.log, self.trace = work / "events.jsonl", work / "trace.jsonl"
         self.err = work / "stderr.log"
         prefix, display = window or ([], ["--headless"])
-        args = [*prefix, godot(), *display, "--path", str(PROJECT), "--", "--usn-audio=null", "--usn-control"]
+        args = [*prefix, godot(), *display, "--path", str(PROJECT), "--", f"--usn-audio={audio}", "--usn-control"]
         args += ["--usn-skip-start", f"--usn-event-log={self.log}", f"--usn-config-dir={work / 'cfg'}"]
         args.append(f"--usn-present-trace={self.trace}")
+        args += extra
         with self.err.open("a") as err:
             self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err)
         self.buf = b""
