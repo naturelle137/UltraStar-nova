@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
-# SPDX-License-Identifier: EUPL-1.2|
+# SPDX-License-Identifier: EUPL-1.2
 import json, statistics, sys
 
 sys.path.insert(0, "experiments/DR-EX08-st2")
