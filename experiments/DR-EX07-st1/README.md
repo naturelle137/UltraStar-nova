@@ -27,7 +27,7 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 
 | Path | Purpose |
 |---|---|
-| `st1.py` | harness: `run` (sample, separate, score), `rcsim`, `report` |
+| `st1.py` | harness: `run` (sample, separate, score SP-K1 (a) version 3: VLI, ΔL, VLI-L, vectorised equivalent of `usn.metrics.sp_k1_vli`), `rcsim`, `report`, `recompute` (SP-K1 version 3 from the stored stems) |
 | `downstream.py` | SP-K2..K4 first values per vocal source (first 20 single-voice songs of the sample in id order) |
 | `separate.py` | one-song preparation worker (decode, separate, FLAC stems), CPU only |
 | `models.yaml`, `yaml_lite.py` | model manifest (DR-DX07), verified before every run |
@@ -50,6 +50,7 @@ R="with-corpus uv run --project tools python experiments/DR-EX07-st1/st1.py"
 $R rcsim st1-rcsim --venvs $V          # RC-SIM LC-0, 3 songs x 5 methods, waits for a quiet host
 $R run st1-l1-dev60 --venvs $V         # DS-DEV sample; resumable; holds the RC-SIM host lock per song
 $R report st1-l1-dev60 st1-rcsim
+$R recompute st1-l1-dev60              # SP-K1 version 3 from the stored stems; reproduces oq28-30-kpi-versions §2.1 (VLI deviation < 0.01 dB)
 D="with-corpus uv run --project tools python experiments/DR-EX07-st1/downstream.py"
 $D run st1-l1-dev60 && $D report st1-l1-dev60
 ```
