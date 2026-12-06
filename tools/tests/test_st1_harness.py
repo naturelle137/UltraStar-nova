@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+
 from usn import metrics
 
 HERE = Path(__file__).resolve().parents[2] / "experiments/DR-EX07-st1"
@@ -50,8 +51,10 @@ def test_vectorised_k1_equals_usn_metrics_within_001_db():
 
 def test_vectorised_k1_edges_match():
     mix, acc = synth(1.0)  # notes beyond the audio give no frame
-    assert st1.sp_k1(NOTES, mix, acc)["frames"] == metrics.sp_k1_vli(
-        NOTES, mix.tolist(), acc.tolist(), RATE)["frames"]
+    assert (
+        st1.sp_k1(NOTES, mix, acc)["frames"]
+        == metrics.sp_k1_vli(NOTES, mix.tolist(), acc.tolist(), RATE)["frames"]
+    )
     assert st1.level_change_db(NOTES, mix, np.zeros_like(acc)) is None  # silent accompaniment
     assert st1.sp_k1([], mix, acc)["vli_db"] is None
     # whole song inside notes: no off-note sample
