@@ -4,7 +4,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 # DR-EX08: ST2 transcription on L1 stems
 
-Disposable spike (ADR-0022): not imported by product or tools. Results: [st2-l1](../../docs/evidence/reports/st2-l1.md) (baseline, WP-M1-49); iteration 2 (WP-M2-24) below.
+Disposable spike (ADR-0022): not imported by product or tools. Results: [st2-l1](../../docs/evidence/reports/st2-l1.md) (baseline, WP-M1-49), [st2-iter2](../../docs/evidence/reports/st2-iter2.md) (iteration 2, WP-M2-24).
 
 ## Baseline (WP-M1-49)
 
