@@ -5,7 +5,7 @@
 # afterwards. GitHub issues are the operational copy; changes go through re-plan PRs to milestone-02.md. Procedure as
 # docs/planning/milestone-01-issues.yaml header (GOV-HQ9, GOV-P2), except: label work-package only, no hq:hold
 # (M2-R2); blocked-by links for every depends_on plus one to the plan issue that cut the WP (#388; WP-M2-20: #428;
-# WP-M2-21..25: #451; WP-M2-26/27: #461; WP-M2-28: #468), which releases them when the plan merges. Backlog issue_kind: qa for qa WPs, research for
+# WP-M2-21..25: #451; WP-M2-26/27: #461; WP-M2-28: #468; WP-M2-29..30: #478), which releases them when the plan merges. Backlog issue_kind: qa for qa WPs, research for
 # research WPs, none for implement.
 format: usn-wp-issues/2
 plan: docs/planning/milestone-02.md
@@ -1104,3 +1104,121 @@ work_packages:
     ```
 
     Delivery: issue-puller; PR uses Closes #N.
+
+- id: WP-M2-29
+  title: "Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values"
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P1
+  critical: false
+  priority_rank_in_project: 18
+  depends_on: ["WP-M1-47", "WP-M1-50"]
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    The DR-EX07 and DR-EX09 harnesses compute SP-K1 (a) and SP-K4 as defined in metrics.md 0.13 through usn.metrics (functions and known-answer tests delivered with the plan PR #478) and reproduce the recomputed report values, before any judged run (ML-R5).
+
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-29 (authoritative).
+
+    ### Files / areas
+    - experiments/DR-EX07-st1/st1.py: ΔL and VLI-L through the vectorised equivalent of usn.metrics.sp_k1_level_change_db (equal within 0.01 dB on synthetic audio, test in tools/tests/); a report command that recomputes ΔL and VLI-L from the stored stems
+    - experiments/DR-EX09-st3a/st3a.py: the text-syllable share through usn.metrics.sp_k4_song (version 3) instead of the own vocabulary-character diagnostic; README reproduce commands updated for both harnesses
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-29 / DR-M01 / DR-M03 / ML-C11 / ML-C13 / SP-K1 / SP-K4 / KPI-G42 / KPI-G43 / ADR-0020
+
+    ### Acceptance criteria
+    - ΔL and VLI-L of the five methods on the stored st1-l1 stems reproduce the values of oq28-30-kpi-versions §2.1 within 0.01 dB (run through the owner wrapper; the stored rows are the oracle, not committed)
+    - SP-K4 text-syllable share of ctc/spleeter on the stored st3a-l1 rows reproduces §4.1 (en 0.851, de 0.928 to three digits)
+    - Stamps of both KPIs read version 3 in the harness output; SP-K3 unchanged (version 3)
+    - No song, lyrics or audio enters the repository (M1-R1); scripts/check.sh passes
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    - WP-M1-47 (#30, closed)
+    - WP-M1-50 (#32, closed)
+
+    ### Host execution / corpus
+    host, tools environment; quiet host not required (no timing claim) / fixtures for the tests; the stored runs only through the owner wrapper (M1-R1), DS-DEV only
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1; evidence ML-E1.
+
+    ### Notes
+    Test command: scripts/check.sh. The definitions are in metrics.md (SP-K1, SP-K4) and the functions in usn.metrics; this WP changes no definition and no threshold.
+- id: WP-M2-30
+  title: "Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2)"
+  labels:
+  - work-package
+  hq_kind: research
+  priority: P1
+  critical: false
+  priority_rank_in_project: 19
+  depends_on: ["WP-M2-29", "WP-M1-47"]
+  delivery: issue-puller
+  backlog_issue_kind: research
+  body: |
+    ### Goal / outcome
+    The SP-K1 (a) criterion of ML-C11 L2 is judged on full DS-DEV with the metrics.md 0.13 definition, and the ST1 selection and the admission rows are proposed, so that the open L2 criteria are named exactly.
+
+    Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-30 (authoritative).
+
+    ### Files / areas
+    - experiments/DR-EX07-st1/ (extended): decision rules for this run in README.md, committed before any song is scored; the baseline `centre` and the admissible candidate (Spleeter 2stems) on every DS-DEV song; eval-only separators only on the songs of the L1 sample as upper reference (ADR-0023); resumable batches
+    - docs/evidence/reports/st1-l2.md and st1-l2.json: SP-K1 (a) VLI-L and ΔL per method with CI, paired difference to the baseline on its one-sided bound (KPI-G06 (3), KPI-G07), F components (1) and (2) of SP-K1 judged, per-stratum spread reported; downstream SP-K2..K4 with this stem quoted from the existing reports with their gap to F (component (3) not judged); songs not scored counted
+    - docs/legal/third-party.md: admission checklist result proposed for the Spleeter weights (use, terms read, training data statement); docs/development/development-roadmap.md DR-EX07 result link; the ST1 selection proposal (candidate, baseline fallback per f3-shortlist F3S-03 stated gap) as a section of the report, no ADR file and no ML-C11 L2 credit
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M2-30 / DR-M01 / DR-EX07 / DR-TE07 / ML-C11 / ML-D12 / SP-K1 / R-02 / R-14 / R-24 / ADR-0011 / ADR-0013 / ADR-0023
+
+    ### Acceptance criteria
+    - Rules and the sample are committed before scoring; DS-DEV only (M1-R5); no held-out song (KPI-G40); usn-work headroom checked before the run (R-24)
+    - SP-K1 (a) is computed by usn.metrics version 3 (WP-M2-29) and stamped (KPI-G42); the judged statistic is recomputable from the stored rows with the harness report command
+    - The report states which criteria of ML-C11 L2 hold and which stay open: downstream F, admission, selection ADR; it claims no L2 credit
+    - Stems, per-song rows and weights only under USN_WORK_DIR and USN_MODEL_DIR
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    - WP-M2-29 (blocked-by)
+    - WP-M1-47 (#30, closed)
+
+    ### Experiment (ADR-0013)
+    - served: TL-P4 + BZ-11 (ML-C11)
+    - hypothesis: the admissible Spleeter stem beats the `centre` baseline on VLI-L over full DS-DEV with the one-sided bound below 0 and keeps ΔL >= -3 dB
+    - metric: SP-K1 (a) VLI-L paired difference; ΔL median
+    - decision_rule: SP-K1 F components (1) and (2) hold or do not hold as judged; both outcomes are reported
+    - timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
+    - stop: ADR-0013 stop criteria; no admissible candidate beats the baseline (then ST1 relies on the baseline per F3S-03)
+    - fallback: baseline `centre` stem
+
+    ### Host execution / corpus
+    host, RC-DEV, CPU only; no resource claim (SP-K8 belongs to L4); quiet host not required / read-only through the owner wrapper (M1-R1); DS-DEV only
+
+    ### Definition of ready
+    DoR status: ready (checked in the plan, GOV-DOR1..5).
+
+    ### Validation method
+    GOV-RV1 (legal row for the register rows); evidence ML-E2.
+
+    ### Notes
+    Test command: scripts/check.sh. Stays coarse (M2-C14): ML-C11 L2 credit (downstream F, admission decision, selection ADR), ML-C12 and ML-C13 L2 (ML-D12, ML-D13).

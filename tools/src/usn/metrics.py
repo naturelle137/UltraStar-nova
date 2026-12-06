@@ -32,12 +32,12 @@ from pathlib import Path
 
 from usn import audio, stats
 
-METRICS_MD_VERSION = "0.12"
+METRICS_MD_VERSION = "0.13"
 KPI_VERSIONS = {
-    "SP-K1": 2,
+    "SP-K1": 3,
     "SP-K2": 3,
     "SP-K3": 3,
-    "SP-K4": 2,
+    "SP-K4": 3,
     "SP-K5": 1,
     "SP-K6": 1,
     "SP-K7": 1,
@@ -65,6 +65,9 @@ TLK3S_MATCH_WINDOW_S = 0.25  # a detected onset pairs with a true onset within t
 # SP-K1 (a): the block fixes the median over reference-note frames of the harmonic salience
 # difference in dB; the frame analysis is not specified there [PROPOSAL].
 VLI_PARAMS = {"frame_s": 0.04, "hop_s": 0.05, "harmonics": 4, "window": "hann", "floor": 1e-12}
+LEVEL_GUARD_S = (
+    0.1  # SP-K1 version 3: off-note samples lie outside every reference note by this margin
+)
 
 
 def stamp(kpi: str, **params) -> dict:
@@ -343,6 +346,14 @@ def _line_starts(ref: Sequence[dict]) -> list[int]:
     return firsts
 
 
+def _is_text_syllable(note: dict) -> bool:
+    """SP-K4 version 3: a reference note counts when its syllable text has a letter or digit.
+    Continuation notes (`~`) and punctuation-only notes do not; a note without a text string is
+    counted (the text is not known)."""
+    text = note.get("syllable")
+    return not isinstance(text, str) or any(c.isalnum() for c in text)
+
+
 def sp_k4_song(
     ref: Sequence[dict],
     aligned: Sequence[dict | None],
@@ -350,7 +361,8 @@ def sp_k4_song(
     line_tol_s: float = K4_LINE_TOL_S,
 ) -> dict:
     """Syllable and line share of one song. `aligned` is the aligned lyrics in reference order
-    (the text is known, so syllables correspond by position); None = syllable not placed (miss)."""
+    (the text is known, so syllables correspond by position); None = syllable not placed (miss).
+    The syllable share counts text syllables only (`n_uncounted` = notes left out)."""
     if len(aligned) != len(ref):
         raise ValueError(f"aligned has {len(aligned)} syllables, reference {len(ref)}")
 
@@ -359,12 +371,14 @@ def sp_k4_song(
         return a is not None and abs(a["onset_s"] - ref[i]["onset_s"]) <= tol + EPS
 
     lines = _line_starts(ref)
-    syl = sum(hit(i, syllable_tol_s) for i in range(len(ref)))
+    text = [i for i in range(len(ref)) if _is_text_syllable(ref[i])]
+    syl = sum(hit(i, syllable_tol_s) for i in text)
     lin = sum(hit(i, line_tol_s) for i in lines)
     return {
-        "n_syllables": len(ref),
+        "n_syllables": len(text),
+        "n_uncounted": len(ref) - len(text),
         "n_lines": len(lines),
-        "syllable_share": syl / len(ref) if ref else None,
+        "syllable_share": syl / len(text) if text else None,
         "line_share": lin / len(lines) if lines else None,
     }
 
@@ -592,6 +606,30 @@ def _salience_db(x: Sequence[float], start: int, size: int, rate: int, f0: float
     return 10 * math.log10(total + VLI_PARAMS["floor"])
 
 
+def sp_k1_level_change_db(
+    ref: Sequence[dict], mix: Sequence[float], accompaniment: Sequence[float], rate: int
+) -> float | None:
+    """Accompaniment level change ΔL of one song (SP-K1 version 3, dB; 0 = level kept): energy of
+    the accompaniment over the energy of the mix at all samples outside every reference note
+    (all kinds) widened by LEVEL_GUARD_S. None when no such sample or an energy is zero."""
+    n = min(len(mix), len(accompaniment))
+    spans = sorted(
+        (
+            max(0, round((r["onset_s"] - LEVEL_GUARD_S) * rate)),
+            min(n, round((r["offset_s"] + LEVEL_GUARD_S) * rate)),
+        )
+        for r in ref
+    )
+    em = ea = 0.0
+    pos = 0
+    for a, b in [*spans, (n, n)]:
+        for i in range(pos, min(a, n)):
+            em += mix[i] * mix[i]
+            ea += accompaniment[i] * accompaniment[i]
+        pos = max(pos, b)
+    return 10 * math.log10(ea / em) if em > 0 and ea > 0 else None
+
+
 def sp_k1_vli(
     ref: Sequence[dict], mix: Sequence[float], accompaniment: Sequence[float], rate: int
 ) -> dict:
@@ -599,7 +637,9 @@ def sp_k1_vli(
     frames of salience(accompaniment) - salience(mix) at the reference pitch. Frames are
     VLI_PARAMS['frame_s'] long every 'hop_s', centred inside a voiced reference note and fully
     inside the audio. No frame -> `vli_db` None (undefined). `diffs_db` are the per-frame
-    differences the median is taken over, in note and time order."""
+    differences the median is taken over, in note and time order. Version 3 adds the level
+    change `delta_l_db` (sp_k1_level_change_db) and `vli_l_db` = VLI - ΔL, which does not change
+    when the whole accompaniment is scaled."""
     size = round(VLI_PARAMS["frame_s"] * rate)
     hop = VLI_PARAMS["hop_s"]
     n = min(len(mix), len(accompaniment))
@@ -613,10 +653,14 @@ def sp_k1_vli(
                 m = _salience_db(mix, start, size, rate, f0)
                 diffs.append(a - m)
             k += 1
+    vli = statistics.median(diffs) if diffs else None
+    level = sp_k1_level_change_db(ref, mix, accompaniment, rate)
     return {
-        "stamp": stamp("SP-K1", procedure="a", **VLI_PARAMS),
+        "stamp": stamp("SP-K1", procedure="a", level_guard_s=LEVEL_GUARD_S, **VLI_PARAMS),
         "frames": len(diffs),
-        "vli_db": statistics.median(diffs) if diffs else None,
+        "vli_db": vli,
+        "delta_l_db": level,
+        "vli_l_db": vli - level if vli is not None and level is not None else None,
         "diffs_db": diffs,
     }
 
