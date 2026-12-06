@@ -180,7 +180,8 @@ def session(p: Product, index: int, path: str, offset: int, voices: bool = True)
             duet = True
         new, offset = read_events(p.log, offset)
         events += new
-        if any(e["kind"] == "line_shown" and e["line"] == 1 for e in events):
+        # t_play follows line 1 within a frame or two; leaving earlier would drop it from the log
+        if any(e["kind"] == "line_shown" and e["line"] == 1 for e in events) and any(e["kind"] == "t_play" for e in events):
             break
         if time.monotonic() > deadline:
             p.send(cmd="abort")
