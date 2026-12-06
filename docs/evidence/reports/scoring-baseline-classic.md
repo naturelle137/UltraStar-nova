@@ -1,6 +1,6 @@
 ---
 id: scoring-baseline-classic
-evidence: ML-E2 (RC-DEV: TL-K6.D, KPI-10, sigma_take, rho_take); ML-E4 not obtained (both RC-SIM repeats invalid, §5)
+evidence: ML-E2 (RC-DEV: TL-K6.D, KPI-10, sigma_take, rho_take); ML-E4 not obtained (both RC-SIM repeats invalid, §5); aligned replay diagnostic §3.3
 wp: WP-M2-28 (VM-09 (a), DR-AD04 input, M2-C05, M2-C15)
 kpis: TL-K6.D (F fail), KPI-10 F (pass); sigma_take and rho_take (DS-REC-R values, no threshold); TL-K6 Q parts that need DS-REC-I or OA-09 not evaluated
 tool: usn-scorebase (tools/src/usn/scorebase.py), usn.repro, usn-dsrecr (generate --take-seed/--run), usn-scoring (product scoring binary), usn-rcsim (ADR-0018)
@@ -27,6 +27,7 @@ Thresholds are those of metrics.md as on `main`; this report neither restates no
 | sigma_take (DS-REC-R) | 8.33 % of max score, 95 % CI 3.13..10.78 (15 pairs, 5 songs, song-level bootstrap) (§4) |
 | rho_take (DS-REC-R) | 0.925, 95 % CI 0.852..1.000 (§4) |
 | Cause of the TL-K6.D spread | the start of the injected take on the song clock moves by 30..70 ms between replays; equal start gives equal score (§3.2). Not a scoring non-determinism |
+| Aligned replay (diagnostic, one recording) | start jitter on the song clock falls from 40 ms (30..70) to 10 ms; with the constant queue depth compensated the four replays score 9461..9721 (range 2.60 %) against 6130..8116 unaligned (§3.3). The full 150-replay re-measure is **not obtained** (host saturated by other jobs, xruns) |
 | Credit | **none claimed** (§7) |
 
 ## 2. KPI-10 on DS-SYN (rules v0)
@@ -84,6 +85,18 @@ Scores repeat exactly in clusters (e.g. 361afc076bbc.perfect: 6776, 6776, 8116, 
 | Score (points) | 8116 | 6130 | 8116 | 6572 | 6136 |
 
 Equal start gives the equal score (8116 twice; 6130 and 6136 at 70 ms). One recording replayed sequentially (5 further replays without the frame log: 8116, 5791, 6142, 6130, 6142; range 23.25 %) spreads like the parallel run, so the 15 parallel replay processes are not the cause. The start jitter (replay player start against the product's song clock, and the capture start of the product) cannot be split further with these data. Sensitivity: about 5 % of max score per 10 ms of start shift on this song with rules v0 (tolerance 1 semitone, frame age limit 50 ms).
+
+### 3.3 Aligned replay (diagnostic, not a verdict)
+
+`usn-scorebase replay --aligned` (class `PacedInjector`, test in `tools/tests/test_scorebase.py`) keeps one `pw-cat` raw stream into the product microphone running from before the song (small pipe, 2.5 ms chunks, so the queue depth is constant) and starts the take on the product song clock: it reads `clock_ms` until the song runs and skips the first `clock_ms + lead_ms` of the take. Single recording `361afc076bbc.perfect`, sequential, one product, quiet host at start; the injection offset is the §3.2 diagnostic.
+
+| Run | Replays | Injection offset (ms) | Scores (points) | Range % |
+|---|---|---|---|---|
+| unaligned (§3.2) | 5 | 30, 70, 30, 50, 70 | 8116, 6130, 8116, 6572, 6136 | 19.86 |
+| aligned, lead 0 | 5 | 80, 90, 80, 80, 80 | 5722, 5052, 5513, 5513, 5624 | 6.70 |
+| aligned, lead 85 ms | 4 | 0, 0, −10, −10 | 9573, 9461, 9616, 9721 | 2.60 |
+
+The remaining spread is about the 10 ms resolution of the offset diagnostic, so the F limit (2 %) is not shown to be met on this recording with 4 replays; the value is far below the 47.16 % of §3.1. The lead of 85 ms is the measured constant queue depth of this host and build (prototype choice, not a product setting). **Not obtained**: the aligned run on all 15 recordings (150 replays). Two attempts (15, then 5 parallel product processes; ids `wp-m2-28-dev-aligned`, `wp-m2-28-dev-aligned2`) ran while other jobs held the host at load average 33..58: 13 of 30 and 10 of 10 replays failed on product xruns, no recording reached 10 clean replays, so no verdict and no value is stated. TL-K6.D F stays **fail** with the §3.1 numbers until a run on a quiet host (M1-R4) exists.
 
 ## 4. sigma_take and rho_take (VM-09 (a)): DS-REC-R value, ML-C3 L2:classic anchor (ML-D07)
 
@@ -145,4 +158,4 @@ No violation was reported; the figures are not verdicts (ADR-0018: an invalid ru
 No credit is claimed here (GOV-V2: the cto records levels).
 - **ML-C3 L2:classic**: the evidence is this report plus `tools/tests/test_scorebase.py`, but the level is not shown to be met: TL-K6.D F fails (47.16 % against 2 %) and the ML-E4 repeat is invalid. The report is proposed as the VM-09 (a) baseline record, with the level cell unchanged.
 - **Values DR-AD04 (scoring rules v1) consumes**: (1) TL-K6.D spread of rules v0 on AT-02: max range 47.16 %, median SD 6.10 %, caused by 30..70 ms replay start jitter (§3.2); (2) sensitivity of rules v0 to a start shift: about 5 % of max per 10 ms on one song, so a timing tolerance or alignment rule is the lever, not pitch noise; (3) DS-REC-R sigma_take 8.33 % (CI 3.13..10.78) and rho_take 0.925 (CI 0.852..1.000), upper-bound reading of §4; (4) KPI-10 F pass for rules v0 (product and reference).
-- **Open for the cto**: the AT-02 replay must start the injected take aligned to the song clock before TL-K6.D can show the scoring module alone (harness work, no scoring change); the valid RC-SIM repeat (§5). DR-AD04 stays a cto decision.
+- **Open**: the full aligned TL-K6.D run (150 replays, §3.3; the harness exists) and the valid RC-SIM repeat (§5) both need a host with at most 10 % non-scope CPU and no competing jobs (M1-R4); until then the aligned diagnostic (§3.3) shows the spread is replay start jitter, not scoring. DR-AD04 stays a cto decision.
