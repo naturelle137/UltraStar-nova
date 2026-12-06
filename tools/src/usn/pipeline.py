@@ -47,7 +47,6 @@ Prototype assumptions (the specs leave these open; none is a decision, no ADR):
 """
 
 import argparse
-import hashlib
 import json
 import resource
 import statistics
@@ -132,8 +131,9 @@ class VocalCutStage(_Stage, vocalcut.VocalCut):
 
 class ContourStage(_Stage):
     id = "contour"
-    # the parameter hash invalidates cached contours when a usn.contour default changes
-    version = f"{contour.SCHEMA}+{hashlib.sha256(_json(contour.PARAMS)).hexdigest()[:12]}"
+    version = contour.SCHEMA
+    # TD-004: line grouping and assembly need the gaps of the former usn.contour voicing gate
+    params = {"min_probability": 0.5}
 
     def run(self, inputs):
         t0 = self._begin(inputs)
@@ -142,7 +142,7 @@ class ContourStage(_Stage):
             wav = Path(d) / "vocals.wav"
             wav.write_bytes(vocals)
             try:
-                res = contour.contour(wav)
+                res = contour.contour(wav, self.params)
             except (ValueError, OSError, RuntimeError) as e:
                 raise PipelineError("contour", "unreadable", str(e)) from e
             seconds = _seconds(wav)

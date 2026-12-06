@@ -61,6 +61,7 @@ def test_end_to_end_cache_and_accuracy(env, song_wav):
     parsed = codec.parse((out / "song.txt").read_bytes())
     assert parsed.status == "ok", parsed.reasons
     ref = [n for ln in SONG.voices[0] for n in ln]
+    assert pipeline.ContourStage.params == {"min_probability": 0.5}  # TD-004
     acc = rep.accuracy
     assert acc["notes_got"] == acc["notes_truth"] == len(ref)
     assert acc["pitch_hits"] == len(ref) and acc["text_hits"] == len(ref)
@@ -72,12 +73,11 @@ def test_end_to_end_cache_and_accuracy(env, song_wav):
     assert (env / "work" / "o2" / "song.txt").read_bytes() == (out / "song.txt").read_bytes()
 
     # Changed contour version: contour + lyricline + assemble rerun; vocalcut and beatgrid do not.
-    version = pipeline.ContourStage.version
     pipeline.ContourStage.version = "usn.contour/test-bump"
     try:
         third = pipeline.run_pipeline(song_wav, LYRICS, variant="centre")
     finally:
-        pipeline.ContourStage.version = version
+        pipeline.ContourStage.version = pipeline.contour.SCHEMA
     ran = {k for k, v in third.stages.items() if v["ran"]}
     assert ran == {"contour", "lyricline", "assemble"}
 
