@@ -58,14 +58,14 @@ Researcher proposal: subtract the off-note level change (st1-l1 §7.1, first opt
 ### 2.3 Findings
 
 - With VLI (version 2) no pretrained candidate beats a classical baseline; with VLI-L all three beat both on 55 of 60 songs, with the one-sided upper bound below 0 (rule form of KPI-G07). The 5 near-centred songs where the classical methods nearly silence the output (ΔL below −30 dB) decide the raw mean: without them Spleeter − `mask` is −9.45 dB on VLI-L, in the same direction.
-- A gain `g` on the whole accompaniment shifts VLI and ΔL by the same `g` dB (both are ratios of salience or energy of the accompaniment to the mix, the mix terms unchanged), so VLI-L is invariant under gain. That is the property OQ-28 asks for; the known-answer test belongs to the tooling WP.
+- A gain `g` on the whole accompaniment shifts VLI and ΔL by the same `g` dB (both are ratios of salience or energy of the accompaniment to the mix, the mix terms unchanged), so VLI-L is invariant under gain. That is the property OQ-28 asks for; the known-answer test is `test_k1_level_adjusted_vli_ignores_gain_and_sees_leakage` in `tools/tests/test_metrics.py`.
 - VLI-L still varies strongly on the muted songs (−14 to −74 dB for `mask`): the classical methods remove the centred vocal and also the centred accompaniment, and VLI-L measures that as selective leakage removal. The F form uses the mean paired difference against the baseline as before; the stricter baseline absorbs this.
 - Baseline method: rule 1 of the DR-EX07 README (lower mean on the sample) now selects `centre` (−5.05 against −4.58 dB, median −1.37 against −0.83). The paired difference is not resolved (CI includes 0, 41 of 60 songs); the rule is applied as pre-registered, as the stricter anchor. Every pretrained candidate beats both baselines, so the choice does not change a verdict on this sample.
 - ΔL limit −3 dB: pretrained candidates keep median ΔL ≥ −0.52 dB and at most 1 of 60 songs below −3 dB; classical methods lose 8–10 dB (median). Limits from 2 to 6 dB give identical verdicts (§2.1; JSON `level_loss_gt_3dB_songs`, `…6dB…`). The audible meaning is unknown until DS-LISTEN: class H, hypothesis.
 
 ### 2.4 Decision (cto, metrics.md 0.13): new KPI version
 
-SP-K1 version 3: (a) VLI-L and ΔL as defined in the block; F = (1) VLI-L better than the `centre` baseline (paired, margin 0), (2) median ΔL ≥ −3 dB, (3) downstream SP-K2..K4 F as before; Q unchanged (OQ-10, listening). Baseline method `mask` → `centre`. Tooling and the full DS-DEV judgement are cut as WPs (§5).
+SP-K1 version 3: (a) VLI-L and ΔL as defined in the block; F = (1) VLI-L better than the `centre` baseline (paired, margin 0), (2) median ΔL ≥ −3 dB, (3) downstream SP-K2..K4 F as before; Q unchanged (OQ-10, listening). Baseline method `mask` → `centre`. The functions are in `usn.metrics`; harness integration and the full DS-DEV judgement are cut as WPs (§5).
 
 ## 3. OQ-29: SP-K3 note coverage
 
@@ -119,7 +119,7 @@ Researcher proposal: count only reference syllables that carry lyric text. Evide
 
 ### 4.3 Decision (cto, metrics.md 0.13): new KPI version
 
-SP-K4 version 3: syllable share over text syllables (letter or digit in the syllable text); the count of notes not counted is reported per language; F/Q values and class H unchanged and still provisional. Tooling in the tooling WP (§5).
+SP-K4 version 3: syllable share over text syllables (letter or digit in the syllable text); the count of notes not counted is reported per language; F/Q values and class H unchanged and still provisional. `usn.metrics.sp_k4_song` counts text syllables since this change; `n_uncounted` is reported.
 
 ## 5. Gates of M2-C14 after the decisions
 
@@ -130,7 +130,7 @@ SP-K4 version 3: syllable share over text syllables (letter or digit in the syll
 | Admission of the aligner weights (GOV-DR11) | **open**: en LibriSpeech/CC BY 4.0 read; German model: BABEL terms not read (st3a-l1 §6); Spleeter weights terms implicit (f3-shortlist U2) | DR-M03 L2 and ML-C11 L2 admission stay open; the DR-M01 WP prepares the register rows |
 | Spec cycle | ML-D12 needs ML-C11 L2 for ML-C12 L2, while ML-C11 L2 lists "downstream ≥ F with this stem" as a criterion | the SP-K1 part of ML-C11 L2 can be judged now; credit needs the joint L2 evidence of C11..C13; ordering decision before the C12/C13 L2 cut |
 
-Cut: tooling for SP-K1 v3 and SP-K4 v3 (implement) and the SP-K1 v3 judgement on full DS-DEV with the ST1 selection proposal (research). Not cut: DR-M02 and DR-M03 L2 parts, DR-M04 L2 (OQ-13).
+Cut: harness integration of SP-K1 v3 and SP-K4 v3 (implement; the functions are in `usn.metrics` since this change) and the SP-K1 v3 judgement on full DS-DEV with the ST1 selection proposal (research). Not cut: DR-M02 and DR-M03 L2 parts, DR-M04 L2 (OQ-13).
 
 ## 6. Residual bias (R-07) and limits
 

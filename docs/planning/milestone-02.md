@@ -45,7 +45,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | M2-J5 | A song chosen in the song list is not scored (WP-M2-15) and the microphone is off unless a flag sets it (WP-M2-11): each blocks a ML-P1 level. | [DERIVED ML-P1, DR-N22, DR-N23, DR-N25, DR-N27] |
 | M2-J6 | DS-REC-R v1 exists (WP-M2-19), so the live-pitch comparison and the DR-AD02 draft have every input (AC-P1 row 3). | [DERIVED DR-N11, DR-EX04] |
 | M2-J7 | The M1 strand L1 results are merged: ST3-R L1, the ST4 assembly and export prototype and the parts of ST2 and ST3-A experimentation that need no open KPI decision have every input. | [DERIVED DR-M02..DR-M05, ML-D14, ML-D15, M2-R1] |
-| M2-J8 | OQ-28..OQ-30 are answered ([oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md), metrics.md 0.13: SP-K1 version 3, SP-K3 version 3 kept, SP-K4 version 3). The two new KPI versions need tooling; the SP-K1 part of ML-C11 L2 then has every input (stems of the L1 run, split v2, harness). | [DERIVED metrics.md 0.13, ML-R5, M2-RP8] |
+| M2-J8 | OQ-28..OQ-30 are answered ([oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md), metrics.md 0.13: SP-K1 version 3, SP-K3 version 3 kept, SP-K4 version 3). The functions of both versions are in usn.metrics (stamps version 3); the harness integration remains (WP-M2-26). The SP-K1 part of ML-C11 L2 then has every input (stems of the L1 run, split v2, harness). | [DERIVED metrics.md 0.13, ML-R5, M2-RP8] |
 
 ### 1.3 Shortfall (named, not filled)
 
@@ -96,7 +96,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | WP-M2-23 | Assemble auto-prepared DS-DEV songs from the L1 strand outputs, export classic .txt, spot-check play and propose ML-C15 L1 | implement | P1 | no | F3 | M2-C14 (rest of DR-M05) | WP-M1-47, WP-M1-49, WP-M1-50, WP-M1-54 | open |
 | WP-M2-24 | Iterate on the ST2 pitch estimate and note segmentation on DS-DEV stems (DR-EX08, no L2 judgement) | research | P1 | no | F3 | M2-C14 (DR-M02, separable part) | WP-M1-47, WP-M1-49 | open |
 | WP-M2-25 | Measure note-informed placement and the plain-lyrics variant of ST3-A on DS-DEV (DR-EX09, no L2 judgement) | research | P2 | no | F3 | M2-C14 (DR-M03, separable part) | WP-M1-49, WP-M1-50 | open |
-| WP-M2-26 | Tooling: SP-K1 version 3 (level-adjusted VLI, level change) and SP-K4 version 3 (text syllables) in usn.metrics | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 tooling of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | open |
+| WP-M2-26 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | open |
 | WP-M2-27 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-26, WP-M1-47 | open |
 
 ### 3.2 WP details
@@ -915,27 +915,26 @@ corpus: read-only through the owner wrapper (M1-R1); DS-DEV only
 notes: 'Test command: scripts/check.sh. Full DS-DEV L2 judgement, resource profile for it and ST3-A selection ADR stay coarse (M2-C14: ML-D13, admission).'
 ```
 
-#### WP-M2-26 Tooling: SP-K1 version 3 and SP-K4 version 3 in usn.metrics
+#### WP-M2-26 Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values
 
 ```yaml
 id: WP-M2-26
-title: 'Tooling: SP-K1 version 3 (level-adjusted VLI, level change) and SP-K4 version 3 (text syllables) in usn.metrics'
+title: 'Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values'
 kind: implement
 role: engineer
 priority: P1
 critical: false
 strand: F3
 traces: DR-M01, DR-M03, ML-C11, ML-C13, SP-K1, SP-K4, KPI-G42, KPI-G43, ADR-0020
-absorbs: M2-C14 (DR-M01 and DR-M03, tooling of the KPI versions decided in metrics.md 0.13)
-goal: The harness computes SP-K1 (a) and SP-K4 as defined in metrics.md 0.13, with known-answer tests, before any judged run (ML-R5).
+absorbs: M2-C14 (DR-M01 and DR-M03, harness integration of the KPI versions decided in metrics.md 0.13)
+goal: The DR-EX07 and DR-EX09 harnesses compute SP-K1 (a) and SP-K4 as defined in metrics.md 0.13 through usn.metrics (functions and known-answer tests delivered with the plan PR #478) and reproduce the recomputed report values, before any judged run (ML-R5).
 deliverables:
-- 'tools/src/usn/metrics.py: sp_k1_level_change_db (ΔL, outside every reference note ± 0.1 s), sp_k1_vli_l (VLI-L = VLI − ΔL; undefined songs excluded and counted) and the stamp version 3 of sp_k1_vli_files; sp_k4_song/sp_k4 count text syllables only (letter or digit in the syllable text) and report the number of notes not counted per language; stamp version 3'
-- 'tools/tests/test_metrics.py: known-answer tests: gain invariance (accompaniment scaled by 0.01 → VLI-L unchanged, ΔL −40 dB), a stem with leakage removed at kept level (VLI-L improves, ΔL ≈ 0), `~` and punctuation-only notes not counted, digit counted, stamp versions 3'
-- 'experiments/DR-EX07-st1/st1.py and experiments/DR-EX09-st3a/st3a.py: call usn.metrics instead of their own level change and text-syllable diagnostic; their README reproduce commands unchanged'
+- 'experiments/DR-EX07-st1/st1.py: ΔL and VLI-L through the vectorised equivalent of usn.metrics.sp_k1_level_change_db (equal within 0.01 dB on synthetic audio, test in tools/tests/); a report command that recomputes ΔL and VLI-L from the stored stems'
+- 'experiments/DR-EX09-st3a/st3a.py: the text-syllable share through usn.metrics.sp_k4_song (version 3) instead of the own vocabulary-character diagnostic; README reproduce commands updated for both harnesses'
 acceptance:
 - ΔL and VLI-L of the five methods on the stored st1-l1 stems reproduce the values of oq28-30-kpi-versions §2.1 within 0.01 dB (run through the owner wrapper; the stored rows are the oracle, not committed)
 - SP-K4 text-syllable share of ctc/spleeter on the stored st3a-l1 rows reproduces §4.1 (en 0.851, de 0.928 to three digits)
-- The stamp of both KPIs reads version 3; SP-K3 is unchanged (version 3)
+- Stamps of both KPIs read version 3 in the harness output; SP-K3 unchanged (version 3)
 - No song, lyrics or audio enters the repository (M1-R1); scripts/check.sh passes
 validation: GOV-RV1; evidence ML-E1.
 depends_on:
@@ -944,7 +943,7 @@ depends_on:
 dor: ready
 host_execution: host, tools environment; quiet host not required (no timing claim)
 corpus: fixtures for the tests; the stored runs only through the owner wrapper (M1-R1), DS-DEV only
-notes: 'Test command: scripts/check.sh. The definitions are in metrics.md (SP-K1, SP-K4); this WP changes no definition and no threshold.'
+notes: 'Test command: scripts/check.sh. The definitions are in metrics.md (SP-K1, SP-K4) and the functions in usn.metrics; this WP changes no definition and no threshold.'
 ```
 
 #### WP-M2-27 Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection
@@ -1010,7 +1009,7 @@ notes: 'Test command: scripts/check.sh. Stays coarse (M2-C14): ML-C11 L2 credit 
 | M2-C11 | DR-N11 part 2 and DR-AD02: live-pitch evaluation on DS-REC-R, pitch-method ADR (research) | — | WP-M2-21 | none (acceptance of DR-AD02: M2-C15) |
 | M2-C12 | DR-N17: runtime L1 (DR-EX11 start), optional (research) | — | WP-M2-20 | none |
 | M2-C13 | DR-M15: search and selection, KPI-06 | partial: sort and search core #306, product sort, search and controller operation with oracle tests #367 | WP-M2-18 | none |
-| M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373 | WP-M2-22 (DR-M04 L1), 23 (rest of DR-M05), 24 (DR-M02 part), 25 (DR-M03 part), 26 (tooling of SP-K1/SP-K4 version 3), 27 (DR-M01, SP-K1 part) | DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, admission of the Spleeter weights (GOV-DR11), selection ADR; DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
+| M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373 | WP-M2-22 (DR-M04 L1), 23 (rest of DR-M05), 24 (DR-M02 part), 25 (DR-M03 part), 26 (harness integration of SP-K1/SP-K4 version 3), 27 (DR-M01, SP-K1 part) | DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, admission of the Spleeter weights (GOV-DR11), selection ADR; DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
 | M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 → draft of WP-M2-21; DR-AD03 done (ADR-0030); DR-AD04 → WP-M1-40 (#26) |
 
 Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04).

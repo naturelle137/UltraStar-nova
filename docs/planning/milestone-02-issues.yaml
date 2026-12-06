@@ -973,7 +973,7 @@ work_packages:
     ### Notes
     Test command: scripts/check.sh. Full DS-DEV L2 judgement, resource profile for it and ST3-A selection ADR stay coarse (M2-C14: ML-D13, admission).
 - id: WP-M2-26
-  title: "Tooling: SP-K1 version 3 (level-adjusted VLI, level change) and SP-K4 version 3 (text syllables) in usn.metrics"
+  title: "Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values"
   labels:
   - work-package
   hq_kind: implement
@@ -984,14 +984,13 @@ work_packages:
   delivery: issue-puller
   body: |
     ### Goal / outcome
-    The harness computes SP-K1 (a) and SP-K4 as defined in metrics.md 0.13, with known-answer tests, before any judged run (ML-R5).
+    The DR-EX07 and DR-EX09 harnesses compute SP-K1 (a) and SP-K4 as defined in metrics.md 0.13 through usn.metrics (functions and known-answer tests delivered with the plan PR #478) and reproduce the recomputed report values, before any judged run (ML-R5).
 
     Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-26 (authoritative).
 
     ### Files / areas
-    - tools/src/usn/metrics.py: sp_k1_level_change_db (ΔL, outside every reference note ± 0.1 s), sp_k1_vli_l (VLI-L = VLI − ΔL; undefined songs excluded and counted) and the stamp version 3 of sp_k1_vli_files; sp_k4_song/sp_k4 count text syllables only (letter or digit in the syllable text) and report the number of notes not counted per language; stamp version 3
-    - tools/tests/test_metrics.py: known-answer tests: gain invariance (accompaniment scaled by 0.01 → VLI-L unchanged, ΔL −40 dB), a stem with leakage removed at kept level (VLI-L improves, ΔL ≈ 0), `~` and punctuation-only notes not counted, digit counted, stamp versions 3
-    - experiments/DR-EX07-st1/st1.py and experiments/DR-EX09-st3a/st3a.py: call usn.metrics instead of their own level change and text-syllable diagnostic; their README reproduce commands unchanged
+    - experiments/DR-EX07-st1/st1.py: ΔL and VLI-L through the vectorised equivalent of usn.metrics.sp_k1_level_change_db (equal within 0.01 dB on synthetic audio, test in tools/tests/); a report command that recomputes ΔL and VLI-L from the stored stems
+    - experiments/DR-EX09-st3a/st3a.py: the text-syllable share through usn.metrics.sp_k4_song (version 3) instead of the own vocabulary-character diagnostic; README reproduce commands updated for both harnesses
 
     ### Size
     S (one HQ job, one PR)
@@ -1002,7 +1001,7 @@ work_packages:
     ### Acceptance criteria
     - ΔL and VLI-L of the five methods on the stored st1-l1 stems reproduce the values of oq28-30-kpi-versions §2.1 within 0.01 dB (run through the owner wrapper; the stored rows are the oracle, not committed)
     - SP-K4 text-syllable share of ctc/spleeter on the stored st3a-l1 rows reproduces §4.1 (en 0.851, de 0.928 to three digits)
-    - The stamp of both KPIs reads version 3; SP-K3 is unchanged (version 3)
+    - Stamps of both KPIs read version 3 in the harness output; SP-K3 unchanged (version 3)
     - No song, lyrics or audio enters the repository (M1-R1); scripts/check.sh passes
 
     ### Test command
@@ -1025,7 +1024,7 @@ work_packages:
     GOV-RV1; evidence ML-E1.
 
     ### Notes
-    Test command: scripts/check.sh. The definitions are in metrics.md (SP-K1, SP-K4); this WP changes no definition and no threshold.
+    Test command: scripts/check.sh. The definitions are in metrics.md (SP-K1, SP-K4) and the functions in usn.metrics; this WP changes no definition and no threshold.
 - id: WP-M2-27
   title: "Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2)"
   labels:
