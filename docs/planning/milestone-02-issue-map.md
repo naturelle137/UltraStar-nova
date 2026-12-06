@@ -1,7 +1,7 @@
 ---
 id: milestone-02-issue-map
 status: living
-date: 2026-12-05
+date: 2026-12-06
 source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05)
 ---
 

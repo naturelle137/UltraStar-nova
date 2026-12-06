@@ -5,7 +5,7 @@
 # afterwards. GitHub issues are the operational copy; changes go through re-plan PRs to milestone-02.md. Procedure as
 # docs/planning/milestone-01-issues.yaml header (GOV-HQ9, GOV-P2), except: label work-package only, no hq:hold
 # (M2-R2); blocked-by links for every depends_on plus one to the plan issue that cut the WP (#388; WP-M2-20: #428;
-# WP-M2-21..25: #451; WP-M2-26/27: #461), which releases them when the plan merges. Backlog issue_kind: qa for qa WPs, research for
+# WP-M2-21..25: #451; WP-M2-26/27: #461; WP-M2-28: #468), which releases them when the plan merges. Backlog issue_kind: qa for qa WPs, research for
 # research WPs, none for implement.
 format: usn-wp-issues/2
 plan: docs/planning/milestone-02.md
@@ -1054,6 +1054,53 @@ work_packages:
     host_execution: 'host AT-02; RC-SIM LC-1, quiet_host'
     corpus: 'DS-REC-R v1 under USN_WORK_DIR; no corpus copy'
     notes: 'Use product per-frame pitch logs; prototype measurements do not establish native adoption.'
+    ```
+
+    Delivery: issue-puller; PR uses Closes #N.
+
+- id: WP-M2-28
+  title: "Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1"
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: false
+  depends_on: ["WP-M2-07", "WP-M2-12", "WP-M2-19"]
+  delivery: issue-puller
+  backlog_issue_kind: qa
+  body: |
+    Full work package: https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-28 (authoritative after plan merge).
+
+    ```yaml
+    id: WP-M2-28
+    title: 'Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1'
+    kind: qa
+    role: qa
+    priority: P0
+    critical: false
+    strand: F1
+    traces: DR-EX06, DR-AD04, DR-N23, VM-09, VM-04, KPI-10, TL-K6, SP-K6, DS-SYN, DS-REC-R, AT-02, ML-C3, ML-D07, ADR-0015, R-35, AC-P1 rows 3 and 4
+    absorbs: M2-C05 (baseline report), M2-C15 (DR-AD04 input)
+    goal: DR-AD04 (scoring rules v1) has its VM-09 (a) input, measured on agent-available data (M2-C15): the ML-C3 L2:classic baseline of rules v0.
+    deliverables:
+    - 'KPI-10 on DS-SYN error families over at least 10 songs with the frozen scoring rules v0 (WP-M2-12 product scoring; usn-conformance kpi10 as the reference cross-check)'
+    - 'TL-K6.D per metrics.md TL-K6 on the DS-REC-R v1 recordings of WP-M2-19 (15 takes on 5 songs, 10 AT-02 replays each, same difficulty and settings), evaluated with `python -m usn.repro` (tools/src/usn/repro.py); RC-DEV LC-1 for the baseline, one RC-SIM LC-1 repeat for the spread (ADR-0018 wrapper); live-pitch method and product commit stamped per run'
+    - 'sigma_take and rho_take (VM-09 (a), SP-K6 anchor): a second take per song and family from the WP-M2-19 generator with a second recorded seed (take 2); per song and family the score difference take 1 minus take 2 on the same rules and settings; take pairs as ids, seeds and parameter hashes, audio only under USN_WORK_DIR'
+    - 'docs/evidence/reports/scoring-baseline-classic.md and scoring-baseline-classic.json: per-recording TL-K6 range and SD, headline max range and median SD, KPI-10 per family and song, sigma_take, rho_take with song-level bootstrap CI (KPI-G08), rule version (DR-IF08), host hygiene, invalid runs, limits'
+    acceptance:
+    - TL-K6.D and KPI-10 are reported against their F values without restating or changing them; Q parts that need DS-REC-I or OA-09 are marked not evaluated, never passed
+    - sigma_take and rho_take are recorded as the DS-REC-R value and named the ML-C3 L2:classic anchor (ML-D07); the report states that synthetic takes carry no human take-to-take variability, that the value is not the DS-REC-I sigma_take of metrics.md, and makes no DS-REC-I claim (R-35, OQ-16)
+    - Fewer than 10 recordings, 5 songs or 10 replays gives no verdict (usn.repro); a failed replay or a recording with a detected discontinuity is excluded with the reason and counted
+    - No credit is claimed; the report proposes the ML-C3 L2:classic evidence for the cto and names the values DR-AD04 consumes; counts, ids and statistics only, no corpus text or path in git
+    validation: 'GOV-RV1; evidence ML-E2 (RC-DEV) and ML-E4 (RC-SIM repeat); scripts/check.sh.'
+    depends_on:
+    - WP-M2-07
+    - WP-M2-12
+    - WP-M2-19
+    dor: ready
+    host_execution: 'host PipeWire (AT-02 replay); RC-DEV LC-1 and RC-SIM LC-1, quiet_host (M1-R4)'
+    corpus: 'DS-REC-R v1 under USN_WORK_DIR and DS-GATE-C songs read-only through the owner wrapper (M1-R1); no corpus copy'
+    notes: 'Test command: scripts/check.sh. WP-M2-07, 12 and 19 are merged; links to closed issues do not block (M2-R4). No dependency on WP-M2-26/27: the report stamps the live-pitch method of the measured build, and a later method change re-runs TL-K6 as a diagnostic. DR-AD04 (rules v1 ADR) stays a cto decision after this report (§5 M2-C15).'
     ```
 
     Delivery: issue-puller; PR uses Closes #N.
