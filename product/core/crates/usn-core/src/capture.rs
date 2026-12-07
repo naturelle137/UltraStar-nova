@@ -130,12 +130,20 @@ pub fn capture_log(rate: u32, stamps: &[Stamp], lost: u64) -> String {
     out
 }
 
-/// Capture callback state of [`Shared::deliver_stamped`]: first timestamp, samples on the timeline.
+/// Capture callback state of [`Shared::deliver_stamped`]: clock anchor and samples on the timeline.
 #[derive(Debug, Default)]
 pub struct Resync {
     first_ns: u64,
     pushed: u64,
+    anchor_pushed: u64,
+    anchored: bool,
+    prev_ns: u64,
+    seen: u32,
+    steady: u32,
 }
+
+/// Startup bound: buffers kept without correction while the capture clock is not yet steady.
+const STARTUP_BUFFERS: u32 = 8;
 
 /// State shared between the capture callback and the render thread.
 pub struct Shared {
@@ -174,17 +182,36 @@ impl Shared {
     /// the sample-count timeline is kept on the capture clock (TL-K7). A buffer the backend lost
     /// becomes silence of its length, a repeated one is dropped, so the timeline cannot step
     /// away from the audio clock by multiples of the buffer. Wait-free like `deliver`.
+    /// Startup buffers (until the stamps advance steadily) are kept without correction.
     /// `capture_ns == 0` (no timestamp) delivers unchanged.
     pub fn deliver_stamped(&self, sync: &mut Resync, mono: &[f32], now_ns: u64, capture_ns: u64) {
         if capture_ns == 0 {
             return self.deliver(mono, now_ns);
         }
-        if sync.pushed == 0 {
-            sync.first_ns = capture_ns;
+        if !sync.anchored {
+            // Startup: keep every sample, no xrun, until two consecutive stamp deltas match the
+            // buffer duration; the clock is then anchored at this buffer. A stream that has not
+            // steadied after STARTUP_BUFFERS buffers anchors at its first stamp.
+            let buf_ns = mono.len() as u64 * 1_000_000_000 / u64::from(self.rate);
+            let regular = sync.prev_ns != 0 && capture_ns.abs_diff(sync.prev_ns).abs_diff(buf_ns) <= buf_ns * 3 / 4;
+            sync.steady = if regular { sync.steady + 1 } else { 0 };
+            sync.prev_ns = capture_ns;
+            sync.seen += 1;
+            if sync.first_ns == 0 {
+                sync.first_ns = capture_ns;
+            }
+            if sync.steady >= 2 {
+                sync.first_ns = capture_ns;
+                sync.anchor_pushed = sync.pushed;
+            } else if sync.seen < STARTUP_BUFFERS {
+                sync.pushed += mono.len() as u64;
+                return self.deliver(mono, now_ns);
+            }
+            sync.anchored = true;
         }
         let elapsed = capture_ns as i128 - i128::from(sync.first_ns);
         let due = (elapsed * i128::from(self.rate) + 500_000_000).div_euclid(1_000_000_000) as i64;
-        let drift = due - sync.pushed as i64;
+        let drift = due + sync.anchor_pushed as i64 - sync.pushed as i64;
         let tolerance = (mono.len() * 3 / 4).max(1) as i64;
         let mut keep = mono;
         if sync.pushed > 0 && drift >= tolerance {
@@ -484,21 +511,73 @@ mod tests {
         let (s, mut r) = (Shared::new(48_000), Resync::default());
         let buf_ns = 256 * 1_000_000_000 / 48_000;
         let ramp = |k: u64| (0..256).map(|i| (k * 256 + i) as f32 + 1.0).collect::<Vec<f32>>();
-        // buffers 0, 1, [2 lost], 3, 3 again (repeated), 4 with a 40 us timestamp jitter
-        for (k, ts) in [(0, 0), (1, 1), (3, 3), (3, 3), (4, 4)] {
-            let jitter = if k == 4 { 40_000 } else { 0 };
+        // buffers 0, 1, 2 (clock steady), [3 lost], 4, 4 again (repeated), 5 with a 40 us jitter
+        for (k, ts) in [(0, 0), (1, 1), (2, 2), (4, 4), (4, 4), (5, 5)] {
+            let jitter = if k == 5 { 40_000 } else { 0 };
             s.deliver_stamped(&mut r, &ramp(k), 1, 1_000_000_000 + ts * buf_ns + jitter);
         }
         let out = drained(&s);
-        assert_eq!(out.len(), 5 * 256, "one buffer in, one out: the timeline follows the capture clock");
-        assert!(out[512..768].iter().all(|&x| x == 0.0));
-        assert_eq!(out[768], 3.0 * 256.0 + 1.0);
+        assert_eq!(out.len(), 6 * 256, "one buffer in, one out: the timeline follows the capture clock");
+        assert!(out[768..1024].iter().all(|&x| x == 0.0));
         assert_eq!(out[1024], 4.0 * 256.0 + 1.0);
+        assert_eq!(out[1280], 5.0 * 256.0 + 1.0);
         assert_eq!(s.xruns(), 2);
         // without timestamps nothing is corrected
         let s = Shared::new(48_000);
         s.deliver_stamped(&mut Resync::default(), &ramp(0), 1, 0);
         assert_eq!((drained(&s).len(), s.xruns()), (256, 0));
+    }
+
+    #[test]
+    fn equal_start_timestamps_preserve_all_samples_without_xruns() {
+        let (s, mut r) = (Shared::new(48_000), Resync::default());
+        let buf_ns = 256 * 1_000_000_000 / 48_000;
+        let mut expected = Vec::new();
+        for k in 0..8u64 {
+            let buf = vec![k as f32 + 1.0; 256];
+            expected.extend_from_slice(&buf);
+            let ts = 1_000_000_000 + k.saturating_sub(2) * buf_ns;
+            s.deliver_stamped(&mut r, &buf, 1, ts);
+        }
+        assert_eq!(drained(&s), expected);
+        assert_eq!(s.xruns(), 0);
+    }
+
+    #[test]
+    fn advancing_then_equal_start_burst_preserves_all_samples_without_xruns() {
+        let (s, mut r) = (Shared::new(48_000), Resync::default());
+        let buf_ns = 256 * 1_000_000_000 / 48_000;
+        let t1 = 1_000_000_000 + 3_000_000;
+        let mut expected = Vec::new();
+        for k in 0..12u64 {
+            let buf = vec![k as f32 + 1.0; 256];
+            expected.extend_from_slice(&buf);
+            let ts = if k == 0 { 1_000_000_000 } else { t1 + k.saturating_sub(3) * buf_ns };
+            s.deliver_stamped(&mut r, &buf, 1, ts);
+        }
+        assert_eq!(drained(&s), expected);
+        assert_eq!(s.xruns(), 0);
+    }
+
+    #[test]
+    fn lost_second_buffer_is_absorbed_by_the_startup_phase() {
+        let (s, mut r) = (Shared::new(48_000), Resync::default());
+        let buf_ns = 256 * 1_000_000_000 / 48_000;
+        // the clock is not steady before buffer 4: no correction, no xrun, every sample kept
+        for (k, ts) in [(0u64, 0u64), (1, 2), (2, 3), (3, 4), (4, 5)] {
+            s.deliver_stamped(&mut r, &[k as f32 + 1.0; 256], 1, 1_000_000_000 + ts * buf_ns);
+        }
+        assert_eq!((drained(&s).len(), s.xruns()), (5 * 256, 0));
+    }
+
+    #[test]
+    fn a_stream_that_never_steadies_falls_back_to_the_first_stamp() {
+        let (s, mut r) = (Shared::new(48_000), Resync::default());
+        let buf_ns = 256 * 1_000_000_000 / 48_000;
+        for k in 0..12u64 {
+            s.deliver_stamped(&mut r, &[0.5; 256], 1, 1_000_000_000 + k * 2 * buf_ns);
+        }
+        assert!(s.xruns() > 0);
     }
 
     #[test]
