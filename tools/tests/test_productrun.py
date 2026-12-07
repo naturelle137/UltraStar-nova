@@ -4,6 +4,7 @@
 The host part (null sinks, product process) needs PipeWire and is not run here."""
 
 import json
+import os
 import shutil
 import subprocess
 
@@ -188,3 +189,25 @@ def test_without_a_work_dir_nothing_is_written(monkeypatch, capsys):
     monkeypatch.delenv("USN_WORK_DIR", raising=False)
     assert productrun.main([]) == 2
     assert json.loads(capsys.readouterr().out)["var"] == "USN_WORK_DIR"
+
+
+@pytest.mark.skipif(
+    not shutil.which("busctl")
+    or subprocess.run(
+        ["busctl", "--system", "status", productrun.RTKIT], capture_output=True
+    ).returncode,
+    reason="needs rtkit",
+)
+def test_a_child_is_made_realtime_for_recording():
+    child = subprocess.Popen(["sleep", "30"])
+    try:
+        assert productrun.make_realtime(child.pid)
+        policy = os.sched_getscheduler(child.pid) & ~os.SCHED_RESET_ON_FORK
+        assert policy in (os.SCHED_RR, os.SCHED_FIFO)
+    finally:
+        child.kill()
+        child.wait()
+
+
+def test_realtime_refusal_is_reported_not_raised():
+    assert productrun.make_realtime(2**22 + 1) is False  # above pid_max: no such process

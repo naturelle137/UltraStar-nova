@@ -8,6 +8,8 @@ pub fn monotonic_ns() -> u64 {
     EPOCH.get_or_init(std::time::Instant::now).elapsed().as_nanos() as u64
 }
 
+pub fn tolerate_realtime_budget() {}
+
 pub fn state_dir() -> PathBuf {
     std::env::temp_dir().join("usn")
 }

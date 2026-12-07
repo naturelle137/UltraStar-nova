@@ -33,6 +33,10 @@ Toolchain: `cargo` (dev PC: inside distrobox `usn-dev`, the script does this its
 | Errors | `audio-unreadable`; `audio-format-unsupported`; `audio-truncated` (damaged, or more than 0.5 s shorter than the file states; an MP3 without LAME tag states no reliable length, so a cut one plays to the cut); `audio-too-long` (over 15 min) |
 | Memory per song | decoded audio = seconds × 48,000 × channels × 4 bytes. Longest corpus duration (572.0 s, ml-f4-coverage-v1.md §3), stereo: 219.6 MB. Bound (900 s): 345.6 MB. The source is streamed, not held a second time. Measured on the dev PC (2026-12-04, debug build, null driver, synthetic 572 s stereo MP3, FLAC and M4A at 44.1 kHz): process peak RSS 341 MB against 122 MB with a 1 s song; process run with a 1 s measurement 3.2–3.6 s against 1.2 s. Design data, not threshold evidence |
 
+## Realtime audio
+
+With `device` audio the output and capture callback threads (`pw_out`, `pw_in`) ask RealtimeKit for realtime scheduling (cpal feature `realtime-dbus`, libdbus built from source; DR-HW04). At normal priority background load slips buffers (#510). Without rtkit (container, sandbox without the D-Bus system bus) audio runs at normal priority and stderr says so; that is not an xrun. `SIGXCPU` is ignored, so the realtime CPU budget never ends the game. `tests/test_realtime.py` checks this on a host with PipeWire and rtkit and is skipped elsewhere.
+
 ## Run
 
 ```
