@@ -248,6 +248,20 @@ def test_aligned_replay_records_the_products_own_output(tmp_path, monkeypatch):
     assert got["placement"] == {"offset_ms": 3.0, "step_ms": 0.0, "latency_ms": 48.0}
 
 
+def test_pitch_log_replay_records_what_attribute_reads(tmp_path, monkeypatch):
+    from usn import audio
+
+    _fake_product(monkeypatch, {})
+    monkeypatch.setattr(audio, "inject", lambda *a: None)
+    monkeypatch.setattr(sb, "injection_offset_s", lambda *a, **k: {"offset_s": 0.1, "agree": 1.0})
+    wav = tmp_path / "take.wav"
+    wav.with_suffix(".synth.json").write_text(json.dumps({"notes": NOTES, "f0_100hz": [220.0]}))
+    got = sb.replay_once(tmp_path / "r", "headless", tmp_path / "s.txt", wav, 1.0, pitch_log=True)
+    assert got["pitch_log"] == "r/pitch.json"
+    assert got["injection"]["halves_s"] == [0.1, 0.1]
+    assert "placement" not in got
+
+
 def test_replay_repeats_until_enough_replays_are_placed(tmp_path, monkeypatch):
     import argparse
 
@@ -272,3 +286,104 @@ def test_replay_repeats_until_enough_replays_are_placed(tmp_path, monkeypatch):
     )  # fmt: skip
     got = sb.replay(a, tmp_path, tmp_path)
     assert got["clean_replays"] == 4 and got["misplaced_replays"] == 1 and got["ok"]
+
+
+def _attr_fixture(tmp_path, replays):
+    """Replays of a synthetic take: (offset_s, semitones added to the f0 of the logged frames)."""
+    from usn import scoring, scoring_suite
+
+    model = scoring_suite.make_model(scoring_suite.CLASSIC_ROWS)
+    notes = [n for ln in model["voices"][0]["lines"] for n in ln["notes"] if n["kind"] == "normal"]
+    end = max(n["start_s"] + n["duration_s"] for n in notes)
+    f0 = [0.0] * round((end + 0.5) * 100)
+    for n in notes:
+        for i in range(round(n["start_s"] * 100), round((n["start_s"] + n["duration_s"]) * 100)):
+            f0[i] = 440 * 2 ** ((n["pitch"] - 69) / 12)
+    rows = []
+    for k, (o, bend) in enumerate(replays, 1):
+        frames = [
+            {"t_s": i / 100 + o, "voiced": x > 0, "f0_hz": x * 2 ** (bend / 12) or None,
+             "confidence": 1.0}
+            for i, x in enumerate(f0)
+        ]  # fmt: skip
+        (tmp_path / f"r{k}.json").write_text(json.dumps({"frames": frames}))
+        total = scoring.score(model, sb._track(frames))["total"]
+        rows.append(
+            {"replay": k, "total": total, "pitch_log": f"r{k}.json",
+             "injection": {"offset_s": o, "halves_s": [o, o]}}
+        )  # fmt: skip
+    return model, f0, rows
+
+
+def test_attribution_names_a_replay_offset(tmp_path):
+    model, f0, rows = _attr_fixture(tmp_path, [(0.0, 0), (0.0, 0), (0.3, 0), (0.0, 0)])
+    got = sb.attribute_take(model, f0, rows, tmp_path)
+    assert got["tail_take"] and got["source"] == "offset"
+    assert got["timing_path_max_diff"] == 0
+    assert got["offset_spread_s"] == pytest.approx(0.3)
+    assert got["range_pct"]["off0"] == 0 and got["range_pct"]["truth_o"] > 10
+    assert got["note_evidence"]["verdict"] == "offset"
+    assert got["note_evidence"]["notes"]
+
+
+def test_per_note_difference_vanishes_when_the_offset_is_held(tmp_path):
+    model, f0, rows = _attr_fixture(tmp_path, [(0.0, 0), (0.12, 0)])
+    notes = [n for ln in model["voices"][0]["lines"] for n in ln["notes"] if n["kind"] == "normal"]
+    for r, late in zip(rows, (0.0, 0.12), strict=True):
+        log = json.loads((tmp_path / r["pitch_log"]).read_text())
+        for f in log["frames"]:
+            f["onset"] = any(abs(f["t_s"] - n["start_s"] - late) < 0.005 for n in notes)
+        (tmp_path / r["pitch_log"]).write_text(json.dumps(log))
+    got = sb.attribute_take(model, f0, rows, tmp_path, [{"start_s": n["start_s"]} for n in notes])
+    assert got["range_pct"]["off_fine"] <= 2 < got["range_pct"]["product"]
+    assert got["per_note"]["abs_ticks"] > got["per_note"]["abs_ticks_held"] == 0
+
+
+def test_attribution_names_live_pitch(tmp_path):
+    # equal offsets, one replay whose logged frames are 3 semitones off: the truth track cannot
+    # tell the replays apart, the logged frames can
+    model, f0, rows = _attr_fixture(tmp_path, [(0.0, 0), (0.0, 0), (0.0, 3), (0.0, 0)])
+    got = sb.attribute_take(model, f0, rows, tmp_path)
+    assert got["tail_take"] and got["source"] == "pitch"
+    assert got["range_pct"]["truth_o"] == 0 and got["range_pct"]["off0"] > 10
+    assert got["note_evidence"]["verdict"] == "pitch"
+
+
+def test_attribution_leaves_a_flat_take_without_source(tmp_path):
+    model, f0, rows = _attr_fixture(tmp_path, [(0.0, 0), (0.0, 0)])
+    got = sb.attribute_take(model, f0, rows, tmp_path)
+    assert not got["tail_take"] and got["source"] is None
+    assert got["note_evidence"]["verdict"] == "no differing notes"
+
+
+def test_injection_offset_windows_show_drift_inside_a_take():
+    # first half heard 0.10 s late, second half 0.20 s late (clock drift inside one replay)
+    f0 = ([220.0] * 70 + [330.0] * 70 + [262.0] * 60 + [440.0] * 80) * 3
+    n = len(f0)
+    frames = []
+    for i in range(n + 40):
+        t = i / 100
+        late = 0.10 if t < n / 200 else 0.20
+        j = round((t - late) * 100)
+        frames.append({"t_s": t, "voiced": 0 <= j < n, "f0_hz": f0[j] if 0 <= j < n else None})
+    a = sb.injection_offset_s(frames, f0, window_s=(0.5, n / 200 - 0.5))
+    b = sb.injection_offset_s(frames, f0, window_s=(n / 200 + 0.5, 1e9))
+    assert a["offset_s"] == pytest.approx(0.10, abs=0.011)
+    assert b["offset_s"] == pytest.approx(0.20, abs=0.011)
+
+
+def test_onset_offset_resolves_below_the_frame_grid():
+    notes = [{"start_s": 1.0 + 0.4137 * k} for k in range(200)]
+    for late in (0.013, 0.027):
+        grid = [0.0042 + i * 0.01 for i in range(9000)]  # frame phase of one replay
+        onsets = {next(t for t in grid if t >= n["start_s"] + late) for n in notes}
+        frames = [{"t_s": t, "onset": t in onsets} for t in grid]
+        got = sb.onset_offset_s(frames, notes)
+        assert got == pytest.approx(late + 0.005, abs=0.001)  # constant half-hop bias
+
+
+def test_split_names_the_side_that_moves():
+    moved = [0.0, 30.0, 10.0]
+    assert sb.split_source([d + 5 for d in moved], moved)["source"] == "replay injection"
+    assert sb.split_source(moved, [1.0, 2.0, 1.0])["source"] == "timing alignment"
+    assert sb.split_source(moved, [20.0, 0.0, 0.0])["source"] == "both"
