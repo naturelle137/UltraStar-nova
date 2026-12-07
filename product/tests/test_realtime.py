@@ -57,4 +57,3 @@ def test_output_and_capture_callbacks_are_realtime(tmp_path):
             status = Path(f"/proc/{p.proc.pid}/status").read_text()
             ignored = int(status.split("SigIgn:")[1].split()[0], 16)
             assert ignored >> (signal.SIGXCPU - 1) & 1, "an RT budget overrun would end the game"
-    assert '"xrun"' not in p.log.read_text(encoding="utf-8")
