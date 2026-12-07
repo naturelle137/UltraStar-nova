@@ -185,3 +185,74 @@ def test_paced_injector_places_the_take_at_the_song_clock(tmp_path, monkeypatch)
     assert x[first] == round(take[2160] * 32767)
     assert (x[:first] == 0).all()
     assert x[first : first + 1000].tolist() == [round(v * 32767) for v in take[2160:3160]]
+
+
+def _attr_fixture(tmp_path, replays):
+    """Replays of a synthetic take: (offset_s, semitones added to the f0 of the logged frames)."""
+    from usn import scoring, scoring_suite
+
+    model = scoring_suite.make_model(scoring_suite.CLASSIC_ROWS)
+    notes = [n for ln in model["voices"][0]["lines"] for n in ln["notes"] if n["kind"] == "normal"]
+    end = max(n["start_s"] + n["duration_s"] for n in notes)
+    f0 = [0.0] * round((end + 0.5) * 100)
+    for n in notes:
+        for i in range(round(n["start_s"] * 100), round((n["start_s"] + n["duration_s"]) * 100)):
+            f0[i] = 440 * 2 ** ((n["pitch"] - 69) / 12)
+    rows = []
+    for k, (o, bend) in enumerate(replays, 1):
+        frames = [
+            {"t_s": i / 100 + o, "voiced": x > 0, "f0_hz": x * 2 ** (bend / 12) or None,
+             "confidence": 1.0}
+            for i, x in enumerate(f0)
+        ]  # fmt: skip
+        (tmp_path / f"r{k}.json").write_text(json.dumps({"frames": frames}))
+        total = scoring.score(model, sb._track(frames))["total"]
+        rows.append(
+            {"replay": k, "total": total, "pitch_log": f"r{k}.json",
+             "injection": {"offset_s": o, "halves_s": [o, o]}}
+        )  # fmt: skip
+    return model, f0, rows
+
+
+def test_attribution_names_a_replay_offset(tmp_path):
+    model, f0, rows = _attr_fixture(tmp_path, [(0.0, 0), (0.0, 0), (0.3, 0), (0.0, 0)])
+    got = sb.attribute_take(model, f0, rows, tmp_path)
+    assert got["tail_take"] and got["source"] == "offset"
+    assert got["timing_path_max_diff"] == 0
+    assert got["offset_spread_s"] == pytest.approx(0.3)
+    assert got["range_pct"]["off0"] == 0 and got["range_pct"]["truth_o"] > 10
+    assert got["note_evidence"]["verdict"] == "offset"
+    assert got["note_evidence"]["notes"]
+
+
+def test_attribution_names_live_pitch(tmp_path):
+    # equal offsets, one replay whose logged frames are 3 semitones off: the truth track cannot
+    # tell the replays apart, the logged frames can
+    model, f0, rows = _attr_fixture(tmp_path, [(0.0, 0), (0.0, 0), (0.0, 3), (0.0, 0)])
+    got = sb.attribute_take(model, f0, rows, tmp_path)
+    assert got["tail_take"] and got["source"] == "pitch"
+    assert got["range_pct"]["truth_o"] == 0 and got["range_pct"]["off0"] > 10
+    assert got["note_evidence"]["verdict"] == "pitch"
+
+
+def test_attribution_leaves_a_flat_take_without_source(tmp_path):
+    model, f0, rows = _attr_fixture(tmp_path, [(0.0, 0), (0.0, 0)])
+    got = sb.attribute_take(model, f0, rows, tmp_path)
+    assert not got["tail_take"] and got["source"] is None
+    assert got["note_evidence"]["verdict"] == "no differing notes"
+
+
+def test_injection_offset_windows_show_drift_inside_a_take():
+    # first half heard 0.10 s late, second half 0.20 s late (clock drift inside one replay)
+    f0 = ([220.0] * 70 + [330.0] * 70 + [262.0] * 60 + [440.0] * 80) * 3
+    n = len(f0)
+    frames = []
+    for i in range(n + 40):
+        t = i / 100
+        late = 0.10 if t < n / 200 else 0.20
+        j = round((t - late) * 100)
+        frames.append({"t_s": t, "voiced": 0 <= j < n, "f0_hz": f0[j] if 0 <= j < n else None})
+    a = sb.injection_offset_s(frames, f0, window_s=(0.5, n / 200 - 0.5))
+    b = sb.injection_offset_s(frames, f0, window_s=(n / 200 + 0.5, 1e9))
+    assert a["offset_s"] == pytest.approx(0.10, abs=0.011)
+    assert b["offset_s"] == pytest.approx(0.20, abs=0.011)

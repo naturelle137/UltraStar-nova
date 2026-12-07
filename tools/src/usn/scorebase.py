@@ -91,10 +91,8 @@ def injection_offset_s(
     import numpy as np
 
     truth = np.asarray(f0_100hz, dtype=float)
-    voiced = [
-        x for x in frames
-        if x["voiced"] and x["f0_hz"] and (window_s is None or window_s[0] <= x["t_s"] < window_s[1])
-    ]  # fmt: skip
+    lo, hi = window_s or (-1e9, 1e9)
+    voiced = [x for x in frames if x["voiced"] and x["f0_hz"] and lo <= x["t_s"] < hi]
     t = np.array([x["t_s"] for x in voiced])
     f = np.array([x["f0_hz"] for x in voiced])
     best = (0.0, 0.0)
@@ -245,7 +243,8 @@ def replay_once(
         half = len(f0) / 200  # take duration / 2 in s (10 ms grid)
         extra["injection"] = injection_offset_s(frames, f0) | {
             "halves_s": [
-                injection_offset_s(frames, f0, window_s=w)["offset_s"] for w in ((0, half), (half, 1e9))
+                injection_offset_s(frames, f0, window_s=w)["offset_s"]
+                for w in ((0, half), (half, 1e9))
             ]
         }
         extra["pitch_log"] = str((run_dir / "pitch.json").relative_to(run_dir.parent))
@@ -308,6 +307,143 @@ def replay(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
         clean += n_clean
         failed += n_failed
     return {"ok": failed == 0, "clean_replays": clean, "failed_replays": failed, "log": str(log)}
+
+
+# ---------------------------------------------------------------- attribution (WP-M2-32)
+
+TAIL_PCT = 10.0  # a tail take: range of the replay scores at least this (report §8.1)
+REMOVED_PCT = 2.0  # a held-fixed source is removed when the range falls to this (F limit)
+NOISE_TICKS = 2  # per-note difference below this many ticks is noise
+
+
+def _track(frames: list[dict], shift_s: float = 0.0) -> tuple[list, list, list]:
+    """Pitch track (usn.scoring.load_track form) of product frames shifted by `shift_s`."""
+    return (
+        [f["t_s"] + shift_s for f in frames],
+        [f["f0_hz"] if f["voiced"] else None for f in frames],
+        [f["confidence"] if f["confidence"] is not None else 1.0 for f in frames],
+    )
+
+
+def truth_track(f0_100hz: list[float], shift_s: float = 0.0) -> tuple[list, list, list]:
+    """Generator f0 of the take as a pitch track (confidence 1) starting at `shift_s`."""
+    n = len(f0_100hz)
+    return (
+        [i / 100 + shift_s for i in range(n)],
+        [x if x > 0 else None for x in f0_100hz],
+        [1.0] * n,
+    )
+
+
+def tracks_scored(model: dict, frames: list[dict], f0: list[float], offset_s: float) -> dict:
+    """The four scores of report §8.1 for one replay (reference scoring)."""
+    return {
+        "log": scoring.score(model, _track(frames)),
+        "off0": scoring.score(model, _track(frames, -offset_s)),
+        "truth_o": scoring.score(model, truth_track(f0, offset_s)),
+        "truth_0": scoring.score(model, truth_track(f0, 0.0)),
+    }
+
+
+def _hits(res: dict) -> list[int]:
+    return [n["hits"] for n in res["notes"]]
+
+
+def note_evidence(low: dict, high: dict) -> dict:
+    """Per-note attribution of the score difference between two replays of one take.
+
+    `low`, `high`: `tracks_scored` results. Notes with |hits difference| below NOISE_TICKS are
+    noise. offset-driven: the truth tracks at the two offsets differ by the same amount (+-1 tick)
+    in the same direction; pitch-driven: the truth tracks agree (+-1 tick) but the logged frames
+    differ; the rest is mixed."""
+    dl = [a - b for a, b in zip(_hits(low["log"]), _hits(high["log"]), strict=True)]
+    dt = [a - b for a, b in zip(_hits(low["truth_o"]), _hits(high["truth_o"]), strict=True)]
+    off = pitch = mixed = 0
+    rows = []
+    for i, (x, y) in enumerate(zip(dl, dt, strict=True)):
+        if abs(x) < NOISE_TICKS:
+            continue
+        kind = "offset" if abs(x - y) <= 1 and x * y > 0 else "pitch" if abs(y) <= 1 else "mixed"
+        w = abs(x)
+        off += w * (kind == "offset")
+        pitch += w * (kind == "pitch")
+        mixed += w * (kind == "mixed")
+        rows.append({"note": i, "d_log": x, "d_truth": y, "kind": kind})
+    total = off + pitch + mixed
+    share = (lambda v: round(v / total, 3)) if total else (lambda v: None)
+    if not total:
+        verdict = "no differing notes"
+    elif off / total >= 0.7:
+        verdict = "offset"
+    elif pitch / total >= 0.7:
+        verdict = "pitch"
+    else:
+        verdict = "mixed"
+    return {
+        "verdict": verdict,
+        "ticks_log": sum(dl),
+        "counted_ticks": total,
+        "share": {"offset": share(off), "pitch": share(pitch), "mixed": share(mixed)},
+        "notes": rows,
+    }
+
+
+def _range_pct(vals: list[int]) -> float:
+    return float(Fraction(100 * (max(vals) - min(vals)), scoring.PARAMS["max_points"]))
+
+
+def classify(take: dict) -> str:
+    """Source of a tail take by the rules of report §8.1 (O, P, both, unexplained)."""
+    r = take["range_pct"]
+    if r["off0"] <= REMOVED_PCT and r["truth_o"] > REMOVED_PCT:
+        return "offset"
+    if r["truth_o"] <= REMOVED_PCT and r["off0"] > REMOVED_PCT:
+        return "pitch"
+    if r["off0"] <= r["product"] / 2 and r["truth_o"] <= r["product"] / 2:
+        return "both"
+    return "unexplained"
+
+
+def attribute_take(model: dict, f0: list[float], rows: list[dict], run: Path) -> dict:
+    """Rule evaluation for the clean replays of one take (rows carry `injection`, `pitch_log`)."""
+    per = []
+    for r in rows:
+        frames = json.loads((run / r["pitch_log"]).read_text())["frames"]
+        o = r["injection"]["offset_s"]
+        sc = tracks_scored(model, frames, f0, o)
+        h = r["injection"]["halves_s"]
+        per.append(
+            {
+                "replay": r["replay"],
+                "product": r["total"],
+                "offset_s": o,
+                "drift_s": round(h[1] - h[0], 3),
+                "points": {k: v["total"] for k, v in sc.items()},
+                "_sc": sc,
+            }
+        )
+    rng = {
+        "product": _range_pct([p["product"] for p in per]),
+        **{k: _range_pct([p["points"][k] for p in per]) for k in ("log", "off0", "truth_o")},
+    }
+    offs = [p["offset_s"] for p in per]
+    lo = min(per, key=lambda p: p["product"])
+    hi = max(per, key=lambda p: p["product"])
+    out = {
+        "replays": len(per),
+        "range_pct": rng,
+        "tail_take": rng["product"] >= TAIL_PCT,
+        "offset_spread_s": round(max(offs) - min(offs), 3),
+        "truth_0": per[0]["points"]["truth_0"],
+        "timing_path_max_diff": max(abs(p["points"]["log"] - p["product"]) for p in per),
+        "drift_ge_20ms": [p["replay"] for p in per if abs(p["drift_s"]) >= 0.02],
+        "low": lo["replay"],
+        "high": hi["replay"],
+        "per_replay": [{k: v for k, v in p.items() if k != "_sc"} for p in per],
+        "note_evidence": note_evidence(lo["_sc"], hi["_sc"]),
+    }
+    out["source"] = classify(out) if out["tail_take"] else None
+    return out
 
 
 # ---------------------------------------------------------------- report
@@ -499,6 +635,38 @@ def diagnostic(rows: list[dict]) -> dict:
     }
 
 
+def attribute(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
+    """Per perfect take of a `--pitch-log` run: the rules of report §8.1 (WP-M2-32)."""
+    from usn import codec
+
+    take_run = work / (a.take_run or TAKES)
+    index = json.loads((take_run / "index.json").read_text())
+    records, _ = corpus.load_manifest(work / "manifests/corpus.jsonl")
+    by_id = {r["id"]: r for r in records}
+    run = work / "runs" / a.run_id
+    log = _done(run / "replays.jsonl")
+    takes = {}
+    for t in index["takes"]:
+        tid = t["take_id"]
+        rows = [r for r in log if r["take_id"] == tid and "total" in r and "pitch_log" in r]
+        if t["family"] != "perfect" or not rows:
+            continue
+        model = codec.parse(song_txt(corpus_dir, by_id, t["song_id"]).read_bytes()).model
+        f0 = json.loads((take_run / f"{tid}.synth.json").read_text())["f0_100hz"]
+        takes[tid] = attribute_take(model, f0, rows, run)
+    tails = [t for t in takes.values() if t["tail_take"]]
+    sources = sorted({t["source"] for t in tails})
+    return {
+        "ok": True,
+        "schema": "usn.scorebase-attribution/0",
+        "wp": "WP-M2-32",
+        "run": a.run_id,
+        "takes": takes,
+        "tail_takes": len(tails),
+        "sources": sources,
+    }
+
+
 def build(a: argparse.Namespace, work: Path) -> dict:
     take_run, take2_run = work / (a.take_run or TAKES), work / (a.take2_run or TAKES2)
     index1 = json.loads((take_run / "index.json").read_text())
@@ -554,6 +722,10 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--lc", default="LC-1")
     r.add_argument("--host", default="RC-DEV", help="RC-DEV or RC-SIM (stamp only)")
     r.add_argument("--display", choices=("gamescope", "window", "headless"), default="headless")
+    at = sub.add_parser("attribute", help="WP-M2-32: source of the low tail of a --pitch-log run")
+    at.add_argument("--run-id", required=True)
+    at.add_argument("--take-run")
+    at.add_argument("--out", type=Path, required=True)
     rp = sub.add_parser("report")
     rp.add_argument("--dev", required=True, help="run id of the RC-DEV replays")
     rp.add_argument("--sim", help="run id of the RC-SIM repeat")
@@ -573,8 +745,13 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     try:
         work = resolve("USN_WORK_DIR")
-        result = replay(a, work, resolve("USN_CORPUS_DIR")) if a.cmd == "replay" else build(a, work)
         if a.cmd == "report":
+            result = build(a, work)
+        else:
+            result = (replay if a.cmd == "replay" else attribute)(
+                a, work, resolve("USN_CORPUS_DIR")
+            )
+        if a.cmd in ("report", "attribute"):
             a.out.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
             result = {"ok": True, "out": str(a.out)}
     except PathError as e:
