@@ -1,12 +1,116 @@
 {
  "aligned_replay": {
   "full_run": {
-   "reason": "two attempts (15 and 5 parallel product processes) on a host at load average 33..58 from other jobs: 13 of 30 and 10 of 10 replays failed on product xruns; no recording reached 10 clean replays; no verdict",
-   "run_ids": [
-    "wp-m2-28-dev-aligned",
-    "wp-m2-28-dev-aligned2"
+   "clean_replays_per_recording": 10,
+   "failed_replays": {
+    "count": 15,
+    "reason": "FileExistsError: replay directory left by the first start, which the host restart interrupted at 8..9 clean replays per recording; tool restart artifact, not a product failure; all excluded and counted"
+   },
+   "host": "load average 1..8 at start and during the run (other agent jobs ran in part of it); no xrun",
+   "method": "usn-scorebase replay --aligned --lead-ms 85 --replays 10, 15 processes in parallel (one per recording)",
+   "per_recording": [
+    {
+     "id": "0800ebc96e7b.deviating",
+     "range_pct": 4.32,
+     "sd_pct": 1.45
+    },
+    {
+     "id": "0800ebc96e7b.perfect",
+     "range_pct": 18.84,
+     "sd_pct": 5.52
+    },
+    {
+     "id": "0800ebc96e7b.poor",
+     "range_pct": 0.41,
+     "sd_pct": 0.15
+    },
+    {
+     "id": "1d30cb6e0311.deviating",
+     "range_pct": 2.96,
+     "sd_pct": 0.89
+    },
+    {
+     "id": "1d30cb6e0311.perfect",
+     "range_pct": 24.16,
+     "sd_pct": 9.14
+    },
+    {
+     "id": "1d30cb6e0311.poor",
+     "range_pct": 0.75,
+     "sd_pct": 0.25
+    },
+    {
+     "id": "2408c96face5.deviating",
+     "range_pct": 2.12,
+     "sd_pct": 0.6
+    },
+    {
+     "id": "2408c96face5.perfect",
+     "range_pct": 12.61,
+     "sd_pct": 4.65
+    },
+    {
+     "id": "2408c96face5.poor",
+     "range_pct": 0.8,
+     "sd_pct": 0.25
+    },
+    {
+     "id": "361afc076bbc.deviating",
+     "range_pct": 1.4,
+     "sd_pct": 0.49
+    },
+    {
+     "id": "361afc076bbc.perfect",
+     "range_pct": 22.52,
+     "sd_pct": 6.8
+    },
+    {
+     "id": "361afc076bbc.poor",
+     "range_pct": 0.61,
+     "sd_pct": 0.19
+    },
+    {
+     "id": "d5720ad9b7ba.deviating",
+     "range_pct": 2.56,
+     "sd_pct": 0.84
+    },
+    {
+     "id": "d5720ad9b7ba.perfect",
+     "range_pct": 3.88,
+     "sd_pct": 1.46
+    },
+    {
+     "id": "d5720ad9b7ba.poor",
+     "range_pct": 0.94,
+     "sd_pct": 0.29
+    }
    ],
-   "status": "not obtained"
+   "product_commit": "7ecf12aa249f",
+   "recordings": 15,
+   "run_id": "wp-m2-28-dev-aligned3",
+   "stamps": [
+    [
+     "7ecf12aa249f",
+     "mpm (ADR-0031, usn_pitch::mpm)",
+     "LC-1",
+     "RC-DEV"
+    ]
+   ],
+   "status": "obtained (RC-DEV)",
+   "tl_k6d": {
+    "F": {
+     "limit_pct": 2,
+     "verdict": "fail"
+    },
+    "Q": {
+     "limit_pct": 1,
+     "refined": "not_evaluated",
+     "sigma_take_pct": null,
+     "verdict": "fail"
+    },
+    "max_range_pct": 24.16,
+    "median_sd_pct": 0.84
+   }
   },
   "host": "RC-DEV, sequential, one product, host load average below 2 at start",
   "method": "usn-scorebase replay --aligned (PacedInjector): one pw-cat raw stream into the product microphone from before the song, take started on the product song clock (clock_ms), first (clock_ms + lead_ms) of the take skipped",
