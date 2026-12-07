@@ -87,7 +87,7 @@ Scores repeat exactly in clusters (e.g. 361afc076bbc.perfect: 6776, 6776, 8116, 
 
 Equal start gives the equal score (8116 twice; 6130 and 6136 at 70 ms). One recording replayed sequentially (5 further replays without the frame log: 8116, 5791, 6142, 6130, 6142; range 23.25 %) spreads like the parallel run, so the 15 parallel replay processes are not the cause. The start jitter (replay player start against the product's song clock, and the capture start of the product) cannot be split further with these data. Sensitivity: about 5 % of max score per 10 ms of start shift on this song with rules v0 (tolerance 1 semitone, frame age limit 50 ms).
 
-### 3.3 Aligned replay (diagnostic, not a verdict)
+### 3.3 Aligned replay (AT-02 on the song clock)
 
 `usn-scorebase replay --aligned` (class `PacedInjector`, test in `tools/tests/test_scorebase.py`) keeps one `pw-cat` raw stream into the product microphone running from before the song (small pipe, 2.5 ms chunks, so the queue depth is constant) and starts the take on the product song clock: it reads `clock_ms` until the song runs and skips the first `clock_ms + lead_ms` of the take. Single recording `361afc076bbc.perfect`, sequential, one product, quiet host at start; the injection offset is the §3.2 diagnostic.
 
