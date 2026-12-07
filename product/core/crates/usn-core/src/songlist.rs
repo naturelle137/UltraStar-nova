@@ -1090,14 +1090,7 @@ mod tests {
             &script,
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"pitch","progress":0.5}'
-mkdir -p "$out"; printf '#TITLE:t
-#ARTIST:a
-#AUDIO:tune.wav
-#BPM:300
-#GAP:0
-: 0 4 0 la 
-E
-' > "$out/song.txt"
+mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
 echo '{"pipeline":"usn-prep/1-thin","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
