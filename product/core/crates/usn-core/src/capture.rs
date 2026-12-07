@@ -135,6 +135,9 @@ pub fn capture_log(rate: u32, stamps: &[Stamp], lost: u64) -> String {
 pub struct Resync {
     first_ns: u64,
     pushed: u64,
+    anchor_pushed: u64,
+    anchored: bool,
+    repeated_start: bool,
 }
 
 /// State shared between the capture callback and the render thread.
@@ -179,12 +182,22 @@ impl Shared {
         if capture_ns == 0 {
             return self.deliver(mono, now_ns);
         }
-        if sync.pushed == 0 {
-            sync.first_ns = capture_ns;
+        if !sync.anchored {
+            if sync.first_ns == 0 || sync.first_ns == capture_ns {
+                sync.repeated_start |= sync.first_ns != 0;
+                sync.first_ns = capture_ns;
+                sync.pushed += mono.len() as u64;
+                return self.deliver(mono, now_ns);
+            }
+            if sync.repeated_start {
+                sync.first_ns = capture_ns;
+                sync.anchor_pushed = sync.pushed;
+            }
+            sync.anchored = true;
         }
         let elapsed = capture_ns as i128 - i128::from(sync.first_ns);
         let due = (elapsed * i128::from(self.rate) + 500_000_000).div_euclid(1_000_000_000) as i64;
-        let drift = due - sync.pushed as i64;
+        let drift = due + sync.anchor_pushed as i64 - sync.pushed as i64;
         let tolerance = (mono.len() * 3 / 4).max(1) as i64;
         let mut keep = mono;
         if sync.pushed > 0 && drift >= tolerance {
@@ -499,6 +512,33 @@ mod tests {
         let s = Shared::new(48_000);
         s.deliver_stamped(&mut Resync::default(), &ramp(0), 1, 0);
         assert_eq!((drained(&s).len(), s.xruns()), (256, 0));
+    }
+
+    #[test]
+    fn equal_start_timestamps_preserve_all_samples_without_xruns() {
+        let (s, mut r) = (Shared::new(48_000), Resync::default());
+        let buf_ns = 256 * 1_000_000_000 / 48_000;
+        let mut expected = Vec::new();
+        for k in 0..8u64 {
+            let buf = vec![k as f32 + 1.0; 256];
+            expected.extend_from_slice(&buf);
+            let ts = 1_000_000_000 + k.saturating_sub(2) * buf_ns;
+            s.deliver_stamped(&mut r, &buf, 1, ts);
+        }
+        assert_eq!(drained(&s), expected);
+        assert_eq!(s.xruns(), 0);
+    }
+
+    #[test]
+    fn lost_second_buffer_is_still_counted() {
+        let (s, mut r) = (Shared::new(48_000), Resync::default());
+        let buf_ns = 256 * 1_000_000_000 / 48_000;
+        s.deliver_stamped(&mut r, &[1.0; 256], 1, 1_000_000_000);
+        s.deliver_stamped(&mut r, &[2.0; 256], 1, 1_000_000_000 + 2 * buf_ns);
+        let out = drained(&s);
+        assert_eq!(out.len(), 768);
+        assert!(out[256..512].iter().all(|&x| x == 0.0));
+        assert_eq!(s.xruns(), 1);
     }
 
     #[test]
