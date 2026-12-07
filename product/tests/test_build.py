@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
 """product/build.sh Godot import step (#381): a cold import exits 0, an import failure fails
-the build. Runs a copy of the script and project; cargo is stubbed, the library is the one
+the build; the engine comes from USN_GODOT or usn-godot, never from PATH (#514). Runs a copy of the script and project; cargo is stubbed, the library is the one
 product/build.sh built before (product/godot/bin).
 """
 
@@ -22,7 +22,7 @@ def script(path: Path, body: str) -> Path:
     return path
 
 
-def build(tmp_path: Path, godot_bin: str) -> subprocess.CompletedProcess:
+def build(tmp_path: Path, godot_bin: str, **extra: str) -> subprocess.CompletedProcess:
     root = tmp_path / "product"
     if not root.exists():
         shutil.copytree(
@@ -36,6 +36,7 @@ def build(tmp_path: Path, godot_bin: str) -> subprocess.CompletedProcess:
     env = os.environ | {
         "PATH": f"{tmp_path / 'path'}:{os.environ['PATH']}",
         "USN_GODOT": godot_bin,
+        **extra,
     }
     return subprocess.run(
         [root / "build.sh"],
@@ -79,3 +80,21 @@ def test_import_failure_fails_the_build(tmp_path, body):
     assert p.returncode != 0
     assert "Godot import failed" in p.stderr
     assert "build.sh: OK" not in p.stdout
+
+
+def test_default_engine_is_newest_usn_godot_not_path(tmp_path):
+    engines = tmp_path / ".local/share/usn-godot"
+    engines.mkdir(parents=True)
+    for version, body in (("4.5.1", "exit 3"), ("4.7.2", "echo newest >>$HOME/ran")):
+        script(engines / f"Godot_v{version}-stable_linux.x86_64", body)
+    (tmp_path / "bin").mkdir()
+    script(tmp_path / "bin" / "godot", "exit 4")
+    path = f"{tmp_path / 'bin'}:{tmp_path / 'path'}:{os.environ['PATH']}"
+    p = build(tmp_path, "", HOME=str(tmp_path), PATH=path)
+    assert p.returncode == 0, p.stderr
+    assert (tmp_path / "ran").read_text() == "newest\n"
+
+    shutil.rmtree(engines)
+    p = build(tmp_path, "", HOME=str(tmp_path), PATH=path)
+    assert p.returncode == 1
+    assert "Godot not found (set USN_GODOT)" in p.stderr
