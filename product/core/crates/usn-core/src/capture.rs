@@ -130,7 +130,7 @@ pub fn capture_log(rate: u32, stamps: &[Stamp], lost: u64) -> String {
     out
 }
 
-/// Capture callback state of [`Shared::deliver_stamped`]: first timestamp, samples on the timeline.
+/// Capture callback state of [`Shared::deliver_stamped`]: clock anchor and samples on the timeline.
 #[derive(Debug, Default)]
 pub struct Resync {
     first_ns: u64,
@@ -177,6 +177,7 @@ impl Shared {
     /// the sample-count timeline is kept on the capture clock (TL-K7). A buffer the backend lost
     /// becomes silence of its length, a repeated one is dropped, so the timeline cannot step
     /// away from the audio clock by multiples of the buffer. Wait-free like `deliver`.
+    /// Equal startup timestamps retain their samples; the first different stamp anchors the clock.
     /// `capture_ns == 0` (no timestamp) delivers unchanged.
     pub fn deliver_stamped(&self, sync: &mut Resync, mono: &[f32], now_ns: u64, capture_ns: u64) {
         if capture_ns == 0 {
