@@ -61,3 +61,28 @@ def test_rsyl_keeps_unvoiced_syllables_and_same_time_words():
     sung = evaluate.rsyl(lines, [1.0] * 3, [], notes)
     assert evaluate.projection(lines, sung) == pytest.approx([1.0, 1.05, 1.1])
     assert all(n["pitch"] == 62 for line in sung for n in line)
+
+
+def test_sampler_rejects_split_overlap_before_any_song_read(monkeypatch, tmp_path):
+    import json
+
+    records = [
+        {"id": f"{lang}-{i:02}", "language": lang, "voices": 1, "audio": "not-read"}
+        for lang in ("English", "German")
+        for i in range(10)
+    ]
+    split = tmp_path / "split.json"
+    split.write_text(
+        json.dumps(
+            {
+                "dev_ids": [r["id"] for r in records],
+                "ho_ids": [records[0]["id"]],
+                "manifest_sha256": "digest",
+            }
+        )
+    )
+    monkeypatch.setattr(evaluate, "SPLIT", split)
+    monkeypatch.setattr(evaluate, "resolve", lambda _: tmp_path)
+    monkeypatch.setattr(evaluate.corpus, "load_manifest", lambda _: (records, "digest"))
+    with pytest.raises(ValueError, match="held-out overlap"):
+        evaluate.sample()
