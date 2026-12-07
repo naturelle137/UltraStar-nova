@@ -6,7 +6,7 @@ kpis: TL-K6.D F (pass), KPI-10 F (pass); sigma_take and rho_take (DS-REC-R value
 tool: usn-scorebase (tools/src/usn/scorebase.py), usn.repro, usn-dsrecr (generate --take-seed/--run), usn-scoring (product scoring binary), usn-rcsim (ADR-0018)
 rules: usn.scoring-rules/0 (rule version 0, DR-IF08)
 host: dev PC (i9-10900K, 20 CPUs), host PipeWire; not RC-NUC
-stamps: live pitch = MPM, own implementation (ADR-0031, `usn_pitch::mpm`); TL-K6.D, take 2 and RC-SIM: tool and product `de24b7d786d5` (release build, Godot 4.7.2); stamps of the diagnostics in §3 and §8; DS-REC-R v1 stamps in [ds-rec-r-v1](ds-rec-r-v1.md)
+stamps: live pitch = MPM, own implementation (ADR-0031, `usn_pitch::mpm`); TL-K6.D, take 2 and RC-SIM: tool and product `ae1f0adadce5` (release build, Godot 4.7.2), display headless gamescope 1920x1080@60; stamps of the diagnostics in §3 and §8; DS-REC-R v1 stamps in [ds-rec-r-v1](ds-rec-r-v1.md)
 data: DS-REC-R v1 (15 takes, 5 gate-c/v1 songs) and take 2 (15 takes, same songs and families, second seed); DS-SYN families (10 songs, DS-FIX generator seed 1); no corpus text, audio or path in this report
 ---
 
@@ -22,13 +22,13 @@ Thresholds are those of metrics.md as on `main`; this report neither restates no
 
 | Item | Result |
 |---|---|
-| TL-K6.D (RC-DEV LC-1) | 15 recordings, 5 songs, 10 placed replays each, 0 failed, 1 misplaced and excluded, 0 detected discontinuities: **F pass**: max range 0.80 % of max score (limit 2 %), median SD 0.11 % (§3.5) |
-| TL-K6.D (RC-SIM LC-1 repeat, ML-E4) | 10 recordings (perfect and deviating), 5 songs, 10 or 11 placed replays each, 2 failed (xrun), 4 misplaced and excluded: **F pass**: max range 0.77 %, median SD 0.09 % (§5) |
+| TL-K6.D (RC-DEV LC-1) | 15 recordings, 5 songs, 10 placed replays each, 0 failed, 0 misplaced, 0 detected discontinuities: **F pass**: max range 0.63 % of max score (limit 2 %), median SD 0.12 % (§3.5) |
+| TL-K6.D (RC-SIM LC-1 repeat, ML-E4) | 10 recordings (perfect and deviating), 5 songs, 10 placed replays each, 0 failed, 0 misplaced in the valid runs: **F pass**: max range 0.53 %, median SD 0.06 % (§5) |
 | TL-K6 Q | **not evaluated** as a whole: the refined term (0.25 × sigma_take of DS-REC-I) is missing. The range term (1 %) holds on the placed replays of both hosts |
 | Replay path | AT-02 digital injection with the product as player of the take WAV and the monitor of its output sink as microphone (§3.4). This reading of AT-02 is for the cto to confirm; the TL-K6.D verdict rests on it |
 | KPI-10 F | **pass**: 10 of 10 songs monotone in detune and shift, silence 0 points; product scoring binary and reference give identical totals (§2). Q part (DS-REC-I pairs, OA-09) **not evaluated** |
-| sigma_take (DS-REC-R) | 2.23 % of max score, 95 % CI 1.50..2.47 (15 pairs, 5 songs, song-level bootstrap) (§4) |
-| rho_take (DS-REC-R) | 0.971, 95 % CI 0.881..1.000 (§4) |
+| sigma_take (DS-REC-R) | 2.21 % of max score, 95 % CI 1.59..2.36 (15 pairs, 5 songs, song-level bootstrap) (§4) |
+| rho_take (DS-REC-R) | 0.979, 95 % CI 0.909..1.000 (§4) |
 | Sensitivity to replay timing | rules v0 lose about 3..5 % of max per 10 ms of late input; a replay path that does not hold the take on the song clock spreads up to 47 % (§3.2, §3.3, §8) |
 | Credit | **none claimed** (§7) |
 
@@ -49,11 +49,11 @@ Families on 10 synthetic songs (usn.scoring_suite): detune (0 / 30 / 60 / 100 % 
 | song-8 | 10000 / 5661 / 3618 / 0 | 10000 / 7029 / 4624 / 2644 | 0 |
 | song-9 | 10000 / 6215 / 2613 / 0 | 10000 / 7382 / 4764 / 1430 | 0 |
 
-Scope: DS-SYN tracks come from truth, not from the live pitch method; the DS-REC-R families of §3 (perfect, deviating, poor) are separate takes and give one more ordering check: on all 5 songs the median take-1 score falls from perfect (75.4..88.4 %) over deviating (42.3..63.8 %) to poor (9.6..13.7 %).
+Scope: DS-SYN tracks come from truth, not from the live pitch method; the DS-REC-R families of §3 (perfect, deviating, poor) are separate takes and give one more ordering check: on all 5 songs the median take-1 score falls from perfect (93.9..96.3 %) over deviating (48.0..66.1 %) to poor (9.4..13.7 %) (§3.5).
 
-## 3. TL-K6.D on DS-REC-R v1 (RC-DEV LC-1)
+## 3. TL-K6.D on DS-REC-R v1 (RC-DEV)
 
-Verdict: §3.5 (RC-DEV) and §5 (RC-SIM). §3.1..§3.3 used replay paths that did not hold the take on the song clock; their numbers are diagnostics of the replay path (input of §8), not TL-K6.D values.
+Verdict: §3.5 (RC-DEV) and §5 (RC-SIM). §3.1..§3.4 used replay paths or builds that are not the judged ones, and their replays (like those of §8) ran with `--display headless`, which renders nothing and is not LC-1; their numbers are diagnostics of the replay path (input of §8), not TL-K6.D values.
 
 ### 3.1 Procedure and values
 
@@ -124,88 +124,80 @@ Limits: a tool check on 5 recordings, debug build; the TL-K6.D values are those 
 
 ### 3.5 TL-K6.D with the loopback replay (RC-DEV LC-1)
 
-Each replay starts a fresh product (live pitch MPM, rules v0, microphone latency 48 ms, same song and settings) with `usn-scorebase replay --aligned --latency-ms 48` (§3.4); the score is read from the product state after the song ends. Evaluation: `python -m usn.repro` (`usn.repro-scores/0`, sub D). Run `wp-m2-28-dev-loop`.
+Each replay starts a fresh product (live pitch MPM, rules v0, microphone latency 48 ms, same song and settings) with `usn-scorebase replay --aligned --latency-ms 48` (§3.4); the score is read from the product state after the song ends. Display (LC-1): headless gamescope 1920x1080@60 (off-screen, composited by the GPU; no physical panel), lyrics and notes rendered by the product; engine frame count over song time 60.0 fps on all 150 replays. Evaluation: `python -m usn.repro` (`usn.repro-scores/0`, sub D). Run `wp-m2-28-dev-lc1`.
 
 | Recording | RC-DEV range % | RC-DEV SD % | RC-SIM range % | RC-SIM SD % |
 |---|---|---|---|---|
-| 0800ebc96e7b.perfect | 0.50 | 0.25 | 0.57 | 0.24 |
-| 0800ebc96e7b.deviating | 0.64 | 0.30 | 0.77 | 0.22 |
-| 0800ebc96e7b.poor | 0.31 | 0.11 | — | — |
-| 1d30cb6e0311.perfect | 0.10 | 0.05 | 0.22 | 0.08 |
-| 1d30cb6e0311.deviating | 0.35 | 0.11 | 0.63 | 0.28 |
-| 1d30cb6e0311.poor | 0.42 | 0.16 | — | — |
-| 2408c96face5.perfect | 0.30 | 0.09 | 0.10 | 0.04 |
-| 2408c96face5.deviating | 0.24 | 0.10 | 0.22 | 0.07 |
-| 2408c96face5.poor | 0.06 | 0.02 | — | — |
-| 361afc076bbc.perfect | 0.25 | 0.08 | 0.19 | 0.09 |
-| 361afc076bbc.deviating | 0.80 | 0.39 | 0.02 | 0.01 |
-| 361afc076bbc.poor | 0.20 | 0.11 | — | — |
-| d5720ad9b7ba.perfect | 0.41 | 0.19 | 0.29 | 0.09 |
-| d5720ad9b7ba.deviating | 0.45 | 0.17 | 0.21 | 0.09 |
-| d5720ad9b7ba.poor | 0.21 | 0.10 | — | — |
+| 0800ebc96e7b.perfect | 0.20 | 0.08 | 0.45 | 0.13 |
+| 0800ebc96e7b.deviating | 0.58 | 0.18 | 0.20 | 0.06 |
+| 0800ebc96e7b.poor | 0.24 | 0.10 | — | — |
+| 1d30cb6e0311.perfect | 0.55 | 0.22 | 0.00 | 0.00 |
+| 1d30cb6e0311.deviating | 0.63 | 0.21 | 0.05 | 0.03 |
+| 1d30cb6e0311.poor | 0.38 | 0.13 | — | — |
+| 2408c96face5.perfect | 0.22 | 0.06 | 0.53 | 0.17 |
+| 2408c96face5.deviating | 0.49 | 0.12 | 0.00 | 0.00 |
+| 2408c96face5.poor | 0.32 | 0.10 | — | — |
+| 361afc076bbc.perfect | 0.43 | 0.12 | 0.19 | 0.06 |
+| 361afc076bbc.deviating | 0.07 | 0.03 | 0.26 | 0.11 |
+| 361afc076bbc.poor | 0.20 | 0.10 | — | — |
+| d5720ad9b7ba.perfect | 0.37 | 0.12 | 0.08 | 0.03 |
+| d5720ad9b7ba.deviating | 0.47 | 0.19 | 0.25 | 0.08 |
+| d5720ad9b7ba.poor | 0.26 | 0.10 | — | — |
 
-Headline RC-DEV: max range 0.80 % (F 2 %: **pass**), median SD 0.11 %. Excluded: 1 replay of d5720ad9b7ba.perfect at −20.79 ms against a median of 0.65 ms (placement rule, §3.4), then replayed; with it the max range stays 0.80 %. Failed replays: 0. Discontinuities: none.
+Headline RC-DEV: max range 0.63 % (F 2 %: **pass**), median SD 0.12 %. Excluded: none (0 misplaced, 0 failed). Discontinuities: none.
 
 ## 4. sigma_take and rho_take (VM-09 (a)): DS-REC-R value, ML-C3 L2:classic anchor (ML-D07)
 
-Take 2 = the WP-M2-19 generator with second seed 20261206 on the same 5 songs and 3 families (15 takes, `usn-dsrecr generate --take-seed 20261206 --run runs/ds-rec-r-v1-take2`), replayed as in §3.5 (run `wp-m2-28-take2-loop`). Take 2 of d5720ad9b7ba.deviating was first replayed at −19.02 ms (take 1 median 2.94 ms); a single replay gets no offset check from the tool, so 3 more were run, the tool's placement rule excluded the first, and the pair uses the last placed one (placed scores 6374, 6373, 6400). Per song and family: take-1 score (median of the placed replays of §3.5) minus take-2 score, same rules and settings. Take ids, seeds and WAV hashes of every pair: JSON `take_pairs`.
+Take 2 = the WP-M2-19 generator with second seed 20261206 on the same 5 songs and 3 families (15 takes, `usn-dsrecr generate --take-seed 20261206 --run runs/ds-rec-r-v1-take2`), replayed as in §3.5 (run `wp-m2-28-take2-lc1`). A single replay gets no offset check from the tool; the offsets of all 15 were compared by hand with the take-1 median of their recording and lie within 0.4 ms. Per song and family: take-1 score (median of the placed replays of §3.5) minus take-2 score, same rules and settings. Take ids, seeds and WAV hashes of every pair: JSON `take_pairs`.
 
 | Song | Family | Take 1 % | Take 2 % | Difference |
 |---|---|---|---|---|
-| 1d30cb6e0311 | perfect | 94.02 | 93.08 | +0.94 |
-| 1d30cb6e0311 | deviating | 48.15 | 49.42 | −1.27 |
-| 1d30cb6e0311 | poor | 9.79 | 7.16 | +2.63 |
-| d5720ad9b7ba | perfect | 96.63 | 96.14 | +0.49 |
-| d5720ad9b7ba | deviating | 66.41 | 64.00 | +2.41 |
-| d5720ad9b7ba | poor | 13.37 | 13.66 | −0.29 |
-| 2408c96face5 | perfect | 94.26 | 94.82 | −0.56 |
-| 2408c96face5 | deviating | 54.37 | 58.64 | −4.27 |
-| 2408c96face5 | poor | 13.77 | 16.33 | −2.56 |
-| 0800ebc96e7b | perfect | 96.04 | 94.14 | +1.90 |
-| 0800ebc96e7b | deviating | 51.25 | 55.58 | −4.33 |
-| 0800ebc96e7b | poor | 11.36 | 11.77 | −0.41 |
-| 361afc076bbc | perfect | 94.48 | 94.35 | +0.13 |
-| 361afc076bbc | deviating | 56.12 | 53.87 | +2.25 |
-| 361afc076bbc | poor | 12.42 | 14.11 | −1.69 |
+| 1d30cb6e0311 | perfect | 93.88 | 93.63 | +0.25 |
+| 1d30cb6e0311 | deviating | 48.04 | 49.90 | −1.86 |
+| 1d30cb6e0311 | poor | 9.37 | 7.22 | +2.15 |
+| d5720ad9b7ba | perfect | 96.31 | 96.39 | −0.08 |
+| d5720ad9b7ba | deviating | 66.11 | 63.78 | +2.33 |
+| d5720ad9b7ba | poor | 13.23 | 14.09 | −0.86 |
+| 2408c96face5 | perfect | 94.45 | 94.81 | −0.36 |
+| 2408c96face5 | deviating | 54.39 | 58.96 | −4.57 |
+| 2408c96face5 | poor | 13.65 | 16.69 | −3.04 |
+| 0800ebc96e7b | perfect | 95.98 | 94.65 | +1.33 |
+| 0800ebc96e7b | deviating | 51.31 | 55.54 | −4.23 |
+| 0800ebc96e7b | poor | 11.21 | 11.42 | −0.21 |
+| 361afc076bbc | perfect | 94.48 | 94.47 | +0.01 |
+| 361afc076bbc | deviating | 55.81 | 53.35 | +2.46 |
+| 361afc076bbc | poor | 12.52 | 14.06 | −1.54 |
 
 | Value | Estimate | 95 % CI (song-level bootstrap, 2000 resamples, seed 482) |
 |---|---|---|
-| sigma_take = SD of the difference (n − 1), 15 pairs | 2.23 % of max score | 1.50..2.47 |
-| mean difference | −0.31 % | not computed |
-| rho_take = Spearman rho of take-1 and take-2 scores (average ranks) | 0.971 | 0.881..1.000 |
+| sigma_take = SD of the difference (n − 1), 15 pairs | 2.21 % of max score | 1.59..2.36 |
+| mean difference | −0.55 % | not computed |
+| rho_take = Spearman rho of take-1 and take-2 scores (average ranks) | 0.979 | 0.909..1.000 |
 
 Reading and limits:
 - DS-REC-R value, named the **ML-C3 L2:classic anchor** (ML-D07). Synthetic takes carry **no human take-to-take variability**; the value is **not the DS-REC-I sigma_take of metrics.md** and supports no DS-REC-I claim (R-35, OQ-16).
-- Replay noise is small against it (median replay SD 0.11 %), so the difference mainly reflects the generator seeds; the largest differences are on deviating takes.
+- Replay noise is small against it (median replay SD 0.12 %), so the difference mainly reflects the generator seeds; the largest differences are on deviating takes.
 - rho_take is high because the three families are far apart (perfect > deviating > poor on every song); it does not show agreement inside a family.
 - Five songs: bootstrap over 5 song groups only.
 
 ## 5. RC-SIM LC-1 repeat (ML-E4)
 
-`usn-rcsim run --lc LC-1 --no-ballast` (profile `rc-sim/0.2-uncalibrated`, quota 200 %, as WP-M2-08) around the replay commands of §3.5 with `--host RC-SIM`. 10 recordings: perfect and deviating of the 5 songs. Because the host was shared, the repeat is a series of runs (chunks): each run replays one group of recordings in parallel (3 processes; 4 for the group of the remaining four deviating takes) with 1..5 replays per recording. A chunk whose run is invalid is discarded whole and run again. Chunk length was shortened and the last group widened while measuring, on host-hygiene results only. Replays of the valid runs are merged and numbered per recording (`runs/wp-m2-28-sim4`).
+`usn-rcsim run --lc LC-1 --no-ballast` (profile `rc-sim/0.2-uncalibrated`, quota 200 %, as WP-M2-08) around the replay commands of §3.5 with `--host RC-SIM`; gamescope and the product render on the iGPU the wrapper selects (UHD 630), engine 59.8..60.0 fps on all 100 counted replays. 10 recordings: perfect and deviating of the 5 songs. Because the host was shared, the repeat is a series of runs (chunks): each run replays one group of recordings in parallel (3 product instances; 4 for the last group) with 1 or 3 replays per recording. Several instances in one scope load it more than the single instance of LC-1. A chunk whose run is invalid is discarded whole and run again. The first valid chunk (`p3`) was the check that 3 instances hold 60 fps and counts. Chunk length was cut from 3 replays to 1 while measuring, on host-hygiene results only. Replays of the valid runs are merged and numbered per recording (`runs/wp-m2-28-sim5`).
 
-| Runs `wp-m2-28-sim4-*` | Count | Host non-scope CPU % (limit 10) | Violations |
+| Runs `wp-m2-28-sim5*` | Count | Host non-scope CPU % (limit 10) | Violations |
 |---|---|---|---|
-| valid: g0a-t1, g0b-t1, g1a-t2, g1c-t3, g1d-t1, g1e-t1, g2c-t1..g2h-t1 | 12 | 0.47..8.98 | none |
-| invalid (host hygiene), discarded: g1a-t1, g1b-t1, g1b-t2, g1c-t1, g1c-t2 | 5 | 10.87..20.83 | none |
+| valid: p3, g0-0..g0-2, g1-0, g1-1, g1-3, g1-4, g2-0, g2-5..g2-9, g2-11, g2-12 | 16 | 0.46..7.84 | none |
+| invalid (host hygiene), discarded: g1-2, g2-1..g2-4, g2-10 | 6 | 10.63..24.05 | none |
 
-Per recording: §3.5 table. Headline: max range 0.77 % (F 2 %: **pass**), median SD 0.09 %.
-
-| Excluded from the valid runs | Reason |
-|---|---|
-| d5720ad9b7ba.perfect #9, 0800ebc96e7b.deviating #8 | product reported 1 xrun |
-| 2408c96face5.deviating #3, #8 | offset 9.54 and −5.36 ms against a median of 3.07 ms |
-| 2408c96face5.deviating #5, d5720ad9b7ba.deviating #6 | step of 22.45 and 21.75 ms inside the song |
-
-With the 4 misplaced replays counted, the max range is 1.11 % (2408c96face5.deviating): F still passes, the Q range term of 1 % would not.
+Per recording: §3.5 table. Headline: max range 0.53 % (F 2 %: **pass**), median SD 0.06 %. In the valid runs: 0 failed and 0 misplaced replays.
 
 ## 6. Host hygiene, invalid runs, limits
 
-- **RC-DEV** (not CPU-limited): 15 replay processes in parallel under the RC-SIM host lock, 150 placed replays in about 38 min, load average 0.4 at start and below 4 at the end of take 1.
-- **Invalid or excluded**: RC-SIM §5 (5 runs, 2 failed and 4 misplaced replays); RC-DEV 1 misplaced replay in take 1 and 1 in take 2.
+- **RC-DEV** (not CPU-limited): 15 product instances in parallel under the RC-SIM host lock, 150 placed replays in about 38 min, load average 8.4 at start (another job building) and 1.4 at the end of take 1.
+- **Invalid or excluded**: RC-SIM §5 (6 runs discarded; one further chunk was interrupted by the operator when chunks were shortened and left no record); RC-DEV none.
+- **Display**: off-screen (headless gamescope backend), so no physical panel, scan-out or display latency; TL-K7 is not judged here.
 - **Placement rule**: replays are excluded by the timing of their onsets, not by score (§3.4, prototype assumption P-5 of `usn-scorebase`). Offsets differ by family (about 0..2 ms perfect, 1..4 ms deviating, 10..13 ms poor); the rule compares inside one recording.
-- **Settings**: microphone latency 48 ms is the loopback latency of this host and build, not a product setting. TL-K6 judges the spread, not the level.
-- **Later build**: realtime audio threads (#510) are on `main` after the measured commit and are not covered.
+- **Settings**: microphone latency 48 ms is the loopback latency of this host, not a product setting. TL-K6 judges the spread, not the level.
 - **No human variability** (R-35): one synthetic voice, dry, no room; scores on real singing differ.
 - **Single host**: one dev PC; take 1 is one seed, take 2 one more.
 - **AT-02 only**: TL-K6.L (loopback AT-03, OQ-18) is not measured; TL-K6.D is the headline marked as such.
@@ -214,8 +206,8 @@ With the 4 misplaced replays counted, the max range is 1.11 % (2408c96face5.devi
 ## 7. DR-AD04 inputs and credit proposal
 
 No credit is claimed here (GOV-V2: the cto records levels).
-- **ML-C3 L2:classic**: proposed evidence is this report plus `tools/tests/test_scorebase.py`: TL-K6.D F pass (RC-DEV and RC-SIM repeat), score ordering perfect > deviating > poor on all 5 songs (medians 94.0..96.6, 48.2..66.4, 9.8..13.8 %), baseline recorded. The cto checks the AT-02 reading (§1) and the dependency ML-D07.
-- **Values DR-AD04 (scoring rules v1) consumes**: (1) TL-K6.D spread of rules v0: max range 0.80 % (RC-DEV), 0.77 % (RC-SIM), median SD 0.11 and 0.09 %; (2) sensitivity to late input of about 3..5 % of max per 10 ms (§3.2, §8): rules v0 have no timing tolerance; (3) DS-REC-R sigma_take 2.23 % (CI 1.50..2.47) and rho_take 0.971 (CI 0.881..1.000), reading of §4; (4) KPI-10 F pass for rules v0 (product and reference).
+- **ML-C3 L2:classic**: proposed evidence is this report plus `tools/tests/test_scorebase.py`: TL-K6.D F pass (RC-DEV and RC-SIM repeat), score ordering perfect > deviating > poor on all 5 songs (medians 93.9..96.3, 48.0..66.1, 9.4..13.7 %), baseline recorded. The cto checks the AT-02 reading (§1) and the dependency ML-D07.
+- **Values DR-AD04 (scoring rules v1) consumes**: (1) TL-K6.D spread of rules v0: max range 0.63 % (RC-DEV), 0.53 % (RC-SIM), median SD 0.12 and 0.06 %; (2) sensitivity to late input of about 3..5 % of max per 10 ms (§3.2, §8): rules v0 have no timing tolerance; (3) DS-REC-R sigma_take 2.21 % (CI 1.59..2.36) and rho_take 0.979 (CI 0.909..1.000), reading of §4; (4) KPI-10 F pass for rules v0 (product and reference).
 - DR-AD04 stays a cto decision.
 
 ## 8. Low score tail of the aligned replays on the perfect takes (WP-M2-32)
