@@ -19,7 +19,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 |---|---|---|
 | M2-00 | Partial cut: this plan consumes milestone-01.md §12 (M2-O1..O6 and the deferred stubs) and the DR-N/DR-M rows named there. Rows whose gate is open are cut as WPs (§3); the rest stays coarse (§5) until its gate opens (§6). | [DERIVED milestone-01.md §12; GOV-P2, GOV-DR15] |
 | M2-R1 | A row, or a separable part of it, is cut in full (WP block, issue) only when every input it needs exists or is a WP of this plan linked as blocked-by. A part with an open gate stays coarse (§5): no WP ID, no issue, no files named (GOV-DOR5, CEO-55). Content is not invented beyond the DR rows; a shortfall is named (§1.3). | [DECISION ADR-0026 cut rules, applied] |
-| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs whose DoR is confirmed here carry no `hq:hold` and are sequenced by blocked-by links (PL-2, GOV-HQ9). Backlog `issue_kind`: research for WP-M2-05/06/20/21/22/24/25/30/32/33, qa for WP-M2-08/10/16/18/19/27/28/31, none for implement rows (WP-M2-29 included). Host-measuring WPs (§3.2 `host_execution` with quiet host) need a quiet host. | [DERIVED GOV-HQ9, M1-R4] |
+| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs whose DoR is confirmed here carry no `hq:hold` (exception: WP-M2-32 until PR #498 is merged) and are sequenced by blocked-by links (PL-2, GOV-HQ9). Backlog `issue_kind`: research for WP-M2-05/06/20/21/22/24/25/30/32/33, qa for WP-M2-08/10/16/18/19/27/28/31, none for implement rows (WP-M2-29 included). Host-measuring WPs (§3.2 `host_execution` with quiet host) need a quiet host. | [DERIVED GOV-HQ9, M1-R4] |
 | M2-R3 | Field `priority` for M2: P0 = output needed by an M2 exit condition (§2); P1 = lookahead or not exit-gating; P2 = optional, ML-P2 scope, carried over without blocking exit. Other fields as M1-02. | [DECISION ADR-0026, adapted] |
 | M2-R4 | Dependencies on M1 WPs are blocked-by links to the M1 issues (issue map of M1); links to closed issues are recorded for traceability and do not block. | [DERIVED GOV-DOR1] |
 
@@ -103,7 +103,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | WP-M2-29 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | merged #488 |
 | WP-M2-30 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-29, WP-M1-47 | merged #499 |
 | WP-M2-31 | Confirm TL-K5 on DS-GATE-C after the capture start-burst fix | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation) | WP-M2-08 | open |
-| WP-M2-32 | Find the cause of the TL-K6.D low score tail on the perfect DS-REC-R takes | research | P0 | no | F1 | M2-C05 (DR-AD04 input) | WP-M2-28 | open |
+| WP-M2-32 | Find the cause of the TL-K6.D low score tail on the perfect DS-REC-R takes | research | P0 | no | F1 | M2-C05 (DR-AD04 input) | WP-M2-28 | open, held until PR #498 is merged |
 | WP-M2-33 | Test segmentation variants and measure the VM-09 ground-truth ceiling for ST2 on DS-DEV stems (DR-EX08, no L2 judgement) | research | P1 | no | F3 | M2-C14 (DR-M02, separable part) | WP-M2-24 | open |
 
 ### 3.2 WP details
@@ -1153,7 +1153,7 @@ experiment:
   fallback: report the tail as unexplained; DR-AD04 drafts with the measured spread
 host_execution: 'host PipeWire (AT-02), RC-DEV; quiet host not required'
 corpus: 'DS-REC-R v1 under USN_WORK_DIR, DS-GATE-C songs read-only through the owner wrapper (M1-R1)'
-notes: 'Test command: scripts/check.sh. Needs the merged WP-M2-28 report (#489, #491), not the RC-SIM LC-1 repeat that remains in WP-M2-28; no blocked-by link to its issue.'
+notes: 'Test command: scripts/check.sh. Input: the aligned TL-K6.D values of all five perfect takes (3.88..24.16 %) from PR #498 (WP-M2-28, refs #482), not yet in scoring-baseline-classic.md on main. Issue #501 carries `hq:hold` until #498 is merged and the report states these values; then remove the label. The RC-SIM LC-1 repeat that remains in WP-M2-28 is not needed; no blocked-by link to #482.'
 ```
 
 #### WP-M2-33 Test segmentation variants and measure the VM-09 ground-truth ceiling for ST2 on DS-DEV stems
