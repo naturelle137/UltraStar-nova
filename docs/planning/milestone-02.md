@@ -2,8 +2,8 @@
 id: milestone-02
 title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; partial cut
 status: approved
-version: 0.7
-date: 2026-12-06
+version: 0.8
+date: 2026-12-07
 depends_on: [milestone-01, maturity-levels, metrics, oq28-30-kpi-versions, development-roadmap, governance, process, ADR-0006, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030, ADR-0031]
 traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD04, DR-EX04, DR-EX06, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
 prefix: WP-M2-
@@ -78,7 +78,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | WP-M2-05 | Draft the readiness semantics: DR-IF03 states, transitions, fallback offers, VM-12 scenarios | research | P1 | no | F2 | DR-N30, DR-IF03; WP-M1-59 | — | merged #71 |
 | WP-M2-06 | Test headless Gamescope and uinput automation on a hosted runner (DR-EX17) | research | P2 | no | F4 | DR-M16, DR-EX17, DR-TE16 | — | merged #77 |
 | WP-M2-07 | Build the product audio measurement tooling for dropouts, latency and synchronicity on AT-02 | implement | P0 | yes | F1 | M2-C01 (tooling part), M2-C03 (tooling part) | — | merged #413 |
-| WP-M2-08 | Measure dropouts, synchronicity and latency on DS-GATE-C songs and propose ML-C18 L2 | qa | P0 | yes | F1 | M2-C01 (qa part), M2-C03 (measurement) | WP-M2-07, WP-M2-09 | open |
+| WP-M2-08 | Measure dropouts, synchronicity and latency on DS-GATE-C songs and propose ML-C18 L2 | qa | P0 | yes | F1 | M2-C01 (qa part), M2-C03 (measurement) | WP-M2-07, WP-M2-09 | merged #476 |
 | WP-M2-09 | Product: decode and resample the song audio formats of the corpus | implement | P0 | yes | F1 | M2-C02 (playback of corpus audio), M2-C03 (whole corpus songs) | — | merged #407 |
 | WP-M2-10 | Measure KPI-02 and the corpus part of KPI-03 with the product | qa | P0 | no | F2 | M2-C02 (corpus check), M2-C06 (corpus check) | WP-M2-09, WP-M2-13 | merged #414 |
 | WP-M2-11 | Product: choose microphone and output device in the settings | implement | P0 | no | F1 | M2-C04 (device selection only) | — | merged #408 |
@@ -86,21 +86,21 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | WP-M2-13 | Product: persistent library with rescan and audio-only entries, passing KPI-03 | implement | P0 | no | F2 | M2-C06 (persistence, rescan, audio-only entries, KPI-03 suite) | — | merged #411 |
 | WP-M2-14 | Product: song covers in the song list (UID-S3, DR-N25) | implement | P1 | no | F2 | M2-C06 (cover media) | — | merged #406 |
 | WP-M2-15 | Product: sing, see the result and continue with the next song from the list, passing KPI-15 | implement | P0 | yes | F1 | M2-C07 (flow and KPI-15 suite) | WP-M2-12 | merged #412, #415 |
-| WP-M2-16 | Measure TL-K2.P on DS-GATE-C songs | qa | P0 | no | F1 | M2-C07 (TL-K2.P measurement) | WP-M2-07, WP-M2-09, WP-M2-15 | open |
+| WP-M2-16 | Measure TL-K2.P on DS-GATE-C songs | qa | P0 | no | F1 | M2-C07 (TL-K2.P measurement) | WP-M2-07, WP-M2-09, WP-M2-15 | merged #477 |
 | WP-M2-17 | Product: German and English catalogues complete and checked in the gate (DR-N28, ML-C22, KPI-09) | implement | P0 | no | F1 | M2-C08 | — | merged #390 |
-| WP-M2-18 | Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product | qa | P1 | no | F2 | M2-C13 (suite at scale and responsiveness) | WP-M2-13 | open |
+| WP-M2-18 | Measure search correctness (KPI-06) and responsiveness (KPI-04) with the product | qa | P1 | no | F2 | M2-C13 (suite at scale and responsiveness) | WP-M2-13 | merged #448 |
 | WP-M2-19 | Create the DS-REC-R v1 recordings on DS-GATE-C songs | qa | P0 | yes | F1 | M2-C10 | WP-M2-03, WP-M2-04 | merged #444 |
 | WP-M2-20 | Export the pretrained ST1 models to an ONNX-class CPU runtime and check equivalence (DR-EX11 runtime L1) | research | P2 | no | F4 | M2-C12 | WP-M1-47 | merged #437 |
 | WP-M2-21 | Compare the live-pitch methods on DS-REC-R v1 and DS-SYN and draft the pitch-method ADR (DR-EX04 part 2) | research | P0 | yes | F1 | M2-C11 | WP-M1-43, WP-M1-56, WP-M2-19 | merged #459 |
-| WP-M2-22 | Measure lyrics recognition on DS-DEV stems and propose ML-C14 L1 (DR-EX10 L1) | research | P2 | no | F3 | M2-C14 (DR-M04, L1) | WP-M1-47, WP-M1-50 | open |
-| WP-M2-23 | Assemble auto-prepared DS-DEV songs from the L1 strand outputs, export classic .txt, spot-check play and propose ML-C15 L1 | implement | P1 | no | F3 | M2-C14 (rest of DR-M05) | WP-M1-47, WP-M1-49, WP-M1-50, WP-M1-54 | open |
-| WP-M2-24 | Iterate on the ST2 pitch estimate and note segmentation on DS-DEV stems (DR-EX08, no L2 judgement) | research | P1 | no | F3 | M2-C14 (DR-M02, separable part) | WP-M1-47, WP-M1-49 | open |
-| WP-M2-25 | Measure note-informed placement and the plain-lyrics variant of ST3-A on DS-DEV (DR-EX09, no L2 judgement) | research | P2 | no | F3 | M2-C14 (DR-M03, separable part) | WP-M1-49, WP-M1-50 | open |
+| WP-M2-22 | Measure lyrics recognition on DS-DEV stems and propose ML-C14 L1 (DR-EX10 L1) | research | P2 | no | F3 | M2-C14 (DR-M04, L1) | WP-M1-47, WP-M1-50 | merged #486 |
+| WP-M2-23 | Assemble auto-prepared DS-DEV songs from the L1 strand outputs, export classic .txt, spot-check play and propose ML-C15 L1 | implement | P1 | no | F3 | M2-C14 (rest of DR-M05) | WP-M1-47, WP-M1-49, WP-M1-50, WP-M1-54 | merged #460 |
+| WP-M2-24 | Iterate on the ST2 pitch estimate and note segmentation on DS-DEV stems (DR-EX08, no L2 judgement) | research | P1 | no | F3 | M2-C14 (DR-M02, separable part) | WP-M1-47, WP-M1-49 | merged #462 |
+| WP-M2-25 | Measure note-informed placement and the plain-lyrics variant of ST3-A on DS-DEV (DR-EX09, no L2 judgement) | research | P2 | no | F3 | M2-C14 (DR-M03, separable part) | WP-M1-49, WP-M1-50 | merged #467 |
 
-| WP-M2-26 | Product: implement MPM live pitch and feedback | implement | P0 | yes | F1 | M2-C04 | WP-M2-11, WP-M2-12, WP-M2-21 | open |
-| WP-M2-27 | Measure native MPM pitch and feedback in RC-SIM | qa | P0 | yes | F1 | M2-C04 | WP-M2-07, WP-M2-19, WP-M2-26 | open |
-| WP-M2-28 | Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1 | qa | P0 | no | F1 | M2-C05 (baseline report), M2-C15 (DR-AD04 input) | WP-M2-07, WP-M2-12, WP-M2-19 | partial #489: AT-02 song-clock alignment implemented, diagnostic on one recording; aligned 150-replay TL-K6.D and valid RC-SIM LC-1 repeat open (quiet host) |
-| WP-M2-29 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | open |
+| WP-M2-26 | Product: implement MPM live pitch and feedback | implement | P0 | yes | F1 | M2-C04 | WP-M2-11, WP-M2-12, WP-M2-21 | merged #466 |
+| WP-M2-27 | Measure native MPM pitch and feedback in RC-SIM | qa | P0 | yes | F1 | M2-C04 | WP-M2-07, WP-M2-19, WP-M2-26 | merged #487 |
+| WP-M2-28 | Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1 | qa | P0 | no | F1 | M2-C05 (baseline report), M2-C15 (DR-AD04 input) | WP-M2-07, WP-M2-12, WP-M2-19 | partial #489, #491: AT-02 song-clock alignment implemented, diagnostic on one recording; aligned 150-replay TL-K6.D and valid RC-SIM LC-1 repeat open (quiet host) |
+| WP-M2-29 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | merged #488 |
 | WP-M2-30 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-29, WP-M1-47 | open |
 
 ### 3.2 WP details
@@ -1094,20 +1094,20 @@ notes: 'Test command: scripts/check.sh. Stays coarse (M2-C14): ML-C11 L2 credit 
 
 | ID | DR row: content | Delivered (merged PRs) | Cut as | Remaining coarse part → gate |
 |---|---|---|---|---|
-| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361 | WP-M2-07, 08 | none |
+| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476 | WP-M2-07, 08 | none |
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
-| M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344 | WP-M2-11, 26, 27 | none |
-| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364; baseline report #489 (TL-K6.D F fail, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
+| M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344, native MPM pitch and feedback #466, RC-SIM measurement #487 | WP-M2-11, 26, 27 | none |
+| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364; baseline report #489, aligned replay #491 (TL-K6.D F fail, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
 | M2-C06 | DR-N25: library v1 | partial: scan and index in the core #294, #338, song list #345, readiness reasons #372 | WP-M2-10, 13, 14 | none |
-| M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379 | WP-M2-15, 16 | none |
+| M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379, TL-K2.P measurement #477 | WP-M2-15, 16 | none |
 | M2-C08 | DR-N28: German catalogue and KPI-09 check (ML-C22 L3:de) | partial: catalogues and locale switch #291 | WP-M2-17 | none |
 | M2-C09 | DR-N29: ML-P1 exit pack, carrier of M2-X4 (qa) | — | — | whole row → the WPs of M2-C01..C08 and C13 merged and the coarse part of M2-C05 delivered |
 | M2-C10 | DR-N24 creation: DS-REC-R v1 | tooling: WP-M2-03/04 | WP-M2-19 | none |
 | M2-C11 | DR-N11 part 2 and DR-AD02: live-pitch evaluation on DS-REC-R, pitch-method ADR (research) | — | WP-M2-21 | none |
 | M2-C12 | DR-N17: runtime L1 (DR-EX11 start), optional (research) | — | WP-M2-20 | none |
-| M2-C13 | DR-M15: search and selection, KPI-06 | partial: sort and search core #306, product sort, search and controller operation with oracle tests #367 | WP-M2-18 | none |
-| M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373 | WP-M2-22 (DR-M04 L1), 23 (rest of DR-M05), 24 (DR-M02 part), 25 (DR-M03 part), 29 (harness integration of SP-K1/SP-K4 version 3), 30 (DR-M01, SP-K1 part) | DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, admission of the Spleeter weights (GOV-DR11), selection ADR; DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
+| M2-C13 | DR-M15: search and selection, KPI-06 | partial: sort and search core #306, product sort, search and controller operation with oracle tests #367, KPI-06 and KPI-04 measurement #448 | WP-M2-18 | none |
+| M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373, lyrics recognition #486, auto-prepared songs #460, ST2 iteration #462, ST3-A placement #467, SP-K1/SP-K4 version 3 harness #488 | WP-M2-22 (DR-M04 L1), 23 (rest of DR-M05), 24 (DR-M02 part), 25 (DR-M03 part), 29 (harness integration of SP-K1/SP-K4 version 3), 30 (DR-M01, SP-K1 part) | DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, admission of the Spleeter weights (GOV-DR11), selection ADR; DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
 | M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 accepted (ADR-0031); DR-AD03 accepted (ADR-0030); DR-AD04 → rules-v1 ADR after the WP-M2-28 report (VM-09 (a)); the draft consumes its values and is not cut before they exist (M2-R1) |
 
 Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04).
