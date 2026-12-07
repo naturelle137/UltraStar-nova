@@ -65,7 +65,7 @@ impl Pcm {
     }
 }
 
-#[cfg(test)]
+/// 16-bit PCM WAV file bytes.
 pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
     let data: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
     let mut v = b"RIFF".to_vec();

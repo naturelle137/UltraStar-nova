@@ -1,0 +1,189 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""usn-prep thin chain (ADR-0032): units and the worker end to end on synthetic audio.
+
+No model is installed in CI, so the end-to-end runs take the mix fallback (identical channels);
+the Spleeter path is checked by product/prep/export/check_equivalence.py on the host.
+"""
+
+import json
+import subprocess
+import sys
+import wave
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from usn_prep import lyrics, pair, song, spleeter_np, worker
+
+RATE = 44100
+# (start s, end s, MIDI pitch): a short melody with clear gaps between two phrases.
+MELODY = [(0.5, 1.0, 60), (1.1, 1.6, 62), (1.7, 2.4, 64), (3.4, 3.9, 65), (4.0, 4.5, 67),
+          (4.6, 5.4, 64)]  # fmt: skip
+
+
+def write_wav(path: Path, x: np.ndarray, channels: int = 2) -> None:
+    pcm = np.clip(np.rint(x * 32767.0), -32768, 32767).astype("<i2")
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(channels)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(np.repeat(pcm, channels).tobytes())
+
+
+def melody(duration: float = 6.0) -> np.ndarray:
+    t = np.arange(int(duration * RATE)) / RATE
+    x = np.zeros_like(t)
+    for a, b, p in MELODY:
+        f = 440.0 * 2 ** ((p - 69) / 12)
+        m = (t >= a) & (t < b)
+        x[m] = 0.3 * np.sin(2 * np.pi * f * t[m]) + 0.1 * np.sin(4 * np.pi * f * t[m])
+    return x
+
+
+def run_worker(tmp: Path, source_name: str = "Nobody - Test Tune.mp3", lrc: str | None = None,
+               wav: Path | None = None) -> tuple[int, list[dict], Path]:  # fmt: skip
+    src = tmp / source_name
+    src.write_bytes(b"not an audio file; the worker only reads its name, tag and sidecar")
+    if lrc is not None:
+        src.with_suffix(".lrc").write_text(lrc, encoding="utf-8")
+    if wav is None:
+        wav = tmp / "in.wav"
+        write_wav(wav, melody())
+    out = tmp / "out"
+    p = subprocess.run(
+        [sys.executable, "-m", "usn_prep", "--wav", str(wav), "--source", str(src),
+         "--out", str(out), "--model-dir", str(tmp / "no-models"), "--threads", "1"],
+        capture_output=True, text=True, timeout=300, check=False,
+    )  # fmt: skip
+    events = [json.loads(line) for line in p.stdout.splitlines()]
+    return p.returncode, events, out
+
+
+def test_lrc_parse_drops_meta_and_keeps_line_times():
+    lines, starts = lyrics.parse_lrc(
+        "[ar:Someone]\n[00:01.50]first line\n\n[01:02.25] second\nthird"
+    )
+    assert lines == ["first line", "second", "third"]
+    assert starts == [1.5, 62.25, None]
+
+
+@pytest.mark.parametrize(
+    ("text", "lang"),
+    [
+        ("ich bin nicht du und das ist gut", "de"),
+        ("you and me in the night", "en"),
+        ("Grüße", "de"),
+    ],
+)
+def test_language_guess(text, lang):
+    assert lyrics.guess_language(text) == lang
+
+
+def test_split_name():
+    assert song.split_name("A Band - A Song") == ("A Band", "A Song")
+    assert song.split_name("just a title") == (None, "just a title")
+
+
+def test_snap_orders_and_never_overlaps():
+    notes = [{"onset_s": 1.0, "offset_s": 1.02, "pitch": 60},
+             {"onset_s": 0.0, "offset_s": 1.2, "pitch": 62}]  # fmt: skip
+    grid = pair.snap(notes)
+    assert [n["pitch"] for n in grid] == [62, 60]
+    assert grid[1]["beat"] >= grid[0]["beat"] + grid[0]["len"]
+    assert all(n["len"] >= 1 for n in grid)
+
+
+def _notes(n: int, step: float = 0.5) -> list[dict]:
+    return [
+        {"onset_s": i * step, "offset_s": i * step + 0.4, "pitch": 60 + i % 5} for i in range(n)
+    ]
+
+
+@pytest.mark.parametrize(("n_notes", "line_sizes"), [(3, [4, 5]), (12, [2, 2]), (1, [3])])
+def test_pair_loses_no_syllable(n_notes, line_sizes):
+    lines = [[f"s{li}{i} " for i in range(k)] for li, k in enumerate(line_sizes)]
+    out, facts = pair.pair(_notes(n_notes), lines)
+    assert facts["text_kept"] is True
+    sung = "".join(n["text"] for line in out for n in line if n["text"] != pair.CONTINUATION)
+    assert sung == "".join(t for line in lines for t in line)
+
+
+def test_pair_without_lyrics_sings_placeholder_and_breaks_lines_at_gaps():
+    notes = _notes(3) + [{"onset_s": 5.0, "offset_s": 5.4, "pitch": 64}]
+    out, facts = pair.pair(notes, [])
+    assert facts["text_kept"] is True
+    assert {n["text"] for line in out for n in line} == {pair.PLACEHOLDER}
+    assert [len(line) for line in out] == [3, 1]
+
+
+def test_spleeter_stft_round_trip():
+    rng = np.random.default_rng(1)
+    x = rng.standard_normal((RATE // 2, 2)).astype(np.float32) * 0.1
+    y = spleeter_np.istft(spleeter_np.stft(x), x.shape[0])
+    assert np.max(np.abs(y - x)) < 1e-4
+
+
+def test_spleeter_separate_with_identity_unet_splits_energy_evenly():
+    t = np.arange(2 * RATE) / RATE  # smooth band-limited tone: no edge content above F bins
+    tone = 0.3 * np.sin(2 * np.pi * 220 * t) * np.hanning(t.size)
+    x = np.stack([tone] * 2, axis=1).astype(np.float32)
+
+    def unet(mag):  # same estimate for both stems -> masks of one half each
+        return mag, mag
+
+    voc, acc = spleeter_np.separate(x, unet)
+    assert voc.shape == acc.shape == x.shape
+    assert np.allclose(voc, acc, atol=1e-6)
+    assert np.allclose(voc + acc, x, atol=1e-3)
+
+
+def test_worker_without_lyrics_ends_playable_reduced(tmp_path):
+    code, events, out = run_worker(tmp_path)
+    assert code == 0, events
+    assert events[0]["event"] == "progress" and events[0]["stage"] == "separate"
+    done = events[-1]
+    assert done["event"] == "done" and done["schema"] == worker.SCHEMA
+    assert done["flags"] == ["lyrics-free"] and done["reason"] == "MISSING_LYRICS"
+    assert done["method"] == "mix"
+    progress = [e["progress"] for e in events if e["event"] == "progress"]
+    assert progress == sorted(progress) and progress[-1] < 1.0
+    rec = json.loads((out / "prep.json").read_text())
+    assert rec["stages"]["separate"]["fallback"] == "model_missing"
+    assert rec["stages"]["pair"]["notes_in"] >= len(MELODY) - 1
+    txt = (out / "song.txt").read_text()
+    assert "#TITLE:Test Tune" in txt and "#ARTIST:Nobody" in txt
+    assert "#AUDIO:Nobody - Test Tune.mp3" in txt
+    assert sorted(p.name for p in out.iterdir()) == ["prep.json", "song.txt"]
+
+
+def test_worker_takes_sidecar_lrc_and_keeps_every_syllable(tmp_path):
+    lrc = "[00:00.40]one two three\n[00:03.30]four five six\n"
+    code, events, out = run_worker(tmp_path, lrc=lrc)
+    assert code == 0, events
+    assert events[-1]["flags"] == [] and events[-1]["reason"] is None
+    rec = json.loads((out / "prep.json").read_text())
+    assert rec["stages"]["lyrics"]["source"] == "lrc"
+    assert rec["stages"]["pair"]["text_kept"] is True
+    body = [ln for ln in (out / "song.txt").read_text().splitlines() if ln[:1] in ":*FRG"]
+    sung = "".join(ln.split(" ", 4)[4] for ln in body).replace("~", "")
+    assert sung.split() == ["one", "two", "three", "four", "five", "six"]
+    assert sum(ln.startswith("- ") for ln in (out / "song.txt").read_text().splitlines()) == 1
+
+
+def test_worker_silence_fails_with_defined_reason(tmp_path):
+    wav = tmp_path / "silent.wav"
+    write_wav(wav, np.zeros(RATE * 2))
+    code, events, out = run_worker(tmp_path, wav=wav)
+    assert code == 1
+    assert events[-1]["event"] == "failed" and events[-1]["reason"] == "STAGE_CRASH"
+    assert not (out / "song.txt").exists()
+
+
+def test_worker_rejects_non_wav_input(tmp_path):
+    bad = tmp_path / "bad.wav"
+    bad.write_bytes(b"RIFF....nope")
+    code, events, _out = run_worker(tmp_path, wav=bad)
+    assert code == 1
+    assert events[-1]["event"] == "failed" and events[-1]["reason"] == "INPUT_INVALID"

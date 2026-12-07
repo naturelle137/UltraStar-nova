@@ -60,7 +60,7 @@ for f in LICENSES/*; do
   esac
 done
 
-echo "== (f) Tools: lint, tests, licence check"
+echo "== (f) Tools and product/prep: lint, tests, licence check"
 if command -v uv >/dev/null 2>&1; then
   uv sync --project tools --locked || fail=1
   uv run --project tools --locked ruff check tools || fail=1
@@ -68,6 +68,13 @@ if command -v uv >/dev/null 2>&1; then
   # Rust differential/conformance tests need cargo; without it they would skip (#439).
   scripts/dev/with-cargo.sh uv run --project tools --locked pytest tools/tests || fail=1
   uv run --project tools --locked usn-licence-check || fail=1
+  # Song preparation worker (ADR-0032): own lock, same licence allowlist.
+  uv sync --project product/prep --locked || fail=1
+  uv run --project product/prep --locked ruff check product/prep || fail=1
+  uv run --project product/prep --locked ruff format --check product/prep || fail=1
+  uv run --project product/prep --locked pytest product/prep/tests || fail=1
+  uv run --project product/prep --locked usn-licence-check --lock product/prep/uv.lock \
+    --allowlist tools/licence-allowlist.toml || fail=1
 else
   echo "ERROR: 'uv' not found (https://docs.astral.sh/uv/)." >&2
   fail=1
