@@ -1,695 +1,1292 @@
 {
  "schema": "usn.product-audio-sync-rerun/0",
- "issue": 470,
- "product_commit": "b169fb944e8a",
- "window": {
-  "start": "2026-12-07T01:21:11+01:00",
-  "end": "2026-12-07T04:08:22+01:00"
- },
+ "issue": 500,
+ "product_commit": "ecc4d47f6ef6",
+ "analysis_commit": "c944e65",
  "procedure": {
-  "passes": 35,
-  "songs": 30,
-  "exposure_h": 2.186,
-  "events_in_play": 34,
-  "events_at_start": 38,
-  "rate_in_play_per_h": 15.55,
-  "ci_in_play": {
-   "lower": 10.771118596072455,
-   "upper": 21.73419033371138,
-   "one_sided_lower": 11.440884446757199,
-   "one_sided_upper": 20.706766475043953
-  },
-  "rate_all_per_h": 32.94,
-  "ci_all": {
-   "lower": 25.770719381796347,
-   "upper": 41.477968758277775,
-   "one_sided_lower": 26.82220311993852,
-   "one_sided_upper": 40.072086672250926
-  }
- },
- "burst_free_post_hoc": {
   "passes": 33,
   "songs": 30,
-  "exposure_h": 2.0697,
-  "events_in_play": 0,
-  "events_at_start": 33,
-  "rate_in_play_per_h": 0.0,
-  "ci_in_play": {
-   "lower": 0.0,
-   "upper": 1.7822912318039639,
-   "one_sided_lower": 0.0,
-   "one_sided_upper": 1.4473954571849563,
-   "rule_of_three_upper": 1.4494574197725318
+  "exposure_h": 2.0119,
+  "events_at_start": 1,
+  "events_in_play": 20,
+  "at_start": {
+   "rate_per_h": 0.4970309854086613,
+   "ci": {
+    "lower": 0.012583735050818853,
+    "upper": 2.769279404944016,
+    "one_sided_lower": 0.025494356654300793,
+    "one_sided_upper": 2.357847656220854
+   },
+   "verdict": "pass"
   },
-  "rate_all_per_h": 15.94,
-  "ci_all": {
-   "lower": 10.975137733594492,
-   "upper": 22.391348318711184,
-   "one_sided_lower": 11.669431410460204,
-   "one_sided_upper": 21.319142602905227
+  "in_play": {
+   "rate_per_h": 9.940619708173227,
+   "ci": {
+    "lower": 6.071988767797539,
+    "upper": 15.352480906641475,
+    "one_sided_lower": 6.587972545174673,
+    "one_sided_upper": 14.444723862225999
+   },
+   "verdict": "fail"
+  },
+  "all": {
+   "rate_per_h": 10.437650693581888,
+   "ci": {
+    "lower": 6.461070288668726,
+    "upper": 15.955057829527018,
+    "one_sided_lower": 6.994232327363157,
+    "one_sided_upper": 15.030437328204082
+   },
+   "verdict": "fail"
   }
  },
- "run_nonrun_cpu_pct": {
-  "chunk-00": 6.79,
-  "chunk-01": 0.61,
-  "chunk-02": 14.57,
-  "chunk-03": 1.78,
-  "chunk-04": 0.67,
-  "chunk-05": 1.96,
-  "chunk-02b": 0.77,
-  "repeat": 0.61
+ "sync_song_valid_runs": {
+  "passes": 33,
+  "songs": 1,
+  "exposure_h": 0.0856,
+  "events_at_start": 3,
+  "events_in_play": 0,
+  "at_start": {
+   "rate_per_h": 35.045910142286395,
+   "ci": {
+    "lower": 7.227309208845601,
+    "upper": 102.419021398359,
+    "one_sided_lower": 9.552246993808009,
+    "one_sided_upper": 90.57798331736089
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "in_play": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 43.0933792915345,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 34.9960546897735,
+    "rule_of_three_upper": 35.045910142286395
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "all": {
+   "rate_per_h": 35.045910142286395,
+   "ci": {
+    "lower": 7.227309208845601,
+    "upper": 102.419021398359,
+    "one_sided_lower": 9.552246993808009,
+    "one_sided_upper": 90.57798331736089
+   },
+   "verdict": "insufficient_exposure"
+  }
+ },
+ "per_source_total": {
+  "backend_xruns": 37,
+  "captured_output": 15,
+  "capture_timestamps": 20
+ },
+ "runs": [
+  {
+   "run_id": "productrun-20261207T072612-c06dcc",
+   "song": "018d13ad20a4",
+   "mean_nonrun_cpu_pct": 7.5,
+   "peak_nonrun_cpu_5s_pct": 15.9,
+   "completed": true,
+   "valid": true,
+   "head_commit": "ecc4d47f6ef6"
+  },
+  {
+   "run_id": "productrun-20261207T083056-69703a",
+   "song": "0563b2a8d8ca",
+   "mean_nonrun_cpu_pct": 6.5,
+   "peak_nonrun_cpu_5s_pct": 17.4,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T083446-c1c81a",
+   "song": "0727de9fab06",
+   "mean_nonrun_cpu_pct": 11.5,
+   "peak_nonrun_cpu_5s_pct": 20.5,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T084016-84c194",
+   "song": "0727de9fab06",
+   "mean_nonrun_cpu_pct": 12.9,
+   "peak_nonrun_cpu_5s_pct": 27.3,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T084716-4235d8",
+   "song": "0727de9fab06",
+   "mean_nonrun_cpu_pct": 24.9,
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T085251-1017bd",
+   "song": "0727de9fab06",
+   "mean_nonrun_cpu_pct": 8.1,
+   "peak_nonrun_cpu_5s_pct": 11.7,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T085722-958476",
+   "song": "0800ebc96e7b",
+   "mean_nonrun_cpu_pct": 7.6,
+   "peak_nonrun_cpu_5s_pct": 12.7,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T090142-4c1d02",
+   "song": "18dbff982b78",
+   "mean_nonrun_cpu_pct": 9.0,
+   "peak_nonrun_cpu_5s_pct": 16.1,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T094732-3deef4",
+   "song": "1b96c440fd3c",
+   "mean_nonrun_cpu_pct": 13.5,
+   "peak_nonrun_cpu_5s_pct": 39.3,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T100017-dc8dca",
+   "song": "1b96c440fd3c",
+   "mean_nonrun_cpu_pct": 32.0,
+   "peak_nonrun_cpu_5s_pct": 98.2,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T100542-c29198",
+   "song": "1b96c440fd3c",
+   "mean_nonrun_cpu_pct": 26.6,
+   "peak_nonrun_cpu_5s_pct": 99.1,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T101133-75d345",
+   "song": "1b96c440fd3c",
+   "mean_nonrun_cpu_pct": 9.6,
+   "peak_nonrun_cpu_5s_pct": 27.7,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T102148-4e92be",
+   "song": "1d30cb6e0311",
+   "mean_nonrun_cpu_pct": 14.2,
+   "peak_nonrun_cpu_5s_pct": 93.2,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T102623-65b39c",
+   "song": "1d30cb6e0311",
+   "mean_nonrun_cpu_pct": 14.1,
+   "peak_nonrun_cpu_5s_pct": 39.3,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T103059-157ba1",
+   "song": "1d30cb6e0311",
+   "mean_nonrun_cpu_pct": 8.8,
+   "peak_nonrun_cpu_5s_pct": 18.8,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T103534-7cec98",
+   "song": "2408c96face5",
+   "mean_nonrun_cpu_pct": 10.6,
+   "peak_nonrun_cpu_5s_pct": 23.4,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T104029-d99dcf",
+   "song": "2408c96face5",
+   "mean_nonrun_cpu_pct": 15.7,
+   "peak_nonrun_cpu_5s_pct": 47.1,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T104455-4e6c8f",
+   "song": "2408c96face5",
+   "mean_nonrun_cpu_pct": 8.7,
+   "peak_nonrun_cpu_5s_pct": 16.6,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T105020-0cb5cf",
+   "song": "361afc076bbc",
+   "mean_nonrun_cpu_pct": 7.1,
+   "peak_nonrun_cpu_5s_pct": 15.4,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T111125-562ea8",
+   "song": "4ad315626228",
+   "mean_nonrun_cpu_pct": 8.6,
+   "peak_nonrun_cpu_5s_pct": 13.0,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T111415-421e65",
+   "song": "514d487fd0d3",
+   "mean_nonrun_cpu_pct": 7.7,
+   "peak_nonrun_cpu_5s_pct": 14.4,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T112105-9a5fbd",
+   "song": "749516b45fd1",
+   "mean_nonrun_cpu_pct": 9.5,
+   "peak_nonrun_cpu_5s_pct": 21.8,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T112611-19292e",
+   "song": "84b4016a9f57",
+   "mean_nonrun_cpu_pct": 6.5,
+   "peak_nonrun_cpu_5s_pct": 16.4,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T112956-25daad",
+   "song": "8ae83319c6ab",
+   "mean_nonrun_cpu_pct": 5.6,
+   "peak_nonrun_cpu_5s_pct": 12.1,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T113451-b76fb5",
+   "song": "9725fec8d765",
+   "mean_nonrun_cpu_pct": 6.4,
+   "peak_nonrun_cpu_5s_pct": 8.7,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T123746-ce2604",
+   "song": "99534494befe",
+   "mean_nonrun_cpu_pct": 8.8,
+   "peak_nonrun_cpu_5s_pct": 55.8,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T124222-3239a4",
+   "song": "9994ce5d5f5b",
+   "mean_nonrun_cpu_pct": 9.2,
+   "peak_nonrun_cpu_5s_pct": 15.0,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T124812-e00f23",
+   "song": "a25f25198728",
+   "mean_nonrun_cpu_pct": 8.4,
+   "peak_nonrun_cpu_5s_pct": 18.8,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T125342-9bf9c1",
+   "song": "b2a156ccba6e",
+   "mean_nonrun_cpu_pct": 5.0,
+   "peak_nonrun_cpu_5s_pct": 6.2,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T125907-f9af54",
+   "song": "b4bd5b07a96c",
+   "mean_nonrun_cpu_pct": 6.8,
+   "peak_nonrun_cpu_5s_pct": 57.4,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T130438-d1bbca",
+   "song": "b759d0c7fcd1",
+   "mean_nonrun_cpu_pct": 21.6,
+   "peak_nonrun_cpu_5s_pct": 97.7,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T130943-29cbf8",
+   "song": "b759d0c7fcd1",
+   "mean_nonrun_cpu_pct": 5.7,
+   "peak_nonrun_cpu_5s_pct": 8.7,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T131443-c2cbbc",
+   "song": "b97c48d01326",
+   "mean_nonrun_cpu_pct": 5.7,
+   "peak_nonrun_cpu_5s_pct": 7.4,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T131843-72d23d",
+   "song": "c515ac087a02",
+   "mean_nonrun_cpu_pct": 5.1,
+   "peak_nonrun_cpu_5s_pct": 6.2,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T132303-80b1a7",
+   "song": "cf6c9c692d2d",
+   "mean_nonrun_cpu_pct": 5.4,
+   "peak_nonrun_cpu_5s_pct": 10.0,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T132649-6ee9bb",
+   "song": "d5720ad9b7ba",
+   "mean_nonrun_cpu_pct": 3.0,
+   "peak_nonrun_cpu_5s_pct": 9.6,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T133049-870540",
+   "song": "d8dc103780ad",
+   "mean_nonrun_cpu_pct": 5.4,
+   "peak_nonrun_cpu_5s_pct": 14.8,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T134604-bc9e7e",
+   "song": "f18f03fd4a26",
+   "mean_nonrun_cpu_pct": 3.5,
+   "peak_nonrun_cpu_5s_pct": 9.2,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T140202-8f2880",
+   "song": "f43e47697cab",
+   "mean_nonrun_cpu_pct": 4.8,
+   "peak_nonrun_cpu_5s_pct": 6.7,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T140632-c2b8fc",
+   "song": "f5ea9e88837a",
+   "mean_nonrun_cpu_pct": 35.4,
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T141047-827bbe",
+   "song": "f5ea9e88837a",
+   "mean_nonrun_cpu_pct": 10.6,
+   "peak_nonrun_cpu_5s_pct": 17.7,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T141427-681cfd",
+   "song": "f5ea9e88837a",
+   "mean_nonrun_cpu_pct": 10.3,
+   "peak_nonrun_cpu_5s_pct": 12.3,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T141907-4a815c",
+   "song": "f5ea9e88837a",
+   "mean_nonrun_cpu_pct": 7.0,
+   "peak_nonrun_cpu_5s_pct": 10.7,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T142418-8a1b53",
+   "song": "fdb1d23f87f6",
+   "mean_nonrun_cpu_pct": 33.2,
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T143108-276870",
+   "song": "fdb1d23f87f6",
+   "mean_nonrun_cpu_pct": 10.4,
+   "peak_nonrun_cpu_5s_pct": 15.8,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T143648-fe4b89",
+   "song": "fdb1d23f87f6",
+   "mean_nonrun_cpu_pct": 8.8,
+   "peak_nonrun_cpu_5s_pct": 13.9,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T144259-327099",
+   "song": "018d13ad20a4",
+   "mean_nonrun_cpu_pct": 22.9,
+   "peak_nonrun_cpu_5s_pct": 97.6,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T144919-21084b",
+   "song": "018d13ad20a4",
+   "mean_nonrun_cpu_pct": 16.2,
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "completed": true,
+   "valid": false,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T145409-769243",
+   "song": "018d13ad20a4",
+   "mean_nonrun_cpu_pct": 4.0,
+   "peak_nonrun_cpu_5s_pct": 8.8,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T145854-9fb1cd",
+   "song": "0563b2a8d8ca",
+   "mean_nonrun_cpu_pct": 4.9,
+   "peak_nonrun_cpu_5s_pct": 5.5,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  },
+  {
+   "run_id": "productrun-20261207T150244-5aa87a",
+   "song": "0727de9fab06",
+   "mean_nonrun_cpu_pct": 5.6,
+   "peak_nonrun_cpu_5s_pct": 14.8,
+   "completed": true,
+   "valid": true,
+   "head_commit": "e67523d89eeb"
+  }
+ ],
+ "excluded_attempt": {
+  "run_id": "productrun-20261207T060623-337068",
+  "songs": 5,
+  "display": "headless",
+  "mean_nonrun_cpu_pct": 37.0
  },
  "passes": [
   {
-   "run": "chunk-00",
-   "run_id": "productrun-20261207T012437-73aace",
-   "exposure_h": 0.06603,
-   "events_at_start": 1,
+   "run_id": "productrun-20261207T072612-c06dcc",
+   "song": "018d13ad20a4",
+   "exposure_h": 0.066029,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 15.9,
+   "mean_nonrun_cpu_pct": 7.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T083056-69703a",
+   "song": "0563b2a8d8ca",
+   "exposure_h": 0.050257,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 17.4,
+   "mean_nonrun_cpu_pct": 6.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T083446-c1c81a",
+   "song": "0727de9fab06",
+   "exposure_h": 0.062038,
+   "events_at_start": 0,
+   "events_in_play": 2,
+   "per_source": {
+    "backend_xruns": 3,
+    "captured_output": 2,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 2
+   },
+   "peak_nonrun_cpu_5s_pct": 20.5,
+   "mean_nonrun_cpu_pct": 11.5,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T084016-84c194",
+   "song": "0727de9fab06",
+   "exposure_h": 0.062038,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 27.3,
+   "mean_nonrun_cpu_pct": 12.9,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T084716-4235d8",
+   "song": "0727de9fab06",
+   "exposure_h": 0.062038,
+   "events_at_start": 0,
+   "events_in_play": 33,
+   "per_source": {
+    "backend_xruns": 22,
+    "captured_output": 23,
+    "capture_timestamps": 19
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 12,
+    "dropout 5.333": 11
+   },
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "mean_nonrun_cpu_pct": 24.9,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T085251-1017bd",
+   "song": "0727de9fab06",
+   "exposure_h": 0.062038,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 11.7,
+   "mean_nonrun_cpu_pct": 8.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T085722-958476",
+   "song": "0800ebc96e7b",
+   "exposure_h": 0.059275,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 12.7,
+   "mean_nonrun_cpu_pct": 7.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T090142-4c1d02",
+   "song": "18dbff982b78",
+   "exposure_h": 0.053226,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 16.1,
+   "mean_nonrun_cpu_pct": 9.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T094732-3deef4",
+   "song": "1b96c440fd3c",
+   "exposure_h": 0.073407,
+   "events_at_start": 0,
+   "events_in_play": 10,
+   "per_source": {
+    "backend_xruns": 19,
+    "captured_output": 9,
+    "capture_timestamps": 9
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "dropout 5.333": 3,
+    "discontinuity 0.0": 4,
+    "dropout 10.667": 2
+   },
+   "peak_nonrun_cpu_5s_pct": 39.3,
+   "mean_nonrun_cpu_pct": 13.5,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T100017-dc8dca",
+   "song": "1b96c440fd3c",
+   "exposure_h": 0.073407,
+   "events_at_start": 0,
+   "events_in_play": 137,
+   "per_source": {
+    "backend_xruns": 208,
+    "captured_output": 85,
+    "capture_timestamps": 115
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 46,
+    "dropout 5.333": 30,
+    "dropout 10.667": 8,
+    "dropout 21.333": 1
+   },
+   "peak_nonrun_cpu_5s_pct": 98.2,
+   "mean_nonrun_cpu_pct": 32.0,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T100542-c29198",
+   "song": "1b96c440fd3c",
+   "exposure_h": 0.073407,
+   "events_at_start": 0,
+   "events_in_play": 83,
+   "per_source": {
+    "backend_xruns": 148,
+    "captured_output": 48,
+    "capture_timestamps": 84
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 22,
+    "dropout 16.0": 4,
+    "dropout 10.667": 3,
+    "dropout 5.333": 18,
+    "dropout 5.354": 1
+   },
+   "peak_nonrun_cpu_5s_pct": 99.1,
+   "mean_nonrun_cpu_pct": 26.6,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T101133-75d345",
+   "song": "1b96c440fd3c",
+   "exposure_h": 0.073407,
+   "events_at_start": 0,
    "events_in_play": 3,
    "per_source": {
     "backend_xruns": 6,
     "captured_output": 3,
-    "capture_timestamps": 5
+    "capture_timestamps": 3
    },
+   "missing_sources": {},
    "output_event_kinds": {
     "discontinuity 0.0": 3
    },
-   "peak_nonrun_cpu_5s_pct": 93.0,
-   "mean_nonrun_cpu_pct": 16.7,
-   "song": "018d13ad20a4",
-   "counted_procedure": true,
-   "burst_free": false
+   "peak_nonrun_cpu_5s_pct": 27.7,
+   "mean_nonrun_cpu_pct": 9.6,
+   "counted": true
   },
   {
-   "run": "chunk-00",
-   "run_id": "productrun-20261207T012437-73aace",
-   "exposure_h": 0.05026,
-   "events_at_start": 4,
-   "events_in_play": 31,
+   "run_id": "productrun-20261207T102148-4e92be",
+   "song": "1d30cb6e0311",
+   "exposure_h": 0.062488,
+   "events_at_start": 0,
+   "events_in_play": 10,
    "per_source": {
-    "backend_xruns": 39,
-    "captured_output": 27,
-    "capture_timestamps": 23
+    "backend_xruns": 13,
+    "captured_output": 7,
+    "capture_timestamps": 11
    },
+   "missing_sources": {},
    "output_event_kinds": {
-    "discontinuity 0.0": 14,
-    "dropout 5.333": 12,
-    "dropout 10.667": 1
+    "dropout 10.667": 1,
+    "discontinuity 0.0": 4,
+    "dropout 5.333": 2
    },
-   "peak_nonrun_cpu_5s_pct": 97.1,
-   "mean_nonrun_cpu_pct": 15.3,
-   "song": "0563b2a8d8ca",
-   "counted_procedure": true,
-   "burst_free": false
+   "peak_nonrun_cpu_5s_pct": 93.2,
+   "mean_nonrun_cpu_pct": 14.2,
+   "counted": false
   },
   {
-   "run": "chunk-00",
-   "run_id": "productrun-20261207T012437-73aace",
-   "exposure_h": 0.06204,
-   "events_at_start": 1,
-   "events_in_play": 0,
+   "run_id": "productrun-20261207T102623-65b39c",
+   "song": "1d30cb6e0311",
+   "exposure_h": 0.062488,
+   "events_at_start": 0,
+   "events_in_play": 4,
+   "per_source": {
+    "backend_xruns": 8,
+    "captured_output": 4,
+    "capture_timestamps": 4
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 4
+   },
+   "peak_nonrun_cpu_5s_pct": 39.3,
+   "mean_nonrun_cpu_pct": 14.1,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T103059-157ba1",
+   "song": "1d30cb6e0311",
+   "exposure_h": 0.062488,
+   "events_at_start": 0,
+   "events_in_play": 2,
+   "per_source": {
+    "backend_xruns": 6,
+    "captured_output": 1,
+    "capture_timestamps": 3
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "dropout 5.333": 1
+   },
+   "peak_nonrun_cpu_5s_pct": 18.8,
+   "mean_nonrun_cpu_pct": 8.8,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T103534-7cec98",
+   "song": "2408c96face5",
+   "exposure_h": 0.060564,
+   "events_at_start": 0,
+   "events_in_play": 1,
    "per_source": {
     "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 0
+    "captured_output": 1,
+    "capture_timestamps": 1
    },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.5,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "0727de9fab06",
-   "counted_procedure": true,
-   "burst_free": true
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 1
+   },
+   "peak_nonrun_cpu_5s_pct": 23.4,
+   "mean_nonrun_cpu_pct": 10.6,
+   "counted": false
   },
   {
-   "run": "chunk-00",
-   "run_id": "productrun-20261207T012437-73aace",
-   "exposure_h": 0.05928,
-   "events_at_start": 1,
-   "events_in_play": 0,
+   "run_id": "productrun-20261207T104029-d99dcf",
+   "song": "2408c96face5",
+   "exposure_h": 0.060564,
+   "events_at_start": 0,
+   "events_in_play": 6,
+   "per_source": {
+    "backend_xruns": 5,
+    "captured_output": 3,
+    "capture_timestamps": 4
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "dropout 5.333": 2,
+    "discontinuity 0.0": 1
+   },
+   "peak_nonrun_cpu_5s_pct": 47.1,
+   "mean_nonrun_cpu_pct": 15.7,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T104455-4e6c8f",
+   "song": "2408c96face5",
+   "exposure_h": 0.060564,
+   "events_at_start": 0,
+   "events_in_play": 3,
+   "per_source": {
+    "backend_xruns": 7,
+    "captured_output": 3,
+    "capture_timestamps": 2
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "dropout 16.0": 1,
+    "discontinuity 0.0": 2
+   },
+   "peak_nonrun_cpu_5s_pct": 16.6,
+   "mean_nonrun_cpu_pct": 8.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T105020-0cb5cf",
+   "song": "361afc076bbc",
+   "exposure_h": 0.062379,
+   "events_at_start": 0,
+   "events_in_play": 1,
    "per_source": {
     "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.2,
-   "mean_nonrun_cpu_pct": 0.5,
-   "song": "0800ebc96e7b",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-00",
-   "run_id": "productrun-20261207T012437-73aace",
-   "exposure_h": 0.05323,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.1,
-   "mean_nonrun_cpu_pct": 0.4,
-   "song": "18dbff982b78",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-01",
-   "run_id": "productrun-20261207T014239-b0bda7",
-   "exposure_h": 0.07341,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.4,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "1b96c440fd3c",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-01",
-   "run_id": "productrun-20261207T014239-b0bda7",
-   "exposure_h": 0.06249,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 1,
     "captured_output": 0,
     "capture_timestamps": 1
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.2,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "1d30cb6e0311",
-   "counted_procedure": true,
-   "burst_free": true
+   "peak_nonrun_cpu_5s_pct": 15.4,
+   "mean_nonrun_cpu_pct": 7.1,
+   "counted": true
   },
   {
-   "run": "chunk-01",
-   "run_id": "productrun-20261207T014239-b0bda7",
-   "exposure_h": 0.06056,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 2
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 2.6,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "2408c96face5",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-01",
-   "run_id": "productrun-20261207T014239-b0bda7",
-   "exposure_h": 0.06238,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 2
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.4,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "361afc076bbc",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-01",
-   "run_id": "productrun-20261207T014239-b0bda7",
-   "exposure_h": 0.03429,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.0,
-   "mean_nonrun_cpu_pct": 0.5,
+   "run_id": "productrun-20261207T111125-562ea8",
    "song": "4ad315626228",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-02",
-   "run_id": "productrun-20261207T020041-41d3ac",
-   "exposure_h": 0.084,
-   "events_at_start": 1,
+   "exposure_h": 0.034294,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 2
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.0,
-   "mean_nonrun_cpu_pct": 0.5,
-   "song": "514d487fd0d3",
-   "counted_procedure": false,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-02",
-   "run_id": "productrun-20261207T020041-41d3ac",
-   "exposure_h": 0.07074,
-   "events_at_start": 1,
-   "events_in_play": 85,
-   "per_source": {
-    "backend_xruns": 54,
-    "captured_output": 68,
-    "capture_timestamps": 24
-   },
-   "output_event_kinds": {
-    "discontinuity 0.0": 32,
-    "dropout 5.333": 32,
-    "dropout 10.667": 4
-   },
-   "peak_nonrun_cpu_5s_pct": 97.1,
-   "mean_nonrun_cpu_pct": 36.8,
-   "song": "749516b45fd1",
-   "counted_procedure": false,
-   "burst_free": false
-  },
-  {
-   "run": "chunk-02",
-   "run_id": "productrun-20261207T020041-41d3ac",
-   "exposure_h": 0.04954,
-   "events_at_start": 1,
-   "events_in_play": 66,
-   "per_source": {
-    "backend_xruns": 65,
-    "captured_output": 49,
-    "capture_timestamps": 37
-   },
-   "output_event_kinds": {
-    "dropout 5.333": 19,
-    "discontinuity 0.0": 29,
-    "dropout 10.667": 1
-   },
-   "peak_nonrun_cpu_5s_pct": 97.1,
-   "mean_nonrun_cpu_pct": 36.5,
-   "song": "84b4016a9f57",
-   "counted_procedure": false,
-   "burst_free": false
-  },
-  {
-   "run": "chunk-02",
-   "run_id": "productrun-20261207T020041-41d3ac",
-   "exposure_h": 0.0686,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
     "capture_timestamps": 0
    },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 13.0,
+   "mean_nonrun_cpu_pct": 8.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T111415-421e65",
+   "song": "514d487fd0d3",
+   "exposure_h": 0.084003,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 14.4,
+   "mean_nonrun_cpu_pct": 7.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T112105-9a5fbd",
+   "song": "749516b45fd1",
+   "exposure_h": 0.070737,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 21.8,
+   "mean_nonrun_cpu_pct": 9.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T112611-19292e",
+   "song": "84b4016a9f57",
+   "exposure_h": 0.049541,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 16.4,
+   "mean_nonrun_cpu_pct": 6.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T112956-25daad",
+   "song": "8ae83319c6ab",
+   "exposure_h": 0.068604,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
    "output_event_kinds": {},
    "peak_nonrun_cpu_5s_pct": 12.1,
-   "mean_nonrun_cpu_pct": 2.7,
-   "song": "8ae83319c6ab",
-   "counted_procedure": false,
-   "burst_free": true
+   "mean_nonrun_cpu_pct": 5.6,
+   "counted": true
   },
   {
-   "run": "chunk-02",
-   "run_id": "productrun-20261207T020041-41d3ac",
-   "exposure_h": 0.05785,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 2
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 5.4,
-   "mean_nonrun_cpu_pct": 1.5,
+   "run_id": "productrun-20261207T113451-b76fb5",
    "song": "9725fec8d765",
-   "counted_procedure": false,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-02b",
-   "run_id": "productrun-20261207T031756-c99bce",
-   "exposure_h": 0.084,
-   "events_at_start": 1,
+   "exposure_h": 0.057854,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 2
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 6.0,
-   "mean_nonrun_cpu_pct": 1.3,
-   "song": "514d487fd0d3",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-02b",
-   "run_id": "productrun-20261207T031756-c99bce",
-   "exposure_h": 0.07074,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
     "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.7,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "749516b45fd1",
-   "counted_procedure": true,
-   "burst_free": true
+   "peak_nonrun_cpu_5s_pct": 8.7,
+   "mean_nonrun_cpu_pct": 6.4,
+   "counted": true
   },
   {
-   "run": "chunk-02b",
-   "run_id": "productrun-20261207T031756-c99bce",
-   "exposure_h": 0.04954,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 2
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.4,
-   "mean_nonrun_cpu_pct": 0.5,
-   "song": "84b4016a9f57",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-02b",
-   "run_id": "productrun-20261207T031756-c99bce",
-   "exposure_h": 0.0686,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 1,
-    "captured_output": 0,
-    "capture_timestamps": 1
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.1,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "8ae83319c6ab",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-02b",
-   "run_id": "productrun-20261207T031756-c99bce",
-   "exposure_h": 0.05785,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 2
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.2,
-   "mean_nonrun_cpu_pct": 0.5,
-   "song": "9725fec8d765",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-03",
-   "run_id": "productrun-20261207T022115-6c6f08",
-   "exposure_h": 0.06278,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 1,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.5,
-   "mean_nonrun_cpu_pct": 0.7,
+   "run_id": "productrun-20261207T123746-ce2604",
    "song": "99534494befe",
-   "counted_procedure": true,
-   "burst_free": true
+   "exposure_h": 0.062776,
+   "events_at_start": 0,
+   "events_in_play": 6,
+   "per_source": {
+    "backend_xruns": 9,
+    "captured_output": 5,
+    "capture_timestamps": 6
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 3,
+    "dropout 5.333": 2
+   },
+   "peak_nonrun_cpu_5s_pct": 55.8,
+   "mean_nonrun_cpu_pct": 8.8,
+   "counted": true
   },
   {
-   "run": "chunk-03",
-   "run_id": "productrun-20261207T022115-6c6f08",
-   "exposure_h": 0.0584,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.2,
-   "mean_nonrun_cpu_pct": 0.6,
+   "run_id": "productrun-20261207T124222-3239a4",
    "song": "9994ce5d5f5b",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-03",
-   "run_id": "productrun-20261207T022115-6c6f08",
-   "exposure_h": 0.07869,
-   "events_at_start": 1,
+   "exposure_h": 0.058396,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.5,
-   "mean_nonrun_cpu_pct": 0.6,
+   "peak_nonrun_cpu_5s_pct": 15.0,
+   "mean_nonrun_cpu_pct": 9.2,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T124812-e00f23",
    "song": "a25f25198728",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-03",
-   "run_id": "productrun-20261207T022115-6c6f08",
-   "exposure_h": 0.07703,
-   "events_at_start": 1,
+   "exposure_h": 0.078689,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.8,
-   "mean_nonrun_cpu_pct": 0.5,
+   "peak_nonrun_cpu_5s_pct": 18.8,
+   "mean_nonrun_cpu_pct": 8.4,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T125342-9bf9c1",
    "song": "b2a156ccba6e",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-03",
-   "run_id": "productrun-20261207T022115-6c6f08",
-   "exposure_h": 0.0778,
-   "events_at_start": 1,
+   "exposure_h": 0.077033,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.4,
-   "mean_nonrun_cpu_pct": 0.7,
+   "peak_nonrun_cpu_5s_pct": 6.2,
+   "mean_nonrun_cpu_pct": 5.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T125907-f9af54",
    "song": "b4bd5b07a96c",
-   "counted_procedure": true,
-   "burst_free": true
+   "exposure_h": 0.077801,
+   "events_at_start": 0,
+   "events_in_play": 5,
+   "per_source": {
+    "backend_xruns": 6,
+    "captured_output": 3,
+    "capture_timestamps": 4
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 3
+   },
+   "peak_nonrun_cpu_5s_pct": 57.4,
+   "mean_nonrun_cpu_pct": 6.8,
+   "counted": true
   },
   {
-   "run": "chunk-04",
-   "run_id": "productrun-20261207T024301-136e75",
-   "exposure_h": 0.06959,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.9,
-   "mean_nonrun_cpu_pct": 0.7,
+   "run_id": "productrun-20261207T130438-d1bbca",
    "song": "b759d0c7fcd1",
-   "counted_procedure": true,
-   "burst_free": true
+   "exposure_h": 0.069587,
+   "events_at_start": 0,
+   "events_in_play": 63,
+   "per_source": {
+    "backend_xruns": 58,
+    "captured_output": 43,
+    "capture_timestamps": 35
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 31,
+    "dropout 5.333": 9,
+    "dropout 16.0": 2,
+    "dropout 10.667": 1
+   },
+   "peak_nonrun_cpu_5s_pct": 97.7,
+   "mean_nonrun_cpu_pct": 21.6,
+   "counted": false
   },
   {
-   "run": "chunk-04",
-   "run_id": "productrun-20261207T024301-136e75",
-   "exposure_h": 0.05366,
-   "events_at_start": 1,
+   "run_id": "productrun-20261207T130943-29cbf8",
+   "song": "b759d0c7fcd1",
+   "exposure_h": 0.069587,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 2.0,
-   "mean_nonrun_cpu_pct": 0.7,
+   "peak_nonrun_cpu_5s_pct": 8.7,
+   "mean_nonrun_cpu_pct": 5.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T131443-c2cbbc",
    "song": "b97c48d01326",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-04",
-   "run_id": "productrun-20261207T024301-136e75",
-   "exposure_h": 0.05932,
-   "events_at_start": 1,
+   "exposure_h": 0.053664,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 1,
+    "backend_xruns": 0,
     "captured_output": 0,
     "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.6,
-   "mean_nonrun_cpu_pct": 0.6,
+   "peak_nonrun_cpu_5s_pct": 7.4,
+   "mean_nonrun_cpu_pct": 5.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T131843-72d23d",
    "song": "c515ac087a02",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-04",
-   "run_id": "productrun-20261207T024301-136e75",
-   "exposure_h": 0.04893,
-   "events_at_start": 1,
+   "exposure_h": 0.059318,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.5,
-   "mean_nonrun_cpu_pct": 0.7,
+   "peak_nonrun_cpu_5s_pct": 6.2,
+   "mean_nonrun_cpu_pct": 5.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T132303-80b1a7",
    "song": "cf6c9c692d2d",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-04",
-   "run_id": "productrun-20261207T024301-136e75",
-   "exposure_h": 0.05369,
-   "events_at_start": 1,
+   "exposure_h": 0.048929,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
     "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.1,
-   "mean_nonrun_cpu_pct": 0.6,
+   "peak_nonrun_cpu_5s_pct": 10.0,
+   "mean_nonrun_cpu_pct": 5.4,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T132649-6ee9bb",
    "song": "d5720ad9b7ba",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-05",
-   "run_id": "productrun-20261207T030035-6ce52f",
-   "exposure_h": 0.04113,
+   "exposure_h": 0.053694,
    "events_at_start": 1,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 1,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 1
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.3,
-   "mean_nonrun_cpu_pct": 0.7,
+   "peak_nonrun_cpu_5s_pct": 9.6,
+   "mean_nonrun_cpu_pct": 3.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T133049-870540",
    "song": "d8dc103780ad",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-05",
-   "run_id": "productrun-20261207T030035-6ce52f",
-   "exposure_h": 0.0546,
-   "events_at_start": 1,
+   "exposure_h": 0.041128,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 1,
+    "backend_xruns": 0,
     "captured_output": 0,
-    "capture_timestamps": 1
+    "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.3,
-   "mean_nonrun_cpu_pct": 0.6,
+   "peak_nonrun_cpu_5s_pct": 14.8,
+   "mean_nonrun_cpu_pct": 5.4,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T134604-bc9e7e",
    "song": "f18f03fd4a26",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "chunk-05",
-   "run_id": "productrun-20261207T030035-6ce52f",
-   "exposure_h": 0.06164,
-   "events_at_start": 1,
+   "exposure_h": 0.054595,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
     "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.3,
-   "mean_nonrun_cpu_pct": 0.9,
-   "song": "f43e47697cab",
-   "counted_procedure": true,
-   "burst_free": true
+   "peak_nonrun_cpu_5s_pct": 9.2,
+   "mean_nonrun_cpu_pct": 3.5,
+   "counted": true
   },
   {
-   "run": "chunk-05",
-   "run_id": "productrun-20261207T030035-6ce52f",
-   "exposure_h": 0.04835,
-   "events_at_start": 1,
+   "run_id": "productrun-20261207T140202-8f2880",
+   "song": "f43e47697cab",
+   "exposure_h": 0.061636,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.4,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "f5ea9e88837a",
-   "counted_procedure": true,
-   "burst_free": true
+   "peak_nonrun_cpu_5s_pct": 6.7,
+   "mean_nonrun_cpu_pct": 4.8,
+   "counted": true
   },
   {
-   "run": "chunk-05",
-   "run_id": "productrun-20261207T030035-6ce52f",
-   "exposure_h": 0.07333,
+   "run_id": "productrun-20261207T140632-c2b8fc",
+   "song": "f5ea9e88837a",
+   "exposure_h": 0.048351,
+   "events_at_start": 0,
+   "events_in_play": 60,
+   "per_source": {
+    "backend_xruns": 50,
+    "captured_output": 41,
+    "capture_timestamps": 34
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 24,
+    "dropout 5.333": 14,
+    "dropout 10.667": 3
+   },
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "mean_nonrun_cpu_pct": 35.4,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T141047-827bbe",
+   "song": "f5ea9e88837a",
+   "exposure_h": 0.048351,
    "events_at_start": 1,
    "events_in_play": 0,
    "per_source": {
@@ -697,102 +1294,1064 @@
     "captured_output": 0,
     "capture_timestamps": 1
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.6,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "fdb1d23f87f6",
-   "counted_procedure": true,
-   "burst_free": true
+   "peak_nonrun_cpu_5s_pct": 17.7,
+   "mean_nonrun_cpu_pct": 10.6,
+   "counted": false
   },
   {
-   "run": "repeat",
-   "run_id": "productrun-20261207T034626-804165",
-   "exposure_h": 0.06603,
-   "events_at_start": 1,
+   "run_id": "productrun-20261207T141427-681cfd",
+   "song": "f5ea9e88837a",
+   "exposure_h": 0.048351,
+   "events_at_start": 0,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 2
-   },
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.7,
-   "mean_nonrun_cpu_pct": 0.8,
-   "song": "018d13ad20a4",
-   "counted_procedure": true,
-   "burst_free": true
-  },
-  {
-   "run": "repeat",
-   "run_id": "productrun-20261207T034626-804165",
-   "exposure_h": 0.05026,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 0,
     "captured_output": 0,
     "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.3,
-   "mean_nonrun_cpu_pct": 0.7,
+   "peak_nonrun_cpu_5s_pct": 12.3,
+   "mean_nonrun_cpu_pct": 10.3,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T141907-4a815c",
+   "song": "f5ea9e88837a",
+   "exposure_h": 0.048351,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 10.7,
+   "mean_nonrun_cpu_pct": 7.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T142418-8a1b53",
+   "song": "fdb1d23f87f6",
+   "exposure_h": 0.07333,
+   "events_at_start": 0,
+   "events_in_play": 62,
+   "per_source": {
+    "backend_xruns": 58,
+    "captured_output": 44,
+    "capture_timestamps": 35
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 21,
+    "dropout 5.333": 21,
+    "dropout 16.0": 2
+   },
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "mean_nonrun_cpu_pct": 33.2,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T143108-276870",
+   "song": "fdb1d23f87f6",
+   "exposure_h": 0.07333,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 15.8,
+   "mean_nonrun_cpu_pct": 10.4,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T143648-fe4b89",
+   "song": "fdb1d23f87f6",
+   "exposure_h": 0.07333,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 13.9,
+   "mean_nonrun_cpu_pct": 8.8,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T144259-327099",
+   "song": "018d13ad20a4",
+   "exposure_h": 0.066029,
+   "events_at_start": 0,
+   "events_in_play": 52,
+   "per_source": {
+    "backend_xruns": 42,
+    "captured_output": 41,
+    "capture_timestamps": 19
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 24,
+    "dropout 5.333": 14,
+    "dropout 10.667": 2,
+    "dropout 16.0": 1
+   },
+   "peak_nonrun_cpu_5s_pct": 97.6,
+   "mean_nonrun_cpu_pct": 22.9,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T144919-21084b",
+   "song": "018d13ad20a4",
+   "exposure_h": 0.066029,
+   "events_at_start": 2,
+   "events_in_play": 34,
+   "per_source": {
+    "backend_xruns": 37,
+    "captured_output": 23,
+    "capture_timestamps": 21
+   },
+   "missing_sources": {},
+   "output_event_kinds": {
+    "discontinuity 0.0": 16,
+    "dropout 5.333": 3,
+    "dropout 10.667": 4
+   },
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "mean_nonrun_cpu_pct": 16.2,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T145409-769243",
+   "song": "018d13ad20a4",
+   "exposure_h": 0.066029,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 8.8,
+   "mean_nonrun_cpu_pct": 4.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T145854-9fb1cd",
    "song": "0563b2a8d8ca",
-   "counted_procedure": true,
-   "burst_free": true
+   "exposure_h": 0.050257,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 5.5,
+   "mean_nonrun_cpu_pct": 4.9,
+   "counted": true
   },
   {
-   "run": "repeat",
-   "run_id": "productrun-20261207T034626-804165",
-   "exposure_h": 0.084,
+   "run_id": "productrun-20261207T150244-5aa87a",
+   "song": "0727de9fab06",
+   "exposure_h": 0.062038,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 14.8,
+   "mean_nonrun_cpu_pct": 5.6,
+   "counted": true
+  }
+ ],
+ "sync_passes": [
+  {
+   "run_id": "productrun-20261207T072612-c06dcc",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 15.9,
+   "mean_nonrun_cpu_pct": 7.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T083056-69703a",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 17.4,
+   "mean_nonrun_cpu_pct": 6.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T083446-c1c81a",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 20.5,
+   "mean_nonrun_cpu_pct": 11.5,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T084016-84c194",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 27.3,
+   "mean_nonrun_cpu_pct": 12.9,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T084716-4235d8",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "mean_nonrun_cpu_pct": 24.9,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T085251-1017bd",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 11.7,
+   "mean_nonrun_cpu_pct": 8.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T085722-958476",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 12.7,
+   "mean_nonrun_cpu_pct": 7.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T090142-4c1d02",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 16.1,
+   "mean_nonrun_cpu_pct": 9.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T094732-3deef4",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 39.3,
+   "mean_nonrun_cpu_pct": 13.5,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T100017-dc8dca",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 98.2,
+   "mean_nonrun_cpu_pct": 32.0,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T100542-c29198",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 99.1,
+   "mean_nonrun_cpu_pct": 26.6,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T101133-75d345",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 27.7,
+   "mean_nonrun_cpu_pct": 9.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T102148-4e92be",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 93.2,
+   "mean_nonrun_cpu_pct": 14.2,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T102623-65b39c",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 39.3,
+   "mean_nonrun_cpu_pct": 14.1,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T103059-157ba1",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 18.8,
+   "mean_nonrun_cpu_pct": 8.8,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T103534-7cec98",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 23.4,
+   "mean_nonrun_cpu_pct": 10.6,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T104029-d99dcf",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 47.1,
+   "mean_nonrun_cpu_pct": 15.7,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T104455-4e6c8f",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 16.6,
+   "mean_nonrun_cpu_pct": 8.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T105020-0cb5cf",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 15.4,
+   "mean_nonrun_cpu_pct": 7.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T111125-562ea8",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 13.0,
+   "mean_nonrun_cpu_pct": 8.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T111415-421e65",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 14.4,
+   "mean_nonrun_cpu_pct": 7.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T112105-9a5fbd",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 21.8,
+   "mean_nonrun_cpu_pct": 9.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T112611-19292e",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 16.4,
+   "mean_nonrun_cpu_pct": 6.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T112956-25daad",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 12.1,
+   "mean_nonrun_cpu_pct": 5.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T113451-b76fb5",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 8.7,
+   "mean_nonrun_cpu_pct": 6.4,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T123746-ce2604",
+   "song": "sync",
+   "exposure_h": 0.002594,
    "events_at_start": 1,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 1,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 1
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.4,
-   "mean_nonrun_cpu_pct": 0.6,
-   "song": "514d487fd0d3",
-   "counted_procedure": true,
-   "burst_free": true
+   "peak_nonrun_cpu_5s_pct": 55.8,
+   "mean_nonrun_cpu_pct": 8.8,
+   "counted": true
   },
   {
-   "run": "repeat",
-   "run_id": "productrun-20261207T034626-804165",
-   "exposure_h": 0.07341,
+   "run_id": "productrun-20261207T124222-3239a4",
+   "song": "sync",
+   "exposure_h": 0.002594,
    "events_at_start": 1,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 1,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 0
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.2,
-   "mean_nonrun_cpu_pct": 0.5,
-   "song": "1b96c440fd3c",
-   "counted_procedure": true,
-   "burst_free": true
+   "peak_nonrun_cpu_5s_pct": 15.0,
+   "mean_nonrun_cpu_pct": 9.2,
+   "counted": true
   },
   {
-   "run": "repeat",
-   "run_id": "productrun-20261207T034626-804165",
-   "exposure_h": 0.07869,
+   "run_id": "productrun-20261207T124812-e00f23",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 18.8,
+   "mean_nonrun_cpu_pct": 8.4,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T125342-9bf9c1",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 6.2,
+   "mean_nonrun_cpu_pct": 5.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T125907-f9af54",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 57.4,
+   "mean_nonrun_cpu_pct": 6.8,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T130438-d1bbca",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 97.7,
+   "mean_nonrun_cpu_pct": 21.6,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T130943-29cbf8",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 8.7,
+   "mean_nonrun_cpu_pct": 5.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T131443-c2cbbc",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 7.4,
+   "mean_nonrun_cpu_pct": 5.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T131843-72d23d",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 6.2,
+   "mean_nonrun_cpu_pct": 5.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T132303-80b1a7",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 10.0,
+   "mean_nonrun_cpu_pct": 5.4,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T132649-6ee9bb",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 9.6,
+   "mean_nonrun_cpu_pct": 3.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T133049-870540",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 14.8,
+   "mean_nonrun_cpu_pct": 5.4,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T134604-bc9e7e",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 9.2,
+   "mean_nonrun_cpu_pct": 3.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T140202-8f2880",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 6.7,
+   "mean_nonrun_cpu_pct": 4.8,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T140632-c2b8fc",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "mean_nonrun_cpu_pct": 35.4,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T141047-827bbe",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 17.7,
+   "mean_nonrun_cpu_pct": 10.6,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T141427-681cfd",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 12.3,
+   "mean_nonrun_cpu_pct": 10.3,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T141907-4a815c",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 10.7,
+   "mean_nonrun_cpu_pct": 7.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T142418-8a1b53",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "mean_nonrun_cpu_pct": 33.2,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T143108-276870",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 15.8,
+   "mean_nonrun_cpu_pct": 10.4,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T143648-fe4b89",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 13.9,
+   "mean_nonrun_cpu_pct": 8.8,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T144259-327099",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 97.6,
+   "mean_nonrun_cpu_pct": 22.9,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T144919-21084b",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 15,
+   "per_source": {
+    "backend_xruns": 32,
+    "capture_timestamps": 15
+   },
+   "missing_sources": {
+    "captured_output": "reference not found in the capture"
+   },
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 97.4,
+   "mean_nonrun_cpu_pct": 16.2,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261207T145409-769243",
+   "song": "sync",
+   "exposure_h": 0.002594,
    "events_at_start": 1,
    "events_in_play": 0,
    "per_source": {
-    "backend_xruns": 2,
+    "backend_xruns": 1,
     "captured_output": 0,
-    "capture_timestamps": 2
+    "capture_timestamps": 1
    },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 1.2,
-   "mean_nonrun_cpu_pct": 0.5,
-   "song": "a25f25198728",
-   "counted_procedure": true,
-   "burst_free": true
+   "peak_nonrun_cpu_5s_pct": 8.8,
+   "mean_nonrun_cpu_pct": 4.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T145854-9fb1cd",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 5.5,
+   "mean_nonrun_cpu_pct": 4.9,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261207T150244-5aa87a",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "peak_nonrun_cpu_5s_pct": 14.8,
+   "mean_nonrun_cpu_pct": 5.6,
+   "counted": true
   }
  ],
  "kpi01": {
@@ -803,6 +2362,7 @@
   "fb_median_ms": 44.944078,
   "fb_p95_ms": 56.012287,
   "fb_matched": 200,
-  "fb_stimuli": 200
+  "fb_stimuli": 200,
+  "product_commit": "b169fb944e8a"
  }
 }
