@@ -276,6 +276,7 @@ Attribution:
 - **Not scoring non-determinism**; rules v0 amplify the offset: about −3 % of max per 10 ms later (linear fit over run 2 without step replays: −2.8..−3.7 % on four takes; d5720ad9b7ba −0.6 %, its best offset lies inside the observed range).
 - **Replay injection against product timing alignment: not separated.** The injector's own start explains part of δ, not all; the rest sits in the `pw-cat` stream path or the product capture clock. The cause of the steps is unknown (hypothesis, not shown: underrun of the injector stream, which positive steps would fit).
 - Experiment hypothesis (offset or pitch timing, not the note scoring of rules v0): supported for offset; the decision rule "holding it fixed removes the tail on all five takes" is met in run 2 only with the step replays set aside.
+- Consistent with the attribution to injection offset: #509 replaced the injector with the loopback replay, and on the 5 perfect takes × 10 placed replays the per-take range fell from 3.88..24.16 % to 0.16..0.57 % (§3.4).
 
 ### 8.5 Proposal (DR-AD04 stays a cto decision; no rule changed)
 
