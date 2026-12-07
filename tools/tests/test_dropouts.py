@@ -206,14 +206,37 @@ def test_union_of_the_three_sources_inside_the_playback(noise_ref):
         dropouts.analyse(noise_ref, cap, RATE, None, log)
 
 
-def test_stamp_events_skip_start_burst_only():
+@pytest.mark.parametrize(
+    "steps",  # stamp intervals in buffer periods at stream start
+    [
+        (0, 1, 1),  # first stamp repeated (#471)
+        (1, 0, 0, 1, 1),  # advancing, then the burst (#507)
+        (1, 0, 1, 1),
+        (1, 0, 1, 0, 1, 0, 1),  # last repeat is the 8th buffer
+    ],
+)
+def test_stamp_events_skip_start_burst_only(steps):
+    def stamps(steps):
+        t, out = -15_000_000, []
+        for step in (0, *steps):
+            t += step * 256 * 1_000_000_000 // RATE
+            out.append((t, 256))
+        return out
+
+    assert dropouts.stamp_events(stamps(steps), RATE) == []
+    # the same repeat after the clock steadied: still an event
+    again = stamps((*steps, 1, 0))
+    assert dropouts.stamp_events(again, RATE) == [again[-1][0] / 1e9]
+
+
+def test_stamp_events_start_burst_is_bounded_and_only_repeats():
     ms = 1_000_000
-    period = 256 * 1_000_000_000 // RATE
-    t = -15 * ms
-    burst = [(t, 256), (t, 256), (t + period, 256), (t + 2 * period, 256)]
-    assert dropouts.stamp_events(burst, RATE) == []
-    again = [*burst, (burst[-1][0], 256)]  # same stamp later in the stream: still an event
-    assert dropouts.stamp_events(again, RATE) == [burst[-1][0] / 1e9]
+    # never steady: the repeat reaching the 9th buffer counts
+    never = [(10 * ms * ((i + 1) // 2), 480) for i in range(9)]
+    assert dropouts.stamp_events(never, RATE) == [never[8][0] / 1e9]
+    # a skipped stamp during startup is not part of the burst
+    gap = [(0, 480), (30 * ms, 480), (40 * ms, 480)]
+    assert dropouts.stamp_events(gap, RATE) == [0.03]
 
 
 def test_cli_reports_one_line_without_paths(tmp_path, capsys, noise_ref):
