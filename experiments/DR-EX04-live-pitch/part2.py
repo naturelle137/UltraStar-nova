@@ -22,8 +22,11 @@ from usn import audio, eventlog, metrics, productrun, rcsim, replay, stats
 from usn.paths import REPO_ROOT
 
 SR = dt.SR
-HOP50 = SR // 50  # product frame hop (samples)
-WIN50 = round(0.04 * SR)  # product window
+HOP50 = SR // 100  # product frame hop (samples; native MPM, ADR-0031: 100 frames/s)
+WIN50 = 2048  # product window (samples)
+PAD_BLOCK = -(-WIN50 // HOP50) * HOP50  # window block padded to whole frames
+DELAY_S = WIN50 / 2 / SR  # algorithmic delay: half a window (usn_pitch::mpm::DELAY_S)
+STIM_PAD = 960  # stimulus length multiple (unchanged since part 2)
 REC = "runs/ds-rec-r-v1"
 LEAD_S = 0.5  # silence before every DS-SYN segment
 EDGE_S = 0.040  # reading B
@@ -43,7 +46,7 @@ F = {"ds-syn": 0.98, "ds-rec-r": 0.90}  # TL-K4.S F (metrics.md)
 JUDGED_SYN = "clean-pure"
 KEYS = ("rpa", "rpa_folded", "octave_error", "voicing_recall", "voicing_false_alarm")
 CRATE = REPO_ROOT / "product"
-PITCH_BIN = CRATE / "target" / "release" / "usn-pitch"
+PITCH_BIN = Path(os.environ.get("USN_MPM_WAV", "")) if os.environ.get("USN_MPM_WAV") else None  # native MPM on a WAV (mpm_wav.rs, built by p2-bench)
 
 
 # ---------------------------------------------------------------- audio helpers
@@ -66,7 +69,7 @@ def write_exact(path: Path, x: np.ndarray) -> None:
 
 
 def native(x: np.ndarray, tmp: Path) -> list[dict]:
-    """Frames of the native `usn-pitch` command on samples x."""
+    """Frames of the native MPM (`usn_pitch::mpm::analyze`, tool mpm_wav) on samples x."""
     write_exact(tmp, x)
     out = subprocess.run(
         [str(PITCH_BIN), str(tmp)], capture_output=True, text=True, check=True
@@ -125,16 +128,17 @@ def product_offset(product: list[dict], wav: np.ndarray, tmp: Path) -> dict:
         windows = []
         for k in alive:
             end = (m + 1) * HOP50 - k
-            w = np.zeros(WIN50, dtype=np.float32)
+            w = np.zeros(PAD_BLOCK, dtype=np.float32)
             lo = max(0, end - WIN50)
             if end > 0:  # samples outside the WAV are silence
                 part = wav[lo:end]
-                at = WIN50 - (end - lo)
+                at = PAD_BLOCK - (end - lo)
                 w[at : at + len(part)] = part
             windows.append(w)
+        n_hop = PAD_BLOCK // HOP50
         got = native(np.concatenate(windows), tmp)[
-            1::2
-        ]  # frame 2k+1 = window k in full
+            n_hop - 1 :: n_hop
+        ]  # frame (k+1)*n_hop-1 = window k in full
         for k, f in zip(alive, got, strict=True):
             f0 = f["f0_hz"]
             errors[k].append(1e9 if f0 is None else abs(metrics.cents(f0, pv[m])))
@@ -160,10 +164,12 @@ def product_offset(product: list[dict], wav: np.ndarray, tmp: Path) -> dict:
 
 
 def to_wav_time(frames: list[dict], k: int, duration_s: float) -> list[dict]:
+    """Frame i is stamped at the centre of its window, which ends at capture sample (i + 1) * HOP;
+    the stamp origin cancels (t0 = stamp of frame 0)."""
     t0 = frames[0]["t_s"]
     out = []
     for f in frames:
-        t = f["t_s"] - t0 - k / SR
+        t = f["t_s"] - t0 + (HOP50 / SR - DELAY_S) - k / SR
         if -0.02 <= t <= duration_s:
             out.append({"t_s": round(t, 6), "f0_hz": f["f0_hz"], "onset": f["onset"]})
     return out
@@ -177,7 +183,7 @@ def syn_stimulus(cond: str, out: Path) -> list[dict]:
         seg = np.concatenate(
             [np.zeros(round(LEAD_S * SR)), (0.5 / peak) * x.astype(np.float64)]
         )
-        seg = np.concatenate([seg, np.zeros(-len(seg) % HOP50)])
+        seg = np.concatenate([seg, np.zeros(-len(seg) % STIM_PAD)])
         segments.append(
             {"song": song, "start": pos + round(LEAD_S * SR), "samples": len(x)}
         )
@@ -468,7 +474,7 @@ def latency_part(methods) -> dict:
         for m in methods:
             if m == "usn-pitch":
                 fr = native(x, tmp)
-                t = np.array([f["t_s"] + 0.02 for f in fr])
+                t = np.array([f["t_s"] + DELAY_S for f in fr])
                 f0 = np.array([f["f0_hz"] or np.nan for f in fr])
             else:
                 t, f0, _ = p1.track(x, m, "stream")
@@ -578,23 +584,22 @@ def cmd_bench(a) -> int:
     xs = np.concatenate([x for _s, _c, x, _t in p1.load_set(["clean-harm"])])
     x = np.tile(xs, math.ceil(120 * SR / len(xs)))[: 120 * SR]
     productrun.write_wav(out / "in.wav", x)
-    cmd = [
-        "rustc",
-        "-C",
-        "opt-level=3",
-        "--edition",
-        "2021",
-        str(Path(__file__).with_name("bench.rs")),
-    ]
-    cmd += [
-        "--extern",
-        f"usn_pitch={CRATE / 'target/release/libusn_pitch.rlib'}",
-        "-o",
-        str(out / "bench"),
-    ]
-    if shutil.which("rustc") is None:
-        cmd = ["distrobox", "enter", "usn-dev", "--", *cmd]
-    subprocess.run(cmd, check=True)
+    for src, name in (("bench.rs", "bench"), ("mpm_wav.rs", "mpm_wav")):
+        cmd = [
+            "rustc",
+            "-C",
+            "opt-level=3",
+            "--edition",
+            "2021",
+            str(Path(__file__).with_name(src)),
+            "--extern",
+            f"usn_pitch={CRATE / 'target/release/libusn_pitch.rlib'}",
+            "-o",
+            str(out / name),
+        ]
+        if shutil.which("rustc") is None:
+            cmd = ["distrobox", "enter", "usn-dev", "--", *cmd]
+        subprocess.run(cmd, check=True)
     print(
         json.dumps(
             {"ok": True, "bench": str(out / "bench"), "wav": str(out / "in.wav")}
@@ -621,6 +626,13 @@ def cpu_record(work: Path, run_id: str) -> dict:
 def cmd_report(a) -> int:
     work = p1.work_dir()
     res = json.loads((work / "runs" / a.eval / "eval.json").read_text())
+    res.pop("per_recording_A", None)
+    res.pop("capture", None)
+    for comparison in res["paired_ds_rec_r_A"].values():
+        for metric in comparison.values():
+            for level in ("per_recording", "per_song"):
+                for name, value in metric.pop(level).items():
+                    metric[f"{level.removeprefix('per_')}_{name}"] = value
     res = {"schema": "usn.dr-ex04-part2/1", "eval_run": a.eval} | res
     res["cpu_runs_rcsim_lc1"] = [cpu_record(work, r) for r in a.cpu]
     manifest = json.loads((work / "runs" / a.eval / "manifest.json").read_text())
@@ -648,7 +660,7 @@ def selftest() -> list[str]:
     capture = np.concatenate([np.zeros(k, np.float32), x, np.zeros(SR, np.float32)])
     if align_offset(capture + rng.normal(0, 1e-4, len(capture)), x) != k:
         bad.append("align_offset")
-    if PITCH_BIN.exists():
+    if PITCH_BIN is not None and PITCH_BIN.exists():
         tmp = p1.data_dir() / "p2-selftest.wav"
         write_exact(tmp, x)
         if not np.array_equal(read_mono(tmp), x):
@@ -660,7 +672,7 @@ def selftest() -> list[str]:
         if got["k_samples"] != k or got["frames_identical_share"] < 0.99:
             bad.append(f"product_offset: {got}")
     else:
-        bad.append("usn-pitch not built (release)")
+        bad.append("native MPM tool not built (set USN_MPM_WAV)")
     low = {"a": {"ci95": [0.1, 0.2]}, "b": {"ci95": [0.01, 0.3]}}
     mixed = {"a": {"ci95": [0.1, 0.2]}, "b": {"ci95": [-0.1, 0.3]}}
     if (established(low, True), established(low, False), established(mixed, True)) != (
