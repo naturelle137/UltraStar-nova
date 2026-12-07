@@ -27,7 +27,7 @@ fn cents(a: f64, b: f64) -> f64 {
 #[test]
 fn steady_tone_is_voiced_and_in_tune() {
     let fr = analyze(&gen(1.0, sine(220.0, 0.5)), SR).unwrap();
-    assert!(fr.len() == 50 || fr.len() == 49 || fr.len() == 51);
+    assert!((99..=101).contains(&fr.len()));
     for f in &fr[3..] {
         assert!(f.voiced && cents(f.f0_hz.unwrap(), 220.0).abs() < 5.0, "{f:?}");
         assert!(f.confidence > 0.9);
@@ -127,10 +127,10 @@ fn frame_count_and_grid_match_the_contract() {
     for sr in [8_000u32, 11_025, 16_000, 44_100, 48_000] {
         let n = (0.77 * f64::from(sr)) as usize;
         let fr = analyze(&vec![0.0; n], sr).unwrap();
-        let want = (n as f64 / f64::from(sr) * 50.0).floor() as i64;
+        let want = (n as f64 / f64::from(sr) * 100.0).floor() as i64;
         assert!((fr.len() as i64 - want).abs() <= 1, "sr={sr}");
         for (i, f) in fr.iter().enumerate() {
-            assert!((f.t_s - ((i + 1) as f64 / 50.0 - DELAY_S)).abs() < 1e-9);
+            assert!((f.t_s - ((i + 1) as f64 / 100.0 - DELAY_S)).abs() < 1e-9);
         }
     }
 }
@@ -173,4 +173,32 @@ fn wav_roundtrip_through_the_reader() {
     assert_eq!(w.sample_rate, SR);
     assert_eq!(w.samples.len(), s.len());
     assert!(w.samples.iter().zip(&s).all(|(a, b)| (a - b).abs() < 1e-3));
+}
+
+#[test]
+fn replay_command_and_ops_adapter_are_byte_identical_on_two_runs() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let exe = env!("CARGO_BIN_EXE_usn-pitch");
+    let dir = std::env::temp_dir().join(format!("usn-pitch-det-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("in.wav");
+    std::fs::write(&path, wav::write_pcm16(&gen(0.5, sine(220.0, 0.5)), SR)).unwrap();
+    let run = || Command::new(exe).arg(&path).output().unwrap();
+    let (a, b) = (run(), run());
+    assert!(a.status.success() && !a.stdout.is_empty());
+    assert_eq!(a.stdout, b.stdout);
+    // The command emits the product MPM stream: 100 Hz frame grid, MPM delay.
+    let doc = usn_pitch::json::parse(std::str::from_utf8(&a.stdout).unwrap()).unwrap();
+    let parsed = wav::parse(&std::fs::read(&path).unwrap()).unwrap();
+    let want = usn_pitch::stream::to_json(&analyze(&parsed.samples, parsed.sample_rate).unwrap());
+    assert_eq!(std::str::from_utf8(&a.stdout).unwrap().trim_end(), want);
+    assert!(usn_pitch::validate::validate(&doc, Some(0.5)).is_empty());
+    let ops = || {
+        let mut c = Command::new(exe).arg("--ops").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        c.stdin.take().unwrap().write_all(br#"{"op": "validate", "input": {}}"#).unwrap();
+        c.wait_with_output().unwrap()
+    };
+    assert_eq!(ops().stdout, ops().stdout);
+    std::fs::remove_dir_all(&dir).ok();
 }
