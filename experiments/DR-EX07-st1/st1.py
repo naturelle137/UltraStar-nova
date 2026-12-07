@@ -382,7 +382,7 @@ def cmd_recompute(a) -> None:
     with ProcessPoolExecutor(a.workers) as ex:
         res = list(ex.map(score, jobs))
     out = {"stamp": res[0]["stamp"], "songs": len({r["id"] for r in ok}), "methods": {}}
-    for m in METHODS:
+    for m in [m for m in METHODS if any(r["method"] == m for r in ok)]:
         pick = [(r, x) for r, x in zip(ok, res, strict=True) if r["method"] == m]
         col = {k: [x[k] for _, x in pick if x[k] is not None]
                for k in ("vli_db", "delta_l_db", "vli_l_db")}  # fmt: skip
