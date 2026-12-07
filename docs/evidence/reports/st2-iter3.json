@@ -1,0 +1,2060 @@
+{
+ "ceiling_frames": {
+  "single": {
+   "htdemucs/pyin": {
+    "raw": {
+     "ci95": [
+      0.6908294783080875,
+      0.7485840440652239
+     ],
+     "mean": 0.7196189640049024,
+     "median": 0.7458406600838631,
+     "n": 59,
+     "n_undefined": 0
+    },
+    "rel": {
+     "ci95": [
+      0.6304642585472795,
+      0.6984781386892986
+     ],
+     "mean": 0.6645647229229946,
+     "median": 0.6944029850746268,
+     "n": 59,
+     "n_undefined": 0
+    }
+   },
+   "spleeter/harvest": {
+    "raw": {
+     "ci95": [
+      0.577305490201773,
+      0.6388580972012018
+     ],
+     "mean": 0.6080650086269129,
+     "median": 0.6362175809042919,
+     "n": 59,
+     "n_undefined": 0
+    },
+    "rel": {
+     "ci95": [
+      0.5736395700478307,
+      0.6356081394459502
+     ],
+     "mean": 0.6046354067170154,
+     "median": 0.6362175809042919,
+     "n": 59,
+     "n_undefined": 0
+    }
+   },
+   "spleeter/praat": {
+    "raw": {
+     "ci95": [
+      0.6120918796299291,
+      0.6715414514874691
+     ],
+     "mean": 0.6422492299700552,
+     "median": 0.6667076318053337,
+     "n": 59,
+     "n_undefined": 0
+    },
+    "rel": {
+     "ci95": [
+      0.6119999292485047,
+      0.6714810267410088
+     ],
+     "mean": 0.6421793435464642,
+     "median": 0.6667076318053337,
+     "n": 59,
+     "n_undefined": 0
+    }
+   },
+   "spleeter/pyin": {
+    "raw": {
+     "ci95": [
+      0.6768505480456818,
+      0.7331050681544153
+     ],
+     "mean": 0.7049729214226707,
+     "median": 0.7358112619630537,
+     "n": 59,
+     "n_undefined": 0
+    },
+    "rel": {
+     "ci95": [
+      0.6158976989026126,
+      0.681130908034685
+     ],
+     "mean": 0.648310821759409,
+     "median": 0.6799442342162916,
+     "n": 59,
+     "n_undefined": 0
+    }
+   },
+   "spleeter/swiftf0": {
+    "raw": {
+     "ci95": [
+      0.6770191450537866,
+      0.7277842912925405
+     ],
+     "mean": 0.7027169764136486,
+     "median": 0.7236606253734316,
+     "n": 59,
+     "n_undefined": 0
+    },
+    "rel": {
+     "ci95": [
+      0.5407737217761914,
+      0.6087771002121019
+     ],
+     "mean": 0.5749793814228296,
+     "median": 0.5836486755626369,
+     "n": 59,
+     "n_undefined": 0
+    }
+   },
+   "umxhq/pyin": {
+    "raw": {
+     "ci95": [
+      0.6876692915618784,
+      0.7443655681141853
+     ],
+     "mean": 0.7162716870183895,
+     "median": 0.7409878510256921,
+     "n": 59,
+     "n_undefined": 0
+    },
+    "rel": {
+     "ci95": [
+      0.6311353994521293,
+      0.6962618760281581
+     ],
+     "mean": 0.6645073754965606,
+     "median": 0.7021105203802159,
+     "n": 59,
+     "n_undefined": 0
+    }
+   }
+  },
+  "union": {
+   "all_sources_any": {
+    "ci95": [
+     0.8236590887406605,
+     0.8595537038294041
+    ],
+    "mean": 0.8417108452997836,
+    "median": 0.8547285149226896,
+    "minus_spleeter_pyin_reliable": {
+     "ci95": [
+      0.1742813353965286,
+      0.21492249586553946
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 59,
+     "statistic": "mean",
+     "value": 0.1934000235403745,
+     "worsens": false
+    },
+    "n": 59,
+    "n_undefined": 0,
+    "unreached": 0.15828915470021643
+   },
+   "all_sources_reliable": {
+    "ci95": [
+     0.7699865308780022,
+     0.8181064168411071
+    ],
+    "mean": 0.7945439754909904,
+    "median": 0.8190934065934066,
+    "minus_spleeter_pyin_reliable": {
+     "ci95": [
+      0.13289623214055507,
+      0.16059271888896604
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 59,
+     "statistic": "mean",
+     "value": 0.14623315373158147,
+     "worsens": false
+    },
+    "n": 59,
+    "n_undefined": 0,
+    "unreached": 0.20545602450900957
+   },
+   "spleeter_estimators_any": {
+    "ci95": [
+     0.7880614664320339,
+     0.8278358548282799
+    ],
+    "mean": 0.8082034018383497,
+    "median": 0.8242064876177189,
+    "minus_spleeter_pyin_reliable": {
+     "ci95": [
+      0.144442076752157,
+      0.17719882008072835
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 59,
+     "statistic": "mean",
+     "value": 0.1598925800789407,
+     "worsens": false
+    },
+    "n": 59,
+    "n_undefined": 0,
+    "unreached": 0.1917965981616503
+   },
+   "spleeter_estimators_reliable": {
+    "ci95": [
+     0.7357671128659503,
+     0.7878169817281573
+    ],
+    "mean": 0.7623260087068428,
+    "median": 0.7911244577911245,
+    "minus_spleeter_pyin_reliable": {
+     "ci95": [
+      0.10190072548453429,
+      0.12766977133047486
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 59,
+     "statistic": "mean",
+     "value": 0.11401518694743375,
+     "worsens": false
+    },
+    "n": 59,
+    "n_undefined": 0,
+    "unreached": 0.23767399129315725
+   }
+  }
+ },
+ "ceiling_pairs": {
+  "min_pairs": 5,
+  "n_candidate_pairs": 2,
+  "n_ds_dev_songs": 279,
+  "n_independent_pairs": 0,
+  "n_same_chart": 2,
+  "status": "skipped under VM-09 (fewer than 5 independent duplicate pairs)"
+ },
+ "chains": {
+  "pyin": {
+   "eval_only": false,
+   "k2.exact": {
+    "ci95": [
+     0.2101811992189016,
+     0.34916333089750246
+    ],
+    "mean": 0.279051392680976,
+    "median": 0.1669864077744226,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match": {
+    "ci95": [
+     0.6377172497673163,
+     0.7032961044452003
+    ],
+    "mean": 0.6706952263713609,
+    "median": 0.7038331675550457,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match_after_offset": {
+    "ci95": [
+     0.6751657376139009,
+     0.7311884114749846
+    ],
+    "mean": 0.7041559096057297,
+    "median": 0.7317627106104813,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.octave_error": {
+    "ci95": [
+     0.2771247827755761,
+     0.41806635460669495
+    ],
+    "mean": 0.3479210103438194,
+    "median": 0.3782956419530109,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.median_over_songs.abs_gap_error_ms": {
+    "ci95": [
+     25.37399999999934,
+     50.49900000000207
+    ],
+    "songs": 59,
+    "value": 34.74750000000082
+   },
+   "k3.median_over_songs.median_abs_onset_ms": {
+    "ci95": [
+     55.41499999998223,
+     75.50299999999588
+    ],
+    "songs": 59,
+    "value": 62.102000000010094
+   },
+   "k3.onset_f": {
+    "ci95": [
+     0.33187962214846184,
+     0.3834993241645644
+    ],
+    "mean": 0.3581479626578523,
+    "median": 0.35335689045936397,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_precision": {
+    "ci95": [
+     0.3060048216608481,
+     0.3543440068393281
+    ],
+    "mean": 0.3302586329876023,
+    "median": 0.3384223918575064,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_recall": {
+    "ci95": [
+     0.36689177727618,
+     0.4292551286954215
+    ],
+    "mean": 0.39850076057107087,
+    "median": 0.3951612903225806,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "notes_gen_over_ref": {
+    "ci95": [
+     1.1581022544794217,
+     1.2876688004785088
+    ],
+    "mean": 1.2211279395262147,
+    "median": 1.2258771929824561,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "stamp_k2": {
+    "kpi": "SP-K2",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins), octave-folded",
+     "tolerance_semitones": 1.0
+    }
+   },
+   "stamp_k3": {
+    "kpi": "SP-K3",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins)",
+     "onset_tolerance_s": 0.05
+    }
+   }
+  },
+  "pyin+med": {
+   "eval_only": false,
+   "k2.exact": {
+    "ci95": [
+     0.21162985651249727,
+     0.3527477024733652
+    ],
+    "mean": 0.2817214651261856,
+    "median": 0.1792865274174874,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match": {
+    "ci95": [
+     0.6457322503155286,
+     0.7116735526581335
+    ],
+    "mean": 0.6787958337990689,
+    "median": 0.7114219163948842,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match_after_offset": {
+    "ci95": [
+     0.6524513210629833,
+     0.7259851177221398
+    ],
+    "mean": 0.69216730570228,
+    "median": 0.7285340720967265,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.octave_error": {
+    "ci95": [
+     0.2808447683959673,
+     0.42360301590735205
+    ],
+    "mean": 0.35231840215217264,
+    "median": 0.3895477802730079,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.median_over_songs.abs_gap_error_ms": {
+    "ci95": [
+     23.40399999999576,
+     53.44400000001315
+    ],
+    "songs": 59,
+    "value": 39.36399999997775
+   },
+   "k3.median_over_songs.median_abs_onset_ms": {
+    "ci95": [
+     56.489999999998375,
+     77.6559999999904
+    ],
+    "songs": 59,
+    "value": 67.32199999999011
+   },
+   "k3.onset_f": {
+    "ci95": [
+     0.3318442413220727,
+     0.3830603978946506
+    ],
+    "mean": 0.35767150804678866,
+    "median": 0.3471971066907776,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_precision": {
+    "ci95": [
+     0.30679434149599943,
+     0.35544205630164155
+    ],
+    "mean": 0.33145533376298925,
+    "median": 0.3281653746770026,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_recall": {
+    "ci95": [
+     0.3651513616706452,
+     0.4256798547977207
+    ],
+    "mean": 0.3954569874213631,
+    "median": 0.38198757763975155,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "notes_gen_over_ref": {
+    "ci95": [
+     1.1481071659647037,
+     1.275036308411203
+    ],
+    "mean": 1.2086238830334557,
+    "median": 1.2066508313539193,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "stamp_k2": {
+    "kpi": "SP-K2",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins), octave-folded",
+     "tolerance_semitones": 1.0
+    }
+   },
+   "stamp_k3": {
+    "kpi": "SP-K3",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins)",
+     "onset_tolerance_s": 0.05
+    }
+   }
+  },
+  "pyin+med+onset": {
+   "eval_only": false,
+   "k2.exact": {
+    "ci95": [
+     0.21086401650629855,
+     0.3507864066466945
+    ],
+    "mean": 0.28046646267304626,
+    "median": 0.17803120695058705,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match": {
+    "ci95": [
+     0.6459444331063474,
+     0.7116478175706524
+    ],
+    "mean": 0.6789631486552613,
+    "median": 0.7116740379587522,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match_after_offset": {
+    "ci95": [
+     0.6883188375466995,
+     0.7460370741841627
+    ],
+    "mean": 0.7182750894923905,
+    "median": 0.7473283258509382,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.octave_error": {
+    "ci95": [
+     0.28094720847261934,
+     0.4237682195997367
+    ],
+    "mean": 0.3525012317712715,
+    "median": 0.39020074952899825,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.median_over_songs.abs_gap_error_ms": {
+    "ci95": [
+     29.48199999997314,
+     54.24700000000371
+    ],
+    "songs": 59,
+    "value": 37.58450000000124
+   },
+   "k3.median_over_songs.median_abs_onset_ms": {
+    "ci95": [
+     50.32299999999168,
+     68.33700000000675
+    ],
+    "songs": 59,
+    "value": 58.20149999999202
+   },
+   "k3.onset_f": {
+    "ci95": [
+     0.35217326303849517,
+     0.40411359675176256
+    ],
+    "mean": 0.3789186232293358,
+    "median": 0.3745072273324573,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_precision": {
+    "ci95": [
+     0.30349947371285846,
+     0.34855911804225764
+    ],
+    "mean": 0.32621634082031814,
+    "median": 0.3296296296296296,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_recall": {
+    "ci95": [
+     0.42623440638923304,
+     0.49379168533027085
+    ],
+    "mean": 0.4606426700615885,
+    "median": 0.4611973392461197,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "notes_gen_over_ref": {
+    "ci95": [
+     1.3572618253877662,
+     1.5036857109892143
+    ],
+    "mean": 1.4292877603495564,
+    "median": 1.4069400630914826,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "stamp_k2": {
+    "kpi": "SP-K2",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins), octave-folded",
+     "tolerance_semitones": 1.0
+    }
+   },
+   "stamp_k3": {
+    "kpi": "SP-K3",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins)",
+     "onset_tolerance_s": 0.05
+    }
+   }
+  },
+  "pyin+med+onset+rsyl": {
+   "eval_only": true,
+   "k2.exact": {
+    "ci95": [
+     0.2105637489093682,
+     0.3502154829348255
+    ],
+    "mean": 0.27983524138867155,
+    "median": 0.17205869836982224,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match": {
+    "ci95": [
+     0.646031813077744,
+     0.7120755931501991
+    ],
+    "mean": 0.6793205665911145,
+    "median": 0.7116740379587522,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match_after_offset": {
+    "ci95": [
+     0.6910309063524613,
+     0.7496789905366599
+    ],
+    "mean": 0.7213930953088139,
+    "median": 0.7543145310418724,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.octave_error": {
+    "ci95": [
+     0.28110951251190336,
+     0.4241777028080987
+    ],
+    "mean": 0.35270956152751487,
+    "median": 0.394050583095082,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.median_over_songs.abs_gap_error_ms": {
+    "ci95": [
+     32.207500000001055,
+     49.34700000000092
+    ],
+    "songs": 59,
+    "value": 37.69499999999937
+   },
+   "k3.median_over_songs.median_abs_onset_ms": {
+    "ci95": [
+     48.106999999987465,
+     63.49723809523766
+    ],
+    "songs": 59,
+    "value": 55.56899999999132
+   },
+   "k3.onset_f": {
+    "ci95": [
+     0.3661420321049466,
+     0.41550197084714696
+    ],
+    "mean": 0.3912902857062089,
+    "median": 0.3895231699126931,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_precision": {
+    "ci95": [
+     0.29991404127536253,
+     0.34167240925041065
+    ],
+    "mean": 0.3211604318901457,
+    "median": 0.3211845102505695,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_recall": {
+    "ci95": [
+     0.47422793002216046,
+     0.5417486230612929
+    ],
+    "mean": 0.5083430193167666,
+    "median": 0.48787878787878786,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "notes_gen_over_ref": {
+    "ci95": [
+     1.5326818884411895,
+     1.675863694832376
+    ],
+    "mean": 1.6016121975898336,
+    "median": 1.5854126679462572,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "stamp_k2": {
+    "kpi": "SP-K2",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins), octave-folded",
+     "tolerance_semitones": 1.0
+    }
+   },
+   "stamp_k3": {
+    "kpi": "SP-K3",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins)",
+     "onset_tolerance_s": 0.05
+    }
+   }
+  },
+  "pyin+onset": {
+   "eval_only": false,
+   "k2.exact": {
+    "ci95": [
+     0.20958283691669793,
+     0.34842716833665477
+    ],
+    "mean": 0.2783407493535985,
+    "median": 0.16514102009987847,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match": {
+    "ci95": [
+     0.6382293282494612,
+     0.7037009761752161
+    ],
+    "mean": 0.6711114336458324,
+    "median": 0.7046210601341906,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match_after_offset": {
+    "ci95": [
+     0.6821252190609629,
+     0.7400110867619564
+    ],
+    "mean": 0.7122762640212376,
+    "median": 0.7430410688457314,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.octave_error": {
+    "ci95": [
+     0.27724487647085794,
+     0.4182819753410347
+    ],
+    "mean": 0.3481379709362088,
+    "median": 0.37894861120900125,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.median_over_songs.abs_gap_error_ms": {
+    "ci95": [
+     29.958000000000595,
+     57.30700000000155
+    ],
+    "songs": 59,
+    "value": 39.348000000003935
+   },
+   "k3.median_over_songs.median_abs_onset_ms": {
+    "ci95": [
+     48.09350000000023,
+     68.85499999999922
+    ],
+    "songs": 59,
+    "value": 58.20149999999202
+   },
+   "k3.onset_f": {
+    "ci95": [
+     0.349479143927225,
+     0.4018463180389268
+    ],
+    "mean": 0.3763829583374252,
+    "median": 0.3741648106904232,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_precision": {
+    "ci95": [
+     0.30144611918447495,
+     0.34704914790152586
+    ],
+    "mean": 0.324682689183846,
+    "median": 0.33415233415233414,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_recall": {
+    "ci95": [
+     0.4212166184170316,
+     0.4900767753151444
+    ],
+    "mean": 0.4566635160330311,
+    "median": 0.4503311258278146,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "notes_gen_over_ref": {
+    "ci95": [
+     1.349802033800335,
+     1.4979189004541427
+    ],
+    "mean": 1.4229815975918347,
+    "median": 1.4037854889589905,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "stamp_k2": {
+    "kpi": "SP-K2",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins), octave-folded",
+     "tolerance_semitones": 1.0
+    }
+   },
+   "stamp_k3": {
+    "kpi": "SP-K3",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins)",
+     "onset_tolerance_s": 0.05
+    }
+   }
+  },
+  "pyin+rsyl": {
+   "eval_only": true,
+   "k2.exact": {
+    "ci95": [
+     0.21005090278854516,
+     0.34856507807593257
+    ],
+    "mean": 0.2785337315273464,
+    "median": 0.16548854360486115,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match": {
+    "ci95": [
+     0.6382511510987945,
+     0.7038578033798599
+    ],
+    "mean": 0.6712088339744983,
+    "median": 0.7038331675550457,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match_after_offset": {
+    "ci95": [
+     0.6815637465485546,
+     0.7391625029093941
+    ],
+    "mean": 0.7113710678123624,
+    "median": 0.7407580217872648,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.octave_error": {
+    "ci95": [
+     0.2774817092818618,
+     0.4184320590420867
+    ],
+    "mean": 0.34821838143567596,
+    "median": 0.3839794590323505,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.median_over_songs.abs_gap_error_ms": {
+    "ci95": [
+     29.782999999994786,
+     53.91850000000886
+    ],
+    "songs": 59,
+    "value": 35.87749999999801
+   },
+   "k3.median_over_songs.median_abs_onset_ms": {
+    "ci95": [
+     48.648000000014235,
+     65.61200000001577
+    ],
+    "songs": 59,
+    "value": 56.585999999995806
+   },
+   "k3.onset_f": {
+    "ci95": [
+     0.36398536195862274,
+     0.41606339633912964
+    ],
+    "mean": 0.39016720811768263,
+    "median": 0.3774981495188749,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_precision": {
+    "ci95": [
+     0.3081828602318178,
+     0.35283640224928897
+    ],
+    "mean": 0.33119520101676686,
+    "median": 0.3380681818181818,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_recall": {
+    "ci95": [
+     0.4465804798114172,
+     0.5138731542789648
+    ],
+    "mean": 0.4806453116552649,
+    "median": 0.4708333333333333,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "notes_gen_over_ref": {
+    "ci95": [
+     1.404418040886941,
+     1.5297752566025957
+    ],
+    "mean": 1.4658218885305843,
+    "median": 1.469298245614035,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "stamp_k2": {
+    "kpi": "SP-K2",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins), octave-folded",
+     "tolerance_semitones": 1.0
+    }
+   },
+   "stamp_k3": {
+    "kpi": "SP-K3",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins)",
+     "onset_tolerance_s": 0.05
+    }
+   }
+  },
+  "pyin=rsyl": {
+   "eval_only": true,
+   "k2.exact": {
+    "ci95": [
+     0.2017731177535665,
+     0.33153890846689443
+    ],
+    "mean": 0.26536261801464905,
+    "median": 0.14818837890767442,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match": {
+    "ci95": [
+     0.6851422845088964,
+     0.7375938107970522
+    ],
+    "mean": 0.7117843744152982,
+    "median": 0.7298158703393982,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.match_after_offset": {
+    "ci95": [
+     0.6897572731995663,
+     0.7416441077968017
+    ],
+    "mean": 0.7156838382806295,
+    "median": 0.7324780293133226,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k2.octave_error": {
+    "ci95": [
+     0.3058555276568284,
+     0.45565703842181615
+    ],
+    "mean": 0.38102810190915826,
+    "median": 0.4443217822895839,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.median_over_songs.abs_gap_error_ms": {
+    "ci95": [
+     31.378999999986945,
+     54.976500000002204
+    ],
+    "songs": 59,
+    "value": 43.03000000000168
+   },
+   "k3.median_over_songs.median_abs_onset_ms": {
+    "ci95": [
+     56.544999999999845,
+     77.07300000001283
+    ],
+    "songs": 59,
+    "value": 63.95300000002635
+   },
+   "k3.onset_f": {
+    "ci95": [
+     0.36912722328871567,
+     0.4289701289624993
+    ],
+    "mean": 0.3988454633402241,
+    "median": 0.4056537102473498,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_precision": {
+    "ci95": [
+     0.395079220171195,
+     0.457419408367153
+    ],
+    "mean": 0.4269287202485243,
+    "median": 0.4417808219178082,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "k3.onset_recall": {
+    "ci95": [
+     0.3481367650907209,
+     0.40904366091835
+    ],
+    "mean": 0.3779345756565021,
+    "median": 0.3726937269372694,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "notes_gen_over_ref": {
+    "ci95": [
+     0.8555266125619706,
+     0.923850297254813
+    ],
+    "mean": 0.8877913638583849,
+    "median": 0.9032258064516129,
+    "n": 59,
+    "n_undefined": 0
+   },
+   "stamp_k2": {
+    "kpi": "SP-K2",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins), octave-folded",
+     "tolerance_semitones": 1.0
+    }
+   },
+   "stamp_k3": {
+    "kpi": "SP-K3",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {
+     "matching": "overlap after onset-histogram offset (0.01 s, +-10 bins)",
+     "onset_tolerance_s": 0.05
+    }
+   }
+  }
+ },
+ "decision_rule": {
+  "pyin+med+onset": {
+   "admissible": true,
+   "dr_m02_candidate": true,
+   "improves": [
+    "onset_f"
+   ],
+   "improves_k3": [],
+   "worsens": []
+  },
+  "pyin+med+onset+rsyl": {
+   "admissible": false,
+   "dr_m02_candidate": false,
+   "improves": [
+    "match",
+    "onset_f"
+   ],
+   "improves_k3": [
+    "median_abs_onset_ms"
+   ],
+   "worsens": []
+  },
+  "pyin+rsyl": {
+   "admissible": false,
+   "dr_m02_candidate": false,
+   "improves": [
+    "onset_f"
+   ],
+   "improves_k3": [
+    "median_abs_onset_ms"
+   ],
+   "worsens": [
+    "match"
+   ]
+  },
+  "pyin=rsyl": {
+   "admissible": false,
+   "dr_m02_candidate": false,
+   "improves": [
+    "match",
+    "onset_f"
+   ],
+   "improves_k3": [],
+   "worsens": [
+    "median_abs_onset_ms"
+   ]
+  }
+ },
+ "judged_against": {
+  "abs_gap_error_ms": "+onset",
+  "match": "+med",
+  "median_abs_onset_ms": "+onset",
+  "onset_f": "+onset"
+ },
+ "paired": {
+  "pyin": {
+   "iter2_best_k2": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -1.0665000000074087,
+      1.1409999999898446
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 28,
+     "statistic": "median",
+     "value": 0.0,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      -0.009605986631312154,
+      -0.006741539738572975
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 1,
+     "statistic": "mean",
+     "value": -0.008100607427707998,
+     "worsens": true
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -1.4049999999912188,
+      0.0
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 36,
+     "statistic": "median",
+     "value": -0.46850000000020486,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      -0.0017892723630493377,
+      0.0026977408323029636
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 30,
+     "statistic": "mean",
+     "value": 0.00047645461106365824,
+     "worsens": false
+    }
+   },
+   "iter2_best_onset": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -6.824499999988909,
+      4.459499999995842
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 34,
+     "statistic": "median",
+     "value": -1.9100000000094042,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      -0.0007084477741352907,
+      -0.0001485416627692897
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 11,
+     "statistic": "mean",
+     "value": -0.00041620727447150096,
+     "worsens": true
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      0.6863662131522119,
+      5.354000000011183
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 18,
+     "statistic": "median",
+     "value": 2.3615000000010156,
+     "worsens": true
+    },
+    "onset_f": {
+     "ci95": [
+      -0.025241405137775688,
+      -0.011552766134157896
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 15,
+     "statistic": "mean",
+     "value": -0.01823499567957282,
+     "worsens": true
+    }
+   }
+  },
+  "pyin+med": {
+   "iter2_best_onset": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -7.224000000001896,
+      5.592000000007147
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 32,
+     "statistic": "median",
+     "value": -1.9049999999936063,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.006267308857821293,
+      0.009256774968511317
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 56,
+     "statistic": "mean",
+     "value": 0.0076844001532364965,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      0.777366213151609,
+      7.1765000000070245
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 19,
+     "statistic": "median",
+     "value": 3.5709999999937736,
+     "worsens": true
+    },
+    "onset_f": {
+     "ci95": [
+      -0.02691942718623662,
+      -0.010942701324106813
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 16,
+     "statistic": "mean",
+     "value": -0.018711450290636474,
+     "worsens": true
+    }
+   },
+   "voiced": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -1.1409999999898446,
+      1.0665000000074087
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 29,
+     "statistic": "median",
+     "value": 0.0,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.006738030338370652,
+      0.009590978348758127
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 58,
+     "statistic": "mean",
+     "value": 0.008100607427707998,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      0.0,
+      1.4049999999912188
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 19,
+     "statistic": "median",
+     "value": 0.46850000000020486,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      -0.0027012693532458883,
+      0.0017752418341996094
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 28,
+     "statistic": "mean",
+     "value": -0.00047645461106365824,
+     "worsens": false
+    }
+   }
+  },
+  "pyin+med+onset": {
+   "iter2_best_k2": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -5.040000000001044,
+      6.722999999993817
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 28,
+     "statistic": "median",
+     "value": 2.525499999983083,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      -0.00018378161076636085,
+      0.0005572467693529598
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 23,
+     "statistic": "mean",
+     "value": 0.00016731485619245342,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -6.840999999994324,
+      -0.7710000000002992
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 39,
+     "statistic": "median",
+     "value": -2.9049999999966047,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.014004573463252656,
+      0.028944846928386093
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 47,
+     "statistic": "mean",
+     "value": 0.021247115182547106,
+     "worsens": false
+    }
+   },
+   "iter2_best_onset": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -0.23900000000764976,
+      0.4055000000064979
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 28,
+     "statistic": "median",
+     "value": 0.0,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.006524071918607939,
+      0.009348418672884752
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 56,
+     "statistic": "mean",
+     "value": 0.007851715009428951,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -0.35352267573784957,
+      0.47887981859418005
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 25,
+     "statistic": "median",
+     "value": 0.02950000000367936,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.0008579084600844197,
+      0.004284089416862228
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 38,
+     "statistic": "mean",
+     "value": 0.0025356648919106317,
+     "worsens": false
+    }
+   },
+   "voiced": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -2.5134999999849583,
+      5.690499999997826
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 27,
+     "statistic": "median",
+     "value": 1.2600000000073663,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.006943261218221589,
+      0.009705056704066933
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 57,
+     "statistic": "mean",
+     "value": 0.00826792228390045,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -4.805999999998534,
+      -0.46350000000927594
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 40,
+     "statistic": "median",
+     "value": -2.1649999999908687,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.014026037328189673,
+      0.0276617297436853
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 49,
+     "statistic": "mean",
+     "value": 0.02077066057148345,
+     "worsens": false
+    }
+   }
+  },
+  "pyin+med+onset+rsyl": {
+   "iter2_best_k2": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -7.272499999999127,
+      10.113499999988562
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 27,
+     "statistic": "median",
+     "value": 6.910999999997003,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      2.3069109191355436e-05,
+      0.00113136899945805
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 31,
+     "statistic": "mean",
+     "value": 0.000524732792045536,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -9.079000000014048,
+      -1.8490000000142004
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 39,
+     "statistic": "median",
+     "value": -6.155499999991321,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.024428416955125,
+      0.04281887461308139
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 51,
+     "statistic": "mean",
+     "value": 0.03361877765942022,
+     "worsens": false
+    }
+   },
+   "iter2_best_onset": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -0.8264999999880729,
+      2.7495249433009405
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 25,
+     "statistic": "median",
+     "value": 0.9619999999994633,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.006855117273325537,
+      0.009739293853533953
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 57,
+     "statistic": "mean",
+     "value": 0.008209132945282032,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -2.6325000000007037,
+      -0.9139999999945303
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 41,
+     "statistic": "median",
+     "value": -1.6754149659838902,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.010244617339826729,
+      0.01971100061524596
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 48,
+     "statistic": "mean",
+     "value": 0.01490732736878375,
+     "worsens": false
+    }
+   },
+   "voiced": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -5.2579999999977645,
+      9.715500000003985
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 26,
+     "statistic": "median",
+     "value": 5.919695011325388,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.00721855962562372,
+      0.010171445795484796
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 57,
+     "statistic": "mean",
+     "value": 0.008625340219753534,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -8.491000000006466,
+      -1.3279999999866732
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 42,
+     "statistic": "median",
+     "value": -5.4649999999867305,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.02431981127920535,
+      0.04186453428902127
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 50,
+     "statistic": "mean",
+     "value": 0.03314232304835657,
+     "worsens": false
+    }
+   }
+  },
+  "pyin+onset": {
+   "iter2_best_k2": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -5.592000000007147,
+      7.224000000001896
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 27,
+     "statistic": "median",
+     "value": 1.9049999999936063,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      -0.00926117591354953,
+      -0.006279700670978757
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 3,
+     "statistic": "mean",
+     "value": -0.0076844001532364965,
+     "worsens": true
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -7.1765000000070245,
+      -0.777366213151609
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 39,
+     "statistic": "median",
+     "value": -3.5709999999937736,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.010915643047996578,
+      0.026918073007065554
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 43,
+     "statistic": "mean",
+     "value": 0.018711450290636474,
+     "worsens": false
+    }
+   },
+   "voiced": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -4.459499999995842,
+      6.824499999988909
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 25,
+     "statistic": "median",
+     "value": 1.9100000000094042,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.0001476706657259056,
+      0.0007076789340060078
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 28,
+     "statistic": "mean",
+     "value": 0.00041620727447150096,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -5.354000000011183,
+      -0.6863662131522119
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 41,
+     "statistic": "median",
+     "value": -2.3615000000010156,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.011518065973934942,
+      0.025241125322355003
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 44,
+     "statistic": "mean",
+     "value": 0.01823499567957282,
+     "worsens": false
+    }
+   }
+  },
+  "pyin+rsyl": {
+   "iter2_best_k2": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -3.4679999999998046,
+      6.452000000003011
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 26,
+     "statistic": "median",
+     "value": 3.4419999999872886,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      -0.009160063823798631,
+      -0.006130399552013041
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 2,
+     "statistic": "mean",
+     "value": -0.007586999824570617,
+     "worsens": true
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -8.414999999999395,
+      -2.515999999995522
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 44,
+     "statistic": "median",
+     "value": -5.071499999992568,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.0253638380262973,
+      0.03996983167009057
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 52,
+     "statistic": "mean",
+     "value": 0.03249570007089393,
+     "worsens": false
+    }
+   },
+   "iter2_best_onset": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -2.5820000000014165,
+      1.5069999999965944
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 32,
+     "statistic": "median",
+     "value": -0.4228253968268092,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      -0.00033366235467405107,
+      0.0005231991057570882
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 27,
+     "statistic": "mean",
+     "value": 9.740032866587966e-05,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -2.43950000000126,
+      -0.43399999999849115
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 40,
+     "statistic": "median",
+     "value": -1.2411020408151785,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.007369315570030976,
+      0.020227217131256553
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 41,
+     "statistic": "mean",
+     "value": 0.01378424978025746,
+     "worsens": false
+    }
+   },
+   "voiced": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -2.9864999999933417,
+      5.572499999999536
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 25,
+     "statistic": "median",
+     "value": 1.5275000000087857,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.00011827300152940861,
+      0.0009666538130975168
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 28,
+     "statistic": "mean",
+     "value": 0.0005136076031373807,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -7.010000000008176,
+      -2.434500000010331
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 46,
+     "statistic": "median",
+     "value": -3.84749999999201,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.02580378371998449,
+      0.038598880816566795
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 53,
+     "statistic": "mean",
+     "value": 0.03201924545983028,
+     "worsens": false
+    }
+   }
+  },
+  "pyin=rsyl": {
+   "iter2_best_k2": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -9.682500000003813,
+      9.110499999998467
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 30,
+     "statistic": "median",
+     "value": -2.3839999999992756,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.016071828486031777,
+      0.04969667188393086
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 38,
+     "statistic": "mean",
+     "value": 0.03298854061622925,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -3.8009999999815136,
+      4.250999999989347
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 32,
+     "statistic": "median",
+     "value": -0.7260000000002265,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.024504858658730706,
+      0.057196579292315315
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 42,
+     "statistic": "mean",
+     "value": 0.04117395529343536,
+     "worsens": false
+    }
+   },
+   "iter2_best_onset": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -12.135000000000673,
+      17.68667460317097
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 27,
+     "statistic": "median",
+     "value": 4.312999999998013,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.023209111360554487,
+      0.05813993708089269
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 43,
+     "statistic": "mean",
+     "value": 0.04067294076946575,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      0.7504999999916606,
+      9.84950000001561
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 22,
+     "statistic": "median",
+     "value": 4.065000000004204,
+     "worsens": true
+    },
+    "onset_f": {
+     "ci95": [
+      0.007497577377818394,
+      0.03730729216433199
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 40,
+     "statistic": "mean",
+     "value": 0.02246250500279889,
+     "worsens": false
+    }
+   },
+   "voiced": {
+    "abs_gap_error_ms": {
+     "ci95": [
+      -8.184000000007075,
+      14.6064999999993
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 26,
+     "statistic": "median",
+     "value": 4.699000000002229,
+     "worsens": false
+    },
+    "match": {
+     "ci95": [
+      0.02368093250393349,
+      0.05874129342525756
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 42,
+     "statistic": "mean",
+     "value": 0.04108914804393725,
+     "worsens": false
+    },
+    "median_abs_onset_ms": {
+     "ci95": [
+      -2.33750000000299,
+      6.56100000002624
+     ],
+     "improves": false,
+     "n": 59,
+     "songs_better": 26,
+     "statistic": "median",
+     "value": 1.1784999999999712,
+     "worsens": false
+    },
+    "onset_f": {
+     "ci95": [
+      0.024688944318770903,
+      0.05613316892396544
+     ],
+     "improves": true,
+     "n": 59,
+     "songs_better": 42,
+     "statistic": "mean",
+     "value": 0.040697500682371705,
+     "worsens": false
+    }
+   }
+  }
+ },
+ "reference_variants": {
+  "iter2_best_k2": "+med",
+  "iter2_best_onset": "+onset",
+  "voiced": ""
+ },
+ "run": {
+  "command": [
+   "experiments/DR-EX08-st2/iter3.py",
+   "run",
+   "st2-iter3",
+   "--venv",
+   "<f0 env>",
+   "--workers",
+   "6"
+  ],
+  "created": "2026-12-07T05:11:04+00:00",
+  "git_commit": "b29bd32b5239daaa4795dd81029dff7e43ec704f",
+  "run_id": "st2-iter3"
+ },
+ "sample": {
+  "ds_dev": 279,
+  "manifest_sha256": "2e906d39e336cb9b6867ac07df9d1c9f8075b927f3bebe198e85407cffbb4caa",
+  "multi_voice_excluded": 1,
+  "sampled": 60,
+  "songs": 59,
+  "songs_with_syllable_cue": 58,
+  "split": "split-v2"
+ },
+ "seed_paired": 20261205
+}

@@ -24,9 +24,10 @@ Prototype assumptions (choices the block leaves open, not decisions; metrics.md 
   P-4 a capture ending before the analysed reference makes the source `missing`, never clean.
   P-5 source (3): the interval between two buffer timestamps differs from the earlier buffer's
       duration by more than half of that duration. Buffers whose stamps were lost make the source
-      `missing`. A burst of buffers at stream start sharing the first stamp (the backend delivers
-      its first period at once) is not a discontinuity: the zero intervals before the first
-      distinct stamp are skipped; the same stamp later in the stream counts.
+      `missing`. A repeated stamp in the start burst of a stream (the backend delivers its first
+      buffers at once) is not a discontinuity: among the first STARTUP_BUFFERS buffers, until two
+      consecutive intervals are regular (the product's startup rule). Later repeats and every
+      other irregular interval count.
   P-6 only events between `t_play` and the readiness state `song.end` count (playback hours);
       exposure is the analysed reference duration.
   P-7 lag and gain come from the first of up to 10 windows of 3 s (1 s apart, from the first signal
@@ -58,6 +59,7 @@ UNIQUE_SAMPLES = 32
 ANCHOR_S = 3.0
 ANCHOR_STEP_S = 1.0
 ANCHOR_TRIES = 10
+STARTUP_BUFFERS = 8  # as in the product, usn-core capture.rs
 PRE_SILENCE_S = 0.05
 MIN_SCORE = 0.5
 CAPTURE_LOG = "usn.capture-log/0"
@@ -272,13 +274,16 @@ def read_capture_log(text: str) -> tuple[list[tuple[int, int]], int, int]:
 def stamp_events(stamps: list[tuple[int, int]], rate: int) -> list[float]:
     """Source (3): times (s) of capture buffer timestamp discontinuities (P-5)."""
     out = []
-    first = 0
-    while first + 1 < len(stamps) and stamps[first + 1][0] == stamps[0][0]:
-        first += 1  # start burst (P-5)
-    stamps = stamps[first:]
-    for (t0, n0), (t1, _) in zip(stamps, stamps[1:], strict=False):
+    regular = 0  # consecutive regular intervals; 2 end the startup
+    for i, ((t0, n0), (t1, _)) in enumerate(zip(stamps, stamps[1:], strict=False), start=1):
         period = n0 / rate
-        if abs((t1 - t0) / 1e9 - period) > period / 2:
+        startup = regular < 2 and i < STARTUP_BUFFERS
+        if abs((t1 - t0) / 1e9 - period) <= period / 2:
+            regular += 1
+            continue
+        if regular < 2:
+            regular = 0
+        if not (startup and t1 == t0):
             out.append(t1 / 1e9)
     return out
 

@@ -103,7 +103,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | WP-M2-29 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | merged #488 |
 | WP-M2-30 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-29, WP-M1-47 | merged #499 |
 | WP-M2-31 | Confirm TL-K5 on DS-GATE-C after the capture start-burst fix | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation) | WP-M2-08 | open |
-| WP-M2-32 | Find the cause of the TL-K6.D low score tail on the perfect DS-REC-R takes | research | P0 | no | F1 | M2-C05 (DR-AD04 input) | WP-M2-28 | delivered by the PR of #501: report §8, tool defect #504 |
+| WP-M2-32 | Find the cause of the TL-K6.D low score tail on the perfect DS-REC-R takes | research | P0 | no | F1 | M2-C05 (DR-AD04 input) | WP-M2-28 | merged #505 |
 | WP-M2-33 | Test segmentation variants and measure the VM-09 ground-truth ceiling for ST2 on DS-DEV stems (DR-EX08, no L2 judgement) | research | P1 | no | F3 | M2-C14 (DR-M02, separable part) | WP-M2-24 | open |
 
 ### 3.2 WP details

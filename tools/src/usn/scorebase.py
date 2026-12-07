@@ -7,7 +7,9 @@
 
 Each replay starts a fresh product on the take's song (`--usn-song`, read only) with the take WAV
 injected into a private null sink that is the product's microphone, waits for the song to end and
-reads the score of the product state. RC-DEV: run directly on the host; RC-SIM: run the whole
+reads the score of the product state. `--aligned` injects no second stream: the product plays the
+take as its song audio and records the monitor of its own output sink (AT-02), so the stream graph
+holds the take on the song clock. RC-DEV: run directly on the host; RC-SIM: run the whole
 command under `usn-rcsim run --lc LC-1` (ADR-0018), the replays then hold the host lock together.
 Outputs: `$USN_WORK_DIR/runs/<run id>/replays.jsonl`. The report holds ids, seeds, hashes and
 numbers only; no song path, text or audio.
@@ -23,6 +25,10 @@ Prototype assumptions (choices WP-M2-28 leaves open, not decisions; metrics.md u
       (average ranks). Both with song-level bootstrap CI (KPI-G08: 2000 resamples, fixed seed).
       They are the DS-REC-R value (synthetic takes carry no human take-to-take variability).
   P-4 The TL-K6 refined Q term needs the DS-REC-I sigma_take: it is passed as not evaluated.
+  P-5 An aligned replay counts only when the take sits where it should (`placement`): no step above
+      STEP_MS inside the song, and an offset within OFFSET_MS of the median of the recording's
+      replays. A violator is excluded, listed, and replayed again (at most as many as replays).
+      A recording with one replay (take 2) gets the step check only.
 """
 
 import argparse
@@ -46,6 +52,11 @@ MAX_EXTRA = 3
 TAKES = "runs/ds-rec-r-v1"
 TAKES2 = "runs/ds-rec-r-v1-take2"
 TAKE2_SEED = 20261206
+# P-5 bounds. Measured on the loopback path (report §3.4): offsets of one take agree within 4 ms,
+# 30 s windows of one replay within 7 ms, a step is 20 ms; rules v0 lose about 3 % of max per 10 ms.
+OFFSET_MS = 5.0
+STEP_MS = 10.0
+WINDOW_S = 30.0
 CAPTURE_RS = REPO_ROOT / "product/core/crates/usn-core/src/capture.rs"
 
 
@@ -107,95 +118,53 @@ def injection_offset_s(
     return {"offset_s": best[0], "agree": round(best[1], 3)}
 
 
-class PacedInjector:
-    """AT-02 injection paced on the product's song clock (aligned replay).
-
-    One `pw-cat` raw stream into the product's microphone runs from before the song starts and
-    carries silence (small pipe, 2.5 ms chunks, so the writer is paced by the stream and the queue
-    depth is constant). `go(song_ms)` starts the take: its first `song_ms + lead_ms` are skipped, so
-    take sample k sits at song time k (plus the constant queue depth). A freshly spawned player
-    (`audio.inject`) starts 30..70 ms apart from replay to replay (report §3.2)."""
-
-    CHUNK = 120  # frames (2.5 ms at 48 kHz)
-
-    def __init__(self, wav: Path, sink: str, lead_ms: float = 0.0):
-        import fcntl
-        import threading
-
-        import numpy as np
-
-        samples, rate = audio.read_wav(wav)
-        x = np.asarray(
-            samples[0] if isinstance(samples[0], (list, tuple)) else samples, dtype=float
-        )
-        self.rate = rate
-        self.pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2").tobytes()
-        self.lead_ms = lead_ms
-        self.proc = subprocess.Popen(
-            ["pw-cat", "--playback", "--raw", "--target", sink, "--rate", str(rate),
-             "--channels", "1", "--format", "s16", "--latency", "20ms", "-"],
-            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )  # fmt: skip
-        fcntl.fcntl(self.proc.stdin.fileno(), 1031, 4096)  # F_SETPIPE_SZ
-        self._skip: int | None = None
-        self.take_ns: int | None = None  # monotonic time the first take chunk was written
-        self._go = threading.Event()
-        self._stop = False
-        self.thread = threading.Thread(target=self._run, daemon=True)
-        self.thread.start()
-
-    def _run(self):
-        step = 2 * self.CHUNK
-        silence = bytes(step)
-        pos = None  # byte position in the take; None until go
-        try:
-            while not self._stop:
-                chunk = silence
-                if self._go.is_set():
-                    if pos is None:
-                        pos = 2 * (self._skip or 0)
-                    chunk = self.pcm[pos : pos + step].ljust(step, b"\0")
-                    pos += step
-                    if pos >= len(self.pcm):
-                        self._go.clear()
-                self.proc.stdin.write(chunk)
-                self.proc.stdin.flush()
-                if self.take_ns is None and chunk is not silence:
-                    self.take_ns = time.monotonic_ns()
-        except (BrokenPipeError, ValueError, OSError):
-            pass
-
-    def start_error_ms(self, song_start_ns: float) -> float | None:
-        """Where the injector put take sample 0, relative to the song start (monotonic ns)."""
-        if self.take_ns is None or self._skip is None:
-            return None
-        return (self.take_ns - self._skip / self.rate * 1e9 - song_start_ns) / 1e6
-
-    def go(self, song_ms: float) -> None:
-        """Start the take at song time `song_ms` (now)."""
-        self._skip = max(0, round((song_ms + self.lead_ms) / 1000 * self.rate))
-        self._go.set()
-
-    def close(self) -> None:
-        self._stop = True
-        self.thread.join(timeout=2)
-        with contextlib.suppress(OSError):
-            self.proc.stdin.close()
-        if self.proc.poll() is None:
-            self.proc.kill()
-        self.proc.wait()
+def placement(frames: list[dict], notes: list[dict], near_s: float = 0.15) -> dict:
+    """Where the take sits on the song clock: `offset_ms` = mean of (onset frame time - nearest
+    note start), `step_ms` = spread of that mean over WINDOW_S windows (windows with fewer than 5
+    onsets do not count). Both None without enough onsets."""
+    starts = sorted(n["start_s"] for n in notes)
+    got, windows = [], {}
+    for f in frames:
+        if f.get("onset") and starts:
+            d = min((f["t_s"] - s for s in starts), key=abs)
+            if abs(d) <= near_s:
+                got.append(d)
+                windows.setdefault(int(f["t_s"] // WINDOW_S), []).append(d)
+    means = [statistics.fmean(w) for w in windows.values() if len(w) >= 5]
+    if not means:
+        return {"offset_ms": None, "step_ms": None}
+    return {
+        "offset_ms": round(1000 * statistics.fmean(got), 2),
+        "step_ms": round(1000 * (max(means) - min(means)), 2),
+    }
 
 
-def song_start_ns(state, reads: int = 30, keep: int = 10) -> float:
-    """Song start on the monotonic clock: median of `t - clock_ms` over the fastest state reads."""
-    got = []
-    for _ in range(reads):
-        t0 = time.monotonic_ns()
-        st = state()
-        t1 = time.monotonic_ns()
-        got.append((t1 - t0, (t0 + t1) / 2 - st["clock_ms"] * 1e6))
-        time.sleep(0.05)
-    return statistics.median(x[1] for x in sorted(got)[:keep])
+def misplaced(rows: list[dict]) -> dict[tuple[str, int], str]:
+    """(take, replay) -> reason for every scored replay that breaks P-5. Rows without a
+    `placement` (unaligned runs) are not judged."""
+    out, held = {}, {}
+    for r in rows:
+        if "total" not in r or "placement" not in r:
+            continue
+        key, p = (r["take_id"], r["replay"]), r["placement"]
+        if p["offset_ms"] is None:
+            out[key] = "placement not measured"
+        elif p["step_ms"] > STEP_MS:
+            out[key] = f"step of {p['step_ms']} ms inside the song"
+        else:
+            held.setdefault(r["take_id"], []).append((key, p["offset_ms"]))
+    for got in held.values():
+        mid = statistics.median(o for _, o in got)
+        for key, o in got:
+            if abs(o - mid) > OFFSET_MS:
+                out[key] = f"offset {o} ms against a median of {round(mid, 2)} ms"
+    return out
+
+
+def placed(rows: list[dict]) -> list[dict]:
+    """The scored replays that count."""
+    bad = misplaced(rows)
+    return [r for r in rows if "total" in r and (r["take_id"], r["replay"]) not in bad]
 
 
 def onset_offset_s(frames: list[dict], notes: list[dict], near_s: float = 0.15) -> float | None:
@@ -218,20 +187,24 @@ def replay_once(
     duration_s: float,
     pitch_log: bool = False,
     aligned: bool = False,
-    lead_ms: float = 0.0,
+    latency_ms: float = 0.0,
 ) -> dict:
     """One product replay of `wav` on `txt`; the score of the product state."""
     from usn import productrun as pr
 
-    inject_info = None
-    with pr.NullSink("out") as out, pr.NullSink("mic") as mic:
+    pitch_path = run_dir / "pitch.json"
+    # aligned: the microphone is the monitor of the sink the product plays the take into
+    with (
+        pr.NullSink("out") as out,
+        contextlib.nullcontext(out) if aligned else pr.NullSink("mic") as mic,
+    ):
         flags = [f"--usn-song={txt}", f"--usn-song-audio={wav}", f"--usn-mic=device:{mic.name}"]
-        if pitch_log:
-            flags.append(f"--usn-pitch-log={run_dir / 'pitch.json'}")
+        if pitch_log or aligned:
+            flags.append(f"--usn-pitch-log={pitch_path}")
+        if aligned:
+            flags.append(f"--usn-mic-latency-ms={latency_ms}")
         player = None
         try:
-            if aligned:
-                player = PacedInjector(wav, mic.name, lead_ms)
             with pr.Product(run_dir, display, out.name, flags) as p:
                 p.do(cmd="select")
                 p.do(cmd="start")
@@ -241,30 +214,15 @@ def replay_once(
                     st = p.state()
                 if st["audio_backend"] != "cpal" or st["mic"] is None:
                     raise RunError("the product has no device output and device microphone")
-                if aligned:
-                    t_end = time.monotonic() + 30
-                    while True:  # the first state reading on the running song clock
-                        t0 = time.monotonic()
-                        st = p.state()
-                        if st["playing"] and (st["clock_ms"] or 0) > 0:
-                            player.go(st["clock_ms"] + (time.monotonic() - t0) * 500)
-                            break
-                        if time.monotonic() > t_end:
-                            raise RunError("the song clock did not start")
-                else:
+                if not aligned:
                     player = audio.inject(wav, mic.name)
-                if aligned:
-                    start_ns = song_start_ns(p.state)
-                    inject_info = {"start_error_ms": player.start_error_ms(start_ns)}
                 p.wait(lambda s: not s["playing"], duration_s + 60)
                 time.sleep(0.5)
                 st = p.state()
         except pr.RunError as e:
             raise RunError(str(e)) from None
         finally:
-            if isinstance(player, PacedInjector):
-                player.close()
-            elif player is not None and player.poll() is None:
+            if player is not None and player.poll() is None:
                 player.kill()
                 player.wait()
     score = st.get("score")
@@ -272,19 +230,22 @@ def replay_once(
         raise RunError("the product reported no score")
     if st.get("xruns"):
         raise RunError(f"xruns reported: {st['xruns']}")
-    extra = {"injector": inject_info} if inject_info else {}
-    if pitch_log:
-        frames = json.loads((run_dir / "pitch.json").read_text())["frames"]
-        synth = wav.with_suffix(".synth.json")
-        f0 = json.loads(synth.read_text())["f0_100hz"]
-        half = len(f0) / 200  # take duration / 2 in s (10 ms grid)
-        extra["injection"] = injection_offset_s(frames, f0) | {
-            "halves_s": [
-                injection_offset_s(frames, f0, window_s=w)["offset_s"]
-                for w in ((0, half), (half, 1e9))
-            ]
-        }
-        extra["pitch_log"] = str((run_dir / "pitch.json").relative_to(run_dir.parent))
+    extra = {}
+    if pitch_log or aligned:
+        frames = json.loads(pitch_path.read_text())["frames"]
+        synth = json.loads(wav.with_suffix(".synth.json").read_text())
+        if pitch_log:
+            f0 = synth["f0_100hz"]
+            half = len(f0) / 200  # take duration / 2 in s (10 ms grid)
+            extra["injection"] = injection_offset_s(frames, f0) | {
+                "halves_s": [
+                    injection_offset_s(frames, f0, window_s=w)["offset_s"]
+                    for w in ((0, half), (half, 1e9))
+                ]
+            }
+            extra["pitch_log"] = str(pitch_path.relative_to(run_dir.parent))
+        if aligned:
+            extra["placement"] = placement(frames, synth["notes"]) | {"latency_ms": latency_ms}
     return {
         **extra,
         "total": score["points"],
@@ -310,7 +271,7 @@ def replay(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     log = out / "replays.jsonl"
     stamp = {"commit": commit(), "live_pitch": live_pitch_method(), "lc": a.lc, "host": a.host}
-    clean = failed = 0
+    clean = failed = off = 0
     for take in index["takes"]:
         tid = take["take_id"]
         if a.only and tid not in a.only:
@@ -325,15 +286,23 @@ def replay(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
         txt = song_txt(corpus_dir, by_id, take["song_id"])
         while True:
             rows = [r for r in _done(log) if r["take_id"] == tid and "excluded" not in r]
-            n_clean = sum("total" in r for r in rows)
-            n_failed = len(rows) - n_clean
-            if n_clean >= a.replays or n_failed >= MAX_EXTRA:
+            n_clean = len(placed(rows))
+            n_off = len(misplaced(rows))
+            n_failed = len(rows) - n_clean - n_off
+            if n_clean >= a.replays or n_failed >= MAX_EXTRA or n_off >= a.replays:
                 break
             row = {"take_id": tid, "replay": len(rows) + 1, **stamp}
             try:
                 rdir = out / f"{tid}.{row['replay']}"
                 row |= replay_once(
-                    rdir, a.display, txt, wav, take["duration_s"], a.pitch_log, a.aligned, a.lead_ms
+                    rdir,
+                    a.display,
+                    txt,
+                    wav,
+                    take["duration_s"],
+                    a.pitch_log,
+                    a.aligned,
+                    a.latency_ms,
                 )
             except (RunError, subprocess.SubprocessError, OSError, KeyError, ValueError) as e:
                 row["failed"] = str(e) if isinstance(e, RunError) else type(e).__name__
@@ -343,7 +312,14 @@ def replay(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
                   file=sys.stderr, flush=True)  # fmt: skip
         clean += n_clean
         failed += n_failed
-    return {"ok": failed == 0, "clean_replays": clean, "failed_replays": failed, "log": str(log)}
+        off += n_off
+    return {
+        "ok": failed == 0,
+        "clean_replays": clean,
+        "failed_replays": failed,
+        "misplaced_replays": off,
+        "log": str(log),
+    }
 
 
 # ---------------------------------------------------------------- attribution (WP-M2-32)
@@ -490,6 +466,7 @@ def attribute_take(
                 "drift_s": round(h[1] - h[0], 3),
                 "points": {k: v["total"] for k, v in sc.items()},
                 "delta_s": onset_offset_s(frames, notes) if notes else None,
+                # only the stored paced-injector runs of report §8 carry `injector`
                 "start_error_ms": (r.get("injector") or {}).get("start_error_ms"),
                 "_sc": sc,
                 "_frames": frames,
@@ -548,9 +525,10 @@ def tl_k6(rows: list[dict], index: dict, sub: str = "D") -> dict:
         for r in rows
         if "failed" in r
     ]
+    bad = misplaced(rows)
     scores: dict[str, list[dict]] = {}
-    for r in rows:
-        if "total" in r and r["take_id"] not in excluded:
+    for r in placed(rows):
+        if r["take_id"] not in excluded:
             scores.setdefault(r["take_id"], []).append(r)
     doc = {
         "schema": repro.SCHEMA,
@@ -566,6 +544,9 @@ def tl_k6(rows: list[dict], index: dict, sub: str = "D") -> dict:
         "excluded_recordings": excluded,
         "failed_replays": failed,
         "failed_replay_count": len(failed),
+        "misplaced_replays": [
+            {"take_id": t, "replay": n, "reason": why} for (t, n), why in sorted(bad.items())
+        ],
     }
 
 
@@ -600,10 +581,9 @@ def take_pairs(rows1: list[dict], rows2: list[dict], index1: dict, index2: dict)
     """Per song and family: take-1 median score, take-2 score, difference (% of max)."""
     t2 = {t["take_id"]: t for t in index2["takes"]}
     clean1: dict[str, list[Fraction]] = {}
-    for r in rows1:
-        if "total" in r:
-            clean1.setdefault(r["take_id"], []).append(pct(r))
-    clean2 = {r["take_id"]: pct(r) for r in rows2 if "total" in r}
+    for r in placed(rows1):
+        clean1.setdefault(r["take_id"], []).append(pct(r))
+    clean2 = {r["take_id"]: pct(r) for r in placed(rows2)}
     out = []
     for t in index1["takes"]:
         tid = t["take_id"]
@@ -803,8 +783,12 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument(
         "--pitch-log", action="store_true", help="diagnostic: injection start per replay"
     )
-    r.add_argument("--aligned", action="store_true", help="inject paced on the song clock")
-    r.add_argument("--lead-ms", type=float, default=0.0, help="aligned: queue depth compensation")
+    r.add_argument(
+        "--aligned",
+        action="store_true",
+        help="the product records its own output (sample-locked); misplaced replays are excluded",
+    )
+    r.add_argument("--latency-ms", type=float, default=0.0, help="aligned: loopback latency")
     r.add_argument("--lc", default="LC-1")
     r.add_argument("--host", default="RC-DEV", help="RC-DEV or RC-SIM (stamp only)")
     r.add_argument("--display", choices=("gamescope", "window", "headless"), default="headless")
