@@ -37,6 +37,7 @@ Use the McLeod pitch method as own native implementation behind DR-IF07, with th
 
 ## Consequences
 
+- Adoption confirmed by docs/evidence/reports/native-mpm.md: `usn-pitch` replay and the frames conformance adapter (`--ops`) run the same native MPM as live capture.
 - M2-C04 implements MPM in `product/core/crates/pitch`, re-measures TL-K4.S, TL-K3.S, KPI-01.FB and CPU share natively, and keeps rules and scoring replay (WP-M2-12) deterministic.
 - The evidence is limited: prototype values marked diagnostic, one synthetic voice on 5 songs (R-35), and a verdict that depends on how reference note-edge frames are treated (part 2 §3.2). F is not restated.
 - No maturity level is credited.

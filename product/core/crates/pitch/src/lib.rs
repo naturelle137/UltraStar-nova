@@ -3,14 +3,13 @@
 //! Live pitch detection for the DR-IF07 frame stream (tests/conformance/frames/).
 //!
 //! `Detector` is the streaming API (push samples, pull frames); `analyze` runs it over a whole
-//! buffer. The walking-skeleton API uses plain YIN; `mpm` supplies the product detector with
-//! ADR-0031 prototype parameters. Each method shares its streaming and offline implementation.
+//! buffer. The detector is the native MPM of ADR-0031; streaming and offline share one
+//! implementation, so replay and live capture measure the same detector.
 
-pub mod detector;
 pub mod mpm;
 pub mod json;
 pub mod stream;
 pub mod validate;
 pub mod wav;
 
-pub use detector::{analyze, Detector, Frame, DELAY_S, RATE_HZ};
+pub use mpm::{analyze, Detector, Frame, DELAY_S, RATE_HZ};

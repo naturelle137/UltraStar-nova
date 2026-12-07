@@ -89,7 +89,7 @@ def test_octave_pair_detected(rust_pitch, tmp_path):
     write_wav(wav, SIGNALS["octave"]())
     p = subprocess.run([rust_pitch, str(wav)], capture_output=True, text=True, check=True)
     fr = json.loads(p.stdout)["frames"]
-    assert abs(fr[12]["f0_hz"] - 220) < 3 and abs(fr[37]["f0_hz"] - 440) < 6
+    assert abs(fr[24]["f0_hz"] - 220) < 3 and abs(fr[74]["f0_hz"] - 440) < 6
 
 
 def test_frame_suite_all_cases_applicable_and_passing(rust_pitch, capsys):

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 //! DR-IF07 stream JSON (`usn.pitch-frames/0`) written from detector frames.
 
-use crate::detector::{Frame, DELAY_S, RATE_HZ};
+use crate::mpm::{Frame, DELAY_S, RATE_HZ};
 use crate::json::float;
 
 pub const SCHEMA: &str = "usn.pitch-frames/0";

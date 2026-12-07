@@ -19,7 +19,15 @@ const SILENCE_RMS: f64 = 0.001;
 pub const MIN_SAMPLE_RATE: u32 = 8_000;
 pub const MAX_SAMPLE_RATE: u32 = 384_000;
 
-use crate::detector::Frame;
+/// One analysis frame of the DR-IF07 stream.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Frame {
+    pub t_s: f64,
+    pub voiced: bool,
+    pub f0_hz: Option<f64>,
+    pub confidence: f64,
+    pub onset: bool,
+}
 
 pub struct Detector {
     rate: u32,

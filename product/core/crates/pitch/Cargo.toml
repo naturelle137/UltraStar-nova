@@ -4,7 +4,7 @@
 name = "usn-pitch"
 version = "0.1.0"
 edition = "2021"
-description = "Live pitch detector (YIN class) emitting the DR-IF07 frame stream for the UltraStar nova core; std only"
+description = "Live pitch detector (native MPM, ADR-0031) emitting the DR-IF07 frame stream for the UltraStar nova core; std only"
 license = "EUPL-1.2"
 publish = false
 
