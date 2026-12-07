@@ -78,15 +78,25 @@ def song_txt(corpus_dir: Path, records: dict[str, dict], song_id: str) -> Path:
     return txt
 
 
-def injection_offset_s(frames: list[dict], f0_100hz: list[float], span_s: float = 1.5) -> dict:
+def injection_offset_s(
+    frames: list[dict],
+    f0_100hz: list[float],
+    span_s: float = 1.5,
+    window_s: tuple[float, float] | None = None,
+) -> dict:
     """Start of the injected take on the song clock: the shift (10 ms grid, -span..span) that
     puts most voiced product frames within 50 cents of the generator's f0 of the take (diagnostic;
-    `agree` = share of voiced frames that match at that shift)."""
+    `agree` = share of voiced frames that match at that shift). `window_s`: only frames with
+    song time in [from, to) (drift between the two halves of a take, WP-M2-32 rule D)."""
     import numpy as np
 
     truth = np.asarray(f0_100hz, dtype=float)
-    t = np.array([f["t_s"] for f in frames if f["voiced"] and f["f0_hz"]])
-    f = np.array([f["f0_hz"] for f in frames if f["voiced"] and f["f0_hz"]])
+    voiced = [
+        x for x in frames
+        if x["voiced"] and x["f0_hz"] and (window_s is None or window_s[0] <= x["t_s"] < window_s[1])
+    ]  # fmt: skip
+    t = np.array([x["t_s"] for x in voiced])
+    f = np.array([x["f0_hz"] for x in voiced])
     best = (0.0, 0.0)
     for k in range(-round(span_s * 100), round(span_s * 100) + 1):
         i = np.round(t * 100).astype(int) - k
@@ -231,7 +241,14 @@ def replay_once(
     if pitch_log:
         frames = json.loads((run_dir / "pitch.json").read_text())["frames"]
         synth = wav.with_suffix(".synth.json")
-        extra["injection"] = injection_offset_s(frames, json.loads(synth.read_text())["f0_100hz"])
+        f0 = json.loads(synth.read_text())["f0_100hz"]
+        half = len(f0) / 200  # take duration / 2 in s (10 ms grid)
+        extra["injection"] = injection_offset_s(frames, f0) | {
+            "halves_s": [
+                injection_offset_s(frames, f0, window_s=w)["offset_s"] for w in ((0, half), (half, 1e9))
+            ]
+        }
+        extra["pitch_log"] = str((run_dir / "pitch.json").relative_to(run_dir.parent))
     return {
         **extra,
         "total": score["points"],
