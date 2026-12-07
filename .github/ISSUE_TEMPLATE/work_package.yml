@@ -37,7 +37,7 @@ body:
         - label: Validation method and evidence type (ML-E1..E7) are defined
         - label: "Research/experiment: ADR-0013 fields set; thresholds recorded before evidence (ML-R5)"
         - label: Inputs available or fallback named (third-party admission, corpus, DR-AD01 for product code, owner input default)
-        - label: "Size S (one HQ job, one PR); HQ kind named"
+        - label: "Size S (one HQ job, one PR), M or L (milestone PRs listed); HQ kind per job named"
   - type: textarea
     id: validation
     attributes: {label: Validation method, description: How the result is verified (tests, measurement, review)}
