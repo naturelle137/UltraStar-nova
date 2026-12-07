@@ -9,9 +9,11 @@ The parent runs each song in RC-SIM; --one is its scoped child, never a public s
 import argparse
 import hashlib
 import json
+import statistics
 import subprocess
 import sys
 
+import numpy as np
 from usn import contour, corpus, gt, metrics, rcsim, selfcheck, work
 from usn.paths import REPO_ROOT, resolve
 
@@ -144,25 +146,156 @@ def baseline(rec, directory):
     print(json.dumps({"id": rec["id"], "k4": row["k4"]}), flush=True)
 
 
+def rsyl(lines, onsets, frames, original_notes):
+    """Experimental =rsyl: DP word anchors, equal voiced-time subdivisions, median pitch.
+
+    This is not forced alignment: every anchor comes from product pairing, never .txt times.
+    """
+    tokens = [(li, text) for li, line in enumerate(lines) for text in line]
+    if len(tokens) != len(onsets):
+        raise ValueError("syllable count differs")
+    words = []
+    for i, (li, _text) in enumerate(tokens):
+        if i == 0 or tokens[i - 1][0] != li or tokens[i - 1][1].endswith((" ", "\t")):
+            words.append([])
+        words[-1].append(i)
+    t = np.array([f["t_s"] for f in frames if f["voiced"] and f["f0_hz"]])
+    midi = np.array(
+        [69 + 12 * np.log2(f["f0_hz"] / 440) for f in frames if f["voiced"] and f["f0_hz"]]
+    )
+    cues = list(onsets)
+    for j, indices in enumerate(words):
+        end = onsets[words[j + 1][0]] if j + 1 < len(words) else float("inf")
+        voiced = t[(t >= onsets[indices[0]]) & (t < end)]
+        if len(voiced) >= len(indices):
+            for k, index in enumerate(indices[1:], 1):
+                cues[index] = float(voiced[len(voiced) * k // len(indices)])
+    notes = []
+    hop = contour.PARAMS["hop_length"] / contour.PARAMS["sample_rate"]
+    for i, start in enumerate(cues):
+        end = cues[i + 1] if i + 1 < len(cues) else float("inf")
+        selected = (t >= start) & (t < end)
+        if selected.any():
+            pitch = int(round(float(np.median(midi[selected]))))
+            stop = min(float(t[selected][-1]) + hop, end)
+        else:
+            nearest = min(original_notes, key=lambda n: abs(n["onset_s"] - start))
+            pitch, stop = nearest["pitch"], start + pair.BEAT_S
+        notes.append({"onset_s": start, "offset_s": max(start + pair.BEAT_S, stop), "pitch": pitch})
+    sung = [[] for _ in lines]
+    for n, (li, text) in zip(pair.snap(notes), tokens, strict=True):
+        sung[li].append({**n, "text": text})
+    return sung
+
+
+def candidate(rec, directory, source):
+    directory.mkdir()
+    base = json.loads((source / rec["id"] / "baseline.json").read_text())
+    ref = reference(rec)
+    lines = lyric_lines(ref)
+    sung = rsyl(lines, base["onsets"], base["contour"]["frames"], base["contour"]["notes"])
+    _model, txt = song.build(
+        sung, "input.wav", "Evaluation", None, {"English": "en", "German": "de"}[rec["language"]]
+    )
+    (directory / "song.txt").write_bytes(txt)
+    onsets = projection(lines, sung)
+    row = {
+        "id": rec["id"],
+        "language": rec["language"],
+        "onsets": onsets,
+        "k4": metrics.sp_k4_song(ref, aligned(ref, onsets)),
+        "lost_syllables": 0,
+        "baseline_sha256": hashlib.sha256(
+            (source / rec["id"] / "baseline.json").read_bytes()
+        ).hexdigest(),
+    }
+    (directory / "candidate.json").write_text(json.dumps(row))
+
+
+def report(records, directory, source):
+    by_stage, onset_errors, note_timing = {}, {}, {}
+    for stage, root in (("baseline", source), ("candidate", directory)):
+        songs, errors, note_songs = [], {}, []
+        for rec in records:
+            row = json.loads((root / rec["id"] / f"{stage}.json").read_text())
+            ref = reference(rec)
+            positions = aligned(ref, row["onsets"])
+            generated = selfcheck.voices(gt.derive_file(root / rec["id"] / "song.txt"))[0]
+            note_songs.append(
+                {"id": rec["id"], "ref": ref, "gen": generated, "language": rec["language"]}
+            )
+            songs.append(
+                {"id": rec["id"], "language": rec["language"], "ref": ref, "aligned": positions}
+            )
+            errors[rec["id"]] = statistics.median(
+                abs(n["onset_s"] - a["onset_s"]) * 1000
+                for n, a in zip(ref, positions, strict=True)
+                if a is not None
+            )
+        by_stage[stage] = metrics.sp_k4(songs)
+        onset_errors[stage] = errors
+        note_timing[stage] = {
+            lang: metrics.sp_k3([r for r in note_songs if r["language"] == lang])
+            for lang in ("English", "German")
+        }
+    gains = {}
+    for lang in ("English", "German"):
+        ids = [r["id"] for r in records if r["language"] == lang]
+        a, b = by_stage["baseline"], by_stage["candidate"]
+        delta = statistics.mean(
+            b["per_song"][i]["syllable_share"] - a["per_song"][i]["syllable_share"] for i in ids
+        )
+        gains[lang] = {
+            "syllable_share_gain": delta,
+            "paired_ci95": metrics.bootstrap_ci(
+                [
+                    b["per_song"][i]["syllable_share"] - a["per_song"][i]["syllable_share"]
+                    for i in ids
+                ]
+            ),
+            "passes": delta >= 0.05,
+            "median_song_onset_ms": {
+                stage: statistics.median(onset_errors[stage][i] for i in ids) for stage in by_stage
+            },
+        }
+    out = {
+        "k4": by_stage,
+        "note_timing_sp_k3": note_timing,
+        "paired": gains,
+        "lost_syllables": 0,
+        "decision": "continue" if all(g["passes"] for g in gains.values()) else "stop",
+    }
+    print(json.dumps(out, indent=1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("stage", choices=["baseline"])
+    ap.add_argument("stage", choices=["baseline", "candidate", "report"])
     ap.add_argument("run")
     ap.add_argument("--one")
+    ap.add_argument("--baseline")
     a = ap.parse_args()
     records, info = sample()
     directory = resolve("USN_WORK_DIR") / "runs" / a.run
+    source = resolve("USN_WORK_DIR") / "runs" / (a.baseline or a.run)
+    if a.stage == "report":
+        report(records, directory, source)
+        return
     if a.one:
         rec = next(r for r in records if r["id"] == a.one)
-        baseline(rec, directory / rec["id"])
+        if a.stage == "baseline":
+            baseline(rec, directory / rec["id"])
+        else:
+            candidate(rec, directory / rec["id"], source)
         return
     work.new_run(resolve("USN_WORK_DIR"), a.run, sys.argv)
     (directory / "sample.json").write_text(json.dumps(info, indent=1))
     for i, rec in enumerate(records):
+        extra = ["--baseline", a.baseline] if a.baseline else []
         result = rcsim.run(
             rcsim.load_config(),
             "LC-0",
-            [sys.executable, "-m", "usn_prep.evaluate", a.stage, a.run, "--one", rec["id"]],
+            [sys.executable, "-m", "usn_prep.evaluate", a.stage, a.run, "--one", rec["id"], *extra],
             resolve("USN_WORK_DIR"),
             run_id=f"{a.run}-{i:02d}",
             capture=True,

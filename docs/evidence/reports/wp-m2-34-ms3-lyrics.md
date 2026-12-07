@@ -7,7 +7,7 @@ status: in-progress
 
 ## Registered experiment
 
-- Capability: known-lyrics song preparation (TL-P3, SP-K4), playable/scored song output (WP-M2-34, ADR-0032); no maturity, exit or release credit.
+- Capability: known-lyrics song preparation (TL-P4, BZ1, BZ2, SP-K4), playable/scored song output (WP-M2-34, ADR-0032); no maturity, exit or release credit.
 - Dataset: first ten sorted IDs each for English/German, single-voice DS-DEV with audio, split-v2. No held-out input. Exact IDs and manifest/split hashes in external run `sample.json`.
 - Baseline: fresh product Spleeter ONNX separation → `usn.contour` → product pairing → product assembly and reimport. Input: reference text syllables and line breaks with every reference time stripped; no embedded/LRC timing. This is the known-syllable condition, not plain-text resyllabification or ASR.
 - First hypothesis: form notes from product DP word anchors and subdivide each word's voiced-time span by its supplied text syllables (`=rsyl` mechanism without CTC acoustic anchors).
