@@ -287,7 +287,7 @@ def txt_notes(rec: dict) -> list[dict]:
 
 
 def cmd_pairs(a) -> None:
-    """VM-09 ground-truth ceiling: SP-K2/SP-K3 of one .txt version against the other (both
+    """VM-09 ground-truth ceiling (first voice of each .txt): SP-K2/SP-K3 of one version against the other (both
     directions), over duplicate pairs inside DS-DEV (no held-out song is read)."""
     resolve("USN_CORPUS_DIR")
     rdir = st2.run_dir(a.run, sys.argv)
@@ -295,7 +295,7 @@ def cmd_pairs(a) -> None:
     recs, digest = corpus_manifest()
     if digest != split["manifest_sha256"]:
         raise SystemExit("manifest does not match split v2")
-    dev = [r for r in recs if r["id"] in set(split["dev_ids"]) and r.get("voices") == 1]
+    dev = [r for r in recs if r["id"] in set(split["dev_ids"])]
     pairs = duplicate_pairs(dev)
     rows = []
     for a_rec, b_rec in pairs:
@@ -309,7 +309,7 @@ def cmd_pairs(a) -> None:
             }
         )
     (rdir / "pairs.json").write_text(
-        json.dumps({"n_all_dev_single": len(dev), "rows": rows})
+        json.dumps({"n_dev_songs": len(dev), "rows": rows})
     )
     print(len(pairs), "pairs in DS-DEV")
 
@@ -348,38 +348,34 @@ def ceiling_report(rows: dict) -> dict:
     return out
 
 
+def same_chart(row: dict) -> bool:
+    """Not two independent versions: every matched onset is identical and one version's onsets
+    are all in the other (the same chart saved twice, or a part of it)."""
+    k3 = row["ab"]["k3"]
+    return k3["median_abs_onset_ms"] == 0 and 1.0 in (
+        k3["onset_precision"],
+        k3["onset_recall"],
+    )
+
+
 def pairs_report(rdir: Path) -> dict:
+    """VM-09 (b), aggregates only; below MIN_PAIRS independent pairs no value is given."""
     path = rdir / "pairs.json"
     if not path.exists():
         return {"status": "not run"}
     d = json.loads(path.read_text())
-    n = len(d["rows"])
-    out: dict = {"n_pairs": n, "n_ds_dev_single_voice_songs": d["n_all_dev_single"],
+    rows = [r for r in d["rows"] if not same_chart(r)]
+    out: dict = {"n_ds_dev_songs": d["n_dev_songs"], "n_candidate_pairs": len(d["rows"]),
+                 "n_same_chart": len(d["rows"]) - len(rows), "n_independent_pairs": len(rows),
                  "min_pairs": MIN_PAIRS}  # fmt: skip
-    if n < MIN_PAIRS:
-        out["status"] = (
-            "skipped under VM-09 (fewer than 5 duplicate pairs); values descriptive"
-        )
-    else:
-        out["status"] = "measured"
-    vals = [
-        d_[x][k] for d_ in d["rows"] for x in ("ab", "ba") for k in ("k2",) if d_[x][k]
-    ]
-    keys = ("match", "exact", "octave_error", "match_after_offset")
-    out["sp_k2_directional"] = {
-        m: {"n": len(vals), "values": [round(v[m], 3) for v in vals if v.get(m) is not None]}
-        for m in keys}  # fmt: skip
-    if n >= MIN_PAIRS:
-        for m in keys:
-            ci = stats.bootstrap(
-                [[v[m]] for v in vals if v.get(m) is not None], stats.mean, SEED_PAIRS
-            )
-            out["sp_k2_directional"][m]["mean"] = stats.mean(
-                [v[m] for v in vals if v.get(m) is not None]
-            )
-            out["sp_k2_directional"][m]["ci95"] = [ci["lower"], ci["upper"]]
-    out["sp_k3_directional"] = [d_[x]["k3"] for d_ in d["rows"] for x in ("ab", "ba")]
-    return out
+    if len(rows) < MIN_PAIRS:
+        return out | {
+            "status": "skipped under VM-09 (fewer than 5 independent duplicate pairs)"
+        }
+    match = [(r["ab"]["k2"]["match"] + r["ba"]["k2"]["match"]) / 2 for r in rows]
+    ci = stats.bootstrap([[x] for x in match], stats.mean, SEED_PAIRS)
+    return out | {"status": "measured", "sp_k2_match": stats.mean(match),
+                  "sp_k2_match_ci95": [ci["lower"], ci["upper"]]}  # fmt: skip
 
 
 def cmd_report(a) -> None:
@@ -512,7 +508,7 @@ def cmd_selftest(a) -> None:
     assert len(duplicate_pairs([a_rec, b_rec, c_rec])) == 1  # same name and duration
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "pairs.json").write_text(
-            json.dumps({"n_all_dev_single": 3, "rows": []})
+            json.dumps({"n_dev_songs": 3, "rows": []})
         )
         assert pairs_report(Path(tmp))["status"].startswith("skipped"), (
             "VM-09 skip rule"
