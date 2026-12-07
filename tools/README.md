@@ -171,7 +171,7 @@ Run on the host (PipeWire, not inside `usn-dev`) after `product/build.sh`: `USN_
 | `kpi01.rtl` | software round trip per session from the product's calibration with its microphone on the output monitor; SD over sessions |
 | `kpi01.fb` | injected tone onset → first `pitch_update` of the presentation trace; median, p95 |
 
-Prototype assumptions (not decisions, metrics.md unchanged): module docstrings of `usn.dropouts` (P-1..P-7: constant gain, event threshold 0.002 full scale, lag re-acquired after each event, lag and gain anchored on an unchanged window and the capture onset, recovery of event times within 1 ms in the known-answer tests) and `usn.productrun` (P-1..P-6: recordings placed on `CLOCK_MONOTONIC` by chunk arrival, late by less than one recorder chunk of about 21 ms; markers; injected tones; verdict minima; calibration as KPI-01.RTL; headless presents are not render timestamps).
+Prototype assumptions (not decisions, metrics.md unchanged): module docstrings of `usn.dropouts` (P-1..P-7: constant gain, event threshold 0.002 full scale, lag re-acquired after each event, lag and gain anchored on an unchanged window and the capture onset, recovery of event times within 1 ms in the known-answer tests) and `usn.productrun` (P-1..P-7: recordings placed on `CLOCK_MONOTONIC` by chunk arrival, late by less than one recorder chunk of about 21 ms; markers; injected tones; verdict minima; calibration as KPI-01.RTL; headless presents are not render timestamps; recorders run realtime through rtkit, else host load makes them lose buffers that look like output events, `recorder_realtime` per pass).
 
 ## usn-eventlog (DR-IF10 (a), TL-K2)
 

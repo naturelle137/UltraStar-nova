@@ -29,6 +29,10 @@ Prototype assumptions (choices the blocks leave open, not decisions; metrics.md 
       presented time is the first `pitch_update` of the trace (`usn.latency` P-3).
   P-6 headless display has no rendered frame: its present times are not render timestamps and the
       report says so.
+  P-7 the recorders (pw-cat) ask rtkit for realtime scheduling: at normal priority host load
+      makes them lose buffers, which TL-K5 would count as output events of the product (#510).
+      `recorder_realtime` of a pass says whether it was granted; false: captured-output events
+      under load cannot be told from recorder losses.
 """
 
 import argparse
@@ -37,6 +41,7 @@ import math
 import os
 import queue
 import re
+import resource
 import shutil
 import signal
 import statistics
@@ -300,14 +305,29 @@ class NullSink:
         audio._run(["pactl", "unload-module", self.module])
 
 
+RTKIT = "org.freedesktop.RealtimeKit1"
+
+
+def make_realtime(pid: int) -> bool:
+    """Realtime scheduling for the main thread of `pid` through rtkit (P-7)."""
+    try:
+        resource.prlimit(pid, resource.RLIMIT_RTTIME, (200_000, 200_000))  # rtkit demands it
+        cmd = ["busctl", "--system", "call", RTKIT, "/org/freedesktop/RealtimeKit1", RTKIT]
+        cmd += ["MakeThreadRealtimeWithPID", "ttu", str(pid), str(pid), "10"]
+        return subprocess.run(cmd, capture_output=True, timeout=10).returncode == 0
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 class Recorder:
-    """Sink monitor to memory, each chunk stamped on arrival (P-1)."""
+    """Sink monitor to memory, each chunk stamped on arrival (P-1), realtime if granted (P-7)."""
 
     def __init__(self, sink: str):
         audio._need("pw-cat")
         cmd = ["pw-cat", "--record", "--raw", "--target", sink, "-P", "stream.capture.sink=true"]
         cmd += ["--rate", str(RATE), "--channels", "2", "--format", "s16", "--latency", "256", "-"]
         self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.realtime = make_realtime(self.proc.pid)
         self.data, self.chunks = bytearray(), []
         self.thread = threading.Thread(target=self._read, daemon=True)
         self.thread.start()
@@ -488,6 +508,7 @@ def play_with_tones(
     if trace is None:
         raise RunError("the product wrote no presentation trace")
     return {
+        "recorder_realtime": rec_out.realtime and rec_mic.realtime,
         "out": got_out,
         "mic": got_mic,
         "events": text("events.jsonl"),
@@ -530,6 +551,7 @@ def song_pass(work: Path, tag: str, display: str, out, mic, txt: Path, wav: Path
     res = analyse_song(
         ref, notes, *got["out"], *got["mic"], got["events"], got["trace"], capture_log
     )
+    res["recorder_realtime"] = got["recorder_realtime"]
     if capture_log:
         stamps = dropouts.read_capture_log(capture_log)[0]
         if stamps:
