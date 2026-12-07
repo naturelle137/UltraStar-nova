@@ -2,7 +2,7 @@
 id: milestone-02
 title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; partial cut
 status: approved
-version: 0.8
+version: 0.9
 date: 2026-12-07
 depends_on: [milestone-01, maturity-levels, metrics, oq28-30-kpi-versions, development-roadmap, governance, process, ADR-0006, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030, ADR-0031]
 traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD04, DR-EX04, DR-EX06, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
@@ -19,7 +19,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 |---|---|---|
 | M2-00 | Partial cut: this plan consumes milestone-01.md §12 (M2-O1..O6 and the deferred stubs) and the DR-N/DR-M rows named there. Rows whose gate is open are cut as WPs (§3); the rest stays coarse (§5) until its gate opens (§6). | [DERIVED milestone-01.md §12; GOV-P2, GOV-DR15] |
 | M2-R1 | A row, or a separable part of it, is cut in full (WP block, issue) only when every input it needs exists or is a WP of this plan linked as blocked-by. A part with an open gate stays coarse (§5): no WP ID, no issue, no files named (GOV-DOR5, CEO-55). Content is not invented beyond the DR rows; a shortfall is named (§1.3). | [DECISION ADR-0026 cut rules, applied] |
-| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs whose DoR is confirmed here carry no `hq:hold` and are sequenced by blocked-by links (PL-2, GOV-HQ9). Backlog `issue_kind`: research for WP-M2-05/06/20/21/22/24/25/30, qa for WP-M2-08/10/16/18/19/27/28, none for implement rows (WP-M2-29 included). Host-measuring WPs (§3.2 `host_execution` with quiet host) need a quiet host. | [DERIVED GOV-HQ9, M1-R4] |
+| M2-R2 | Rules M1-R1..R6 apply to every WP (corpus, host execution, third-party, delivery, evidence, done). WPs whose DoR is confirmed here carry no `hq:hold` and are sequenced by blocked-by links (PL-2, GOV-HQ9). Backlog `issue_kind`: research for WP-M2-05/06/20/21/22/24/25/30/32/33, qa for WP-M2-08/10/16/18/19/27/28/31, none for implement rows (WP-M2-29 included). Host-measuring WPs (§3.2 `host_execution` with quiet host) need a quiet host. | [DERIVED GOV-HQ9, M1-R4] |
 | M2-R3 | Field `priority` for M2: P0 = output needed by an M2 exit condition (§2); P1 = lookahead or not exit-gating; P2 = optional, ML-P2 scope, carried over without blocking exit. Other fields as M1-02. | [DECISION ADR-0026, adapted] |
 | M2-R4 | Dependencies on M1 WPs are blocked-by links to the M1 issues (issue map of M1); links to closed issues are recorded for traceability and do not block. | [DERIVED GOV-DOR1] |
 
@@ -67,7 +67,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 
 ### 3.1 Summary (authoritative for ID, kind, priority, strand and dependencies)
 
-30 WPs, all size S. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row.
+33 WPs, all size S. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row.
 
 | WP | Title | Kind | Prio | Crit | Strand | Row | Depends on | State |
 |---|---|---|---|---|---|---|---|---|
@@ -101,7 +101,10 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | WP-M2-27 | Measure native MPM pitch and feedback in RC-SIM | qa | P0 | yes | F1 | M2-C04 | WP-M2-07, WP-M2-19, WP-M2-26 | merged #487 |
 | WP-M2-28 | Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1 | qa | P0 | no | F1 | M2-C05 (baseline report), M2-C15 (DR-AD04 input) | WP-M2-07, WP-M2-12, WP-M2-19 | partial #489, #491: AT-02 song-clock alignment implemented, diagnostic on one recording; aligned 150-replay TL-K6.D and valid RC-SIM LC-1 repeat open (quiet host) |
 | WP-M2-29 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | merged #488 |
-| WP-M2-30 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-29, WP-M1-47 | open |
+| WP-M2-30 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-29, WP-M1-47 | merged #499 |
+| WP-M2-31 | Confirm TL-K5 on DS-GATE-C after the capture start-burst fix | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation) | WP-M2-08 | open |
+| WP-M2-32 | Find the cause of the TL-K6.D low score tail on the perfect DS-REC-R takes | research | P0 | no | F1 | M2-C05 (DR-AD04 input) | WP-M2-28 | open |
+| WP-M2-33 | Test segmentation variants and measure the VM-09 ground-truth ceiling for ST2 on DS-DEV stems (DR-EX08, no L2 judgement) | research | P1 | no | F3 | M2-C14 (DR-M02, separable part) | WP-M2-24 | open |
 
 ### 3.2 WP details
 
@@ -1084,9 +1087,116 @@ corpus: read-only through the owner wrapper (M1-R1); DS-DEV only
 notes: 'Test command: scripts/check.sh. Stays coarse (M2-C14): ML-C11 L2 credit (downstream F, admission decision, selection ADR), ML-C12 and ML-C13 L2 (ML-D12, ML-D13).'
 ```
 
+#### WP-M2-31 Confirm TL-K5 on DS-GATE-C after the capture start-burst fix
+
+```yaml
+id: WP-M2-31
+title: Confirm TL-K5 on DS-GATE-C after the capture start-burst fix
+kind: qa
+role: qa
+priority: P0
+critical: true
+strand: F1
+traces: TL-K5, KPI-01, ML-C18, ML-C1, AC-P1 row 2, BZ-17, AT-02, ADR-0017, ADR-0018
+absorbs: M2-C01 (TL-K5 confirmation)
+goal: TL-K5 F is shown or missed on the product build that contains the capture start-burst fix (#492), so AC-P1 row 2 has a current value.
+deliverables:
+- 'TL-K5 per metrics.md on DS-GATE-C songs, RC-DEV LC-1, exposure >= 2 h of valid passes, procedure of docs/evidence/reports/product-audio-sync.md §3 (same tooling, host hygiene, stream-start split)'
+- 'docs/evidence/reports/product-audio-sync.md §1, §4, §7, §8 updated to this run and its JSON per pass; product commit and run ids stamped (KPI-G42)'
+acceptance:
+- Events are counted from all three TL-K5 sources; stream-start and in-play events are reported separately and together; Poisson CI or rule of three (KPI-G06)
+- Invalid runs (host hygiene) are excluded with reason and counted; a foreign CPU burst is reported, never subtracted from the verdict
+- RC-SIM-STRESS is run only if metrics.md §2.1 triggers it
+- No credit is claimed unless the report meets GOV-RV2; otherwise the credit proposal names the open items
+validation: 'GOV-RV1; evidence ML-E2; scripts/check.sh.'
+depends_on:
+- WP-M2-08
+dor: ready
+host_execution: 'host PipeWire (AT-02), RC-DEV LC-1, quiet_host (M1-R4)'
+corpus: 'DS-GATE-C songs read-only through the owner wrapper (M1-R1)'
+notes: 'Test command: scripts/check.sh. #492 (PR #494) is merged. Capture buffer size and the KPI-01 device path stay out (AT-03, OQ-18).'
+```
+
+#### WP-M2-32 Find the cause of the TL-K6.D low score tail on the perfect DS-REC-R takes
+
+```yaml
+id: WP-M2-32
+title: Find the cause of the TL-K6.D low score tail on the perfect DS-REC-R takes
+kind: research
+role: researcher
+priority: P0
+critical: false
+strand: F1
+traces: TL-K6, DR-AD04, DR-N23, DR-EX06, VM-09, AT-02, ML-C3, R-35
+absorbs: M2-C05 (DR-AD04 input)
+goal: The cause of the 3.88..24.16 % TL-K6.D range on the five perfect takes (scoring-baseline-classic.md, aligned replay) is known and attributed to replay injection, live pitch, timing alignment or the scoring rules, so DR-AD04 can address it.
+deliverables:
+- 'tools/src/usn/scorebase.py: per replay the injection offset and the product pitch log recorded (`--pitch-log`), with a test'
+- 'Aligned replays of the five perfect takes, RC-DEV, enough replays per take to reproduce the low tail; per-note score differences between high and low replays'
+- 'docs/evidence/reports/scoring-baseline-classic.md: new section with the attribution, the per-note evidence and a proposal (tool fix, product fix or rule change for DR-AD04)'
+acceptance:
+- Decision rules for the attribution are committed before the replays are scored
+- The attribution is shown on per-note data of low and high replays of the same take, not inferred from totals
+- A tool or product defect found is filed as one issue with the evidence; no rule change is made here (DR-AD04 stays a cto decision)
+- Audio only under USN_WORK_DIR; ids and statistics only in git
+validation: 'GOV-RV1; evidence ML-E2; scripts/check.sh.'
+depends_on:
+- WP-M2-28
+dor: ready
+experiment:
+  served: VM-09 (a) + BZ-18 (ML-C3)
+  hypothesis: the low tail comes from replay-time offset or pitch timing, not from the rules v0 note scoring
+  metric: TL-K6.D range and per-note score difference
+  decision_rule: a source is the cause when holding it fixed removes the low tail on all five takes
+  timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
+  stop: ADR-0013 stop criteria
+  fallback: report the tail as unexplained; DR-AD04 drafts with the measured spread
+host_execution: 'host PipeWire (AT-02), RC-DEV; quiet host not required'
+corpus: 'DS-REC-R v1 under USN_WORK_DIR, DS-GATE-C songs read-only through the owner wrapper (M1-R1)'
+notes: 'Test command: scripts/check.sh. Needs the merged WP-M2-28 report (#489, #491), not the RC-SIM LC-1 repeat that remains in WP-M2-28; no blocked-by link to its issue.'
+```
+
+#### WP-M2-33 Test segmentation variants and measure the VM-09 ground-truth ceiling for ST2 on DS-DEV stems
+
+```yaml
+id: WP-M2-33
+title: Test segmentation variants and measure the VM-09 ground-truth ceiling for ST2 on DS-DEV stems (DR-EX08, no L2 judgement)
+kind: research
+role: researcher
+priority: P1
+critical: false
+strand: F3
+traces: DR-M02, DR-EX08, DR-TE08, ML-C12, SP-K2, SP-K3, VM-09, R-05, R-24, ADR-0013, ADR-0023
+absorbs: M2-C14 (DR-M02, separable part)
+goal: It is known how much of the ST2 gap to F is reachable (VM-09 ceiling) and whether segmentation moves SP-K2/SP-K3, per st2-iter2.md §9 recommendations 2 and 3.
+deliverables:
+- 'experiments/DR-EX08-st2/ (extended): pre-registered variants `+med+onset` and syllable-informed segmentation from realistic syllabification of plain lyrics; decision rules in README.md'
+- 'VM-09 ground-truth ceiling of SP-K2 and the frame share on the st2-l1 sample'
+- 'docs/evidence/reports/st2-iter3.md and st2-iter3.json; docs/development/development-roadmap.md DR-EX08 result link; docs/legal/third-party.md rows for new items'
+acceptance:
+- Variants and decision rules are committed before the sample is scored; DS-DEV only (M1-R5)
+- SP-K2 and SP-K3 per variant with CI and paired difference to the st2-iter2 best; ceiling reported with CI; no F judgement, no L2 claim, no selection; selection bias stated (KPI-G40)
+- Stems, notes and per-song rows stay under USN_WORK_DIR
+validation: GOV-RV1; evidence ML-E1 + ML-E2.
+depends_on:
+- WP-M2-24
+dor: ready
+experiment:
+  served: TL-P4/TL-P2 + BZ-11, BZ-16 (ML-C12)
+  hypothesis: a segmentation variant improves SP-K2 or the onset F over the st2-iter2 best beyond the paired CI
+  metric: SP-K2; SP-K3; VM-09 ceiling
+  decision_rule: a variant is a DR-M02 candidate when its paired difference has a 95 % CI above zero
+  timebox: 1 research job (size S); at most one extension by the cto (ADR-0013)
+  stop: ADR-0013 stop criteria, including two consecutive iterations below noise
+  fallback: ML-A4 contour scoring (SP-F5)
+host_execution: host, RC-DEV, CPU only; no resource claim
+corpus: read-only through the owner wrapper (M1-R1); DS-DEV only
+notes: 'Test command: scripts/check.sh. L2 judgement and ST2 selection ADR stay coarse (M2-C14: ML-D12).'
+```
+
 ## 4. Dependency graph
 
-`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Chains: WP-M1-05/09 → 01 ∥ 02; WP-M1-07/29 → 03 → 04 (also WP-M1-32) → 19; 07 ∥ 09 → 08; 09 ∥ 13 → 10; 12 → 15 → 16 (also 07, 09); 13 → 18; WP-M1-47 → 20; WP-M1-43/56 and 19 → 21; WP-M1-47/50 → 22; WP-M1-47/49/50/54 → 23; WP-M1-47/49 → 24; WP-M1-49/50 → 25; 11/12/21 → 26; 07/19/26 → 27; 07/12/19 → 28; WP-M1-47/50 → 29 → 30 (also WP-M1-47); 05, 06, 11, 14, 17 stand alone.
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Chains: WP-M1-05/09 → 01 ∥ 02; WP-M1-07/29 → 03 → 04 (also WP-M1-32) → 19; 07 ∥ 09 → 08; 09 ∥ 13 → 10; 12 → 15 → 16 (also 07, 09); 13 → 18; WP-M1-47 → 20; WP-M1-43/56 and 19 → 21; WP-M1-47/50 → 22; WP-M1-47/49/50/54 → 23; WP-M1-47/49 → 24; WP-M1-49/50 → 25; 11/12/21 → 26; 07/19/26 → 27; 07/12/19 → 28; WP-M1-47/50 → 29 → 30 (also WP-M1-47); 08 → 31; 28 → 32; 24 → 33; 05, 06, 11, 14, 17 stand alone.
 
 ## 5. Coarse rows and their state
 
@@ -1094,11 +1204,11 @@ notes: 'Test command: scripts/check.sh. Stays coarse (M2-C14): ML-C11 L2 credit 
 
 | ID | DR row: content | Delivered (merged PRs) | Cut as | Remaining coarse part → gate |
 |---|---|---|---|---|
-| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476 | WP-M2-07, 08 | none |
+| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476, start-burst fix #494 | WP-M2-07, 08, 31 | none |
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
 | M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344, native MPM pitch and feedback #466, RC-SIM measurement #487 | WP-M2-11, 26, 27 | none |
-| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364; baseline report #489, aligned replay #491 (TL-K6.D F fail, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
+| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364; baseline report #489, aligned replay #491 (TL-K6.D F fail, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take), WP-M2-32 (TL-K6.D tail cause) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
 | M2-C06 | DR-N25: library v1 | partial: scan and index in the core #294, #338, song list #345, readiness reasons #372 | WP-M2-10, 13, 14 | none |
 | M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379, TL-K2.P measurement #477 | WP-M2-15, 16 | none |
 | M2-C08 | DR-N28: German catalogue and KPI-09 check (ML-C22 L3:de) | partial: catalogues and locale switch #291 | WP-M2-17 | none |
@@ -1107,8 +1217,8 @@ notes: 'Test command: scripts/check.sh. Stays coarse (M2-C14): ML-C11 L2 credit 
 | M2-C11 | DR-N11 part 2 and DR-AD02: live-pitch evaluation on DS-REC-R, pitch-method ADR (research) | — | WP-M2-21 | none |
 | M2-C12 | DR-N17: runtime L1 (DR-EX11 start), optional (research) | — | WP-M2-20 | none |
 | M2-C13 | DR-M15: search and selection, KPI-06 | partial: sort and search core #306, product sort, search and controller operation with oracle tests #367, KPI-06 and KPI-04 measurement #448 | WP-M2-18 | none |
-| M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373, lyrics recognition #486, auto-prepared songs #460, ST2 iteration #462, ST3-A placement #467, SP-K1/SP-K4 version 3 harness #488 | WP-M2-22 (DR-M04 L1), 23 (rest of DR-M05), 24 (DR-M02 part), 25 (DR-M03 part), 29 (harness integration of SP-K1/SP-K4 version 3), 30 (DR-M01, SP-K1 part) | DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, admission of the Spleeter weights (GOV-DR11), selection ADR; DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
-| M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 accepted (ADR-0031); DR-AD03 accepted (ADR-0030); DR-AD04 → rules-v1 ADR after the WP-M2-28 report (VM-09 (a)); the draft consumes its values and is not cut before they exist (M2-R1) |
+| M2-C14 | DR-M01..M05: ML-T2 F3 lane: strands to L2, ST3-R L1, assembly and export prototype (research, implement) | partial (DR-M05): assembly in the core #337; corpus split and harness #363, #373, lyrics recognition #486, auto-prepared songs #460, ST2 iteration #462, ST3-A placement #467, SP-K1/SP-K4 version 3 harness #488, ST1 L2 run #499 | WP-M2-22 (DR-M04 L1), 23 (rest of DR-M05), 24, 33 (DR-M02 part), 25 (DR-M03 part), 29 (harness integration of SP-K1/SP-K4 version 3), 30 (DR-M01, SP-K1 part) | DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, admission of the Spleeter weights (GOV-DR11), selection ADR; DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
+| M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 accepted (ADR-0031); DR-AD03 accepted (ADR-0030); DR-AD04 → rules-v1 ADR after the WP-M2-28 report (VM-09 (a)) and WP-M2-32; the draft consumes its values and is not cut before they exist (M2-R1) |
 
 Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04).
 
