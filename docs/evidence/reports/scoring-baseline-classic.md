@@ -184,3 +184,13 @@ Terms: a **tail take** has range(S_p) ≥ 10 % (five times the F limit of TL-K6.
 - **D (drift, timing alignment)**: o estimated separately on the first and second half of the take differs by ≥ 20 ms in a replay → clock drift inside the replay; reported per replay, counts as a timing-alignment cause when it occurs in the low replays and not in the high replays of the take.
 - **Per-note evidence** (per tail take): the lowest and the highest replay (S_p); only notes with |Δhits_log| ≥ 2 ticks count (one tick is noise); per note Δhits_log = hits(low) − hits(high) (reference scoring of the logged frames). A note difference is **offset-driven** when hits of the truth track at the two offsets differ in the same direction by the same amount (±1 tick). The score difference is attributed to the offset when ≥ 70 % of Σ|Δhits_log| of the counted notes lies in offset-driven notes; to live pitch when ≥ 70 % of it lies in notes where the truth tracks at both offsets give equal hits (|Δ| ≤ 1 tick) but the logged frames differ; otherwise mixed (shares reported).
 - **Defect filing**: a tool or product defect found is filed as one issue with the evidence; no scoring rule or threshold is changed here (DR-AD04 stays a cto decision).
+
+### 8.2 First run (`wp-m2-32-aligned`): verdict under §8.1
+
+50 clean replays (1 excluded for an xrun), 4 tail takes (reproduced). |S_log − S_p| = 0 on all replays (rule T), no replay drifts by 20 ms (rule D). S_off0 range 3.39..4.21 % on the tail takes (> 2 %), S_truth(o) range 11.04..29.41 %: **unexplained** under §8.1. The 2 % limit lies below what the 10 ms offset grid can resolve (§3.2: about 5 % of max per 10 ms), so §8.1 cannot decide O. §8.3 states finer rules for a second, independent run.
+
+### 8.3 Second-stage decision rules (committed before the replays of run `wp-m2-32-split` are made)
+
+- **Fine offset** δ_r: mean of (t_s − start_s of the nearest generator note) over the product frames flagged `onset` that lie within 150 ms of a note start. Per take o'_r = δ_r − median(δ). It uses the frame times only, no score.
+- **O' (offset, fine)**: S_off0' = logged frames shifted by −o'_r. Offset is the cause when range(S_off0') ≤ 2 % on every tail take. Reproduction rule, T, D and tail definition as in §8.1.
+- **S (which side of the offset)**: per replay the injector's own start error e_r = (monotonic time at which the injector wrote the first take chunk − skipped take time) − song start on the monotonic clock (median over the 10 fastest of 30 state readings). Per tail take: **replay injection** (the tool's start) when range(δ_r − e_r) ≤ 10 ms; **timing alignment** (stream path or product capture clock, after the tool's start) when range(e_r) ≤ 10 ms and range(δ_r) > 20 ms; otherwise **both**, ranges stated.
