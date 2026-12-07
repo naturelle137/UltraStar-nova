@@ -256,9 +256,7 @@ def test_pitch_log_replay_records_what_attribute_reads(tmp_path, monkeypatch):
     monkeypatch.setattr(sb, "injection_offset_s", lambda *a, **k: {"offset_s": 0.1, "agree": 1.0})
     wav = tmp_path / "take.wav"
     wav.with_suffix(".synth.json").write_text(json.dumps({"notes": NOTES, "f0_100hz": [220.0]}))
-    got = sb.replay_once(
-        tmp_path / "r", "headless", tmp_path / "s.txt", wav, 1.0, pitch_log=True
-    )
+    got = sb.replay_once(tmp_path / "r", "headless", tmp_path / "s.txt", wav, 1.0, pitch_log=True)
     assert got["pitch_log"] == "r/pitch.json"
     assert got["injection"]["halves_s"] == [0.1, 0.1]
     assert "placement" not in got
