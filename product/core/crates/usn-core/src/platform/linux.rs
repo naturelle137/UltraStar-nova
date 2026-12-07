@@ -11,6 +11,11 @@ pub fn monotonic_ns() -> u64 {
 }
 
 /// XDG Base Directory: `$XDG_STATE_HOME` or `~/.local/state`, below `usn/`.
+pub fn tolerate_realtime_budget() {
+    // SAFETY: setting a signal to SIG_IGN installs no handler code.
+    unsafe { libc::signal(libc::SIGXCPU, libc::SIG_IGN) };
+}
+
 pub fn state_dir() -> PathBuf {
     let base = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)

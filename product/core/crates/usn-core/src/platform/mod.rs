@@ -50,3 +50,10 @@ pub struct ProcessStats {
 pub fn process_stats() -> Option<ProcessStats> {
     imp::process_stats()
 }
+
+/// Realtime promotion of the audio threads gives the process a CPU budget per uninterrupted run
+/// (as little as one buffer); the default action of the signal at that budget ends the game.
+/// Ignore it: the hard limit (200 ms) still stops a runaway realtime thread.
+pub fn tolerate_realtime_budget() {
+    imp::tolerate_realtime_budget()
+}

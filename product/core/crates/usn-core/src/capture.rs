@@ -418,7 +418,7 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
     let mut last: Option<(u64, u64)> = None;
     let mut sync = Resync::default();
     let rate = u64::from(cfg.sample_rate());
-    crate::audio::tolerate_realtime_budget();
+    crate::platform::tolerate_realtime_budget();
     let stream = dev
         .build_input_stream(
             cfg.config(),

@@ -148,15 +148,6 @@ pub(crate) fn fault(e: &cpal::Error) -> Fault {
     }
 }
 
-/// Realtime promotion gives the process a CPU budget per uninterrupted callback run (as little
-/// as one buffer); the default action of the signal at that budget ends the game. Ignore it:
-/// the hard limit (200 ms) still stops a runaway realtime thread.
-#[cfg(feature = "device")]
-pub(crate) fn tolerate_realtime_budget() {
-    // SAFETY: setting a signal to SIG_IGN installs no handler code.
-    unsafe { libc::signal(libc::SIGXCPU, libc::SIG_IGN) };
-}
-
 /// Start an output device (feature `device`). Plays the in-memory `song` (decoded before start,
 /// the callback does no I/O) or the fixture tone without one, from the position of `clock`: a
 /// clock that already ran continues the song on another device.
@@ -193,7 +184,7 @@ pub fn start_device(
     let gone = Arc::clone(&lost);
     let mut config = cfg.config();
     config.buffer_size = wanted_buffer(cfg.buffer_size());
-    tolerate_realtime_budget();
+    crate::platform::tolerate_realtime_budget();
     let stream = dev
         .build_output_stream(
             config,
