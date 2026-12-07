@@ -30,7 +30,7 @@ Thresholds are those of metrics.md as on `main`; this report neither restates no
 
 | Stamp | Value |
 |---|---|
-| metrics.md / maturity-levels.md | 0.12 (unchanged between the product commit and this report; TL-K5 v1, TL-K7 v1, KPI-01 v1) / 0.14 at the product commit |
+| metrics.md / maturity-levels.md | At each measured product commit: TL-K5 (`ecc4d47`) 0.13 / 0.16; KPI-01 (`b169fb9`) 0.13 / 0.16; TL-K7 §5.1..5.3 (`a7c9f94`) 0.12 / 0.14; §5.4 (`5e3801b`) 0.12 / 0.16. TL-K5 v1, TL-K7 v1, KPI-01 v1 |
 | Split / gate list | none / gate-c/v1 (file sha256 `5ba96e14…`), corpus manifest sha256 `69c49262…` (checked against the gate file at run start) |
 | RC / LC | RC-DEV (dev PC, host, unrestricted; no RC-SIM, no calibration stamp applies). LC-1 as far as the host allows: full song, lyrics and notes, microphone capture on a device, live pitch, scoring (§3, §9) |
 | Product commit | TL-K5: `ecc4d47f6ef6` (main with #494; release library built from it, `product/build.sh --release`, Godot 4.7.2; the run reports stamp the checkout head `ecc4d47f6ef6` or `e67523d89eeb`, which do not differ in `product/` or `tools/`). KPI-01: `b169fb944e8a` (main after #474, 1024-frame output buffer). TL-K7 (§5.1..5.3): `a7c9f94b1662`; §5.4: `5e3801bd6201` |
