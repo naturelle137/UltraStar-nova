@@ -4,7 +4,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 # DR-EX08: ST2 transcription on L1 stems
 
-Disposable spike (ADR-0022): not imported by product or tools. Results: [st2-l1](../../docs/evidence/reports/st2-l1.md) (baseline, WP-M1-49), [st2-iter2](../../docs/evidence/reports/st2-iter2.md) (iteration 2, WP-M2-24).
+Disposable spike (ADR-0022): not imported by product or tools. Results: [st2-l1](../../docs/evidence/reports/st2-l1.md) (baseline, WP-M1-49), [st2-iter2](../../docs/evidence/reports/st2-iter2.md) (iteration 2, WP-M2-24), [st2-iter3](../../docs/evidence/reports/st2-iter3.md) (iteration 3, WP-M2-33).
 
 ## Baseline (WP-M1-49)
 
@@ -52,6 +52,33 @@ Before the commit of these rules the harness ran on synthetic audio only (`selft
 6. DR-M02 candidate: an admissible variant whose CI lies wholly on the better side for SP-K2 match or onset F (SP-K3 (i)/(ii) improvements are reported with it, and any metric it makes worse is named). Variants using `swiftf0`, the `htdemucs`/`umxhq` stems (plain segmentation only, upper reference) or a syllable cue are not admissible candidates here: the first two are eval-only (ADR-0023), the syllable cue needs the lyrics and eval-only-for-now alignment weights and takes the syllable split of the reference .txt, so it is an optimistic bound.
 7. No correction for multiple comparisons, no selection, no F judgement, no L2 claim: all variants are compared on DS-DEV (selection bias, KPI-G40).
 
+## Iteration 3 (WP-M2-33)
+
+| Field | Content |
+|---|---|
+| served capability | TL-P4/TL-P2 + BZ-11, BZ-16 (ML-C12) |
+| hypothesis | a segmentation variant improves SP-K2 or the onset F over the st2-iter2 best beyond the paired CI |
+| metric | SP-K2 (v3); SP-K3 (v3); VM-09 ground-truth ceiling (frame share and duplicate pairs) |
+| decision rule | a variant is a DR-M02 candidate when its paired difference to the st2-iter2 best has a 95 % CI above zero (rules 4 and 5) |
+| timebox | 1 research job (size S); at most one extension by the cto (ADR-0013) |
+| stop | ADR-0013 stop criteria, including two consecutive iterations below noise |
+| fallback | ML-A4 contour scoring (SP-F5) |
+
+### Rules (committed before the sample was scored)
+
+Before the commit of these rules the harness (`iter3.py`) ran on synthetic data only (`selftest`).
+
+1. Sample: the st2-l1 sample (59 single-voice DS-DEV songs with stored DR-EX07 stems). DS-DEV only (M1-R5). Reference notes: pitched notes of the curated .txt.
+2. Variants, all on pYIN with the `usn.contour` default on the Spleeter stem (iteration-2 definitions of `+med`, `+onset`, the part length and the splitting unchanged; no constant is tuned):
+   - recomputed from iteration 2: `pyin` (= `voiced`), `pyin+med`, `pyin+onset`;
+   - new, admissible: `pyin+med+onset` (notes of `+med`, split at the `librosa.onset.onset_detect` onsets; part pitch from the smoothed f0);
+   - new, realistic syllabification †: `pyin+rsyl` (split plain notes at the cues below), `pyin=rsyl` (one note per cue, as `=syl` of iteration 2), `pyin+med+onset+rsyl` (`+med+onset` split further at the cues). Cues: the word list comes from the .txt text (timing stripped, letters only); the number of syllables per word comes from `usn.syllabify.syllabify_word` (German and English, other languages one syllable per word; never the .txt split); the onset of a word is the aligned onset of its first note in run st3a-l1 (`ctc/spleeter`, the DR-EX09 alignment of the .txt syllables); syllable onsets inside a word split the voiced time up to the next word's onset into equal parts; a word without an aligned onset, or whose next word has none, gets no inner cue; a song whose onset list does not match its note count keeps its plain notes. † = uses lyrics and the eval-only alignment weights: never an admissible candidate here; the .txt word boundaries and the aligned word onsets make it an optimistic bound.
+3. st2-iter2 best (fixed here from st2-iter2.md §4, admissible variants of pYIN only): `pyin+med` for SP-K2 match (largest SP-K2 gain beyond the CI), `pyin+onset` for onset F, SP-K3 (i) and SP-K3 (ii) (largest SP-K3 (i) gain beyond the CI at no SP-K2 loss).
+4. Reported per variant: SP-K2 match with CI and diagnostics; SP-K3 (i) and (ii) as median over songs with CI, onset F, precision, recall, generated ÷ reference notes. Paired differences (iteration-2 definition, song bootstrap 95 % CI, seed 20261205) of every variant to `pyin` (`voiced`), `pyin+med` and `pyin+onset`.
+5. DR-M02 candidate: an admissible variant whose paired CI against the st2-iter2 best of rule 3 lies wholly on the better side for SP-K2 match (against `pyin+med`) or onset F (against `pyin+onset`); SP-K3 improvements against `pyin+onset` are reported with it and any metric it makes worse beyond the CI is named. Variants marked † are not candidates. No selection, no F judgement, no L2 claim (selection bias, KPI-G40).
+6. VM-09 ground-truth ceiling, two parts, neither a threshold. (a) Frame share on the sample: share of reference pitched-note frames matched within ±1 semitone (octave-folded) by `pyin`, `praat`, `harvest`, `swiftf0` on the Spleeter stem and by `pyin` on the htdemucs and umxhq stems (eval-only), and by the union of sources: a frame counts when any source matches it (`reliable`: only frames the source calls voiced; `any`: whatever the voicing decision). The union is an oracle upper bound of choosing among these sources per frame; its complement is the share no source reaches. Mean over songs with song-bootstrap 95 % CI, and the paired difference of each union to `pyin` reliable. (b) Between two independent .txt versions: duplicate pairs inside DS-DEV (same audio hash, or the same normalised folder name with audio durations within 2 s), SP-K2/SP-K3 of each version against the other in both directions. Under VM-09 this part is skipped with a note when fewer than 5 pairs exist; pairs with a song of the held-out split are not read. SP-K2 match is a share of reference note time, so (a) is the ceiling reading of the pYIN SP-K2 match of the same sample.
+7. All variants are compared on DS-DEV: no correction for multiple comparisons, no selection, no F judgement, no L2 claim.
+
 ## Contents
 
 | Path | Purpose |
@@ -59,6 +86,7 @@ Before the commit of these rules the harness ran on synthetic audio only (`selft
 | `st2.py` | harness: `run`, `basicpitch`, `report` (recompute from stored notes) |
 | `bp_notes.py`, `requirements-basicpitch.txt` | diagnostic note model in its own environment |
 | `iter2.py` | iteration-2 harness: `selftest`, `run`, `report`; imports `st2.py` |
+| `iter3.py` | iteration-3 harness: `selftest`, `run`, `pairs`, `report`; imports `iter2.py` and `st2.py` |
 | `f0_worker.py`, `requirements-f0.txt` | further f0 estimators in their own environment |
 | `models.sha256` | model files pinned by hash |
 
@@ -85,4 +113,14 @@ uv run --project tools python experiments/DR-EX08-st2/iter2.py selftest --venv $
 I="with-corpus uv run --project tools python experiments/DR-EX08-st2/iter2.py"
 $I run st2-iter2 --venv $F --workers 6   # resumable; holds the RC-SIM host lock per batch
 $I report st2-iter2                      # > docs/evidence/reports/st2-iter2.json
+```
+
+Iteration 3 (needs the DR-EX07 stems and the DR-EX09 run st3a-l1; `F` as above):
+
+```
+uv run --project tools python experiments/DR-EX08-st2/iter3.py selftest --venv $F
+J="with-corpus uv run --project tools python experiments/DR-EX08-st2/iter3.py"
+$J run st2-iter3 --venv $F --workers 6   # resumable; holds the RC-SIM host lock per batch
+$J pairs st2-iter3                       # VM-09 (b): duplicate pairs inside DS-DEV
+$J report st2-iter3                      # > docs/evidence/reports/st2-iter3.json
 ```
