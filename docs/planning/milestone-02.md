@@ -5,7 +5,7 @@ status: approved
 version: 0.11
 date: 2026-12-07
 depends_on: [milestone-01, maturity-levels, metrics, oq28-30-kpi-versions, development-roadmap, governance, process, ADR-0006, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030, ADR-0031, ADR-0032, ADR-0033]
-traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD04, DR-EX04, DR-EX06, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
+traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD06, DR-AD11, DR-EX04, DR-EX06, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, ML-D12, ML-D13, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
 prefix: WP-M2-
 ---
 
@@ -52,7 +52,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6 and gating fo
 | ID | Statement | Marker |
 |---|---|---|
 | M2-S1 | AC-P1 is not reachable with the WPs of §3 alone: rules v1 (DR-AD04, cto decision after WP-M2-28) and the exit pack (M2-C09) keep open gates (§5). WP-M2-28 delivers sigma_take and rho_take on synthetic-voice takes only (no human variability, no DS-REC-I; OQ-16 open): the value anchors ML-C3 L2:classic (ML-D07) and does not stand in for the DS-REC-I sigma_take of metrics.md. The gap is not filled with invented scope. | [DERIVED GOV-P2, M2-R1] |
-| M2-S2 | ML-T2 is not reachable with the WPs of §3 alone: ML-C11..C13 L2 credits stay open. The F3 lane is WP-M2-34: product chain first (ADR-0032), quality in MS2 (pitch) and MS3 (lyrics, syllables) with a minimum effect per iteration (ADR-0013); weights are admitted (ADR-0033). OQ-13 still gates DR-M04 L2. | [DERIVED ADR-0013, ADR-0032, ADR-0033, M2-R1] |
+| M2-S2 | ML-T2 is not reachable with the WPs of §3 alone: ML-C11..C13 L2 credits stay open. The F3 lane is WP-M2-34: product chain first (ADR-0032), quality in MS2 (pitch) and MS3 (lyrics, syllables) with a minimum effect per iteration (ADR-0013); separation, ASR and VAD weights are admitted (ADR-0033), aligner weights are not. The L2 judgements and selection ADRs (DR-AD05) stay coarse (§5 M2-C14). OQ-13 still gates DR-M04 L2. | [DERIVED ADR-0013, ADR-0032, ADR-0033, M2-R1] |
 
 ## 2. Exit conditions
 
@@ -127,7 +127,7 @@ goal: 'A plain audio file without a .txt is prepared inside the product (separat
 milestones:
 - 'MS1 thin chain (engineer, desk): usn-prep worker process, Spleeter 2stems ONNX, readiness DR-IF03 in the song list with progress and cancel, store outside the song folder; synthetic product test; host screenshots. No quality claim.'
 - 'MS2 pitch (research, difficult): baseline of the product chain on DS-DEV through the wrapper first, then iterations on octave errors and pitch class. Minimum effect per iteration: octave-error share -5 pp or SP-K2 match +0.03 (paired point estimate); stop at the first iteration below it (ADR-0013).'
-- 'MS3 lyrics and syllables (research, difficult): syllable-driven note forming, forced alignment of user lyrics, Whisper ASR with Silero VAD when no lyrics exist (ADR-0033). Minimum effect: SP-K4 +0.05 or WER -0.05; lost syllables stay 0.'
+- 'MS3 lyrics and syllables (research, difficult): syllable-driven note forming, forced alignment of user lyrics with Whisper word timestamps (admitted weights) or the training-free baseline `usn.align`, Whisper ASR with Silero VAD when no lyrics exist (ADR-0033). Any other aligner weights, including the wav2vec2 CTC weights of ST3-A, need admission first (GOV-DR11). Minimum effect: SP-K4 +0.05 or WER -0.05; lost syllables stay 0.'
 - 'MS4 product readiness (implement): background queue with restart resume (KPI-07, VM-12), model installation with hash check outside the game process, resource profile in RC-SIM (SP-K8 indicative), packaging of the worker environment.'
 acceptance:
 - 'MS1: an audio file without .txt is offered, prepared (stage + progress, cancel), played and scored in the product; scripts/check.sh green; screenshots in the PR'
@@ -163,7 +163,7 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 | M2-C11 | DR-N11 part 2 and DR-AD02: live-pitch evaluation on DS-REC-R, pitch-method ADR (research) | — | WP-M2-21 | none |
 | M2-C12 | DR-N17: runtime L1 (DR-EX11 start), optional (research) | — | WP-M2-20 | none |
 | M2-C13 | DR-M15: search and selection, KPI-06 | partial: sort and search core #306, product sort, search and controller operation with oracle tests #367, KPI-06 and KPI-04 measurement #448 | WP-M2-18 | none |
-| M2-C14 | DR-M01..M05: ML-T2 F3 lane (research, implement) | strand L1 runs, assembly and export prototype, SP-K1/SP-K4 version 3 harness, ST1 L2 run, ST2 iterations (issue map) | WP-M2-22..25, 29, 30, 33; WP-M2-34 | product chain and quality → WP-M2-34 (ADR-0032, ADR-0033); DR-M04 L2 → OQ-13 |
+| M2-C14 | DR-M01..M05: ML-T2 F3 lane (research, implement) | strand L1 runs, assembly and export prototype, SP-K1/SP-K4 version 3 harness, ST1 L2 run, ST2 iterations (issue map) | WP-M2-22..25, 29, 30, 33; WP-M2-34 | product chain and quality → WP-M2-34 (ADR-0032, ADR-0033), which claims no L2 credit; DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, ST1 selection ADR (DR-AD05); DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights if selected (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
 | M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 accepted (ADR-0031); DR-AD03 accepted (ADR-0030); DR-AD04 → rules-v1 ADR after the WP-M2-28 report (VM-09 (a)) and WP-M2-32; the draft consumes its values and is not cut before they exist (M2-R1) |
 
 Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04).
@@ -175,6 +175,7 @@ Open product issues outside the coarse rows: duet voice choice (#354), song vide
 | M2-RP5 | DR-AD04 accepted and M2-C04 delivered | Cut the rest of M2-C05; then M2-C09 once its gate holds | cto | [DERIVED DR-N23, DR-N29] |
 | M2-RP8 | A WP-M2-34 MS2 or MS3 iteration stays below its minimum effect | Stop that strand (ADR-0013); re-plan the milestone order of WP-M2-34 | cto (GOV-DR15) | [DERIVED ADR-0013] |
 | M2-RP9 | OQ-13 answered so that recognition is required for BZ1 | Cut DR-M04 L2 | cto (GOV-DR15) | [DERIVED DR-M04, ML-D14] |
+| M2-RP10 | WP-M2-34 MS2 and MS3 ended, or ML-C11 L2 credited, or the ML-D12 ordering decided (§5 M2-C14) | Cut the L2 parts of M2-C14 (DR-M01 rest, DR-M02, DR-M03) whose gates then all hold | cto (GOV-DR15) | [DERIVED ML-R5, ML-D12, ML-D13] |
 
 ## 7. Registers touched
 

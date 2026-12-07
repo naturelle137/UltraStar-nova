@@ -2,9 +2,9 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.13
-date: 2026-12-06
-depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0030, ADR-0031]
+version: 0.14
+date: 2026-12-07
+depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0030, ADR-0031, ADR-0032]
 traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14]
 prefix: DR-
 ---
@@ -302,12 +302,12 @@ Rule: an ADR in this table is taken only after its preceding evidence exists, an
 | DR-AD03 | Classic codec scope: supported variants, reason codes, conformance suite v1: [ADR-0030](../decisions/0030-classic-codec-scope.md) | DR-EX05 (ML-F4) | DS-CUR screening (ML-D29); ML-C5 L2 | cto | high | [DECISION ADR-0030]: parse what the reference parser handles; flag the rest |
 | DR-AD04 | Scoring rules v1 (tolerances, reduced mode, versioning) | DR-EX06 (ML-F5), VM-09 (a) | ML-C3 L2:classic | cto; CEO confirms perceived fairness at the gate (OA-09) | medium: changes invalidate highscore comparability → rule version stamped (DR-IF08) | Rules v0 used for VM-08 |
 | DR-AD05 | Strand selection ADRs ST1, ST2, ST3-A (ST3-R iff OQ-13) incl. admission results (DR-TE07..10) | DR-EX07..EX10 at F (AC-T2) | ML-T2 exit | cto | high (behind DR-IF04/IF05) | Best dev-subset candidate, flagged provisional |
-| DR-AD06 | Inference runtime and acceleration policy (DR-TE11) | DR-EX11; ≥ 1 strand at L2 (ML-D26) | ML-C20 L2 (before ML-P3 needs ML-C20 L3) | cto | medium (model export formats) | CPU runtime used in DR-EX07..10 |
+| DR-AD06 | Inference runtime and acceleration policy (DR-TE11) | DR-EX11; ≥ 1 strand at L2 (ML-D26) | ML-C20 L2 (before ML-P3 needs ML-C20 L3) | cto | medium (model export formats) | CPU runtime used in DR-EX07..10; M2: CPU onnxruntime ([ADR-0032](../decisions/0032-song-preparation-architecture.md)) |
 | DR-AD07 | Song-data representation (OQ-14, DR-TE17) | DR-EX05, DR-EX12, ML-C15 L1 | ML-C15 L2 | cto | medium | SR-DP05 default: in-memory model; classic .txt as only on-disk import/export |
 | DR-AD08 | Pipeline composition (stem vs mix input, sequential vs joint, note-informed alignment) | DR-EX12 (ML-F10) | ML-C15 L2 | cto | high | Simplest sequential pipeline (ML-F10 fallback) |
 | DR-AD09 | Readiness contract v1 (closes OQ-12) | DR-EX13 draft (SR-LA4), ML-C15 L2 | ML-C9 L2:auto | cto; CEO sees UX at ML-P4 gate (OA-15) | high | DR-IF03 draft enum |
 | DR-AD10 | Packaging format and build pipeline (DR-TE13); distribution channel (OQ-26) | DR-EX18 | Before ML-C21 L3 (CI artefact), i.e. before ML-P2 release-candidate preparation | cto (format); CEO (public channel, OQ-26) | medium (re-packaging is mechanical if DR-IF17 holds) | Tarball/AppImage-class artefact for owner install, no public channel |
-| DR-AD11 | Preparation/playback decoupling and process model (C-12; DR-ARC-A vs B) | DR-EX12, DR-EX14 (ML-F11) | Before the first ML-C16 L4@MD2 evidence (ML-F11, start of ML-P4 work) | cto | medium (IPC seam DR-IF03/IF04 limits cost) | ML-P3 MD1 via subprocess invocation of the pipeline (reversible) |
+| DR-AD11 | Preparation/playback decoupling and process model (C-12; DR-ARC-A vs B) | DR-EX12, DR-EX14 (ML-F11) | Before the first ML-C16 L4@MD2 evidence (ML-F11, start of ML-P4 work) | cto | medium (IPC seam DR-IF03/IF04 limits cost) | ML-P3 MD1 via subprocess invocation of the pipeline (reversible); M2: on-demand worker process ([ADR-0032](../decisions/0032-song-preparation-architecture.md)) |
 | DR-AD12 | Performance-class split (ML-A6) / permanent offline-only (ML-A5) | DR-EX14, DR-EX15; KPI-G33 guard (RC-SIM-CAL or explicit CEO decision) | SR-DP09 | cto temporary; CEO permanent | low (product promise) | ML-A5 temporary (SR-DP09 default) |
 | DR-AD13 | Progressive (MD3) architecture: incremental stage contract, scheduling | DR-EX15 positive (ML-F12) | Any MD3 investment beyond the spike (SR-PR6) | cto | medium | No MD3 work beyond the spike |
 | DR-AD14 | Second-platform abstraction refinements | SR-DP11 | Start of SR-Z3 | cto | medium | DR-IF16 review check only |
