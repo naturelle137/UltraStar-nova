@@ -157,31 +157,118 @@ def test_build_marks_an_invalid_rcsim_run(tmp_path):
     assert out["credit"] == "none claimed"
 
 
-def test_paced_injector_places_the_take_at_the_song_clock(tmp_path, monkeypatch):
-    """The take starts `song_ms + lead_ms` into itself: take sample k then sits at song time k."""
-    import stat
-    import time
+NOTES = [{"start_s": 1.0 + 0.7 * k} for k in range(250)]  # 175 s of notes
 
-    import numpy as np
 
+def _onsets(late):
+    """Product onset frames: every note, `late(start_s)` seconds after its start."""
+    return [{"t_s": n["start_s"] + late(n["start_s"]), "onset": True} for n in NOTES]
+
+
+def test_placement_measures_offset_and_a_step_inside_the_song():
+    flat = sb.placement(_onsets(lambda t: 0.048), NOTES)
+    assert flat == {"offset_ms": pytest.approx(48.0), "step_ms": pytest.approx(0.0)}
+    stepped = sb.placement(_onsets(lambda t: 0.048 if t < 150 else 0.068), NOTES)
+    assert stepped["step_ms"] == pytest.approx(20.0) and stepped["step_ms"] > sb.STEP_MS
+    assert sb.placement([], NOTES) == {"offset_ms": None, "step_ms": None}
+
+
+def _placed(take, n, total, offset, step=1.0):
+    return _row(take, n, total, placement={"offset_ms": offset, "step_ms": step})
+
+
+def test_misplaced_replays_are_excluded_from_the_scores_and_listed():
+    idx = _index()
+    rows = [r | {"placement": {"offset_ms": 48.0, "step_ms": 1.0}} for r in _rows(idx)]
+    rows += [
+        _placed("s0.perfect", 11, 5000, 76.0),
+        _placed("s0.perfect", 12, 5000, 48.0, step=20.0),
+        _placed("s0.perfect", 13, 5000, None, step=None),
+    ]
+    out = sb.tl_k6(rows, idx)
+    assert out["repro"]["max_range_pct"] == 0  # none of the three 50 % scores counts
+    assert [(m["take_id"], m["replay"]) for m in out["misplaced_replays"]] == [
+        ("s0.perfect", n) for n in (11, 12, 13)
+    ]
+    assert out["failed_replay_count"] == 0
+    # unaligned rows carry no placement and are not judged
+    assert sb.tl_k6(_rows(idx), idx)["misplaced_replays"] == []
+
+
+def _fake_product(monkeypatch, seen):
     from usn import audio
+    from usn import productrun as pr
 
-    out = tmp_path / "stream.raw"
-    fake = tmp_path / "bin" / "pw-cat"
-    fake.parent.mkdir()
-    fake.write_text(f"#!/bin/sh\nexec cat > {out}\n")
-    fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
-    monkeypatch.setenv("PATH", f"{fake.parent}:/usr/bin:/bin")
-    take = [((i % 20000) + 1) / 32768 for i in range(48_000)]  # nonzero ramp, 1 s
+    class Sink:
+        def __init__(self, role):
+            self.name = f"sink-{role}"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+    class Product:
+        def __init__(self, run_dir, display, out_sink, flags):
+            run_dir.mkdir(parents=True)
+            (run_dir / "pitch.json").write_text(json.dumps({"frames": _onsets(lambda t: 0.003)}))
+            seen.update(out=out_sink, flags=flags)
+
+        __enter__, __exit__ = Sink.__enter__, Sink.__exit__
+
+        def do(self, **cmd):
+            pass
+
+        def state(self):
+            score = {"points": 9000, "rules": "r", "rule": "0", "pitch_percent": 90}
+            return {"screen": "play", "audio_backend": "cpal", "mic": "m", "score": score}
+
+        def wait(self, done, timeout):
+            pass
+
+    def no_injection(*a):
+        raise AssertionError("an aligned replay starts no second stream")
+
+    monkeypatch.setattr(pr, "NullSink", Sink)
+    monkeypatch.setattr(pr, "Product", Product)
+    monkeypatch.setattr(audio, "inject", no_injection)
+
+
+def test_aligned_replay_records_the_products_own_output(tmp_path, monkeypatch):
+    seen = {}
+    _fake_product(monkeypatch, seen)
     wav = tmp_path / "take.wav"
-    audio.write_wav(wav, [take])
-    inj = sb.PacedInjector(wav, "mic", lead_ms=5.0)
-    time.sleep(0.2)
-    inj.go(40.0)  # 40 ms + 5 ms lead = sample 2160
-    time.sleep(0.3)
-    inj.close()
-    x = np.frombuffer(out.read_bytes(), dtype="<i2")
-    first = int(np.flatnonzero(x)[0])
-    assert x[first] == round(take[2160] * 32767)
-    assert (x[:first] == 0).all()
-    assert x[first : first + 1000].tolist() == [round(v * 32767) for v in take[2160:3160]]
+    wav.with_suffix(".synth.json").write_text(json.dumps({"notes": NOTES, "f0_100hz": []}))
+    got = sb.replay_once(
+        tmp_path / "r", "headless", tmp_path / "s.txt", wav, 1.0, aligned=True, latency_ms=48.0
+    )
+    assert f"--usn-mic=device:{seen['out']}" in seen["flags"]
+    assert "--usn-mic-latency-ms=48.0" in seen["flags"]
+    assert got["placement"] == {"offset_ms": 3.0, "step_ms": 0.0, "latency_ms": 48.0}
+
+
+def test_replay_repeats_until_enough_replays_are_placed(tmp_path, monkeypatch):
+    import argparse
+
+    from usn import corpus
+
+    take_run = tmp_path / "takes"
+    take_run.mkdir()
+    idx = _index(n_songs=1)
+    idx["takes"] = idx["takes"][:1]
+    (take_run / "index.json").write_text(json.dumps(idx))
+    monkeypatch.setattr(corpus, "load_manifest", lambda p: ([], None))
+    monkeypatch.setattr(sb, "song_txt", lambda *a: tmp_path / "s.txt")
+    offsets = iter([48.0, 48.5, 76.0, 47.5, 48.0])
+    monkeypatch.setattr(
+        sb,
+        "replay_once",
+        lambda *a: {"total": 1, "placement": {"offset_ms": next(offsets), "step_ms": 0.0}},
+    )
+    a = argparse.Namespace(
+        take_run="takes", run_id="x", only=None, replays=4, lc="LC-1", host="RC-DEV",
+        display="headless", pitch_log=False, aligned=True, latency_ms=48.0,
+    )  # fmt: skip
+    got = sb.replay(a, tmp_path, tmp_path)
+    assert got["clean_replays"] == 4 and got["misplaced_replays"] == 1 and got["ok"]
