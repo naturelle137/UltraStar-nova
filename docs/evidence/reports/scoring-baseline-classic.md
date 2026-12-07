@@ -159,3 +159,28 @@ No credit is claimed here (GOV-V2: the cto records levels).
 - **ML-C3 L2:classic**: the evidence is this report plus `tools/tests/test_scorebase.py`, but the level is not shown to be met: TL-K6.D F fails (47.16 % against 2 %) and the ML-E4 repeat is invalid. The report is proposed as the VM-09 (a) baseline record, with the level cell unchanged.
 - **Values DR-AD04 (scoring rules v1) consumes**: (1) TL-K6.D spread of rules v0 on AT-02: max range 47.16 %, median SD 6.10 %, caused by 30..70 ms replay start jitter (§3.2); (2) sensitivity of rules v0 to a start shift: about 5 % of max per 10 ms on one song, so a timing tolerance or alignment rule is the lever, not pitch noise; (3) DS-REC-R sigma_take 8.33 % (CI 3.13..10.78) and rho_take 0.925 (CI 0.852..1.000), upper-bound reading of §4; (4) KPI-10 F pass for rules v0 (product and reference).
 - **Open**: the full aligned TL-K6.D run (150 replays, §3.3; the harness exists) and the valid RC-SIM repeat (§5) both need a host with at most 10 % non-scope CPU and no competing jobs (M1-R4); until then the aligned diagnostic (§3.3) shows the spread is replay start jitter, not scoring. DR-AD04 stays a cto decision.
+
+## 8. Low score tail of the aligned replays on the perfect takes (WP-M2-32)
+
+### 8.1 Decision rules (committed before the replays of §8.2 are scored)
+
+Question: which source makes aligned replays of the same perfect take (§3.3, `--aligned`, 10 replays per take, RC-DEV) differ by up to 24.16 % of max score (5 takes, range 3.88..24.16 %, run `wp-m2-28-dev-aligned3`, no pitch log)? Candidate sources: replay injection (start of the take on the song clock), live pitch (MPM frames), timing alignment inside the product (frame clock), scoring rules v0.
+
+Data per replay (`--pitch-log`, run `wp-m2-32-aligned`): product score S_p; injection offset o (diagnostic of `usn.scorebase.injection_offset_s`, 10 ms grid, whole take); product frame log; generator f0 of the take (`.synth.json`, truth). Offline scoring uses the reference `usn.scoring` on the song model of the take with these pitch tracks:
+
+| Track | Definition | Holds fixed |
+|---|---|---|
+| S_log | logged frames as logged | nothing (must equal S_p, rule T) |
+| S_off0 | logged frames, all timestamps shifted by −o | injection offset (pitch as logged) |
+| S_truth(o) | truth f0 (confidence 1) on a 10 ms grid shifted by o | pitch (offset as logged) |
+| S_truth(0) | truth f0 unshifted | pitch and offset; one value per take |
+
+Terms: a **tail take** has range(S_p) ≥ 10 % (five times the F limit of TL-K6.D). **Removed** = range of the held-fixed scores over the replays of the take ≤ 2 % (F limit). Offsets are compared on the 10 ms grid; 10 ms is the resolution, no claim below it.
+- **Reproduction**: the tail is reproduced when at least 3 of the 5 takes are tail takes with 10 clean replays. Otherwise 10 more replays per take run once; still fewer than 3: the tail is reported unexplained (experiment fallback).
+- **T (timing and scoring path of the product)**: |S_log − S_p| ≤ 1 point on every replay → the product scoring path equals the reference on the logged frames; a deviation on any replay attributes to the product (frame clock or scoring), listed per replay.
+- **O (injection offset)**: S_off0 is removed on every tail take and S_truth(o) is not removed on any tail take → cause = injection offset. The offset spread (max − min of o per take) is reported; with spread > 20 ms the source is the replay start (tool defect), with spread ≤ 20 ms the same score range from a small spread is a **rules** effect (cliffs of tolerance 1 semitone and frame age 50 ms amplify a start shift below 20 ms).
+- **P (live pitch)**: S_truth(o) is removed on every tail take and S_off0 is not removed on any tail take → cause = live pitch (MPM frames differ for equal input or equal offset).
+- **Both**: neither is removed alone but each range is at most half of range(S_p) → both sources, shares reported as range(S_off0) and range(S_truth(o)) over range(S_p). Anything else: unexplained, values stated.
+- **D (drift, timing alignment)**: o estimated separately on the first and second half of the take differs by ≥ 20 ms in a replay → clock drift inside the replay; reported per replay, counts as a timing-alignment cause when it occurs in the low replays and not in the high replays of the take.
+- **Per-note evidence** (per tail take): the lowest and the highest replay (S_p); per note Δhits_log = hits(low) − hits(high) (reference scoring of the logged frames). A note difference is **offset-driven** when hits of the truth track at the two offsets differ in the same direction by the same amount (±1 tick). The score difference is attributed to the offset when ≥ 70 % of Σ|Δhits_log| lies in offset-driven notes; to live pitch when ≥ 70 % of it lies in notes where the truth tracks at both offsets give equal hits (|Δ| ≤ 1 tick) but the logged frames differ; otherwise mixed (shares reported).
+- **Defect filing**: a tool or product defect found is filed as one issue with the evidence; no scoring rule or threshold is changed here (DR-AD04 stays a cto decision).
