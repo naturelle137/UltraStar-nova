@@ -227,6 +227,19 @@ def test_attribution_names_a_replay_offset(tmp_path):
     assert got["note_evidence"]["notes"]
 
 
+def test_per_note_difference_vanishes_when_the_offset_is_held(tmp_path):
+    model, f0, rows = _attr_fixture(tmp_path, [(0.0, 0), (0.12, 0)])
+    notes = [n for ln in model["voices"][0]["lines"] for n in ln["notes"] if n["kind"] == "normal"]
+    for r, late in zip(rows, (0.0, 0.12), strict=True):
+        log = json.loads((tmp_path / r["pitch_log"]).read_text())
+        for f in log["frames"]:
+            f["onset"] = any(abs(f["t_s"] - n["start_s"] - late) < 0.005 for n in notes)
+        (tmp_path / r["pitch_log"]).write_text(json.dumps(log))
+    got = sb.attribute_take(model, f0, rows, tmp_path, [{"start_s": n["start_s"]} for n in notes])
+    assert got["range_pct"]["off_fine"] <= 2 < got["range_pct"]["product"]
+    assert got["per_note"]["abs_ticks"] > got["per_note"]["abs_ticks_held"] == 0
+
+
 def test_attribution_names_live_pitch(tmp_path):
     # equal offsets, one replay whose logged frames are 3 semitones off: the truth track cannot
     # tell the replays apart, the logged frames can

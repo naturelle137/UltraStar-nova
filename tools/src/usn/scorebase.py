@@ -372,6 +372,20 @@ def truth_track(f0_100hz: list[float], shift_s: float = 0.0) -> tuple[list, list
     )
 
 
+def per_note(low: dict, high: dict, low_held: dict) -> dict:
+    """Per-note hits of the lowest and highest replay, and of the lowest shifted to the highest's
+    offset: [note, low, high, low_held] for every note where they are not all equal."""
+    cols = [_hits(low), _hits(high), _hits(low_held)]
+    rows = [[i, *h] for i, h in enumerate(zip(*cols, strict=True)) if len(set(h)) > 1]
+    return {
+        "notes_differing": sum(r[1] != r[2] for r in rows),
+        "abs_ticks": sum(abs(r[1] - r[2]) for r in rows),
+        "notes_differing_held": sum(r[3] != r[2] for r in rows),
+        "abs_ticks_held": sum(abs(r[3] - r[2]) for r in rows),
+        "notes": rows,
+    }
+
+
 def split_source(delta_ms: list[float], error_ms: list[float]) -> dict:
     """Rule S of report §8.3: does the tool's own start error explain the offset?"""
     spread = lambda v: round(max(v) - min(v), 2)  # noqa: E731
@@ -508,6 +522,9 @@ def attribute_take(
         "note_evidence": note_evidence(lo["_sc"], hi["_sc"]),
     }
     out["source"] = classify(out) if out["tail_take"] else None
+    if "off_fine" in rng:
+        held = _track(lo["_frames"], hi["delta_s"] - lo["delta_s"])
+        out["per_note"] = per_note(lo["_sc"]["log"], hi["_sc"]["log"], scoring.score(model, held))
     if all(p["delta_s"] is not None and p["start_error_ms"] is not None for p in per):
         out["split"] = split_source(
             [p["delta_s"] * 1000 for p in per], [p["start_error_ms"] for p in per]
