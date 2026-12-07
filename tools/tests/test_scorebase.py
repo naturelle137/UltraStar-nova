@@ -185,6 +185,8 @@ def test_paced_injector_places_the_take_at_the_song_clock(tmp_path, monkeypatch)
     assert x[first] == round(take[2160] * 32767)
     assert (x[:first] == 0).all()
     assert x[first : first + 1000].tolist() == [round(v * 32767) for v in take[2160:3160]]
+    # the injector's own idea of take sample 0 on a song that started when the take was due
+    assert inj.start_error_ms(inj.take_ns - 45e6) == pytest.approx(0.0)
 
 
 def _attr_fixture(tmp_path, replays):
@@ -256,3 +258,28 @@ def test_injection_offset_windows_show_drift_inside_a_take():
     b = sb.injection_offset_s(frames, f0, window_s=(n / 200 + 0.5, 1e9))
     assert a["offset_s"] == pytest.approx(0.10, abs=0.011)
     assert b["offset_s"] == pytest.approx(0.20, abs=0.011)
+
+
+def test_onset_offset_resolves_below_the_frame_grid():
+    notes = [{"start_s": 1.0 + 0.4137 * k} for k in range(200)]
+    for late in (0.013, 0.027):
+        grid = [0.0042 + i * 0.01 for i in range(9000)]  # frame phase of one replay
+        onsets = {next(t for t in grid if t >= n["start_s"] + late) for n in notes}
+        frames = [{"t_s": t, "onset": t in onsets} for t in grid]
+        got = sb.onset_offset_s(frames, notes)
+        assert got == pytest.approx(late + 0.005, abs=0.001)  # constant half-hop bias
+
+
+def test_split_names_the_side_that_moves():
+    moved = [0.0, 30.0, 10.0]
+    assert sb.split_source([d + 5 for d in moved], moved)["source"] == "replay injection"
+    assert sb.split_source(moved, [1.0, 2.0, 1.0])["source"] == "timing alignment"
+    assert sb.split_source(moved, [20.0, 0.0, 0.0])["source"] == "both"
+
+
+def test_song_start_uses_the_running_clock():
+    import time
+
+    start = time.monotonic_ns()
+    got = sb.song_start_ns(lambda: {"clock_ms": (time.monotonic_ns() - start) / 1e6}, reads=5)
+    assert got == pytest.approx(start, abs=2e6)

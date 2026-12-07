@@ -138,6 +138,7 @@ class PacedInjector:
         )  # fmt: skip
         fcntl.fcntl(self.proc.stdin.fileno(), 1031, 4096)  # F_SETPIPE_SZ
         self._skip: int | None = None
+        self.take_ns: int | None = None  # monotonic time the first take chunk was written
         self._go = threading.Event()
         self._stop = False
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -159,8 +160,16 @@ class PacedInjector:
                         self._go.clear()
                 self.proc.stdin.write(chunk)
                 self.proc.stdin.flush()
+                if self.take_ns is None and chunk is not silence:
+                    self.take_ns = time.monotonic_ns()
         except (BrokenPipeError, ValueError, OSError):
             pass
+
+    def start_error_ms(self, song_start_ns: float) -> float | None:
+        """Where the injector put take sample 0, relative to the song start (monotonic ns)."""
+        if self.take_ns is None or self._skip is None:
+            return None
+        return (self.take_ns - self._skip / self.rate * 1e9 - song_start_ns) / 1e6
 
     def go(self, song_ms: float) -> None:
         """Start the take at song time `song_ms` (now)."""
@@ -177,6 +186,30 @@ class PacedInjector:
         self.proc.wait()
 
 
+def song_start_ns(state, reads: int = 30, keep: int = 10) -> float:
+    """Song start on the monotonic clock: median of `t - clock_ms` over the fastest state reads."""
+    got = []
+    for _ in range(reads):
+        t0 = time.monotonic_ns()
+        st = state()
+        t1 = time.monotonic_ns()
+        got.append((t1 - t0, (t0 + t1) / 2 - st["clock_ms"] * 1e6))
+        time.sleep(0.05)
+    return statistics.median(x[1] for x in sorted(got)[:keep])
+
+
+def onset_offset_s(frames: list[dict], notes: list[dict], near_s: float = 0.15) -> float | None:
+    """Fine injection offset (report §8.3): mean of (onset frame time - nearest note start)."""
+    starts = sorted(n["start_s"] for n in notes)
+    got = []
+    for f in frames:
+        if f.get("onset"):
+            d = min((f["t_s"] - s for s in starts), key=abs)
+            if abs(d) <= near_s:
+                got.append(d)
+    return statistics.fmean(got) if got else None
+
+
 def replay_once(
     run_dir: Path,
     display: str,
@@ -190,6 +223,7 @@ def replay_once(
     """One product replay of `wav` on `txt`; the score of the product state."""
     from usn import productrun as pr
 
+    inject_info = None
     with pr.NullSink("out") as out, pr.NullSink("mic") as mic:
         flags = [f"--usn-song={txt}", f"--usn-song-audio={wav}", f"--usn-mic=device:{mic.name}"]
         if pitch_log:
@@ -219,6 +253,9 @@ def replay_once(
                             raise RunError("the song clock did not start")
                 else:
                     player = audio.inject(wav, mic.name)
+                if aligned:
+                    start_ns = song_start_ns(p.state)
+                    inject_info = {"start_error_ms": player.start_error_ms(start_ns)}
                 p.wait(lambda s: not s["playing"], duration_s + 60)
                 time.sleep(0.5)
                 st = p.state()
@@ -235,7 +272,7 @@ def replay_once(
         raise RunError("the product reported no score")
     if st.get("xruns"):
         raise RunError(f"xruns reported: {st['xruns']}")
-    extra = {}
+    extra = {"injector": inject_info} if inject_info else {}
     if pitch_log:
         frames = json.loads((run_dir / "pitch.json").read_text())["frames"]
         synth = wav.with_suffix(".synth.json")
@@ -335,6 +372,23 @@ def truth_track(f0_100hz: list[float], shift_s: float = 0.0) -> tuple[list, list
     )
 
 
+def split_source(delta_ms: list[float], error_ms: list[float]) -> dict:
+    """Rule S of report §8.3: does the tool's own start error explain the offset?"""
+    spread = lambda v: round(max(v) - min(v), 2)  # noqa: E731
+    out = {
+        "delta_range_ms": spread(delta_ms),
+        "injector_range_ms": spread(error_ms),
+        "residual_range_ms": spread([d - e for d, e in zip(delta_ms, error_ms, strict=True)]),
+    }
+    if out["residual_range_ms"] <= 10:
+        out["source"] = "replay injection"
+    elif out["injector_range_ms"] <= 10 and out["delta_range_ms"] > 20:
+        out["source"] = "timing alignment"
+    else:
+        out["source"] = "both"
+    return out
+
+
 def tracks_scored(model: dict, frames: list[dict], f0: list[float], offset_s: float) -> dict:
     """The four scores of report §8.1 for one replay (reference scoring)."""
     return {
@@ -404,7 +458,9 @@ def classify(take: dict) -> str:
     return "unexplained"
 
 
-def attribute_take(model: dict, f0: list[float], rows: list[dict], run: Path) -> dict:
+def attribute_take(
+    model: dict, f0: list[float], rows: list[dict], run: Path, notes: list[dict] | None = None
+) -> dict:
     """Rule evaluation for the clean replays of one take (rows carry `injection`, `pitch_log`)."""
     per = []
     for r in rows:
@@ -419,13 +475,22 @@ def attribute_take(model: dict, f0: list[float], rows: list[dict], run: Path) ->
                 "offset_s": o,
                 "drift_s": round(h[1] - h[0], 3),
                 "points": {k: v["total"] for k, v in sc.items()},
+                "delta_s": onset_offset_s(frames, notes) if notes else None,
+                "start_error_ms": (r.get("injector") or {}).get("start_error_ms"),
                 "_sc": sc,
+                "_frames": frames,
             }
         )
     rng = {
         "product": _range_pct([p["product"] for p in per]),
         **{k: _range_pct([p["points"][k] for p in per]) for k in ("log", "off0", "truth_o")},
     }
+    if all(p["delta_s"] is not None for p in per):
+        mid = statistics.median(p["delta_s"] for p in per)
+        for p in per:
+            sc = scoring.score(model, _track(p["_frames"], mid - p["delta_s"]))
+            p["points"]["off_fine"] = sc["total"]
+        rng["off_fine"] = _range_pct([p["points"]["off_fine"] for p in per])
     offs = [p["offset_s"] for p in per]
     lo = min(per, key=lambda p: p["product"])
     hi = max(per, key=lambda p: p["product"])
@@ -439,10 +504,14 @@ def attribute_take(model: dict, f0: list[float], rows: list[dict], run: Path) ->
         "drift_ge_20ms": [p["replay"] for p in per if abs(p["drift_s"]) >= 0.02],
         "low": lo["replay"],
         "high": hi["replay"],
-        "per_replay": [{k: v for k, v in p.items() if k != "_sc"} for p in per],
+        "per_replay": [{k: v for k, v in p.items() if not k.startswith("_")} for p in per],
         "note_evidence": note_evidence(lo["_sc"], hi["_sc"]),
     }
     out["source"] = classify(out) if out["tail_take"] else None
+    if all(p["delta_s"] is not None and p["start_error_ms"] is not None for p in per):
+        out["split"] = split_source(
+            [p["delta_s"] * 1000 for p in per], [p["start_error_ms"] for p in per]
+        )
     return out
 
 
@@ -652,8 +721,8 @@ def attribute(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
         if t["family"] != "perfect" or not rows:
             continue
         model = codec.parse(song_txt(corpus_dir, by_id, t["song_id"]).read_bytes()).model
-        f0 = json.loads((take_run / f"{tid}.synth.json").read_text())["f0_100hz"]
-        takes[tid] = attribute_take(model, f0, rows, run)
+        synth = json.loads((take_run / f"{tid}.synth.json").read_text())
+        takes[tid] = attribute_take(model, synth["f0_100hz"], rows, run, synth["notes"])
     tails = [t for t in takes.values() if t["tail_take"]]
     sources = sorted({t["source"] for t in tails})
     return {
