@@ -2,9 +2,9 @@
 SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 SPDX-License-Identifier: CC-BY-SA-4.0
 -->
-# DR-EX07 L1: ST1 separation baseline and pretrained candidates (WP-M1-47)
+# DR-EX07: ST1 separation baseline and pretrained candidates (L1: WP-M1-47, L2 run: WP-M2-30)
 
-Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/evidence/reports/st1-l1.md](../../docs/evidence/reports/st1-l1.md).
+Disposable spike (ADR-0022): not imported by product or tools. Results: L1 [docs/evidence/reports/st1-l1.md](../../docs/evidence/reports/st1-l1.md), L2 run [docs/evidence/reports/st1-l2.md](../../docs/evidence/reports/st1-l2.md).
 
 | Field | Content |
 |---|---|
@@ -23,11 +23,36 @@ Disposable spike (ADR-0022): not imported by product or tools. Results: [docs/ev
 3. Stem source for WP-M1-49/50: among candidates that are admissible (not eval-only, ADR-0023) and pass rule 2, the one with the lowest mean VLI. If none, the baseline of rule 1.
 4. Downstream first values (ML-C11 L1: SP-K2..K4 measured, no threshold) come from `downstream.py` with the training-free chain `usn.contour` + `usn.align` on every vocal stem and on the mix. They are not judged (ML-C11 L2) and do not enter rules 1..3.
 
+## L2 run: decision rules (WP-M2-30; written and committed before any L2 song is scored)
+
+Question: on full DS-DEV, does the admissible Spleeter 2stems stem satisfy SP-K1 version 3 F components (1) and (2) against the baseline `centre`? Component (3) (downstream SP-K2..K4) is not judged here. All rules are fixed by metrics.md 0.13 (SP-K1 version 3, KPI-G06, KPI-G07, KPI-G08) and by this section; no value below was seen before the rules were written (the 60-song L1 values of [oq28-30-kpi-versions](../../docs/evidence/reports/oq28-30-kpi-versions.md) §2 exist and are the prior, not a result of this run).
+
+1. Population: every one of the 279 DS-DEV songs of split v2 (`docs/evidence/splits/split-v2.json`); no DS-HO song (KPI-G40, M1-R5); the manifest digest is checked against the split before any song is read.
+2. Order and cut: songs run in the seeded permutation of the sorted DS-DEV ids (`random.Random("st1-l2:20261204").shuffle`, `l2_order` in `st1.py`), in batches of 3. A run that stops early leaves an unbiased prefix; the report then states the prefix size and judges nothing as "full DS-DEV".
+3. Methods: `centre` (baseline, fixed by metrics.md 0.13) and `spleeter` 2stems (candidate) on every song. `mask` is not run. `htdemucs` and `umxhq` (eval-only, ADR-0023, upper reference only) only on the 60 songs of the L1 sample: their stems come from the stored run `st1-l1-dev60` (same weight hashes, `models.yaml` verified before the run) and are rescored with the version 3 tool into the L2 rows. They enter no rule below.
+4. Statistic per song: VLI-L = VLI − ΔL from `usn.metrics` version 3 (vectorised equivalent in `st1.py`, stamped). A song is scored for a method when VLI and ΔL are both defined; the others are counted as not scored with their reason (worker error, no note frame, no off-note sample). No imputation. A comparison uses the songs scored for both methods.
+5. F (1) holds iff the one-sided 95 % upper bound of the paired mean difference (`spleeter` − `centre`) of VLI-L is below 0 dB (KPI-G07 margin 0, song-level bootstrap, 2000 resamples, seed 20261204, KPI-G08). The two-sided CI, the median difference and the number of songs where the candidate is better are reported.
+6. F (2) holds iff the median over scored songs of ΔL of `spleeter` is ≥ −3 dB (point estimate, KPI-G06 (1)). Songs with ΔL < −3 dB are counted.
+7. Both outcomes are reported. The report states F (1) and F (2) as held or not held, F (3) as not judged, and no ML-C11 L2 credit (downstream F, admission, selection ADR stay open).
+8. Spread: per KPI-G16 stratum cell the mean paired VLI-L difference, the median ΔL and the count of songs where the candidate is better are reported. Reported, not judged (cells are small).
+9. Selection proposal: if F (1) and F (2) hold, propose `spleeter` as the ST1 candidate (provisional, admission and selection ADR open); otherwise propose the baseline `centre` stem for ST1 (f3-shortlist F3S-03 stated gap). The proposal is not an ADR.
+10. Not changed after scoring: baseline, limit, bootstrap seed, order, the judged statistic. A different choice is a new run with new rules.
+
+Resource: CPU only, host execution; no timing claim and no SP-K8 value (L4). The run holds the RC-SIM host lock per batch of 3 songs (worker pools end inside the lock). usn-work headroom is checked before the first song (`work.headroom`, R-24).
+
+```
+V=<dir outside the repo with the spleeter environment, as above>
+R="with-corpus uv run --project tools python experiments/DR-EX07-st1/st1.py"
+$R l2 st1-l2-dev279 --venvs $V       # resumable; first the upper-reference rescoring, then the batches
+$R judge st1-l2-dev279               # JSON on stdout: judged statistic recomputed from the stored rows
+$R recompute st1-l2-dev279           # same statistic from the stored stems (oracle: stored vli_db)
+```
+
 ## Contents
 
 | Path | Purpose |
 |---|---|
-| `st1.py` | harness: `run` (sample, separate, score SP-K1 (a) version 3: VLI, ΔL, VLI-L, vectorised equivalent of `usn.metrics.sp_k1_vli`), `rcsim`, `report`, `recompute` (SP-K1 version 3 from the stored stems) |
+| `st1.py` | harness: `run` (sample, separate, score SP-K1 (a) version 3: VLI, ΔL, VLI-L, vectorised equivalent of `usn.metrics.sp_k1_vli`), `rcsim`, `report`, `recompute` (SP-K1 version 3 from the stored stems), `l2` (WP-M2-30 run), `judge` (WP-M2-30 judgement from the stored rows) |
 | `downstream.py` | SP-K2..K4 first values per vocal source (first 20 single-voice songs of the sample in id order) |
 | `separate.py` | one-song preparation worker (decode, separate, FLAC stems), CPU only |
 | `models.yaml`, `yaml_lite.py` | model manifest (DR-DX07), verified before every run |
