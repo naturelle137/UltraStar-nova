@@ -31,6 +31,7 @@ Pending measurement. No quality gain claimed.
 ## Applicability and uncertainty
 
 - This is a fixed, non-random 20-song development sample, not the full DS-DEV population or held-out evidence. English and German only; single lead voice only. No maturity credit.
+- Audio ingress uses the registered host FFmpeg as an evaluation-only decoder to the worker's 44.1 kHz stereo PCM16 input contract. Separation, contour, pairing, assembly and reimport are the product functions; this does not test the Rust decoder or the worker event/UI path.
 - The supplied syllable boundaries and line breaks come from text; all source timing is removed. Embedded-tag loading, LRC timestamp accuracy and automatic resyllabification are outside this comparison.
 - `=rsyl` here uses product DP word anchors. The st2-iter3 mechanism used separate CTC word anchors; its earlier result cannot be transferred to this product candidate.
 - Text preservation includes syllables joined onto a shared note: every input syllable is evaluated at that note's emitted onset. It does not imply a separately timed note for every input syllable.

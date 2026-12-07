@@ -86,3 +86,12 @@ def test_sampler_rejects_split_overlap_before_any_song_read(monkeypatch, tmp_pat
     monkeypatch.setattr(evaluate.corpus, "load_manifest", lambda _: (records, "digest"))
     with pytest.raises(ValueError, match="held-out overlap"):
         evaluate.sample()
+
+
+@pytest.mark.parametrize("args", [["candidate", "run"], ["baseline", "../outside"]])
+def test_invalid_cli_fails_before_corpus_access(monkeypatch, args):
+    monkeypatch.setattr(evaluate.sys, "argv", ["evaluate", *args])
+    monkeypatch.setattr(evaluate, "sample", lambda: pytest.fail("must validate before access"))
+    with pytest.raises(SystemExit) as exc:
+        evaluate.main()
+    assert exc.value.code == 2

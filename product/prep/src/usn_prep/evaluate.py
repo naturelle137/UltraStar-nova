@@ -218,6 +218,12 @@ def report(records, directory, source):
         songs, errors, note_songs = [], {}, []
         for rec in records:
             row = json.loads((root / rec["id"] / f"{stage}.json").read_text())
+            if stage == "candidate":
+                digest = hashlib.sha256(
+                    (source / rec["id"] / "baseline.json").read_bytes()
+                ).hexdigest()
+                if row["baseline_sha256"] != digest:
+                    raise ValueError("candidate baseline changed")
             ref = reference(rec)
             positions = aligned(ref, row["onsets"])
             generated = selfcheck.voices(gt.derive_file(root / rec["id"] / "song.txt"))[0]
@@ -275,10 +281,18 @@ def main():
     ap.add_argument("--one")
     ap.add_argument("--baseline")
     a = ap.parse_args()
+    if a.stage != "baseline" and not a.baseline:
+        ap.error("candidate/report require --baseline RUN")
+    for name in (a.run, a.baseline):
+        if name is not None and (not name or "/" in name or name in {".", ".."}):
+            ap.error("run IDs must be directory names")
     records, info = sample()
     directory = resolve("USN_WORK_DIR") / "runs" / a.run
     source = resolve("USN_WORK_DIR") / "runs" / (a.baseline or a.run)
     if a.stage == "report":
+        for root in (source, directory):
+            if json.loads((root / "sample.json").read_text()) != info:
+                raise ValueError("sample changed since measurement")
         report(records, directory, source)
         return
     if a.one:
