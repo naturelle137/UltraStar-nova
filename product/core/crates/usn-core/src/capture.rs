@@ -418,6 +418,7 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
     let mut last: Option<(u64, u64)> = None;
     let mut sync = Resync::default();
     let rate = u64::from(cfg.sample_rate());
+    crate::audio::tolerate_realtime_budget();
     let stream = dev
         .build_input_stream(
             cfg.config(),
@@ -436,9 +437,10 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
                 cb.stamps.push(Stamp { capture_ns, frames });
                 cb.deliver_stamped(&mut sync, &mono, now, capture_ns);
             },
-            move |e: cpal::Error| match e.kind() {
-                cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::StreamInvalidated => err.report_lost(),
-                _ => err.report_xrun(),
+            move |e: cpal::Error| match crate::audio::fault(&e) {
+                crate::audio::Fault::Lost => err.report_lost(),
+                crate::audio::Fault::Xrun => err.report_xrun(),
+                crate::audio::Fault::NoRealtime => {}
             },
             None,
         )

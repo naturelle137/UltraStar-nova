@@ -124,6 +124,39 @@ fn wanted_buffer(range: &cpal::SupportedBufferSize) -> cpal::BufferSize {
     }
 }
 
+/// What a stream error of the audio system means for the product.
+#[cfg(feature = "device")]
+#[derive(Debug, PartialEq)]
+pub(crate) enum Fault {
+    /// The device is gone.
+    Lost,
+    /// Audio was disturbed: counted as an xrun.
+    Xrun,
+    /// No realtime scheduling (no rtkit): audio runs on, nothing was lost, so no xrun.
+    NoRealtime,
+}
+
+#[cfg(feature = "device")]
+pub(crate) fn fault(e: &cpal::Error) -> Fault {
+    match e.kind() {
+        cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::StreamInvalidated => Fault::Lost,
+        cpal::ErrorKind::RealtimeDenied => {
+            eprintln!("usn: {e}");
+            Fault::NoRealtime
+        }
+        _ => Fault::Xrun,
+    }
+}
+
+/// Realtime promotion gives the process a CPU budget per uninterrupted callback run (as little
+/// as one buffer); the default action of the signal at that budget ends the game. Ignore it:
+/// the hard limit (200 ms) still stops a runaway realtime thread.
+#[cfg(feature = "device")]
+pub(crate) fn tolerate_realtime_budget() {
+    // SAFETY: setting a signal to SIG_IGN installs no handler code.
+    unsafe { libc::signal(libc::SIGXCPU, libc::SIG_IGN) };
+}
+
 /// Start an output device (feature `device`). Plays the in-memory `song` (decoded before start,
 /// the callback does no I/O) or the fixture tone without one, from the position of `clock`: a
 /// clock that already ran continues the song on another device.
@@ -160,6 +193,7 @@ pub fn start_device(
     let gone = Arc::clone(&lost);
     let mut config = cfg.config();
     config.buffer_size = wanted_buffer(cfg.buffer_size());
+    tolerate_realtime_budget();
     let stream = dev
         .build_output_stream(
             config,
@@ -187,9 +221,10 @@ pub fn start_device(
                 last = Some((now, frames));
                 c.advance(frames, now);
             },
-            move |e: cpal::Error| match e.kind() {
-                cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::StreamInvalidated => gone.store(true, Ordering::Relaxed),
-                _ => cx.report_xrun(),
+            move |e: cpal::Error| match fault(&e) {
+                Fault::Lost => gone.store(true, Ordering::Relaxed),
+                Fault::Xrun => cx.report_xrun(),
+                Fault::NoRealtime => {}
             },
             None,
         )
@@ -211,6 +246,16 @@ mod tests {
         assert_eq!(x, y);
         assert!(x.iter().all(|s| s.abs() <= TONE_GAIN + 1e-6));
         assert_eq!(x[0], x[1]); // channels carry the same sample
+    }
+
+    #[cfg(feature = "device")]
+    #[test]
+    fn refused_realtime_is_not_an_xrun_or_a_lost_device() {
+        let f = |k: cpal::ErrorKind| fault(&k.into());
+        assert_eq!(f(cpal::ErrorKind::RealtimeDenied), Fault::NoRealtime);
+        assert_eq!(f(cpal::ErrorKind::Xrun), Fault::Xrun);
+        assert_eq!(f(cpal::ErrorKind::DeviceNotAvailable), Fault::Lost);
+        assert_eq!(f(cpal::ErrorKind::StreamInvalidated), Fault::Lost);
     }
 
     #[test]
