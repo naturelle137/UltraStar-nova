@@ -95,3 +95,33 @@ def test_invalid_cli_fails_before_corpus_access(monkeypatch, args):
     with pytest.raises(SystemExit) as exc:
         evaluate.main()
     assert exc.value.code == 2
+
+
+def test_resume_preserves_completed_and_interrupted_outputs_and_yields_lock(monkeypatch, tmp_path):
+    import json
+
+    run = tmp_path / "runs/run"
+    (run / "a").mkdir(parents=True)
+    (run / "a/baseline.json").write_text("finished")
+    (run / "b").mkdir()
+    (run / "b/partial.wav").write_bytes(b"preserved")
+    info = {"ids": ["a", "b"]}
+    (run / "sample.json").write_text(json.dumps(info))
+    (tmp_path / "runs/run-01").mkdir()
+    monkeypatch.setattr(evaluate.sys, "argv", ["evaluate", "baseline", "run"])
+    monkeypatch.setattr(evaluate, "sample", lambda: ([{"id": "a"}, {"id": "b"}], info))
+    monkeypatch.setattr(evaluate, "resolve", lambda _: tmp_path)
+    monkeypatch.setattr(evaluate.rcsim, "load_config", lambda: {})
+    calls, pauses = [], []
+
+    def scoped(*args, **kwargs):
+        calls.append(kwargs["run_id"])
+        return {"valid": True, "exit_code": 0}
+
+    monkeypatch.setattr(evaluate.rcsim, "run", scoped)
+    monkeypatch.setattr(evaluate.time, "sleep", pauses.append)
+    evaluate.main()
+    assert calls == ["run-01-retry"]
+    assert pauses == [3]
+    assert (run / "a/baseline.json").read_text() == "finished"
+    assert (run / "b.interrupted-run-01-retry/partial.wav").read_bytes() == b"preserved"

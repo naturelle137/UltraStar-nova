@@ -12,6 +12,7 @@ import json
 import statistics
 import subprocess
 import sys
+import time
 
 import numpy as np
 from usn import contour, corpus, gt, metrics, rcsim, selfcheck, work
@@ -302,16 +303,28 @@ def main():
         else:
             candidate(rec, directory / rec["id"], source)
         return
-    work.new_run(resolve("USN_WORK_DIR"), a.run, sys.argv)
-    (directory / "sample.json").write_text(json.dumps(info, indent=1))
+    if directory.exists():
+        if json.loads((directory / "sample.json").read_text()) != info:
+            raise ValueError("sample changed since measurement")
+    else:
+        work.new_run(resolve("USN_WORK_DIR"), a.run, sys.argv)
+        (directory / "sample.json").write_text(json.dumps(info, indent=1))
     for i, rec in enumerate(records):
+        song_dir = directory / rec["id"]
+        if (song_dir / f"{a.stage}.json").exists():
+            continue
+        scope_id = f"{a.run}-{i:02d}"
+        while (resolve("USN_WORK_DIR") / "runs" / scope_id).exists():
+            scope_id += "-retry"
+        if song_dir.exists():
+            song_dir.rename(directory / f"{rec['id']}.interrupted-{scope_id}")
         extra = ["--baseline", a.baseline] if a.baseline else []
         result = rcsim.run(
             rcsim.load_config(),
             "LC-0",
             [sys.executable, "-m", "usn_prep.evaluate", a.stage, a.run, "--one", rec["id"], *extra],
             resolve("USN_WORK_DIR"),
-            run_id=f"{a.run}-{i:02d}",
+            run_id=scope_id,
             capture=True,
         )
         print(
@@ -326,7 +339,8 @@ def main():
             flush=True,
         )
         if result["exit_code"]:
-            raise SystemExit("scoped baseline failed; inspect run output")
+            raise SystemExit("scoped measurement failed; inspect run output")
+        time.sleep(3)  # Give other measurement jobs and gate host tests a turn at the lock.
 
 
 if __name__ == "__main__":
