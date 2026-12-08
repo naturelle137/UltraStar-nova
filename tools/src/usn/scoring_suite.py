@@ -18,6 +18,8 @@ from usn.paths import REPO_ROOT
 
 SCORING_DIR = REPO_ROOT / "tests" / "conformance" / "scoring"
 CASES_DIR = SCORING_DIR / "cases"
+CASES_V1_DIR = SCORING_DIR / "cases-v1"
+CASES_DIRS = {"0": CASES_DIR, "1": CASES_V1_DIR}
 FRAME_S = 0.02
 TIMEOUT_S = 30
 KPI10_DETUNE = (0, 30, 60, 100)  # % of pitched notes sung 300 cents high
@@ -129,15 +131,41 @@ def build_cases() -> dict[str, tuple[dict, dict]]:
     return cases
 
 
-def seed_cases(out: Path = CASES_DIR) -> list[str]:
+def _delayed(track: dict, delay_s: float) -> dict:
+    return {**track, "frames": [[round(t + delay_s, 6), f, c] for t, f, c in track["frames"]]}
+
+
+def build_timing_cases() -> dict[str, tuple[dict, dict]]:
+    """Extra vectors of rules v1 (ADR-0034): shifts in ms, which separate the tolerance from
+    both a per-tick window (`clipped-60`) and one offset for the whole song (`jitter-40`)."""
+    classic = make_model(CLASSIC_ROWS, bpm=300.0)  # 50 ms beats: v0 forgives only 25 ms
+    _, truth = fixtures.synth(classic, "perfect")
+    base = render_track(truth, frame_s=0.01)
+    cases = {
+        name: (classic, _delayed(base, ms / 1000))
+        for name, ms in (("late-40", 40), ("early-40", -40), ("late-80", 80), ("late-100", 100))
+    }
+    notes = [{**n} for n in truth["notes"]]
+    jitter = [{**n, "start_s": n["start_s"] + d, "end_s": n["end_s"] + d}
+              for i, n in enumerate(notes) for d in [(0.04, -0.04)[i % 2]]]  # fmt: skip
+    cases["jitter-40"] = (classic, render_track({**truth, "notes": jitter}, frame_s=0.01))
+    clipped = [{**n, "start_s": n["start_s"] + 0.06, "end_s": n["end_s"] - 0.06} for n in notes]
+    cases["clipped-60"] = (classic, render_track({**truth, "notes": clipped}, frame_s=0.01))
+    return cases
+
+
+def seed_cases(out: Path = CASES_DIR, rules: str = scoring.RULE_VERSION) -> list[str]:
     ids = []
-    for cid, (model, track) in build_cases().items():
+    cases = build_cases()
+    if rules != scoring.RULE_VERSION:
+        cases |= build_timing_cases()
+    for cid, (model, track) in cases.items():
         d = out / cid
         d.mkdir(parents=True, exist_ok=True)
         tr = json.dumps(track, separators=(",", ":")) + "\n"
         (d / "song.json").write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
         (d / "pitch-track.json").write_text(tr, encoding="utf-8")
-        result = scoring.score(model, scoring.load_track(track))
+        result = scoring.score(model, scoring.load_track(track), rules=rules)
         (d / "expected-score.json").write_text(
             json.dumps(result, indent=2) + "\n", encoding="utf-8"
         )
@@ -195,11 +223,13 @@ def kpi10_songs(n: int = 10, seed: int = fixtures.DEFAULT_SEED) -> dict[str, dic
     return out
 
 
-def run_kpi10(songs: dict[str, dict] | None = None, score_fn=None) -> dict:
+def run_kpi10(
+    songs: dict[str, dict] | None = None, score_fn=None, rules: str = scoring.RULE_VERSION
+) -> dict:
     """Per song and family: totals at graded levels. Detune and shift totals must strictly
     decrease with level; silence must score <= 1 % of max. `score_fn(model, track) -> result`
     defaults to the reference; the report carries the rule version."""
-    score_fn = score_fn or (lambda m, t: scoring.score(m, scoring.load_track(t)))
+    score_fn = score_fn or (lambda m, t: scoring.score(m, scoring.load_track(t), rules=rules))
     results, ok = {}, True
     for sid, model in (songs or kpi10_songs()).items():
         fam = {}
@@ -213,7 +243,7 @@ def run_kpi10(songs: dict[str, dict] | None = None, score_fn=None) -> dict:
         results[sid] = fam
     return {
         "kpi": "KPI-10",
-        "rules": {"id": scoring.RULES_ID, "version": scoring.RULE_VERSION},
+        "rules": {"id": scoring.RULESETS[rules][0], "version": rules},
         "ok": ok,
         "songs": len(results),
         "results": results,

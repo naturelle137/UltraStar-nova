@@ -1,0 +1,133 @@
+{
+  "rules": {
+    "id": "usn.scoring-rules/1",
+    "version": "1"
+  },
+  "params": {
+    "tolerance_semitones": 1.0,
+    "min_confidence": 0.5,
+    "max_frame_age_s": 0.05,
+    "fallback_tick_s": 0.05,
+    "max_points": 10000,
+    "note_points": 9000,
+    "line_bonus_points": 1000,
+    "timing_tolerance_s": 0.04,
+    "timing_step_s": 0.01
+  },
+  "voice": "P1",
+  "scorable": true,
+  "total": 9774,
+  "max_total": 10000,
+  "note_points": 8795,
+  "line_bonus": 979,
+  "earned_weight": 43,
+  "max_weight": 44,
+  "excluded": {
+    "notes": 0,
+    "ticks": 0
+  },
+  "unscored_notes": 1,
+  "lines": [
+    {
+      "line": 0,
+      "earned": 15,
+      "max": 16,
+      "ratio": 0.9375
+    },
+    {
+      "line": 1,
+      "earned": 12,
+      "max": 12,
+      "ratio": 1.0
+    },
+    {
+      "line": 2,
+      "earned": 16,
+      "max": 16,
+      "ratio": 1.0
+    }
+  ],
+  "notes": [
+    {
+      "line": 0,
+      "start_s": 1.0,
+      "kind": "normal",
+      "weight": 1,
+      "status": "scored",
+      "ticks": 4,
+      "hits": 3
+    },
+    {
+      "line": 0,
+      "start_s": 1.2,
+      "kind": "golden",
+      "weight": 2,
+      "status": "scored",
+      "ticks": 4,
+      "hits": 4
+    },
+    {
+      "line": 0,
+      "start_s": 1.4,
+      "kind": "normal",
+      "weight": 1,
+      "status": "scored",
+      "ticks": 4,
+      "hits": 4
+    },
+    {
+      "line": 1,
+      "start_s": 1.8,
+      "kind": "normal",
+      "weight": 1,
+      "status": "scored",
+      "ticks": 4,
+      "hits": 4
+    },
+    {
+      "line": 1,
+      "start_s": 2.0,
+      "kind": "freestyle",
+      "weight": 0,
+      "status": "unscored",
+      "ticks": 0,
+      "hits": 0
+    },
+    {
+      "line": 1,
+      "start_s": 2.1,
+      "kind": "normal",
+      "weight": 1,
+      "status": "scored",
+      "ticks": 4,
+      "hits": 4
+    },
+    {
+      "line": 1,
+      "start_s": 2.3,
+      "kind": "normal",
+      "weight": 1,
+      "status": "scored",
+      "ticks": 4,
+      "hits": 4
+    },
+    {
+      "line": 2,
+      "start_s": 2.7,
+      "kind": "golden",
+      "weight": 2,
+      "status": "scored",
+      "ticks": 6,
+      "hits": 6
+    },
+    {
+      "line": 2,
+      "start_s": 3.0,
+      "kind": "normal",
+      "weight": 1,
+      "status": "scored",
+      "ticks": 4,
+      "hits": 4
+    }
+  ]
+}

@@ -1,6 +1,13 @@
-# Scoring rules v0 (DR-IF08, DR-N12, DR-AD04 default)
+# Scoring rules (DR-IF08, DR-N12, DR-AD04)
 
-Language-neutral specification of rules v0, golden vectors and the CLI contract (DR-TV02, ADR-0020/0022). Reference: `usn.scoring` (`usn-score`). Rule id `usn.scoring-rules/0`, rule version `0`; both are stamped on every output (DR-IF08). No per-song parameters: every value below is global and echoed in `params` of each result. Each value is `[PROPOSAL]` unless marked otherwise; none is a `[DECISION]`. Rules v1 (DR-AD04, DR-EX06) replace this file in place.
+Language-neutral specification of the scoring rules, golden vectors and the CLI contract (DR-TV02, ADR-0020/0022). Reference: `usn.scoring` (`usn-score`). Rule id and version are stamped on every output (DR-IF08). No per-song parameters: every value below is global and echoed in `params` of each result.
+
+| Version | Id | Status |
+|---|---|---|
+| `1` | `usn.scoring-rules/1` | decided rules `[DECISION ADR-0034]`; implemented by the reference |
+| `0` | `usn.scoring-rules/0` | implemented by the product until it implements v1; then removed (this file, `cases/`, reference) |
+
+Rules v1 = everything below with the one change of §Rules v1. Values of the table are `[PROPOSAL]` unless marked otherwise; ADR-0034 adopts them for v1.
 
 ## Inputs
 - Song: song model v0 (`../song-model/schema-v0.json`), one voice scored per call (`--voice ID`, default first voice).
@@ -23,13 +30,22 @@ Language-neutral specification of rules v0, golden vectors and the CLI contract 
 6. **Totals.** Per line: `earned = sum(weight * hits)`, `max = sum(weight * scored ticks)`. `E`, `M` = sums over lines. `note_points = round_half_up(9000 * E / M)`. Line bonus: over lines with `max > 0` (count `L`), `line_bonus = round_half_up(1000 * sum(earned_i / max_i) / L)`: every scorable line weighs the same, whatever its length. `total = note_points + line_bonus` (integers, exact rational arithmetic). `M = 0` → `scorable = false`, all points 0.
 7. **Determinism.** Same song, voice and track → identical JSON (key order irrelevant). No clock, randomness or environment input.
 
+## Rules v1: timing tolerance
+Additional parameters `timing_tolerance_s` = 0.04 and `timing_step_s` = 0.01 `[DECISION ADR-0034]`. Replaces the hit count of a note in steps 2..3; everything else is unchanged.
+- Offsets `d_k = k * timing_step_s` for `k = -4 .. 4` (`k_max = round(timing_tolerance_s / timing_step_s)`).
+- `hits(note) = max over k of the number of scored ticks whose lookup at c_j + d_k is a hit` (step 2 lookup with `c_j + d_k` in place of `c_j`; step 3 unchanged). One offset per note, chosen independently for every note; no offset is carried to the next note.
+- Which ticks are scored (step 5) is decided on the nominal centres `c_j`, never on shifted ones. A shifted lookup may read a frame inside an excluded segment.
+- A note's result is final once the pitch track reaches note end + `timing_tolerance_s`.
+
 ## CLI contract
 `<impl> batch --song <song.json|.txt> --perf <pitch-track.json> [--voice ID]`
 - stdout: one JSON object: `rules {id, version}`, `params`, `voice`, `scorable`, `total`, `max_total`, `note_points`, `line_bonus`, `earned_weight`, `max_weight`, `excluded {notes, ticks}`, `unscored_notes`, `lines[] {line, earned, max, ratio}`, `notes[] {line, start_s, kind, weight, status, ticks, hits}`.
 - exit 0 ok; 1 invalid song/voice/track (message on stderr, nothing on stdout); 2 usage/IO error.
+- Rule version: the reference takes `--rules 0|1` before `batch` (default `0`).
 
 ## Golden vectors
-`cases/<id>/{song.json, pitch-track.json, expected-score.json}`; an implementation passes iff stdout equals `expected-score.json` (numbers within 1e-6, everything else exact). Tracks are rendered from DS-SYN truth (`usn.fixtures.synth`, 20 ms frames); `usn-conformance seed-scoring` rewrites the vectors, and a test fails on drift. `expected-score.json` is reference output; its anchor values are independently hand-derived in `tools/tests/test_scoring.py` (perfect, silence, all-detuned, golden weighting, line bonus, rap, freestyle).
+v0: `cases/`; v1: `cases-v1/` (the v0 inputs plus the timing cases below, outputs under v1).
+`cases/<id>/{song.json, pitch-track.json, expected-score.json}`; an implementation passes iff stdout equals `expected-score.json` (numbers within 1e-6, everything else exact). Tracks are rendered from DS-SYN truth (`usn.fixtures.synth`, 20 ms frames); `usn-conformance seed-scoring [--rules 1]` rewrites the vectors, and a test fails on drift. `expected-score.json` is reference output; its anchor values are independently hand-derived in `tools/tests/test_scoring.py` (perfect, silence, all-detuned, golden weighting, line bonus, rap, freestyle).
 
 | Family | Cases |
 |---|---|
@@ -41,5 +57,14 @@ Language-neutral specification of rules v0, golden vectors and the CLI contract 
 | freestyle / rap | `freestyle-sung-off-pitch` (10000), `all-freestyle` (not scorable), `rap-voiced`, `rap-silent` |
 | reduced/flagged | `flagged-segment` (excluded line and note, reported) |
 
+Timing cases (`cases-v1/` only; song at BPM 300, 50 ms beats, 10 ms frames):
+
+| Case | Performance | v1 total | (v0 total) |
+|---|---|---|---|
+| `late-40`, `early-40` | perfect, whole track shifted by ±40 ms | 10000 | 7726 (both) |
+| `late-80`, `late-100` | 80 / 100 ms late | 7726 | 5451 |
+| `jitter-40` | notes alternately 40 ms late and early | 9774 | 7500 |
+| `clipped-60` | every note starts 60 ms late and ends 60 ms early | 5451 | 5451 |
+
 ## KPI-10 (metrics.md)
-`usn-conformance kpi10`: 10 synthetic songs, per song detune 0/30/60/100 % and shift 0/1/2/4 beats must score strictly decreasing; silence ≤ 100 points (1 % of 10000). No ties are needed in v0: tolerance equalities do not occur at these levels. Report carries the rule version. CI: `tools/tests/test_scoring.py`.
+`usn-conformance kpi10 [--rules 1]`: 10 synthetic songs, per song detune 0/30/60/100 % and shift 0/1/2/4 beats must score strictly decreasing; silence ≤ 100 points (1 % of 10000). No ties occur in v0 or v1 on these songs. Tolerance equality (v1, KPI-10 tie rule): a shift not larger than `timing_tolerance_s` can score like no shift. Report carries the rule version. CI: `tools/tests/test_scoring.py`.

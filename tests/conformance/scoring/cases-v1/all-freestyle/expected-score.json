@@ -1,0 +1,58 @@
+{
+  "rules": {
+    "id": "usn.scoring-rules/1",
+    "version": "1"
+  },
+  "params": {
+    "tolerance_semitones": 1.0,
+    "min_confidence": 0.5,
+    "max_frame_age_s": 0.05,
+    "fallback_tick_s": 0.05,
+    "max_points": 10000,
+    "note_points": 9000,
+    "line_bonus_points": 1000,
+    "timing_tolerance_s": 0.04,
+    "timing_step_s": 0.01
+  },
+  "voice": "P1",
+  "scorable": false,
+  "total": 0,
+  "max_total": 10000,
+  "note_points": 0,
+  "line_bonus": 0,
+  "earned_weight": 0,
+  "max_weight": 0,
+  "excluded": {
+    "notes": 0,
+    "ticks": 0
+  },
+  "unscored_notes": 2,
+  "lines": [
+    {
+      "line": 0,
+      "earned": 0,
+      "max": 0,
+      "ratio": null
+    }
+  ],
+  "notes": [
+    {
+      "line": 0,
+      "start_s": 1.0,
+      "kind": "freestyle",
+      "weight": 0,
+      "status": "unscored",
+      "ticks": 0,
+      "hits": 0
+    },
+    {
+      "line": 0,
+      "start_s": 1.5,
+      "kind": "freestyle",
+      "weight": 0,
+      "status": "unscored",
+      "ticks": 0,
+      "hits": 0
+    }
+  ]
+}
