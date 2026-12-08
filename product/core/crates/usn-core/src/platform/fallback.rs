@@ -26,6 +26,10 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     cmd.spawn()
 }
 
+pub fn killed(_status: &std::process::ExitStatus) -> bool {
+    false
+}
+
 pub fn process_stats() -> Option<ProcessStats> {
     None
 }

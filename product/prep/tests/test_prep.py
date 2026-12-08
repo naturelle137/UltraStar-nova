@@ -6,6 +6,7 @@ No model is installed in CI, so the end-to-end runs take the mix fallback (ident
 the Spleeter path is checked by product/prep/export/check_equivalence.py on the host.
 """
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -15,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from usn_prep import lyrics, pair, song, spleeter_np, worker
+from usn_prep import lyrics, models, pair, song, spleeter_np, worker
 
 RATE = 44100
 # (start s, end s, MIDI pitch): a short melody with clear gaps between two phrases.
@@ -187,3 +188,49 @@ def test_worker_rejects_non_wav_input(tmp_path):
     code, events, _out = run_worker(tmp_path, wav=bad)
     assert code == 1
     assert events[-1]["event"] == "failed" and events[-1]["reason"] == "INPUT_INVALID"
+
+
+def fake_model(tmp: Path) -> tuple[dict, Path]:
+    """A manifest entry and a source directory that holds the file it pins."""
+    data = b"weights " * 300_000
+    model = {**models.MANIFEST["spleeter-2stems"], "sha256": hashlib.sha256(data).hexdigest()}
+    src = tmp / "source"
+    (src / model["path"]).parent.mkdir(parents=True)
+    (src / model["path"]).write_bytes(data)
+    return model, src
+
+
+@pytest.mark.parametrize("as_file", [False, True])
+def test_install_models_checks_the_hash_and_writes_the_notice(tmp_path, as_file):
+    model, src = fake_model(tmp_path)
+    target = tmp_path / "models"
+    source = src / model["path"] if as_file else src
+    assert ": installed: " in models.install("spleeter-2stems", model, source, target)
+    dest = target / model["path"]
+    assert models.digest(dest) == model["sha256"]
+    text = dest.with_name("NOTICE").read_text(encoding="utf-8")
+    assert model["copyright"] in text and "Permission is hereby granted" in text
+    assert "already installed" in models.install("spleeter-2stems", model, source, target)
+
+
+def test_a_wrong_or_missing_model_is_not_installed(tmp_path):
+    model, src = fake_model(tmp_path)
+    target = tmp_path / "models"
+    (src / model["path"]).write_bytes(b"something else")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        models.install("spleeter-2stems", model, src, target)
+    with pytest.raises(ValueError, match="no file"):
+        models.install("spleeter-2stems", model, tmp_path / "nowhere", target)
+    assert [p for p in target.rglob("*") if p.is_file()] == []
+
+
+def test_install_models_command_runs_through_the_worker_entry_point(tmp_path):
+    # the pinned hash is the real export's, so a made-up file is refused
+    (tmp_path / "model.onnx").write_bytes(b"not the model")
+    r = subprocess.run(
+        [sys.executable, "-m", "usn_prep", "install-models", "--from", str(tmp_path / "model.onnx"),
+         "--model-dir", str(tmp_path / "models")],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert r.returncode == 1 and "SHA-256 mismatch" in r.stderr, r.stderr
+    assert not (tmp_path / "models" / models.MANIFEST["spleeter-2stems"]["path"]).exists()

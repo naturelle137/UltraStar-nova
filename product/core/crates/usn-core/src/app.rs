@@ -447,8 +447,6 @@ impl App {
             Command::Abort if self.load_error.is_some() => self.load_error.take().is_some(),
             Command::Navigate(d) if self.songs.keyboard_open() => self.songs.keyboard_move(*d),
             Command::Select if self.songs.keyboard_open() => self.songs.keyboard_press(),
-            // back while a song is being prepared cancels the preparation first
-            Command::Abort if self.songs.cancel_preparation() => true,
             Command::Abort if self.songs.back() => true,
             Command::Cancel => {
                 return Some(if self.songs.cancel_preparation() { Reply::Ok } else { Reply::Err("nothing-to-cancel") })

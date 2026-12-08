@@ -2,14 +2,17 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Song preparation in the product (ADR-0032, DR-IF03): a plain audio file without a `.txt` is
 prepared by the usn-prep worker that build.sh installs, then sung and scored; the result survives a
-restart; cancel leaves nothing behind. Synthetic audio only; no model is installed, so the worker
-takes its fallback separation (no quality claim).
+restart. Several songs queue behind each other and are prepared while the player uses the game; a
+restart (quit or kill) resumes the queue (RDY-24); cancel leaves nothing behind; the list says when
+the separation model is missing. Synthetic audio only; no model is installed, so the worker takes
+its fallback separation (no quality claim).
 """
 
 import json
 import subprocess
 import time
 import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -124,17 +127,117 @@ def test_cancel_ends_the_preparation_and_leaves_nothing(tmp_path):
     r = readiness(p)
     assert r["state"] == "not-prepared" and r["preparation"] is None
     assert send(p, cmd="cancel") == {"ok": False, "error": "nothing-to-cancel"}
-    # back cancels first, the second back leaves the list
-    assert send(p, cmd="select")["ok"]
-    assert send(p, cmd="abort")["ok"]
-    assert send(p, cmd="state")["state"]["screen"] == "songs"
-    assert readiness(p)["state"] == "not-prepared"
     deadline = time.time() + 15
     while jobs(tmp_path / "cfg"):
         assert time.time() < deadline, "job directory left behind"
         time.sleep(0.1)
-    store = tmp_path / "cfg" / "prepared"
-    assert not store.is_dir() or not any(store.iterdir())
+    assert queue_file(tmp_path) == []
+    assert not any(d.is_dir() for d in (tmp_path / "cfg" / "prepared").iterdir())
+    quit_clean(p)
+
+
+def queue_file(tmp_path):
+    """(file name, state, reason) rows of the persisted queue."""
+    q = json.loads((tmp_path / "cfg" / "prepared" / "queue.json").read_text())
+    return [(Path(s["audio"]).name, s["state"], s["reason"]) for s in q["songs"]]
+
+
+def gated_worker(tmp_path, monkeypatch):
+    """The installed worker behind a gate: it waits while the returned file exists."""
+    hold = tmp_path / "hold"
+    hold.touch()
+    script = tmp_path / "gate.sh"
+    script.write_text(
+        f"while [ -e '{hold}' ]; do sleep 0.05; done\nexec '{PROJECT / 'bin' / 'usn-prep'}' \"$@\"\n"
+    )
+    monkeypatch.setenv("USN_PREP_CMD", f"sh {script}")
+    return hold
+
+
+SONGS = ["Testers - One.wav", "Testers - Three.wav", "Testers - Two.wav"]  # list order
+
+
+def three_songs(tmp_path):
+    root = tmp_path / "songs"
+    root.mkdir()
+    for name in SONGS:
+        tune_wav(root / name)
+    return root
+
+
+def songs_state(p):
+    return send(p, cmd="state")["state"]["songs"]
+
+
+def queue_all(p, root):
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    wait_ready(p)
+    for i in range(len(SONGS)):
+        if i:
+            assert send(p, cmd="navigate", dir="down")["ok"]
+        assert send(p, cmd="select")["ok"]
+    assert send(p, cmd="select") == {"ok": False, "error": "song-preparing"}
+
+
+@pytest.mark.parametrize("end", ["quit", "kill"])
+def test_queued_songs_run_in_the_background_and_resume_after_a_restart(tmp_path, monkeypatch, end):
+    hold = gated_worker(tmp_path, monkeypatch)
+    root = three_songs(tmp_path)
+    p, log = start(tmp_path)
+    queue_all(p, root)
+    s = songs_state(p)
+    assert [(r["reason"], r["queued"]) for r in s["rows"]] == [
+        ("SONG_PREPARING", None), ("SONG_QUEUED", 1), ("SONG_QUEUED", 2)]
+    assert s["preparation"]["waiting"] == 2
+    assert s["separation_model_missing"] is True
+    # leaving the list leaves the queue running
+    assert send(p, cmd="abort")["ok"]
+    assert send(p, cmd="state")["state"]["screen"] == "menu"
+    assert queue_file(tmp_path) == [
+        (SONGS[0], "preparing", None), (SONGS[1], "queued", None), (SONGS[2], "queued", None)]
+    if end == "quit":
+        quit_clean(p)
+    else:
+        p.kill()
+        p.wait(timeout=10)
+
+    p, log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    wait_ready(p)
+    s = songs_state(p)
+    assert (s["readiness"]["state"], s["readiness"]["reason"]) == ("preparing", "INTERRUPTED")
+    assert s["preparation"]["waiting"] == 2
+    assert queue_file(tmp_path)[0] == (SONGS[0], "preparing", "INTERRUPTED")
+    # the player goes elsewhere; the queue is worked there
+    assert send(p, cmd="abort")["ok"]
+    hold.unlink()
+    deadline = time.time() + 600
+    while queue_file(tmp_path):
+        assert time.time() < deadline, queue_file(tmp_path)
+        assert send(p, cmd="state")["state"]["screen"] == "menu"
+        time.sleep(0.2)
+    open_songs(p)
+    wait_ready(p)
+    s = songs_state(p)
+    assert all(r["valid"] and r["prepared"] and r["simple_separation"] for r in s["rows"]), s["rows"]
+    quit_clean(p)
+    states = [e["state"] for e in eventlog.read(log.read_text())[0] if e["kind"] == "readiness"]
+    assert states.count("songs.prepared") == 3
+    assert jobs(tmp_path / "cfg") == []
+
+
+def test_an_installed_model_is_not_reported_missing(tmp_path):
+    root = library(tmp_path)
+    model = tmp_path / "cfg" / "models" / "spleeter-2stems-onnx" / "spleeter-2stems.onnx"
+    model.parent.mkdir(parents=True)
+    model.write_bytes(b"present; the worker, not the list, checks its hash")
+    p, _log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    wait_ready(p)
+    assert songs_state(p)["separation_model_missing"] is False
     quit_clean(p)
 
 
@@ -155,3 +258,44 @@ def test_controller_only(tmp_path):
         "not-prepared", True, "playable-reduced", ["lyrics-free"]), out
     assert out["playing"] and out["screen"] == "result" and out["score"]["points"] > 0, out
     assert set(out["stages"]) <= {"decode", "separate", "pitch", "lyrics", "assemble"}, out
+
+
+QUEUE_PROBE = PROJECT.parent / "tests" / "queue_probe.gd"
+
+
+def queue_library(tmp_path):
+    root = tmp_path / "songs"
+    root.mkdir()
+    names = ["Aurora Test Choir - A Rather Long Synthetic Song Title For The List"]
+    names += [f"Synthetic Singers - Song {i:02}" for i in range(1, 13)]
+    for name in names:
+        tune_wav(root / f"{name}.wav")
+    return root
+
+
+@pytest.mark.parametrize("locale", ["en", "de"])
+def test_queue_with_the_controller_and_a_full_page_fits(tmp_path, monkeypatch, locale):
+    # a worker that stays in the separation stage
+    stub = tmp_path / "stub.sh"
+    stub.write_text("""echo '{"event":"progress","stage":"separate","progress":0.4}'\nexec sleep 300\n""")
+    monkeypatch.setenv("USN_PREP_CMD", f"sh {stub}")
+    r = subprocess.run(
+        [godot(), "--headless", "--path", str(PROJECT), "--script", str(QUEUE_PROBE), "--",
+         "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",
+         f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={queue_library(tmp_path)}",
+         f"--usn-locale={locale}"],
+        capture_output=True, text=True, timeout=200, check=False,
+    )  # fmt: skip
+    line = next((x for x in r.stdout.splitlines() if x.startswith("QUEUE ")), None)
+    assert line, r.stdout + r.stderr
+    assert "SCRIPT ERROR" not in r.stderr, r.stderr
+    out = json.loads(line[6:])
+    assert (out["before"], out["after"], out["waiting"]) == ("queued", "not-prepared", 1), out
+    assert out["running"], out
+    for name in ("queued", "offer", "search"):
+        lay = out[name]
+        assert lay["top"] >= 0 and lay["right"] <= lay["view"][0] and lay["bottom"] <= lay["view"][1], (name, lay)
+        assert lay["font"] >= 16 and lay["hidden_lines"] == 0, (name, lay)
+    # progress and queue length, the action for the focused song; the missing model in the status line
+    assert out["queued"]["notice"].count("\n") == 1 and "2" in out["queued"]["notice"], out["queued"]
+    assert all("install-models" in out[n]["status"] for n in ("queued", "offer", "search")), out

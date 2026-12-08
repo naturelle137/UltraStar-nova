@@ -19,6 +19,7 @@ pub mod measure;
 pub mod platform;
 pub mod prefs;
 pub mod prepare;
+pub mod queue;
 pub mod playback;
 pub mod score;
 pub mod song;

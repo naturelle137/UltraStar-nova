@@ -159,7 +159,7 @@ def test_ui_input_path_switches_locale_through_settings(tmp_path):
 
 # readiness reasons of plain audio files (songlist.rs, prepare.rs), shown through tr(reason)
 RUNTIME_REASONS = {"SONG_NOT_PREPARED", "SONG_PREPARING", "STAGE_CRASH", "INPUT_INVALID", "PREP_UNAVAILABLE",
-                   "MISSING_LYRICS"}
+                   "MISSING_LYRICS", "SONG_QUEUED", "TIMEOUT", "WORKER_OOM", "INTERRUPTED"}
 
 
 def read_po(path: Path) -> list[dict]:
