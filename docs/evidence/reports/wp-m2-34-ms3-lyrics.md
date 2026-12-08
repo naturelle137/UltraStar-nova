@@ -1,6 +1,6 @@
 ---
 id: WP-M2-34-MS3
-status: in-progress
+status: evidence
 ---
 
 # Product lyrics and syllables (WP-M2-34 MS3)
@@ -17,7 +17,26 @@ status: in-progress
 
 ## Results
 
-Pending measurement. No quality gain claimed.
+Aggregates, per-song values, sample hashes and every RC-SIM scope: [wp-m2-34-ms3-lyrics.json](wp-m2-34-ms3-lyrics.json) (IDs and numbers only). Runs `wp-m2-34-ms3-base` and `wp-m2-34-ms3-rsyl` under `USN_WORK_DIR`; 20/20 songs exit 0 in both stages.
+
+| Metric (macro over songs) | en baseline | en `=rsyl` | de baseline | de `=rsyl` |
+|---|---|---|---|---|
+| SP-K4 syllable share, mean [CI95] | 0.110 [0.051, 0.190] | 0.112 [0.049, 0.195] | 0.086 [0.040, 0.140] | 0.087 [0.041, 0.139] |
+| SP-K4 line share, mean | 0.153 | 0.153 | 0.164 | 0.164 |
+| Paired syllable-share gain [CI95] | — | +0.002 [−0.004, +0.010] | — | +0.000 [−0.002, +0.002] |
+| Median of per-song median syllable onset error | 4046 ms | 3989 ms | 3897 ms | 3844 ms |
+| SP-K3 note onset F, mean | 0.309 | 0.280 | 0.379 | 0.328 |
+
+- Text: 8097 input syllables, 9467 transcribed notes; `text_kept` true for 20/20 songs, lost syllables 0 in both stages.
+- Decision: `=rsyl` misses the registered +0.05 in both languages → **stop**. Negative result; the product pairing (ADR-0032) stays unchanged. Forced alignment and ASR candidates were not run in this WP (stop rule).
+- Diagnosis: transcribed notes land near sung onsets (SP-K3 median per-song onset error 55–66 ms for matched notes), yet assigned syllables sit seconds away (median ≈ 4 s). The loss sits in syllable-to-note assignment: the monotone DP uses note order only and drifts across the song. Subdividing words inside DP anchors cannot repair a seconds-scale anchor drift; it also lowers SP-K3 note onset F.
+- RC-SIM: hygiene valid in 2/20 baseline and 5/20 candidate scopes (shared host); no scope violation stopped a run. No timing, resource or SP-K8 claim.
+- Provenance: baseline scopes ran on commits b8470ff, 0809fbc, b2586d6 and 39983af (resume after interruption); the separation/contour/pairing/assembly code and the baseline function are byte-identical across them (later commits add only the candidate, report and resume logic). One interrupted scope was discarded and re-run from scratch.
+
+## Recommendations
+
+1. Next lever is acoustic anchoring of the user lyrics (forced alignment per line), not note forming: the measured gap is assignment drift. Register it as its own experiment with its own minimum effect; en wav2vec2 needs the GOV-DR11 admission first, de a Whisper-based aligner under ADR-0033.
+2. ASR (`asr` lyrics source, Whisper + Silero VAD) stays unmeasured in the product chain; ST3-R WER evidence (st3r-l1) remains the only basis.
 
 ## Primary sources and applicability
 
