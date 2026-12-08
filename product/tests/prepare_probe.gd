@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Controller-only probe for test_prepare.py (ADR-0032): runs the real main scene on a folder with
+# one plain audio file (--usn-lib=DIR): offer -> confirm -> preparation progress -> prepared ->
+# sing -> result. Prints one "PREP {json}" line. With --usn-shots=DIR (a window is needed) it saves
+# screenshots; --usn-sing-shot-s=S takes the singing one S seconds into the song (default 3),
+# --usn-wait-s=S bounds preparation and song (default 240).
+# Run: godot --headless --path product/godot --script <this> -- <app flags>
+extends "pad_probe.gd"
+
+
+func _songs() -> Dictionary:
+	return JSON.parse_string(main.app.songs_json())
+
+
+func _state() -> String:
+	var r = _songs().readiness
+	return r.state if r != null else ""
+
+
+func _run() -> void:
+	var library := ""
+	var sing_at := 3.0
+	var wait_s := 240.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--usn-shots="):
+			shots = a.substr(12)
+		elif a.begins_with("--usn-lib="):
+			library = a.substr(10)
+		elif a.begins_with("--usn-sing-shot-s="):
+			sing_at = float(a.substr(18))
+		elif a.begins_with("--usn-wait-s="):
+			wait_s = float(a.substr(13))
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+	await _frames(3)
+	main.app.choose_folder(library)
+	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # menu: songs
+	await _button(JOY_BUTTON_A)
+	var deadline := Time.get_ticks_msec() + int(wait_s * 1000)
+	while _songs().status == "scanning" and Time.get_ticks_msec() < deadline:
+		await process_frame
+	out.before = _state()
+	out.offer = main.song_list.notice_label.visible and main.song_list.notice_label.text == TranslationServer.translate("SONGS_PREPARE_OFFER")
+	await _shot("1-offer")
+	await _button(JOY_BUTTON_A)
+	out.stages = []
+	var shot_taken := false
+	while _state() == "preparing" and Time.get_ticks_msec() < deadline:
+		var p = _songs().preparation
+		if p != null and p.stage != null and not out.stages.has(p.stage):
+			out.stages.append(p.stage)
+		if not shot_taken and p != null and p.stage == "separate" and p.progress > 0.2:
+			shot_taken = true
+			await _shot("2-preparing")
+		await process_frame
+	if not shot_taken:
+		await _shot("2-preparing")
+	await _frames(3)
+	out.after = _state()
+	out.flags = _songs().readiness.flags
+	await _shot("3-prepared")
+	await _button(JOY_BUTTON_A)
+	out.playing = await _wait_for("play")
+	var t0 := Time.get_ticks_msec()
+	while main.app.screen() == "play" and Time.get_ticks_msec() - t0 < int(sing_at * 1000):
+		await process_frame
+	await _shot("4-singing")
+	while main.app.screen() != "result" and Time.get_ticks_msec() < deadline + int(wait_s * 1000):
+		await process_frame
+	await _frames(3)
+	out.screen = main.app.screen()
+	out.score = JSON.parse_string(main.app.score_json()) if not main.app.score_json().is_empty() else null
+	if main.app.entering_name():
+		await _button(JOY_BUTTON_B)  # skip the name
+	await _shot("5-result")
+	print("PREP " + JSON.stringify(out))
+	quit()

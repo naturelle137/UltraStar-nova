@@ -825,12 +825,17 @@ impl UsnApp {
     fn load_chosen(&mut self, id: String) {
         let (Some(root), Some(c)) = (self.app.folder.as_deref(), self.app.chosen.as_ref()) else { return };
         let dir = std::path::Path::new(root).join(&c.path);
+        let prepared = c.txt.clone();
         let (tx, rx) = channel();
         std::thread::spawn(move || {
-            let loaded = usn_core::songlist::txt_in(&dir)
-                .ok_or_else(|| "song-unreadable".to_string())
-                .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None))
-                .map(|l| Loaded { id, ..l });
+            // a prepared song: its .txt from the store, the audio file from the library (ADR-0032)
+            let loaded = match prepared {
+                Some(txt) => Self::load_song(&txt.to_string_lossy(), Some(&dir.to_string_lossy())),
+                None => usn_core::songlist::txt_in(&dir)
+                    .ok_or_else(|| "song-unreadable".to_string())
+                    .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None)),
+            }
+            .map(|l| Loaded { id, ..l });
             let _ = tx.send(loaded);
         });
         self.loading = Some(rx);
@@ -886,6 +891,23 @@ impl UsnApp {
         // path-independent id without title or file name (event log carries no free text)
         let h = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3));
         Ok(Loaded { id: format!("song-{h:016x}"), song, pcm: Arc::new(pcm) })
+    }
+
+    /// Worker command of song preparation: `USN_PREP_CMD` (split at spaces), else the launcher
+    /// `bin/usn-prep` that build.sh installs into the Godot project (path from the scene). Models
+    /// come from `USN_MODEL_DIR`, else `<data dir>/models`.
+    fn prep_cmd(data: &std::path::Path, launcher: Option<&str>) -> Option<Vec<String>> {
+        let mut cmd: Vec<String> = match std::env::var("USN_PREP_CMD") {
+            Ok(c) => c.split_whitespace().map(String::from).collect(),
+            Err(_) => vec![launcher.filter(|l| std::path::Path::new(l).is_file())?.to_string()],
+        };
+        if cmd.is_empty() {
+            return None;
+        }
+        if std::env::var_os("USN_MODEL_DIR").is_none() {
+            cmd.extend(["--model-dir".to_string(), data.join("models").to_string_lossy().into_owned()]);
+        }
+        Some(cmd)
     }
 
     fn score_value(&self) -> Option<Value> {
@@ -960,7 +982,9 @@ impl UsnApp {
     /// `--usn-song=TXT`, `--usn-song-audio=FILE`, `--usn-present-trace=PATH`,
     /// `--usn-mic=WAV|device|device:NAME|off`, `--usn-mic-latency-ms=MS`, `--usn-pitch-log=PATH`,
     /// `--usn-capture-log=PATH`, `--usn-devices=FILE` (test hook: an injected device list instead of the audio system),
-    /// `--usn-skip-start` (begin at the menu), `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late).
+    /// `--usn-skip-start` (begin at the menu), `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late),
+    /// `--usn-data-dir=PATH` (prepared songs and models; default the config dir when given, else the per-user data dir),
+    /// `--usn-prep-launcher=PATH` (set by the scene: the installed song preparation worker).
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
         let args: Vec<String> = args.as_slice().iter().map(|s| s.to_string()).collect();
@@ -1023,6 +1047,12 @@ impl UsnApp {
         let prefs = Prefs::open(&dir);
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
         self.app.songs.set_index_dir(dir.join("library-index"));
+        // an isolated configuration (test runs) keeps its prepared songs beside it
+        let data = arg(&args, "--usn-data-dir")
+            .map(PathBuf::from)
+            .or_else(|| arg(&args, "--usn-config-dir").map(PathBuf::from))
+            .unwrap_or_else(platform::data_dir);
+        self.app.songs.set_preparation(data.join("prepared"), Self::prep_cmd(&data, arg(&args, "--usn-prep-launcher")));
         self.latency_flag = arg(&args, "--usn-mic-latency-ms").is_some();
         self.app.offset_ms = self.mic_latency_s * 1000.0;
         // an injected list replaces the audio system; `--usn-audio=null` alone touches no device
