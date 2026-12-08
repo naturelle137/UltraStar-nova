@@ -122,6 +122,8 @@ Run roots: `$USN_WORK_DIR/runs/wp-m2-34-ms2-baseline/` and
 UTC creation and command), `summary.json`, and per-ID product exports, events, stderr and
 `metrics.json`. The register run also holds `comparison.json` and `invariants.json`.
 No per-song text, audio, corpus paths or weights are committed.
+Source snapshots are retained by tags `evidence/wp-m2-34-ms2-baseline` and
+`evidence/wp-m2-34-ms2-register`, including across a rebase onto merged MS1.
 
 Recompute aggregates and the paired decision from stored per-song metrics with the final
 harness (no corpus file is opened by report mode):
