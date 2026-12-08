@@ -416,3 +416,54 @@ msgstr "Ordner wird neu gelesen …"
 
 msgid "SONG_NOT_PREPARED"
 msgstr "noch nicht aufbereitet"
+
+msgid "SONG_PREPARING"
+msgstr "wird aufbereitet"
+
+msgid "SONGS_PREPARE_OFFER"
+msgstr "Bestätigen: automatisch aufbereiten – Gesang trennen, Noten und Text erkennen"
+
+msgid "SONGS_PREPARING"
+msgstr "%s wird aufbereitet: %s · Zurück bricht ab"
+
+msgid "PREP_PROGRESS"
+msgstr "%s %d %%"
+
+msgid "PREP_STAGE_DECODE"
+msgstr "Audio lesen"
+
+msgid "PREP_STAGE_SEPARATE"
+msgstr "Gesang trennen"
+
+msgid "PREP_STAGE_PITCH"
+msgstr "Noten erkennen"
+
+msgid "PREP_STAGE_LYRICS"
+msgstr "Text suchen"
+
+msgid "PREP_STAGE_ASSEMBLE"
+msgstr "Song schreiben"
+
+msgid "SONG_ROW_NOTE"
+msgstr "%s (%s)"
+
+msgid "SONG_AUTO"
+msgstr "automatisch aufbereitet"
+
+msgid "SONG_AUTO_LYRICS_FREE"
+msgstr "automatisch aufbereitet, ohne Text"
+
+msgid "PREP_UNAVAILABLE"
+msgstr "Aufbereitung ist nicht installiert"
+
+msgid "STAGE_CRASH"
+msgstr "Aufbereitung fehlgeschlagen – Bestätigen versucht es erneut"
+
+msgid "INPUT_INVALID"
+msgstr "Audiodatei kann nicht gelesen werden"
+
+msgid "MISSING_LYRICS"
+msgstr "kein Text gefunden"
+
+msgid "SONG_ROW_PREPARING"
+msgstr "%s (wird aufbereitet: %s)"

@@ -1,0 +1,157 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""Song preparation in the product (ADR-0032, DR-IF03): a plain audio file without a `.txt` is
+prepared by the usn-prep worker that build.sh installs, then sung and scored; the result survives a
+restart; cancel leaves nothing behind. Synthetic audio only; no model is installed, so the worker
+takes its fallback separation (no quality claim).
+"""
+
+import json
+import subprocess
+import time
+import wave
+
+import numpy as np
+import pytest
+
+from usn import eventlog
+
+from test_headless import PROJECT, godot, send, start
+from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
+
+PROBE = PROJECT.parent / "tests" / "prepare_probe.gd"
+RATE = 44100
+# (start s, end s, MIDI pitch): two phrases of a plain tune.
+TUNE = [(1.0, 1.6, 60), (1.7, 2.3, 62), (2.4, 3.2, 64), (4.0, 4.6, 65), (4.7, 5.3, 67), (5.4, 6.4, 64)]
+
+
+@pytest.fixture(autouse=True)
+def hermetic(monkeypatch):
+    # the worker installed by build.sh, with the fallback separation (no model directory)
+    monkeypatch.delenv("USN_PREP_CMD", raising=False)
+    monkeypatch.delenv("USN_MODEL_DIR", raising=False)
+    assert (PROJECT / "bin" / "usn-prep").is_file(), "build.sh installs the worker launcher"
+
+
+def tune_wav(path):
+    t = np.arange(int(7.5 * RATE)) / RATE
+    x = np.zeros_like(t)
+    for a, b, p in TUNE:
+        f = 440.0 * 2 ** ((p - 69) / 12)
+        m = (t >= a) & (t < b)
+        x[m] = 0.3 * np.sin(2 * np.pi * f * t[m]) + 0.08 * np.sin(4 * np.pi * f * t[m])
+    pcm = np.repeat(np.rint(x * 32767).astype("<i2"), 2)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(pcm.tobytes())
+
+
+def library(tmp_path):
+    root = tmp_path / "songs"
+    root.mkdir()
+    tune_wav(root / "Testers - Plain Tune.wav")
+    return root
+
+
+def readiness(p):
+    return send(p, cmd="state")["state"]["songs"]["readiness"]
+
+
+def wait_verdict(p, timeout=240):
+    deadline = time.time() + timeout
+    seen = set()
+    while (r := readiness(p))["state"] == "preparing":
+        if r["preparation"]:
+            seen.add(r["preparation"]["stage"])
+        assert time.time() < deadline, f"preparation did not finish: {r}"
+        time.sleep(0.2)
+    return r, seen
+
+
+def jobs(cfg):
+    store = cfg / "prepared"
+    return sorted(d.name for d in store.iterdir() if d.name.startswith(".job-")) if store.is_dir() else []
+
+
+def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
+    root = library(tmp_path)
+    p, log = start(tmp_path, f"--usn-mic={root / 'Testers - Plain Tune.wav'}")
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    s = wait_ready(p)
+    assert s["rows"][0]["audio_only"] and s["rows"][0]["reason"] == "SONG_NOT_PREPARED"
+    assert s["readiness"]["state"] == "not-prepared"
+    assert send(p, cmd="select")["ok"]
+    st = send(p, cmd="state")["state"]
+    assert st["screen"] == "songs" and st["songs"]["preparation"]["path"] == "Testers - Plain Tune.wav"
+    assert send(p, cmd="select") == {"ok": False, "error": "song-preparing"}
+    r, stages = wait_verdict(p)
+    assert r["state"] == "playable-reduced" and r["flags"] == ["lyrics-free"], r
+    assert stages <= {"decode", "separate", "pitch", "lyrics", "assemble"} and stages, stages
+    s = send(p, cmd="state")["state"]["songs"]
+    assert s["rows"][0]["valid"] and s["rows"][0]["prepared"] and s["preparation"] is None
+    # sing it: the tune itself is the microphone
+    assert send(p, cmd="select")["ok"]
+    wait_screen(p, "play")
+    st = wait_screen(p, "result")
+    assert st["score"]["points"] > 0 and st["score"]["notes"] > 0, st["score"]
+    assert send(p, cmd="abort")["ok"]
+    quit_clean(p)
+    states = [e["state"] for e in eventlog.read(log.read_text())[0] if e["kind"] == "readiness"]
+    assert "songs.prepared" in states and "screen.result" in states
+    assert jobs(tmp_path / "cfg") == []
+    # the song folder is untouched; a restart finds the prepared song
+    assert sorted(f.name for f in root.iterdir()) == ["Testers - Plain Tune.wav"]
+    p, _log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    s = wait_ready(p)
+    assert s["readiness"]["state"] == "playable-reduced" and s["rows"][0]["valid"]
+    quit_clean(p)
+
+
+def test_cancel_ends_the_preparation_and_leaves_nothing(tmp_path):
+    root = library(tmp_path)
+    p, _log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    wait_ready(p)
+    assert send(p, cmd="select")["ok"]
+    assert readiness(p)["state"] == "preparing"
+    assert send(p, cmd="cancel")["ok"]
+    r = readiness(p)
+    assert r["state"] == "not-prepared" and r["preparation"] is None
+    assert send(p, cmd="cancel") == {"ok": False, "error": "nothing-to-cancel"}
+    # back cancels first, the second back leaves the list
+    assert send(p, cmd="select")["ok"]
+    assert send(p, cmd="abort")["ok"]
+    assert send(p, cmd="state")["state"]["screen"] == "songs"
+    assert readiness(p)["state"] == "not-prepared"
+    deadline = time.time() + 15
+    while jobs(tmp_path / "cfg"):
+        assert time.time() < deadline, "job directory left behind"
+        time.sleep(0.1)
+    store = tmp_path / "cfg" / "prepared"
+    assert not store.is_dir() or not any(store.iterdir())
+    quit_clean(p)
+
+
+def test_controller_only(tmp_path):
+    root = library(tmp_path)
+    r = subprocess.run(
+        [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROBE), "--",
+         "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",
+         f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={root}",
+         f"--usn-mic={root / 'Testers - Plain Tune.wav'}"],
+        capture_output=True, text=True, timeout=400, check=False,
+    )  # fmt: skip
+    line = next((x for x in r.stdout.splitlines() if x.startswith("PREP ")), None)
+    assert line, r.stdout + r.stderr
+    assert "SCRIPT ERROR" not in r.stderr, r.stderr
+    out = json.loads(line[5:])
+    assert (out["before"], out["offer"], out["after"], out["flags"]) == (
+        "not-prepared", True, "playable-reduced", ["lyrics-free"]), out
+    assert out["playing"] and out["screen"] == "result" and out["score"]["points"] > 0, out
+    assert set(out["stages"]) <= {"decode", "separate", "pitch", "lyrics", "assemble"}, out

@@ -76,7 +76,8 @@ def test_state_reports_the_oracle_readiness_of_the_focused_song(tmp_path):
         song = row["path"]
         ok = song not in broken
         seen.add(song)
-        assert s["readiness"] == oracle(ok), (song, s["readiness"])
+        got = {k: s["readiness"][k] for k in ("state", "reason", "offers")}
+        assert got == oracle(ok), (song, s["readiness"])
         assert (row["valid"], row["reason"], s["refused"]) == (ok, broken.get(song), None), row
         reply = send(p, cmd="select")
         st = send(p, cmd="state")["state"]

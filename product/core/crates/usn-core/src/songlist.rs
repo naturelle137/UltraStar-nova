@@ -6,9 +6,12 @@
 //! disk; the host polls once per frame. While the host watches the folder, the same incremental
 //! rescan repeats silently, so a song added while the game runs is listed by itself
 //! (KPI-04.LIST). Search works on the scanned entries
-//! in memory. Holds no user-facing text: reasons are catalogue ids (DR-IF15).
+//! in memory. Choosing a plain audio file starts its preparation (ADR-0032, [`crate::prepare`]);
+//! one song is prepared at a time and leaving the list cancels it. Holds no user-facing text:
+//! reasons are catalogue ids (DR-IF15).
 
 use crate::control::{Dir, Search};
+use crate::prepare::{self, Job, Prepared};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -26,6 +29,8 @@ pub const ROOT_MISSING: &str = "LIB-ROOT-MISSING";
 pub const INDEX_UNSAVED: &str = "LIB-INDEX-WRITE-FAILED";
 /// Catalogue id of the reason an audio file without a `.txt` cannot be sung yet.
 pub const NOT_PREPARED: &str = "SONG_NOT_PREPARED";
+/// Catalogue id of the reason a plain audio file cannot be sung while it is being prepared.
+pub const PREPARING: &str = "SONG_PREPARING";
 /// Longest search query in characters.
 pub const QUERY_MAX: usize = 40;
 /// Pause between the end of a scan and the next automatic one. Together with the scan itself it
@@ -71,8 +76,10 @@ impl Status {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chosen {
     pub id: String,
-    /// Folder path relative to the library root.
+    /// Folder path relative to the library root (the audio file of a prepared song).
     pub path: String,
+    /// The prepared `.txt` of a plain audio file (outside the song folder).
+    pub txt: Option<PathBuf>,
 }
 
 /// The `.txt` of a song folder: the first by name, as the library scan picks it.
@@ -92,21 +99,16 @@ pub fn song_id(path: &str) -> String {
     format!("song-{h:016x}")
 }
 
-/// Readiness verdict of a scanned song (DR-IF03). No preparation pipeline exists yet, so discovery
-/// settles it: `classic-valid` or `classic-invalid` (RDY-15), plain audio `not-prepared` (RDY-16).
-fn readiness(e: &Entry) -> View {
+/// Readiness verdict of a song folder (DR-IF03): `classic-valid` or `classic-invalid` (RDY-15).
+fn classic(valid: bool) -> View {
     // classic verdicts do not depend on a pipeline version (RDY-23)
     let mut m = Readiness::new("");
-    if e.audio_only {
-        m.discover_audio();
-    } else {
-        m.discover_classic(e.valid);
-    }
+    m.discover_classic(valid);
     m.view().expect("discovery from nothing is an allowed transition").clone()
 }
 
 fn is_ready(v: &View) -> bool {
-    v.state == State::ClassicValid
+    v.state == State::ClassicValid || v.state.is_playable()
 }
 
 /// A scanned song with what the worker thread looked up on disk.
@@ -124,10 +126,12 @@ struct Look {
     cover: Option<String>,
     /// Size and change time of the cover: a file still being copied must be loaded again.
     cover_state: Option<(u64, Option<SystemTime>)>,
+    /// Stored preparation of a plain audio file.
+    prepared: Option<Prepared>,
 }
 
 /// Songs and audio files of a library with what the view needs from disk.
-fn found(root: &Path, library: &Library) -> Vec<Found> {
+fn found(root: &Path, library: &Library, store: Option<&Path>) -> Vec<Found> {
     library
         .songs
         .iter()
@@ -135,7 +139,8 @@ fn found(root: &Path, library: &Library) -> Vec<Found> {
         .map(|entry| {
             let cover = usn_library::cover_file(root, entry).and_then(|p| p.into_os_string().into_string().ok());
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
-            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state }, entry: entry.clone() }
+            let prepared = store.filter(|_| entry.audio_only).and_then(|s| prepare::lookup(s, &root.join(&entry.path)));
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared }, entry: entry.clone() }
         })
         .collect()
 }
@@ -155,11 +160,11 @@ struct Rescan {
 }
 
 /// Worker: show the index of `root` (if asked), rescan against it and save the result.
-fn work(root: &Path, index_dir: Option<&Path>, delay: Duration, show_cached: bool, tx: &Sender<Message>) {
+fn work(root: &Path, index_dir: Option<&Path>, store: Option<&Path>, delay: Duration, show_cached: bool, tx: &Sender<Message>) {
     let key = root.canonicalize().ok();
     let stored = index_dir.zip(key.as_deref()).and_then(|(d, k)| index::load(d, k));
     if let Some(library) = stored.as_ref().filter(|_| show_cached) {
-        let _ = tx.send(Message::Cached(found(root, library)));
+        let _ = tx.send(Message::Cached(found(root, library, store)));
     }
     std::thread::sleep(delay);
     let started = Instant::now();
@@ -168,7 +173,7 @@ fn work(root: &Path, index_dir: Option<&Path>, delay: Duration, show_cached: boo
             Some((d, k)) if stored.as_ref() != Some(&library) => index::save(d, k, &library).is_ok(),
             _ => true,
         };
-        let found = found(root, &library);
+        let found = found(root, &library, store);
         Rescan { found, parsed, saved, took: started.elapsed() }
     });
     let _ = tx.send(Message::Scanned(scanned));
@@ -212,6 +217,14 @@ pub struct SongList {
     refused: Option<String>,
     /// Number of scans started and lists taken: the view drops what it cached for an earlier one.
     scan: u64,
+    /// Where prepared songs are stored; none: plain audio files cannot be prepared.
+    store: Option<PathBuf>,
+    /// Command line of the `usn-prep` worker; none: preparing fails with `PREP_UNAVAILABLE`.
+    prep_cmd: Option<Vec<String>>,
+    /// The running (or just finished) preparation.
+    job: Option<Job>,
+    /// Plain audio files whose preparation failed in this list, by path.
+    failed: HashMap<String, Readiness>,
 }
 
 impl Default for SongList {
@@ -235,6 +248,10 @@ impl Default for SongList {
             keyboard: None,
             refused: None,
             scan: 0,
+            store: None,
+            prep_cmd: None,
+            job: None,
+            failed: HashMap::new(),
         }
     }
 }
@@ -257,6 +274,12 @@ impl SongList {
     /// Keep the library index in `dir`.
     pub fn set_index_dir(&mut self, dir: PathBuf) {
         self.index_dir = Some(dir);
+    }
+
+    /// Store prepared songs in `store`, made by the worker command `cmd` (ADR-0032).
+    pub fn set_preparation(&mut self, store: PathBuf, cmd: Option<Vec<String>>) {
+        self.store = Some(store);
+        self.prep_cmd = cmd;
     }
 
     /// List `root`: the persisted index first, then the result of an incremental rescan on a
@@ -317,16 +340,79 @@ impl SongList {
 
     fn start_worker(&mut self, delay: Duration, show_cached: bool) {
         let Some(root) = self.root.clone() else { return };
-        let index_dir = self.index_dir.clone();
+        let (index_dir, store) = (self.index_dir.clone(), self.store.clone());
         let (tx, rx) = channel();
-        std::thread::spawn(move || work(Path::new(&root), index_dir.as_deref(), delay, show_cached, &tx));
+        std::thread::spawn(move || work(Path::new(&root), index_dir.as_deref(), store.as_deref(), delay, show_cached, &tx));
         self.rx = Some(rx);
     }
 
-    /// Abandon a running scan and forget the list.
+    /// Abandon a running scan and preparation and forget the list.
     pub fn cancel(&mut self) {
         let (field, scan, watch_every) = (self.field, self.scan, self.watch_every);
-        *self = Self { field, scan, watch_every, index_dir: self.index_dir.take(), ..Self::default() };
+        let (index_dir, store, prep_cmd) = (self.index_dir.take(), self.store.take(), self.prep_cmd.take());
+        *self = Self { field, scan, watch_every, index_dir, store, prep_cmd, ..Self::default() };
+    }
+
+    /// Readiness of a listed song: the running preparation, a failed one, the stored result or
+    /// discovery.
+    fn view(&self, e: &Entry) -> View {
+        if !e.audio_only {
+            return classic(e.valid);
+        }
+        if let Some(j) = self.job.as_ref().filter(|j| j.path == e.path) {
+            return j.view().clone();
+        }
+        if let Some(m) = self.failed.get(&e.path) {
+            return m.view().expect("failed after a request").clone();
+        }
+        prepare::view(self.prepared(&e.path))
+    }
+
+    fn prepared(&self, path: &str) -> Option<&Prepared> {
+        self.looks.get(*self.rows.get(path)?)?.prepared.as_ref()
+    }
+
+    /// Start preparing the focused plain audio file. `Ok(false)`: the focused song needs none;
+    /// `Err` carries the command error code.
+    pub fn prepare(&mut self) -> Result<bool, &'static str> {
+        let Some(e) = self.selected_entry() else { return Ok(false) };
+        if !e.audio_only || is_ready(&self.view(e)) {
+            return Ok(false);
+        }
+        let path = e.path.clone();
+        if let Some(j) = &self.job {
+            return Err(if j.path == path { "song-preparing" } else { "preparation-busy" });
+        }
+        let (Some(root), Some(store)) = (self.root.clone(), self.store.clone()) else { return Err("no-store") };
+        let machine = self.failed.remove(&path).unwrap_or_else(|| prepare::machine(None));
+        let audio = Path::new(&root).join(&path);
+        self.job = Job::start(&path, audio, store, self.prep_cmd.clone(), machine);
+        self.refused = None;
+        Ok(true)
+    }
+
+    /// End the running preparation; false when none runs.
+    pub fn cancel_preparation(&mut self) -> bool {
+        self.job.take().map(Job::cancel).is_some()
+    }
+
+    /// Per-frame poll of the running preparation; the readiness state id when it ended.
+    pub fn poll_preparation(&mut self) -> Option<&'static str> {
+        let job = self.job.as_mut()?;
+        job.poll();
+        if !job.finished() {
+            return None;
+        }
+        let job = self.job.take()?;
+        self.scan += 1;
+        if let Some(p) = job.prepared.clone() {
+            if let Some(i) = self.rows.get(&job.path) {
+                self.looks[*i].prepared = Some(p);
+            }
+            return Some("songs.prepared");
+        }
+        self.failed.insert(job.path.clone(), job.machine().clone());
+        Some("songs.prepare-failed")
     }
 
     /// Take what the worker has finished, if anything; returns the readiness state id when the
@@ -432,7 +518,7 @@ impl SongList {
         (self.entries, self.looks) = scanned.into_iter().map(|f| (f.entry, f.look)).unzip();
         self.rows = self.entries.iter().enumerate().map(|(i, e)| (e.path.clone(), i)).collect();
         // a shown reason goes with its song: removed, or ready now
-        if self.refused.as_deref().is_some_and(|p| self.entry(p).is_none_or(|e| is_ready(&readiness(e)))) {
+        if self.refused.as_deref().is_some_and(|p| self.entry(p).is_none_or(|e| is_ready(&self.view(e)))) {
             self.refused = None;
         }
         if !self.query.trim().is_empty() {
@@ -603,22 +689,33 @@ impl SongList {
     pub fn choose(&mut self) -> Result<Chosen, &'static str> {
         let e = self.selected_entry().ok_or("nothing-to-select")?;
         let path = e.path.clone();
-        if !is_ready(&readiness(e)) {
+        if !is_ready(&self.view(e)) {
             self.refused = Some(path);
             return Err("song-invalid");
         }
-        Ok(Chosen { id: song_id(&path), path })
+        let txt = e.audio_only.then(|| self.prepared(&path).map(|p| p.txt.clone())).flatten();
+        Ok(Chosen { id: song_id(&path), path, txt })
     }
 
     /// First fatal reason of a song that is not ready: the catalogue id shown to the player.
-    fn reason(e: &Entry) -> Option<&str> {
-        if is_ready(&readiness(e)) {
+    fn reason<'a>(&self, e: &'a Entry, v: &'a View) -> Option<&'a str> {
+        if is_ready(v) {
             None
         } else if e.audio_only {
-            Some(NOT_PREPARED)
+            Some(match v.state {
+                State::Preparing => PREPARING,
+                State::Failed | State::FallbackOffered => v.reason.as_deref().unwrap_or(prepare::CRASH),
+                _ => NOT_PREPARED,
+            })
         } else {
             e.reasons.iter().map(String::as_str).find(|r| usn_library::is_fatal(r))
         }
+    }
+
+    /// Stage and overall progress of a song being prepared.
+    fn progress(&self, e: &Entry) -> Option<Value> {
+        let (stage, progress) = self.job.as_ref().filter(|j| j.path == e.path)?.progress()?;
+        Some(json!({"stage": stage, "progress": progress}))
     }
 
     /// Id of the order in which the list is shown.
@@ -643,19 +740,28 @@ impl SongList {
             first = focus.map_or(0, |f| f / PAGE * PAGE);
             for (i, p) in view.iter().enumerate().skip(first).take(PAGE) {
                 let Some(e) = self.entry(p) else { continue };
+                let v = self.view(e);
                 rows.push(json!({
                     "path": e.path, "artist": e.artist, "title": e.title, "cover": self.cover(&e.path),
-                    "valid": is_ready(&readiness(e)), "reason": Self::reason(e), "focus": Some(i) == focus,
+                    "valid": is_ready(&v), "reason": self.reason(e, &v), "focus": Some(i) == focus,
                     "reasons": e.reasons, "audio_only": e.audio_only,
+                    "prepared": e.audio_only && is_ready(&v), "flags": v.flags, "preparation": self.progress(e),
                 }));
             }
         }
         let focused = self.selected_entry().map(|e| {
-            let v = readiness(e);
-            json!({"state": v.state.as_str(), "reason": v.reason, "offers": v.offers})
+            let v = self.view(e);
+            json!({"state": v.state.as_str(), "reason": v.reason, "offers": v.offers, "flags": v.flags,
+                   "preparation": self.progress(e)})
         });
         let refused = self.refused.as_deref().and_then(|p| self.entry(p)).map(|e| {
-            json!({"path": e.path, "artist": e.artist, "title": e.title, "reason": Self::reason(e), "audio_only": e.audio_only})
+            let v = self.view(e);
+            json!({"path": e.path, "artist": e.artist, "title": e.title, "reason": self.reason(e, &v), "audio_only": e.audio_only})
+        });
+        let preparation = self.job.as_ref().map(|j| {
+            let e = self.entry(&j.path);
+            json!({"path": j.path, "artist": e.map(|e| &e.artist), "title": e.map(|e| &e.title),
+                   "state": j.view().state.as_str(), "stage": j.progress().map(|p| p.0), "progress": j.progress().map(|p| p.1)})
         });
         json!({
             "status": self.status.id(),
@@ -668,7 +774,7 @@ impl SongList {
             "query": self.query,
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
-            "readiness": focused, "refused": refused,
+            "readiness": focused, "refused": refused, "preparation": preparation,
             "chosen": chosen.and_then(|c| self.entry(&c.path).map(|e| json!({"id": c.id, "artist": e.artist, "title": e.title}))),
         })
     }
@@ -728,7 +834,10 @@ mod tests {
         assert_eq!(l.to_json(None)["refused"], Value::Null);
         assert_eq!(l.choose(), Err("song-invalid"));
         let j = l.to_json(None);
-        assert_eq!(j["readiness"], json!({"state": "classic-invalid", "reason": "INVALID_CLASSIC", "offers": ["CLASSIC"]}));
+        assert_eq!(
+            j["readiness"],
+            json!({"state": "classic-invalid", "reason": "INVALID_CLASSIC", "offers": ["CLASSIC"], "flags": [], "preparation": null})
+        );
         assert_eq!((j["refused"]["path"].as_str(), j["refused"]["reason"].as_str()), (Some("s3"), Some("LIB-AUDIO-MISSING")));
         assert!(l.back() && l.to_json(None)["refused"].is_null() && !l.back());
         assert_eq!(j["rows"][1]["reason"], "LIB-AUDIO-MISSING");
@@ -949,9 +1058,77 @@ mod tests {
         assert_eq!(wait(&mut l), "songs.ready");
         assert_eq!(l.choose(), Err("song-invalid"));
         let j = l.to_json(None);
-        assert_eq!(j["readiness"], json!({"state": "not-prepared", "reason": null, "offers": []}));
+        assert_eq!(j["readiness"], json!({"state": "not-prepared", "reason": null, "offers": [], "flags": [], "preparation": null}));
         assert_eq!(j["rows"][0]["reason"], NOT_PREPARED);
         assert_eq!((j["rows"][0]["valid"].as_bool(), j["refused"]["audio_only"].as_bool()), (Some(false), Some(true)));
+        // without a store nothing can be prepared
+        assert_eq!(l.prepare(), Err("no-store"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn wait_prepared(l: &mut SongList) -> &'static str {
+        let t = Instant::now();
+        loop {
+            if let Some(s) = l.poll_preparation() {
+                return s;
+            }
+            assert!(t.elapsed() < Duration::from_secs(20), "preparation did not finish");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn choosing_plain_audio_prepares_it_and_the_result_survives_a_new_list() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-p", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let (root, store) = (dir.join("songs"), dir.join("store"));
+        fs::create_dir_all(&root).unwrap();
+        let samples: Vec<i16> = (0..22_050).map(|i| ((f64::from(i) * 0.06).sin() * 8000.0) as i16).collect();
+        fs::write(root.join("tune.wav"), crate::wav::encode(44_100, 1, &samples)).unwrap();
+        let script = dir.join("worker.sh");
+        fs::write(
+            &script,
+            r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
+echo '{"event":"progress","stage":"pitch","progress":0.5}'
+mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
+echo '{"pipeline":"usn-prep/1-thin","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"event":"done","flags":[],"reason":null}'"#,
+        )
+        .unwrap();
+        let cmd = Some(vec!["sh".to_string(), script.to_string_lossy().into_owned()]);
+        let mut l = SongList::default();
+        l.set_preparation(store.clone(), cmd.clone());
+        l.start(root.to_str(), Duration::ZERO);
+        wait(&mut l);
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(l.prepare(), Err("song-preparing"));
+        assert_eq!(l.to_json(None)["rows"][0]["reason"], PREPARING);
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let j = l.to_json(None);
+        assert_eq!(j["readiness"]["state"], "playable");
+        assert_eq!((j["rows"][0]["valid"].as_bool(), j["rows"][0]["prepared"].as_bool()), (Some(true), Some(true)));
+        assert_eq!(l.prepare(), Ok(false));
+        let c = l.choose().unwrap();
+        assert_eq!((c.path.as_str(), c.txt.as_deref()), ("tune.wav", prepare::lookup(&store, &root.join("tune.wav")).map(|p| p.txt).as_deref()));
+        // a new list (or a restart) finds the stored result
+        let mut again = SongList::default();
+        again.set_preparation(store.clone(), cmd);
+        again.start(root.to_str(), Duration::ZERO);
+        wait(&mut again);
+        assert_eq!(again.to_json(None)["readiness"]["state"], "playable");
+        assert!(again.choose().unwrap().txt.is_some());
+        // a failed preparation shows its reason; leaving the list cancels a running one
+        let mut f = SongList::default();
+        f.set_preparation(dir.join("store2"), None);
+        f.start(root.to_str(), Duration::ZERO);
+        wait(&mut f);
+        assert_eq!(f.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut f), "songs.prepare-failed");
+        let j = f.to_json(None);
+        assert_eq!((j["readiness"]["state"].as_str(), j["rows"][0]["reason"].as_str()), (Some("failed"), Some(prepare::UNAVAILABLE)));
+        assert_eq!(f.prepare(), Ok(true)); // retry
+        assert!(f.cancel_preparation());
+        assert_eq!(f.to_json(None)["readiness"]["state"], "not-prepared");
         fs::remove_dir_all(&dir).unwrap();
     }
 

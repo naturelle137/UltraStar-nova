@@ -19,6 +19,17 @@ const KEY_POSITION := "SONGS_POSITION"
 const KEY_CHOSEN := "SONGS_CHOSEN"
 const KEY_REFUSED := "SONGS_REFUSED"
 const KEY_RESCANNING := "SONGS_RESCANNING"
+# Song preparation (ADR-0032): stage names, the progress of the row and panel, the offer.
+const STAGE_KEYS := {"decode": "PREP_STAGE_DECODE", "separate": "PREP_STAGE_SEPARATE", "pitch": "PREP_STAGE_PITCH",
+	"lyrics": "PREP_STAGE_LYRICS", "assemble": "PREP_STAGE_ASSEMBLE"}
+const KEY_PROGRESS := "PREP_PROGRESS"
+const KEY_PREPARING := "SONGS_PREPARING"
+const KEY_PREPARE_OFFER := "SONGS_PREPARE_OFFER"
+const KEY_ROW_NOTE := "SONG_ROW_NOTE"
+const KEY_ROW_PREPARING := "SONG_ROW_PREPARING"
+const KEY_AUTO := "SONG_AUTO"
+const KEY_AUTO_LYRICS_FREE := "SONG_AUTO_LYRICS_FREE"
+const OFFER_STATES := ["not-prepared", "failed", "fallback-offered"]
 const LIST_WIDTH := 1040.0  # long artist, title and reason stay readable beside the large cover
 
 var glow := Komet.Glow.FULL
@@ -89,9 +100,14 @@ func show_state(d: Dictionary, error := "") -> void:
 		else:
 			text = tr(KEY_ROW) % [r["artist"], r["title"]]
 		var suffix := ""
-		if not r["valid"]:
+		if r.get("preparation") != null:
+			suffix = (tr(KEY_ROW_PREPARING) % [text, _progress(r["preparation"])]).substr(text.length())
+		elif not r["valid"]:
 			var combined: String = tr(KEY_ROW_INVALID) % [text, tr(r["reason"])]
 			suffix = combined.substr(text.length())
+		elif r.get("prepared", false):
+			var auto: String = tr(KEY_AUTO_LYRICS_FREE if r.get("flags", []).has("lyrics-free") else KEY_AUTO)
+			suffix = (tr(KEY_ROW_NOTE) % [text, auto]).substr(text.length())
 		texts.append(text)
 		suffixes.append(suffix)
 		blocked.append(0 if r["valid"] else 1)
@@ -110,13 +126,27 @@ func show_state(d: Dictionary, error := "") -> void:
 	var c = d["chosen"]
 	chosen_label.text = tr(KEY_CHOSEN) % (tr(KEY_ROW) % [c["artist"], c["title"]]) if c != null else ""
 	chosen_label.visible = keyboard == null and c != null and refused == null
-	notice_label.visible = refused != null or error != ""
 	notice_label.text = error  # a refused choice is the newer message
+	var prep = d.get("preparation")
+	var focused_state = d["readiness"]["state"] if d.get("readiness") != null else ""
+	if prep != null:
+		notice_label.text = tr(KEY_PREPARING) % [tr(KEY_PATH) % prep["path"], _progress(prep)]
+	elif error == "" and refused == null and OFFER_STATES.has(focused_state) and keyboard == null:
+		notice_label.text = tr(KEY_PREPARE_OFFER)
 	if refused != null:
 		var name: String = tr(KEY_PATH) % refused["path"]
 		if not refused["audio_only"] and (refused["artist"] != "" or refused["title"] != ""):
 			name = tr(KEY_ROW) % [refused["artist"], refused["title"]]
 		notice_label.text = tr(KEY_REFUSED) % [name, tr(refused["reason"])]
+	notice_label.visible = notice_label.text != ""
+
+
+# "separate 42 %": the stage of a preparation and its overall progress.
+func _progress(p: Dictionary) -> String:
+	var stage = p.get("stage")
+	var name: String = tr(STAGE_KEYS[stage]) if stage != null and STAGE_KEYS.has(stage) else ""
+	var fraction = p.get("progress")
+	return tr(KEY_PROGRESS) % [name, int(round(100.0 * (fraction if fraction != null else 0.0)))]
 
 
 # Textures of the rows on screen and the large cover of the focused one; the focused cover loads

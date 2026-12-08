@@ -76,6 +76,8 @@ func _ready() -> void:
 	app = UsnApp.new()
 	add_child(app)
 	var args := OS.get_cmdline_user_args()
+	# the song preparation launcher that build.sh installs beside the extension (ADR-0032)
+	args.append("--usn-prep-launcher=" + ProjectSettings.globalize_path("res://bin/usn-prep"))
 	app.configure(args)
 	TranslationServer.set_locale(app.locale())
 	RenderingServer.set_default_clear_color(Komet.BACKGROUND)
