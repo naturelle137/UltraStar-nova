@@ -295,9 +295,6 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
         Ok(duration_s) => drop(tx.send(Msg::Decoded { duration_s })),
         Err(code) => return Msg::Failed(if code == CRASH { CRASH } else { UNDECODABLE }.into()),
     }
-    if cancelled.load(Ordering::SeqCst) {
-        return Msg::Failed(CRASH.into());
-    }
     let out = job.0.join("out");
     let log = std::fs::File::create(job.0.join("worker.log")).ok();
     let mut command = Command::new(&cmd[0]);
@@ -312,20 +309,20 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(log.map_or_else(Stdio::null, Stdio::from));
-    let mut spawned = match crate::platform::spawn_background(&mut command) {
-        Ok(c) => c,
-        Err(_) => return Msg::Failed(UNAVAILABLE.into()),
-    };
-    let stdout = spawned.stdout.take();
-    if let Ok(mut slot) = child.lock() {
-        *slot = Some(spawned);
-    }
-    // a cancel between spawn and the store above found no child to end
-    if cancelled.load(Ordering::SeqCst) {
-        if let Some(c) = child.lock().ok().as_deref_mut().and_then(Option::as_mut) {
-            let _ = c.kill();
+    // spawned under the lock `stop` takes: once `stop` returns, no worker is left to run
+    let stdout = {
+        let mut slot = child.lock().unwrap_or_else(|e| e.into_inner());
+        if cancelled.load(Ordering::SeqCst) {
+            return Msg::Failed(CRASH.into());
         }
-    }
+        let mut spawned = match crate::platform::spawn_background(&mut command) {
+            Ok(c) => c,
+            Err(_) => return Msg::Failed(UNAVAILABLE.into()),
+        };
+        let stdout = spawned.stdout.take();
+        *slot = Some(spawned);
+        stdout
+    };
     let mut verdict: Option<Value> = None;
     for line in stdout.map(|s| BufReader::new(s).lines()).into_iter().flatten().map_while(Result::ok) {
         let Ok(ev) = serde_json::from_str::<Value>(&line) else { continue };
