@@ -73,11 +73,16 @@ def main():
     with ThreadPoolExecutor(a.workers) as pool:
         rows = list(pool.map(one, chosen))
     summary = {
-        "run": a.run, "commit": work._git_stamp(), "command": sys.argv,
-        "profile": "RC-DEV CPU-only", "manifest_sha256": digest,
-        "ids": [r["id"] for r in rows], "n": len(rows),
-        "macro": {k: metrics.macro([r[k] for r in rows])
-                  for k in ("match", "exact", "octave_error")},
+        "run": a.run,
+        "commit": work._git_stamp(),
+        "command": sys.argv,
+        "profile": "RC-DEV CPU-only",
+        "manifest_sha256": digest,
+        "ids": [r["id"] for r in rows],
+        "n": len(rows),
+        "macro": {
+            k: metrics.macro([r[k] for r in rows]) for k in ("match", "exact", "octave_error")
+        },
     }
     (rdir / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print(json.dumps(summary, indent=1))
