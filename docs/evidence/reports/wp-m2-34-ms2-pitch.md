@@ -36,3 +36,22 @@ MS2 order; GOV-DR16/17. No maturity credit, milestone exit or release claim.
 ## Results
 
 Pending baseline and the first iteration.
+
+## Primary sources and applicability
+
+- [librosa 0.11 pYIN API](https://librosa.org/doc/0.11.0/generated/librosa.pyin.html):
+  pYIN estimates f0 candidates and probabilities, then uses Viterbi decoding for pitch and
+  voicing. This is the pinned product estimator. Existing sequence decoding does not prove
+  that an additional phrase-register rule improves exported notes; that needs the paired run.
+- [Spleeter upstream usage](https://github.com/deezer/spleeter/wiki/2.-Getting-started):
+  the two-stem configuration separates vocals and accompaniment. The measured implementation
+  is the product's pinned ONNX export and numpy frontend, not a reused research stem.
+- [Praat pitch-analysis FAQ](https://www.fon.hum.uva.nl/praat/manual/FAQ__Pitch_analysis.html):
+  documents failures involving pitch floor, fast movement, noise and voicing decisions;
+  lowering thresholds can introduce false voicing. It supports explicit voicing/error checks,
+  not a claim that Praat is better on these songs.
+- [WORLD upstream](https://github.com/mmorise/World): WORLD estimates f0 and includes Harvest;
+  upstream identifies its modified BSD licence. Project admission remains governed by the
+  [third-party register](../../legal/third-party.md), not by an upstream quality claim.
+
+Sources checked 2026-12-07 UTC. No model or library is added by this experiment.
