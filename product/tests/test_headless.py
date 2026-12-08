@@ -157,6 +157,11 @@ def test_ui_input_path_switches_locale_through_settings(tmp_path):
 # --- i18n (DR-IF15, DR-AP07/KPI-09 check) -------------------------------------------------
 
 
+# readiness reasons of plain audio files (songlist.rs, prepare.rs), shown through tr(reason)
+RUNTIME_REASONS = {"SONG_NOT_PREPARED", "SONG_PREPARING", "STAGE_CRASH", "INPUT_INVALID", "PREP_UNAVAILABLE",
+                   "MISSING_LYRICS", "SONG_QUEUED", "TIMEOUT", "WORKER_OOM", "INTERRUPTED"}
+
+
 def read_po(path: Path) -> list[dict]:
     entries, cur = [], None
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -178,7 +183,7 @@ def test_catalogues_are_complete_and_scene_has_no_user_facing_literal():
         for m in re.finditer(r'\b(?:text|tooltip_text|title|placeholder_text)\s*=\s*"([^"]*)"', src):
             strings.append({"kind": "user-facing", "literal": m.group(1), "where": f.name})
     # the song list shows reason codes of unusable songs as catalogue ids chosen at run time
-    strings += [{"kind": "user-facing", "id": e["id"]} for e in cats["en"] if e["id"].startswith(("LIB-", "RC-")) or e["id"] == "SONG_NOT_PREPARED"]
+    strings += [{"kind": "user-facing", "id": e["id"]} for e in cats["en"] if e["id"].startswith(("LIB-", "RC-")) or e["id"] in RUNTIME_REASONS]
     for f in sorted(PROJECT.rglob("*.tscn")):
         for m in re.finditer(r'^\s*(?:text|tooltip_text|title)\s*=\s*"([^"]*)"', f.read_text(), re.M):
             strings.append({"kind": "user-facing", "literal": m.group(1), "where": f.name})

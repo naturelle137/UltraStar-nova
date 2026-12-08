@@ -2,8 +2,8 @@
 id: process
 title: Process – planning cadence, DoR/DoD, acceptance, quality and validation, release gates, risk/change/ADR/debt, knowledge and handover, reports, feedback loop
 status: approved
-version: 0.5
-date: 2026-11-30
+version: 0.6
+date: 2026-12-07
 depends_on: [governance, src-00, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, development-roadmap, ADR-0002, ADR-0006, ADR-0009, ADR-0012, ADR-0013, ADR-0014, ADR-0016, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025]
 traces: [CEO-15, CEO-16, CEO-50, CEO-54, CEO-57, CEO-58, CEO-61, ML-01, ML-07, ML-R1..ML-R9, ML-E1..ML-E7, ML-90, ML-91, KPI-G05..G13, KPI-G31, KPI-G40..G44, KPI-G90, VM-06, VM-10, SR-R0, SR-U1..SR-U6, SR-PR3, SR-PR10, DR-U1..DR-U3, DR-REL-R1..R3, TL-11, TL-12, SP-R1..SP-R6, SP-90, SP-91]
 prefix: GOV-
@@ -24,7 +24,7 @@ Roles, decision classes (GOV-DR*), escalation (GOV-ES*) and HQ mapping (GOV-HQ*)
 
 | ID | Rule | Marker |
 |---|---|---|
-| GOV-P5 | Work hierarchy: ML milestone (maturity-levels.md §7) ← operational milestone plan (docs/planning/) ← work package (GitHub issue; ID per the plan, e.g. WP-M1-03) ← HQ job ← PR. A WP is size S (one job, one PR; development-roadmap.md size scale); larger items are split before they become ready. One HQ kind per WP. | [DERIVED DR-00 sizes, ADR-0010] |
+| GOV-P5 | Work hierarchy: ML milestone (maturity-levels.md §7) ← operational milestone plan (docs/planning/) ← work package (GitHub issue; ID per the plan, e.g. WP-M1-03) ← HQ job ← PR. A WP is size S (one job, one PR), M or L (several PRs under one goal; it lists its milestone PRs, each delivered by one job). One HQ kind per job. | [DECISION CEO, ADR-0026] |
 | GOV-P6 | Iteration = continuous flow inside a milestone plan, no sprints: any order the dependencies allow; WIP limits SR-PR10 (one milestone-critical item per strand) and HQ `issue_buffer`/`issue_min_wip`. The cto re-plans inside a plan at any time by a plan-doc PR (GOV-DR15). | [SOURCE SR-PR10, CEO-54] |
 | GOV-P7 | Kind routing: implement/fix/docs/research/qa WPs are delivered by the HQ issue puller (backlog `issue_kind` research/qa for research/qa WPs, governance GOV-HQ9); the PR monitor owns PRs of finished docs/qa/research jobs. F3 research jobs carry the ADR-0013 fields (GOV-DOR2). | [DERIVED hq/issue_pull.py] |
 | GOV-P8 | Coordination: no meetings or coordination jobs. The cto plan cycle (`playbooks/cto-cycle.md`) is the coordination point: it integrates PRs, resolves stuck work and supplies WPs; strands synchronise only at the sync points of strategic-roadmap.md §5 (SR-SY-*); WIP per SR-PR10; agent disagreements per governance GOV-ES7. | [SOURCE ADR-0019, SR-PR10, HQ playbooks/cto-cycle.md]; [DECISION ADR-0024] |
@@ -34,10 +34,10 @@ Roles, decision classes (GOV-DR*), escalation (GOV-ES*) and HQ mapping (GOV-HQ*)
 | ID | Criterion | Applies to | Marker |
 |---|---|---|---|
 | GOV-DOR1 | Goal; traceability IDs (WP, DR row, ML capability/level, AC row or KPI); dependencies entered as GitHub "blocked by" links (the puller suspends blocked issues) or resolved. | all | [SOURCE work_package.yml]; [DERIVED hq/issue_pull.py] |
-| GOV-DOR2 | Acceptance criteria verifiable, one per line, referencing KPI/suite/AC IDs without restating values (GOV-AC1); validation method and evidence type (ML-E1..E7) named. F3 experiment/research: ADR-0013 fields (served capability TL-P + BZ criterion, hypothesis, SP-K metric, decision rule or procedure, timebox, fallback; SP-R1). | all; research | [SOURCE ADR-0013, SP-R1] |
+| GOV-DOR2 | Acceptance criteria verifiable, one per line, referencing KPI/suite/AC IDs without restating values (GOV-AC1); validation method and evidence type (ML-E1..E7) named. F3 experiment/research: ADR-0013 fields (served capability TL-P + BZ criterion, hypothesis, SP-K metric, minimum effect size per iteration, decision rule or procedure, timebox, fallback; SP-R1). | all; research | [SOURCE ADR-0013, SP-R1] |
 | GOV-DOR3 | Thresholds the WP will be judged against are recorded in metrics.md, or the WP itself runs the VM-10 procedure first (ML-R5). Held-out use planned within KPI-G41. | evidence WPs | [SOURCE ML-R5, KPI-G41] |
 | GOV-DOR4 | Inputs available: third-party candidates pre-screened (DR-TC01) and admitted before use beyond reading docs; corpus available (ADR-0012) or the fixture fallback named (DR-DEP01); product code only after DR-AD01 (DR-DEP11); owner input not needed, or its default stated. | all | [SOURCE docs/legal/third-party.md, DR §11] |
-| GOV-DOR5 | Size S, one HQ kind, files/areas named where known (lets the cto choose `bounded` for local models, HQ §8). | all | [DERIVED DR-00, HQ §8] |
+| GOV-DOR5 | Size S/M/L stated (M/L: milestone PRs listed), one HQ kind per job, files/areas named where known (lets the cto choose `bounded` for local models, HQ §8). | all | [DERIVED DR-00, HQ §8] |
 
 ## 3. Definition of Done (PR; checked by author and reviewer, GOV-RV1)
 
@@ -50,7 +50,7 @@ Roles, decision classes (GOV-DR*), escalation (GOV-ES*) and HQ mapping (GOV-HQ*)
 | GOV-DOD5 | Evidence-producing work: report under `docs/evidence/reports/` with KPI-G42 stamps and KPI-G12 content; held-out runs in the ledger; credit proposals per GOV-V1/V2. | ADR-0022, KPI-G12, KPI-G40, KPI-G42 | [SOURCE] |
 | GOV-DOD6 | Docs: status markers on substantive statements; IDs stable; SSOT respected (reference, not restate); affected docs and registers updated in the same PR; `[DECISION]` ↔ ADR; front-matter version bumped (GOV-FB6). | ADR-0008, CONTRIBUTING.md | [SOURCE] |
 | GOV-DOD7 | PR description = handover block GOV-HO1, ending with `Erstellt von: <Provider> <Model>`. `Closes #N` only for full WP scope, otherwise `Refs #N` + `next`. | HQ §11, roles/engineer.md | [SOURCE] |
-| GOV-DOD8 | One independent review without an open blocking finding (HQ §11); fix round done if CHANGES. | HQ §11 | [SOURCE] |
+| GOV-DOD8 | One independent review without an open blocking finding (HQ §11); fix round done if CHANGES. A plan-sync PR (GOV-Q2) needs none. | HQ §11 | [SOURCE] |
 
 ## 4. Acceptance criteria handling
 
@@ -66,7 +66,7 @@ Roles, decision classes (GOV-DR*), escalation (GOV-ES*) and HQ mapping (GOV-HQ*)
 | ID | Layer | Mechanism | Marker |
 |---|---|---|---|
 | GOV-Q1 | Automated gate | `scripts/check.sh` = `ci-ok` (REUSE, links, media guard; plus tooling/product tests as they are added, VM-01) | [SOURCE ADR-0010, VM-01] |
-| GOV-Q2 | Independent review | One fresh-session review per PR with checklist GOV-RV1 and the scope checklists GOV-RV2..RV4 (HQ §11) | [SOURCE HQ §11]; [DECISION ADR-0025] |
+| GOV-Q2 | Independent review | One fresh-session review per PR with checklist GOV-RV1 and the scope checklists GOV-RV2..RV4 (HQ §11). Exception: a PR that only brings `docs/planning/` to the current state (label `plan-sync`) merges on green CI without a review (CEO, ADR-0025) | [SOURCE HQ §11]; [DECISION ADR-0025] |
 | GOV-Q3 | Evidence validity | Measurement-validity rules are blocking in evidence PRs: KPI-G05 (RC/LC/DS match), KPI-G06..G09 (judgement form, unit, CI), KPI-G12 (reporting), KPI-G40..G42 (held-out discipline, cap, stamps), ML-07 (data set per evidence type), ML-R5 (threshold before evidence), KPI-11 (a) scope membership for ML-E4 (R-25) | [SOURCE metrics.md §1.2, §11; maturity-levels.md §2.3] |
 | GOV-Q4 | Defect handling | Defects as `bug` issues; severity labels `severity: blocker`/`severity: critical` (HQ puller ordering); a regression of classic play is fixed before new strand work (SR-PR2) | [SOURCE SR-PR2]; [DERIVED hq/issue_pull.py] |
 | GOV-Q5 | Learning | Escaped defects and evidence-validity escapes → `escape` in the fix job result, HQ retro → lessons (`project:ultrastar-nova`); an invalid credit is downgraded per ML-R3 in the fixing PR | [SOURCE HQ AGENTS.md Learning, ML-R3] |

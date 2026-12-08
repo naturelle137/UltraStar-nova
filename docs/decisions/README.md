@@ -26,7 +26,7 @@ Rules:
 | [0010](0010-bootstrap-delivery-and-hq-handover.md) | Bootstrap directly on main, then Agent HQ PR flow | accepted | CEO | high |
 | [0011](0011-reuse-first-training-as-fallback.md) | Song preparation reuse-first; training only as triggered fallback | accepted | agent | high |
 | [0012](0012-owner-corpus-evaluation-first.md) | Owner corpus as evaluation ground truth; curated subset, held-out split | accepted | agent | high |
-| [0013](0013-f3-experiment-guardrail.md) | F3 experiment guardrail: capability trace, stop/redirect criteria | accepted | agent | high |
+| [0013](0013-f3-experiment-guardrail.md) | F3 experiment guardrail: capability trace, stop/redirect criteria | accepted | CEO | high |
 | [0014](0014-capability-maturity-model.md) | Capability maturity model: ladder L0–L5, processing modes, evidence, crediting | accepted | agent | high |
 | [0015](0015-classic-first-product-path.md) | Classic-first product path with parallel song-preparation evidence track | accepted | agent | high |
 | [0016](0016-metric-governance-and-acceptance-statistics.md) | Metric governance, threshold classes and acceptance statistics | accepted | agent | high |
@@ -38,10 +38,12 @@ Rules:
 | [0022](0022-repository-layout-tooling-evidence.md) | Repository layout for tooling, experiments, fixtures and evidence | accepted | agent | high |
 | [0023](0023-noncommercial-items-eval-only.md) | Non-commercial / research-only datasets and weights only for local evaluation | accepted | agent | high |
 | [0024](0024-governance-model-on-agent-hq.md) | Governance model mapped onto Agent HQ: decision rights, escalation, owner input bundles, feedback loop | accepted | agent | high |
-| [0025](0025-validation-and-release-gates.md) | Independent validation inside the single PR review; release gate process (replaces SR-R0 proposal) | accepted | agent | high |
-| [0026](0026-milestone-1-scope-and-wp-cut.md) | Operational milestone M1 = ML-T1 + product-stack decision + walking skeleton; ML-P1 completion in M2; WP cut and gating conventions | accepted | agent | high |
+| [0025](0025-validation-and-release-gates.md) | Independent validation inside the single PR review; release gate process (replaces SR-R0 proposal) | accepted | CEO | high |
+| [0026](0026-milestone-1-scope-and-wp-cut.md) | Operational milestone M1 = ML-T1 + product-stack decision + walking skeleton; ML-P1 completion in M2; WP cut and gating conventions | accepted | CEO | high |
 | [0027](0027-third-party-register-scope.md) | Third-party register scope: rows for shipped/runtime components, weights, data/media, assets, evidence-relevant programs; tooling via lockfile + licence check | accepted | agent | high |
 | [0028](0028-product-stack.md) | Product stack DR-AD01 | accepted | CEO | medium |
 | [0029](0029-ui-direction-komet.md) | UI direction Komet: neon look, adjustable view, Hi-Fi as a later theme | accepted | CEO | medium |
 | [0030](0030-classic-codec-scope.md) | Classic codec scope DR-AD03: reference-codec variants supported, the rest flagged; conformance suite v1 | accepted | agent | high |
 | [0031](0031-live-pitch-method.md) | Live pitch method DR-AD02: McLeod pitch method (MPM), own implementation | accepted | agent | high |
+| [0032](0032-song-preparation-architecture.md) | Song preparation in the product: worker process, stages, readiness UI, store, fallbacks | accepted | agent | high |
+| [0033](0033-preparation-weights-admission.md) | Admission of Spleeter 2stems, Whisper and Silero VAD weights for the product | accepted | CEO | medium |

@@ -18,6 +18,18 @@ pub fn config_dir() -> PathBuf {
     std::env::temp_dir().join("usn-config")
 }
 
+pub fn data_dir() -> PathBuf {
+    std::env::temp_dir().join("usn-data")
+}
+
+pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std::process::Child> {
+    cmd.spawn()
+}
+
+pub fn killed(_status: &std::process::ExitStatus) -> bool {
+    false
+}
+
 pub fn process_stats() -> Option<ProcessStats> {
     None
 }

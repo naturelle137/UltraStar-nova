@@ -34,7 +34,8 @@ const HighscoreView := preload("res://ui/highscores.gd")
 # controller buttons the engine does not map to the UI actions by default
 const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_focus_next": JOY_BUTTON_Y,
 	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X,
-	"usn_pause": JOY_BUTTON_START, "usn_rescan": JOY_BUTTON_BACK}
+	"usn_pause": JOY_BUTTON_START, "usn_rescan": JOY_BUTTON_BACK,
+	"usn_dequeue": JOY_BUTTON_START}  # on the song list Start takes a song out of the preparation queue
 const DEVICE_KINDS := {"microphone": "input", "output": "output"}
 const KEY_DEVICE_DEFAULT := "DEVICE_DEFAULT"
 const KEY_DEVICE_FIXED := "DEVICE_FIXED"
@@ -76,6 +77,8 @@ func _ready() -> void:
 	app = UsnApp.new()
 	add_child(app)
 	var args := OS.get_cmdline_user_args()
+	# the song preparation launcher that build.sh installs beside the extension (ADR-0032)
+	args.append("--usn-prep-launcher=" + ProjectSettings.globalize_path("res://bin/usn-prep"))
 	app.configure(args)
 	TranslationServer.set_locale(app.locale())
 	RenderingServer.set_default_clear_color(Komet.BACKGROUND)
@@ -89,6 +92,9 @@ func _ready() -> void:
 	var f5 := InputEventKey.new()
 	f5.keycode = KEY_F5
 	InputMap.action_add_event("usn_rescan", f5)
+	var del := InputEventKey.new()
+	del.keycode = KEY_DELETE
+	InputMap.action_add_event("usn_dequeue", del)
 	var backdrop := ColorRect.new()
 	backdrop.color = Komet.BACKGROUND
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -177,6 +183,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("keyboard", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_rescan"):
 		app.input("rescan", "")
+	elif app.screen() == "songs" and event.is_action_pressed("usn_dequeue"):
+		app.input("cancel", "")
 	elif event.is_action_pressed("ui_cancel"):
 		app.input("abort", "")
 	elif event.is_action_pressed("ui_accept"):

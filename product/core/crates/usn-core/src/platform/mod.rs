@@ -38,6 +38,22 @@ pub fn config_dir() -> PathBuf {
     imp::config_dir()
 }
 
+/// Per-user data directory for prepared songs and models (XDG data home on Linux).
+pub fn data_dir() -> PathBuf {
+    imp::data_dir()
+}
+
+/// Start a background helper process (song preparation, ADR-0032): lowest CPU priority, and on
+/// Linux it is killed when the thread that started it ends, so it never outlives the game.
+pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std::process::Child> {
+    imp::spawn_background(cmd)
+}
+
+/// The system ended the process (on Linux: SIGKILL, as the out-of-memory killer sends it).
+pub fn killed(status: &std::process::ExitStatus) -> bool {
+    imp::killed(status)
+}
+
 /// Resource use of this process.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ProcessStats {

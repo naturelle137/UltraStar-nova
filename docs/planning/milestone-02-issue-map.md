@@ -1,13 +1,13 @@
 ---
 id: milestone-02-issue-map
 status: living
-date: 2026-12-07
-source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05; WP-M2-26..30 2026-12-06); WP-M2-31..33 cut directly in milestone-02.md 0.9
+date: 2026-12-08
+source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05; WP-M2-26..30 2026-12-06); WP-M2-31..33 cut directly in milestone-02.md 0.9; WP-M2-34 cut directly in milestone-02.md 0.11
 ---
 
 # Milestone 2 – WP → GitHub issue map
 
-Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package`; none carries `hq:hold` (backlog `issue_kind` per M2-R2). Blocked-by links follow depends_on; the issues created from the input are also blocked by the plan issue that cut them (#388; WP-M2-20: #428; WP-M2-21..25: #451; WP-M2-26/27: #461; WP-M2-28: #468; WP-M2-29..30: #478; WP-M2-31..33: none, cut by the plan PR itself). Links to closed issues do not block.
+Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package`; none carries `hq:hold` (backlog `issue_kind` per M2-R2). Blocked-by links follow depends_on; the issues created from the input are also blocked by the plan issue that cut them (#388; WP-M2-20: #428; WP-M2-21..25: #451; WP-M2-26/27: #461; WP-M2-28: #468; WP-M2-29..30: #478; WP-M2-31..34: none, cut by the plan PR itself). Links to closed issues do not block.
 
 | WP | Issue | REST id | Title | Blocked by | Created |
 |---|---|---|---|---|---|
@@ -44,3 +44,9 @@ Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All 
 | WP-M2-31 | [#500](https://github.com/naturelle137/UltraStar-nova/issues/500) | 6838528082 | Confirm TL-K5 on DS-GATE-C after the capture start-burst fix | #392 (closed) | 2026-12-07 |
 | WP-M2-32 | [#501](https://github.com/naturelle137/UltraStar-nova/issues/501) | 6838528350 | Find the cause of the TL-K6.D low score tail on the perfect DS-REC-R takes | — | 2026-12-07 |
 | WP-M2-33 | [#502](https://github.com/naturelle137/UltraStar-nova/issues/502) | 6838528680 | Test segmentation variants and measure the VM-09 ground-truth ceiling for ST2 on DS-DEV stems | — (#455 closed) | 2026-12-07 |
+| WP-M2-34 | [#517](https://github.com/naturelle137/UltraStar-nova/issues/517) | 6857781391 | Product: prepare a playable, scored song from a bare audio file | — | 2026-12-07 |
+| WP-M2-35 | [#518](https://github.com/naturelle137/UltraStar-nova/issues/518) | 6857846445 | Re-measure TL-K5 on DS-GATE-C with the realtime audio threads | — | 2026-12-07 |
+| WP-M2-36 | [#525](https://github.com/naturelle137/UltraStar-nova/issues/525) | 6862995216 | Decide scoring rules v1 (DR-AD04) from the classic baseline values | — | 2026-12-08 |
+| WP-M2-37 | [#526](https://github.com/naturelle137/UltraStar-nova/issues/526) | 6862995577 | Product: score with scoring rules v1 and stamp the rule version | #525 | 2026-12-08 |
+| WP-M2-38 | [#527](https://github.com/naturelle137/UltraStar-nova/issues/527) | 6862995896 | Product: bundle the song preparation worker environment beside the game | #517 | 2026-12-08 |
+| WP-M2-39 | [#528](https://github.com/naturelle137/UltraStar-nova/issues/528) | 6862996171 | Product: song preparation leaves no stale job directory, names the fallback separation and keeps failure verdicts per file | #517 | 2026-12-08 |
