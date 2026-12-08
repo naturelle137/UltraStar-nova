@@ -6,9 +6,9 @@
                                              CLI contract (tests/conformance/codec/README.md)
   usn-conformance roundtrip --impl "<command>"  KPI-16: parse -> write -> parse on all variants
   usn-conformance seed [--seed N]            (re)write cases/ from the DS-FIX generator
-  usn-conformance scoring --impl "<command>"  scoring golden vectors (tests/conformance/scoring)
-  usn-conformance kpi10                      KPI-10 graded-error monotonicity on DS-SYN families
-  usn-conformance seed-scoring               (re)write the scoring golden vectors
+  usn-conformance scoring [--rules N] --impl "<command>"  scoring golden vectors of rule version N
+  usn-conformance kpi10 [--rules N]          KPI-10 graded-error monotonicity on DS-SYN families
+  usn-conformance seed-scoring [--rules N]   (re)write the scoring golden vectors
 
 Cases: cases/<id>/input.txt plus expected.json (a song model v0; variants) or
 expected-reasons.json ({status, reasons[]}; defects). Standard library only.
@@ -287,16 +287,22 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--seed", type=int, default=fixtures.DEFAULT_SEED)
     sc = sub.add_parser("scoring", help="scoring golden vectors against an implementation")
     sc.add_argument("--impl", required=True, help="command implementing `batch` (SPEC.md)")
-    sub.add_parser("kpi10", help="KPI-10 suite on DS-SYN families (reference scoring)")
-    sub.add_parser("seed-scoring", help="write the scoring golden vectors")
+    k = sub.add_parser("kpi10", help="KPI-10 suite on DS-SYN families (reference scoring)")
+    ss_ = sub.add_parser("seed-scoring", help="write the scoring golden vectors")
+    for p in (sc, k, ss_):
+        p.add_argument("--rules", choices=("0", "1"), default="0", help="rule version")
     a = ap.parse_args(argv)
     if a.cmd in ("scoring", "kpi10", "seed-scoring"):
         from usn import scoring_suite as ss
 
         if a.cmd == "seed-scoring":
-            print(json.dumps({"ok": True, "cases": len(ss.seed_cases())}))
+            n = len(ss.seed_cases(ss.CASES_DIRS[a.rules], a.rules))
+            print(json.dumps({"ok": True, "cases": n}))
             return 0
-        report = ss.run_kpi10() if a.cmd == "kpi10" else ss.run_scoring(shlex.split(a.impl))
+        if a.cmd == "kpi10":
+            report = ss.run_kpi10(rules=a.rules)
+        else:
+            report = ss.run_scoring(shlex.split(a.impl), ss.CASES_DIRS[a.rules])
         print(json.dumps(report, indent=2))
         return 0 if report["ok"] else 1
     if a.cmd == "seed":

@@ -1,0 +1,1632 @@
+{
+ "anchor": {
+  "0": {
+   "bootstrap": {
+    "resamples": 2000,
+    "seed": 482,
+    "unit": "song"
+   },
+   "diff_pct": [
+    0.25,
+    -1.8599999999999994,
+    2.1499999999999995,
+    -0.0799999999999983,
+    2.3299999999999983,
+    -0.8550000000000004,
+    -0.35999999999999943,
+    -4.57,
+    -3.040000000000001,
+    1.3299999999999983,
+    -4.229999999999997,
+    -0.20999999999999908,
+    0.010000000000005116,
+    2.460000000000001,
+    -1.540000000000001
+   ],
+   "mean_diff_pct": -0.5476666666666662,
+   "pairs": 15,
+   "rho_take": 0.9785714285714285,
+   "rho_take_ci95": [
+    0.9087591240875912,
+    1.0
+   ],
+   "sigma_take_ci95": [
+    1.5925978328325252,
+    2.3649188046063974
+   ],
+   "sigma_take_pct": 2.207085073985487,
+   "songs": 5
+  },
+  "1": {
+   "bootstrap": {
+    "resamples": 2000,
+    "seed": 482,
+    "unit": "song"
+   },
+   "diff_pct": [
+    0.12000000000000455,
+    -2.980000000000004,
+    2.4400000000000013,
+    -0.20000000000000284,
+    2.3700000000000045,
+    -1.1499999999999986,
+    -0.1799999999999926,
+    -5.709999999999994,
+    -2.9499999999999993,
+    0.0,
+    -4.25,
+    0.5949999999999989,
+    -0.060000000000002274,
+    3.4499999999999886,
+    -2.289999999999999
+   ],
+   "mean_diff_pct": -0.7196666666666663,
+   "pairs": 15,
+   "rho_take": 0.9687224601000405,
+   "rho_take_ci95": [
+    0.9169675090252708,
+    1.0
+   ],
+   "sigma_take_ci95": [
+    2.008694020169987,
+    2.815582194722447
+   ],
+   "sigma_take_pct": 2.549015542929315,
+   "songs": 5
+  }
+ },
+ "diagnostic_paced_injector_range_pct": {
+  "0": {
+   "0800ebc96e7b.perfect": 14.98,
+   "1d30cb6e0311.perfect": 27.01,
+   "2408c96face5.perfect": 13.23,
+   "361afc076bbc.perfect": 26.62,
+   "d5720ad9b7ba.perfect": 11.6
+  },
+  "1": {
+   "0800ebc96e7b.perfect": 1.15,
+   "1d30cb6e0311.perfect": 3.48,
+   "2408c96face5.perfect": 2.36,
+   "361afc076bbc.perfect": 5.93,
+   "d5720ad9b7ba.perfect": 2.23
+  },
+  "replays": 100
+ },
+ "input_mismatches": [],
+ "kpi10": {
+  "0": {
+   "kpi": "KPI-10",
+   "ok": true,
+   "results": {
+    "song-0": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       6330,
+       3817,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7432,
+       4865,
+       1307
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-1": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7753,
+       4904,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       6852,
+       3704,
+       562
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-2": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       6851,
+       3412,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7561,
+       5603,
+       2659
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-3": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       5333,
+       2133,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7794,
+       5589,
+       2244
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-4": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       6889,
+       3419,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7999,
+       5997,
+       1995
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-5": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       8009,
+       4122,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7596,
+       5193,
+       2067
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-6": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       5145,
+       3843,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7582,
+       5327,
+       2265
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-7": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       4715,
+       3201,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7547,
+       5465,
+       2445
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-8": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       5661,
+       3618,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7029,
+       4624,
+       2644
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-9": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       6215,
+       2613,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7382,
+       4764,
+       1430
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    }
+   },
+   "rules": {
+    "id": "usn.scoring-rules/0",
+    "version": "0"
+   },
+   "songs": 10
+  },
+  "1": {
+   "kpi": "KPI-10",
+   "ok": true,
+   "results": {
+    "song-0": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       6330,
+       3817,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7432,
+       4865,
+       1307
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-1": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7753,
+       4904,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       8289,
+       5141,
+       842
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-2": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       6851,
+       3657,
+       246
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7808,
+       7066,
+       4119
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-3": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       5333,
+       2133,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7794,
+       5589,
+       2244
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-4": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       6889,
+       3419,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7999,
+       5997,
+       1995
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-5": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       8009,
+       4122,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7596,
+       5193,
+       2067
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-6": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       5145,
+       3843,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7582,
+       5327,
+       2265
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-7": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       4715,
+       3201,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7547,
+       5465,
+       2445
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-8": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       5661,
+       3618,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       7029,
+       4624,
+       2644
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    },
+    "song-9": {
+     "detune": {
+      "levels": [
+       0,
+       30,
+       60,
+       100
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       6215,
+       2613,
+       0
+      ]
+     },
+     "shift": {
+      "levels": [
+       0,
+       1,
+       2,
+       4
+      ],
+      "monotone": true,
+      "totals": [
+       10000,
+       9043,
+       5000,
+       1667
+      ]
+     },
+     "silence": {
+      "ok": true,
+      "total": 0
+     }
+    }
+   },
+   "rules": {
+    "id": "usn.scoring-rules/1",
+    "version": "1"
+   },
+   "songs": 10
+  }
+ },
+ "loss_pct": {
+  "0800ebc96e7b.perfect": {
+   "0": {
+    "-10": -2.24,
+    "-20": -3.38,
+    "-30": -1.03,
+    "-40": 9.21,
+    "-50": 24.31,
+    "-60": 34.9,
+    "0": 0.0,
+    "10": 4.77,
+    "20": 10.58,
+    "30": 19.439999999999998,
+    "40": 31.28,
+    "50": 37.16,
+    "60": 39.87
+   },
+   "1": {
+    "-10": 0.0,
+    "-20": 0.0,
+    "-30": 0.0,
+    "-40": 0.0,
+    "-50": 0.0,
+    "-60": 0.12,
+    "0": 0.0,
+    "10": 0.07,
+    "20": 0.51,
+    "30": 1.78,
+    "40": 3.69,
+    "50": 8.48,
+    "60": 13.73
+   }
+  },
+  "1d30cb6e0311.perfect": {
+   "0": {
+    "-10": -3.22,
+    "-20": -3.43,
+    "-30": 2.175,
+    "-40": 15.805,
+    "-50": 27.57,
+    "-60": 31.97,
+    "0": 0.0,
+    "10": 3.87,
+    "20": 11.26,
+    "30": 22.145,
+    "40": 31.15,
+    "50": 35.24,
+    "60": 38.85
+   },
+   "1": {
+    "-10": 0.0,
+    "-20": 0.0,
+    "-30": 0.0,
+    "-40": 0.0,
+    "-50": 0.14,
+    "-60": 1.63,
+    "0": 0.0,
+    "10": 0.22,
+    "20": 0.9850000000000001,
+    "30": 2.74,
+    "40": 6.12,
+    "50": 9.72,
+    "60": 17.24
+   }
+  },
+  "2408c96face5.perfect": {
+   "0": {
+    "-10": -1.85,
+    "-20": -1.04,
+    "-30": 3.47,
+    "-40": 9.85,
+    "-50": 13.47,
+    "-60": 15.73,
+    "0": 0.0,
+    "10": 3.38,
+    "20": 9.49,
+    "30": 14.74,
+    "40": 18.66,
+    "50": 21.72,
+    "60": 26.6
+   },
+   "1": {
+    "-10": 0.0,
+    "-20": 0.0,
+    "-30": 0.0,
+    "-40": 0.06,
+    "-50": 0.32,
+    "-60": 2.66,
+    "0": 0.0,
+    "10": 0.22,
+    "20": 1.19,
+    "30": 2.79,
+    "40": 4.91,
+    "50": 8.33,
+    "60": 14.39
+   }
+  },
+  "361afc076bbc.perfect": {
+   "0": {
+    "-10": -2.3899999999999997,
+    "-20": -3.45,
+    "-30": -0.045000000000000005,
+    "-40": 10.120000000000001,
+    "-50": 19.54,
+    "-60": 22.64,
+    "0": 0.0,
+    "10": 3.59,
+    "20": 8.489999999999998,
+    "30": 15.61,
+    "40": 22.255,
+    "50": 27.34,
+    "60": 29.825
+   },
+   "1": {
+    "-10": -0.055,
+    "-20": -0.055,
+    "-30": -0.055,
+    "-40": -0.055,
+    "-50": -0.024999999999999998,
+    "-60": 0.86,
+    "0": 0.0,
+    "10": 0.365,
+    "20": 0.93,
+    "30": 3.005,
+    "40": 5.4,
+    "50": 9.14,
+    "60": 13.82
+   }
+  },
+  "d5720ad9b7ba.perfect": {
+   "0": {
+    "-10": -1.06,
+    "-20": -0.27,
+    "-30": 3.05,
+    "-40": 7.35,
+    "-50": 8.84,
+    "-60": 10.95,
+    "0": 0.0,
+    "10": 1.94,
+    "20": 5.7,
+    "30": 9.94,
+    "40": 12.54,
+    "50": 14.46,
+    "60": 18.14
+   },
+   "1": {
+    "-10": -0.04,
+    "-20": -0.04,
+    "-30": -0.04,
+    "-40": -0.04,
+    "-50": 0.21,
+    "-60": 1.98,
+    "0": 0.0,
+    "10": 0.04,
+    "20": 0.84,
+    "30": 1.81,
+    "40": 3.13,
+    "50": 5.02,
+    "60": 8.83
+   }
+  }
+ },
+ "median_pct": {
+  "0": {
+   "0800ebc96e7b.deviating": 51.31,
+   "0800ebc96e7b.perfect": 95.98,
+   "0800ebc96e7b.poor": 11.21,
+   "1d30cb6e0311.deviating": 48.04,
+   "1d30cb6e0311.perfect": 93.88,
+   "1d30cb6e0311.poor": 9.37,
+   "2408c96face5.deviating": 54.39,
+   "2408c96face5.perfect": 94.45,
+   "2408c96face5.poor": 13.65,
+   "361afc076bbc.deviating": 55.81,
+   "361afc076bbc.perfect": 94.48,
+   "361afc076bbc.poor": 12.52,
+   "d5720ad9b7ba.deviating": 66.11,
+   "d5720ad9b7ba.perfect": 96.31,
+   "d5720ad9b7ba.poor": 13.235
+  },
+  "1": {
+   "0800ebc96e7b.deviating": 65.62,
+   "0800ebc96e7b.perfect": 100.0,
+   "0800ebc96e7b.poor": 17.325000000000003,
+   "1d30cb6e0311.deviating": 62.94,
+   "1d30cb6e0311.perfect": 100.0,
+   "1d30cb6e0311.poor": 14.56,
+   "2408c96face5.deviating": 64.0,
+   "2408c96face5.perfect": 99.4,
+   "2408c96face5.poor": 17.69,
+   "361afc076bbc.deviating": 68.6,
+   "361afc076bbc.perfect": 99.88,
+   "361afc076bbc.poor": 17.41,
+   "d5720ad9b7ba.deviating": 72.97,
+   "d5720ad9b7ba.perfect": 99.44,
+   "d5720ad9b7ba.poor": 16.16
+  }
+ },
+ "ok": true,
+ "replays": {
+  "dev": 150,
+  "sim": 100,
+  "take2": 15
+ },
+ "rules": {
+  "0": {
+   "fallback_tick_s": 0.05,
+   "line_bonus_points": 1000,
+   "max_frame_age_s": 0.05,
+   "max_points": 10000,
+   "min_confidence": 0.5,
+   "note_points": 9000,
+   "tolerance_semitones": 1.0
+  },
+  "1": {
+   "fallback_tick_s": 0.05,
+   "line_bonus_points": 1000,
+   "max_frame_age_s": 0.05,
+   "max_points": 10000,
+   "min_confidence": 0.5,
+   "note_points": 9000,
+   "timing_step_s": 0.01,
+   "timing_tolerance_s": 0.04,
+   "tolerance_semitones": 1.0
+  }
+ },
+ "schema": "usn.scorerules/0",
+ "songs": {
+  "0": {
+   "0800ebc96e7b": {
+    "deviating": 51.31,
+    "gap_dp": 40.1,
+    "gap_pd": 44.67,
+    "perfect": 95.98,
+    "poor": 11.21
+   },
+   "1d30cb6e0311": {
+    "deviating": 48.04,
+    "gap_dp": 38.67,
+    "gap_pd": 45.839999999999996,
+    "perfect": 93.88,
+    "poor": 9.37
+   },
+   "2408c96face5": {
+    "deviating": 54.39,
+    "gap_dp": 40.74,
+    "gap_pd": 40.06,
+    "perfect": 94.45,
+    "poor": 13.65
+   },
+   "361afc076bbc": {
+    "deviating": 55.81,
+    "gap_dp": 43.290000000000006,
+    "gap_pd": 38.67,
+    "perfect": 94.48,
+    "poor": 12.52
+   },
+   "d5720ad9b7ba": {
+    "deviating": 66.11,
+    "gap_dp": 52.875,
+    "gap_pd": 30.200000000000003,
+    "perfect": 96.31,
+    "poor": 13.235
+   }
+  },
+  "1": {
+   "0800ebc96e7b": {
+    "deviating": 65.62,
+    "gap_dp": 48.295,
+    "gap_pd": 34.379999999999995,
+    "perfect": 100.0,
+    "poor": 17.325000000000003
+   },
+   "1d30cb6e0311": {
+    "deviating": 62.94,
+    "gap_dp": 48.379999999999995,
+    "gap_pd": 37.06,
+    "perfect": 100.0,
+    "poor": 14.56
+   },
+   "2408c96face5": {
+    "deviating": 64.0,
+    "gap_dp": 46.31,
+    "gap_pd": 35.400000000000006,
+    "perfect": 99.4,
+    "poor": 17.69
+   },
+   "361afc076bbc": {
+    "deviating": 68.6,
+    "gap_dp": 51.19,
+    "gap_pd": 31.28,
+    "perfect": 99.88,
+    "poor": 17.41
+   },
+   "d5720ad9b7ba": {
+    "deviating": 72.97,
+    "gap_dp": 56.81,
+    "gap_pd": 26.47,
+    "perfect": 99.44,
+    "poor": 16.16
+   }
+  }
+ },
+ "tl_k6": {
+  "dev": {
+   "0": {
+    "misplaced": 0,
+    "repro": {
+     "F": {
+      "limit_pct": 2,
+      "verdict": "pass"
+     },
+     "Q": {
+      "limit_pct": 1,
+      "refined": "not_evaluated",
+      "sigma_take_pct": null,
+      "verdict": "pass"
+     },
+     "identical": false,
+     "insufficient_reasons": [],
+     "kpi": "TL-K6",
+     "marking": "TL-K6.D (headline only without TL-K6.L)",
+     "max_range_pct": 0.63,
+     "median_sd_pct": 0.11580155439371269,
+     "per_recording": [
+      {
+       "id": "0800ebc96e7b.deviating",
+       "range_pct": 0.58,
+       "replays": 10,
+       "sd_pct": 0.183412104289766,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "0800ebc96e7b.perfect",
+       "range_pct": 0.2,
+       "replays": 10,
+       "sd_pct": 0.07880355321938218,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "0800ebc96e7b.poor",
+       "range_pct": 0.24,
+       "replays": 10,
+       "sd_pct": 0.10276186062932104,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "1d30cb6e0311.deviating",
+       "range_pct": 0.63,
+       "replays": 10,
+       "sd_pct": 0.21151306762887673,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "1d30cb6e0311.perfect",
+       "range_pct": 0.55,
+       "replays": 10,
+       "sd_pct": 0.21928165551282314,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "1d30cb6e0311.poor",
+       "range_pct": 0.38,
+       "replays": 10,
+       "sd_pct": 0.12925427136720344,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "2408c96face5.deviating",
+       "range_pct": 0.49,
+       "replays": 10,
+       "sd_pct": 0.11916375287812986,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "2408c96face5.perfect",
+       "range_pct": 0.22,
+       "replays": 10,
+       "sd_pct": 0.06454111523328021,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "2408c96face5.poor",
+       "range_pct": 0.32,
+       "replays": 10,
+       "sd_pct": 0.10352133435513022,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "361afc076bbc.deviating",
+       "range_pct": 0.07,
+       "replays": 10,
+       "sd_pct": 0.03169297153067924,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "361afc076bbc.perfect",
+       "range_pct": 0.43,
+       "replays": 10,
+       "sd_pct": 0.11608904628201003,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "361afc076bbc.poor",
+       "range_pct": 0.2,
+       "replays": 10,
+       "sd_pct": 0.10327955589886445,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "d5720ad9b7ba.deviating",
+       "range_pct": 0.47,
+       "replays": 10,
+       "sd_pct": 0.18733511268431352,
+       "song": "d5720ad9b7ba"
+      },
+      {
+       "id": "d5720ad9b7ba.perfect",
+       "range_pct": 0.37,
+       "replays": 10,
+       "sd_pct": 0.11580155439371269,
+       "song": "d5720ad9b7ba"
+      },
+      {
+       "id": "d5720ad9b7ba.poor",
+       "range_pct": 0.26,
+       "replays": 10,
+       "sd_pct": 0.09720539536923292,
+       "song": "d5720ad9b7ba"
+      }
+     ],
+     "recordings": 15,
+     "rules": {
+      "id": "usn.scoring-rules/0",
+      "version": "0"
+     },
+     "songs": 5,
+     "sub": "TL-K6.D",
+     "sufficient": true
+    }
+   },
+   "1": {
+    "misplaced": 0,
+    "repro": {
+     "F": {
+      "limit_pct": 2,
+      "verdict": "pass"
+     },
+     "Q": {
+      "limit_pct": 1,
+      "refined": "not_evaluated",
+      "sigma_take_pct": null,
+      "verdict": "pass"
+     },
+     "identical": false,
+     "insufficient_reasons": [],
+     "kpi": "TL-K6",
+     "marking": "TL-K6.D (headline only without TL-K6.L)",
+     "max_range_pct": 0.48,
+     "median_sd_pct": 0.0758946638440411,
+     "per_recording": [
+      {
+       "id": "0800ebc96e7b.deviating",
+       "range_pct": 0.24,
+       "replays": 10,
+       "sd_pct": 0.0758946638440411,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "0800ebc96e7b.perfect",
+       "range_pct": 0.0,
+       "replays": 10,
+       "sd_pct": 0.0,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "0800ebc96e7b.poor",
+       "range_pct": 0.26,
+       "replays": 10,
+       "sd_pct": 0.09089676684141314,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "1d30cb6e0311.deviating",
+       "range_pct": 0.1,
+       "replays": 10,
+       "sd_pct": 0.03301514803843836,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "1d30cb6e0311.perfect",
+       "range_pct": 0.06,
+       "replays": 10,
+       "sd_pct": 0.030983866769659335,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "1d30cb6e0311.poor",
+       "range_pct": 0.13,
+       "replays": 10,
+       "sd_pct": 0.0464399253516483,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "2408c96face5.deviating",
+       "range_pct": 0.48,
+       "replays": 10,
+       "sd_pct": 0.12485102233373092,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "2408c96face5.perfect",
+       "range_pct": 0.16,
+       "replays": 10,
+       "sd_pct": 0.048316088877768705,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "2408c96face5.poor",
+       "range_pct": 0.42,
+       "replays": 10,
+       "sd_pct": 0.10496560283148845,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "361afc076bbc.deviating",
+       "range_pct": 0.36,
+       "replays": 10,
+       "sd_pct": 0.14996666296213967,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "361afc076bbc.perfect",
+       "range_pct": 0.01,
+       "replays": 10,
+       "sd_pct": 0.0031622776601683794,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "361afc076bbc.poor",
+       "range_pct": 0.19,
+       "replays": 10,
+       "sd_pct": 0.09811557810392123,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "d5720ad9b7ba.deviating",
+       "range_pct": 0.29,
+       "replays": 10,
+       "sd_pct": 0.12795832654944084,
+       "song": "d5720ad9b7ba"
+      },
+      {
+       "id": "d5720ad9b7ba.perfect",
+       "range_pct": 0.21,
+       "replays": 10,
+       "sd_pct": 0.06549809157525126,
+       "song": "d5720ad9b7ba"
+      },
+      {
+       "id": "d5720ad9b7ba.poor",
+       "range_pct": 0.35,
+       "replays": 10,
+       "sd_pct": 0.10022751895340698,
+       "song": "d5720ad9b7ba"
+      }
+     ],
+     "recordings": 15,
+     "rules": {
+      "id": "usn.scoring-rules/0",
+      "version": "0"
+     },
+     "songs": 5,
+     "sub": "TL-K6.D",
+     "sufficient": true
+    }
+   }
+  },
+  "sim": {
+   "0": {
+    "misplaced": 0,
+    "repro": {
+     "F": {
+      "limit_pct": 2,
+      "verdict": "pass"
+     },
+     "Q": {
+      "limit_pct": 1,
+      "refined": "not_evaluated",
+      "sigma_take_pct": null,
+      "verdict": "pass"
+     },
+     "identical": false,
+     "insufficient_reasons": [],
+     "kpi": "TL-K6",
+     "marking": "TL-K6.D (headline only without TL-K6.L)",
+     "max_range_pct": 0.53,
+     "median_sd_pct": 0.06166441437328339,
+     "per_recording": [
+      {
+       "id": "0800ebc96e7b.deviating",
+       "range_pct": 0.2,
+       "replays": 10,
+       "sd_pct": 0.06324555320336758,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "0800ebc96e7b.perfect",
+       "range_pct": 0.45,
+       "replays": 10,
+       "sd_pct": 0.1317447026132993,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "1d30cb6e0311.deviating",
+       "range_pct": 0.05,
+       "replays": 10,
+       "sd_pct": 0.025819888974716113,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "1d30cb6e0311.perfect",
+       "range_pct": 0.0,
+       "replays": 10,
+       "sd_pct": 0.0,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "2408c96face5.deviating",
+       "range_pct": 0.0,
+       "replays": 10,
+       "sd_pct": 0.0,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "2408c96face5.perfect",
+       "range_pct": 0.53,
+       "replays": 10,
+       "sd_pct": 0.16669666396715258,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "361afc076bbc.deviating",
+       "range_pct": 0.26,
+       "replays": 10,
+       "sd_pct": 0.10962562555250382,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "361afc076bbc.perfect",
+       "range_pct": 0.19,
+       "replays": 10,
+       "sd_pct": 0.060083275543199206,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "d5720ad9b7ba.deviating",
+       "range_pct": 0.25,
+       "replays": 10,
+       "sd_pct": 0.07905694150420949,
+       "song": "d5720ad9b7ba"
+      },
+      {
+       "id": "d5720ad9b7ba.perfect",
+       "range_pct": 0.08,
+       "replays": 10,
+       "sd_pct": 0.025298221281347035,
+       "song": "d5720ad9b7ba"
+      }
+     ],
+     "recordings": 10,
+     "rules": {
+      "id": "usn.scoring-rules/0",
+      "version": "0"
+     },
+     "songs": 5,
+     "sub": "TL-K6.D",
+     "sufficient": true
+    }
+   },
+   "1": {
+    "misplaced": 0,
+    "repro": {
+     "F": {
+      "limit_pct": 2,
+      "verdict": "pass"
+     },
+     "Q": {
+      "limit_pct": 1,
+      "refined": "not_evaluated",
+      "sigma_take_pct": null,
+      "verdict": "pass"
+     },
+     "identical": false,
+     "insufficient_reasons": [],
+     "kpi": "TL-K6",
+     "marking": "TL-K6.D (headline only without TL-K6.L)",
+     "max_range_pct": 0.18,
+     "median_sd_pct": 0.006324555320336759,
+     "per_recording": [
+      {
+       "id": "0800ebc96e7b.deviating",
+       "range_pct": 0.13,
+       "replays": 10,
+       "sd_pct": 0.030713731999438516,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "0800ebc96e7b.perfect",
+       "range_pct": 0.0,
+       "replays": 10,
+       "sd_pct": 0.0,
+       "song": "0800ebc96e7b"
+      },
+      {
+       "id": "1d30cb6e0311.deviating",
+       "range_pct": 0.0,
+       "replays": 10,
+       "sd_pct": 0.0,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "1d30cb6e0311.perfect",
+       "range_pct": 0.0,
+       "replays": 10,
+       "sd_pct": 0.0,
+       "song": "1d30cb6e0311"
+      },
+      {
+       "id": "2408c96face5.deviating",
+       "range_pct": 0.0,
+       "replays": 10,
+       "sd_pct": 0.0,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "2408c96face5.perfect",
+       "range_pct": 0.07,
+       "replays": 10,
+       "sd_pct": 0.025733678754158378,
+       "song": "2408c96face5"
+      },
+      {
+       "id": "361afc076bbc.deviating",
+       "range_pct": 0.18,
+       "replays": 10,
+       "sd_pct": 0.054619898693913135,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "361afc076bbc.perfect",
+       "range_pct": 0.01,
+       "replays": 10,
+       "sd_pct": 0.0031622776601683794,
+       "song": "361afc076bbc"
+      },
+      {
+       "id": "d5720ad9b7ba.deviating",
+       "range_pct": 0.08,
+       "replays": 10,
+       "sd_pct": 0.025298221281347035,
+       "song": "d5720ad9b7ba"
+      },
+      {
+       "id": "d5720ad9b7ba.perfect",
+       "range_pct": 0.03,
+       "replays": 10,
+       "sd_pct": 0.009486832980505138,
+       "song": "d5720ad9b7ba"
+      }
+     ],
+     "recordings": 10,
+     "rules": {
+      "id": "usn.scoring-rules/0",
+      "version": "0"
+     },
+     "songs": 5,
+     "sub": "TL-K6.D",
+     "sufficient": true
+    }
+   }
+  }
+ },
+ "verdict": {
+  "R0": true,
+  "R1": true,
+  "R2": true,
+  "R3": true,
+  "R4": true,
+  "R5": true
+ },
+ "wp": "WP-M2-36"
+}

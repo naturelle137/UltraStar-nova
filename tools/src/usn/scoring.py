@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Reference scoring, rules v0 (DR-IF08, WP-M1-38): song model v0 + pitch track -> JSON score.
+"""Reference scoring, rules v0 and v1 (DR-IF08, ADR-0034): song model + pitch track -> JSON score.
 
 Normative text: tests/conformance/scoring/SPEC.md. All constants below are global (no per-song
 parameters) and are echoed in every output. Points are integers computed with exact rational
 arithmetic; the only floating-point decisions are the pitch tolerance and the frame lookup.
-CLI contract: `usn-score batch --song <txt|json> --perf <pitch.json> [--voice ID]`.
+CLI contract: `usn-score [--rules 0|1] batch --song <txt|json> --perf <pitch.json> [--voice ID]`.
+Rules v0 (default) is what the product implements; rules v1 adds a per-note timing tolerance.
 """
 
 import argparse
@@ -30,6 +31,11 @@ PARAMS = {
     "max_points": 10000,
     "note_points": 9000,
     "line_bonus_points": 1000,
+}
+# ADR-0034: per rule version its id and parameters. v1 = v0 plus a per-note timing tolerance.
+RULESETS = {
+    RULE_VERSION: (RULES_ID, PARAMS),
+    "1": ("usn.scoring-rules/1", {**PARAMS, "timing_tolerance_s": 0.04, "timing_step_s": 0.01}),
 }
 WEIGHTS = {"normal": 1, "golden": 2, "rap": 1, "rap-golden": 2, "freestyle": 0}
 UNPITCHED = ("rap", "rap-golden")
@@ -77,7 +83,7 @@ def _round_half_up(x: Fraction) -> int:
     return math.floor(x + Fraction(1, 2))
 
 
-def score(model: dict, track: tuple, voice: str | None = None) -> dict:
+def score(model: dict, track: tuple, voice: str | None = None, rules: str = RULE_VERSION) -> dict:
     """Score one voice of `model` against a loaded pitch track (see load_track)."""
     problems = verify_model(model)
     if problems:
@@ -87,7 +93,12 @@ def score(model: dict, track: tuple, voice: str | None = None) -> dict:
     if voice not in voices:
         raise ScoreError(f"unknown voice {voice!r}")
     times, f0s, confs = track
-    p = PARAMS
+    if rules not in RULESETS:
+        raise ScoreError(f"unknown rule version {rules!r}")
+    rules_id, p = RULESETS[rules]
+    step = p.get("timing_step_s", 0.0)
+    k_max = round(p["timing_tolerance_s"] / step) if step else 0
+    offsets = [k * step for k in range(-k_max, k_max + 1)]  # v0: [0.0]
     beat_s = model["timing"]["beat_s"]
     tick_s = beat_s if beat_s else p["fallback_tick_s"]
     segments = model["segments"]
@@ -129,13 +140,13 @@ def score(model: dict, track: tuple, voice: str | None = None) -> dict:
                 ex_ticks += n_ticks
                 notes_out.append({**rec, "status": "excluded", "ticks": n_ticks, "hits": 0})
                 continue
-            ticks = hits = 0
-            for t in _tick_centres(note, tick_s):
-                if any(s["start_s"] <= t < s["end_s"] for s in segments):
-                    ex_ticks += 1
-                    continue
-                ticks += 1
-                hits += hit(note, t)
+            centres = _tick_centres(note, tick_s)
+            # exclusion is decided on the nominal centres, never on the shifted ones
+            kept = [t for t in centres if not any(s["start_s"] <= t < s["end_s"] for s in segments)]
+            ex_ticks += len(centres) - len(kept)
+            ticks = len(kept)
+            # one common offset for all ticks of the note: late/early is forgiven, short is not
+            hits = max(sum(hit(note, t + d) for t in kept) for d in offsets)
             status = "excluded" if ticks == 0 else "scored"
             ex_notes += status == "excluded"
             notes_out.append({**rec, "status": status, "ticks": ticks, "hits": hits})
@@ -155,7 +166,7 @@ def score(model: dict, track: tuple, voice: str | None = None) -> dict:
     for ln in lines_out:
         ln["ratio"] = round(ln["earned"] / ln["max"], 6) if ln["max"] else None
     return {
-        "rules": {"id": RULES_ID, "version": RULE_VERSION},
+        "rules": {"id": rules_id, "version": rules},
         "params": dict(p),
         "voice": voice,
         "scorable": total_m > 0,
@@ -173,7 +184,8 @@ def score(model: dict, track: tuple, voice: str | None = None) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="usn-score", description="Reference scoring, rules v0")
+    ap = argparse.ArgumentParser(prog="usn-score", description="Reference scoring")
+    ap.add_argument("--rules", choices=sorted(RULESETS), default=RULE_VERSION)
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("batch", help="score a pitch track against a song; JSON on stdout")
     b.add_argument("--song", required=True, type=Path, help="classic .txt or song-model .json")
@@ -185,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         model = load_model(a.song)
         raw = json.loads(a.perf.read_text(encoding="utf-8"))
-        result = score(model, load_track(raw), a.voice)
+        result = score(model, load_track(raw), a.voice, a.rules)
     except OSError as e:
         print(f"usn-score: {e}", file=sys.stderr)
         return 2

@@ -90,10 +90,11 @@ Candidate = importable module with `NAME`, `VERSION`, optional `MODELS` (`name@v
 
 | Command | Purpose |
 |---|---|
-| `usn-score batch --song TXT\|JSON --perf PITCH.json [--voice ID]` | reference scoring, rules v0 (DR-IF08): one JSON score (total, note points, line bonus, per-line/per-note results, exclusions, rule version, params); exit 0 ok, 1 invalid song/voice/track, 2 I/O. Spec and CLI contract: `tests/conformance/scoring/SPEC.md` |
-| `usn-conformance scoring --impl "CMD"` | run the scoring golden vectors against any `batch` implementation; exit 1 on any failure |
-| `usn-conformance kpi10` | KPI-10 F check: strict monotonicity of detune and shift families on 10 DS-SYN songs, silence ≤ 1 %; JSON report with rule version |
-| `usn-conformance seed-scoring` | rewrite the golden vectors (a test fails on drift) |
+| `usn-score [--rules 0\|1] batch --song TXT\|JSON --perf PITCH.json [--voice ID]` | reference scoring, rules v0 (default) or v1 (ADR-0034, DR-IF08): one JSON score (total, note points, line bonus, per-line/per-note results, exclusions, rule version, params); exit 0 ok, 1 invalid song/voice/track, 2 I/O. Spec and CLI contract: `tests/conformance/scoring/SPEC.md` |
+| `usn-conformance scoring [--rules 1] --impl "CMD"` | run the scoring golden vectors against any `batch` implementation; exit 1 on any failure |
+| `usn-conformance kpi10 [--rules 1]` | KPI-10 F check: strict monotonicity of detune and shift families on 10 DS-SYN songs, silence ≤ 1 %; JSON report with rule version |
+| `usn-conformance seed-scoring [--rules 1]` | rewrite the golden vectors (a test fails on drift) |
+| `python -m usn.scorerules --dev RUN --sim RUN... --take2 RUN --out F` | offline re-scoring of stored DS-REC-R pitch logs with rules v0 and v1, judged by `docs/evidence/reports/scoring-rules-v1.md` §1 |
 
 ## usn.metrics (WP-M1-17)
 

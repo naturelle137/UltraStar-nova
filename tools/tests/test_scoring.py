@@ -159,3 +159,70 @@ def test_kpi10_detects_non_monotone_scoring():
     songs = dict(list(ss.kpi10_songs().items())[:2])
     flat = ss.run_kpi10(songs, score_fn=lambda m, t: {"total": 5000})
     assert not flat["ok"]
+
+
+# --- Rules v1 (ADR-0034) -------------------------------------------------------------------
+
+CASES_V1 = sorted(d for d in ss.CASES_V1_DIR.iterdir() if d.is_dir())
+
+
+def _v1(cid: str, rules: str = "1") -> dict:
+    d = ss.CASES_V1_DIR / cid
+    model = json.loads((d / "song.json").read_text())
+    track = scoring.load_track(json.loads((d / "pitch-track.json").read_text()))
+    return scoring.score(model, track, rules=rules)
+
+
+def test_v1_reference_passes_golden_vectors():
+    impl = [*REFERENCE, "--rules", "1"]
+    want = {"ok": True, "cases": len(CASES_V1), "failures": {}}
+    assert ss.run_scoring(impl, ss.CASES_V1_DIR) == want
+    assert not ss.run_scoring(REFERENCE, ss.CASES_V1_DIR)["ok"]  # v0 is not conformant to v1
+
+
+def test_v1_vectors_in_sync_with_generator(tmp_path):
+    ss.seed_cases(tmp_path, "1")
+    assert sorted(p.name for p in tmp_path.iterdir()) == [c.name for c in CASES_V1]
+    for c in CASES_V1:
+        for f in c.iterdir():
+            assert filecmp.cmp(f, tmp_path / c.name / f.name, shallow=False), f"{c.name}/{f.name}"
+
+
+def test_v1_stamp_and_params():
+    spec = (ss.SCORING_DIR / "SPEC.md").read_text()
+    r = _v1("perfect")
+    assert r["rules"] == {"id": "usn.scoring-rules/1", "version": "1"}
+    assert r["params"] == {**scoring.PARAMS, "timing_tolerance_s": 0.04, "timing_step_s": 0.01}
+    assert r["rules"]["id"] in spec and "timing_tolerance_s" in spec and "timing_step_s" in spec
+    with pytest.raises(scoring.ScoreError):
+        _v1("perfect", rules="2")
+
+
+def test_v1_hand_derived_anchors():
+    # 300 BPM: 50 ms beats, tick centres 25, 75, ... ms into a note
+    assert _v1("late-40")["total"] == _v1("early-40")["total"] == 10000
+    assert _v1("late-40", "0")["total"] == 7726
+    # 80 ms late: 40 ms remain, each note loses its first tick: 34 of 44 weighted ticks,
+    # round(9000*34/44) + round(1000*(12/16 + 9/12 + 13/16)/3) = 6955 + 771
+    assert _v1("late-80")["total"] == 7726
+    assert _v1("late-80")["earned_weight"] == 34
+    # a note sung 60 ms short at both ends gains nothing (one offset per note, no widening)
+    assert _v1("clipped-60")["total"] == _v1("clipped-60", "0")["total"] == 5451
+    # notes alternately 40 ms late and early: one offset for the whole song could not do this
+    assert _v1("jitter-40")["total"] == 9774 > _v1("jitter-40", "0")["total"] == 7500
+
+
+def test_v1_never_scores_below_v0_and_keeps_exclusions():
+    for c in CASES_V1:
+        old, new = _v1(c.name, "0"), _v1(c.name)
+        assert new["total"] >= old["total"]
+        assert (new["excluded"], new["max_weight"]) == (old["excluded"], old["max_weight"])
+    assert _v1("silence")["total"] == 0
+
+
+def test_v1_kpi10_f_check():
+    report = ss.run_kpi10(rules="1")
+    assert report["ok"] and report["songs"] >= 10 and report["rules"]["version"] == "1"
+    for fam in report["results"].values():
+        assert fam["detune"]["monotone"] and fam["shift"]["monotone"]
+        assert fam["silence"]["total"] == 0
