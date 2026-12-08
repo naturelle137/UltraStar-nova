@@ -137,8 +137,8 @@ To regenerate audio-derived measurements, use separate checkouts at the two meas
 run their recorded commands with fresh run names, and the final harness for paired reporting.
 Do not rerun both chains from the restored product head: that would compare MS1 with itself.
 
-Validation: full `scripts/check.sh` is in progress; the RC-SIM host tests currently await the
-host-wide measurement lock. The report harness tests and correction-specific tests pass.
+Validation: full `scripts/check.sh` passed at `5b6cef9` (report text unchanged except this line);
+the report harness tests and the candidate's correction tests (at `e6e9e1b`) pass.
 
 
 ## Limits and recommendations
