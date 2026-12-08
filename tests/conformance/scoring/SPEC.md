@@ -5,7 +5,7 @@ Language-neutral specification of the scoring rules, golden vectors and the CLI 
 | Version | Id | Status |
 |---|---|---|
 | `1` | `usn.scoring-rules/1` | decided rules `[DECISION ADR-0034]`; implemented by the reference |
-| `0` | `usn.scoring-rules/0` | implemented by the product until it implements v1; then removed (this file, `cases/`, reference) |
+| `0` | `usn.scoring-rules/0` | implemented by the product (its only rules until WP-M2-37); version of the highscores stored with it |
 
 Rules v1 = everything below with the one change of §Rules v1. Values of the table are `[PROPOSAL]` unless marked otherwise; ADR-0034 adopts them for v1.
 
@@ -59,12 +59,12 @@ v0: `cases/`; v1: `cases-v1/` (the v0 inputs plus the timing cases below, output
 
 Timing cases (`cases-v1/` only; song at BPM 300, 50 ms beats, 10 ms frames):
 
-| Case | Performance | v1 total | (v0 total) |
-|---|---|---|---|
-| `late-40`, `early-40` | perfect, whole track shifted by ±40 ms | 10000 | 7726 (both) |
-| `late-80`, `late-100` | 80 / 100 ms late | 7726 | 5451 |
-| `jitter-40` | notes alternately 40 ms late and early | 9774 | 7500 |
-| `clipped-60` | every note starts 60 ms late and ends 60 ms early | 5451 | 5451 |
+| Case | Performance |
+|---|---|
+| `late-40`, `early-40` | perfect, whole track shifted by ±40 ms |
+| `late-80`, `late-100` | 80 / 100 ms late |
+| `jitter-40` | notes alternately 40 ms late and early |
+| `clipped-60` | every note starts 60 ms late and ends 60 ms early |
 
 ## KPI-10 (metrics.md)
 `usn-conformance kpi10 [--rules 1]`: 10 synthetic songs, per song detune 0/30/60/100 % and shift 0/1/2/4 beats must score strictly decreasing; silence ≤ 100 points (1 % of 10000). No ties occur in v0 or v1 on these songs. Tolerance equality (v1, KPI-10 tie rule): a shift not larger than `timing_tolerance_s` can score like no shift. Report carries the rule version. CI: `tools/tests/test_scoring.py`.

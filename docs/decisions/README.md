@@ -47,3 +47,4 @@ Rules:
 | [0031](0031-live-pitch-method.md) | Live pitch method DR-AD02: McLeod pitch method (MPM), own implementation | accepted | agent | high |
 | [0032](0032-song-preparation-architecture.md) | Song preparation in the product: worker process, stages, readiness UI, store, fallbacks | accepted | agent | high |
 | [0033](0033-preparation-weights-admission.md) | Admission of Spleeter 2stems, Whisper and Silero VAD weights for the product | accepted | CEO | medium |
+| [0034](0034-scoring-rules-v1.md) | Scoring rules v1 DR-AD04: rules v0 plus a per-note timing tolerance of ±40 ms; versioned highscores | accepted | agent | medium |
