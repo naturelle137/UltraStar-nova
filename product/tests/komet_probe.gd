@@ -43,6 +43,7 @@ func _run() -> void:
 				rows.append({"artist": "A long synthetic artist", "title": "A long synthetic title", "path": "", "valid": i != 3, "reason": "LIB-AUDIO-MISSING", "focus": i == 3, "audio_only": false})
 			# a plain audio file shows its path and why it cannot be sung yet
 			rows[6].merge({"prepared": true, "simple_separation": true, "flags": ["lyrics-free"]}, true)
+			rows[7].merge({"prepared": true, "simple_separation": true, "flags": []}, true)
 			rows[5].merge({"audio_only": true, "valid": false, "reason": "SONG_NOT_PREPARED", "path": "A long synthetic folder/A long synthetic file.flac"}, true)
 			scene.show_state({"status": "ready", "rows": rows, "total": 10, "focus": 3, "sort": "artist", "query": "", "keyboard": null, "chosen": null,
 				"refused": null, "rescanning": true, "index_error": null})
