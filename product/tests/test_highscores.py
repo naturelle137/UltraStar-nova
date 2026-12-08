@@ -71,7 +71,7 @@ def run(tmp_path, *extra):
 
 def test_sung_song_adds_an_entry_that_survives_a_restart(tmp_path, song):
     p, log = run(tmp_path, *flags(song))
-    assert state(p)["highscores"] == {"status": "ok", "notice": None, "top": [], "entry": None}
+    assert state(p)["highscores"] == {"status": "ok", "rule": "0", "notice": None, "top": [], "entry": None}
     st = sing(p)
     points = st["score"]["points"]
     entry = st["highscores"]["entry"]
@@ -159,6 +159,7 @@ def test_name_entry_works_with_controller_input_only(tmp_path, song):
     out = json.loads(line[4:])
     assert "SCRIPT ERROR" not in r.stderr, r.stderr
     assert out["sung"] and out["opened"]["entry"]["name"] == ""
+    assert out["title"].endswith(" 0") and "%" not in out["title"], out["title"]
     assert out["after_stick"] == "B", "a held stick turns the wheel once"
     assert (out["before_done"]["name"], out["before_done"]["choice"]) == ("ABC", "done")
     assert out["stored"]["entry"] is None

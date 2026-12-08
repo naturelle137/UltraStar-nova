@@ -300,7 +300,7 @@ msgid "CAL_OUT_OF_RANGE"
 msgstr "the delay is larger than one second."
 
 msgid "HS_TITLE"
-msgstr "Highscores"
+msgstr "Highscores · scoring version %s"
 
 msgid "HS_EMPTY"
 msgstr "No entry yet."
