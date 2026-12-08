@@ -358,7 +358,7 @@ def godot() -> str:
     return str(found[-1])
 
 
-def command(display: str, user: list[str]) -> list[str]:
+def command(display: str, user: list[str], size: tuple[int, int] = (1280, 720)) -> list[str]:
     engine = [godot(), "--path", str(PROJECT), "--audio-driver", "Dummy"]
     if display == "headless":
         return [*engine, "--headless", "--", *user]
@@ -366,8 +366,12 @@ def command(display: str, user: list[str]) -> list[str]:
         return [*engine, "--", *user]
     if shutil.which("gamescope") is None:
         raise RunError("gamescope not found (use --display window or headless)")
-    wrap = ["gamescope", "--backend", "headless", "-W", "1280", "-H", "720", "-r", "60", "--"]
-    return [*wrap, *engine, "--display-driver", "x11", "--", *user]
+    w, h = map(str, size)
+    wrap = ["gamescope", "--backend", "headless", "-W", w, "-H", h, "-w", w, "-h", h, "-r", "60"]
+    if gpu := os.environ.get("MESA_VK_DEVICE_SELECT"):  # RC-SIM: composite on its iGPU
+        wrap += ["--prefer-vk-device", gpu.rstrip("!")]
+    engine += ["--display-driver", "x11", "--resolution", f"{w}x{h}"]
+    return [*wrap, "--", *engine, "--", *user]
 
 
 def reply_in(line: str) -> dict | None:
@@ -385,7 +389,14 @@ def reply_in(line: str) -> dict | None:
 class Product:
     """One product process on the control interface (DR-IF10)."""
 
-    def __init__(self, run_dir: Path, display: str, out_sink: str, flags: list[str]):
+    def __init__(
+        self,
+        run_dir: Path,
+        display: str,
+        out_sink: str,
+        flags: list[str],
+        size: tuple[int, int] = (1280, 720),
+    ):
         run_dir.mkdir(parents=True)
         self.log = run_dir / "events.jsonl"
         user = ["--usn-audio=device", "--usn-control", "--usn-skip-start"]
@@ -393,7 +404,7 @@ class Product:
         env = dict(os.environ, USN_AUDIO_DEVICE=out_sink)
         self.stderr = (run_dir / "stderr.log").open("w")
         self.proc = subprocess.Popen(
-            command(display, user),
+            command(display, user, size),
             env=env,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,

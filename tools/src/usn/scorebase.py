@@ -7,9 +7,11 @@
 
 Each replay starts a fresh product on the take's song (`--usn-song`, read only) with the take WAV
 injected into a private null sink that is the product's microphone, waits for the song to end and
-reads the score of the product state. `--aligned` injects no second stream: the product plays the
-take as its song audio and records the monitor of its own output sink (AT-02), so the stream graph
-holds the take on the song clock. RC-DEV: run directly on the host; RC-SIM: run the whole
+reads the score of the product state. The default display renders at 1920x1080@60 (headless
+gamescope), as LC-1 requires; every row stamps the display and the engine fps.
+`--aligned` injects no second stream: the product plays the take as its song audio and records the
+monitor of its own output sink (AT-02), so the stream graph holds the take on the song clock.
+RC-DEV: run directly on the host; RC-SIM: run the whole
 command under `usn-rcsim run --lc LC-1` (ADR-0018), the replays then hold the host lock together.
 Outputs: `$USN_WORK_DIR/runs/<run id>/replays.jsonl`. The report holds ids, seeds, hashes and
 numbers only; no song path, text or audio.
@@ -179,6 +181,9 @@ def onset_offset_s(frames: list[dict], notes: list[dict], near_s: float = 0.15) 
     return statistics.fmean(got) if got else None
 
 
+LC1_SIZE = (1920, 1080)  # metrics.md LC-1: lyrics and notes displayed at 1080p60
+
+
 def replay_once(
     run_dir: Path,
     display: str,
@@ -205,7 +210,7 @@ def replay_once(
             flags.append(f"--usn-mic-latency-ms={latency_ms}")
         player = None
         try:
-            with pr.Product(run_dir, display, out.name, flags) as p:
+            with pr.Product(run_dir, display, out.name, flags, LC1_SIZE) as p:
                 p.do(cmd="select")
                 p.do(cmd="start")
                 st = p.state()
@@ -216,7 +221,14 @@ def replay_once(
                     raise RunError("the product has no device output and device microphone")
                 if not aligned:
                     player = audio.inject(wav, mic.name)
-                p.wait(lambda s: not s["playing"], duration_s + 60)
+                first, last = (time.monotonic(), st.get("frames")), []
+
+                def ended(s):
+                    if s["playing"]:
+                        last[:] = [(time.monotonic(), s.get("frames"))]
+                    return not s["playing"]
+
+                p.wait(ended, duration_s + 60)
                 time.sleep(0.5)
                 st = p.state()
         except pr.RunError as e:
@@ -231,6 +243,10 @@ def replay_once(
     if st.get("xruns"):
         raise RunError(f"xruns reported: {st['xruns']}")
     extra = {}
+    if display != "headless":  # frames the engine drew per second while the song played
+        if not last or last[0][0] <= first[0]:
+            raise RunError("no frame count of the playing song")
+        extra["fps"] = round((last[0][1] - first[1]) / (last[0][0] - first[0]), 1)
     if pitch_log or aligned:
         frames = json.loads(pitch_path.read_text())["frames"]
         synth = json.loads(wav.with_suffix(".synth.json").read_text())
@@ -263,6 +279,8 @@ def _done(path: Path) -> list[dict]:
 
 def replay(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
     """Replay every recording of the take run until it has `a.replays` clean replays."""
+    if a.lc == "LC-1" and a.display != "gamescope":
+        raise RunError("LC-1 needs the rendering 1920x1080@60 display (--display gamescope)")
     take_run = work / (a.take_run or TAKES)
     index = json.loads((take_run / "index.json").read_text())
     records, _ = corpus.load_manifest(work / "manifests/corpus.jsonl")
@@ -271,6 +289,7 @@ def replay(a: argparse.Namespace, work: Path, corpus_dir: Path) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     log = out / "replays.jsonl"
     stamp = {"commit": commit(), "live_pitch": live_pitch_method(), "lc": a.lc, "host": a.host}
+    stamp["display"] = "gamescope headless 1920x1080@60" if a.display == "gamescope" else a.display
     clean = failed = off = 0
     for take in index["takes"]:
         tid = take["take_id"]
@@ -749,7 +768,11 @@ def build(a: argparse.Namespace, work: Path) -> dict:
         "tl_k6": {k: tl_k6(rows, index1) for k, rows in logs.items()},
         "stamps": {
             k: sorted(
-                {(r["commit"], r["live_pitch"], r["lc"], r["host"]) for r in rows if "lc" in r}
+                {
+                    (r["commit"], r["live_pitch"], r["lc"], r["host"], r.get("display", "?"))
+                    for r in rows
+                    if "lc" in r
+                }
             )
             for k, rows in logs.items()
         },
@@ -791,7 +814,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--latency-ms", type=float, default=0.0, help="aligned: loopback latency")
     r.add_argument("--lc", default="LC-1")
     r.add_argument("--host", default="RC-DEV", help="RC-DEV or RC-SIM (stamp only)")
-    r.add_argument("--display", choices=("gamescope", "window", "headless"), default="headless")
+    r.add_argument("--display", choices=("gamescope", "window", "headless"), default="gamescope")
     at = sub.add_parser("attribute", help="WP-M2-32: source of the low tail of a --pitch-log run")
     at.add_argument("--run-id", required=True)
     at.add_argument("--take-run")

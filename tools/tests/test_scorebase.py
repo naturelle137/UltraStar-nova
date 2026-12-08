@@ -210,7 +210,7 @@ def _fake_product(monkeypatch, seen):
             pass
 
     class Product:
-        def __init__(self, run_dir, display, out_sink, flags):
+        def __init__(self, run_dir, display, out_sink, flags, size):
             run_dir.mkdir(parents=True)
             (run_dir / "pitch.json").write_text(json.dumps({"frames": _onsets(lambda t: 0.003)}))
             seen.update(out=out_sink, flags=flags)
@@ -282,10 +282,55 @@ def test_replay_repeats_until_enough_replays_are_placed(tmp_path, monkeypatch):
     )
     a = argparse.Namespace(
         take_run="takes", run_id="x", only=None, replays=4, lc="LC-1", host="RC-DEV",
-        display="headless", pitch_log=False, aligned=True, latency_ms=48.0,
+        display="gamescope", pitch_log=False, aligned=True, latency_ms=48.0,
     )  # fmt: skip
     got = sb.replay(a, tmp_path, tmp_path)
     assert got["clean_replays"] == 4 and got["misplaced_replays"] == 1 and got["ok"]
+
+
+def test_lc1_replay_refuses_a_display_that_renders_nothing(tmp_path):
+    import argparse
+
+    a = argparse.Namespace(lc="LC-1", display="headless")
+    with pytest.raises(sb.RunError, match="1080p60|1920x1080"):
+        sb.replay(a, tmp_path, tmp_path)
+
+
+def test_lc1_display_renders_1080p60(monkeypatch):
+    from usn import productrun as pr
+
+    monkeypatch.setattr(pr, "godot", lambda: "godot")
+    monkeypatch.setattr(pr.shutil, "which", lambda _: "/usr/bin/gamescope")
+    monkeypatch.delenv("MESA_VK_DEVICE_SELECT", raising=False)
+    cmd = pr.command("gamescope", [], sb.LC1_SIZE)
+    wrap, engine = cmd[: cmd.index("--")], cmd[cmd.index("--") :]
+    assert wrap[-2:] == ["-r", "60"] and wrap[wrap.index("-H") + 1] == "1080"
+    assert "--headless" not in engine and "1920x1080" in engine
+
+
+def test_rendered_replay_records_the_frame_rate(tmp_path, monkeypatch):
+    from usn import productrun as pr
+
+    _fake_product(monkeypatch, {})
+    clock = iter([0.0, 10.0])
+    monkeypatch.setattr(sb.time, "monotonic", lambda: next(clock))
+    states = iter([(True, 0), (True, 600), (False, 600)])
+    base = pr.Product.state
+
+    def state(self):
+        playing, frames = next(states, (False, 600))
+        return base(self) | {"playing": playing, "frames": frames}
+
+    def wait(self, done, timeout):
+        while not done(self.state()):
+            pass
+
+    monkeypatch.setattr(pr.Product, "state", state)
+    monkeypatch.setattr(pr.Product, "wait", wait)
+    wav = tmp_path / "t.wav"
+    wav.with_suffix(".synth.json").write_text(json.dumps({"notes": NOTES, "f0_100hz": []}))
+    got = sb.replay_once(tmp_path / "r", "gamescope", tmp_path / "s.txt", wav, 1.0, aligned=True)
+    assert got["fps"] == 60.0
 
 
 def _attr_fixture(tmp_path, replays):
