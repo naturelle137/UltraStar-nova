@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-# Build the Rust core (gdext) and install it into the Godot project; import the project so
-# Godot registers the extension. Usage: product/build.sh [--release]
+# Build the Rust core (gdext) and install it into the Godot project with the song preparation
+# launcher (bin/usn-prep, ADR-0032); import the project so Godot registers the extension.
+# Usage: product/build.sh [--release]
 # Env: USN_GODOT=/path/to/godot (default: newest in ~/.local/share/usn-godot/).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -11,6 +12,20 @@ if [ "${1:-}" = "--release" ]; then profile=release; flag=(--release); fi
 cargo build "${flag[@]}" -p usn-gdext
 mkdir -p godot/bin
 cp "target/$profile/libusn_gdext.so" godot/bin/libusn_gdext.so
+# Song preparation worker: its locked environment (`uv sync --project product/prep --locked`),
+# started through a launcher that execs Python (one process: ending it ends the worker). Without
+# the environment the game runs without preparation.
+if [ -f prep/pyproject.toml ] && command -v uv >/dev/null 2>&1; then
+  dev=(); if [ "$profile" = release ]; then dev=(--no-dev); fi
+  uv sync --project prep --locked --quiet "${dev[@]}" || echo "build.sh: uv sync of product/prep failed" >&2
+fi
+if [ -x prep/.venv/bin/python ]; then
+  printf '#!/bin/sh\nexec "%s/prep/.venv/bin/python" -m usn_prep "$@"\n' "$(pwd)" >godot/bin/usn-prep
+  chmod +x godot/bin/usn-prep
+else
+  rm -f godot/bin/usn-prep
+  [ ! -f prep/pyproject.toml ] || echo "build.sh: product/prep not synced; song preparation unavailable" >&2
+fi
 # Same lookup as usn.productrun.godot(), never PATH: an older engine cannot load the extension (#514).
 godot="${USN_GODOT:-$(ls "$HOME"/.local/share/usn-godot/Godot_v*_linux.x86_64 2>/dev/null | LC_ALL=C sort | tail -1 || true)}"
 [ -n "$godot" ] || { echo "build.sh: Godot not found (set USN_GODOT)" >&2; exit 1; }

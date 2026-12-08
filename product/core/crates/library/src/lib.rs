@@ -28,7 +28,7 @@ pub struct Entry {
     pub title: String,
     /// `#COVER` as written (relative to the song folder); empty when absent.
     pub cover: String,
-    /// A plain MP3/WAV/FLAC file without a `.txt`; `path` names the file, `title` is its stem.
+    /// A plain MP3/WAV/FLAC/M4A file without a `.txt`; `path` names the file, `title` is its stem.
     pub audio_only: bool,
 }
 
@@ -98,7 +98,7 @@ fn is_txt(name: &str) -> bool {
 
 fn is_audio(name: &str) -> bool {
     let n = name.to_lowercase();
-    [".mp3", ".wav", ".flac"].iter().any(|e| n.ends_with(e))
+    [".mp3", ".wav", ".flac", ".m4a"].iter().any(|e| n.ends_with(e))
 }
 
 /// True when following the symlink chain from `p` never ends (self or cyclic link).

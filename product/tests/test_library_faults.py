@@ -9,6 +9,7 @@ no corpus, media or real lyrics. Oracle: tests/conformance/library/README.md (un
 
 import json
 import os
+import time
 from pathlib import Path
 
 import pytest
@@ -127,7 +128,7 @@ def test_restart_shows_the_index_first_and_reaches_the_oracle(tmp_path, fault):
         previous = expect["state"]
 
 
-def test_plain_audio_is_listed_as_not_prepared_and_cannot_be_sung(tmp_path):
+def test_plain_audio_is_listed_as_not_prepared_and_undecodable_fails_to_prepare(tmp_path):
     root = tmp_path / "music"
     (root / "album").mkdir(parents=True)
     for name in ("album/Second.flac", "album/Third.wav", "First.mp3", "album/notes.pdf"):
@@ -138,8 +139,15 @@ def test_plain_audio_is_listed_as_not_prepared_and_cannot_be_sung(tmp_path):
     s = wait_ready(p)
     assert [r["path"] for r in s["rows"]] == ["First.mp3", "album/Second.flac", "album/Third.wav"]
     assert all(r["audio_only"] and not r["valid"] and r["reason"] == "SONG_NOT_PREPARED" for r in s["rows"])
-    assert s["readiness"] == {"state": "not-prepared", "reason": None, "offers": []}
-    assert send(p, cmd="select") == {"ok": False, "error": "song-invalid"}
+    r = s["readiness"]
+    assert (r["state"], r["reason"], r["offers"]) == ("not-prepared", None, [])
+    # choosing it prepares it (test_prepare.py); these files are not audio, so it fails
+    assert send(p, cmd="select")["ok"]
+    deadline = time.time() + 60
+    while (r := songs(p)["readiness"])["state"] == "preparing":
+        assert time.time() < deadline, r
+        time.sleep(0.1)
+    assert (r["state"], r["reason"]) == ("failed", "INPUT_INVALID"), r
     st = send(p, cmd="state")["state"]
     assert (st["screen"], st["selected_song"]) == ("songs", None)
     assert send(p, cmd="search", query="seco")["ok"]

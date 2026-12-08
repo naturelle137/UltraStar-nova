@@ -434,7 +434,8 @@ impl App {
         } else {
             self.songs.unwatch();
         }
-        self.songs.poll()
+        let prepared = self.songs.poll_preparation();
+        self.songs.poll().or(prepared)
     }
 
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
@@ -447,6 +448,9 @@ impl App {
             Command::Navigate(d) if self.songs.keyboard_open() => self.songs.keyboard_move(*d),
             Command::Select if self.songs.keyboard_open() => self.songs.keyboard_press(),
             Command::Abort if self.songs.back() => true,
+            Command::Cancel => {
+                return Some(if self.songs.cancel_preparation() { Reply::Ok } else { Reply::Err("nothing-to-cancel") })
+            }
             Command::Search(s) => return Some(if self.songs.search(s) { Reply::Ok } else { Reply::Err("nothing-to-search") }),
             Command::Navigate(Dir::Down) => self.songs.down(),
             Command::Navigate(Dir::Up) => self.songs.up(),
@@ -458,6 +462,12 @@ impl App {
             Command::Select => {
                 if self.loading {
                     return Some(Reply::Err("song-loading"));
+                }
+                // a plain audio file that cannot be sung yet is prepared (ADR-0032)
+                match self.songs.prepare() {
+                    Ok(true) => return Some(Reply::Ok),
+                    Err(code) => return Some(Reply::Err(code)),
+                    Ok(false) => {}
                 }
                 return Some(match self.songs.choose() {
                     Ok(c) => {

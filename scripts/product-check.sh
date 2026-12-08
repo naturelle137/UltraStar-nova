@@ -18,6 +18,8 @@ if ! command -v cargo >/dev/null 2>&1; then
   fi
 fi
 
+# the song preparation environment is synced on the host (uv may be missing in usn-dev)
+uv sync --project product/prep --locked --quiet
 "${run[@]}" product/build.sh
 "${run[@]}" cargo test --manifest-path product/Cargo.toml --locked
 uv run --project tools --locked python -I -m pytest product/tests -p no:cacheprovider

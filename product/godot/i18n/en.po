@@ -415,3 +415,84 @@ msgstr "Rescanning …"
 
 msgid "SONG_NOT_PREPARED"
 msgstr "not prepared yet"
+
+msgid "SONG_PREPARING"
+msgstr "being prepared"
+
+msgid "SONGS_PREPARE_OFFER"
+msgstr "Confirm: prepare automatically – separate the vocals, detect notes and lyrics"
+
+msgid "SONGS_PREPARING"
+msgstr "Preparing %s: %s"
+
+msgid "PREP_PROGRESS"
+msgstr "%s %d %%"
+
+msgid "PREP_STAGE_DECODE"
+msgstr "reading audio"
+
+msgid "PREP_STAGE_SEPARATE"
+msgstr "separating vocals"
+
+msgid "PREP_STAGE_PITCH"
+msgstr "detecting notes"
+
+msgid "PREP_STAGE_LYRICS"
+msgstr "finding lyrics"
+
+msgid "PREP_STAGE_ASSEMBLE"
+msgstr "writing the song"
+
+msgid "SONG_ROW_NOTE"
+msgstr "%s (%s)"
+
+msgid "SONG_AUTO"
+msgstr "prepared automatically"
+
+msgid "SONG_AUTO_LYRICS_FREE"
+msgstr "prepared automatically, no lyrics"
+
+msgid "PREP_UNAVAILABLE"
+msgstr "song preparation is not installed"
+
+msgid "STAGE_CRASH"
+msgstr "preparation failed – confirm to try again"
+
+msgid "INPUT_INVALID"
+msgstr "the audio file cannot be read"
+
+msgid "MISSING_LYRICS"
+msgstr "no lyrics found"
+
+msgid "SONG_ROW_PREPARING"
+msgstr "%s (being prepared: %s)"
+
+msgid "SONG_QUEUED"
+msgstr "waiting for preparation"
+
+msgid "SONG_ROW_QUEUED"
+msgstr "%s (in queue: %d)"
+
+msgid "SONGS_PREPARING_WAITING"
+msgstr "%s · %d waiting"
+
+msgid "SONGS_QUEUE_OFFER"
+msgstr "Confirm: add to the preparation queue"
+
+msgid "SONGS_DEQUEUE_HINT"
+msgstr "Preparation goes on in the background · Start or Del removes this song"
+
+msgid "SONGS_MODEL_MISSING"
+msgstr "Separation model not installed: simpler vocal separation (usn-prep install-models)"
+
+msgid "SONG_AUTO_SIMPLE"
+msgstr "%s, simple separation"
+
+msgid "TIMEOUT"
+msgstr "preparation took too long – confirm to try again"
+
+msgid "WORKER_OOM"
+msgstr "not enough memory to prepare – confirm to try again"
+
+msgid "INTERRUPTED"
+msgstr "preparation was interrupted – confirm to try again"
