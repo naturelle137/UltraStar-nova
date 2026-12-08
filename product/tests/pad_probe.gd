@@ -74,6 +74,7 @@ func _run() -> void:
 	await _button(JOY_BUTTON_A)  # start the song
 	out.sung = await _wait_for("result")
 	out.opened = _entry()
+	out.title = main.highscores.title_text()
 	await _shot("1_name_entry")
 	await _button(JOY_BUTTON_A)  # "A"
 	await _stick(0.8)  # one step although the stick keeps reporting

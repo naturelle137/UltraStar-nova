@@ -301,7 +301,7 @@ msgid "CAL_OUT_OF_RANGE"
 msgstr "die Verzögerung ist größer als eine Sekunde."
 
 msgid "HS_TITLE"
-msgstr "Bestenliste"
+msgstr "Bestenliste · Wertung Version %s"
 
 msgid "HS_EMPTY"
 msgstr "Noch kein Eintrag."

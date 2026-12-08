@@ -50,6 +50,11 @@ func wheel_text(id: String) -> String:
 	return tr(WHEEL_IDS[id]) if WHEEL_IDS.has(id) else id
 
 
+# Scores are only comparable within one rule version (DR-IF08), so the list names its own.
+func title_text() -> String:
+	return tr(KEY_TITLE) % state["rule"]
+
+
 func _line(y: float, text: String, color: Color, font_size := 20) -> void:
 	var font := ThemeDB.fallback_font
 	var s := font_size
@@ -83,7 +88,7 @@ func _draw() -> void:
 	if state.get("notice") != null:
 		_line(y, tr(NOTICE_KEYS[state["notice"]]), Komet.TEXT_FOCUS, 18)
 		y += LINE
-	_line(y, tr(KEY_TITLE), Komet.ACCENT, 22)
+	_line(y, title_text(), Komet.ACCENT, 22)
 	y += LINE
 	var list := rows()
 	if list.is_empty():

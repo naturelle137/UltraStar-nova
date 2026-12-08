@@ -210,6 +210,7 @@ impl Highscores {
         });
         json!({
             "status": if list.is_some() { "ok" } else { "unavailable" },
+            "rule": RULE,
             "notice": self.notice,
             "top": top,
             "entry": entry,
@@ -267,6 +268,7 @@ mod tests {
         assert_eq!(v["top"], json!([{"rank": 1, "name": "AÖ", "points": 100, "new": true}]));
         assert!(v["entry"].is_null());
         let v = Highscores::open(&d).view(SONG);
+        assert_eq!(v["rule"], RULE, "the list names its rule version");
         assert_eq!(v["top"], json!([{"rank": 1, "name": "AÖ", "points": 100, "new": false}]));
     }
 
