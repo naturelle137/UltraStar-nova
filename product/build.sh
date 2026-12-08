@@ -16,7 +16,8 @@ cp "target/$profile/libusn_gdext.so" godot/bin/libusn_gdext.so
 # started through a launcher that execs Python (one process: ending it ends the worker). Without
 # the environment the game runs without preparation.
 if [ -f prep/pyproject.toml ] && command -v uv >/dev/null 2>&1; then
-  uv sync --project prep --locked --quiet || echo "build.sh: uv sync of product/prep failed" >&2
+  dev=(); if [ "$profile" = release ]; then dev=(--no-dev); fi
+  uv sync --project prep --locked --quiet "${dev[@]}" || echo "build.sh: uv sync of product/prep failed" >&2
 fi
 if [ -x prep/.venv/bin/python ]; then
   printf '#!/bin/sh\nexec "%s/prep/.venv/bin/python" -m usn_prep "$@"\n' "$(pwd)" >godot/bin/usn-prep
