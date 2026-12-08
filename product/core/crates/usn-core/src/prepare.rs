@@ -15,7 +15,7 @@ use serde_json::Value;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use usn_readiness::{Artefacts, Readiness, Ticket, View};
@@ -231,7 +231,10 @@ fn write_wav(audio: &Path, out: &Path) -> Result<f64, &'static str> {
 
 fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, child: &Mutex<Option<Child>>, cancelled: &AtomicBool) -> Msg {
     let Some(key) = key(audio) else { return Msg::Failed(UNDECODABLE.into()) };
-    let job = JobDir(store.join(format!(".job-{key}-{}", std::process::id())));
+    // unique per attempt: a cancelled attempt may still be decoding, and removes its own directory
+    static ATTEMPT: AtomicU64 = AtomicU64::new(0);
+    let attempt = ATTEMPT.fetch_add(1, Ordering::Relaxed);
+    let job = JobDir(store.join(format!(".job-{key}-{}-{attempt}", std::process::id())));
     let _ = std::fs::remove_dir_all(&job.0);
     if std::fs::create_dir_all(&job.0).is_err() {
         return Msg::Failed(CRASH.into());
@@ -408,6 +411,37 @@ echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
         assert_eq!(job.view().reason.as_deref(), Some(UNDECODABLE));
         std::thread::sleep(Duration::from_millis(50));
         assert_eq!(std::fs::read_dir(&store).map(|r| r.count()).unwrap_or(0), 0);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_restart_during_the_cancelled_decode_ends_playable() {
+        let d = tmp("restart");
+        let audio = d.join("tune.wav");
+        // long and resampled, so the first decode is still running at the restart
+        let samples: Vec<i16> = (0..48_000 * 240).map(|i| ((i as f64 * 0.06).sin() * 8000.0) as i16).collect();
+        std::fs::write(&audio, wav::encode(48_000, 1, &samples)).unwrap();
+        let store = d.join("store");
+        let worker = fake_worker(&d, GOOD);
+        let start = |m| Job::start("tune.wav", audio.clone(), store.clone(), Some(worker.clone()), m).unwrap();
+        let mut first = start(machine(None));
+        let t = Instant::now();
+        while first.progress().is_none_or(|(s, _)| s != DECODE_STAGE) {
+            first.poll();
+            assert!(t.elapsed() < Duration::from_secs(20));
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        // the lead by which the cancelled decode returns before the new one
+        std::thread::sleep(Duration::from_millis(50));
+        let mut second = start(first.cancel());
+        wait(&mut second);
+        assert_eq!((second.view().state, second.view().reason.as_deref()), (State::PlayableReduced, Some("MISSING_LYRICS")));
+        assert!(lookup(&store, &audio).is_some());
+        let t = Instant::now();
+        while std::fs::read_dir(&store).unwrap().count() > 1 {
+            assert!(t.elapsed() < Duration::from_secs(20), "job directory left behind");
+            std::thread::sleep(Duration::from_millis(10));
+        }
         std::fs::remove_dir_all(&d).unwrap();
     }
 
