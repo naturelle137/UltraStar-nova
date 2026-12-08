@@ -1,41 +1,41 @@
 {
  "schema": "usn.product-audio-sync-rerun/0",
- "issue": 500,
- "product_commit": "ecc4d47f6ef6",
- "analysis_commit": "c944e65",
+ "issue": 518,
+ "product_commit": "17deab1289d1",
  "procedure": {
   "passes": 33,
   "songs": 30,
   "exposure_h": 2.0119,
-  "events_at_start": 1,
-  "events_in_play": 20,
+  "events_at_start": 4,
+  "events_in_play": 0,
   "at_start": {
-   "rate_per_h": 0.4970309854086613,
+   "rate_per_h": 1.9881239416346452,
    "ci": {
-    "lower": 0.012583735050818853,
-    "upper": 2.769279404944016,
-    "one_sided_lower": 0.025494356654300793,
-    "one_sided_upper": 2.357847656220854
-   },
-   "verdict": "pass"
-  },
-  "in_play": {
-   "rate_per_h": 9.940619708173227,
-   "ci": {
-    "lower": 6.071988767797539,
-    "upper": 15.352480906641475,
-    "one_sided_lower": 6.587972545174673,
-    "one_sided_upper": 14.444723862225999
+    "lower": 0.5416968606162703,
+    "upper": 5.090386911486086,
+    "one_sided_lower": 0.679102579118551,
+    "one_sided_upper": 4.549582581766603
    },
    "verdict": "fail"
   },
-  "all": {
-   "rate_per_h": 10.437650693581888,
+  "in_play": {
+   "rate_per_h": 0.0,
    "ci": {
-    "lower": 6.461070288668726,
-    "upper": 15.955057829527018,
-    "one_sided_lower": 6.994232327363157,
-    "one_sided_upper": 15.030437328204082
+    "lower": 0.0,
+    "upper": 1.8334873901320141,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 1.4889717639450697,
+    "rule_of_three_upper": 1.491092956225984
+   },
+   "verdict": "pass"
+  },
+  "all": {
+   "rate_per_h": 1.9881239416346452,
+   "ci": {
+    "lower": 0.5416968606162703,
+    "upper": 5.090386911486086,
+    "one_sided_lower": 0.679102579118551,
+    "one_sided_upper": 4.549582581766603
    },
    "verdict": "fail"
   }
@@ -44,15 +44,15 @@
   "passes": 33,
   "songs": 1,
   "exposure_h": 0.0856,
-  "events_at_start": 3,
+  "events_at_start": 11,
   "events_in_play": 0,
   "at_start": {
-   "rate_per_h": 35.045910142286395,
+   "rate_per_h": 128.5016705217168,
    "ci": {
-    "lower": 7.227309208845601,
-    "upper": 102.419021398359,
-    "one_sided_lower": 9.552246993808009,
-    "one_sided_upper": 90.57798331736089
+    "lower": 64.14757093568883,
+    "upper": 229.92498438473348,
+    "one_sided_lower": 72.06615837708601,
+    "one_sided_upper": 212.69963611718953
    },
    "verdict": "insufficient_exposure"
   },
@@ -68,495 +68,991 @@
    "verdict": "insufficient_exposure"
   },
   "all": {
-   "rate_per_h": 35.045910142286395,
+   "rate_per_h": 128.5016705217168,
    "ci": {
-    "lower": 7.227309208845601,
-    "upper": 102.419021398359,
-    "one_sided_lower": 9.552246993808009,
-    "one_sided_upper": 90.57798331736089
+    "lower": 64.14757093568883,
+    "upper": 229.92498438473348,
+    "one_sided_lower": 72.06615837708601,
+    "one_sided_upper": 212.69963611718953
    },
    "verdict": "insufficient_exposure"
   }
  },
  "per_source_total": {
-  "backend_xruns": 37,
-  "captured_output": 15,
-  "capture_timestamps": 20
+  "backend_xruns": 5,
+  "capture_timestamps": 5
  },
  "runs": [
   {
-   "run_id": "productrun-20261207T072612-c06dcc",
+   "run_id": "productrun-20261208T000610-9f2b54",
    "song": "018d13ad20a4",
-   "mean_nonrun_cpu_pct": 7.5,
-   "peak_nonrun_cpu_5s_pct": 15.9,
-   "completed": true,
-   "valid": true,
-   "head_commit": "ecc4d47f6ef6"
-  },
-  {
-   "run_id": "productrun-20261207T083056-69703a",
-   "song": "0563b2a8d8ca",
-   "mean_nonrun_cpu_pct": 6.5,
-   "peak_nonrun_cpu_5s_pct": 17.4,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T083446-c1c81a",
-   "song": "0727de9fab06",
-   "mean_nonrun_cpu_pct": 11.5,
-   "peak_nonrun_cpu_5s_pct": 20.5,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T084016-84c194",
-   "song": "0727de9fab06",
-   "mean_nonrun_cpu_pct": 12.9,
-   "peak_nonrun_cpu_5s_pct": 27.3,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T084716-4235d8",
-   "song": "0727de9fab06",
-   "mean_nonrun_cpu_pct": 24.9,
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T085251-1017bd",
-   "song": "0727de9fab06",
-   "mean_nonrun_cpu_pct": 8.1,
-   "peak_nonrun_cpu_5s_pct": 11.7,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T085722-958476",
-   "song": "0800ebc96e7b",
-   "mean_nonrun_cpu_pct": 7.6,
-   "peak_nonrun_cpu_5s_pct": 12.7,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T090142-4c1d02",
-   "song": "18dbff982b78",
-   "mean_nonrun_cpu_pct": 9.0,
-   "peak_nonrun_cpu_5s_pct": 16.1,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T094732-3deef4",
-   "song": "1b96c440fd3c",
-   "mean_nonrun_cpu_pct": 13.5,
-   "peak_nonrun_cpu_5s_pct": 39.3,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T100017-dc8dca",
-   "song": "1b96c440fd3c",
-   "mean_nonrun_cpu_pct": 32.0,
-   "peak_nonrun_cpu_5s_pct": 98.2,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T100542-c29198",
-   "song": "1b96c440fd3c",
-   "mean_nonrun_cpu_pct": 26.6,
-   "peak_nonrun_cpu_5s_pct": 99.1,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T101133-75d345",
-   "song": "1b96c440fd3c",
-   "mean_nonrun_cpu_pct": 9.6,
-   "peak_nonrun_cpu_5s_pct": 27.7,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T102148-4e92be",
-   "song": "1d30cb6e0311",
-   "mean_nonrun_cpu_pct": 14.2,
-   "peak_nonrun_cpu_5s_pct": 93.2,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T102623-65b39c",
-   "song": "1d30cb6e0311",
-   "mean_nonrun_cpu_pct": 14.1,
-   "peak_nonrun_cpu_5s_pct": 39.3,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T103059-157ba1",
-   "song": "1d30cb6e0311",
-   "mean_nonrun_cpu_pct": 8.8,
-   "peak_nonrun_cpu_5s_pct": 18.8,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T103534-7cec98",
-   "song": "2408c96face5",
-   "mean_nonrun_cpu_pct": 10.6,
-   "peak_nonrun_cpu_5s_pct": 23.4,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T104029-d99dcf",
-   "song": "2408c96face5",
-   "mean_nonrun_cpu_pct": 15.7,
-   "peak_nonrun_cpu_5s_pct": 47.1,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T104455-4e6c8f",
-   "song": "2408c96face5",
-   "mean_nonrun_cpu_pct": 8.7,
-   "peak_nonrun_cpu_5s_pct": 16.6,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T105020-0cb5cf",
-   "song": "361afc076bbc",
+   "started": "2026-12-08T00:06:08+0100",
    "mean_nonrun_cpu_pct": 7.1,
-   "peak_nonrun_cpu_5s_pct": 15.4,
+   "peak_nonrun_cpu_5s_pct": 20.9,
    "completed": true,
    "valid": true,
-   "head_commit": "e67523d89eeb"
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
   },
   {
-   "run_id": "productrun-20261207T111125-562ea8",
-   "song": "4ad315626228",
-   "mean_nonrun_cpu_pct": 8.6,
-   "peak_nonrun_cpu_5s_pct": 13.0,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T111415-421e65",
-   "song": "514d487fd0d3",
-   "mean_nonrun_cpu_pct": 7.7,
-   "peak_nonrun_cpu_5s_pct": 14.4,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T112105-9a5fbd",
-   "song": "749516b45fd1",
-   "mean_nonrun_cpu_pct": 9.5,
-   "peak_nonrun_cpu_5s_pct": 21.8,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T112611-19292e",
-   "song": "84b4016a9f57",
-   "mean_nonrun_cpu_pct": 6.5,
-   "peak_nonrun_cpu_5s_pct": 16.4,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T112956-25daad",
-   "song": "8ae83319c6ab",
-   "mean_nonrun_cpu_pct": 5.6,
-   "peak_nonrun_cpu_5s_pct": 12.1,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T113451-b76fb5",
-   "song": "9725fec8d765",
-   "mean_nonrun_cpu_pct": 6.4,
-   "peak_nonrun_cpu_5s_pct": 8.7,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T123746-ce2604",
-   "song": "99534494befe",
-   "mean_nonrun_cpu_pct": 8.8,
-   "peak_nonrun_cpu_5s_pct": 55.8,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T124222-3239a4",
-   "song": "9994ce5d5f5b",
-   "mean_nonrun_cpu_pct": 9.2,
-   "peak_nonrun_cpu_5s_pct": 15.0,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T124812-e00f23",
-   "song": "a25f25198728",
-   "mean_nonrun_cpu_pct": 8.4,
-   "peak_nonrun_cpu_5s_pct": 18.8,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T125342-9bf9c1",
-   "song": "b2a156ccba6e",
-   "mean_nonrun_cpu_pct": 5.0,
-   "peak_nonrun_cpu_5s_pct": 6.2,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T125907-f9af54",
-   "song": "b4bd5b07a96c",
-   "mean_nonrun_cpu_pct": 6.8,
-   "peak_nonrun_cpu_5s_pct": 57.4,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T130438-d1bbca",
-   "song": "b759d0c7fcd1",
-   "mean_nonrun_cpu_pct": 21.6,
-   "peak_nonrun_cpu_5s_pct": 97.7,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T130943-29cbf8",
-   "song": "b759d0c7fcd1",
-   "mean_nonrun_cpu_pct": 5.7,
-   "peak_nonrun_cpu_5s_pct": 8.7,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T131443-c2cbbc",
-   "song": "b97c48d01326",
-   "mean_nonrun_cpu_pct": 5.7,
-   "peak_nonrun_cpu_5s_pct": 7.4,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T131843-72d23d",
-   "song": "c515ac087a02",
-   "mean_nonrun_cpu_pct": 5.1,
-   "peak_nonrun_cpu_5s_pct": 6.2,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T132303-80b1a7",
-   "song": "cf6c9c692d2d",
-   "mean_nonrun_cpu_pct": 5.4,
-   "peak_nonrun_cpu_5s_pct": 10.0,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T132649-6ee9bb",
-   "song": "d5720ad9b7ba",
-   "mean_nonrun_cpu_pct": 3.0,
-   "peak_nonrun_cpu_5s_pct": 9.6,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T133049-870540",
-   "song": "d8dc103780ad",
-   "mean_nonrun_cpu_pct": 5.4,
-   "peak_nonrun_cpu_5s_pct": 14.8,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T134604-bc9e7e",
-   "song": "f18f03fd4a26",
-   "mean_nonrun_cpu_pct": 3.5,
-   "peak_nonrun_cpu_5s_pct": 9.2,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T140202-8f2880",
-   "song": "f43e47697cab",
-   "mean_nonrun_cpu_pct": 4.8,
-   "peak_nonrun_cpu_5s_pct": 6.7,
-   "completed": true,
-   "valid": true,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T140632-c2b8fc",
-   "song": "f5ea9e88837a",
-   "mean_nonrun_cpu_pct": 35.4,
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T141047-827bbe",
-   "song": "f5ea9e88837a",
-   "mean_nonrun_cpu_pct": 10.6,
-   "peak_nonrun_cpu_5s_pct": 17.7,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T141427-681cfd",
-   "song": "f5ea9e88837a",
+   "run_id": "productrun-20261208T001448-5c1413",
+   "song": "0563b2a8d8ca",
+   "started": "2026-12-08T00:14:47+0100",
    "mean_nonrun_cpu_pct": 10.3,
-   "peak_nonrun_cpu_5s_pct": 12.3,
+   "peak_nonrun_cpu_5s_pct": 50.8,
    "completed": true,
    "valid": false,
-   "head_commit": "e67523d89eeb"
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
   },
   {
-   "run_id": "productrun-20261207T141907-4a815c",
-   "song": "f5ea9e88837a",
-   "mean_nonrun_cpu_pct": 7.0,
-   "peak_nonrun_cpu_5s_pct": 10.7,
+   "run_id": "productrun-20261208T013708-cf217d",
+   "song": "0563b2a8d8ca",
+   "started": "2026-12-08T01:37:07+0100",
+   "mean_nonrun_cpu_pct": 4.3,
+   "peak_nonrun_cpu_5s_pct": 9.0,
    "completed": true,
    "valid": true,
-   "head_commit": "e67523d89eeb"
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
   },
   {
-   "run_id": "productrun-20261207T142418-8a1b53",
-   "song": "fdb1d23f87f6",
-   "mean_nonrun_cpu_pct": 33.2,
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T143108-276870",
-   "song": "fdb1d23f87f6",
-   "mean_nonrun_cpu_pct": 10.4,
-   "peak_nonrun_cpu_5s_pct": 15.8,
-   "completed": true,
-   "valid": false,
-   "head_commit": "e67523d89eeb"
-  },
-  {
-   "run_id": "productrun-20261207T143648-fe4b89",
-   "song": "fdb1d23f87f6",
-   "mean_nonrun_cpu_pct": 8.8,
-   "peak_nonrun_cpu_5s_pct": 13.9,
+   "run_id": "productrun-20261208T014146-b39188",
+   "song": "0727de9fab06",
+   "started": "2026-12-08T01:41:45+0100",
+   "mean_nonrun_cpu_pct": 2.6,
+   "peak_nonrun_cpu_5s_pct": 7.3,
    "completed": true,
    "valid": true,
-   "head_commit": "e67523d89eeb"
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
   },
   {
-   "run_id": "productrun-20261207T144259-327099",
-   "song": "018d13ad20a4",
-   "mean_nonrun_cpu_pct": 22.9,
+   "run_id": "productrun-20261208T014618-e1fd58",
+   "song": "0800ebc96e7b",
+   "started": "2026-12-08T01:46:17+0100",
+   "mean_nonrun_cpu_pct": 2.5,
+   "peak_nonrun_cpu_5s_pct": 6.0,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T015110-843c67",
+   "song": "18dbff982b78",
+   "started": "2026-12-08T01:51:09+0100",
+   "mean_nonrun_cpu_pct": 2.5,
+   "peak_nonrun_cpu_5s_pct": 18.6,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T015514-8bfc43",
+   "song": "1b96c440fd3c",
+   "started": "2026-12-08T01:55:13+0100",
+   "mean_nonrun_cpu_pct": 31.5,
    "peak_nonrun_cpu_5s_pct": 97.6,
    "completed": true,
    "valid": false,
-   "head_commit": "e67523d89eeb"
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
   },
   {
-   "run_id": "productrun-20261207T144919-21084b",
-   "song": "018d13ad20a4",
-   "mean_nonrun_cpu_pct": 16.2,
-   "peak_nonrun_cpu_5s_pct": 97.4,
+   "run_id": "productrun-20261208T021239-bb69ce",
+   "song": "1b96c440fd3c",
+   "started": "2026-12-08T02:12:39+0100",
+   "mean_nonrun_cpu_pct": 17.6,
+   "peak_nonrun_cpu_5s_pct": 96.9,
    "completed": true,
    "valid": false,
-   "head_commit": "e67523d89eeb"
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
   },
   {
-   "run_id": "productrun-20261207T145409-769243",
+   "run_id": "productrun-20261208T021852-23f488",
+   "song": "1b96c440fd3c",
+   "started": "2026-12-08T02:18:52+0100",
+   "mean_nonrun_cpu_pct": 23.4,
+   "peak_nonrun_cpu_5s_pct": 97.9,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T022435-ae71ae",
+   "song": "1b96c440fd3c",
+   "started": "2026-12-08T02:24:35+0100",
+   "mean_nonrun_cpu_pct": 27.2,
+   "peak_nonrun_cpu_5s_pct": 97.8,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T022950-d48843",
+   "song": "1b96c440fd3c",
+   "started": "2026-12-08T02:29:49+0100",
+   "mean_nonrun_cpu_pct": 5.3,
+   "peak_nonrun_cpu_5s_pct": 15.0,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T025023-85aa42",
+   "song": "1d30cb6e0311",
+   "started": "2026-12-08T02:50:22+0100",
+   "mean_nonrun_cpu_pct": 23.9,
+   "peak_nonrun_cpu_5s_pct": 81.2,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T025929-ff3821",
+   "song": "1d30cb6e0311",
+   "started": "2026-12-08T02:59:28+0100",
+   "mean_nonrun_cpu_pct": 6.5,
+   "peak_nonrun_cpu_5s_pct": 20.3,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T030402-8d8990",
+   "song": "2408c96face5",
+   "started": "2026-12-08T03:04:02+0100",
+   "mean_nonrun_cpu_pct": 23.6,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T030858-a03ca5",
+   "song": "2408c96face5",
+   "started": "2026-12-08T03:08:57+0100",
+   "mean_nonrun_cpu_pct": 21.4,
+   "peak_nonrun_cpu_5s_pct": 97.0,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T031456-32f9be",
+   "song": "2408c96face5",
+   "started": "2026-12-08T03:14:55+0100",
+   "mean_nonrun_cpu_pct": 7.8,
+   "peak_nonrun_cpu_5s_pct": 90.2,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T032115-f74372",
+   "song": "361afc076bbc",
+   "started": "2026-12-08T03:21:14+0100",
+   "mean_nonrun_cpu_pct": 15.3,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T032548-bab32a",
+   "song": "361afc076bbc",
+   "started": "2026-12-08T03:25:47+0100",
+   "mean_nonrun_cpu_pct": 6.9,
+   "peak_nonrun_cpu_5s_pct": 20.3,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T033021-6f3ee1",
+   "song": "4ad315626228",
+   "started": "2026-12-08T03:30:20+0100",
+   "mean_nonrun_cpu_pct": 2.1,
+   "peak_nonrun_cpu_5s_pct": 9.8,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T033312-69a4a4",
+   "song": "514d487fd0d3",
+   "started": "2026-12-08T03:33:11+0100",
+   "mean_nonrun_cpu_pct": 6.3,
+   "peak_nonrun_cpu_5s_pct": 16.0,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T033903-18dedb",
+   "song": "749516b45fd1",
+   "started": "2026-12-08T03:39:02+0100",
+   "mean_nonrun_cpu_pct": 3.5,
+   "peak_nonrun_cpu_5s_pct": 14.9,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T034406-c34a1e",
+   "song": "84b4016a9f57",
+   "started": "2026-12-08T03:44:05+0100",
+   "mean_nonrun_cpu_pct": 9.2,
+   "peak_nonrun_cpu_5s_pct": 58.4,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T034802-59a663",
+   "song": "8ae83319c6ab",
+   "started": "2026-12-08T03:48:01+0100",
+   "mean_nonrun_cpu_pct": 2.5,
+   "peak_nonrun_cpu_5s_pct": 5.9,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T035257-695ba2",
+   "song": "9725fec8d765",
+   "started": "2026-12-08T03:52:56+0100",
+   "mean_nonrun_cpu_pct": 3.6,
+   "peak_nonrun_cpu_5s_pct": 10.7,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T035712-c5cddb",
+   "song": "99534494befe",
+   "started": "2026-12-08T03:57:12+0100",
+   "mean_nonrun_cpu_pct": 6.4,
+   "peak_nonrun_cpu_5s_pct": 26.6,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T040147-5ae0de",
+   "song": "9994ce5d5f5b",
+   "started": "2026-12-08T04:01:46+0100",
+   "mean_nonrun_cpu_pct": 3.9,
+   "peak_nonrun_cpu_5s_pct": 13.6,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T041106-5c1bb9",
+   "song": "a25f25198728",
+   "started": "2026-12-08T04:11:05+0100",
+   "mean_nonrun_cpu_pct": 4.2,
+   "peak_nonrun_cpu_5s_pct": 42.7,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T041638-274556",
+   "song": "b2a156ccba6e",
+   "started": "2026-12-08T04:16:37+0100",
+   "mean_nonrun_cpu_pct": 3.7,
+   "peak_nonrun_cpu_5s_pct": 11.4,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T042204-982547",
+   "song": "b4bd5b07a96c",
+   "started": "2026-12-08T04:22:03+0100",
+   "mean_nonrun_cpu_pct": 26.4,
+   "peak_nonrun_cpu_5s_pct": 97.8,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T042903-f2a45e",
+   "song": "b4bd5b07a96c",
+   "started": "2026-12-08T04:29:02+0100",
+   "mean_nonrun_cpu_pct": 6.8,
+   "peak_nonrun_cpu_5s_pct": 21.5,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T043503-56b5fb",
+   "song": "b759d0c7fcd1",
+   "started": "2026-12-08T04:35:02+0100",
+   "mean_nonrun_cpu_pct": 26.2,
+   "peak_nonrun_cpu_5s_pct": 97.8,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T044034-51a741",
+   "song": "b759d0c7fcd1",
+   "started": "2026-12-08T04:40:33+0100",
+   "mean_nonrun_cpu_pct": 21.5,
+   "peak_nonrun_cpu_5s_pct": 97.7,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T044533-3d09cc",
+   "song": "b759d0c7fcd1",
+   "started": "2026-12-08T04:45:32+0100",
+   "mean_nonrun_cpu_pct": 5.1,
+   "peak_nonrun_cpu_5s_pct": 14.5,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T045032-be082a",
+   "song": "b97c48d01326",
+   "started": "2026-12-08T04:50:31+0100",
+   "mean_nonrun_cpu_pct": 5.9,
+   "peak_nonrun_cpu_5s_pct": 19.0,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T045433-bf6eeb",
+   "song": "c515ac087a02",
+   "started": "2026-12-08T04:54:33+0100",
+   "mean_nonrun_cpu_pct": 3.6,
+   "peak_nonrun_cpu_5s_pct": 13.8,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T045855-6ece1f",
+   "song": "cf6c9c692d2d",
+   "started": "2026-12-08T04:58:55+0100",
+   "mean_nonrun_cpu_pct": 9.5,
+   "peak_nonrun_cpu_5s_pct": 52.3,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T050240-212412",
+   "song": "d5720ad9b7ba",
+   "started": "2026-12-08T05:02:39+0100",
+   "mean_nonrun_cpu_pct": 2.7,
+   "peak_nonrun_cpu_5s_pct": 10.7,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T050641-ce7e7f",
+   "song": "d8dc103780ad",
+   "started": "2026-12-08T05:06:41+0100",
+   "mean_nonrun_cpu_pct": 1.0,
+   "peak_nonrun_cpu_5s_pct": 4.5,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T050957-e3a5c7",
+   "song": "f18f03fd4a26",
+   "started": "2026-12-08T05:09:56+0100",
+   "mean_nonrun_cpu_pct": 3.3,
+   "peak_nonrun_cpu_5s_pct": 15.3,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T051402-4bef7d",
+   "song": "f43e47697cab",
+   "started": "2026-12-08T05:14:01+0100",
+   "mean_nonrun_cpu_pct": 16.5,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T051904-6b02d8",
+   "song": "f43e47697cab",
+   "started": "2026-12-08T05:19:03+0100",
+   "mean_nonrun_cpu_pct": 5.1,
+   "peak_nonrun_cpu_5s_pct": 19.1,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T052334-3b936d",
+   "song": "f5ea9e88837a",
+   "started": "2026-12-08T05:23:33+0100",
+   "mean_nonrun_cpu_pct": 15.8,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T052715-d66ae2",
+   "song": "f5ea9e88837a",
+   "started": "2026-12-08T05:27:15+0100",
+   "mean_nonrun_cpu_pct": 13.6,
+   "peak_nonrun_cpu_5s_pct": 96.8,
+   "completed": true,
+   "valid": false,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T053057-b2b10a",
+   "song": "f5ea9e88837a",
+   "started": "2026-12-08T05:30:56+0100",
+   "mean_nonrun_cpu_pct": 1.7,
+   "peak_nonrun_cpu_5s_pct": 5.3,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T053439-a8b296",
+   "song": "fdb1d23f87f6",
+   "started": "2026-12-08T05:34:38+0100",
+   "mean_nonrun_cpu_pct": 0.6,
+   "peak_nonrun_cpu_5s_pct": 1.5,
+   "completed": true,
+   "valid": true,
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
+  },
+  {
+   "run_id": "productrun-20261208T053957-408ac2",
    "song": "018d13ad20a4",
-   "mean_nonrun_cpu_pct": 4.0,
-   "peak_nonrun_cpu_5s_pct": 8.8,
+   "started": "2026-12-08T05:39:56+0100",
+   "mean_nonrun_cpu_pct": 7.8,
+   "peak_nonrun_cpu_5s_pct": 96.2,
    "completed": true,
    "valid": true,
-   "head_commit": "e67523d89eeb"
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     false,
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
   },
   {
-   "run_id": "productrun-20261207T145854-9fb1cd",
+   "run_id": "productrun-20261208T054445-11aa1b",
    "song": "0563b2a8d8ca",
-   "mean_nonrun_cpu_pct": 4.9,
-   "peak_nonrun_cpu_5s_pct": 5.5,
+   "started": "2026-12-08T05:44:44+0100",
+   "mean_nonrun_cpu_pct": 0.9,
+   "peak_nonrun_cpu_5s_pct": 1.9,
    "completed": true,
    "valid": true,
-   "head_commit": "e67523d89eeb"
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
   },
   {
-   "run_id": "productrun-20261207T150244-5aa87a",
+   "run_id": "productrun-20261208T054834-beb5e6",
    "song": "0727de9fab06",
-   "mean_nonrun_cpu_pct": 5.6,
-   "peak_nonrun_cpu_5s_pct": 14.8,
+   "started": "2026-12-08T05:48:33+0100",
+   "mean_nonrun_cpu_pct": 3.2,
+   "peak_nonrun_cpu_5s_pct": 18.6,
    "completed": true,
    "valid": true,
-   "head_commit": "e67523d89eeb"
+   "recorder_realtime": true,
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "head_commit": "17deab1289d1"
   }
  ],
- "excluded_attempt": {
-  "run_id": "productrun-20261207T060623-337068",
-  "songs": 5,
-  "display": "headless",
-  "mean_nonrun_cpu_pct": 37.0
- },
  "passes": [
   {
-   "run_id": "productrun-20261207T072612-c06dcc",
+   "run_id": "productrun-20261208T000610-9f2b54",
    "song": "018d13ad20a4",
    "exposure_h": 0.066029,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -564,16 +1060,39 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 15.9,
-   "mean_nonrun_cpu_pct": 7.5,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 20.9,
+   "mean_nonrun_cpu_pct": 7.1,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T083056-69703a",
+   "run_id": "productrun-20261208T001448-5c1413",
+   "song": "0563b2a8d8ca",
+   "exposure_h": 0.050257,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    17
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 50.8,
+   "mean_nonrun_cpu_pct": 10.3,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T013708-cf217d",
    "song": "0563b2a8d8ca",
    "exposure_h": 0.050257,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -581,35 +1100,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 17.4,
-   "mean_nonrun_cpu_pct": 6.5,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 9.0,
+   "mean_nonrun_cpu_pct": 4.3,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T083446-c1c81a",
-   "song": "0727de9fab06",
-   "exposure_h": 0.062038,
-   "events_at_start": 0,
-   "events_in_play": 2,
-   "per_source": {
-    "backend_xruns": 3,
-    "captured_output": 2,
-    "capture_timestamps": 1
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 2
-   },
-   "peak_nonrun_cpu_5s_pct": 20.5,
-   "mean_nonrun_cpu_pct": 11.5,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T084016-84c194",
+   "run_id": "productrun-20261208T014146-b39188",
    "song": "0727de9fab06",
    "exposure_h": 0.062038,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -617,53 +1119,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 27.3,
-   "mean_nonrun_cpu_pct": 12.9,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T084716-4235d8",
-   "song": "0727de9fab06",
-   "exposure_h": 0.062038,
-   "events_at_start": 0,
-   "events_in_play": 33,
-   "per_source": {
-    "backend_xruns": 22,
-    "captured_output": 23,
-    "capture_timestamps": 19
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 12,
-    "dropout 5.333": 11
-   },
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "mean_nonrun_cpu_pct": 24.9,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T085251-1017bd",
-   "song": "0727de9fab06",
-   "exposure_h": 0.062038,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 11.7,
-   "mean_nonrun_cpu_pct": 8.1,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 7.3,
+   "mean_nonrun_cpu_pct": 2.6,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T085722-958476",
+   "run_id": "productrun-20261208T014618-e1fd58",
    "song": "0800ebc96e7b",
    "exposure_h": 0.059275,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -671,16 +1138,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 12.7,
-   "mean_nonrun_cpu_pct": 7.6,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 6.0,
+   "mean_nonrun_cpu_pct": 2.5,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T090142-4c1d02",
+   "run_id": "productrun-20261208T015110-843c67",
    "song": "18dbff982b78",
    "exposure_h": 0.053226,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -688,236 +1157,132 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 16.1,
-   "mean_nonrun_cpu_pct": 9.0,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 18.6,
+   "mean_nonrun_cpu_pct": 2.5,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T094732-3deef4",
+   "run_id": "productrun-20261208T015514-8bfc43",
    "song": "1b96c440fd3c",
    "exposure_h": 0.073407,
    "events_at_start": 0,
-   "events_in_play": 10,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
-    "backend_xruns": 19,
-    "captured_output": 9,
-    "capture_timestamps": 9
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
    },
    "missing_sources": {},
-   "output_event_kinds": {
-    "dropout 5.333": 3,
-    "discontinuity 0.0": 4,
-    "dropout 10.667": 2
-   },
-   "peak_nonrun_cpu_5s_pct": 39.3,
-   "mean_nonrun_cpu_pct": 13.5,
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.6,
+   "mean_nonrun_cpu_pct": 31.5,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T100017-dc8dca",
+   "run_id": "productrun-20261208T021239-bb69ce",
    "song": "1b96c440fd3c",
    "exposure_h": 0.073407,
    "events_at_start": 0,
-   "events_in_play": 137,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
-    "backend_xruns": 208,
-    "captured_output": 85,
-    "capture_timestamps": 115
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
    },
    "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 46,
-    "dropout 5.333": 30,
-    "dropout 10.667": 8,
-    "dropout 21.333": 1
-   },
-   "peak_nonrun_cpu_5s_pct": 98.2,
-   "mean_nonrun_cpu_pct": 32.0,
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 96.9,
+   "mean_nonrun_cpu_pct": 17.6,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T100542-c29198",
+   "run_id": "productrun-20261208T021852-23f488",
    "song": "1b96c440fd3c",
    "exposure_h": 0.073407,
    "events_at_start": 0,
-   "events_in_play": 83,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
-    "backend_xruns": 148,
-    "captured_output": 48,
-    "capture_timestamps": 84
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
    },
    "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 22,
-    "dropout 16.0": 4,
-    "dropout 10.667": 3,
-    "dropout 5.333": 18,
-    "dropout 5.354": 1
-   },
-   "peak_nonrun_cpu_5s_pct": 99.1,
-   "mean_nonrun_cpu_pct": 26.6,
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.9,
+   "mean_nonrun_cpu_pct": 23.4,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T101133-75d345",
+   "run_id": "productrun-20261208T022435-ae71ae",
    "song": "1b96c440fd3c",
    "exposure_h": 0.073407,
    "events_at_start": 0,
-   "events_in_play": 3,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
-    "backend_xruns": 6,
-    "captured_output": 3,
-    "capture_timestamps": 3
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
    },
    "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 3
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.8,
+   "mean_nonrun_cpu_pct": 27.2,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T022950-d48843",
+   "song": "1b96c440fd3c",
+   "exposure_h": 0.073407,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
    },
-   "peak_nonrun_cpu_5s_pct": 27.7,
-   "mean_nonrun_cpu_pct": 9.6,
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 15.0,
+   "mean_nonrun_cpu_pct": 5.3,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T102148-4e92be",
+   "run_id": "productrun-20261208T025023-85aa42",
    "song": "1d30cb6e0311",
    "exposure_h": 0.062488,
    "events_at_start": 0,
-   "events_in_play": 10,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
-    "backend_xruns": 13,
-    "captured_output": 7,
-    "capture_timestamps": 11
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
    },
    "missing_sources": {},
-   "output_event_kinds": {
-    "dropout 10.667": 1,
-    "discontinuity 0.0": 4,
-    "dropout 5.333": 2
-   },
-   "peak_nonrun_cpu_5s_pct": 93.2,
-   "mean_nonrun_cpu_pct": 14.2,
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 81.2,
+   "mean_nonrun_cpu_pct": 23.9,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T102623-65b39c",
+   "run_id": "productrun-20261208T025929-ff3821",
    "song": "1d30cb6e0311",
    "exposure_h": 0.062488,
    "events_at_start": 0,
-   "events_in_play": 4,
-   "per_source": {
-    "backend_xruns": 8,
-    "captured_output": 4,
-    "capture_timestamps": 4
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 4
-   },
-   "peak_nonrun_cpu_5s_pct": 39.3,
-   "mean_nonrun_cpu_pct": 14.1,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T103059-157ba1",
-   "song": "1d30cb6e0311",
-   "exposure_h": 0.062488,
-   "events_at_start": 0,
-   "events_in_play": 2,
-   "per_source": {
-    "backend_xruns": 6,
-    "captured_output": 1,
-    "capture_timestamps": 3
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "dropout 5.333": 1
-   },
-   "peak_nonrun_cpu_5s_pct": 18.8,
-   "mean_nonrun_cpu_pct": 8.8,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T103534-7cec98",
-   "song": "2408c96face5",
-   "exposure_h": 0.060564,
-   "events_at_start": 0,
-   "events_in_play": 1,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 1,
-    "capture_timestamps": 1
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 1
-   },
-   "peak_nonrun_cpu_5s_pct": 23.4,
-   "mean_nonrun_cpu_pct": 10.6,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T104029-d99dcf",
-   "song": "2408c96face5",
-   "exposure_h": 0.060564,
-   "events_at_start": 0,
-   "events_in_play": 6,
-   "per_source": {
-    "backend_xruns": 5,
-    "captured_output": 3,
-    "capture_timestamps": 4
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "dropout 5.333": 2,
-    "discontinuity 0.0": 1
-   },
-   "peak_nonrun_cpu_5s_pct": 47.1,
-   "mean_nonrun_cpu_pct": 15.7,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T104455-4e6c8f",
-   "song": "2408c96face5",
-   "exposure_h": 0.060564,
-   "events_at_start": 0,
-   "events_in_play": 3,
-   "per_source": {
-    "backend_xruns": 7,
-    "captured_output": 3,
-    "capture_timestamps": 2
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "dropout 16.0": 1,
-    "discontinuity 0.0": 2
-   },
-   "peak_nonrun_cpu_5s_pct": 16.6,
-   "mean_nonrun_cpu_pct": 8.7,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T105020-0cb5cf",
-   "song": "361afc076bbc",
-   "exposure_h": 0.062379,
-   "events_at_start": 0,
-   "events_in_play": 1,
-   "per_source": {
-    "backend_xruns": 2,
-    "captured_output": 0,
-    "capture_timestamps": 1
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 15.4,
-   "mean_nonrun_cpu_pct": 7.1,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T111125-562ea8",
-   "song": "4ad315626228",
-   "exposure_h": 0.034294,
-   "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -925,67 +1290,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 13.0,
-   "mean_nonrun_cpu_pct": 8.6,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T111415-421e65",
-   "song": "514d487fd0d3",
-   "exposure_h": 0.084003,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 14.4,
-   "mean_nonrun_cpu_pct": 7.7,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T112105-9a5fbd",
-   "song": "749516b45fd1",
-   "exposure_h": 0.070737,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 21.8,
-   "mean_nonrun_cpu_pct": 9.5,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T112611-19292e",
-   "song": "84b4016a9f57",
-   "exposure_h": 0.049541,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 16.4,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 20.3,
    "mean_nonrun_cpu_pct": 6.5,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T112956-25daad",
-   "song": "8ae83319c6ab",
-   "exposure_h": 0.068604,
+   "run_id": "productrun-20261208T030402-8d8990",
+   "song": "2408c96face5",
+   "exposure_h": 0.060564,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -993,145 +1309,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 12.1,
-   "mean_nonrun_cpu_pct": 5.6,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T113451-b76fb5",
-   "song": "9725fec8d765",
-   "exposure_h": 0.057854,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 8.7,
-   "mean_nonrun_cpu_pct": 6.4,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T123746-ce2604",
-   "song": "99534494befe",
-   "exposure_h": 0.062776,
-   "events_at_start": 0,
-   "events_in_play": 6,
-   "per_source": {
-    "backend_xruns": 9,
-    "captured_output": 5,
-    "capture_timestamps": 6
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 3,
-    "dropout 5.333": 2
-   },
-   "peak_nonrun_cpu_5s_pct": 55.8,
-   "mean_nonrun_cpu_pct": 8.8,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T124222-3239a4",
-   "song": "9994ce5d5f5b",
-   "exposure_h": 0.058396,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 15.0,
-   "mean_nonrun_cpu_pct": 9.2,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T124812-e00f23",
-   "song": "a25f25198728",
-   "exposure_h": 0.078689,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 18.8,
-   "mean_nonrun_cpu_pct": 8.4,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T125342-9bf9c1",
-   "song": "b2a156ccba6e",
-   "exposure_h": 0.077033,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 6.2,
-   "mean_nonrun_cpu_pct": 5.0,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T125907-f9af54",
-   "song": "b4bd5b07a96c",
-   "exposure_h": 0.077801,
-   "events_at_start": 0,
-   "events_in_play": 5,
-   "per_source": {
-    "backend_xruns": 6,
-    "captured_output": 3,
-    "capture_timestamps": 4
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 3
-   },
-   "peak_nonrun_cpu_5s_pct": 57.4,
-   "mean_nonrun_cpu_pct": 6.8,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T130438-d1bbca",
-   "song": "b759d0c7fcd1",
-   "exposure_h": 0.069587,
-   "events_at_start": 0,
-   "events_in_play": 63,
-   "per_source": {
-    "backend_xruns": 58,
-    "captured_output": 43,
-    "capture_timestamps": 35
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 31,
-    "dropout 5.333": 9,
-    "dropout 16.0": 2,
-    "dropout 10.667": 1
-   },
-   "peak_nonrun_cpu_5s_pct": 97.7,
-   "mean_nonrun_cpu_pct": 21.6,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "mean_nonrun_cpu_pct": 23.6,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T130943-29cbf8",
-   "song": "b759d0c7fcd1",
-   "exposure_h": 0.069587,
+   "run_id": "productrun-20261208T030858-a03ca5",
+   "song": "2408c96face5",
+   "exposure_h": 0.060564,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -1139,67 +1328,20 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 8.7,
-   "mean_nonrun_cpu_pct": 5.7,
-   "counted": true
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.0,
+   "mean_nonrun_cpu_pct": 21.4,
+   "counted": false
   },
   {
-   "run_id": "productrun-20261207T131443-c2cbbc",
-   "song": "b97c48d01326",
-   "exposure_h": 0.053664,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 7.4,
-   "mean_nonrun_cpu_pct": 5.7,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T131843-72d23d",
-   "song": "c515ac087a02",
-   "exposure_h": 0.059318,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 6.2,
-   "mean_nonrun_cpu_pct": 5.1,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T132303-80b1a7",
-   "song": "cf6c9c692d2d",
-   "exposure_h": 0.048929,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 10.0,
-   "mean_nonrun_cpu_pct": 5.4,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T132649-6ee9bb",
-   "song": "d5720ad9b7ba",
-   "exposure_h": 0.053694,
+   "run_id": "productrun-20261208T031456-32f9be",
+   "song": "2408c96face5",
+   "exposure_h": 0.060564,
    "events_at_start": 1,
    "events_in_play": 0,
+   "event_ms_after_t_play": [
+    23
+   ],
    "per_source": {
     "backend_xruns": 1,
     "captured_output": 0,
@@ -1207,16 +1349,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 9.6,
-   "mean_nonrun_cpu_pct": 3.0,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 90.2,
+   "mean_nonrun_cpu_pct": 7.8,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T133049-870540",
-   "song": "d8dc103780ad",
-   "exposure_h": 0.041128,
+   "run_id": "productrun-20261208T032115-f74372",
+   "song": "361afc076bbc",
+   "exposure_h": 0.062379,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -1224,16 +1368,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 14.8,
-   "mean_nonrun_cpu_pct": 5.4,
-   "counted": true
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "mean_nonrun_cpu_pct": 15.3,
+   "counted": false
   },
   {
-   "run_id": "productrun-20261207T134604-bc9e7e",
-   "song": "f18f03fd4a26",
-   "exposure_h": 0.054595,
+   "run_id": "productrun-20261208T032548-bab32a",
+   "song": "361afc076bbc",
+   "exposure_h": 0.062379,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -1241,16 +1387,75 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 9.2,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 20.3,
+   "mean_nonrun_cpu_pct": 6.9,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T033021-6f3ee1",
+   "song": "4ad315626228",
+   "exposure_h": 0.034294,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 9.8,
+   "mean_nonrun_cpu_pct": 2.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T033312-69a4a4",
+   "song": "514d487fd0d3",
+   "exposure_h": 0.084003,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 16.0,
+   "mean_nonrun_cpu_pct": 6.3,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T033903-18dedb",
+   "song": "749516b45fd1",
+   "exposure_h": 0.070737,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 14.9,
    "mean_nonrun_cpu_pct": 3.5,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T140202-8f2880",
-   "song": "f43e47697cab",
-   "exposure_h": 0.061636,
+   "run_id": "productrun-20261208T034406-c34a1e",
+   "song": "84b4016a9f57",
+   "exposure_h": 0.049541,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -1258,37 +1463,305 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 6.7,
-   "mean_nonrun_cpu_pct": 4.8,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 58.4,
+   "mean_nonrun_cpu_pct": 9.2,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T140632-c2b8fc",
-   "song": "f5ea9e88837a",
-   "exposure_h": 0.048351,
+   "run_id": "productrun-20261208T034802-59a663",
+   "song": "8ae83319c6ab",
+   "exposure_h": 0.068604,
    "events_at_start": 0,
-   "events_in_play": 60,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
-    "backend_xruns": 50,
-    "captured_output": 41,
-    "capture_timestamps": 34
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
    },
    "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 24,
-    "dropout 5.333": 14,
-    "dropout 10.667": 3
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 5.9,
+   "mean_nonrun_cpu_pct": 2.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T035257-695ba2",
+   "song": "9725fec8d765",
+   "exposure_h": 0.057854,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
    },
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "mean_nonrun_cpu_pct": 35.4,
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 10.7,
+   "mean_nonrun_cpu_pct": 3.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T035712-c5cddb",
+   "song": "99534494befe",
+   "exposure_h": 0.062776,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 26.6,
+   "mean_nonrun_cpu_pct": 6.4,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T040147-5ae0de",
+   "song": "9994ce5d5f5b",
+   "exposure_h": 0.058396,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 13.6,
+   "mean_nonrun_cpu_pct": 3.9,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T041106-5c1bb9",
+   "song": "a25f25198728",
+   "exposure_h": 0.078689,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 42.7,
+   "mean_nonrun_cpu_pct": 4.2,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T041638-274556",
+   "song": "b2a156ccba6e",
+   "exposure_h": 0.077033,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 11.4,
+   "mean_nonrun_cpu_pct": 3.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T042204-982547",
+   "song": "b4bd5b07a96c",
+   "exposure_h": 0.077801,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.8,
+   "mean_nonrun_cpu_pct": 26.4,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T141047-827bbe",
-   "song": "f5ea9e88837a",
-   "exposure_h": 0.048351,
+   "run_id": "productrun-20261208T042903-f2a45e",
+   "song": "b4bd5b07a96c",
+   "exposure_h": 0.077801,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 21.5,
+   "mean_nonrun_cpu_pct": 6.8,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T043503-56b5fb",
+   "song": "b759d0c7fcd1",
+   "exposure_h": 0.069587,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.8,
+   "mean_nonrun_cpu_pct": 26.2,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T044034-51a741",
+   "song": "b759d0c7fcd1",
+   "exposure_h": 0.069587,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.7,
+   "mean_nonrun_cpu_pct": 21.5,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T044533-3d09cc",
+   "song": "b759d0c7fcd1",
+   "exposure_h": 0.069587,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 14.5,
+   "mean_nonrun_cpu_pct": 5.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T045032-be082a",
+   "song": "b97c48d01326",
+   "exposure_h": 0.053664,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 19.0,
+   "mean_nonrun_cpu_pct": 5.9,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T045433-bf6eeb",
+   "song": "c515ac087a02",
+   "exposure_h": 0.059318,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 13.8,
+   "mean_nonrun_cpu_pct": 3.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T045855-6ece1f",
+   "song": "cf6c9c692d2d",
+   "exposure_h": 0.048929,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 52.3,
+   "mean_nonrun_cpu_pct": 9.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T050240-212412",
+   "song": "d5720ad9b7ba",
+   "exposure_h": 0.053694,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 10.7,
+   "mean_nonrun_cpu_pct": 2.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T050641-ce7e7f",
+   "song": "d8dc103780ad",
+   "exposure_h": 0.041128,
    "events_at_start": 1,
    "events_in_play": 0,
+   "event_ms_after_t_play": [
+    4
+   ],
    "per_source": {
     "backend_xruns": 1,
     "captured_output": 0,
@@ -1296,16 +1769,96 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 17.7,
-   "mean_nonrun_cpu_pct": 10.6,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 4.5,
+   "mean_nonrun_cpu_pct": 1.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T050957-e3a5c7",
+   "song": "f18f03fd4a26",
+   "exposure_h": 0.054595,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 15.3,
+   "mean_nonrun_cpu_pct": 3.3,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T051402-4bef7d",
+   "song": "f43e47697cab",
+   "exposure_h": 0.061636,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "mean_nonrun_cpu_pct": 16.5,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T141427-681cfd",
+   "run_id": "productrun-20261208T051904-6b02d8",
+   "song": "f43e47697cab",
+   "exposure_h": 0.061636,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 19.1,
+   "mean_nonrun_cpu_pct": 5.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T052334-3b936d",
+   "song": "f5ea9e88837a",
+   "exposure_h": 0.048351,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    19
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "mean_nonrun_cpu_pct": 15.8,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T052715-d66ae2",
    "song": "f5ea9e88837a",
    "exposure_h": 0.048351,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -1313,16 +1866,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 12.3,
-   "mean_nonrun_cpu_pct": 10.3,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 96.8,
+   "mean_nonrun_cpu_pct": 13.6,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T141907-4a815c",
+   "run_id": "productrun-20261208T053057-b2b10a",
    "song": "f5ea9e88837a",
    "exposure_h": 0.048351,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -1330,37 +1885,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 10.7,
-   "mean_nonrun_cpu_pct": 7.0,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 5.3,
+   "mean_nonrun_cpu_pct": 1.7,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T142418-8a1b53",
-   "song": "fdb1d23f87f6",
-   "exposure_h": 0.07333,
-   "events_at_start": 0,
-   "events_in_play": 62,
-   "per_source": {
-    "backend_xruns": 58,
-    "captured_output": 44,
-    "capture_timestamps": 35
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 21,
-    "dropout 5.333": 21,
-    "dropout 16.0": 2
-   },
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "mean_nonrun_cpu_pct": 33.2,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T143108-276870",
+   "run_id": "productrun-20261208T053439-a8b296",
    "song": "fdb1d23f87f6",
    "exposure_h": 0.07333,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -1368,93 +1904,39 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 15.8,
-   "mean_nonrun_cpu_pct": 10.4,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T143648-fe4b89",
-   "song": "fdb1d23f87f6",
-   "exposure_h": 0.07333,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 13.9,
-   "mean_nonrun_cpu_pct": 8.8,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 1.5,
+   "mean_nonrun_cpu_pct": 0.6,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T144259-327099",
+   "run_id": "productrun-20261208T053957-408ac2",
    "song": "018d13ad20a4",
    "exposure_h": 0.066029,
-   "events_at_start": 0,
-   "events_in_play": 52,
-   "per_source": {
-    "backend_xruns": 42,
-    "captured_output": 41,
-    "capture_timestamps": 19
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 24,
-    "dropout 5.333": 14,
-    "dropout 10.667": 2,
-    "dropout 16.0": 1
-   },
-   "peak_nonrun_cpu_5s_pct": 97.6,
-   "mean_nonrun_cpu_pct": 22.9,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T144919-21084b",
-   "song": "018d13ad20a4",
-   "exposure_h": 0.066029,
-   "events_at_start": 2,
-   "events_in_play": 34,
-   "per_source": {
-    "backend_xruns": 37,
-    "captured_output": 23,
-    "capture_timestamps": 21
-   },
-   "missing_sources": {},
-   "output_event_kinds": {
-    "discontinuity 0.0": 16,
-    "dropout 5.333": 3,
-    "dropout 10.667": 4
-   },
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "mean_nonrun_cpu_pct": 16.2,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T145409-769243",
-   "song": "018d13ad20a4",
-   "exposure_h": 0.066029,
-   "events_at_start": 0,
+   "events_at_start": 1,
    "events_in_play": 0,
+   "event_ms_after_t_play": [
+    37
+   ],
    "per_source": {
-    "backend_xruns": 0,
+    "backend_xruns": 2,
     "captured_output": 0,
-    "capture_timestamps": 0
+    "capture_timestamps": 2
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 8.8,
-   "mean_nonrun_cpu_pct": 4.0,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 96.2,
+   "mean_nonrun_cpu_pct": 7.8,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T145854-9fb1cd",
+   "run_id": "productrun-20261208T054445-11aa1b",
    "song": "0563b2a8d8ca",
    "exposure_h": 0.050257,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -1462,35 +1944,41 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 5.5,
-   "mean_nonrun_cpu_pct": 4.9,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 1.9,
+   "mean_nonrun_cpu_pct": 0.9,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T150244-5aa87a",
+   "run_id": "productrun-20261208T054834-beb5e6",
    "song": "0727de9fab06",
    "exposure_h": 0.062038,
-   "events_at_start": 0,
+   "events_at_start": 1,
    "events_in_play": 0,
+   "event_ms_after_t_play": [
+    4
+   ],
    "per_source": {
-    "backend_xruns": 0,
+    "backend_xruns": 1,
     "captured_output": 0,
-    "capture_timestamps": 0
+    "capture_timestamps": 1
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 14.8,
-   "mean_nonrun_cpu_pct": 5.6,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 18.6,
+   "mean_nonrun_cpu_pct": 3.2,
    "counted": true
   }
  ],
  "sync_passes": [
   {
-   "run_id": "productrun-20261207T072612-c06dcc",
+   "run_id": "productrun-20261208T000610-9f2b54",
    "song": "sync",
    "exposure_h": 0.002594,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -1498,424 +1986,20 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 15.9,
-   "mean_nonrun_cpu_pct": 7.5,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T083056-69703a",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 17.4,
-   "mean_nonrun_cpu_pct": 6.5,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T083446-c1c81a",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 20.5,
-   "mean_nonrun_cpu_pct": 11.5,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T084016-84c194",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 27.3,
-   "mean_nonrun_cpu_pct": 12.9,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T084716-4235d8",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "mean_nonrun_cpu_pct": 24.9,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T085251-1017bd",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 11.7,
-   "mean_nonrun_cpu_pct": 8.1,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T085722-958476",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 12.7,
-   "mean_nonrun_cpu_pct": 7.6,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T090142-4c1d02",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 16.1,
-   "mean_nonrun_cpu_pct": 9.0,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T094732-3deef4",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 39.3,
-   "mean_nonrun_cpu_pct": 13.5,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T100017-dc8dca",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 98.2,
-   "mean_nonrun_cpu_pct": 32.0,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T100542-c29198",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 99.1,
-   "mean_nonrun_cpu_pct": 26.6,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T101133-75d345",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 27.7,
-   "mean_nonrun_cpu_pct": 9.6,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T102148-4e92be",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 93.2,
-   "mean_nonrun_cpu_pct": 14.2,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T102623-65b39c",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 39.3,
-   "mean_nonrun_cpu_pct": 14.1,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T103059-157ba1",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 18.8,
-   "mean_nonrun_cpu_pct": 8.8,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T103534-7cec98",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 23.4,
-   "mean_nonrun_cpu_pct": 10.6,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T104029-d99dcf",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 47.1,
-   "mean_nonrun_cpu_pct": 15.7,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T104455-4e6c8f",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 16.6,
-   "mean_nonrun_cpu_pct": 8.7,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T105020-0cb5cf",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 15.4,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 20.9,
    "mean_nonrun_cpu_pct": 7.1,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T111125-562ea8",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 13.0,
-   "mean_nonrun_cpu_pct": 8.6,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T111415-421e65",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 14.4,
-   "mean_nonrun_cpu_pct": 7.7,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T112105-9a5fbd",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 21.8,
-   "mean_nonrun_cpu_pct": 9.5,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T112611-19292e",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 16.4,
-   "mean_nonrun_cpu_pct": 6.5,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T112956-25daad",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 12.1,
-   "mean_nonrun_cpu_pct": 5.6,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T113451-b76fb5",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 8.7,
-   "mean_nonrun_cpu_pct": 6.4,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T123746-ce2604",
+   "run_id": "productrun-20261208T001448-5c1413",
    "song": "sync",
    "exposure_h": 0.002594,
    "events_at_start": 1,
    "events_in_play": 0,
+   "event_ms_after_t_play": [
+    3
+   ],
    "per_source": {
     "backend_xruns": 1,
     "captured_output": 0,
@@ -1923,288 +2007,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 55.8,
-   "mean_nonrun_cpu_pct": 8.8,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T124222-3239a4",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 1,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 1,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 15.0,
-   "mean_nonrun_cpu_pct": 9.2,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T124812-e00f23",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 18.8,
-   "mean_nonrun_cpu_pct": 8.4,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T125342-9bf9c1",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 6.2,
-   "mean_nonrun_cpu_pct": 5.0,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T125907-f9af54",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 57.4,
-   "mean_nonrun_cpu_pct": 6.8,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T130438-d1bbca",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 97.7,
-   "mean_nonrun_cpu_pct": 21.6,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T130943-29cbf8",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 8.7,
-   "mean_nonrun_cpu_pct": 5.7,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T131443-c2cbbc",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 7.4,
-   "mean_nonrun_cpu_pct": 5.7,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T131843-72d23d",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 6.2,
-   "mean_nonrun_cpu_pct": 5.1,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T132303-80b1a7",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 10.0,
-   "mean_nonrun_cpu_pct": 5.4,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T132649-6ee9bb",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 9.6,
-   "mean_nonrun_cpu_pct": 3.0,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T133049-870540",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 14.8,
-   "mean_nonrun_cpu_pct": 5.4,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T134604-bc9e7e",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 9.2,
-   "mean_nonrun_cpu_pct": 3.5,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T140202-8f2880",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 6.7,
-   "mean_nonrun_cpu_pct": 4.8,
-   "counted": true
-  },
-  {
-   "run_id": "productrun-20261207T140632-c2b8fc",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "mean_nonrun_cpu_pct": 35.4,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T141047-827bbe",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 17.7,
-   "mean_nonrun_cpu_pct": 10.6,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T141427-681cfd",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 12.3,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 50.8,
    "mean_nonrun_cpu_pct": 10.3,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T141907-4a815c",
+   "run_id": "productrun-20261208T013708-cf217d",
    "song": "sync",
    "exposure_h": 0.002594,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -2212,16 +2026,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 10.7,
-   "mean_nonrun_cpu_pct": 7.0,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 9.0,
+   "mean_nonrun_cpu_pct": 4.3,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T142418-8a1b53",
+   "run_id": "productrun-20261208T014146-b39188",
    "song": "sync",
    "exposure_h": 0.002594,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -2229,50 +2045,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "mean_nonrun_cpu_pct": 33.2,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T143108-276870",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 15.8,
-   "mean_nonrun_cpu_pct": 10.4,
-   "counted": false
-  },
-  {
-   "run_id": "productrun-20261207T143648-fe4b89",
-   "song": "sync",
-   "exposure_h": 0.002594,
-   "events_at_start": 0,
-   "events_in_play": 0,
-   "per_source": {
-    "backend_xruns": 0,
-    "captured_output": 0,
-    "capture_timestamps": 0
-   },
-   "missing_sources": {},
-   "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 13.9,
-   "mean_nonrun_cpu_pct": 8.8,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 7.3,
+   "mean_nonrun_cpu_pct": 2.6,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T144259-327099",
+   "run_id": "productrun-20261208T014618-e1fd58",
    "song": "sync",
    "exposure_h": 0.002594,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -2280,34 +2064,210 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 6.0,
+   "mean_nonrun_cpu_pct": 2.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T015110-843c67",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 18.6,
+   "mean_nonrun_cpu_pct": 2.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T015514-8bfc43",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
    "peak_nonrun_cpu_5s_pct": 97.6,
-   "mean_nonrun_cpu_pct": 22.9,
+   "mean_nonrun_cpu_pct": 31.5,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T144919-21084b",
+   "run_id": "productrun-20261208T021239-bb69ce",
    "song": "sync",
    "exposure_h": 0.002594,
-   "events_at_start": 1,
-   "events_in_play": 15,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
-    "backend_xruns": 32,
-    "capture_timestamps": 15
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
    },
-   "missing_sources": {
-    "captured_output": "reference not found in the capture"
-   },
+   "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 97.4,
-   "mean_nonrun_cpu_pct": 16.2,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 96.9,
+   "mean_nonrun_cpu_pct": 17.6,
    "counted": false
   },
   {
-   "run_id": "productrun-20261207T145409-769243",
+   "run_id": "productrun-20261208T021852-23f488",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.9,
+   "mean_nonrun_cpu_pct": 23.4,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T022435-ae71ae",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.8,
+   "mean_nonrun_cpu_pct": 27.2,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T022950-d48843",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 15.0,
+   "mean_nonrun_cpu_pct": 5.3,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T025023-85aa42",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 81.2,
+   "mean_nonrun_cpu_pct": 23.9,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T025929-ff3821",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 20.3,
+   "mean_nonrun_cpu_pct": 6.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T030402-8d8990",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "mean_nonrun_cpu_pct": 23.6,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T030858-a03ca5",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.0,
+   "mean_nonrun_cpu_pct": 21.4,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T031456-32f9be",
    "song": "sync",
    "exposure_h": 0.002594,
    "events_at_start": 1,
    "events_in_play": 0,
+   "event_ms_after_t_play": [
+    20
+   ],
    "per_source": {
     "backend_xruns": 1,
     "captured_output": 0,
@@ -2315,16 +2275,81 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 8.8,
-   "mean_nonrun_cpu_pct": 4.0,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 90.2,
+   "mean_nonrun_cpu_pct": 7.8,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T145854-9fb1cd",
+   "run_id": "productrun-20261208T032115-f74372",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    2
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "mean_nonrun_cpu_pct": 15.3,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T032548-bab32a",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    2
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 20.3,
+   "mean_nonrun_cpu_pct": 6.9,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T033021-6f3ee1",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    0
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 9.8,
+   "mean_nonrun_cpu_pct": 2.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T033312-69a4a4",
    "song": "sync",
    "exposure_h": 0.002594,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -2332,16 +2357,18 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 5.5,
-   "mean_nonrun_cpu_pct": 4.9,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 16.0,
+   "mean_nonrun_cpu_pct": 6.3,
    "counted": true
   },
   {
-   "run_id": "productrun-20261207T150244-5aa87a",
+   "run_id": "productrun-20261208T033903-18dedb",
    "song": "sync",
    "exposure_h": 0.002594,
    "events_at_start": 0,
    "events_in_play": 0,
+   "event_ms_after_t_play": [],
    "per_source": {
     "backend_xruns": 0,
     "captured_output": 0,
@@ -2349,8 +2376,538 @@
    },
    "missing_sources": {},
    "output_event_kinds": {},
-   "peak_nonrun_cpu_5s_pct": 14.8,
-   "mean_nonrun_cpu_pct": 5.6,
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 14.9,
+   "mean_nonrun_cpu_pct": 3.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T034406-c34a1e",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    4
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 58.4,
+   "mean_nonrun_cpu_pct": 9.2,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T034802-59a663",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 5.9,
+   "mean_nonrun_cpu_pct": 2.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T035257-695ba2",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 10.7,
+   "mean_nonrun_cpu_pct": 3.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T035712-c5cddb",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 26.6,
+   "mean_nonrun_cpu_pct": 6.4,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T040147-5ae0de",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 13.6,
+   "mean_nonrun_cpu_pct": 3.9,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T041106-5c1bb9",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 42.7,
+   "mean_nonrun_cpu_pct": 4.2,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T041638-274556",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    3
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 11.4,
+   "mean_nonrun_cpu_pct": 3.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T042204-982547",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.8,
+   "mean_nonrun_cpu_pct": 26.4,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T042903-f2a45e",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    21
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 21.5,
+   "mean_nonrun_cpu_pct": 6.8,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T043503-56b5fb",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.8,
+   "mean_nonrun_cpu_pct": 26.2,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T044034-51a741",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.7,
+   "mean_nonrun_cpu_pct": 21.5,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T044533-3d09cc",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 14.5,
+   "mean_nonrun_cpu_pct": 5.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T045032-be082a",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 19.0,
+   "mean_nonrun_cpu_pct": 5.9,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T045433-bf6eeb",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 13.8,
+   "mean_nonrun_cpu_pct": 3.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T045855-6ece1f",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 52.3,
+   "mean_nonrun_cpu_pct": 9.5,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T050240-212412",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 10.7,
+   "mean_nonrun_cpu_pct": 2.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T050641-ce7e7f",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    16
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 4.5,
+   "mean_nonrun_cpu_pct": 1.0,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T050957-e3a5c7",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    15
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 15.3,
+   "mean_nonrun_cpu_pct": 3.3,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T051402-4bef7d",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "mean_nonrun_cpu_pct": 16.5,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T051904-6b02d8",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    8
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 19.1,
+   "mean_nonrun_cpu_pct": 5.1,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T052334-3b936d",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 97.1,
+   "mean_nonrun_cpu_pct": 15.8,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T052715-d66ae2",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 96.8,
+   "mean_nonrun_cpu_pct": 13.6,
+   "counted": false
+  },
+  {
+   "run_id": "productrun-20261208T053057-b2b10a",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 5.3,
+   "mean_nonrun_cpu_pct": 1.7,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T053439-a8b296",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    15
+   ],
+   "per_source": {
+    "backend_xruns": 1,
+    "captured_output": 0,
+    "capture_timestamps": 1
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 1.5,
+   "mean_nonrun_cpu_pct": 0.6,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T053957-408ac2",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 1,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [
+    19
+   ],
+   "per_source": {
+    "backend_xruns": 2,
+    "captured_output": 0,
+    "capture_timestamps": 2
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 96.2,
+   "mean_nonrun_cpu_pct": 7.8,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T054445-11aa1b",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 1.9,
+   "mean_nonrun_cpu_pct": 0.9,
+   "counted": true
+  },
+  {
+   "run_id": "productrun-20261208T054834-beb5e6",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "output_event_kinds": {},
+   "recorder_realtime": true,
+   "peak_nonrun_cpu_5s_pct": 18.6,
+   "mean_nonrun_cpu_pct": 3.2,
    "counted": true
   }
  ],

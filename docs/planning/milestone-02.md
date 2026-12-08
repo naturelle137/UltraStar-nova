@@ -72,7 +72,7 @@ Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`:
 | WP | Title | Size | Kind | Prio | Crit | Strand | Row | Depends on | State |
 |---|---|---|---|---|---|---|---|---|---|
 | WP-M2-34 | Product: prepare a playable, scored song from a bare audio file | L | implement (MS1, MS4), research (MS2, MS3) | P0 | yes | F3 | M2-C14 (DR-M01..M05), DR-IF03, DR-AD06, DR-AD11 | — | MS1 merged #520; MS4 in PR #523 (closes #517); MS2 #522 and MS3 #521 in review, both below the minimum effect → strand stopped (M2-RP8 fired) |
-| WP-M2-35 | Re-measure TL-K5 on DS-GATE-C with the realtime audio threads | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #510) | WP-M2-31 | #518 in delivery; found #524 (stream-start capture stamp, TL-K5 1.99/h) |
+| WP-M2-35 | Re-measure TL-K5 on DS-GATE-C with the realtime audio threads | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #510) | WP-M2-31 | delivered (#518): TL-K5 F missed, 1.99/h, all at stream start, 0 in play; follow-up #524 |
 | WP-M2-36 | Decide scoring rules v1 (DR-AD04) from the classic baseline values | S | research | P0 | yes | F1 | M2-C15 (DR-AD04), M2-C05 (rules v1 decision) | WP-M2-28, WP-M2-32 | #525 |
 | WP-M2-37 | Product: score with scoring rules v1 and stamp the rule version | S | implement | P0 | yes | F1 | M2-C05 (rules v1 in product) | WP-M2-36 | #526 |
 | WP-M2-38 | Product: bundle the song preparation worker environment beside the game | S | implement | P1 | no | F3 | WP-M2-34 MS4 packaging remainder | WP-M2-34 | #527 |
@@ -122,7 +122,7 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 
 | ID | DR row: content | Delivered (merged PRs) | Cut as | Remaining coarse part → gate |
 |---|---|---|---|---|
-| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476, start-burst fix #494, TL-K5 confirmation #511 (F fails in play) | WP-M2-07, 08, 31 | none |
+| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476, start-burst fix #494, realtime audio threads #512, TL-K5 re-measured (#518: 0 events in play; F missed at stream start, #524) | WP-M2-07, 08, 31, 35 | none |
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
 | M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344, native MPM pitch and feedback #466, RC-SIM measurement #487 | WP-M2-11, 26, 27 | none |
