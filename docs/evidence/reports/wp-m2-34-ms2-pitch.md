@@ -155,6 +155,9 @@ host-wide measurement lock. The report harness tests and correction-specific tes
 - The comparison uses the unshifted exported notes, including product pairing and grid
   effects. No reference timing or lyrics are fed into preparation. Original embedded tags
   or sidecar LRC files remain valid product inputs; the reference chart is evaluation-only.
+- Input WAVs are decoded with ffmpeg to the worker's stereo 44.1 kHz PCM contract. The
+  game's decoder and playback UI are outside this harness; decoder alignment equivalence
+  is not measured.
 - Shared-host RC-DEV accuracy run, CPU only. No NUC performance, runtime budget, held-out
   acceptance, SP-K6 singing score, maturity or release claim follows from these values.
 - The minimum is a paired point-estimate rule fixed by the order, not a significance test.
