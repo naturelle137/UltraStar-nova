@@ -3,6 +3,7 @@
 """usn-prep worker process (ADR-0032): one song per run, events as JSON lines on stdout.
 
     python -m usn_prep --wav INPUT.wav --source SONG.mp3 --out DIR [--model-dir DIR] [--threads N]
+    python -m usn_prep install-models --from DIR|FILE [--model-dir DIR]        (usn_prep.models)
 
 INPUT.wav: 44.1 kHz 16-bit PCM from the product decoder (same start alignment as playback).
 SONG.mp3: the original file (name, embedded lyrics tag, sidecar `.lrc`); never written.
@@ -13,7 +14,8 @@ Events (`usn.prep-event/0`, one JSON object per line, flushed):
   {"event": "progress", "stage": S, "progress": 0..1}       overall progress, S = current stage
   {"event": "done", "flags": [...], "reason": R|null, ...}  exit 0; flags ["lyrics-free"] and
                                                             reason "MISSING_LYRICS" without lyrics
-  {"event": "failed", "reason": R, "detail": text}          exit 1; R = STAGE_CRASH | INPUT_INVALID
+  {"event": "failed", "reason": R, "detail": text}          exit 1; R = STAGE_CRASH |
+                                                            INPUT_INVALID | WORKER_OOM
 The product cancels by ending the process; the worker holds no state outside DIR.
 """
 
@@ -29,12 +31,10 @@ from pathlib import Path
 
 import numpy as np
 
-from usn_prep import PIPELINE, lyrics, pair, song, spleeter_np
+from usn_prep import PIPELINE, lyrics, models, pair, song, spleeter_np
 
 SCHEMA = "usn.prep-event/0"
-# Exported by product/prep/export/spleeter_onnx.py from the Spleeter 2stems checkpoint (ADR-0033).
-SPLEETER = ("spleeter-2stems-onnx/spleeter-2stems.onnx",
-            "5e37dba9d1051f50d5259c6fb82c16f79579b0ad4176c26b513fdbb3fdf2179c")  # fmt: skip
+SPLEETER = models.MANIFEST["spleeter-2stems"]
 # Overall progress share of each stage start.
 STAGES = {"separate": 0.0, "pitch": 0.55, "lyrics": 0.9, "assemble": 0.95}
 
@@ -50,15 +50,6 @@ def progress(stage: str, within: float = 0.0) -> None:
     start = STAGES[stage]
     end = STAGES[names[i + 1]] if i + 1 < len(names) else 1.0
     emit("progress", stage=stage, progress=round(start + (end - start) * within, 4))
-
-
-def model_dir(arg: Path | None) -> Path:
-    if arg:
-        return arg
-    if os.environ.get("USN_MODEL_DIR"):
-        return Path(os.environ["USN_MODEL_DIR"])
-    data = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")
-    return Path(data) / "usn/models"
 
 
 def read_wav(path: Path) -> tuple[np.ndarray, int]:
@@ -81,12 +72,12 @@ def write_mono(path: Path, x: np.ndarray, rate: int) -> None:
         w.writeframes(pcm.tobytes())
 
 
-def separate(x: np.ndarray, rate: int, models: Path, threads: int) -> tuple[np.ndarray, dict]:
+def separate(x: np.ndarray, rate: int, model_dir: Path, threads: int) -> tuple[np.ndarray, dict]:
     """Vocal estimate (mono) and the stamp of the method used."""
-    rel, digest = SPLEETER
-    path = models / rel
+    digest = SPLEETER["sha256"]
+    path = model_dir / SPLEETER["path"]
     if rate == spleeter_np.RATE and path.is_file():
-        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        actual = models.digest(path)
         if actual == digest:
             run = spleeter_np.onnx_unet(str(path), threads)
             voc, _acc = spleeter_np.separate(x, run, lambda f: progress("separate", f))
@@ -111,7 +102,7 @@ def run(a: argparse.Namespace) -> dict:
     progress("separate")
     x, rate = read_wav(a.wav)
     duration = x.shape[0] / rate
-    vocals, sep = separate(x, rate, model_dir(a.model_dir), a.threads)
+    vocals, sep = separate(x, rate, models.model_dir(a.model_dir), a.threads)
     del x
     stem = work / "vocals.wav"
     write_mono(stem, vocals, rate)
@@ -149,17 +140,23 @@ def run(a: argparse.Namespace) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["install-models"]:
+        return models.main(argv[1:])
     ap = argparse.ArgumentParser(prog="usn-prep", description=__doc__.splitlines()[0])
     ap.add_argument("--wav", type=Path, required=True)
     ap.add_argument("--source", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--model-dir", type=Path)
-    ap.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    ap.add_argument("--threads", type=int, default=max(1, (os.process_cpu_count() or 2) // 2))
     a = ap.parse_args(argv)
     try:
         record = run(a)
     except song.SongError as e:
         emit("failed", reason="STAGE_CRASH", detail=f"{e.reason}: {e.detail}")
+        return 1
+    except MemoryError:
+        emit("failed", reason="WORKER_OOM", detail="MemoryError")
         return 1
     except (OSError, ValueError, wave.Error) as e:
         emit("failed", reason="INPUT_INVALID", detail=str(e))

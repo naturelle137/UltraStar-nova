@@ -896,7 +896,7 @@ impl UsnApp {
     /// Worker command of song preparation: `USN_PREP_CMD` (split at spaces), else the launcher
     /// `bin/usn-prep` that build.sh installs into the Godot project (path from the scene). Models
     /// come from `USN_MODEL_DIR`, else `<data dir>/models`.
-    fn prep_cmd(data: &std::path::Path, launcher: Option<&str>) -> Option<Vec<String>> {
+    fn prep_cmd(models: &std::path::Path, launcher: Option<&str>) -> Option<Vec<String>> {
         let mut cmd: Vec<String> = match std::env::var("USN_PREP_CMD") {
             Ok(c) => c.split_whitespace().map(String::from).collect(),
             Err(_) => vec![launcher.filter(|l| std::path::Path::new(l).is_file())?.to_string()],
@@ -904,9 +904,7 @@ impl UsnApp {
         if cmd.is_empty() {
             return None;
         }
-        if std::env::var_os("USN_MODEL_DIR").is_none() {
-            cmd.extend(["--model-dir".to_string(), data.join("models").to_string_lossy().into_owned()]);
-        }
+        cmd.extend(["--model-dir".to_string(), models.to_string_lossy().into_owned()]);
         Some(cmd)
     }
 
@@ -1052,7 +1050,12 @@ impl UsnApp {
             .map(PathBuf::from)
             .or_else(|| arg(&args, "--usn-config-dir").map(PathBuf::from))
             .unwrap_or_else(platform::data_dir);
-        self.app.songs.set_preparation(data.join("prepared"), Self::prep_cmd(&data, arg(&args, "--usn-prep-launcher")));
+        // a measurement run prepares nothing: a resumed queue would load the machine
+        if arg(&args, "--usn-measure").is_none() {
+            let models = std::env::var_os("USN_MODEL_DIR").filter(|d| !d.is_empty()).map(PathBuf::from).unwrap_or_else(|| data.join("models"));
+            self.app.songs.set_preparation(data.join("prepared"), Self::prep_cmd(&models, arg(&args, "--usn-prep-launcher")));
+            self.app.songs.set_model_dir(&models);
+        }
         self.latency_flag = arg(&args, "--usn-mic-latency-ms").is_some();
         self.app.offset_ms = self.mic_latency_s * 1000.0;
         // an injected list replaces the audio system; `--usn-audio=null` alone touches no device
@@ -1116,6 +1119,7 @@ impl UsnApp {
             ("page", _) => Command::Page(Dir::Down),
             ("sort", _) => Command::Sort,
             ("rescan", _) => Command::Rescan,
+            ("cancel", _) => Command::Cancel,
             ("type", c) => match c.chars().next() {
                 Some(c) => Command::Search(Search::Type(c)),
                 None => return,

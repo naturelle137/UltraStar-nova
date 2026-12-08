@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Model weights the product may load (ADR-0033, docs/legal/third-party.md). `usn-prep
+# install-models` copies them into the model directory and writes each notice beside its file.
+# Adding a model (Whisper, Silero) is one more table.
+
+[spleeter-2stems]
+path = "spleeter-2stems-onnx/spleeter-2stems.onnx"
+sha256 = "5e37dba9d1051f50d5259c6fb82c16f79579b0ad4176c26b513fdbb3fdf2179c"
+licence = "MIT"
+# REUSE-IgnoreStart
+copyright = "Copyright (c) 2019-present, Deezer SA."
+# REUSE-IgnoreEnd
+origin = "Spleeter 2stems v1.4.0 checkpoint (https://github.com/deezer/spleeter), exported to ONNX by product/prep/export/spleeter_onnx.py, not retrained"
+training_data = "not itemised by the publisher; use admitted by ADR-0033"

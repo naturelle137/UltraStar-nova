@@ -60,6 +60,10 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     cmd.spawn()
 }
 
+pub fn killed(status: &std::process::ExitStatus) -> bool {
+    std::os::unix::process::ExitStatusExt::signal(status) == Some(libc::SIGKILL)
+}
+
 fn status_kib(status: &str, key: &str) -> Option<u64> {
     status.lines().find_map(|l| l.strip_prefix(key)?.trim().strip_suffix("kB")?.trim().parse().ok())
 }

@@ -424,7 +424,7 @@ msgid "SONGS_PREPARE_OFFER"
 msgstr "Bestätigen: automatisch aufbereiten – Gesang trennen, Noten und Text erkennen"
 
 msgid "SONGS_PREPARING"
-msgstr "%s wird aufbereitet: %s · Zurück bricht ab"
+msgstr "Wird aufbereitet: %s – %s"
 
 msgid "PREP_PROGRESS"
 msgstr "%s %d %%"
@@ -467,3 +467,33 @@ msgstr "kein Text gefunden"
 
 msgid "SONG_ROW_PREPARING"
 msgstr "%s (wird aufbereitet: %s)"
+
+msgid "SONG_QUEUED"
+msgstr "wartet auf die Aufbereitung"
+
+msgid "SONG_ROW_QUEUED"
+msgstr "%s (Warteschlange: %d)"
+
+msgid "SONGS_PREPARING_WAITING"
+msgstr "%s · in der Warteschlange: %d"
+
+msgid "SONGS_QUEUE_OFFER"
+msgstr "Bestätigen: in die Warteschlange stellen"
+
+msgid "SONGS_DEQUEUE_HINT"
+msgstr "Die Aufbereitung läuft im Hintergrund weiter · Start oder Entf nimmt dieses Lied heraus"
+
+msgid "SONGS_MODEL_MISSING"
+msgstr "Trennmodell fehlt: einfachere Stimmtrennung (usn-prep install-models)"
+
+msgid "SONG_AUTO_SIMPLE"
+msgstr "%s, einfache Trennung"
+
+msgid "TIMEOUT"
+msgstr "Aufbereitung dauerte zu lange – Bestätigen versucht es erneut"
+
+msgid "WORKER_OOM"
+msgstr "Zu wenig Speicher für die Aufbereitung – Bestätigen versucht es erneut"
+
+msgid "INTERRUPTED"
+msgstr "Aufbereitung wurde unterbrochen – Bestätigen versucht es erneut"

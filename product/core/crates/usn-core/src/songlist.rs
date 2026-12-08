@@ -6,12 +6,13 @@
 //! disk; the host polls once per frame. While the host watches the folder, the same incremental
 //! rescan repeats silently, so a song added while the game runs is listed by itself
 //! (KPI-04.LIST). Search works on the scanned entries
-//! in memory. Choosing a plain audio file starts its preparation (ADR-0032, [`crate::prepare`]);
-//! one song is prepared at a time and leaving the list cancels it. Holds no user-facing text:
-//! reasons are catalogue ids (DR-IF15).
+//! in memory. Choosing a plain audio file queues its preparation (ADR-0032, [`crate::queue`]),
+//! which goes on whatever the game does. Holds no user-facing text: reasons are catalogue ids
+//! (DR-IF15).
 
 use crate::control::{Dir, Search};
-use crate::prepare::{self, Job, Prepared};
+use crate::prepare::{self, Prepared};
+use crate::queue::Queue;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -31,6 +32,10 @@ pub const INDEX_UNSAVED: &str = "LIB-INDEX-WRITE-FAILED";
 pub const NOT_PREPARED: &str = "SONG_NOT_PREPARED";
 /// Catalogue id of the reason a plain audio file cannot be sung while it is being prepared.
 pub const PREPARING: &str = "SONG_PREPARING";
+/// Catalogue id of the reason a plain audio file cannot be sung while it waits for the worker.
+pub const QUEUED: &str = "SONG_QUEUED";
+/// The separation model's file below the model directory (`usn_prep/models.toml`).
+pub const SEPARATION_MODEL: &str = "spleeter-2stems-onnx/spleeter-2stems.onnx";
 /// Longest search query in characters.
 pub const QUERY_MAX: usize = 40;
 /// Pause between the end of a scan and the next automatic one. Together with the scan itself it
@@ -219,12 +224,11 @@ pub struct SongList {
     scan: u64,
     /// Where prepared songs are stored; none: plain audio files cannot be prepared.
     store: Option<PathBuf>,
-    /// Command line of the `usn-prep` worker; none: preparing fails with `PREP_UNAVAILABLE`.
-    prep_cmd: Option<Vec<String>>,
-    /// The running (or just finished) preparation.
-    job: Option<Job>,
-    /// Plain audio files whose preparation failed in this list, by path.
-    failed: HashMap<String, Readiness>,
+    /// Songs waiting for the worker, the running one and the failed ones.
+    queue: Queue,
+    /// The separation model file, and whether the last look found it missing.
+    model: Option<PathBuf>,
+    model_missing: bool,
 }
 
 impl Default for SongList {
@@ -249,9 +253,9 @@ impl Default for SongList {
             refused: None,
             scan: 0,
             store: None,
-            prep_cmd: None,
-            job: None,
-            failed: HashMap::new(),
+            queue: Queue::default(),
+            model: None,
+            model_missing: false,
         }
     }
 }
@@ -276,10 +280,22 @@ impl SongList {
         self.index_dir = Some(dir);
     }
 
-    /// Store prepared songs in `store`, made by the worker command `cmd` (ADR-0032).
+    /// Store prepared songs in `store`, made by the worker command `cmd` (ADR-0032); what an
+    /// earlier run left queued there is resumed. Without a worker command preparing fails with
+    /// `PREP_UNAVAILABLE`.
     pub fn set_preparation(&mut self, store: PathBuf, cmd: Option<Vec<String>>) {
+        self.queue = Queue::open(store.clone(), cmd);
         self.store = Some(store);
-        self.prep_cmd = cmd;
+    }
+
+    /// Where the worker looks for its models: the list says when the separation model is missing.
+    pub fn set_model_dir(&mut self, dir: &Path) {
+        self.model = Some(dir.join(SEPARATION_MODEL));
+        self.look_for_model();
+    }
+
+    fn look_for_model(&mut self) {
+        self.model_missing = self.model.as_ref().is_some_and(|m| !m.is_file());
     }
 
     /// List `root`: the persisted index first, then the result of an incremental rescan on a
@@ -339,6 +355,7 @@ impl SongList {
     }
 
     fn start_worker(&mut self, delay: Duration, show_cached: bool) {
+        self.look_for_model();
         let Some(root) = self.root.clone() else { return };
         let (index_dir, store) = (self.index_dir.clone(), self.store.clone());
         let (tx, rx) = channel();
@@ -346,73 +363,85 @@ impl SongList {
         self.rx = Some(rx);
     }
 
-    /// Abandon a running scan and preparation and forget the list.
+    /// Abandon a running scan and forget the list; the preparation queue goes on.
     pub fn cancel(&mut self) {
         let (field, scan, watch_every) = (self.field, self.scan, self.watch_every);
-        let (index_dir, store, prep_cmd) = (self.index_dir.take(), self.store.take(), self.prep_cmd.take());
-        *self = Self { field, scan, watch_every, index_dir, store, prep_cmd, ..Self::default() };
+        let (index_dir, store, queue) = (self.index_dir.take(), self.store.take(), std::mem::take(&mut self.queue));
+        let (model, model_missing) = (self.model.take(), self.model_missing);
+        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, ..Self::default() };
     }
 
-    /// Readiness of a listed song: the running preparation, a failed one, the stored result or
-    /// discovery.
+    /// The audio file of a listed path, as the queue knows it.
+    fn audio_file(&self, path: &str) -> Option<PathBuf> {
+        std::path::absolute(Path::new(self.root.as_deref()?).join(path)).ok()
+    }
+
+    /// The listed path of an audio file; `None` outside the listed folder.
+    fn listed(&self, audio: &Path) -> Option<&Entry> {
+        let root = std::path::absolute(self.root.as_deref()?).ok()?;
+        self.entry(audio.strip_prefix(root).ok()?.to_str()?)
+    }
+
+    /// Readiness of a listed song: queued, preparing or failed by the queue, else the stored
+    /// result or discovery.
     fn view(&self, e: &Entry) -> View {
         if !e.audio_only {
             return classic(e.valid);
         }
-        if let Some(j) = self.job.as_ref().filter(|j| j.path == e.path) {
-            return j.view().clone();
+        if let Some(p) = self.prepared(&e.path) {
+            return prepare::view(Some(p));
         }
-        if let Some(m) = self.failed.get(&e.path) {
-            return m.view().expect("failed after a request").clone();
-        }
-        prepare::view(self.prepared(&e.path))
+        self.audio_file(&e.path).and_then(|a| self.queue.view(&a)).unwrap_or_else(|| prepare::view(None))
     }
 
     fn prepared(&self, path: &str) -> Option<&Prepared> {
         self.looks.get(*self.rows.get(path)?)?.prepared.as_ref()
     }
 
-    /// Start preparing the focused plain audio file. `Ok(false)`: the focused song needs none;
-    /// `Err` carries the command error code.
+    /// Queue the focused plain audio file for preparation; it starts at once when the worker is
+    /// free. `Ok(false)`: the focused song needs none; `Err` carries the command error code.
     pub fn prepare(&mut self) -> Result<bool, &'static str> {
         let Some(e) = self.selected_entry() else { return Ok(false) };
         if !e.audio_only || is_ready(&self.view(e)) {
             return Ok(false);
         }
-        let path = e.path.clone();
-        if let Some(j) = &self.job {
-            return Err(if j.path == path { "song-preparing" } else { "preparation-busy" });
+        let audio = self.audio_file(&e.path).ok_or("no-store")?;
+        // stored since the last scan (another game instance): nothing to prepare
+        let stored = self.store.as_ref().and_then(|s| prepare::lookup(s, &audio));
+        match stored {
+            Some(p) => self.store_result(&audio, p),
+            None => self.queue.add(&audio)?,
         }
-        let (Some(root), Some(store)) = (self.root.clone(), self.store.clone()) else { return Err("no-store") };
-        let machine = self.failed.remove(&path).unwrap_or_else(|| prepare::machine(None));
-        let audio = Path::new(&root).join(&path);
-        self.job = Job::start(&path, audio, store, self.prep_cmd.clone(), machine);
         self.refused = None;
         Ok(true)
     }
 
-    /// End the running preparation; false when none runs.
-    pub fn cancel_preparation(&mut self) -> bool {
-        self.job.take().map(Job::cancel).is_some()
+    fn store_result(&mut self, audio: &Path, p: Prepared) {
+        if let Some(i) = self.listed(audio).and_then(|e| self.rows.get(&e.path)).copied() {
+            self.looks[i].prepared = Some(p);
+        }
+        self.scan += 1;
     }
 
-    /// Per-frame poll of the running preparation; the readiness state id when it ended.
+    /// Take the focused song out of the preparation queue; false when it is not in it.
+    pub fn cancel_preparation(&mut self) -> bool {
+        let audio = self.selected_entry().map(|e| e.path.clone()).and_then(|p| self.audio_file(&p));
+        audio.is_some_and(|a| self.queue.cancel(&a))
+    }
+
+    /// Per-frame poll of the preparation queue; the readiness state id when a song ended.
     pub fn poll_preparation(&mut self) -> Option<&'static str> {
-        let job = self.job.as_mut()?;
-        job.poll();
-        if !job.finished() {
-            return None;
-        }
-        let job = self.job.take()?;
-        self.scan += 1;
-        if let Some(p) = job.prepared.clone() {
-            if let Some(i) = self.rows.get(&job.path) {
-                self.looks[*i].prepared = Some(p);
+        let done = self.queue.poll()?;
+        match done.prepared {
+            Some(p) => {
+                self.store_result(&done.audio, p);
+                Some("songs.prepared")
             }
-            return Some("songs.prepared");
+            None => {
+                self.scan += 1;
+                Some("songs.prepare-failed")
+            }
         }
-        self.failed.insert(job.path.clone(), job.machine().clone());
-        Some("songs.prepare-failed")
     }
 
     /// Take what the worker has finished, if anything; returns the readiness state id when the
@@ -668,7 +697,7 @@ impl SongList {
     }
 
     /// Cancel one step: dismiss a shown reason, else close the keyboard, else clear the query. False
-    /// when none was open, so the caller leaves the list.
+    /// when none was open, so the caller leaves the list (the preparation queue goes on).
     pub fn back(&mut self) -> bool {
         if self.dismiss() || self.keyboard.take().is_some() {
             return true;
@@ -704,6 +733,7 @@ impl SongList {
         } else if e.audio_only {
             Some(match v.state {
                 State::Preparing => PREPARING,
+                State::Queued => QUEUED,
                 State::Failed | State::FallbackOffered => v.reason.as_deref().unwrap_or(prepare::CRASH),
                 _ => NOT_PREPARED,
             })
@@ -714,8 +744,14 @@ impl SongList {
 
     /// Stage and overall progress of a song being prepared.
     fn progress(&self, e: &Entry) -> Option<Value> {
-        let (stage, progress) = self.job.as_ref().filter(|j| j.path == e.path)?.progress()?;
+        let audio = self.audio_file(&e.path)?;
+        let (stage, progress) = self.queue.running().filter(|j| e.audio_only && j.audio == audio)?.progress()?;
         Some(json!({"stage": stage, "progress": progress}))
+    }
+
+    /// 1-based place of a song waiting for the worker.
+    fn queued(&self, e: &Entry) -> Option<usize> {
+        self.queue.position(&self.audio_file(&e.path)?)
     }
 
     /// Id of the order in which the list is shown.
@@ -746,6 +782,7 @@ impl SongList {
                     "valid": is_ready(&v), "reason": self.reason(e, &v), "focus": Some(i) == focus,
                     "reasons": e.reasons, "audio_only": e.audio_only,
                     "prepared": e.audio_only && is_ready(&v), "flags": v.flags, "preparation": self.progress(e),
+                    "queued": self.queued(e), "simple_separation": self.prepared(&e.path).is_some_and(|p| p.fallback_separation),
                 }));
             }
         }
@@ -758,10 +795,13 @@ impl SongList {
             let v = self.view(e);
             json!({"path": e.path, "artist": e.artist, "title": e.title, "reason": self.reason(e, &v), "audio_only": e.audio_only})
         });
-        let preparation = self.job.as_ref().map(|j| {
-            let e = self.entry(&j.path);
-            json!({"path": j.path, "artist": e.map(|e| &e.artist), "title": e.map(|e| &e.title),
-                   "state": j.view().state.as_str(), "stage": j.progress().map(|p| p.0), "progress": j.progress().map(|p| p.1)})
+        let preparation = self.queue.running().map(|j| {
+            let e = self.listed(&j.audio);
+            // a song of another folder is named by its file
+            let path = e.map(|e| e.path.clone()).or_else(|| j.audio.file_name().map(|n| n.to_string_lossy().into_owned()));
+            json!({"path": path, "artist": e.map(|e| &e.artist), "title": e.map(|e| &e.title),
+                   "state": j.view().state.as_str(), "stage": j.progress().map(|p| p.0), "progress": j.progress().map(|p| p.1),
+                   "waiting": self.queue.waiting()})
         });
         json!({
             "status": self.status.id(),
@@ -775,6 +815,7 @@ impl SongList {
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
             "readiness": focused, "refused": refused, "preparation": preparation,
+            "separation_model_missing": self.model_missing,
             "chosen": chosen.and_then(|c| self.entry(&c.path).map(|e| json!({"id": c.id, "artist": e.artist, "title": e.title}))),
         })
     }
@@ -1117,7 +1158,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         wait(&mut again);
         assert_eq!(again.to_json(None)["readiness"]["state"], "playable");
         assert!(again.choose().unwrap().txt.is_some());
-        // a failed preparation shows its reason; leaving the list cancels a running one
+        // a failed preparation shows its reason and can be retried
         let mut f = SongList::default();
         f.set_preparation(dir.join("store2"), None);
         f.start(root.to_str(), Duration::ZERO);
@@ -1130,6 +1171,61 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert!(f.cancel_preparation());
         assert_eq!(f.to_json(None)["readiness"]["state"], "not-prepared");
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn queued_songs_wait_and_leaving_the_list_keeps_the_queue() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-q", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let root = dir.join("songs");
+        fs::create_dir_all(&root).unwrap();
+        for n in ["a.wav", "b.wav", "c.wav"] {
+            fs::write(root.join(n), crate::wav::encode(prepare::RATE, 1, &[0; 4410])).unwrap();
+        }
+        let script = dir.join("worker.sh");
+        fs::write(&script, "exec sleep 30\n").unwrap();
+        let mut l = SongList::default();
+        l.set_preparation(dir.join("store"), Some(vec!["sh".to_string(), script.display().to_string()]));
+        l.set_model_dir(&dir.join("models"));
+        l.start(root.to_str(), Duration::ZERO);
+        wait(&mut l);
+        assert_eq!(l.to_json(None)["separation_model_missing"], true);
+        assert_eq!(l.prepare(), Ok(true));
+        l.down();
+        assert_eq!(l.prepare(), Ok(true));
+        l.down();
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(l.prepare(), Err("song-preparing"));
+        let check = |l: &SongList| {
+            let j = l.to_json(None);
+            let rows: Vec<_> = j["rows"].as_array().unwrap().iter().map(|r| (r["reason"].clone(), r["queued"].clone())).collect();
+            assert_eq!(rows, [(json!(PREPARING), Value::Null), (json!(QUEUED), json!(1)), (json!(QUEUED), json!(2))]);
+            assert_eq!((j["preparation"]["path"].as_str(), j["preparation"]["waiting"].as_u64()), (Some("a.wav"), Some(2)));
+        };
+        check(&l);
+        assert!(!l.back(), "nothing to close: back leaves the list");
+        l.cancel();
+        // the model arrives while the game runs: the next scan sees it
+        fs::create_dir_all(dir.join("models").join(SEPARATION_MODEL).parent().unwrap()).unwrap();
+        fs::write(dir.join("models").join(SEPARATION_MODEL), b"x").unwrap();
+        l.start(root.to_str(), Duration::ZERO);
+        wait(&mut l);
+        check(&l);
+        assert_eq!(l.to_json(None)["separation_model_missing"], false);
+        // the focused song leaves the queue
+        l.down();
+        assert!(l.cancel_preparation());
+        assert!(!l.cancel_preparation());
+        assert_eq!(l.to_json(None)["readiness"]["state"], "not-prepared");
+        assert_eq!(l.to_json(None)["preparation"]["waiting"], 1);
+        drop(l);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_separation_model_path_is_the_manifest_s() {
+        let manifest = include_str!("../../../../prep/src/usn_prep/models.toml");
+        assert!(manifest.contains(&format!("path = \"{SEPARATION_MODEL}\"")));
     }
 
     #[test]

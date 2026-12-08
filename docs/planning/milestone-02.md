@@ -2,8 +2,8 @@
 id: milestone-02
 title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; partial cut
 status: approved
-version: 0.11
-date: 2026-12-07
+version: 0.12
+date: 2026-12-08
 depends_on: [milestone-01, maturity-levels, metrics, oq28-30-kpi-versions, development-roadmap, governance, process, ADR-0006, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030, ADR-0031, ADR-0032, ADR-0033]
 traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD06, DR-AD11, DR-EX04, DR-EX06, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, ML-D12, ML-D13, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
 prefix: WP-M2-
@@ -71,9 +71,16 @@ Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`:
 
 | WP | Title | Size | Kind | Prio | Crit | Strand | Row | Depends on | State |
 |---|---|---|---|---|---|---|---|---|---|
-| WP-M2-34 | Product: prepare a playable, scored song from a bare audio file | L | implement (MS1, MS4), research (MS2, MS3) | P0 | yes | F3 | M2-C14 (DR-M01..M05), DR-IF03, DR-AD06, DR-AD11 | — | MS1 in PR (agent/f3-prepare-thin-chain); MS2..MS4 enqueued |
+| WP-M2-34 | Product: prepare a playable, scored song from a bare audio file | L | implement (MS1, MS4), research (MS2, MS3) | P0 | yes | F3 | M2-C14 (DR-M01..M05), DR-IF03, DR-AD06, DR-AD11 | — | MS1 merged #520; MS4 in PR #523 (closes #517); MS2 #522 and MS3 #521 in review, both below the minimum effect → strand stopped (M2-RP8 fired) |
+| WP-M2-35 | Re-measure TL-K5 on DS-GATE-C with the realtime audio threads | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #510) | WP-M2-31 | #518 in delivery; found #524 (stream-start capture stamp, TL-K5 1.99/h) |
+| WP-M2-36 | Decide scoring rules v1 (DR-AD04) from the classic baseline values | S | research | P0 | yes | F1 | M2-C15 (DR-AD04), M2-C05 (rules v1 decision) | WP-M2-28, WP-M2-32 | #525 |
+| WP-M2-37 | Product: score with scoring rules v1 and stamp the rule version | S | implement | P0 | yes | F1 | M2-C05 (rules v1 in product) | WP-M2-36 | #526 |
+| WP-M2-38 | Product: bundle the song preparation worker environment beside the game | S | implement | P1 | no | F3 | WP-M2-34 MS4 packaging remainder | WP-M2-34 | #527 |
+| WP-M2-39 | Product: song preparation leaves no stale job directory, names the fallback separation and keeps failure verdicts per file | S | implement | P1 | no | F3 | WP-M2-34 review notes | WP-M2-34 | #528 |
 
 ### 3.2 WP details
+
+WP-M2-35..39: the YAML block of the issue body is the detail.
 
 #### WP-M2-34 Product: prepare a playable, scored song from a bare audio file
 
@@ -119,7 +126,7 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
 | M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344, native MPM pitch and feedback #466, RC-SIM measurement #487 | WP-M2-11, 26, 27 | none |
-| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364; baseline report #489, aligned replay #491, #498, tail cause #505 (TL-K6.D F pass with the loopback replay #509, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take), WP-M2-32 (TL-K6.D tail cause) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
+| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364; baseline report #489, aligned replay #491, #498, tail cause #505 (TL-K6.D F pass with the loopback replay #509, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take), WP-M2-32 (TL-K6.D tail cause) | rules v1 → WP-M2-36 (ADR), WP-M2-37 (product) |
 | M2-C06 | DR-N25: library v1 | partial: scan and index in the core #294, #338, song list #345, readiness reasons #372 | WP-M2-10, 13, 14 | none |
 | M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379, TL-K2.P measurement #477 | WP-M2-15, 16 | none |
 | M2-C08 | DR-N28: German catalogue and KPI-09 check (ML-C22 L3:de) | partial: catalogues and locale switch #291 | WP-M2-17 | none |
@@ -129,7 +136,7 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 | M2-C12 | DR-N17: runtime L1 (DR-EX11 start), optional (research) | — | WP-M2-20 | none |
 | M2-C13 | DR-M15: search and selection, KPI-06 | partial: sort and search core #306, product sort, search and controller operation with oracle tests #367, KPI-06 and KPI-04 measurement #448 | WP-M2-18 | none |
 | M2-C14 | DR-M01..M05: ML-T2 F3 lane (research, implement) | strand L1 runs, assembly and export prototype, SP-K1/SP-K4 version 3 harness, ST1 L2 run, ST2 iterations (issue map) | WP-M2-22..25, 29, 30, 33; WP-M2-34 | product chain and quality → WP-M2-34 (ADR-0032, ADR-0033), which claims no L2 credit; DR-M01 rest: ML-C11 L2 credit → downstream SP-K2..K4 ≥ F with the selected stem, ST1 selection ADR (DR-AD05); DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights if selected (GOV-DR11; German model: BABEL terms); ordering of ML-D12/ML-D13 against the downstream criterion of ML-C11 L2 → cto decision before the cut; DR-M04 L2 → OQ-13 |
-| M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 accepted (ADR-0031); DR-AD03 accepted (ADR-0030); DR-AD04 → rules-v1 ADR after the WP-M2-28 report (VM-09 (a)) and WP-M2-32; the draft consumes its values and is not cut before they exist (M2-R1) |
+| M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 accepted (ADR-0031); DR-AD03 accepted (ADR-0030); DR-AD04 → WP-M2-36 (gate held: WP-M2-28 and WP-M2-32 merged) |
 
 Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04).
 
