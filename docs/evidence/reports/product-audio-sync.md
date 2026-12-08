@@ -1,12 +1,12 @@
 ---
 id: product-audio-sync
-evidence: ML-E2 (TL-K5 at product ecc4d47, KPI-01 at product b169fb9, TL-K7 at product a7c9f94, measured with the product on DS-GATE-C); no credit proposed
-wp: WP-M2-08, WP-M2-31
+evidence: ML-E2 (TL-K5 at product 17deab1, KPI-01 at product b169fb9, TL-K7 at product a7c9f94, measured with the product on DS-GATE-C); no credit proposed
+wp: WP-M2-08, WP-M2-31, WP-M2-35
 traces: DR-N19, DR-N21, TL-K5, TL-K7, KPI-01, DS-GATE-C, AC-P1 row 2, ML-C18 L2, ML-C1 L2, VM-02, VM-04
-date: 2026-12-07
+date: 2026-12-08
 ---
 
-# TL-K5, TL-K7 and KPI-01 measured with the product on DS-GATE-C (WP-M2-08, WP-M2-31)
+# TL-K5, TL-K7 and KPI-01 measured with the product on DS-GATE-C (WP-M2-08, WP-M2-31, WP-M2-35)
 
 Ids only (song ids of [corpus-v2](../manifests/corpus-v2.jsonl) = ids of [gate-c-v1](../splits/gate-c-v1.json); no title, artist, lyric or path). Per-pass numbers: TL-K5 and KPI-01 in [product-audio-sync-rerun.json](product-audio-sync-rerun.json), TL-K7 in [product-audio-sync.json](product-audio-sync.json). Recordings, logs and per-run reports stay under `$USN_WORK_DIR/runs/` (run ids in the JSONs).
 
@@ -15,14 +15,14 @@ Ids only (song ids of [corpus-v2](../manifests/corpus-v2.jsonl) = ids of [gate-c
 | Item | Result |
 |---|---|
 | TL-K5 exposure | 2.012 h of DS-GATE-C playback (33 counted passes, all 30 songs; 3 passes are repeats): **meets** the exposure of the procedure (>= 2 h) |
-| TL-K5 against F | **fail**: 21 events, 10.44 per hour (exact Poisson 95 % CI 6.5..16.0). Of these 20 are in play (9.94 per hour, CI 6.1..15.4; in 6 of the 33 passes, §4.3) and 1 is a stream-start event (0.50 per hour, §4.2). The in-play events alone fail F |
+| TL-K5 against F | **fail**: 4 events, 1.99 per hour (exact Poisson 95 % CI 0.54..5.09). All 4 are stream-start events (§4.2); **in play 0 events** (rule of three: upper bound 1.49 per hour; exact two-sided 1.83, §4.3) |
 | TL-K7 song count | DS-FIX sync song (33 passes) and 30 DS-GATE-C songs: **meets** the procedure (sync song and >= 5 gate songs) |
 | TL-K7 audio↔display against F | 14,096 of 14,097 gate markers measured, all within the window (offset −12.4..+55.9 ms); the one unmatched marker (song `9725fec8`, §5.1) leaves that song **not shown to pass**: tool verdict `incomplete`; no marker outside the window |
 | TL-K7 audio↔scoring drift against F | at `a7c9f94`: **fail**, 3 of 30 songs above 25 ms (37.5, 36.8, 29.8 ms), the other 27 at most 15.0 ms. After the fix of [#472](https://github.com/naturelle137/UltraStar-nova/issues/472) the 3 songs re-measured in RC-SIM (§5.4) have 0.007..0.031 ms; the other 27 are not re-measured |
 | KPI-01 (software path, AT-02) | RTL 10 sessions × 20 stimuli: mean 42.72 ms, SD 0.019 ms; FB 200/200 matched, median 44.9 ms, p95 56.0 ms (§6); output stream 1024 frames (§6); no device path |
 | AC-P1 row 2 | **not met** (TL-K5 F fails; TL-K7 F not shown) |
 | Credit | **none proposed** (§8) |
-| Defect issue | [#510](https://github.com/naturelle137/UltraStar-nova/issues/510) dropouts in play under background host load |
+| Defect issue | [#524](https://github.com/naturelle137/UltraStar-nova/issues/524) late repeated capture stamp at song start: 256 microphone frames dropped, one xrun |
 
 Thresholds are those of metrics.md as on `main`; this report neither restates nor changes them.
 
@@ -30,11 +30,11 @@ Thresholds are those of metrics.md as on `main`; this report neither restates no
 
 | Stamp | Value |
 |---|---|
-| metrics.md / maturity-levels.md | At each measured product commit: TL-K5 (`ecc4d47`) 0.13 / 0.16; KPI-01 (`b169fb9`) 0.13 / 0.16; TL-K7 §5.1..5.3 (`a7c9f94`) 0.12 / 0.14; §5.4 (`5e3801b`) 0.12 / 0.16. TL-K5 v1, TL-K7 v1, KPI-01 v1 |
+| metrics.md / maturity-levels.md | At each measured product commit: TL-K5 (`17deab1`) 0.13 / 0.16; KPI-01 (`b169fb9`) 0.13 / 0.16; TL-K7 §5.1..5.3 (`a7c9f94`) 0.12 / 0.14; §5.4 (`5e3801b`) 0.12 / 0.16. TL-K5 v1, TL-K7 v1, KPI-01 v1 |
 | Split / gate list | none / gate-c/v1 (file sha256 `5ba96e14…`), corpus manifest sha256 `69c49262…` (checked against the gate file at run start) |
 | RC / LC | RC-DEV (dev PC, host, unrestricted; no RC-SIM, no calibration stamp applies). LC-1 as far as the host allows: full song, lyrics and notes, microphone capture on a device, live pitch, scoring (§3, §9) |
-| Product commit | TL-K5: `ecc4d47f6ef6` (main with #494; release library built from it, `product/build.sh --release`, Godot 4.7.2; the run reports stamp the checkout head `ecc4d47f6ef6` or `e67523d89eeb`, which do not differ in `product/` or `tools/`). KPI-01: `b169fb944e8a` (main after #474, 1024-frame output buffer). TL-K7 (§5.1..5.3): `a7c9f94b1662`; §5.4: `5e3801bd6201` |
-| Tools | TL-K5: `usn-productrun` as at `ecc4d47`; source (3) re-analysed from the stored capture logs with `usn.dropouts` as at `c944e65` (#508). KPI-01: `b169fb9`; TL-K7: `a7c9f94`. Prototype assumptions P-1..P-7 of their docstrings apply (§9) |
+| Product commit | TL-K5: `17deab1289d1` (main with #512; release library built from it, `product/build.sh --release`, Godot 4.7.2; every run report stamps this head). KPI-01: `b169fb944e8a` (main after #474, 1024-frame output buffer). TL-K7 (§5.1..5.3): `a7c9f94b1662`; §5.4: `5e3801bd6201` |
+| Tools | TL-K5: `usn-productrun` and `usn.dropouts` as at `17deab1` (with #508 and the realtime recorders of #512). KPI-01: `b169fb9`; TL-K7: `a7c9f94`. Prototype assumptions P-1..P-7 of their docstrings apply (§9) |
 | Methods | TL-K5: `usn-productrun --song <gate .txt> --skip rtl --skip fb` (1 gate song and one sync song pass per run); KPI-01: `usn-productrun --sessions 10 --stimuli 20`; AT-02 two private null sinks, host PipeWire 1.6.11 |
 | Display | nested headless gamescope 1920×1080 at 60 Hz (AMD RX 6900 XT, Mesa radeonsi) |
 | Seeds | none |
@@ -42,8 +42,8 @@ Thresholds are those of metrics.md as on `main`; this report neither restates no
 
 ## 3. Procedure as run, and deviations
 
-1. TL-K5 window 2026-12-07 07:26..15:10 (host reboot at 09:44 between two valid runs). The other agent jobs and the desktop session kept running (metrics.md §2.2: no job exclusivity); a run was started only after a 30 s sample of host CPU use of at most 10 % (6 % for the earliest runs). Non-run CPU use = host CPU use minus the CPU time of the run's own scope (cgroup `cpu.stat`), 5 s samples. A run is **valid** iff its average is at most 10 % (metrics.md §2.2 host hygiene, used as the meaning of "quiet host" for RC-DEV, an assumption). Of 51 runs 33 are valid (3.0..9.6 %), 18 rejected (§7).
-2. A pass counts iff its run is valid and the pass played to `song.end`. Events in the first second after `t_play` are stream-start events (§4.2).
+1. TL-K5 window 2026-12-08 00:06..05:53. The other agent jobs and the desktop session kept running (metrics.md §2.2: no job exclusivity). A run was started only after a 30 s sample of host CPU use of at most 10 % and held the RC-SIM host lock (`usn-rcsim.lock`) while it ran, so no other measured run of the dev PC overlapped it. Non-run CPU use = host CPU use minus the CPU time of the run's own scope (cgroup `cpu.stat`), 5 s samples. A run is **valid** iff its average is at most 10 % (metrics.md §2.2 host hygiene, used as the meaning of "quiet host" for RC-DEV, an assumption). Of 48 runs 33 are valid (0.6..9.5 %), 15 rejected (§7).
+2. A pass counts iff its run is valid, the pass played to `song.end` and its recorders got realtime scheduling (`recorder_realtime`, P-7). All 96 passes of the 48 runs got it: **no pass is excluded for this reason**. Events in the first second after `t_play` are stream-start events (§4.2).
 3. Run order: gate list order, one song per run, an invalid run repeated at once; then 3 repeat passes of the first songs to reach 2 h. TL-K7 and KPI-01 runs: §5, §6 (KPI-01 with the other agent jobs frozen).
 
 4. **No visible window.** The display was the nested headless gamescope (during the TL-K7 and KPI-01 runs the desktop session had no active output: `wl_output` absent, a window presents about 1 frame/s). A PATH shim raised its output from the tool's 1280×720 to 1920×1080 (60 Hz); no tool or product code changed. Present times are those of the product's frame loop inside that compositor (frame period 16.68 ms stated in every trace); they are not scan-out times of a physical display.
@@ -52,7 +52,7 @@ Thresholds are those of metrics.md as on `main`; this report neither restates no
 
 ## 3a. Control of the measurement chain (no product)
 
-pw-cat plays the rendered reference of four gate songs (0.256 h, host non-run CPU 0.7..1.4 %) into a private null sink; two independent recorders (the one of `usn.productrun`) record its monitor; `usn.dropouts` aligns both. Result: **0 events in all 8 recordings**. Recorder, sink and alignment do not generate the events of §4; limit: pw-cat, not the product's cpal stream, plays.
+pw-cat plays the rendered reference of four gate songs (0.256 h, host non-run CPU 0.7..1.4 %) into a private null sink; two independent recorders (that of `usn.productrun`, at normal priority) record its monitor; `usn.dropouts` aligns both. Result: **0 events in all 8 recordings**. Recorder, sink and alignment do not generate events on a quiet host; limit: pw-cat, not the product's cpal stream, plays.
 
 ## 4. TL-K5
 
@@ -62,32 +62,31 @@ pw-cat plays the rendered reference of four gate songs (0.256 h, host non-run CP
 |---|---|
 | Passes / songs | 33 / 30 |
 | Exposure | 2.012 h |
-| Events at stream start | 1 (0.50 per hour, CI 0.01..2.8) |
-| Events in play | 20 (9.94 per hour, CI 6.1..15.4) |
-| Rate, all events | 10.44 per hour; CI 6.5..16.0 (95 %, exact) |
-| Entries per source before de-duplication | backend xrun 37, captured output 15, capture timestamps 20 |
+| Events at stream start | 4 (1.99 per hour, CI 0.54..5.09) |
+| Events in play | 0 (0 per hour; rule of three upper bound 1.49, exact two-sided 1.83) |
+| Rate, all events | 1.99 per hour; CI 0.54..5.09 (95 %, exact) |
+| Entries per source before de-duplication | backend xrun 5, captured output 0, capture timestamps 5 |
+| Recorder scheduling | `recorder_realtime` true in 33 of 33 |
 | Verdict | fail |
 
-DS-FIX sync song (33 valid runs, 0.086 h): 3 stream-start events, no event in play. Events in the captured output of the counted gate passes: 11 discontinuities, 3 dropouts of 5.333 ms, 1 of 16 ms. The product requests 1024 frames for the output stream (#474); the capture stream stays at the server default of 256 frames. RC-SIM-STRESS: not run (metrics.md §2.1 triggers it only for RC-SIM results; none here).
+DS-FIX sync song (33 valid runs, 0.086 h): 11 stream-start events, no event in play. The product requests 1024 frames for the output stream (#474); the capture stream stays at the server default of 256 frames. The product's PipeWire callback threads (`pw_out`, `pw_in`; scheduling policy sampled every 1 s) were realtime in all 48 runs; in one run (`productrun-20261208T053957-408ac2`) `pw_in` was also sampled without it (sample order not recorded). RC-SIM-STRESS: not run (metrics.md §2.1 triggers it only for RC-SIM results; none here).
 
 ### 4.2 Stream-start events
 
-One of 33 counted passes has a stream-start event: one product `xrun` 34 ms after `t_play`, no event in the captured output. The start burst of the capture stream (several buffers with one `capture_ns`) raises no event in the other passes (#494 in the product, #508 in the tool).
+4 of 33 counted passes have one stream-start event, 4..37 ms after `t_play`:
+
+| Song id (prefix) | ms after `t_play` | Non-run CPU mean / peak 5 s (%) |
+|---|---|---|
+| `018d13ad20a4` (repeat pass) | 37 | 7.8 / 96.2 |
+| `0727de9fab06` (repeat pass) | 4 | 3.2 / 18.6 |
+| `2408c96face5` | 23 | 7.8 / 90.2 |
+| `d8dc103780ad` | 4 | 1.0 / 4.5 |
+
+Each is a product `xrun` of the **capture** stream with a capture-timestamp discontinuity and nothing in the captured output. Over all 96 passes of the 48 runs every pass with an `xrun` repeats a capture stamp after two regular buffers, and no other pass has one; the product then drops that buffer's 256 microphone frames ([#524](https://github.com/naturelle137/UltraStar-nova/issues/524)). Playback is not affected. metrics.md TL-K5 has no stream-start exemption, so these events decide the verdict.
 
 ### 4.3 In-play events
 
-All 20 in-play events lie in 6 of the 33 counted passes. All 6 carry product `xrun` events, 5 also events in the captured output. Per pass:
-
-| Song id (prefix) | Events in play | Non-run CPU mean / peak 5 s (%) |
-|---|---|---|
-| `99534494befe` | 6 | 8.8 / 55.8 |
-| `b4bd5b07a96c` | 5 | 6.8 / 57.4 |
-| `1b96c440fd3c` | 3 | 9.6 / 27.7 |
-| `2408c96face5` | 3 | 8.7 / 16.6 |
-| `1d30cb6e0311` | 2 | 8.8 / 18.8 |
-| `361afc076bbc` | 1 | 7.1 / 15.4 |
-
-The other 27 passes (1.61 h, peaks up to 21.8 %) have no event in play. The peaks of the two groups overlap, so no load threshold separates them, and no event is subtracted from the verdict. The cause is not isolated ([#510](https://github.com/naturelle137/UltraStar-nova/issues/510)).
+None in the 33 counted passes; no playback `xrun` and no event in the captured output anywhere in them. 5 of them had a 5 s non-run CPU peak above 40 % (42.7..96.2 %). The 95 % upper bounds of §4.1 lie above the F rate: 2 h show the rate, not a bound below it.
 
 ## 5. TL-K7
 
@@ -174,29 +173,29 @@ AT-02 limits: RTL is the software path only (no converters, no device buffers, n
 
 ## 7. Invalid runs (not counted)
 
-18 TL-K5 runs averaged more than 10 % non-run CPU use (10.3..35.4 %) and were repeated. Their gate passes (1.146 h) hold 557 events in play in 14 passes and 3 at stream start; they are in no total. One earlier attempt (5 songs in one run, headless display, 37 % non-run CPU) is rejected the same way. Run ids and CPU figures: `runs` and `excluded_attempt` of [product-audio-sync-rerun.json](product-audio-sync-rerun.json).
+15 TL-K5 runs averaged more than 10 % non-run CPU use (10.3..31.5 %) and were repeated. Their gate passes (0.965 h) hold no event in play and 2 at stream start; they are in no total. No run was incomplete or lacked realtime recorders. Run ids and CPU figures: `runs` of [product-audio-sync-rerun.json](product-audio-sync-rerun.json).
 
 ## 8. Credit proposal (GOV-RV2: none proposed)
 
 | Level | Condition (maturity-levels.md) | Status | Unmet |
 |---|---|---|---|
-| ML-C18 L2 | TL-K5 ≥F; latency measured (KPI-01); compensation concept | KPI-01 measured (§6, at `b169fb9`); TL-K5 F **fails** (in play, §4.3) | TL-K5 F ([#510](https://github.com/naturelle137/UltraStar-nova/issues/510)); ML-C18 is L0 today, so L1 evidence is also open (ML-R1) |
-| ML-C1 L2 | TL-K7, TL-K5 ≥F over whole songs | TL-K5 F fails; TL-K7 scoring drift of the 3 failing songs within F after the fix (§5.4), display not shown for one song | TL-K5 F ([#510](https://github.com/naturelle137/UltraStar-nova/issues/510)), TL-K7 display for song `9725fec8` |
+| ML-C18 L2 | TL-K5 ≥F; latency measured (KPI-01); compensation concept | KPI-01 measured (§6, at `b169fb9`); TL-K5 F **fails** (stream start, §4.2) | TL-K5 F ([#524](https://github.com/naturelle137/UltraStar-nova/issues/524)); ML-C18 is L0 today, so L1 evidence is also open (ML-R1) |
+| ML-C1 L2 | TL-K7, TL-K5 ≥F over whole songs | TL-K5 F fails; TL-K7 scoring drift of the 3 failing songs within F after the fix (§5.4), display not shown for one song | TL-K5 F ([#524](https://github.com/naturelle137/UltraStar-nova/issues/524)), TL-K7 display for song `9725fec8` |
 | ML-C1 L3 | L2 plus product flow and CI timeline test | ML-R1: L2 not credited | ML-C1 L2 |
 
 ML-D dependencies of these rows: ML-D02 (c) (ML-C23 ≥ L1 and a frozen gate list) holds; ML-D05 (ML-C5 L1 for ML-C1 L1) holds. ML-D23 (ML-C18 L2 before ML-C1, ML-C2, ML-C3 L4) is unmet and stays so until ML-C18 L2. The L2 clause "every third-party component used passes licence admission, technology choice recorded" was not assessed here, since the KPI condition already fails. This report claims no maturity level and no exit; the PR is not a credit PR.
 
 ## 9. Limits
 
-- Host noise: TL-K5 ran beside other agent jobs and an interactive desktop session. Validity is the 10 % average non-run CPU figure (§3); a valid run can still contain a short load peak (§4.3).
+- Host noise: TL-K5 ran beside other agent jobs and an interactive desktop session. Validity is the 10 % average non-run CPU figure (§3); a valid run can still contain a short load peak (§4.2, §4.3). Holding the host lock kept other measured runs and lock-taking load experiments out of the TL-K5 runs.
 - No physical display, no device path (§3 items 4, 6). Headless present times, a 48 kHz mono copy of the song audio, and prototype assumptions P-1..P-7 of the tools (clock placement, constant lag per recording of up to one recorder chunk of about 21 ms, TL-K7 audio markers by injected clicks) apply.
 - TL-K5 sources: the product event log and the capture log of one session per pass; output events by alignment with the rendered reference (tolerance 0.002 full scale).
 - RC-DEV evidence only: no claim for RC-SIM, the reference platform or Q.
-- Tools: the run driver (host sampling, run order) and the aggregation of per-run reports into the JSONs (events and exposures added per metrics.md; stream-start = first second after `t_play`) are scripts kept outside the repository. The rerun JSON holds the per-pass numbers needed to recompute totals and verdicts with `usn.syncdrop.tl_k5`. Source (3) re-analysis: the reconstruction reproduced the recorded counts of the run-time tool per pass; for one pass of a rejected run with an output event at stream start the run-time start count is kept.
+- Tools: the run driver (host sampling, run order) and the aggregation of per-run reports into the JSONs (events and exposures added per metrics.md; stream-start = first second after `t_play`; thread-policy sampling) are scripts kept outside the repository. The rerun JSON holds the per-pass numbers needed to recompute totals and verdicts with `usn.syncdrop.tl_k5`.
 
 ## 10. Regeneration
 
-On the host with a quiet PipeWire, `W` = owner corpus wrapper (M1-R1), from the repository root at `ecc4d47` (KPI-01: `b169fb9`; TL-K7: `a7c9f94`):
+On the host with a quiet PipeWire, `W` = owner corpus wrapper (M1-R1), from the repository root at `17deab1` (KPI-01: `b169fb9`; TL-K7: `a7c9f94`):
 
 ```sh
 product/build.sh --release
@@ -205,4 +204,4 @@ W bwrap --dev-bind / / --tmpfs /tmp/.X11-unix -- uv run --project tools --locked
 W bwrap --dev-bind / / --tmpfs /tmp/.X11-unix -- uv run --project tools --locked usn-productrun --sessions 10 --stimuli 20
 ```
 
-Events and exposures of the counted runs add; a run counts only when its non-run CPU use is at most 10 %. TL-K5 source (3) is that of `usn.dropouts` at `c944e65` or later.
+Events and exposures of the counted runs add; a run counts only when its non-run CPU use is at most 10 % and its recorders are realtime.

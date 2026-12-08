@@ -102,7 +102,7 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6, gating and s
 | WP-M2-28 | Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1 | qa | P0 | no | F1 | M2-C05 (baseline report), M2-C15 (DR-AD04 input) | WP-M2-07, WP-M2-12, WP-M2-19 | merged #489, #491, #498, #515: TL-K6.D F pass (RC-DEV and RC-SIM LC-1), KPI-10 F pass |
 | WP-M2-29 | Harness: compute SP-K1 version 3 and SP-K4 version 3 on the stored DS-DEV runs through usn.metrics and reproduce the report values | implement | P1 | no | F3 | M2-C14 (DR-M01, DR-M03 harness integration of OQ-28, OQ-30) | WP-M1-47, WP-M1-50 | merged #488 |
 | WP-M2-30 | Judge SP-K1 version 3 on full DS-DEV and propose the ST1 selection (DR-EX07, SP-K1 part of ML-C11 L2) | research | P1 | no | F3 | M2-C14 (DR-M01, SP-K1 part) | WP-M2-29, WP-M1-47 | merged #499 |
-| WP-M2-31 | Confirm TL-K5 on DS-GATE-C after the capture start-burst fix | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation) | WP-M2-08 | merged #511 (TL-K5 F fails in play: 9.9 events/h; follow-up #510) |
+| WP-M2-31 | Confirm TL-K5 on DS-GATE-C after the capture start-burst fix | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation) | WP-M2-08 | merged #511 |
 | WP-M2-32 | Find the cause of the TL-K6.D low score tail on the perfect DS-REC-R takes | research | P0 | no | F1 | M2-C05 (DR-AD04 input) | WP-M2-28 | merged #505 |
 | WP-M2-33 | Test segmentation variants and measure the VM-09 ground-truth ceiling for ST2 on DS-DEV stems (DR-EX08, no L2 judgement) | research | P1 | no | F3 | M2-C14 (DR-M02, separable part) | WP-M2-24 | merged #506 |
 
@@ -1204,7 +1204,7 @@ notes: 'Test command: scripts/check.sh. L2 judgement and ST2 selection ADR stay 
 
 | ID | DR row: content | Delivered (merged PRs) | Cut as | Remaining coarse part → gate |
 |---|---|---|---|---|
-| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476, start-burst fix #494, TL-K5 confirmation #511 (F fails in play) | WP-M2-07, 08, 31 | none |
+| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476, start-burst fix #494, realtime audio threads #512, TL-K5 re-measured (#518: 0 events in play; F missed at stream start, #524) | WP-M2-07, 08, 31 | none |
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
 | M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344, native MPM pitch and feedback #466, RC-SIM measurement #487 | WP-M2-11, 26, 27 | none |
