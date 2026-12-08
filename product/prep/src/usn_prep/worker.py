@@ -148,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--model-dir", type=Path)
-    ap.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) // 2))
+    ap.add_argument("--threads", type=int, default=max(1, (os.process_cpu_count() or 2) // 2))
     a = ap.parse_args(argv)
     try:
         record = run(a)

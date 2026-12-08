@@ -87,7 +87,10 @@ func show_state(d: Dictionary, error := "") -> void:
 		search_box.show_state(query, keyboard, glow)
 	var refused = d["refused"]
 	# a full page fits with the chosen song or the reason of a refused one, also beside the search field
+	# and the two-line notice of a running preparation
 	rows_box.row_height = 36.0 if search_box.visible else 40.0
+	if d.get("preparation") != null:
+		rows_box.row_height -= 4.0
 	var rows: Array = d["rows"]
 	if keyboard != null:
 		var at := 0
@@ -153,9 +156,10 @@ func show_state(d: Dictionary, error := "") -> void:
 			lines.append(tr(KEY_DEQUEUE))
 		elif OFFER_STATES.has(focused_state):
 			lines.append(tr(KEY_PREPARE_OFFER if prep == null else KEY_QUEUE_OFFER))
-		# without the model the result is weaker: say so before and while preparing
+		# without the model the result is weaker: say so before and while preparing, in the status
+		# line, so the notice stays two lines and the page fits
 		if d.get("separation_model_missing", false) and (OFFER_STATES.has(focused_state) or QUEUE_STATES.has(focused_state)):
-			lines.append(tr(KEY_MODEL_MISSING))
+			position_label.text = tr(KEY_STATUS) % [position_label.text, tr(KEY_MODEL_MISSING)]
 	var joined := "\n".join(lines)
 	notice_label.text = joined
 	if refused != null:
@@ -164,6 +168,8 @@ func show_state(d: Dictionary, error := "") -> void:
 			name = tr(KEY_ROW) % [refused["artist"], refused["title"]]
 		notice_label.text = tr(KEY_REFUSED) % [name, tr(refused["reason"])]
 	notice_label.visible = notice_label.text != ""
+	if prep != null:
+		chosen_label.visible = false  # the preparation notice takes its place
 
 
 # "separate 42 %": the stage of a preparation and its overall progress.

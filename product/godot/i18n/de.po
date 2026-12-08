@@ -475,7 +475,7 @@ msgid "SONG_ROW_QUEUED"
 msgstr "%s (Warteschlange: %d)"
 
 msgid "SONGS_PREPARING_WAITING"
-msgstr "%s · %d warten"
+msgstr "%s · in der Warteschlange: %d"
 
 msgid "SONGS_QUEUE_OFFER"
 msgstr "Bestätigen: in die Warteschlange stellen"

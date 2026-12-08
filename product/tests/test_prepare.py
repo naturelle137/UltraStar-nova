@@ -258,3 +258,44 @@ def test_controller_only(tmp_path):
         "not-prepared", True, "playable-reduced", ["lyrics-free"]), out
     assert out["playing"] and out["screen"] == "result" and out["score"]["points"] > 0, out
     assert set(out["stages"]) <= {"decode", "separate", "pitch", "lyrics", "assemble"}, out
+
+
+QUEUE_PROBE = PROJECT.parent / "tests" / "queue_probe.gd"
+
+
+def queue_library(tmp_path):
+    root = tmp_path / "songs"
+    root.mkdir()
+    names = ["Aurora Test Choir - A Rather Long Synthetic Song Title For The List"]
+    names += [f"Synthetic Singers - Song {i:02}" for i in range(1, 13)]
+    for name in names:
+        tune_wav(root / f"{name}.wav")
+    return root
+
+
+@pytest.mark.parametrize("locale", ["en", "de"])
+def test_queue_with_the_controller_and_a_full_page_fits(tmp_path, monkeypatch, locale):
+    # a worker that stays in the separation stage
+    stub = tmp_path / "stub.sh"
+    stub.write_text("""echo '{"event":"progress","stage":"separate","progress":0.4}'\nexec sleep 300\n""")
+    monkeypatch.setenv("USN_PREP_CMD", f"sh {stub}")
+    r = subprocess.run(
+        [godot(), "--headless", "--path", str(PROJECT), "--script", str(QUEUE_PROBE), "--",
+         "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",
+         f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={queue_library(tmp_path)}",
+         f"--usn-locale={locale}"],
+        capture_output=True, text=True, timeout=200, check=False,
+    )  # fmt: skip
+    line = next((x for x in r.stdout.splitlines() if x.startswith("QUEUE ")), None)
+    assert line, r.stdout + r.stderr
+    assert "SCRIPT ERROR" not in r.stderr, r.stderr
+    out = json.loads(line[6:])
+    assert (out["before"], out["after"], out["waiting"]) == ("queued", "not-prepared", 1), out
+    assert out["running"], out
+    for name in ("queued", "offer", "search"):
+        lay = out[name]
+        assert lay["top"] >= 0 and lay["right"] <= lay["view"][0] and lay["bottom"] <= lay["view"][1], (name, lay)
+        assert lay["font"] >= 16 and lay["hidden_lines"] == 0, (name, lay)
+    # progress and queue length, the action for the focused song; the missing model in the status line
+    assert out["queued"]["notice"].count("\n") == 1 and "2" in out["queued"]["notice"], out["queued"]
+    assert all("install-models" in out[n]["status"] for n in ("queued", "offer", "search")), out
