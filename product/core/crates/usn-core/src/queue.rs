@@ -29,7 +29,7 @@ pub struct Queue {
     job: Option<Job>,
     /// Waiting songs in run order; a restarted attempt is already `preparing`.
     waiting: Vec<(PathBuf, Readiness)>,
-    failed: BTreeMap<PathBuf, Readiness>,
+    failed: BTreeMap<PathBuf, (Readiness, Option<String>)>,
     /// Held: this process reads and writes `queue.json`.
     lock: Option<File>,
     /// The lock was asked for; it is asked once.
@@ -81,12 +81,7 @@ impl Queue {
 
     fn restore(&mut self) {
         let Some(store) = self.store.clone() else { return };
-        // job directories of a killed run hold partial output only: never published
-        for e in std::fs::read_dir(&store).into_iter().flatten().flatten() {
-            if e.file_name().to_string_lossy().starts_with(".job-") {
-                let _ = std::fs::remove_dir_all(e.path());
-            }
-        }
+        prepare::sweep(&store);
         let Some(file) = std::fs::read(store.join(FILE)).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { return };
         if file["schema"] != SCHEMA {
             return;
@@ -110,7 +105,7 @@ impl Queue {
                 if same && pipeline == PIPELINE {
                     if let Ok(Some(t)) = m.request(false) {
                         m.fail(t, song["reason"].as_str().unwrap_or(prepare::CRASH), Some(&[]));
-                        self.failed.insert(audio, m);
+                        self.failed.insert(audio, (m, key.clone()));
                     }
                 }
                 continue;
@@ -125,7 +120,7 @@ impl Queue {
             if key.is_none() {
                 // the file is gone: the restart cannot proceed (RDY-21)
                 m.restart(false, PIPELINE);
-                self.failed.insert(audio, m);
+                self.failed.insert(audio, (m, key.clone()));
                 continue;
             }
             if !same {
@@ -139,7 +134,7 @@ impl Queue {
             }
             match m.state() {
                 Some(State::Queued | State::Preparing) => self.waiting.push((audio, m)),
-                _ => drop(self.failed.insert(audio, m)),
+                _ => drop(self.failed.insert(audio, (m, key.clone()))),
             }
         }
         self.save();
@@ -148,16 +143,16 @@ impl Queue {
     /// Write the state; a failed write keeps the queue running (it only loses the restart).
     fn save(&self) {
         let Some(store) = self.store.as_ref().filter(|_| self.lock.is_some()) else { return };
-        let entry = |audio: &Path, m: &Readiness| {
-            json!({"audio": audio, "key": prepare::key(audio), "pipeline": m.pipeline(),
+        let entry = |audio: &Path, m: &Readiness, key: Option<String>| {
+            json!({"audio": audio, "key": key, "pipeline": m.pipeline(),
                    "state": m.state().map(State::as_str), "reason": m.view().and_then(|v| v.reason.as_deref())})
         };
         let songs: Vec<Value> = self
             .job
             .iter()
-            .map(|j| entry(&j.audio, j.machine()))
-            .chain(self.waiting.iter().map(|(a, m)| entry(a, m)))
-            .chain(self.failed.iter().map(|(a, m)| entry(a, m)))
+            .map(|j| entry(&j.audio, j.machine(), j.key.clone()))
+            .chain(self.waiting.iter().map(|(a, m)| entry(a, m, prepare::key(a))))
+            .chain(self.failed.iter().map(|(a, (m, key))| entry(a, m, key.clone())))
             .collect();
         let tmp = store.join(".queue.json.tmp");
         let text = json!({"schema": SCHEMA, "songs": songs}).to_string();
@@ -188,7 +183,7 @@ impl Queue {
         if self.active(audio) {
             return Err("song-preparing");
         }
-        let mut m = self.failed.remove(audio).unwrap_or_else(|| prepare::machine(None));
+        let mut m = self.failed.remove(audio).map(|(m, _)| m).unwrap_or_else(|| prepare::machine(None));
         if m.request(true).is_err() {
             return Err("song-preparing");
         }
@@ -233,7 +228,7 @@ impl Queue {
         let job = self.job.take()?;
         let finished = Finished { audio: job.audio.clone(), prepared: job.prepared.clone() };
         if finished.prepared.is_none() {
-            self.failed.insert(job.audio.clone(), job.machine().clone());
+            self.failed.insert(job.audio.clone(), (job.machine().clone(), job.key.clone()));
         }
         self.claim();
         self.save();
@@ -244,7 +239,7 @@ impl Queue {
     pub fn view(&self, audio: &Path) -> Option<View> {
         let m = match self.job.as_ref().filter(|j| j.audio == audio) {
             Some(j) => j.machine(),
-            None => self.waiting.iter().find(|(a, _)| a == audio).map(|(_, m)| m).or_else(|| self.failed.get(audio))?,
+            None => self.waiting.iter().find(|(a, _)| a == audio).map(|(_, m)| m).or_else(|| self.failed.get(audio).filter(|(_, key)| *key == prepare::key(audio)).map(|(m, _)| m))?,
         };
         m.view().cloned()
     }
@@ -423,6 +418,30 @@ echo '{{"event":"done","flags":[],"reason":null}}'
         assert_eq!(env.runs(), ["a", "b"]);
     }
 
+    #[test]
+    fn sweep_removes_stale_directories_but_keeps_live_attempts() {
+        let env = Env::new("sweep-live");
+        env.hold(true);
+        let mut q = env.open();
+        q.add(&env.audio("a")).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let live = loop {
+            if let Some(path) = std::fs::read_dir(env.store()).unwrap().flatten()
+                .map(|e| e.path()).find(|p| p.file_name().unwrap().to_string_lossy().starts_with(".job-")) {
+                break path;
+            }
+            assert!(Instant::now() < deadline);
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        let stale = env.store().join(".job-stale");
+        std::fs::create_dir(&stale).unwrap();
+        prepare::sweep(&env.store());
+        assert!(!stale.exists());
+        assert!(live.exists());
+        env.hold(false);
+        drain(&mut q);
+    }
+
     /// A kill between publication and the queue write must not prepare the song again.
     #[test]
     fn a_result_published_before_the_kill_is_not_prepared_twice() {
@@ -477,6 +496,20 @@ echo '{{"event":"done","flags":[],"reason":null}}'
         q.add(&env.audio("crash")).unwrap();
         assert_eq!(state(&q, &env, "crash"), Some(State::Preparing));
         drain(&mut q);
+    }
+
+    #[test]
+    fn replacement_after_failure_does_not_inherit_the_verdict() {
+        let env = Env::new("replace-failed");
+        std::fs::copy(env.audio("a"), env.audio("crash")).unwrap();
+        let mut q = env.open();
+        q.add(&env.audio("crash")).unwrap();
+        drain(&mut q);
+        std::fs::write(env.audio("crash"), b"replacement with a different size").unwrap();
+        q.add(&env.audio("b")).unwrap(); // another state change saves the queue
+        drop(q);
+        let q = env.open();
+        assert!(q.view(&env.audio("crash")).is_none());
     }
 
     /// RDY-21: the restart cannot proceed without the file or the worker.
