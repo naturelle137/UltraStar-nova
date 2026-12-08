@@ -32,6 +32,8 @@ pub struct Queue {
     failed: BTreeMap<PathBuf, Readiness>,
     /// Held: this process reads and writes `queue.json`.
     lock: Option<File>,
+    /// The lock was asked for; it is asked once.
+    asked: bool,
     floor: Option<Duration>,
 }
 
@@ -54,17 +56,27 @@ pub struct Finished {
 
 impl Queue {
     /// The queue of `store`, with what an earlier run left in it. Nothing runs before the first
-    /// [`Queue::poll`].
+    /// [`Queue::poll`], and nothing is created before the first [`Queue::add`].
     pub fn open(store: PathBuf, cmd: Option<Vec<String>>) -> Queue {
-        let lock = std::fs::create_dir_all(&store)
+        let exists = store.is_dir();
+        let mut q = Queue { store: Some(store), cmd, ..Queue::default() };
+        if exists {
+            q.own();
+        }
+        q
+    }
+
+    /// Become the owner of the stored queue, unless another instance is.
+    fn own(&mut self) {
+        let Some(store) = self.store.as_ref().filter(|_| !self.asked) else { return };
+        self.asked = true;
+        self.lock = std::fs::create_dir_all(store)
             .and_then(|()| File::options().create(true).append(true).open(store.join("queue.lock")))
             .ok()
             .filter(locked);
-        let mut q = Queue { store: Some(store), cmd, lock, ..Queue::default() };
-        if q.lock.is_some() {
-            q.restore();
+        if self.lock.is_some() {
+            self.restore();
         }
-        q
     }
 
     fn restore(&mut self) {
@@ -172,6 +184,7 @@ impl Queue {
         if self.store.is_none() {
             return Err("no-store");
         }
+        self.own();
         if self.active(audio) {
             return Err("song-preparing");
         }
@@ -577,6 +590,13 @@ echo '{{"event":"done","flags":[],"reason":null}}'
         };
         assert!(first.prepared.is_none() && q.view(&env.audio("a")).unwrap().reason.as_deref() == Some(prepare::TIMEOUT));
         assert_eq!(state(&q, &env, "b"), Some(State::Preparing));
+    }
+
+    #[test]
+    fn an_unused_queue_creates_nothing() {
+        let env = Env::new("unused");
+        let mut q = env.open();
+        assert!(q.poll().is_none() && !env.store().exists());
     }
 
     #[test]
