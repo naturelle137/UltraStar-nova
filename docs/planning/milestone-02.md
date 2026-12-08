@@ -67,48 +67,13 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6 and gating fo
 
 ### 3.1 Summary (authoritative for ID, kind, priority, strand and dependencies)
 
-Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row. Merged: WP-M2-01..27, 29..33 (issues and PRs in [milestone-02-issue-map.md](milestone-02-issue-map.md)).
+Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row. Merged: WP-M2-01..33 (issues and PRs in [milestone-02-issue-map.md](milestone-02-issue-map.md)).
 
 | WP | Title | Size | Kind | Prio | Crit | Strand | Row | Depends on | State |
 |---|---|---|---|---|---|---|---|---|---|
-| WP-M2-28 | Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1 | S | qa | P0 | no | F1 | M2-C05 (baseline report), M2-C15 (DR-AD04 input) | WP-M2-07, WP-M2-12, WP-M2-19 | partial #489, #491 and #498: aligned 150-replay TL-K6.D measured (F fail, max range 24.16 %); valid RC-SIM LC-1 repeat open (quiet host) |
 | WP-M2-34 | Product: prepare a playable, scored song from a bare audio file | L | implement (MS1, MS4), research (MS2, MS3) | P0 | yes | F3 | M2-C14 (DR-M01..M05), DR-IF03, DR-AD06, DR-AD11 | — | MS1 in PR (agent/f3-prepare-thin-chain); MS2..MS4 enqueued |
 
 ### 3.2 WP details
-
-#### WP-M2-28 Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1
-
-```yaml
-id: WP-M2-28
-title: 'Measure the classic scoring baseline (VM-09 (a)): KPI-10, TL-K6, sigma_take, rho_take on DS-SYN and DS-REC-R v1'
-kind: qa
-role: qa
-priority: P0
-critical: false
-strand: F1
-traces: DR-EX06, DR-AD04, DR-N23, VM-09, VM-04, KPI-10, TL-K6, SP-K6, DS-SYN, DS-REC-R, AT-02, ML-C3, ML-D07, ADR-0015, R-35, AC-P1 rows 3 and 4
-absorbs: M2-C05 (baseline report), M2-C15 (DR-AD04 input)
-goal: DR-AD04 (scoring rules v1) has its VM-09 (a) input, measured on agent-available data (M2-C15): the ML-C3 L2:classic baseline of rules v0.
-deliverables:
-- 'KPI-10 on DS-SYN error families over at least 10 songs with the frozen scoring rules v0 (WP-M2-12 product scoring; usn-conformance kpi10 as the reference cross-check)'
-- 'TL-K6.D per metrics.md TL-K6 on the DS-REC-R v1 recordings of WP-M2-19 (15 takes on 5 songs, 10 AT-02 replays each, same difficulty and settings), evaluated with `python -m usn.repro` (tools/src/usn/repro.py); RC-DEV LC-1 for the baseline, one RC-SIM LC-1 repeat for the spread (ADR-0018 wrapper); live-pitch method and product commit stamped per run'
-- 'sigma_take and rho_take (VM-09 (a), SP-K6 anchor): a second take per song and family from the WP-M2-19 generator with a second recorded seed (take 2); per song and family the score difference take 1 minus take 2 on the same rules and settings; take pairs as ids, seeds and parameter hashes, audio only under USN_WORK_DIR'
-- 'docs/evidence/reports/scoring-baseline-classic.md and scoring-baseline-classic.json: per-recording TL-K6 range and SD, headline max range and median SD, KPI-10 per family and song, sigma_take, rho_take with song-level bootstrap CI (KPI-G08), rule version (DR-IF08), host hygiene, invalid runs, limits'
-acceptance:
-- TL-K6.D and KPI-10 are reported against their F values without restating or changing them; Q parts that need DS-REC-I or OA-09 are marked not evaluated, never passed
-- sigma_take and rho_take are recorded as the DS-REC-R value and named the ML-C3 L2:classic anchor (ML-D07); the report states that synthetic takes carry no human take-to-take variability, that the value is not the DS-REC-I sigma_take of metrics.md, and makes no DS-REC-I claim (R-35, OQ-16)
-- Fewer than 10 recordings, 5 songs or 10 replays gives no verdict (usn.repro); a failed replay or a recording with a detected discontinuity is excluded with the reason and counted
-- No credit is claimed; the report proposes the ML-C3 L2:classic evidence for the cto and names the values DR-AD04 consumes; counts, ids and statistics only, no corpus text or path in git
-validation: 'GOV-RV1; evidence ML-E2 (RC-DEV) and ML-E4 (RC-SIM repeat); scripts/check.sh.'
-depends_on:
-- WP-M2-07
-- WP-M2-12
-- WP-M2-19
-dor: ready
-host_execution: 'host PipeWire (AT-02 replay); RC-DEV LC-1 and RC-SIM LC-1, quiet_host (M1-R4)'
-corpus: 'DS-REC-R v1 under USN_WORK_DIR and DS-GATE-C songs read-only through the owner wrapper (M1-R1); no corpus copy'
-notes: 'Test command: scripts/check.sh. WP-M2-07, 12 and 19 are merged; links to closed issues do not block (M2-R4). No dependency on WP-M2-26/27: the report stamps the live-pitch method of the measured build, and a later method change re-runs TL-K6 as a diagnostic. DR-AD04 (rules v1 ADR) stays a cto decision after this report (§5 M2-C15).'
-```
 
 #### WP-M2-34 Product: prepare a playable, scored song from a bare audio file
 
@@ -154,7 +119,7 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
 | M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344, native MPM pitch and feedback #466, RC-SIM measurement #487 | WP-M2-11, 26, 27 | none |
-| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364; baseline report #489, aligned replay #491, #498, tail cause #505 (TL-K6.D F fail, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take), WP-M2-32 (TL-K6.D tail cause) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
+| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v0 in the core #292, #326, highscores #364; baseline report #489, aligned replay #491, #498, tail cause #505 (TL-K6.D F pass with the loopback replay #509, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take), WP-M2-32 (TL-K6.D tail cause) | rules v1 → DR-AD04 (cto decision, §5 M2-C15), M2-C04 delivered |
 | M2-C06 | DR-N25: library v1 | partial: scan and index in the core #294, #338, song list #345, readiness reasons #372 | WP-M2-10, 13, 14 | none |
 | M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379, TL-K2.P measurement #477 | WP-M2-15, 16 | none |
 | M2-C08 | DR-N28: German catalogue and KPI-09 check (ML-C22 L3:de) | partial: catalogues and locale switch #291 | WP-M2-17 | none |
