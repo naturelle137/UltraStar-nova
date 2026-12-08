@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from usn_prep import PIPELINE, lyrics, pair, pitch, song, spleeter_np
+from usn_prep import PIPELINE, lyrics, pair, song, spleeter_np
 
 SCHEMA = "usn.prep-event/0"
 # Exported by product/prep/export/spleeter_onnx.py from the Spleeter 2stems checkpoint (ADR-0033).
@@ -117,7 +117,7 @@ def run(a: argparse.Namespace) -> dict:
     write_mono(stem, vocals, rate)
     del vocals
     progress("pitch")
-    notes = pitch.correct_register(contour.contour(stem)["notes"])
+    notes = contour.contour(stem)["notes"]
     progress("lyrics")
     lyr = lyrics.load(a.source)
     progress("assemble")
@@ -136,7 +136,7 @@ def run(a: argparse.Namespace) -> dict:
         "pipeline": PIPELINE,
         "source": {"name": a.source.name, "sha256": digest},
         "duration_s": round(duration, 3),
-        "stages": {"separate": sep, "pitch": {"method": "usn.contour/1+phrase-register/1"},
+        "stages": {"separate": sep, "pitch": {"method": "usn.contour/1"},
                    "lyrics": {"source": lyr.source, "language": lyr.language,
                               "syllables": lyr.syllables},
                    "pair": facts},

@@ -21,15 +21,58 @@ def sample(records, split, stem_ids, n):
     return sorted((r for r in eligible if r["id"] in ids), key=lambda r: r["id"])
 
 
+def report(wd, run, against=None):
+    """Recompute aggregates from saved per-song metrics; no audio or chart is opened."""
+
+    def load(name):
+        if not name or "/" in name or name in {".", ".."}:
+            raise ValueError("invalid run id")
+        folder = wd / "runs" / name
+        summary = json.loads((folder / "summary.json").read_text())
+        rows = [json.loads((folder / sid / "metrics.json").read_text())
+                for sid in summary["ids"]]  # fmt: skip
+        if [r["id"] for r in rows] != summary["ids"] or len(rows) != summary["n"]:
+            raise ValueError("inconsistent song ids")
+        return summary | {
+            "macro": {
+                k: metrics.macro([r[k] for r in rows]) for k in ("match", "exact", "octave_error")
+            }
+        }, rows
+
+    out, rows = load(run)
+    if against:
+        base, ref = load(against)
+        if out["ids"] != base["ids"]:
+            raise ValueError("paired comparison requires identical song ids")
+        out["against"] = against
+        out["paired"] = {
+            k: metrics.macro([c[k] - b[k] for c, b in zip(rows, ref, strict=True)])
+            for k in ("match", "exact", "octave_error")
+        }
+        out["minimum"] = {"match": 0.03, "octave_error": -0.05}
+        out["keep"] = (
+            out["paired"]["match"]["mean"] >= 0.03 or out["paired"]["octave_error"]["mean"] <= -0.05
+        )
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("run")
     ap.add_argument("--n", type=int, default=12)
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--report", action="store_true", help="recompute from saved per-song rows")
+    ap.add_argument("--against", help="baseline run for a paired report")
     a = ap.parse_args()
     if a.n < 5 or a.workers < 1:
         ap.error("need at least five songs and one worker")
-    wd, root = resolve("USN_WORK_DIR"), resolve("USN_CORPUS_DIR")
+    wd = resolve("USN_WORK_DIR")
+    if a.report:
+        print(json.dumps(report(wd, a.run, a.against), indent=1))
+        return
+    if a.against:
+        ap.error("--against requires --report")
+    root = resolve("USN_CORPUS_DIR")
     split = json.loads(strandrun.SPLIT.read_text())
     recs, digest = corpus.load_manifest(wd / "manifests/corpus-v2.jsonl")
     if digest != split["manifest_sha256"]:
