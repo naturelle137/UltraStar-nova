@@ -144,6 +144,9 @@ pub struct Resync {
 
 /// Startup bound: buffers kept without correction while the capture clock is not yet steady.
 const STARTUP_BUFFERS: u32 = 8;
+/// Stream start for repeated stamps (about 170 ms at 256 samples per buffer): PipeWire can repeat
+/// one stamp after the clock was already steady (observed up to buffer 11).
+const REPEAT_BUFFERS: u32 = 32;
 
 /// State shared between the capture callback and the render thread.
 pub struct Shared {
@@ -182,21 +185,24 @@ impl Shared {
     /// the sample-count timeline is kept on the capture clock (TL-K7). A buffer the backend lost
     /// becomes silence of its length, a repeated one is dropped, so the timeline cannot step
     /// away from the audio clock by multiples of the buffer. Wait-free like `deliver`.
-    /// Startup buffers (until the stamps advance steadily) are kept without correction.
+    /// Startup buffers (until the stamps advance steadily) are kept without correction, and a
+    /// stamp repeated within the first [`REPEAT_BUFFERS`] buffers is a stalled stamp, not a
+    /// repeated buffer.
     /// `capture_ns == 0` (no timestamp) delivers unchanged.
     pub fn deliver_stamped(&self, sync: &mut Resync, mono: &[f32], now_ns: u64, capture_ns: u64) {
         if capture_ns == 0 {
             return self.deliver(mono, now_ns);
         }
+        let prev_ns = sync.prev_ns;
+        sync.prev_ns = capture_ns;
+        sync.seen = sync.seen.saturating_add(1);
         if !sync.anchored {
             // Startup: keep every sample, no xrun, until two consecutive stamp deltas match the
             // buffer duration; the clock is then anchored at this buffer. A stream that has not
             // steadied after STARTUP_BUFFERS buffers anchors at its first stamp.
             let buf_ns = mono.len() as u64 * 1_000_000_000 / u64::from(self.rate);
-            let regular = sync.prev_ns != 0 && capture_ns.abs_diff(sync.prev_ns).abs_diff(buf_ns) <= buf_ns * 3 / 4;
+            let regular = prev_ns != 0 && capture_ns.abs_diff(prev_ns).abs_diff(buf_ns) <= buf_ns * 3 / 4;
             sync.steady = if regular { sync.steady + 1 } else { 0 };
-            sync.prev_ns = capture_ns;
-            sync.seen += 1;
             if sync.first_ns == 0 {
                 sync.first_ns = capture_ns;
             }
@@ -208,6 +214,10 @@ impl Shared {
                 return self.deliver(mono, now_ns);
             }
             sync.anchored = true;
+        }
+        if capture_ns == prev_ns && sync.seen <= REPEAT_BUFFERS {
+            // a stalled stamp, and the later ones stay behind: keep the buffer, re-anchor here
+            (sync.first_ns, sync.anchor_pushed) = (capture_ns, sync.pushed);
         }
         let elapsed = capture_ns as i128 - i128::from(sync.first_ns);
         let due = (elapsed * i128::from(self.rate) + 500_000_000).div_euclid(1_000_000_000) as i64;
@@ -513,16 +523,16 @@ mod tests {
         let (s, mut r) = (Shared::new(48_000), Resync::default());
         let buf_ns = 256 * 1_000_000_000 / 48_000;
         let ramp = |k: u64| (0..256).map(|i| (k * 256 + i) as f32 + 1.0).collect::<Vec<f32>>();
-        // buffers 0, 1, 2 (clock steady), [3 lost], 4, 4 again (repeated), 5 with a 40 us jitter
-        for (k, ts) in [(0, 0), (1, 1), (2, 2), (4, 4), (4, 4), (5, 5)] {
-            let jitter = if k == 5 { 40_000 } else { 0 };
-            s.deliver_stamped(&mut r, &ramp(k), 1, 1_000_000_000 + ts * buf_ns + jitter);
+        // past the stream start: [43 lost], 44, 44 again (repeated), 45 with a 40 us jitter
+        for k in (0..43).chain([44, 44, 45]) {
+            let jitter = if k == 45 { 40_000 } else { 0 };
+            s.deliver_stamped(&mut r, &ramp(k), 1, 1_000_000_000 + k * buf_ns + jitter);
         }
         let out = drained(&s);
-        assert_eq!(out.len(), 6 * 256, "one buffer in, one out: the timeline follows the capture clock");
-        assert!(out[768..1024].iter().all(|&x| x == 0.0));
-        assert_eq!(out[1024], 4.0 * 256.0 + 1.0);
-        assert_eq!(out[1280], 5.0 * 256.0 + 1.0);
+        assert_eq!(out.len(), 46 * 256, "one buffer in, one out: the timeline follows the capture clock");
+        assert!(out[43 * 256..44 * 256].iter().all(|&x| x == 0.0));
+        assert_eq!(out[44 * 256], 44.0 * 256.0 + 1.0);
+        assert_eq!(out[45 * 256], 45.0 * 256.0 + 1.0);
         assert_eq!(s.xruns(), 2);
         // without timestamps nothing is corrected
         let s = Shared::new(48_000);
@@ -559,6 +569,23 @@ mod tests {
         }
         assert_eq!(drained(&s), expected);
         assert_eq!(s.xruns(), 0);
+    }
+
+    #[test]
+    fn a_late_repeated_stamp_at_stream_start_preserves_all_samples_without_xruns() {
+        let buf_ns = 256 * 1_000_000_000 / 48_000;
+        // the stamp stands still once after the clock was anchored and stays one buffer behind
+        for repeat in [3u64, 11, u64::from(REPEAT_BUFFERS) - 1] {
+            let (s, mut r) = (Shared::new(48_000), Resync::default());
+            let mut expected = Vec::new();
+            for k in 0..64u64 {
+                let buf = vec![k as f32 + 1.0; 256];
+                expected.extend_from_slice(&buf);
+                s.deliver_stamped(&mut r, &buf, 1, 1_000_000_000 + (k - u64::from(k >= repeat)) * buf_ns);
+            }
+            assert_eq!(drained(&s), expected, "repeat at buffer {repeat}");
+            assert_eq!(s.xruns(), 0, "repeat at buffer {repeat}");
+        }
     }
 
     #[test]

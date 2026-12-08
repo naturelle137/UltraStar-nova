@@ -206,37 +206,35 @@ def test_union_of_the_three_sources_inside_the_playback(noise_ref):
         dropouts.analyse(noise_ref, cap, RATE, None, log)
 
 
+def stamps_from_steps(steps):
+    """Capture stamps whose intervals are `steps` buffer periods."""
+    t, out = -15_000_000, []
+    for step in (0, *steps):
+        t += step * 256 * 1_000_000_000 // RATE
+        out.append((t, 256))
+    return out
+
+
 @pytest.mark.parametrize(
     "steps",  # stamp intervals in buffer periods at stream start
     [
         (0, 1, 1),  # first stamp repeated (#471)
         (1, 0, 0, 1, 1),  # advancing, then the burst (#507)
-        (1, 0, 1, 1),
-        (1, 0, 1, 0, 1, 0, 1),  # last repeat is the 8th buffer
+        (1, 1, 0, 1),  # repeated after the clock steadied (#524)
+        (1,) * 30 + (0, 1),  # the repeat is the 32nd buffer
     ],
 )
-def test_stamp_events_skip_start_burst_only(steps):
-    def stamps(steps):
-        t, out = -15_000_000, []
-        for step in (0, *steps):
-            t += step * 256 * 1_000_000_000 // RATE
-            out.append((t, 256))
-        return out
-
-    assert dropouts.stamp_events(stamps(steps), RATE) == []
-    # the same repeat after the clock steadied: still an event
-    again = stamps((*steps, 1, 0))
-    assert dropouts.stamp_events(again, RATE) == [again[-1][0] / 1e9]
+def test_stamp_events_skip_repeats_at_stream_start(steps):
+    assert dropouts.stamp_events(stamps_from_steps(steps), RATE) == []
 
 
-def test_stamp_events_start_burst_is_bounded_and_only_repeats():
-    ms = 1_000_000
-    # never steady: the repeat reaching the 9th buffer counts
-    never = [(10 * ms * ((i + 1) // 2), 480) for i in range(9)]
-    assert dropouts.stamp_events(never, RATE) == [never[8][0] / 1e9]
-    # a skipped stamp during startup is not part of the burst
-    gap = [(0, 480), (30 * ms, 480), (40 * ms, 480)]
-    assert dropouts.stamp_events(gap, RATE) == [0.03]
+def test_stamp_events_stream_start_is_bounded_and_only_exact_repeats():
+    late = stamps_from_steps((1,) * 31 + (0, 1))  # the repeat is the 33rd buffer
+    assert dropouts.stamp_events(late, RATE) == [late[32][0] / 1e9]
+    # a skipped stamp, or one that advances by a fraction of a buffer, counts at stream start
+    for odd in (3, 0.25):
+        stamps = stamps_from_steps((1, 1, odd, 1))
+        assert dropouts.stamp_events(stamps, RATE) == [stamps[3][0] / 1e9]
 
 
 def test_cli_reports_one_line_without_paths(tmp_path, capsys, noise_ref):
