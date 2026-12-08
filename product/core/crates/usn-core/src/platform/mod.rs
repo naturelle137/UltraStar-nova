@@ -49,6 +49,11 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     imp::spawn_background(cmd)
 }
 
+/// The system ended the process (on Linux: SIGKILL, as the out-of-memory killer sends it).
+pub fn killed(status: &std::process::ExitStatus) -> bool {
+    imp::killed(status)
+}
+
 /// Resource use of this process.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ProcessStats {

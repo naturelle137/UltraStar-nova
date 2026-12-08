@@ -41,7 +41,7 @@ func _run() -> void:
 	while _songs().status == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame
 	out.before = _state()
-	out.offer = main.song_list.notice_label.visible and main.song_list.notice_label.text == TranslationServer.translate("SONGS_PREPARE_OFFER")
+	out.offer = main.song_list.notice_label.visible and main.song_list.notice_label.text.begins_with(TranslationServer.translate("SONGS_PREPARE_OFFER"))
 	await _shot("1-offer")
 	await _button(JOY_BUTTON_A)
 	out.stages = []

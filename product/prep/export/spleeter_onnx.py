@@ -11,7 +11,7 @@ Only the two U-Nets are exported: input `mag` [N, 512, 1024, 2] (magnitude spect
 outputs `vocals` and `accompaniment` (masked magnitudes, same shape). STFT, ratio mask and inverse
 STFT run in numpy in the worker (usn_prep.spleeter_np). The graph is built by Spleeter's own
 `unet` function, so variable names match the published checkpoint; nothing is retrained.
-Writes the ONNX file and prints its SHA-256 (pin it in product/prep/models.toml).
+Writes the ONNX file and prints its SHA-256 (pinned in product/prep/src/usn_prep/models.toml).
 """
 
 import argparse

@@ -29,6 +29,13 @@ const KEY_ROW_NOTE := "SONG_ROW_NOTE"
 const KEY_ROW_PREPARING := "SONG_ROW_PREPARING"
 const KEY_AUTO := "SONG_AUTO"
 const KEY_AUTO_LYRICS_FREE := "SONG_AUTO_LYRICS_FREE"
+const KEY_AUTO_SIMPLE := "SONG_AUTO_SIMPLE"
+const KEY_ROW_QUEUED := "SONG_ROW_QUEUED"
+const KEY_WAITING := "SONGS_PREPARING_WAITING"
+const KEY_QUEUE_OFFER := "SONGS_QUEUE_OFFER"
+const KEY_DEQUEUE := "SONGS_DEQUEUE_HINT"
+const KEY_MODEL_MISSING := "SONGS_MODEL_MISSING"
+const QUEUE_STATES := ["queued", "preparing"]
 const OFFER_STATES := ["not-prepared", "failed", "fallback-offered"]
 const LIST_WIDTH := 1040.0  # long artist, title and reason stay readable beside the large cover
 
@@ -57,7 +64,8 @@ func _exit_tree() -> void:
 	cover_cache.clear()  # no decode may outlive the view
 
 
-# `error` is the translated reason why the last choice did not start, empty without one.
+# `error` is the translated reason why the last choice did not start, empty without one; it is
+# newer than the offer. A running preparation stays on show above it.
 func show_state(d: Dictionary, error := "") -> void:
 	if d.get("scan", 0) != _scan:  # a new scan may find other files
 		_scan = d.get("scan", 0)
@@ -102,11 +110,15 @@ func show_state(d: Dictionary, error := "") -> void:
 		var suffix := ""
 		if r.get("preparation") != null:
 			suffix = (tr(KEY_ROW_PREPARING) % [text, _progress(r["preparation"])]).substr(text.length())
+		elif r.get("queued") != null:
+			suffix = (tr(KEY_ROW_QUEUED) % [text, int(r["queued"])]).substr(text.length())
 		elif not r["valid"]:
 			var combined: String = tr(KEY_ROW_INVALID) % [text, tr(r["reason"])]
 			suffix = combined.substr(text.length())
 		elif r.get("prepared", false):
 			var auto: String = tr(KEY_AUTO_LYRICS_FREE if r.get("flags", []).has("lyrics-free") else KEY_AUTO)
+			if r.get("simple_separation", false):
+				auto = tr(KEY_AUTO_SIMPLE) % auto
 			suffix = (tr(KEY_ROW_NOTE) % [text, auto]).substr(text.length())
 		texts.append(text)
 		suffixes.append(suffix)
@@ -126,13 +138,26 @@ func show_state(d: Dictionary, error := "") -> void:
 	var c = d["chosen"]
 	chosen_label.text = tr(KEY_CHOSEN) % (tr(KEY_ROW) % [c["artist"], c["title"]]) if c != null else ""
 	chosen_label.visible = keyboard == null and c != null and refused == null
-	notice_label.text = error  # a refused choice is the newer message
 	var prep = d.get("preparation")
 	var focused_state = d["readiness"]["state"] if d.get("readiness") != null else ""
+	var lines := PackedStringArray()
 	if prep != null:
-		notice_label.text = tr(KEY_PREPARING) % [tr(KEY_PATH) % prep["path"], _progress(prep)]
-	elif error == "" and refused == null and OFFER_STATES.has(focused_state) and keyboard == null:
-		notice_label.text = tr(KEY_PREPARE_OFFER)
+		var running: String = tr(KEY_PREPARING) % [tr(KEY_PATH) % prep["path"], _progress(prep)]
+		if prep["waiting"] > 0:
+			running = tr(KEY_WAITING) % [running, int(prep["waiting"])]
+		lines.append(running)
+	if error != "":
+		lines.append(error)
+	elif keyboard == null:
+		if QUEUE_STATES.has(focused_state):
+			lines.append(tr(KEY_DEQUEUE))
+		elif OFFER_STATES.has(focused_state):
+			lines.append(tr(KEY_PREPARE_OFFER if prep == null else KEY_QUEUE_OFFER))
+		# without the model the result is weaker: say so before and while preparing
+		if d.get("separation_model_missing", false) and (OFFER_STATES.has(focused_state) or QUEUE_STATES.has(focused_state)):
+			lines.append(tr(KEY_MODEL_MISSING))
+	var joined := "\n".join(lines)
+	notice_label.text = joined
 	if refused != null:
 		var name: String = tr(KEY_PATH) % refused["path"]
 		if not refused["audio_only"] and (refused["artist"] != "" or refused["title"] != ""):

@@ -423,7 +423,7 @@ msgid "SONGS_PREPARE_OFFER"
 msgstr "Confirm: prepare automatically – separate the vocals, detect notes and lyrics"
 
 msgid "SONGS_PREPARING"
-msgstr "Preparing %s: %s · Back cancels"
+msgstr "Preparing %s: %s"
 
 msgid "PREP_PROGRESS"
 msgstr "%s %d %%"
@@ -466,3 +466,33 @@ msgstr "no lyrics found"
 
 msgid "SONG_ROW_PREPARING"
 msgstr "%s (being prepared: %s)"
+
+msgid "SONG_QUEUED"
+msgstr "waiting for preparation"
+
+msgid "SONG_ROW_QUEUED"
+msgstr "%s (in queue: %d)"
+
+msgid "SONGS_PREPARING_WAITING"
+msgstr "%s · %d waiting"
+
+msgid "SONGS_QUEUE_OFFER"
+msgstr "Confirm: add to the preparation queue"
+
+msgid "SONGS_DEQUEUE_HINT"
+msgstr "Preparation goes on in the background · Start or Del removes this song"
+
+msgid "SONGS_MODEL_MISSING"
+msgstr "Separation model not installed: simpler vocal separation (usn-prep install-models)"
+
+msgid "SONG_AUTO_SIMPLE"
+msgstr "%s, simple separation"
+
+msgid "TIMEOUT"
+msgstr "preparation took too long – confirm to try again"
+
+msgid "WORKER_OOM"
+msgstr "not enough memory to prepare – confirm to try again"
+
+msgid "INTERRUPTED"
+msgstr "preparation was interrupted – confirm to try again"
