@@ -10,7 +10,7 @@ data: stored DS-REC-R v1 product pitch logs (150 RC-DEV, 100 RC-SIM, 15 take 2; 
 
 # Scoring rules v1 against v0 (offline)
 
-Decision: [ADR-0034](../../decisions/0034-scoring-rules-v1.md). All numbers: [scoring-rules-v1.json](scoring-rules-v1.json). §1 is unchanged since commit `05209af`, which precedes the first v1 score on DS-REC-R.
+Decision: [ADR-0034](../../decisions/0034-scoring-rules-v1.md). All numbers: [scoring-rules-v1.json](scoring-rules-v1.json). §1 is unchanged since the first commit of the delivering PR (WP-M2-36), which precedes the first v1 score on DS-REC-R.
 
 Reproduce (stored run directories under `USN_WORK_DIR/runs/`, corpus wrapper `W`): `W uv run --project tools python -m usn.scorerules --dev wp-m2-28-dev-lc1 <one --sim per chunk run of the valid runs of scoring-baseline-classic §5> --take2 wp-m2-28-take2-lc1 --diag wp-m2-32-aligned --diag wp-m2-32-split --out docs/evidence/reports/scoring-rules-v1.json`.
 
