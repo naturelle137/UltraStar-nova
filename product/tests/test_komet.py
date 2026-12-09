@@ -99,3 +99,13 @@ def test_fallback_separation_is_named_and_fits_the_real_row(probe):
     for row in probe["songs"]:
         assert row["fallback_fits"] and row["fallback_font"] >= 20, row
         assert ("einfache" if row["locale"] == "de" else "simple") in row["fallback"].lower(), row
+
+
+def test_screens_draw_only_through_komet():
+    # Guard against a pre-Komet screen coming back through a merge or an old branch (ADR-0029):
+    # every screen gets fonts and boxes from ui/komet.gd, never the engine fallback font.
+    offenders = [
+        str(p.relative_to(PROJECT)) for p in sorted(PROJECT.rglob("*.gd"))
+        if p.name != "komet.gd" and re.search(r"ThemeDB\.fallback_font|get_theme_default_font\(", p.read_text(encoding="utf-8"))
+    ]
+    assert offenders == [], f"use Komet.text_font/title_font (ui/komet.gd) in {offenders}"
