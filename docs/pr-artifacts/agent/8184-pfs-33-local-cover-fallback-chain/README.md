@@ -1,0 +1,1 @@
+Host run of prepare_probe.gd on a synthetic video-only song (FFmpeg-made MP4 with an attached synthetic test picture, same layout as the DS-DEV video-only songs); the list shows the embedded picture as cover. Run on dev-songs/video-only/Quiet Riot showed the song's own embedded cover (not committed: covers are never committed).

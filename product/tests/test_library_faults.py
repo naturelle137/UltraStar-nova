@@ -103,7 +103,7 @@ def test_restart_shows_the_index_first_and_reaches_the_oracle(tmp_path, fault):
     open_songs(p)
     wait_ready(p)
     quit_clean(p)
-    index = list((tmp_path / "cfg" / "library-index").iterdir())
+    index = [f for f in (tmp_path / "cfg" / "library-index").iterdir() if f.is_file()]  # `covers/` holds extracted pictures
     assert len(index) == 1 and not index[0].is_relative_to(lib)
     previous = oracle["initial_state"]
     for step, expect in zip([None, *script["steps"]], [{"state": previous}, *oracle["steps"]], strict=True):
