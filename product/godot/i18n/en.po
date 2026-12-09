@@ -670,3 +670,24 @@ msgstr "none in the library"
 
 msgid "KEYCAP_R3"
 msgstr "R3"
+
+msgid "ITEM_DIFFICULTY"
+msgstr "Difficulty: %s"
+
+msgid "DIFFICULTY_EASY"
+msgstr "easy"
+
+msgid "DIFFICULTY_NORMAL"
+msgstr "normal"
+
+msgid "DIFFICULTY_HARD"
+msgstr "hard"
+
+msgid "ITEM_WRITE_FILES"
+msgstr "Write song files into the song folder: %s"
+
+msgid "SWITCH_ON"
+msgstr "on"
+
+msgid "SWITCH_OFF"
+msgstr "off"

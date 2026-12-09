@@ -786,6 +786,17 @@ impl UsnApp {
                     }
                     self.effects.push_back(format!("locale:{l}"));
                 }
+                Effect::SetDifficulty(d) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_difficulty(d);
+                    }
+                }
+                Effect::SetWriteSongFiles(on) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_write_song_files(on);
+                    }
+                    self.app.songs.set_write_song_files(on);
+                }
                 Effect::SetFolder(f) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_folder(&f);
@@ -928,6 +939,8 @@ impl UsnApp {
             "focus": self.app.items().get(self.app.focus).copied(),
             "calibration": self.app.calibration_json(),
             "locale": self.app.locale,
+            "difficulty": self.app.difficulty,
+            "write_song_files": self.app.write_song_files,
             "folder": self.app.folder,
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
@@ -1051,6 +1064,8 @@ impl UsnApp {
         let prefs = Prefs::open(&dir);
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
         self.app.display = prefs.display();
+        self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
+        self.app.write_song_files = prefs.write_song_files();
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.app.songs.set_write_song_files(prefs.write_song_files());
         // an isolated configuration (test runs) keeps its prepared songs beside it
@@ -1364,6 +1379,18 @@ impl UsnApp {
     #[func]
     fn glow(&self) -> GString {
         if self.app.display.glow_reduced { "reduced" } else { "full" }.into()
+    }
+
+    /// Stored difficulty: `easy`, `normal` or `hard`.
+    #[func]
+    fn difficulty(&self) -> GString {
+        self.app.difficulty.into()
+    }
+
+    /// `library.write_song_files`: prepared songs are also written into the song folder.
+    #[func]
+    fn write_song_files(&self) -> bool {
+        self.app.write_song_files
     }
 
     #[func]

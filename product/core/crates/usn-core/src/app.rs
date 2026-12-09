@@ -15,6 +15,8 @@ use std::time::Duration;
 use usn_session::{Command as Sing, State as SessionState};
 
 pub const LOCALES: [&str; 2] = ["de", "en"];
+/// Difficulty levels in cycling order; `normal` is the default.
+pub const DIFFICULTIES: [&str; 3] = ["easy", "normal", "hard"];
 pub const FIXTURE_SONG: &str = "tone-440";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,7 +49,7 @@ impl Screen {
     pub fn items(self) -> &'static [&'static str] {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
-            Screen::Settings => &["locale", "folder", "microphone", "output", "render-scale", "glow", "calibration", "back"],
+            Screen::Settings => &["locale", "folder", "write-files", "difficulty", "microphone", "output", "render-scale", "glow", "calibration", "back"],
             Screen::Result => &["back"],
             // the voice items depend on the loaded song (`App::items`)
             Screen::Start | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
@@ -75,6 +77,10 @@ pub enum Effect {
     /// Start the song again from 0 and drop what was sung.
     RestartAudio,
     SetLocale(&'static str),
+    /// The difficulty changed (persisted by the host).
+    SetDifficulty(&'static str),
+    /// Prepared songs are written into the song folder or not (persisted and applied by the host).
+    SetWriteSongFiles(bool),
     /// The folder changed to this valid path (persisted by the host).
     SetFolder(String),
     /// The player chose this microphone or output (persisted by the host).
@@ -104,6 +110,10 @@ pub struct App {
     pub screen: Screen,
     pub focus: usize,
     pub locale: &'static str,
+    /// One of [`DIFFICULTIES`].
+    pub difficulty: &'static str,
+    /// `library.write_song_files` (PFS-45).
+    pub write_song_files: bool,
     pub folder: Option<String>,
     /// Applied microphone latency offset in ms (accepted calibration or stored).
     pub offset_ms: f64,
@@ -141,6 +151,8 @@ impl Default for App {
             screen: Screen::Start,
             focus: 0,
             locale: LOCALES[0],
+            difficulty: DIFFICULTIES[1],
+            write_song_files: true,
             folder: None,
             offset_ms: 0.0,
             calibration: Phase::Idle,
@@ -582,6 +594,17 @@ impl App {
                     fx.push(Effect::SetLocale(next));
                     Reply::Ok
                 }
+                (Screen::Settings, Some("difficulty")) => {
+                    let i = DIFFICULTIES.iter().position(|d| *d == self.difficulty).unwrap_or(1);
+                    self.difficulty = DIFFICULTIES[(i + 1) % DIFFICULTIES.len()];
+                    fx.push(Effect::SetDifficulty(self.difficulty));
+                    Reply::Ok
+                }
+                (Screen::Settings, Some("write-files")) => {
+                    self.write_song_files = !self.write_song_files;
+                    fx.push(Effect::SetWriteSongFiles(self.write_song_files));
+                    Reply::Ok
+                }
                 (Screen::Settings, Some("render-scale")) => {
                     self.display.render_scale = self.display.next_scale();
                     fx.push(Effect::SetDisplay(self.display));
@@ -692,6 +715,22 @@ impl App {
                     Reply::Ok
                 }
                 ("locale", None) => Reply::Err("unsupported-locale"),
+                ("difficulty", _) => match DIFFICULTIES.iter().find(|d| **d == value) {
+                    Some(d) => {
+                        self.difficulty = d;
+                        fx.push(Effect::SetDifficulty(d));
+                        Reply::Ok
+                    }
+                    None => Reply::Err("unsupported-difficulty"),
+                },
+                ("write-song-files", _) => match value.as_str() {
+                    "on" | "off" => {
+                        self.write_song_files = value == "on";
+                        fx.push(Effect::SetWriteSongFiles(self.write_song_files));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
                 _ => Reply::Err("unknown-setting"),
             },
         };
@@ -891,6 +930,24 @@ mod tests {
     }
 
     #[test]
+    fn difficulty_and_song_file_writing_by_ui_and_by_setting() {
+        let mut a = at_menu();
+        a.screen = Screen::Settings;
+        let at = |a: &mut App, id: &str| a.focus = a.items().iter().position(|i| *i == id).unwrap();
+        at(&mut a, "difficulty");
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetDifficulty("hard")]);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetDifficulty("easy")]);
+        at(&mut a, "write-files");
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetWriteSongFiles(false)]);
+        assert_eq!((a.difficulty, a.write_song_files), ("easy", false));
+        let set = |k: &str, v: &str| Command::Setting { key: k.into(), value: v.into() };
+        assert_eq!(a.dispatch(set("difficulty", "normal")), (Reply::Ok, vec![Effect::SetDifficulty("normal")]));
+        assert_eq!(a.dispatch(set("difficulty", "x")).0, Reply::Err("unsupported-difficulty"));
+        assert_eq!(a.dispatch(set("write-song-files", "on")), (Reply::Ok, vec![Effect::SetWriteSongFiles(true)]));
+        assert_eq!(a.dispatch(set("write-song-files", "x")).0, Reply::Err("unsupported-value"));
+    }
+
+    #[test]
     fn locale_switch_by_ui_and_by_setting() {
         let mut a = at_menu();
         let fx = run(
@@ -912,7 +969,7 @@ mod tests {
         let mut a = App { devices: Devices::new(crate::devices::Source::Injected(list.clone())), ..App::default() };
         a.skip_start();
         run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Input)]);
         let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
