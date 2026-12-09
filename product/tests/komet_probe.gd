@@ -42,6 +42,8 @@ func _run() -> void:
 			for i in 10:
 				rows.append({"artist": "A long synthetic artist", "title": "A long synthetic title", "path": "", "valid": i != 3, "reason": "LIB-AUDIO-MISSING", "focus": i == 3, "audio_only": false})
 			# a plain audio file shows its path and why it cannot be sung yet
+			rows[6].merge({"prepared": true, "simple_separation": true, "flags": ["lyrics-free"]}, true)
+			rows[7].merge({"prepared": true, "simple_separation": true, "flags": []}, true)
 			rows[5].merge({"audio_only": true, "valid": false, "reason": "SONG_NOT_PREPARED", "path": "A long synthetic folder/A long synthetic file.flac"}, true)
 			scene.show_state({"status": "ready", "rows": rows, "total": 10, "focus": 3, "sort": "artist", "query": "", "keyboard": null, "chosen": null,
 				"refused": null, "rescanning": true, "index_error": null})
@@ -52,6 +54,7 @@ func _run() -> void:
 				ok = ok and list.fits(i) and list.fitted_font_size(i) >= 20
 			ok = ok and list.size.x >= list.custom_minimum_size.x and list.size.x <= root.get_visible_rect().size.x
 			out.songs.append({"locale": loc, "res": "%dx%d" % [res.x, res.y], "ok": ok, "reason": list.suffixes[3], "audio_only": list.entries[5] + list.suffixes[5],
+				"fallback": list.suffixes[6], "fallback_font": list.fitted_font_size(6), "fallback_fits": list.fits(6),
 				"width": list.size.x, "view": root.get_visible_rect().size.x, "font": list.fitted_font_size(3)})
 			scene.free()
 	print("PROBE " + JSON.stringify(out))

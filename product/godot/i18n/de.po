@@ -451,7 +451,7 @@ msgid "SONG_AUTO"
 msgstr "automatisch aufbereitet"
 
 msgid "SONG_AUTO_LYRICS_FREE"
-msgstr "automatisch aufbereitet, ohne Text"
+msgstr "autom., ohne Text"
 
 msgid "PREP_UNAVAILABLE"
 msgstr "Aufbereitung ist nicht installiert"

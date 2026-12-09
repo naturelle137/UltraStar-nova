@@ -90,3 +90,9 @@ def test_song_rows_fit_and_show_translated_reason(probe):
     assert all(0 < f["width"] <= f["view"] for f in probe["songs"]), probe["songs"]
     # audio-only row: the file path and a translated "not prepared" reason, no catalogue id
     assert all(".flac" in f["audio_only"] and "SONG_NOT_PREPARED" not in f["audio_only"] for f in probe["songs"]), probe["songs"]
+
+
+def test_fallback_separation_is_named_and_fits_the_real_row(probe):
+    for row in probe["songs"]:
+        assert row["fallback_fits"] and row["fallback_font"] >= 20, row
+        assert ("einfache" if row["locale"] == "de" else "simple") in row["fallback"].lower(), row

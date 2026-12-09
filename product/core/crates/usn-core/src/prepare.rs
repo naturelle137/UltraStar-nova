@@ -12,12 +12,13 @@
 use crate::decode;
 use crate::wav;
 use serde_json::Value;
+use std::collections::HashSet;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use usn_readiness::{Artefacts, Readiness, State, Ticket, View};
 
@@ -148,6 +149,7 @@ impl Shared {
 pub struct Job {
     /// The audio file (absolute).
     pub audio: PathBuf,
+    pub(crate) key: Option<String>,
     machine: Readiness,
     ticket: Ticket,
     rx: Receiver<Msg>,
@@ -175,17 +177,18 @@ impl Job {
             Some(State::Preparing) => machine.live_ticket()?,
             _ => machine.request(false).ok()??,
         };
+        let key = key(&audio);
         let (tx, rx) = channel();
         let shared = Arc::new(Shared::default());
-        let (s, a) = (shared.clone(), audio.clone());
+        let (s, a, attempt_key) = (shared.clone(), audio.clone(), key.clone());
         std::thread::spawn(move || {
             let msg = match cmd.filter(|c| !c.is_empty()) {
                 None => Msg::Failed(UNAVAILABLE.into()),
-                Some(cmd) => run(&a, &store, &cmd, &tx, &s),
+                Some(cmd) => run(&a, &store, &cmd, &tx, &s, attempt_key),
             };
             let _ = tx.send(msg);
         });
-        Some(Job { audio, machine, ticket, rx, shared, started: Instant::now(), floor, budget: floor, prepared: None })
+        Some(Job { audio, key, machine, ticket, rx, shared, started: Instant::now(), floor, budget: floor, prepared: None })
     }
 
     pub fn view(&self) -> &View {
@@ -256,9 +259,25 @@ impl Drop for Job {
 /// Removes the job directory however the job ends.
 struct JobDir(PathBuf);
 
+fn active_dirs() -> &'static Mutex<HashSet<PathBuf>> {
+    static ACTIVE: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
+    ACTIVE.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+pub(crate) fn sweep(store: &Path) {
+    let active = active_dirs().lock().unwrap_or_else(|e| e.into_inner());
+    for e in std::fs::read_dir(store).into_iter().flatten().flatten() {
+        if e.file_name().to_string_lossy().starts_with(".job-") && !active.contains(&e.path()) {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
+}
+
 impl Drop for JobDir {
     fn drop(&mut self) {
+        let mut active = active_dirs().lock().unwrap_or_else(|e| e.into_inner());
         let _ = std::fs::remove_dir_all(&self.0);
+        active.remove(&self.0);
     }
 }
 
@@ -278,16 +297,20 @@ fn write_wav(audio: &Path, out: &Path) -> Result<f64, &'static str> {
     Ok(frames as f64 / f64::from(RATE))
 }
 
-fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Shared) -> Msg {
+fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Shared, key: Option<String>) -> Msg {
     let (child, cancelled) = (&shared.child, &shared.cancelled);
-    let Some(key) = key(audio) else { return Msg::Failed(UNDECODABLE.into()) };
+    let Some(key) = key else { return Msg::Failed(UNDECODABLE.into()) };
     // unique per attempt: a cancelled attempt may still be decoding, and removes its own directory
     static ATTEMPT: AtomicU64 = AtomicU64::new(0);
     let attempt = ATTEMPT.fetch_add(1, Ordering::Relaxed);
     let job = JobDir(store.join(format!(".job-{key}-{}-{attempt}", std::process::id())));
-    let _ = std::fs::remove_dir_all(&job.0);
-    if std::fs::create_dir_all(&job.0).is_err() {
-        return Msg::Failed(CRASH.into());
+    {
+        let mut active = active_dirs().lock().unwrap_or_else(|e| e.into_inner());
+        let _ = std::fs::remove_dir_all(&job.0);
+        if std::fs::create_dir_all(&job.0).is_err() {
+            return Msg::Failed(CRASH.into());
+        }
+        active.insert(job.0.clone());
     }
     let _ = tx.send(Msg::Progress { stage: DECODE_STAGE.into(), progress: 0.0 });
     let input = job.0.join("in.wav");

@@ -450,7 +450,7 @@ msgid "SONG_AUTO"
 msgstr "prepared automatically"
 
 msgid "SONG_AUTO_LYRICS_FREE"
-msgstr "prepared automatically, no lyrics"
+msgstr "auto, no lyrics"
 
 msgid "PREP_UNAVAILABLE"
 msgstr "song preparation is not installed"
