@@ -16,6 +16,7 @@ usn-scorebase = "usn.scorebase:main"
 usn-reftrack = "usn.reftrack:main"
 usn-version = "usn.version:main"
 usn-licence-check = "usn.licence_check:main"
+usn-bundle-notices = "usn.bundle_notices:main"
 usn-paths = "usn.paths:main"
 usn-work = "usn.work:main"
 usn-rcsim = "usn.rcsim:main"
@@ -46,6 +47,11 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/usn"]
+
+# The song model schema lives with the conformance cases; a non-editable install (the release
+# bundle of the preparation worker) needs it beside the code.
+[tool.hatch.build.targets.wheel.force-include]
+"../tests/conformance/song-model/schema-v0.json" = "usn/data/song-model-schema-v0.json"
 
 [tool.ruff]
 line-length = 100

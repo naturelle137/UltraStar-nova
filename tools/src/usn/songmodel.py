@@ -15,6 +15,8 @@ from pathlib import Path
 from usn.paths import REPO_ROOT
 
 SCHEMA_PATH = REPO_ROOT / "tests" / "conformance" / "song-model" / "schema-v0.json"
+if not SCHEMA_PATH.is_file():  # installed without a checkout: the wheel carries a copy
+    SCHEMA_PATH = Path(__file__).parent / "data" / "song-model-schema-v0.json"
 TOLERANCE_S = 1e-6
 # the codec rounds start, duration and next start to 1 us each: up to 1.5 us apparent overlap
 OVERLAP_TOLERANCE_S = 2e-6
