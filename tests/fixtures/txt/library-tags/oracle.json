@@ -1,0 +1,110 @@
+{
+  "id": "library-tags",
+  "class": "variant",
+  "variant_class": "library-tags",
+  "seed": 1,
+  "expect": {
+    "status": "ok",
+    "reasons": [],
+    "model": {
+      "bpm": 240.0,
+      "gap_ms": 440,
+      "voices": [
+        {
+          "lines": [
+            [
+              {
+                "start": 6,
+                "duration": 4,
+                "pitch": 2,
+                "kind": "normal",
+                "text": "ne"
+              },
+              {
+                "start": 11,
+                "duration": 4,
+                "pitch": 2,
+                "kind": "normal",
+                "text": "ti"
+              },
+              {
+                "start": 15,
+                "duration": 2,
+                "pitch": 4,
+                "kind": "normal",
+                "text": "ko"
+              },
+              {
+                "start": 17,
+                "duration": 5,
+                "pitch": 1,
+                "kind": "normal",
+                "text": "ba "
+              }
+            ],
+            [
+              {
+                "start": 26,
+                "duration": 4,
+                "pitch": -2,
+                "kind": "normal",
+                "text": "ko"
+              },
+              {
+                "start": 30,
+                "duration": 2,
+                "pitch": -3,
+                "kind": "normal",
+                "text": "pa "
+              },
+              {
+                "start": 33,
+                "duration": 6,
+                "pitch": -3,
+                "kind": "normal",
+                "text": "da"
+              },
+              {
+                "start": 39,
+                "duration": 2,
+                "pitch": -4,
+                "kind": "normal",
+                "text": "mi "
+              }
+            ],
+            [
+              {
+                "start": 45,
+                "duration": 6,
+                "pitch": -4,
+                "kind": "normal",
+                "text": "ho "
+              },
+              {
+                "start": 52,
+                "duration": 5,
+                "pitch": -4,
+                "kind": "normal",
+                "text": "vu"
+              },
+              {
+                "start": 58,
+                "duration": 4,
+                "pitch": -4,
+                "kind": "normal",
+                "text": "vu "
+              },
+              {
+                "start": 62,
+                "duration": 4,
+                "pitch": -3,
+                "kind": "normal",
+                "text": "da "
+              }
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}

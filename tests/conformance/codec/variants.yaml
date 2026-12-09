@@ -61,6 +61,10 @@
   support: supported
   summary: "1-beat notes at known times (sync song, AT-01 marker oracle)"
   cases: [sync-song]
+- id: library-tags
+  support: supported
+  summary: "#VERSION 1.1.0 library tags #LANGUAGE #YEAR #GENRE #EDITION #TAGS (comma list, trimmed) #CREATOR #PROVIDEDBY #VOCALS (PFS-32)"
+  cases: [library-tags]
 - id: bpm-change
   support: flagged
   summary: "variable BPM lines (B beat bpm) are not supported"

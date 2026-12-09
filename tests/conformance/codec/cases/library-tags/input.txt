@@ -1,0 +1,29 @@
+#VERSION:1.1.0
+#TITLE:Synthetic Song library-tags
+#ARTIST:USN Fixture Generator
+#AUDIO:library-tags.wav
+#BPM:240
+#GAP:440
+#LANGUAGE:German
+#YEAR:1987
+#GENRE:Pop
+#EDITION:Synthetic Hits
+#TAGS:Party, Ballade ,, Café
+#CREATOR:USN Fixture Generator
+#PROVIDEDBY:usn-tests
+#VOCALS:library-tags.vocals.wav
+: 6 4 2 ne
+: 11 4 2 ti
+: 15 2 4 ko
+: 17 5 1 ba 
+- 22
+: 26 4 -2 ko
+: 30 2 -3 pa 
+: 33 6 -3 da
+: 39 2 -4 mi 
+- 41
+: 45 6 -4 ho 
+: 52 5 -4 vu
+: 58 4 -4 vu 
+: 62 4 -3 da 
+E

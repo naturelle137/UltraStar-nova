@@ -18,7 +18,7 @@ Classic UltraStar `.txt` codec conformance suite (DR-IF02, DR-TV02, ADR-0020/002
 - Unsupported or defective input yields a catalogued code; nothing is misparsed silently.
 
 `<impl> write <path-to-model.json>` (round trip, KPI-16)
-- stdout: the classic `.txt` bytes (UTF-8, `#VERSION:1.0.0`, absolute beats, LF); exit 0. Invalid model: nothing on stdout, exit 1; usage/IO error 2.
+- stdout: the classic `.txt` bytes (UTF-8, `#VERSION:1.1.0`, absolute beats, LF); exit 0. Invalid model: nothing on stdout, exit 1; usage/IO error 2.
 
 ## Round trip (KPI-16)
 Every case with `expected.json` (all supported variants): `m1 = parse(input)`, `t1 = write(m1)`, `parse(t1)` has status `ok` and equals `m1` (ignoring `provenance.source`, which the writer normalises), and `write(parse(t1)) == t1` byte for byte. Cases with `expected-reasons.json` are excluded and reported with their reason codes. Run: `usn-conformance roundtrip --impl "uv run --project tools usn-codec"`; CI via `tools/tests/test_conformance.py`.

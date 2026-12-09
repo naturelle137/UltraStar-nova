@@ -1,0 +1,184 @@
+{
+  "schema": "usn.song-model/0",
+  "metadata": {
+    "title": "Synthetic Song library-tags",
+    "artist": "USN Fixture Generator",
+    "language": "German",
+    "year": 1987,
+    "genre": "Pop",
+    "edition": "Synthetic Hits",
+    "tags": [
+      "Party",
+      "Ballade",
+      "Caf\u00e9"
+    ],
+    "creator": "USN Fixture Generator",
+    "provided_by": "usn-tests"
+  },
+  "media": {
+    "audio": "library-tags.wav",
+    "accompaniment": null,
+    "video": null,
+    "cover": null,
+    "vocals": "library-tags.vocals.wav"
+  },
+  "timing": {
+    "bpm": 240.0,
+    "beat_s": 0.0625,
+    "gap_s": 0.44,
+    "start_s": null,
+    "end_s": null,
+    "video_gap_s": null,
+    "preview_start_s": null,
+    "medley": null
+  },
+  "voices": [
+    {
+      "id": "P1",
+      "lines": [
+        {
+          "notes": [
+            {
+              "start_s": 0.815,
+              "duration_s": 0.25,
+              "start_beat": 6,
+              "duration_beat": 4,
+              "pitch": 62,
+              "kind": "normal",
+              "text": "ne",
+              "confidence": null
+            },
+            {
+              "start_s": 1.1275,
+              "duration_s": 0.25,
+              "start_beat": 11,
+              "duration_beat": 4,
+              "pitch": 62,
+              "kind": "normal",
+              "text": "ti",
+              "confidence": null
+            },
+            {
+              "start_s": 1.3775,
+              "duration_s": 0.125,
+              "start_beat": 15,
+              "duration_beat": 2,
+              "pitch": 64,
+              "kind": "normal",
+              "text": "ko",
+              "confidence": null
+            },
+            {
+              "start_s": 1.5025,
+              "duration_s": 0.3125,
+              "start_beat": 17,
+              "duration_beat": 5,
+              "pitch": 61,
+              "kind": "normal",
+              "text": "ba ",
+              "confidence": null
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "start_s": 2.065,
+              "duration_s": 0.25,
+              "start_beat": 26,
+              "duration_beat": 4,
+              "pitch": 58,
+              "kind": "normal",
+              "text": "ko",
+              "confidence": null
+            },
+            {
+              "start_s": 2.315,
+              "duration_s": 0.125,
+              "start_beat": 30,
+              "duration_beat": 2,
+              "pitch": 57,
+              "kind": "normal",
+              "text": "pa ",
+              "confidence": null
+            },
+            {
+              "start_s": 2.5025,
+              "duration_s": 0.375,
+              "start_beat": 33,
+              "duration_beat": 6,
+              "pitch": 57,
+              "kind": "normal",
+              "text": "da",
+              "confidence": null
+            },
+            {
+              "start_s": 2.8775,
+              "duration_s": 0.125,
+              "start_beat": 39,
+              "duration_beat": 2,
+              "pitch": 56,
+              "kind": "normal",
+              "text": "mi ",
+              "confidence": null
+            }
+          ]
+        },
+        {
+          "notes": [
+            {
+              "start_s": 3.2525,
+              "duration_s": 0.375,
+              "start_beat": 45,
+              "duration_beat": 6,
+              "pitch": 56,
+              "kind": "normal",
+              "text": "ho ",
+              "confidence": null
+            },
+            {
+              "start_s": 3.69,
+              "duration_s": 0.3125,
+              "start_beat": 52,
+              "duration_beat": 5,
+              "pitch": 56,
+              "kind": "normal",
+              "text": "vu",
+              "confidence": null
+            },
+            {
+              "start_s": 4.065,
+              "duration_s": 0.25,
+              "start_beat": 58,
+              "duration_beat": 4,
+              "pitch": 56,
+              "kind": "normal",
+              "text": "vu ",
+              "confidence": null
+            },
+            {
+              "start_s": 4.315,
+              "duration_s": 0.25,
+              "start_beat": 62,
+              "duration_beat": 4,
+              "pitch": 57,
+              "kind": "normal",
+              "text": "da ",
+              "confidence": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "segments": [],
+  "provenance": {
+    "origin": "classic",
+    "stamp": null,
+    "source": {
+      "format": "ultrastar-txt",
+      "format_version": "1.1.0",
+      "encoding": "utf-8"
+    }
+  }
+}

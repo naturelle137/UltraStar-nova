@@ -44,8 +44,13 @@ pub struct Model {
     pub language: Option<String>,
     pub year: Option<i64>,
     pub genre: Option<String>,
+    pub edition: Option<String>,
+    pub tags: Vec<String>,
+    pub creator: Option<String>,
+    pub provided_by: Option<String>,
     pub audio: String,
     pub accompaniment: Option<String>,
+    pub vocals: Option<String>,
     pub video: Option<String>,
     pub cover: Option<String>,
     pub timing: Timing,
@@ -56,8 +61,13 @@ pub struct Model {
 type R<T> = Result<T, String>;
 
 fn obj<'a>(v: &'a Json, keys: &[&str], at: &str) -> R<&'a Json> {
+    obj_opt(v, keys, &[], at)
+}
+
+/// `obj` with optional keys: allowed, not required.
+fn obj_opt<'a>(v: &'a Json, keys: &[&str], optional: &[&str], at: &str) -> R<&'a Json> {
     let Json::Obj(m) = v else { return Err(format!("{at}: expected object")) };
-    if let Some((k, _)) = m.iter().find(|(k, _)| !keys.contains(&k.as_str())) {
+    if let Some((k, _)) = m.iter().find(|(k, _)| !keys.contains(&k.as_str()) && !optional.contains(&k.as_str())) {
         return Err(format!("{at}: unexpected property {k:?}"));
     }
     if let Some(k) = keys.iter().find(|k| v.get(k).is_none()) {
@@ -154,8 +164,23 @@ pub fn verify(v: &Json) -> R<Model> {
     if *field(v, "schema") != Json::Str("usn.song-model/0".into()) {
         return Err("$.schema: must equal usn.song-model/0".into());
     }
-    let md = obj(field(v, "metadata"), &["title", "artist", "language", "year", "genre"], "$.metadata")?;
-    let me = obj(field(v, "media"), &["audio", "accompaniment", "video", "cover"], "$.media")?;
+    let md = obj_opt(
+        field(v, "metadata"),
+        &["title", "artist", "language", "year", "genre"],
+        &["edition", "tags", "creator", "provided_by"],
+        "$.metadata",
+    )?;
+    let me = obj_opt(field(v, "media"), &["audio", "accompaniment", "video", "cover"], &["vocals"], "$.media")?;
+    let tags = match md.get("tags") {
+        None => Vec::new(),
+        Some(a) => arr(a, "$.metadata.tags")?
+            .iter()
+            .map(|t| match string(t, "$.metadata.tags[]")? {
+                t if t.is_empty() => Err("$.metadata.tags[]: shorter than minLength 1".to_string()),
+                t => Ok(t),
+            })
+            .collect::<R<Vec<_>>>()?,
+    };
     let t = obj(
         field(v, "timing"),
         &["bpm", "beat_s", "gap_s", "start_s", "end_s", "video_gap_s", "preview_start_s", "medley"],
@@ -246,8 +271,13 @@ pub fn verify(v: &Json) -> R<Model> {
         language: opt_str(field(md, "language"), "language")?,
         year: opt_int(field(md, "year"), "year")?,
         genre: opt_str(field(md, "genre"), "genre")?,
+        edition: opt_str(field(md, "edition"), "edition")?,
+        tags,
+        creator: opt_str(field(md, "creator"), "creator")?,
+        provided_by: opt_str(field(md, "provided_by"), "provided_by")?,
         audio,
         accompaniment: opt_str(field(me, "accompaniment"), "accompaniment")?,
+        vocals: opt_str(field(me, "vocals"), "vocals")?,
         video: opt_str(field(me, "video"), "video")?,
         cover: opt_str(field(me, "cover"), "cover")?,
         timing,

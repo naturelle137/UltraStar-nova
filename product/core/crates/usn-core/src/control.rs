@@ -6,6 +6,7 @@
 //! `--usn-control`; there is no network listener.
 
 use serde_json::Value;
+use usn_library::filter::Filter;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Dir {
@@ -37,6 +38,8 @@ pub enum Command {
     /// while searching).
     Sort,
     Search(Search),
+    /// Filter the song list by genre, edition, tag, language and decade; an empty filter shows all.
+    Filter(Filter),
     /// Scan the song folder again while the list stays on screen.
     Rescan,
     Start,
@@ -104,6 +107,21 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
             Some("keyboard") => Search::Keyboard,
             Some(_) => return Err(ParseError::Unknown),
         }),
+        "filter" => {
+            let strings = |k: &str| -> Vec<String> {
+                v.get(k).and_then(Value::as_array).map_or(Vec::new(), |a| a.iter().filter_map(Value::as_str).map(String::from).collect())
+            };
+            let decade = v.get("decade").and_then(Value::as_array).map_or(Vec::new(), |a| {
+                a.iter().filter_map(Value::as_i64).filter_map(|d| i32::try_from(d).ok()).collect()
+            });
+            Command::Filter(Filter {
+                genre: strings("genre"),
+                edition: strings("edition"),
+                tag: strings("tag"),
+                language: strings("language"),
+                decade,
+            })
+        }
         "start" => Command::Start,
         "pause" => Command::Pause,
         "resume" => Command::Resume,
@@ -133,6 +151,11 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"sort"}"#), Ok(Command::Sort));
         assert_eq!(parse(r#"{"cmd":"search","query":"ab"}"#), Ok(Command::Search(Search::Query("ab".into()))));
         assert_eq!(parse(r#"{"cmd":"search","op":"type","char":"x"}"#), Ok(Command::Search(Search::Type('x'))));
+        assert_eq!(
+            parse(r#"{"cmd":"filter","genre":["Pop","Rock"],"decade":[1980]}"#),
+            Ok(Command::Filter(Filter { genre: vec!["Pop".into(), "Rock".into()], decade: vec![1980], ..Filter::default() }))
+        );
+        assert_eq!(parse(r#"{"cmd":"filter"}"#), Ok(Command::Filter(Filter::default())));
         assert_eq!(parse(r#"{"cmd":"search","op":"erase"}"#), Ok(Command::Search(Search::Erase)));
         assert_eq!(parse(r#"{"cmd":"search","op":"keyboard"}"#), Ok(Command::Search(Search::Keyboard)));
         assert_eq!(parse(r#"{"cmd":"search"}"#), Err(ParseError::Missing("query")));

@@ -164,7 +164,7 @@ def _analyse(root, rel, rows):
     if audio:
         lib.append(_ref_problem(folder, audio, True))
     refs = {txt, audio}
-    for tag in ("VIDEO", "COVER", "INSTRUMENTAL"):
+    for tag in ("VIDEO", "COVER", "INSTRUMENTAL", "VOCALS"):
         if tags.get(tag):
             lib.append(_ref_problem(folder, tags[tag], False))
             refs.add(tags[tag])
