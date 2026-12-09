@@ -39,6 +39,11 @@ F_K2, F_K3_I, F_K3_II, F_K4 = 0.90, 36.0, 25.0, 0.80
 LANG = {"English": "en", "German": "de"}
 
 
+def bucket(language: str) -> str:
+    """Rules 5 and 8: English, German, other."""
+    return language if language in LANG else "other"
+
+
 def population() -> list[dict]:
     """DS-DEV songs in the pre-registered order (rules 1, 2): single voice only."""
     split = json.loads(SPLIT.read_text())
@@ -180,7 +185,7 @@ def arm_values(oks: dict[str, dict]) -> dict:
 def judge_rows(rows: list[dict], expected: int, excluded_multi_voice: int) -> dict:
     """WP-M2-42 judgement (rules 4..8), a pure function of the stored rows."""
     by = {r["id"]: r for r in rows}
-    ok = {arm: {i: r["arms"][arm] for i, r in by.items() if r["arms"].get(arm, {}).get("status") == "ok"}
+    ok = {arm: {i: r["arms"][arm] | {"language": bucket(r["language"])} for i, r in by.items() if r["arms"].get(arm, {}).get("status") == "ok"}
           for arm in ARMS}  # fmt: skip
     errors = {arm: {} for arm in ARMS}
     for i, r in by.items():
@@ -189,7 +194,8 @@ def judge_rows(rows: list[dict], expected: int, excluded_multi_voice: int) -> di
                 why = r.get("error") or r["arms"].get(arm, {}).get("reason", "missing")
                 errors[arm][why] = errors[arm].get(why, 0) + 1
     out: dict = {
-        "stamp": metrics.stamp("SP-K2/K3/K4", margin=MARGIN, seed=SEED, resamples=stats.RESAMPLES),
+        "stamps": {k: metrics.stamp(k) for k in ("SP-K2", "SP-K3", "SP-K4")},
+        "params": {"margin": MARGIN, "seed": SEED, "resamples": stats.RESAMPLES},
         "population": {"ds_dev": expected + excluded_multi_voice, "excluded_multi_voice":
                        excluded_multi_voice, "expected": expected, "rows": len(rows),
                        "complete": len(rows) == expected},
@@ -214,7 +220,7 @@ def judge_rows(rows: list[dict], expected: int, excluded_multi_voice: int) -> di
     both = sorted(set(ok["spleeter"]) & set(ok["centre"]))
     metr = {"sp_k2_match": lambda r: r["k2"]["match"], "sp_k3_onset_f": lambda r: r["k3"]["onset_f"],
             "sp_k4_syllable_share": lambda r: r["k4"]["syllable_share"]}  # fmt: skip
-    langs = {i: by[i]["language"] for i in both}
+    langs = {i: bucket(by[i]["language"]) for i in both}
     paired: dict = {}
     for name, f in metr.items():
         ids = [
