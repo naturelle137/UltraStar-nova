@@ -3,64 +3,64 @@
  "judge": {
   "arms": {
    "centre": {
-    "scored": 232,
+    "scored": 275,
     "sp_k2_match": {
      "ci95": [
-      0.2190551987053531,
-      0.25280526941345255
+      0.2213164855552514,
+      0.25086229623025574
      ],
-     "mean": 0.2361581531198394,
-     "median": 0.20147530361561317,
-     "n": 232
+     "mean": 0.23612691753013565,
+     "median": 0.20739928214015896,
+     "n": 275
     },
     "sp_k2_octave_error": {
      "ci95": [
-      0.1768938544858344,
-      0.20983715057530103
+      0.17637613051478007,
+      0.2062920372265592
      ],
-     "mean": 0.19327453517735363,
-     "median": 0.16259337451967878,
-     "n": 232
+     "mean": 0.19124255706759033,
+     "median": 0.1602219020048726,
+     "n": 275
     },
-    "sp_k3_i_median_ms": 5226.462500000005,
-    "sp_k3_ii_median_ms": 5226.462500000005,
+    "sp_k3_i_median_ms": 4666.429000000001,
+    "sp_k3_ii_median_ms": 4666.429000000001,
     "sp_k3_onset_f": {
      "ci95": [
-      0.19991877068379493,
-      0.22067437445794177
+      0.201335078094331,
+      0.2201453325456225
      ],
-     "mean": 0.21062985784632654,
-     "median": 0.20479082321187583,
-     "n": 232
+     "mean": 0.21080046775100114,
+     "median": 0.20512820512820512,
+     "n": 275
     },
     "sp_k3_songs_without_match": 0,
     "sp_k4_line_share": {
      "ci95": [
-      0.025856403992588955,
-      0.035496308468757884
+      0.026925618483996515,
+      0.035711840894771446
      ],
-     "mean": 0.03049816294132526,
-     "median": 0.01951265943270512,
-     "n": 232
+     "mean": 0.03111789309079222,
+     "median": 0.0196078431372549,
+     "n": 275
     },
     "sp_k4_syllable_share": {
      "English": {
       "ci95": [
-       0.015044323585077778,
-       0.021434844574440972
+       0.01538592119782387,
+       0.021037091278433954
       ],
-      "mean": 0.018218095976133084,
-      "median": 0.009868421052631578,
-      "n": 181
+      "mean": 0.018120890319949536,
+      "median": 0.009741902834008097,
+      "n": 216
      },
      "German": {
       "ci95": [
-       0.016223456230584916,
-       0.035372205004963075
+       0.017748734403890517,
+       0.035807885497393
       ],
-      "mean": 0.024170850438348827,
-      "median": 0.016600567352447054,
-      "n": 42
+      "mean": 0.025756825482654525,
+      "median": 0.01701403965841656,
+      "n": 50
      },
      "other": {
       "ci95": [
@@ -74,64 +74,64 @@
     }
    },
    "spleeter": {
-    "scored": 232,
+    "scored": 275,
     "sp_k2_match": {
      "ci95": [
-      0.6860695790575085,
-      0.7171756786525203
+      0.6874005982387302,
+      0.7160881170478576
      ],
-     "mean": 0.7019661475207326,
-     "median": 0.7153447077526536,
-     "n": 232
+     "mean": 0.7018143078602976,
+     "median": 0.7150023752180934,
+     "n": 275
     },
     "sp_k2_octave_error": {
      "ci95": [
-      0.3107270566590865,
-      0.3945145058577815
+      0.31079002391905425,
+      0.3850845140605035
      ],
-     "mean": 0.3549158582170707,
-     "median": 0.2846696116407039,
-     "n": 232
+     "mean": 0.34831848836165896,
+     "median": 0.2708950864215203,
+     "n": 275
     },
-    "sp_k3_i_median_ms": 60.462499999999864,
-    "sp_k3_ii_median_ms": 36.50375000000494,
+    "sp_k3_i_median_ms": 61.14800000000287,
+    "sp_k3_ii_median_ms": 37.2769999999889,
     "sp_k3_onset_f": {
      "ci95": [
-      0.3511250309206554,
-      0.37985682723490055
+      0.3488252202932412,
+      0.37404805337777725
      ],
-     "mean": 0.36527644798046793,
-     "median": 0.36162551440329216,
-     "n": 232
+     "mean": 0.36121813774019773,
+     "median": 0.3600605143721634,
+     "n": 275
     },
     "sp_k3_songs_without_match": 0,
     "sp_k4_line_share": {
      "ci95": [
-      0.12497624497225182,
-      0.1623683441326155
+      0.12946027488459302,
+      0.16411944573962323
      ],
-     "mean": 0.14266932817931946,
+     "mean": 0.1466902256194697,
      "median": 0.1,
-     "n": 232
+     "n": 275
     },
     "sp_k4_syllable_share": {
      "English": {
       "ci95": [
-       0.06623516230549813,
-       0.0910146016693806
+       0.07008893677693113,
+       0.09395668427053133
       ],
-      "mean": 0.0777061549838151,
-      "median": 0.049342105263157895,
-      "n": 181
+      "mean": 0.08167778424800624,
+      "median": 0.049464441061331015,
+      "n": 216
      },
      "German": {
       "ci95": [
-       0.08754166791988634,
-       0.15777526668565714
+       0.0864841839107548,
+       0.1494062709737649
       ],
-      "mean": 0.1200572168874008,
+      "mean": 0.11661696455642433,
       "median": 0.08572560271663261,
-      "n": 42
+      "n": 50
      },
      "other": {
       "ci95": [
@@ -150,12 +150,12 @@
    "sp_k2": {
     "holds": false,
     "limit": 0.9,
-    "value": 0.7019661475207326
+    "value": 0.7018143078602976
    },
    "sp_k3": {
     "holds": false,
-    "i_ms": 60.462499999999864,
-    "ii_ms": 36.50375000000494,
+    "i_ms": 61.14800000000287,
+    "ii_ms": 37.2769999999889,
     "limit_i_ms": 36.0,
     "limit_ii_ms": 25.0
    },
@@ -163,14 +163,14 @@
     "English": {
      "holds": false,
      "limit": 0.8,
-     "n": 181,
-     "value": 0.0777061549838151
+     "n": 216,
+     "value": 0.08167778424800624
     },
     "German": {
      "holds": false,
      "limit": 0.8,
-     "n": 42,
-     "value": 0.1200572168874008
+     "n": 50,
+     "value": 0.11661696455642433
     },
     "holds": false
    }
@@ -180,18 +180,18 @@
    "spleeter": {}
   },
   "paired_spleeter_minus_centre": {
-   "songs_scored_both": 232,
+   "songs_scored_both": 275,
    "sp_k2_match": {
     "by_language": {
      "English": {
-      "mean_difference": 0.46813436677754394,
-      "n": 181,
-      "spleeter_better": 180
+      "mean_difference": 0.4677408524758774,
+      "n": 216,
+      "spleeter_better": 215
      },
      "German": {
-      "mean_difference": 0.4504000195000981,
-      "n": 42,
-      "spleeter_better": 42
+      "mean_difference": 0.4522734942147471,
+      "n": 50,
+      "spleeter_better": 50
      },
      "other": {
       "mean_difference": 0.4909259439186291,
@@ -199,27 +199,27 @@
       "spleeter_better": 9
      }
     },
-    "lower_bound": 0.44947769899051043,
+    "lower_bound": 0.4518261870293881,
     "margin": 0.02,
-    "mean_difference": 0.4658079944008932,
-    "median_difference": 0.4713588496599537,
-    "n": 232,
+    "mean_difference": 0.465687390330162,
+    "median_difference": 0.4708201696069526,
+    "n": 275,
     "non_inferior": true,
     "pass": true,
-    "spleeter_better": 231,
+    "spleeter_better": 274,
     "superior": true
    },
    "sp_k3_onset_f": {
     "by_language": {
      "English": {
-      "mean_difference": 0.1471593480279181,
-      "n": 181,
-      "spleeter_better": 173
+      "mean_difference": 0.14337038264473623,
+      "n": 216,
+      "spleeter_better": 208
      },
      "German": {
-      "mean_difference": 0.1876073393954603,
-      "n": 42,
-      "spleeter_better": 40
+      "mean_difference": 0.18068395864615475,
+      "n": 50,
+      "spleeter_better": 48
      },
      "other": {
       "mean_difference": 0.15140651816203377,
@@ -227,27 +227,27 @@
       "spleeter_better": 7
      }
     },
-    "lower_bound": 0.1435511716301769,
+    "lower_bound": 0.14100032438841706,
     "margin": 0.02,
-    "mean_difference": 0.15464659013414142,
-    "median_difference": 0.15133887415507286,
-    "n": 232,
+    "mean_difference": 0.15041766998919662,
+    "median_difference": 0.14321693956730455,
+    "n": 275,
     "non_inferior": true,
     "pass": true,
-    "spleeter_better": 220,
+    "spleeter_better": 263,
     "superior": true
    },
    "sp_k4_syllable_share": {
     "by_language": {
      "English": {
-      "mean_difference": 0.05948805900768202,
-      "n": 181,
-      "spleeter_better": 149
+      "mean_difference": 0.0635568939280567,
+      "n": 216,
+      "spleeter_better": 182
      },
      "German": {
-      "mean_difference": 0.09588636644905198,
-      "n": 42,
-      "spleeter_better": 36
+      "mean_difference": 0.0908601390737698,
+      "n": 50,
+      "spleeter_better": 41
      },
      "other": {
       "mean_difference": 0.09022331845144932,
@@ -255,14 +255,14 @@
       "spleeter_better": 7
      }
     },
-    "lower_bound": 0.05729725637537759,
+    "lower_bound": 0.0596992613725827,
     "margin": 0.02,
-    "mean_difference": 0.06726972386773135,
-    "median_difference": 0.042603242843110734,
-    "n": 232,
+    "mean_difference": 0.06939383966622466,
+    "median_difference": 0.041474654377880185,
+    "n": 275,
     "non_inferior": true,
     "pass": true,
-    "spleeter_better": 192,
+    "spleeter_better": 230,
     "superior": true
    }
   },
@@ -272,11 +272,11 @@
    "seed": 20261204
   },
   "population": {
-   "complete": false,
+   "complete": true,
    "ds_dev": 279,
    "excluded_multi_voice": 4,
    "expected": 275,
-   "rows": 232
+   "rows": 275
   },
   "selection": {
    "components_1_and_2_hold": true,
@@ -287,24 +287,24 @@
    "SP-K2": {
     "kpi": "SP-K2",
     "kpi_version": 3,
-    "metrics_md": "0.13",
+    "metrics_md": "0.14",
     "params": {}
    },
    "SP-K3": {
     "kpi": "SP-K3",
     "kpi_version": 3,
-    "metrics_md": "0.13",
+    "metrics_md": "0.14",
     "params": {}
    },
    "SP-K4": {
     "kpi": "SP-K4",
     "kpi_version": 3,
-    "metrics_md": "0.13",
+    "metrics_md": "0.14",
     "params": {}
    }
   }
  },
- "judge_commit": "0c7c557dd7fd08f293a60311a6a288e41a4e5313",
+ "judge_commit": "bfe0a9460c6b2e40203118e5a900609c0b2d5bf9",
  "manifest_sha256": "2e906d39e336cb9b6867ac07df9d1c9f8075b927f3bebe198e85407cffbb4caa",
  "order_seed": "st1-l2-down:20261204",
  "run": "st1-down-l2-dev275",
