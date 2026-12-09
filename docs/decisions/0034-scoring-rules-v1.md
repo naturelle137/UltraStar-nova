@@ -80,7 +80,7 @@ The replay of scoring-baseline-classic §3.4 (the product plays the take as song
 
 - Scores rise: DS-REC-R medians perfect 99.4..100 % (v0 93.9..96.3), deviating 62.9..73.0 (48.0..66.1), poor 14.6..17.7 (9.4..13.7). Families stay ordered; the perfect − deviating gap shrinks to 0.77..0.88 of v0. Perfect synthetic takes sit at the ceiling.
 - **OA-09 (perceived fairness) is a CEO gate item at ML-P2. It is not claimed**: no human has sung against or judged v1.
-- The product still implements v0. The rest of M2-C05 is WP-M2-37 (#526): `usn-scoring` v1 as default passing `cases-v1/`, rule version `1` in `highscores` and `loop` (`known_rules` includes `0` and `1`), KPI-10 on the product binary.
+- The product implements v1 (WP-M2-37, #526): `usn-scoring` v1 is the default and passes `cases-v1/`; rule version `1` in the result, `highscores` and `loop` (`known_rules` includes `0` and `1`); KPI-10 and totals on the product binary: [scoring-rules-v1](../evidence/reports/scoring-rules-v1.md) §9.
 - **TL-K6.D must be re-measured with v1 on the product** before the ML-P1 exit pack (M2-C09) cites it: the offline re-scoring here is no product measurement. It does not block the WP-M2-37 merge.
 - metrics.md is unchanged. Its note to revisit the SP-K2..K4 values (derived by VM-08 with rules v0) is now triggered (cto, before ML-T2 evidence is judged).
 - Revisit when: OA-09 or DS-REC-I takes show unfair or too lenient scores; the calibration screen measures a residual outside ±35 ms (TL-K3.S); ML-C15 flags need a reduced mode.

@@ -25,6 +25,8 @@ func show_state(s: Dictionary, level: int) -> void:
 	state = s
 	glow = level
 	var height := PAD + LINE + 4.0 + ROW * maxi(rows().size(), 1)
+	for l in state.get("older", []):
+		height += LINE + ROW * l["top"].size()
 	if state.get("notice") != null:
 		height += LINE
 	if state.get("entry") != null:
@@ -52,8 +54,27 @@ func wheel_text(id: String) -> String:
 
 
 # Scores are only comparable within one rule version (DR-IF08), so the list names its own.
-func title_text() -> String:
-	return tr(KEY_TITLE) % state["rule"]
+func title_text(rule: String = "") -> String:
+	return tr(KEY_TITLE) % (rule if rule != "" else state["rule"])
+
+
+func _rows(list: Array, y: float) -> float:
+	var font := Komet.text_font(800)
+	var num := Komet.title_font(850)
+	for row in list:
+		var r := Rect2(PAD * 0.5, y + 3.0, size.x - PAD, ROW - 6.0)
+		var color := Komet.TEXT
+		if row["new"]:
+			_lit(r)
+			_spark(Vector2(PAD + 14.0, y + ROW * 0.5), 13.0)
+			color = Komet.TEXT_FOCUS
+		var base := y + ROW * 0.5 + 11.0
+		draw_string(num, Vector2(PAD + 30.0, base), str(int(row["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 48, 32,
+			Komet.ACCENT_LIGHT if row["new"] else Komet.ACCENT_SOFT)
+		draw_string(font, Vector2(PAD + 104.0, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 300.0, 30, color)
+		draw_string(num, Vector2(size.x - PAD - 200.0, base), str(int(row["points"])), HORIZONTAL_ALIGNMENT_RIGHT, 190, 32, color)
+		y += ROW
+	return y
 
 
 func _line(y: float, text: String, color: Color, font_size := 30) -> void:
@@ -74,7 +95,6 @@ func _draw() -> void:
 	if state.is_empty():
 		return
 	Komet.box(self, Rect2(Vector2.ZERO, size), Color(Komet.ACCENT, 0.9), 40.0, 3.0, glow, Komet.PANEL, 26.0)
-	var font := Komet.text_font(800)
 	var num := Komet.title_font(850)
 	var y := PAD * 0.5
 	var entry = state.get("entry")
@@ -91,19 +111,11 @@ func _draw() -> void:
 	if list.is_empty():
 		_line(y, tr(KEY_UNAVAILABLE if state["status"] != "ok" else KEY_EMPTY), Komet.TEXT_DIM)
 		y += ROW
-	for row in list:
-		var r := Rect2(PAD * 0.5, y + 3.0, size.x - PAD, ROW - 6.0)
-		var color := Komet.TEXT
-		if row["new"]:
-			_lit(r)
-			_spark(Vector2(PAD + 14.0, y + ROW * 0.5), 13.0)
-			color = Komet.TEXT_FOCUS
-		var base := y + ROW * 0.5 + 11.0
-		draw_string(num, Vector2(PAD + 30.0, base), str(int(row["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 48, 32,
-			Komet.ACCENT_LIGHT if row["new"] else Komet.ACCENT_SOFT)
-		draw_string(font, Vector2(PAD + 104.0, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 300.0, 30, color)
-		draw_string(num, Vector2(size.x - PAD - 200.0, base), str(int(row["points"])), HORIZONTAL_ALIGNMENT_RIGHT, 190, 32, color)
-		y += ROW
+	y = _rows(list, y)
+	# lists of earlier rule versions: kept, labelled, never ranked with the current one
+	for l in state.get("older", []):
+		_line(y, title_text(l["rule"]), Komet.ACCENT, 26)
+		y = _rows(l["top"], y + LINE)
 	if entry == null:
 		return
 	_line(y + 4.0, tr(KEY_PROMPT), Komet.ACCENT_LIGHT)

@@ -31,7 +31,7 @@ def make(song, tmp_path):
     n = itertools.count()
 
     def new():
-        store = HighscoreStore(tmp_path / f"hs{next(n)}.json")
+        store = HighscoreStore(tmp_path / f"hs{next(n)}.json", known_rules=("0", "1"))
         return Session(model, frames, store, song_hash=song_hash, take_sha256=sha)
 
     return new

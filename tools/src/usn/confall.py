@@ -103,6 +103,12 @@ SUITES: dict[str, Suite] = {
     "scoring": Suite(
         "scoring", _m("usn.conformance", "scoring"), f"{PY} -m usn.scoring", contract="SPEC.md"
     ),
+    "scoring-v1": Suite(
+        "scoring",
+        _m("usn.conformance", "scoring", "--rules", "1"),
+        f"{PY} -m usn.scoring --rules 1",
+        contract="SPEC.md",
+    ),
 }
 
 SCHEMA_ONLY: dict[str, str] = {

@@ -21,6 +21,7 @@ from usn.songmodel import verify_model
 
 RULES_ID = "usn.scoring-rules/0"
 RULE_VERSION = "0"
+PRODUCT_RULES = "1"  # rule version of the product and of its references (ADR-0034)
 PITCH_TRACK_SCHEMA = "usn.pitch-track/0"
 
 PARAMS = {
