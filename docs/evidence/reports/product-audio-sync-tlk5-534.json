@@ -1,20 +1,20 @@
 {
- "schema": "usn.product-audio-sync-rerun/1",
+ "schema": "usn.product-audio-sync-rerun/2",
  "issue": 535,
  "procedure": {
-  "passes": 6,
+  "passes": 14,
   "songs": 6,
-  "exposure_h": 0.3642,
+  "exposure_h": 0.8755,
   "events_at_start": 0,
   "events_in_play": 0,
   "at_start": {
    "rate_per_h": 0.0,
    "ci": {
     "lower": 0.0,
-    "upper": 10.127829114723406,
+    "upper": 4.213531548393729,
     "one_sided_lower": 0.0,
-    "one_sided_upper": 8.224791543724855,
-    "rule_of_three_upper": 8.236508598914977
+    "one_sided_upper": 3.421801281981157,
+    "rule_of_three_upper": 3.4266759872253516
    },
    "verdict": "insufficient_exposure"
   },
@@ -22,10 +22,10 @@
    "rate_per_h": 0.0,
    "ci": {
     "lower": 0.0,
-    "upper": 10.127829114723406,
+    "upper": 4.213531548393729,
     "one_sided_lower": 0.0,
-    "one_sided_upper": 8.224791543724855,
-    "rule_of_three_upper": 8.236508598914977
+    "one_sided_upper": 3.421801281981157,
+    "rule_of_three_upper": 3.4266759872253516
    },
    "verdict": "insufficient_exposure"
   },
@@ -33,72 +33,30 @@
    "rate_per_h": 0.0,
    "ci": {
     "lower": 0.0,
-    "upper": 10.127829114723406,
+    "upper": 4.213531548393729,
     "one_sided_lower": 0.0,
-    "one_sided_upper": 8.224791543724855,
-    "rule_of_three_upper": 8.236508598914977
+    "one_sided_upper": 3.421801281981157,
+    "rule_of_three_upper": 3.4266759872253516
    },
    "verdict": "insufficient_exposure"
   },
-  "passes_with_first32_repeat": 6,
-  "passes_with_xrun": 0
- },
- "excluded_invalid_runs": {
-  "passes": 8,
-  "songs": 4,
-  "exposure_h": 0.5113,
-  "events_at_start": 0,
-  "events_in_play": 0,
-  "at_start": {
-   "rate_per_h": 0.0,
-   "ci": {
-    "lower": 0.0,
-    "upper": 7.215383908745463,
-    "one_sided_lower": 0.0,
-    "one_sided_upper": 5.859600106315459,
-    "rule_of_three_upper": 5.867947704850054
-   },
-   "verdict": "insufficient_exposure"
-  },
-  "in_play": {
-   "rate_per_h": 0.0,
-   "ci": {
-    "lower": 0.0,
-    "upper": 7.215383908745463,
-    "one_sided_lower": 0.0,
-    "one_sided_upper": 5.859600106315459,
-    "rule_of_three_upper": 5.867947704850054
-   },
-   "verdict": "insufficient_exposure"
-  },
-  "all": {
-   "rate_per_h": 0.0,
-   "ci": {
-    "lower": 0.0,
-    "upper": 7.215383908745463,
-    "one_sided_lower": 0.0,
-    "one_sided_upper": 5.859600106315459,
-    "rule_of_three_upper": 5.867947704850054
-   },
-   "verdict": "insufficient_exposure"
-  },
-  "passes_with_first32_repeat": 8,
+  "passes_with_first32_repeat": 14,
   "passes_with_xrun": 0
  },
  "sync_song_counted_runs": {
-  "passes": 6,
+  "passes": 14,
   "songs": 1,
-  "exposure_h": 0.0156,
+  "exposure_h": 0.0363,
   "events_at_start": 0,
   "events_in_play": 0,
   "at_start": {
    "rate_per_h": 0.0,
    "ci": {
     "lower": 0.0,
-    "upper": 237.01358610343974,
+    "upper": 101.57725118718845,
     "one_sided_lower": 0.0,
-    "one_sided_upper": 192.47830079375427,
-    "rule_of_three_upper": 192.75250578257518
+    "one_sided_upper": 82.4907003401804,
+    "rule_of_three_upper": 82.60821676396078
    },
    "verdict": "insufficient_exposure"
   },
@@ -106,10 +64,10 @@
    "rate_per_h": 0.0,
    "ci": {
     "lower": 0.0,
-    "upper": 237.01358610343974,
+    "upper": 101.57725118718845,
     "one_sided_lower": 0.0,
-    "one_sided_upper": 192.47830079375427,
-    "rule_of_three_upper": 192.75250578257518
+    "one_sided_upper": 82.4907003401804,
+    "rule_of_three_upper": 82.60821676396078
    },
    "verdict": "insufficient_exposure"
   },
@@ -117,14 +75,14 @@
    "rate_per_h": 0.0,
    "ci": {
     "lower": 0.0,
-    "upper": 237.01358610343974,
+    "upper": 101.57725118718845,
     "one_sided_lower": 0.0,
-    "one_sided_upper": 192.47830079375427,
-    "rule_of_three_upper": 192.75250578257518
+    "one_sided_upper": 82.4907003401804,
+    "rule_of_three_upper": 82.60821676396078
    },
    "verdict": "insufficient_exposure"
   },
-  "passes_with_first32_repeat": 6,
+  "passes_with_first32_repeat": 14,
   "passes_with_xrun": 0
  },
  "runs": [
@@ -134,13 +92,13 @@
    "dur_s": 255,
    "mean_nonrun_cpu_pct": 10.59,
    "peak_nonrun_cpu_5s_pct": 22.8,
-   "valid": false,
    "rc": 0,
    "song": "018d13ad20a4",
    "head_commit": "798420d2044a",
    "product_audio_realtime": null,
-   "counted": false,
-   "recorder_realtime": true
+   "counted": true,
+   "recorder_realtime": true,
+   "busy": true
   },
   {
    "run_id": "productrun-20261209T073858-f5f728",
@@ -148,13 +106,13 @@
    "dur_s": 255,
    "mean_nonrun_cpu_pct": 8.68,
    "peak_nonrun_cpu_5s_pct": 16.5,
-   "valid": true,
    "rc": 0,
    "song": "018d13ad20a4",
    "head_commit": "798420d2044a",
    "product_audio_realtime": null,
    "counted": true,
-   "recorder_realtime": true
+   "recorder_realtime": true,
+   "busy": false
   },
   {
    "run_id": "productrun-20261209T074656-589dc9",
@@ -162,7 +120,6 @@
    "dur_s": 201,
    "mean_nonrun_cpu_pct": 5.35,
    "peak_nonrun_cpu_5s_pct": 12.3,
-   "valid": true,
    "rc": 0,
    "song": "0563b2a8d8ca",
    "head_commit": "798420d2044a",
@@ -175,7 +132,8 @@
     ]
    },
    "counted": true,
-   "recorder_realtime": true
+   "recorder_realtime": true,
+   "busy": false
   },
   {
    "run_id": "productrun-20261209T075047-037784",
@@ -183,7 +141,6 @@
    "dur_s": 241,
    "mean_nonrun_cpu_pct": 4.83,
    "peak_nonrun_cpu_5s_pct": 11.5,
-   "valid": true,
    "rc": 0,
    "song": "0727de9fab06",
    "head_commit": "798420d2044a",
@@ -196,7 +153,8 @@
     ]
    },
    "counted": true,
-   "recorder_realtime": true
+   "recorder_realtime": true,
+   "busy": false
   },
   {
    "run_id": "productrun-20261209T075518-357fe8",
@@ -204,7 +162,6 @@
    "dur_s": 231,
    "mean_nonrun_cpu_pct": 11.89,
    "peak_nonrun_cpu_5s_pct": 49.9,
-   "valid": false,
    "rc": 0,
    "song": "0800ebc96e7b",
    "head_commit": "798420d2044a",
@@ -216,8 +173,9 @@
      true
     ]
    },
-   "counted": false,
-   "recorder_realtime": true
+   "counted": true,
+   "recorder_realtime": true,
+   "busy": true
   },
   {
    "run_id": "productrun-20261209T075938-cb2f60",
@@ -225,7 +183,6 @@
    "dur_s": 231,
    "mean_nonrun_cpu_pct": 10.27,
    "peak_nonrun_cpu_5s_pct": 18.5,
-   "valid": false,
    "rc": 0,
    "song": "0800ebc96e7b",
    "head_commit": "798420d2044a",
@@ -237,8 +194,9 @@
      true
     ]
    },
-   "counted": false,
-   "recorder_realtime": true
+   "counted": true,
+   "recorder_realtime": true,
+   "busy": true
   },
   {
    "run_id": "productrun-20261209T081507-06c865",
@@ -246,7 +204,6 @@
    "dur_s": 231,
    "mean_nonrun_cpu_pct": 5.54,
    "peak_nonrun_cpu_5s_pct": 12.5,
-   "valid": true,
    "rc": 0,
    "song": "0800ebc96e7b",
    "head_commit": "798420d2044a",
@@ -259,7 +216,8 @@
     ]
    },
    "counted": true,
-   "recorder_realtime": true
+   "recorder_realtime": true,
+   "busy": false
   },
   {
    "run_id": "productrun-20261209T081927-280acc",
@@ -267,7 +225,6 @@
    "dur_s": 211,
    "mean_nonrun_cpu_pct": 30.52,
    "peak_nonrun_cpu_5s_pct": 98.3,
-   "valid": false,
    "rc": 0,
    "song": "18dbff982b78",
    "head_commit": "798420d2044a",
@@ -279,8 +236,9 @@
      true
     ]
    },
-   "counted": false,
-   "recorder_realtime": true
+   "counted": true,
+   "recorder_realtime": true,
+   "busy": true
   },
   {
    "run_id": "productrun-20261209T082328-a73897",
@@ -288,7 +246,6 @@
    "dur_s": 211,
    "mean_nonrun_cpu_pct": 57.18,
    "peak_nonrun_cpu_5s_pct": 98.7,
-   "valid": false,
    "rc": 0,
    "song": "18dbff982b78",
    "head_commit": "798420d2044a",
@@ -300,8 +257,9 @@
      true
     ]
    },
-   "counted": false,
-   "recorder_realtime": true
+   "counted": true,
+   "recorder_realtime": true,
+   "busy": true
   },
   {
    "run_id": "productrun-20261209T084430-4d250b",
@@ -309,7 +267,6 @@
    "dur_s": 210,
    "mean_nonrun_cpu_pct": 7.11,
    "peak_nonrun_cpu_5s_pct": 12.9,
-   "valid": true,
    "rc": 0,
    "song": "18dbff982b78",
    "head_commit": "798420d2044a",
@@ -322,7 +279,8 @@
     ]
    },
    "counted": true,
-   "recorder_realtime": true
+   "recorder_realtime": true,
+   "busy": false
   },
   {
    "run_id": "productrun-20261209T084906-5026dd",
@@ -330,70 +288,6 @@
    "dur_s": 281,
    "mean_nonrun_cpu_pct": 31.34,
    "peak_nonrun_cpu_5s_pct": 69.9,
-   "valid": false,
-   "rc": 0,
-   "song": "1b96c440fd3c",
-   "head_commit": "798420d2044a",
-   "product_audio_realtime": {
-    "pw_out": [
-     true
-    ],
-    "pw_in": [
-     true
-    ]
-   },
-   "counted": false,
-   "recorder_realtime": true
-  },
-  {
-   "run_id": "productrun-20261209T090217-b1d15c",
-   "started": "2026-12-09T09:02:16+0100",
-   "dur_s": 281,
-   "mean_nonrun_cpu_pct": 17.87,
-   "peak_nonrun_cpu_5s_pct": 97.5,
-   "valid": false,
-   "rc": 0,
-   "song": "1b96c440fd3c",
-   "head_commit": "798420d2044a",
-   "product_audio_realtime": {
-    "pw_out": [
-     true
-    ],
-    "pw_in": [
-     true
-    ]
-   },
-   "counted": false,
-   "recorder_realtime": true
-  },
-  {
-   "run_id": "productrun-20261209T091028-db7e0e",
-   "started": "2026-12-09T09:10:27+0100",
-   "dur_s": 287,
-   "mean_nonrun_cpu_pct": 20.62,
-   "peak_nonrun_cpu_5s_pct": 97.9,
-   "valid": false,
-   "rc": 0,
-   "song": "1b96c440fd3c",
-   "head_commit": "798420d2044a",
-   "product_audio_realtime": {
-    "pw_out": [
-     true
-    ],
-    "pw_in": [
-     true
-    ]
-   },
-   "counted": false,
-   "recorder_realtime": true
-  },
-  {
-   "run_id": "productrun-20261209T093145-62c331",
-   "started": "2026-12-09T09:31:44+0100",
-   "dur_s": 281,
-   "mean_nonrun_cpu_pct": 6.9,
-   "peak_nonrun_cpu_5s_pct": 49.9,
-   "valid": true,
    "rc": 0,
    "song": "1b96c440fd3c",
    "head_commit": "798420d2044a",
@@ -406,7 +300,71 @@
     ]
    },
    "counted": true,
-   "recorder_realtime": true
+   "recorder_realtime": true,
+   "busy": true
+  },
+  {
+   "run_id": "productrun-20261209T090217-b1d15c",
+   "started": "2026-12-09T09:02:16+0100",
+   "dur_s": 281,
+   "mean_nonrun_cpu_pct": 17.87,
+   "peak_nonrun_cpu_5s_pct": 97.5,
+   "rc": 0,
+   "song": "1b96c440fd3c",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "recorder_realtime": true,
+   "busy": true
+  },
+  {
+   "run_id": "productrun-20261209T091028-db7e0e",
+   "started": "2026-12-09T09:10:27+0100",
+   "dur_s": 287,
+   "mean_nonrun_cpu_pct": 20.62,
+   "peak_nonrun_cpu_5s_pct": 97.9,
+   "rc": 0,
+   "song": "1b96c440fd3c",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "recorder_realtime": true,
+   "busy": true
+  },
+  {
+   "run_id": "productrun-20261209T093145-62c331",
+   "started": "2026-12-09T09:31:44+0100",
+   "dur_s": 281,
+   "mean_nonrun_cpu_pct": 6.9,
+   "peak_nonrun_cpu_5s_pct": 49.9,
+   "rc": 0,
+   "song": "1b96c440fd3c",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "recorder_realtime": true,
+   "busy": false
   }
  ],
  "passes": [
@@ -428,8 +386,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T073858-f5f728",
@@ -450,7 +408,7 @@
    "completed": true,
    "capture_buffer_frames": 256,
    "counted": true,
-   "run_valid": true
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T074656-589dc9",
@@ -471,7 +429,7 @@
    "completed": true,
    "capture_buffer_frames": 256,
    "counted": true,
-   "run_valid": true
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T075047-037784",
@@ -492,7 +450,7 @@
    "completed": true,
    "capture_buffer_frames": 256,
    "counted": true,
-   "run_valid": true
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T075518-357fe8",
@@ -512,8 +470,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T075938-cb2f60",
@@ -533,8 +491,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T081507-06c865",
@@ -555,7 +513,7 @@
    "completed": true,
    "capture_buffer_frames": 256,
    "counted": true,
-   "run_valid": true
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T081927-280acc",
@@ -575,8 +533,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T082328-a73897",
@@ -596,8 +554,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T084430-4d250b",
@@ -618,7 +576,7 @@
    "completed": true,
    "capture_buffer_frames": 256,
    "counted": true,
-   "run_valid": true
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T084906-5026dd",
@@ -638,8 +596,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T090217-b1d15c",
@@ -659,8 +617,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T091028-db7e0e",
@@ -680,8 +638,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T093145-62c331",
@@ -702,7 +660,7 @@
    "completed": true,
    "capture_buffer_frames": 256,
    "counted": true,
-   "run_valid": true
+   "run_busy": false
   }
  ],
  "sync_passes": [
@@ -724,8 +682,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T073858-f5f728",
@@ -745,8 +703,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": true
+   "counted": true,
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T074656-589dc9",
@@ -766,8 +724,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": true
+   "counted": true,
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T075047-037784",
@@ -787,8 +745,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": true
+   "counted": true,
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T075518-357fe8",
@@ -808,8 +766,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T075938-cb2f60",
@@ -829,8 +787,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T081507-06c865",
@@ -850,8 +808,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": true
+   "counted": true,
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T081927-280acc",
@@ -871,8 +829,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T082328-a73897",
@@ -892,8 +850,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T084430-4d250b",
@@ -913,8 +871,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": true
+   "counted": true,
+   "run_busy": false
   },
   {
    "run_id": "productrun-20261209T084906-5026dd",
@@ -934,8 +892,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T090217-b1d15c",
@@ -955,8 +913,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T091028-db7e0e",
@@ -976,8 +934,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": false
+   "counted": true,
+   "run_busy": true
   },
   {
    "run_id": "productrun-20261209T093145-62c331",
@@ -997,8 +955,8 @@
    "recorder_realtime": true,
    "completed": true,
    "capture_buffer_frames": 256,
-   "counted": false,
-   "run_valid": true
+   "counted": true,
+   "run_busy": false
   }
  ]
 }

@@ -2,8 +2,8 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.13
-date: 2026-12-06
+version: 0.14
+date: 2026-12-09
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
 prefix: KPI- (new metrics KPI-nn; rules KPI-Gnn). Also RC- (reference conditions), LC- (load conditions), AT- (audio test conditions), DS- (data sets), VM- (validation methods), OA- (owner acceptance items), AC- (milestone acceptance checklists), TH- (threshold classes)
@@ -81,7 +81,7 @@ Mechanisms verified on the dev PC on 2026-11-29: the user systemd instance deleg
 | Storage I/O | Not limited. | — | NUC storage type unknown; revisit after RC-SIM-CAL. | [PROPOSAL] |
 | Scope membership | Every measured process runs on the host inside the scope for the whole run; membership sampled via /proc/<pid>/cgroup (KPI-11 (a)). | host execution, PID check | Container-exec (distrobox) and sandbox launchers (Flatpak) place processes outside the scope (observed 2026-11-29; R-25). | [DECISION ADR-0021] |
 | Harness placement | Harness and loggers outside the scope on CPUs 6–9. | `taskset -c 6-9` | Avoid perturbing measured workload. | [PROPOSAL] |
-| Host hygiene | No job exclusivity: agent work on the dev PC continues. Non-scope CPU use is sampled during the run (per-process accounting). The run is invalid and is repeated if non-scope use averages > 10 % of the host's 20 CPUs, or > 10 % on CPUs 2–5 or their siblings 12–15 (no cpuset, so host processes can use CPUs 2–5; R-19). B-CAL runs (`usn-rcsim bcal`, KPI-11 (b)) use 3 % for both figures: load within 10 % slowed B-CAL v0 by about 10 % (ADR-0018). Long exposures (TL-K5 Q, SP-K10 Q) may be split across runs; exposures and counts add. Long runs are scheduled overnight. | /proc sampling by the harness | Reproducibility (KPI-11) without locking the dev PC | [PROPOSAL] |
+| Host hygiene | No job exclusivity: agent work on the dev PC continues. Non-scope CPU use is sampled during the run (per-process accounting; RC-DEV: host CPU minus the run's own scope, 5 s samples; mean and 5 s peak recorded per run). A run is **busy** if non-scope use averages > 10 % of the host's 20 CPUs, or (RC-SIM) > 10 % on CPUs 2–5 or their siblings 12–15 (no cpuset, so host processes can use CPUs 2–5; R-19). (a) TL-K5 and TL-K6 (RC-DEV and RC-SIM): foreign load can only add events or score spread, so a busy run counts fully: its exposure, events and replays add like those of any other run, and these runs need no quiet host. A result that misses F only through a busy run (a TL-K5 event inside a 5 s sample above 10 %; a TL-K6 replay of a busy run that widens a range above F) may be re-measured only when the verdict depends on it: the affected pass is repeated in a run that is not busy, and the repeat replaces it whatever its result. (b) All other runs: a busy run is invalid and is repeated. B-CAL runs (`usn-rcsim bcal`, KPI-11 (b)) use 3 % for both figures: load within 10 % slowed B-CAL v0 by about 10 % (ADR-0018). Long exposures (TL-K5 Q, SP-K10 Q) may be split across runs; exposures and counts add. Long runs are scheduled overnight. | /proc sampling by the harness | Reproducibility (KPI-11) without locking the dev PC; (a): a pass under extra load is the harsher condition, and real-load validity comes from L4 (RC-SIM) and L5 | limits [PROPOSAL]; (a) [DERIVED] |
 
 Whole-profile invocation (reference form; harness wraps it):
 `systemd-run --user --scope -p Delegate=yes -p MemoryMax=12G -p MemorySwapMax=0 <wrapper>`. The wrapper splits the scope into the cgroups `ctl` (itself), `product` and `ballast`, starts one ballast spinner per CPU 2–5 in `ballast`, runs `taskset -c 2-5 <product command>` in `product`, and stops the ballast at exit. Without ballast the scope gets `-p CPUQuota=200% -p CPUQuotaPeriodSec=10ms` instead of the delegation. [DECISION ADR-0018]
@@ -373,7 +373,7 @@ used_by: [TL-K4.S -> ML-C2 L2/L4/L5, ML-C3 L5; TL-K4.G -> ML-C15 L5, ML-P3 repor
 
 ```yaml
 id: TL-K5
-version: 1
+version: 2
 name: Audio dropouts
 measures: Playback underruns and capture overruns plus audible discontinuities under load (BZ-17, BZ-19).
 unit: events per hour of playback; song pass = 0 events.
@@ -385,6 +385,7 @@ procedure:
     silence >= 1 ms inside non-silent material, or sample discontinuity; (3) capture buffer timestamp
     discontinuities.
   - Run DS-GATE-C songs (classic) or gate auto songs repeatedly until the exposure in `F`/`Q` is reached.
+  - Busy runs count (§2.2 host hygiene (a)).
 conditions: L2 RC-DEV LC-1; L4 RC-SIM LC-1 (runtime capabilities) or LC-2 (MD3/MD4, ML-C9 background scheduling); L5 milestone LC; RC-SIM-STRESS only when triggered (§2.1).
 aggregation: Poisson rate over total exposure.
 F: {value: "<= 1 event per hour, exposure >= 2 h", class: H, basis: "Feasibility = rare, not structural. Structural problems produce many events per song.", marker: "[HYPOTHESIS]"}
@@ -398,7 +399,7 @@ marker: "[SOURCE BZ-17, BZ-19]; reading [DECISION ADR-0017]"
 
 ```yaml
 id: TL-K6
-version: 1
+version: 2
 name: Scoring reproducibility
 measures: Score spread over repeated replays of the same fixed vocal recording (BZ-18).
 unit: score in % of the scoring model's maximum (max score 10,000 in classic UltraStar [HYPOTHESIS, verify]); range (max - min) and SD per recording.
@@ -408,6 +409,7 @@ sub:
 procedure:
   - DS-REC-R (>= 10 recordings on >= 5 songs); for each recording 10 replays against classic song data (L2:classic) or auto data (auto scope); same difficulty and settings.
   - Per recording, range and SD; KPI = max range over recordings (headline) and median SD.
+  - Busy runs count (§2.2 host hygiene (a)).
 conditions: L2 RC-DEV LC-1; L4 RC-SIM LC-1; L5 milestone LC (LC-2/MD2 at P4).
 F: {value: "range <= 2% of max score for every recording", class: H, basis: "Below the score differences that change a result between players. A 2% spread is well under a rank tier of classic scoring (tier width about 10% [HYPOTHESIS, verify]).", marker: "[HYPOTHESIS]"}
 Q:
@@ -1156,3 +1158,4 @@ Change log
 | 0.11 | 2026-12-05 | VM-10 values for ML-T2 (cto), basis VM-08 (vm-08-sensitivity-v1): SP-K2 version 3: F ≥ 0.90, Q ≥ 0.95, class X. SP-K3 version 3: judged as median over songs instead of a share of songs; F (i) ≤ 36 ms and (ii) ≤ 25 ms, Q (i) ≤ 22 ms and (ii) ≤ 23 ms, class X; TL-K3.G and TL-K4.G follow by reference. SP-K4 version 2: values unchanged, confirmed as provisional (class H). SP-K1 version 2: baseline method `mask`. §6.2 VM-10 notes. No other threshold changed. |
 | 0.12 | 2026-12-05 | RC-SIM profile `rc-sim/0.2-uncalibrated`: phase-locked CPU-time ballast replaces quota plus demand ballast, which starved multi-threaded loads (§2.2, ADR-0018, #429); KPI-11 version 5: (a) and (e) worded for a profile without quota in ballast runs; no threshold changed. |
 | 0.13 | 2026-12-06 | SP-K1 version 3: (a) level-adjusted VLI-L = VLI minus the off-note accompaniment level change ΔL, F adds ΔL median >= -3 dB, baseline method `centre` (OQ-28). SP-K3 version 3 kept: note coverage is judged by SP-K2 on the same notes (OQ-29). SP-K4 version 3: syllable share over text syllables only; F/Q values unchanged (OQ-30). Recomputed from existing evidence ([oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md)); no threshold changed except the SP-K1 F form. |
+| 0.14 | 2026-12-09 | Host hygiene (§2.2): a run above the non-scope limit is busy; for TL-K5 and TL-K6 (version 2 each) busy runs count fully (exposure, events, replays), and a miss caused only by a foreign CPU burst may be re-measured when it decides the verdict; other runs stay invalid when busy. Decided by the cto after the busy runs of WP-M2-31 and WP-M2-40 were seen (they hold 2 stream-start events and 0 events); applied to both. No threshold changed; B-CAL 3 % and RC-SIM calibration unchanged. |
