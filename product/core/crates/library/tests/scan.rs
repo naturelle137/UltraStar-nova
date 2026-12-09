@@ -276,3 +276,64 @@ fn a_video_is_a_bare_song_only_where_it_is_the_only_media() {
     index::save(&dir, &root, &library).unwrap();
     assert_eq!(index::load(&dir, &root), Some(library));
 }
+
+#[test]
+fn cover_rungs_in_order_for_songs_and_bare_media() {
+    let root = scratch("cover-rungs");
+    let touch = |f: &str, data: &[u8]| {
+        let p = root.join(f);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, data).unwrap();
+    };
+    let cover = |path: &str| {
+        let (library, _) = rescan(&root, None).unwrap();
+        let e = library.songs.iter().chain(&library.audio).find(|e| e.path == path).unwrap().clone();
+        usn_library::cover_file(&root, &e).map(|p| p.strip_prefix(&root).unwrap().to_str().unwrap().to_string())
+    };
+    // song folders: #COVER first, then [CO], cover.*, the only image; two unrelated images: none
+    for d in ["s1", "s2", "s3", "s4", "s5"] {
+        song(&root, d, SONG, Some(b"x"));
+    }
+    fs::write(root.join("s1/s.txt"), SONG.replace("#AUDIO", "#COVER:own.png\n#AUDIO")).unwrap();
+    touch("s1/own.png", b"x");
+    touch("s1/Gen - One [CO].jpg", b"x");
+    touch("s2/Gen - Two [CO].jpg", b"x");
+    touch("s2/cover.png", b"x");
+    touch("s3/COVER.PNG", b"x");
+    touch("s3/other.png", b"x");
+    touch("s4/only.webp", b"x");
+    touch("s5/a.png", b"x");
+    touch("s5/b.png", b"x");
+    assert_eq!(cover("s1").as_deref(), Some("s1/own.png"));
+    assert_eq!(cover("s2").as_deref(), Some("s2/Gen - Two [CO].jpg"));
+    assert_eq!(cover("s3").as_deref(), Some("s3/COVER.PNG"));
+    assert_eq!(cover("s4").as_deref(), Some("s4/only.webp"));
+    assert_eq!(cover("s5"), None);
+    // a #COVER that is missing falls to the next rung
+    fs::write(root.join("s1/own.png"), b"").unwrap();
+    assert_eq!(cover("s1").as_deref(), Some("s1/Gen - One [CO].jpg"));
+    // bare media: own [CO] file, then cover.* / only image of a folder of its own
+    touch("loose.mp3", b"x");
+    touch("loose [CO].png", b"x");
+    touch("stray.png", b"x");
+    touch("v1/clip.mp4", b"x");
+    touch("v1/pic.jpg", b"x");
+    touch("v2/clip.mp4", b"x");
+    touch("v2/clip [CO].png", b"x");
+    touch("v2/pic.jpg", b"x");
+    touch("album/one.flac", b"x");
+    touch("album/two.flac", b"x");
+    touch("album/cover.png", b"x");
+    touch("album/pic.png", b"x");
+    touch("big/clip.mp4", b"x");
+    touch("big/huge.png", &[]);
+    assert_eq!(cover("loose.mp3").as_deref(), Some("loose [CO].png"));
+    assert_eq!(cover("v1/clip.mp4").as_deref(), Some("v1/pic.jpg"));
+    assert_eq!(cover("v2/clip.mp4").as_deref(), Some("v2/clip [CO].png"));
+    assert_eq!(cover("album/one.flac").as_deref(), Some("album/cover.png"));
+    assert_eq!(cover("album/two.flac").as_deref(), Some("album/cover.png"));
+    assert_eq!(cover("big/clip.mp4"), None, "an empty image is no cover");
+    touch("noimg/clip.mp4", b"x");
+    touch("noimg/notes.txt.png.bak", b"x");
+    assert_eq!(cover("noimg/clip.mp4"), None);
+}

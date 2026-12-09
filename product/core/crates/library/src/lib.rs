@@ -147,16 +147,81 @@ fn inside(dir: &Path, name: &str) -> Option<PathBuf> {
 /// Largest cover file offered for display.
 pub const COVER_MAX_BYTES: u64 = 16 << 20;
 
-/// The cover image of a scanned song: `#COVER` resolved inside the song folder, if it is a
-/// readable, non-empty regular file of at most `COVER_MAX_BYTES`. Says nothing about whether the
-/// content decodes; a cover never changes the verdict of a song.
-pub fn cover_file(root: &Path, e: &Entry) -> Option<PathBuf> {
-    if e.cover.is_empty() {
-        return None;
+/// Image file names the cover rungs accept (the product decoder reads them by content).
+fn is_image(name: &str) -> bool {
+    has_ext(name, &[".jpg", ".jpeg", ".png", ".webp", ".bmp"])
+}
+
+/// A cover candidate: readable, non-empty regular file of at most `COVER_MAX_BYTES`.
+fn usable(p: &Path) -> bool {
+    fs::metadata(p).is_ok_and(|m| m.is_file() && !platform::no_read_bits(&m) && (1..=COVER_MAX_BYTES).contains(&m.len()))
+}
+
+/// Which cover files of a folder a song may take (rung 2 of PFS-33).
+#[derive(Clone, Copy)]
+enum Rung<'a> {
+    /// `<stem> [CO].*` only: loose media files share their folder with other songs.
+    Own(&'a str),
+    /// `cover.*` of the folder (album folder with several tracks).
+    Folder,
+    /// Any ` [CO]` file, `cover.*`, or the only image of the folder (song folder, one-media folder).
+    Alone,
+}
+
+fn folder_cover(dir: &Path, rung: Rung) -> Option<PathBuf> {
+    let mut images: Vec<(String, PathBuf)> = fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .filter_map(|f| f.file_name().into_string().ok().map(|n| (n, f.path())))
+        .filter(|(n, p)| is_image(n) && usable(p))
+        .collect();
+    images.sort();
+    let stem_of = |n: &str| n.rsplit_once('.').map_or(n.to_lowercase(), |(s, _)| s.to_lowercase());
+    let pick = |f: &dyn Fn(&str) -> bool| images.iter().find(|(n, _)| f(&stem_of(n))).map(|(_, p)| p.clone());
+    match rung {
+        Rung::Own(stem) => pick(&|s| s == format!("{} [co]", stem.to_lowercase())),
+        Rung::Folder => pick(&|s| s == "cover"),
+        Rung::Alone => pick(&|s| s.ends_with(" [co]")).or_else(|| pick(&|s| s == "cover")).or_else(|| (images.len() == 1).then(|| images[0].1.clone())),
     }
-    let p = inside(&root.join(&e.path), &e.cover)?;
-    let m = fs::metadata(&p).ok()?;
-    (m.is_file() && !platform::no_read_bits(&m) && (1..=COVER_MAX_BYTES).contains(&m.len())).then_some(p)
+}
+
+/// The cover image file of a scanned song: `#COVER` resolved inside the song folder, else
+/// `<name> [CO].*`, `cover.*` or the only image of the folder (PFS-33). Each must be a readable,
+/// non-empty regular file of at most `COVER_MAX_BYTES`. Says nothing about whether the content
+/// decodes; a cover never changes the verdict of a song.
+pub fn cover_file(root: &Path, e: &Entry) -> Option<PathBuf> {
+    let base = root.join(&e.path);
+    if !e.cover.is_empty() {
+        if let Some(p) = inside(&base, &e.cover).filter(|p| usable(p)) {
+            return Some(p);
+        }
+    }
+    if e.audio_only {
+        let stem = base.file_stem()?.to_str()?;
+        let dir = base.parent()?;
+        // alone in its own folder, a media file is the song of the folder
+        let shared = if dir == root { None } else if media_in(dir) == 1 { Some(Rung::Alone) } else { Some(Rung::Folder) };
+        folder_cover(dir, Rung::Own(stem)).or_else(|| shared.and_then(|r| folder_cover(dir, r)))
+    } else {
+        folder_cover(&base, Rung::Alone)
+    }
+}
+
+fn media_in(dir: &Path) -> usize {
+    let names = fs::read_dir(dir).into_iter().flatten().flatten().filter_map(|f| f.file_name().into_string().ok());
+    names.filter(|n| is_audio(n) || is_video(n)).count()
+}
+
+/// The media file whose embedded picture is the last cover rung: the file of a bare entry, else the
+/// first audio or video file of the song folder.
+pub fn media_file(root: &Path, e: &Entry) -> Option<PathBuf> {
+    let base = root.join(&e.path);
+    if e.audio_only {
+        return Some(base);
+    }
+    let mut names: Vec<String> = fs::read_dir(&base).ok()?.flatten().filter_map(|f| f.file_name().into_string().ok()).filter(|n| is_audio(n) || is_video(n)).collect();
+    names.sort();
+    names.first().map(|n| base.join(n))
 }
 
 /// Reason for a referenced file that must exist (`audio`) or may be absent.
