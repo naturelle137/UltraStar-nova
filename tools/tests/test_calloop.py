@@ -31,7 +31,7 @@ def test_delayed_take_matches_undelayed_and_wrong_sign_fails(delay):
     result = calloop.run(MODEL, delayed(delay), events(delay), DURATION)
     assert result["applied_offset_ms"] == pytest.approx(delay * 1000)
     assert result["compensated"]["total"] == baseline
-    assert result["compensated"]["rules"]["version"] == scoring.RULE_VERSION
+    assert result["compensated"]["rules"]["version"] == scoring.PRODUCT_RULES
     if delay == 0.15:
         wrong = calloop.run(MODEL, delayed(delay), events(-delay), DURATION)
         assert wrong["compensated"]["total"] < baseline
@@ -57,7 +57,7 @@ def test_rejected_estimate_never_applied(responses):
 def test_boundaries_after_compensation(monkeypatch):
     seen = []
     monkeypatch.setattr(
-        calloop.scoring, "score", lambda model, track, voice: seen.append(track) or {}
+        calloop.scoring, "score", lambda model, track, voice, rules: seen.append(track) or {}
     )
     track = {
         "schema": scoring.PITCH_TRACK_SCHEMA,
@@ -70,7 +70,7 @@ def test_boundaries_after_compensation(monkeypatch):
 
 def test_cli(tmp_path):
     paths = [tmp_path / f"{name}.json" for name in ("song", "track", "events")]
-    for path, obj in zip(paths, (MODEL, delayed(0.08), events(0.08)), strict=True):
+    for path, obj in zip(paths, (MODEL, delayed(0.15), events(0.15)), strict=True):
         path.write_text(json.dumps(obj))
     p = subprocess.run(
         [sys.executable, "-m", "usn.calloop", *map(str, paths), "--duration", "100"],
@@ -80,5 +80,5 @@ def test_cli(tmp_path):
     )
     assert p.returncode == 0, p.stderr
     result = json.loads(p.stdout)
-    assert result["applied_offset_ms"] == 80
+    assert result["applied_offset_ms"] == 150
     assert result["compensated"]["total"] > result["uncompensated"]["total"]

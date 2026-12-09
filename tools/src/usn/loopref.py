@@ -126,7 +126,7 @@ def run_loop(
     """One pass through the loop; returns the lyric-free record. Never raises on bad input."""
     base = work / "loopref"
     root = library or build_library(base / "library")
-    store = HighscoreStore(base / "highscores.json")
+    store = HighscoreStore(base / "highscores.json", known_rules=("0", "1"))
     entry, song_hash, model, failure = _select(root, song)
     if failure:
         return failure
@@ -148,7 +148,7 @@ def run_loop(
     except (OSError, ValueError, EOFError, wave.Error) as e:
         return _fail("INVALID_TAKE", repr(e), **rec)
     try:
-        result = scoring.score(model, track)
+        result = scoring.score(model, track, rules=scoring.PRODUCT_RULES)
     except scoring.ScoreError as e:
         return _fail("SCORE_FAILED", str(e), **rec)
     rule = result["rules"]["version"]

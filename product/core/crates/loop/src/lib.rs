@@ -177,7 +177,7 @@ pub fn run(req: &Request) -> Record {
     let mut rec = vf(&Some(chosen.clone()));
     rec.extend([("song_hash", quote(&song_hash)), ("player", quote(&req.player))]);
 
-    let mut store = Store::open(&req.highscores, &["0".to_string()]);
+    let mut store = Store::open(&req.highscores, &usn_highscores::KNOWN_RULES.map(String::from));
     if req.abort {
         let code = store.submit(&usn_highscores::json::Json::Null, true);
         return fail(code.name(), None, &rec);

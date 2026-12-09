@@ -124,9 +124,12 @@ class Session:
         return self._score()["total"]
 
     def _score(self) -> dict:
-        return scoring.score(self.model, ([f[0] for f in self.frames],
-                                          [f[1] for f in self.frames],
-                                          [f[2] for f in self.frames]))  # fmt: skip
+        track = (
+            [f[0] for f in self.frames],
+            [f[1] for f in self.frames],
+            [f[2] for f in self.frames],
+        )
+        return scoring.score(self.model, track, rules=scoring.PRODUCT_RULES)
 
     def command(self, name: str) -> Reply:
         if (r := self._closed()) is not None:
@@ -226,7 +229,7 @@ def run_loop(work: Path, *, song: str = loopref.DEFAULT_SONG, take: str = loopre
     sess = Session(
         model,
         frames,
-        HighscoreStore(base / "highscores.json"),
+        HighscoreStore(base / "highscores.json", known_rules=("0", scoring.PRODUCT_RULES)),
         song_hash=song_hash,
         player=player,
         take_sha256=tracked["wav_sha256"],
