@@ -48,11 +48,36 @@ $R judge st1-l2-dev279               # JSON on stdout: judged statistic recomput
 $R recompute st1-l2-dev279           # same statistic from the stored stems (oracle: stored vli_db)
 ```
 
+## L2 downstream run: decision rules (WP-M2-42; written and committed before any song is scored)
+
+Question: with the product chain, does the Spleeter 2stems stem satisfy ML-C11 L2 component (3) (downstream SP-K2..K4 meet F, metrics.md SP-K1 F (3)), and is it at least as good downstream as the baseline `centre` stem (DR-AD05 selection)? Components (1) and (2) are taken from [st1-l2.json](../../docs/evidence/reports/st1-l2.json) (`judge.f.components_1_and_2_hold`), not re-run. Harness: `downstream_l2.py`. Values of the 12 and 20 song samples of WP-M2-34 MS2/MS3 are the prior, not a result of this run.
+
+1. Population: DS-DEV of split v2 (279 songs, no DS-HO song, KPI-G40, M1-R5), manifest digest checked before any song is read. Excluded by rule: songs with more than one voice (4; the chain prepares one voice, ADR-0032, reference voice merge is ambiguous), counted in the report. Every other song is run (275).
+2. Order and cut: seeded permutation of the sorted DS-DEV ids (`random.Random("st1-l2-down:20261204").shuffle`), batches of 4 songs under the RC-SIM host lock. A run that stops early leaves an unbiased prefix; the report then states the prefix size and judges nothing as "full DS-DEV".
+3. Arms, identical except for the stem: `spleeter` = product separation (`usn_prep.worker.separate`, ONNX, weights verified by sha256, 2 threads; any fallback is an error, not a result), `centre` = mid channel of `usn.vocalcut.centre_cancel` on the same decoded stereo 44.1 kHz PCM (mono mix of the product input). Then for both: `usn.contour` default parameters, `usn_prep.pair.pair` with the reference text of the song (all timing removed, line breaks kept, text syllables only: the known-lyrics condition of SP-K4 and of MS3), `usn_prep.song.build` with KPI-16 re-import. Song language for the metadata: en/de where the corpus says English/German, else none.
+4. Statistics per song and arm, from the exported `song.txt` against the DS-DEV reference of the song (`usn.metrics` versions of metrics.md 0.13, stamped): SP-K2 match (octave-folded, ±1 semitone) with exact and octave-error diagnostics; SP-K3 (i) median |onset deviation| and (ii) |GAP error| of matched notes, onset F (±50 ms, diagnostic); SP-K4 syllable share (±0.3 s) and line share (±0.5 s) from the onsets of the reference syllables in the produced `song.txt` (character-offset projection of `usn_prep.evaluate`, never matched by reference time). A song is scored for an arm when the chain exits without error. Errors are counted per arm with their reason; no imputation. A paired comparison uses the songs scored for both arms.
+5. Component (3), judged on the `spleeter` arm over all scored songs (KPI-G06, point estimate, CI reported): SP-K2 holds iff macro mean match ≥ 0.90. SP-K3 holds iff the median over songs of (i) ≤ 36 ms and of (ii) ≤ 25 ms (a song without a matched note ranks above every limit). SP-K4 holds iff the macro mean syllable share is ≥ 0.80 for English and for German, each with n ≥ 10 (K4_MIN_SONGS); other languages are reported, not judged. Component (3) holds iff all three hold; each is reported as held or not held. The same values are reported for the `centre` arm.
+6. ML-C11 L2 verdict: credited iff components (1), (2) and (3) hold, the weights are admitted (ADR-0033, accepted) and the selection ADR is accepted; otherwise rejected on this run (rejected = not credited, the item stays open until a chain change and a new run with new rules). A verdict is reported per component.
+7. Selection (DR-AD05): `spleeter` is selected iff `judge.f.components_1_and_2_hold` and the paired difference (`spleeter` − `centre`) is non-inferior on each of SP-K2 match, SP-K3 onset F and SP-K4 syllable share (pooled over all songs where the share is defined): one-sided 95 % lower bound ≥ −0.02 (`usn.stats.paired`, margin 0.02, song-level bootstrap, 2000 resamples, seed 20261204, KPI-G07, KPI-G08). Otherwise the baseline `centre` stem is selected. Superiority (lower bound > 0) is reported, it is not required. The per-language paired differences, the median differences and the number of songs where `spleeter` is better are reported, not judged.
+8. Spread per language (English, German, other) of the paired differences: reported, not judged.
+9. No ML-C12 or ML-C13 L2 credit is claimed, whatever the values: the chain (contour, pairing) is shared by both arms and is not the object of this run. The report names the part of the gap that the stem does not explain (both arms far from F).
+10. Not changed after scoring: the arms, the limits, the margin, the seed, the order and the judged statistics. A different choice is a new run with new rules. Stems and per-song rows stay under `$USN_WORK_DIR/runs/` (M1-R1); the report holds aggregates only.
+
+Resource: CPU only, host execution, no timing claim and no SP-K8 value. Per-song outputs are numbers only; the scratch audio of a song is deleted after the song.
+
+```
+V=product/prep
+R="with-corpus uv run --project $V python experiments/DR-EX07-st1/downstream_l2.py"
+$R run st1-down-l2-dev275            # resumable, host lock per batch of 4 songs
+$R judge st1-down-l2-dev275          # JSON on stdout, pure function of the stored rows
+```
+
 ## Contents
 
 | Path | Purpose |
 |---|---|
 | `st1.py` | harness: `run` (sample, separate, score SP-K1 (a) version 3: VLI, ΔL, VLI-L, vectorised equivalent of `usn.metrics.sp_k1_vli`), `rcsim`, `report`, `recompute` (SP-K1 version 3 from the stored stems), `l2` (WP-M2-30 run), `judge` (WP-M2-30 judgement from the stored rows) |
+| `downstream_l2.py` | WP-M2-42 run: product chain with `spleeter` and `centre` stem on DS-DEV (`run`), judgement from the stored rows (`judge`) |
 | `downstream.py` | SP-K2..K4 first values per vocal source (first 20 single-voice songs of the sample in id order) |
 | `separate.py` | one-song preparation worker (decode, separate, FLAC stems), CPU only |
 | `models.yaml`, `yaml_lite.py` | model manifest (DR-DX07), verified before every run |
