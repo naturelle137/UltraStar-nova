@@ -33,7 +33,8 @@ pub struct Entry {
     pub cover: String,
     /// Genre, edition, tags, language and year of the header (the input of [`filter::Filter`]).
     pub meta: Meta,
-    /// A plain MP3/WAV/FLAC/M4A file without a `.txt`; `path` names the file, `title` is its stem.
+    /// A plain MP3/WAV/FLAC/M4A file or MP4/M4V/MOV video without a `.txt`; `path` names the file,
+    /// `title` is its stem. A video container without a demuxer carries [`VIDEO_UNSUPPORTED`].
     pub audio_only: bool,
 }
 
@@ -41,7 +42,8 @@ impl Entry {
     fn audio(path: String) -> Self {
         let name = path.rsplit('/').next().unwrap_or_default();
         let title = name.rsplit_once('.').map_or(name, |(stem, _)| stem).to_string();
-        Entry { path, valid: false, reasons: Vec::new(), artist: String::new(), title, cover: String::new(), meta: Meta::default(), audio_only: true }
+        let reasons = if is_unsupported_video(name) { vec![VIDEO_UNSUPPORTED.to_string()] } else { Vec::new() };
+        Entry { path, valid: false, reasons, artist: String::new(), title, cover: String::new(), meta: Meta::default(), audio_only: true }
     }
 }
 
@@ -76,6 +78,9 @@ impl Parsed {
     }
 }
 
+/// Reason of a video file in a container the product cannot decode (not fatal for the library).
+pub const VIDEO_UNSUPPORTED: &str = "LIB-VIDEO-UNSUPPORTED";
+
 /// Result of a scan; what the index keeps.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Library {
@@ -103,9 +108,23 @@ fn is_txt(name: &str) -> bool {
     name.len() > 4 && name.get(name.len() - 4..).is_some_and(|e| e.eq_ignore_ascii_case(".txt"))
 }
 
-fn is_audio(name: &str) -> bool {
+fn has_ext(name: &str, exts: &[&str]) -> bool {
     let n = name.to_lowercase();
-    [".mp3", ".wav", ".flac", ".m4a"].iter().any(|e| n.ends_with(e))
+    exts.iter().any(|e| n.ends_with(e))
+}
+
+fn is_audio(name: &str) -> bool {
+    has_ext(name, &[".mp3", ".wav", ".flac", ".m4a"])
+}
+
+/// Video containers the product decoder demuxes (its default audio track plays live, PFS-30).
+fn is_video(name: &str) -> bool {
+    has_ext(name, &[".mp4", ".m4v", ".mov"])
+}
+
+/// Video containers without a demuxer: listed, with [`VIDEO_UNSUPPORTED`].
+fn is_unsupported_video(name: &str) -> bool {
+    has_ext(name, &[".avi", ".mkv", ".webm", ".wmv", ".flv", ".mpg", ".mpeg", ".ts", ".ogv", ".3gp"])
 }
 
 /// True when following the symlink chain from `p` never ends (self or cyclic link).
@@ -227,7 +246,7 @@ fn evaluate(
     if info.optional_refs.iter().any(|r| matches!(probe(dir, r), Probe::Missing)) {
         push(&mut e.reasons, "LIB-REF-MISSING");
     }
-    // Leftover files: neither the song's `.txt`, a referenced file nor an MP3/WAV/FLAC file.
+    // Leftover files: neither the song's `.txt`, a referenced file nor an audio file.
     let refs: HashSet<&str> = std::iter::once(info.audio.as_str())
         .chain(info.optional_refs.iter().chain(&info.other_refs).map(String::as_str))
         .collect();
@@ -273,12 +292,24 @@ fn walk(dir: &Path, rel: &str, previous: Option<&Library>, out: &mut Library, re
                 }
             }
         }
-        None => out.audio.extend(
-            files
-                .iter()
-                .filter(|(n, skipped)| !skipped && is_audio(n) && fs::metadata(dir.join(n)).is_ok_and(|m| m.is_file()))
-                .map(|(n, _)| Entry::audio(join(n))),
-        ),
+        None => {
+            let media = |pick: fn(&str) -> bool| {
+                files
+                    .iter()
+                    .filter(|(n, skipped)| !skipped && pick(n) && fs::metadata(dir.join(n)).is_ok_and(|m| m.is_file()))
+                    .map(|(n, _)| Entry::audio(join(n)))
+                    .collect::<Vec<_>>()
+            };
+            // a video is a song only where it is the folder's only media (PFS-30)
+            let mut found = media(is_audio);
+            if found.is_empty() {
+                found = media(is_video);
+            }
+            if found.is_empty() {
+                found = media(is_unsupported_video);
+            }
+            out.audio.extend(found);
+        }
     }
     for d in dirs {
         // An unreadable sub folder is skipped, not fatal for the library.

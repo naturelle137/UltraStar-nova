@@ -31,6 +31,7 @@ Reference implementation: `usn.libfault.apply_step`.
 | LIB-SYMLINK-LOOP-SKIPPED | warning | loop symlink in the song folder (`loop -> .`, `up -> ..`); song stays `valid` |
 | LIB-REF-MISSING | warning | optional referenced file (`#VIDEO`, `#COVER`) absent |
 | LIB-EXTRA-FILE | warning | unreferenced extra files in the song folder |
+| LIB-VIDEO-UNSUPPORTED | warning | bare video file in a container without a product demuxer (`.avi/.mkv/.webm/…`); listed, never prepared (PFS-30). Only the product emits it; the oracle has none |
 | LIB-DUPLICATE | warning | song duplicates the canonical entry |
 
 ## Prototype adapter contract

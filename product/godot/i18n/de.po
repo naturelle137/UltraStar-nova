@@ -237,6 +237,9 @@ msgstr "Eine Verknüpfung führt im Kreis."
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "Eine kreisende Verknüpfung wurde übersprungen."
 
+msgid "LIB-VIDEO-UNSUPPORTED"
+msgstr "Dieses Videoformat wird noch nicht unterstützt."
+
 msgid "SCREEN_START"
 msgstr "Start"
 

@@ -136,6 +136,11 @@ struct Look {
     prepared: Option<Prepared>,
 }
 
+/// A video file in a container the product cannot decode: listed, never prepared (PFS-30).
+fn unsupported(e: &Entry) -> bool {
+    e.audio_only && e.reasons.iter().any(|r| r == usn_library::VIDEO_UNSUPPORTED)
+}
+
 /// Songs and audio files of a library with what the view needs from disk.
 fn found(root: &Path, library: &Library, store: Option<&Path>) -> Vec<Found> {
     library
@@ -408,6 +413,10 @@ impl SongList {
         let Some(e) = self.selected_entry() else { return Ok(false) };
         if !e.audio_only || is_ready(&self.view(e)) {
             return Ok(false);
+        }
+        if unsupported(e) {
+            self.refused = Some(e.path.clone());
+            return Err("song-invalid");
         }
         let audio = self.audio_file(&e.path).ok_or("no-store")?;
         // stored since the last scan (another game instance): nothing to prepare
@@ -774,6 +783,8 @@ impl SongList {
     fn reason<'a>(&self, e: &'a Entry, v: &'a View) -> Option<&'a str> {
         if is_ready(v) {
             None
+        } else if let Some(r) = e.reasons.iter().find(|r| e.audio_only && *r == usn_library::VIDEO_UNSUPPORTED) {
+            Some(r)
         } else if e.audio_only {
             Some(match v.state {
                 State::Preparing => PREPARING,
@@ -1190,6 +1201,22 @@ mod tests {
         assert_eq!((j["rows"][0]["valid"].as_bool(), j["refused"]["audio_only"].as_bool()), (Some(false), Some(true)));
         // without a store nothing can be prepared
         assert_eq!(l.prepare(), Err("no-store"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_video_in_a_container_without_demuxer_shows_its_reason_and_is_never_prepared() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-v", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("clip.avi"), b"x").unwrap();
+        let mut l = SongList::default();
+        l.start(dir.to_str(), Duration::ZERO);
+        assert_eq!(wait(&mut l), "songs.ready");
+        assert_eq!(l.to_json(None)["rows"][0]["reason"], "LIB-VIDEO-UNSUPPORTED");
+        assert_eq!(l.prepare(), Err("song-invalid"));
+        assert_eq!(l.choose(), Err("song-invalid"));
+        assert_eq!(l.to_json(None)["refused"]["reason"], "LIB-VIDEO-UNSUPPORTED");
         fs::remove_dir_all(&dir).unwrap();
     }
 

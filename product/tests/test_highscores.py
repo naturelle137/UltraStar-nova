@@ -95,7 +95,7 @@ def test_sung_song_adds_an_entry_that_survives_a_restart(tmp_path, song):
     assert send(p, cmd="abort")["ok"] and state(p)["screen"] == "menu"
     finish(p, log)
     stored = json.loads((tmp_path / "cfg" / "highscores.json").read_text())
-    assert stored["schema"] == "usn.highscores/0" and len(stored["entries"]) == 1
+    assert stored["schema"] == "usn.highscores/1" and len(stored["entries"]) == 1
     assert stored["entries"][0]["rule_version"] == "1"
 
 
@@ -122,6 +122,7 @@ def test_naive_0_entries_are_not_listed_and_not_lost(tmp_path, song):
     assert [e["name"] for e in state(p)["highscores"]["top"]] == ["A"]
     finish(p, log)
     stored = json.loads((cfg / "highscores.json").read_text())["entries"]
+    assert all(len(e.pop("seal")) == 64 for e in stored)  # sealed once on load (PFS-31)
     assert old in stored and [e["rule_version"] for e in stored] == ["naive-0", "1"]
 
 
@@ -150,6 +151,7 @@ def test_stored_v0_scores_stay_listed_under_their_version(tmp_path, song):
     assert [e["name"] for e in hs["top"]] == ["A"] and hs["older"][0]["top"][0]["name"] == "OLD"
     finish(p, log)
     stored = json.loads((cfg / "highscores.json").read_text())["entries"]
+    assert all(len(e.pop("seal")) == 64 for e in stored)
     assert old in stored and [e["rule_version"] for e in stored] == ["0", "1"]
 
 

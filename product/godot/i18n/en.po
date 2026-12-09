@@ -236,6 +236,9 @@ msgstr "A link forms a loop."
 msgid "LIB-SYMLINK-LOOP-SKIPPED"
 msgstr "A looping link was skipped."
 
+msgid "LIB-VIDEO-UNSUPPORTED"
+msgstr "This video format is not supported yet."
+
 msgid "SCREEN_START"
 msgstr "Start"
 
