@@ -1,0 +1,123 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""Filter of the song list by genre, edition, tag, language and decade (PFS-48, UID-S3): the facet
+values come from the index, the result equals the core filter on a generated library, search and
+sort work inside a filter, and the choice is operable with controller and keyboard. Libraries
+are generated synthetic fixtures; no corpus, media or real lyrics.
+"""
+
+import json
+import subprocess
+
+from usn import libscale
+
+from test_browse import SEED, open_library
+from test_headless import PROJECT, godot, send
+from test_songlist import lib, quit_clean, songs
+
+PROBE = PROJECT.parent / "tests" / "filter_probe.gd"
+SIZE = 25
+
+
+def decade(year):
+    return year // 10 * 10
+
+
+def paths(s, p):
+    """All rows of the list shown (page by page)."""
+    out = []
+    while True:
+        s = songs(p)
+        out += [r["path"] for r in s["rows"]]
+        if len(out) >= s["total"]:
+            return out
+        send(p, cmd="page", dir="down")
+
+
+def test_facet_values_come_from_the_index_and_the_filter_equals_the_oracle(tmp_path):
+    root, entries = lib(tmp_path, SIZE, SEED)
+    p, _ = open_library(tmp_path, root)
+    s = songs(p)
+    facets = s["facets"]
+    assert sorted(facets["genre"], key=libscale.fold) == facets["genre"]
+    assert {libscale.fold(g) for g in facets["genre"]} == {libscale.fold(e["genre"]) for e in entries}
+    assert {libscale.fold(g) for g in facets["language"]} == {libscale.fold(e["language"]) for e in entries}
+    assert facets["decade"] == sorted({decade(e["year"]) for e in entries})
+    assert (facets["edition"], facets["tag"], s["filter"]) == ([], [], None)  # none in this library
+    genre, dec = facets["genre"][0], facets["decade"][0]
+    want = {e["id"] for e in entries if libscale.fold(e["genre"]) == libscale.fold(genre)}
+    both = {e["id"] for e in entries if libscale.fold(e["genre"]) == libscale.fold(genre) and decade(e["year"]) == dec}
+    assert send(p, cmd="filter", genre=[genre])["ok"]
+    assert set(paths(s, p)) == want and songs(p)["total"] == len(want)
+    assert send(p, cmd="filter", genre=[genre.upper()], decade=[dec])["ok"]  # folded, facets combine
+    assert set(paths(s, p)) == both and songs(p)["filter"]["decade"] == [dec]
+    assert send(p, cmd="filter")["ok"]  # clear restores the full list
+    assert songs(p)["filter"] is None and len(paths(s, p)) == SIZE
+    quit_clean(p)
+
+
+def test_search_and_sort_work_inside_a_filter(tmp_path):
+    root, entries = lib(tmp_path, SIZE, SEED)
+    p, _ = open_library(tmp_path, root)
+    genre = songs(p)["facets"]["genre"][0]
+    inside = [e for e in entries if libscale.fold(e["genre"]) == libscale.fold(genre)]
+    assert send(p, cmd="filter", genre=[genre])["ok"]
+    target = inside[0]
+    assert send(p, cmd="search", query=target["title"])["ok"]
+    hits = set(paths(None, p))
+    assert target["id"] in hits and hits <= {e["id"] for e in inside}
+    assert send(p, cmd="sort")["ok"]
+    assert set(paths(None, p)) == hits
+    assert send(p, cmd="search", query="")["ok"]
+    assert songs(p)["total"] == len(inside)
+    quit_clean(p)
+
+
+def probe(tmp_path, root, *extra, window=False):
+    args = [godot(), "--path", str(PROJECT), "--script", str(PROBE), "--", "--usn-audio=null", "--usn-skip-start",
+            f"--usn-event-log={tmp_path / 'events.jsonl'}", f"--usn-config-dir={tmp_path / 'cfg'}",
+            f"--usn-folder-probe={root}", *extra]
+    if not window:
+        args.insert(1, "--headless")
+    r = subprocess.run(args, capture_output=True, text=True, timeout=120)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("FILTER ")), None)
+    assert line, r.stdout + r.stderr
+    assert "SCRIPT ERROR" not in r.stderr, r.stderr
+    return json.loads(line[7:])
+
+
+def test_controller_and_keyboard_operate_the_filter(tmp_path):
+    root, entries = lib(tmp_path, SIZE, SEED)
+    out = probe(tmp_path, root)
+    start = out["start"]
+    assert (start["total"], start["filter"], start["line_visible"], start["open"]) == (SIZE, None, False, False)
+    facets = start["facets"]
+    # R3 opens the facets; the panel replaces the list
+    assert out["opened"]["open"] and not out["opened"]["rows_visible"] and len(out["opened"]["panel"]) == 6
+    assert out["opened"]["panel"][1].endswith(("none in the library", "keine in der Bibliothek"))  # no edition in it
+    genre = facets["genre"][0]
+    assert out["genre_values"]["panel"] == facets["genre"][:8] and "(1 " in out["genre_values"]["title"]
+    # confirm toggles the first genre; the list is the core filter result
+    assert out["genre"]["filter"] == {"genre": [genre], "edition": [], "tag": [], "language": [], "decade": []}
+    want = {e["id"] for e in entries if libscale.fold(e["genre"]) == libscale.fold(genre)}
+    assert out["genre"]["total"] == len(want)
+    dec = facets["decade"][0]
+    both = {e["id"] for e in entries if libscale.fold(e["genre"]) == libscale.fold(genre) and e["year"] // 10 * 10 == dec}
+    assert out["both"]["filter"]["decade"] == [dec] and out["both"]["total"] == len(both)
+    assert set(out["both"]["paths"]) <= both
+    # closed: the active filter stays visible, the list is back
+    closed = out["closed"]
+    assert not closed["open"] and closed["rows_visible"] and closed["line_visible"], closed
+    assert genre in closed["line"] and str(int(dec)) in closed["line"]
+    # search inside the filter
+    assert out["searched"]["query"] == "s" and out["searched"]["filter"] == closed["filter"]
+    assert out["searched"]["total"] <= closed["total"]
+    # F6 opens, typing and sort are ignored while it is open
+    ignored = out["ignored"]
+    assert out["key_opened"]["open"] and ignored["open"] and ignored["query"] == "" and ignored["total"] == closed["total"]
+    # nothing left: the message names the filter, the panel opens on "clear all", confirm clears
+    empty = out["empty"]
+    assert (empty["total"], empty["message_visible"]) == (0, True) and empty["message"] != start["message"]
+    assert out["empty_open"]["open"] and out["empty_open"]["cursor"] == 5  # on "clear all"
+    assert (out["cleared"]["total"], out["cleared"]["filter"], out["cleared"]["line_visible"]) == (SIZE, None, False)
+    assert out["end"]["open"] is False and out["end"]["screen"] == "songs" and out["fits"]

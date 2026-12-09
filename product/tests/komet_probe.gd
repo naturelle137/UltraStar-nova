@@ -10,7 +10,7 @@ func _init() -> void:
 
 
 func _run() -> void:
-	var out := {"colors": {}, "fit": [], "glow": {}, "songs": []}
+	var out := {"colors": {}, "fit": [], "glow": {}, "songs": [], "filter": []}
 	out.colors = {"bg": Komet.BACKGROUND.to_html(false), "accent": Komet.ACCENT.to_html(false)}
 	out.glow = {"full": Komet.glow_from_name("full"), "reduced": Komet.glow_from_name("reduced"),
 		"default": Komet.glow_from_name("")}
@@ -56,6 +56,35 @@ func _run() -> void:
 			out.songs.append({"locale": loc, "res": "%dx%d" % [res.x, res.y], "ok": ok, "reason": list.suffixes[3], "audio_only": list.entries[5] + list.suffixes[5],
 				"fallback": list.suffixes[6], "fallback_font": list.fitted_font_size(6), "fallback_fits": list.fits(6),
 				"width": list.size.x, "view": root.get_visible_rect().size.x, "font": list.fitted_font_size(3)})
+			# the filter: active-filter line and the choice, with long values, laid out by the real containers
+			var long_genre := "A very long synthetic genre name"
+			var filter := {"genre": [long_genre, "Pop"], "edition": [], "tag": ["a long synthetic tag", "another long synthetic tag"], "language": ["German"], "decade": [1980, 1990]}
+			var facets := {"genre": [long_genre, "Pop"], "edition": ["An edition"], "tag": ["a long synthetic tag", "another long synthetic tag"],
+				"language": ["German"], "decade": [1980, 1990]}
+			scene.show_state({"status": "ready", "rows": rows, "total": 10, "focus": 3, "sort": "artist", "query": "", "keyboard": null, "chosen": null,
+				"refused": null, "rescanning": false, "index_error": null, "filter": filter, "facets": facets})
+			scene.open_filter()
+			await process_frame
+			var panel: FilterPanel = scene.filter_panel
+			var label: Label = scene.filter_label
+			var label_font := label.get_theme_font_size("font_size")
+			var label_width := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_font).x
+			var panel_ok := panel.open and panel.list.entries.size() == 6
+			for i in panel.list.entries.size():
+				panel_ok = panel_ok and panel.list.fits(i) and panel.list.fitted_font_size(i) >= 20
+			var in_view: bool = panel.position.x >= 0 and panel.position.x + panel.size.x <= root.get_visible_rect().size.x
+			# the same entries in a column that is too narrow must fail the check
+			var narrow := FocusList.new()
+			narrow.set_entries(panel.list.entries, 0)
+			narrow.size = Vector2(300, 600)
+			narrow.min_width = 300
+			var narrow_fits := true
+			for i in narrow.entries.size():
+				narrow_fits = narrow_fits and narrow.fits(i) and narrow.fitted_font_size(i) >= 20
+			out.filter.append({"locale": loc, "res": "%dx%d" % [res.x, res.y], "panel_ok": panel_ok, "in_view": in_view,
+				"line_font": label_font, "line_fits": label_width <= label.size.x, "line_visible": label.visible,
+				"panel_font": panel.list.fitted_font_size(0), "narrow_fits": narrow_fits, "width": panel.list.size.x})
+			narrow.free()
 			scene.free()
 	print("PROBE " + JSON.stringify(out))
 	quit()

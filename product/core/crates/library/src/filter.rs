@@ -5,6 +5,8 @@
 //! tags and languages; a filter lists several wanted values per facet. Within a facet one
 //! match is enough, a song must pass every facet that lists values. No filter keeps all songs.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use crate::fold::fold;
 use crate::Entry;
 
@@ -28,6 +30,40 @@ fn any(wanted: &[String], have: &[String]) -> bool {
 /// Decade (first year) of `year`; floors for years before 0.
 pub fn decade(year: i32) -> i32 {
     year.div_euclid(10) * 10
+}
+
+/// The values present in `entries` per facet, for the filter choice: display form of the first
+/// spelling found, de-duplicated by folding, sorted by folded value; decades ascending.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Facets {
+    pub genre: Vec<String>,
+    pub edition: Vec<String>,
+    pub tag: Vec<String>,
+    pub language: Vec<String>,
+    pub decade: Vec<i32>,
+}
+
+impl Facets {
+    pub fn of(entries: &[Entry]) -> Facets {
+        fn add(map: &mut BTreeMap<String, String>, v: &str) {
+            let v = v.trim();
+            if !v.is_empty() {
+                map.entry(fold(v)).or_insert_with(|| v.to_string());
+            }
+        }
+        let mut maps: [BTreeMap<String, String>; 4] = Default::default();
+        let mut decades = BTreeSet::new();
+        for e in entries {
+            let m = &e.meta;
+            m.genre.iter().for_each(|v| add(&mut maps[0], v));
+            add(&mut maps[1], &m.edition);
+            m.tags.iter().for_each(|v| add(&mut maps[2], v));
+            m.language.iter().for_each(|v| add(&mut maps[3], v));
+            decades.extend(m.year.map(decade));
+        }
+        let [genre, edition, tag, language] = maps.map(|m| m.into_values().collect());
+        Facets { genre, edition, tag, language, decade: decades.into_iter().collect() }
+    }
 }
 
 impl Filter {

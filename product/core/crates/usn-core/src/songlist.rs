@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use usn_browse::{Browse, Field};
-use usn_library::filter::Filter;
+use usn_library::filter::{Facets, Filter};
 use usn_library::{index, Entry, Library};
 use usn_readiness::{Readiness, State, View};
 
@@ -858,6 +858,7 @@ impl SongList {
                    "state": j.view().state.as_str(), "stage": j.progress().map(|p| p.0), "progress": j.progress().map(|p| p.1),
                    "waiting": self.queue.waiting()})
         });
+        let facets = Facets::of(&self.entries);
         json!({
             "status": self.status.id(),
             "scan": self.scan,
@@ -871,6 +872,10 @@ impl SongList {
                 "genre": self.filter.genre, "edition": self.filter.edition, "tag": self.filter.tag,
                 "language": self.filter.language, "decade": self.filter.decade,
             })),
+            "facets": {
+                "genre": facets.genre, "edition": facets.edition, "tag": facets.tag,
+                "language": facets.language, "decade": facets.decade,
+            },
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
             "readiness": focused, "refused": refused, "preparation": preparation,
@@ -974,6 +979,9 @@ mod tests {
         assert_eq!(by(&mut l, Filter { genre: vec!["POP".into()], ..Filter::default() }), ["s1", "s3"]); // artist order stays
         assert_eq!(by(&mut l, Filter { tag: vec!["café".into()], decade: vec![1990], ..Filter::default() }), ["s2"]);
         assert_eq!(l.to_json(None)["filter"]["decade"], json!([1990]));
+        let f = &l.to_json(None)["facets"];
+        assert_eq!((&f["genre"], &f["tag"], &f["decade"]), (&json!(["Pop", "Rock"]), &json!(["Café", "Party"]), &json!([1980, 1990])));
+        assert_eq!(f["edition"], json!([]));
         assert_eq!(by(&mut l, Filter { genre: vec!["rock".into()], ..Filter::default() }), ["s2", "s3"]);
         l.search(&Search::Query("gamma".into()));
         assert_eq!(paths(&l), ["s3"]); // query and filter together
