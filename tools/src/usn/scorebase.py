@@ -668,11 +668,11 @@ def _impl_score(impl: list[str]):
     return score
 
 
-def kpi10(impl: list[str] | None = None) -> dict:
+def kpi10(impl: list[str] | None = None, rules: str = "0") -> dict:
     """KPI-10 F check on DS-SYN families; `impl`: product binary, else the reference."""
     from usn import scoring_suite
 
-    rep = scoring_suite.run_kpi10(score_fn=_impl_score(impl) if impl else None)
+    rep = scoring_suite.run_kpi10(score_fn=_impl_score(impl) if impl else None, rules=rules)
     per = {}
     for sid, fam in rep["results"].items():
         per[sid] = {

@@ -111,7 +111,16 @@ v1 damps timing spread but does not make a mis-placed replay pass: 4 of 5 takes 
 
 ## 8. Limits
 
-- Offline re-scoring of product pitch logs; the product does not implement v1, so this is no product TL-K6 or KPI-10 evidence and no maturity credit is claimed.
+- §1..§7 are offline re-scoring of product pitch logs with the reference: no product TL-K6 evidence and no maturity credit. TL-K6.D with v1 on the product is not measured (ADR-0034 §Consequences). §9 covers only the product scoring binary on DS-SYN.
 - One synthetic voice, dry (R-35); one host; 5 songs. Leniency on real singing is unknown; perfect takes reach the ceiling.
 - Residual calibration error is not measured (ADR-0034 §Context).
 - OA-09 (perceived fairness) is open: CEO gate item.
+
+## 9. Product binary (WP-M2-37)
+
+`usn-scoring` (`product/core/crates/scoring`, rules v1 as default) on the same DS-SYN input as §3. Command: `uv run --project tools python -c "from usn import scorebase; print(scorebase.kpi10(['<target>/debug/usn-scoring'], rules='1'))"`; guarded by `tools/tests/test_rust_scoring.py` (`test_product_kpi10_totals_equal_the_reference`).
+
+- Golden vectors: `usn-conformance scoring --rules 1 --impl "usn-scoring --rules 1"` passes all 26 `cases-v1/`; `--rules 0` passes the 20 `cases/`.
+- KPI-10 F with the product binary, rules v1: pass on 10 of 10 songs (detune and shift strictly decreasing, silence 0), and every total, per song and family, equals the v1 reference total of §3.
+- Differential test (`tools/tests/test_rust_scoring_diff.py`): 520 seeded pairs per rule version, all fields equal.
+- The product (`usn-core`) scores with the same crate: result screen and highscores carry rules id `usn.scoring-rules/1` and rule version `1`; stored version `0` entries stay listed under their version label.

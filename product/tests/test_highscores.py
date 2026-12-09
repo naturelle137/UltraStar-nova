@@ -71,7 +71,7 @@ def run(tmp_path, *extra):
 
 def test_sung_song_adds_an_entry_that_survives_a_restart(tmp_path, song):
     p, log = run(tmp_path, *flags(song))
-    assert state(p)["highscores"] == {"status": "ok", "rule": "0", "notice": None, "top": [], "entry": None}
+    assert state(p)["highscores"] == {"status": "ok", "rule": "1", "notice": None, "top": [], "older": [], "entry": None}
     st = sing(p)
     points = st["score"]["points"]
     entry = st["highscores"]["entry"]
@@ -96,7 +96,7 @@ def test_sung_song_adds_an_entry_that_survives_a_restart(tmp_path, song):
     finish(p, log)
     stored = json.loads((tmp_path / "cfg" / "highscores.json").read_text())
     assert stored["schema"] == "usn.highscores/0" and len(stored["entries"]) == 1
-    assert stored["entries"][0]["rule_version"] == "0"
+    assert stored["entries"][0]["rule_version"] == "1"
 
 
 def test_naive_0_entries_are_not_listed_and_not_lost(tmp_path, song):
@@ -122,7 +122,35 @@ def test_naive_0_entries_are_not_listed_and_not_lost(tmp_path, song):
     assert [e["name"] for e in state(p)["highscores"]["top"]] == ["A"]
     finish(p, log)
     stored = json.loads((cfg / "highscores.json").read_text())["entries"]
-    assert old in stored and [e["rule_version"] for e in stored] == ["naive-0", "0"]
+    assert old in stored and [e["rule_version"] for e in stored] == ["naive-0", "1"]
+
+
+def test_stored_v0_scores_stay_listed_under_their_version(tmp_path, song):
+    """Rules v0 entries are kept and shown labelled; they never rank with a version 1 score."""
+    cfg = tmp_path / "cfg"
+    cfg.mkdir()
+    old = {
+        "performance_id": "v0-1",
+        "song_hash": hashlib.sha256(song["txt"].read_bytes()).hexdigest(),
+        "player": "OLD",
+        "score": 10000,
+        "rule_version": "0",
+        "excluded_share": 0,
+        "timestamp": 1,
+    }
+    (cfg / "highscores.json").write_text(json.dumps({"schema": "usn.highscores/0", "entries": [old]}))
+    p, log = run(tmp_path, *flags(song))
+    hs = state(p)["highscores"]
+    assert hs["rule"] == "1" and hs["top"] == []
+    assert hs["older"] == [{"rule": "0", "top": [{"rank": 1, "name": "OLD", "points": 10000, "new": False}]}]
+    st = sing(p)
+    assert st["highscores"]["entry"]["rank"] == 1, "a version 1 score ranks only against version 1"
+    assert turn_to(p, "A")["ok"] and turn_to(p, "done")["ok"]
+    hs = state(p)["highscores"]
+    assert [e["name"] for e in hs["top"]] == ["A"] and hs["older"][0]["top"][0]["name"] == "OLD"
+    finish(p, log)
+    stored = json.loads((cfg / "highscores.json").read_text())["entries"]
+    assert old in stored and [e["rule_version"] for e in stored] == ["0", "1"]
 
 
 def test_nothing_sung_asks_for_no_name_and_writes_nothing(tmp_path, song):
@@ -159,7 +187,7 @@ def test_name_entry_works_with_controller_input_only(tmp_path, song):
     out = json.loads(line[4:])
     assert "SCRIPT ERROR" not in r.stderr, r.stderr
     assert out["sung"] and out["opened"]["entry"]["name"] == ""
-    assert out["title"].endswith(" 0") and "%" not in out["title"], out["title"]
+    assert out["title"].endswith(" 1") and "%" not in out["title"], out["title"]
     assert out["after_stick"] == "B", "a held stick turns the wheel once"
     assert (out["before_done"]["name"], out["before_done"]["choice"]) == ("ABC", "done")
     assert out["stored"]["entry"] is None

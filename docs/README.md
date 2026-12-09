@@ -42,6 +42,8 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | Operational plan M1 (closed; rules M1-R1..R6 referenced by M2; WP-M1-) | planning/milestone-01.md (+ milestone-01-issues.yaml) | approved |
 | Management report of the bootstrap order | reports/2026-11-30-management-report.md | final |
 | CEO brief, language, licensing, principles | sources/src-00-ceo-brief.md | source |
+| CEO product-vision refinement (songs from plain files, artifacts, index, settings, highscores) | sources/src-08-ceo-product-vision-refinement.md (PVR-) | source |
+| Plain-file songs: target, state, now and later (src-08 mapping) | development/plain-file-songs.md (PFS-) | approved |
 | Source conflicts and their handling | sources/README.md | living |
 | Licence scopes | legal/licensing.md | living |
 | Third-party components and admission | legal/third-party.md | living |
@@ -52,13 +54,13 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 `[SOURCE]` existing project decision (cite ID) · `[DERIVED]` consequence of SOURCE/DECISION · `[DECISION]` new decision (ADR required) · `[PROPOSAL]` suggestion · `[HYPOTHESIS]` assumption to validate · `[OPEN]` unresolved (register row required).
 
 ## ID scheme
-Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV- (see sources/README.md). Labels: F1–F4, BZ1, BZ2. Decisions: ADR-NNNN. Registers: OQ-, R-, TD-. Contradictions: C-NN.
+Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV-, PVR- (see sources/README.md). Labels: F1–F4, BZ1, BZ2. Decisions: ADR-NNNN. Registers: OQ-, R-, TD-. Contradictions: C-NN.
 
 ### ID prefix → defining file
 
 | Prefix | Defining file |
 |---|---|
-| CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV- | sources/src-00 … src-07 (register: sources/README.md) |
+| CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV-, PVR- | sources/src-00 … src-08 (register: sources/README.md) |
 | C-NN | sources/README.md (contradiction log) |
 | TL- (except TL-K*) | strategy/hoshin-top-level.md |
 | SP- (except SP-K*) | strategy/hoshin-song-processing.md |
@@ -74,6 +76,7 @@ Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV- (see sources/README.md). 
 | FSS- | development/research/free-songs-shortlist.md |
 | RDY- | development/research/readiness-semantics.md |
 | UID- | development/ui-direction.md |
+| PFS- | development/plain-file-songs.md |
 | GOV- | governance/governance.md (roles, decision rights, escalation, HQ mapping) and governance/process.md (planning, DoR/DoD, validation, reviews, gates) |
 | M1-, WP-M1-, OB-, RP- | planning/milestone-01.md |
 | M2- (except M2-O*), WP-M2- | planning/milestone-02.md |

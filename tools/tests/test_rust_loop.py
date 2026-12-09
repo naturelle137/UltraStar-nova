@@ -98,7 +98,7 @@ def test_total_equals_python_scoring_on_rust_frames(bins, env):
             "frames": [[f["t_s"], f["f0_hz"], f["confidence"]] for f in frames["frames"]],
         }
     )
-    ref = scoring.score(model, track)
+    ref = scoring.score(model, track, rules="1")
     assert rec["code"] == "OK" and rec["submit"] == "STORED"
     assert rec["score"] == {k: ref[k] for k in ("total", "max_total", "note_points", "line_bonus")}
     assert rec["rank"] == 1 and rec["personal_best"] == ref["total"]
