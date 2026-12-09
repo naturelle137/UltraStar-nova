@@ -2,6 +2,6 @@
 
 [ext_resource type="Script" path="res://start/start.gd" id="1"]
 
-[node name="Start" type="VBoxContainer"]
+[node name="Start" type="Control"]
 visible = false
 script = ExtResource("1")

@@ -1,13 +1,23 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-# Play screen (UID-S4): note highway on top, large current line with syllable fill and the next
-# line below. Presentation only: everything comes from the timeline frame (Rust, usn-timeline);
-# lyrics are song data; score availability is translated. Layout follows the control's size.
+# Play screen (UID-S4): song progress on top, title and score, the note track in a framed neon lane,
+# the large current line with syllable fill and the next line below. Notes are tubes in the singer
+# colour (UID-L3): dark fill and glowing outline, lit from the colour to its lighter tone while
+# sung; the live pitch is the singer's star (UID-C1), white-hot in its glow, with a comet trail of
+# the last half second. Presentation only: everything comes from the timeline frame (Rust,
+# usn-timeline) at the audio clock (UID-F4); lyrics are song data; score availability is
+# translated. Layout follows the control's size.
 extends Control
 
-const ROWS := 28  # visible pitch rows (classic row 0 = C4), centred on the song's rows
+const ROWS := 22  # visible pitch rows (classic row 0 = C4), centred on the song's rows
+const TUBE := 1.4  # tube height in rows
+const TRAIL_S := 0.5
+const LANE_TOP := 0.135
+const LANE_HEIGHT := 0.5
+const SING_X := 0.2
 var glow := Komet.Glow.FULL
 var singers: Array = []
+var song_title := ""  # "Title · Artist" of the sung song, empty without one
 
 var frame := {}
 var pitch := {}
@@ -17,15 +27,24 @@ var fill_clip := Control.new()
 var next_line := Label.new()
 var score := Label.new()
 var row_mid := 0.0
+var _trail: Array = []  # [time_s, y] of the recent pitch marker positions
+var _row_mid_anim := 0.0
 
 
 func _ready() -> void:
 	clip_contents = true
 	fill_clip.clip_contents = true
 	fill_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	current_fill.add_theme_color_override("font_color", Komet.SINGER_LIGHT)
-	current.add_theme_color_override("font_color", Komet.TEXT)
-	next_line.add_theme_color_override("font_color", Komet.TEXT)
+	var lyric := Komet.text_font(900)
+	current_fill.add_theme_color_override("font_color", Komet.ACCENT)
+	current_fill.add_theme_color_override("font_shadow_color", Color(Komet.ACCENT, 0.35))
+	current_fill.add_theme_constant_override("shadow_outline_size", 18)
+	current_fill.add_theme_constant_override("shadow_offset_y", 0)
+	current.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
+	next_line.add_theme_color_override("font_color", Color("#CFE3E4", 0.82))
+	for l in [current, current_fill]:
+		l.add_theme_font_override("font", lyric)
+	next_line.add_theme_font_override("font", Komet.text_font(800))
 	for l in [current, current_fill, next_line]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -35,9 +54,19 @@ func _ready() -> void:
 	add_child(next_line)
 	score.text = tr("PLAY_SCORE_UNAVAILABLE")
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	score.add_theme_font_override("font", Komet.title_font(850))
+	score.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
 	add_child(score)
 	resized.connect(_layout)
 	_layout()
+
+
+func _big() -> int:
+	return int(clampf(size.y * 0.088, 18.0, 100.0))
+
+
+func _small() -> int:
+	return int(clampf(size.y * 0.042, 12.0, 46.0))
 
 
 func show_frame(f: Dictionary) -> void:
@@ -45,10 +74,10 @@ func show_frame(f: Dictionary) -> void:
 	var line = f.get("line")
 	var nxt = f.get("next_line")
 	current.text = line["text"] if line else String()
-	_fit(current, int(clampf(size.y * 0.085, 18.0, 64.0)))
+	_fit(current, _big())
 	current_fill.text = current.text
 	next_line.text = nxt["text"] if nxt else String()
-	_fit(next_line, int(clampf(size.y * 0.05, 12.0, 36.0)))
+	_fit(next_line, _small())
 	current_fill.add_theme_font_size_override("font_size", current.get_theme_font_size("font_size"))
 	var syllable = f.get("syllable")
 	var font := current.get_theme_font("font")
@@ -73,6 +102,7 @@ func show_pitch(p: Dictionary) -> void:
 func clear() -> void:
 	frame = {}
 	pitch = {}
+	_trail.clear()
 	current.text = String()
 	current_fill.text = String()
 	next_line.text = String()
@@ -81,110 +111,174 @@ func clear() -> void:
 
 func _layout() -> void:
 	var h := size.y
-	score.position = Vector2(size.x * 0.65, h * 0.86)
-	score.size = Vector2(size.x * 0.3, h * 0.05)
-	var big := int(clampf(h * 0.085, 18.0, 64.0))
-	var small := int(clampf(h * 0.05, 12.0, 36.0))
+	var big := _big()
+	var small := _small()
+	score.add_theme_font_size_override("font_size", int(clampf(h * 0.062, 16.0, 70.0)))
+	score.position = Vector2(size.x * 0.5, h * 0.03)
+	score.size = Vector2(size.x * 0.5 - size.x * 0.031, h * 0.08)
 	for l in [current, current_fill]:
 		l.add_theme_font_size_override("font_size", big)
 		l.position = Vector2.ZERO
-		l.size = Vector2(size.x, big * 1.5)
-	current.position = Vector2(0, h * 0.62)
+		l.size = Vector2(size.x, big * 1.45)
+	var lyrics_top := h * (LANE_TOP + LANE_HEIGHT) + h * 0.05
+	current.position = Vector2(0, lyrics_top)
 	fill_clip.position = current.position
-	fill_clip.size = Vector2(0, big * 1.5)
+	fill_clip.size = Vector2(fill_clip.size.x, big * 1.45)
 	next_line.add_theme_font_size_override("font_size", small)
-	next_line.position = Vector2(0, h * 0.62 + big * 1.6)
+	next_line.position = Vector2(0, lyrics_top + big * 1.4)
 	next_line.size = Vector2(size.x, small * 1.5)
 
 
 func _fit(label: Label, maximum: int) -> void:
 	var font := label.get_theme_font("font")
 	var n := maximum
-	while n > 12 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > size.x * 0.94:
+	while n > 12 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x > size.x * 0.92:
 		n -= 1
 	label.add_theme_font_size_override("font_size", n)
+
+
+func _lane() -> Rect2:
+	var m := size.x * 0.031
+	return Rect2(m, size.y * LANE_TOP, size.x - 2.0 * m, size.y * LANE_HEIGHT)
+
+
+func _singer() -> Dictionary:
+	var singer: Dictionary = singers[0] if not singers.is_empty() else {"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}
+	for candidate in singers:
+		if candidate.get("track") == frame.get("voice", 0):
+			singer = candidate
+	return singer
 
 
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	var top := h * 0.05
-	var area := h * 0.5
-	draw_rect(Rect2(0, top, w, area), Komet.FILL)
+	var singer := _singer()
+	var col: Color = singer["color"]
+	# progress over the full width
+	var bar := maxf(6.0, h * 0.009)
+	draw_rect(Rect2(0, 0, w, bar), Color(1, 1, 1, 0.13))
 	if not frame.is_empty():
 		var duration := float(frame.get("song_duration_s", 0.0))
 		var progress := clampf(float(frame.get("time_s", 0.0)) / duration, 0.0, 1.0) if duration > 0.0 else 0.0
-		draw_rect(Rect2(w * 0.05, h * 0.94, w * 0.9, 3.0), Komet.FILL)
-		draw_rect(Rect2(w * 0.05, h * 0.94, w * 0.9 * progress, 3.0), Komet.ACCENT)
-	var sing_x := w * 0.18
-	draw_line(Vector2(sing_x, top), Vector2(sing_x, top + area), Komet.TEXT, 2.0)
+		if glow == Komet.Glow.FULL:
+			draw_rect(Rect2(0, 0, w * progress, bar * 2.6), Color(Komet.ACCENT, 0.18))
+		draw_rect(Rect2(0, 0, w * progress, bar), Komet.ACCENT)
+	if song_title != "":
+		var tf := Komet.text_font(700)
+		Komet.shadow_text(self, tf, Vector2(w * 0.031, h * 0.075), song_title, int(clampf(h * 0.028, 12.0, 30.0)), Color("#C9F5F3"),
+			HORIZONTAL_ALIGNMENT_LEFT, w * 0.5)
+	var lane := _lane()
+	Komet.box(self, lane, Color(col, 0.95), minf(34.0, lane.size.y * 0.08), 3.0, glow, Color(0.016, 0.055, 0.078, 0.62), 26.0)
+	var row_h := lane.size.y / ROWS
+	for k in range(2, ROWS, 3):
+		var y := lane.position.y + k * row_h
+		draw_line(Vector2(lane.position.x + 18.0, y), Vector2(lane.end.x - 18.0, y), Color(col, 0.07), 1.5)
+	var sing_x := lane.position.x + lane.size.x * SING_X
+	draw_line(Vector2(sing_x, lane.position.y + 14.0), Vector2(sing_x, lane.end.y - 14.0), Color(1, 1, 1, 0.22), 2.0)
+	_shape_star(Vector2(lane.position.x + 36.0, lane.position.y + 34.0), 15.0, col, singer["light"])
 	if frame.is_empty():
 		return
 	var notes: Array = frame.get("notes", [])
-	var lo := 0
-	var hi := 0
 	if not notes.is_empty():
-		lo = notes[0]["row"]
-		hi = lo
+		var lo := int(notes[0]["row"])
+		var hi := lo
 		for n in notes:
 			lo = mini(lo, int(n["row"]))
 			hi = maxi(hi, int(n["row"]))
 		row_mid = (lo + hi) / 2.0
-	var row_h := area / ROWS
-	var span := w - sing_x - 8.0
-	_draw_pitch(sing_x, top, area, row_h, notes.is_empty())
+	_row_mid_anim = row_mid if absf(_row_mid_anim - row_mid) > 8.0 else lerpf(_row_mid_anim, row_mid, 0.08)
+	var span := lane.end.x - 12.0 - sing_x
+	var mid_y := lane.position.y + lane.size.y / 2.0
+	draw_set_transform(Vector2.ZERO)
 	for n in notes:
 		var x0 := sing_x + float(n["x"]) * span
 		var x1 := x0 + float(n["width"]) * span
+		var sung_part := x0 < sing_x
 		x0 = maxf(x0, sing_x)  # a note being sung is cut at the sing line
+		x1 = minf(x1, lane.end.x - 10.0)
 		if x1 <= x0:
 			continue
-		var y := top + area / 2.0 - (float(n["row"]) - row_mid) * row_h - row_h / 2.0
-		var singer: Dictionary = singers[0] if not singers.is_empty() else {"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}
-		for candidate in singers:
-			if candidate.get("track") == frame.get("voice", 0):
-				singer = candidate
-				break
+		var y := mid_y - (float(n["row"]) - _row_mid_anim) * row_h - row_h * TUBE * 0.5
+		y = clampf(y, lane.position.y + 8.0, lane.end.y - row_h * TUBE - 8.0)
 		var kind: String = n["kind"]
-		var col: Color = singer["color"]
-		if kind == "golden": col = Komet.GOLD
-		elif kind == "freestyle": col = Komet.FREESTYLE
-		elif kind == "rap": col = Komet.RAP
-		elif kind == "rap-golden": col = Komet.RAP_GOLD
-		var r := Rect2(x0, y, maxf(x1 - x0, 3.0), row_h * 0.8)
-		if glow == Komet.Glow.FULL:
-			for k in range(1, 5):
-				draw_rect(r.grow(k * 2.0), Color(col, 0.2 / k), false, 2.0)
-		var tube := StyleBoxFlat.new()
-		tube.bg_color = singer["light"] if n["active"] and kind == "normal" else (col if n["active"] else Komet.FILL)
-		tube.border_color = col
-		tube.set_border_width_all(2)
-		tube.set_corner_radius_all(int(r.size.y / 2.0))
-		draw_style_box(tube, r)
+		var c := col
+		var light: Color = singer["light"]
+		if kind == "golden":
+			c = Komet.GOLD
+			light = Color("#FFF2A0")
+		elif kind == "freestyle":
+			c = Komet.FREESTYLE
+			light = Color("#D0D0DA")
+		elif kind == "rap":
+			c = Komet.RAP
+			light = Color("#DCC0FF")
+		elif kind == "rap-golden":
+			c = Komet.RAP_GOLD
+			light = Color("#FFD9A0")
+		var r := Rect2(x0, y, maxf(x1 - x0, row_h * TUBE), row_h * TUBE)
+		_tube(r, c, light, bool(n["active"]) or sung_part, kind == "freestyle")
 		if kind == "golden" or kind == "rap-golden":
-			_spark(r.get_center(), col)
+			Komet.spark(self, Vector2(r.end.x - r.size.y * 0.5, r.get_center().y), r.size.y * 0.55, c, Color.WHITE, glow)
+	_draw_pitch(sing_x, lane, row_h, notes.is_empty(), col, singer["light"])
 
 
-func _draw_pitch(sing_x: float, top: float, area: float, row_h: float, no_notes: bool) -> void:
-	if pitch.is_empty() or not pitch.get("voiced", false) or pitch.get("midi") == null:
+# A note tube (UID-L3): dark fill and outline in the colour with its glow; lit from the colour to
+# the lighter tone with a white-hot core while it is sung.
+func _tube(r: Rect2, c: Color, light: Color, lit: bool, dashed: bool) -> void:
+	var radius := r.size.y * 0.5
+	if lit:
+		Komet.box(self, r, c, radius, 2.5, glow, c, 18.0)
+		var inner := r.grow(-r.size.y * 0.2)
+		if inner.size.x > 2.0:
+			Komet.box(self, inner, light, inner.size.y * 0.5, 0.0, Komet.Glow.REDUCED, light, 0.0)
+			draw_line(Vector2(inner.position.x + inner.size.y * 0.5, inner.get_center().y),
+				Vector2(inner.end.x - inner.size.y * 0.5, inner.get_center().y), Color(1, 1, 1, 0.9), maxf(2.0, r.size.y * 0.12), true)
+	else:
+		Komet.box(self, r, Color(c, 0.6 if dashed else 1.0), radius, 2.5, glow, Color(c.darkened(0.82), 0.85), 14.0)
+
+
+func _draw_pitch(sing_x: float, lane: Rect2, row_h: float, no_notes: bool, col: Color, light: Color) -> void:
+	var t := float(frame.get("time_s", 0.0))
+	while not _trail.is_empty() and (t - _trail[0][0] > TRAIL_S or _trail[0][0] > t):
+		_trail.pop_front()
+	var voiced: bool = not pitch.is_empty() and pitch.get("voiced", false) and pitch.get("midi") != null
+	if voiced:
+		var row := float(pitch["midi"]) - 60.0
+		if not no_notes:
+			row -= 12.0 * roundf((row - _row_mid_anim) / 12.0)
+		var y := lane.position.y + lane.size.y / 2.0 - (row - _row_mid_anim) * row_h
+		y = clampf(y, lane.position.y + row_h, lane.end.y - row_h)
+		if _trail.is_empty() or _trail[-1][0] < t:
+			_trail.append([t, y])
+	elif not _trail.is_empty() and t - _trail[-1][0] > 0.12:
+		_trail.clear()
+	if _trail.size() >= 2 and glow == Komet.Glow.FULL:
+		var span := lane.size.x * 0.12
+		for i in range(1, _trail.size()):
+			var a: Array = _trail[i - 1]
+			var b: Array = _trail[i]
+			var fa: float = 1.0 - (t - float(a[0])) / TRAIL_S
+			var p0 := Vector2(sing_x - (t - a[0]) / TRAIL_S * span, a[1])
+			var p1 := Vector2(sing_x - (t - b[0]) / TRAIL_S * span, b[1])
+			draw_line(p0, p1, Color(col, 0.18 * fa), row_h * 1.1 * fa + 2.0, true)
+			draw_line(p0, p1, Color(light, 0.8 * fa), 2.0 + 3.0 * fa, true)
+	if not voiced or _trail.is_empty():
 		return
-	var row := float(pitch["midi"]) - 60.0
-	if not no_notes:
-		row -= 12.0 * roundf((row - row_mid) / 12.0)
-	var y := top + area / 2.0 - (row - row_mid) * row_h
-	y = clampf(y, top, top + area)
-	var radius := row_h * (0.4 + 0.6 * float(pitch.get("confidence", 0.0)))
-	var center := Vector2(sing_x, y)
-	if glow == Komet.Glow.FULL:
-		draw_circle(center, maxf(radius, 3.0) * 2.0, Color(Komet.ACCENT, 0.25))
-	draw_circle(center, maxf(radius, 3.0), Komet.ACCENT)
-	draw_circle(center, maxf(radius * 0.5, 1.5), Komet.TEXT_FOCUS)
+	var radius := row_h * (0.75 + 0.5 * float(pitch.get("confidence", 0.0)))
+	var center := Vector2(sing_x, _trail[-1][1])
+	Komet.halo(self, center, radius * 2.6, col, glow)
+	_shape_star(center, maxf(radius, 6.0), col, Color.WHITE)
 
 
-func _spark(center: Vector2, color: Color) -> void:
-	var points := PackedVector2Array()
-	for k in 8:
-		var angle := k * PI / 4.0
-		var radius := 7.0 if k % 2 == 0 else 2.0
-		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
-	draw_colored_polygon(points, color)
+# Singer 1 shape (UID-C1): a five-point star in the colour with a white-hot core.
+func _shape_star(c: Vector2, radius: float, color: Color, core: Color) -> void:
+	var pts := PackedVector2Array()
+	for k in 10:
+		var a := k * PI / 5.0 - PI / 2.0
+		pts.append(c + Vector2(cos(a), sin(a)) * (radius if k % 2 == 0 else radius * 0.45))
+	draw_colored_polygon(pts, color)
+	var inner := PackedVector2Array()
+	for p in pts:
+		inner.append(c + (p - c) * 0.55)
+	draw_colored_polygon(inner, core)

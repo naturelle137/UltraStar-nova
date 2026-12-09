@@ -1,41 +1,290 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-# Komet look (ADR-0029): colours of UID-L1, neon recipe of UID-L3. No imported art or fonts;
-# the engine font stays until UID-L4 fonts are admitted.
+# Komet look (ADR-0029): colours of UID-L1, neon recipe of UID-L3, typefaces of UID-L4 (Exo 2
+# italic for titles and numbers, Nunito for text; OFL-1.1, docs/legal/third-party.md) and the
+# drawing primitives every view shares: neon boxes, glowing text and lines, the four-point spark,
+# controller glyphs and line icons. All art is drawn in code; sizes are in the 1920x1080 design
+# space (UID-F5), the window stretch renders them at the native resolution.
 class_name Komet
 
 const BACKGROUND := Color("#070F14")  # UID-L1 near-black
 const ACCENT := Color("#27E0DA")  # UID-L1 brand turquoise, the only accent of menus
 const ACCENT_LIGHT := Color("#A6F5F1")  # lighter tone of the same hue (UID-L3), lit parts
+const ACCENT_SOFT := Color("#8FFAF5")  # secondary text in the accent hue
 const SINGER_LIGHT := Color("#9DFFF9")
 const GOLD := Color("#FFD933")
 const FREESTYLE := Color("#9999A6")
 const RAP := Color("#BF80FF")
 const RAP_GOLD := Color("#FFB34D")
+const EDGE := Color(0.153, 0.878, 0.855, 0.6)  # accent outline of a glass panel
 const FILL := Color("#0A2A2E")  # dark fill of a lit element (UID-L3)
+const PANEL := Color(0.039, 0.125, 0.149, 0.86)  # glass panel over the backdrop
 const TEXT := Color("#D6EEEE")
+const TEXT_DIM := Color("#B7D8DA")
+const TEXT_MUTED := Color("#7FA6A8")
 const TEXT_FOCUS := Color("#FFFFFF")
+const GLYPH_INK := Color("#07303A")
+
+const TITLE_FONT := "res://fonts/Exo2-Italic-Variable.ttf"
+const TEXT_FONT := "res://fonts/Nunito-Variable.ttf"
 
 enum Glow { FULL, REDUCED }  # UID-F2
+
+static var _fonts := {}
+static var _boxes := {}
+static var _halo: GradientTexture2D
 
 
 static func glow_from_name(glow_name: String) -> int:
 	return Glow.REDUCED if glow_name == "reduced" else Glow.FULL
 
 
+# Exo 2 italic at a weight (100..900): titles, menu entries, numbers.
+static func title_font(weight := 800) -> Font:
+	return _font(TITLE_FONT, weight)
+
+
+# Nunito at a weight (200..1000): lyrics and running text.
+static func text_font(weight := 700) -> Font:
+	return _font(TEXT_FONT, weight)
+
+
+static func _font(path: String, weight: int) -> Font:
+	var key := "%s:%d" % [path, weight]
+	if _fonts.has(key):
+		return _fonts[key]
+	var base := load(path) as FontFile
+	if base == null:
+		return ThemeDB.fallback_font
+	base.hinting = TextServer.HINTING_LIGHT
+	base.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+	var v := FontVariation.new()
+	v.base_font = base
+	v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+	_fonts[key] = v
+	return v
+
+
 # Box of a message that needs attention: dark fill, accent outline and glow (UID-L3).
 static func notice_box() -> StyleBoxFlat:
 	var b := StyleBoxFlat.new()
-	b.bg_color = FILL
+	b.bg_color = Color(FILL, 0.94)
 	b.border_color = ACCENT
-	b.set_border_width_all(2)
+	b.set_border_width_all(3)
+	b.set_corner_radius_all(22)
 	b.shadow_color = Color(ACCENT, 0.35)
-	b.shadow_size = 8
-	b.set_content_margin_all(8)
+	b.shadow_size = 18
+	b.content_margin_left = 28
+	b.content_margin_right = 28
+	b.content_margin_top = 14
+	b.content_margin_bottom = 14
+	b.anti_aliasing = true
 	return b
 
 
 static func build_theme() -> Theme:
 	var t := Theme.new()
+	t.default_font = text_font(700)
+	t.default_font_size = 30
 	t.set_color("font_color", "Label", TEXT)
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.55))
+	t.set_constant("shadow_offset_x", "Label", 0)
+	t.set_constant("shadow_offset_y", "Label", 3)
+	t.set_constant("shadow_outline_size", "Label", 8)
 	return t
+
+
+# A rounded neon box (UID-L3): dark fill, outline in `color` and, with full glow, an outer glow in
+# the same colour. `fill` may be transparent. Style boxes are cached per look.
+static func box(on: CanvasItem, r: Rect2, color: Color, radius := 24.0, width := 3.0, glow := Glow.FULL,
+		fill := FILL, glow_size := 22.0) -> void:
+	var key := "%s|%s|%d|%d|%d|%d" % [color.to_html(), fill.to_html(), int(radius), int(width * 10.0), glow, int(glow_size)]
+	var b: StyleBoxFlat = _boxes.get(key)
+	if b == null:
+		b = StyleBoxFlat.new()
+		b.bg_color = fill
+		b.border_color = color
+		b.set_border_width_all(int(ceilf(width)))
+		b.set_corner_radius_all(int(radius))
+		b.corner_detail = 12
+		b.anti_aliasing = true
+		if glow == Glow.FULL and glow_size > 0.0:
+			b.shadow_color = Color(color, 0.42 * color.a)
+			b.shadow_size = int(glow_size)
+		_boxes[key] = b
+	on.draw_style_box(b, r)
+
+
+# A filled rounded pill without outline (chips, bars).
+static func pill(on: CanvasItem, r: Rect2, fill: Color, glow := Glow.REDUCED, glow_color := Color.TRANSPARENT) -> void:
+	box(on, r, glow_color if glow == Glow.FULL and glow_color.a > 0.0 else Color(fill, 0.0), r.size.y * 0.5, 0.0, glow, fill, 16.0)
+
+
+# Text with a soft outer glow in `glow_color` (UID-L3); `align` within `width` like draw_string.
+static func glow_text(on: CanvasItem, font: Font, pos: Vector2, text: String, font_size: int, color: Color,
+		glow_color := Color.TRANSPARENT, glow := Glow.FULL, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+	if glow == Glow.FULL and glow_color.a > 0.0:
+		var steps := [[0.46, 0.06], [0.30, 0.10], [0.16, 0.18]]
+		for s in steps:
+			var size := maxi(2, int(font_size * s[0]))
+			on.draw_string_outline(font, pos, text, align, width, font_size, size, Color(glow_color, glow_color.a * s[1]))
+	on.draw_string(font, pos, text, align, width, font_size, color)
+
+
+# Text with a dark drop shadow so it reads over any backdrop (UID-F3).
+static func shadow_text(on: CanvasItem, font: Font, pos: Vector2, text: String, font_size: int, color: Color,
+		align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+	on.draw_string_outline(font, pos + Vector2(0, font_size * 0.05), text, align, width, font_size,
+		maxi(2, int(font_size * 0.22)), Color(0, 0, 0, 0.35))
+	on.draw_string(font, pos, text, align, width, font_size, color)
+
+
+# Largest size <= `maximum` at which `text` fits `width`; never below `minimum`.
+static func fit_size(font: Font, text: String, width: float, maximum: int, minimum := 12) -> int:
+	var s := maximum
+	while s > minimum and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width:
+		s -= 2 if s > 40 else 1
+	return maxi(s, minimum)
+
+
+# Polyline with the neon recipe: wide faint glow, outline colour, white-hot lit core (UID-L3).
+static func neon_line(on: CanvasItem, pts: PackedVector2Array, color: Color, light: Color, width := 5.0,
+		glow := Glow.FULL) -> void:
+	if pts.size() < 2:
+		return
+	if glow == Glow.FULL:
+		on.draw_polyline(pts, Color(color, 0.07), width * 7.0, true)
+		on.draw_polyline(pts, Color(color, 0.16), width * 3.6, true)
+	on.draw_polyline(pts, color, width * 1.5, true)
+	on.draw_polyline(pts, light, width * 0.6, true)
+
+
+# Soft round glow (a halo): a radial gradient texture, white in the middle, tinted by `color`.
+static func halo(on: CanvasItem, c: Vector2, radius: float, color: Color, glow := Glow.FULL) -> void:
+	if glow != Glow.FULL:
+		return
+	if _halo == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0.42))
+		g.set_color(1, Color(1, 1, 1, 0.0))
+		g.add_point(0.35, Color(1, 1, 1, 0.16))
+		g.add_point(0.7, Color(1, 1, 1, 0.04))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 256
+		t.height = 256
+		_halo = t
+	on.draw_texture_rect(_halo, Rect2(c - Vector2(radius, radius), Vector2(radius, radius) * 2.0), false, color)
+
+
+# Four-point spark of the brand kit (UID-L2), white-hot inside its glow.
+static func spark(on: CanvasItem, c: Vector2, radius: float, color := ACCENT, light := Color.WHITE,
+		glow := Glow.FULL, angle := 0.0) -> void:
+	if glow == Glow.FULL:
+		halo(on, c, radius * 1.4, color)
+	var pts := PackedVector2Array()
+	for k in 8:
+		var a := k * PI / 4.0 - PI / 2.0 + angle
+		var rad := radius if k % 2 == 0 else radius * 0.2
+		pts.append(c + Vector2(cos(a), sin(a)) * rad)
+	on.draw_colored_polygon(pts, color)
+	var inner := PackedVector2Array()
+	for p in pts:
+		inner.append(c + (p - c) * 0.6)
+	on.draw_colored_polygon(inner, light)
+
+
+# Controller or key glyph: a light disc (or pill for longer labels) with the label in ink.
+static func glyph(on: CanvasItem, center_left: Vector2, label: String, height: float) -> float:
+	var font := title_font(800)
+	var fs := int(height * 0.5)
+	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w := maxf(height, tw + height * 0.6)
+	var r := Rect2(center_left.x, center_left.y - height * 0.5, w, height)
+	pill(on, r, Color.WHITE)
+	on.draw_string(font, Vector2(r.position.x, r.position.y + height * 0.5 + fs * 0.36), label,
+		HORIZONTAL_ALIGNMENT_CENTER, w, fs, GLYPH_INK)
+	return w
+
+
+# Line icons of the menus (drawn in code): mic, songs, gear, power, tone, trophy, search, back.
+static func icon(on: CanvasItem, kind: String, c: Vector2, s: float, color: Color, width := -1.0) -> void:
+	var w := width if width > 0.0 else maxf(2.0, s * 0.11)
+	match kind:
+		"mic":
+			var head := Rect2(c.x - s * 0.2, c.y - s * 0.5, s * 0.4, s * 0.62)
+			var b := StyleBoxFlat.new()
+			b.bg_color = color
+			b.set_corner_radius_all(int(s * 0.2))
+			b.anti_aliasing = true
+			on.draw_style_box(b, head)
+			on.draw_arc(c + Vector2(0, -s * 0.06), s * 0.34, 0.15, PI - 0.15, 16, color, w, true)
+			on.draw_line(c + Vector2(0, s * 0.28), c + Vector2(0, s * 0.48), color, w, true)
+			on.draw_line(c + Vector2(-s * 0.2, s * 0.48), c + Vector2(s * 0.2, s * 0.48), color, w, true)
+		"songs":
+			on.draw_arc(c, s * 0.46, 0.0, TAU, 40, color, w, true)
+			on.draw_arc(c, s * 0.14, 0.0, TAU, 20, color, w, true)
+			on.draw_arc(c, s * 0.3, -1.2, -0.3, 10, color, w * 0.7, true)
+		"gear":
+			on.draw_arc(c, s * 0.18, 0.0, TAU, 20, color, w, true)
+			for k in 8:
+				var a := k * TAU / 8.0
+				var d := Vector2(cos(a), sin(a))
+				on.draw_line(c + d * s * 0.3, c + d * s * 0.48, color, w, true)
+		"power":
+			on.draw_arc(c, s * 0.4, -PI * 0.5 + 0.7, PI * 1.5 - 0.7, 30, color, w, true)
+			on.draw_line(c + Vector2(0, -s * 0.5), c + Vector2(0, -s * 0.05), color, w, true)
+		"tone":
+			var pts := PackedVector2Array()
+			for i in 25:
+				var x := -0.48 + i / 24.0 * 0.96
+				pts.append(c + Vector2(x * s, -sin(x * 13.0) * s * 0.28 * cos(x * PI)))
+			on.draw_polyline(pts, color, w, true)
+		"trophy":
+			on.draw_arc(c + Vector2(0, -s * 0.18), s * 0.28, 0.0, PI, 16, color, w, true)
+			on.draw_line(c + Vector2(-s * 0.28, -s * 0.18), c + Vector2(-s * 0.28, -s * 0.42), color, w, true)
+			on.draw_line(c + Vector2(s * 0.28, -s * 0.18), c + Vector2(s * 0.28, -s * 0.42), color, w, true)
+			on.draw_line(c + Vector2(-s * 0.28, -s * 0.42), c + Vector2(s * 0.28, -s * 0.42), color, w, true)
+			on.draw_line(c + Vector2(0, s * 0.1), c + Vector2(0, s * 0.34), color, w, true)
+			on.draw_line(c + Vector2(-s * 0.2, s * 0.4), c + Vector2(s * 0.2, s * 0.4), color, w, true)
+		"search":
+			on.draw_arc(c + Vector2(-s * 0.08, -s * 0.08), s * 0.3, 0.0, TAU, 24, color, w, true)
+			on.draw_line(c + Vector2(s * 0.14, s * 0.14), c + Vector2(s * 0.44, s * 0.44), color, w * 1.2, true)
+		"back":
+			on.draw_line(c + Vector2(s * 0.4, 0), c + Vector2(-s * 0.4, 0), color, w, true)
+			on.draw_line(c + Vector2(-s * 0.4, 0), c + Vector2(-s * 0.1, -s * 0.3), color, w, true)
+			on.draw_line(c + Vector2(-s * 0.4, 0), c + Vector2(-s * 0.1, s * 0.3), color, w, true)
+		"display":
+			var r := Rect2(c.x - s * 0.46, c.y - s * 0.34, s * 0.92, s * 0.58)
+			on.draw_rect(r, color, false, w)
+			on.draw_line(c + Vector2(-s * 0.2, s * 0.44), c + Vector2(s * 0.2, s * 0.44), color, w, true)
+		"glow":
+			spark(on, c, s * 0.48, color, Color.WHITE, Glow.REDUCED)
+		"folder":
+			var pts := PackedVector2Array([c + Vector2(-s * 0.46, -s * 0.3), c + Vector2(-s * 0.12, -s * 0.3),
+				c + Vector2(0, -s * 0.18), c + Vector2(s * 0.46, -s * 0.18), c + Vector2(s * 0.46, s * 0.34),
+				c + Vector2(-s * 0.46, s * 0.34), c + Vector2(-s * 0.46, -s * 0.3)])
+			on.draw_polyline(pts, color, w, true)
+		"speaker":
+			var pts := PackedVector2Array([c + Vector2(-s * 0.44, -s * 0.14), c + Vector2(-s * 0.2, -s * 0.14),
+				c + Vector2(s * 0.08, -s * 0.4), c + Vector2(s * 0.08, s * 0.4), c + Vector2(-s * 0.2, s * 0.14),
+				c + Vector2(-s * 0.44, s * 0.14), c + Vector2(-s * 0.44, -s * 0.14)])
+			on.draw_polyline(pts, color, w, true)
+			on.draw_arc(c + Vector2(s * 0.08, 0), s * 0.3, -0.8, 0.8, 10, color, w, true)
+		"language":
+			on.draw_arc(c, s * 0.44, 0.0, TAU, 32, color, w, true)
+			on.draw_line(c + Vector2(-s * 0.44, 0), c + Vector2(s * 0.44, 0), color, w * 0.8, true)
+			var pts := PackedVector2Array()
+			for i in 17:
+				var a := -PI * 0.5 + i / 16.0 * PI
+				pts.append(c + Vector2(cos(a) * s * 0.18, sin(a) * s * 0.44))
+			on.draw_polyline(pts, color, w * 0.8, true)
+		"timer":
+			on.draw_arc(c, s * 0.42, 0.0, TAU, 32, color, w, true)
+			on.draw_line(c, c + Vector2(0, -s * 0.26), color, w, true)
+			on.draw_line(c, c + Vector2(s * 0.2, s * 0.08), color, w, true)
+		_:
+			spark(on, c, s * 0.4, color, Color.WHITE, Glow.REDUCED)
