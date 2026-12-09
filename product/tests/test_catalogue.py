@@ -65,7 +65,7 @@ def source_keys(paths=None):
             found = set(KEY.findall(path.read_text(encoding="utf-8")))
             if crate == "usn-core":
                 found -= {"ALREADY_PAUSED", "NOT_PAUSED", "USN_AUDIO_DEVICE", "USN_MIC_DEVICE",
-                          "PC-NOTE-MISSING", "DEVICE_MISMATCH", "INVALID_CLASSIC",
+                          "PC-NOTE-MISSING", "USNOVA-GENERATED", "DEVICE_MISMATCH", "INVALID_CLASSIC",
                           "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME"}
                 keys.update(found)
             else:

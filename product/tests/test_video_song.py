@@ -65,7 +65,8 @@ def test_mp4_video_is_listed_prepared_and_played_live_and_avi_shows_its_reason(t
         assert send(p, cmd="navigate", dir="up")["ok"]
     assert send(p, cmd="select")["ok"]
     r, _stages = wait_verdict(p)
-    assert r["state"] == "playable-reduced", r
+    # the written `.txt` (PFS-45) may already have turned the entry into the classic song of its folder
+    assert r["state"] in ("playable-reduced", "classic-valid"), r
     assert send(p, cmd="select")["ok"]
     st = wait_screen(p, "play")
     assert st["song"]["audio_frames"] > 6 * 48_000, st["song"]  # decoded from the MP4 itself
@@ -74,6 +75,7 @@ def test_mp4_video_is_listed_prepared_and_played_live_and_avi_shows_its_reason(t
     assert send(p, cmd="abort")["ok"]
     quit_clean(p)
     assert jobs(tmp_path / "cfg") == []
-    # no audio file is written: the folders hold their video only
-    assert sorted(f.name for f in (root / "mp4").iterdir()) == [f"{NAME}.mp4"]
+    # no audio file is written: the folder holds its video and the prepared `.txt` that names it
+    assert sorted(f.name for f in (root / "mp4").iterdir()) == [f"{NAME}.mp4", f"{NAME}.txt"]
+    assert f"#AUDIO:{NAME}.mp4" in (root / "mp4" / f"{NAME}.txt").read_text(encoding="utf-8")
     assert sorted(f.name for f in (root / "avi").iterdir()) == ["Testers - Old Clip.avi"]

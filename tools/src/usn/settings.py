@@ -28,7 +28,14 @@ from usn.libcollect import _write_atomic
 from usn.paths import resolve
 
 VERSION = 1
-DEFAULTS = {"device": None, "calibration": None, "language": "de", "difficulty": "normal"}
+WRITE_SONG_FILES = "library.write_song_files"  # optional: absent means the default, no reason code
+DEFAULTS = {
+    "device": None,
+    "calibration": None,
+    "language": "de",
+    "difficulty": "normal",
+    WRITE_SONG_FILES: True,
+}
 
 
 def _device(value):
@@ -51,6 +58,8 @@ def _valid(key, value):
         return type(offset) in (int, float) and -1000 <= offset <= 1000 and math.isfinite(offset)
     if key == "language":
         return isinstance(value, str) and value in ("de", "en")
+    if key == WRITE_SONG_FILES:
+        return type(value) is bool
     return isinstance(value, str) and value in ("easy", "normal", "hard")
 
 
@@ -82,7 +91,8 @@ class SettingsStore:
             self.reasons["version"] = "UNSUPPORTED_VERSION"
         for key in DEFAULTS:
             if key not in record:
-                self.reasons[key] = "MISSING"
+                if key != WRITE_SONG_FILES:
+                    self.reasons[key] = "MISSING"
             elif not _valid(key, record[key]):
                 self.reasons[key] = "INVALID_VALUE"
             else:
@@ -108,7 +118,7 @@ class SettingsStore:
         except (OSError, ValueError, TypeError, RecursionError):
             return "WRITE_FAILED"
         self.record = record
-        self.values = {key: copy.deepcopy(record[key]) for key in DEFAULTS}
+        self.values = {key: copy.deepcopy(record.get(key, DEFAULTS[key])) for key in DEFAULTS}
         self.reasons = {}
         self._bind()
         return "OK"
