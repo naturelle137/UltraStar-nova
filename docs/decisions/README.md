@@ -48,3 +48,4 @@ Rules:
 | [0032](0032-song-preparation-architecture.md) | Song preparation in the product: worker process, stages, readiness UI, store, fallbacks | accepted | agent | high |
 | [0033](0033-preparation-weights-admission.md) | Admission of Spleeter 2stems, Whisper and Silero VAD weights for the product | accepted | CEO | medium |
 | [0034](0034-scoring-rules-v1.md) | Scoring rules v1 DR-AD04: rules v0 plus a per-note timing tolerance of ±40 ms; versioned highscores | accepted | agent | medium |
+| [0035](0035-st1-selection.md) | ST1 selection DR-AD05: Spleeter 2stems, baseline centre as fallback | accepted | cto | high |
