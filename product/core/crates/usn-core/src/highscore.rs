@@ -373,7 +373,7 @@ mod tests {
         let d = scratch("legacy");
         fs::create_dir_all(&d).unwrap();
         let legacy = format!(
-            "{{\"schema\":\"usn.highscores/0\",\"entries\":[{{\"performance_id\":\"o\",\"song_hash\":\"{SONG}\",\"player\":\"OLD\",\"score\":50,\"rule_version\":\"0\",\"excluded_share\":0,\"timestamp\":1}}]}}"
+            "{{\"schema\":\"usn.highscores/0\",\"entries\":[{{\"performance_id\":\"o\",\"song_hash\":\"{SONG}\",\"player\":\"OLD\",\"score\":50,\"rule_version\":\"{RULE}\",\"excluded_share\":0,\"timestamp\":1}}]}}"
         );
         fs::write(d.join(FILE), legacy).unwrap();
         let h = Highscores::open(&d);
