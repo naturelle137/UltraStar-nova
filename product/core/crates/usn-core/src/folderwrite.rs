@@ -154,8 +154,6 @@ pub fn write(root: &Path, audio: &Path, txt: &[u8], pipeline: &str) -> Outcome {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[cfg(unix)]
-    use std::os::unix::fs::PermissionsExt;
 
     const TXT: &[u8] = b"#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Some Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la\nE\n";
 
@@ -201,7 +199,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(unix)]
     fn a_read_only_folder_the_root_and_a_shared_folder_are_skipped() {
         let d = scratch("skip");
         let (root, dir) = (d.join("lib"), d.join("lib/song"));
@@ -210,13 +207,16 @@ mod tests {
         fs::write(dir.join("second.mp3"), b"ID3").unwrap();
         assert_eq!(write(&root, &dir.join("tune.wav"), TXT, "p"), Outcome::Shared);
         fs::remove_file(dir.join("second.mp3")).unwrap();
-        fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
+        let mut mode = fs::metadata(&dir).unwrap().permissions();
+        mode.set_readonly(true);
+        fs::set_permissions(&dir, mode.clone()).unwrap();
         let out = write(&root, &dir.join("tune.wav"), TXT, "p");
         // root may write regardless of the mode bits
         if File::create(dir.join("probe")).is_err() {
             assert_eq!(out, Outcome::ReadOnly);
         }
-        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+        mode.set_readonly(false);
+        fs::set_permissions(&dir, mode).unwrap();
         fs::remove_dir_all(&d).unwrap();
     }
 

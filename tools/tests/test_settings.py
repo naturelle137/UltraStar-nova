@@ -39,7 +39,13 @@ def test_defaults_roundtrip_and_unknown_keys(tmp_path):
 
 def test_write_song_files_is_optional_validated_and_kept(tmp_path):
     path = tmp_path / "settings.json"
-    full = {"version": 1, "device": None, "calibration": None, "language": "de", "difficulty": "easy"}
+    full = {
+        "version": 1,
+        "device": None,
+        "calibration": None,
+        "language": "de",
+        "difficulty": "easy",
+    }
     path.write_text(json.dumps(full))
     store = settings.SettingsStore(path)
     assert store.reasons == {} and store.values["library.write_song_files"] is True

@@ -105,7 +105,7 @@ def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
     states = [e["state"] for e in eventlog.read(log.read_text())[0] if e["kind"] == "readiness"]
     assert "songs.prepared" in states and "screen.result" in states
     assert jobs(tmp_path / "cfg") == []
-    # the song folder is untouched; a restart finds the prepared song
+    # a file in the library root has no folder of its own: nothing is written; a restart finds the song
     assert sorted(f.name for f in root.iterdir()) == ["Testers - Plain Tune.wav"]
     p, _log = start(tmp_path)
     assert send(p, cmd="folder", path=str(root))["ok"]
@@ -113,6 +113,42 @@ def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
     s = wait_ready(p)
     assert s["readiness"]["state"] == "playable-reduced" and s["rows"][0]["valid"]
     quit_clean(p)
+
+
+def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song_once(tmp_path):
+    """PFS-45: a bare file in its own folder becomes a classic song other UltraStar games read."""
+    root = tmp_path / "songs"
+    (root / "plain").mkdir(parents=True)
+    audio = root / "plain" / "Testers - Plain Tune.wav"
+    tune_wav(audio)
+    p, _log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    wait_ready(p)
+    assert send(p, cmd="select")["ok"]
+    r, _stages = wait_verdict(p)
+    assert r["state"] == "playable-reduced", r
+    written = root / "plain" / "Testers - Plain Tune.txt"
+    text = written.read_text(encoding="utf-8")
+    head = text.splitlines()[:3]
+    assert head[0] == "#VERSION:1.1.0" and "#PROVIDEDBY:UltraStar nova" in text
+    assert "#USNOVA-GENERATED:usn-prep/" in text and "#AUDIO:Testers - Plain Tune.wav" in text
+    assert sorted(f.name for f in (root / "plain").iterdir()) == sorted([audio.name, written.name])
+    assert send(p, cmd="rescan")["ok"]
+    deadline = time.time() + 30
+    while not (s := send(p, cmd="state")["state"]["songs"]) or s["rescanning"] or s["rows"][0]["audio_only"]:
+        assert time.time() < deadline, s
+        time.sleep(0.1)
+    assert [(row["path"], row["audio_only"], row["valid"]) for row in s["rows"]] == [("plain", False, True)]
+    quit_clean(p)
+    # a restart: one entry, the same song, nothing written twice
+    p, _log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    s = wait_ready(p)
+    assert [(row["path"], row["valid"]) for row in s["rows"]] == [("plain", True)]
+    quit_clean(p)
+    assert written.read_text(encoding="utf-8") == text
 
 
 def test_cancel_ends_the_preparation_and_leaves_nothing(tmp_path):

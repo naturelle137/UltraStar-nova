@@ -130,10 +130,14 @@ def test_back_to_back_notes_stay_free_of_overlap_after_microsecond_rounding():
 
 
 def test_application_header_of_a_written_song_folder_txt_is_ignored_by_the_reader():
-    """PFS-45 (KPI-16): `#PROVIDEDBY:UltraStar nova` and `#USNOVA-GENERATED:<pipeline>` change nothing."""
-    plain = b"#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la\nE\n"
+    """PFS-45 (KPI-16): the written application header lines change nothing for the reader."""
+    plain = (
+        b"#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n"
+        b"#BPM:300\n#GAP:0\n: 0 4 0 la\nE\n"
+    )
     stamped = plain.replace(
-        b"#VERSION:1.1.0\n", b"#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/1\n"
+        b"#VERSION:1.1.0\n",
+        b"#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/1\n",
     )
     a, b = codec.parse(plain), codec.parse(stamped)
     assert b.reasons == a.reasons == []
