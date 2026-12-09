@@ -699,6 +699,9 @@ def rcsim_record(work: Path, run_id: str) -> dict:
     keys = ("run_id", "profile", "lc", "valid", "wall_s", "violations", "hygiene")
     return {
         **{k: rec.get(k) for k in keys},
+        # records before the busy rule carry no hygiene-only split: an invalid one stays invalid
+        "valid_except_hygiene": rec.get("valid_except_hygiene", rec.get("valid")),
+        "busy": bool(rec.get("busy")),
         "quota_percent": rec.get("quota_percent"),
         "nr_throttled": rec.get("scope", {}).get("nr_throttled"),
         "scope_cpu_s": rec.get("scope", {}).get("cpu_usage_s"),
@@ -782,9 +785,13 @@ def build(a: argparse.Namespace, work: Path) -> dict:
         label, run = item.split("=", 1)
         rec = rcsim_record(work, run)
         report["rcsim"].append({"label": label, **rec})
-        if label in report["tl_k6"] and not rec["valid"]:
-            # an invalid RC-SIM run (host hygiene, violation) credits no verdict (ADR-0018)
-            report["tl_k6"][label]["run_valid"] = False
+        if label in report["tl_k6"]:
+            # a run with a violation or starved ballast credits no verdict (ADR-0018); a busy
+            # host (hygiene only, metrics.md 0.14 §2.2 (a)) counts fully and is only flagged
+            if not rec["valid_except_hygiene"]:
+                report["tl_k6"][label]["run_valid"] = False
+            if rec["busy"]:
+                report["tl_k6"][label]["run_busy"] = True
     if a.diag:
         report["diagnostic"] = diagnostic(_done(work / "runs" / a.diag / "replays.jsonl"))
     if a.take2:
