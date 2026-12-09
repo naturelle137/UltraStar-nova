@@ -47,7 +47,7 @@ const HighscoreView := preload("res://ui/highscores.gd")
 # controller buttons the engine does not map to the UI actions by default
 const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_focus_next": JOY_BUTTON_Y,
 	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X,
-	"usn_pause": JOY_BUTTON_START, "usn_rescan": JOY_BUTTON_BACK,
+	"usn_pause": JOY_BUTTON_START, "usn_rescan": JOY_BUTTON_BACK, "usn_filter": JOY_BUTTON_RIGHT_STICK,
 	"usn_dequeue": JOY_BUTTON_START}  # on the song list Start takes a song out of the preparation queue
 const DEVICE_KINDS := {"microphone": "input", "output": "output"}
 const KEY_DEVICE_DEFAULT := "DEVICE_DEFAULT"
@@ -76,7 +76,8 @@ const HINTS := {
 	"settings": [["accept", "HINTS_CHANGE"], ["cancel", "HINTS_BACK"]],
 	"calibration": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"voice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
-	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["cancel", "HINTS_BACK"]],
+	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["cancel", "HINTS_BACK"]],
+	"filter": [["accept", "HINTS_TOGGLE"], ["cancel", "HINTS_BACK"]],
 	"keyboard": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
 	"play-idle": [["accept", "HINTS_START"], ["cancel", "HINTS_BACK"]],
 	"paused": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_RESUME"]],
@@ -134,6 +135,9 @@ func _ready() -> void:
 	var f5 := InputEventKey.new()
 	f5.keycode = KEY_F5
 	InputMap.action_add_event("usn_rescan", f5)
+	var f6 := InputEventKey.new()
+	f6.keycode = KEY_F6
+	InputMap.action_add_event("usn_filter", f6)
 	var del := InputEventKey.new()
 	del.keycode = KEY_DELETE
 	InputMap.action_add_event("usn_dequeue", del)
@@ -171,6 +175,7 @@ func _ready() -> void:
 	for n in [header, title_label, screen_label, start_view, menu_view, song_list, result_view, result_label, highscores,
 			items_box, calibration_view, hint_label, clock_label]:
 		column.add_child(n)
+	song_list.filter_changed.connect(func(f: Dictionary) -> void: app.set_filter(JSON.stringify(f)))
 	content.add_child(column)
 	highway.singers = [{"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}]
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -224,6 +229,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	# a held stick reports many motion events: only the one that crosses the deadzone counts
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")):
+		return
+	# the filter choice takes the directions, confirm and cancel while it is open
+	if app.screen() == "songs" and song_list.filter_open():
+		for pair in [["ui_up", "up"], ["ui_left", "up"], ["ui_down", "down"], ["ui_right", "down"], ["ui_accept", "accept"],
+				["ui_cancel", "cancel"], ["usn_filter", "cancel"]]:
+			if event.is_action_pressed(pair[0]):
+				song_list.filter_panel.press(pair[1])
+				break
+		return
+	if app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_filter"):
+		song_list.open_filter()
 		return
 	# typing on the song list searches; this comes first so that space is text, not confirm
 	if app.screen() == "songs" and event is InputEventKey and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
@@ -431,6 +447,8 @@ func _show_hints(screen: String, paused: bool) -> void:
 		key = "paused"
 	elif screen == "songs" and app.keyboard_open():
 		key = "keyboard"
+	elif screen == "songs" and song_list.filter_open():
+		key = "filter"
 	elif app.entering_name():
 		key = "name"
 	elif screen == "play":

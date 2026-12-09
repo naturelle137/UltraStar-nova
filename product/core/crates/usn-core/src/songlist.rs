@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use usn_browse::{Browse, Field};
-use usn_library::filter::Filter;
+use usn_library::filter::{Facets, Filter};
 use usn_library::{index, Entry, Library};
 use usn_readiness::{Readiness, State, View};
 
@@ -142,13 +142,16 @@ fn unsupported(e: &Entry) -> bool {
 }
 
 /// Songs and audio files of a library with what the view needs from disk.
-fn found(root: &Path, library: &Library, store: Option<&Path>) -> Vec<Found> {
+fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option<&Path>) -> Vec<Found> {
     library
         .songs
         .iter()
         .chain(&library.audio)
         .map(|entry| {
-            let cover = usn_library::cover_file(root, entry).and_then(|p| p.into_os_string().into_string().ok());
+            // cover rungs: #COVER, folder files, then the picture embedded in the media file (PFS-33)
+            let cover = usn_library::cover_file(root, entry)
+                .or_else(|| index_dir.zip(usn_library::media_file(root, entry)).and_then(|(d, m)| crate::cover::embedded(&m, d)))
+                .and_then(|p| p.into_os_string().into_string().ok());
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
             let prepared = store.filter(|_| entry.audio_only).and_then(|s| prepare::lookup(s, &root.join(&entry.path)));
             Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared }, entry: entry.clone() }
@@ -175,7 +178,7 @@ fn work(root: &Path, index_dir: Option<&Path>, store: Option<&Path>, delay: Dura
     let key = root.canonicalize().ok();
     let stored = index_dir.zip(key.as_deref()).and_then(|(d, k)| index::load(d, k));
     if let Some(library) = stored.as_ref().filter(|_| show_cached) {
-        let _ = tx.send(Message::Cached(found(root, library, store)));
+        let _ = tx.send(Message::Cached(found(root, library, store, index_dir)));
     }
     std::thread::sleep(delay);
     let started = Instant::now();
@@ -184,7 +187,7 @@ fn work(root: &Path, index_dir: Option<&Path>, store: Option<&Path>, delay: Dura
             Some((d, k)) if stored.as_ref() != Some(&library) => index::save(d, k, &library).is_ok(),
             _ => true,
         };
-        let found = found(root, &library, store);
+        let found = found(root, &library, store, index_dir);
         Rescan { found, parsed, saved, took: started.elapsed() }
     });
     let _ = tx.send(Message::Scanned(scanned));
@@ -858,6 +861,7 @@ impl SongList {
                    "state": j.view().state.as_str(), "stage": j.progress().map(|p| p.0), "progress": j.progress().map(|p| p.1),
                    "waiting": self.queue.waiting()})
         });
+        let facets = Facets::of(&self.entries);
         json!({
             "status": self.status.id(),
             "scan": self.scan,
@@ -871,6 +875,10 @@ impl SongList {
                 "genre": self.filter.genre, "edition": self.filter.edition, "tag": self.filter.tag,
                 "language": self.filter.language, "decade": self.filter.decade,
             })),
+            "facets": {
+                "genre": facets.genre, "edition": facets.edition, "tag": facets.tag,
+                "language": facets.language, "decade": facets.decade,
+            },
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
             "readiness": focused, "refused": refused, "preparation": preparation,
@@ -974,6 +982,9 @@ mod tests {
         assert_eq!(by(&mut l, Filter { genre: vec!["POP".into()], ..Filter::default() }), ["s1", "s3"]); // artist order stays
         assert_eq!(by(&mut l, Filter { tag: vec!["café".into()], decade: vec![1990], ..Filter::default() }), ["s2"]);
         assert_eq!(l.to_json(None)["filter"]["decade"], json!([1990]));
+        let f = &l.to_json(None)["facets"];
+        assert_eq!((&f["genre"], &f["tag"], &f["decade"]), (&json!(["Pop", "Rock"]), &json!(["Café", "Party"]), &json!([1980, 1990])));
+        assert_eq!(f["edition"], json!([]));
         assert_eq!(by(&mut l, Filter { genre: vec!["rock".into()], ..Filter::default() }), ["s2", "s3"]);
         l.search(&Search::Query("gamma".into()));
         assert_eq!(paths(&l), ["s3"]); // query and filter together
@@ -1007,6 +1018,40 @@ mod tests {
         assert_eq!(rows[0]["cover"].as_str(), dir.join("s1/c.png").to_str());
         assert!(rows[1..].iter().all(|r| r["cover"].is_null()), "{rows:?}");
         assert!(rows.iter().all(|r| r["valid"] == true), "a cover never changes readiness");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_bare_video_shows_its_embedded_cover_and_a_folder_file_wins_over_it() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-emb", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let root = dir.join("songs");
+        for d in ["v1", "v2", "v3"] {
+            fs::create_dir_all(root.join(d)).unwrap();
+        }
+        let pic = dir.join("pic.png");
+        let ff = |args: &[&str], out: &Path| {
+            let ok = std::process::Command::new("ffmpeg").args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]).args(args).arg(out).status().unwrap();
+            assert!(ok.success());
+        };
+        ff(&["-f", "lavfi", "-i", "testsrc=size=16x16:rate=1", "-frames:v", "1"], &pic);
+        let with = ["-f", "lavfi", "-i", "sine=duration=0.5", "-i", pic.to_str().unwrap(), "-map", "0:a", "-map", "1:v", "-c:a", "aac", "-c:v", "copy", "-disposition:v", "attached_pic"];
+        ff(&with, &root.join("v1/clip.mp4"));
+        ff(&with, &root.join("v2/clip.mp4"));
+        fs::write(root.join("v2/clip [CO].jpg"), b"x").unwrap();
+        ff(&["-f", "lavfi", "-i", "sine=duration=0.5", "-c:a", "aac"], &root.join("v3/clip.mp4"));
+        let mut l = SongList::default();
+        l.set_index_dir(dir.join("index"));
+        l.start(root.to_str(), Duration::ZERO);
+        wait(&mut l);
+        let j = l.to_json(None);
+        let rows = j["rows"].as_array().unwrap();
+        let cover = |p: &str| rows.iter().find(|r| r["path"] == p).unwrap()["cover"].as_str().map(String::from);
+        let got = cover("v1/clip.mp4").expect("embedded cover");
+        assert!(Path::new(&got).starts_with(dir.join("index")), "{got}");
+        assert_eq!(fs::read(&got).unwrap(), fs::read(&pic).unwrap());
+        assert_eq!(cover("v2/clip.mp4"), root.join("v2/clip [CO].jpg").to_str().map(String::from));
+        assert_eq!(cover("v3/clip.mp4"), None, "no picture: placeholder");
         fs::remove_dir_all(&dir).unwrap();
     }
 
