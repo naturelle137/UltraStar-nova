@@ -20,10 +20,10 @@ Aggregates: [st1-l2.json](st1-l2.json). Per-song rows, FLAC stems and headroom r
 | Songs scored | **279 of 279** for `centre` and `spleeter` (0 not scored, no worker error, no undefined VLI or ΔL); 60 of 60 for the upper references `htdemucs` and `umxhq`. |
 | SP-K1 F (1): VLI-L of `spleeter` better than the baseline `centre` (paired, margin 0, one-sided 95 % bound < 0 dB; rule 5) | **Holds.** Paired mean difference −6.24 dB [−7.74, −4.55], one-sided upper bound **−4.84 dB**; `spleeter` better on 263 of 279 songs; median difference −8.27 dB. |
 | SP-K1 F (2): median ΔL of `spleeter` ≥ −3 dB (rule 6) | **Holds.** Median ΔL −0.38 dB (mean −0.52 dB [−0.58, −0.46]); 1 of 279 songs below −3 dB (min −3.26 dB). `centre` for reference: median −7.85 dB, 270 of 279 songs below −3 dB. |
-| SP-K1 F (3): downstream SP-K2..K4 with this stem | **Not judged** (§4). |
+| SP-K1 F (3): downstream SP-K2..K4 with this stem | **Not held**, judged in [st1-downstream-l2](st1-downstream-l2.md) (product chain, 232 of 275 songs). §4 quotes the earlier L1 values. |
 | Recomputability | The judged statistic is recomputed from the stored rows with `st1.py judge` and, independently, from the stored stems with `st1.py recompute`: maximum deviation of the recomputed VLI from the stored `vli_db` 0.0 dB for all four methods; VLI-L means and ΔL counts equal. |
-| ML-C11 L2 | **No credit claimed.** SP-K1 (a) criterion and F components (1), (2) hold on full DS-DEV; open: downstream F (component (3), ML-C11 L2 joint evidence with ML-C12/C13), admission of the Spleeter weights (GOV-RV1, §6), the selection ADR (DR-AD05), the ML-D12 ordering decision. |
-| ST1 selection proposal | `spleeter` 2stems, provisional (§5). Not an ADR. |
+| ML-C11 L2 | **Not credited.** SP-K1 (a) criterion and F components (1), (2) hold on full DS-DEV; component (3) is missed ([st1-downstream-l2](st1-downstream-l2.md)). The weights are admitted (ADR-0033). |
+| ST1 selection | `spleeter` 2stems, [ADR-0035](../../decisions/0035-st1-selection.md). |
 
 ## 2. Method
 
@@ -79,7 +79,7 @@ Mean paired VLI-L difference (`spleeter` − `centre`), median ΔL of `spleeter`
 | vocal = other | 4 | -9.64 | -0.67 | 4 |
 | vocal = solo | 275 | -6.19 | -0.38 | 259 |
 
-## 4. Downstream SP-K2..K4 with the Spleeter stem (quoted, component (3) not judged)
+## 4. Downstream SP-K2..K4 with the Spleeter stem (L1 values, quoted; component (3) judged in st1-downstream-l2)
 
 Existing reports; none is a judged L2 value and none is re-measured here. F values from [metrics.md](../../strategy/metrics.md): SP-K2 RPA ≥ 0.90 (sung), SP-K3 p95 |e| ≤ 100 ms, SP-K4 syllable share ≥ 0.80 per prioritised language.
 
@@ -89,28 +89,17 @@ Existing reports; none is a judged L2 value and none is re-measured here. F valu
 | SP-K3 onset F, voiced variant | 0.358 [0.332, 0.383] | [st2-l1](st2-l1.md) §3.2 | F form is p95 |e|; not comparable, open |
 | SP-K4 syllable share, CTC aligner on the Spleeter stem | en 0.831 [0.782, 0.868] (n = 47), de 0.923 [0.890, 0.950] (n = 47) | [st3a-l1](st3a-l1.md) | above F (0.80) by 0.031 (en) and 0.123 (de) on the L1-time definition; version 3 values are in [oq28-30-kpi-versions](oq28-30-kpi-versions.md) §4 |
 
-The ST2 gap is large and not caused by the stem alone (iteration reports [st2-iter2](st2-iter2.md)); component (3) stays open and the downstream chain decides it with the later L2 runs of ML-C12/C13.
+The ST2 gap is large and not caused by the stem alone (iteration reports [st2-iter2](st2-iter2.md)).
 
-## 5. ST1 selection proposal `[PROPOSAL]`
+## 5. ST1 selection
 
-Rule 9: F (1) and F (2) hold, so **Spleeter 2stems (v1.4.0, weights per models.yaml) is proposed as the ST1 candidate, provisional.** Baseline fallback: the SP-A1.3 `centre` stem (classical, admissible), as stated in [f3-shortlist](../../development/research/f3-shortlist.md) F3S-03 (stated gap: no quality-oriented model with clean weights and training data). The proposal becomes binding only with the open items:
-
-1. Legal row accepted or rejected at GOV-RV1 (§6). Rejection means ST1 relies on the baseline until a per-checkpoint check (R-02) or ADR-0011.
-2. Downstream F (component (3)) judged in the L2 runs of ML-C12/C13 with this stem.
-3. The selection ADR (DR-AD05); no ADR is written here.
+Rule 9: F (1) and F (2) hold, so Spleeter 2stems (v1.4.0, weights per models.yaml) was the ST1 candidate; the selection is [ADR-0035](../../decisions/0035-st1-selection.md) after the downstream run ([st1-downstream-l2](st1-downstream-l2.md)). Baseline fallback: the SP-A1.3 `centre` stem (classical, admissible), [f3-shortlist](../../development/research/f3-shortlist.md) F3S-03.
 
 Not covered: SP-K1 (b) listening (VM-05), SP-K1 (c) SDR (DS-MT not admitted), Spleeter's 11 kHz band limit of the 2stems configuration, SP-K8/K9 (L4; no timing claim in this run), held-out confirmation (KPI-G40).
 
-## 6. Admission checklist result for the Spleeter weights (proposed)
+## 6. Admission of the Spleeter weights
 
-Register row: [third-party.md](../../legal/third-party.md). Proposed result, for the GOV-RV1 reviewer:
-
-| Check | Result |
-|---|---|
-| Use | ST1 vocal separation, eval-only so far; product use would be inference on user songs, no distribution of the weights (downloaded into $USN_MODEL_DIR). |
-| Terms read | Repository and release page of deezer/spleeter v1.4.0 (MIT); no separate weights licence is stated (read 2026-12-04; F3S-10 U2). Not re-read for this run; no new source. |
-| Training data statement | None in the README; training data not itemised. Residual risk accepted or rejected by the reviewer; not an agent finding. |
-| Proposed class | admissible-conditional (as F3S-03); product admission stays open. |
+Admitted for the product by the CEO (ADR-0033), training-data risk accepted; register row: [third-party.md](../../legal/third-party.md). Terms read 2026-12-04: repository and release page of deezer/spleeter v1.4.0 (MIT); no separate weights licence is stated; no training data statement (F3S-10 U2).
 
 ## 7. Not judged, residual risks
 
