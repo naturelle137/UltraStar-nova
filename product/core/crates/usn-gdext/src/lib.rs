@@ -1052,6 +1052,7 @@ impl UsnApp {
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
         self.app.display = prefs.display();
         self.app.songs.set_index_dir(dir.join("library-index"));
+        self.app.songs.set_write_song_files(prefs.write_song_files());
         // an isolated configuration (test runs) keeps its prepared songs beside it
         let data = arg(&args, "--usn-data-dir")
             .map(PathBuf::from)
@@ -1109,6 +1110,18 @@ impl UsnApp {
     fn choose_folder(&mut self, path: GString) {
         self.last_input_ms = Some(monotonic_ms());
         self.apply(Command::Folder(path.to_string()));
+    }
+
+    /// Filter of the song list from the filter panel: the JSON of the control command `filter`
+    /// (`{"genre": [...], "edition": [...], "tag": [...], "language": [...], "decade": [...]}`).
+    #[func]
+    fn set_filter(&mut self, json: GString) {
+        self.last_input_ms = Some(monotonic_ms());
+        let Ok(Value::Object(mut v)) = serde_json::from_str(&json.to_string()) else { return };
+        v.insert("cmd".into(), json!("filter"));
+        if let Ok(c) = control::parse(&Value::Object(v).to_string()) {
+            self.apply(c);
+        }
     }
 
     /// UI input (same commands as the control interface). `name`: navigate|page|sort|type|erase|

@@ -2,7 +2,7 @@
 id: milestone-02-issue-map
 status: living
 date: 2026-12-09
-source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05; WP-M2-26..30 2026-12-06); WP-M2-31..33 cut directly in milestone-02.md 0.9; WP-M2-34 cut directly in milestone-02.md 0.11; WP-M2-40/41 cut directly in milestone-02.md 0.13
+source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05; WP-M2-26..30 2026-12-06); WP-M2-31..33 cut directly in milestone-02.md 0.9; WP-M2-34 cut directly in milestone-02.md 0.11; WP-M2-40/41 cut directly in milestone-02.md 0.13; WP-M2-42..45 cut directly in milestone-02.md 0.15
 ---
 
 # Milestone 2 – WP → GitHub issue map
@@ -53,3 +53,7 @@ Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All 
 | WP-M2-40 | [#535](https://github.com/naturelle137/UltraStar-nova/issues/535) | 6888585075 | Re-measure TL-K5 on DS-GATE-C with the stream-start stamp fix | — | 2026-12-09 |
 | WP-M2-41 | [#536](https://github.com/naturelle137/UltraStar-nova/issues/536) | 6888585534 | Re-measure TL-K6.D with scoring rules v1 on the product | #526 | 2026-12-09 |
 | WP-M2-42 | [#549](https://github.com/naturelle137/UltraStar-nova/issues/549) | 6894833639 | Judge the downstream F of the provisional ST1 stem on full DS-DEV and decide the ST1 selection (DR-AD05) | — | 2026-12-09 |
+| WP-M2-43 | [#550](https://github.com/naturelle137/UltraStar-nova/issues/550) | 6894834133 | Product: write the prepared UltraStar .txt into the song folder | — | 2026-12-09 |
+| WP-M2-44 | [#551](https://github.com/naturelle137/UltraStar-nova/issues/551) | 6894834615 | Product: filter the song list by genre, edition, tag, language and decade | — | 2026-12-09 |
+| WP-M2-45 | [#552](https://github.com/naturelle137/UltraStar-nova/issues/552) | 6894835055 | Product: keep the separated instrumental and vocals stems of a prepared song | #550 | 2026-12-09 |
+| WP-M2-46 | [#561](https://github.com/naturelle137/UltraStar-nova/issues/561) | 6899519999 | Product: Settings screen sets difficulty and song-folder writes | — | 2026-12-09 |

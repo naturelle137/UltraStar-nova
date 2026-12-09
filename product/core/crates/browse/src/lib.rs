@@ -195,6 +195,15 @@ impl Browse {
         self.selected.as_deref()
     }
 
+    /// Focus `path` when it is in the view; false (focus unchanged) otherwise.
+    pub fn select(&mut self, path: &str) -> bool {
+        let found = self.view.iter().any(|e| e.path == path);
+        if found {
+            self.selected = Some(path.to_string());
+        }
+        found
+    }
+
     fn pos(&self) -> Option<usize> {
         let s = self.selected.as_deref()?;
         self.view.iter().position(|e| e.path == s)

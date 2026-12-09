@@ -4,7 +4,7 @@
 //! schema version 1; device, calibration, language, difficulty; reason codes on load, save codes
 //! `OK` / `INVALID_VALUE` / `SOURCE_PRESERVED` / `WRITE_FAILED`. A damaged, incompatible or partly
 //! invalid source file is never overwritten; writes are atomic (tmp file, fsync, rename, dir fsync).
-//! Unknown keys survive valid round trips. Single writer; std only. No panics on malformed input.
+//! Unknown keys survive valid round trips; the key `library.write_song_files` (default true) may be absent. Single writer; std only. No panics on malformed input.
 
 pub mod json;
 
@@ -15,12 +15,16 @@ use std::path::{Path, PathBuf};
 use json::Json;
 
 pub const VERSION: &str = "1";
-const KEYS: [&str; 4] = ["device", "calibration", "language", "difficulty"];
+/// Setting of the preparation (PFS-45): write the prepared `.txt` into the song folder. Optional:
+/// a file without it keeps its other settings writable.
+pub const WRITE_SONG_FILES: &str = "library.write_song_files";
+const KEYS: [&str; 5] = ["device", "calibration", "language", "difficulty", WRITE_SONG_FILES];
 
 fn default(key: &str) -> Json {
     match key {
         "language" => Json::Str("de".into()),
         "difficulty" => Json::Str("normal".into()),
+        WRITE_SONG_FILES => Json::Bool(true),
         _ => Json::Null,
     }
 }
@@ -49,6 +53,7 @@ fn valid(key: &str, v: &Json) -> bool {
             _ => false,
         },
         "language" => matches!(v, Json::Str(s) if s == "de" || s == "en"),
+        WRITE_SONG_FILES => matches!(v, Json::Bool(_)),
         _ => matches!(v, Json::Str(s) if ["easy", "normal", "hard"].contains(&s.as_str())),
     }
 }
@@ -107,6 +112,7 @@ impl SettingsStore {
         }
         for (i, key) in KEYS.iter().enumerate() {
             match rec.get(key) {
+                None if *key == WRITE_SONG_FILES => {}
                 None => s = s.reason(key, "MISSING"),
                 Some(v) if !valid(key, v) => s = s.reason(key, "INVALID_VALUE"),
                 Some(v) => s.values[i].1 = v.clone(),
@@ -159,7 +165,7 @@ impl SettingsStore {
             values: KEYS
                 .iter()
                 .map(|k| {
-                    let v = record.iter().find(|(rk, _)| rk == k).map_or(Json::Null, |(_, v)| v.clone());
+                    let v = record.iter().find(|(rk, _)| rk == k).map_or_else(|| default(k), |(_, v)| v.clone());
                     (k.to_string(), v)
                 })
                 .collect(),
@@ -263,7 +269,7 @@ mod tests {
         let p = d.join("sub").join("settings.json");
         assert_eq!(
             req("load", &p, "null"),
-            r#"{"reasons": {}, "values": {"calibration": null, "device": null, "difficulty": "normal", "language": "de"}}"#
+            r#"{"reasons": {}, "values": {"calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.write_song_files": true}}"#
         );
         assert!(req("save", &p, r#"{"language":"en","device":"mic","calibration":{"device":"mic","offset_ms":23}}"#)
             .starts_with(r#"{"code": "OK""#));
