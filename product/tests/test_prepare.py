@@ -190,6 +190,26 @@ def gated_worker(tmp_path, monkeypatch):
     return hold
 
 
+def test_quit_while_the_worker_is_still_cleaning_up_exits_cleanly(tmp_path, monkeypatch):
+    """Quitting ends the worker thread of a running job (it removes its job directory) before the
+    extension is unloaded: a thread still running unloaded code killed the product with SIGSEGV."""
+    script = tmp_path / "bulky.sh"
+    # the job directory (beside --wav) holds many files: removing it takes the thread a while
+    script.write_text(
+        'while [ "$1" != "--wav" ]; do shift; done\n'
+        'd=$(dirname "$2")/junk; mkdir "$d"; i=0\n'
+        'while [ $i -lt 20000 ]; do : > "$d/$i"; i=$((i+1)); done\n'
+        "sleep 600\n"
+    )
+    monkeypatch.setenv("USN_PREP_CMD", f"sh {script}")
+    root = three_songs(tmp_path)
+    p, log = start(tmp_path)
+    queue_all(p, root)
+    assert send(p, cmd="abort")["ok"]
+    time.sleep(3)  # the worker has filled its directory
+    quit_clean(p)
+
+
 SONGS = ["Testers - One.wav", "Testers - Three.wav", "Testers - Two.wav"]  # list order
 
 

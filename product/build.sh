@@ -40,8 +40,17 @@ mkdir -p godot/.godot
 grep -qxF res://usn.gdextension godot/.godot/extension_list.cfg 2>/dev/null \
   || echo res://usn.gdextension >>godot/.godot/extension_list.cfg
 # --import exits 0 even if a library, script or asset fails to load: check its error lines too.
-rc=0
-log=$("$godot" --headless --path godot --import 2>&1) || rc=$?
+#
+# Godot 4.7.2 crashes sporadically (about 1 cold import in 10: SIGABRT "double free or corruption"
+# or SIGSEGV) while reimporting the variable TTFs in godot/fonts; the same tree passes on the next
+# run (#553 CI). Only a crash (exit 134/139) is retried, at most 3 attempts in total; an exit 0 with
+# error lines or any other exit code fails at once.
+for attempt in 1 2 3; do
+  rc=0
+  log=$("$godot" --headless --path godot --import 2>&1) || rc=$?
+  { [ "$rc" -eq 134 ] || [ "$rc" -eq 139 ]; } && [ "$attempt" -lt 3 ] || break
+  echo "build.sh: Godot import crashed (exit $rc), retrying" >&2
+done
 if [ "$rc" -ne 0 ] || sed 's/\x1b\[[0-9;]*m//g' <<<"$log" | grep -E '^(USER )?(SCRIPT |SHADER )?ERROR:' >/dev/null; then
   printf '%s\n' "$log" >&2
   echo "build.sh: Godot import failed (exit $rc)" >&2
