@@ -17,6 +17,8 @@ work=$(mktemp -d "$dest/.bundle.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 env_dir=$work/usn-prep-env
 mkdir -p "$env_dir"
+# Godot must not scan the environment (thousands of foreign files; its import crashed on them, #546).
+: >"$env_dir/.gdignore"
 # Standalone CPython (python-build-standalone, managed by uv): copied, so the bundle holds no link into uv.
 py=$(uv python find --managed-python 3.13 2>/dev/null) || {
   uv python install --managed-python 3.13 >&2
