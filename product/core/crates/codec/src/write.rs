@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Song model v0 (JSON) -> classic `.txt` (UTF-8, `#VERSION:1.0.0`, absolute beats, LF; KPI-16).
+//! Song model v0 (JSON) -> classic `.txt` (UTF-8, `#VERSION:1.1.0`, absolute beats, LF; KPI-16).
 
 use crate::json;
 use crate::model::{self, Model, Note};
@@ -30,7 +30,7 @@ pub fn write(model_json: &str) -> Result<Vec<u8>, String> {
     let beat_s = t.beat_s.unwrap_or(f64::NAN);
     let gap_s = t.gap_s;
     let beat = |seconds: f64| -> i64 { ((seconds - gap_s) / beat_s).round_ties_even() as i64 };
-    let mut out: Vec<String> = vec!["#VERSION:1.0.0".into()];
+    let mut out: Vec<String> = vec!["#VERSION:1.1.0".into()];
     let mut tag = |k: &str, v: Option<String>| {
         if let Some(v) = v {
             out.push(format!("#{k}:{v}"));
@@ -41,8 +41,13 @@ pub fn write(model_json: &str) -> Result<Vec<u8>, String> {
     tag("LANGUAGE", m.language.clone());
     tag("YEAR", m.year.map(|y| y.to_string()));
     tag("GENRE", m.genre.clone());
+    tag("EDITION", m.edition.clone());
+    tag("TAGS", (!m.tags.is_empty()).then(|| m.tags.join(",")));
+    tag("CREATOR", m.creator.clone());
+    tag("PROVIDEDBY", m.provided_by.clone());
     tag("AUDIO", Some(m.audio.clone()));
     tag("INSTRUMENTAL", m.accompaniment.clone());
+    tag("VOCALS", m.vocals.clone());
     tag("VIDEO", m.video.clone());
     tag("COVER", m.cover.clone());
     tag("BPM", t.bpm.map(num));

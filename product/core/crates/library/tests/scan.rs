@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 mod platform;
-use usn_library::{fold::fold, index, rescan, scan, search::search, txt, Entry};
+use usn_library::{filter::Filter, fold::fold, index, rescan, scan, search::search, txt, Entry};
 
 const SONG: &str = "#VERSION:1.0.0\n#TITLE:Synthetic One\n#ARTIST:Gen Erator\n#AUDIO:a.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\n- 8\n* 8 4 2 la\nE\n";
 
@@ -106,6 +106,7 @@ fn neither_field_crowds_the_other_out_of_the_first_rows() {
         artist: artist.to_string(),
         title: title.to_string(),
         cover: String::new(),
+        meta: Default::default(),
         audio_only: false,
     };
     let mut entries: Vec<Entry> = (0..12).map(|i| song(format!("A{i:02}"), "Fjord", &format!("Lantern {i:02}"))).collect();
@@ -236,10 +237,117 @@ fn a_damaged_or_foreign_index_is_not_used() {
     index::save(&dir, &root, &rescan(&root, None).unwrap().0).unwrap();
     let file = fs::read_dir(&dir).unwrap().next().unwrap().unwrap().path();
     let text = fs::read_to_string(&file).unwrap();
-    for bad in [String::new(), "x".into(), text.clone() + "Z\tjunk\n", text.replacen("index/3", "index/2", 1)] {
+    for bad in [String::new(), "x".into(), text.clone() + "Z\tjunk\n", text.replacen("index/4", "index/3", 1)] {
         fs::write(&file, bad).unwrap();
         assert_eq!(index::load(&dir, &root), None);
     }
+}
+
+/// DS-FIX song `id` (tests/fixtures/txt) as text.
+fn fixture(id: &str) -> String {
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/txt").join(id).join("input.txt");
+    fs::read_to_string(p).unwrap()
+}
+
+/// `library-tags` (German, 1987, Pop, "Synthetic Hits", tags Party/Ballade/Café), the same with
+/// other values, and a song without library tags (`version-modern`).
+fn tagged(name: &str) -> (PathBuf, Vec<Entry>) {
+    let root = scratch(name);
+    let base = fixture("library-tags").replace("#AUDIO:library-tags.wav", "#AUDIO:a.wav");
+    song(&root, "A", &base, Some(b"x"));
+    let other = base
+        .replace("#GENRE:Pop", "#GENRE:Rock, Électro")
+        .replace("#LANGUAGE:German", "#LANGUAGE:English,French")
+        .replace("#YEAR:1987", "#YEAR:1995")
+        .replace("#EDITION:Synthetic Hits", "#EDITION:Other Edition")
+        .replace("#TAGS:Party, Ballade ,, Café", "#TAGS:cafe,Rock Ballad");
+    song(&root, "B", &other, Some(b"x"));
+    song(&root, "C", &fixture("version-modern").replace("#AUDIO:version-modern.wav", "#AUDIO:a.wav"), Some(b"x"));
+    let entries = scan(&root).unwrap();
+    (root, entries)
+}
+
+fn paths(f: &Filter, entries: &[Entry]) -> Vec<String> {
+    f.apply(entries)
+}
+
+fn strs(v: &[&str]) -> Vec<String> {
+    v.iter().map(|s| s.to_string()).collect()
+}
+
+#[test]
+fn library_tags_of_a_1_1_0_header_are_read_split_and_trimmed() {
+    let (_, entries) = tagged("meta");
+    let a = &entries[0].meta;
+    assert_eq!(a.genre, ["Pop"]);
+    assert_eq!(a.edition, "Synthetic Hits");
+    assert_eq!(a.tags, ["Party", "Ballade", "Café"]); // blank item dropped
+    assert_eq!(a.language, ["German"]);
+    assert_eq!(a.year, Some(1987));
+    assert_eq!(entries[1].meta.genre, ["Rock", "Électro"]);
+    assert_eq!(entries[1].meta.language, ["English", "French"]);
+    assert_eq!(entries[2].meta, Default::default()); // no tags: empty, not an error
+    assert!(entries.iter().all(|e| e.valid));
+    // #VOCALS is a referenced file like #INSTRUMENTAL: named in the header, absent on disk
+    assert!(entries[0].reasons.iter().any(|r| r == "LIB-REF-MISSING"));
+}
+
+#[test]
+fn filters_fold_case_and_accents_and_accept_several_values() {
+    let (_, e) = tagged("filter");
+    let f = |f: Filter| paths(&f, &e);
+    assert_eq!(f(Filter::default()), ["A", "B", "C"]);
+    assert_eq!(f(Filter { genre: strs(&["POP"]), ..Filter::default() }), ["A"]);
+    assert_eq!(f(Filter { genre: strs(&["electro"]), ..Filter::default() }), ["B"]); // accent folded, multi-genre song
+    assert_eq!(f(Filter { genre: strs(&["pop", "ROCK"]), ..Filter::default() }), ["A", "B"]); // any of the values
+    assert_eq!(f(Filter { genre: strs(&["po"]), ..Filter::default() }), Vec::<String>::new()); // whole values only
+    assert_eq!(f(Filter { edition: strs(&["synthetic hits"]), ..Filter::default() }), ["A"]);
+    assert_eq!(f(Filter { tag: strs(&["CAFE"]), ..Filter::default() }), ["A", "B"]); // Café and cafe
+    assert_eq!(f(Filter { tag: strs(&["rock ballad", "party"]), ..Filter::default() }), ["A", "B"]);
+    assert_eq!(f(Filter { language: strs(&["french"]), ..Filter::default() }), ["B"]);
+    assert_eq!(f(Filter { decade: vec![1980], ..Filter::default() }), ["A"]);
+    assert_eq!(f(Filter { decade: vec![1980, 1990], ..Filter::default() }), ["A", "B"]); // no year: never matches
+    assert_eq!(f(Filter { decade: vec![2000], ..Filter::default() }), Vec::<String>::new());
+    // facets combine with AND
+    assert_eq!(f(Filter { tag: strs(&["cafe"]), decade: vec![1990], ..Filter::default() }), ["B"]);
+    assert_eq!(f(Filter { genre: strs(&["pop"]), language: strs(&["french"]), ..Filter::default() }), Vec::<String>::new());
+    assert!(Filter::default().is_empty() && !Filter { tag: strs(&["x"]), ..Filter::default() }.is_empty());
+    assert_eq!(usn_library::filter::decade(1989), 1980);
+    assert_eq!(usn_library::filter::decade(2000), 2000);
+}
+
+#[test]
+fn the_index_keeps_the_metadata_and_an_older_schema_is_rebuilt() {
+    let (root, entries) = tagged("index-meta");
+    let (library, reads) = rescan(&root, None).unwrap();
+    assert_eq!(reads, 3);
+    let dir = scratch("index-meta-store");
+    index::save(&dir, &root, &library).unwrap();
+    let loaded = index::load(&dir, &root).unwrap();
+    assert_eq!(loaded, library);
+    assert_eq!(loaded.songs.iter().map(|s| s.meta.clone()).collect::<Vec<_>>(), entries.iter().map(|s| s.meta.clone()).collect::<Vec<_>>());
+    assert_eq!(rescan(&root, Some(&loaded)).unwrap().1, 0); // nothing re-read
+    // an index of the previous schema (no metadata columns) is not used: everything is read again
+    let file = fs::read_dir(&dir).unwrap().next().unwrap().unwrap().path();
+    let text = fs::read_to_string(&file).unwrap();
+    let old: String = text
+        .lines()
+        .enumerate()
+        .map(|(i, l)| {
+            let f: Vec<&str> = l.split('\t').collect();
+            let keep = match f[0] {
+                _ if i == 0 => return l.replacen("index/4", "index/3", 1) + "\n",
+                "S" => 7,
+                "P" => 8,
+                _ => f.len(),
+            };
+            f[..keep].join("\t") + "\n"
+        })
+        .collect();
+    fs::write(&file, old).unwrap();
+    let previous = index::load(&dir, &root);
+    assert_eq!(previous, None);
+    assert_eq!(rescan(&root, previous.as_ref()).unwrap().1, 3);
 }
 
 #[test]

@@ -169,7 +169,10 @@ def _parse_body(rows: list[tuple[int, str]], relative: bool, res: Result):
             end_seen = True
             break
         if (m := _VOICE.match(head)) and len(tok) == 1:
-            voices.append((f"P{int(m.group(1))}", []))
+            vid = f"P{int(m.group(1))}"
+            # a repeated header continues that voice (one entry per id)
+            known = next((i for i, (v, _) in enumerate(voices) if v == vid), None)
+            voices.append(voices.pop(known) if known is not None else (vid, []))
             offset = row = 0
             if len(voices) == 2 and not voices[0][1]:
                 voices.pop(0)  # implicit P1 never used
@@ -236,6 +239,10 @@ def _tag_num(tags: dict[str, tuple[int, str]], key: str, res: Result) -> float |
     if v is None:
         res.reasons.append(Reason("RC-TXT-HDR-VALUE-INVALID", no, f"#{key}:{raw}"))
     return v
+
+
+# 1.1.0 library tags kept in the model only when present: model key -> header tag
+_OPTIONAL_META = {"edition": "EDITION", "creator": "CREATOR", "provided_by": "PROVIDEDBY"}
 
 
 def parse(data: bytes) -> Result:
@@ -313,6 +320,7 @@ def parse(data: bytes) -> Result:
     def opt(tag: str) -> str | None:
         return _nfc(tags[tag][1]) if tags.get(tag, (0, ""))[1] else None
 
+    tag_list = [t for part in tags.get("TAGS", (0, ""))[1].split(",") if (t := _nfc(part.strip()))]
     out_voices = []
     for vid, notes in voices:
         lines: list[dict] = []
@@ -341,10 +349,13 @@ def parse(data: bytes) -> Result:
             "language": opt("LANGUAGE"),
             "year": year,
             "genre": opt("GENRE"),
+            **{k: v for k, t in _OPTIONAL_META.items() if (v := opt(t)) is not None},
+            **({"tags": tag_list} if tag_list else {}),
         },
         "media": {
             "audio": _nfc(audio),
             "accompaniment": opt("INSTRUMENTAL"),
+            **({"vocals": vocals} if (vocals := opt("VOCALS")) else {}),
             "video": opt("VIDEO"),
             "cover": opt("COVER"),
         },
@@ -381,7 +392,7 @@ def _num(v: float) -> str:
 
 
 def write(model: dict) -> bytes:
-    """Song model v0 -> classic .txt (UTF-8, #VERSION:1.0.0, absolute beats, LF; KPI-16).
+    """Song model v0 -> classic .txt (UTF-8, #VERSION:1.1.0, absolute beats, LF; KPI-16).
 
     Raises ValueError for a model that violates schema or invariants. Notes without beats
     (non-classic models) are placed on the beat grid derived from timing.
@@ -395,14 +406,19 @@ def write(model: dict) -> bytes:
         return round((seconds - gap_s) / beat_s)
 
     tags: list[tuple[str, object]] = [
-        ("VERSION", "1.0.0"),
+        ("VERSION", "1.1.0"),
         ("TITLE", md["title"]),
         ("ARTIST", md["artist"]),
         ("LANGUAGE", md["language"]),
         ("YEAR", md["year"]),
         ("GENRE", md["genre"]),
+        ("EDITION", md.get("edition")),
+        ("TAGS", ",".join(md["tags"]) if md.get("tags") else None),
+        ("CREATOR", md.get("creator")),
+        ("PROVIDEDBY", md.get("provided_by")),
         ("AUDIO", media["audio"]),
         ("INSTRUMENTAL", media["accompaniment"]),
+        ("VOCALS", media.get("vocals")),
         ("VIDEO", media["video"]),
         ("COVER", media["cover"]),
         ("BPM", _num(t["bpm"])),

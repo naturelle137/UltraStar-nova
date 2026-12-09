@@ -83,7 +83,7 @@
           "source": null
         }
       },
-      "txt": "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:120\n#GAP:0\n: 0 1 0 la\nE\n",
+      "txt": "#VERSION:1.1.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:120\n#GAP:0\n: 0 1 0 la\nE\n",
       "reasons": []
     }
   },
@@ -631,7 +631,7 @@
           "source": null
         }
       },
-      "txt": "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:120\n#GAP:0\n: 0 1 0 ä\nE\n",
+      "txt": "#VERSION:1.1.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:120\n#GAP:0\n: 0 1 0 ä\nE\n",
       "reasons": []
     }
   },
@@ -820,7 +820,7 @@
           "source": null
         }
       },
-      "txt": "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:120\n#GAP:0\n: 0 1 0 0\n- 1\n* 4 1 1 1\n- 5\nF 8 1 2 2\n- 9\nR 12 1 3 3\n- 13\nG 16 1 4 4\nE\n",
+      "txt": "#VERSION:1.1.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:120\n#GAP:0\n: 0 1 0 0\n- 1\n* 4 1 1 1\n- 5\nF 8 1 2 2\n- 9\nR 12 1 3 3\n- 13\nG 16 1 4 4\nE\n",
       "reasons": []
     }
   }

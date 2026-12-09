@@ -17,7 +17,11 @@
         "artist": {"type": ["string", "null"]},
         "language": {"type": ["string", "null"]},
         "year": {"type": ["integer", "null"]},
-        "genre": {"type": ["string", "null"]}
+        "genre": {"type": ["string", "null"]},
+        "edition": {"type": ["string", "null"], "description": "optional (UltraStar 1.1.0 #EDITION); omitted when absent"},
+        "tags": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "optional (#TAGS, comma list split and trimmed); omitted when empty"},
+        "creator": {"type": ["string", "null"], "description": "optional (#CREATOR)"},
+        "provided_by": {"type": ["string", "null"], "description": "optional (#PROVIDEDBY)"}
       }
     },
     "media": {
@@ -27,6 +31,7 @@
       "properties": {
         "audio": {"type": "string", "minLength": 1},
         "accompaniment": {"type": ["string", "null"]},
+        "vocals": {"type": ["string", "null"], "description": "optional (#VOCALS, separated vocals track); omitted when absent"},
         "video": {"type": ["string", "null"]},
         "cover": {"type": ["string", "null"]}
       }

@@ -130,7 +130,7 @@ def _run(impl: list[str], *args: str) -> subprocess.CompletedProcess:
 
 
 def _comparable(model: dict) -> dict:
-    """The writer always emits #VERSION:1.0.0 UTF-8, so provenance.source is not compared."""
+    """The writer always emits #VERSION:1.1.0 UTF-8, so provenance.source is not compared."""
     return {**model, "provenance": {**model["provenance"], "source": None}}
 
 
@@ -185,6 +185,12 @@ def run_roundtrip(impl: list[str], cases_dir: Path = CASES_DIR) -> dict:
 _LEGACY_VERSION = ("header-legacy-mp3", "encoding-legacy-8bit")
 
 
+def _format_version(fid: str) -> str | None:
+    if fid in _LEGACY_VERSION:
+        return None
+    return "1.1.0" if fid == "library-tags" else "1.0.0"
+
+
 def expected_model(fid: str, om: dict) -> dict:
     """Song model v0 for variant `fid` from its DS-FIX oracle model (absolute beats)."""
     gap_s, beat_s = om["gap_ms"] / 1000, 15.0 / om["bpm"]
@@ -201,6 +207,12 @@ def expected_model(fid: str, om: dict) -> dict:
     if fid == "medley-preview":
         timing["preview_start_s"] = 2.5
         medley = {"start_s": at(8), "end_s": at(40)}
+    meta = {"language": None, "year": None, "genre": None}
+    if fid == "library-tags":
+        meta = {"language": "German", "year": 1987, "genre": "Pop", "edition": "Synthetic Hits",
+                "tags": ["Party", "Ballade", "Café"], "creator": "USN Fixture Generator",
+                "provided_by": "usn-tests"}  # fmt: skip
+        media["vocals"] = "library-tags.vocals.wav"
     voices = [
         {
             "id": f"P{i + 1}",
@@ -230,9 +242,7 @@ def expected_model(fid: str, om: dict) -> dict:
         "metadata": {
             "title": f"Synthetic Song {fid}",
             "artist": "USN Fixture Generator",
-            "language": None,
-            "year": None,
-            "genre": None,
+            **meta,
         },
         "media": {"audio": f"{fid}.wav", **media},
         "timing": {
@@ -249,7 +259,7 @@ def expected_model(fid: str, om: dict) -> dict:
             "stamp": None,
             "source": {
                 "format": "ultrastar-txt",
-                "format_version": None if fid in _LEGACY_VERSION else "1.0.0",
+                "format_version": _format_version(fid),
                 "encoding": "cp1252" if fid == "encoding-legacy-8bit" else "utf-8",
             },
         },

@@ -452,6 +452,7 @@ impl App {
                 return Some(if self.songs.cancel_preparation() { Reply::Ok } else { Reply::Err("nothing-to-cancel") })
             }
             Command::Search(s) => return Some(if self.songs.search(s) { Reply::Ok } else { Reply::Err("nothing-to-search") }),
+            Command::Filter(f) => return Some(if self.songs.filter(f.clone()) { Reply::Ok } else { Reply::Err("nothing-to-search") }),
             Command::Navigate(Dir::Down) => self.songs.down(),
             Command::Navigate(Dir::Up) => self.songs.up(),
             Command::Navigate(Dir::Left | Dir::Right) => false,
@@ -530,7 +531,7 @@ impl App {
                 self.leave_calibration(&mut fx);
                 Reply::Ok
             }
-            Command::Page(_) | Command::Sort | Command::Rescan | Command::Search(_) => Reply::Err("not-on-songs-screen"),
+            Command::Page(_) | Command::Sort | Command::Rescan | Command::Search(_) | Command::Filter(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")

@@ -4,6 +4,7 @@
 //! dependency (ADR-0028). Verdict rules and reason codes: tests/conformance/library/README.md.
 //! A scan only reads: it never writes into the song folder.
 
+pub mod filter;
 pub mod fold;
 mod platform;
 mod foldtab;
@@ -12,6 +13,8 @@ pub mod json;
 mod legacy;
 pub mod search;
 pub mod txt;
+
+pub use txt::Meta;
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -28,6 +31,8 @@ pub struct Entry {
     pub title: String,
     /// `#COVER` as written (relative to the song folder); empty when absent.
     pub cover: String,
+    /// Genre, edition, tags, language and year of the header (the input of [`filter::Filter`]).
+    pub meta: Meta,
     /// A plain MP3/WAV/FLAC/M4A file or MP4/M4V/MOV video without a `.txt`; `path` names the file,
     /// `title` is its stem. A video container without a demuxer carries [`VIDEO_UNSUPPORTED`].
     pub audio_only: bool,
@@ -38,7 +43,7 @@ impl Entry {
         let name = path.rsplit('/').next().unwrap_or_default();
         let title = name.rsplit_once('.').map_or(name, |(stem, _)| stem).to_string();
         let reasons = if is_unsupported_video(name) { vec![VIDEO_UNSUPPORTED.to_string()] } else { Vec::new() };
-        Entry { path, valid: false, reasons, artist: String::new(), title, cover: String::new(), audio_only: true }
+        Entry { path, valid: false, reasons, artist: String::new(), title, cover: String::new(), meta: Meta::default(), audio_only: true }
     }
 }
 
@@ -51,6 +56,7 @@ pub struct Parsed {
     pub title: String,
     pub artist: String,
     pub cover: String,
+    pub meta: Meta,
     pub optional_refs: Vec<String>,
     pub other_refs: Vec<String>,
 }
@@ -65,6 +71,7 @@ impl Parsed {
             title: i.title,
             artist: i.artist,
             cover: i.cover,
+            meta: i.meta,
             optional_refs: i.optional_refs,
             other_refs: i.other_refs,
         }
@@ -258,7 +265,7 @@ fn evaluate(
     previous: Option<&Parsed>,
     reads: &mut usize,
 ) -> (Entry, Option<Parsed>) {
-    let mut e = Entry { path, valid: true, reasons: Vec::new(), artist: String::new(), title: String::new(), cover: String::new(), audio_only: false };
+    let mut e = Entry { path, valid: true, reasons: Vec::new(), artist: String::new(), title: String::new(), cover: String::new(), meta: Meta::default(), audio_only: false };
     let txt_path = dir.join(txt_name);
     let info = if link_loop(&txt_path) {
         push(&mut e.reasons, "LIB-SYMLINK-LOOP");
@@ -292,6 +299,7 @@ fn evaluate(
     e.artist = info.artist.clone();
     e.title = info.title.clone();
     e.cover = info.cover.clone();
+    e.meta = info.meta.clone();
     if !info.audio.is_empty() {
         match probe(dir, &info.audio) {
             Probe::Ok => {}

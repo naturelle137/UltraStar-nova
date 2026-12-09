@@ -54,6 +54,11 @@ fn en(v: Option<&Json>, w: &str, allowed: &[&str], e: Errs) {
 
 /// Checks object-ness, required and unexpected keys; returns the entries when it is an object.
 fn obj<'a>(v: Option<&'a Json>, w: &str, keys: &[&str], e: Errs) -> Option<&'a [(String, Json)]> {
+    obj_opt(v, w, keys, &[], e)
+}
+
+/// `obj` with optional keys: allowed, not required.
+fn obj_opt<'a>(v: Option<&'a Json>, w: &str, keys: &[&str], optional: &[&str], e: Errs) -> Option<&'a [(String, Json)]> {
     match v? {
         Json::Obj(m) => {
             for k in keys {
@@ -62,7 +67,7 @@ fn obj<'a>(v: Option<&'a Json>, w: &str, keys: &[&str], e: Errs) -> Option<&'a [
                 }
             }
             for (n, _) in m {
-                if !keys.contains(&n.as_str()) {
+                if !keys.contains(&n.as_str()) && !optional.contains(&n.as_str()) {
                     e.push(format!("{w}: unexpected property {n:?}"));
                 }
             }
@@ -178,14 +183,19 @@ pub fn validate(model: &Json) -> Vec<String> {
     let keys = ["schema", "metadata", "media", "timing", "voices", "segments", "provenance"];
     let m = obj(Some(model), "$", &keys, e);
     en(get(m, "schema"), "$.schema", &["usn.song-model/0"], e);
-    let meta = obj(get(m, "metadata"), "$.metadata", &["title", "artist", "language", "year", "genre"], e);
-    for k in ["title", "artist", "language", "genre"] {
+    let required = ["title", "artist", "language", "year", "genre"];
+    let optional = ["edition", "tags", "creator", "provided_by"];
+    let meta = obj_opt(get(m, "metadata"), "$.metadata", &required, &optional, e);
+    for k in ["title", "artist", "language", "genre", "edition", "creator", "provided_by"] {
         string(get(meta, k), &format!("$.metadata.{k}"), true, 0, e);
     }
+    for (i, t) in arr(get(meta, "tags"), "$.metadata.tags", 0, e).iter().enumerate() {
+        string(Some(t), &format!("$.metadata.tags[{i}]"), false, 1, e);
+    }
     int(get(meta, "year"), "$.metadata.year", None, e);
-    let media = obj(get(m, "media"), "$.media", &["audio", "accompaniment", "video", "cover"], e);
+    let media = obj_opt(get(m, "media"), "$.media", &["audio", "accompaniment", "video", "cover"], &["vocals"], e);
     string(get(media, "audio"), "$.media.audio", false, 1, e);
-    for k in ["accompaniment", "video", "cover"] {
+    for k in ["accompaniment", "vocals", "video", "cover"] {
         string(get(media, k), &format!("$.media.{k}"), true, 0, e);
     }
     timing(get(m, "timing"), e);

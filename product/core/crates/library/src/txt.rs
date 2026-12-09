@@ -18,6 +18,31 @@ pub fn is_fatal(code: &str) -> bool {
     !WARNINGS.contains(&code)
 }
 
+/// Library metadata of one `.txt`: what the filters of the song list work on.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Meta {
+    pub genre: Vec<String>,
+    pub edition: String,
+    pub tags: Vec<String>,
+    pub language: Vec<String>,
+    pub year: Option<i32>,
+}
+
+/// `a, b ,,c` -> `[a, b, c]`.
+fn items(s: &str) -> Vec<String> {
+    s.split(',').map(strip).filter(|t| !t.is_empty()).map(str::to_string).collect()
+}
+
+fn meta_of<'a>(tag: impl Fn(&str) -> &'a str) -> Meta {
+    Meta {
+        genre: items(tag("GENRE")),
+        edition: strip(tag("EDITION")).to_string(),
+        tags: items(tag("TAGS")),
+        language: items(tag("LANGUAGE")),
+        year: int(tag("YEAR")).and_then(|y| i32::try_from(y).ok()),
+    }
+}
+
 /// Verdict inputs read from one `.txt`.
 #[derive(Debug, Default)]
 pub struct Info {
@@ -28,7 +53,9 @@ pub struct Info {
     pub artist: String,
     /// `#COVER` as written; empty when absent.
     pub cover: String,
-    /// Referenced optional files (`#VIDEO`, `#COVER`, `#INSTRUMENTAL`) and `#BACKGROUND`.
+    /// Library metadata of the header (UltraStar 1.1.0): comma lists split and trimmed.
+    pub meta: Meta,
+    /// Referenced optional files (`#VIDEO`, `#COVER`, `#INSTRUMENTAL`, `#VOCALS`) and `#BACKGROUND`.
     pub optional_refs: Vec<String>,
     pub other_refs: Vec<String>,
 }
@@ -181,6 +208,7 @@ fn is_voice(head: &str) -> bool {
 /// Body rows -> per-voice notes, `E` seen.
 fn parse_body(rows: &[&str], relative: bool, reasons: &mut Vec<&'static str>) -> (Vec<Vec<Note>>, bool) {
     let mut voices: Vec<Vec<Note>> = vec![Vec::new()];
+    let mut ids: Vec<String> = vec!["P1".into()];
     let (mut offset, mut end_seen) = (0i64, false);
     for raw in rows {
         let line = raw.trim_matches('\r');
@@ -191,10 +219,17 @@ fn parse_body(rows: &[&str], relative: bool, reasons: &mut Vec<&'static str>) ->
             break;
         }
         if is_voice(head) && tok.len() == 1 {
-            voices.push(Vec::new());
+            // a repeated header continues that voice (as the codec)
+            let digits = head[1..].trim_start_matches('0');
+            let id = format!("P{}", if digits.is_empty() { "0" } else { digits });
+            let known = ids.iter().position(|i| *i == id).map(|i| (ids.remove(i), voices.remove(i)));
+            let (id, v) = known.unwrap_or((id, Vec::new()));
+            ids.push(id);
+            voices.push(v);
             offset = 0;
             if voices.len() == 2 && voices[0].is_empty() {
                 voices.remove(0); // implicit P1 never used
+                ids.remove(0);
             }
         } else if head == "-" {
             let nums: Vec<Option<i64>> = tok[1..].iter().filter(|t| !t.is_empty()).map(|t| int(t)).collect();
@@ -286,12 +321,13 @@ fn lenient_header(data: &[u8], info: &mut Info) {
     }
     let tag = |k: &str| tags.iter().find(|(ek, _)| ek == k).map_or("", |(_, v)| v.as_str());
     info.audio = if tag("AUDIO").is_empty() { tag("MP3") } else { tag("AUDIO") }.to_string();
+    info.meta = meta_of(tag);
     refs_of(tag, info);
 }
 
 fn refs_of<'a>(tag: impl Fn(&str) -> &'a str, info: &mut Info) {
     info.cover = tag("COVER").to_string();
-    for k in ["VIDEO", "COVER", "INSTRUMENTAL"] {
+    for k in ["VIDEO", "COVER", "INSTRUMENTAL", "VOCALS"] {
         if !tag(k).is_empty() {
             info.optional_refs.push(tag(k).to_string());
         }
@@ -387,5 +423,6 @@ fn inspect(data: &[u8], reasons: &mut Vec<&'static str>, info: &mut Info) {
     info.audio = audio.to_string();
     info.title = title.to_string();
     info.artist = tag("ARTIST").unwrap_or("").to_string();
+    info.meta = meta_of(|k| tag(k).unwrap_or(""));
     refs_of(|k| tag(k).unwrap_or(""), info);
 }
