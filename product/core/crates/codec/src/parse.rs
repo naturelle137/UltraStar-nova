@@ -290,7 +290,9 @@ fn parse_body(rows: &[(usize, &str)], relative: bool, res: &mut Res) -> (Vec<Voi
         }
         let bad = |res: &mut Res, msg: String| res.add("RC-TXT-NOTE-MALFORMED", Some(no), msg);
         if let (Some(id), 1) = (voice_id(head), tok.len()) {
-            voices.push((id, Vec::new()));
+            // a repeated header continues that voice (one entry per id)
+            let known = voices.iter().position(|(v, _)| *v == id).map(|i| voices.remove(i));
+            voices.push(known.unwrap_or((id, Vec::new())));
             offset = 0;
             row = 0;
             if voices.len() == 2 && voices[0].1.is_empty() {
@@ -510,14 +512,26 @@ fn parse_inner(data: &[u8], res: &mut Res) -> Option<String> {
         let ljs: Vec<String> = lines.iter().map(|l| format!("{{\"notes\":[{}]}}", l.1.join(","))).collect();
         vjson.push(format!("{{\"id\":{},\"lines\":[{}]}}", quote(vid), ljs.join(",")));
     }
+    // 1.1.0 library tags; keys are omitted when absent so older models stay byte-identical
+    let tag_list: Vec<String> = tag(&tags, "TAGS")
+        .map(|(_, v)| v.split(',').map(|t| nfc(py_strip(t))).filter(|t| !t.is_empty()).collect())
+        .unwrap_or_default();
+    let meta_extra: String = [("edition", "EDITION"), ("creator", "CREATOR"), ("provided_by", "PROVIDEDBY")]
+        .iter()
+        .filter_map(|(k, t)| opt(t).map(|v| format!(",\"{k}\":{}", quote(&v))))
+        .chain((!tag_list.is_empty()).then(|| {
+            format!(",\"tags\":[{}]", tag_list.iter().map(|t| quote(t)).collect::<Vec<_>>().join(","))
+        }))
+        .collect();
+    let vocals = opt("VOCALS").map_or(String::new(), |v| format!(",\"vocals\":{}", quote(&v)));
     let medley = match (medley_start, medley_end) {
         (Some(a), Some(b)) => format!("{{\"start_s\":{},\"end_s\":{}}}", float(at(a)), float(at(b))),
         _ => "null".into(),
     };
     let title_n = nfc(title);
     Some(format!(
-        "{{\"schema\":\"usn.song-model/0\",\"metadata\":{{\"title\":{},\"artist\":{},\"language\":{},\"year\":{},\"genre\":{}}},\
-\"media\":{{\"audio\":{},\"accompaniment\":{},\"video\":{},\"cover\":{}}},\
+        "{{\"schema\":\"usn.song-model/0\",\"metadata\":{{\"title\":{},\"artist\":{},\"language\":{},\"year\":{},\"genre\":{}{}}},\
+\"media\":{{\"audio\":{},\"accompaniment\":{}{},\"video\":{},\"cover\":{}}},\
 \"timing\":{{\"bpm\":{},\"beat_s\":{},\"gap_s\":{},\"start_s\":{},\"end_s\":{},\"video_gap_s\":{},\"preview_start_s\":{},\"medley\":{}}},\
 \"voices\":[{}],\"segments\":[],\
 \"provenance\":{{\"origin\":\"classic\",\"stamp\":null,\"source\":{{\"format\":\"ultrastar-txt\",\"format_version\":{},\"encoding\":{}}}}}}}",
@@ -526,8 +540,10 @@ fn parse_inner(data: &[u8], res: &mut Res) -> Option<String> {
         opt_str(opt("LANGUAGE")),
         year.map_or("null".into(), |y| y.to_string()),
         opt_str(opt("GENRE")),
+        meta_extra,
         quote(&nfc(audio)),
         opt_str(opt("INSTRUMENTAL")),
+        vocals,
         opt_str(opt("VIDEO")),
         opt_str(opt("COVER")),
         float(bpm),

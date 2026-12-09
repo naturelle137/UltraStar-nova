@@ -55,7 +55,20 @@ VARIANT_CLASSES = (
     "timing-tags",
     "medley-preview",
     "sync-song",
+    "library-tags",
 )
+
+# UltraStar 1.1.0 library tags of the `library-tags` variant (PFS-32); #TAGS is a comma list.
+LIBRARY_TAG_HEADERS = {
+    "LANGUAGE": "German",
+    "YEAR": "1987",
+    "GENRE": "Pop",
+    "EDITION": "Synthetic Hits",
+    "TAGS": "Party, Ballade ,, Café",
+    "CREATOR": "USN Fixture Generator",
+    "PROVIDEDBY": "usn-tests",
+    "VOCALS": "library-tags.vocals.wav",
+}
 
 # Defect id -> (status, reason ids). Statuses: fatal | warning.
 DEFECTS = {
@@ -259,6 +272,9 @@ def _variant(fid: str, seed: int) -> tuple[Song, bytes]:
         s = mk()
         x = {"PREVIEWSTART": "2.5", "MEDLEYSTARTBEAT": "8", "MEDLEYENDBEAT": "40"}
         return s, _encode(render_txt(s, fid, extra=x), "utf-8")
+    if fid == "library-tags":
+        s = mk()
+        return s, _encode(render_txt(s, fid, version="1.1.0", extra=LIBRARY_TAG_HEADERS), "utf-8")
     if fid == "sync-song":
         s = sync_song(seed)
         return s, _encode(render_txt(s, fid), "utf-8")

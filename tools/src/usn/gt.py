@@ -145,7 +145,7 @@ def derive_file(txt: Path) -> dict:
 def roundtrip(data: bytes) -> dict:
     """.txt -> model -> annotation (via JSON) -> model -> .txt; lossless iff all hold.
 
-    reparse_equal ignores provenance.source: the writer always emits UTF-8, #VERSION:1.0.0."""
+    reparse_equal ignores provenance.source: the writer always emits UTF-8, #VERSION:1.1.0."""
     res = codec.parse(data)
     if res.model is None:
         raise GtError("fatal parse")

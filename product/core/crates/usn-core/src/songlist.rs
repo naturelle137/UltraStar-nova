@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use usn_browse::{Browse, Field};
+use usn_library::filter::Filter;
 use usn_library::{index, Entry, Library};
 use usn_readiness::{Readiness, State, View};
 
@@ -216,6 +217,8 @@ pub struct SongList {
     browse: Option<Browse>,
     field: Field,
     query: String,
+    /// Genre, edition, tag, language and decade filter; combined with the query.
+    filter: Filter,
     /// Cursor on the open on-screen keyboard.
     keyboard: Option<usize>,
     /// Path of the not-ready song the player just chose: its reason is on show.
@@ -249,6 +252,7 @@ impl Default for SongList {
             browse: None,
             field: Field::Artist,
             query: String::new(),
+            filter: Filter::default(),
             keyboard: None,
             refused: None,
             scan: 0,
@@ -517,6 +521,7 @@ impl SongList {
         self.looks.clear();
         self.browse = None;
         self.query.clear();
+        self.filter = Filter::default();
         self.keyboard = None;
         self.refused = None;
     }
@@ -550,11 +555,11 @@ impl SongList {
         if self.refused.as_deref().is_some_and(|p| self.entry(p).is_none_or(|e| is_ready(&self.view(e)))) {
             self.refused = None;
         }
-        if !self.query.trim().is_empty() {
-            let hits = self.hits(&self.query);
+        if !self.query.trim().is_empty() || !self.filter.is_empty() {
+            let hits = self.visible(&self.query);
             let field = self.field;
             self.with(|b| {
-                b.narrow(Some(hits));
+                b.narrow(hits);
                 if !ranked {
                     b.sort(field, newest_first(field));
                 }
@@ -642,9 +647,48 @@ impl SongList {
         if q == self.query {
             return;
         }
-        let hits = (!q.trim().is_empty()).then(|| self.hits(&q));
+        let hits = self.visible(&q);
         self.query = q;
         self.with(|b| b.narrow(hits));
+        self.unranked_without_query();
+    }
+
+    /// Without a query the filtered list is shown in the chosen order, not as hits.
+    fn unranked_without_query(&mut self) {
+        let field = self.field;
+        if self.query.trim().is_empty() && !self.filter.is_empty() {
+            self.with(|b| b.sort(field, newest_first(field)));
+        }
+    }
+
+    /// Show only the songs that pass `filter` (and match the query); an empty filter shows all.
+    /// False when there is no list.
+    pub fn filter(&mut self, filter: Filter) -> bool {
+        if self.browse.is_none() {
+            return false;
+        }
+        self.filter = filter;
+        let hits = self.visible(&self.query);
+        self.with(|b| b.narrow(hits));
+        self.unranked_without_query();
+        true
+    }
+
+    pub fn filter_in_use(&self) -> &Filter {
+        &self.filter
+    }
+
+    /// Paths to show for `q` and the filter: the ranked hits that pass it; `None` shows all.
+    fn visible(&self, q: &str) -> Option<Vec<String>> {
+        let hits = (!q.trim().is_empty()).then(|| self.hits(q));
+        if self.filter.is_empty() {
+            return hits;
+        }
+        let pass: HashSet<String> = self.filter.apply(&self.entries).into_iter().collect();
+        Some(match hits {
+            Some(h) => h.into_iter().filter(|p| pass.contains(p)).collect(),
+            None => self.entries.iter().filter(|e| pass.contains(&e.path)).map(|e| e.path.clone()).collect(),
+        })
     }
 
     /// The ranked library search, then every other song whose words start with the typed ones
@@ -812,6 +856,10 @@ impl SongList {
             "reason": if let Status::Failed(r) = self.status { Some(r) } else { None },
             "sort": self.order(),
             "query": self.query,
+            "filter": (!self.filter.is_empty()).then(|| json!({
+                "genre": self.filter.genre, "edition": self.filter.edition, "tag": self.filter.tag,
+                "language": self.filter.language, "decade": self.filter.decade,
+            })),
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
             "readiness": focused, "refused": refused, "preparation": preparation,
@@ -886,6 +934,44 @@ mod tests {
         l.toggle_sort(); // title order; selection stays on s3
         assert_eq!(paths(&l), ["s3", "s2", "s1"]);
         assert_eq!(l.to_json(None)["focus"], 0);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn filter_narrows_the_list_with_the_query_and_the_sort_order() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-h", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        for (d, artist, header) in [
+            ("s1", "Beta", "#GENRE:Pop\n#YEAR:1987\n#TAGS:Party, Café"),
+            ("s2", "Alpha", "#GENRE:Rock\n#YEAR:1995\n#TAGS:cafe"),
+            ("s3", "Gamma", "#GENRE:pop, Rock\n#YEAR:1991"),
+        ] {
+            song(&dir, d, artist, "T", true);
+            let txt = dir.join(d).join("a.txt");
+            let text = fs::read_to_string(&txt).unwrap();
+            fs::write(&txt, format!("{header}\n{text}")).unwrap();
+        }
+        let mut l = SongList::default();
+        assert!(!l.filter(Filter::default()), "no list yet");
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        assert_eq!(paths(&l), ["s2", "s1", "s3"]);
+        fn by(l: &mut SongList, f: Filter) -> Vec<String> {
+            assert!(l.filter(f));
+            paths(l)
+        }
+        assert_eq!(by(&mut l, Filter { genre: vec!["POP".into()], ..Filter::default() }), ["s1", "s3"]); // artist order stays
+        assert_eq!(by(&mut l, Filter { tag: vec!["café".into()], decade: vec![1990], ..Filter::default() }), ["s2"]);
+        assert_eq!(l.to_json(None)["filter"]["decade"], json!([1990]));
+        assert_eq!(by(&mut l, Filter { genre: vec!["rock".into()], ..Filter::default() }), ["s2", "s3"]);
+        l.search(&Search::Query("gamma".into()));
+        assert_eq!(paths(&l), ["s3"]); // query and filter together
+        l.search(&Search::Query(String::new()));
+        assert_eq!(paths(&l), ["s2", "s3"]);
+        l.toggle_sort(); // title order (equal titles: the artist order stays); the filter stays
+        assert_eq!(paths(&l), ["s2", "s3"]);
+        assert_eq!(by(&mut l, Filter::default()).len(), 3);
+        assert!(l.to_json(None)["filter"].is_null());
         fs::remove_dir_all(&dir).unwrap();
     }
 
