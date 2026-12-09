@@ -2,7 +2,7 @@
 id: milestone-02
 title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; partial cut
 status: approved
-version: 0.13
+version: 0.14
 date: 2026-12-09
 depends_on: [milestone-01, maturity-levels, metrics, oq28-30-kpi-versions, development-roadmap, governance, process, ADR-0006, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030, ADR-0031, ADR-0032, ADR-0033]
 traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD06, DR-AD11, DR-EX04, DR-EX06, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, ML-D12, ML-D13, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]

@@ -2,7 +2,7 @@
 id: strategic-roadmap
 title: Integrated strategic roadmap – four synchronised strands (F1–F4), maturity-defined horizons, decision points, alternative paths
 status: approved
-version: 0.6
+version: 0.7
 date: 2026-11-30
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, ADR-0002, ADR-0004, ADR-0005, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019]
 traces: [CEO-13, CEO-16, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-61, FLD-07..FLD-10, FLD-13, FLD-14, FLD-42, FLD-77..FLD-98, FLD-144, BZ-04, BZ-08..BZ-19, BZ-22..BZ-29, HKS-20, HKS-31..HKS-38, VIS-21..VIS-31, VIS-52, VIS-53, ANA-67..ANA-72, ANA-77, ANA-78, SYS-23..SYS-27, OQ-11]
