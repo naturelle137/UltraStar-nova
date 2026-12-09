@@ -8,6 +8,8 @@
 # that cannot be sung are catalogue ids themselves.
 extends Control
 
+signal filter_changed(filter: Dictionary)  # the full new filter, for the core command `filter`
+
 const STATUS_KEYS := {
 	"scanning": "SONGS_SCANNING", "no-folder": "SONGS_NO_FOLDER", "empty": "SONGS_EMPTY",
 }
@@ -15,6 +17,9 @@ const SORT_KEYS := {"artist": "SONGS_SORT_ARTIST", "title": "SONGS_SORT_TITLE", 
 	"relevance": "SONGS_SORT_RELEVANCE"}
 const KEYBOARD_ROWS := 5  # list rows that stay beside the open on-screen keyboard
 const KEY_NO_MATCH := "SONGS_NO_MATCH"
+const KEY_NO_MATCH_FILTER := "SONGS_NO_MATCH_FILTER"
+const KEY_FILTER_ACTIVE := "FILTER_ACTIVE"
+const FILTER_LINE := 36.0  # the active-filter line pushes search and list down
 const KEY_STATUS := "SONGS_STATUS"
 const KEY_ROW := "SONG_ROW"
 const KEY_PATH := "SONG_PATH"
@@ -61,6 +66,10 @@ var _scan := -1  # scan the cached covers belong to
 
 
 var focused_cover: Texture2D  # for the backdrop
+var filter_panel := FilterPanel.new()
+var filter_label := Label.new()
+var _listed := false  # a list is on show: the filter can be opened
+var _empty := false  # the filter leaves no song
 
 
 func _ready() -> void:
@@ -81,8 +90,31 @@ func _ready() -> void:
 	position_label.add_theme_color_override("font_color", Komet.TEXT_DIM)
 	position_label.add_theme_font_size_override("font_size", 30)
 	chosen_label.add_theme_color_override("font_color", Komet.ACCENT_SOFT)
+	filter_label.add_theme_color_override("font_color", Komet.ACCENT_SOFT)
+	filter_label.add_theme_font_override("font", Komet.text_font(800))
+	filter_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	filter_label.clip_text = true
+	filter_label.visible = false
+	add_child(filter_label)
+	add_child(filter_panel)
+	filter_panel.changed.connect(func(f: Dictionary) -> void: filter_changed.emit(f))
+	visibility_changed.connect(func() -> void:
+		if not is_visible_in_tree():
+			filter_panel.close_panel())
 	resized.connect(_layout)
 	_layout()
+
+
+func filter_open() -> bool:
+	return filter_panel.open
+
+
+# False while there is no list to filter.
+func open_filter() -> bool:
+	if not _listed:
+		return false
+	filter_panel.open_panel(_empty)
+	return true
 
 
 func _process(_delta: float) -> void:
@@ -95,14 +127,18 @@ func _layout() -> void:
 	var w := size.x
 	var h := size.y
 	var keyboard := search_box.visible and search_box.keyboard != null
-	search_box.position = Vector2((w - SearchBox.WIDTH) * 0.5, TOP - 30.0)
+	var dy := FILTER_LINE if filter_label.visible else 0.0
+	filter_label.position = Vector2(70.0, TOP - 44.0)
+	filter_label.size = Vector2(w - 140.0, FILTER_LINE)
+	search_box.position = Vector2((w - SearchBox.WIDTH) * 0.5, TOP - 30.0 + dy)
 	search_box.size = search_box.custom_minimum_size
-	var top := TOP
+	var top := TOP + dy
+	filter_panel.position = Vector2((w - FilterPanel.WIDTH) * 0.5, TOP - 10.0)
 	if search_box.visible:
 		top = search_box.position.y + search_box.custom_minimum_size.y + 20.0
 	var k := KEYBOARD_SCALE if keyboard else 1.0
 	rows_box.scale = Vector2(k, k)
-	rows_box.size = Vector2(w, h - TOP - HINTS_ROOM - 40.0)
+	rows_box.size = Vector2(w, h - TOP - dy - HINTS_ROOM - 40.0)
 	rows_box.position = Vector2(w * (1.0 - k) * 0.5, top)
 	message.size = Vector2(w * 0.8, 0)
 	message.position = Vector2(w * 0.1, h * 0.42)
@@ -146,8 +182,19 @@ func show_state(d: Dictionary, error := "") -> void:
 	else:
 		message.text = tr(STATUS_KEYS[status]) if STATUS_KEYS.has(status) else ""
 	var query: String = d["query"]
+	var active = d.get("filter")  # null without a filter
+	_listed = status == "ready" and d.has("facets")
+	_empty = status == "ready" and d["total"] == 0 and active != null
 	if status == "ready" and d["total"] == 0:
-		message.text = tr(KEY_NO_MATCH)
+		message.text = tr(KEY_NO_MATCH_FILTER if active != null else KEY_NO_MATCH)
+	filter_label.text = _filter_line(active) if active != null else ""
+	filter_label.visible = active != null
+	filter_label.add_theme_font_size_override("font_size", Komet.fit_size(filter_label.get_theme_font("font"),
+		filter_label.text, w_filter(), 28, 18))
+	filter_panel.glow = glow
+	filter_panel.show_state(d.get("facets", {}), active if active != null else {})
+	if not _listed:
+		filter_panel.close_panel()
 	if message.text == "" and d["index_error"] != null:
 		message.text = tr(d["index_error"])
 	message.visible = message.text != ""
@@ -251,7 +298,30 @@ func show_state(d: Dictionary, error := "") -> void:
 	notice_label.visible = notice_label.text != ""
 	if prep != null:
 		chosen_label.visible = false  # the preparation notice takes its place
+	# the filter choice takes the place of the list
+	var choosing := filter_panel.open
+	rows_box.visible = not choosing
+	preview.visible = preview.visible and not choosing
+	message.visible = message.visible and not choosing
+	chosen_label.visible = chosen_label.visible and not choosing
+	notice_label.visible = notice_label.visible and not choosing
 	_layout()
+
+
+func w_filter() -> float:
+	return size.x - 140.0
+
+
+# "Filter: Genre: Pop, Rock · Decade: 1990s" for the active filter.
+func _filter_line(active: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for f in FilterPanel.FACETS:
+		var picked := PackedStringArray()
+		for v in active.get(f[0], []):
+			picked.append(FilterPanel.value_text(f[0], v))
+		if not picked.is_empty():
+			parts.append("%s: %s" % [tr(f[1]), ", ".join(picked)])
+	return tr(KEY_FILTER_ACTIVE) % " · ".join(parts)
 
 
 # State chips under the focused title: the bracketed row note (reason, preparation, queue, auto).

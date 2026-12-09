@@ -617,3 +617,57 @@ msgstr "F5"
 
 msgid "KEYCAP_DELETE"
 msgstr "Entf"
+
+msgid "KEYCAP_F6"
+msgstr "F6"
+
+msgid "HINTS_FILTER"
+msgstr "Filtern"
+
+msgid "HINTS_TOGGLE"
+msgstr "Wählen"
+
+msgid "SONGS_NO_MATCH_FILTER"
+msgstr "Kein Lied passt zum Filter. Öffne den Filter, um ihn zu ändern oder alle zu löschen."
+
+msgid "FILTER_TITLE"
+msgstr "Lieder filtern"
+
+msgid "FILTER_TITLE_FACET"
+msgstr "%s (%d von %d)"
+
+msgid "FILTER_ACTIVE"
+msgstr "Filter – %s"
+
+msgid "FILTER_GENRE"
+msgstr "Genre"
+
+msgid "FILTER_EDITION"
+msgstr "Edition"
+
+msgid "FILTER_TAG"
+msgstr "Tag"
+
+msgid "FILTER_LANGUAGE"
+msgstr "Sprache"
+
+msgid "FILTER_DECADE_FACET"
+msgstr "Jahrzehnt"
+
+msgid "FILTER_DECADE"
+msgstr "%der"
+
+msgid "FILTER_CLEAR"
+msgstr "Alle Filter löschen"
+
+msgid "FILTER_ANY"
+msgstr "alle"
+
+msgid "FILTER_ON"
+msgstr "(an)"
+
+msgid "FILTER_NONE_FOUND"
+msgstr "keine in der Bibliothek"
+
+msgid "KEYCAP_R3"
+msgstr "R3"

@@ -190,6 +190,11 @@ impl Prefs {
         }
     }
 
+    /// `library.write_song_files`: a prepared song's `.txt` also goes into its song folder (PFS-45).
+    pub fn write_song_files(&self) -> bool {
+        !matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::WRITE_SONG_FILES), Some((_, Json::Bool(false))))
+    }
+
     pub fn folder(&self) -> Option<&str> {
         self.folder.as_deref()
     }
@@ -348,6 +353,25 @@ mod tests {
         assert!(p.set_folder("/songs"));
         let p = Prefs::open(&d.join("cfg"));
         assert_eq!((p.locale(), p.folder()), ("en", Some("/songs")));
+    }
+
+    #[test]
+    fn writing_song_files_is_on_unless_the_file_says_false() {
+        let d = scratch("wsf");
+        let file = d.join(SETTINGS_FILE);
+        assert!(Prefs::open(&d).write_song_files());
+        let rec = |v: &str| format!(r#"{{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal"{v}}}"#);
+        for (extra, on) in [("", true), (r#","library.write_song_files":true"#, true), (r#","library.write_song_files":false,"x":1"#, false)] {
+            fs::write(&file, rec(extra)).unwrap();
+            let p = Prefs::open(&d);
+            assert_eq!((p.write_song_files(), p.events.is_empty()), (on, true), "{extra}");
+        }
+        // a value that is no boolean is invalid: the default, the file kept
+        let bad = rec(r#","library.write_song_files":"no""#);
+        fs::write(&file, &bad).unwrap();
+        let p = Prefs::open(&d);
+        assert_eq!((p.write_song_files(), p.events.as_slice()), (true, &["prefs.settings-damaged".to_string()][..]));
+        assert_eq!(fs::read_to_string(&file).unwrap(), bad);
     }
 
     #[test]
