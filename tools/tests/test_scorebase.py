@@ -157,6 +157,55 @@ def test_build_marks_an_invalid_rcsim_run(tmp_path):
     assert out["credit"] == "none claimed"
 
 
+def _build_with_rcsim(tmp_path, rec):
+    import argparse
+
+    idx = _index()
+    (tmp_path / sb.TAKES).mkdir(parents=True, exist_ok=True)
+    (tmp_path / sb.TAKES / "index.json").write_text(json.dumps(idx))
+    for run in ("dev", "sim"):
+        (tmp_path / "runs" / run).mkdir(parents=True, exist_ok=True)
+        text = "".join(json.dumps(r) + "\n" for r in _rows(idx))
+        (tmp_path / "runs" / run / "replays.jsonl").write_text(text)
+    (tmp_path / "runs" / "sim-rc").mkdir(exist_ok=True)
+    body = json.dumps({"run_id": "sim-rc", **rec})
+    (tmp_path / "runs" / "sim-rc" / "rcsim.json").write_text(body)
+    a = argparse.Namespace(
+        take_run=None, take2_run=None, dev="dev", sim="sim", extra=[], rcsim=["sim=sim-rc"],
+        diag=None, take2=None, score_impl=None,
+    )  # fmt: skip
+    return sb.build(a, tmp_path)
+
+
+def test_busy_host_run_counts_fully_and_is_flagged(tmp_path):
+    hyg = {"ok": False, "host_nonscope_pct": 10.4}
+    rec = {"valid": False, "valid_except_hygiene": True, "busy": True, "hygiene": hyg}
+    out = _build_with_rcsim(tmp_path, rec)
+    assert "run_valid" not in out["tl_k6"]["sim"]
+    assert out["tl_k6"]["sim"]["run_busy"] is True and "run_busy" not in out["tl_k6"]["dev"]
+    assert out["rcsim"][0]["busy"] is True
+
+
+def test_violation_run_stays_invalid(tmp_path):
+    rec = {"valid": False, "valid_except_hygiene": False, "busy": False}
+    out = _build_with_rcsim(tmp_path, rec)
+    assert out["tl_k6"]["sim"]["run_valid"] is False and "run_busy" not in out["tl_k6"]["sim"]
+
+
+def test_violation_with_hygiene_failure_is_invalid_not_busy(tmp_path):
+    hyg = {"ok": False, "host_nonscope_pct": 12.0}
+    rec = {"valid": False, "valid_except_hygiene": False, "busy": False, "hygiene": hyg}
+    out = _build_with_rcsim(tmp_path, rec)
+    assert out["tl_k6"]["sim"]["run_valid"] is False and "run_busy" not in out["tl_k6"]["sim"]
+
+
+def test_old_record_without_busy_keys_keeps_old_behaviour(tmp_path):
+    out = _build_with_rcsim(tmp_path, {"valid": False, "hygiene": {"ok": False}})
+    assert out["tl_k6"]["sim"]["run_valid"] is False and "run_busy" not in out["tl_k6"]["sim"]
+    out = _build_with_rcsim(tmp_path, {"valid": True, "hygiene": {"ok": True}})
+    assert "run_valid" not in out["tl_k6"]["sim"] and "run_busy" not in out["tl_k6"]["sim"]
+
+
 NOTES = [{"start_s": 1.0 + 0.7 * k} for k in range(250)]  # 175 s of notes
 
 

@@ -565,7 +565,8 @@ def _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, w
     violations = list(viol.values())
     share = rep.get("ballast_share")  # starved or dead ballast: the product ran too fast
     ballast_ok = share is None or share >= cfg["ballast"]["min_fill"] * (1 - cfg["scope"]["f_core"])
-    valid = (bool(rep) or killed) and not violations and hyg["ok"] and ballast_ok and n > 0
+    valid_except_hygiene = (bool(rep) or killed) and not violations and ballast_ok and n > 0
+    valid = valid_except_hygiene and hyg["ok"]
     rec = {
         "run_id": run_id,
         "profile": cfg["profile"],
@@ -574,6 +575,8 @@ def _record(cfg, lc, command, rdir, report, run_id, unit, proc, viol, live, n, w
         "scope_unit": f"{unit}.scope",
         "quota_percent": quota_percent(cfg),
         "valid": valid,
+        "valid_except_hygiene": valid_except_hygiene,
+        "busy": not hyg["ok"] and valid_except_hygiene,
         "exit_code": rep.get("exit_code", proc.returncode),
         "wall_s": round(wall, 3),
         "scope_samples": n,
