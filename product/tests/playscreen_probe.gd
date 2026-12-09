@@ -27,7 +27,8 @@ func probe() -> void:
 				var font = h.current.get_theme_font("font")
 				var width = font.get_string_size(h.current.text, HORIZONTAL_ALIGNMENT_LEFT, -1, h.current.get_theme_font_size("font_size")).x
 				results.append({"locale": locale, "resolution": res.x, "glow": level,
-					"fits": width <= h.size.x and h.next_line.position.y + h.next_line.size.y < h.score.position.y,
+					"fits": width <= h.size.x and h.next_line.position.y + h.next_line.size.y <= h.size.y
+						and not h.score.get_rect().intersects(h.next_line.get_rect()) and not h.score.get_rect().intersects(h.current.get_rect()),
 					"fill": h.fill_clip.size.x, "pitch": h.pitch.voiced})
 				h.queue_free()
 	print("PLAY_PROBE " + JSON.stringify(results))

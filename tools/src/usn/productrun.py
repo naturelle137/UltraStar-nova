@@ -623,10 +623,8 @@ def kpi01_fb(work: Path, display: str, out, mic, sessions: int, stimuli: int) ->
 TO_CALIBRATION = [  # menu -> settings -> calibration, as the keyboard does it
     {"cmd": "navigate", "dir": "down"},
     {"cmd": "select"},
-    {"cmd": "navigate", "dir": "down"},
-    {"cmd": "navigate", "dir": "down"},
-    {"cmd": "navigate", "dir": "down"},
-    {"cmd": "navigate", "dir": "down"},
+    {"cmd": "navigate", "dir": "up"},  # wraps to "back"; calibration sits right above it
+    {"cmd": "navigate", "dir": "up"},
     {"cmd": "select"},
 ]
 

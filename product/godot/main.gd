@@ -2,25 +2,38 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Presentation only: state and logic live in the Rust core (UsnApp); every user-facing string
 # comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
+# Look: Komet (ADR-0029, docs/development/ui-direction.md). Every screen is laid out by hand in the
+# 1920x1080 design space; the window stretch draws it at the native resolution, the render scale
+# (UID-F5, RenderScaler) upscales it with FSR 1.0.
 extends Control
 
 const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
-const LIST_WIDTH := 520.0
-const SETTINGS_WIDTH := 900.0
+const LIST_WIDTH := 640.0
+const SETTINGS_WIDTH := 1240.0
+const MARGIN := 70.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
+const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT",
 }
+const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "output": "speaker", "calibration": "timer",
+	"render-scale": "display", "glow": "glow", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
+const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
 const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
 const SONG_HINT_KEYS := {"idle": "HINT_SONG_IDLE", "playing": "HINT_SONG_RUNNING", "error": "HINT_SONG_ERROR"}
 const Highway := preload("res://highway.gd")
 const SongListScene := preload("res://library/songlist.tscn")
 const StartScene := preload("res://start/start.tscn")
+const MainMenu := preload("res://menu/main_menu.gd")
+const ResultView := preload("res://ui/result_view.gd")
+const LOGO_COMPACT := "res://start/logo-horizontal-compact-dark.png"
 const LOAD_ERROR_KEYS := {
 	"song-unreadable": "SONG_ERR_UNREADABLE", "audio-unreadable": "SONG_ERR_AUDIO_UNREADABLE",
 	"audio-format-unsupported": "SONG_ERR_AUDIO_FORMAT", "audio-truncated": "SONG_ERR_AUDIO_TRUNCATED",
@@ -52,25 +65,54 @@ const KEY_SONGS_HINT := "SONGS_HINT"
 const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
 const KEY_SONGS_HINT_SEARCH := "SONGS_HINT_SEARCH"
 const KEY_SONGS_HINT_KEYBOARD := "SONGS_HINT_KEYBOARD"
+const KEY_RENDER_NATIVE := "RENDER_NATIVE"
+const KEY_RENDER_FSR := "RENDER_FSR"
+const KEY_GLOW_FULL := "GLOW_FULL"
+const KEY_GLOW_REDUCED := "GLOW_REDUCED"
+const KEY_SONG_TITLE := "PLAY_SONG_TITLE"
+# button hints per screen: [action, catalogue id]
+const HINTS := {
+	"menu": [["accept", "HINTS_SELECT"]],
+	"settings": [["accept", "HINTS_CHANGE"], ["cancel", "HINTS_BACK"]],
+	"calibration": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"voice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["cancel", "HINTS_BACK"]],
+	"keyboard": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
+	"play-idle": [["accept", "HINTS_START"], ["cancel", "HINTS_BACK"]],
+	"paused": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_RESUME"]],
+	"result": [["accept", "HINTS_CONTINUE"]],
+	"name": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_SKIP"]],
+}
 
 var app: UsnApp
+var content := Control.new()  # everything drawn; the render scaler may move it offscreen
+var backdrop := Backdrop.new()
 var title_label := Label.new()
 var screen_label := Label.new()
+var header := Control.new()
 var items_box := FocusList.new()
 var hint_label := Label.new()
 var clock_label := Label.new()
 var result_label := Label.new()
+var result_view := ResultView.new()
 var highway := Highway.new()
 var pause_menu := PauseScene.instantiate()
-var column := VBoxContainer.new()
+var column := Control.new()
 var highscores := HighscoreView.new()
 var notice_label := Label.new()
 var notice_since := 0
 var song_list := SongListScene.instantiate()
 var start_view := StartScene.instantiate()
+var menu_view := MainMenu.new()
+var hints := ControllerHints.new()
+var scaler: RenderScaler
+var glow_flag := ""  # --usn-glow wins over the stored glow level
+var scale_flag := 0  # --usn-render-scale=PERCENT wins over the stored render scale (50..100)
 
 var calibration_view := CalibrationScene.instantiate()
 var folder_dialog: FileDialog
+var _logo: Texture2D
+var _song := {"title": "", "artist": "", "cover": null}  # the song chosen on the list, for play and result
 
 
 func _ready() -> void:
@@ -95,42 +137,63 @@ func _ready() -> void:
 	var del := InputEventKey.new()
 	del.keycode = KEY_DELETE
 	InputMap.action_add_event("usn_dequeue", del)
-	var backdrop := ColorRect.new()
-	backdrop.color = Komet.BACKGROUND
+	_logo = load(LOGO_COMPACT) as Texture2D
+	content.set_anchors_preset(Control.PRESET_FULL_RECT)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(content)
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(backdrop)
-	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	column.grow_vertical = Control.GROW_DIRECTION_BOTH
+	content.add_child(backdrop)
+	column.set_anchors_preset(Control.PRESET_FULL_RECT)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for a in args:
 		if a.begins_with("--usn-glow="):
-			items_box.glow = Komet.glow_from_name(a.substr(11))  # UID-F2: full | reduced
-			highway.glow = items_box.glow
-			song_list.get_node("Body/Rows").glow = items_box.glow
-	title_label.add_theme_font_size_override("font_size", 40)
-	title_label.add_theme_color_override("font_color", Komet.ACCENT)
-	screen_label.add_theme_font_size_override("font_size", 28)
-	result_label.add_theme_font_size_override("font_size", 24)
-	for n in [title_label, screen_label, result_label, highscores, items_box, song_list, start_view, calibration_view, hint_label, clock_label]:
+			glow_flag = a.substr(11)  # UID-F2: full | reduced
+		elif a.begins_with("--usn-render-scale="):
+			scale_flag = clampi(a.substr(19).to_int(), 50, 100)  # UID-F5
+	_apply_glow()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.draw.connect(_draw_header)
+	title_label.add_theme_font_override("font", Komet.title_font(820))
+	title_label.add_theme_font_size_override("font_size", 56)
+	title_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
+	screen_label.visible = false
+	result_label.visible = false
+	hint_label.add_theme_font_size_override("font_size", 26)
+	hint_label.add_theme_color_override("font_color", Komet.TEXT_DIM)
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	clock_label.add_theme_font_override("font", Komet.title_font(800))
+	clock_label.add_theme_font_size_override("font_size", 40)
+	clock_label.add_theme_color_override("font_color", Komet.ACCENT_LIGHT)
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for n in [start_view, menu_view, song_list]:
+		n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for n in [header, title_label, screen_label, start_view, menu_view, song_list, result_view, result_label, highscores,
+			items_box, calibration_view, hint_label, clock_label]:
 		column.add_child(n)
-	add_child(column)
+	content.add_child(column)
 	highway.singers = [{"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}]
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	highway.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	highway.visible = false
-	add_child(highway)
-	add_child(pause_menu)  # above the play screen
+	content.add_child(highway)
+	content.add_child(hints)
+	content.add_child(pause_menu)  # above the play screen
 	# device notices stay on top of every screen
 	notice_label.add_theme_stylebox_override("normal", Komet.notice_box())
-	notice_label.add_theme_font_size_override("font_size", 20)
+	notice_label.add_theme_font_size_override("font_size", 26)
+	notice_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
 	notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	notice_label.offset_left = 40
-	notice_label.offset_right = -40
-	notice_label.offset_top = 12
+	notice_label.offset_left = 360
+	notice_label.offset_right = -360
+	notice_label.offset_top = 24
 	notice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(notice_label)
+	content.add_child(notice_label)
+	scaler = RenderScaler.new(self, content)
+	add_child(scaler)
+	scaler.apply(_render_scale())
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if hz > 0.0:
 		app.set_refresh_hz(hz)
@@ -141,6 +204,18 @@ func _ready() -> void:
 			app.input("select", "")
 			app.input("start", "")
 	_refresh()
+
+
+func _apply_glow() -> void:
+	var level := Komet.glow_from_name(glow_flag if glow_flag != "" else app.glow())
+	items_box.glow = level
+	highway.glow = level
+	backdrop.glow = level
+	song_list.get_node("Body/Rows").glow = level
+
+
+func _render_scale() -> int:
+	return scale_flag if scale_flag > 0 else app.render_scale()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -165,13 +240,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# the character wheel is horizontal and the on-screen keyboard a grid: both take left/right
 	var sideways: bool = app.entering_name() or (app.screen() == "songs" and app.keyboard_open())
+	# the carousel runs left to right: left and right move the focus like up and down
+	var carousel: bool = app.screen() == "songs" and not app.keyboard_open()
 	if sideways and event.is_action_pressed("ui_left"):
 		app.input("navigate", "left")
 	elif sideways and event.is_action_pressed("ui_right"):
 		app.input("navigate", "right")
-	elif event.is_action_pressed("ui_down"):
+	elif event.is_action_pressed("ui_down") or (carousel and event.is_action_pressed("ui_right")):
 		app.input("navigate", "down")
-	elif event.is_action_pressed("ui_up"):
+	elif event.is_action_pressed("ui_up") or (carousel and event.is_action_pressed("ui_left")):
 		app.input("navigate", "up")
 	elif event.is_action_pressed("ui_page_down"):
 		app.input("page", "down")
@@ -201,12 +278,17 @@ func _process(delta: float) -> void:
 			TranslationServer.set_locale(effect.substr(7))
 		elif effect == "pick-folder":
 			_pick_folder()
+		elif effect == "display":
+			_apply_glow()
+			scaler.apply(_render_scale())
 		elif effect == "quit":
 			finished = true
 	_refresh()
 	if app.screen() == "start":
+		start_view.glow = items_box.glow
 		start_view.show_state(app.level(), app.listening(), delta)
 	_song_frame()
+	backdrop.eq_level = lerpf(backdrop.eq_level, clampf(sqrt(app.level()) * 1.8, 0.0, 1.0), 0.3)
 	if DisplayServer.get_name() == "headless":
 		app.presented()  # nothing is drawn headless; the refreshed state counts as presented
 	if finished:
@@ -227,38 +309,59 @@ func _song_frame() -> void:
 	highway.show_frame(JSON.parse_string(f))
 
 
+func _item_text(id: String, devices: Dictionary) -> String:
+	if id == "locale":
+		return tr(ITEM_KEYS[id]) % tr(LOCALE_KEYS[app.locale()])
+	if id == "calibration":
+		var c: Dictionary = JSON.parse_string(app.calibration_json())
+		return tr(ITEM_KEYS[id]) % roundi(c["offset_ms"])
+	if id in DEVICE_KINDS:
+		return tr(ITEM_KEYS[id]) % _device_text(devices[DEVICE_KINDS[id]])
+	if id == "folder":
+		var f: String = app.folder()
+		return tr(ITEM_KEYS[id]) % (f if f != "" else tr(KEY_FOLDER_NONE))
+	if id == "render-scale":
+		return tr(ITEM_KEYS[id]) % render_scale_text(app.render_scale())
+	if id == "glow":
+		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
+	return tr(ITEM_KEYS[id])
+
+
+func render_scale_text(p: int) -> String:
+	if p == 100:
+		return tr(KEY_RENDER_NATIVE) % p
+	return tr(KEY_RENDER_FSR) % [p, tr(FSR_KEYS.get(p, "FSR_QUALITY"))]
+
+
 func _refresh() -> void:
 	var screen: String = app.screen()
-	title_label.text = tr(KEY_TITLE)
-	screen_label.text = tr(SCREEN_KEYS[screen])
+	title_label.text = tr(SCREEN_KEYS[screen])
+	screen_label.text = tr(KEY_TITLE)
 	var items: PackedStringArray = app.items()
 	var texts := PackedStringArray()
+	var icons := PackedStringArray()
 	var devices: Dictionary = JSON.parse_string(app.devices_json())
 	_show_notices(devices)
 	for id in items:
-		if id == "locale":
-			texts.append(tr(ITEM_KEYS[id]) % tr(LOCALE_KEYS[app.locale()]))
-		elif id == "calibration":
-			var c: Dictionary = JSON.parse_string(app.calibration_json())
-			texts.append(tr(ITEM_KEYS[id]) % roundi(c["offset_ms"]))
-		elif id in DEVICE_KINDS:
-			texts.append(tr(ITEM_KEYS[id]) % _device_text(devices[DEVICE_KINDS[id]]))
-		elif id == "folder":
-			var f: String = app.folder()
-			texts.append(tr(ITEM_KEYS[id]) % (f if f != "" else tr(KEY_FOLDER_NONE)))
-		else:
-			texts.append(tr(ITEM_KEYS[id]))
+		texts.append(_item_text(id, devices))
+		icons.append(ITEM_ICONS.get(id, ""))
 	var paused: bool = app.paused()
 	pause_menu.visible = paused
 	if paused:
 		pause_menu.show_state(texts, app.focus(), items_box.glow)
 		texts = PackedStringArray()  # the overlay carries the focus list
 	column.visible = not paused
+	var on_menu := screen == "menu"
+	menu_view.visible = on_menu
+	if on_menu:
+		menu_view.show_state(items, texts, app.focus(), items_box.glow)
+		texts = PackedStringArray()  # the menu draws its own entries
 	items_box.min_width = SETTINGS_WIDTH if screen == "settings" else LIST_WIDTH  # device names are long
+	items_box.split_values = screen == "settings"
+	items_box.icons = icons
 	items_box.set_entries(texts, app.focus())
 	var on_start := screen == "start"
 	start_view.visible = on_start
-
 	items_box.visible = not texts.is_empty()
 	var hs: String = app.highscores_json() if screen == "result" else ""
 	highscores.visible = not hs.is_empty()
@@ -269,7 +372,9 @@ func _refresh() -> void:
 	if on_songs:
 		song_list.glow = items_box.glow
 		var code: String = app.load_error()
-		song_list.show_state(JSON.parse_string(app.songs_json()), tr(LOAD_ERROR_KEYS.get(code, code)) if code != "" else "")
+		var sj: Dictionary = JSON.parse_string(app.songs_json())
+		song_list.show_state(sj, tr(LOAD_ERROR_KEYS.get(code, code)) if code != "" else "")
+		_remember_song(sj)
 	var on_calibration := screen == "calibration"
 	calibration_view.visible = on_calibration
 	if on_calibration:
@@ -288,19 +393,120 @@ func _refresh() -> void:
 	if app.entering_name():
 		hint_label.text = tr(KEY_NAME_HINT)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
-	result_label.visible = screen == "result"
 	var sc: String = app.score_json() if screen == "result" else ""
+	result_view.visible = not sc.is_empty()
 	if sc.is_empty():
 		result_label.text = String()
 	else:
 		var r: Dictionary = JSON.parse_string(sc)
 		result_label.text = tr(KEY_RESULT) % [r["points"], r["note_points"], r["line_bonus"], r["pitch_percent"], r["rules"], r["rule"]]
+		result_view.glow = items_box.glow
+		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow)
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
-	for n in [title_label, screen_label, hint_label, clock_label]:
-		n.visible = not highway.visible
-	title_label.visible = title_label.visible and not on_start
-	screen_label.visible = screen_label.visible and not on_start
+	highway.song_title = tr(KEY_SONG_TITLE) % [_song["title"], _song["artist"]] if _song["title"] != "" else ""
+	var titled: bool = not (on_start or on_menu or highway.visible)
+	title_label.visible = titled
+	header.visible = true
+	clock_label.visible = screen == "play" and not highway.visible
+	# the prose help stays for the screens without button hints of their own
+	hint_label.visible = screen == "play" and not highway.visible or app.entering_name()
+	_show_hints(screen, paused)
+	_backdrop(screen)
+	_layout(screen)
+
+
+# Title, artist and cover of the focused song: the play and result screens show the chosen one.
+func _remember_song(sj: Dictionary) -> void:
+	for r in sj.get("rows", []):
+		if r.get("focus", false):
+			_song = {"title": str(r.get("title", "")), "artist": str(r.get("artist", "")), "cover": song_list.focused_cover}
+			if _song["title"] == "":
+				_song["title"] = str(r.get("path", "")).get_file()
+
+
+func _show_hints(screen: String, paused: bool) -> void:
+	var key := screen
+	if paused:
+		key = "paused"
+	elif screen == "songs" and app.keyboard_open():
+		key = "keyboard"
+	elif app.entering_name():
+		key = "name"
+	elif screen == "play":
+		key = "" if app.playing() or highway.visible else "play-idle"
+	hints.show_hints(HINTS.get(key, []))
+
+
+func _backdrop(screen: String) -> void:
+	match screen:
+		"start":
+			backdrop.set_preset("start")
+			backdrop.set_cover(null)
+		"menu":
+			backdrop.set_preset("menu")
+			backdrop.set_cover(null)
+		"songs":
+			backdrop.set_preset("songs")
+			backdrop.set_cover(song_list.focused_cover)
+		"play", "result", "voice":
+			backdrop.set_preset("play" if screen == "play" else "songs")
+			backdrop.set_cover(_song["cover"] if app.song_loaded() or screen == "result" else null)
+		_:
+			backdrop.set_preset("panel")
+			backdrop.set_cover(null)
+	backdrop.show_eq = screen == "play" and highway.visible and app.playing()
+
+
+func _layout(screen: String) -> void:
+	var view := column.size
+	var w := view.x
+	var h := view.y
+	header.position = Vector2.ZERO
+	header.size = Vector2(w, 150)
+	title_label.position = Vector2(MARGIN + 66.0, 36.0)
+	title_label.size = Vector2(w * 0.6, 80)
+	hints.position = Vector2(w * 0.3, h - 92.0)
+	hints.size = Vector2(w * 0.7 - 60.0, 50)
+	hint_label.size = Vector2(w * 0.7, 0)
+	hint_label.position = Vector2(w * 0.15, h * 0.5 + 90.0 if screen == "play" else h - 156.0)
+	clock_label.position = Vector2(0, h * 0.5)
+	clock_label.size = Vector2(w, 60)
+	var list_h := items_box.custom_minimum_size.y
+	items_box.size = Vector2(items_box.min_width, list_h)
+	match screen:
+		"settings":
+			items_box.position = Vector2((w - items_box.min_width) * 0.5, maxf(170.0, (h - list_h) * 0.5 + 10.0))
+		"result":
+			var panel_h := minf(h - 330.0, 720.0)
+			result_view.position = Vector2(MARGIN + 30.0, 170.0)
+			result_view.size = Vector2(w * 0.5 - MARGIN, panel_h)
+			highscores.size = highscores.custom_minimum_size
+			highscores.position = Vector2(w - MARGIN - 30.0 - highscores.size.x,
+				maxf(150.0, minf(170.0, h - 120.0 - highscores.size.y)))
+			items_box.position = Vector2(MARGIN + 30.0, result_view.position.y + panel_h + 28.0)
+			if not result_view.visible:
+				items_box.position = Vector2((w - items_box.min_width) * 0.5, h - 260.0)
+		"calibration":
+			calibration_view.position = Vector2((w - 1180.0) * 0.5, 200.0)
+			calibration_view.size = Vector2(1180.0, 0)
+			items_box.position = Vector2((w - items_box.min_width) * 0.5, calibration_view.position.y + calibration_view.size.y + 40.0)
+		_:
+			items_box.position = Vector2((w - items_box.min_width) * 0.5, maxf(200.0, (h - list_h) * 0.5))
+	header.queue_redraw()
+
+
+# Screen header: the compact logo on the menu, else the screen icon in front of the title.
+func _draw_header() -> void:
+	var screen: String = app.screen()
+	if screen == "menu" and _logo != null:
+		var lw := 430.0
+		header.draw_texture_rect(_logo, Rect2(MARGIN, 40.0, lw, lw * _logo.get_height() / _logo.get_width()), false)
+	elif title_label.visible:
+		Komet.icon(header, SCREEN_ICONS.get(screen, ""), Vector2(MARGIN + 24.0, 76.0), 44.0, Komet.ACCENT, 4.0)
+	if screen == "calibration":  # the instructions sit on a glass panel
+		var r := Rect2(calibration_view.position, calibration_view.size).grow(36.0)
+		Komet.box(header, r, Komet.EDGE, 36.0, 2.0, items_box.glow, Komet.PANEL, 20.0)
 
 
 func _device_text(d: Dictionary) -> String:

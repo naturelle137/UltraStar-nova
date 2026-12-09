@@ -791,6 +791,12 @@ impl UsnApp {
                         p.set_folder(&f);
                     }
                 }
+                Effect::SetDisplay(d) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_display(d);
+                    }
+                    self.effects.push_back("display".into());
+                }
                 Effect::StartCalibration => self.start_calibration(),
                 Effect::StopCalibration => self.stop_calibration(),
                 Effect::SetOffset(ms) => {
@@ -1044,6 +1050,7 @@ impl UsnApp {
         let dir = arg(&args, "--usn-config-dir").map(PathBuf::from).unwrap_or_else(platform::config_dir);
         let prefs = Prefs::open(&dir);
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
+        self.app.display = prefs.display();
         self.app.songs.set_index_dir(dir.join("library-index"));
         // an isolated configuration (test runs) keeps its prepared songs beside it
         let data = arg(&args, "--usn-data-dir")
@@ -1288,7 +1295,8 @@ impl UsnApp {
         self.app.songs.keyboard_open()
     }
 
-    /// Effects for the scene: `locale:<id>`, `pick-folder` and `quit`.
+    /// Effects for the scene: `locale:<id>`, `pick-folder`, `display` (render scale or glow
+    /// changed) and `quit`.
     #[func]
     fn take_effects(&mut self) -> PackedStringArray {
         self.effects.drain(..).map(|s| GString::from(s.as_str())).collect()
@@ -1330,6 +1338,19 @@ impl UsnApp {
     #[func]
     fn locale(&self) -> GString {
         self.app.locale.into()
+    }
+
+    /// Share of the window resolution the scene renders at, in % (UID-F5): 100 native, below
+    /// upscaled with FSR 1.0.
+    #[func]
+    fn render_scale(&self) -> i64 {
+        i64::from(self.app.display.render_scale)
+    }
+
+    /// Stored glow level (UID-F2): `full` or `reduced`; the `--usn-glow` flag of the scene wins.
+    #[func]
+    fn glow(&self) -> GString {
+        if self.app.display.glow_reduced { "reduced" } else { "full" }.into()
     }
 
     #[func]

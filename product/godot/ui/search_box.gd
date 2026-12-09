@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
 # Search field and on-screen keyboard of the song list (UID-S3, Komet UID-L1..L3). The focused
 # key carries outline, glow and a thicker stroke, so focus is visible without colour alone.
 # Presentation only: query, keys and cursor come from the Rust core.
@@ -5,9 +7,9 @@ class_name SearchBox
 extends Control
 
 const WIDTH := 1100.0
-const FIELD := 34.0
-const KEY := Vector2(88, 34)
-const GAP := 6.0
+const FIELD := 72.0
+const KEY := Vector2(94, 62)
+const GAP := 10.0
 const KEY_IDS := {" ": "NAME_SPACE", "del": "NAME_DEL", "done": "NAME_DONE"}
 const KEY_SEARCH := "SONGS_SEARCH"
 
@@ -32,20 +34,20 @@ func key_text(id: String) -> String:
 
 
 func _box(r: Rect2, focused: bool) -> void:
-	if focused and glow == Komet.Glow.FULL:
-		for k in range(1, 5):
-			draw_rect(r.grow(k * 1.5), Color(Komet.ACCENT, 0.4 / k), false, 1.5)
-	draw_rect(r, Komet.FILL if focused else Komet.BACKGROUND, true)
-	draw_rect(r, Komet.ACCENT if focused else Color(Komet.ACCENT, 0.25), false, 3.0 if focused else 1.0)
+	Komet.box(self, r, Komet.ACCENT if focused else Color(Komet.ACCENT, 0.22), minf(r.size.y * 0.35, 20.0),
+		3.0 if focused else 1.5, glow if focused else Komet.Glow.REDUCED, Color(Komet.FILL, 0.95 if focused else 0.8), 16.0)
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := Komet.text_font(800)
 	var width := maxf(size.x, custom_minimum_size.x)
 	var cursor := "_" if keyboard != null else ""
-	_box(Rect2(0, 0, width, FIELD - 4.0), false)
-	draw_string(font, Vector2(18, FIELD * 0.5 + 5.0), tr(KEY_SEARCH) % (query + cursor),
-		HORIZONTAL_ALIGNMENT_LEFT, width - 36.0, 20, Komet.TEXT_FOCUS)
+	var field := Rect2(0, 0, width, FIELD - 12.0)
+	Komet.box(self, field, Komet.ACCENT if keyboard != null else Color(Komet.ACCENT, 0.5), field.size.y * 0.5, 3.0, glow,
+		Color(Komet.FILL, 0.92), 18.0)
+	Komet.icon(self, "search", Vector2(40, field.size.y * 0.5), 30.0, Komet.ACCENT, 3.5)
+	draw_string(font, Vector2(72, field.size.y * 0.5 + 11.0), tr(KEY_SEARCH) % (query + cursor),
+		HORIZONTAL_ALIGNMENT_LEFT, width - 100.0, 30, Komet.TEXT_FOCUS)
 	if keyboard == null:
 		return
 	var columns := int(keyboard["columns"])
@@ -56,8 +58,6 @@ func _draw() -> void:
 		var focused := i == int(keyboard["cursor"])
 		_box(r, focused)
 		var text := key_text(keys[i])
-		var s := 20
-		while s > 10 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > KEY.x - 8.0:
-			s -= 1
-		draw_string(font, Vector2(r.position.x, r.position.y + KEY.y * 0.5 + s * 0.35), text,
+		var s := Komet.fit_size(font, text, KEY.x - 12.0, 30, 12)
+		draw_string(font, Vector2(r.position.x, r.position.y + KEY.y * 0.5 + s * 0.36), text,
 			HORIZONTAL_ALIGNMENT_CENTER, KEY.x, s, Komet.TEXT_FOCUS if focused else Komet.TEXT)

@@ -2,35 +2,39 @@
 
 [ext_resource type="Script" path="res://library/songlist.gd" id="1"]
 
-[ext_resource type="Script" path="res://ui/focus_list.gd" id="2"]
+[ext_resource type="Script" path="res://library/cover_carousel.gd" id="2"]
 
 [ext_resource type="Script" path="res://ui/search_box.gd" id="3"]
 
 [ext_resource type="Script" path="res://ui/cover_view.gd" id="4"]
 
-[node name="SongList" type="VBoxContainer"]
+[node name="SongList" type="Control"]
 visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 script = ExtResource("1")
 
-[node name="Message" type="Label" parent="."]
-autowrap_mode = 3
-custom_minimum_size = Vector2(520, 0)
-
-[node name="Search" type="Control" parent="."]
-visible = false
-script = ExtResource("3")
-
-[node name="Body" type="HBoxContainer" parent="."]
-theme_override_constants/separation = 16
+[node name="Body" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="Rows" type="Control" parent="Body"]
 script = ExtResource("2")
 
 [node name="Preview" type="Control" parent="Body"]
 visible = false
-custom_minimum_size = Vector2(180, 180)
-size_flags_vertical = 0
 script = ExtResource("4")
+
+[node name="Search" type="Control" parent="."]
+visible = false
+script = ExtResource("3")
+
+[node name="Message" type="Label" parent="."]
+autowrap_mode = 3
 
 [node name="Position" type="Label" parent="."]
 

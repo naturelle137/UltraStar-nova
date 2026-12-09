@@ -15,10 +15,10 @@ msgid "SCREEN_SETTINGS"
 msgstr "Settings"
 
 msgid "SCREEN_PLAY"
-msgstr "Test tone"
+msgstr "Sound check"
 
 msgid "ITEM_PLAY"
-msgstr "Play test tone"
+msgstr "Sound check"
 
 msgid "ITEM_SETTINGS"
 msgstr "Settings"
@@ -96,10 +96,10 @@ msgid "SONG_ERR_MIC"
 msgstr "The microphone is not available. Connect it and choose the song again."
 
 msgid "SCREEN_SONGS"
-msgstr "Songs"
+msgstr "Choose a song"
 
 msgid "ITEM_SONGS"
-msgstr "Songs"
+msgstr "Sing"
 
 msgid "SONGS_HINT"
 msgstr "Up/down moves, confirm chooses the song, cancel goes back."
@@ -499,3 +499,120 @@ msgstr "not enough memory to prepare – confirm to try again"
 
 msgid "INTERRUPTED"
 msgstr "preparation was interrupted – confirm to try again"
+
+msgid "MENU_SUB_PLAY"
+msgstr "Check microphone and sound"
+
+msgid "MENU_SUB_SETTINGS"
+msgstr "Language, song folder, microphone, display"
+
+msgid "MENU_SUB_SONGS"
+msgstr "Pick a song and go"
+
+msgid "MENU_SUB_QUIT"
+msgstr "See you next time"
+
+msgid "START_CALL_SING"
+msgstr "Sing a note"
+
+msgid "START_CALL_PRESS"
+msgstr "Press confirm"
+
+msgid "START_OR_PRESS"
+msgstr "or press"
+
+msgid "START_MIC_READY"
+msgstr "Microphone is ready"
+
+msgid "START_MIC_NONE"
+msgstr "No microphone"
+
+msgid "HINTS_SELECT"
+msgstr "Select"
+
+msgid "HINTS_CHANGE"
+msgstr "Change"
+
+msgid "HINTS_BACK"
+msgstr "Back"
+
+msgid "HINTS_SING"
+msgstr "Sing"
+
+msgid "HINTS_SEARCH"
+msgstr "Search"
+
+msgid "HINTS_SORT"
+msgstr "Sort"
+
+msgid "HINTS_TYPE"
+msgstr "Press key"
+
+msgid "HINTS_CLOSE"
+msgstr "Close"
+
+msgid "HINTS_START"
+msgstr "Start"
+
+msgid "HINTS_RESUME"
+msgstr "Resume"
+
+msgid "HINTS_CONTINUE"
+msgstr "Continue"
+
+msgid "HINTS_SKIP"
+msgstr "Skip"
+
+msgid "ITEM_RENDER_SCALE"
+msgstr "Render resolution: %s"
+
+msgid "RENDER_NATIVE"
+msgstr "%d %% (native)"
+
+msgid "RENDER_FSR"
+msgstr "%d %% · FSR 1.0 %s"
+
+msgid "FSR_ULTRA"
+msgstr "Ultra Quality"
+
+msgid "FSR_QUALITY"
+msgstr "Quality"
+
+msgid "FSR_BALANCED"
+msgstr "Balanced"
+
+msgid "FSR_PERFORMANCE"
+msgstr "Performance"
+
+msgid "ITEM_GLOW"
+msgstr "Glow effects: %s"
+
+msgid "GLOW_FULL"
+msgstr "full"
+
+msgid "GLOW_REDUCED"
+msgstr "reduced"
+
+msgid "PLAY_SONG_TITLE"
+msgstr "%s · %s"
+
+msgid "RESULT_POINTS"
+msgstr "Points"
+
+msgid "RESULT_NOTES"
+msgstr "Note points"
+
+msgid "RESULT_LINES"
+msgstr "Line bonus"
+
+msgid "RESULT_PITCH"
+msgstr "Pitch hit"
+
+msgid "RESULT_RULES"
+msgstr "Rules %s, version %s"
+
+msgid "KEYCAP_F5"
+msgstr "F5"
+
+msgid "KEYCAP_DELETE"
+msgstr "Del"
