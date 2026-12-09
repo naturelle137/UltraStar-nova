@@ -16,10 +16,10 @@ msgid "SCREEN_SETTINGS"
 msgstr "Einstellungen"
 
 msgid "SCREEN_PLAY"
-msgstr "Testton"
+msgstr "Soundcheck"
 
 msgid "ITEM_PLAY"
-msgstr "Testton spielen"
+msgstr "Soundcheck"
 
 msgid "ITEM_SETTINGS"
 msgstr "Einstellungen"
@@ -97,10 +97,10 @@ msgid "SONG_ERR_MIC"
 msgstr "Das Mikrofon ist nicht verfügbar. Bitte anschließen und den Song erneut wählen."
 
 msgid "SCREEN_SONGS"
-msgstr "Songs"
+msgstr "Song wählen"
 
 msgid "ITEM_SONGS"
-msgstr "Songs"
+msgstr "Singen"
 
 msgid "SONGS_HINT"
 msgstr "Auf/Ab wählt, Bestätigen wählt den Song, Abbrechen geht zurück."
@@ -497,3 +497,123 @@ msgstr "Zu wenig Speicher für die Aufbereitung – Bestätigen versucht es erne
 
 msgid "INTERRUPTED"
 msgstr "Aufbereitung wurde unterbrochen – Bestätigen versucht es erneut"
+
+msgid "MENU_SUB_PLAY"
+msgstr "Mikrofon und Ton prüfen"
+
+msgid "MENU_SUB_SETTINGS"
+msgstr "Sprache, Songordner, Mikrofon, Anzeige"
+
+msgid "MENU_SUB_SONGS"
+msgstr "Song aussuchen und los"
+
+msgid "MENU_SUB_QUIT"
+msgstr "Bis zum nächsten Mal"
+
+msgid "START_CALL_SING"
+msgstr "Sing einen Ton"
+
+msgid "START_CALL_PRESS"
+msgstr "Drück Bestätigen"
+
+msgid "START_OR_PRESS"
+msgstr "oder drück"
+
+msgid "START_MIC_READY"
+msgstr "Mikrofon ist bereit"
+
+msgid "START_MIC_NONE"
+msgstr "Kein Mikrofon"
+
+msgid "HINTS_SELECT"
+msgstr "Auswählen"
+
+msgid "HINTS_CHANGE"
+msgstr "Ändern"
+
+msgid "HINTS_BACK"
+msgstr "Zurück"
+
+msgid "HINTS_SING"
+msgstr "Singen"
+
+msgid "HINTS_SEARCH"
+msgstr "Suchen"
+
+msgid "HINTS_SORT"
+msgstr "Sortieren"
+
+msgid "HINTS_TYPE"
+msgstr "Taste drücken"
+
+msgid "HINTS_CLOSE"
+msgstr "Schließen"
+
+msgid "HINTS_START"
+msgstr "Starten"
+
+msgid "HINTS_RESUME"
+msgstr "Weitersingen"
+
+msgid "HINTS_CONTINUE"
+msgstr "Weiter"
+
+msgid "HINTS_SKIP"
+msgstr "Überspringen"
+
+msgid "ITEM_RENDER_SCALE"
+msgstr "Renderauflösung: %s"
+
+msgid "RENDER_NATIVE"
+msgstr "%d %% (nativ)"
+
+msgid "RENDER_SUPER"
+msgstr "%d %% (Supersampling)"
+
+msgid "RENDER_FSR"
+msgstr "%d %% · FSR 1.0 %s"
+
+msgid "FSR_ULTRA"
+msgstr "Ultra-Qualität"
+
+msgid "FSR_QUALITY"
+msgstr "Qualität"
+
+msgid "FSR_BALANCED"
+msgstr "Ausgewogen"
+
+msgid "FSR_PERFORMANCE"
+msgstr "Leistung"
+
+msgid "ITEM_GLOW"
+msgstr "Leuchteffekte: %s"
+
+msgid "GLOW_FULL"
+msgstr "voll"
+
+msgid "GLOW_REDUCED"
+msgstr "reduziert"
+
+msgid "PLAY_SONG_TITLE"
+msgstr "%s · %s"
+
+msgid "RESULT_POINTS"
+msgstr "Punkte"
+
+msgid "RESULT_NOTES"
+msgstr "Notenpunkte"
+
+msgid "RESULT_LINES"
+msgstr "Zeilenbonus"
+
+msgid "RESULT_PITCH"
+msgstr "Tonhöhe getroffen"
+
+msgid "RESULT_RULES"
+msgstr "Wertung %s, Version %s"
+
+msgid "KEYCAP_F5"
+msgstr "F5"
+
+msgid "KEYCAP_DELETE"
+msgstr "Entf"

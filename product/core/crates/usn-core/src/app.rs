@@ -8,6 +8,7 @@ use crate::calibration::Phase;
 use crate::control::{Command, Dir};
 use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
+use crate::prefs::Display;
 use crate::score::Score;
 use crate::songlist::{Chosen, SongList};
 use std::time::Duration;
@@ -46,7 +47,7 @@ impl Screen {
     pub fn items(self) -> &'static [&'static str] {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
-            Screen::Settings => &["locale", "folder", "microphone", "output", "calibration", "back"],
+            Screen::Settings => &["locale", "folder", "microphone", "output", "render-scale", "glow", "calibration", "back"],
             Screen::Result => &["back"],
             // the voice items depend on the loaded song (`App::items`)
             Screen::Start | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
@@ -86,6 +87,8 @@ pub enum Effect {
     StopCalibration,
     /// The player accepted this input offset in ms: apply to scoring and persist.
     SetOffset(f64),
+    /// The display options changed (persisted by the host, applied by the scene).
+    SetDisplay(Display),
     Quit,
 }
 
@@ -128,6 +131,8 @@ pub struct App {
     pub scan_delay: Duration,
     /// Microphone and output: lists, choice, fallback.
     pub devices: Devices,
+    /// Render scale and glow level of the scene (UID-F2, UID-F5).
+    pub display: Display,
 }
 
 impl Default for App {
@@ -151,6 +156,7 @@ impl Default for App {
             highscores: None,
             scan_delay: Duration::ZERO,
             devices: Devices::default(),
+            display: Display::default(),
         }
     }
 }
@@ -573,6 +579,16 @@ impl App {
                     let next = if self.locale == LOCALES[0] { LOCALES[1] } else { LOCALES[0] };
                     self.locale = next;
                     fx.push(Effect::SetLocale(next));
+                    Reply::Ok
+                }
+                (Screen::Settings, Some("render-scale")) => {
+                    self.display.render_scale = self.display.next_scale();
+                    fx.push(Effect::SetDisplay(self.display));
+                    Reply::Ok
+                }
+                (Screen::Settings, Some("glow")) => {
+                    self.display.glow_reduced = !self.display.glow_reduced;
+                    fx.push(Effect::SetDisplay(self.display));
                     Reply::Ok
                 }
                 (Screen::Settings, Some("folder")) => {

@@ -46,13 +46,16 @@ def test_labels_fit_both_resolutions_and_locales(probe):
 
 def test_focused_entry_has_outline_glow_and_spark():
     src = (UI / "focus_list.gd").read_text(encoding="utf-8")
-    assert "draw_rect(r.grow" in src  # glow rings, full level only
-    assert "Komet.Glow.FULL" in src
-    assert "_spark(" in src and "k % 2" in src  # four-point spark: 8 vertices alternating radii
-    assert "3.0 if focused" in src  # thicker outline stroke on focus
-    # reduced keeps outline and fill: only the glow loop is gated by the level
-    gated = src.split("if focused and glow == Komet.Glow.FULL:")[1].split("draw_rect(r, Komet.FILL")[0]
-    assert "draw_rect(r.grow" in gated
+    komet = (UI / "komet.gd").read_text(encoding="utf-8")
+    # the focused entry is a neon box with outer glow; others and the reduced level keep outline and fill
+    assert "Komet.box(" in src and "glow if w > 0.5 else Komet.Glow.REDUCED" in src
+    assert "1.5 + 2.0 * w" in src  # thicker outline stroke on focus
+    assert "Komet.spark(" in src
+    assert "k % 2" in komet  # four-point spark: 8 vertices alternating radii
+    # only the glow is gated by the level: the outline and fill of the box are always drawn
+    gated = komet.split("static func box(")[1].split("on.draw_style_box")[0]
+    assert "if glow == Glow.FULL" in gated and "b.shadow_size" in gated.split("if glow == Glow.FULL")[1]
+    assert "b.border_color = color" in gated and "b.bg_color = fill" in gated
 
 
 def test_menu_and_settings_use_focus_list_without_literals():

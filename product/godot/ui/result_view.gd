@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Result screen score card (UID-S4, Komet): the cover and title of the sung song, the points large
+# in the singer's glow and the parts of the score as tiles (note points, line bonus, pitch hits),
+# with the rules id and version (scores compare only within one, DR-IF08). Presentation only: the
+# score comes from the Rust core; every label is a catalogue id (DR-IF15).
+extends Control
+
+const KEY_POINTS := "RESULT_POINTS"
+const KEY_NOTES := "RESULT_NOTES"
+const KEY_LINES := "RESULT_LINES"
+const KEY_PITCH := "RESULT_PITCH"
+const KEY_RULES := "RESULT_RULES"
+
+var score := {}
+var title := ""
+var artist := ""
+var cover: Texture2D
+var glow := Komet.Glow.FULL
+var _shown := 0.0  # counts the points up when the screen opens
+
+
+func show_state(s: Dictionary, song_title: String, song_artist: String, t: Texture2D, level: int) -> void:
+	if s != score:
+		_shown = 0.0
+	score = s
+	title = song_title
+	artist = song_artist
+	cover = t
+	glow = level
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or score.is_empty():
+		return
+	var target := float(score.get("points", 0))
+	if _shown < target:
+		_shown = minf(target, _shown + maxf(target, 1.0) * delta / 1.2)
+		queue_redraw()
+
+
+func _draw() -> void:
+	if score.is_empty():
+		return
+	var w := size.x
+	var panel := Rect2(0, 0, w, size.y)
+	Komet.box(self, panel, Color(Komet.ACCENT, 0.9), 40.0, 3.0, glow, Komet.PANEL, 26.0)
+	var side := minf(220.0, size.y * 0.32)
+	var cr := Rect2(44, 44, side, side)
+	CoverView.paint(self, cr, cover)
+	var tf := Komet.title_font(850)
+	var x := cr.end.x + 36.0
+	var room := w - x - 44.0
+	Komet.shadow_text(self, tf, Vector2(x, 44 + 64), title, Komet.fit_size(tf, title, room, 64, 26), Komet.TEXT_FOCUS)
+	draw_string(Komet.text_font(700), Vector2(x, 44 + 112), artist, HORIZONTAL_ALIGNMENT_LEFT, room, 34, Komet.ACCENT_SOFT)
+	draw_string(Komet.text_font(700), Vector2(x, 44 + 160), tr(KEY_POINTS), HORIZONTAL_ALIGNMENT_LEFT, room, 30, Komet.TEXT_DIM)
+	var pts := str(int(round(_shown)))
+	Komet.glow_text(self, Komet.title_font(900), Vector2(x - 6.0, cr.end.y + 8.0), pts, 132, Komet.TEXT_FOCUS,
+		Komet.ACCENT, glow)
+	var tiles := [[KEY_NOTES, str(int(score.get("note_points", 0)))], [KEY_LINES, str(int(score.get("line_bonus", 0)))],
+		[KEY_PITCH, "%d %%" % int(score.get("pitch_percent", 0))]]
+	var ty := cr.end.y + 56.0
+	var gap := 22.0
+	var tw := (w - 88.0 - gap * 2.0) / 3.0
+	var th := minf(150.0, size.y - ty - 92.0)
+	for i in tiles.size():
+		var r := Rect2(44.0 + i * (tw + gap), ty, tw, th)
+		Komet.box(self, r, Color(Komet.ACCENT, 0.35), 26.0, 2.0, Komet.Glow.REDUCED, Color(Komet.FILL, 0.8))
+		var lf := Komet.text_font(700)
+		draw_string(lf, Vector2(r.position.x + 24, r.position.y + 44), tr(tiles[i][0]), HORIZONTAL_ALIGNMENT_LEFT,
+			r.size.x - 48, Komet.fit_size(lf, tr(tiles[i][0]), r.size.x - 48, 28, 16), Komet.TEXT_DIM)
+		Komet.glow_text(self, tf, Vector2(r.position.x + 24, r.end.y - 28), tiles[i][1], int(minf(64.0, th * 0.45)),
+			Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
+	var rules := tr(KEY_RULES) % [str(score.get("rules", "")), str(score.get("rule", ""))]
+	draw_string(Komet.text_font(600), Vector2(44, size.y - 36), rules, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 24, Komet.TEXT_MUTED)

@@ -2,8 +2,8 @@
 id: ui-direction
 title: UI direction Komet – look, motifs, player identity, views and release staging
 status: draft
-version: 0.1
-date: 2026-12-01
+version: 0.2
+date: 2026-12-09
 depends_on: [ADR-0007, ADR-0015, ADR-0029, strategic-roadmap]
 traces: [CEO-16, CEO-33, ML-C1, ML-C4, ML-C7, ML-C17, ML-C22, SR-R1, SR-R2, SR-R2a, SR-Z9, SR-Z10]
 prefix: UID-
@@ -20,7 +20,7 @@ SSOT for the look and the views of the product UI. Decision: ADR-0029. Release c
 | UID-L1 | Background near-black `#070F14`; brand accent turquoise `#27E0DA` (assets/brand/README.md). Turquoise is the only accent of menus and chrome. | [DECISION ADR-0029] |
 | UID-L2 | Motifs from the brand kit: comet tail (menu path, cover path), wave line (microphone level, start screen), four-point spark (focus, special notes), rounded equaliser blocks (spectrum). | [DECISION ADR-0029] |
 | UID-L3 | Neon recipe for every coloured element: dark fill, outline in the element colour, outer glow in the same colour; lit parts run from the colour to a lighter tone of the same hue (never to white-pink or grey); trail and marker are white-hot inside the glow of the colour. | [DECISION ADR-0029] |
-| UID-L4 | Typeface candidates: Exo 2 italic (titles, numbers), Nunito (lyrics, text); both OFL-1.1, admitted only via docs/legal/third-party.md. | [PROPOSAL] |
+| UID-L4 | Typefaces: Exo 2 italic (titles, menu entries, numbers), Nunito (lyrics, text); both OFL-1.1, registered in docs/legal/third-party.md, files in product/godot/fonts/. | [PROPOSAL] |
 | UID-L5 | Original design: no names, characters, art, sounds, screens or layouts of existing karaoke games. | [DECISION ADR-0029] |
 
 ## 2. Player identity
@@ -39,8 +39,8 @@ Three redundant marks per singer: colour, shape, fixed position (own track, or o
 | ID | Screen | Content | Marker |
 |---|---|---|---|
 | UID-S1 | Start | Logo, wave line reacting to the microphone; a sung note or the confirm button starts. | [PROPOSAL] |
-| UID-S2 | Menu | Entries along the comet tail, last sung song as video preview. Entries of capabilities that a release does not deliver are absent. | [PROPOSAL] |
-| UID-S3 | Song selection | Covers on a comet path, preview video of the focused song behind a scrim. | [PROPOSAL] |
+| UID-S2 | Menu | Entries along the comet tail, last sung song as video preview (until song video exists: the brand symbol in its light). Entries of capabilities that a release does not deliver are absent. | [PROPOSAL] |
+| UID-S3 | Song selection | Covers on a comet path, preview video of the focused song behind a scrim (until song video exists: its blurred cover). | [PROPOSAL] |
 | UID-S4 | Play | Note tracks on top, large current line with syllable fill and the next line below, progress, score. | [PROPOSAL] |
 | UID-S5 | Who sings | Assigns microphone, colour, shape and name per singer; from the first regular release. | [PROPOSAL] |
 | UID-S6 | View settings | Track layout, video placement, theme; shows only delivered options. | [DECISION ADR-0029]; layout [PROPOSAL] |
@@ -64,3 +64,4 @@ Three redundant marks per singer: colour, shape, fixed position (own track, or o
 | UID-F2 | Glow has a reduced level that keeps outline, fill and shape. The level is chosen from frame-time evidence on the reference class, never by dropping notes or lyrics. | [PROPOSAL] |
 | UID-F3 | Lyrics and notes stay legible over any video: scrim and brightness are adjustable. Couch-distance legibility of four tracks is unproven and needs an owner check before 3–4 singers are credited. | [PROPOSAL] |
 | UID-F4 | Effects never drive timing: drawing follows the audio clock. | [PROPOSAL] basis ML-C1, TL-K7 |
+| UID-F5 | Resolution: every screen is laid out in a 1920x1080 design space (wider or taller windows extend it) and drawn at the native window resolution, sharp up to 2160p. Render scale setting (stored in `display.json` beside the settings): 100 % native; 125–200 % supersampling; FSR 1.0 (EASU + RCAS) at 77/67/59/50 % (ultra quality, quality, balanced, performance) for weak GPUs. Glow level (UID-F2) is a setting of its own. | [PROPOSAL] |

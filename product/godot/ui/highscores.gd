@@ -5,10 +5,11 @@
 # entry. Presentation only: the state comes from the Rust core; names are player data.
 extends Control
 
-const WIDTH := 640.0
-const ROW := 27.0
-const LINE := 30.0
-const SLOT := Vector2(76, 46)
+const WIDTH := 720.0
+const ROW := 50.0
+const LINE := 60.0
+const SLOT := Vector2(84, 66)
+const PAD := 34.0
 const WHEEL_IDS := {"del": "NAME_DEL", "done": "NAME_DONE", " ": "NAME_SPACE"}
 const NOTICE_KEYS := {"replaced": "HS_NOTICE_REPLACED", "unavailable": "HS_NOTICE_UNAVAILABLE", "write-failed": "HS_NOTICE_WRITE_FAILED"}
 const KEY_TITLE := "HS_TITLE"
@@ -23,13 +24,13 @@ var glow := Komet.Glow.FULL
 func show_state(s: Dictionary, level: int) -> void:
 	state = s
 	glow = level
-	var height := LINE + ROW * maxi(rows().size(), 1)
+	var height := PAD + LINE + 4.0 + ROW * maxi(rows().size(), 1)
 	if state.get("notice") != null:
 		height += LINE
 	if state.get("entry") != null:
-		height += LINE + SLOT.y + 12.0
+		height += LINE + SLOT.y + 12.0 + PAD
 	else:
-		height += 10.0  # room for the glow of the last row and of the focused entry below
+		height += PAD * 0.5
 	custom_minimum_size = Vector2(WIDTH, height)
 	queue_redraw()
 
@@ -55,73 +56,68 @@ func title_text() -> String:
 	return tr(KEY_TITLE) % state["rule"]
 
 
-func _line(y: float, text: String, color: Color, font_size := 20) -> void:
-	var font := ThemeDB.fallback_font
-	var s := font_size
-	while s > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > size.x:
-		s -= 1
-	draw_string(font, Vector2(0, y + LINE * 0.7), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, s, color)
+func _line(y: float, text: String, color: Color, font_size := 30) -> void:
+	var font := Komet.text_font(800)
+	var s := Komet.fit_size(font, text, size.x - 2.0 * PAD, font_size, 14)
+	draw_string(font, Vector2(PAD, y + LINE * 0.62), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 2.0 * PAD, s, color)
 
 
 func _lit(r: Rect2) -> void:
-	if glow == Komet.Glow.FULL:
-		for k in range(1, 5):
-			draw_rect(r.grow(k * 1.5), Color(Komet.ACCENT, 0.4 / k), false, 1.5)
-	draw_rect(r, Komet.FILL, true)
-	draw_rect(r, Komet.ACCENT, false, 2.0)
+	Komet.box(self, r, Komet.ACCENT, r.size.y * 0.5, 3.0, glow, Color(Komet.FILL, 0.95), 18.0)
 
 
 func _spark(c: Vector2, radius: float) -> void:
-	var pts := PackedVector2Array()
-	for k in 8:
-		var a := k * PI / 4.0 - PI / 2.0
-		pts.append(c + Vector2(cos(a), sin(a)) * (radius if k % 2 == 0 else radius * 0.25))
-	draw_colored_polygon(pts, Komet.ACCENT_LIGHT)
+	Komet.spark(self, c, radius, Komet.ACCENT, Color.WHITE, glow)
 
 
 func _draw() -> void:
 	if state.is_empty():
 		return
-	var font := ThemeDB.fallback_font
-	var y := 0.0
+	Komet.box(self, Rect2(Vector2.ZERO, size), Color(Komet.ACCENT, 0.9), 40.0, 3.0, glow, Komet.PANEL, 26.0)
+	var font := Komet.text_font(800)
+	var num := Komet.title_font(850)
+	var y := PAD * 0.5
 	var entry = state.get("entry")
 	if state.get("notice") != null:
-		_line(y, tr(NOTICE_KEYS[state["notice"]]), Komet.TEXT_FOCUS, 18)
+		_line(y, tr(NOTICE_KEYS[state["notice"]]), Komet.TEXT_FOCUS, 26)
 		y += LINE
-	_line(y, title_text(), Komet.ACCENT, 22)
-	y += LINE
+	var tf := Komet.title_font(820)
+	var title := title_text()
+	Komet.icon(self, "trophy", Vector2(PAD + 22.0, y + LINE * 0.5), 40.0, Komet.ACCENT, 3.5)
+	draw_string(tf, Vector2(PAD + 58.0, y + LINE * 0.66), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 58.0,
+		Komet.fit_size(tf, title, size.x - 2.0 * PAD - 58.0, 40, 18), Komet.TEXT_FOCUS)
+	y += LINE + 4.0
 	var list := rows()
 	if list.is_empty():
-		_line(y, tr(KEY_UNAVAILABLE if state["status"] != "ok" else KEY_EMPTY), Komet.TEXT)
+		_line(y, tr(KEY_UNAVAILABLE if state["status"] != "ok" else KEY_EMPTY), Komet.TEXT_DIM)
 		y += ROW
 	for row in list:
-		var r := Rect2(0, y + 2.0, size.x, ROW - 4.0)
+		var r := Rect2(PAD * 0.5, y + 3.0, size.x - PAD, ROW - 6.0)
 		var color := Komet.TEXT
 		if row["new"]:
 			_lit(r)
-			_spark(Vector2(22, y + ROW * 0.5), 10.0)
+			_spark(Vector2(PAD + 14.0, y + ROW * 0.5), 13.0)
 			color = Komet.TEXT_FOCUS
-		var base := y + ROW * 0.5 + 6.0
-		draw_string(font, Vector2(40, base), str(int(row["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 36, 18, color)
-		draw_string(font, Vector2(100, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, size.x - 260, 18, color)
-		draw_string(font, Vector2(size.x - 160, base), str(int(row["points"])), HORIZONTAL_ALIGNMENT_RIGHT, 140, 18, color)
+		var base := y + ROW * 0.5 + 11.0
+		draw_string(num, Vector2(PAD + 30.0, base), str(int(row["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 48, 32,
+			Komet.ACCENT_LIGHT if row["new"] else Komet.ACCENT_SOFT)
+		draw_string(font, Vector2(PAD + 104.0, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 300.0, 30, color)
+		draw_string(num, Vector2(size.x - PAD - 200.0, base), str(int(row["points"])), HORIZONTAL_ALIGNMENT_RIGHT, 190, 32, color)
 		y += ROW
 	if entry == null:
 		return
 	_line(y + 4.0, tr(KEY_PROMPT), Komet.ACCENT_LIGHT)
 	y += LINE + 8.0
 	var wheel: Array = entry["wheel"]
-	var x := (size.x - wheel.size() * (SLOT.x + 8.0) + 8.0) * 0.5
+	var x := (size.x - wheel.size() * (SLOT.x + 10.0) + 10.0) * 0.5
 	for i in wheel.size():
-		var r := Rect2(Vector2(x + i * (SLOT.x + 8.0), y), SLOT)
+		var r := Rect2(Vector2(x + i * (SLOT.x + 10.0), y), SLOT)
 		var chosen := i == wheel.size() / 2
 		if chosen:
-			_lit(r)
+			Komet.box(self, r, Komet.ACCENT, 18.0, 3.0, glow, Color(Komet.FILL, 0.95), 18.0)
 		else:
-			draw_rect(r, Color(Komet.ACCENT, 0.25), false, 1.0)
+			Komet.box(self, r, Color(Komet.ACCENT, 0.25), 18.0, 1.5, Komet.Glow.REDUCED, Color(Komet.FILL, 0.6))
 		var text := wheel_text(wheel[i])
-		var s := 28 if chosen else 22
-		while s > 10 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > SLOT.x - 8.0:
-			s -= 1
-		draw_string(font, Vector2(r.position.x, r.position.y + SLOT.y * 0.5 + s * 0.35), text,
+		var s := Komet.fit_size(num, text, SLOT.x - 10.0, 40 if chosen else 30, 10)
+		draw_string(num, Vector2(r.position.x, r.position.y + SLOT.y * 0.5 + s * 0.36), text,
 			HORIZONTAL_ALIGNMENT_CENTER, SLOT.x, s, Komet.TEXT_FOCUS if chosen else Komet.TEXT)
