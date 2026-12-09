@@ -31,4 +31,4 @@ Submissions never raise: every input yields a result. Reason codes: `STORED`, `D
 `crash` (exit code != 0 or command not startable), `timeout`, `invalid-json` (stdout is not a JSON object with a `results` list), `wrong-output` (result count, a result or the store file after the run differs).
 
 ## Store file (assumption H-6/H-7)
-One JSON document `{"schema": "usn.highscores/0", "entries": [<entry>, ...]}`; an entry holds the seven submit fields. Unreadable, not JSON, unknown schema, invalid or duplicate entries: damaged; the file is never modified.
+One JSON document `{"schema": "usn.highscores/0", "entries": [<entry>, ...]}`; an entry holds the seven submit fields. Unreadable, not JSON, unknown schema, invalid or duplicate entries: damaged; the file is never modified. The product store writes `usn.highscores/1` (PFS-31): each entry also holds a `seal` (keyed SHA-256 tag); on load an entry with a missing or wrong seal is dropped, `/0` files are read unsealed and sealed once by the product. The cases use `/0` and are independent of the seal.
