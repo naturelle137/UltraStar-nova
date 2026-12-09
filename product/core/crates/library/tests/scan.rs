@@ -241,3 +241,38 @@ fn a_damaged_or_foreign_index_is_not_used() {
         assert_eq!(index::load(&dir, &root), None);
     }
 }
+
+#[test]
+fn a_video_is_a_bare_song_only_where_it_is_the_only_media() {
+    let root = scratch("video-only");
+    for f in [
+        "mp4/a.MP4", "mov/b.mov", "m4v/c.m4v", "mixed/d.mp4", "mixed/d.mp3", "old/e.avi", "web/f.webm",
+        "web/f.mkv", "avi-and-mp4/g.avi", "avi-and-mp4/g.mp4", "loose.mp4",
+    ] {
+        let p = root.join(f);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, "x").unwrap();
+    }
+    let (library, _) = rescan(&root, None).unwrap();
+    let got: Vec<_> = library.audio.iter().map(|e| (e.path.as_str(), e.reasons.join(","))).collect();
+    let bad = || "LIB-VIDEO-UNSUPPORTED".to_string();
+    assert_eq!(
+        got,
+        [
+            ("avi-and-mp4/g.mp4", String::new()),
+            ("loose.mp4", String::new()),
+            ("m4v/c.m4v", String::new()),
+            ("mixed/d.mp3", String::new()),
+            ("mov/b.mov", String::new()),
+            ("mp4/a.MP4", String::new()),
+            ("old/e.avi", bad()),
+            ("web/f.mkv", bad()),
+            ("web/f.webm", bad()),
+        ]
+    );
+    assert!(library.audio.iter().all(|e| e.audio_only && !e.valid));
+    // the reason is derived from the name, so it survives the index
+    let dir = scratch("video-only-store");
+    index::save(&dir, &root, &library).unwrap();
+    assert_eq!(index::load(&dir, &root), Some(library));
+}

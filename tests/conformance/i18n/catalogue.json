@@ -282,6 +282,10 @@
         "text": "Eine kreisende Verknüpfung wurde übersprungen."
       },
       {
+        "id": "LIB-VIDEO-UNSUPPORTED",
+        "text": "Dieses Videoformat wird noch nicht unterstützt."
+      },
+      {
         "id": "unknown",
         "text": "Unbekannter Status. Bitte versuche es erneut."
       },
@@ -573,6 +577,10 @@
       {
         "id": "LIB-SYMLINK-LOOP-SKIPPED",
         "text": "A looping link was skipped."
+      },
+      {
+        "id": "LIB-VIDEO-UNSUPPORTED",
+        "text": "This video format is not supported yet."
       },
       {
         "id": "unknown",
@@ -867,6 +875,10 @@
     {
       "kind": "user-facing",
       "id": "LIB-SYMLINK-LOOP-SKIPPED"
+    },
+    {
+      "kind": "user-facing",
+      "id": "LIB-VIDEO-UNSUPPORTED"
     },
     {
       "kind": "user-facing",
