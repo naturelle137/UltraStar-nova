@@ -6,6 +6,7 @@ product/build.sh built before (product/godot/bin).
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -51,12 +52,17 @@ def build(
     )
 
 
+RETRY = re.compile(r"build\.sh: Godot import crashed \(exit 1(34|39)\), retrying")
+
+
 def test_cold_and_warm_import_succeed(tmp_path):
     for _ in ("cold", "warm"):
         p = build(tmp_path, godot())
         assert p.returncode == 0, p.stderr
         assert "build.sh: OK" in p.stdout
-        assert p.stderr == ""  # the shell reports a crashed Godot here
+        # The shell reports a crashed Godot here; only build.sh's bounded retry notice may remain.
+        noise = [ln for ln in p.stderr.splitlines() if not RETRY.fullmatch(ln)]
+        assert noise == [], p.stderr
 
 
 def test_unloadable_library_fails_the_build(tmp_path):
