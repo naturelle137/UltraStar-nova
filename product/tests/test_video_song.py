@@ -75,7 +75,9 @@ def test_mp4_video_is_listed_prepared_and_played_live_and_avi_shows_its_reason(t
     assert send(p, cmd="abort")["ok"]
     quit_clean(p)
     assert jobs(tmp_path / "cfg") == []
-    # no audio file is written: the folder holds its video and the prepared `.txt` that names it
-    assert sorted(f.name for f in (root / "mp4").iterdir()) == [f"{NAME}.mp4", f"{NAME}.txt"]
+    # no audio file is written: the folder holds its video, the prepared `.txt` that names it and the stems (PFS-43)
+    assert sorted(f.name for f in (root / "mp4").iterdir()) == [
+        f"{NAME} [INSTR].flac", f"{NAME} [VOC].flac", f"{NAME}.mp4", f"{NAME}.txt"
+    ]
     assert f"#AUDIO:{NAME}.mp4" in (root / "mp4" / f"{NAME}.txt").read_text(encoding="utf-8")
     assert sorted(f.name for f in (root / "avi").iterdir()) == ["Testers - Old Clip.avi"]

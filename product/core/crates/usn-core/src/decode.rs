@@ -507,7 +507,7 @@ mod tests {
     #[test]
     fn a_kept_stem_of_the_worker_decodes_stereo_at_its_rate() {
         // `usn_prep.worker.write_stem` (PFS-43): 0.1 s, 440 Hz left, 660 Hz right, 44.1 kHz, synthetic
-        let p = load(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/tests-data/stem.flac")), 44_100).unwrap();
+        let p = load(Path::new("tests-data/stem.flac"), 44_100).unwrap();
         assert_eq!((p.channels, p.frames()), (2, 4410));
         assert!(p.samples.iter().any(|s| s.abs() > 0.2));
     }

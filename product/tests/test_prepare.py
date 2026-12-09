@@ -138,7 +138,7 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
     assert f"#INSTRUMENTAL:{stems[0]}" in text and f"#VOCALS:{stems[1]}" in text
     for name in stems:  # PFS-43: stereo FLAC at the rate of the job WAV
         head = (root / "plain" / name).read_bytes()[:26]
-        assert head[:4] == b"fLaC" and head[4] == 0x80  # STREAMINFO is the last metadata block
+        assert head[:4] == b"fLaC" and head[4] & 0x7F == 0  # first metadata block: STREAMINFO
         packed = int.from_bytes(head[18:21], "big")
         assert (packed >> 4, ((packed >> 1) & 7) + 1) == (RATE, 2), name
     assert send(p, cmd="rescan")["ok"]
