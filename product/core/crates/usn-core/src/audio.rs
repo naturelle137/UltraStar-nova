@@ -154,7 +154,7 @@ pub(crate) fn fault(e: &cpal::Error) -> Fault {
 #[cfg(feature = "device")]
 pub fn start_device(
     clock: Arc<AudioClock>,
-    song: Option<Arc<crate::wav::Pcm>>,
+    song: Option<crate::wav::Mix>,
     pick: &crate::devices::Pick,
 ) -> Result<Driver, String> {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -172,7 +172,7 @@ pub fn start_device(
     if rate != clock_rate {
         return Err(format!("device rate {rate} != clock rate {clock_rate}"));
     }
-    if song.as_ref().is_some_and(|p| p.rate != rate) {
+    if song.as_ref().is_some_and(|m| m.base.rate != rate || m.vocals.as_ref().is_some_and(|v| v.rate != rate)) {
         return Err(format!("song audio rate != device rate {rate}"));
     }
     let mut tone = Tone::new(rate);
@@ -199,7 +199,7 @@ pub fn start_device(
                     return;
                 }
                 match &song {
-                    Some(pcm) => pcm.fill(pos, out, channels),
+                    Some(mix) => mix.fill(pos, out, channels),
                     None => tone.fill(out, channels),
                 }
                 pos += frames;

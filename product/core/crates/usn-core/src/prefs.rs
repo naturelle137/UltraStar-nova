@@ -195,6 +195,22 @@ impl Prefs {
         !matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::WRITE_SONG_FILES), Some((_, Json::Bool(false))))
     }
 
+    /// `audio.song_vocals`: level in % of the vocals stem of a song played from its stems (PFS-44).
+    pub fn song_vocals(&self) -> u8 {
+        match self.store.values.iter().find(|(k, _)| k == usn_settings::SONG_VOCALS) {
+            Some((_, Json::Int(v))) => v.parse().unwrap_or(100),
+            _ => 100,
+        }
+    }
+
+    /// Persist `audio.song_vocals` if it differs from the stored one. Values above 100 are never written.
+    pub fn set_song_vocals(&mut self, level: u8) -> SaveCode {
+        if self.song_vocals() == level && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key(usn_settings::SONG_VOCALS, Json::Int(level.to_string()), "song-vocals")
+    }
+
     /// Stored difficulty (`easy`, `normal`, `hard`); `normal` when nothing valid is stored.
     pub fn difficulty(&self) -> &str {
         match self.store.values.iter().find(|(k, _)| k == "difficulty") {
@@ -405,6 +421,25 @@ mod tests {
         let p = Prefs::open(&d);
         assert_eq!((p.write_song_files(), p.events.as_slice()), (true, &["prefs.settings-damaged".to_string()][..]));
         assert_eq!(fs::read_to_string(&file).unwrap(), bad);
+    }
+
+    #[test]
+    fn song_vocals_defaults_to_100_survives_reopen_and_an_invalid_value_keeps_the_file() {
+        let d = scratch("vocals");
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.song_vocals(), 100);
+        assert_eq!(p.set_song_vocals(0), SaveCode::Ok);
+        assert_eq!(Prefs::open(&d).song_vocals(), 0);
+        assert_eq!(p.set_song_vocals(101), SaveCode::InvalidValue);
+        for bad in ["101", "-1", "50.5", "\"50\"", "null"] {
+            let text = format!(r#"{{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal","audio.song_vocals":{bad}}}"#);
+            fs::write(d.join(SETTINGS_FILE), &text).unwrap();
+            let mut p = Prefs::open(&d);
+            assert_eq!((p.song_vocals(), p.events.as_slice()), (100, &["prefs.settings-damaged".to_string()][..]), "{bad}");
+            assert_eq!(p.set_song_vocals(40), SaveCode::SourcePreserved);
+            assert_eq!(fs::read_to_string(d.join(SETTINGS_FILE)).unwrap(), text);
+        }
+        fs::remove_dir_all(d).unwrap();
     }
 
     #[test]

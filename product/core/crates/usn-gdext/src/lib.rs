@@ -26,7 +26,7 @@ use usn_core::prefs::Prefs;
 use usn_core::playback::Playback;
 use usn_core::score;
 use usn_core::song::Song;
-use usn_core::wav::Pcm;
+use usn_core::wav::{Mix, Pcm};
 
 
 struct UsnExt;
@@ -141,7 +141,9 @@ struct Capture {
 struct Loaded {
     id: String,
     song: Song,
-    pcm: Arc<Pcm>,
+    audio: Mix,
+    /// Why the song does not play from its stems (event id, PFS-44).
+    stem_fallback: Option<&'static str>,
 }
 
 struct Measure {
@@ -223,8 +225,11 @@ impl UsnApp {
     }
 
     fn start_audio(&mut self) {
-        let pcm = self.song.as_ref().map(|l| Arc::clone(&l.pcm));
-        if self.open_driver(pcm) {
+        let mix = self.song_mix();
+        if self.open_driver(mix) {
+            if let Some(why) = self.song.as_ref().and_then(|l| l.stem_fallback) {
+                self.emit(Event::Readiness { state: why.into() });
+            }
             self.t_play_pending = true;
             self.playback = self.song.as_ref().map(|l| {
                 let mut p = Playback::new(l.song.clone());
@@ -243,10 +248,16 @@ impl UsnApp {
         }
     }
 
+    /// The loaded song's audio with the player's vocals level.
+    fn song_mix(&self) -> Option<Mix> {
+        let gain = f32::from(self.app.song_vocals) / 100.0;
+        self.song.as_ref().map(|l| Mix { vocals_gain: gain, ..l.audio.clone() })
+    }
+
     /// Start the output (song audio or cue track) on a fresh clock; false when it failed.
-    fn open_driver(&mut self, pcm: Option<Arc<Pcm>>) -> bool {
+    fn open_driver(&mut self, mix: Option<Mix>) -> bool {
         let clock = Arc::new(AudioClock::new(RATE));
-        match self.output_on(&clock, pcm) {
+        match self.output_on(&clock, mix) {
             Ok(d) => {
                 self.clock = clock;
                 self.xruns_logged = 0;
@@ -262,7 +273,7 @@ impl UsnApp {
 
     /// An output driver on `clock`: the chosen device, else the default; `--usn-audio` decides
     /// whether a device is used at all.
-    fn output_on(&mut self, clock: &Arc<AudioClock>, pcm: Option<Arc<Pcm>>) -> Result<Driver, String> {
+    fn output_on(&mut self, clock: &Arc<AudioClock>, mix: Option<Mix>) -> Result<Driver, String> {
         self.injected_out = None;
         let injected = matches!(self.app.devices.source, DeviceSource::Injected(_));
         if self.audio_pref == "null" && !injected {
@@ -278,14 +289,14 @@ impl UsnApp {
                 _ => Ok(audio::start_null(Arc::clone(clock))),
             }
         } else {
-            Self::start_device(clock, pcm.clone(), &pick).or_else(|e| {
+            Self::start_device(clock, mix.clone(), &pick).or_else(|e| {
                 if !matches!(pick, Pick::Id(_)) {
                     return Err(e);
                 }
                 godot_warn!("usn: chosen output failed ({e}); using the default");
                 self.app.devices.open_failed(Kind::Output);
                 pick = Pick::Default;
-                Self::start_device(clock, pcm, &pick)
+                Self::start_device(clock, mix, &pick)
             })
         };
         self.app.devices.set_unavailable(Kind::Output, opened.is_err());
@@ -432,8 +443,8 @@ impl UsnApp {
         self.driver = None;
         self.clock.hold();
         let clock = Arc::clone(&self.clock);
-        let pcm = self.song.as_ref().map(|l| Arc::clone(&l.pcm));
-        match self.output_on(&clock, pcm) {
+        let mix = self.song_mix();
+        match self.output_on(&clock, mix) {
             Ok(d) => self.driver = Some(d),
             Err(e) => godot_error!("usn: audio restart failed: {e}"),
         }
@@ -459,7 +470,7 @@ impl UsnApp {
     fn start_calibration(&mut self) {
         let fail = if self.mic.is_none() {
             Some("no-microphone")
-        } else if !self.open_driver(Some(Arc::new(calibration::cue_track()))) {
+        } else if !self.open_driver(Some(Arc::new(calibration::cue_track()).into())) {
             Some("no-audio")
         } else {
             self.start_capture();
@@ -726,12 +737,12 @@ impl UsnApp {
     }
 
     #[cfg(feature = "device")]
-    fn start_device(clock: &Arc<AudioClock>, pcm: Option<Arc<Pcm>>, pick: &Pick) -> Result<Driver, String> {
-        audio::start_device(Arc::clone(clock), pcm, pick)
+    fn start_device(clock: &Arc<AudioClock>, mix: Option<Mix>, pick: &Pick) -> Result<Driver, String> {
+        audio::start_device(Arc::clone(clock), mix, pick)
     }
 
     #[cfg(not(feature = "device"))]
-    fn start_device(_: &Arc<AudioClock>, _: Option<Arc<Pcm>>, _: &Pick) -> Result<Driver, String> {
+    fn start_device(_: &Arc<AudioClock>, _: Option<Mix>, _: &Pick) -> Result<Driver, String> {
         Err("built without feature device".into())
     }
 
@@ -845,6 +856,11 @@ impl UsnApp {
                     }
                     self.app.songs.set_write_song_files(on);
                 }
+                Effect::SetSongVocals(v) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_song_vocals(v);
+                    }
+                }
                 Effect::SetFolder(f) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_folder(&f);
@@ -952,10 +968,12 @@ impl UsnApp {
         let audio_path = audio.map(PathBuf::from).unwrap_or_else(|| {
             std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(&song.audio)
         });
-        let pcm = decode::load(&audio_path, RATE)?;
+        // stems lie beside the `.txt` (store or song folder)
+        let stems = song.stems.clone().map(|s| s.map(|s| std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(s)));
+        let (audio, stem_fallback) = decode::load_song(&audio_path, stems.each_ref().map(Option::as_deref), RATE)?;
         // path-independent id without title or file name (event log carries no free text)
         let h = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3));
-        Ok(Loaded { id: format!("song-{h:016x}"), song, pcm: Arc::new(pcm) })
+        Ok(Loaded { id: format!("song-{h:016x}"), song, audio, stem_fallback })
     }
 
     /// Worker command of song preparation: `USN_PREP_CMD` (split at spaces), else the launcher
@@ -989,11 +1007,14 @@ impl UsnApp {
             "locale": self.app.locale,
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
+            "song_vocals": self.app.song_vocals,
             "folder": self.app.folder,
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count(),
-                "audio_frames": l.pcm.frames(), "audio_bytes": std::mem::size_of_val(l.pcm.samples.as_slice())})),
+                "audio_frames": l.audio.base.frames(),
+                "audio_bytes": std::iter::once(&l.audio.base).chain(&l.audio.vocals).map(|p| std::mem::size_of_val(p.samples.as_slice())).sum::<usize>(),
+                "stems": l.audio.vocals.is_some()})),
             "voice": self.song.as_ref().map(|l| l.song.player.as_str()),
             "song_error": self.song_error,
             "load_error": self.app.load_error,
@@ -1118,6 +1139,7 @@ impl UsnApp {
         self.app.display = prefs.display();
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
+        self.app.song_vocals = prefs.song_vocals();
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.app.songs.set_write_song_files(prefs.write_song_files());
         // an isolated configuration (test runs) keeps its prepared songs beside it
@@ -1465,6 +1487,12 @@ impl UsnApp {
     #[func]
     fn write_song_files(&self) -> bool {
         self.app.write_song_files
+    }
+
+    /// `audio.song_vocals`: level of the vocals stem in %.
+    #[func]
+    fn song_vocals(&self) -> i64 {
+        i64::from(self.app.song_vocals)
     }
 
     #[func]

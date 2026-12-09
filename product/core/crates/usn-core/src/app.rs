@@ -49,7 +49,7 @@ impl Screen {
     pub fn items(self) -> &'static [&'static str] {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
-            Screen::Settings => &["locale", "folder", "write-files", "difficulty", "microphone", "output", "render-scale", "glow", "calibration", "back"],
+            Screen::Settings => &["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "render-scale", "glow", "calibration", "back"],
             Screen::Result => &["back"],
             // the voice items depend on the loaded song (`App::items`)
             Screen::Start | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
@@ -81,6 +81,8 @@ pub enum Effect {
     SetDifficulty(&'static str),
     /// Prepared songs are written into the song folder or not (persisted and applied by the host).
     SetWriteSongFiles(bool),
+    /// Level of the vocals stem in % (persisted by the host, applied at the next song start).
+    SetSongVocals(u8),
     /// The folder changed to this valid path (persisted by the host).
     SetFolder(String),
     /// The player chose this microphone or output (persisted by the host).
@@ -114,6 +116,8 @@ pub struct App {
     pub difficulty: &'static str,
     /// `library.write_song_files` (PFS-45).
     pub write_song_files: bool,
+    /// `audio.song_vocals` (PFS-44), 0..=100 %.
+    pub song_vocals: u8,
     pub folder: Option<String>,
     /// Applied microphone latency offset in ms (accepted calibration or stored).
     pub offset_ms: f64,
@@ -153,6 +157,7 @@ impl Default for App {
             locale: LOCALES[0],
             difficulty: DIFFICULTIES[1],
             write_song_files: true,
+            song_vocals: 100,
             folder: None,
             offset_ms: 0.0,
             calibration: Phase::Idle,
@@ -605,6 +610,12 @@ impl App {
                     fx.push(Effect::SetWriteSongFiles(self.write_song_files));
                     Reply::Ok
                 }
+                (Screen::Settings, Some("song-vocals")) => {
+                    // steps of 10 %, after 100 % comes 0 %
+                    self.song_vocals = if self.song_vocals >= 100 { 0 } else { (self.song_vocals + 10).min(100) };
+                    fx.push(Effect::SetSongVocals(self.song_vocals));
+                    Reply::Ok
+                }
                 (Screen::Settings, Some("render-scale")) => {
                     self.display.render_scale = self.display.next_scale();
                     fx.push(Effect::SetDisplay(self.display));
@@ -727,6 +738,14 @@ impl App {
                     "on" | "off" => {
                         self.write_song_files = value == "on";
                         fx.push(Effect::SetWriteSongFiles(self.write_song_files));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
+                ("song-vocals", _) => match value.parse::<u8>() {
+                    Ok(v) if v <= 100 => {
+                        self.song_vocals = v;
+                        fx.push(Effect::SetSongVocals(v));
                         Reply::Ok
                     }
                     _ => Reply::Err("unsupported-value"),
@@ -945,6 +964,22 @@ mod tests {
         assert_eq!(a.dispatch(set("difficulty", "x")).0, Reply::Err("unsupported-difficulty"));
         assert_eq!(a.dispatch(set("write-song-files", "on")), (Reply::Ok, vec![Effect::SetWriteSongFiles(true)]));
         assert_eq!(a.dispatch(set("write-song-files", "x")).0, Reply::Err("unsupported-value"));
+    }
+
+    #[test]
+    fn song_vocals_steps_by_ten_wraps_and_is_set_by_command() {
+        let mut a = at_menu();
+        a.screen = Screen::Settings;
+        a.focus = a.items().iter().position(|i| *i == "song-vocals").unwrap();
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetSongVocals(0)]);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetSongVocals(10)]);
+        let set = |v: &str| Command::Setting { key: "song-vocals".into(), value: v.into() };
+        assert_eq!(a.dispatch(set("95")), (Reply::Ok, vec![Effect::SetSongVocals(95)]));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetSongVocals(100)]);
+        for bad in ["101", "-1", "x"] {
+            assert_eq!(a.dispatch(set(bad)), (Reply::Err("unsupported-value"), vec![]), "{bad}");
+        }
+        assert_eq!(a.song_vocals, 100);
     }
 
     #[test]
