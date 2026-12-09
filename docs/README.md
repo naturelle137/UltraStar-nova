@@ -33,6 +33,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | UI direction Komet: look, player identity, views and their release staging | development/ui-direction.md (UID-) | draft |
 | Technology candidates under evaluation (research note) | development/research/technology-candidates.md (TCN-) | draft |
 | Song video playback options and corpus distribution | development/research/video-playback.md (VID-) | draft |
+| Spotify and YouTube as song sources: options, legal and policy blockers (OQ-24) | development/research/streaming-sources.md (STS-) | draft |
 | Stack slice comparison and runtime SBOM check (DR-AD01 evidence) | development/research/stack-comparison.md (SCP-) | draft |
 | F3, live-pitch and runtime shortlists, B-CAL v0 designation | development/research/f3-shortlist.md | draft |
 | Free vocal songs, multitrack and singing-dataset findings (OQ-16) | development/research/free-songs-shortlist.md (FSS-) | draft |
@@ -71,6 +72,7 @@ Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV-, PVR- (see sources/README
 | SCP- | development/research/stack-comparison.md |
 | F3S- | development/research/f3-shortlist.md |
 | VID- | development/research/video-playback.md |
+| STS- | development/research/streaming-sources.md |
 | FSS- | development/research/free-songs-shortlist.md |
 | RDY- | development/research/readiness-semantics.md |
 | UID- | development/ui-direction.md |

@@ -7,7 +7,8 @@ extends Control
 
 const KEY_TITLE := "PAUSE_TITLE"
 const KEY_HINT := "PAUSE_HINT"
-const SCRIM := 0.95  # share of the background colour laid over the play screen
+const SCRIM := 0.88  # share of the background colour laid over the play screen
+const PANEL := Vector2(760, 0)
 
 var title := Label.new()
 var rows := FocusList.new()
@@ -24,9 +25,19 @@ func _ready() -> void:
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	column.grow_vertical = Control.GROW_DIRECTION_BOTH
-	column.add_theme_constant_override("separation", 20)
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", Komet.ACCENT)
+	column.add_theme_constant_override("separation", 28)
+	title.add_theme_font_override("font", Komet.title_font(880))
+	title.add_theme_font_size_override("font_size", 96)
+	title.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
+	title.add_theme_color_override("font_shadow_color", Color(Komet.ACCENT, 0.45))
+	title.add_theme_constant_override("shadow_outline_size", 22)
+	title.add_theme_constant_override("shadow_offset_y", 0)
+	hint.add_theme_color_override("font_color", Komet.TEXT_DIM)
+	hint.visible = false  # the button hints of the screen say it
+	hint.add_theme_font_size_override("font_size", 26)
+	rows.min_width = PANEL.x
+	rows.row_height = 76.0
+	rows.gap = 16.0
 	for l in [title, hint]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for n in [title, rows, hint]:

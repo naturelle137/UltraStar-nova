@@ -3,7 +3,8 @@
 //! Persistent preferences of the app shell (DR-SUB09, DR-IF10): locale and song folder survive a
 //! restart. Locale is the `language` key of the settings store (`settings.json`, atomic writes,
 //! damaged files kept); the song folder lives in `song-folder.json` next to it with the same
-//! rules, and the chosen audio devices in `audio-devices.json`. The directory comes from the platform layer; callers and tests pass their own.
+//! rules, the chosen audio devices in `audio-devices.json` and the display options (render scale,
+//! glow level; UID-F2, UID-F5) in `display.json`. The directory comes from the platform layer; callers and tests pass their own.
 //! Everything here runs on the main thread, never on the audio thread. A failing disk never
 //! panics and never blocks the app: the in-memory value stays in effect.
 
@@ -17,6 +18,8 @@ use usn_settings::{commit, SaveCode, SettingsStore};
 pub const SETTINGS_FILE: &str = "settings.json";
 pub const FOLDER_FILE: &str = "song-folder.json";
 pub const DEVICES_FILE: &str = "audio-devices.json";
+pub const DISPLAY_FILE: &str = "display.json";
+const DISPLAY_VERSION: &str = "1";
 const FOLDER_VERSION: &str = "1";
 const DEVICES_VERSION: &str = "1";
 const MAX_DEVICE_CHARS: usize = 256;
@@ -29,6 +32,51 @@ pub fn valid_folder(p: &str) -> bool {
         && p.chars().count() <= MAX_FOLDER_CHARS
         && Path::new(p).is_absolute()
         && !p.chars().any(|c| (c as u32) < 32 || c as u32 == 127)
+}
+
+/// Render scale steps in % in the order the settings entry cycles through them (UID-F5): native,
+/// then the FSR 1.0 modes (ultra quality, quality, balanced, performance) for weak GPUs.
+pub const RENDER_SCALES: [u16; 5] = [100, 77, 67, 59, 50];
+
+/// Display options of the scene (UID-F2, UID-F5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Display {
+    /// Share of the window resolution the UI is rendered at, in % (one of [`RENDER_SCALES`]).
+    pub render_scale: u16,
+    /// Reduced glow (UID-F2) instead of the full one.
+    pub glow_reduced: bool,
+}
+
+impl Default for Display {
+    fn default() -> Self {
+        Self { render_scale: 100, glow_reduced: false }
+    }
+}
+
+impl Display {
+    /// The next render scale step after the current one.
+    pub fn next_scale(self) -> u16 {
+        let i = RENDER_SCALES.iter().position(|s| *s == self.render_scale).unwrap_or(0);
+        RENDER_SCALES[(i + 1) % RENDER_SCALES.len()]
+    }
+}
+
+/// `{"version":1,"render_scale":100,"glow":"full"|"reduced"}`; none when anything is off.
+fn parse_display(text: &str) -> Option<Display> {
+    let rec = json::parse(text).ok()?;
+    if !matches!(rec.get("version"), Some(Json::Int(v)) if v == DISPLAY_VERSION) {
+        return None;
+    }
+    let scale = match rec.get("render_scale") {
+        Some(Json::Int(v)) => v.parse::<u16>().ok().filter(|s| RENDER_SCALES.contains(s))?,
+        _ => return None,
+    };
+    let glow_reduced = match rec.get("glow") {
+        Some(Json::Str(g)) if g == "full" => false,
+        Some(Json::Str(g)) if g == "reduced" => true,
+        _ => return None,
+    };
+    Some(Display { render_scale: scale, glow_reduced })
 }
 
 fn valid_text(s: &str) -> bool {
@@ -65,6 +113,8 @@ pub struct Prefs {
     /// Chosen input and output device (index: [`Kind`]); none follows the system default.
     devices: [Option<Device>; 2],
     devices_preserved: bool,
+    display: Display,
+    display_preserved: bool,
     /// Event ids (`prefs.*`) raised while loading or saving, drained by the host.
     pub events: Vec<String>,
 }
@@ -108,7 +158,28 @@ impl Prefs {
         if devices_preserved {
             events.push("prefs.devices-damaged".to_string());
         }
-        Prefs { dir: dir.to_path_buf(), store, folder, folder_preserved, devices, devices_preserved, events }
+        let (display, display_preserved) = match fs::read(dir.join(DISPLAY_FILE)) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Display::default(), false),
+            Err(_) => (Display::default(), true),
+            Ok(b) => match String::from_utf8(b).ok().and_then(|t| parse_display(&t)) {
+                Some(d) => (d, false),
+                None => (Display::default(), true),
+            },
+        };
+        if display_preserved {
+            events.push("prefs.display-damaged".to_string());
+        }
+        Prefs {
+            dir: dir.to_path_buf(),
+            store,
+            folder,
+            folder_preserved,
+            devices,
+            devices_preserved,
+            display,
+            display_preserved,
+            events,
+        }
     }
 
     /// Stored locale; the default when nothing valid is stored.
@@ -198,6 +269,38 @@ impl Prefs {
         code
     }
 
+    /// Stored display options; the defaults when nothing valid is stored.
+    pub fn display(&self) -> Display {
+        self.display
+    }
+
+    /// Persist the display options if they differ from the stored ones. Returns false when a
+    /// value is invalid (nothing stored), the stored file is damaged (kept) or the write failed;
+    /// the app keeps using them in memory.
+    pub fn set_display(&mut self, d: Display) -> bool {
+        if !RENDER_SCALES.contains(&d.render_scale) {
+            return false;
+        }
+        if self.display == d && !self.display_preserved {
+            return true;
+        }
+        self.display = d;
+        if self.display_preserved {
+            self.events.push("prefs.display-source-preserved".into());
+            return false;
+        }
+        let rec = Json::Obj(vec![
+            ("version".into(), Json::Int(DISPLAY_VERSION.into())),
+            ("render_scale".into(), Json::Int(d.render_scale.to_string())),
+            ("glow".into(), Json::Str(if d.glow_reduced { "reduced" } else { "full" }.into())),
+        ]);
+        if commit(&self.dir.join(DISPLAY_FILE), &json::dump(&rec)).is_err() {
+            self.events.push("prefs.display-write-failed".into());
+            return false;
+        }
+        true
+    }
+
     /// Persist the song folder if it differs from the stored one. Returns false when the value
     /// is invalid (nothing stored) or the write failed; the app keeps using it in memory.
     pub fn set_folder(&mut self, path: &str) -> bool {
@@ -280,6 +383,38 @@ mod tests {
         assert!(!p.set_device(Kind::Input, Some(&mic)));
         assert_eq!(p.device(Kind::Input), Some(&mic)); // in effect for this run
         assert_eq!(fs::read(d.join(DEVICES_FILE)).unwrap(), b"{\"version\": 2}");
+    }
+
+    #[test]
+    fn display_options_survive_reopen_and_damage_is_preserved() {
+        let d = scratch("display");
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.display(), Display::default());
+        assert!(!p.set_display(Display { render_scale: 90, glow_reduced: false }));
+        let want = Display { render_scale: 67, glow_reduced: true };
+        assert!(p.set_display(want));
+        assert_eq!(Prefs::open(&d).display(), want);
+        fs::write(d.join(DISPLAY_FILE), "{\"version\":1,\"render_scale\":300,\"glow\":\"full\"}").unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.display(), p.events.clone()), (Display::default(), vec!["prefs.display-damaged".to_string()]));
+        assert!(!p.set_display(want));
+        assert_eq!(p.display(), want);
+        assert!(fs::read_to_string(d.join(DISPLAY_FILE)).unwrap().contains("300"));
+    }
+
+    #[test]
+    fn render_scale_cycles_through_every_step() {
+        let mut d = Display::default();
+        let mut seen = vec![];
+        for _ in RENDER_SCALES {
+            d.render_scale = d.next_scale();
+            seen.push(d.render_scale);
+        }
+        assert_eq!(seen.last(), Some(&100));
+        seen.sort_unstable();
+        let mut all = RENDER_SCALES.to_vec();
+        all.sort_unstable();
+        assert_eq!(seen, all);
     }
 
     #[test]

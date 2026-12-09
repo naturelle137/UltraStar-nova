@@ -12,6 +12,11 @@ func _songs() -> Dictionary:
 	return JSON.parse_string(main.app.songs_json())
 
 
+# The help the screen shows: the button hints, or the prose line where a screen still uses it.
+func _help() -> Control:
+	return main.hint_label if main.hint_label.is_visible_in_tree() else main.hints
+
+
 # The error panel as the real containers lay it out, and the help text it must not be part of.
 func _notice() -> Dictionary:
 	var label: Label = main.song_list.notice_label
@@ -23,7 +28,7 @@ func _notice() -> Dictionary:
 		"in_help": message in main.hint_label.text,
 		"font": label.get_theme_font_size("font_size"),
 		"white": label.get_theme_color("font_color") != main.hint_label.get_theme_color("font_color"),
-		"above_help": label.get_global_rect().end.y <= main.hint_label.global_position.y,
+		"above_help": label.get_global_rect().end.y <= _help().global_position.y,
 		"fits": screen.encloses(label.get_global_rect()) and need.x <= screen.size.x and need.y <= screen.size.y}
 
 

@@ -7,8 +7,8 @@ class_name CoverCache
 extends RefCounted
 
 const MAX_BYTES := 16 << 20  # as usn-library offers covers
-const MAX_SIDE := 256  # the largest cover on screen is smaller
-const KEEP := 64  # textures kept, least recently wanted leave first
+const MAX_SIDE := 512  # the large cover (440 design px) stays sharp up to 1440p, near-sharp at 2160p
+const KEEP := 48  # textures kept, least recently wanted leave first
 const TASKS := 2  # decodes in flight
 
 var _textures := {}  # path -> Texture2D, null when it failed; oldest wanted first
@@ -97,6 +97,6 @@ static func decode(path: String) -> Image:
 		return null
 	var scale := float(MAX_SIDE) / maxi(image.get_width(), image.get_height())
 	if scale < 1.0:
-		image.resize(maxi(roundi(image.get_width() * scale), 1), maxi(roundi(image.get_height() * scale), 1))
+		image.resize(maxi(roundi(image.get_width() * scale), 1), maxi(roundi(image.get_height() * scale), 1), Image.INTERPOLATE_LANCZOS)
 	image.generate_mipmaps()
 	return image

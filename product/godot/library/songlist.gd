@@ -1,8 +1,12 @@
-# Song list view (DR-N25, UID-S3): shows the state of the Rust song list, owns no logic.
-# Covers of the visible rows load in the background (CoverCache); the focused one is shown large.
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Song list view (DR-N25, UID-S3): shows the state of the Rust song list, owns no logic. The page
+# of rows is a cover carousel on the comet path (CoverCarousel); the focused cover is shown large
+# (CoverView) and blurred behind the screen (Backdrop, by main.gd). Covers of the visible rows
+# load in the background (CoverCache).
 # Every string comes from the translation catalogues in i18n/ (DR-IF15); reason codes of songs
 # that cannot be sung are catalogue ids themselves.
-extends VBoxContainer
+extends Control
 
 const STATUS_KEYS := {
 	"scanning": "SONGS_SCANNING", "no-folder": "SONGS_NO_FOLDER", "empty": "SONGS_EMPTY",
@@ -37,7 +41,11 @@ const KEY_DEQUEUE := "SONGS_DEQUEUE_HINT"
 const KEY_MODEL_MISSING := "SONGS_MODEL_MISSING"
 const QUEUE_STATES := ["queued", "preparing"]
 const OFFER_STATES := ["not-prepared", "failed", "fallback-offered"]
-const LIST_WIDTH := 1040.0  # long artist, title and reason stay readable beside the large cover
+const LIST_WIDTH := 1040.0  # long artist, title and reason stay readable under the large cover
+const KEYBOARD_SCALE := 0.56  # the carousel shrinks below the open on-screen keyboard
+const TOP := 150.0  # below the screen header
+const NOTICE_WIDTH := 1180.0
+const HINTS_ROOM := 120.0  # the button hints at the bottom
 
 var glow := Komet.Glow.FULL
 var cover_cache := CoverCache.new()
@@ -45,19 +53,81 @@ var _scan := -1  # scan the cached covers belong to
 
 @onready var message: Label = $Message
 @onready var search_box: SearchBox = $Search
-@onready var rows_box: FocusList = $Body/Rows
+@onready var rows_box: CoverCarousel = $Body/Rows
 @onready var preview: CoverView = $Body/Preview
 @onready var position_label: Label = $Position
 @onready var chosen_label: Label = $Chosen
 @onready var notice_label: Label = $Notice
 
 
+var focused_cover: Texture2D  # for the backdrop
+
+
 func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rows_box.gap = 4.0
 	rows_box.min_width = LIST_WIDTH
-	notice_label.custom_minimum_size.x = rows_box.min_width
+	notice_label.custom_minimum_size.x = NOTICE_WIDTH
 	notice_label.add_theme_stylebox_override("normal", Komet.notice_box())
 	notice_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
+	notice_label.add_theme_font_size_override("font_size", 28)
+	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for l in [message, chosen_label]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.add_theme_font_size_override("font_size", 40)
+	message.add_theme_font_override("font", Komet.title_font(800))
+	position_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	position_label.add_theme_color_override("font_color", Komet.TEXT_DIM)
+	position_label.add_theme_font_size_override("font_size", 30)
+	chosen_label.add_theme_color_override("font_color", Komet.ACCENT_SOFT)
+	resized.connect(_layout)
+	_layout()
+
+
+func _process(_delta: float) -> void:
+	if is_visible_in_tree():
+		_place_preview()
+
+
+# Everything is placed by hand in the 1920x1080 design space (UID-F5).
+func _layout() -> void:
+	var w := size.x
+	var h := size.y
+	var keyboard := search_box.visible and search_box.keyboard != null
+	search_box.position = Vector2((w - SearchBox.WIDTH) * 0.5, TOP - 30.0)
+	search_box.size = search_box.custom_minimum_size
+	var top := TOP
+	if search_box.visible:
+		top = search_box.position.y + search_box.custom_minimum_size.y + 20.0
+	var k := KEYBOARD_SCALE if keyboard else 1.0
+	rows_box.scale = Vector2(k, k)
+	rows_box.size = Vector2(w, h - TOP - HINTS_ROOM - 40.0)
+	rows_box.position = Vector2(w * (1.0 - k) * 0.5, top)
+	message.size = Vector2(w * 0.8, 0)
+	message.position = Vector2(w * 0.1, h * 0.42)
+	# the status line keeps to the right of the screen title; long notes (missing model) get a smaller font
+	var room := w * 0.6
+	var fs := Komet.fit_size(position_label.get_theme_font("font"), position_label.text, room, 30, 18)
+	position_label.add_theme_font_size_override("font_size", fs)
+	position_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	position_label.clip_text = true
+	position_label.size = Vector2(room, 40)
+	position_label.position = Vector2(w - 70.0 - room, 62.0 + (30 - fs) * 0.5)
+	notice_label.size = Vector2(NOTICE_WIDTH, 0)
+	notice_label.reset_size()
+	notice_label.position = Vector2((w - notice_label.size.x) * 0.5, h - HINTS_ROOM - notice_label.size.y - 10.0)
+	chosen_label.size = Vector2(w, 40)
+	chosen_label.position = Vector2(0, notice_label.position.y - 48.0 if notice_label.visible else h - HINTS_ROOM - 44.0)
+	_place_preview()
+
+
+func _place_preview() -> void:
+	var r := rows_box.focused_rect()
+	var k := rows_box.scale.x
+	preview.position = rows_box.position + r.position * k
+	preview.size = Vector2(CoverCarousel.FOCUS_SIDE, CoverCarousel.FOCUS_SIDE)
+	preview.scale = Vector2(r.size.x * k / CoverCarousel.FOCUS_SIDE, r.size.y * k / CoverCarousel.FOCUS_SIDE)
 
 
 func _exit_tree() -> void:
@@ -102,6 +172,9 @@ func show_state(d: Dictionary, error := "") -> void:
 	var texts := PackedStringArray()
 	var blocked := PackedByteArray()
 	var suffixes := PackedStringArray()
+	var titles := PackedStringArray()
+	var subtitles := PackedStringArray()
+	var chips := []
 	var focused := -1
 	for i in rows.size():
 		var r: Dictionary = rows[i]
@@ -125,9 +198,17 @@ func show_state(d: Dictionary, error := "") -> void:
 			suffix = (tr(KEY_ROW_NOTE) % [text, auto]).substr(text.length())
 		texts.append(text)
 		suffixes.append(suffix)
+		var plain: bool = r["audio_only"] or (r["artist"] == "" and r["title"] == "")
+		titles.append(text if plain else (r["title"] if r["title"] != "" else text))
+		subtitles.append("" if plain else r["artist"])
+		chips.append(_chips(suffix, r))
 		blocked.append(0 if r["valid"] else 1)
 		if r["focus"]:
 			focused = i
+	rows_box.rows = rows
+	rows_box.titles = titles
+	rows_box.subtitles = subtitles
+	rows_box.chips = chips
 	rows_box.blocked = blocked
 	_show_covers(rows, focused)
 	rows_box.suffixes = suffixes
@@ -170,6 +251,18 @@ func show_state(d: Dictionary, error := "") -> void:
 	notice_label.visible = notice_label.text != ""
 	if prep != null:
 		chosen_label.visible = false  # the preparation notice takes its place
+	_layout()
+
+
+# State chips under the focused title: the bracketed row note (reason, preparation, queue, auto).
+func _chips(suffix: String, r: Dictionary) -> Array:
+	var out := []
+	var note := suffix.strip_edges()
+	if note.begins_with("(") and note.ends_with(")"):
+		note = note.substr(1, note.length() - 2)
+	if note != "":
+		out.append([note, r.get("preparation") != null or r.get("prepared", false)])
+	return out
 
 
 # "separate 42 %": the stage of a preparation and its overall progress.
@@ -199,4 +292,5 @@ func _show_covers(rows: Array, focused: int) -> void:
 		textures.append(cover_cache.texture(path))
 	rows_box.covers = textures
 	preview.visible = focused >= 0
-	preview.show_cover(textures[focused] if focused >= 0 else null, glow)
+	focused_cover = textures[focused] if focused >= 0 else null
+	preview.show_cover(focused_cover, glow)
