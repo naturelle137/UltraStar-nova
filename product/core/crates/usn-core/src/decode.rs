@@ -505,6 +505,17 @@ mod tests {
     }
 
     #[test]
+    fn a_kept_stem_of_the_worker_decodes_stereo_at_its_rate() {
+        // the worker keeps a stem as stereo FLAC at the source rate (PFS-43), here 44.1 kHz
+        let d = dir("stem");
+        let p = fixture(&d, "stem.flac", 44_100, 2, 2, &["-c:a", "flac"]);
+        let pcm = load(&p, 44_100).unwrap();
+        assert_eq!((pcm.channels, pcm.frames()), (2, 2 * 44_100));
+        assert!(pcm.samples.iter().any(|s| s.abs() > 0.2));
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
     fn mono_stays_mono_and_the_content_decides_not_the_extension() {
         let d = dir("mono");
         let p = fixture(&d, "mono.flac", 44_100, 1, 2, &["-c:a", "flac"]);

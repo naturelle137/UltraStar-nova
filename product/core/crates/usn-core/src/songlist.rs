@@ -449,7 +449,7 @@ impl SongList {
     fn write_folder(&mut self, audio: &Path, p: &Prepared) -> Option<&'static str> {
         let root = std::path::absolute(self.root.as_deref()?).ok().filter(|_| self.write_song_files)?;
         let txt = std::fs::read(&p.txt).ok()?;
-        match folderwrite::write(&root, audio, &txt, prepare::PIPELINE) {
+        match folderwrite::write(&root, audio, &txt, prepare::PIPELINE, &p.stems) {
             folderwrite::Outcome::Written(_) => {
                 self.due = Some(Instant::now());
                 None

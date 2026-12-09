@@ -55,6 +55,8 @@ pub struct Prepared {
     pub duration_s: f64,
     /// The separation model was not used: a simpler separation made this song.
     pub fallback_separation: bool,
+    /// The kept stems (`[INSTR]`, `[VOC]` FLAC files) in the store, those the worker wrote (PFS-43).
+    pub stems: Vec<PathBuf>,
 }
 
 /// Store key of an audio file: its absolute path, size and change time (a changed or replaced
@@ -85,7 +87,18 @@ pub fn lookup(store: &Path, audio: &Path) -> Option<Prepared> {
     let txt = dir.join("song.txt");
     let (a, duration_s) = artefacts(&rec)?;
     let fallback_separation = used_fallback(&rec);
-    txt.is_file().then_some(Prepared { txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation })
+    txt.is_file().then_some(Prepared { stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation })
+}
+
+/// The stem files `prep.json` names that exist in `dir` (a plain file name each, never a path).
+fn stems(rec: &Value, dir: &Path) -> Vec<PathBuf> {
+    ["instrumental", "vocals"]
+        .iter()
+        .filter_map(|k| rec["stems"][k].as_str())
+        .filter(|n| Path::new(n).file_name().is_some_and(|f| f == *n))
+        .map(|n| dir.join(n))
+        .filter(|p| p.is_file())
+        .collect()
 }
 
 fn used_fallback(rec: &Value) -> bool {
@@ -380,18 +393,18 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
 
 /// Move the worker's output into the store (rename within one file system: atomic per song).
 fn publish(store: &Path, key: &str, out: &Path) -> Msg {
-    let read = || -> Option<(Artefacts, f64, bool)> {
+    let read = || -> Option<(Artefacts, f64, bool, Value)> {
         let rec: Value = serde_json::from_slice(&std::fs::read(out.join("prep.json")).ok()?).ok()?;
         (rec["pipeline"].as_str() == Some(PIPELINE) && out.join("song.txt").is_file()).then_some(())?;
-        artefacts(&rec).map(|(a, d)| (a, d, used_fallback(&rec)))
+        artefacts(&rec).map(|(a, d)| (a, d, used_fallback(&rec), rec))
     };
-    let Some((art, duration_s, fallback_separation)) = read() else { return Msg::Failed(CRASH.into()) };
+    let Some((art, duration_s, fallback_separation, rec)) = read() else { return Msg::Failed(CRASH.into()) };
     let dest = store.join(key);
     let _ = std::fs::remove_dir_all(&dest);
     if std::fs::rename(out, &dest).is_err() {
         return Msg::Failed(CRASH.into());
     }
-    let prepared = Prepared { txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation };
+    let prepared = Prepared { stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation };
     Msg::Done { art, prepared }
 }
 
