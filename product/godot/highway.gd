@@ -109,6 +109,11 @@ func clear() -> void:
 	queue_redraw()
 
 
+# Points earned so far (live score); negative = not known.
+func show_points(points: int) -> void:
+	score.text = tr("PLAY_SCORE") % points if points >= 0 else tr("PLAY_SCORE_UNAVAILABLE")
+
+
 func _layout() -> void:
 	var h := size.y
 	var big := _big()

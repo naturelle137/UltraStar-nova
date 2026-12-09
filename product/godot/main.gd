@@ -314,6 +314,7 @@ func _process(delta: float) -> void:
 
 # The timeline frame for this render frame comes from the Rust core at the audio clock time.
 func _song_frame() -> void:
+	highway.show_points(app.live_points())
 	var pj: String = app.pitch_json()
 	if not pj.is_empty():
 		highway.show_pitch(JSON.parse_string(pj))

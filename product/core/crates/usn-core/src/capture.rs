@@ -739,6 +739,33 @@ mod tests {
         assert_eq!(Replay::new(&pcm).due(1.0)[0], 0.5); // channel mean of (0, 1)
     }
 
+    /// #565: what the microphone callback delivers reaches the scorer: tone -> `Shared::deliver`
+    /// in device-sized buffers -> ring -> `Live` -> frames in song time -> `Song::score`, as the
+    /// render thread of the game does it, with the capture started 80 ms before the song.
+    #[test]
+    fn a_tone_fed_like_the_microphone_stream_scores_points() {
+        let txt = "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:500\n: 0 16 0 ba\n: 20 16 2 ko\nE\n";
+        let song = crate::song::Song::from_txt(txt.as_bytes()).unwrap();
+        let rate = 48_000u32;
+        let tone = |i: u64| {
+            let t = i as f64 / f64::from(rate);
+            (0.3 * (std::f64::consts::TAU * if t < 1.5 { 261.63 } else { 293.66 } * t).sin()) as f32 // C4, then D4
+        };
+        let (shared, mut tail, mut live) = (Shared::new(rate), 0, None::<Live>);
+        let (capture_origin_ns, song_origin_ns) = (1_000_000_000u64, 1_080_000_000u64);
+        for chunk in 0..(4 * u64::from(rate) / 256) {
+            let buf: Vec<f32> = (chunk * 256..(chunk + 1) * 256).map(tone).collect();
+            shared.deliver(&buf, capture_origin_ns + (chunk + 1) * 256 * 1_000_000_000 / u64::from(rate));
+            let origin_s = (shared.origin_ns().unwrap() as f64 - song_origin_ns as f64) / 1e9;
+            let l = live.get_or_insert_with(|| Live::new(rate, origin_s, 0.0).unwrap());
+            let mut drained = Vec::new();
+            assert_eq!(shared.ring.drain(&mut tail, &mut drained), 0);
+            l.push(&drained);
+        }
+        let score = song.score(live.unwrap().frames()).unwrap();
+        assert!(score.points > 8000 && score.pitch_percent > 85, "{score:?}");
+    }
+
     #[test]
     fn downmix_averages_channels() {
         let mut out = Vec::new();
