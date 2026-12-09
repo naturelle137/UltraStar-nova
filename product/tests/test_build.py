@@ -6,6 +6,7 @@ product/build.sh built before (product/godot/bin).
 """
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -51,12 +52,17 @@ def build(
     )
 
 
+RETRY = re.compile(r"build\.sh: Godot import crashed \(exit 1(34|39)\), retrying")
+
+
 def test_cold_and_warm_import_succeed(tmp_path):
     for _ in ("cold", "warm"):
         p = build(tmp_path, godot())
         assert p.returncode == 0, p.stderr
         assert "build.sh: OK" in p.stdout
-        assert p.stderr == ""  # the shell reports a crashed Godot here
+        # The shell reports a crashed Godot here; only build.sh's bounded retry notice may remain.
+        noise = [ln for ln in p.stderr.splitlines() if not RETRY.fullmatch(ln)]
+        assert noise == [], p.stderr
 
 
 def test_unloadable_library_fails_the_build(tmp_path):
@@ -83,6 +89,24 @@ def test_import_failure_fails_the_build(tmp_path, body):
     assert p.returncode != 0
     assert "Godot import failed" in p.stderr
     assert "build.sh: OK" not in p.stdout
+
+
+def test_import_crash_is_retried_but_real_failures_are_not(tmp_path):
+    """Sporadic engine crash (exit 134/139) is retried (bounded); errors and other exits are not."""
+    count = tmp_path / "count"
+    flaky = script(tmp_path / "flaky", f'echo x >>{count}; [ "$(wc -l <{count})" -ge 3 ] || exit 139')
+    p = build(tmp_path, str(flaky))
+    assert p.returncode == 0, p.stderr
+    assert count.read_text().count("x") == 3 and "build.sh: OK" in p.stdout
+    count.unlink()
+    always = script(tmp_path / "always", f"echo x >>{count}; exit 134")
+    p = build(tmp_path, str(always))
+    assert p.returncode != 0 and "Godot import failed (exit 134)" in p.stderr
+    assert count.read_text().count("x") == 3
+    count.unlink()
+    parse = script(tmp_path / "parse", f"echo x >>{count}; echo 'SCRIPT ERROR: Parse Error: x'")
+    assert build(tmp_path, str(parse)).returncode != 0
+    assert count.read_text().count("x") == 1
 
 
 def test_default_engine_is_newest_usn_godot_not_path(tmp_path):

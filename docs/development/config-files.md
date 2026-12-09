@@ -1,0 +1,140 @@
+---
+id: config-files
+title: Hand-editable config files (settings, song folder, audio devices, display)
+status: approved
+date: 2026-12-09
+traces: [PVR-40, PFS-17, PFS-18, PFS-31, PFS-47, DR-SUB09, DR-IF10, UID-F5]
+prefix: CFG-
+---
+
+<!--
+SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+SPDX-License-Identifier: EUPL-1.2
+-->
+
+# Hand-editable config files
+
+Reference for a player who edits the game's config files by hand (PVR-40, PFS-47). Source of truth is the code: `product/core/crates/settings/src/{lib,json}.rs` (settings.json), `product/core/crates/usn-core/src/prefs.rs` (the other files). Tests: `product/tests/test_prefs.py`, `test_devices.py`.
+
+## 1. Common rules
+
+| ID | Rule |
+|---|---|
+| CFG-01 | Config dir: `$XDG_CONFIG_HOME/usn/` if that variable is an absolute path, else `~/.config/usn/` (Linux). Flag `--usn-config-dir=PATH` overrides it. |
+| CFG-02 | Format: strict JSON, UTF-8. No comments, no trailing commas, no `NaN`/`Infinity`. Duplicate keys: the last one wins. Integer keys (`version`) must be written as integers (`1`, not `1.0`). |
+| CFG-03 | Missing file: defaults, nothing is created until the game saves a change. |
+| CFG-04 | Damaged or unusable file (not JSON, not an object, wrong `version`, a key with an invalid value): the game runs with defaults for what it cannot use, raises a `prefs.*-damaged` event, and never overwrites the file. In-game changes then apply for the current run only and are not saved (`SOURCE_PRESERVED`). Fix or delete the file and restart. |
+| CFG-05 | Saves are atomic (temp file `<name>.tmp`, rename). The game rewrites the whole file with keys sorted; formatting and key order of a hand-edited file are not kept. Only `settings.json` keeps unknown keys; the other files drop them on the next save. |
+| CFG-06 | The game reads the files at start. Edit while the game is closed; a running game overwrites on its next save. |
+
+## 2. settings.json
+
+Keys: `version`, `device`, `calibration`, `language`, `difficulty`. Any other key is kept untouched on save.
+
+| Key | Type | Allowed | Default | Invalid or missing |
+|---|---|---|---|---|
+| `version` | integer | `1` | `1` | any other value: `UNSUPPORTED_VERSION`, file preserved (CFG-04) |
+| `device` | string or `null` | 1..256 characters, no control characters (below 32, and 127); `null` = none | `null` | `INVALID_VALUE`, default used, file preserved |
+| `calibration` | object or `null` | `{"device": <as above, required>, "offset_ms": <number, -1000..1000>}` | `null` | `INVALID_VALUE`, default used, file preserved |
+| `language` | string | `"de"`, `"en"` | `"de"` | `INVALID_VALUE`, default used, file preserved |
+| `difficulty` | string | `"easy"`, `"normal"`, `"hard"` | `"normal"` | `INVALID_VALUE`, default used, file preserved |
+
+- A key that is absent counts as `MISSING`: its default is used and the file is preserved like for an invalid value (CFG-04). Write all four keys.
+- `calibration.device` must equal `device`. If not, the calibration is ignored (`DEVICE_MISMATCH`); this does not block saving, and the next calibration of the active microphone replaces it.
+- `offset_ms` accepts integers and decimals. The Settings screen offers locale, song folder, devices and calibration; `difficulty` has no UI yet (PFS-47), so editing the file is the only way to change it.
+
+```json
+{
+  "calibration": {"device": "USB Karaoke Microphone", "offset_ms": 123.5},
+  "device": "USB Karaoke Microphone",
+  "difficulty": "hard",
+  "language": "en",
+  "version": 1
+}
+```
+
+| Example line | Meaning |
+|---|---|
+| `calibration` | latency offset of 123.5 ms measured for that microphone |
+| `device` | label of the microphone the calibration belongs to |
+| `difficulty` | `hard`; no UI to change it |
+| `language` | UI language English |
+| `version` | schema version, always `1` |
+
+## 3. song-folder.json
+
+| Key | Type | Allowed | Default | Invalid or missing |
+|---|---|---|---|---|
+| `version` | integer | `1` | - | file unusable (CFG-04) |
+| `folder` | string or `null` | absolute path, 1..4096 characters, no control characters; the folder need not exist (the library scan reports a missing one); `null` = no folder chosen | none | file unusable (CFG-04): no folder, `prefs.folder-damaged`, file kept |
+
+```json
+{
+  "folder": "/home/player/Songs",
+  "version": 1
+}
+```
+
+| Example line | Meaning |
+|---|---|
+| `folder` | absolute path of the song folder |
+| `version` | schema version, always `1` |
+
+## 4. audio-devices.json
+
+Keys `version`, `input` (microphone), `output` (playback). Both device keys are required; a missing one makes the file unusable.
+
+| Key | Type | Allowed | Default (no file) | Invalid or missing |
+|---|---|---|---|---|
+| `version` | integer | `1` | - | file unusable (CFG-04), `prefs.devices-damaged` |
+| `input` | object or `null` | `{"id": string, "name": string}`; `null` = system default | `null` | file unusable |
+| `output` | object or `null` | as `input` | `null` | file unusable |
+| `id`, `name` | string | 1..256 characters each, no control characters | - | file unusable |
+
+- Unusable file: both devices follow the system default for the run; the file is kept.
+- A chosen device that is not plugged in at start: the game uses the system default for that run (`fallback`) and uses the chosen device again once it is present. The file is not changed.
+- `id` is what the game matches; `name` is the label shown. Take both from a file the game wrote.
+
+```json
+{
+  "input": {"id": "pipewire:usb-mic", "name": "USB Karaoke Microphone"},
+  "output": null,
+  "version": 1
+}
+```
+
+| Example line | Meaning |
+|---|---|
+| `input` | microphone fixed to this device |
+| `output` | `null`: playback follows the system default |
+| `version` | schema version, always `1` |
+
+## 5. display.json
+
+Render scale and glow level (UID-F5, UID-F2). Flags `--usn-render-scale=50..100` and `--usn-glow=full|reduced` win over the file.
+
+| Key | Type | Allowed | Default (no file) | Invalid or missing |
+|---|---|---|---|---|
+| `version` | integer | `1` | - | file unusable (CFG-04), `prefs.display-damaged` |
+| `render_scale` | integer | `100`, `77`, `67`, `59`, `50` (% of window resolution) | `100` | file unusable |
+| `glow` | string | `"full"`, `"reduced"` | `"full"` | file unusable |
+
+An unusable file gives `100` / `"full"` for the run and is kept.
+
+```json
+{
+  "glow": "reduced",
+  "render_scale": 67,
+  "version": 1
+}
+```
+
+| Example line | Meaning |
+|---|---|
+| `glow` | reduced glow |
+| `render_scale` | UI drawn at 67 % and upscaled (FSR 1.0 "quality") |
+| `version` | schema version, always `1` |
+
+## 6. highscores.json
+
+Written and read by the game only and sealed per entry (PFS-31): entries whose seal does not match are dropped, so hand edits do not survive. Not a config file; do not edit.
