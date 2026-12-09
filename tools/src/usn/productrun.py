@@ -405,8 +405,10 @@ class Product:
             ["--usn-skip-start"] if skip_start else []
         )
         user += [f"--usn-event-log={self.log}", f"--usn-config-dir={run_dir / 'cfg'}", *flags]
-        # own user-data dir: a run must never rotate the owner's Godot log ring (#565)
+        # own user-data and state dirs: a run must never rotate the owner's Godot log ring or
+        # write into their event and product logs (#565)
         env = dict(os.environ, USN_AUDIO_DEVICE=out_sink, XDG_DATA_HOME=str(run_dir / "xdg-data"))
+        env["XDG_STATE_HOME"] = str(run_dir / "xdg-state")
         self.stderr = (run_dir / "stderr.log").open("w")
         self.proc = subprocess.Popen(
             command(display, user, size),

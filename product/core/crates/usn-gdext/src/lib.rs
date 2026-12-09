@@ -14,7 +14,7 @@ use usn_core::app::{App, Effect, Reply, Screen};
 use usn_core::calibration::{self, Onsets, Phase};
 use usn_core::decode;
 use usn_core::audio::{self, Driver, RATE};
-use usn_core::capture::{Frame, Live, Replay};
+use usn_core::capture::{append_product_log, Diag, Frame, Live, Replay};
 use usn_core::clock::{AudioClock, Reading};
 use usn_core::control::{self, Command, Dir, Search};
 use usn_core::devices::{Devices, Kind, Pick, Source as DeviceSource};
@@ -62,6 +62,9 @@ struct UsnApp {
     capture: Option<Capture>,
     pitch_log: Option<PathBuf>,
     capture_log: Option<PathBuf>,
+    /// Facts of the song's capture and where a song without points reports them (#565).
+    diag: Diag,
+    product_log: PathBuf,
     /// Capture buffer stamps dropped with captures replaced since this one started.
     #[cfg(feature = "device")]
     stamps_replaced: u64,
@@ -188,6 +191,8 @@ impl INode for UsnApp {
             capture: None,
             pitch_log: None,
             capture_log: None,
+            diag: Diag::default(),
+            product_log: PathBuf::new(),
             #[cfg(feature = "device")]
             stamps_replaced: 0,
             latest_pitch: None,
@@ -522,6 +527,7 @@ impl UsnApp {
         {
             self.stamps_replaced = 0;
         }
+        self.diag = Diag::default();
         self.start_capture_keeping(None);
     }
 
@@ -530,6 +536,16 @@ impl UsnApp {
         let Some(opened) = self.open_input() else { return };
         match opened {
             Ok((input, injected)) => {
+                let (rate, source) = match &input {
+                    Input::Replay(r) => (r.rate, format!("WAV {} Hz", r.rate)),
+                    #[cfg(feature = "device")]
+                    Input::Device { input, .. } => {
+                        let rate = input.shared.rate;
+                        (rate, format!("{:?} {rate} Hz {} ch {}", input.device, input.channels, input.format))
+                    }
+                };
+                self.diag.rate = rate;
+                self.diag.sources.push(source);
                 self.capture = Some(Capture {
                     input,
                     takeover: live.is_some(),
@@ -545,6 +561,7 @@ impl UsnApp {
                 if let Some(l) = live {
                     self.keep_frames(&l);
                 }
+                self.diag.sources.push(format!("failed to open: {e}"));
                 godot_warn!("usn: microphone start failed: {e}")
             }
         }
@@ -576,6 +593,7 @@ impl UsnApp {
                 if let Some(l) = c.live.as_mut() {
                     let due = r.due(song_s);
                     level = rms(due);
+                    self.diag.samples += due.len() as u64;
                     new.extend_from_slice(l.push(due));
                 }
             }
@@ -612,8 +630,11 @@ impl UsnApp {
                         new.extend_from_slice(l.gap(lost));
                     }
                     level = rms(&buf);
+                    self.diag.samples += buf.len() as u64;
+                    self.diag.lost += lost;
                     if !start && self.clock.stalled() {
                         l.discard(buf.len() as u64);
+                        self.diag.discarded += buf.len() as u64;
                     } else {
                         let paused = self.clock.paused_ns();
                         if !start && paused > c.paused_ns {
@@ -627,6 +648,8 @@ impl UsnApp {
             }
         }
         let pending = xruns.saturating_sub(c.xruns_logged);
+        self.diag.xruns += pending;
+        self.diag.peak = self.diag.peak.max(level);
         c.xruns_logged = xruns;
         for _ in 0..pending {
             self.log.emit(monotonic_ms(), &Event::Xrun { source: Source::Capture });
@@ -1087,6 +1110,9 @@ impl UsnApp {
             }
         }
         let dir = arg(&args, "--usn-config-dir").map(PathBuf::from).unwrap_or_else(platform::config_dir);
+        // an isolated configuration (test runs) keeps its product log beside it, never the player's
+        let state = arg(&args, "--usn-config-dir").map(PathBuf::from).unwrap_or_else(platform::state_dir);
+        self.product_log = state.join("product.log");
         let prefs = Prefs::open(&dir);
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
         self.app.display = prefs.display();
@@ -1296,7 +1322,17 @@ impl UsnApp {
                 });
                 if let (Some(s), Some(r)) = (song, result.as_ref()) {
                     if r.points == 0 {
-                        godot_warn!("usn: song ended without points: {}", s.frame_report(&self.performance));
+                        let takeover = self.capture.as_ref().is_some_and(|c| c.takeover);
+                        let line = format!(
+                            "usn {}: song ended without points: {}; {}",
+                            env!("CARGO_PKG_VERSION"),
+                            s.frame_report(&self.performance),
+                            self.diag.report(takeover, self.mic_latency_s)
+                        );
+                        godot_warn!("{line}");
+                        if let Err(e) = append_product_log(&self.product_log, &line) {
+                            godot_error!("usn: cannot write product log {}: {e}", self.product_log.display());
+                        }
                     }
                 }
                 let fx = self.app.show_result(result.unwrap_or_default(), song.map(|s| s.key.as_str()));

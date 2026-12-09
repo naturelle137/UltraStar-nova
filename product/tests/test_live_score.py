@@ -7,7 +7,6 @@ import shutil
 import subprocess
 import time
 import wave
-from pathlib import Path
 
 import pytest
 
@@ -133,13 +132,8 @@ def test_a_one_channel_default_microphone_scores_after_the_start_screen(tmp_path
 
 
 def test_a_run_keeps_the_owners_godot_logs(tmp_path):
-    """The product's user-data dir is the run's own, so the owner's log ring is never rotated."""
-    owner = Path.home() / ".local/share/godot/app_userdata"
-    before = (
-        sorted((p, p.stat().st_mtime_ns) for p in owner.rglob("*.log"))
-        if owner.exists()
-        else []
-    )
+    """The engine log lands in the run's own user-data dir, so the owner's log ring is never
+    rotated. (The owner's directory itself is no evidence: other runs on the host write there.)"""
     fixtures.write_audio_set(tmp_path)
     txt = tmp_path / "mic-song.txt"
     txt.write_text(SONG)
@@ -148,10 +142,27 @@ def test_a_run_keeps_the_owners_godot_logs(tmp_path):
             tmp_path / "run", "headless", sink.name, [f"--usn-song={txt}"]
         ) as p:
             p.state()
-    assert (tmp_path / "run" / "xdg-data").is_dir()
-    after = (
-        sorted((p, p.stat().st_mtime_ns) for p in owner.rglob("*.log"))
-        if owner.exists()
-        else []
-    )
-    assert after == before
+    assert list((tmp_path / "run" / "xdg-data").rglob("godot.log"))
+
+
+def test_a_silent_default_microphone_is_named_in_the_product_log(tmp_path):
+    """A song without points leaves the device facts in the product log of the run's own
+    configuration; the engine log has the same line."""
+    fixtures.write_audio_set(tmp_path)
+    txt = tmp_path / "mic-song.txt"
+    txt.write_text(SONG)
+    # the song plays into its own sink: nothing is ever sung into the microphone
+    with (
+        productrun.NullSink("mic", channels=1) as mic,
+        productrun.NullSink("out") as out,
+    ):
+        flags = [f"--usn-song={txt}", f"--usn-mic=device:{mic.name}"]
+        with productrun.Product(tmp_path / "run", "headless", out.name, flags) as p:
+            p.do(cmd="select")
+            p.do(cmd="start")
+            p.wait(lambda st: st["screen"] == "result", 30)
+    line = (tmp_path / "run" / "cfg" / "product.log").read_text()
+    assert "song ended without points: " in line and " 0 voiced " in line, line
+    assert f'"{mic.name}" ' in line and " 1 ch F32; " in line, line
+    assert "peak silent, takeover pending no" in line, line
+    assert "song ended without points" in (tmp_path / "run" / "stderr.log").read_text()
