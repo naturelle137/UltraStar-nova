@@ -195,8 +195,41 @@ impl Prefs {
         !matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::WRITE_SONG_FILES), Some((_, Json::Bool(false))))
     }
 
+    /// Stored difficulty (`easy`, `normal`, `hard`); `normal` when nothing valid is stored.
+    pub fn difficulty(&self) -> &str {
+        match self.store.values.iter().find(|(k, _)| k == "difficulty") {
+            Some((_, Json::Str(s))) => s,
+            _ => "normal",
+        }
+    }
+
     pub fn folder(&self) -> Option<&str> {
         self.folder.as_deref()
+    }
+
+    /// Persist one settings key. A hand-edited invalid file is kept untouched (`SourcePreserved`).
+    fn set_key(&mut self, key: &str, value: Json, what: &str) -> SaveCode {
+        let code = self.store.save(&Json::Obj(vec![(key.into(), value)]));
+        if code != SaveCode::Ok {
+            self.events.push(format!("prefs.{what}-{}", code.as_str().to_lowercase().replace('_', "-")));
+        }
+        code
+    }
+
+    /// Persist the difficulty if it differs from the stored one. Invalid values are never written.
+    pub fn set_difficulty(&mut self, difficulty: &str) -> SaveCode {
+        if self.difficulty() == difficulty && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key("difficulty", Json::Str(difficulty.into()), "difficulty")
+    }
+
+    /// Persist `library.write_song_files` if it differs from the stored one.
+    pub fn set_write_song_files(&mut self, on: bool) -> SaveCode {
+        if self.write_song_files() == on && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key(usn_settings::WRITE_SONG_FILES, Json::Bool(on), "write-song-files")
     }
 
     /// Persist the locale if it differs from the stored one. Invalid values are never written.
@@ -371,6 +404,31 @@ mod tests {
         fs::write(&file, &bad).unwrap();
         let p = Prefs::open(&d);
         assert_eq!((p.write_song_files(), p.events.as_slice()), (true, &["prefs.settings-damaged".to_string()][..]));
+        assert_eq!(fs::read_to_string(&file).unwrap(), bad);
+    }
+
+    #[test]
+    fn difficulty_and_song_file_writing_survive_reopen_and_keep_unknown_keys() {
+        let d = scratch("diff");
+        let file = d.join(SETTINGS_FILE);
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.difficulty(), p.write_song_files()), ("normal", true));
+        assert_eq!(p.set_difficulty("hard"), SaveCode::Ok);
+        assert_eq!(p.set_write_song_files(false), SaveCode::Ok);
+        let p = Prefs::open(&d);
+        assert_eq!((p.difficulty(), p.write_song_files()), ("hard", false));
+        let text = fs::read_to_string(&file).unwrap().replace("\"version\"", "\"x\":[1],\"version\"");
+        fs::write(&file, text).unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.set_difficulty("easy"), SaveCode::Ok);
+        assert!(fs::read_to_string(&file).unwrap().contains("\"x\""));
+        // an invalid value is never written; a hand-edited invalid file stays as it is
+        assert_eq!(p.set_difficulty("expert"), SaveCode::InvalidValue);
+        let bad = fs::read_to_string(&file).unwrap().replace("\"easy\"", "\"expert\"");
+        fs::write(&file, &bad).unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.difficulty(), "normal");
+        assert_eq!(p.set_write_song_files(true), SaveCode::SourcePreserved);
         assert_eq!(fs::read_to_string(&file).unwrap(), bad);
     }
 

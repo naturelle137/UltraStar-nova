@@ -85,7 +85,7 @@ func _run() -> void:
 	await _frames(3)
 	await _button(JOY_BUTTON_DPAD_DOWN)  # menu: settings
 	await _button(JOY_BUTTON_A)
-	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # microphone
+	await _button(JOY_BUTTON_DPAD_DOWN, 4)  # microphone (after locale, folder, write-files, difficulty)
 	await _button(JOY_BUTTON_A, 2)  # default -> first -> second
 	await _button(JOY_BUTTON_DPAD_DOWN)  # output
 	await _button(JOY_BUTTON_A, 2)
@@ -105,7 +105,7 @@ func _run() -> void:
 	out.notice = main.notice_label.text if main.notice_label.visible else ""
 	out.missing_entries = Array(main.items_box.entries)
 	await _shot("2_settings_unplugged")
-	await _button(JOY_BUTTON_DPAD_DOWN, 2)
+	await _button(JOY_BUTTON_DPAD_DOWN, 4)  # microphone
 	await _button(JOY_BUTTON_A)  # a missing choice steps back to the default
 	await _button(JOY_BUTTON_DPAD_DOWN)
 	await _button(JOY_BUTTON_A)
