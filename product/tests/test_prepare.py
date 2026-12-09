@@ -127,7 +127,7 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
     wait_ready(p)
     assert send(p, cmd="select")["ok"]
     r, _stages = wait_verdict(p)
-    assert r["state"] == "playable-reduced", r
+    assert r["state"] in ("playable-reduced", "classic-valid"), r
     written = root / "plain" / "Testers - Plain Tune.txt"
     text = written.read_text(encoding="utf-8")
     head = text.splitlines()[:3]

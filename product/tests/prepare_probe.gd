@@ -60,6 +60,12 @@ func _run() -> void:
 	out.after = _state()
 	out.flags = _songs().readiness.flags
 	await _shot("3-prepared")
+	# a `.txt` written into the song folder (PFS-45) makes the next scan list it as the classic song
+	var rescan_until := Time.get_ticks_msec() + 4000
+	while _state() != "classic-valid" and Time.get_ticks_msec() < rescan_until:
+		await process_frame
+	await _frames(3)
+	await _shot("3b-rescanned")
 	await _button(JOY_BUTTON_A)
 	out.playing = await _wait_for("play")
 	var t0 := Time.get_ticks_msec()
