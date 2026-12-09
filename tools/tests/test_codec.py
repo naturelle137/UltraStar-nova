@@ -127,3 +127,16 @@ def test_back_to_back_notes_stay_free_of_overlap_after_microsecond_rounding():
     r = p(head + ": 325 4 0 la\n: 329 4 0 la\nE\n")
     assert r.status == "ok"
     assert songmodel.verify_model(r.model) == []
+
+
+def test_application_header_of_a_written_song_folder_txt_is_ignored_by_the_reader():
+    """PFS-45 (KPI-16): `#PROVIDEDBY:UltraStar nova` and `#USNOVA-GENERATED:<pipeline>` change nothing."""
+    plain = b"#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la\nE\n"
+    stamped = plain.replace(
+        b"#VERSION:1.1.0\n", b"#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/1\n"
+    )
+    a, b = codec.parse(plain), codec.parse(stamped)
+    assert b.reasons == a.reasons == []
+    assert b.model["metadata"]["provided_by"] == "UltraStar nova"
+    assert b.model["voices"] == a.model["voices"] and b.model["media"]["audio"] == "tune.wav"
+    assert codec.parse(codec.write(b.model)).model == b.model

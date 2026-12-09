@@ -1052,6 +1052,7 @@ impl UsnApp {
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
         self.app.display = prefs.display();
         self.app.songs.set_index_dir(dir.join("library-index"));
+        self.app.songs.set_write_song_files(prefs.write_song_files());
         // an isolated configuration (test runs) keeps its prepared songs beside it
         let data = arg(&args, "--usn-data-dir")
             .map(PathBuf::from)

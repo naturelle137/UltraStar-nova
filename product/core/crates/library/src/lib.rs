@@ -127,6 +127,11 @@ fn is_unsupported_video(name: &str) -> bool {
     has_ext(name, &[".avi", ".mkv", ".webm", ".wmv", ".flv", ".mpg", ".mpeg", ".ts", ".ogv", ".3gp"])
 }
 
+/// A file the scan lists as a song by itself: audio, or a video container (also one without demuxer).
+pub fn is_media(name: &str) -> bool {
+    is_audio(name) || is_video(name) || is_unsupported_video(name)
+}
+
 /// True when following the symlink chain from `p` never ends (self or cyclic link).
 fn link_loop(p: &Path) -> bool {
     let mut cur = p.to_path_buf();

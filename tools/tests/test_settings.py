@@ -37,6 +37,22 @@ def test_defaults_roundtrip_and_unknown_keys(tmp_path):
     assert store.values["calibration"]["offset_ms"] == 23
 
 
+def test_write_song_files_is_optional_validated_and_kept(tmp_path):
+    path = tmp_path / "settings.json"
+    full = {"version": 1, "device": None, "calibration": None, "language": "de", "difficulty": "easy"}
+    path.write_text(json.dumps(full))
+    store = settings.SettingsStore(path)
+    assert store.reasons == {} and store.values["library.write_song_files"] is True
+    assert store.save({"library.write_song_files": False}) == "OK"
+    assert settings.SettingsStore(path).values["library.write_song_files"] is False
+    assert store.save({"library.write_song_files": 0}) == "INVALID_VALUE"
+    path.write_text(json.dumps({**full, "library.write_song_files": "no"}))
+    store = settings.SettingsStore(path)
+    assert store.reasons == {"library.write_song_files": "INVALID_VALUE"}
+    assert store.values["library.write_song_files"] is True
+    assert store.save({}) == "SOURCE_PRESERVED"
+
+
 @pytest.mark.parametrize("blob", [b"", b"{", b"\xff", b"[]", b'{"version": NaN}'])
 def test_damage_preserved(tmp_path, blob):
     path = tmp_path / "settings.json"
@@ -58,6 +74,7 @@ def test_partial_and_newer_preserved_with_valid_values(tmp_path):
         "calibration": None,
         "language": "en",
         "difficulty": "normal",
+        "library.write_song_files": True,
     }
     assert store.reasons == {
         "version": "UNSUPPORTED_VERSION",

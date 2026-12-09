@@ -11,6 +11,7 @@
 //! (DR-IF15).
 
 use crate::control::{Dir, Search};
+use crate::folderwrite;
 use crate::prepare::{self, Prepared};
 use crate::queue::Queue;
 use serde_json::{json, Value};
@@ -232,6 +233,8 @@ pub struct SongList {
     scan: u64,
     /// Where prepared songs are stored; none: plain audio files cannot be prepared.
     store: Option<PathBuf>,
+    /// `library.write_song_files`: a prepared song also gets its `.txt` in its song folder (PFS-45).
+    write_song_files: bool,
     /// Songs waiting for the worker, the running one and the failed ones.
     queue: Queue,
     /// The separation model file, and whether the last look found it missing.
@@ -262,6 +265,7 @@ impl Default for SongList {
             refused: None,
             scan: 0,
             store: None,
+            write_song_files: true,
             queue: Queue::default(),
             model: None,
             model_missing: false,
@@ -295,6 +299,11 @@ impl SongList {
     pub fn set_preparation(&mut self, store: PathBuf, cmd: Option<Vec<String>>) {
         self.queue = Queue::open(store.clone(), cmd);
         self.store = Some(store);
+    }
+
+    /// `library.write_song_files` (PFS-45): off keeps every prepared song in the store only.
+    pub fn set_write_song_files(&mut self, on: bool) {
+        self.write_song_files = on;
     }
 
     /// Where the worker looks for its models: the list says when the separation model is missing.
@@ -422,11 +431,29 @@ impl SongList {
         // stored since the last scan (another game instance): nothing to prepare
         let stored = self.store.as_ref().and_then(|s| prepare::lookup(s, &audio));
         match stored {
-            Some(p) => self.store_result(&audio, p),
+            Some(p) => {
+                self.write_folder(&audio, &p);
+                self.store_result(&audio, p);
+            }
             None => self.queue.add(&audio)?,
         }
         self.refused = None;
         Ok(true)
+    }
+
+    /// Write the prepared `.txt` into the song folder (PFS-45) and let the next scan list the folder
+    /// as the classic song it now is. The event id of a name clash with a foreign file.
+    fn write_folder(&mut self, audio: &Path, p: &Prepared) -> Option<&'static str> {
+        let root = std::path::absolute(self.root.as_deref()?).ok().filter(|_| self.write_song_files)?;
+        let txt = std::fs::read(&p.txt).ok()?;
+        match folderwrite::write(&root, audio, &txt, prepare::PIPELINE) {
+            folderwrite::Outcome::Written(_) => {
+                self.due = Some(Instant::now());
+                None
+            }
+            folderwrite::Outcome::Foreign => Some(folderwrite::FOREIGN),
+            folderwrite::Outcome::ReadOnly | folderwrite::Outcome::Shared => None,
+        }
     }
 
     fn store_result(&mut self, audio: &Path, p: Prepared) {
@@ -447,8 +474,9 @@ impl SongList {
         let done = self.queue.poll()?;
         match done.prepared {
             Some(p) => {
+                let clash = self.write_folder(&done.audio, &p);
                 self.store_result(&done.audio, p);
-                Some("songs.prepared")
+                clash.or(Some("songs.prepared"))
             }
             None => {
                 self.scan += 1;
@@ -551,10 +579,15 @@ impl SongList {
             })
             .collect();
         let ranked = self.browse.as_ref().is_some_and(Browse::ranked);
+        // a plain audio file that got its `.txt` is now the song of its folder: the focus follows it
+        let was = self.selected_entry().filter(|e| e.audio_only).and_then(|e| e.path.rsplit_once('/')).map(|(d, _)| d.to_string());
         match &mut self.browse {
             Some(b) => {
                 // paths are unique, so the update cannot be refused
                 let _ = b.update(list);
+                if let Some(folder) = was.filter(|d| scanned.iter().any(|f| !f.entry.audio_only && f.entry.path == *d)) {
+                    b.select(&folder);
+                }
             }
             None => self.browse = Browse::new(list, self.field, newest_first(self.field), PAGE).ok(),
         }
@@ -776,7 +809,17 @@ impl SongList {
             return Err("song-invalid");
         }
         let txt = e.audio_only.then(|| self.prepared(&path).map(|p| p.txt.clone())).flatten();
-        Ok(Chosen { id: song_id(&path), path, txt })
+        // the id of a song alone in its folder is the folder's: the same before and after its `.txt`
+        // is written there (highscores)
+        let id = song_id(self.own_folder(&path).unwrap_or(&path));
+        Ok(Chosen { id, path, txt })
+    }
+
+    /// The folder of a plain audio file that is the only song in it (not the library root).
+    fn own_folder<'a>(&self, path: &'a str) -> Option<&'a str> {
+        let (dir, _) = path.rsplit_once('/')?;
+        let alone = self.entries.iter().filter(|e| e.audio_only && e.path.rsplit_once('/').is_some_and(|(d, _)| d == dir)).count() == 1;
+        (self.entry(path)?.audio_only && alone).then_some(dir)
     }
 
     /// First fatal reason of a song that is not ready: the catalogue id shown to the player.
@@ -1283,6 +1326,77 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!(f.prepare(), Ok(true)); // retry
         assert!(f.cancel_preparation());
         assert_eq!(f.to_json(None)["readiness"]["state"], "not-prepared");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A library with one bare WAV in its own folder `song/`, and a worker that prepares it.
+    fn folder_env(tag: &str) -> (PathBuf, PathBuf, SongList) {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-{tag}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let (root, store) = (dir.join("songs"), dir.join("store"));
+        fs::create_dir_all(root.join("song")).unwrap();
+        let samples: Vec<i16> = (0..22_050).map(|i| ((f64::from(i) * 0.06).sin() * 8000.0) as i16).collect();
+        fs::write(root.join("song/tune.wav"), crate::wav::encode(44_100, 1, &samples)).unwrap();
+        let script = dir.join("worker.sh");
+        fs::write(
+            &script,
+            r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
+mkdir -p "$out"; printf '#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
+echo '{"pipeline":"usn-prep/1-thin","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"event":"done","flags":[],"reason":null}'"#,
+        )
+        .unwrap();
+        let mut l = SongList::default();
+        l.set_preparation(store, Some(vec!["sh".to_string(), script.to_string_lossy().into_owned()]));
+        l.start(root.to_str(), Duration::ZERO);
+        wait(&mut l);
+        (dir, root, l)
+    }
+
+    #[test]
+    fn a_prepared_song_gets_its_txt_and_the_rescan_lists_it_once() {
+        let (dir, root, mut l) = folder_env("fw-w");
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let before = l.choose().unwrap();
+        assert_eq!((before.path.as_str(), before.id.as_str()), ("song/tune.wav", song_id("song").as_str()));
+        let written = root.join("song/Band - Tune.txt");
+        let text = fs::read_to_string(&written).unwrap();
+        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/1-thin\n"));
+        assert_eq!(l.rescan(Duration::ZERO), Ok(()));
+        wait(&mut l);
+        assert_eq!(paths(&l), vec!["song".to_string()]);
+        let j = l.to_json(None);
+        assert_eq!((j["rows"][0]["audio_only"].as_bool(), j["rows"][0]["valid"].as_bool()), (Some(false), Some(true)));
+        let after = l.choose().unwrap();
+        assert_eq!((after.id, after.txt), (before.id, None));
+        // preparing again (a changed file) replaces our own file, never adds a second one
+        assert_eq!(fs::read_dir(root.join("song")).unwrap().count(), 2);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_foreign_txt_stays_untouched_and_the_store_copy_is_kept() {
+        let (dir, root, mut l) = folder_env("fw-f");
+        let foreign = root.join("song/Band - Tune.txt");
+        fs::write(&foreign, "#TITLE:not ours\n").unwrap(); // appeared after the scan
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), folderwrite::FOREIGN);
+        assert_eq!(fs::read_to_string(&foreign).unwrap(), "#TITLE:not ours\n");
+        assert_eq!(fs::read_dir(root.join("song")).unwrap().count(), 2);
+        assert!(prepare::lookup(&dir.join("store"), &root.join("song/tune.wav")).is_some());
+        assert_eq!(l.to_json(None)["readiness"]["state"], "playable");
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_setting_off_writes_nothing_into_the_song_folder() {
+        let (dir, root, mut l) = folder_env("fw-o");
+        l.set_write_song_files(false);
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        assert_eq!(fs::read_dir(root.join("song")).unwrap().count(), 1);
+        assert_eq!(l.choose().unwrap().path, "song/tune.wav");
         fs::remove_dir_all(&dir).unwrap();
     }
 

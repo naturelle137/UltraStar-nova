@@ -14,6 +14,7 @@ pub mod control;
 pub mod decode;
 pub mod devices;
 pub mod eventlog;
+pub mod folderwrite;
 pub mod highscore;
 pub mod measure;
 pub mod platform;
