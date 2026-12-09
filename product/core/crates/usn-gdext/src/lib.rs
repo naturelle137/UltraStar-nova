@@ -1294,6 +1294,11 @@ impl UsnApp {
                     godot_error!("usn: score: {e}");
                     None
                 });
+                if let (Some(s), Some(r)) = (song, result.as_ref()) {
+                    if r.points == 0 {
+                        godot_warn!("usn: song ended without points: {}", s.frame_report(&self.performance));
+                    }
+                }
                 let fx = self.app.show_result(result.unwrap_or_default(), song.map(|s| s.key.as_str()));
                 self.run_effects(fx);
             }
