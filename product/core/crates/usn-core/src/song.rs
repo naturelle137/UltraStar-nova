@@ -105,6 +105,24 @@ impl Song {
         score::score(&self.model, &self.player, frames)
     }
 
+    /// Where a performance without points lost them (#565): the frames reaching the scorer, their
+    /// voiced share and the time span against the song's, for the Godot log of a real microphone run.
+    pub fn frame_report(&self, frames: &[usn_pitch::Frame]) -> String {
+        let voiced: Vec<_> = frames.iter().filter(|f| f.voiced).collect();
+        let t = |f: Option<&&usn_pitch::Frame>| f.map_or("-".into(), |f| format!("{:.2}", f.t_s));
+        format!(
+            "{} frames, {} voiced (first {} s, last {} s), frames {}..{} s, song ends {:.2} s, voice {}",
+            frames.len(),
+            voiced.len(),
+            t(voiced.first()),
+            t(voiced.last()),
+            frames.first().map_or("-".into(), |f| format!("{:.2}", f.t_s)),
+            frames.last().map_or("-".into(), |f| format!("{:.2}", f.t_s)),
+            self.end_s,
+            self.player
+        )
+    }
+
     pub fn note_count(&self) -> usize {
         self.lines.iter().map(Vec::len).sum()
     }
@@ -185,6 +203,15 @@ mod tests {
         let p2 = s.score(&g4).unwrap();
         assert_eq!((p2.points, p2.note_points, p2.line_bonus, p2.pitch_percent, p2.notes), (10_000, 9000, 1000, 100, 1));
         assert_eq!(s.score(&[]).unwrap().points, 0);
+    }
+
+    #[test]
+    fn frame_report_names_the_stage_that_lost_the_points() {
+        let s = Song::from_txt(TXT.as_bytes()).unwrap();
+        let fr = |t_s, voiced| usn_pitch::Frame { t_s, voiced, f0_hz: voiced.then_some(220.0), confidence: 1.0, onset: false };
+        let report = s.frame_report(&[fr(0.5, false), fr(9.0, true), fr(9.5, true)]);
+        assert!(report.starts_with("3 frames, 2 voiced (first 9.00 s, last 9.50 s), frames 0.50..9.50 s, song ends "), "{report}");
+        assert!(s.frame_report(&[]).starts_with("0 frames, 0 voiced (first - s, last - s), frames -..- s"));
     }
 
     #[test]
