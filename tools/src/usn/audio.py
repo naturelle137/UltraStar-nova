@@ -159,7 +159,7 @@ def module_ids(name: str = MIC_NAME) -> list[str]:
     ]
 
 
-def _load(name: str, channels: int) -> tuple[str | None, str]:
+def _load(name: str, channels: int, rate: int = RATE) -> tuple[str | None, str]:
     """Load a null sink; returns (module id, error)."""
     r = _run(
         [
@@ -167,7 +167,7 @@ def _load(name: str, channels: int) -> tuple[str | None, str]:
             "load-module",
             "module-null-sink",
             f"sink_name={name}",
-            f"rate={RATE}",
+            f"rate={rate}",
             f"channels={channels}",
             f"sink_properties=device.description={name}",
         ]
