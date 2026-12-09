@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use usn_highscores::json::{self, quote};
-use usn_highscores::{Store, SubmitCode};
+use usn_highscores::{Store, SubmitCode, KNOWN_RULES};
 
 pub const FILE: &str = "highscores.json";
 pub const TOP: usize = 10;
@@ -69,7 +69,7 @@ impl std::fmt::Debug for Highscores {
 }
 
 fn load(path: &Path) -> Store {
-    Store::open(path, &[RULE.to_string()])
+    Store::open(path, &KNOWN_RULES.map(String::from))
 }
 
 fn damaged(store: &Store) -> bool {
@@ -197,10 +197,10 @@ impl Highscores {
         Ok(())
     }
 
-    /// Top list of `song` and the open name entry, as reported by `state`.
-    pub fn view(&self, song: &str) -> Value {
-        let list = self.store.ranking(song, RULE);
-        let top: Vec<Value> = list
+    /// Top list of `song` under `rule`; rankings of different rule versions never mix.
+    fn top(&self, song: &str, rule: &str) -> Vec<Value> {
+        self.store
+            .ranking(song, rule)
             .iter()
             .flatten()
             .take(TOP)
@@ -208,6 +208,20 @@ impl Highscores {
             .map(|(i, e)| {
                 json!({"rank": i + 1, "name": e.player, "points": e.score, "new": self.new_id.as_deref() == Some(e.performance_id.as_str())})
             })
+            .collect()
+    }
+
+    /// Top list of `song` and the open name entry, as reported by `state`. `older`: the lists
+    /// stored under earlier rule versions, each labelled with its version, never ranked
+    /// against the current one.
+    pub fn view(&self, song: &str) -> Value {
+        let list = self.store.ranking(song, RULE);
+        let top = self.top(song, RULE);
+        let older: Vec<Value> = KNOWN_RULES
+            .iter()
+            .filter(|&&r| r != RULE)
+            .map(|&r| json!({"rule": r, "top": self.top(song, r)}))
+            .filter(|l| !l["top"].as_array().is_some_and(Vec::is_empty))
             .collect();
         let entry = self.pending.as_ref().filter(|p| p.song == song).map(|p| {
             let n = wheel_len();
@@ -219,6 +233,7 @@ impl Highscores {
             "rule": RULE,
             "notice": self.notice,
             "top": top,
+            "older": older,
             "entry": entry,
         })
     }
@@ -275,7 +290,28 @@ mod tests {
         assert!(v["entry"].is_null());
         let v = Highscores::open(&d).view(SONG);
         assert_eq!(v["rule"], RULE, "the list names its rule version");
+        assert_eq!(v["rule"], "1");
         assert_eq!(v["top"], json!([{"rank": 1, "name": "AÖ", "points": 100, "new": false}]));
+    }
+
+    #[test]
+    fn stored_v0_entries_stay_listed_under_their_version_and_never_rank_with_v1() {
+        let d = scratch("v0");
+        fs::create_dir_all(&d).unwrap();
+        let old = format!(
+            r#"{{"schema":"usn.highscores/0","entries":[{{"performance_id":"o1","song_hash":"{SONG}","player":"OLD","score":9000,"rule_version":"0","excluded_share":0,"timestamp":1}}]}}"#
+        );
+        fs::write(d.join(FILE), &old).unwrap();
+        let mut h = Highscores::open(&d);
+        assert!(h.events.is_empty() && h.view(SONG)["notice"].is_null());
+        let v = h.view(SONG);
+        assert_eq!(v["top"], json!([]));
+        assert_eq!(v["older"], json!([{"rule": "0", "top": [{"rank": 1, "name": "OLD", "points": 9000, "new": false}]}]));
+        add(&mut h, 100, "A"); // rank 1 of version 1 although 100 < 9000
+        let v = h.view(SONG);
+        assert_eq!(v["top"][0]["points"], 100);
+        assert_eq!(v["older"][0]["top"][0]["name"], "OLD");
+        assert!(fs::read_to_string(d.join(FILE)).unwrap().contains("\"rule_version\": \"0\""));
     }
 
     #[test]

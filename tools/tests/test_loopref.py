@@ -47,7 +47,10 @@ def test_score_equals_direct_scoring_and_record_is_lyric_free(work):
     tracked = reftrack.track(Path(work / "loopref" / "takes" / "take.detune-30.wav"))
     frames = [[f["t_s"], f["f0_hz"], f["confidence"]] for f in tracked["frames"]]
     raw = {"schema": scoring.PITCH_TRACK_SCHEMA, "frames": frames}
-    assert scoring.score(model, scoring.load_track(raw))["total"] == rec["score"]["total"]
+    assert (
+        scoring.score(model, scoring.load_track(raw), rules=scoring.PRODUCT_RULES)["total"]
+        == rec["score"]["total"]
+    )
     text = json.dumps(rec)
     notes = [n for v in model["voices"] for ln in v["lines"] for n in ln["notes"]]
     assert not any(f'"{n["text"].strip()}"' in text for n in notes if n["text"].strip())

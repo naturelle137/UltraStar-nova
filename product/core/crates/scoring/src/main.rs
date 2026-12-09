@@ -6,7 +6,7 @@
 
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: usn-scoring batch --song <song.json|.txt> --perf <pitch-track.json> [--voice ID]";
+const USAGE: &str = "usage: usn-scoring [--rules 0|1] batch --song <song.json|.txt> --perf <pitch-track.json> [--voice ID]";
 
 fn fail(code: u8, msg: &str) -> ExitCode {
     eprintln!("usn-scoring: {msg}");
@@ -14,7 +14,15 @@ fn fail(code: u8, msg: &str) -> ExitCode {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    let mut rules = usn_scoring::RULE_VERSION.to_string();
+    if args.first().map(String::as_str) == Some("--rules") {
+        if args.len() < 2 {
+            return fail(2, USAGE);
+        }
+        rules = args[1].clone();
+        args.drain(..2);
+    }
     if args.first().map(String::as_str) != Some("batch") {
         return fail(2, USAGE);
     }
@@ -54,7 +62,7 @@ fn main() -> ExitCode {
     let result = String::from_utf8(perf_bytes)
         .map_err(|_| "pitch track is not UTF-8".to_string())
         .and_then(|p| usn_scoring::load_track(&p))
-        .and_then(|t| usn_scoring::score(&model_json, &t, voice.as_deref()));
+        .and_then(|t| usn_scoring::score_rules(&model_json, &t, voice.as_deref(), &rules));
     match result {
         Ok(out) => {
             println!("{out}");

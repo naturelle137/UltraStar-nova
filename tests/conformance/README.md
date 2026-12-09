@@ -19,7 +19,7 @@ One command for all suites: `uv run --project tools python -m usn.confall list|r
 - `present-trace/`: presentation timing trace cases (`README.md`); `python -m usn.presentconf run --impl COMMAND`
 - `readiness/`: readiness cases (`README.md`); `python -m usn.readyconf run --impl COMMAND`
 - `song-model-cases/`: song model validity and invariant cases (`README.md`); `python -m usn.modelconf run --impl COMMAND`
-- `scoring/`: scoring rules v0 spec, golden vectors, CLI contract (`SPEC.md`); `python -m usn.conformance scoring --impl COMMAND`
+- `scoring/`: scoring rules v0 and v1 spec, golden vectors, CLI contract (`SPEC.md`); `python -m usn.conformance scoring --impl COMMAND`
 
 Schema-only directories (no runner; reasons in `usn.confall.SCHEMA_ONLY`):
 

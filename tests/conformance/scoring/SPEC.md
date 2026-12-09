@@ -4,8 +4,8 @@ Language-neutral specification of the scoring rules, golden vectors and the CLI 
 
 | Version | Id | Status |
 |---|---|---|
-| `1` | `usn.scoring-rules/1` | decided rules `[DECISION ADR-0034]`; implemented by the reference |
-| `0` | `usn.scoring-rules/0` | implemented by the product (its only rules until WP-M2-37); version of the highscores stored with it |
+| `1` | `usn.scoring-rules/1` | decided rules `[DECISION ADR-0034]`; implemented by the reference and, as default, by the product (`usn-scoring`) |
+| `0` | `usn.scoring-rules/0` | implemented by the reference and by `usn-scoring --rules 0`; version of the highscores stored with it, which the product keeps and labels |
 
 Rules v1 = everything below with the one change of §Rules v1. Values of the table are `[PROPOSAL]` unless marked otherwise; ADR-0034 adopts them for v1.
 
@@ -41,7 +41,7 @@ Additional parameters `timing_tolerance_s` = 0.04 and `timing_step_s` = 0.01 `[D
 `<impl> batch --song <song.json|.txt> --perf <pitch-track.json> [--voice ID]`
 - stdout: one JSON object: `rules {id, version}`, `params`, `voice`, `scorable`, `total`, `max_total`, `note_points`, `line_bonus`, `earned_weight`, `max_weight`, `excluded {notes, ticks}`, `unscored_notes`, `lines[] {line, earned, max, ratio}`, `notes[] {line, start_s, kind, weight, status, ticks, hits}`.
 - exit 0 ok; 1 invalid song/voice/track (message on stderr, nothing on stdout); 2 usage/IO error.
-- Rule version: the reference takes `--rules 0|1` before `batch` (default `0`).
+- Rule version: `--rules 0|1` before `batch`; the reference defaults to `0`, the product binary `usn-scoring` to `1`.
 
 ## Golden vectors
 v0: `cases/`; v1: `cases-v1/` (the v0 inputs plus the timing cases below, outputs under v1).

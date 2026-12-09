@@ -51,7 +51,8 @@ SUITE_CRATES: dict[str, tuple[str, tuple[str, ...]]] = {
     "library": ("library", ()),
     "present-trace": ("presenttrace", ()),
     "readiness": ("readiness", ()),
-    "scoring": ("scoring", ()),
+    "scoring": ("scoring", ("--rules", "0")),
+    "scoring-v1": ("scoring", ("--rules", "1")),
     "song-model-cases": ("songmodel", ()),
 }
 
