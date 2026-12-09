@@ -3,6 +3,7 @@
 """#565: a sung take heard through the real cpal capture path (PipeWire source, not a WAV
 injection) earns points live and on the result. Needs the host's PipeWire; skipped without (CI)."""
 
+import os
 import shutil
 import subprocess
 import time
@@ -21,6 +22,7 @@ pytestmark = pytest.mark.skipif(
     not (
         shutil.which("pactl")
         and shutil.which("pw-play")
+        and shutil.which("pw-loopback")
         and not subprocess.run(["pactl", "info"], capture_output=True).returncode
     ),
     reason="needs PipeWire",
@@ -56,6 +58,19 @@ def test_a_take_through_the_device_capture_scores(tmp_path):
             assert st["score"]["points"] >= shown > 3000, st["score"]
 
 
+def _capture_defaults_to(monkeypatch, tmp_path, sink):
+    """Capture streams of processes started from here hear `sink` when they open the default
+    device: a rule in a PipeWire client config of their own. The system default source is the
+    player's and is never touched (setting it would also pin it for good)."""
+    conf = tmp_path / "xdg-config" / "pipewire" / "client.conf.d"
+    conf.mkdir(parents=True)
+    (conf / "usn-test.conf").write_text(
+        'stream.rules = [ { matches = [ { media.category = "Capture" } ] actions = '
+        f'{{ update-props = {{ target.object = "{sink}" stream.capture.sink = true }} }} }} ]\n'
+    )
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg-config"))
+
+
 # C920 conditions (#565): one-channel source at the rates a webcam microphone offers, the system
 # default device (settings device null, no --usn-mic), the start screen's capture handed over
 # into the song, a voice-like take (harmonics, vibrato, noise) at about -30 dBFS.
@@ -83,52 +98,87 @@ def _voice_like(tmp_path, model, src):
 
 
 @pytest.mark.parametrize("rate", [16000, 32000, 48000])
-def test_a_one_channel_default_microphone_scores_after_the_start_screen(tmp_path, rate):
+def test_a_one_channel_default_microphone_scores_after_the_start_screen(
+    tmp_path, monkeypatch, rate
+):
     fixtures.write_audio_set(tmp_path)
     txt = tmp_path / "mic-song.txt"
     txt.write_text(SONG)
     wav = _voice_like(tmp_path, fixtures.load_model(txt), None)
-    previous = subprocess.run(
-        ["pactl", "get-default-source"], capture_output=True, text=True
-    ).stdout.strip()
     with productrun.NullSink("mic", channels=1, rate=rate) as sink:
-        subprocess.run(
-            ["pactl", "set-default-source", f"{sink.name}.monitor"], check=True
-        )
-        try:
+        _capture_defaults_to(monkeypatch, tmp_path, sink.name)
+        with productrun.Product(
+            tmp_path / "run",
+            "headless",
+            sink.name,
+            [f"--usn-song={txt}"],
+            skip_start=False,
+        ) as p:
+            assert p.state()["screen"] == "start"
+            take = subprocess.Popen(
+                ["pw-play", "--target", sink.name, str(wav)]
+            )  # sung on the start screen
+            try:
+                p.wait(lambda st: st["screen"] == "menu", 30)
+            finally:
+                take.terminate()
+            p.do(cmd="select")
+            p.do(cmd="start")
+            take = subprocess.Popen(["pw-play", "--target", sink.name, str(wav)])
+            try:
+                shown, st = 0, p.state()
+                while st["playing"]:
+                    shown = max(shown, st["live_points"] or 0)
+                    time.sleep(0.2)
+                    st = p.state()
+            finally:
+                take.terminate()
+            assert shown > 0, f"no live points at {rate} Hz"
+            assert st["score"]["points"] > 0, st["score"]
+    assert (
+        "song ended without points" not in (tmp_path / "run" / "stderr.log").read_text()
+    )
+
+
+# The owner's setup (#565): a two-channel webcam microphone chosen in the settings, so the game
+# opens it by its id and not as the system default.
+def test_a_chosen_two_channel_microphone_scores(tmp_path):
+    fixtures.write_audio_set(tmp_path)
+    txt = tmp_path / "mic-song.txt"
+    txt.write_text(SONG)
+    wav = _voice_like(tmp_path, fixtures.load_model(txt), None)
+    # a loopback: its source end is an `Audio/Source` node like a real webcam microphone
+    source = f"usn_pr_cam_{os.getpid()}"
+    camera = subprocess.Popen(
+        ["pw-loopback", "--channels", "2"]
+        + [f"--capture-props=media.class=Audio/Sink node.name={source}_in"]
+        + [f"--playback-props=media.class=Audio/Source node.name={source}"]
+    )
+    try:
+        with productrun.NullSink("out") as out:
             with productrun.Product(
-                tmp_path / "run",
-                "headless",
-                sink.name,
-                [f"--usn-song={txt}"],
-                skip_start=False,
+                tmp_path / "run", "headless", out.name, [f"--usn-song={txt}"]
             ) as p:
-                assert p.state()["screen"] == "start"
-                take = subprocess.Popen(
-                    ["pw-play", "--target", sink.name, str(wav)]
-                )  # sung on the start screen
-                try:
-                    p.wait(lambda st: st["screen"] == "menu", 30)
-                finally:
-                    take.terminate()
+                found = p.state()["devices"]["input"]["available"]
+                (device,) = [d for d in found if d["id"].endswith(source)]
+                p.do(cmd="setting", key="microphone", value=device["id"])
                 p.do(cmd="select")
                 p.do(cmd="start")
-                take = subprocess.Popen(["pw-play", "--target", sink.name, str(wav)])
+                take = subprocess.Popen(["pw-play", "--target", f"{source}_in", str(wav)])
                 try:
                     shown, st = 0, p.state()
                     while st["playing"]:
+                        assert st["devices"]["input"]["active"] == device["id"], st
                         shown = max(shown, st["live_points"] or 0)
                         time.sleep(0.2)
                         st = p.state()
                 finally:
                     take.terminate()
-                assert shown > 0, f"no live points at {rate} Hz"
-                assert st["score"]["points"] > 0, st["score"]
-        finally:
-            subprocess.run(["pactl", "set-default-source", previous])
-    assert (
-        "song ended without points" not in (tmp_path / "run" / "stderr.log").read_text()
-    )
+                assert shown > 0, "no live points from the chosen microphone"
+                assert st["score"]["points"] >= shown, st["score"]
+    finally:
+        camera.terminate()
+        camera.wait(timeout=10)
 
 
 def test_a_run_keeps_the_owners_godot_logs(tmp_path):
