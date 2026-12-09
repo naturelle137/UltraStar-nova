@@ -336,6 +336,9 @@ msgstr "Leer"
 msgid "NAME_HINT"
 msgstr "Links/rechts wählt, Bestätigen übernimmt, Zurück überspringt."
 
+msgid "PLAY_SCORE"
+msgstr "Punkte: %d"
+
 msgid "PLAY_SCORE_UNAVAILABLE"
 msgstr "Punkte: –"
 
@@ -671,3 +674,24 @@ msgstr "keine in der Bibliothek"
 
 msgid "KEYCAP_R3"
 msgstr "R3"
+
+msgid "ITEM_DIFFICULTY"
+msgstr "Schwierigkeit: %s"
+
+msgid "DIFFICULTY_EASY"
+msgstr "leicht"
+
+msgid "DIFFICULTY_NORMAL"
+msgstr "normal"
+
+msgid "DIFFICULTY_HARD"
+msgstr "schwer"
+
+msgid "ITEM_WRITE_FILES"
+msgstr "Songdateien in den Songordner schreiben: %s"
+
+msgid "SWITCH_ON"
+msgstr "an"
+
+msgid "SWITCH_OFF"
+msgstr "aus"

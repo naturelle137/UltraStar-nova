@@ -1,0 +1,316 @@
+{
+ "id": "st1-downstream-l2",
+ "judge": {
+  "arms": {
+   "centre": {
+    "scored": 232,
+    "sp_k2_match": {
+     "ci95": [
+      0.2190551987053531,
+      0.25280526941345255
+     ],
+     "mean": 0.2361581531198394,
+     "median": 0.20147530361561317,
+     "n": 232
+    },
+    "sp_k2_octave_error": {
+     "ci95": [
+      0.1768938544858344,
+      0.20983715057530103
+     ],
+     "mean": 0.19327453517735363,
+     "median": 0.16259337451967878,
+     "n": 232
+    },
+    "sp_k3_i_median_ms": 5226.462500000005,
+    "sp_k3_ii_median_ms": 5226.462500000005,
+    "sp_k3_onset_f": {
+     "ci95": [
+      0.19991877068379493,
+      0.22067437445794177
+     ],
+     "mean": 0.21062985784632654,
+     "median": 0.20479082321187583,
+     "n": 232
+    },
+    "sp_k3_songs_without_match": 0,
+    "sp_k4_line_share": {
+     "ci95": [
+      0.025856403992588955,
+      0.035496308468757884
+     ],
+     "mean": 0.03049816294132526,
+     "median": 0.01951265943270512,
+     "n": 232
+    },
+    "sp_k4_syllable_share": {
+     "English": {
+      "ci95": [
+       0.015044323585077778,
+       0.021434844574440972
+      ],
+      "mean": 0.018218095976133084,
+      "median": 0.009868421052631578,
+      "n": 181
+     },
+     "German": {
+      "ci95": [
+       0.016223456230584916,
+       0.035372205004963075
+      ],
+      "mean": 0.024170850438348827,
+      "median": 0.016600567352447054,
+      "n": 42
+     },
+     "other": {
+      "ci95": [
+       0.008615265628869183,
+       0.02844761823040273
+      ],
+      "mean": 0.0162857475806497,
+      "median": 0.011385199240986717,
+      "n": 9
+     }
+    }
+   },
+   "spleeter": {
+    "scored": 232,
+    "sp_k2_match": {
+     "ci95": [
+      0.6860695790575085,
+      0.7171756786525203
+     ],
+     "mean": 0.7019661475207326,
+     "median": 0.7153447077526536,
+     "n": 232
+    },
+    "sp_k2_octave_error": {
+     "ci95": [
+      0.3107270566590865,
+      0.3945145058577815
+     ],
+     "mean": 0.3549158582170707,
+     "median": 0.2846696116407039,
+     "n": 232
+    },
+    "sp_k3_i_median_ms": 60.462499999999864,
+    "sp_k3_ii_median_ms": 36.50375000000494,
+    "sp_k3_onset_f": {
+     "ci95": [
+      0.3511250309206554,
+      0.37985682723490055
+     ],
+     "mean": 0.36527644798046793,
+     "median": 0.36162551440329216,
+     "n": 232
+    },
+    "sp_k3_songs_without_match": 0,
+    "sp_k4_line_share": {
+     "ci95": [
+      0.12497624497225182,
+      0.1623683441326155
+     ],
+     "mean": 0.14266932817931946,
+     "median": 0.1,
+     "n": 232
+    },
+    "sp_k4_syllable_share": {
+     "English": {
+      "ci95": [
+       0.06623516230549813,
+       0.0910146016693806
+      ],
+      "mean": 0.0777061549838151,
+      "median": 0.049342105263157895,
+      "n": 181
+     },
+     "German": {
+      "ci95": [
+       0.08754166791988634,
+       0.15777526668565714
+      ],
+      "mean": 0.1200572168874008,
+      "median": 0.08572560271663261,
+      "n": 42
+     },
+     "other": {
+      "ci95": [
+       0.037553936874847746,
+       0.18664465551546114
+      ],
+      "mean": 0.10650906603209903,
+      "median": 0.028795811518324606,
+      "n": 9
+     }
+    }
+   }
+  },
+  "component_3_spleeter": {
+   "holds": false,
+   "sp_k2": {
+    "holds": false,
+    "limit": 0.9,
+    "value": 0.7019661475207326
+   },
+   "sp_k3": {
+    "holds": false,
+    "i_ms": 60.462499999999864,
+    "ii_ms": 36.50375000000494,
+    "limit_i_ms": 36.0,
+    "limit_ii_ms": 25.0
+   },
+   "sp_k4": {
+    "English": {
+     "holds": false,
+     "limit": 0.8,
+     "n": 181,
+     "value": 0.0777061549838151
+    },
+    "German": {
+     "holds": false,
+     "limit": 0.8,
+     "n": 42,
+     "value": 0.1200572168874008
+    },
+    "holds": false
+   }
+  },
+  "errors": {
+   "centre": {},
+   "spleeter": {}
+  },
+  "paired_spleeter_minus_centre": {
+   "songs_scored_both": 232,
+   "sp_k2_match": {
+    "by_language": {
+     "English": {
+      "mean_difference": 0.46813436677754394,
+      "n": 181,
+      "spleeter_better": 180
+     },
+     "German": {
+      "mean_difference": 0.4504000195000981,
+      "n": 42,
+      "spleeter_better": 42
+     },
+     "other": {
+      "mean_difference": 0.4909259439186291,
+      "n": 9,
+      "spleeter_better": 9
+     }
+    },
+    "lower_bound": 0.44947769899051043,
+    "margin": 0.02,
+    "mean_difference": 0.4658079944008932,
+    "median_difference": 0.4713588496599537,
+    "n": 232,
+    "non_inferior": true,
+    "pass": true,
+    "spleeter_better": 231,
+    "superior": true
+   },
+   "sp_k3_onset_f": {
+    "by_language": {
+     "English": {
+      "mean_difference": 0.1471593480279181,
+      "n": 181,
+      "spleeter_better": 173
+     },
+     "German": {
+      "mean_difference": 0.1876073393954603,
+      "n": 42,
+      "spleeter_better": 40
+     },
+     "other": {
+      "mean_difference": 0.15140651816203377,
+      "n": 9,
+      "spleeter_better": 7
+     }
+    },
+    "lower_bound": 0.1435511716301769,
+    "margin": 0.02,
+    "mean_difference": 0.15464659013414142,
+    "median_difference": 0.15133887415507286,
+    "n": 232,
+    "non_inferior": true,
+    "pass": true,
+    "spleeter_better": 220,
+    "superior": true
+   },
+   "sp_k4_syllable_share": {
+    "by_language": {
+     "English": {
+      "mean_difference": 0.05948805900768202,
+      "n": 181,
+      "spleeter_better": 149
+     },
+     "German": {
+      "mean_difference": 0.09588636644905198,
+      "n": 42,
+      "spleeter_better": 36
+     },
+     "other": {
+      "mean_difference": 0.09022331845144932,
+      "n": 9,
+      "spleeter_better": 7
+     }
+    },
+    "lower_bound": 0.05729725637537759,
+    "margin": 0.02,
+    "mean_difference": 0.06726972386773135,
+    "median_difference": 0.042603242843110734,
+    "n": 232,
+    "non_inferior": true,
+    "pass": true,
+    "spleeter_better": 192,
+    "superior": true
+   }
+  },
+  "params": {
+   "margin": 0.02,
+   "resamples": 2000,
+   "seed": 20261204
+  },
+  "population": {
+   "complete": false,
+   "ds_dev": 279,
+   "excluded_multi_voice": 4,
+   "expected": 275,
+   "rows": 232
+  },
+  "selection": {
+   "components_1_and_2_hold": true,
+   "non_inferior_on_all": true,
+   "selected": "spleeter"
+  },
+  "stamps": {
+   "SP-K2": {
+    "kpi": "SP-K2",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {}
+   },
+   "SP-K3": {
+    "kpi": "SP-K3",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {}
+   },
+   "SP-K4": {
+    "kpi": "SP-K4",
+    "kpi_version": 3,
+    "metrics_md": "0.13",
+    "params": {}
+   }
+  }
+ },
+ "judge_commit": "0c7c557dd7fd08f293a60311a6a288e41a4e5313",
+ "manifest_sha256": "2e906d39e336cb9b6867ac07df9d1c9f8075b927f3bebe198e85407cffbb4caa",
+ "order_seed": "st1-l2-down:20261204",
+ "run": "st1-down-l2-dev275",
+ "run_commit": "68d1b5d7db71c9ce5c214384291b8f15d20fa349",
+ "source": "aggregates of the stored rows of run st1-down-l2-dev275 (downstream_l2.py judge); no per-song rows, no ids, no lyrics",
+ "spleeter_onnx_sha256": "5e37dba9d1051f50d5259c6fb82c16f79579b0ad4176c26b513fdbb3fdf2179c",
+ "split_sha256": "983cf2d8ce2e544c52bf8ac450a30ce886ae7c407d529b2ff3673e04decb7f7e",
+ "wp": "WP-M2-42"
+}

@@ -14,7 +14,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 # Hand-editable config files
 
-Reference for a player who edits the game's config files by hand (PVR-40, PFS-47). Source of truth is the code: `product/core/crates/settings/src/{lib,json}.rs` (settings.json), `product/core/crates/usn-core/src/prefs.rs` (the other files). Tests: `product/tests/test_prefs.py`, `test_devices.py`.
+Reference for a player who edits the game's config files by hand (PVR-40, PFS-47). Source of truth is the code: `product/core/crates/settings/src/{lib,json}.rs` (settings.json), `product/core/crates/usn-core/src/prefs.rs` (the other files). Tests: `product/tests/test_prefs.py`, `test_devices.py`, `test_settings.py`.
 
 ## 1. Common rules
 
@@ -29,7 +29,7 @@ Reference for a player who edits the game's config files by hand (PVR-40, PFS-47
 
 ## 2. settings.json
 
-Keys: `version`, `device`, `calibration`, `language`, `difficulty`. Any other key is kept untouched on save.
+Keys: `version`, `device`, `calibration`, `language`, `difficulty`, `library.write_song_files`. Any other key is kept untouched on save.
 
 | Key | Type | Allowed | Default | Invalid or missing |
 |---|---|---|---|---|
@@ -38,10 +38,11 @@ Keys: `version`, `device`, `calibration`, `language`, `difficulty`. Any other ke
 | `calibration` | object or `null` | `{"device": <as above, required>, "offset_ms": <number, -1000..1000>}` | `null` | `INVALID_VALUE`, default used, file preserved |
 | `language` | string | `"de"`, `"en"` | `"de"` | `INVALID_VALUE`, default used, file preserved |
 | `difficulty` | string | `"easy"`, `"normal"`, `"hard"` | `"normal"` | `INVALID_VALUE`, default used, file preserved |
+| `library.write_song_files` | boolean | `true`, `false` | `true` | absent: default, file not flagged; any other value: `INVALID_VALUE`, default used, file preserved |
 
-- A key that is absent counts as `MISSING`: its default is used and the file is preserved like for an invalid value (CFG-04). Write all four keys.
+- A key that is absent counts as `MISSING`: its default is used and the file is preserved like for an invalid value (CFG-04). Write `device`, `calibration`, `language` and `difficulty`; `library.write_song_files` may be left out.
 - `calibration.device` must equal `device`. If not, the calibration is ignored (`DEVICE_MISMATCH`); this does not block saving, and the next calibration of the active microphone replaces it.
-- `offset_ms` accepts integers and decimals. The Settings screen offers locale, song folder, devices and calibration; `difficulty` has no UI yet (PFS-47), so editing the file is the only way to change it.
+- `offset_ms` accepts integers and decimals. The Settings screen offers locale, song folder, the item "Write song files into the song folder" (`library.write_song_files`), the item "Difficulty" (`difficulty`), devices, display and calibration; both items cycle with the select action (keyboard, controller) and save at once. Editing the file stays possible.
 
 ```json
 {
@@ -57,7 +58,7 @@ Keys: `version`, `device`, `calibration`, `language`, `difficulty`. Any other ke
 |---|---|
 | `calibration` | latency offset of 123.5 ms measured for that microphone |
 | `device` | label of the microphone the calibration belongs to |
-| `difficulty` | `hard`; no UI to change it |
+| `difficulty` | `hard`; the Settings item "Difficulty" changes it |
 | `language` | UI language English |
 | `version` | schema version, always `1` |
 
