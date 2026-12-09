@@ -2,8 +2,8 @@
 id: milestone-02
 title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; partial cut
 status: approved
-version: 0.12
-date: 2026-12-08
+version: 0.13
+date: 2026-12-09
 depends_on: [milestone-01, maturity-levels, metrics, oq28-30-kpi-versions, development-roadmap, governance, process, ADR-0006, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030, ADR-0031, ADR-0032, ADR-0033]
 traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, DR-M16, DR-TE04, DR-AD01..DR-AD06, DR-AD11, DR-EX04, DR-EX06, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, ML-D12, ML-D13, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
 prefix: WP-M2-
@@ -71,12 +71,14 @@ Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`:
 
 | WP | Title | Size | Kind | Prio | Crit | Strand | Row | Depends on | State |
 |---|---|---|---|---|---|---|---|---|---|
-| WP-M2-34 | Product: prepare a playable, scored song from a bare audio file | L | implement (MS1, MS4), research (MS2, MS3) | P0 | yes | F3 | M2-C14 (DR-M01..M05), DR-IF03, DR-AD06, DR-AD11 | — | MS1 merged #520; MS4 in PR #523 (closes #517); MS2 #522 and MS3 #521 in review, both below the minimum effect → strand stopped (M2-RP8 fired) |
-| WP-M2-35 | Re-measure TL-K5 on DS-GATE-C with the realtime audio threads | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #510) | WP-M2-31 | delivered (#518): TL-K5 F missed, 1.99/h, all at stream start, 0 in play; follow-up #524 |
-| WP-M2-36 | Decide scoring rules v1 (DR-AD04) from the classic baseline values | S | research | P0 | yes | F1 | M2-C15 (DR-AD04), M2-C05 (rules v1 decision) | WP-M2-28, WP-M2-32 | #525 |
-| WP-M2-37 | Product: score with scoring rules v1 and stamp the rule version | S | implement | P0 | yes | F1 | M2-C05 (rules v1 in product) | WP-M2-36 | #526 |
+| WP-M2-34 | Product: prepare a playable, scored song from a bare audio file | L | implement (MS1, MS4), research (MS2, MS3) | P0 | yes | F3 | M2-C14 (DR-M01..M05), DR-IF03, DR-AD06, DR-AD11 | — | MS1 merged #520, MS4 merged #523; MS2 #522 and MS3 #521 merged, both below the minimum effect → strand stopped (M2-RP8 fired); packaging WP-M2-38, hardening WP-M2-39 |
+| WP-M2-35 | Re-measure TL-K5 on DS-GATE-C with the realtime audio threads | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #510) | WP-M2-31 | merged #532: TL-K5 F missed, 1.99/h, all at stream start, 0 in play; fix #524 merged #534 |
+| WP-M2-36 | Decide scoring rules v1 (DR-AD04) from the classic baseline values | S | research | P0 | yes | F1 | M2-C15 (DR-AD04), M2-C05 (rules v1 decision) | WP-M2-28, WP-M2-32 | merged #530 (ADR-0034) |
+| WP-M2-37 | Product: score with scoring rules v1 and stamp the rule version | S | implement | P0 | yes | F1 | M2-C05 (rules v1 in product) | WP-M2-36 | #526; rule version in highscores merged #533 |
 | WP-M2-38 | Product: bundle the song preparation worker environment beside the game | S | implement | P1 | no | F3 | WP-M2-34 MS4 packaging remainder | WP-M2-34 | #527 |
-| WP-M2-39 | Product: song preparation leaves no stale job directory, names the fallback separation and keeps failure verdicts per file | S | implement | P1 | no | F3 | WP-M2-34 review notes | WP-M2-34 | #528 |
+| WP-M2-39 | Product: song preparation leaves no stale job directory, names the fallback separation and keeps failure verdicts per file | S | implement | P1 | no | F3 | WP-M2-34 review notes | WP-M2-34 | merged #531 |
+| WP-M2-40 | Re-measure TL-K5 on DS-GATE-C with the stream-start stamp fix | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #524) | WP-M2-35 | #535 |
+| WP-M2-41 | Re-measure TL-K6.D with scoring rules v1 on the product | S | qa | P0 | yes | F1 | M2-C05 (TL-K6.D with v1, ADR-0034) | WP-M2-37 | #536 |
 
 ### 3.2 WP details
 
@@ -122,11 +124,11 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 
 | ID | DR row: content | Delivered (merged PRs) | Cut as | Remaining coarse part → gate |
 |---|---|---|---|---|
-| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476, start-burst fix #494, realtime audio threads #512, TL-K5 re-measured (#518: 0 events in play; F missed at stream start, #524) | WP-M2-07, 08, 31, 35 | none |
+| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476, start-burst fix #494, realtime audio threads #512, TL-K5 re-measured (#532: 0 events in play; F missed at stream start), stream-start stamp fix #534 | WP-M2-07, 08, 31, 35, 40 | none |
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
 | M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344, native MPM pitch and feedback #466, RC-SIM measurement #487 | WP-M2-11, 26, 27 | none |
-| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v1 in the product (WP-M2-37, #526; rules v0 #292, #326), highscores #364; baseline report #489, aligned replay #491, #498, tail cause #505 (TL-K6.D F pass with the loopback replay #509, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take), WP-M2-32 (TL-K6.D tail cause) | none (rules v1 decided: ADR-0034; TL-K6.D with v1 on the product is re-measured before M2-C09, ADR-0034 §Consequences) |
+| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v1 in the product (WP-M2-37, #526; rules v0 #292, #326), highscores #364; baseline report #489, aligned replay #491, #498, tail cause #505 (TL-K6.D F pass with the loopback replay #509, KPI-10 F pass, sigma_take, rho_take) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take), WP-M2-32 (TL-K6.D tail cause), WP-M2-37, WP-M2-41 | rules v1 decided (ADR-0034); TL-K6.D with v1 on the product → WP-M2-41 |
 | M2-C06 | DR-N25: library v1 | partial: scan and index in the core #294, #338, song list #345, readiness reasons #372 | WP-M2-10, 13, 14 | none |
 | M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379, TL-K2.P measurement #477 | WP-M2-15, 16 | none |
 | M2-C08 | DR-N28: German catalogue and KPI-09 check (ML-C22 L3:de) | partial: catalogues and locale switch #291 | WP-M2-17 | none |
