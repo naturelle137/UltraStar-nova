@@ -1,8 +1,8 @@
 ---
 id: milestone-02-issue-map
 status: living
-date: 2026-12-08
-source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05; WP-M2-26..30 2026-12-06); WP-M2-31..33 cut directly in milestone-02.md 0.9; WP-M2-34 cut directly in milestone-02.md 0.11
+date: 2026-12-09
+source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05; WP-M2-26..30 2026-12-06); WP-M2-31..33 cut directly in milestone-02.md 0.9; WP-M2-34 cut directly in milestone-02.md 0.11; WP-M2-40/41 cut directly in milestone-02.md 0.13
 ---
 
 # Milestone 2 – WP → GitHub issue map
@@ -50,3 +50,5 @@ Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All 
 | WP-M2-37 | [#526](https://github.com/naturelle137/UltraStar-nova/issues/526) | 6862995577 | Product: score with scoring rules v1 and stamp the rule version | #525 | 2026-12-08 |
 | WP-M2-38 | [#527](https://github.com/naturelle137/UltraStar-nova/issues/527) | 6862995896 | Product: bundle the song preparation worker environment beside the game | #517 | 2026-12-08 |
 | WP-M2-39 | [#528](https://github.com/naturelle137/UltraStar-nova/issues/528) | 6862996171 | Product: song preparation leaves no stale job directory, names the fallback separation and keeps failure verdicts per file | #517 | 2026-12-08 |
+| WP-M2-40 | [#535](https://github.com/naturelle137/UltraStar-nova/issues/535) | 6888585075 | Re-measure TL-K5 on DS-GATE-C with the stream-start stamp fix | — | 2026-12-09 |
+| WP-M2-41 | [#536](https://github.com/naturelle137/UltraStar-nova/issues/536) | 6888585534 | Re-measure TL-K6.D with scoring rules v1 on the product | #526 | 2026-12-09 |
