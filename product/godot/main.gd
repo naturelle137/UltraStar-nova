@@ -16,13 +16,13 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "songs": "mic
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "output": "speaker", "calibration": "timer",
-	"render-scale": "display", "glow": "glow", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
@@ -69,6 +69,9 @@ const KEY_RENDER_NATIVE := "RENDER_NATIVE"
 const KEY_RENDER_FSR := "RENDER_FSR"
 const KEY_GLOW_FULL := "GLOW_FULL"
 const KEY_GLOW_REDUCED := "GLOW_REDUCED"
+const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
+const KEY_ON := "SWITCH_ON"
+const KEY_OFF := "SWITCH_OFF"
 const KEY_SONG_TITLE := "PLAY_SONG_TITLE"
 # button hints per screen: [action, catalogue id]
 const HINTS := {
@@ -338,6 +341,10 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % (f if f != "" else tr(KEY_FOLDER_NONE))
 	if id == "render-scale":
 		return tr(ITEM_KEYS[id]) % render_scale_text(app.render_scale())
+	if id == "difficulty":
+		return tr(ITEM_KEYS[id]) % tr(DIFFICULTY_KEYS[app.difficulty()])
+	if id == "write-files":
+		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.write_song_files() else KEY_OFF)
 	if id == "glow":
 		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
 	return tr(ITEM_KEYS[id])
