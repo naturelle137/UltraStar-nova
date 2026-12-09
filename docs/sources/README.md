@@ -7,16 +7,16 @@ status: living (register and contradiction log only; src-* files are read-only)
 
 Rules:
 - `src-*.md` files and the PDF are **read-only**. They change only by a new source (new file) or are overridden by an ADR. Never edit entries in place.
-- Cite entries by ID in all planning docs. Prefixes: `CEO-` (src-00), `VIS-` (src-01), `ANA-` (src-02), `SYS-` (src-03), `FLD-` (src-04), `BZ-` (src-05), `HKS-` (src-06), `PRV-` (src-07).
+- Cite entries by ID in all planning docs. Prefixes: `CEO-` (src-00), `VIS-` (src-01), `ANA-` (src-02), `SYS-` (src-03), `FLD-` (src-04), `BZ-` (src-05), `HKS-` (src-06), `PRV-` (src-07), `PVR-` (src-08).
 - Short labels: F1–F4 = FLD-07..10 (strategic fields), BZ1 = BZ-08 (target state BZ-09/10, success criteria BZ-11/12), BZ2 = BZ-13 (target state BZ-14/15, success criteria BZ-16..19), top-level X-matrix = HKS-03, song-preparation detail matrix = HKS-04.
-- Precedence when entries conflict: (1) a newer source prevails over an older one (src-00 of 2026-11-29 is newest), (2) binding > recommendation > analysis > hypothesis, (3) more specific > more general. Every applied resolution is listed below. Unresolved conflicts go to docs/registers/open-questions.md.
+- Precedence when entries conflict: (1) a newer source prevails over an older one (src-08 of 2026-12-09 is newest), (2) binding > recommendation > analysis > hypothesis, (3) more specific > more general. Every applied resolution is listed below. Unresolved conflicts go to docs/registers/open-questions.md.
 
 ## Register
 
 | File | Content | Origin | Date | Binding character |
 |---|---|---|---|---|
 | 2026-11-projektvision-und-strategie.pdf | Original consolidated German source (6 source texts, see src-07) | project owner | 2026-11 | original, authoritative for wording |
-| src-00-ceo-brief.md | CEO order of 2026-11-29 and session decisions | project owner | 2026-11-29 | binding; newest |
+| src-00-ceo-brief.md | CEO order of 2026-11-29 and session decisions | project owner | 2026-11-29 | binding |
 | src-01-vision-mission.md | Ch. 1 Vision and mission (+ cover-page notes VIS-01..04) | PDF p1–3 | 2026-11 | binding orientation |
 | src-02-vision-analysis.md | Ch. 2 Analysis of vision and mission (incl. platform priorities, hardware table p7) | PDF p4–10 | 2026-11 | working analysis |
 | src-03-target-systems.md | Ch. 3 Target systems and platform strategy | PDF p11 | 2026-11 | systems fixed; consequences recommended |
@@ -24,6 +24,7 @@ Rules:
 | src-05-breakthrough-goals.md | Ch. 5 Breakthrough goals of the top-level matrix | PDF p19 | 2026-11 | recommendation, adopted by CEO-04 |
 | src-06-hoshin-structure.md | Ch. 6 Hoshin strategy detailing (matrix structure) | PDF p20–22 | 2026-11 | recommendation, adopted by CEO-04, ADR-0004 |
 | src-07-provenance.md | Appendix A sources and reading notes (+ p1) | PDF p1, p23 | 2026-11 | provenance |
+| src-08-ceo-product-vision-refinement.md | CEO product-vision refinement: songs from plain video/audio files, generated artifacts, covers, search index, settings, highscores, offline | project owner | 2026-12-09 | binding; newest |
 
 Duplicate capture: VIS-01..04 and PRV-01..06 both capture the cover page p1 (VIS-04 = PRV-06). The content is identical; either ID may be cited.
 
@@ -51,3 +52,6 @@ Duplicate capture: VIS-01..04 and PRV-01..06 both capture the cover page p1 (VIS
 | C-18 | "Responsibilities" in matrices vs a solo project | FLD-132 vs FLD-102 | Responsibilities map to agent roles (Agent HQ) plus the CEO. | governance |
 | C-19 | HQ directive "never ask the CEO for manual tests or technical work" vs owner tasks in the planning docs | agent-hq ceo-directives §1 vs CEO-05, CEO-34, CEO-61, OQ-18, OQ-20, OQ-21 | CEO-ordered owner tasks prevail for this project: corpus provision (CEO-05, CEO-34; OQ-03) and NUC operation/acceptance (CEO-61; ML-E6). Agent-derived owner tasks default to no: owner recordings (OQ-16) only if SP-K6 cannot be judged without them; OQ-18, OQ-20 and OQ-21 are asked only when work is stalled without them. A directive exception (GOV-H7) is presented in the first owner bundle as a CEO decision. | governance GOV-HQ4, ADR-0024 |
 | C-20 | "UltraStar nova" is a provisional working title (analysis) and trademark clearance is open (CEO brief) vs the CEO decision to use and brand the name | ANA-84, CEO-33 vs ADR-0007 | The newer CEO decision prevails: the name and the brand assets are used on the assumption that this is permitted; no clearance has been carried out (R-03). | ADR-0007 |
+| C-21 | The song folder is never written (store in the data dir) vs generated artifacts (.txt, stems, extracted audio) created at runtime for compatibility | ADR-0032 vs PVR-10, PVR-12, PVR-13 | The newer source prevails: generated files go into the song folder when it is writable, never overwriting a file the game did not write; otherwise the data-dir store. ADR-0032 edited accordingly; implementation plain-file-songs.md PFS-45. | ADR-0032 |
+| C-22 | Music videos as karaoke source have no target level (long-term) vs a video file alone as the simplest song input | ML-06, ML-C10, OQ-24 vs PVR-02, PVR-03 | The newer source prevails for local files: a local video file is an audio container and a library input now (ML-C6, PFS-30). ML-C10 keeps online sources and video-derived content (e.g. lyrics from the picture). | maturity-levels ML-C10, OQ-24 |
+| C-23 | The product opens no network socket (contract test) vs fetching covers from usdb.animux.de | product contract test vs PVR-20 | No conflict for play: online sources stay optional and off by default (PVR-50, PVR-51). Whether and how an opt-in network path is allowed is OQ-31. | OQ-31 |
