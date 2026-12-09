@@ -124,7 +124,7 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 
 | ID | DR row: content | Delivered (merged PRs) | Cut as | Remaining coarse part → gate |
 |---|---|---|---|---|
-| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476, start-burst fix #494, realtime audio threads #512, TL-K5 re-measured (#532: 0 events in play; F missed at stream start), stream-start stamp fix #534 | WP-M2-07, 08, 31, 35, 40 | none |
+| M2-C01 | DR-N19: audio engine (ML-C18 L2) | partial: audio clock and output driver #291, capture #344, xrun events #341, calibration #296, #343, #361; measurement #476, start-burst fix #494, realtime audio threads #512, TL-K5 re-measured (#532: 0 events in play; F missed at stream start), stream-start stamp fix #534, TL-K5 re-measured with it (#535: 0 events in 2.066 h, F holds on RC-DEV; ML-C18 L1 and TL-K7 display open) | WP-M2-07, 08, 31, 35, 40 | none |
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
 | M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344, native MPM pitch and feedback #466, RC-SIM measurement #487 | WP-M2-11, 26, 27 | none |
