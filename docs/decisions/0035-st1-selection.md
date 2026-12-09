@@ -21,7 +21,7 @@ Measured on all 275 single-voice DS-DEV songs (4 duets excluded by rule; no held
 | Metric | `spleeter` | `centre` | paired difference, one-sided 95 % lower bound |
 |---|---|---|---|
 | SP-K2 match | 0.702 | 0.236 | +0.452 |
-| SP-K3 onset F (diagnostic) | 0.365 | 0.211 | +0.141 |
+| SP-K3 onset F (diagnostic) | 0.361 | 0.211 | +0.141 |
 | SP-K4 syllable share | en 0.082, de 0.117 | en 0.018, de 0.026 | +0.060 (all languages pooled) |
 | SP-K3 (i) / (ii) median | 61.1 / 37.3 ms | 4666 / 4666 ms | — |
 

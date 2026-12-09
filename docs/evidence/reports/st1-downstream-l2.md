@@ -2,7 +2,7 @@
 id: st1-downstream-l2
 evidence: ML-E2 (RC-DEV, DS-DEV) — ML-C11 L2 component (3) and the ST1 selection (DR-AD05)
 wp: WP-M2-42 (DR-M01 rest of M2-C14)
-kpis: SP-K2, SP-K3, SP-K4 (metrics.md 0.13, versions 3/3/3; stamps in the JSON)
+kpis: SP-K2, SP-K3, SP-K4 (metrics.md 0.14, versions 3/3/3; stamps in the JSON)
 tool: experiments/DR-EX07-st1/downstream_l2.py (spike, ADR-0022) + product/prep (usn_prep worker functions) + usn.metrics, usn.stats
 host: dev PC, host execution, CPU only, 2 threads per song, host lock per batch of 4 songs; no timing claim
 stamps: split v2 (manifest sha256 2e906d39…); RC-DEV; run id st1-down-l2-dev275, run commit 68d1b5d, judge commit bfe0a94 (judge only, see §7); Spleeter ONNX sha256 5e37dba9…; order seed st1-l2-down:20261204, bootstrap seed 20261204
