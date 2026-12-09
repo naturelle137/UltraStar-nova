@@ -336,6 +336,9 @@ msgstr "Leer"
 msgid "NAME_HINT"
 msgstr "Links/rechts wählt, Bestätigen übernimmt, Zurück überspringt."
 
+msgid "PLAY_SCORE"
+msgstr "Punkte: %d"
+
 msgid "PLAY_SCORE_UNAVAILABLE"
 msgstr "Punkte: –"
 

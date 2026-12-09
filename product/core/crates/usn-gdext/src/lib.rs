@@ -67,6 +67,10 @@ struct UsnApp {
     stamps_replaced: u64,
     latest_pitch: Option<Frame>,
     performance: Vec<Frame>,
+    /// Points of the frames sung so far (scoring rules v1 over the capture so far); none before
+    /// the first update of a song and outside a song.
+    live_points: Option<u32>,
+    live_points_ns: u64,
     mic_latency_s: f64,
     /// `--usn-mic-latency-ms` was given: it wins over the stored calibration.
     latency_flag: bool,
@@ -105,6 +109,9 @@ enum Input {
     #[cfg(feature = "device")]
     Device { input: usn_core::capture::Input, tail: u64, stamp_tail: u64, stamps: Vec<usn_core::capture::Stamp>, stamps_lost: u64 },
 }
+
+/// Interval of the live score update.
+const LIVE_SCORE_NS: u64 = 500_000_000;
 
 /// A replacement lost again within this time is not replaced once more.
 const REPLACE_AGAIN_NS: u64 = 2_000_000_000;
@@ -185,6 +192,8 @@ impl INode for UsnApp {
             stamps_replaced: 0,
             latest_pitch: None,
             performance: Vec::new(),
+            live_points: None,
+            live_points_ns: 0,
             mic_latency_s: 0.0,
             latency_flag: false,
             calib: None,
@@ -508,6 +517,7 @@ impl UsnApp {
     fn start_capture(&mut self) {
         self.latest_pitch = None;
         self.performance.clear();
+        self.live_points = None;
         #[cfg(feature = "device")]
         {
             self.stamps_replaced = 0;
@@ -633,6 +643,20 @@ impl UsnApp {
         if start && new.iter().any(|f| f.voiced) {
             let fx = self.app.voiced();
             self.run_effects(fx);
+        }
+    }
+
+    /// Live score: the rules over the frames captured so far, at most every `LIVE_SCORE_NS` while
+    /// the song runs. The final score of the result screen is the same computation over all frames.
+    fn update_live_points(&mut self, now_ns: u64) {
+        if !self.app.playing() || self.start_ns.is_some() || now_ns.saturating_sub(self.live_points_ns) < LIVE_SCORE_NS {
+            return;
+        }
+        let (Some(song), Some(live)) = (self.song.as_ref(), self.capture.as_ref().and_then(|c| c.live.as_ref())) else { return };
+        self.live_points_ns = now_ns;
+        match song.song.score(live.frames()) {
+            Ok(s) => self.live_points = Some(s.points),
+            Err(e) => godot_error!("usn: live score: {e}"),
         }
     }
 
@@ -776,6 +800,7 @@ impl UsnApp {
                 }
                 Effect::StopAudio => {
                     self.stop_capture();
+                    self.live_points = None;
                     self.driver = None;
                     self.t_play_pending = false;
                     self.write_trace();
@@ -951,6 +976,7 @@ impl UsnApp {
             "load_error": self.app.load_error,
             "playing_song": self.song.as_ref().filter(|_| self.app.playing()).map(|l| l.id.as_str()),
             "score": self.score_value(),
+            "live_points": self.live_points,
             "highscores": self.highscores_value(),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "devices": self.app.devices.to_json(),
@@ -1198,6 +1224,7 @@ impl UsnApp {
             None => r.interpolated_frames as f64 / f64::from(RATE),
         };
         self.pump_capture(song_s);
+        self.update_live_points(now);
         self.poll_calibration(song_s);
         if self.t_play_pending && r.frames > 0 {
             self.t_play_pending = false;
@@ -1283,6 +1310,12 @@ impl UsnApp {
         let Some(f) = self.latest_pitch else { return GString::new() };
         let midi = f.f0_hz.map(|hz| 69.0 + 12.0 * (hz / 440.0).log2());
         json!({"t_s": f.t_s, "voiced": f.voiced, "midi": midi, "confidence": f.confidence}).to_string().as_str().into()
+    }
+
+    /// Points earned so far in the song that plays; -1 when none are known (no song, no capture).
+    #[func]
+    fn live_points(&self) -> i64 {
+        self.live_points.map_or(-1, i64::from)
     }
 
     /// RMS level (0..1) of the newest captured microphone samples; 0 without capture.

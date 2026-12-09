@@ -354,3 +354,27 @@ def test_result_screen_leads_back_to_the_menu(tmp_path):
     assert send(p, cmd="state")["state"]["screen"] == "menu"
     send(p, cmd="quit")
     assert p.wait(timeout=10) == 0
+
+
+def test_live_points_rise_while_singing_and_the_result_keeps_them(tmp_path):
+    """#565: the score is shown live during the song (state `live_points`, none outside a song) and
+    the result screen holds at least what was shown last."""
+    fixtures.write_audio_set(tmp_path)
+    (tmp_path / "mic-song.txt").write_text(MIC_SONG)
+    model = fixtures.load_model(tmp_path / "mic-song.txt")
+    wav = fixtures.write_synth(tmp_path, "mic", model, "perfect", None, timbre="pure", vibrato_cents=0.0)["wav"]
+    p, _ = start(tmp_path, f"--usn-song={tmp_path / 'mic-song.txt'}", f"--usn-mic={wav}")
+    assert send(p, cmd="state")["state"]["live_points"] is None
+    assert send(p, cmd="select")["ok"] and send(p, cmd="start")["ok"]
+    seen = []
+    deadline = time.time() + 60
+    while (st := send(p, cmd="state")["state"])["playing"]:
+        assert time.time() < deadline, "song did not end"
+        seen.append(st["live_points"])
+        time.sleep(0.1)
+    result = st["score"]["points"]
+    assert st["live_points"] is None and result > 0, st
+    shown = [v for v in seen if v is not None]
+    assert shown == sorted(shown), f"live points never fall: {shown}"
+    assert max(shown, default=0) > 0 and max(shown) <= result, (shown, result)
+    assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
