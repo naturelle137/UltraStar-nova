@@ -2,12 +2,12 @@
 id: milestone-02-issue-map
 status: living
 date: 2026-12-09
-source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05; WP-M2-26..30 2026-12-06); WP-M2-31..33 cut directly in milestone-02.md 0.9; WP-M2-34 cut directly in milestone-02.md 0.11; WP-M2-40/41 cut directly in milestone-02.md 0.13; WP-M2-42..45 cut directly in milestone-02.md 0.15
+source: docs/planning/milestone-02-issues.yaml (consumed 2026-12-04; WP-M2-20..25 2026-12-05; WP-M2-26..30 2026-12-06); WP-M2-31..33 cut directly in milestone-02.md 0.9; WP-M2-34 cut directly in milestone-02.md 0.11; WP-M2-40/41 cut directly in milestone-02.md 0.13; WP-M2-42..46 cut directly in milestone-02.md 0.15; WP-M2-47/48 in 0.16
 ---
 
 # Milestone 2 – WP → GitHub issue map
 
-Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package`; none carries `hq:hold` (backlog `issue_kind` per M2-R2). Blocked-by links follow depends_on; the issues created from the input are also blocked by the plan issue that cut them (#388; WP-M2-20: #428; WP-M2-21..25: #451; WP-M2-26/27: #461; WP-M2-28: #468; WP-M2-29..30: #478; WP-M2-31..34: none, cut by the plan PR itself). Links to closed issues do not block.
+Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All WP issues carry `work-package`; none carries `hq:hold` (backlog `issue_kind` per M2-R2). Blocked-by links follow depends_on; the issues created from the input are also blocked by the plan issue that cut them (#388; WP-M2-20: #428; WP-M2-21..25: #451; WP-M2-26/27: #461; WP-M2-28: #468; WP-M2-29..30: #478; WP-M2-31..34: none, cut by the plan PR itself; WP-M2-47: #552; WP-M2-48: #565). Links to closed issues do not block.
 
 | WP | Issue | REST id | Title | Blocked by | Created |
 |---|---|---|---|---|---|
@@ -57,3 +57,5 @@ Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All 
 | WP-M2-44 | [#551](https://github.com/naturelle137/UltraStar-nova/issues/551) | 6894834615 | Product: filter the song list by genre, edition, tag, language and decade | — | 2026-12-09 |
 | WP-M2-45 | [#552](https://github.com/naturelle137/UltraStar-nova/issues/552) | 6894835055 | Product: keep the separated instrumental and vocals stems of a prepared song | #550 | 2026-12-09 |
 | WP-M2-46 | [#561](https://github.com/naturelle137/UltraStar-nova/issues/561) | 6899519999 | Product: Settings screen sets difficulty and song-folder writes | — | 2026-12-09 |
+| WP-M2-47 | [#572](https://github.com/naturelle137/UltraStar-nova/issues/572) | 6904739119 | Product: play a prepared song from its stems with a song vocals level | #552 | 2026-12-09 |
+| WP-M2-48 | [#573](https://github.com/naturelle137/UltraStar-nova/issues/573) | 6904739607 | Exit pack M2: ML-P1 user-flow demo, CI end-to-end test and exit report (DR-N29) | #565 | 2026-12-09 |
