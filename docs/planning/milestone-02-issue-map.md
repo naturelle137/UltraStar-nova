@@ -56,3 +56,4 @@ Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All 
 | WP-M2-43 | [#550](https://github.com/naturelle137/UltraStar-nova/issues/550) | 6894834133 | Product: write the prepared UltraStar .txt into the song folder | — | 2026-12-09 |
 | WP-M2-44 | [#551](https://github.com/naturelle137/UltraStar-nova/issues/551) | 6894834615 | Product: filter the song list by genre, edition, tag, language and decade | — | 2026-12-09 |
 | WP-M2-45 | [#552](https://github.com/naturelle137/UltraStar-nova/issues/552) | 6894835055 | Product: keep the separated instrumental and vocals stems of a prepared song | #550 | 2026-12-09 |
+| WP-M2-46 | [#561](https://github.com/naturelle137/UltraStar-nova/issues/561) | 6899519999 | Product: Settings screen sets difficulty and song-folder writes | — | 2026-12-09 |

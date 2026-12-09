@@ -80,13 +80,14 @@ Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`:
 | WP-M2-40 | Re-measure TL-K5 on DS-GATE-C with the stream-start stamp fix | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #524) | WP-M2-35 | #535; partial #545 (0.364 h, 0 events), exposure open |
 | WP-M2-41 | Re-measure TL-K6.D with scoring rules v1 on the product | S | qa | P0 | yes | F1 | M2-C05 (TL-K6.D with v1, ADR-0034) | WP-M2-37 | #536 |
 | WP-M2-42 | Judge the downstream F of the provisional ST1 stem on full DS-DEV and decide the ST1 selection (DR-AD05) | M | research | P1 | no | F3 | M2-C14 (DR-M01 rest) | — | #549 |
-| WP-M2-43 | Product: write the prepared UltraStar .txt into the song folder | S | implement | P1 | no | F3 | plain-file-songs.md PFS-45 | — | #550 |
-| WP-M2-44 | Product: filter the song list by genre, edition, tag, language and decade | S | implement | P1 | no | F1 | plain-file-songs.md PFS-48 (UI part) | — | #551 |
+| WP-M2-43 | Product: write the prepared UltraStar .txt into the song folder | S | implement | P1 | no | F3 | plain-file-songs.md PFS-45 | — | merged #559 |
+| WP-M2-44 | Product: filter the song list by genre, edition, tag, language and decade | S | implement | P1 | no | F1 | plain-file-songs.md PFS-48 (UI part) | — | merged #555 |
 | WP-M2-45 | Product: keep the separated instrumental and vocals stems of a prepared song | S | implement | P2 | no | F3 | plain-file-songs.md PFS-43 | WP-M2-43 | #552 |
+| WP-M2-46 | Product: Settings screen sets difficulty and song-folder writes | S | implement | P2 | no | F1 | plain-file-songs.md PFS-47 (difficulty, library.write_song_files) | — | #561 |
 
 ### 3.2 WP details
 
-WP-M2-35..45: the YAML block of the issue body is the detail.
+WP-M2-35..46: the YAML block of the issue body is the detail.
 
 #### WP-M2-34 Product: prepare a playable, scored song from a bare audio file
 
@@ -144,7 +145,7 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 | M2-C14 | DR-M01..M05: ML-T2 F3 lane (research, implement) | strand L1 runs, assembly and export prototype, SP-K1/SP-K4 version 3 harness, ST1 L2 run, ST2 iterations (issue map) | WP-M2-22..25, 29, 30, 33; WP-M2-34, 42 | product chain and quality → WP-M2-34 (ADR-0032, ADR-0033), which claims no L2 credit; DR-M01 rest → WP-M2-42 (cto ordering: downstream F of ML-C11 L2 with the provisional stem first, then the ST1 ADR); DR-M02 L2 judgement and selection ADR → ML-D12 (WP-M2-42 merged); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (WP-M2-42 merged), admission of the aligner weights if selected (GOV-DR11; German model: BABEL terms); DR-M04 L2 → OQ-13 |
 | M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 accepted (ADR-0031); DR-AD03 accepted (ADR-0030); DR-AD04 accepted (ADR-0034) |
 
-Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04). CEO refinement src-08 (plain-file songs): HQ implement jobs PFS-30..33 run outside the WP cut (plain-file-songs.md §3, P1, not exit-gating); PFS-45 → WP-M2-43, PFS-48 UI part → WP-M2-44, PFS-43 → WP-M2-45 (not exit-gating); the other items of PFS-40..51 are cut by plan PR when their gate opens (PFS-44/47 after WP-M2-45; PFS-48 storage DR-TE14, mood OQ-32).
+Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04). CEO refinement src-08 (plain-file songs): HQ implement jobs PFS-30..33 run outside the WP cut (plain-file-songs.md §3, P1, not exit-gating); PFS-45 → WP-M2-43, PFS-48 UI part → WP-M2-44, PFS-43 → WP-M2-45, PFS-47 difficulty and song-folder writes → WP-M2-46 (not exit-gating); the other items of PFS-40..51 are cut by plan PR when their gate opens (PFS-44 and the PFS-47 volumes after WP-M2-45; PFS-48 storage DR-TE14, mood OQ-32).
 
 ## 6. Re-planning triggers
 
