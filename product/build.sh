@@ -12,19 +12,24 @@ if [ "${1:-}" = "--release" ]; then profile=release; flag=(--release); fi
 cargo build "${flag[@]}" -p usn-gdext
 mkdir -p godot/bin
 cp "target/$profile/libusn_gdext.so" godot/bin/libusn_gdext.so
-# Song preparation worker: its locked environment (`uv sync --project product/prep --locked`),
-# started through a launcher that execs Python (one process: ending it ends the worker). Without
-# the environment the game runs without preparation.
-if [ -f prep/pyproject.toml ] && command -v uv >/dev/null 2>&1; then
-  dev=(); if [ "$profile" = release ]; then dev=(--no-dev); fi
-  uv sync --project prep --locked --quiet "${dev[@]}" || echo "build.sh: uv sync of product/prep failed" >&2
-fi
-if [ -x prep/.venv/bin/python ]; then
-  printf '#!/bin/sh\nexec "%s/prep/.venv/bin/python" -m usn_prep "$@"\n' "$(pwd)" >godot/bin/usn-prep
-  chmod +x godot/bin/usn-prep
+# Song preparation worker (ADR-0032), started through a launcher that execs Python (one process:
+# ending it ends the worker). --release: bundled beside the game, standalone CPython and the locked
+# environment without dev tools, launcher relative to itself (bundle-prep.sh; needs uv, fails the
+# build). Otherwise the locked environment of the checkout (`uv sync --project product/prep
+# --locked`) with a launcher into it; without it the game runs without preparation.
+if [ "$profile" = release ]; then
+  ./bundle-prep.sh godot/bin
 else
-  rm -f godot/bin/usn-prep
-  [ ! -f prep/pyproject.toml ] || echo "build.sh: product/prep not synced; song preparation unavailable" >&2
+  if [ -f prep/pyproject.toml ] && command -v uv >/dev/null 2>&1; then
+    uv sync --project prep --locked --quiet || echo "build.sh: uv sync of product/prep failed" >&2
+  fi
+  if [ -x prep/.venv/bin/python ]; then
+    printf '#!/bin/sh\nexec "%s/prep/.venv/bin/python" -m usn_prep "$@"\n' "$(pwd)" >godot/bin/usn-prep
+    chmod +x godot/bin/usn-prep
+  else
+    rm -f godot/bin/usn-prep
+    [ ! -f prep/pyproject.toml ] || echo "build.sh: product/prep not synced; song preparation unavailable" >&2
+  fi
 fi
 # Same lookup as usn.productrun.godot(), never PATH: an older engine cannot load the extension (#514).
 godot="${USN_GODOT:-$(ls "$HOME"/.local/share/usn-godot/Godot_v*_linux.x86_64 2>/dev/null | LC_ALL=C sort | tail -1 || true)}"

@@ -22,7 +22,9 @@ def script(path: Path, body: str) -> Path:
     return path
 
 
-def build(tmp_path: Path, godot_bin: str, **extra: str) -> subprocess.CompletedProcess:
+def build(
+    tmp_path: Path, godot_bin: str, *flags: str, **extra: str
+) -> subprocess.CompletedProcess:
     root = tmp_path / "product"
     if not root.exists():
         shutil.copytree(
@@ -31,6 +33,7 @@ def build(tmp_path: Path, godot_bin: str, **extra: str) -> subprocess.CompletedP
         (root / "target" / "debug").mkdir(parents=True)
         shutil.copy(PROJECT / "bin" / "libusn_gdext.so", root / "target" / "debug")
         shutil.copy(BUILD, root)
+        shutil.copy(BUILD.with_name("bundle-prep.sh"), root)
         (tmp_path / "path").mkdir()
         script(tmp_path / "path" / "cargo", "exit 0")
     env = os.environ | {
@@ -39,7 +42,7 @@ def build(tmp_path: Path, godot_bin: str, **extra: str) -> subprocess.CompletedP
         **extra,
     }
     return subprocess.run(
-        [root / "build.sh"],
+        [root / "build.sh", *flags],
         check=False,
         env=env,
         capture_output=True,
@@ -98,3 +101,22 @@ def test_default_engine_is_newest_usn_godot_not_path(tmp_path):
     p = build(tmp_path, "", HOME=str(tmp_path), PATH=path)
     assert p.returncode == 1
     assert "Godot not found (set USN_GODOT)" in p.stderr
+
+
+def test_release_bundles_the_worker_and_dev_build_does_not(tmp_path):
+    """--release hands the launcher to bundle-prep.sh (stubbed here; test_bundle.py runs the real
+    one) and fails the build when it fails; the dev build never calls it."""
+    called = tmp_path / "bundle-called"
+    root = tmp_path / "product"
+    assert build(tmp_path, godot()).returncode == 0
+    script(root / "bundle-prep.sh", f'echo "$1" >>{called}; mkdir -p "$1"; echo "#!/bin/sh" >"$1/usn-prep"')
+    assert build(tmp_path, godot()).returncode == 0 and not called.exists()
+    (root / "target" / "release").mkdir()
+    shutil.copy(root / "target" / "debug" / "libusn_gdext.so", root / "target" / "release")
+    p = build(tmp_path, godot(), "--release")
+    assert p.returncode == 0, p.stderr
+    assert called.read_text() == "godot/bin\n"
+    assert (root / "godot" / "bin" / "usn-prep").read_text() == "#!/bin/sh\n"
+    script(root / "bundle-prep.sh", "exit 1")
+    p = build(tmp_path, godot(), "--release")
+    assert p.returncode != 0 and "build.sh: OK" not in p.stdout
