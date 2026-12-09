@@ -2,7 +2,7 @@
 id: milestone-02
 title: Operational plan M2 – classic play loop (ML-P1) and F3 lane toward ML-T2; partial cut
 status: approved
-version: 0.15
+version: 0.16
 date: 2026-12-09
 depends_on: [milestone-01, maturity-levels, metrics, oq28-30-kpi-versions, development-roadmap, governance, process, ADR-0006, ADR-0011, ADR-0013, ADR-0018, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0026, ADR-0027, ADR-0028, ADR-0030, ADR-0031, ADR-0032, ADR-0033]
 traces: [CEO-17, CEO-55, CEO-56, ML-P1, ML-T2, AC-P1, SR-H1, SR-LA4, DR-N02, DR-N11, DR-N17, DR-N19..DR-N30, DR-M01..DR-M06, DR-M15, PFS-43, PFS-45, PFS-48, DR-M16, DR-TE04, DR-AD01..DR-AD06, DR-AD11, DR-EX04, DR-EX06, DR-EX08..DR-EX11, ML-C2, ML-C11..ML-C15, ML-D12, ML-D13, SP-K1, SP-K4, GOV-P2, GOV-P5, GOV-HQ9, GOV-DOR1..5]
@@ -61,13 +61,13 @@ SSOT for M2 scope and cut. Format, field meanings, rules M1-R1..R6 and gating fo
 | M2-X1 | ML-P1 reached: AC-P1 rows 1–7 pass and the listed ML-C levels are credited (ML-R9). | row 1: WP-M2-09/10; row 2: WP-M2-07/08; rows 3, 4: WP-M2-12/19/21/26/27/28, M2-C05; row 5: WP-M2-13/15/16; row 6: WP-M2-17; row 7: M2-C09 | [SOURCE ML-P1, AC-P1] |
 | M2-X2 | All P0 WPs merged or superseded by a recorded re-plan; open P1/P2 WPs carried over with reason. | exit report | [DERIVED GOV-AC4] |
 | M2-X3 | Registers reviewed (GOV-RK1), fired TD rows scheduled or deferred (GOV-TD3), ADR revisit triggers checked (GOV-AD2). | exit report | [SOURCE GOV-RK1, GOV-TD3] |
-| M2-X4 | Exit PR scope `exit` (GOV-RV3), `docs/evidence/reports/exit-M2.md`, CEO result notice; carrier DR-N29 (M2-C09). | M2-C09 | [SOURCE GOV-V3, GOV-RP2] |
+| M2-X4 | Exit PR scope `exit` (GOV-RV3), `docs/evidence/reports/exit-M2.md`, CEO result notice; carrier DR-N29 (M2-C09). | M2-C09 | DR-N29: ML-P1 exit pack, carrier of M2-X4 (qa) | — | WP-M2-48 | none (gate held: WPs of M2-C01..C08 and C13 merged, coarse part of M2-C05 delivered) |
 
 ## 3. Work packages (cut in full)
 
 ### 3.1 Summary (authoritative for ID, kind, priority, strand and dependencies)
 
-Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row. Merged: WP-M2-01..33 (issues and PRs in [milestone-02-issue-map.md](milestone-02-issue-map.md)).
+Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`: DR row and stub, or the absorbed coarse row. Merged: WP-M2-01..33, 35..41, 43, 44, 46 (issues and PRs in [milestone-02-issue-map.md](milestone-02-issue-map.md)).
 
 | WP | Title | Size | Kind | Prio | Crit | Strand | Row | Depends on | State |
 |---|---|---|---|---|---|---|---|---|---|
@@ -77,17 +77,19 @@ Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`:
 | WP-M2-37 | Product: score with scoring rules v1 and stamp the rule version | S | implement | P0 | yes | F1 | M2-C05 (rules v1 in product) | WP-M2-36 | merged #539 (part #533) |
 | WP-M2-38 | Product: bundle the song preparation worker environment beside the game | S | implement | P1 | no | F3 | WP-M2-34 MS4 packaging remainder | WP-M2-34 | merged #538 |
 | WP-M2-39 | Product: song preparation leaves no stale job directory, names the fallback separation and keeps failure verdicts per file | S | implement | P1 | no | F3 | WP-M2-34 review notes | WP-M2-34 | merged #531 |
-| WP-M2-40 | Re-measure TL-K5 on DS-GATE-C with the stream-start stamp fix | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #524) | WP-M2-35 | #535; partial #545 (0.364 h, 0 events), exposure open |
-| WP-M2-41 | Re-measure TL-K6.D with scoring rules v1 on the product | S | qa | P0 | yes | F1 | M2-C05 (TL-K6.D with v1, ADR-0034) | WP-M2-37 | #536 |
-| WP-M2-42 | Judge the downstream F of the provisional ST1 stem on full DS-DEV and decide the ST1 selection (DR-AD05) | M | research | P1 | no | F3 | M2-C14 (DR-M01 rest) | — | #549: 232 of 275 songs, ADR-0035 (Spleeter), ML-C11 L2 rejected on component (3); 43 songs remain |
+| WP-M2-40 | Re-measure TL-K5 on DS-GATE-C with the stream-start stamp fix | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #524) | WP-M2-35 | merged #562: TL-K5 F holds, 0 events in 2.066 h |
+| WP-M2-41 | Re-measure TL-K6.D with scoring rules v1 on the product | S | qa | P0 | yes | F1 | M2-C05 (TL-K6.D with v1, ADR-0034) | WP-M2-37 | merged #566, #570: RC-DEV and RC-SIM F pass |
+| WP-M2-42 | Judge the downstream F of the provisional ST1 stem on full DS-DEV and decide the ST1 selection (DR-AD05) | M | research | P1 | no | F3 | M2-C14 (DR-M01 rest) | — | #567 merged (ADR-0035, Spleeter; 232 of 275 songs, ML-C11 L2 rejected on component (3)); #549 open for the 43 remaining songs |
 | WP-M2-43 | Product: write the prepared UltraStar .txt into the song folder | S | implement | P1 | no | F3 | plain-file-songs.md PFS-45 | — | merged #559 |
 | WP-M2-44 | Product: filter the song list by genre, edition, tag, language and decade | S | implement | P1 | no | F1 | plain-file-songs.md PFS-48 (UI part) | — | merged #555 |
-| WP-M2-45 | Product: keep the separated instrumental and vocals stems of a prepared song | S | implement | P2 | no | F3 | plain-file-songs.md PFS-43 | WP-M2-43 | #552 |
-| WP-M2-46 | Product: Settings screen sets difficulty and song-folder writes | S | implement | P2 | no | F1 | plain-file-songs.md PFS-47 (difficulty, library.write_song_files) | — | #561 |
+| WP-M2-45 | Product: keep the separated instrumental and vocals stems of a prepared song | S | implement | P2 | no | F3 | plain-file-songs.md PFS-43 | WP-M2-43 | open #552 (PR #564) |
+| WP-M2-46 | Product: Settings screen sets difficulty and song-folder writes | S | implement | P2 | no | F1 | plain-file-songs.md PFS-47 (difficulty, library.write_song_files) | — | merged #568 |
+| WP-M2-47 | Product: play a prepared song from its stems with a song vocals level | S | implement | P1 | no | F3 | plain-file-songs.md PFS-44 (mix part), PFS-47 (volume) | WP-M2-45 | open #572 |
+| WP-M2-48 | Exit pack M2: ML-P1 user-flow demo, CI end-to-end test and exit report | S | qa | P0 | yes | F1 | M2-C09 (DR-N29) | #565 (product defect) | open #573 |
 
 ### 3.2 WP details
 
-WP-M2-35..46: the YAML block of the issue body is the detail.
+WP-M2-35..48: the YAML block of the issue body is the detail; WP-M2-47 and 48 follow here.
 
 #### WP-M2-34 Product: prepare a playable, scored song from a bare audio file
 
@@ -119,9 +121,69 @@ corpus: 'DS-DEV only, read-only through the owner wrapper; per-song outputs unde
 notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR closes the issue. Delivered by enqueued jobs, not the issue puller (backlog row `delivering`). MS1: PR from branch agent/f3-prepare-thin-chain.'
 ```
 
+#### WP-M2-47 Product: play a prepared song from its stems with a song vocals level
+
+```yaml
+id: WP-M2-47
+title: 'Product: play a prepared song from its stems with a song vocals level'
+size: S
+kind: implement
+role: engineer
+priority: P1
+critical: false
+strand: F3
+traces: PFS-44, PFS-47, PFS-43, PVR-11, PVR-40, KPI-09, TL-K5
+absorbs: plain-file-songs.md PFS-44 (mix part), PFS-47 (volume item)
+goal: A prepared song plays from its instrumental and vocals stems with a "song vocals" level of 0-100 %, set on the Settings screen.
+deliverables:
+- 'product/core/crates/usn-core/src/audio.rs, playback.rs, decode.rs: decode `#INSTRUMENTAL` and `#VOCALS` (codec/src/parse.rs) and mix them in the output callback, level as gain on the vocals stem; audio clock unchanged; a song without stems plays as today'
+- 'product/core/crates/usn-core/src/prefs.rs: key `audio.song_vocals` (integer 0-100, default per mode stated in config-files.md); invalid value shows the default and keeps the file'
+- 'product/godot/main.gd: Settings item "Song vocals" with keyboard and controller operation; product/godot/i18n/de.po, en.po strings'
+- 'docs/development/config-files.md: key, range, default, example; plain-file-songs.md PFS-44 and PFS-47 rows to the delivered state'
+acceptance:
+- 'Mix known-answer tests: level 100 % = sum of both stems, 0 % = instrumental only, missing stem falls back and the event log names it'
+- 'No new xruns: the audio-thread test of the TL-K5 gate stays green (no allocation or file access in the callback)'
+- 'product/tests/test_settings.py and settings_probe.gd: key written, restart keeps it, invalid hand edit shows the default and keeps the file'
+- 'UI fit test with the real containers at the settings width (no size override), minimum font size asserted, shown to fail at the broken width; KPI-09 gate green'
+- 'Screenshots of the Settings screen with the item in the PR'
+validation: 'GOV-RV1; scripts/check.sh.'
+depends_on:
+- WP-M2-45
+dor: 'ready once WP-M2-45 is merged'
+notes: 'Test command: scripts/check.sh. PR uses Closes #N. Mic monitoring ("player voice") stays coarse until the AT-02 latency is measured (PFS-44).'
+```
+
+#### WP-M2-48 Exit pack M2: ML-P1 user-flow demo, CI end-to-end test and exit report
+
+```yaml
+id: WP-M2-48
+title: 'Exit pack M2: ML-P1 user-flow demo, CI end-to-end test and exit report'
+size: S
+kind: qa
+role: qa
+priority: P0
+critical: true
+strand: F1
+traces: DR-N29, M2-X1..M2-X4, AC-P1, ML-P1, ML-R8, ML-R9, GOV-V3, GOV-RV3, GOV-RP2
+absorbs: M2-C09 (DR-N29)
+goal: The ML-P1 exit pack and exit report exist, so the exit PR can credit ML-P1.
+deliverables:
+- 'docs/evidence/reports/exit-M2.md: verdict per AC-P1 row 1-7 and M2-X1..X4 with evidence links, credits (ML-R9), registers (GOV-RK1), TD rows (GOV-TD3), ADR revisit triggers (GOV-AD2); modelled on exit-M1.md'
+- 'User-flow demo (ML-E1: list, sing, result, next song) recorded under USN_WORK_DIR, and a CI end-to-end test of the same flow'
+- 'Links to the merged baseline reports (KPI-02, KPI-03, KPI-06, TL-K2.P, TL-K5/K7, TL-K6.D with rules v1, KPI-10); new measurement only for an exit row without valid evidence'
+acceptance:
+- 'Each AC-P1 row has a verdict with valid evidence (GOV-RV2..RV4), or the report names the open row and ML-P1 is not credited'
+- 'A live-singing score is shown and non-zero in the demo and the end-to-end test (#565 fixed)'
+- 'Exit PR scope `exit` (GOV-RV3); CEO result notice (GOV-RP2); scripts/check.sh green'
+validation: 'Reviewer check (GOV-RV3); ML-E1 demo.'
+depends_on: []
+dor: 'ready once #565 (product defect, blocked-by link of the issue) is merged; the §5 gate of M2-C09 held on main at the cut (every WP of M2-C01..C08 and C13 merged, coarse part of M2-C05 delivered)'
+notes: 'Test command: scripts/check.sh. PR uses Closes #N. Backlog issue_kind: qa.'
+```
+
 ## 4. Dependency graph
 
-`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Open chains: 07/12/19 (merged) → 28; WP-M2-34 MS1 → MS2 ∥ MS3 → MS4.
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links (M2-R4). Open chains: WP-M2-45 → 47; #565 → 48.
 
 ## 5. Coarse rows and their state
 
@@ -133,7 +195,7 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 | M2-C02 | DR-N20: product codec and song model (ML-C5 L3; KPI-02 F on corpus) | partial: codec #289, #324, song model #305, playback through the model #341, duet voice in the core #336, unplayable songs marked #372 | WP-M2-09, 10 | none |
 | M2-C03 | DR-N21: timeline and presentation (ML-C1 L3) | partial: timeline #319, lyrics, highway and present trace #341, play screen #366, #379 | WP-M2-07, 08, 09 | none |
 | M2-C04 | DR-N22: live pitch in product (ML-C2 L3) | partial: pitch detector #293, capture and live pitch #344, native MPM pitch and feedback #466, RC-SIM measurement #487 | WP-M2-11, 26, 27 | none |
-| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v1 in the product (WP-M2-37, #526; rules v0 #292, #326), highscores #364; baseline report #489, aligned replay #491, #498, tail cause #505 (TL-K6.D F pass with the loopback replay #509, KPI-10 F pass, sigma_take, rho_take); TL-K6.D with v1 on the product: RC-DEV F pass (max range 0.36 %, scoring-rules-v1 §10), RC-SIM F pass (max range 0.24 %, 10 replays per recording, scoring-rules-v1 §10) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take), WP-M2-32 (TL-K6.D tail cause), WP-M2-37, WP-M2-41 | rules v1 decided (ADR-0034); TL-K6.D with v1 on the product measured on both hosts (WP-M2-41) |
+| M2-C05 | DR-N23: scoring in product and baseline (ML-C3 L3:classic) | partial: rules v1 in the product (WP-M2-37, #526; rules v0 #292, #326), highscores #364; baseline report #489, aligned replay #491, #498, tail cause #505 (TL-K6.D F pass with the loopback replay #509, KPI-10 F pass, sigma_take, rho_take); TL-K6.D with v1 on the product: RC-DEV F pass (max range 0.36 %, scoring-rules-v1 §10), RC-SIM F pass (max range 0.24 %, 10 replays per recording, scoring-rules-v1 §10) | WP-M2-12 (rules v0), WP-M2-28 (baseline report: KPI-10, TL-K6, sigma_take, rho_take), WP-M2-32 (TL-K6.D tail cause), WP-M2-37, WP-M2-41 | none |
 | M2-C06 | DR-N25: library v1 | partial: scan and index in the core #294, #338, song list #345, readiness reasons #372 | WP-M2-10, 13, 14 | none |
 | M2-C07 | DR-N27: game flow loop (ML-C4 L3:loop) | partial: headless loop #323, session #321, #380, sing from the list #379, TL-K2.P measurement #477 | WP-M2-15, 16 | none |
 | M2-C08 | DR-N28: German catalogue and KPI-09 check (ML-C22 L3:de) | partial: catalogues and locale switch #291 | WP-M2-17 | none |
@@ -145,13 +207,13 @@ notes: 'Size L (GOV-P5): one PR per milestone, each `Refs #517`; the MS4 PR clos
 | M2-C14 | DR-M01..M05: ML-T2 F3 lane (research, implement) | strand L1 runs, assembly and export prototype, SP-K1/SP-K4 version 3 harness, ST1 L2 run, ST2 iterations (issue map) | WP-M2-22..25, 29, 30, 33; WP-M2-34, 42 | product chain and quality → WP-M2-34 (ADR-0032, ADR-0033), which claims no L2 credit; DR-M01 rest → WP-M2-42 (cto ordering: downstream F of ML-C11 L2 with the provisional stem first, then the ST1 ADR): ST1 selection ADR-0035 (Spleeter), ML-C11 L2 component (3) missed ([st1-downstream-l2](../evidence/reports/st1-downstream-l2.md)), not credited; the chain (ST2/ST3) is the lever; DR-M02 L2 judgement and selection ADR → ML-D12 (ML-C11 L2 credited); DR-M03 L2 judgement on full DS-DEV and selection ADR → ML-D13 (ML-C11 L2 credited), admission of the aligner weights if selected (GOV-DR11; German model: BABEL terms); DR-M04 L2 → OQ-13 |
 | M2-C15 | DR-AD02, DR-AD03, DR-AD04: decisions of the cto plan cycle, not WPs | — | — | DR-AD02 accepted (ADR-0031); DR-AD03 accepted (ADR-0030); DR-AD04 accepted (ADR-0034) |
 
-Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04). CEO refinement src-08 (plain-file songs): HQ implement jobs PFS-30..33 run outside the WP cut (plain-file-songs.md §3, P1, not exit-gating); PFS-45 → WP-M2-43, PFS-48 UI part → WP-M2-44, PFS-43 → WP-M2-45, PFS-47 difficulty and song-folder writes → WP-M2-46 (not exit-gating); the other items of PFS-40..51 are cut by plan PR when their gate opens (PFS-44 and the PFS-47 volumes after WP-M2-45; PFS-48 storage DR-TE14, mood OQ-32).
+Open product issues outside the coarse rows: duet voice choice (#354), song video playback research (#387, DR-TE04), live singing scores no points (#565, CEO MVP blocker; WP-M2-48 waits for it). CEO refinement src-08 (plain-file songs): HQ implement jobs PFS-30..33 run outside the WP cut (plain-file-songs.md §3, P1, not exit-gating); PFS-45 → WP-M2-43, PFS-48 UI part → WP-M2-44, PFS-43 → WP-M2-45, PFS-44 mix part → WP-M2-47, PFS-47 difficulty and song-folder writes → WP-M2-46 (not exit-gating); the other items of PFS-40..51 are cut by plan PR when their gate opens (PFS-44 mic monitoring after the AT-02 latency measurement and the PFS-47 volume of it; PFS-48 storage DR-TE14, mood OQ-32).
 
 ## 6. Re-planning triggers
 
 | ID | Trigger (detectable) | Action | Authority | Marker |
 |---|---|---|---|---|
-| M2-RP5 | DR-AD04 accepted and M2-C04 delivered | Cut the rest of M2-C05; then M2-C09 once its gate holds | cto | [DERIVED DR-N23, DR-N29] |
+| M2-RP5 | DR-AD04 accepted and M2-C04 delivered | Cut the rest of M2-C05; then M2-C09 (WP-M2-48) | cto | [DERIVED DR-N23, DR-N29] |
 | M2-RP8 | A WP-M2-34 MS2 or MS3 iteration stays below its minimum effect | Stop that strand (ADR-0013); re-plan the milestone order of WP-M2-34 | cto (GOV-DR15) | [DERIVED ADR-0013] |
 | M2-RP9 | OQ-13 answered so that recognition is required for BZ1 | Cut DR-M04 L2 | cto (GOV-DR15) | [DERIVED DR-M04, ML-D14] |
 | M2-RP10 | WP-M2-42 merged (ML-C11 L2 credited or rejected) | Cut the L2 parts of M2-C14 (DR-M02, DR-M03) whose gates then all hold | cto (GOV-DR15) | [DERIVED ML-R5, ML-D12, ML-D13] |
