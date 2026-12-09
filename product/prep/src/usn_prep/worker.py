@@ -99,7 +99,11 @@ def separate(
     acc, voc = vocalcut.spectral_mask(x.T.astype(np.float64))
     # identical channels (mono source): no side information, the whole mix counts as vocals
     method = "mix" if np.array_equal(x[:, 0], x[:, 1]) else "mask"
-    return voc.T.astype(np.float32), acc.T.astype(np.float32), {"method": method, "fallback": fallback}
+    return (
+        voc.T.astype(np.float32),
+        acc.T.astype(np.float32),
+        {"method": method, "fallback": fallback},
+    )
 
 
 def run(a: argparse.Namespace) -> dict:
@@ -114,7 +118,10 @@ def run(a: argparse.Namespace) -> dict:
     vocals, instrumental, sep = separate(x, rate, models.model_dir(a.model_dir), a.threads)
     del x
     # the stems are kept with the song (PFS-43): `<source name> [INSTR].flac` / `[VOC].flac`
-    stems = {"instrumental": f"{a.source.stem} [INSTR].flac", "vocals": f"{a.source.stem} [VOC].flac"}
+    stems = {
+        "instrumental": f"{a.source.stem} [INSTR].flac",
+        "vocals": f"{a.source.stem} [VOC].flac",
+    }
     write_stem(a.out / stems["instrumental"], instrumental, rate)
     write_stem(a.out / stems["vocals"], vocals, rate)
     del instrumental

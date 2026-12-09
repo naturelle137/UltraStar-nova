@@ -158,12 +158,19 @@ def test_worker_without_lyrics_ends_playable_reduced(tmp_path):
     assert "#TITLE:Test Tune" in txt and "#ARTIST:Nobody" in txt
     assert "#AUDIO:Nobody - Test Tune.mp3" in txt
     assert sorted(p.name for p in out.iterdir()) == [
-        "Nobody - Test Tune [INSTR].flac", "Nobody - Test Tune [VOC].flac", "prep.json", "song.txt"
+        "Nobody - Test Tune [INSTR].flac",
+        "Nobody - Test Tune [VOC].flac",
+        "prep.json",
+        "song.txt",
     ]
     assert "#INSTRUMENTAL:Nobody - Test Tune [INSTR].flac" in txt
     assert "#VOCALS:Nobody - Test Tune [VOC].flac" in txt
-    assert rec["stems"] == {"instrumental": "Nobody - Test Tune [INSTR].flac",
-                            "vocals": "Nobody - Test Tune [VOC].flac", "rate": RATE, "channels": 2}  # fmt: skip
+    assert rec["stems"] == {
+        "instrumental": "Nobody - Test Tune [INSTR].flac",
+        "vocals": "Nobody - Test Tune [VOC].flac",
+        "rate": RATE,
+        "channels": 2,
+    }
 
 
 def test_worker_takes_sidecar_lrc_and_keeps_every_syllable(tmp_path):
