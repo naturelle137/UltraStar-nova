@@ -7,9 +7,9 @@ class_name ControllerHints
 extends Control
 
 const PAD := {"accept": "A", "cancel": "B", "search": "X", "sort": "Y", "page": "LB RB", "pause": "Start",
-	"rescan": "Select", "dequeue": "Start"}
+	"rescan": "Select", "dequeue": "Start", "filter": "KEYCAP_R3"}
 const KEYS := {"accept": "Enter", "cancel": "Esc", "search": "X", "sort": "Tab", "page": "PgUp PgDn", "pause": "Esc",
-	"rescan": "KEYCAP_F5", "dequeue": "KEYCAP_DELETE"}
+	"rescan": "KEYCAP_F5", "dequeue": "KEYCAP_DELETE", "filter": "KEYCAP_F6"}
 const HEIGHT := 46.0
 const GAP := 40.0
 const FONT_SIZE := 30
