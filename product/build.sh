@@ -40,8 +40,14 @@ mkdir -p godot/.godot
 grep -qxF res://usn.gdextension godot/.godot/extension_list.cfg 2>/dev/null \
   || echo res://usn.gdextension >>godot/.godot/extension_list.cfg
 # --import exits 0 even if a library, script or asset fails to load: check its error lines too.
-rc=0
-log=$("$godot" --headless --path godot --import 2>&1) || rc=$?
+# Godot 4.7.2 also crashes sporadically (SIGABRT/SIGSEGV, "double free") while importing fonts; the
+# partly filled cache makes the next run succeed, so a signal exit is retried (up to 3 runs).
+for _ in 1 2 3; do
+  rc=0
+  log=$("$godot" --headless --path godot --import 2>&1) || rc=$?
+  [ "$rc" -lt 128 ] && break
+  echo "build.sh: Godot import crashed (exit $rc), retrying" >&2
+done
 if [ "$rc" -ne 0 ] || sed 's/\x1b\[[0-9;]*m//g' <<<"$log" | grep -E '^(USER )?(SCRIPT |SHADER )?ERROR:' >/dev/null; then
   printf '%s\n' "$log" >&2
   echo "build.sh: Godot import failed (exit $rc)" >&2
