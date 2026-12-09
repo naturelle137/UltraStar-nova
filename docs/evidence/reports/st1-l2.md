@@ -20,7 +20,7 @@ Aggregates: [st1-l2.json](st1-l2.json). Per-song rows, FLAC stems and headroom r
 | Songs scored | **279 of 279** for `centre` and `spleeter` (0 not scored, no worker error, no undefined VLI or ΔL); 60 of 60 for the upper references `htdemucs` and `umxhq`. |
 | SP-K1 F (1): VLI-L of `spleeter` better than the baseline `centre` (paired, margin 0, one-sided 95 % bound < 0 dB; rule 5) | **Holds.** Paired mean difference −6.24 dB [−7.74, −4.55], one-sided upper bound **−4.84 dB**; `spleeter` better on 263 of 279 songs; median difference −8.27 dB. |
 | SP-K1 F (2): median ΔL of `spleeter` ≥ −3 dB (rule 6) | **Holds.** Median ΔL −0.38 dB (mean −0.52 dB [−0.58, −0.46]); 1 of 279 songs below −3 dB (min −3.26 dB). `centre` for reference: median −7.85 dB, 270 of 279 songs below −3 dB. |
-| SP-K1 F (3): downstream SP-K2..K4 with this stem | **Not held**, judged in [st1-downstream-l2](st1-downstream-l2.md) (product chain, 232 of 275 songs). §4 quotes the earlier L1 values. |
+| SP-K1 F (3): downstream SP-K2..K4 with this stem | **Not held**, judged in [st1-downstream-l2](st1-downstream-l2.md) (product chain, full DS-DEV 275 songs). §4 quotes the earlier L1 values. |
 | Recomputability | The judged statistic is recomputed from the stored rows with `st1.py judge` and, independently, from the stored stems with `st1.py recompute`: maximum deviation of the recomputed VLI from the stored `vli_db` 0.0 dB for all four methods; VLI-L means and ΔL counts equal. |
 | ML-C11 L2 | **Not credited.** SP-K1 (a) criterion and F components (1), (2) hold on full DS-DEV; component (3) is missed ([st1-downstream-l2](st1-downstream-l2.md)). The weights are admitted (ADR-0033). |
 | ST1 selection | `spleeter` 2stems, [ADR-0035](../../decisions/0035-st1-selection.md). |

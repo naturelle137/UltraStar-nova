@@ -79,7 +79,7 @@ Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`:
 | WP-M2-39 | Product: song preparation leaves no stale job directory, names the fallback separation and keeps failure verdicts per file | S | implement | P1 | no | F3 | WP-M2-34 review notes | WP-M2-34 | merged #531 |
 | WP-M2-40 | Re-measure TL-K5 on DS-GATE-C with the stream-start stamp fix | S | qa | P0 | yes | F1 | M2-C01 (TL-K5 confirmation after #524) | WP-M2-35 | #535; partial #545 (0.364 h, 0 events), exposure open |
 | WP-M2-41 | Re-measure TL-K6.D with scoring rules v1 on the product | S | qa | P0 | yes | F1 | M2-C05 (TL-K6.D with v1, ADR-0034) | WP-M2-37 | #536 |
-| WP-M2-42 | Judge the downstream F of the provisional ST1 stem on full DS-DEV and decide the ST1 selection (DR-AD05) | M | research | P1 | no | F3 | M2-C14 (DR-M01 rest) | — | #549: 232 of 275 songs, ADR-0035 (Spleeter), ML-C11 L2 rejected on component (3); 43 songs remain |
+| WP-M2-42 | Judge the downstream F of the provisional ST1 stem on full DS-DEV and decide the ST1 selection (DR-AD05) | M | research | P1 | no | F3 | M2-C14 (DR-M01 rest) | — | #549: full DS-DEV (275 songs), ADR-0035 (Spleeter), ML-C11 L2 rejected on component (3) |
 | WP-M2-43 | Product: write the prepared UltraStar .txt into the song folder | S | implement | P1 | no | F3 | plain-file-songs.md PFS-45 | — | merged #559 |
 | WP-M2-44 | Product: filter the song list by genre, edition, tag, language and decade | S | implement | P1 | no | F1 | plain-file-songs.md PFS-48 (UI part) | — | merged #555 |
 | WP-M2-45 | Product: keep the separated instrumental and vocals stems of a prepared song | S | implement | P2 | no | F3 | plain-file-songs.md PFS-43 | WP-M2-43 | #552 |
