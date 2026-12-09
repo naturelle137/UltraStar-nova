@@ -60,6 +60,16 @@ precedence: newest source; prevails over src-00..src-07 where it conflicts (docs
 | PVR-50 | External data sources such as usdb.animux.de stay completely optional. | constraint | binding |
 | PVR-51 | The game is always playable without external accounts and offline. | constraint | binding |
 
+## Online covers – CEO answer to OQ-31 (same session, 2026-12-09)
+
+| ID | Statement | Kind | Binding |
+|---|---|---|---|
+| PVR-52 | The game may load covers and info from usdb.animux.de (opt-in, user-stored credentials). | decision | binding |
+| PVR-53 | Loading must never hinder the game: no waiting at start (e.g. starting and then waiting 10 min is forbidden); the game is fully usable without covers; cover downloads run in the background without disturbing play. | requirement | binding |
+| PVR-54 | A downloader outside the game is conceivable; recorded as an idea for later, not a requirement now. | idea | open |
+| PVR-55 | Priority now: get to a playable game first; online covers are not urgent. | priority | binding |
+| PVR-56 | The usdb.animux.de credentials are never stored in plaintext. | requirement | binding |
+
 ## Development order
 
 | ID | Statement | Kind | Binding |
@@ -86,3 +96,11 @@ precedence: newest source; prevails over src-00..src-07 where it conflicts (docs
 > Externe datenquellen wie usdb animux bleiben natürlich komplett optional, das spiel soll immer auch ohne externe accounts und offline spielbar sein.
 >
 > Formuliere in die doku, was später gemacht werden sollte. Setze jetzt bereits um, was jetzt schon (ggf mithilfe von subagenten) umsetzbar ist.
+
+Answer to OQ-31 (verbatim):
+
+> bei spiel darf der laden, aber nicht so, dass das spiel dadurch behindert wird. Spiel starten und dann 10min warten müssen ist verboten, das spiel muss auch ohne cover möglich sein, coverdownloads müssen im hintergrund ohne spielstörung laufen. Ein downloader ausserhalb des piels ist denkbar, kann aber erstmal als idee für später aufgenommen werden, ist jetzt keine anforderung. Ich will erstmal zum spiel kommen jetzt.
+
+Follow-up (verbatim):
+
+> Speichere die usdb animux zugangsdaten dabei niemals im klartext!
