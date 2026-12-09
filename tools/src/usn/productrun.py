@@ -291,12 +291,13 @@ def missing_quantities(report: dict) -> list[dict]:
 
 # ---------------------------------------------------------------- host glue
 class NullSink:
-    def __init__(self, role: str):
+    def __init__(self, role: str, channels: int = 2, rate: int = RATE):
         self.name = f"usn_pr_{role}_{os.getpid()}_{uuid.uuid4().hex[:6]}"
+        self.channels, self.rate = channels, rate
 
     def __enter__(self):
         audio._need("pactl")
-        self.module, err = audio._load(self.name, 2)
+        self.module, err = audio._load(self.name, self.channels, self.rate)
         if self.module is None:
             raise RunError(f"cannot load a null sink: {err}")
         return self
@@ -396,12 +397,16 @@ class Product:
         out_sink: str,
         flags: list[str],
         size: tuple[int, int] = (1280, 720),
+        skip_start: bool = True,
     ):
         run_dir.mkdir(parents=True)
         self.log = run_dir / "events.jsonl"
-        user = ["--usn-audio=device", "--usn-control", "--usn-skip-start"]
+        user = ["--usn-audio=device", "--usn-control"] + (
+            ["--usn-skip-start"] if skip_start else []
+        )
         user += [f"--usn-event-log={self.log}", f"--usn-config-dir={run_dir / 'cfg'}", *flags]
-        env = dict(os.environ, USN_AUDIO_DEVICE=out_sink)
+        # own user-data dir: a run must never rotate the owner's Godot log ring (#565)
+        env = dict(os.environ, USN_AUDIO_DEVICE=out_sink, XDG_DATA_HOME=str(run_dir / "xdg-data"))
         self.stderr = (run_dir / "stderr.log").open("w")
         self.proc = subprocess.Popen(
             command(display, user, size),
