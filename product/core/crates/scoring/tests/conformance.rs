@@ -8,12 +8,17 @@ use std::path::PathBuf;
 
 use usn_codec::json::{self, Json};
 
-fn cases() -> Vec<PathBuf> {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/conformance/scoring/cases");
+/// `cases` (rules v0) or `cases-v1`.
+fn cases_in(sub: &str) -> Vec<PathBuf> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/conformance/scoring").join(sub);
     let mut v: Vec<PathBuf> = fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()).collect();
     v.sort();
     assert!(v.len() >= 20, "suite not found");
     v
+}
+
+fn cases() -> Vec<PathBuf> {
+    cases_in("cases-v1")
 }
 
 fn approx(a: &Json, b: &Json) -> bool {
@@ -27,21 +32,32 @@ fn approx(a: &Json, b: &Json) -> bool {
     }
 }
 
-fn run(case: &PathBuf) -> String {
+fn run(case: &PathBuf, rules: &str) -> String {
     let song = fs::read_to_string(case.join("song.json")).unwrap();
     let track = usn_scoring::load_track(&fs::read_to_string(case.join("pitch-track.json")).unwrap()).unwrap();
-    usn_scoring::score(&song, &track, None).unwrap()
+    usn_scoring::score_rules(&song, &track, None, rules).unwrap()
 }
 
 #[test]
 fn every_vector_matches_and_is_deterministic() {
-    for case in cases() {
-        let name = case.file_name().unwrap().to_string_lossy().to_string();
-        let out = run(&case);
-        assert_eq!(out, run(&case), "{name}: not deterministic");
-        let want = json::parse(&fs::read_to_string(case.join("expected-score.json")).unwrap()).unwrap();
-        assert!(approx(&json::parse(&out).unwrap(), &want), "{name}: differs\n{out}");
+    for (sub, rules) in [("cases", "0"), ("cases-v1", "1")] {
+        for case in cases_in(sub) {
+            check(&case, rules);
+        }
     }
+    // rules v1 is the default of `score`
+    let case = cases().remove(0);
+    let song = fs::read_to_string(case.join("song.json")).unwrap();
+    let track = usn_scoring::load_track(&fs::read_to_string(case.join("pitch-track.json")).unwrap()).unwrap();
+    assert_eq!(usn_scoring::score(&song, &track, None).unwrap(), run(&case, "1"));
+}
+
+fn check(case: &PathBuf, rules: &str) {
+    let name = case.file_name().unwrap().to_string_lossy().to_string();
+    let out = run(case, rules);
+    assert_eq!(out, run(case, rules), "{name}: not deterministic");
+    let want = json::parse(&fs::read_to_string(case.join("expected-score.json")).unwrap()).unwrap();
+    assert!(approx(&json::parse(&out).unwrap(), &want), "{name} (rules {rules}): differs\n{out}");
 }
 
 #[test]

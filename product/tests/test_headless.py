@@ -214,7 +214,7 @@ def test_sync_song_plays_end_to_end_and_tl_k7_first_value(tmp_path):
     st = send(p, cmd="state")["state"]
     # the song ended: the result screen follows (no microphone: nothing sung, no points)
     assert st["screen"] == "result" and st["song"]["notes"] == 10 and st["song_error"] is None
-    assert st["score"]["rule"] == "0" and st["score"]["points"] == 0
+    assert st["score"]["rule"] == "1" and st["score"]["points"] == 0
     assert st["clock_ms"] >= markers["markers"][-1]["time_s"] * 1000  # played to the end
     assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
     assert "ERROR" not in p.stderr.read()
@@ -337,7 +337,7 @@ def test_playable_loop_end_to_end_orders_perfect_detuned_silence(tmp_path):
     again = mic_run(tmp_path, "again", wavs["perfect"]["wav"])[3]
     print("rules v0 scores:", scores)
     assert again == scores["perfect"], "same input, same score"
-    assert all((s["rules"], s["rule"]) == ("usn.scoring-rules/0", "0") for s in scores.values())
+    assert all((s["rules"], s["rule"]) == ("usn.scoring-rules/1", "1") for s in scores.values())
     assert scores["perfect"]["points"] > scores["detuned"]["points"] > scores["silence"]["points"] == 0, scores
 
 
