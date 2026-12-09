@@ -1,7 +1,7 @@
 ---
 id: product-audio-sync
-evidence: ML-E2 (TL-K5 at product 17deab1, KPI-01 at product b169fb9, TL-K7 at product a7c9f94, measured with the product on DS-GATE-C); no credit proposed
-wp: WP-M2-08, WP-M2-31, WP-M2-35
+evidence: ML-E2 (TL-K5 at product 17deab1, KPI-01 at product b169fb9, TL-K7 at product a7c9f94, measured with the product on DS-GATE-C); no credit proposed; TL-K5 re-measured partially at 798420d (§4.4)
+wp: WP-M2-08, WP-M2-31, WP-M2-35, WP-M2-40
 traces: DR-N19, DR-N21, TL-K5, TL-K7, KPI-01, DS-GATE-C, AC-P1 row 2, ML-C18 L2, ML-C1 L2, VM-02, VM-04
 date: 2026-12-08
 ---
@@ -15,7 +15,8 @@ Ids only (song ids of [corpus-v2](../manifests/corpus-v2.jsonl) = ids of [gate-c
 | Item | Result |
 |---|---|
 | TL-K5 exposure | 2.012 h of DS-GATE-C playback (33 counted passes, all 30 songs; 3 passes are repeats): **meets** the exposure of the procedure (>= 2 h) |
-| TL-K5 against F | **fail**: 4 events, 1.99 per hour (exact Poisson 95 % CI 0.54..5.09). All 4 are stream-start events (§4.2); **in play 0 events** (rule of three: upper bound 1.49 per hour; exact two-sided 1.83, §4.3) |
+| TL-K5 at `798420d2044a` (with #534), partial | **not decided**: 6 counted passes, 0.364 h (< 2 h): 0 events, at start 0 and in play 0; exact Poisson 95 % upper bound 10.13 per hour, rule of three 8.24 per hour; verdict `insufficient_exposure`. All 6 counted passes hold a repeated capture stamp among the first 32 buffers, none has an `xrun` (§4.4) |
+| TL-K5 against F, at `17deab1` (before #534) | **fail**: 4 events, 1.99 per hour (exact Poisson 95 % CI 0.54..5.09). All 4 are stream-start events (§4.2); **in play 0 events** (rule of three: upper bound 1.49 per hour; exact two-sided 1.83, §4.3) |
 | TL-K7 song count | DS-FIX sync song (33 passes) and 30 DS-GATE-C songs: **meets** the procedure (sync song and >= 5 gate songs) |
 | TL-K7 audio↔display against F | 14,096 of 14,097 gate markers measured, all within the window (offset −12.4..+55.9 ms); the one unmatched marker (song `9725fec8`, §5.1) leaves that song **not shown to pass**: tool verdict `incomplete`; no marker outside the window |
 | TL-K7 audio↔scoring drift against F | at `a7c9f94`: **fail**, 3 of 30 songs above 25 ms (37.5, 36.8, 29.8 ms), the other 27 at most 15.0 ms. After the fix of [#472](https://github.com/naturelle137/UltraStar-nova/issues/472) the 3 songs re-measured in RC-SIM (§5.4) have 0.007..0.031 ms; the other 27 are not re-measured |
@@ -87,6 +88,23 @@ Each is a product `xrun` of the **capture** stream with a capture-timestamp disc
 ### 4.3 In-play events
 
 None in the 33 counted passes; no playback `xrun` and no event in the captured output anywhere in them. 5 of them had a 5 s non-run CPU peak above 40 % (42.7..96.2 %). The 95 % upper bounds of §4.1 lie above the F rate: 2 h show the rate, not a bound below it.
+
+### 4.4 Re-measurement with the stream-start fix (WP-M2-40, partial)
+
+Product `798420d2044a` (main with #534, `product/build.sh --release`, Godot 4.7.2), procedure of §3 (one gate song and the sync song per run, host lock, 5 s non-run CPU samples, nested gamescope 1920×1080, realtime recorders), window 2026-12-09 07:34..09:36, per-pass numbers in [product-audio-sync-tlk5-534.json](product-audio-sync-tlk5-534.json). Other agent jobs kept the host busy; the driver stopped at its 1.85 h budget with the exposure not reached.
+
+| Quantity | Value |
+|---|---|
+| Runs / valid / invalid | 14 / 6 / 8 (invalid: non-run CPU 10.27..57.18 %, excluded and counted; their 8 gate passes, 0.511 h, hold 0 events) |
+| Counted passes / songs / exposure | 6 / 6 / 0.364 h (required >= 2 h) |
+| Events (3 sources, P-5 of #534) | at start 0, in play 0, together 0; per rate: 0 per hour, exact 95 % CI 0..10.13, rule of three 8.24 |
+| Passes whose first 32 capture stamps hold a repeat | 6 of 6 counted (8 of 8 invalid-run passes); xrun events in those passes: 0 |
+| Recorder realtime | true in all passes; no pass excluded for it. Product `pw_out`/`pw_in` realtime in all valid runs |
+| Sync song, valid runs | 6 passes, 0 events |
+| RC-SIM-STRESS | not run (metrics.md §2.1 triggers only for RC-SIM results) |
+| Verdict | `insufficient_exposure`; no foreign CPU burst was subtracted |
+
+Reading: before #534 4 of 33 passes had a stream-start xrun; with it 0 of 6 counted and 0 of 8 excluded passes, although every one holds a repeated stamp at start, so the repeat is kept and no longer counted. This is not a TL-K5 F result: 0.364 h cannot show a rate below 1 per hour. Remaining: at least 1.64 h of further valid exposure (about 25 further passes) on a quiet host.
 
 ## 5. TL-K7
 
@@ -184,6 +202,8 @@ AT-02 limits: RTL is the software path only (no converters, no device buffers, n
 | ML-C1 L3 | L2 plus product flow and CI timeline test | ML-R1: L2 not credited | ML-C1 L2 |
 
 ML-D dependencies of these rows: ML-D02 (c) (ML-C23 ≥ L1 and a frozen gate list) holds; ML-D05 (ML-C5 L1 for ML-C1 L1) holds. ML-D23 (ML-C18 L2 before ML-C1, ML-C2, ML-C3 L4) is unmet and stays so until ML-C18 L2. The L2 clause "every third-party component used passes licence admission, technology choice recorded" was not assessed here, since the KPI condition already fails. This report claims no maturity level and no exit; the PR is not a credit PR.
+
+Credit of §8 is unchanged by §4.4: the re-measurement is below the exposure of the procedure.
 
 ## 9. Limits
 

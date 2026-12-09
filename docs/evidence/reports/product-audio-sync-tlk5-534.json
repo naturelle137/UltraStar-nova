@@ -1,0 +1,1004 @@
+{
+ "schema": "usn.product-audio-sync-rerun/1",
+ "issue": 535,
+ "procedure": {
+  "passes": 6,
+  "songs": 6,
+  "exposure_h": 0.3642,
+  "events_at_start": 0,
+  "events_in_play": 0,
+  "at_start": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 10.127829114723406,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 8.224791543724855,
+    "rule_of_three_upper": 8.236508598914977
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "in_play": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 10.127829114723406,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 8.224791543724855,
+    "rule_of_three_upper": 8.236508598914977
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "all": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 10.127829114723406,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 8.224791543724855,
+    "rule_of_three_upper": 8.236508598914977
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "passes_with_first32_repeat": 6,
+  "passes_with_xrun": 0
+ },
+ "excluded_invalid_runs": {
+  "passes": 8,
+  "songs": 4,
+  "exposure_h": 0.5113,
+  "events_at_start": 0,
+  "events_in_play": 0,
+  "at_start": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 7.215383908745463,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 5.859600106315459,
+    "rule_of_three_upper": 5.867947704850054
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "in_play": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 7.215383908745463,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 5.859600106315459,
+    "rule_of_three_upper": 5.867947704850054
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "all": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 7.215383908745463,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 5.859600106315459,
+    "rule_of_three_upper": 5.867947704850054
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "passes_with_first32_repeat": 8,
+  "passes_with_xrun": 0
+ },
+ "sync_song_counted_runs": {
+  "passes": 6,
+  "songs": 1,
+  "exposure_h": 0.0156,
+  "events_at_start": 0,
+  "events_in_play": 0,
+  "at_start": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 237.01358610343974,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 192.47830079375427,
+    "rule_of_three_upper": 192.75250578257518
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "in_play": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 237.01358610343974,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 192.47830079375427,
+    "rule_of_three_upper": 192.75250578257518
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "all": {
+   "rate_per_h": 0.0,
+   "ci": {
+    "lower": 0.0,
+    "upper": 237.01358610343974,
+    "one_sided_lower": 0.0,
+    "one_sided_upper": 192.47830079375427,
+    "rule_of_three_upper": 192.75250578257518
+   },
+   "verdict": "insufficient_exposure"
+  },
+  "passes_with_first32_repeat": 6,
+  "passes_with_xrun": 0
+ },
+ "runs": [
+  {
+   "run_id": "productrun-20261209T073414-117206",
+   "started": "2026-12-09T07:34:12+0100",
+   "dur_s": 255,
+   "mean_nonrun_cpu_pct": 10.59,
+   "peak_nonrun_cpu_5s_pct": 22.8,
+   "valid": false,
+   "rc": 0,
+   "song": "018d13ad20a4",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": null,
+   "counted": false,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T073858-f5f728",
+   "started": "2026-12-09T07:38:57+0100",
+   "dur_s": 255,
+   "mean_nonrun_cpu_pct": 8.68,
+   "peak_nonrun_cpu_5s_pct": 16.5,
+   "valid": true,
+   "rc": 0,
+   "song": "018d13ad20a4",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": null,
+   "counted": true,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T074656-589dc9",
+   "started": "2026-12-09T07:46:56+0100",
+   "dur_s": 201,
+   "mean_nonrun_cpu_pct": 5.35,
+   "peak_nonrun_cpu_5s_pct": 12.3,
+   "valid": true,
+   "rc": 0,
+   "song": "0563b2a8d8ca",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T075047-037784",
+   "started": "2026-12-09T07:50:46+0100",
+   "dur_s": 241,
+   "mean_nonrun_cpu_pct": 4.83,
+   "peak_nonrun_cpu_5s_pct": 11.5,
+   "valid": true,
+   "rc": 0,
+   "song": "0727de9fab06",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T075518-357fe8",
+   "started": "2026-12-09T07:55:17+0100",
+   "dur_s": 231,
+   "mean_nonrun_cpu_pct": 11.89,
+   "peak_nonrun_cpu_5s_pct": 49.9,
+   "valid": false,
+   "rc": 0,
+   "song": "0800ebc96e7b",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T075938-cb2f60",
+   "started": "2026-12-09T07:59:37+0100",
+   "dur_s": 231,
+   "mean_nonrun_cpu_pct": 10.27,
+   "peak_nonrun_cpu_5s_pct": 18.5,
+   "valid": false,
+   "rc": 0,
+   "song": "0800ebc96e7b",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T081507-06c865",
+   "started": "2026-12-09T08:15:06+0100",
+   "dur_s": 231,
+   "mean_nonrun_cpu_pct": 5.54,
+   "peak_nonrun_cpu_5s_pct": 12.5,
+   "valid": true,
+   "rc": 0,
+   "song": "0800ebc96e7b",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T081927-280acc",
+   "started": "2026-12-09T08:19:27+0100",
+   "dur_s": 211,
+   "mean_nonrun_cpu_pct": 30.52,
+   "peak_nonrun_cpu_5s_pct": 98.3,
+   "valid": false,
+   "rc": 0,
+   "song": "18dbff982b78",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T082328-a73897",
+   "started": "2026-12-09T08:23:27+0100",
+   "dur_s": 211,
+   "mean_nonrun_cpu_pct": 57.18,
+   "peak_nonrun_cpu_5s_pct": 98.7,
+   "valid": false,
+   "rc": 0,
+   "song": "18dbff982b78",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T084430-4d250b",
+   "started": "2026-12-09T08:44:29+0100",
+   "dur_s": 210,
+   "mean_nonrun_cpu_pct": 7.11,
+   "peak_nonrun_cpu_5s_pct": 12.9,
+   "valid": true,
+   "rc": 0,
+   "song": "18dbff982b78",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T084906-5026dd",
+   "started": "2026-12-09T08:49:05+0100",
+   "dur_s": 281,
+   "mean_nonrun_cpu_pct": 31.34,
+   "peak_nonrun_cpu_5s_pct": 69.9,
+   "valid": false,
+   "rc": 0,
+   "song": "1b96c440fd3c",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T090217-b1d15c",
+   "started": "2026-12-09T09:02:16+0100",
+   "dur_s": 281,
+   "mean_nonrun_cpu_pct": 17.87,
+   "peak_nonrun_cpu_5s_pct": 97.5,
+   "valid": false,
+   "rc": 0,
+   "song": "1b96c440fd3c",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T091028-db7e0e",
+   "started": "2026-12-09T09:10:27+0100",
+   "dur_s": 287,
+   "mean_nonrun_cpu_pct": 20.62,
+   "peak_nonrun_cpu_5s_pct": 97.9,
+   "valid": false,
+   "rc": 0,
+   "song": "1b96c440fd3c",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": false,
+   "recorder_realtime": true
+  },
+  {
+   "run_id": "productrun-20261209T093145-62c331",
+   "started": "2026-12-09T09:31:44+0100",
+   "dur_s": 281,
+   "mean_nonrun_cpu_pct": 6.9,
+   "peak_nonrun_cpu_5s_pct": 49.9,
+   "valid": true,
+   "rc": 0,
+   "song": "1b96c440fd3c",
+   "head_commit": "798420d2044a",
+   "product_audio_realtime": {
+    "pw_out": [
+     true
+    ],
+    "pw_in": [
+     true
+    ]
+   },
+   "counted": true,
+   "recorder_realtime": true
+  }
+ ],
+ "passes": [
+  {
+   "run_id": "productrun-20261209T073414-117206",
+   "song": "018d13ad20a4",
+   "exposure_h": 0.066029,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T073858-f5f728",
+   "song": "018d13ad20a4",
+   "exposure_h": 0.066029,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": true,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T074656-589dc9",
+   "song": "0563b2a8d8ca",
+   "exposure_h": 0.050257,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": true,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T075047-037784",
+   "song": "0727de9fab06",
+   "exposure_h": 0.062038,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": true,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T075518-357fe8",
+   "song": "0800ebc96e7b",
+   "exposure_h": 0.059275,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T075938-cb2f60",
+   "song": "0800ebc96e7b",
+   "exposure_h": 0.059275,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T081507-06c865",
+   "song": "0800ebc96e7b",
+   "exposure_h": 0.059275,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": true,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T081927-280acc",
+   "song": "18dbff982b78",
+   "exposure_h": 0.053226,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T082328-a73897",
+   "song": "18dbff982b78",
+   "exposure_h": 0.053226,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T084430-4d250b",
+   "song": "18dbff982b78",
+   "exposure_h": 0.053226,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": true,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T084906-5026dd",
+   "song": "1b96c440fd3c",
+   "exposure_h": 0.073407,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T090217-b1d15c",
+   "song": "1b96c440fd3c",
+   "exposure_h": 0.073407,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T091028-db7e0e",
+   "song": "1b96c440fd3c",
+   "exposure_h": 0.073407,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T093145-62c331",
+   "song": "1b96c440fd3c",
+   "exposure_h": 0.073407,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": true,
+   "run_valid": true
+  }
+ ],
+ "sync_passes": [
+  {
+   "run_id": "productrun-20261209T073414-117206",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T073858-f5f728",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T074656-589dc9",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T075047-037784",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T075518-357fe8",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T075938-cb2f60",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T081507-06c865",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T081927-280acc",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T082328-a73897",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T084430-4d250b",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": true
+  },
+  {
+   "run_id": "productrun-20261209T084906-5026dd",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 1,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T090217-b1d15c",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T091028-db7e0e",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": false
+  },
+  {
+   "run_id": "productrun-20261209T093145-62c331",
+   "song": "sync",
+   "exposure_h": 0.002594,
+   "events_at_start": 0,
+   "events_in_play": 0,
+   "event_ms_after_t_play": [],
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "missing_sources": {},
+   "xrun_events_ms_after_t_play": [],
+   "first32_repeated_stamps": 2,
+   "recorder_realtime": true,
+   "completed": true,
+   "capture_buffer_frames": 256,
+   "counted": false,
+   "run_valid": true
+  }
+ ]
+}
