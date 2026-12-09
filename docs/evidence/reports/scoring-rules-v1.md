@@ -1,7 +1,7 @@
 ---
 id: scoring-rules-v1
-evidence: ML-E2 (offline re-scoring)
-wp: WP-M2-36 (DR-AD04, M2-C05, M2-C15)
+evidence: ML-E2 (offline re-scoring §1..§9; product measurement §10, RC-DEV complete, RC-SIM partial)
+wp: WP-M2-36 (DR-AD04, M2-C05, M2-C15); WP-M2-41 (§10)
 rules: usn.scoring-rules/1 against usn.scoring-rules/0
 kpis: KPI-10 F (pass, reference); TL-K6.D range on stored logs (offline re-scoring, not a new TL-K6 measurement)
 tool: usn.scorerules (tools/src/usn/scorerules.py), usn.scoring
@@ -111,7 +111,7 @@ v1 damps timing spread but does not make a mis-placed replay pass: 4 of 5 takes 
 
 ## 8. Limits
 
-- §1..§7 are offline re-scoring of product pitch logs with the reference: no product TL-K6 evidence and no maturity credit. TL-K6.D with v1 on the product is not measured (ADR-0034 §Consequences). §9 covers only the product scoring binary on DS-SYN.
+- §1..§7 are offline re-scoring of product pitch logs with the reference: no product TL-K6 evidence and no maturity credit. §9 covers only the product scoring binary on DS-SYN. TL-K6.D with v1 on the product: §10.
 - One synthetic voice, dry (R-35); one host; 5 songs. Leniency on real singing is unknown; perfect takes reach the ceiling.
 - Residual calibration error is not measured (ADR-0034 §Context).
 - OA-09 (perceived fairness) is open: CEO gate item.
@@ -124,3 +124,36 @@ v1 damps timing spread but does not make a mis-placed replay pass: 4 of 5 takes 
 - KPI-10 F with the product binary, rules v1: pass on 10 of 10 songs (detune and shift strictly decreasing, silence 0), and every total, per song and family, equals the v1 reference total of §3.
 - Differential test (`tools/tests/test_rust_scoring_diff.py`): 520 seeded pairs per rule version, all fields equal.
 - The product (`usn-core`) scores with the same crate: result screen and highscores carry rules id `usn.scoring-rules/1` and rule version `1`; stored version `0` entries stay listed under their version label.
+
+## 10. TL-K6.D with rules v1 on the product (WP-M2-41)
+
+Numbers: [scoring-rules-v1-product.json](scoring-rules-v1-product.json). Method as [scoring-baseline-classic](scoring-baseline-classic.md) §3.4 and §3.5: same 15 DS-REC-R v1 takes, loopback replay (`usn-scorebase replay --aligned --latency-ms 48`, AT-02 reading of ADR-0017/ADR-0034), release build of the game (`product/build.sh --release`; the bundled preparation environment was moved out of `product/godot/bin` before the Godot import, which crashes with it: #546), Godot 4.7.2, MPM live pitch, product commit `81cfb260da21` (main, contains WP-M2-37), LC-1 headless gamescope 1920x1080@60 (engine 59.9..60.0 fps on all 150 RC-DEV replays, 59.6..60.0 on the RC-SIM replays). Rule version in the result of every replay: `usn.scoring-rules/1`, version `1` (150 of 150 RC-DEV, 68 of 68 RC-SIM). Runs: `wp-m2-41-dev-lc1` (RC-DEV), `wp-m2-41-sim-g<group>-<chunk>-a<attempt>` with RC-SIM records `…-rcsim` (RC-SIM), under `USN_WORK_DIR/runs/`. Threshold TL-K6.D F 2 % of max score: in metrics.md before the run (last change 2026-12-06, `main` commit older than the run). Placement rule (replays excluded by onset timing, not score): 0 failed and 0 misplaced replays in RC-DEV and in the valid RC-SIM chunks.
+
+Range / SD in % of max score over the placed replays of one recording, v1 (this run) against v0 (scoring-baseline-classic §3.5 and §5, rules v0, product `ae1f0adadce5`). RC-SIM replays are 10 per recording unless a count is given.
+
+| Recording | RC-DEV v1 range / SD % | RC-DEV v0 | RC-SIM v1 range / SD % (replays if not 10) | RC-SIM v0 |
+|---|---|---|---|---|
+| 0800ebc96e7b.deviating | 0.24 / 0.10 | 0.58 / 0.18 | 0.06 / 0.04 (2) | 0.20 / 0.06 |
+| 0800ebc96e7b.perfect | 0.00 / 0.00 | 0.20 / 0.08 | 0.00 / 0.00 (2) | 0.45 / 0.13 |
+| 0800ebc96e7b.poor | 0.26 / 0.13 | 0.24 / 0.10 | — | — |
+| 1d30cb6e0311.deviating | 0.05 / 0.03 | 0.63 / 0.21 | 0.16 / 0.06 | 0.05 / 0.03 |
+| 1d30cb6e0311.perfect | 0.06 / 0.03 | 0.55 / 0.22 | 0.06 / 0.03 | 0.00 / 0.00 |
+| 1d30cb6e0311.poor | 0.27 / 0.12 | 0.38 / 0.13 | — | — |
+| 2408c96face5.deviating | 0.32 / 0.09 | 0.49 / 0.12 | 0.00 / 0.00 | 0.00 / 0.00 |
+| 2408c96face5.perfect | 0.14 / 0.07 | 0.22 / 0.06 | 0.07 / 0.04 | 0.53 / 0.17 |
+| 2408c96face5.poor | 0.32 / 0.17 | 0.32 / 0.10 | — | — |
+| 361afc076bbc.deviating | 0.36 / 0.09 | 0.07 / 0.03 | 0.00 / 0.00 (2) | 0.26 / 0.11 |
+| 361afc076bbc.perfect | 0.00 / 0.00 | 0.43 / 0.12 | 0.01 / 0.01 (2) | 0.19 / 0.06 |
+| 361afc076bbc.poor | 0.06 / 0.02 | 0.20 / 0.10 | — | — |
+| d5720ad9b7ba.deviating | 0.29 / 0.08 | 0.47 / 0.19 | 0.12 / 0.06 | 0.25 / 0.08 |
+| d5720ad9b7ba.perfect | 0.06 / 0.03 | 0.37 / 0.12 | 0.24 / 0.12 | 0.08 / 0.03 |
+| d5720ad9b7ba.poor | 0.33 / 0.12 | 0.26 / 0.10 | — | — |
+
+| Host | Recordings | Placed replays | Max range % (F ≤ 2) | Median SD % | Verdict |
+|---|---|---|---|---|---|
+| RC-DEV | 15 of 15 | 150 (10 each) | 0.36 (v0 0.63) | 0.08 (v0 0.12) | **F pass** |
+| RC-SIM | 10 of 10 | 68: 6 recordings with 10, 4 with 2 | 0.24 (v0 0.53) | 0.03 (v0 0.06) | **no verdict**: fewer than 10 replays on 4 recordings |
+
+RC-SIM design as scoring-baseline-classic §5 (`usn-rcsim run --lc LC-1 --no-ballast`, profile `rc-sim/0.2-uncalibrated`, 3 or 4 product instances per chunk, 2 replays per recording per chunk, discard an invalid chunk whole). 11 chunks were valid (host non-scope CPU 0.50..7.83 %, limit 10 %), 6 were invalid and discarded (13.28, 14.81, 14.46, 33.59, 26.37, 22.71 %; other agent jobs on the shared host), one more was interrupted by the operator at the cut-off. The cut-off came after about 90 min without a quiet host for the last chunks of group 2 (recordings `0800ebc96e7b`, `361afc076bbc`, perfect and deviating), which stay at 2 replays. Violations: none.
+
+Credit: none claimed. RC-DEV meets TL-K6.D F with v1 on the product. The RC-SIM half is incomplete (open item: 4 recordings × 8 replays, i.e. 4 valid chunks of the group-2 design); the exit pack M2-C09 cites TL-K6.D with v1 only after it. The GOV-RV2 recomputation: `usn-scorebase report --dev wp-m2-41-dev-lc1 --out …` reproduces the RC-DEV row from the stored run outputs; the RC-SIM row is recomputed from the valid chunk logs by the same `scorebase.tl_k6`. TL-K6.L (AT-03) stays open (OQ-18). Not measured: display scan-out (headless gamescope), microphone latency of 48 ms is the loopback latency of this host.

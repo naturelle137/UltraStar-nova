@@ -1,0 +1,513 @@
+{
+ "dev": {
+  "fps": [
+   59.9,
+   60.0,
+   150
+  ],
+  "rows": 150,
+  "rules": [
+   "{\"id\": \"usn.scoring-rules/1\", \"version\": \"1\"}"
+  ],
+  "stamps": [
+   [
+    "81cfb260da21",
+    "mpm (ADR-0031, usn_pitch::mpm)",
+    "LC-1",
+    "RC-DEV",
+    "gamescope headless 1920x1080@60"
+   ]
+  ],
+  "tl_k6": {
+   "excluded_recordings": {},
+   "failed_replay_count": 0,
+   "failed_replays": [],
+   "misplaced_replays": [],
+   "repro": {
+    "F": {
+     "limit_pct": 2,
+     "verdict": "pass"
+    },
+    "Q": {
+     "limit_pct": 1,
+     "refined": "not_evaluated",
+     "sigma_take_pct": null,
+     "verdict": "pass"
+    },
+    "identical": false,
+    "insufficient_reasons": [],
+    "kpi": "TL-K6",
+    "marking": "TL-K6.D (headline only without TL-K6.L)",
+    "max_range_pct": 0.36,
+    "median_sd_pct": 0.08464960458003071,
+    "per_recording": [
+     {
+      "id": "0800ebc96e7b.deviating",
+      "range_pct": 0.24,
+      "replays": 10,
+      "sd_pct": 0.09879271228182775,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "0800ebc96e7b.perfect",
+      "range_pct": 0.0,
+      "replays": 10,
+      "sd_pct": 0.0,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "0800ebc96e7b.poor",
+      "range_pct": 0.26,
+      "replays": 10,
+      "sd_pct": 0.13426342266852379,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "1d30cb6e0311.deviating",
+      "range_pct": 0.05,
+      "replays": 10,
+      "sd_pct": 0.025144029554194813,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "1d30cb6e0311.perfect",
+      "range_pct": 0.06,
+      "replays": 10,
+      "sd_pct": 0.028982753492378877,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "1d30cb6e0311.poor",
+      "range_pct": 0.27,
+      "replays": 10,
+      "sd_pct": 0.12038826077875422,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "2408c96face5.deviating",
+      "range_pct": 0.32,
+      "replays": 10,
+      "sd_pct": 0.09230986464680312,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "2408c96face5.perfect",
+      "range_pct": 0.14,
+      "replays": 10,
+      "sd_pct": 0.06963396361610395,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "2408c96face5.poor",
+      "range_pct": 0.32,
+      "replays": 10,
+      "sd_pct": 0.16524728943818312,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "361afc076bbc.deviating",
+      "range_pct": 0.36,
+      "replays": 10,
+      "sd_pct": 0.09428679653058535,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "361afc076bbc.perfect",
+      "range_pct": 0.0,
+      "replays": 10,
+      "sd_pct": 0.0,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "361afc076bbc.poor",
+      "range_pct": 0.06,
+      "replays": 10,
+      "sd_pct": 0.018973665961010275,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "d5720ad9b7ba.deviating",
+      "range_pct": 0.29,
+      "replays": 10,
+      "sd_pct": 0.08464960458003071,
+      "song": "d5720ad9b7ba"
+     },
+     {
+      "id": "d5720ad9b7ba.perfect",
+      "range_pct": 0.06,
+      "replays": 10,
+      "sd_pct": 0.02846049894151541,
+      "song": "d5720ad9b7ba"
+     },
+     {
+      "id": "d5720ad9b7ba.poor",
+      "range_pct": 0.33,
+      "replays": 10,
+      "sd_pct": 0.12196994165230492,
+      "song": "d5720ad9b7ba"
+     }
+    ],
+    "recordings": 15,
+    "rules": {
+     "id": "usn.scoring-rules/1",
+     "version": "1"
+    },
+    "songs": 5,
+    "sub": "TL-K6.D",
+    "sufficient": true
+   }
+  }
+ },
+ "schema": "usn.wp-m2-41/0",
+ "sim": {
+  "fps": [
+   59.6,
+   60.0,
+   68
+  ],
+  "invalid_chunks": [
+   {
+    "hygiene": {
+     "group_nonscope_pct": 10.38,
+     "host_cpus": 20,
+     "host_nonscope_pct": 13.28,
+     "max_pct": 10.0,
+     "ok": false
+    },
+    "run_id": "wp-m2-41-sim-g0-1-a1",
+    "valid": false,
+    "violations": [],
+    "wall_s": 455
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 11.37,
+     "host_cpus": 20,
+     "host_nonscope_pct": 14.81,
+     "max_pct": 10.0,
+     "ok": false
+    },
+    "run_id": "wp-m2-41-sim-g0-1-a2",
+    "valid": false,
+    "violations": [],
+    "wall_s": 455
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 10.72,
+     "host_cpus": 20,
+     "host_nonscope_pct": 14.46,
+     "max_pct": 10.0,
+     "ok": false
+    },
+    "run_id": "wp-m2-41-sim-g0-4-a1",
+    "valid": false,
+    "violations": [],
+    "wall_s": 455
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 27.74,
+     "host_cpus": 20,
+     "host_nonscope_pct": 33.59,
+     "max_pct": 10.0,
+     "ok": false
+    },
+    "run_id": "wp-m2-41-sim-g2-1-a1",
+    "valid": false,
+    "violations": [],
+    "wall_s": 456
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 20.99,
+     "host_cpus": 20,
+     "host_nonscope_pct": 26.37,
+     "max_pct": 10.0,
+     "ok": false
+    },
+    "run_id": "wp-m2-41-sim-g2-1-a2",
+    "valid": false,
+    "violations": [],
+    "wall_s": 455
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 16.84,
+     "host_cpus": 20,
+     "host_nonscope_pct": 22.71,
+     "max_pct": 10.0,
+     "ok": false
+    },
+    "run_id": "wp-m2-41-sim-g2-1-a3",
+    "valid": false,
+    "violations": [],
+    "wall_s": 455
+   }
+  ],
+  "rows": 68,
+  "rules": [
+   "{\"id\": \"usn.scoring-rules/1\", \"version\": \"1\"}"
+  ],
+  "stamps": [
+   [
+    "81cfb260da21",
+    "mpm (ADR-0031, usn_pitch::mpm)",
+    "LC-1",
+    "RC-SIM",
+    "gamescope headless 1920x1080@60"
+   ]
+  ],
+  "tl_k6": {
+   "excluded_recordings": {},
+   "failed_replay_count": 0,
+   "failed_replays": [],
+   "misplaced_replays": [],
+   "repro": {
+    "F": {
+     "limit_pct": 2,
+     "verdict": "insufficient"
+    },
+    "Q": {
+     "limit_pct": 1,
+     "refined": "not_evaluated",
+     "sigma_take_pct": null,
+     "verdict": "insufficient"
+    },
+    "identical": false,
+    "insufficient_reasons": [
+     "replays < 10 for ['0800ebc96e7b.deviating', '0800ebc96e7b.perfect', '361afc076bbc.deviating', '361afc076bbc.perfect']"
+    ],
+    "kpi": "TL-K6",
+    "marking": "TL-K6.D (headline only without TL-K6.L)",
+    "max_range_pct": 0.24,
+    "median_sd_pct": 0.0331381479615849,
+    "per_recording": [
+     {
+      "id": "0800ebc96e7b.deviating",
+      "range_pct": 0.06,
+      "replays": 2,
+      "sd_pct": 0.042426406871192854,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "0800ebc96e7b.perfect",
+      "range_pct": 0.0,
+      "replays": 2,
+      "sd_pct": 0.0,
+      "song": "0800ebc96e7b"
+     },
+     {
+      "id": "1d30cb6e0311.deviating",
+      "range_pct": 0.16,
+      "replays": 10,
+      "sd_pct": 0.059814528149754534,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "1d30cb6e0311.perfect",
+      "range_pct": 0.06,
+      "replays": 10,
+      "sd_pct": 0.030983866769659335,
+      "song": "1d30cb6e0311"
+     },
+     {
+      "id": "2408c96face5.deviating",
+      "range_pct": 0.0,
+      "replays": 10,
+      "sd_pct": 0.0,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "2408c96face5.perfect",
+      "range_pct": 0.07,
+      "replays": 10,
+      "sd_pct": 0.03529242915351047,
+      "song": "2408c96face5"
+     },
+     {
+      "id": "361afc076bbc.deviating",
+      "range_pct": 0.0,
+      "replays": 2,
+      "sd_pct": 0.0,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "361afc076bbc.perfect",
+      "range_pct": 0.01,
+      "replays": 2,
+      "sd_pct": 0.007071067811865475,
+      "song": "361afc076bbc"
+     },
+     {
+      "id": "d5720ad9b7ba.deviating",
+      "range_pct": 0.12,
+      "replays": 10,
+      "sd_pct": 0.05672545969648706,
+      "song": "d5720ad9b7ba"
+     },
+     {
+      "id": "d5720ad9b7ba.perfect",
+      "range_pct": 0.24,
+      "replays": 10,
+      "sd_pct": 0.12169634341261039,
+      "song": "d5720ad9b7ba"
+     }
+    ],
+    "recordings": 10,
+    "rules": {
+     "id": "usn.scoring-rules/1",
+     "version": "1"
+    },
+    "songs": 5,
+    "sub": "TL-K6.D",
+    "sufficient": false
+   }
+  },
+  "valid_chunks": [
+   {
+    "hygiene": {
+     "group_nonscope_pct": 5.21,
+     "host_cpus": 20,
+     "host_nonscope_pct": 6.27,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g0-0-a1",
+    "valid": true,
+    "violations": [],
+    "wall_s": 455
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 5.46,
+     "host_cpus": 20,
+     "host_nonscope_pct": 7.83,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g0-1-a3",
+    "valid": true,
+    "violations": [],
+    "wall_s": 455
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 0.64,
+     "host_cpus": 20,
+     "host_nonscope_pct": 0.51,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g0-2-a1",
+    "valid": true,
+    "violations": [],
+    "wall_s": 455
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 0.57,
+     "host_cpus": 20,
+     "host_nonscope_pct": 0.5,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g0-3-a1",
+    "valid": true,
+    "violations": [],
+    "wall_s": 455
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 1.14,
+     "host_cpus": 20,
+     "host_nonscope_pct": 1.36,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g0-4-a2",
+    "valid": true,
+    "violations": [],
+    "wall_s": 455
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 1.48,
+     "host_cpus": 20,
+     "host_nonscope_pct": 2.01,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g1-0-a1",
+    "valid": true,
+    "violations": [],
+    "wall_s": 441
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 3.51,
+     "host_cpus": 20,
+     "host_nonscope_pct": 5.28,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g1-1-a1",
+    "valid": true,
+    "violations": [],
+    "wall_s": 441
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 2.82,
+     "host_cpus": 20,
+     "host_nonscope_pct": 5.04,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g1-2-a1",
+    "valid": true,
+    "violations": [],
+    "wall_s": 441
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 0.69,
+     "host_cpus": 20,
+     "host_nonscope_pct": 0.56,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g1-3-a1",
+    "valid": true,
+    "violations": [],
+    "wall_s": 441
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 0.82,
+     "host_cpus": 20,
+     "host_nonscope_pct": 0.6,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g1-4-a1",
+    "valid": true,
+    "violations": [],
+    "wall_s": 441
+   },
+   {
+    "hygiene": {
+     "group_nonscope_pct": 3.98,
+     "host_cpus": 20,
+     "host_nonscope_pct": 5.06,
+     "max_pct": 10.0,
+     "ok": true
+    },
+    "run_id": "wp-m2-41-sim-g2-0-a1",
+    "valid": true,
+    "violations": [],
+    "wall_s": 455
+   }
+  ]
+ }
+}
