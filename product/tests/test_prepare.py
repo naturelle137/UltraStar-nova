@@ -133,7 +133,14 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
     head = text.splitlines()[:3]
     assert head[0] == "#VERSION:1.1.0" and "#PROVIDEDBY:UltraStar nova" in text
     assert "#USNOVA-GENERATED:usn-prep/" in text and "#AUDIO:Testers - Plain Tune.wav" in text
-    assert sorted(f.name for f in (root / "plain").iterdir()) == sorted([audio.name, written.name])
+    stems = ["Testers - Plain Tune [INSTR].flac", "Testers - Plain Tune [VOC].flac"]
+    assert sorted(f.name for f in (root / "plain").iterdir()) == sorted([audio.name, written.name, *stems])
+    assert f"#INSTRUMENTAL:{stems[0]}" in text and f"#VOCALS:{stems[1]}" in text
+    for name in stems:  # PFS-43: stereo FLAC at the rate of the job WAV
+        head = (root / "plain" / name).read_bytes()[:26]
+        assert head[:4] == b"fLaC" and head[4] == 0x80  # STREAMINFO is the last metadata block
+        packed = int.from_bytes(head[18:21], "big")
+        assert (packed >> 4, ((packed >> 1) & 7) + 1) == (RATE, 2), name
     assert send(p, cmd="rescan")["ok"]
     deadline = time.time() + 30
     while not (s := send(p, cmd="state")["state"]["songs"]) or s["rescanning"] or s["rows"][0]["audio_only"]:

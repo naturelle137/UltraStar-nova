@@ -7,7 +7,8 @@
 
 INPUT.wav: 44.1 kHz 16-bit PCM from the product decoder (same start alignment as playback).
 SONG.mp3: the original file (name, embedded lyrics tag, sidecar `.lrc`); never written.
-DIR: empty output directory; on success it holds `song.txt` and `prep.json`, on failure nothing
+DIR: empty output directory; on success it holds `song.txt`, `prep.json` and the stems
+`<source name> [INSTR].flac` / `[VOC].flac` (stereo, rate of INPUT.wav), on failure nothing
 the product reads. Stages: separate -> pitch -> lyrics -> pair -> assemble (ADR-0032).
 
 Events (`usn.prep-event/0`, one JSON object per line, flushed):
@@ -30,6 +31,7 @@ import wave
 from pathlib import Path
 
 import numpy as np
+import soundfile
 
 from usn_prep import PIPELINE, lyrics, models, pair, song, spleeter_np
 
@@ -72,25 +74,32 @@ def write_mono(path: Path, x: np.ndarray, rate: int) -> None:
         w.writeframes(pcm.tobytes())
 
 
-def separate(x: np.ndarray, rate: int, model_dir: Path, threads: int) -> tuple[np.ndarray, dict]:
-    """Vocal estimate (mono) and the stamp of the method used."""
+def write_stem(path: Path, x: np.ndarray, rate: int) -> None:
+    """Stereo FLAC (16 bit) at `rate`; x is float [samples, 2]."""
+    soundfile.write(str(path), np.clip(x, -1.0, 1.0), rate, format="FLAC", subtype="PCM_16")
+
+
+def separate(
+    x: np.ndarray, rate: int, model_dir: Path, threads: int
+) -> tuple[np.ndarray, np.ndarray, dict]:
+    """Stereo (vocals, instrumental) [samples, 2] and the stamp of the method used."""
     digest = SPLEETER["sha256"]
     path = model_dir / SPLEETER["path"]
     if rate == spleeter_np.RATE and path.is_file():
         actual = models.digest(path)
         if actual == digest:
             run = spleeter_np.onnx_unet(str(path), threads)
-            voc, _acc = spleeter_np.separate(x, run, lambda f: progress("separate", f))
-            return voc.mean(axis=1), {"method": "spleeter-2stems-onnx", "model_sha256": digest}
+            voc, acc = spleeter_np.separate(x, run, lambda f: progress("separate", f))
+            return voc, acc, {"method": "spleeter-2stems-onnx", "model_sha256": digest}
         fallback = "model_hash_mismatch"
     else:
         fallback = "model_missing" if rate == spleeter_np.RATE else "rate_not_44100"
-    if np.array_equal(x[:, 0], x[:, 1]):
-        return x[:, 0].copy(), {"method": "mix", "fallback": fallback}
     from usn import vocalcut
 
-    _acc, voc = vocalcut.spectral_mask(x.T.astype(np.float64))
-    return voc.mean(axis=0).astype(np.float32), {"method": "mask", "fallback": fallback}
+    acc, voc = vocalcut.spectral_mask(x.T.astype(np.float64))
+    # identical channels (mono source): no side information, the whole mix counts as vocals
+    method = "mix" if np.array_equal(x[:, 0], x[:, 1]) else "mask"
+    return voc.T.astype(np.float32), acc.T.astype(np.float32), {"method": method, "fallback": fallback}
 
 
 def run(a: argparse.Namespace) -> dict:
@@ -102,10 +111,15 @@ def run(a: argparse.Namespace) -> dict:
     progress("separate")
     x, rate = read_wav(a.wav)
     duration = x.shape[0] / rate
-    vocals, sep = separate(x, rate, models.model_dir(a.model_dir), a.threads)
+    vocals, instrumental, sep = separate(x, rate, models.model_dir(a.model_dir), a.threads)
     del x
+    # the stems are kept with the song (PFS-43): `<source name> [INSTR].flac` / `[VOC].flac`
+    stems = {"instrumental": f"{a.source.stem} [INSTR].flac", "vocals": f"{a.source.stem} [VOC].flac"}
+    write_stem(a.out / stems["instrumental"], instrumental, rate)
+    write_stem(a.out / stems["vocals"], vocals, rate)
+    del instrumental
     stem = work / "vocals.wav"
-    write_mono(stem, vocals, rate)
+    write_mono(stem, vocals.mean(axis=1), rate)
     del vocals
     progress("pitch")
     notes = contour.contour(stem)["notes"]
@@ -116,7 +130,7 @@ def run(a: argparse.Namespace) -> dict:
     if not lines:
         raise song.SongError("NO_NOTES", "no sung note found")
     artist, title = song.split_name(a.source.stem)
-    _model, txt = song.build(lines, a.source.name, title, artist, lyr.language)
+    _model, txt = song.build(lines, a.source.name, title, artist, lyr.language, stems)
     (a.out / "song.txt").write_bytes(txt)
     stem.unlink(missing_ok=True)
     work.rmdir()
@@ -127,6 +141,7 @@ def run(a: argparse.Namespace) -> dict:
         "pipeline": PIPELINE,
         "source": {"name": a.source.name, "sha256": digest},
         "duration_s": round(duration, 3),
+        "stems": {**stems, "rate": rate, "channels": 2},
         "stages": {"separate": sep, "pitch": {"method": "usn.contour/1"},
                    "lyrics": {"source": lyr.source, "language": lyr.language,
                               "syllables": lyr.syllables},

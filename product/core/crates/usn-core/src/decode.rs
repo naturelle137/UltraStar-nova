@@ -505,6 +505,14 @@ mod tests {
     }
 
     #[test]
+    fn a_kept_stem_of_the_worker_decodes_stereo_at_its_rate() {
+        // `usn_prep.worker.write_stem` (PFS-43): 0.1 s, 440 Hz left, 660 Hz right, 44.1 kHz, synthetic
+        let p = load(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/tests-data/stem.flac")), 44_100).unwrap();
+        assert_eq!((p.channels, p.frames()), (2, 4410));
+        assert!(p.samples.iter().any(|s| s.abs() > 0.2));
+    }
+
+    #[test]
     fn mono_stays_mono_and_the_content_decides_not_the_extension() {
         let d = dir("mono");
         let p = fixture(&d, "mono.flac", 44_100, 1, 2, &["-c:a", "flac"]);

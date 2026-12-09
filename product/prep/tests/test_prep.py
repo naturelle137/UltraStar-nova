@@ -15,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import soundfile
 
 from usn_prep import lyrics, models, pair, song, spleeter_np, worker
 
@@ -156,7 +157,13 @@ def test_worker_without_lyrics_ends_playable_reduced(tmp_path):
     txt = (out / "song.txt").read_text()
     assert "#TITLE:Test Tune" in txt and "#ARTIST:Nobody" in txt
     assert "#AUDIO:Nobody - Test Tune.mp3" in txt
-    assert sorted(p.name for p in out.iterdir()) == ["prep.json", "song.txt"]
+    assert sorted(p.name for p in out.iterdir()) == [
+        "Nobody - Test Tune [INSTR].flac", "Nobody - Test Tune [VOC].flac", "prep.json", "song.txt"
+    ]
+    assert "#INSTRUMENTAL:Nobody - Test Tune [INSTR].flac" in txt
+    assert "#VOCALS:Nobody - Test Tune [VOC].flac" in txt
+    assert rec["stems"] == {"instrumental": "Nobody - Test Tune [INSTR].flac",
+                            "vocals": "Nobody - Test Tune [VOC].flac", "rate": RATE, "channels": 2}  # fmt: skip
 
 
 def test_worker_takes_sidecar_lrc_and_keeps_every_syllable(tmp_path):
@@ -234,3 +241,24 @@ def test_install_models_command_runs_through_the_worker_entry_point(tmp_path):
     )  # fmt: skip
     assert r.returncode == 1 and "SHA-256 mismatch" in r.stderr, r.stderr
     assert not (tmp_path / "models" / models.MANIFEST["spleeter-2stems"]["path"]).exists()
+
+
+def test_worker_keeps_both_stems_stereo_at_source_rate(tmp_path):
+    # left: melody + a centre-panned accompaniment tone; right: the same melody only on the left
+    t = np.arange(int(6.0 * RATE)) / RATE
+    left, right = melody() + 0.1 * np.sin(2 * np.pi * 110 * t), 0.1 * np.sin(2 * np.pi * 110 * t)
+    wav = tmp_path / "in.wav"
+    pcm = np.clip(np.rint(np.stack([left, right], axis=1) * 32767.0), -32768, 32767).astype("<i2")
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(pcm.tobytes())
+    code, events, out = run_worker(tmp_path, wav=wav)
+    assert code == 0, events
+    assert events[-1]["method"] == "mask"
+    for name in ("Nobody - Test Tune [INSTR].flac", "Nobody - Test Tune [VOC].flac"):
+        info = soundfile.info(out / name)
+        assert (info.format, info.channels, info.samplerate) == ("FLAC", 2, RATE), name
+        assert abs(info.duration - 6.0) < 0.01
+        assert np.abs(soundfile.read(out / name)[0]).max() > 0.01

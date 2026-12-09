@@ -32,7 +32,12 @@ def split_name(stem: str) -> tuple[str | None, str]:
 
 
 def build(
-    lines: list[list[dict]], audio_name: str, title: str, artist: str | None, language: str | None
+    lines: list[list[dict]],
+    audio_name: str,
+    title: str,
+    artist: str | None,
+    language: str | None,
+    stems: dict[str, str] | None = None,
 ) -> tuple[dict, bytes]:
     flat = [n for line in lines for n in line]
     if not flat:
@@ -51,6 +56,9 @@ def build(
     if res.model is None:
         raise SongError("ASSEMBLY_FAILED", res.reasons[0].code)
     model = copy.deepcopy(res.model)
+    if stems:
+        model["media"]["accompaniment"] = stems["instrumental"]
+        model["media"]["vocals"] = stems["vocals"]
     notes = [n for line in model["voices"][0]["lines"] for n in line["notes"]]
     if len(notes) != len(flat):
         raise SongError("ASSEMBLY_FAILED", "note count changed")
