@@ -1340,8 +1340,8 @@ impl UsnApp {
         self.app.locale.into()
     }
 
-    /// Share of the window resolution the scene renders at, in % (UID-F5): 100 native, above
-    /// supersampling, below upscaled with FSR 1.0.
+    /// Share of the window resolution the scene renders at, in % (UID-F5): 100 native, below
+    /// upscaled with FSR 1.0.
     #[func]
     fn render_scale(&self) -> i64 {
         i64::from(self.app.display.render_scale)

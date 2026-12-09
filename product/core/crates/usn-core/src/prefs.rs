@@ -35,9 +35,8 @@ pub fn valid_folder(p: &str) -> bool {
 }
 
 /// Render scale steps in % in the order the settings entry cycles through them (UID-F5): native,
-/// supersampling up to 200 %, then the FSR 1.0 modes (ultra quality, quality, balanced,
-/// performance) for weak GPUs.
-pub const RENDER_SCALES: [u16; 9] = [100, 125, 150, 175, 200, 77, 67, 59, 50];
+/// then the FSR 1.0 modes (ultra quality, quality, balanced, performance) for weak GPUs.
+pub const RENDER_SCALES: [u16; 5] = [100, 77, 67, 59, 50];
 
 /// Display options of the scene (UID-F2, UID-F5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -4,7 +4,7 @@
 # comes from the translation catalogues in i18n/ (DR-IF15). Message ids appear as constants.
 # Look: Komet (ADR-0029, docs/development/ui-direction.md). Every screen is laid out by hand in the
 # 1920x1080 design space; the window stretch draws it at the native resolution, the render scale
-# (UID-F5, RenderScaler) supersamples or upscales it with FSR 1.0.
+# (UID-F5, RenderScaler) upscales it with FSR 1.0.
 extends Control
 
 const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
@@ -66,7 +66,6 @@ const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
 const KEY_SONGS_HINT_SEARCH := "SONGS_HINT_SEARCH"
 const KEY_SONGS_HINT_KEYBOARD := "SONGS_HINT_KEYBOARD"
 const KEY_RENDER_NATIVE := "RENDER_NATIVE"
-const KEY_RENDER_SUPER := "RENDER_SUPER"
 const KEY_RENDER_FSR := "RENDER_FSR"
 const KEY_GLOW_FULL := "GLOW_FULL"
 const KEY_GLOW_REDUCED := "GLOW_REDUCED"
@@ -108,7 +107,7 @@ var menu_view := MainMenu.new()
 var hints := ControllerHints.new()
 var scaler: RenderScaler
 var glow_flag := ""  # --usn-glow wins over the stored glow level
-var scale_flag := 0  # --usn-render-scale=PERCENT wins over the stored render scale (50..200)
+var scale_flag := 0  # --usn-render-scale=PERCENT wins over the stored render scale (50..100)
 
 var calibration_view := CalibrationScene.instantiate()
 var folder_dialog: FileDialog
@@ -150,7 +149,7 @@ func _ready() -> void:
 		if a.begins_with("--usn-glow="):
 			glow_flag = a.substr(11)  # UID-F2: full | reduced
 		elif a.begins_with("--usn-render-scale="):
-			scale_flag = clampi(a.substr(19).to_int(), 50, 200)  # UID-F5
+			scale_flag = clampi(a.substr(19).to_int(), 50, 100)  # UID-F5
 	_apply_glow()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.draw.connect(_draw_header)
@@ -331,8 +330,6 @@ func _item_text(id: String, devices: Dictionary) -> String:
 func render_scale_text(p: int) -> String:
 	if p == 100:
 		return tr(KEY_RENDER_NATIVE) % p
-	if p > 100:
-		return tr(KEY_RENDER_SUPER) % p
 	return tr(KEY_RENDER_FSR) % [p, tr(FSR_KEYS.get(p, "FSR_QUALITY"))]
 
 

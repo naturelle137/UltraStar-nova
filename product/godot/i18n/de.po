@@ -567,9 +567,6 @@ msgstr "Renderauflösung: %s"
 msgid "RENDER_NATIVE"
 msgstr "%d %% (nativ)"
 
-msgid "RENDER_SUPER"
-msgstr "%d %% (Supersampling)"
-
 msgid "RENDER_FSR"
 msgstr "%d %% · FSR 1.0 %s"
 

@@ -2,24 +2,11 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Render scale of the UI (UID-F5). At 100 % the content draws straight into the window at its
 # native resolution (the canvas_items stretch renders the 1920x1080 design space sharp up to
-# 2160p). Above 100 % the content renders into a larger offscreen viewport and is resolved down
-# (supersampling: smoother lines and glow). Below 100 % it renders smaller and FSR 1.0 brings it
+# 2160p). Below 100 % it renders into a smaller offscreen viewport and FSR 1.0 brings it
 # to the window: EASU upsamples, RCAS sharpens (Fsr1). Input stays with the scene script; only the
 # drawing moves. Headless runs always draw at 100 %.
 class_name RenderScaler
 extends Node
-
-const DOWNSAMPLE := """
-shader_type canvas_item;
-uniform vec2 in_size;
-uniform vec2 out_size;
-void fragment() {
-	vec2 o = 0.25 / out_size;
-	vec3 c = texture(TEXTURE, UV + vec2(-o.x, -o.y)).rgb + texture(TEXTURE, UV + vec2(o.x, -o.y)).rgb
-		+ texture(TEXTURE, UV + vec2(-o.x, o.y)).rgb + texture(TEXTURE, UV + vec2(o.x, o.y)).rgb;
-	COLOR = vec4(c * 0.25, 1.0);
-}
-"""
 
 var host: Control  # the scene root: keeps the input, shows the result
 var content: Control  # everything that is drawn
@@ -81,8 +68,7 @@ func _build() -> void:
 	if content.get_parent() != _low:
 		content.get_parent().remove_child(content)
 		_low.add_child(content)
-	var upscale := percent < 100
-	if upscale and _full == null:
+	if _full == null:
 		_full = SubViewport.new()
 		_full.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_full.gui_disable_input = true
@@ -94,18 +80,9 @@ func _build() -> void:
 		_easu_rect.material = Fsr1.material(Fsr1.EASU)
 		_full.add_child(_easu_rect)
 		host.add_child(_full)
-	elif not upscale and _full != null:
-		_full.queue_free()
-		_full = null
-		_easu_rect = null
-	if upscale:
-		_out.texture = _full.get_texture()
-		_out.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_out.material = Fsr1.material(Fsr1.RCAS)
-	else:
-		_out.texture = _low.get_texture()
-		_out.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		_out.material = Fsr1.material(DOWNSAMPLE)
+	_out.texture = _full.get_texture()
+	_out.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_out.material = Fsr1.material(Fsr1.RCAS)
 
 
 func _resize() -> void:
@@ -118,7 +95,7 @@ func _resize() -> void:
 	_low.size_2d_override = Vector2i(logical)
 	content.position = Vector2.ZERO
 	content.size = logical
-	(_out.material as ShaderMaterial).set_shader_parameter("in_size", Vector2(_full.size if _full != null else _low.size))
+	(_out.material as ShaderMaterial).set_shader_parameter("in_size", Vector2(window))
 	(_out.material as ShaderMaterial).set_shader_parameter("out_size", window)
 	if _full != null:
 		_full.size = Vector2i(window)
