@@ -52,3 +52,4 @@ Fully cut WPs only (milestone-02.md §3); coarse parts (§5) have no issue. All 
 | WP-M2-39 | [#528](https://github.com/naturelle137/UltraStar-nova/issues/528) | 6862996171 | Product: song preparation leaves no stale job directory, names the fallback separation and keeps failure verdicts per file | #517 | 2026-12-08 |
 | WP-M2-40 | [#535](https://github.com/naturelle137/UltraStar-nova/issues/535) | 6888585075 | Re-measure TL-K5 on DS-GATE-C with the stream-start stamp fix | — | 2026-12-09 |
 | WP-M2-41 | [#536](https://github.com/naturelle137/UltraStar-nova/issues/536) | 6888585534 | Re-measure TL-K6.D with scoring rules v1 on the product | #526 | 2026-12-09 |
+| WP-M2-42 | [#549](https://github.com/naturelle137/UltraStar-nova/issues/549) | 6894833639 | Judge the downstream F of the provisional ST1 stem on full DS-DEV and decide the ST1 selection (DR-AD05) | — | 2026-12-09 |

@@ -4,7 +4,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 # DR-EX07: ST1 separation baseline and pretrained candidates (L1: WP-M1-47, L2 run: WP-M2-30)
 
-Disposable spike (ADR-0022): not imported by product or tools. Results: L1 [docs/evidence/reports/st1-l1.md](../../docs/evidence/reports/st1-l1.md), L2 run [docs/evidence/reports/st1-l2.md](../../docs/evidence/reports/st1-l2.md).
+Disposable spike (ADR-0022): not imported by product or tools. Results: L1 [docs/evidence/reports/st1-l1.md](../../docs/evidence/reports/st1-l1.md), L2 run [docs/evidence/reports/st1-l2.md](../../docs/evidence/reports/st1-l2.md).  L2 downstream run: [docs/evidence/reports/st1-downstream-l2.md](../../docs/evidence/reports/st1-downstream-l2.md).
 
 | Field | Content |
 |---|---|
