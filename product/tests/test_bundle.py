@@ -82,6 +82,7 @@ def test_moved_bundle_prepares_in_the_game_and_the_row_reports_the_fallback(tmp_
 
 def test_bundle_content(moved):
     env = moved / "usn-prep-env"
+    assert (env / ".gdignore").is_file()  # Godot must not scan the environment (#546)
     launcher = (moved / "usn-prep").read_text()
     assert str(ROOT) not in launcher and str(moved) not in launcher  # relative to itself
     # nothing in the bundle points into the checkout or the build directory
