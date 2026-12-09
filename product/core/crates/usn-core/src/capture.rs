@@ -391,10 +391,56 @@ pub fn downmix(data: &[f32], channels: usize, out: &mut Vec<f32>) {
     out.extend(data.chunks(ch).map(|f| f.iter().sum::<f32>() / ch as f32));
 }
 
+/// What the capture of one song heard, for the product log of a song without points (#565).
+#[derive(Debug, Default)]
+pub struct Diag {
+    /// One entry per microphone opened (more than one: it was replaced), or why none opened.
+    pub sources: Vec<String>,
+    pub rate: u32,
+    /// Mono samples taken from the capture, those of them dropped while the song stood still,
+    /// and those overwritten in the ring before they were read.
+    pub samples: u64,
+    pub discarded: u64,
+    pub lost: u64,
+    pub xruns: u64,
+    /// Highest RMS (0..1) of one read.
+    pub peak: f32,
+}
+
+impl Diag {
+    pub fn report(&self, takeover_pending: bool, latency_s: f64) -> String {
+        let source = if self.sources.is_empty() { "off".into() } else { self.sources.join(", then ") };
+        let peak = if self.peak > 0.0 { format!("{:.1} dBFS", 20.0 * f64::from(self.peak).log10()) } else { "silent".into() };
+        format!(
+            "microphone {source}; {} samples ({:.2} s), {} discarded while stalled, {} lost, {} xruns, peak {peak}, takeover pending {}, latency {:.0} ms",
+            self.samples,
+            self.samples as f64 / f64::from(self.rate.max(1)),
+            self.discarded,
+            self.lost,
+            self.xruns,
+            if takeover_pending { "yes" } else { "no" },
+            latency_s * 1000.0
+        )
+    }
+}
+
+/// Append one line, stamped with the Unix time, to the product log. Unlike the engine's log ring
+/// it is never rotated away.
+pub fn append_product_log(path: &std::path::Path, line: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let unix_s = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    writeln!(std::fs::OpenOptions::new().create(true).append(true).open(path)?, "{unix_s} {line}")
+}
+
 /// A running device input; dropping it stops the capture.
 #[cfg(feature = "device")]
 pub struct Input {
     pub device: String,
+    pub channels: usize,
+    pub format: String,
     pub shared: Arc<Shared>,
     _stream: cpal::Stream,
 }
@@ -456,7 +502,7 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
         )
         .map_err(|e| e.to_string())?;
     stream.play().map_err(|e| e.to_string())?;
-    Ok(Input { device, shared, _stream: stream })
+    Ok(Input { device, channels, format: format!("{:?}", cfg.sample_format()), shared, _stream: stream })
 }
 
 #[cfg(test)]
@@ -465,6 +511,32 @@ mod tests {
 
     fn sine(rate: u32, hz: f64, secs: f64) -> Vec<f32> {
         (0..(f64::from(rate) * secs) as usize).map(|i| (0.3 * (std::f64::consts::TAU * hz * i as f64 / f64::from(rate)).sin()) as f32).collect()
+    }
+
+    #[test]
+    fn the_product_log_keeps_every_line_and_the_report_names_the_microphone() {
+        let d = Diag {
+            sources: vec!["\"C920\" 32000 Hz 1 ch F32".into()],
+            rate: 32_000,
+            samples: 64_000,
+            discarded: 320,
+            peak: 0.1,
+            ..Diag::default()
+        };
+        let report = d.report(false, 0.0);
+        assert_eq!(
+            report,
+            "microphone \"C920\" 32000 Hz 1 ch F32; 64000 samples (2.00 s), 320 discarded while stalled, 0 lost, 0 xruns, peak -20.0 dBFS, takeover pending no, latency 0 ms"
+        );
+        assert!(Diag::default().report(true, 0.0).starts_with("microphone off; 0 samples (0.00 s)"));
+        let dir = std::env::temp_dir().join(format!("usn-product-log-{}", std::process::id()));
+        let path = dir.join("new/product.log");
+        append_product_log(&path, "one").unwrap();
+        append_product_log(&path, "two").unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        assert!(lines.len() == 2 && lines[0].ends_with(" one") && lines[1].ends_with(" two"), "{text}");
     }
 
     #[test]

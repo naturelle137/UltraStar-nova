@@ -155,3 +155,26 @@ def test_a_run_keeps_the_owners_godot_logs(tmp_path):
         else []
     )
     assert after == before
+
+
+def test_a_silent_default_microphone_is_named_in_the_product_log(tmp_path):
+    """A song without points leaves the device facts in the product log of the run's own
+    configuration; the engine log has the same line."""
+    fixtures.write_audio_set(tmp_path)
+    txt = tmp_path / "mic-song.txt"
+    txt.write_text(SONG)
+    # the song plays into its own sink: nothing is ever sung into the microphone
+    with (
+        productrun.NullSink("mic", channels=1) as mic,
+        productrun.NullSink("out") as out,
+    ):
+        flags = [f"--usn-song={txt}", f"--usn-mic=device:{mic.name}"]
+        with productrun.Product(tmp_path / "run", "headless", out.name, flags) as p:
+            p.do(cmd="select")
+            p.do(cmd="start")
+            p.wait(lambda st: st["screen"] == "result", 30)
+    line = (tmp_path / "run" / "cfg" / "product.log").read_text()
+    assert "song ended without points: " in line and " 0 voiced " in line, line
+    assert f'"{mic.name}" ' in line and " 1 ch F32; " in line, line
+    assert "peak silent, takeover pending no" in line, line
+    assert "song ended without points" in (tmp_path / "run" / "stderr.log").read_text()
