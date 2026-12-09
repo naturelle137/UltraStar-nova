@@ -38,7 +38,7 @@ def reference(txt, log, voice=None):
     """The reference score of the logged frames, reduced to the fields the product reports."""
     frames = [[f["t_s"], f["f0_hz"], f["confidence"]] for f in log["frames"]]
     track = scoring.load_track({"schema": scoring.PITCH_TRACK_SCHEMA, "frames": frames})
-    r = scoring.score(fixtures.load_model(txt), track, voice)
+    r = scoring.score(fixtures.load_model(txt), track, voice, rules="1")
     return {
         "rules": r["rules"]["id"],
         "rule": r["rules"]["version"],

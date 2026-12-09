@@ -45,6 +45,7 @@ def run(
             model,
             scoring.load_track({"schema": scoring.PITCH_TRACK_SCHEMA, "frames": frames}),
             voice,
+            rules=scoring.PRODUCT_RULES,
         )
 
     return {

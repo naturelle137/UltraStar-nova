@@ -1,13 +1,16 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Scoring rules v0 (DR-IF08): song model v0 + pitch track -> score JSON. Normative text:
+//! Scoring rules v1 (DR-IF08, ADR-0034; v0 kept for the `--rules 0` vectors): song model v0 + pitch track -> score JSON. Normative text:
 //! tests/conformance/scoring/SPEC.md. Pure Rust, std only, no Godot dependency (ADR-0028).
 
 use usn_codec::json::{self, float, quote, Json};
 use usn_codec::model;
 
-pub const RULES_ID: &str = "usn.scoring-rules/0";
-pub const RULE_VERSION: &str = "0";
+/// The product rules (ADR-0034): rules v0 plus a per-note timing tolerance.
+pub const RULES_ID: &str = "usn.scoring-rules/1";
+pub const RULE_VERSION: &str = "1";
+const TIMING_TOLERANCE_S: f64 = 0.04;
+const TIMING_STEP_S: f64 = 0.01;
 const TOLERANCE: f64 = 1.0;
 const MIN_CONFIDENCE: f64 = 0.5;
 const MAX_FRAME_AGE_S: f64 = 0.05;
@@ -99,6 +102,19 @@ fn ticks(n: &Note, tick_s: f64) -> R<Vec<f64>> {
 /// Score one voice (None = first) of the song model JSON against the track; returns the
 /// result JSON text. Err = invalid song, voice or track (CLI exit 1).
 pub fn score(song: &str, track: &Track, voice: Option<&str>) -> R<String> {
+    score_rules(song, track, voice, RULE_VERSION)
+}
+
+/// Like [`score`] under rule version `rules` (`"0"` or `"1"`).
+pub fn score_rules(song: &str, track: &Track, voice: Option<&str>, rules: &str) -> R<String> {
+    let (rules_id, offsets): (&str, Vec<f64>) = match rules {
+        "0" => ("usn.scoring-rules/0", vec![0.0]),
+        "1" => {
+            let k_max = (TIMING_TOLERANCE_S / TIMING_STEP_S).round() as i32;
+            (RULES_ID, (-k_max..=k_max).map(|k| k as f64 * TIMING_STEP_S).collect())
+        }
+        _ => return Err(format!("unknown rule version {rules:?}")),
+    };
     let j = json::parse(song)?;
     model::verify(&j).map_err(|e| format!("invalid song model: {e}"))?;
     let Some(Json::Arr(voices)) = j.get("voices") else { return Err("no voices".into()) };
@@ -167,19 +183,19 @@ pub fn score(song: &str, track: &Track, voice: Option<&str>) -> R<String> {
                 notes_out.push(rec("excluded", centres.len(), 0));
                 continue;
             }
-            let (mut n_ticks, mut hits) = (0usize, 0usize);
-            for t in centres {
-                if segments.iter().any(|&(a, b)| a <= t && t < b) {
-                    ex_ticks += 1;
-                    continue;
-                }
-                n_ticks += 1;
-                if let Some(midi) = voiced_midi(t) {
+            // exclusion is decided on the nominal centres, never on the shifted ones
+            let kept: Vec<f64> = centres.iter().copied().filter(|&t| !segments.iter().any(|&(a, b)| a <= t && t < b)).collect();
+            ex_ticks += centres.len() - kept.len();
+            let n_ticks = kept.len();
+            // one common offset for all ticks of the note: late/early is forgiven, short is not
+            let hit = |t: f64| {
+                voiced_midi(t).is_some_and(|midi| {
                     let d = midi - note.pitch;
                     let d = d - 12.0 * (d / 12.0).round_ties_even();
-                    hits += usize::from(note.kind.starts_with("rap") || d.abs() <= TOLERANCE);
-                }
-            }
+                    note.kind.starts_with("rap") || d.abs() <= TOLERANCE
+                })
+            };
+            let hits = offsets.iter().map(|&o| kept.iter().filter(|&&t| hit(t + o)).count()).max().unwrap_or(0);
             let status = if n_ticks == 0 { "excluded" } else { "scored" };
             ex_notes += usize::from(n_ticks == 0);
             notes_out.push(rec(status, n_ticks, hits));
@@ -230,13 +246,14 @@ pub fn score(song: &str, track: &Track, voice: Option<&str>) -> R<String> {
         })
         .collect();
     Ok(format!(
-        "{{\"rules\":{{\"id\":{},\"version\":{}}},\"params\":{{\"tolerance_semitones\":{},\"min_confidence\":{},\"max_frame_age_s\":{},\"fallback_tick_s\":{},\"max_points\":10000,\"note_points\":9000,\"line_bonus_points\":1000}},\"voice\":{},\"scorable\":{},\"total\":{},\"max_total\":10000,\"note_points\":{note_pts},\"line_bonus\":{bonus},\"earned_weight\":{total_e},\"max_weight\":{total_m},\"excluded\":{{\"notes\":{ex_notes},\"ticks\":{ex_ticks}}},\"unscored_notes\":{unscored},\"lines\":[{}],\"notes\":[{}]}}",
-        quote(RULES_ID),
-        quote(RULE_VERSION),
+        "{{\"rules\":{{\"id\":{},\"version\":{}}},\"params\":{{\"tolerance_semitones\":{},\"min_confidence\":{},\"max_frame_age_s\":{},\"fallback_tick_s\":{},\"max_points\":10000,\"note_points\":9000,\"line_bonus_points\":1000{}}},\"voice\":{},\"scorable\":{},\"total\":{},\"max_total\":10000,\"note_points\":{note_pts},\"line_bonus\":{bonus},\"earned_weight\":{total_e},\"max_weight\":{total_m},\"excluded\":{{\"notes\":{ex_notes},\"ticks\":{ex_ticks}}},\"unscored_notes\":{unscored},\"lines\":[{}],\"notes\":[{}]}}",
+        quote(rules_id),
+        quote(rules),
         float(TOLERANCE),
         float(MIN_CONFIDENCE),
         float(MAX_FRAME_AGE_S),
         float(FALLBACK_TICK_S),
+        if rules == "1" { format!(",\"timing_tolerance_s\":{},\"timing_step_s\":{}", float(TIMING_TOLERANCE_S), float(TIMING_STEP_S)) } else { String::new() },
         quote(&voice_id),
         total_m > 0,
         note_pts + bonus,

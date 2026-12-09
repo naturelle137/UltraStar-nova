@@ -194,8 +194,8 @@ def _case(seed):
     raise AssertionError(f"seed {seed}: no case outside the float-noise rule ({NOISE_RULE})")
 
 
-def _run_ref(song, perf, voice):
-    argv = ["batch", "--song", str(song), "--perf", str(perf)] + (
+def _run_ref(song, perf, voice, rules="0"):
+    argv = ["--rules", rules, "batch", "--song", str(song), "--perf", str(perf)] + (
         ["--voice", voice] if voice else []
     )
     buf, err = io.StringIO(), io.StringIO()
@@ -204,8 +204,8 @@ def _run_ref(song, perf, voice):
     return code, buf.getvalue()
 
 
-def _run_rust(binary, song, perf, voice):
-    argv = [binary, "batch", "--song", str(song), "--perf", str(perf)]
+def _run_rust(binary, song, perf, voice, rules="0"):
+    argv = [binary, "--rules", rules, "batch", "--song", str(song), "--perf", str(perf)]
     p = subprocess.run(argv + (["--voice", voice] if voice else []), capture_output=True, text=True)
     return p.returncode, p.stdout
 
@@ -229,7 +229,8 @@ def _same(a, b, path="$"):
         assert a == b, f"{path}: {a!r} != {b!r}"
 
 
-def test_rust_scoring_matches_reference(rust_bin, tmp_path):
+@pytest.mark.parametrize("rules", ["0", "1"])
+def test_rust_scoring_matches_reference(rust_bin, tmp_path, rules):
     start = time.monotonic()
     stats = {"scorable": 0, "half_up_tie": 0}
     for seed in range(PAIRS):
@@ -237,8 +238,8 @@ def test_rust_scoring_matches_reference(rust_bin, tmp_path):
         song, perf = tmp_path / "song.json", tmp_path / "perf.json"
         song.write_text(json.dumps(model), encoding="utf-8")
         perf.write_text(json.dumps(track), encoding="utf-8")
-        rc_ref, out_ref = _run_ref(song, perf, voice)
-        rc_rs, out_rs = _run_rust(rust_bin, song, perf, voice)
+        rc_ref, out_ref = _run_ref(song, perf, voice, rules)
+        rc_rs, out_rs = _run_rust(rust_bin, song, perf, voice, rules)
         assert rc_ref == rc_rs == 0, f"seed {seed}: exit {rc_ref} (ref) vs {rc_rs} (rust)"
         try:
             a, b = json.loads(out_ref), json.loads(out_rs)
@@ -283,12 +284,13 @@ def _invalid_cases(rng):
     return model, track, bad_tracks, bad_models
 
 
-def test_invalid_inputs_rejected_alike(rust_bin, tmp_path):
+@pytest.mark.parametrize("rules", ["0", "1"])
+def test_invalid_inputs_rejected_alike(rust_bin, tmp_path, rules):
     model, track, bad_tracks, bad_models = _invalid_cases(random.Random(0))
     song, perf = tmp_path / "song.json", tmp_path / "perf.json"
 
     def check(label, voice=None):
-        r, s = _run_ref(song, perf, voice), _run_rust(rust_bin, song, perf, voice)
+        r, s = _run_ref(song, perf, voice, rules), _run_rust(rust_bin, song, perf, voice, rules)
         assert r == s == (1, ""), f"{label}: ref {r!r} vs rust {s!r}"
 
     song.write_text(json.dumps(model), encoding="utf-8")

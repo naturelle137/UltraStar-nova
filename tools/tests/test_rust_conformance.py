@@ -18,8 +18,9 @@ _spec.loader.exec_module(rc)
 
 def test_table_names_only_registered_suites_and_distinct_crates():
     assert set(rc.SUITE_CRATES) <= set(confall.SUITES)
-    crates = [c for c, _ in rc.SUITE_CRATES.values()]
-    assert len(crates) == len(set(crates))
+    # one crate per suite, except a crate that runs one suite per rule version
+    shared = [c for c, _ in rc.SUITE_CRATES.values()]
+    assert {c for c in shared if shared.count(c) > 1} <= {"scoring"}
 
 
 def test_crates_follow_the_directory(tmp_path):
