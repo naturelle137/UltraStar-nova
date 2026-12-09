@@ -121,7 +121,7 @@ flowchart LR
 
 | ID | Perspective | Source | Preconditions | Activation | Earliest sync point | Strands | Marker |
 |---|---|---|---|---|---|---|---|
-| SR-Z1 | Music video as direct basis of a karaoke song (no conversion, no manual sync, no separate karaoke version) | VIS-26, FLD-37 | F3 accepts the audio track of a video at least @MD2 (ML-P4); F1 plays the video as background; rights respected (VIS-43) | SR-DP13 (CEO), OQ-24 | after ML-P4 | F2 lead, F3, F1, F4 | [SOURCE VIS-26, FLD-37]; timing [PROPOSAL] |
+| SR-Z1 | Music video as direct basis of a karaoke song (no conversion, no manual sync, no separate karaoke version) | VIS-26, FLD-37, PVR-02, PVR-03 | Local video file accepted as song input and prepared from its audio track (plain-file-songs.md PFS-30, PFS-41); F1 plays the video as background (PFS-42); rights respected (VIS-43) | activated by the CEO (src-08, C-22) | local video input now; background play with DR-TE04 | F2 lead, F3, F1, F4 | [SOURCE VIS-26, FLD-37, PVR-02] |
 | SR-Z2 | Lawfully usable online sources as karaoke source | VIS-25, VIS-29, FLD-38, VIS-52 | Legal basis clarified; local processing kept (BZ-24); access paths per platform (FLD-95) | SR-DP13 (CEO), OQ-24 | after ML-P4 | F2 lead, F3, F4 | [SOURCE VIS-52]; [OPEN] OQ-24 |
 | SR-Z3 | Windows | ANA-69, BZ-23, SYS-27 | OS-specific code encapsulated (ML-C21 L2 review check sustained); MVP released | SR-DP11 (cto; CEO only if the H2 critical path is affected), OQ-22 | after first regular release (default) | F4 lead, all | [SOURCE ANA-69]; timing [PROPOSAL] |
 | SR-Z4 | macOS | ANA-70 | SR-Z3 reached | SR-DP11 | after SR-Z3 | F4 | [SOURCE ANA-70] |

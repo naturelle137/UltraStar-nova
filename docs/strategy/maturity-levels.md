@@ -23,7 +23,7 @@ Notation: `ML-Cn≥Lk` = capability ML-Cn credited at least at level Lk. `@MDk` 
 | ML-03 | Two dimensions. Technology maturity: per capability, ladder L0–L5 (§2). Product maturity: integrated milestones ML-P* (§7), each a set of required capability levels plus exit evidence. Technology milestones ML-T* group evidence states that have no user-visible effect. | [DECISION ADR-0014] |
 | ML-04 | Feasibility evidence (F) and product-quality evidence (Q) are distinct. F thresholds gate L2 and L4; Q thresholds gate L5. For every KPI used by a level, metrics.md provides both or the procedure to set them; Q ≥ F. ML-04 supersedes the "Type" column of hoshin-song-processing §8 as threshold rule: there, Type = primary use only. | [SOURCE CEO-12]; split [DECISION ADR-0014]; values: metrics.md |
 | ML-05 | Dev-PC feasibility is no proof of product goals. Reference-platform evidence comes from the NUC simulation profile (L4, L5) plus bundled owner acceptance at release gates for non-simulatable checks only. | [SOURCE SYS-32, ADR-0009, CEO-60, CEO-61] |
-| ML-06 | No target level in ML-P1..P6 for: music videos and online sources as karaoke source (ML-C10), platforms after Linux, new game modes, the 8 GB class. The architecture must not block them. | [DERIVED TL-05, C-03]; [SOURCE SYS-27] |
+| ML-06 | No target level in ML-P1..P6 for: online sources and video-derived content as karaoke source (ML-C10; a local video file as audio input belongs to ML-C6, C-22), platforms after Linux, new game modes, the 8 GB class. The architecture must not block them. | [DERIVED TL-05, C-03]; [SOURCE SYS-27] |
 | ML-07 | Corpus use: L1/L2 evidence and tuning use the dev subset. Gate measurements (L4, L5, milestone exits) of KPIs against .txt ground truth use the held-out subset. Other corpus-based gate measurements use a frozen gate song list (ML-D02). Storage per ADR-0006. | [SOURCE ADR-0012, ADR-0006] |
 
 ## 1. Evidence types
@@ -125,7 +125,7 @@ The sketch is no longer normative; it is read through this table [DECISION ADR-0
 | ML-C7 | Search and selection | F2×F1 | In: search by title/artist; browse/sort; selection operable by controller. | TL-P3, TL-P1 | FLD-35/36, FLD-88/89, BZ-30 | L0 |
 | ML-C8 | Organisation and collections | F2 | In: filter/group by artist, genre, language, decade; user collections; singing-evening lists. | TL-P3 | FLD-33/34/36, VIS-24, BZ-30 | L0 |
 | ML-C9 | Song readiness and preparation orchestration | F2×F3 | In: readiness state per song (OQ-12); progress; triggering of on-demand/background preparation; fallback offers. | TL-P3, TL-P4 | FLD-86/87, SP-I2, SP-A4.5 | L0 |
-| ML-C10 | Music videos and online sources as karaoke source | F2 | Long-term; no target level in ML-P1..P6; trigger HKS-33. | — | FLD-37/38, VIS-25/26, VIS-52, TL-05 | L0 |
+| ML-C10 | Online sources and video-derived content as karaoke source | F2 | Long-term; no target level in ML-P1..P6; trigger HKS-33. Not: a local video file as audio container (ML-C6, plain-file-songs.md PFS-30, C-22). | — | FLD-37/38, VIS-25/26, VIS-52, TL-05 | L0 |
 | ML-C11 | Vocal separation and accompaniment | F3 ST1 | As SP-ST1 / hoshin-song-processing §3. | TL-P4 | SP-G1.1..1.3 | L1 ([report](../evidence/reports/st1-l1.md)) |
 | ML-C12 | Musical transcription | F3 ST2 | As SP-ST2 / §4; single lead voice first. | TL-P4, TL-P2 | SP-G2.1..2.3 | L1 ([report](../evidence/reports/st2-l1.md)) |
 | ML-C13 | Known-lyrics alignment | F3 ST3-A | As SP-ST3 variant A / §5. | TL-P4, TL-P1 | SP-G3.1, SP-G3.3 | L1 ([report](../evidence/reports/st3a-l1.md)) |
