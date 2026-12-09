@@ -4,11 +4,15 @@
 //! Mirrors the prototype assumptions H-1..H-7 of tools/src/usn/highscores.py.
 
 use crate::json::{self, Json};
+use crate::seal;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-pub const SCHEMA: &str = "usn.highscores/0";
+/// Current schema: every entry carries a `seal` (PFS-31).
+pub const SCHEMA: &str = "usn.highscores/1";
+/// Former schema without seals; read once and sealed by [`Store::seal_file`].
+const LEGACY_SCHEMA: &str = "usn.highscores/0";
 const MAX_SCORE: f64 = 10000.0;
 /// Largest integer an f64 holds exactly; larger timestamps are rejected (INVALID_FIELD).
 const MAX_EXACT: f64 = 9_007_199_254_740_992.0;
@@ -25,6 +29,24 @@ pub struct Entry {
 }
 
 impl Entry {
+    /// Canonical field text the seal covers: all seven fields in fixed order, strings quoted.
+    fn canonical(&self) -> String {
+        format!(
+            "{},{},{},{},{},{},{}",
+            json::quote(&self.performance_id),
+            json::quote(&self.song_hash),
+            json::quote(&self.player),
+            self.score,
+            json::quote(&self.rule_version),
+            self.excluded_share,
+            self.timestamp
+        )
+    }
+
+    fn seal(&self) -> String {
+        seal::tag(SCHEMA, &self.canonical())
+    }
+
     pub fn partial(&self) -> bool {
         self.excluded_share > 0.0
     }
@@ -68,6 +90,10 @@ pub struct Store {
     known_rules: Vec<String>,
     entries: Vec<Entry>,
     damaged: bool,
+    /// Entries dropped on load for a missing or wrong seal (PFS-31).
+    dropped: usize,
+    /// The file holds the unsealed legacy schema.
+    legacy: bool,
 }
 
 fn int_in(v: &Json, lo: f64, hi: f64) -> Option<f64> {
@@ -135,26 +161,34 @@ fn validate(raw: &Json, known: Option<&[String]>) -> Result<Entry, SubmitCode> {
     })
 }
 
-fn load(path: &Path) -> Result<Vec<Entry>, ()> {
+/// Entries, number dropped for a bad seal, legacy flag. Err: damaged.
+fn load(path: &Path) -> Result<(Vec<Entry>, usize, bool), ()> {
     if !path.exists() {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), 0, false));
     }
     let data = fs::read(path).map_err(|_| ())?;
     let text = String::from_utf8(data).map_err(|_| ())?;
     let doc = json::parse(&text).map_err(|_| ())?;
-    if text_of(&doc, "schema") != Some(SCHEMA) {
-        return Err(());
-    }
+    let legacy = match text_of(&doc, "schema") {
+        Some(SCHEMA) => false,
+        Some(LEGACY_SCHEMA) => true,
+        _ => return Err(()),
+    };
     let Some(Json::Arr(raw)) = doc.get("entries") else { return Err(()) };
     let mut entries: Vec<Entry> = Vec::new();
+    let mut dropped = 0;
     for r in raw {
         let e = validate(r, None).map_err(|_| ())?;
+        if !legacy && text_of(r, "seal") != Some(e.seal().as_str()) {
+            dropped += 1; // edited, forged or unsealed entry (PFS-31)
+            continue;
+        }
         if entries.iter().any(|x| x.performance_id == e.performance_id) {
             return Err(());
         }
         entries.push(e);
     }
-    Ok(entries)
+    Ok((entries, dropped, legacy))
 }
 
 fn text_of<'a>(doc: &'a Json, key: &str) -> Option<&'a str> {
@@ -166,12 +200,13 @@ fn serialize(entries: &[Entry]) -> String {
         .iter()
         .map(|e| {
             format!(
-                "{{\"excluded_share\": {}, \"performance_id\": {}, \"player\": {}, \"rule_version\": {}, \"score\": {}, \"song_hash\": {}, \"timestamp\": {}}}",
+                "{{\"excluded_share\": {}, \"performance_id\": {}, \"player\": {}, \"rule_version\": {}, \"score\": {}, \"seal\": \"{}\", \"song_hash\": {}, \"timestamp\": {}}}",
                 e.excluded_share,
                 json::quote(&e.performance_id),
                 json::quote(&e.player),
                 json::quote(&e.rule_version),
                 e.score,
+                e.seal(),
                 json::quote(&e.song_hash),
                 e.timestamp
             )
@@ -210,11 +245,29 @@ impl Store {
     /// Opens the store file; an unreadable, malformed or invalid file marks it damaged (H-7).
     /// The file is never modified here.
     pub fn open(path: &Path, known_rules: &[String]) -> Store {
-        let (entries, damaged) = match load(path) {
-            Ok(e) => (e, false),
-            Err(()) => (Vec::new(), true),
+        let (entries, damaged, dropped, legacy) = match load(path) {
+            Ok((e, dropped, legacy)) => (e, false, dropped, legacy),
+            Err(()) => (Vec::new(), true, 0, false),
         };
-        Store { path: path.into(), known_rules: known_rules.to_vec(), entries, damaged }
+        Store { path: path.into(), known_rules: known_rules.to_vec(), entries, damaged, dropped, legacy }
+    }
+
+    /// Entries dropped on load for a missing or wrong seal; reset by [`Store::seal_file`].
+    pub fn dropped(&self) -> usize {
+        self.dropped
+    }
+
+    /// Migration and clean-up (PFS-31): rewrites the file in the current schema when it holds the
+    /// unsealed legacy schema or entries were dropped, so each is handled and counted once.
+    /// Nothing is written for a missing or damaged file. Err: the write failed, nothing changed.
+    pub fn seal_file(&mut self) -> std::io::Result<()> {
+        if self.damaged || !(self.legacy || self.dropped > 0) {
+            return Ok(());
+        }
+        commit(&self.path, &self.entries)?;
+        self.legacy = false;
+        self.dropped = 0;
+        Ok(())
     }
 
     pub fn submit(&mut self, fields: &Json, aborted: bool) -> SubmitCode {
@@ -286,6 +339,94 @@ mod tests {
             assert!(validate(&json::parse(bad).unwrap(), Some(&rules)).is_err(), "{bad}");
         }
         assert_eq!(validate(&fields(""), Some(&rules)).map(|e| e.score), Ok(5));
+    }
+
+    fn scratch(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("usn-hs-seal-{tag}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn submit(s: &mut Store, id: &str, score: u32) {
+        let f = format!(
+            r#"{{"performance_id":"{id}","song_hash":"{}","player":"Ann","score":{score},"rule_version":"0","excluded_share":0,"timestamp":1}}"#,
+            "a".repeat(64)
+        );
+        assert_eq!(s.submit(&json::parse(&f).unwrap(), false), SubmitCode::Stored);
+    }
+
+    #[test]
+    fn round_trip_keeps_sealed_entries() {
+        let p = scratch("rt").join("s.json");
+        let mut s = Store::open(&p, &["0".into()]);
+        submit(&mut s, "a", 10);
+        submit(&mut s, "b", 20);
+        let text = fs::read_to_string(&p).unwrap();
+        assert!(text.contains(SCHEMA) && text.matches("\"seal\"").count() == 2);
+        let s = Store::open(&p, &["0".into()]);
+        assert_eq!(s.dropped(), 0);
+        let ids: Vec<_> = s.ranking(&"a".repeat(64), "0").unwrap().iter().map(|e| e.performance_id.clone()).collect();
+        assert_eq!(ids, ["b", "a"]);
+    }
+
+    #[test]
+    fn edited_entry_is_dropped_others_kept() {
+        let p = scratch("edit").join("s.json");
+        let mut s = Store::open(&p, &["0".into()]);
+        submit(&mut s, "a", 10);
+        submit(&mut s, "b", 20);
+        submit(&mut s, "c", 30);
+        let text = fs::read_to_string(&p).unwrap();
+        fs::write(&p, text.replace("\"score\": 20", "\"score\": 9999")).unwrap();
+        let mut s = Store::open(&p, &["0".into()]);
+        assert_eq!(s.dropped(), 1);
+        let scores: Vec<_> = s.ranking(&"a".repeat(64), "0").unwrap().iter().map(|e| e.score).collect();
+        assert_eq!(scores, [30, 10]);
+        s.seal_file().unwrap(); // clean-up: counted once
+        assert_eq!((Store::open(&p, &["0".into()]).dropped(), s.dropped()), (0, 0));
+    }
+
+    #[test]
+    fn missing_or_wrong_seal_drops_the_entry() {
+        let p = scratch("miss").join("s.json");
+        let mut s = Store::open(&p, &["0".into()]);
+        submit(&mut s, "a", 10);
+        submit(&mut s, "b", 20);
+        let text = fs::read_to_string(&p).unwrap();
+        let i = text.find("\"seal\": \"").unwrap() + 9;
+        let wrong = format!("{}{}{}", &text[..i], if &text[i..i + 1] == "0" { "1" } else { "0" }, &text[i + 1..]);
+        fs::write(&p, &wrong).unwrap();
+        assert_eq!(Store::open(&p, &["0".into()]).dropped(), 1);
+        let first = wrong.find(", \"seal\": \"").unwrap();
+        let end = wrong[first + 11..].find('"').unwrap() + first + 12;
+        fs::write(&p, format!("{}{}", &wrong[..first], &wrong[end..])).unwrap();
+        let s = Store::open(&p, &["0".into()]);
+        assert_eq!(s.dropped(), 1);
+        assert_eq!(s.ranking(&"a".repeat(64), "0").unwrap().len(), 1);
+    }
+
+    #[test]
+    fn legacy_file_is_read_then_sealed_once() {
+        let p = scratch("mig").join("s.json");
+        let legacy = format!(
+            r#"{{"schema":"usn.highscores/0","entries":[{{"performance_id":"o","song_hash":"{}","player":"Ann","score":7,"rule_version":"0","excluded_share":0,"timestamp":1}}]}}"#,
+            "a".repeat(64)
+        );
+        fs::write(&p, &legacy).unwrap();
+        let mut s = Store::open(&p, &["0".into()]);
+        assert_eq!((s.dropped(), s.ranking(&"a".repeat(64), "0").unwrap().len()), (0, 1));
+        assert_eq!(fs::read_to_string(&p).unwrap(), legacy, "open does not write");
+        s.seal_file().unwrap();
+        let sealed = fs::read_to_string(&p).unwrap();
+        assert!(sealed.contains(SCHEMA) && sealed.contains("\"seal\""));
+        s.seal_file().unwrap();
+        assert_eq!(fs::read_to_string(&p).unwrap(), sealed, "sealed once");
+        let s = Store::open(&p, &["0".into()]);
+        assert_eq!((s.dropped(), s.ranking(&"a".repeat(64), "0").unwrap()[0].score), (0, 7));
+        // an unsealed entry in the current schema is not migrated but dropped
+        fs::write(&p, legacy.replace("/0", "/1")).unwrap();
+        assert_eq!(Store::open(&p, &["0".into()]).dropped(), 1);
     }
 
     #[test]

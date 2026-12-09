@@ -4,7 +4,9 @@
 //! song and voice and the name entry after a song, usable with up, down, confirm and cancel only.
 //! Storage is the `usn-highscores` store (`highscores.json`, atomic writes) in the settings data
 //! directory. A damaged store file is reported, moved aside byte-identical and replaced by a new
-//! one; when it cannot be moved the list is unavailable and the file stays untouched. Everything
+//! one; when it cannot be moved the list is unavailable and the file stays untouched. Every entry
+//! is sealed (PFS-31): an entry with a missing or wrong seal is dropped on load, one event
+//! `highscores.entry-dropped` each, and an unsealed legacy file is sealed once. Everything
 //! runs on the main thread. No user-facing text: only ids and the glyphs of names (DR-IF15).
 
 use crate::score::{Score, RULE_VERSION as RULE};
@@ -100,6 +102,10 @@ impl Highscores {
             let what = if replaced { "replaced" } else { "unavailable" };
             notice = Some(what);
             events.push(format!("highscores.{what}"));
+        }
+        events.extend((0..store.dropped()).map(|_| "highscores.entry-dropped".to_string()));
+        if store.seal_file().is_err() {
+            events.push("highscores.write-failed".into()); // retried by the next load; the list stays usable
         }
         Highscores { path, store, pending: None, new_id: None, notice, submitted: 0, events }
     }
@@ -307,6 +313,42 @@ mod tests {
             assert!(Highscores::open(&d).events.is_empty());
         }
         assert_eq!(fs::read_to_string(d.join("highscores.json.damaged")).unwrap(), "garbage");
+    }
+
+    #[test]
+    fn edited_score_drops_that_entry_counts_it_and_keeps_the_others() {
+        let d = scratch("seal");
+        let mut h = Highscores::open(&d);
+        add(&mut h, 100, "A");
+        add(&mut h, 200, "B");
+        add(&mut h, 300, "C");
+        let text = fs::read_to_string(d.join(FILE)).unwrap();
+        assert!(text.contains("usn.highscores/1") && text.matches("\"seal\"").count() == 3);
+        fs::write(d.join(FILE), text.replace("\"score\": 200", "\"score\": 9999")).unwrap();
+        let h = Highscores::open(&d);
+        assert_eq!(h.events, ["highscores.entry-dropped"]);
+        let names: Vec<_> = h.view(SONG)["top"].as_array().unwrap().iter().map(|e| e["name"].clone()).collect();
+        assert_eq!(names, [json!("C"), json!("A")]);
+        assert!(Highscores::open(&d).events.is_empty(), "counted once");
+    }
+
+    #[test]
+    fn unsealed_legacy_file_is_sealed_once_on_first_load() {
+        let d = scratch("legacy");
+        fs::create_dir_all(&d).unwrap();
+        let legacy = format!(
+            "{{\"schema\":\"usn.highscores/0\",\"entries\":[{{\"performance_id\":\"o\",\"song_hash\":\"{SONG}\",\"player\":\"OLD\",\"score\":50,\"rule_version\":\"0\",\"excluded_share\":0,\"timestamp\":1}}]}}"
+        );
+        fs::write(d.join(FILE), legacy).unwrap();
+        let h = Highscores::open(&d);
+        assert!(h.events.is_empty());
+        assert_eq!(h.view(SONG)["top"], json!([{"rank": 1, "name": "OLD", "points": 50, "new": false}]));
+        let sealed = fs::read_to_string(d.join(FILE)).unwrap();
+        assert!(sealed.contains("usn.highscores/1") && sealed.contains("\"seal\""));
+        let again = Highscores::open(&d);
+        assert!(again.events.is_empty());
+        assert_eq!(fs::read_to_string(d.join(FILE)).unwrap(), sealed);
+        assert_eq!(again.view(SONG)["top"][0]["name"], "OLD");
     }
 
     #[test]

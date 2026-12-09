@@ -4,6 +4,7 @@
 //! no Godot dependency (ADR-0028). CLI contract: tests/conformance/highscores/README.md.
 
 pub mod json;
+mod seal;
 pub mod store;
 
 pub use store::{Entry, Store, SubmitCode};
