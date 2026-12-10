@@ -279,7 +279,7 @@ mod tests {
         assert!(req("save", &p, r#"{"language":"en","device":"mic","calibration":{"device":"mic","offset_ms":23}}"#)
             .starts_with(r#"{"code": "OK""#));
         let text = fs::read_to_string(&p).unwrap();
-        fs::write(&p, text.replace("{\"calibration", "{\"future\": {\"v\": 3}, \"calibration")).unwrap();
+        fs::write(&p, text.replace("\"calibration\"", "\"future\": {\"v\": 3}, \"calibration\"")).unwrap();
         assert!(req("save", &p, r#"{"language":"de"}"#).contains(r#""code": "OK""#));
         assert!(fs::read_to_string(&p).unwrap().contains(r#""future": {"v": 3}"#));
         assert!(req("save", &p, r#"{"device":"other"}"#).contains("DEVICE_MISMATCH"));
