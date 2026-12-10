@@ -81,7 +81,7 @@ Evidence measured before later product changes (checked for ML-R3; no method, th
 |---|---|
 | `scripts/check.sh` on the dev PC | `OK` on this branch (152 headless product tests passed). It runs the extended end-to-end test |
 | Product build measured in §5.1–5.3 | release library of `cafa65d` (`product/build.sh --release` steps: cargo in `usn-dev`, Godot 4.7.2 import on the host; the bundled preparation environment was not built, because its step needs `uv` inside `usn-dev`; preparation is not part of any measured row) |
-| Defect | result screen: the 132 px score is drawn over the "Punkte" caption (`product/godot/ui/result_view.gd`), seen at 1440×900 and 1920×1080: [result](../../pr-artifacts/573-exit-m2/3-result-1440.png). Filed as DEFECT_LINK |
+| Defect | result screen: the 132 px score is drawn over the "Punkte" caption (`product/godot/ui/result_view.gd`), seen at 1440×900 and 1920×1080: [result](../../pr-artifacts/573-exit-m2/3-result-1440.png). Filed as [#580](https://github.com/naturelle137/UltraStar-nova/issues/580) |
 | Screenshots | [song list](../../pr-artifacts/573-exit-m2/1-song-list-1440.png), [singing](../../pr-artifacts/573-exit-m2/2-singing-1440.png), [result](../../pr-artifacts/573-exit-m2/3-result-1440.png), [next song](../../pr-artifacts/573-exit-m2/4-next-song-1440.png); `-390` variants beside them. At 390 px wide the small texts are not readable; no product target requires that width |
 | Limits | synthetic songs and injected voice in demo and CI; no physical microphone; controller events injected; no Gamescope session on a physical display; no NUC |
 
