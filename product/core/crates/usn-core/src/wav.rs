@@ -4,6 +4,8 @@
 //! disk (DR-AP03). Song files are read by [`crate::decode`]; [`Pcm::parse`] reads the 16-bit PCM
 //! WAV of the injected microphone, other formats are a catalogued error there, not a misread.
 
+use std::sync::Arc;
+
 /// Decoded audio (channels kept; the callback maps them to the device channels).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pcm {
@@ -65,6 +67,38 @@ impl Pcm {
     }
 }
 
+/// What the output plays: the song audio, or its instrumental stem plus the vocals stem at a
+/// level (PFS-44). Cloning shares the samples.
+#[derive(Debug, Clone)]
+pub struct Mix {
+    pub base: Arc<Pcm>,
+    pub vocals: Option<Arc<Pcm>>,
+    /// Gain of the vocals stem, 0..=1.
+    pub vocals_gain: f32,
+}
+
+impl Mix {
+    /// As [`Pcm::fill`], with the vocals added. No allocation, no I/O: safe in the output callback.
+    pub fn fill(&self, pos: u64, out: &mut [f32], out_channels: usize) {
+        self.base.fill(pos, out, out_channels);
+        let Some(v) = &self.vocals else { return };
+        let oc = out_channels.max(1);
+        for (n, frame) in out.chunks_mut(oc).enumerate() {
+            let at = (pos + n as u64) as usize;
+            for (c, s) in frame.iter_mut().enumerate() {
+                let src = c.min(v.channels - 1);
+                *s += self.vocals_gain * v.samples.get(at * v.channels + src).copied().unwrap_or(0.0);
+            }
+        }
+    }
+}
+
+impl From<Arc<Pcm>> for Mix {
+    fn from(base: Arc<Pcm>) -> Self {
+        Self { base, vocals: None, vocals_gain: 0.0 }
+    }
+}
+
 /// 16-bit PCM WAV file bytes.
 pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
     let data: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
@@ -87,6 +121,28 @@ pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mix_known_answers() {
+        let pcm = |channels, samples: &[f32]| Arc::new(Pcm { rate: 48_000, channels, samples: samples.to_vec() });
+        let inst = pcm(2, &[0.1, 0.2, 0.3, 0.4, 0.5, 0.6]);
+        let voc = pcm(2, &[0.01, -0.02, 0.03, -0.04]); // shorter than the instrumental
+        let play = |gain| {
+            let m = Mix { base: inst.clone(), vocals: Some(voc.clone()), vocals_gain: gain };
+            let mut out = [9.0f32; 8]; // one frame past the end: silence
+            m.fill(0, &mut out, 2);
+            out
+        };
+        let close = |a: [f32; 8], b: [f32; 8]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-6);
+        assert!(close(play(1.0), [0.11, 0.18, 0.33, 0.36, 0.5, 0.6, 0.0, 0.0]), "{:?}", play(1.0));
+        assert!(close(play(0.5), [0.105, 0.19, 0.315, 0.38, 0.5, 0.6, 0.0, 0.0]));
+        assert!(close(play(0.0), [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.0, 0.0]));
+        // later position and a mono stem on a stereo output
+        let m = Mix { base: inst, vocals: Some(pcm(1, &[0.0, 0.05])), vocals_gain: 1.0 };
+        let mut out = [0.0f32; 2];
+        m.fill(1, &mut out, 2);
+        assert!((out[0] - 0.35).abs() < 1e-6 && (out[1] - 0.45).abs() < 1e-6, "{out:?}");
+    }
 
     #[test]
     fn decodes_mono_and_fills_all_output_channels() {

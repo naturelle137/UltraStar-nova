@@ -24,6 +24,8 @@ pub struct Song {
     pub key: String,
     /// `media.audio` of the model (path relative to the `.txt`).
     pub audio: String,
+    /// `[#INSTRUMENTAL, #VOCALS]` (paths relative to the `.txt`).
+    pub stems: [Option<String>; 2],
     /// Per line of the voice: start time (s) of each note, document order.
     pub lines: Vec<Vec<f64>>,
 }
@@ -68,6 +70,10 @@ impl Song {
             Some(Json::Str(s)) => s.clone(),
             _ => return Err("model-invalid".into()),
         };
+        let stems = ["accompaniment", "vocals"].map(|k| match parsed.get("media").and_then(|m| m.get(k)) {
+            Some(Json::Str(s)) => Some(s.clone()),
+            _ => None,
+        });
         let voices = arr(parsed.get("voices"));
         let voice = voices.get(voice_index).ok_or("model-invalid")?;
         let player = match voice.get("id") { Some(Json::Str(id)) => id.clone(), _ => return Err("model-invalid".into()) };
@@ -97,7 +103,7 @@ impl Song {
             .flat_map(|l| arr(l.get("notes")))
             .filter_map(|n| Some(num(n, "start_s")? + num(n, "duration_s")?))
             .fold(0.0, f64::max);
-        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, source: bytes.to_vec(), key, audio, lines })
+        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, source: bytes.to_vec(), key, audio, stems, lines })
     }
 
     /// Rules v0 score of the selected voice for the sung `frames` (song time, DR-IF07).

@@ -686,6 +686,9 @@ msgstr "normal"
 msgid "DIFFICULTY_HARD"
 msgstr "hard"
 
+msgid "ITEM_SONG_VOCALS"
+msgstr "Song vocals: %d %%"
+
 msgid "ITEM_WRITE_FILES"
 msgstr "Write song files into the song folder: %s"
 

@@ -16,13 +16,13 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "songs": "mic
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "song-vocals": "ITEM_SONG_VOCALS",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "output": "speaker", "calibration": "timer",
-	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "song-vocals": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
@@ -346,6 +346,8 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % tr(DIFFICULTY_KEYS[app.difficulty()])
 	if id == "write-files":
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.write_song_files() else KEY_OFF)
+	if id == "song-vocals":
+		return tr(ITEM_KEYS[id]) % app.song_vocals()
 	if id == "glow":
 		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
 	return tr(ITEM_KEYS[id])
@@ -382,6 +384,9 @@ func _refresh() -> void:
 		texts = PackedStringArray()  # the menu draws its own entries
 	items_box.min_width = SETTINGS_WIDTH if screen == "settings" else LIST_WIDTH  # device names are long
 	items_box.split_values = screen == "settings"
+	# eleven settings rows have to end above the button hints
+	items_box.row_height = 64.0 if screen == "settings" else FocusList.ROW_HEIGHT
+	items_box.gap = 10.0 if screen == "settings" else FocusList.GAP
 	items_box.icons = icons
 	items_box.set_entries(texts, app.focus())
 	var on_start := screen == "start"

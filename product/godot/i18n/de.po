@@ -687,6 +687,9 @@ msgstr "normal"
 msgid "DIFFICULTY_HARD"
 msgstr "schwer"
 
+msgid "ITEM_SONG_VOCALS"
+msgstr "Gesang im Song: %d %%"
+
 msgid "ITEM_WRITE_FILES"
 msgstr "Songdateien in den Songordner schreiben: %s"
 

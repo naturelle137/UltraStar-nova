@@ -13,10 +13,11 @@
 //!
 //! Truncation is found when the file states its length (WAV, FLAC, M4A, MP3 with LAME tag).
 
-use crate::wav::Pcm;
+use crate::wav::{Mix, Pcm};
 use std::fs::File;
 use std::io::{ErrorKind, Read, Seek, SeekFrom};
 use std::path::Path;
+use std::sync::Arc;
 use symphonia::core::codecs::audio::AudioDecoderOptions;
 use symphonia::core::errors::Error;
 use symphonia::core::formats::probe::Hint;
@@ -31,6 +32,8 @@ const UNSUPPORTED: &str = "audio-format-unsupported";
 const TRUNCATED: &str = "audio-truncated";
 const TOO_LONG: &str = "audio-too-long";
 const UNREADABLE: &str = "audio-unreadable";
+/// Peak of a stem that counts as silent: rounding noise of a 16-bit file.
+const SILENT: f32 = 2.0 / 32768.0;
 
 /// Decode `path` and resample it to `rate`. `Err` carries a catalogued code.
 pub fn load(path: &Path, rate: u32) -> Result<Pcm, &'static str> {
@@ -41,6 +44,32 @@ pub fn load(path: &Path, rate: u32) -> Result<Pcm, &'static str> {
 pub fn load_with_source_rate(path: &Path, rate: u32) -> Result<(Pcm, u32), &'static str> {
     // A decoder panic on a damaged file must not leave the loader thread without an answer.
     std::panic::catch_unwind(|| decode(path, rate, MAX_SECONDS)).unwrap_or(Err(TRUNCATED))
+}
+
+/// The audio of a song (PFS-44): its `instrumental` and `vocals` stems when both can be played
+/// (the vocals at `vocals_gain` 0 until the caller sets the player's level), else `audio` as a
+/// whole, with the event id that names why. Both stems are decoded at the same time. A silent
+/// instrumental (a mono source split without the model) would play nothing at level 0.
+pub fn load_song(audio: &Path, stems: [Option<&Path>; 2], rate: u32) -> Result<(Mix, Option<&'static str>), &'static str> {
+    let why = match stems {
+        [Some(i), Some(v)] if i.is_file() && v.is_file() => {
+            let (i, v) = std::thread::scope(|s| {
+                let v = s.spawn(|| load(v, rate));
+                (load(i, rate), v.join().unwrap_or(Err(TRUNCATED)))
+            });
+            match (i, v) {
+                (Ok(i), Ok(_)) if i.samples.iter().all(|s| s.abs() <= SILENT) => "audio.stems-silent-instrumental",
+                (Ok(i), Ok(v)) => return Ok((Mix { base: Arc::new(i), vocals: Some(Arc::new(v)), vocals_gain: 0.0 }, None)),
+                _ => "audio.stems-unreadable",
+            }
+        }
+        [i, v] => match (i.is_some_and(Path::is_file), v.is_some_and(Path::is_file)) {
+            (false, false) => "audio.stems-none",
+            (false, true) => "audio.stems-no-instrumental",
+            _ => "audio.stems-no-vocals",
+        },
+    };
+    Ok((Mix::from(Arc::new(load(audio, rate)?)), Some(why)))
 }
 
 fn code(e: &Error) -> &'static str {
@@ -517,6 +546,42 @@ mod tests {
         let pcm = load(&p, 44_100).unwrap();
         assert_eq!((pcm.channels, pcm.frames()), (2, 2 * 44_100));
         assert!(pcm.samples.iter().any(|s| s.abs() > 0.2));
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn a_song_plays_from_both_stems_else_from_its_audio_with_a_named_fallback() {
+        let d = dir("mix");
+        let flac = ["-c:a", "flac"];
+        let song = fixture(&d, "song.flac", OUT, 2, 3, &flac);
+        let inst = fixture(&d, "inst.flac", OUT, 2, 2, &flac);
+        let voc = fixture(&d, "voc.flac", OUT, 2, 1, &flac);
+        let silent = d.join("silent.flac");
+        let status = Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "2"])
+            .args(flac)
+            .arg(&silent)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let (broken, gone) = (d.join("broken.flac"), d.join("gone.flac"));
+        std::fs::write(&broken, b"fLaC not really").unwrap();
+        let secs = |m: &Mix| m.base.frames() / u64::from(OUT);
+        let (m, why) = load_song(&song, [Some(&inst), Some(&voc)], OUT).unwrap();
+        assert_eq!((secs(&m), m.vocals.as_ref().map(|v| v.frames()), why), (2, Some(u64::from(OUT)), None));
+        for (stems, want) in [
+            ([None, None], "audio.stems-none"),
+            ([Some(&gone), Some(&gone)], "audio.stems-none"),
+            ([None, Some(&voc)], "audio.stems-no-instrumental"),
+            ([Some(&inst), None], "audio.stems-no-vocals"),
+            ([Some(&inst), Some(&gone)], "audio.stems-no-vocals"),
+            ([Some(&inst), Some(&broken)], "audio.stems-unreadable"),
+            ([Some(&silent), Some(&voc)], "audio.stems-silent-instrumental"),
+        ] {
+            let (m, why) = load_song(&song, stems.map(|p| p.map(|p| p.as_path())), OUT).unwrap();
+            assert_eq!((secs(&m), m.vocals.is_none(), why), (3, true, Some(want)), "{stems:?}");
+        }
+        assert_eq!(load_song(&gone, [None, None], OUT).map(|_| ()), Err(UNREADABLE));
         std::fs::remove_dir_all(d).unwrap();
     }
 
