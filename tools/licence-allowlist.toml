@@ -8,3 +8,11 @@
 [[allow]]
 package = "colorama"
 reason = "BSD-3-Clause; Windows-only transitive dep of pytest, not installed on Linux so metadata is unavailable to the check"
+
+[[allow]]
+package = "av"
+reason = "never installed or distributed: product/prep overrides it away (marker sys_platform == 'never'); it stays in uv.lock without metadata"
+
+[[allow]]
+package = "httpx2-jsfetch"
+reason = "BSD-3-Clause (PyPI); Emscripten-only transitive dep of httpx2 (faster-whisper -> huggingface-hub), not installed on Linux so metadata is unavailable to the check"

@@ -100,7 +100,8 @@ def licence_expression(dist: Distribution) -> str:
     for t in texts:
         if (i := TEXT_IDS.get(t.lower())) is not None:
             return i
-        if re.fullmatch(r"[A-Za-z0-9.+-]+", t):  # a bare SPDX id in the License field
+        # a bare SPDX id or expression in the License field (tqdm: `MPL-2.0 AND MIT`)
+        if re.fullmatch(r"[A-Za-z0-9.+-]+( (AND|OR) [A-Za-z0-9.+-]+)*", t):
             return t
     return ""
 
