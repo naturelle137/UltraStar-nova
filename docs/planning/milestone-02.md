@@ -82,7 +82,7 @@ Size per GOV-P5. `Depends on`: WP-M1-NN = M1 issue; WP-M2-NN = this plan. `Row`:
 | WP-M2-42 | Judge the downstream F of the provisional ST1 stem on full DS-DEV and decide the ST1 selection (DR-AD05) | M | research | P1 | no | F3 | M2-C14 (DR-M01 rest) | — | #549: full DS-DEV (275 songs), ADR-0035 (Spleeter), ML-C11 L2 rejected on component (3) |
 | WP-M2-43 | Product: write the prepared UltraStar .txt into the song folder | S | implement | P1 | no | F3 | plain-file-songs.md PFS-45 | — | merged #559 |
 | WP-M2-44 | Product: filter the song list by genre, edition, tag, language and decade | S | implement | P1 | no | F1 | plain-file-songs.md PFS-48 (UI part) | — | merged #555 |
-| WP-M2-45 | Product: keep the separated instrumental and vocals stems of a prepared song | S | implement | P2 | no | F3 | plain-file-songs.md PFS-43 | WP-M2-43 | open #552 (PR #564) |
+| WP-M2-45 | Product: keep the separated instrumental and vocals stems of a prepared song | S | implement | P2 | no | F3 | plain-file-songs.md PFS-43 | WP-M2-43 | merged #564, #579 |
 | WP-M2-46 | Product: Settings screen sets difficulty and song-folder writes | S | implement | P2 | no | F1 | plain-file-songs.md PFS-47 (difficulty, library.write_song_files) | — | merged #568 |
 | WP-M2-47 | Product: play a prepared song from its stems with a song vocals level | S | implement | P1 | no | F3 | plain-file-songs.md PFS-44 (mix part), PFS-47 (volume) | WP-M2-45 | open #572 |
 | WP-M2-48 | Exit pack M2: ML-P1 user-flow demo, CI end-to-end test and exit report | S | qa | P0 | yes | F1 | M2-C09 (DR-N29) | #565 (product defect) | open #573 |

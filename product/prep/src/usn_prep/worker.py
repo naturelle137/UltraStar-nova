@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: EUPL-1.2
 """usn-prep worker process (ADR-0032): one song per run, events as JSON lines on stdout.
 
-    python -m usn_prep --wav INPUT.wav --source SONG.mp3 --out DIR [--model-dir DIR] [--threads N]
+    python -m usn_prep --wav INPUT.wav --source SONG.mp3 --out DIR [--source-rate HZ]
+        [--model-dir DIR] [--threads N]
     python -m usn_prep install-models --from DIR|FILE [--model-dir DIR]        (usn_prep.models)
 
 INPUT.wav: 44.1 kHz 16-bit PCM from the product decoder (same start alignment as playback).
@@ -74,8 +75,13 @@ def write_mono(path: Path, x: np.ndarray, rate: int) -> None:
         w.writeframes(pcm.tobytes())
 
 
-def write_stem(path: Path, x: np.ndarray, rate: int) -> None:
-    """Stereo FLAC (16 bit) at `rate`; x is float [samples, 2]."""
+def write_stem(path: Path, x: np.ndarray, rate: int, target: int) -> None:
+    """Stereo FLAC (16 bit) at `target`; x is float [samples, 2] at `rate`."""
+    if target != rate:
+        import librosa
+
+        x = librosa.resample(x.T, orig_sr=rate, target_sr=target).T
+        rate = target
     soundfile.write(str(path), np.clip(x, -1.0, 1.0), rate, format="FLAC", subtype="PCM_16")
 
 
@@ -122,8 +128,10 @@ def run(a: argparse.Namespace) -> dict:
         "instrumental": f"{a.source.stem} [INSTR].flac",
         "vocals": f"{a.source.stem} [VOC].flac",
     }
-    write_stem(a.out / stems["instrumental"], instrumental, rate)
-    write_stem(a.out / stems["vocals"], vocals, rate)
+    # at the rate of the source, not of the job WAV
+    stem_rate = a.source_rate or rate
+    write_stem(a.out / stems["instrumental"], instrumental, rate, stem_rate)
+    write_stem(a.out / stems["vocals"], vocals, rate, stem_rate)
     del instrumental
     stem = work / "vocals.wav"
     write_mono(stem, vocals.mean(axis=1), rate)
@@ -148,7 +156,7 @@ def run(a: argparse.Namespace) -> dict:
         "pipeline": PIPELINE,
         "source": {"name": a.source.name, "sha256": digest},
         "duration_s": round(duration, 3),
-        "stems": {**stems, "rate": rate, "channels": 2},
+        "stems": {**stems, "rate": stem_rate, "channels": 2},
         "stages": {"separate": sep, "pitch": {"method": "usn.contour/1"},
                    "lyrics": {"source": lyr.source, "language": lyr.language,
                               "syllables": lyr.syllables},
@@ -168,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="usn-prep", description=__doc__.splitlines()[0])
     ap.add_argument("--wav", type=Path, required=True)
     ap.add_argument("--source", type=Path, required=True)
+    ap.add_argument("--source-rate", type=int, help="rate of --source, default that of --wav")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--model-dir", type=Path)
     ap.add_argument("--threads", type=int, default=max(1, (os.process_cpu_count() or 2) // 2))

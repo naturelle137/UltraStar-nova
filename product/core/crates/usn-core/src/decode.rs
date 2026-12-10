@@ -35,6 +35,11 @@ const UNREADABLE: &str = "audio-unreadable";
 
 /// Decode `path` and resample it to `rate`. `Err` carries a catalogued code.
 pub fn load(path: &Path, rate: u32) -> Result<Pcm, &'static str> {
+    load_with_source_rate(path, rate).map(|(pcm, _)| pcm)
+}
+
+/// [`load`] that also names the rate of the file before resampling.
+pub fn load_with_source_rate(path: &Path, rate: u32) -> Result<(Pcm, u32), &'static str> {
     // A decoder panic on a damaged file must not leave the loader thread without an answer.
     std::panic::catch_unwind(|| decode(path, rate, MAX_SECONDS)).unwrap_or(Err(TRUNCATED))
 }
@@ -72,7 +77,7 @@ fn code(e: &Error) -> &'static str {
     }
 }
 
-fn decode(path: &Path, rate: u32, max_s: u64) -> Result<Pcm, &'static str> {
+fn decode(path: &Path, rate: u32, max_s: u64) -> Result<(Pcm, u32), &'static str> {
     let mut file = File::open(path).map_err(|_| UNREADABLE)?;
     if !file.metadata().is_ok_and(|m| m.is_file()) {
         return Err(UNREADABLE);
@@ -166,12 +171,12 @@ fn decode(path: &Path, rate: u32, max_s: u64) -> Result<Pcm, &'static str> {
     if declared.is_some_and(|d| d.saturating_sub(decoded) > u64::from(s.resampler.src) / 2) {
         return Err(TRUNCATED);
     }
-    let channels = s.resampler.channels;
+    let (channels, src) = (s.resampler.channels, s.resampler.src);
     let samples = s.resampler.finish();
     if samples.is_empty() {
         return Err(TRUNCATED);
     }
-    Ok(Pcm { rate, channels, samples })
+    Ok((Pcm { rate, channels, samples }, src))
 }
 
 /// Cuts the encoder delay and padding of an M4A from the decoded stream and feeds the resampler.

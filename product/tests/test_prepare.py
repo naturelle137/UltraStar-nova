@@ -36,8 +36,8 @@ def hermetic(monkeypatch):
     assert (PROJECT / "bin" / "usn-prep").is_file(), "build.sh installs the worker launcher"
 
 
-def tune_wav(path):
-    t = np.arange(int(7.5 * RATE)) / RATE
+def tune_wav(path, rate=RATE):
+    t = np.arange(int(7.5 * rate)) / rate
     x = np.zeros_like(t)
     for a, b, p in TUNE:
         f = 440.0 * 2 ** ((p - 69) / 12)
@@ -47,7 +47,7 @@ def tune_wav(path):
     with wave.open(str(path), "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)
-        w.setframerate(RATE)
+        w.setframerate(rate)
         w.writeframes(pcm.tobytes())
 
 
@@ -120,7 +120,7 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
     root = tmp_path / "songs"
     (root / "plain").mkdir(parents=True)
     audio = root / "plain" / "Testers - Plain Tune.wav"
-    tune_wav(audio)
+    tune_wav(audio, 48_000)  # not the rate of the job WAV
     p, _log = start(tmp_path)
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
@@ -136,11 +136,11 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
     stems = ["Testers - Plain Tune [INSTR].flac", "Testers - Plain Tune [VOC].flac"]
     assert sorted(f.name for f in (root / "plain").iterdir()) == sorted([audio.name, written.name, *stems])
     assert f"#INSTRUMENTAL:{stems[0]}" in text and f"#VOCALS:{stems[1]}" in text
-    for name in stems:  # PFS-43: stereo FLAC at the rate of the job WAV
+    for name in stems:  # PFS-43: stereo FLAC at the source rate
         head = (root / "plain" / name).read_bytes()[:26]
         assert head[:4] == b"fLaC" and head[4] & 0x7F == 0  # first metadata block: STREAMINFO
         packed = int.from_bytes(head[18:21], "big")
-        assert (packed >> 4, ((packed >> 1) & 7) + 1) == (RATE, 2), name
+        assert (packed >> 4, ((packed >> 1) & 7) + 1) == (48_000, 2), name
     assert send(p, cmd="rescan")["ok"]
     deadline = time.time() + 30
     while not (s := send(p, cmd="state")["state"]["songs"]) or s["rescanning"] or s["rows"][0]["audio_only"]:
@@ -156,6 +156,18 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
     assert [(row["path"], row["valid"]) for row in s["rows"]] == [("plain", True)]
     quit_clean(p)
     assert written.read_text(encoding="utf-8") == text
+    # the product decoder reads a kept stem: as a song of its own it is prepared again
+    again = tmp_path / "stem-songs"
+    again.mkdir()
+    (again / "Testers - Stem Tune.flac").write_bytes((root / "plain" / stems[1]).read_bytes())
+    p, _log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(again))["ok"]
+    open_songs(p)
+    wait_ready(p)
+    assert send(p, cmd="select")["ok"]
+    r, _stages = wait_verdict(p)
+    assert r["state"] == "playable-reduced", r
+    quit_clean(p)
 
 
 def test_cancel_ends_the_preparation_and_leaves_nothing(tmp_path):
