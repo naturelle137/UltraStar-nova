@@ -97,9 +97,9 @@ class Product:
         return self.send(cmd="state")["state"]
 
     def open_songs(self, folder: Path) -> dict:
-        """Set the song folder, walk menu -> songs and wait for the finished scan."""
+        """Set the song folder, walk menu -> player setup -> songs and wait for the finished scan."""
         self.ok(cmd="folder", path=str(folder))
-        for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}):
+        for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}):
             self.ok(**c)
         return self.wait_scan()
 

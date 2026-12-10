@@ -40,6 +40,10 @@ pub enum Command {
     Search(Search),
     /// Filter the song list by genre, edition, tag, language and decade; an empty filter shows all.
     Filter(Filter),
+    /// Song list: the next player sings (turns).
+    NextSinger,
+    /// Song list: back to the player setup.
+    Players,
     /// Scan the song folder again while the list stays on screen.
     Rescan,
     Start,
@@ -100,6 +104,8 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
         },
         "sort" => Command::Sort,
         "rescan" => Command::Rescan,
+        "next-singer" => Command::NextSinger,
+        "players" => Command::Players,
         "search" => Command::Search(match v.get("op").and_then(Value::as_str) {
             None => Search::Query(field(&v, "query")?),
             Some("type") => Search::Type(field(&v, "char")?.chars().next().ok_or(ParseError::Missing("char"))?),
@@ -160,6 +166,8 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"search","op":"keyboard"}"#), Ok(Command::Search(Search::Keyboard)));
         assert_eq!(parse(r#"{"cmd":"search"}"#), Err(ParseError::Missing("query")));
         assert_eq!(parse(r#"{"cmd":"rescan"}"#), Ok(Command::Rescan));
+        assert_eq!(parse(r#"{"cmd":"next-singer"}"#), Ok(Command::NextSinger));
+        assert_eq!(parse(r#"{"cmd":"players"}"#), Ok(Command::Players));
         assert_eq!(parse(r#"{"cmd":"start"}"#), Ok(Command::Start));
         assert_eq!(parse(r#"{"cmd":"pause"}"#), Ok(Command::Pause));
         assert_eq!(parse(r#"{"cmd":"resume"}"#), Ok(Command::Resume));

@@ -8,6 +8,7 @@ use crate::calibration::Phase;
 use crate::control::{Command, Dir};
 use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
+use crate::players::{Outcome, Setup};
 use crate::prefs::Display;
 use crate::score::Score;
 use crate::songlist::{Chosen, SongList};
@@ -26,6 +27,8 @@ pub enum Screen {
     Menu,
     Settings,
     Calibration,
+    /// Player setup between the menu and the song selection (UID-S5).
+    Players,
     Songs,
     Voice,
     Play,
@@ -39,6 +42,7 @@ impl Screen {
             Screen::Menu => "menu",
             Screen::Settings => "settings",
             Screen::Calibration => "calibration",
+            Screen::Players => "players",
             Screen::Songs => "songs",
             Screen::Voice => "voice",
             Screen::Play => "play",
@@ -52,7 +56,7 @@ impl Screen {
             Screen::Settings => &["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "render-scale", "glow", "calibration", "back"],
             Screen::Result => &["back"],
             // the voice items depend on the loaded song (`App::items`)
-            Screen::Start | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
+            Screen::Start | Screen::Players | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
         }
     }
 }
@@ -83,6 +87,8 @@ pub enum Effect {
     SetWriteSongFiles(bool),
     /// Level of the vocals stem in % (persisted by the host, applied at the next song start).
     SetSongVocals(u8),
+    /// The player setup changed (persisted by the host).
+    SetPlayers,
     /// The folder changed to this valid path (persisted by the host).
     SetFolder(String),
     /// The player chose this microphone or output (persisted by the host).
@@ -147,6 +153,8 @@ pub struct App {
     pub devices: Devices,
     /// Render scale and glow level of the scene (UID-F2, UID-F5).
     pub display: Display,
+    /// Mode, players and whose turn it is.
+    pub setup: Setup,
 }
 
 impl Default for App {
@@ -174,6 +182,7 @@ impl Default for App {
             scan_delay: Duration::ZERO,
             devices: Devices::default(),
             display: Display::default(),
+            setup: Setup::default(),
         }
     }
 }
@@ -311,6 +320,10 @@ impl App {
         if let Some(h) = self.highscores.as_mut() {
             h.leave();
         }
+        // a finished song: the next player is up (a cancelled one never reaches the result)
+        if self.screen == Screen::Result && s != Screen::Result {
+            self.setup.next_turn();
+        }
         // settings and calibration show what is plugged in now
         if matches!(s, Screen::Settings | Screen::Calibration) {
             self.devices.refresh();
@@ -426,6 +439,10 @@ impl App {
         self.goto(Screen::Result, &mut fx);
         if let (Some(h), Some(song)) = (self.highscores.as_mut(), song) {
             h.offer(song, &score);
+            // a player's score needs no name entry; a failed write keeps the entry open
+            if let Some(name) = self.setup.singer_name().filter(|_| h.entering()) {
+                let _ = h.submit_as(&name);
+            }
         }
         self.score = Some(score);
         fx
@@ -512,6 +529,39 @@ impl App {
         Some(if moved { Reply::Ok } else { Reply::Err("no-focus") })
     }
 
+    /// Open the song selection.
+    fn open_songs(&mut self, fx: &mut Vec<Effect>) {
+        self.songs.start(self.folder.as_deref(), self.scan_delay);
+        self.goto(Screen::Songs, fx);
+    }
+
+    fn open_players(&mut self, fx: &mut Vec<Effect>) {
+        self.setup.open();
+        self.goto(Screen::Players, fx);
+    }
+
+    /// The player setup takes the directions, confirm and cancel.
+    fn players_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
+        let outcome = match cmd {
+            Command::Navigate(d) => Ok(self.setup.navigate(*d)),
+            Command::Select => self.setup.confirm(),
+            Command::Abort if self.setup.close_wheel() => Ok(Outcome::Moved),
+            _ => return None,
+        };
+        Some(match outcome {
+            Ok(Outcome::Moved) => Reply::Ok,
+            Ok(Outcome::Changed) => {
+                fx.push(Effect::SetPlayers);
+                Reply::Ok
+            }
+            Ok(Outcome::Continue) => {
+                self.open_songs(fx);
+                Reply::Ok
+            }
+            Err(code) => Reply::Err(code),
+        })
+    }
+
     /// While a name is entered, up/down turn the wheel, confirm applies and cancel skips.
     fn name_command(&mut self, cmd: &Command) -> Option<Reply> {
         if !self.entering_name() {
@@ -530,6 +580,24 @@ impl App {
     pub fn dispatch(&mut self, cmd: Command) -> (Reply, Vec<Effect>) {
         let mut fx = Vec::new();
         let items = self.items();
+        if self.screen == Screen::Players {
+            if let Some(reply) = self.players_command(&cmd, &mut fx) {
+                return (reply, fx);
+            }
+        }
+        if self.screen == Screen::Songs && !self.loading {
+            match cmd {
+                Command::Players => {
+                    self.open_players(&mut fx);
+                    return (Reply::Ok, fx);
+                }
+                Command::NextSinger if self.setup.takes_turns() => {
+                    self.setup.next_turn();
+                    return (Reply::Ok, fx);
+                }
+                _ => {}
+            }
+        }
         if self.screen == Screen::Songs {
             if let Some(reply) = self.songs_command(&cmd, &mut fx) {
                 return (reply, fx);
@@ -540,6 +608,8 @@ impl App {
         }
         let reply = match cmd {
             Command::State => Reply::State,
+            Command::NextSinger => Reply::Err("no-other-singer"),
+            Command::Players => Reply::Err("not-on-songs-screen"),
             Command::Voice(v) => match v.as_str() {
                 "P1" => self.choose_voice(0, &mut fx),
                 "P2" => self.choose_voice(1, &mut fx),
@@ -585,8 +655,7 @@ impl App {
                     Reply::Ok
                 }
                 (Screen::Menu, Some("songs")) => {
-                    self.songs.start(self.folder.as_deref(), self.scan_delay);
-                    self.goto(Screen::Songs, &mut fx);
+                    self.open_players(&mut fx);
                     Reply::Ok
                 }
                 (Screen::Menu, Some("quit")) => {
@@ -925,6 +994,7 @@ mod tests {
         let song = "a".repeat(64);
         let score = Score { points: 7, notes: 1, ..Score::default() };
         let mut a = App { highscores: Some(Highscores::open(&dir)), ..App::default() };
+        a.setup.roster.open_mic = true;
         a.show_result(score.clone(), Some(&song));
         assert!(a.entering_name() && a.items().is_empty());
         assert_eq!(run(&mut a, &[Command::Select]), vec![]); // appends "A"
@@ -935,6 +1005,39 @@ mod tests {
         a.show_result(score, Some(&song));
         assert_eq!(run(&mut a, &[Command::Abort]), vec![]);
         assert_eq!((a.screen, a.entering_name()), (Screen::Result, false));
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_finished_song_passes_the_turn_and_a_cancelled_one_does_not() {
+        let dir = std::env::temp_dir().join(format!("usn-app-turns-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let song = "a".repeat(64);
+        let mut a = App { highscores: Some(Highscores::open(&dir)), screen: Screen::Songs, ..App::default() };
+        assert_eq!(a.dispatch(Command::NextSinger).0, Reply::Err("no-other-singer"));
+        a.setup.roster.count = 2;
+        a.setup.roster.profiles[0].name = "ANNA".into();
+        a.setup.default_name = "Spieler %d".into();
+        let score = Score { points: 7, notes: 1, ..Score::default() };
+        for _ in 0..2 {
+            a.from_list = true;
+            a.screen = Screen::Play;
+            a.show_result(score.clone(), Some(&song));
+            assert!(!a.entering_name(), "no name entry for a player");
+            run(&mut a, &[Command::Select]);
+        }
+        let top = a.highscores.as_ref().unwrap().view(&song)["top"].clone();
+        assert_eq!((&top[0]["name"], &top[1]["name"]), (&serde_json::json!("ANNA"), &serde_json::json!("Spieler 2")));
+        assert_eq!(a.setup.turn, 0);
+        a.from_list = true;
+        a.screen = Screen::Play;
+        a.session = Some(SessionState::Playing);
+        run(&mut a, &[Command::Abort]);
+        assert_eq!((a.screen, a.setup.turn), (Screen::Songs, 0));
+        run(&mut a, &[Command::NextSinger]);
+        assert_eq!(a.setup.turn, 1);
+        assert_eq!(run(&mut a, &[Command::Players]), vec![Effect::ScreenChanged(Screen::Players)]);
         assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
         std::fs::remove_dir_all(&dir).unwrap();
     }
@@ -1052,7 +1155,8 @@ mod tests {
         let mut a = App::with_prefs("en", dir.to_str());
         a.skip_start();
         let fx = run(&mut a, &[Command::Navigate(Dir::Up), Command::Navigate(Dir::Up), Command::Select]);
-        assert_eq!(fx, vec![Effect::ScreenChanged(Screen::Songs)]);
+        assert_eq!(fx, vec![Effect::ScreenChanged(Screen::Players)]);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Songs)]);
         assert_eq!(a.dispatch(Command::Select).0, Reply::Err("nothing-to-select")); // still scanning
         while a.poll_songs().is_none() {
             std::thread::sleep(Duration::from_millis(5));

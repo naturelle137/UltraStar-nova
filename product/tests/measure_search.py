@@ -368,7 +368,7 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
         app = App(work, a.display)
         try:
             app.ok(cmd="folder", path=str(root))
-            for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}):
+            for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}):
                 app.ok(**c)
             start = app.wait_event("screen.songs", 0)["t_ms"]
             end = app.wait_event("songs.ready", start)["t_ms"]

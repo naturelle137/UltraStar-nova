@@ -14,6 +14,7 @@ Mechanism: REUSE.toml (globs, no per-file headers); texts in LICENSES/; `uvx reu
 | experiments/** (disposable slice/experiment code, ADR-0022) | EUPL-1.2 (default glob) | EUPL-1.2 |
 | docs/** | CC BY-SA 4.0 | CC-BY-SA-4.0 |
 | assets/brand/** | CC BY-SA 4.0 (no trademark rights, see §Name and brand) | CC-BY-SA-4.0 |
+| product/godot/ui/avatars.gd (player avatars, art drawn in code) | CC BY-SA 4.0, like the brand kit | CC-BY-SA-4.0 |
 | README.md, CONTRIBUTING.md, AGENTS.md, CLAUDE.md, SECURITY.md | CC BY-SA 4.0 | CC-BY-SA-4.0 |
 | docs/sources/2026-11-projektvision-und-strategie.pdf | CC BY-SA 4.0 | CC-BY-SA-4.0 |
 | CODE_OF_CONDUCT.md (Contributor Covenant 2.1) | CC BY 4.0 | CC-BY-4.0 |

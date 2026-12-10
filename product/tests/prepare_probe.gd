@@ -37,6 +37,7 @@ func _run() -> void:
 	main.app.choose_folder(library)
 	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # menu: songs
 	await _button(JOY_BUTTON_A)
+	await _button(JOY_BUTTON_A)  # player setup: continue
 	var deadline := Time.get_ticks_msec() + int(wait_s * 1000)
 	while _songs().status == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame

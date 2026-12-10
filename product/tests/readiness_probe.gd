@@ -85,6 +85,7 @@ func _run() -> void:
 	await _button(JOY_BUTTON_DPAD_DOWN)
 	await _button(JOY_BUTTON_DPAD_DOWN)  # menu: songs
 	await _button(JOY_BUTTON_A)
+	await _button(JOY_BUTTON_A)  # player setup: continue
 	var deadline := Time.get_ticks_msec() + 30000
 	while _songs()["status"] == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame

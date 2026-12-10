@@ -12,6 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::devices::{Device, Kind};
+use crate::players::{Player, Roster, AVATARS, COLOURS};
 use usn_settings::json::{self, Json};
 use usn_settings::{commit, SaveCode, SettingsStore};
 
@@ -19,6 +20,8 @@ pub const SETTINGS_FILE: &str = "settings.json";
 pub const FOLDER_FILE: &str = "song-folder.json";
 pub const DEVICES_FILE: &str = "audio-devices.json";
 pub const DISPLAY_FILE: &str = "display.json";
+pub const PLAYERS_FILE: &str = "players.json";
+const PLAYERS_VERSION: &str = "1";
 const DISPLAY_VERSION: &str = "1";
 const FOLDER_VERSION: &str = "1";
 const DEVICES_VERSION: &str = "1";
@@ -104,6 +107,33 @@ fn parse_devices(text: &str) -> Option<[Option<Device>; 2]> {
     Some(out)
 }
 
+/// `{"version":1,"mode":"players"|"open-mic","players":[{"name","colour","avatar"}]}` with 1..4
+/// players and no shared colour; none when anything is off.
+fn parse_players(text: &str) -> Option<Roster> {
+    let rec = json::parse(text).ok()?;
+    if !matches!(rec.get("version"), Some(Json::Int(v)) if v == PLAYERS_VERSION) {
+        return None;
+    }
+    let open_mic = match rec.get("mode") {
+        Some(Json::Str(m)) if m == "players" => false,
+        Some(Json::Str(m)) if m == "open-mic" => true,
+        _ => return None,
+    };
+    let Some(Json::Arr(list)) = rec.get("players") else { return None };
+    let players = list
+        .iter()
+        .map(|p| match (p.get("name"), p.get("colour"), p.get("avatar")) {
+            (Some(Json::Str(name)), Some(Json::Str(colour)), Some(Json::Str(avatar))) if !name.chars().any(char::is_control) => Some(Player {
+                name: name.clone(),
+                colour: COLOURS.iter().position(|c| c == colour)?,
+                avatar: AVATARS.iter().position(|a| a == avatar)?,
+            }),
+            _ => None,
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Roster::new(open_mic, players)
+}
+
 pub struct Prefs {
     dir: PathBuf,
     store: SettingsStore,
@@ -115,6 +145,8 @@ pub struct Prefs {
     devices_preserved: bool,
     display: Display,
     display_preserved: bool,
+    players: Roster,
+    players_preserved: bool,
     /// Event ids (`prefs.*`) raised while loading or saving, drained by the host.
     pub events: Vec<String>,
 }
@@ -169,6 +201,17 @@ impl Prefs {
         if display_preserved {
             events.push("prefs.display-damaged".to_string());
         }
+        let (players, players_preserved) = match fs::read(dir.join(PLAYERS_FILE)) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (Roster::default(), false),
+            Err(_) => (Roster::default(), true),
+            Ok(b) => match String::from_utf8(b).ok().and_then(|t| parse_players(&t)) {
+                Some(r) => (r, false),
+                None => (Roster::default(), true),
+            },
+        };
+        if players_preserved {
+            events.push("prefs.players-damaged".to_string());
+        }
         Prefs {
             dir: dir.to_path_buf(),
             store,
@@ -178,6 +221,8 @@ impl Prefs {
             devices_preserved,
             display,
             display_preserved,
+            players,
+            players_preserved,
             events,
         }
     }
@@ -355,6 +400,42 @@ impl Prefs {
         true
     }
 
+    /// Stored player setup; the defaults (one player) when nothing valid is stored.
+    pub fn players(&self) -> &Roster {
+        &self.players
+    }
+
+    /// Persist the player setup if it differs. Returns false when the stored file is damaged
+    /// (kept) or the write failed; the app keeps using the setup in memory.
+    pub fn set_players(&mut self, roster: &Roster) -> bool {
+        let one = |p: &Player| {
+            Json::Obj(vec![
+                ("name".into(), Json::Str(p.name.clone())),
+                ("colour".into(), Json::Str(COLOURS[p.colour].into())),
+                ("avatar".into(), Json::Str(AVATARS[p.avatar].into())),
+            ])
+        };
+        let same = self.players.open_mic == roster.open_mic && self.players.players() == roster.players();
+        self.players = roster.clone();
+        if same {
+            return true;
+        }
+        if self.players_preserved {
+            self.events.push("prefs.players-source-preserved".into());
+            return false;
+        }
+        let rec = Json::Obj(vec![
+            ("version".into(), Json::Int(PLAYERS_VERSION.into())),
+            ("mode".into(), Json::Str(if roster.open_mic { "open-mic" } else { "players" }.into())),
+            ("players".into(), Json::Arr(roster.players().iter().map(one).collect())),
+        ]);
+        if commit(&self.dir.join(PLAYERS_FILE), &json::dump(&rec)).is_err() {
+            self.events.push("prefs.players-write-failed".into());
+            return false;
+        }
+        true
+    }
+
     /// Persist the song folder if it differs from the stored one. Returns false when the value
     /// is invalid (nothing stored) or the write failed; the app keeps using it in memory.
     pub fn set_folder(&mut self, path: &str) -> bool {
@@ -517,6 +598,26 @@ mod tests {
         assert!(!p.set_display(want));
         assert_eq!(p.display(), want);
         assert!(fs::read_to_string(d.join(DISPLAY_FILE)).unwrap().contains("300"));
+    }
+
+    #[test]
+    fn players_survive_reopen_and_a_damaged_file_is_kept() {
+        let d = scratch("players");
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.players(), &Roster::default());
+        let mut want = Roster { open_mic: false, count: 2, ..Roster::default() };
+        want.profiles[1] = Player { name: "ÄÖ 12".into(), colour: 1, avatar: 7 };
+        assert!(p.set_players(&want));
+        assert_eq!(Prefs::open(&d).players(), &want);
+        let one = |c: &str| format!(r#"{{"name":"","colour":"{c}","avatar":"cat"}}"#);
+        let rec = |players: Vec<String>| format!(r#"{{"version":1,"mode":"players","players":[{}]}}"#, players.join(","));
+        for bad in [rec(vec![]), rec(["red", "yellow", "violet", "turquoise", "red"].map(one).to_vec()), rec(vec![one("red"), one("red")]), "{".into()] {
+            fs::write(d.join(PLAYERS_FILE), &bad).unwrap();
+            let mut p = Prefs::open(&d);
+            assert_eq!((p.players(), p.events.as_slice()), (&Roster::default(), &["prefs.players-damaged".to_string()][..]), "{bad}");
+            assert!(!p.set_players(&want));
+            assert_eq!(fs::read_to_string(d.join(PLAYERS_FILE)).unwrap(), bad);
+        }
     }
 
     #[test]

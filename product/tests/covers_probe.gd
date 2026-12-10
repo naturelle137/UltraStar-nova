@@ -152,6 +152,7 @@ func _run() -> void:
 	main.app.input("navigate", "down")
 	main.app.input("navigate", "down")  # menu: songs
 	main.app.input("select", "")
+	main.app.input("select", "")  # player setup: continue
 	var deadline := Time.get_ticks_msec() + 60000
 	while _songs()["status"] == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame
