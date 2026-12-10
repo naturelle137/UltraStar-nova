@@ -341,7 +341,8 @@ QUEUE_PROBE = PROJECT.parent / "tests" / "queue_probe.gd"
 def queue_library(tmp_path):
     root = tmp_path / "songs"
     root.mkdir()
-    names = ["Aurora Test Choir - A Rather Long Synthetic Song Title For The List"]
+    # longer than 60 characters, sorted first: the file name the notice shows
+    names = ["Aurora Test Choir - A Rather Long Synthetic Song Title For The List And Then Some More Words"]
     names += [f"Synthetic Singers - Song {i:02}" for i in range(1, 13)]
     for name in names:
         tune_wav(root / f"{name}.wav")
@@ -349,7 +350,8 @@ def queue_library(tmp_path):
 
 
 @pytest.mark.parametrize("locale", ["en", "de"])
-def test_queue_with_the_controller_and_a_full_page_fits(tmp_path, monkeypatch, locale):
+@pytest.mark.parametrize("resolution", ["1280x720", "1440x900", "1920x1080"])
+def test_queue_with_the_controller_and_a_full_page_fits(tmp_path, monkeypatch, locale, resolution):
     # a worker that stays in the separation stage
     stub = tmp_path / "stub.sh"
     stub.write_text("""echo '{"event":"progress","stage":"separate","progress":0.4}'\nexec sleep 300\n""")
@@ -358,7 +360,7 @@ def test_queue_with_the_controller_and_a_full_page_fits(tmp_path, monkeypatch, l
         [godot(), "--headless", "--path", str(PROJECT), "--script", str(QUEUE_PROBE), "--",
          "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",
          f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={queue_library(tmp_path)}",
-         f"--usn-locale={locale}"],
+         f"--usn-locale={locale}", f"--usn-res={resolution}"],
         capture_output=True, text=True, timeout=200, check=False,
     )  # fmt: skip
     line = next((x for x in r.stdout.splitlines() if x.startswith("QUEUE ")), None)
@@ -367,10 +369,17 @@ def test_queue_with_the_controller_and_a_full_page_fits(tmp_path, monkeypatch, l
     out = json.loads(line[6:])
     assert (out["before"], out["after"], out["waiting"]) == ("queued", "not-prepared", 1), out
     assert out["running"], out
-    for name in ("queued", "offer", "search"):
+    w, h = map(int, resolution.split("x"))
+    assert out["queued"]["view"] == [1920, 1920 * h // w], out["queued"]  # the design space of that window
+    for name in ("queued", "offer", "keyboard", "search", "preparing"):
         lay = out[name]
+        assert lay["overlaps"] == [], (name, lay)
         assert lay["top"] >= 0 and lay["right"] <= lay["view"][0] and lay["bottom"] <= lay["view"][1], (name, lay)
         assert lay["font"] >= 16 and lay["hidden_lines"] == 0, (name, lay)
     # progress and queue length, the action for the focused song; the missing model in the status line
-    assert out["queued"]["notice"].count("\n") == 1 and "2" in out["queued"]["notice"], out["queued"]
+    queued = out["queued"]
+    assert queued["lines"] == 2 and "…" in queued["notice"] and "%" in queued["notice"], queued
+    # on the song being prepared its chip shows the progress, the notice does not repeat it
+    preparing = out["preparing"]
+    assert preparing["lines"] == 2 and "%" not in preparing["notice"] and "2" in preparing["notice"], preparing
     assert all("install-models" in out[n]["status"] for n in ("queued", "offer", "search")), out
