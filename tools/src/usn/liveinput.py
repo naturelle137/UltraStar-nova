@@ -244,7 +244,8 @@ def drive(a: argparse.Namespace, work: Path) -> dict:
         new = _rows(log)[before:]
         chunks += 1
         bad = sum("failed" in r for r in new)
-        failed = failed + 1 if (not new or bad == len(new)) else 0
+        if got.returncode != 4:  # 4: the host lock stayed busy, nothing ran
+            failed = failed + 1 if (not new or bad == len(new)) else 0
         note = {
             "chunk": chunk,
             "exit": got.returncode,
