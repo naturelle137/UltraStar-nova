@@ -59,12 +59,14 @@ def test_notices_sbom_and_violations(tmp_path):
     dist(site, "old_style", "2.0", License="BSD 3-Clause License".replace(" License", " License"),
          Classifier="License :: OSI Approved :: BSD License")  # fmt: skip
     dist(site, "bare", "3.0", License="Apache-2.0")
+    dist(site, "two", "1.0", License="MPL-2.0 AND MIT")
     res = bn.build([str(site)], None, bn.read_list(LIST), out)
-    assert res["violations"] == [] and res["packages"] == 3
+    assert res["violations"] == [] and res["packages"] == 4
     assert (out / "licenses" / "good-1.0" / "LICENSE").read_text() == "licence text of good\n"
     sbom = json.loads((out / "sbom.cdx.json").read_text())
     assert {c["name"]: c["licenses"][0]["expression"] for c in sbom["components"]} == {
-        "bare": "Apache-2.0", "good": "MIT", "old_style": "BSD-3-Clause"}  # fmt: skip
+        "bare": "Apache-2.0", "good": "MIT", "old_style": "BSD-3-Clause",
+        "two": "MPL-2.0 AND MIT"}  # fmt: skip
     assert "| good | 1.0 | MIT |" in (out / "NOTICES.md").read_text()
 
     dist(site, "nc", "1.0", License_Expression="CC-BY-NC-4.0")

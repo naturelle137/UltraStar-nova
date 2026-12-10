@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Model weights the product may load (ADR-0033, docs/legal/third-party.md). `usn-prep
 # install-models` copies them into the model directory and writes each notice beside its file.
-# Adding a model (Whisper, Silero) is one more table.
+# `files` names further files beside `path`. The Silero VAD weights are part of the faster-whisper
+# wheel and are not used (usn_prep.asr).
 
 [spleeter-2stems]
 path = "spleeter-2stems-onnx/spleeter-2stems.onnx"
@@ -13,3 +14,18 @@ copyright = "Copyright (c) 2019-present, Deezer SA."
 # REUSE-IgnoreEnd
 origin = "Spleeter 2stems v1.4.0 checkpoint (https://github.com/deezer/spleeter), exported to ONNX by product/prep/export/spleeter_onnx.py, not retrained"
 training_data = "not itemised by the publisher; use admitted by ADR-0033"
+
+[whisper-small]
+path = "whisper-small-ct2/536b0662742c02347bc0e980a01041f333bce120/model.bin"
+sha256 = "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+licence = "MIT"
+# REUSE-IgnoreStart
+copyright = "Copyright (c) 2022 OpenAI; CTranslate2 conversion by SYSTRAN."
+# REUSE-IgnoreEnd
+origin = "Systran/faster-whisper-small, revision 536b0662742c02347bc0e980a01041f333bce120 (https://huggingface.co/Systran/faster-whisper-small), not retrained"
+training_data = "not itemised by the publisher; use admitted by ADR-0033"
+
+[whisper-small.files]
+"config.json" = "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"
+"tokenizer.json" = "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+"vocabulary.txt" = "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"

@@ -38,6 +38,8 @@ pub const PREPARING: &str = "SONG_PREPARING";
 pub const QUEUED: &str = "SONG_QUEUED";
 /// The separation model's file below the model directory (`usn_prep/models.toml`).
 pub const SEPARATION_MODEL: &str = "spleeter-2stems-onnx/spleeter-2stems.onnx";
+/// The lyrics recognition model's file below the model directory (same manifest).
+pub const WORDS_MODEL: &str = "whisper-small-ct2/536b0662742c02347bc0e980a01041f333bce120/model.bin";
 /// Longest search query in characters.
 pub const QUERY_MAX: usize = 40;
 /// Pause between the end of a scan and the next automatic one. Together with the scan itself it
@@ -243,6 +245,10 @@ pub struct SongList {
     /// The separation model file, and whether the last look found it missing.
     model: Option<PathBuf>,
     model_missing: bool,
+    words_model: Option<PathBuf>,
+    /// Prepared again since the start: once each, so a song whose new result cannot replace the
+    /// old one (read-only folder, broken model) stays playable.
+    renewed: HashSet<PathBuf>,
 }
 
 impl Default for SongList {
@@ -272,6 +278,8 @@ impl Default for SongList {
             queue: Queue::default(),
             model: None,
             model_missing: false,
+            words_model: None,
+            renewed: HashSet::new(),
         }
     }
 }
@@ -312,6 +320,7 @@ impl SongList {
     /// Where the worker looks for its models: the list says when the separation model is missing.
     pub fn set_model_dir(&mut self, dir: &Path) {
         self.model = Some(dir.join(SEPARATION_MODEL));
+        self.words_model = Some(dir.join(WORDS_MODEL));
         self.look_for_model();
     }
 
@@ -389,7 +398,9 @@ impl SongList {
         let (field, scan, watch_every) = (self.field, self.scan, self.watch_every);
         let (index_dir, store, queue) = (self.index_dir.take(), self.store.take(), std::mem::take(&mut self.queue));
         let (model, model_missing) = (self.model.take(), self.model_missing);
-        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, ..Self::default() };
+        let (words_model, renewed) = (self.words_model.take(), std::mem::take(&mut self.renewed));
+        let write_song_files = self.write_song_files;
+        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, renewed, write_song_files, ..Self::default() };
     }
 
     /// The audio file of a listed path, as the queue knows it.
@@ -397,15 +408,53 @@ impl SongList {
         std::path::absolute(Path::new(self.root.as_deref()?).join(path)).ok()
     }
 
-    /// The listed path of an audio file; `None` outside the listed folder.
+    /// The listed entry of an audio file (itself, or the song folder holding it); `None` outside
+    /// the listed folder.
     fn listed(&self, audio: &Path) -> Option<&Entry> {
         let root = std::path::absolute(self.root.as_deref()?).ok()?;
-        self.entry(audio.strip_prefix(root).ok()?.to_str()?)
+        let path = audio.strip_prefix(root).ok()?;
+        self.entry(path.to_str()?).or_else(|| self.entry(path.parent()?.to_str()?).filter(|e| !e.audio_only))
+    }
+
+    /// The audio file of an entry the worker has or waits for: the plain file itself, or the one
+    /// in a song folder that is being prepared again.
+    fn working(&self, e: &Entry) -> Option<PathBuf> {
+        let path = self.audio_file(&e.path)?;
+        self.queue.songs().find(|a| *a == path || (!e.audio_only && a.parent() == Some(&path))).map(Path::to_path_buf)
+    }
+
+    /// The audio file of a ready song that choosing prepares again: its generated `.txt` is of
+    /// another pipeline version, or it has no words only because the model was missing then.
+    fn outdated(&self, e: &Entry) -> Option<PathBuf> {
+        let words = self.words_model.as_ref().is_some_and(|m| m.is_file());
+        let audio = if e.audio_only {
+            self.prepared(&e.path).filter(|p| words && p.unrecognised)?;
+            self.audio_file(&e.path)?
+        } else {
+            // only a `.txt` the new result may replace (PFS-45)
+            let dir = self.audio_file(&e.path).filter(|_| self.write_song_files)?;
+            let txt = std::fs::read(txt_in(&dir)?).ok().filter(|t| folderwrite::ours(t))?;
+            let tag = |t| folderwrite::header_value(&txt, t);
+            let name = tag("AUDIO").or_else(|| tag("MP3"))?;
+            let audio = dir.join(Path::new(&name).file_name()?);
+            let current = tag(folderwrite::HEADER).is_some_and(|p| p == prepare::PIPELINE);
+            let wordless = || words && self.store.as_ref().and_then(|s| prepare::lookup(s, &audio)).is_some_and(|p| p.unrecognised);
+            if !audio.is_file() || (current && !wordless()) {
+                return None;
+            }
+            audio
+        };
+        Some(audio).filter(|a| !self.renewed.contains(a))
     }
 
     /// Readiness of a listed song: queued, preparing or failed by the queue, else the stored
     /// result or discovery.
     fn view(&self, e: &Entry) -> View {
+        // a failed new preparation leaves the earlier result playable
+        let working = self.working(e).and_then(|a| self.queue.view(&a));
+        if let Some(v) = working.filter(|v| matches!(v.state, State::Queued | State::Preparing)) {
+            return v;
+        }
         if !e.audio_only {
             return classic(e.valid);
         }
@@ -419,26 +468,45 @@ impl SongList {
         self.looks.get(*self.rows.get(path)?)?.prepared.as_ref()
     }
 
-    /// Queue the focused plain audio file for preparation; it starts at once when the worker is
-    /// free. `Ok(false)`: the focused song needs none; `Err` carries the command error code.
+    /// Queue the focused plain audio file, or the outdated prepared song, for preparation; it
+    /// starts at once when the worker is free. `Ok(false)`: the focused song needs none; `Err`
+    /// carries the command error code.
     pub fn prepare(&mut self) -> Result<bool, &'static str> {
         let Some(e) = self.selected_entry() else { return Ok(false) };
-        if !e.audio_only || is_ready(&self.view(e)) {
+        if self.working(e).is_some() {
+            return Err("song-preparing");
+        }
+        let (audio_only, outdated) = (e.audio_only, self.outdated(e));
+        if outdated.is_none() && (!audio_only || is_ready(&self.view(e))) {
             return Ok(false);
         }
         if unsupported(e) {
             self.refused = Some(e.path.clone());
             return Err("song-invalid");
         }
-        let audio = self.audio_file(&e.path).ok_or("no-store")?;
-        // stored since the last scan (another game instance): nothing to prepare
-        let stored = self.store.as_ref().and_then(|s| prepare::lookup(s, &audio));
+        let renew = outdated.is_some();
+        let audio = match outdated {
+            Some(a) => a,
+            None => self.audio_file(&e.path).ok_or("no-store")?,
+        };
+        let words = self.words_model.as_ref().is_some_and(|m| m.is_file());
+        // stored since the last scan (another game instance) or never copied: nothing to prepare
+        let stored = self.store.as_ref().and_then(|s| prepare::lookup(s, &audio)).filter(|p| !(renew && words && p.unrecognised));
         match stored {
             Some(p) => {
                 self.write_folder(&audio, &p);
                 self.store_result(&audio, p);
+                if renew {
+                    self.renewed.insert(audio);
+                    return Ok(false);
+                }
             }
-            None => self.queue.add(&audio)?,
+            None => {
+                self.queue.add(&audio)?;
+                if renew {
+                    self.renewed.insert(audio);
+                }
+            }
         }
         self.refused = None;
         Ok(true)
@@ -468,7 +536,7 @@ impl SongList {
 
     /// Take the focused song out of the preparation queue; false when it is not in it.
     pub fn cancel_preparation(&mut self) -> bool {
-        let audio = self.selected_entry().map(|e| e.path.clone()).and_then(|p| self.audio_file(&p));
+        let audio = self.selected_entry().and_then(|e| self.working(e));
         audio.is_some_and(|a| self.queue.cancel(&a))
     }
 
@@ -831,7 +899,7 @@ impl SongList {
             None
         } else if let Some(r) = e.reasons.iter().find(|r| e.audio_only && *r == usn_library::VIDEO_UNSUPPORTED) {
             Some(r)
-        } else if e.audio_only {
+        } else if e.audio_only || matches!(v.state, State::Preparing | State::Queued) {
             Some(match v.state {
                 State::Preparing => PREPARING,
                 State::Queued => QUEUED,
@@ -845,14 +913,14 @@ impl SongList {
 
     /// Stage and overall progress of a song being prepared.
     fn progress(&self, e: &Entry) -> Option<Value> {
-        let audio = self.audio_file(&e.path)?;
-        let (stage, progress) = self.queue.running().filter(|j| e.audio_only && j.audio == audio)?.progress()?;
+        let audio = self.working(e)?;
+        let (stage, progress) = self.queue.running().filter(|j| j.audio == audio)?.progress()?;
         Some(json!({"stage": stage, "progress": progress}))
     }
 
     /// 1-based place of a song waiting for the worker.
     fn queued(&self, e: &Entry) -> Option<usize> {
-        self.queue.position(&self.audio_file(&e.path)?)
+        self.queue.position(&self.working(e)?)
     }
 
     /// Id of the order in which the list is shown.
@@ -1333,7 +1401,7 @@ mod tests {
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"pitch","progress":0.5}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/3-lead","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/4-lead-asr","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1387,7 +1455,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
             &script,
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 mkdir -p "$out"; printf '#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/3-lead","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/4-lead-asr","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1407,7 +1475,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!((before.path.as_str(), before.id.as_str()), ("song/tune.wav", song_id("song").as_str()));
         let written = root.join("song/Band - Tune.txt");
         let text = fs::read_to_string(&written).unwrap();
-        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/3-lead\n"));
+        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/4-lead-asr\n"));
         assert_eq!(l.rescan(Duration::ZERO), Ok(()));
         wait(&mut l);
         assert_eq!(paths(&l), vec!["song".to_string()]);
@@ -1492,6 +1560,102 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!(l.to_json(None)["preparation"]["waiting"], 1);
         drop(l);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    const OLD: &str = "#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/1-thin\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 old\nE\n";
+
+    #[test]
+    fn a_song_with_an_outdated_generated_txt_is_prepared_again() {
+        let (dir, root, mut l) = folder_env("fw-old");
+        let txt = root.join("song/Band - Tune.txt");
+        fs::write(&txt, OLD).unwrap();
+        for stem in ["tune [INSTR].flac", "tune [VOC].flac"] {
+            fs::write(root.join("song").join(stem), b"old").unwrap();
+        }
+        // the worker also writes new stems
+        let script = dir.join("worker.sh");
+        let body = fs::read_to_string(&script).unwrap().replace(
+            r#"echo '{"pipeline""#,
+            "printf new > \"$out/tune [INSTR].flac\"; printf new > \"$out/tune [VOC].flac\"\necho '{\"stems\":{\"instrumental\":\"tune [INSTR].flac\",\"vocals\":\"tune [VOC].flac\"},\"pipeline\"",
+        );
+        fs::write(&script, body).unwrap();
+        l.rescan(Duration::ZERO).unwrap();
+        wait(&mut l);
+        assert_eq!(paths(&l), ["song"]);
+        assert_eq!(l.prepare(), Ok(true));
+        let j = l.to_json(None);
+        assert_eq!((j["rows"][0]["reason"].as_str(), j["preparation"]["path"].as_str()), (Some(PREPARING), Some("song")));
+        assert_eq!(l.prepare(), Err("song-preparing"));
+        assert_eq!(l.choose(), Err("song-invalid"));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let new = fs::read_to_string(&txt).unwrap();
+        assert!(new.contains(&format!("#USNOVA-GENERATED:{}\n", prepare::PIPELINE)) && new.contains(": 0 4 0 la"), "{new}");
+        assert_eq!(fs::read(root.join("song/tune [VOC].flac")).unwrap(), b"new");
+        assert_eq!((l.prepare(), l.choose().unwrap().path.as_str()), (Ok(false), "song"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_outdated_song_stays_playable_when_it_cannot_be_renewed_and_a_foreign_txt_is_left_alone() {
+        let (dir, root, mut l) = folder_env("fw-keep");
+        let txt = root.join("song/Band - Tune.txt");
+        let list = |l: &mut SongList, text: &str| {
+            fs::write(&txt, text).unwrap();
+            l.rescan(Duration::ZERO).unwrap();
+            wait(l);
+        };
+        // no `#USNOVA-GENERATED` header: not ours
+        list(&mut l, &OLD.replace("#USNOVA-GENERATED:usn-prep/1-thin\n", ""));
+        assert_eq!(l.prepare(), Ok(false));
+        // song-folder writes off: the new result could not replace it
+        list(&mut l, OLD);
+        l.set_write_song_files(false);
+        assert_eq!(l.prepare(), Ok(false));
+        l.set_write_song_files(true);
+        // a failed run keeps the old song playable, and it is not tried again
+        fs::write(dir.join("worker.sh"), "exit 1\n").unwrap();
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepare-failed");
+        assert_eq!(l.to_json(None)["rows"][0]["valid"], true);
+        assert_eq!((l.prepare(), l.choose().is_ok()), (Ok(false), true));
+        assert_eq!(fs::read_to_string(&txt).unwrap(), OLD);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_song_made_without_the_words_model_is_prepared_again_once_it_is_there() {
+        for in_folder in [false, true] {
+            let (dir, root, mut l) = folder_env(if in_folder { "words-f" } else { "words-s" });
+            let script = dir.join("worker.sh");
+            let body = fs::read_to_string(&script).unwrap();
+            let without = body.replace(r#""flags":[],"reason":null}' > "#, r#""flags":[],"reason":null,"stages":{"lyrics":{"fallback":"model_missing"}}}' > "#);
+            assert_ne!(without, body);
+            fs::write(&script, without).unwrap();
+            l.set_write_song_files(in_folder);
+            l.set_model_dir(&dir.join("models"));
+            assert_eq!(l.prepare(), Ok(true));
+            assert_eq!(wait_prepared(&mut l), "songs.prepared");
+            if in_folder {
+                l.rescan(Duration::ZERO).unwrap();
+                wait(&mut l);
+            }
+            assert_eq!(l.prepare(), Ok(false), "no model yet");
+            let model = dir.join("models").join(WORDS_MODEL);
+            fs::create_dir_all(model.parent().unwrap()).unwrap();
+            fs::write(model, b"x").unwrap();
+            fs::write(&script, body.replace("0 4 0 la", "0 4 0 word")).unwrap();
+            assert_eq!(l.prepare(), Ok(true), "in folder: {in_folder}");
+            assert_eq!(wait_prepared(&mut l), "songs.prepared");
+            let txt = if in_folder { root.join("song/Band - Tune.txt") } else { l.choose().unwrap().txt.unwrap() };
+            assert!(fs::read_to_string(txt).unwrap().contains("word"));
+            fs::remove_dir_all(&dir).unwrap();
+        }
+    }
+
+    #[test]
+    fn the_words_model_path_is_the_manifest_s() {
+        let manifest = include_str!("../../../../prep/src/usn_prep/models.toml");
+        assert!(manifest.contains(&format!("path = \"{WORDS_MODEL}\"")));
     }
 
     #[test]
