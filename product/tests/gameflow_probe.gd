@@ -33,6 +33,15 @@ func _notice() -> Dictionary:
 		"fits": screen.encloses(label.get_global_rect()) and need.x <= screen.size.x and need.y <= screen.size.y}
 
 
+# The score card as main.gd lays it out: caption, large score, tiles and rules line, top to bottom.
+func _score_card() -> Dictionary:
+	var at: Dictionary = main.result_view.card_layout()
+	var rules_top: float = at.rules_y - Komet.text_font(600).get_ascent(24)
+	return {"caption_clear": at.caption.end.y <= at.points.position.y + 0.01,
+		"points_above_tiles": at.points.end.y <= at.tiles.position.y,
+		"tiles_above_rules": at.tiles.end.y <= rules_top, "tile_height": at.tiles.size.y}
+
+
 # Waits for the result while the song is sung: the highest live score and the label that showed it.
 func _sing(shot: bool) -> Dictionary:
 	var song := {"live": 0}
@@ -101,6 +110,7 @@ func _run() -> void:
 				if not shots.is_empty():
 					await create_timer(1.5).timeout  # the points count up for 1.2 s
 				await _shot("4-result")
+				out.card = _score_card()
 			await _button(JOY_BUTTON_A)  # back
 			song.left = main.app.screen()
 			song.focus = _songs().focus
