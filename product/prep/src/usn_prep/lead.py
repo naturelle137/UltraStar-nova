@@ -45,6 +45,7 @@ LOW_PHRASE = 9  # semitones a phrase may sit below the median
 LOW_PHRASE_GAP_S = 0.5
 LOW_PHRASE_CONFIDENCE = 0.03  # such a phrase stays when pYIN believes in its pitch
 MAX_SIDE = 0.6
+FILL_MAX_SIDE = 0.6
 # F-1: harmonic salience of the vocal stem
 SALIENCE_FFT = 4096
 SALIENCE_MIDI = np.arange(45, 80, 0.25)
@@ -54,7 +55,7 @@ MIN_PROMINENCE = 2.0  # peak salience over the mean salience of the frame
 FILL_MIN_LEVEL_DB = -9.0
 FILL_MIN_RATIO_DB = -9.0  # vocals against instrumental
 FILL_ABOVE = 14  # semitones from the median pitch
-FILL_BELOW = 9
+FILL_BELOW = 12
 FILL_SMOOTH = 17  # frames
 FILL_STEP = 0.7  # semitones that start a new note
 
@@ -195,7 +196,7 @@ def fill(notes: list[dict], ft: dict) -> list[dict]:
     free = (
         (10 * np.log10(smooth["voc"] + EPS) >= vocal_level + FILL_MIN_LEVEL_DB)
         & (10 * np.log10((smooth["voc"] + EPS) / (smooth["inst"] + EPS)) >= FILL_MIN_RATIO_DB)
-        & (smooth["side"] <= MAX_SIDE * smooth["voc"])
+        & (smooth["side"] <= FILL_MAX_SIDE * smooth["voc"])
         & (ft["prominence"] >= MIN_PROMINENCE)
         & (midi - register <= FILL_ABOVE)
         & (register - midi <= FILL_BELOW)
