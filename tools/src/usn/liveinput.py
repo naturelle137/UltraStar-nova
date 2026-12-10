@@ -52,6 +52,7 @@ LEAD_OUT_S = 1.0  # as DS-REC-R: the product logs no frames for the last ~0.35 s
 K4_Q = {"sung": 0.95, "synthetic": 0.99}
 K4_F = {"sung": 0.90, "synthetic": 0.98}
 K4_VFA_Q = 0.05
+SHIFTS_MS = (-10, -5, 0, 5, 10)  # diagnostic: RPA with the frames moved earlier by this
 
 
 def build_truth(notes: list[dict], end_s: float) -> dict:
@@ -322,11 +323,14 @@ def evaluate(work: Path, take_run: str, run_id: str, group: str) -> dict:
     k3: dict[str, dict] = {}
     gen: dict[str, list] = {}
     pooled: list[float] = []
+    shifted: dict[int, list] = {ms: [] for ms in SHIFTS_MS}
     for r in rows:
         tid = r["take_id"]
         truth = json.loads((take_dir / f"{tid}.ref.json").read_text())
         frames = json.loads((out_dir / r["dir"] / "pitch.json").read_text())["frames"]
         k4.setdefault(tid, []).append(metrics.tl_k4s_perf(truth, frames))
+        for ms in SHIFTS_MS:
+            shifted[ms].append(metrics.tl_k4s_perf(truth, frames, ms / 1000)["rpa"])
         res = metrics.tl_k3s_perf(truth, onsets(out_dir / r["dir"] / "events.jsonl"))
         pooled += res["errors_ms"]
         k3.setdefault(tid, {"matched": 0, "true": 0, "detected": 0})
@@ -352,6 +356,7 @@ def evaluate(work: Path, take_run: str, run_id: str, group: str) -> dict:
         "tl_k4s_per_take": {
             t: {k: v[k] for k in ("rpa", "voicing_recall")} for t, v in takes.items()
         },
+        "rpa_by_shift_ms": {ms: _mean(v) for ms, v in shifted.items()},
         "generator_truth": k4_group(mean(gen), song_of) if gen else None,
         "tl_k3s": judge_k3(pooled)
         | {
