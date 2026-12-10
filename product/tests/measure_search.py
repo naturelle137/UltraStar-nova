@@ -10,7 +10,7 @@
 `--set` is a DS-LIB-SCALE size (generated for the run) or `corpus` (USN_CORPUS_DIR, read-only).
 kpi06: every DS-Q query through the control interface of a headless product; the oracle comes from
 the generator or, for the corpus, from the reference scanner and codec. kpi04: a product in a
-window; IMP, SRCH, NAV and (generated libraries) LIST from the product event log, converted to
+window; IMP, SRCH, NAV and (generated libraries) BG and LIST from the product event log, converted to
 `usn.response` input. Queries, paths, config and logs stay under USN_WORK_DIR/runs/ID; the
 printed summary holds counts, numbers and query ids only (M1-R1).
 
@@ -85,7 +85,7 @@ def igpu_renderer(banner: list[str]) -> list[str]:
 class App(Product):
     """The product under control; remembers send and reply time of every command."""
 
-    def __init__(self, work: Path, display: str, scoped: bool = False):
+    def __init__(self, work: Path, display: str, scoped: bool = False, extra: tuple[str, ...] = ()):
         self.scoped, self.record = scoped, None
         work.mkdir(parents=True, exist_ok=True)
         self.log, self.err = work / "events.jsonl", work / "stderr.log"
@@ -99,7 +99,7 @@ class App(Product):
             args = ["gamescope", "--backend", "headless", "-W", "1920", "-H", "1080", "-r", str(REFRESH_HZ),
                     "--", *args, "--display-driver", "x11"]
         args += ["--", "--usn-audio=null", "--usn-control", "--usn-skip-start",
-                 f"--usn-event-log={self.log}", f"--usn-config-dir={work / 'cfg'}"]
+                 f"--usn-event-log={self.log}", f"--usn-config-dir={work / 'cfg'}", *extra]
         if scoped:
             args = [sys.executable, "-m", "usn.rcsim", "run", "--lc", "LC-U", "--", *args]
         # Godot's own logs may name song files: keep them in the run directory
@@ -337,6 +337,33 @@ def nav(s: Session, n: int) -> None:
         s.act("NAV", cmd=cmd, dir=d)
 
 
+def background(s: Session, root: Path, n: int) -> list[tuple[str, int, int]]:
+    """KPI-04.BG: type and move while a rescan reads every song again (all `.txt` touched), until
+    n inputs of each kind lie inside a rescan. The product shows no list during the first import,
+    so this is its import beside a usable list. Returns the rescan intervals."""
+    txts = list(root.glob("*/song.txt"))
+    inside, spans, k = {"SRCH": 0, "NAV": 0}, [], 0
+    moves = (("SRCH", {"cmd": "search", "op": "type", "char": "a"}), ("NAV", {"cmd": "navigate", "dir": "down"}),
+             ("SRCH", {"cmd": "search", "op": "erase"}), ("NAV", {"cmd": "navigate", "dir": "up"}))
+    while min(inside.values()) < n:
+        assert len(spans) < n, f"too few inputs fall into a rescan: {inside}"
+        for t in txts:
+            os.utime(t)
+        start = now_ms()
+        s.app.ok(cmd="rescan")
+        done, sent = None, []
+        while done is None or k % len(moves):  # finish the cycle: query and focus as before
+            kind, cmd = moves[k % len(moves)]
+            sent.append(s.act(kind, **cmd))
+            k += 1
+            done = done or next((e["t_ms"] for e in s.app.events()
+                                 if e["kind"] == "readiness" and e["state"] == "songs.ready" and e["t_ms"] >= start), None)
+        for c in sent:
+            inside[c["kind"]] += c["reply_ms"] < done
+        spans.append((f"bg{len(spans)}", start, done))
+    return spans
+
+
 def new_song(staging: Path, n: int) -> tuple[Path, str]:
     title = f"Qzx Listprobe {n:03d}"
     e = {"id": f"ZZ{n:03d}", "artist": "Listprobe", "title": title, "genre": "Pop", "language": "English", "year": 2000}
@@ -411,7 +438,7 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
         before, waited = wait_quiet(a.quiet_window, a.wait_quiet)
         gpu_before = gpu_busy()
         h0, t0 = rcsim.host_ticks(), time.monotonic()
-        app = App(work, a.display, a.rcsim)
+        app = App(work, a.display, a.rcsim, (f"--usn-scan-delay-ms={a.scan_delay_ms}",) if a.scan_delay_ms else ())
         try:
             app.ok(cmd="folder", path=str(root))
             for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}):
@@ -431,9 +458,12 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
             s = Session(app, LIB_SEED + rep)
             srch(s, qs, a.samples)
             nav(s, a.samples)
+            mine = len(s.commands)
+            spans = background(s, root, a.bg_samples) if a.set != "corpus" and a.bg_samples else []
             files = listing(s, root, run, a.files, a.watch) if a.set != "corpus" and a.files else None
             time.sleep(0.5)
             shown = presentations(app.events(), s.commands)
+            shown, during_rescan = shown[:mine], shown[mine:]
         finally:
             exit_code = app.close()
         wall = time.monotonic() - t0
@@ -442,6 +472,12 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
     log = response_log(size, shown, [(f"imp{rep}", start, end, size)], files["samples"] if files else [])
     (work / "response.jsonl").write_text(log)
     report = response.compute(log)["sizes"][str(size)]
+    if spans:  # its own log: a rescan is not an IMP run of the table, its inputs are not SRCH/NAV
+        bg_log = response_log(size, during_rescan, [(i, start, end, size) for i, start, end in spans], [])
+        (work / "response-bg.jsonl").write_text(bg_log)
+        bg = response.compute(bg_log)["sizes"][str(size)]
+        report |= {k: bg[k] for k in ("BG.SRCH", "BG.NAV")}
+        report["bg_rescan_s"] = [(end - start) / 1000 for _, start, end in spans]
     queued = {k: [c["shown_ms"] - c["sent_ms"] for c in shown if c["kind"] == k] for k in ("SRCH", "NAV")}
     return {
         "rep": rep, "size": size, "fps": round(fps, 1), "display": a.display,
@@ -488,6 +524,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--per-class", type=int, default=100, help="DS-Q queries per class")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--samples", type=int, default=300, help="SRCH and NAV inputs per run")
+    ap.add_argument("--bg-samples", type=int, default=150, help="SRCH and NAV inputs during rescans per run (0: skip)")
+    ap.add_argument("--scan-delay-ms", type=int, default=0,
+                    help="harness test only: stretch the scan so that inputs fall into a tiny library's rescan")
     ap.add_argument("--files", type=int, default=11, help="files added per run (the first one is watched)")
     ap.add_argument("--watch", type=float, default=LIST_WATCH_S)
     ap.add_argument("--wait-quiet", type=float, default=1800, help="longest wait for a quiet host per run, s")
@@ -520,7 +559,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         qs = queries(entries, a.per_class)
         out["runs"], out["discarded"] = [], []
-        logs = []
+        logs, bg_logs = [], []
         for rep in range(1, a.reps + 1):
             if a.rcsim:
                 result, discarded = repetition(lambda rep=rep: kpi04_run(a, run, root, qs, rep),
@@ -530,8 +569,14 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 out["runs"].append(kpi04_run(a, run, root, qs, rep))
             logs.append((run / f"kpi04-r{rep}" / "response.jsonl").read_text())
+            bg_log = run / f"kpi04-r{rep}" / "response-bg.jsonl"
+            if bg_log.exists():
+                bg_logs.append(bg_log.read_text())
             print(json.dumps(out["runs"][-1]), file=sys.stderr, flush=True)
         out["pooled"] = pooled(logs)
+        if bg_logs:
+            for size, r in pooled(bg_logs).items():
+                out["pooled"][size] |= {k: r[k] for k in ("BG.SRCH", "BG.NAV")}
     if a.set != "corpus":
         shutil.rmtree(root, ignore_errors=True)
     (run / f"summary-{a.phase}.json").write_text(json.dumps(out, indent=1) + "\n")
