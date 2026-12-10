@@ -60,6 +60,12 @@ msgstr "nicht gesetzt"
 msgid "FOLDER_DIALOG_TITLE"
 msgstr "Songordner wählen"
 
+msgid "FOLDER_USE"
+msgstr "Diesen Ordner verwenden"
+
+msgid "FOLDER_UP"
+msgstr "Eine Ebene höher"
+
 msgid "HINT_SONG_IDLE"
 msgstr "Bestätigen startet den Song, Abbrechen geht zurück."
 
