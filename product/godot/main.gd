@@ -221,6 +221,9 @@ func _ready() -> void:
 	scaler = RenderScaler.new(self, content)
 	add_child(scaler)
 	scaler.apply(_render_scale())
+	for a in args:
+		if a.begins_with("--usn-frame-log="):
+			add_child(FrameLog.new(app, scaler, a.substr(16)))
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if hz > 0.0:
 		app.set_refresh_hz(hz)
