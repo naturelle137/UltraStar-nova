@@ -270,10 +270,10 @@ def bg(s: Session, root_size: int, n: int, timeout_s: float = 600) -> list[tuple
         asked = now_ms()
         s.app.ok(cmd="rescan")
         first = len(s.commands)
-        for d in ("down", "up") * 3:
-            s.app.ok(cmd="navigate", dir=d)  # no pause: the rescan is short
-            s.commands.append({"id": f"c{len(s.commands)}", "kind": "NAV",
-                               "sent_ms": s.app.sent[0], "reply_ms": s.app.sent[1]})
+        # there and back, never against an end of the list (that would change nothing visible)
+        pair = ("up", "down") if s.app.state()["songs"]["focus"] else ("down", "up")
+        for d in pair * 2:
+            s.act("NAV", cmd="navigate", dir=d)  # the pause keeps two inputs out of one frame
         end = s.app.wait_event("songs.ready", asked)["t_ms"]
         inside += sum(c["reply_ms"] < end for c in s.commands[first:])
         intervals.append((f"bg{len(intervals)}", asked, end, root_size))

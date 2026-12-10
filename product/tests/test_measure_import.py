@@ -103,6 +103,8 @@ def test_a_call_starts_no_more_runs_than_its_budget(tmp_path, fake, monkeypatch)
 
 @pytest.mark.parametrize("outcome", [(True, 1), (False, 137, 1)], ids=["failed command", "oom kill"])
 def test_a_failed_command_or_an_oom_kill_stops_the_measurement(tmp_path, fake, outcome):
-    fake[0].append(outcome)
-    with pytest.raises(SystemExit):
-        measure_import.scoped(tmp_path, "id", "library", ["x"])
+    fake[0].extend([outcome, outcome])
+    for _ in range(2):  # a resume measures it again instead of taking it as done
+        with pytest.raises(SystemExit):
+            measure_import.scoped(tmp_path, "id", "library", ["x"])
+    assert not fake[0]

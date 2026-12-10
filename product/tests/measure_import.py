@@ -135,7 +135,7 @@ def scoped(run: Path, run_id: str, step: str, command: list[str], accept=None, b
     """Run `command` in RC-SIM until one run is valid; `accept(attempt_dir)` keeps its output.
     A valid run whose command failed is a result, not noise: it stops the measurement."""
     ledger = run / "runs.jsonl"
-    if any(r["step"] == step and r["valid"] for r in jsonl(ledger)):
+    if any(r["step"] == step and r["valid"] and not r["exit_code"] and not r["oom_kill"] for r in jsonl(ledger)):
         return
     cfg, work = rcsim.load_config(), resolve("USN_WORK_DIR")
     attempt = 0
@@ -183,7 +183,7 @@ def report(root: Path, run: Path, recs: list[dict], manifest_sha: str, commit: s
     rows = json.loads((run / "rows.json").read_text())
     library = corpus_smoke.library_check(root, run, recs, rows)
     runs = jsonl(run / "runs.jsonl")
-    valid = [r for r in runs if r["valid"]]
+    valid = [r for r in runs if r["valid"] and not r["exit_code"]]
     limit = int(rcsim.load_config()["scope"]["memory_max"].rstrip("G")) * 2**30
     peak = max(r["memory_peak"] for r in runs)
     out = {
