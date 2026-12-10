@@ -25,6 +25,8 @@ Prototype assumptions (choices the blocks leave open, not decisions; metrics.md 
       the `onset_detected` events (song time, compensation already applied by the product).
   P-5 The Q form of TL-K4.S is judged on the macro value per data set, the false-alarm limit on
       DS-SYN (the only set whose reference marks unvoiced frames).
+  P-6 The placement rule (scorebase P-5: displaced takes are excluded) applies to takes longer
+      than its window; a DS-SYN take is shorter and every scored replay counts.
 """
 
 import argparse
@@ -160,6 +162,8 @@ def replay(a: argparse.Namespace, work: Path) -> dict:
             )
         except (scorebase.RunError, subprocess.SubprocessError, OSError, KeyError, ValueError) as e:
             row["failed"] = str(e) if isinstance(e, scorebase.RunError) else type(e).__name__
+        if take["duration_s"] < scorebase.WINDOW_S:
+            row.pop("placement", None)  # P-6: too short for the placement rule of scorebase
         with lock, log.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
         return "failed" not in row
