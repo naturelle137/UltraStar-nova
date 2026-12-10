@@ -38,3 +38,14 @@ The octave-error share of this song rises: the smoothing moves some correctly tr
 - Whisper small (int8, CPU), seed 0, What's Up: two runs on the same WAV give byte-identical `song.txt` (305 words, 354 syllables, 3 words without a sung note). On the WAV of the product decoder the same song gave 373 words, 70 of them without a sung note (dropped): the transcript is sensitive to small input differences.
 - Accuracy of the product chain (SP-K4, WER) is not measured. Basis: ST3-R, Whisper small WER 0.43 English / 0.48 German on vocal stems without voice-activity filter ([st3r-l1](st3r-l1.md) §3): expect many wrong words.
 - Language: Whisper's detection over up to four 30 s windows of the stretches that carry notes, restricted to the common song languages of `usn_prep.song.LANGUAGE` (accuracy not measured). Detection on the start of the stem alone labelled What's Up as Welsh in the game while the same song read as English from a differently decoded WAV.
+
+## 3. Resources (SP-K8, indicative; no judgement, n = 1)
+
+`product/tests/measure_prepare.py`, RC-SIM LC-0 (4 CPUs, `rc-sim/0.2-uncalibrated`), release build, What's Up (292.6 s), recognition on. **The run is invalid** (host hygiene: other processes used 18 % of the host, limit 10 %): the values show the order of magnitude only.
+
+| Quantity | Value |
+|---|---|
+| Wall time, request to playable | 310.6 s (RTF 1.06; SP-K8 F: p90 <= 15) |
+| Stages | separate 16.8 s, pitch 137.7 s, lyrics 154.0 s |
+| Peak memory of the scope | 3.27 GB |
+| Peak RSS of the worker | 2.67 GiB |
