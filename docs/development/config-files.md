@@ -44,7 +44,7 @@ Keys: `version`, `device`, `calibration`, `language`, `difficulty`, `library.wri
 - A key that is absent counts as `MISSING`: its default is used and the file is preserved like for an invalid value (CFG-04). Write `device`, `calibration`, `language` and `difficulty`; `library.write_song_files` and `audio.song_vocals` may be left out.
 - `calibration.device` must equal `device`. If not, the calibration is ignored (`DEVICE_MISMATCH`); this does not block saving, and the next calibration of the active microphone replaces it.
 - `offset_ms` accepts integers and decimals. The Settings screen offers locale, song folder, the item "Write song files into the song folder" (`library.write_song_files`), the item "Difficulty" (`difficulty`), the item "Song vocals" (`audio.song_vocals`, steps of 10, after 100 comes 0), devices, display and calibration; these items cycle with the select action (keyboard, controller) and save at once. Editing the file stays possible.
-- Song vocals has an effect only when both stem files of the song can be read. Otherwise the song plays from its `#AUDIO` file and the event log names the reason (`audio.stems-none`, `-no-instrumental`, `-no-vocals`, `-unreadable`). The new level applies from the next song start.
+- Song vocals has an effect only when both stem files of the song can be read and the instrumental is not silent (mono source prepared without the separation model). Otherwise the song plays from its `#AUDIO` file and the event log names the reason (`audio.stems-none`, `-no-instrumental`, `-no-vocals`, `-unreadable`, `-silent-instrumental`). The new level applies from the next song start.
 
 ```json
 {

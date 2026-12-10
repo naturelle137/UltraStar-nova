@@ -32,6 +32,8 @@ const UNSUPPORTED: &str = "audio-format-unsupported";
 const TRUNCATED: &str = "audio-truncated";
 const TOO_LONG: &str = "audio-too-long";
 const UNREADABLE: &str = "audio-unreadable";
+/// Peak of a stem that counts as silent: rounding noise of a 16-bit file.
+const SILENT: f32 = 2.0 / 32768.0;
 
 /// Decode `path` and resample it to `rate`. `Err` carries a catalogued code.
 pub fn load(path: &Path, rate: u32) -> Result<Pcm, &'static str> {
@@ -46,7 +48,8 @@ pub fn load_with_source_rate(path: &Path, rate: u32) -> Result<(Pcm, u32), &'sta
 
 /// The audio of a song (PFS-44): its `instrumental` and `vocals` stems when both can be played
 /// (the vocals at `vocals_gain` 0 until the caller sets the player's level), else `audio` as a
-/// whole, with the event id that names why. Both stems are decoded at the same time.
+/// whole, with the event id that names why. Both stems are decoded at the same time. A silent
+/// instrumental (a mono source split without the model) would play nothing at level 0.
 pub fn load_song(audio: &Path, stems: [Option<&Path>; 2], rate: u32) -> Result<(Mix, Option<&'static str>), &'static str> {
     let why = match stems {
         [Some(i), Some(v)] if i.is_file() && v.is_file() => {
@@ -55,6 +58,7 @@ pub fn load_song(audio: &Path, stems: [Option<&Path>; 2], rate: u32) -> Result<(
                 (load(i, rate), v.join().unwrap_or(Err(TRUNCATED)))
             });
             match (i, v) {
+                (Ok(i), Ok(_)) if i.samples.iter().all(|s| s.abs() <= SILENT) => "audio.stems-silent-instrumental",
                 (Ok(i), Ok(v)) => return Ok((Mix { base: Arc::new(i), vocals: Some(Arc::new(v)), vocals_gain: 0.0 }, None)),
                 _ => "audio.stems-unreadable",
             }
@@ -552,6 +556,14 @@ mod tests {
         let song = fixture(&d, "song.flac", OUT, 2, 3, &flac);
         let inst = fixture(&d, "inst.flac", OUT, 2, 2, &flac);
         let voc = fixture(&d, "voc.flac", OUT, 2, 1, &flac);
+        let silent = d.join("silent.flac");
+        let status = Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "2"])
+            .args(flac)
+            .arg(&silent)
+            .status()
+            .unwrap();
+        assert!(status.success());
         let (broken, gone) = (d.join("broken.flac"), d.join("gone.flac"));
         std::fs::write(&broken, b"fLaC not really").unwrap();
         let secs = |m: &Mix| m.base.frames() / u64::from(OUT);
@@ -564,6 +576,7 @@ mod tests {
             ([Some(&inst), None], "audio.stems-no-vocals"),
             ([Some(&inst), Some(&gone)], "audio.stems-no-vocals"),
             ([Some(&inst), Some(&broken)], "audio.stems-unreadable"),
+            ([Some(&silent), Some(&voc)], "audio.stems-silent-instrumental"),
         ] {
             let (m, why) = load_song(&song, stems.map(|p| p.map(|p| p.as_path())), OUT).unwrap();
             assert_eq!((secs(&m), m.vocals.is_none(), why), (3, true, Some(want)), "{stems:?}");

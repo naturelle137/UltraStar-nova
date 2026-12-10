@@ -20,12 +20,12 @@ RATE = 48_000
 TXT = "#VERSION:1.1.0\n#TITLE:Stems\n#ARTIST:Nobody\n#AUDIO:song.wav\n{stems}#BPM:240\n#GAP:0\n: 0 4 0 la\nE\n"
 
 
-def tone(path, seconds):
+def tone(path, seconds, peak=3000):
     with wave.open(str(path), "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)
         w.setframerate(RATE)
-        w.writeframes(b"".join(struct.pack("<h", int(3000 * math.sin(i / 20))) * 2 for i in range(int(RATE * seconds))))
+        w.writeframes(b"".join(struct.pack("<h", int(peak * math.sin(i / 20))) * 2 for i in range(int(RATE * seconds))))
 
 
 @pytest.mark.parametrize(
@@ -36,8 +36,9 @@ def tone(path, seconds):
         (("INSTRUMENTAL",), ("inst.wav",), False, "audio.stems-no-vocals"),
         (("VOCALS",), ("voc.wav",), False, "audio.stems-no-instrumental"),
         (("INSTRUMENTAL", "VOCALS"), ("inst.wav",), False, "audio.stems-no-vocals"),
+        (("INSTRUMENTAL", "VOCALS"), ("inst.wav", "voc.wav"), False, "audio.stems-silent-instrumental"),
     ],
-    ids=["both", "none", "instrumental-only", "vocals-only", "vocals-file-gone"],
+    ids=["both", "none", "instrumental-only", "vocals-only", "vocals-file-gone", "silent-instrumental"],
 )
 def test_a_song_from_the_list_plays_from_its_stems_or_names_the_fallback(tmp_path, tags, files, stems, event):
     folder = tmp_path / "songs" / "one"
@@ -46,7 +47,8 @@ def test_a_song_from_the_list_plays_from_its_stems_or_names_the_fallback(tmp_pat
     (folder / "song.txt").write_text(TXT.format(stems=lines), encoding="utf-8")
     tone(folder / "song.wav", 3)
     for name in files:
-        tone(folder / name, 2)
+        silent = name == "inst.wav" and event == "audio.stems-silent-instrumental"
+        tone(folder / name, 2, 0 if silent else 3000)
     p, log = start(tmp_path)
     assert send(p, cmd="folder", path=str(tmp_path / "songs"))["ok"]
     assert send(p, cmd="setting", key="song-vocals", value="0")["ok"]
