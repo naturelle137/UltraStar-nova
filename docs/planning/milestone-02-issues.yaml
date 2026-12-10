@@ -292,7 +292,7 @@ work_packages:
     Full WP (host and corpus rules M1-R1..R6): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-02.md §3.2 WP-M2-12 (authoritative).
 
     ### Files / areas
-    - product/core/crates/usn-core (score.rs, app.rs, highscore.rs) and usn-gdext call usn-scoring with the song model and the calibrated pitch frames; naive-0 is removed; result screen shows the rule version values
+    - product/core/crates/usn-core (score.rs, app.rs, highscore.rs) and usn-gdext call usn-scoring with the song model and the calibrated pitch frames; naive-0 is removed
     - replay test: --usn-pitch-log plus the song model scored offline by the reference (usn.scoring) equals the product result
     - TD-001 closed in docs/registers/technical-debt.md; product/README.md updated
 
