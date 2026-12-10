@@ -19,7 +19,7 @@ Lyric-free. Thresholds and values are read in [metrics.md](../../strategy/metric
 | ML-P1 | **reached** with the merge of the exit PR (ML-R9): levels in §4 |
 | M2-X1..X4 | X1..X3 met (§3); X4 is met by the merge after GOV-RV3 and the CEO notice of the exit job |
 | Live microphone | evidence is from the agent host with a synthetic voice. The owner's test with the real microphone is **pending** (CEO answer 2026-12-10 to HQ escalation E38: do not wait; a bug is opened if it fails). AC-P1 asks for no owner test at ML-P1 (ML-R7) |
-| Defect found by this exit | result screen: the large score covers its "Punkte" caption (§5). It does not change a score or an AC-P1 row |
+| Defect found by this exit | result screen at `cafa65d`: the large score covers its "Punkte" caption (§5). It does not change a score or an AC-P1 row |
 | Not claimed | ML-P2 / AC-P2; ML-T2; any L4 or L5; the reference platform |
 
 ## 2. AC-P1 (metrics.md §9)
@@ -81,7 +81,7 @@ Evidence measured before later product changes (checked for ML-R3; no method, th
 |---|---|
 | `scripts/check.sh` on the dev PC | `OK` on this branch (152 headless product tests passed). It runs the extended end-to-end test |
 | Product build measured in §5.1–5.3 | release library of `cafa65d` (`product/build.sh --release` steps: cargo in `usn-dev`, Godot 4.7.2 import on the host; the bundled preparation environment was not built, because its step needs `uv` inside `usn-dev`; preparation is not part of any measured row) |
-| Defect | result screen: the 132 px score is drawn over the "Punkte" caption (`product/godot/ui/result_view.gd`), seen at 1440×900 and 1920×1080: [result](../../pr-artifacts/573-exit-m2/3-result-1440.png). Filed as [#580](https://github.com/naturelle137/UltraStar-nova/issues/580) |
+| Defect | result screen at `cafa65d`: the 132 px score is drawn over the "Punkte" caption (`product/godot/ui/result_view.gd`), seen at 1440×900 and 1920×1080: [result](../../pr-artifacts/573-exit-m2/3-result-1440.png). Filed as [#580](https://github.com/naturelle137/UltraStar-nova/issues/580) |
 | Screenshots | [song list](../../pr-artifacts/573-exit-m2/1-song-list-1440.png), [singing](../../pr-artifacts/573-exit-m2/2-singing-1440.png), [result](../../pr-artifacts/573-exit-m2/3-result-1440.png), [next song](../../pr-artifacts/573-exit-m2/4-next-song-1440.png); `-390` variants beside them. At 390 px wide the small texts are not readable; no product target requires that width |
 | Limits | synthetic songs and injected voice in demo and CI; no physical microphone; controller events injected; no Gamescope session on a physical display; no NUC |
 
