@@ -12,6 +12,7 @@ extends Control
 const ROWS := 22  # visible pitch rows (classic row 0 = C4), centred on the song's rows
 const TUBE := 1.4  # tube height in rows
 const TRAIL_S := 0.5
+const OCTAVE_HOLD := 7.0  # semitones off the target before the trace changes its octave (6 = nearest)
 const LANE_TOP := 0.135
 const LANE_HEIGHT := 0.5
 const SING_X := 0.2
@@ -29,6 +30,7 @@ var score := Label.new()
 var row_mid := 0.0
 var _trail: Array = []  # [time_s, y] of the recent pitch marker positions
 var _row_mid_anim := 0.0
+var _octave := 0.0  # semitones the live pitch is shifted down for display
 
 
 func _ready() -> void:
@@ -92,8 +94,9 @@ func show_frame(f: Dictionary) -> void:
 	queue_redraw()
 
 
-# Live pitch (DR-IF07 frame from the Rust core): drawn on the sing line at its note row, folded
-# by whole octaves to the closest row of the notes, since voices sing in their own octave.
+# Live pitch (DR-IF07 frame from the Rust core): drawn on the sing line, folded by whole octaves
+# to the target note (under the sing line, else the next), as scoring judges it: voices sing in
+# their own octave. The octave is held up to OCTAVE_HOLD off the target, so it does not flip.
 func show_pitch(p: Dictionary) -> void:
 	pitch = p
 	queue_redraw()
@@ -103,6 +106,7 @@ func clear() -> void:
 	frame = {}
 	pitch = {}
 	_trail.clear()
+	_octave = 0.0
 	current.text = String()
 	current_fill.text = String()
 	next_line.text = String()
@@ -194,7 +198,6 @@ func _draw() -> void:
 		row_mid = (lo + hi) / 2.0
 	_row_mid_anim = row_mid if absf(_row_mid_anim - row_mid) > 8.0 else lerpf(_row_mid_anim, row_mid, 0.08)
 	var span := lane.end.x - 12.0 - sing_x
-	var mid_y := lane.position.y + lane.size.y / 2.0
 	draw_set_transform(Vector2.ZERO)
 	for n in notes:
 		var x0 := sing_x + float(n["x"]) * span
@@ -204,8 +207,7 @@ func _draw() -> void:
 		x1 = minf(x1, lane.end.x - 10.0)
 		if x1 <= x0:
 			continue
-		var y := mid_y - (float(n["row"]) - _row_mid_anim) * row_h - row_h * TUBE * 0.5
-		y = clampf(y, lane.position.y + 8.0, lane.end.y - row_h * TUBE - 8.0)
+		var y := _row_y(lane, row_h, float(n["row"])) - row_h * TUBE * 0.5
 		var kind: String = n["kind"]
 		var c := col
 		var light: Color = singer["light"]
@@ -225,7 +227,13 @@ func _draw() -> void:
 		_tube(r, c, light, bool(n["active"]) or sung_part, kind == "freestyle")
 		if kind == "golden" or kind == "rap-golden":
 			Komet.spark(self, Vector2(r.end.x - r.size.y * 0.5, r.get_center().y), r.size.y * 0.55, c, Color.WHITE, glow)
-	_draw_pitch(sing_x, lane, row_h, notes.is_empty(), col, singer["light"])
+	_draw_pitch(sing_x, lane, row_h, notes, col, singer["light"])
+
+
+# Centre line of a note row, kept inside the lane; notes and live pitch share it.
+func _row_y(lane: Rect2, row_h: float, row: float) -> float:
+	var inset := 8.0 + row_h * TUBE * 0.5
+	return clampf(lane.get_center().y - (row - _row_mid_anim) * row_h, lane.position.y + inset, lane.end.y - inset)
 
 
 # A note tube (UID-L3): dark fill and outline in the colour with its glow; lit from the colour to
@@ -243,17 +251,29 @@ func _tube(r: Rect2, c: Color, light: Color, lit: bool, dashed: bool) -> void:
 		Komet.box(self, r, Color(c, 0.6 if dashed else 1.0), radius, 2.5, glow, Color(c.darkened(0.82), 0.85), 14.0)
 
 
-func _draw_pitch(sing_x: float, lane: Rect2, row_h: float, no_notes: bool, col: Color, light: Color) -> void:
+# Row of the note under the sing line, else of the next one.
+func _target_row(notes: Array) -> float:
+	var target: Dictionary = notes[0]
+	for n in notes:
+		if float(n["x"]) < float(target["x"]):
+			target = n
+	# visible notes have not ended, so one that started (x <= 0) is under the sing line
+	return float(target["row"])
+
+
+func _draw_pitch(sing_x: float, lane: Rect2, row_h: float, notes: Array, col: Color, light: Color) -> void:
 	var t := float(frame.get("time_s", 0.0))
 	while not _trail.is_empty() and (t - _trail[0][0] > TRAIL_S or _trail[0][0] > t):
 		_trail.pop_front()
 	var voiced: bool = not pitch.is_empty() and pitch.get("voiced", false) and pitch.get("midi") != null
 	if voiced:
 		var row := float(pitch["midi"]) - 60.0
-		if not no_notes:
-			row -= 12.0 * roundf((row - _row_mid_anim) / 12.0)
-		var y := lane.position.y + lane.size.y / 2.0 - (row - _row_mid_anim) * row_h
-		y = clampf(y, lane.position.y + row_h, lane.end.y - row_h)
+		if not notes.is_empty():
+			var off := row - _target_row(notes)
+			if absf(off - _octave) > OCTAVE_HOLD:
+				_octave = 12.0 * roundf(off / 12.0)
+			row -= _octave
+		var y := _row_y(lane, row_h, row)
 		if _trail.is_empty() or _trail[-1][0] < t:
 			_trail.append([t, y])
 	elif not _trail.is_empty() and t - _trail[-1][0] > 0.12:

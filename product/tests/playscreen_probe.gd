@@ -32,4 +32,35 @@ func probe() -> void:
 					"fill": h.fill_clip.size.x, "pitch": h.pitch.voiced})
 				h.queue_free()
 	print("PLAY_PROBE " + JSON.stringify(results))
+	await octaves()
 	quit()
+
+
+# Live pitch against notes 18 rows apart: where the star lands, in rows, per frame.
+func octaves() -> void:
+	var h = Highway.new()
+	root.add_child(h)
+	h.size = Vector2(1280, 800)
+	var lane: Rect2 = h._lane()
+	var row_h := lane.size.y / Highway.ROWS
+	var t := [1.0]
+	# `target` = [x, row] of the target note; the other note is further right
+	var sing := func(target: Array, other: int, midi: float) -> float:
+		t[0] += 1.0
+		h.show_frame({"voice": 0, "time_s": t[0], "song_duration_s": 100.0, "notes": [
+			{"x": 0.6, "width": 0.1, "row": other, "kind": "normal", "active": false},
+			{"x": target[0], "width": 0.1, "row": target[1], "kind": "normal", "active": false}]})
+		h.show_pitch({"voiced": true, "midi": midi, "confidence": 0.8})
+		await process_frame
+		await process_frame
+		return (lane.get_center().y - h._trail[-1][1]) / row_h
+	var hits := []
+	for x in [-0.05, 0.3]:  # under the sing line, next note
+		for row in [-9, 9]:  # 18 rows apart
+			for k in [-2, -1, 0, 1, 2]:
+				hits.append([row, await sing.call([x, row], -row, 60.0 + row + 12 * k)])
+	h.clear()
+	var held := []
+	for midi in [65.8, 66.3, 65.8, 66.3, 67.5]:
+		held.append(await sing.call([-0.05, 0], 0, midi))
+	print("OCTAVE_PROBE " + JSON.stringify({"hits": hits, "held": held}))
