@@ -5,7 +5,8 @@
     usn-prep install-models --from DIR|FILE [--model-dir DIR]
 
 Copies every model of `models.toml` from a local source (a model directory with the manifest
-paths, or the file itself) into the model directory, keeps it only when its SHA-256 matches and
+paths, or the file of a single-file model) into the model directory, keeps it only when its SHA-256
+matches and
 writes the licence notice beside it. No download: no published location of the exports exists.
 """
 
@@ -61,33 +62,47 @@ def notice(name: str, model: dict) -> str:
     )
 
 
+def files(model: dict) -> list[tuple[str, str]]:
+    """(path in the model directory, SHA-256) of every file of a manifest entry: `path` and
+    the entry's further `files` beside it."""
+    folder = Path(model["path"]).parent
+    return [(model["path"], model["sha256"])] + [
+        ((folder / name).as_posix(), sha) for name, sha in model.get("files", {}).items()
+    ]
+
+
+def _copy(name: str, src: Path, dest: Path, expected: str) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    part = dest.with_name(dest.name + ".part")
+    sha = hashlib.sha256()
+    try:
+        # hash what is written, so a source changing under the copy cannot slip through
+        with src.open("rb") as i, part.open("wb") as o:
+            while chunk := i.read(1 << 20):
+                sha.update(chunk)
+                o.write(chunk)
+        if sha.hexdigest() != expected:
+            raise ValueError(
+                f"{name}: SHA-256 mismatch: {src} has {sha.hexdigest()}, expected {expected}"
+            )
+        os.replace(part, dest)
+    finally:
+        part.unlink(missing_ok=True)
+
+
 def install(name: str, model: dict, source: Path, target: Path) -> str:
-    """Install one model; returns what happened. `ValueError` when it cannot be installed: the
-    target is then unchanged."""
+    """Install one model; returns what happened. `ValueError` when it cannot be installed: a file
+    that is refused is not written. `source` is a model directory with the manifest paths, a
+    folder that holds the files of the model, or (single-file model) the file itself."""
     dest = target / model["path"]
-    if dest.is_file() and digest(dest) == model["sha256"]:
-        state = "already installed"
-    else:
-        src = source / model["path"] if source.is_dir() else source
+    state = "already installed"
+    for rel, sha in files(model):
+        if (target / rel).is_file() and digest(target / rel) == sha:
+            continue
+        src = source / rel if source.is_dir() else source
         if not src.is_file():
             raise ValueError(f"{name}: no file {src}")
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        part = dest.with_name(dest.name + ".part")
-        sha = hashlib.sha256()
-        try:
-            # hash what is written, so a source changing under the copy cannot slip through
-            with src.open("rb") as i, part.open("wb") as o:
-                while chunk := i.read(1 << 20):
-                    sha.update(chunk)
-                    o.write(chunk)
-            if sha.hexdigest() != model["sha256"]:
-                raise ValueError(
-                    f"{name}: SHA-256 mismatch: {src} has {sha.hexdigest()}, "
-                    f"expected {model['sha256']}"
-                )
-            os.replace(part, dest)
-        finally:
-            part.unlink(missing_ok=True)
+        _copy(name, src, target / rel, sha)
         state = "installed"
     dest.with_name("NOTICE").write_text(notice(name, model), encoding="utf-8")
     return f"{name}: {state}: {dest}"

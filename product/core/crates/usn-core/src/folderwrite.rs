@@ -72,7 +72,7 @@ pub fn stamp(txt: &[u8], pipeline: &str) -> Vec<u8> {
     out
 }
 
-fn header_value(txt: &[u8], tag: &str) -> Option<String> {
+pub(crate) fn header_value(txt: &[u8], tag: &str) -> Option<String> {
     let key = format!("#{tag}:");
     let line = txt.split(|b| *b == b'\n').take_while(|l| l.starts_with(b"#")).find(|l| l.starts_with(key.as_bytes()))?;
     let v = String::from_utf8_lossy(&line[key.len()..]);
