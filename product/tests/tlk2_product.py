@@ -57,6 +57,7 @@ RESIDENT_MAX = 0.02  # share of the audio file still in the page cache after evi
 QUIET_BUSY = 0.5  # host CPU busy share above which a session is not on a quiet host
 ONSET_THRESHOLD = 0.3
 RC_LC = "LC-1"
+LOCK_WAIT_S = 6600.0  # other measured runs can hold the host lock for more than an hour
 BUSY_WAIT_S = 120.0  # pause (host lock free) before a discarded RC-SIM run is repeated
 CLICK_TXT = (
     "#VERSION:1.0.0\n#TITLE:Click\n#ARTIST:USN\n#AUDIO:click.wav\n#BPM:240\n#GAP:0\n"
@@ -312,7 +313,7 @@ def measured(run: Run, work: Path, name: str, attempts: int, body):
     if not run.rc_sim:
         return body(), None
     for attempt in range(1, attempts + 1):
-        with rcsim.host_lock(rcsim.WAIT_LOCK_S):  # waited here, not inside a product reply timeout
+        with rcsim.host_lock(LOCK_WAIT_S):  # waited here, not inside a product reply timeout
             try:
                 result = body()
             finally:
