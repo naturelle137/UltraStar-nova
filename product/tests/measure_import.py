@@ -198,7 +198,7 @@ def report(root: Path, run: Path, recs: list[dict], manifest_sha: str, commit: s
                            if not e.get("worker", -1) >= 0 or e.get("exit") != 0],
         "tl_k8": {"memory_max_bytes": limit, "memory_peak_bytes": peak, "peak_share": round(peak / limit, 4),
                   "oom_kills": sum(r["oom_kill"] for r in runs)},
-        "runs": {"valid": len(valid), "invalid": len(runs) - len(valid), "records": runs},
+        "runs": {"counted": len(valid), "not_counted": len(runs) - len(valid), "records": runs},  # invalid or failed
     }
     for name in ("kpi04-corpus", "kpi04-5000"):
         step = next((r for r in valid if r["step"] == name), None)
@@ -265,7 +265,7 @@ def main() -> int:
         "--basetemp", str(run / "kpi03-{attempt}")])
     out = report(root, run, recs, manifest_sha, commit)
     print(json.dumps({"kpi02": {k: out["kpi02"][k] for k in ("denominator", "measured", "playable")},
-                      "tl_k8": out["tl_k8"], "runs": {k: out["runs"][k] for k in ("valid", "invalid")}}))
+                      "tl_k8": out["tl_k8"], "runs": {k: out["runs"][k] for k in ("counted", "not_counted")}}))
     return 0
 
 
