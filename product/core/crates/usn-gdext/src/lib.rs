@@ -782,6 +782,11 @@ impl UsnApp {
                     }
                     self.emit(Event::Readiness { state: format!("screen.{}", s.id()) })
                 }
+                Effect::SetPlayers => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_players(&self.app.setup.roster);
+                    }
+                }
                 Effect::SetDevice(kind) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_device(kind, self.app.devices.chosen(kind));
@@ -1005,6 +1010,7 @@ impl UsnApp {
             "focus": self.app.items().get(self.app.focus).copied(),
             "calibration": self.app.calibration_json(),
             "locale": self.app.locale,
+            "players": self.app.setup.view(),
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
             "song_vocals": self.app.song_vocals,
@@ -1137,6 +1143,7 @@ impl UsnApp {
         let prefs = Prefs::open(&dir);
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
         self.app.display = prefs.display();
+        self.app.setup.load(prefs.players().clone());
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
         self.app.song_vocals = prefs.song_vocals();
@@ -1228,6 +1235,8 @@ impl UsnApp {
             ("page", _) => Command::Page(Dir::Down),
             ("sort", _) => Command::Sort,
             ("rescan", _) => Command::Rescan,
+            ("next-singer", _) => Command::NextSinger,
+            ("players", _) => Command::Players,
             ("cancel", _) => Command::Cancel,
             ("type", c) => match c.chars().next() {
                 Some(c) => Command::Search(Search::Type(c)),
@@ -1406,6 +1415,18 @@ impl UsnApp {
     #[func]
     fn highscores_json(&self) -> GString {
         self.highscores_value().map_or_else(GString::new, |v| v.to_string().as_str().into())
+    }
+
+    /// Player setup, turn and screen cursor as JSON (see `usn_core::players`).
+    #[func]
+    fn players_json(&self) -> GString {
+        self.app.setup.view().to_string().as_str().into()
+    }
+
+    /// Localized name of a player without one; `%d` is the player number.
+    #[func]
+    fn set_default_name(&mut self, template: GString) {
+        self.app.setup.default_name = template.to_string();
     }
 
     #[func]

@@ -1,8 +1,8 @@
 ---
 id: config-files
-title: Hand-editable config files (settings, song folder, audio devices, display)
+title: Hand-editable config files (settings, song folder, audio devices, display, players)
 status: approved
-date: 2026-12-09
+date: 2026-12-10
 traces: [PVR-40, PFS-17, PFS-18, PFS-31, PFS-47, DR-SUB09, DR-IF10, UID-F5]
 prefix: CFG-
 ---
@@ -14,7 +14,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 # Hand-editable config files
 
-Reference for a player who edits the game's config files by hand (PVR-40, PFS-47). Source of truth is the code: `product/core/crates/settings/src/{lib,json}.rs` (settings.json), `product/core/crates/usn-core/src/prefs.rs` (the other files). Tests: `product/tests/test_prefs.py`, `test_devices.py`, `test_settings.py`.
+Reference for a player who edits the game's config files by hand (PVR-40, PFS-47). Source of truth is the code: `product/core/crates/settings/src/{lib,json}.rs` (settings.json), `product/core/crates/usn-core/src/prefs.rs` (the other files). Tests: `product/tests/test_prefs.py`, `test_devices.py`, `test_settings.py`, `test_players.py`.
 
 ## 1. Common rules
 
@@ -140,6 +140,38 @@ An unusable file gives `100` / `"full"` for the run and is kept.
 | `render_scale` | UI drawn at 67 % and upscaled (FSR 1.0 "quality") |
 | `version` | schema version, always `1` |
 
-## 6. highscores.json
+## 6. players.json
+
+Player setup before the song selection (UID-S5). The setup screen writes it on every change.
+
+| Key | Type | Allowed | Default (no file) | Invalid or missing |
+|---|---|---|---|---|
+| `version` | integer | `1` | - | file unusable (CFG-04), `prefs.players-damaged` |
+| `mode` | string | `"players"`, `"open-mic"` | `"players"` | file unusable |
+| `players` | array | 1..4 objects, no two with the same `colour`; kept in Open Mic too | one player | file unusable |
+| `name` | string | 0..12 characters, no control characters; `""` = shown and stored as "Player N" in the UI language | `""` | file unusable |
+| `colour` | string | `"turquoise"`, `"red"`, `"yellow"`, `"violet"` (each with its shape, UID-C1..C4) | `"turquoise"` | file unusable |
+| `avatar` | string | `"comet"`, `"planet"`, `"rocket"`, `"moon"`, `"note"`, `"robot"`, `"cat"`, `"ghost"` | `"comet"` | file unusable |
+
+An unusable file gives one unnamed player in mode `players` for the run and is kept. Whose turn it is is not stored: a start begins with player 1.
+
+```json
+{
+  "mode": "players",
+  "players": [
+    {"avatar": "comet", "colour": "turquoise", "name": "ANNA"},
+    {"avatar": "robot", "colour": "yellow", "name": ""}
+  ],
+  "version": 1
+}
+```
+
+| Example line | Meaning |
+|---|---|
+| `mode` | players are set up and take turns |
+| `players` | `ANNA` first, then the unnamed second player ("Player 2") |
+| `version` | schema version, always `1` |
+
+## 7. highscores.json
 
 Written and read by the game only and sealed per entry (PFS-31): entries whose seal does not match are dropped, so hand edits do not survive. Not a config file; do not edit.

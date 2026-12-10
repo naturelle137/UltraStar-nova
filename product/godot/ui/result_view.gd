@@ -17,10 +17,11 @@ var title := ""
 var artist := ""
 var cover: Texture2D
 var glow := Komet.Glow.FULL
+var singer := {}  # {label, colour, avatar}; empty without a player (Open Mic)
 var _shown := 0.0  # counts the points up when the screen opens
 
 
-func show_state(s: Dictionary, song_title: String, song_artist: String, t: Texture2D, level: int) -> void:
+func show_state(s: Dictionary, song_title: String, song_artist: String, t: Texture2D, level: int, who := {}) -> void:
 	if s != score:
 		_shown = 0.0
 	score = s
@@ -28,6 +29,8 @@ func show_state(s: Dictionary, song_title: String, song_artist: String, t: Textu
 	artist = song_artist
 	cover = t
 	glow = level
+	singer = who
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -52,9 +55,10 @@ func card_layout() -> Dictionary:
 	var points_y := caption.end.y + pf.get_ascent(132)
 	var points := Rect2(x - 6.0, points_y - pf.get_ascent(132), room, pf.get_ascent(132) + pf.get_descent(132))
 	var ty := maxf(cr.end.y + 56.0, points.end.y + 12.0)
-	var th := minf(150.0, size.y - ty - 92.0)
+	var th := minf(150.0, size.y - ty - 156.0)  # the singer and the rules line follow
 	return {"cover": cr, "caption": caption, "points": points, "points_y": points_y,
-		"tiles": Rect2(44, ty, size.x - 88.0, th), "rules_y": size.y - 36.0}
+		"tiles": Rect2(44, ty, size.x - 88.0, th), "rules_y": size.y - 36.0,
+		"singer": Rect2(44, ty + th + 22.0, size.x - 88.0, 60.0)}
 
 
 func _draw() -> void:
@@ -62,6 +66,7 @@ func _draw() -> void:
 		return
 	var w := size.x
 	var panel := Rect2(0, 0, w, size.y)
+	var own: Color = Komet.ACCENT if singer.is_empty() else Komet.player(str(singer["colour"]))[0]
 	Komet.box(self, panel, Color(Komet.ACCENT, 0.9), 40.0, 3.0, glow, Komet.PANEL, 26.0)
 	var at := card_layout()
 	var cr: Rect2 = at.cover
@@ -73,8 +78,8 @@ func _draw() -> void:
 	draw_string(Komet.text_font(700), Vector2(x, 44 + 112), artist, HORIZONTAL_ALIGNMENT_LEFT, room, 34, Komet.ACCENT_SOFT)
 	draw_string(Komet.text_font(700), Vector2(x, 44 + 160), tr(KEY_POINTS), HORIZONTAL_ALIGNMENT_LEFT, room, 30, Komet.TEXT_DIM)
 	var pts := str(int(round(_shown)))
-	Komet.glow_text(self, Komet.title_font(900), Vector2(at.points.position.x, at.points_y), pts, 132, Komet.TEXT_FOCUS,
-		Komet.ACCENT, glow)
+	Komet.glow_text(self, Komet.title_font(900), Vector2(at.points.position.x, at.points_y), pts, 132,
+		Komet.TEXT_FOCUS if singer.is_empty() else own, own, glow)
 	var tiles := [[KEY_NOTES, str(int(score.get("note_points", 0)))], [KEY_LINES, str(int(score.get("line_bonus", 0)))],
 		[KEY_PITCH, "%d %%" % int(score.get("pitch_percent", 0))]]
 	var ty: float = at.tiles.position.y
@@ -91,3 +96,5 @@ func _draw() -> void:
 			Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
 	var rules := tr(KEY_RULES) % [str(score.get("rules", "")), str(score.get("rule", ""))]
 	draw_string(Komet.text_font(600), Vector2(44, at.rules_y), rules, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 24, Komet.TEXT_MUTED)
+	if not singer.is_empty():
+		Komet.singer(self, singer, at.singer, glow)

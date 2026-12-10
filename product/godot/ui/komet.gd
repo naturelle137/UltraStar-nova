@@ -12,6 +12,11 @@ const ACCENT := Color("#27E0DA")  # UID-L1 brand turquoise, the only accent of m
 const ACCENT_LIGHT := Color("#A6F5F1")  # lighter tone of the same hue (UID-L3), lit parts
 const ACCENT_SOFT := Color("#8FFAF5")  # secondary text in the accent hue
 const SINGER_LIGHT := Color("#9DFFF9")
+# Player colours with their lighter tone and the shape bound to each (UID-C1..C4).
+const PLAYERS := {
+	"turquoise": [Color("#27E0DA"), SINGER_LIGHT, "star"], "red": [Color("#FF3D5A"), Color("#FF6B7F"), "circle"],
+	"yellow": [Color("#FFE61A"), Color("#FFF27A"), "diamond"], "violet": [Color("#B86BFF"), Color("#D3A6FF"), "triangle"],
+}
 const GOLD := Color("#FFD933")
 const FREESTYLE := Color("#9999A6")
 const RAP := Color("#BF80FF")
@@ -288,3 +293,71 @@ static func icon(on: CanvasItem, kind: String, c: Vector2, s: float, color: Colo
 			on.draw_line(c, c + Vector2(s * 0.2, s * 0.08), color, w, true)
 		_:
 			spark(on, c, s * 0.4, color, Color.WHITE, Glow.REDUCED)
+
+
+# Colour, lighter tone and shape of a player colour id; unknown ids are the first player's.
+static func player(colour: String) -> Array:
+	return PLAYERS.get(colour, PLAYERS["turquoise"])
+
+
+# The shape of a player (UID section 2: colour is never the only mark), with a lit core.
+static func player_shape(on: CanvasItem, shape: String, c: Vector2, radius: float, color: Color, core: Color) -> void:
+	var pts := PackedVector2Array()
+	match shape:
+		"circle":
+			for k in 24:
+				pts.append(c + Vector2.from_angle(k * TAU / 24.0) * radius * 0.82)
+		"diamond":
+			for k in 4:
+				pts.append(c + Vector2.from_angle(k * PI / 2.0 - PI / 2.0) * radius * Vector2(0.82, 1.0))
+		"triangle":
+			for k in 3:
+				pts.append(c + Vector2.from_angle(k * TAU / 3.0 - PI / 2.0) * radius * 1.05)
+		_:
+			for k in 10:
+				pts.append(c + Vector2.from_angle(k * PI / 5.0 - PI / 2.0) * radius * (1.0 if k % 2 == 0 else 0.45))
+	on.draw_colored_polygon(pts, color)
+	var inner := PackedVector2Array()
+	for p in pts:
+		inner.append(c + (p - c) * (0.55 if shape == "star" else 0.4))
+	on.draw_colored_polygon(inner, core)
+
+
+# A singer's mark in one line: avatar, shape and name in the player colour. `singer` is the
+# core's {label, colour, avatar}; `r` is the room, left aligned; returns the width used.
+static func singer(on: CanvasItem, s: Dictionary, r: Rect2, glow := Glow.FULL, caption := "") -> float:
+	var c := player(str(s["colour"]))
+	var h := r.size.y
+	Avatars.paint(on, str(s["avatar"]), Vector2(r.position.x + h * 0.5, r.get_center().y), h * 0.5, c[0], c[1], glow)
+	var x := r.position.x + h + 18.0
+	var base := r.get_center().y + h * 0.17
+	if caption != "":
+		var cf := text_font(700)
+		var cs := int(h * 0.42)
+		shadow_text(on, cf, Vector2(x, base), caption, cs, TEXT_DIM)
+		x += cf.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x + 16.0
+	player_shape(on, c[2], Vector2(x + h * 0.24, r.get_center().y), h * 0.27, c[0], c[1])
+	x += h * 0.48 + 14.0
+	var f := title_font(850)
+	var fs := fit_size(f, str(s["label"]), r.end.x - x, int(h * 0.6), 16)
+	glow_text(on, f, Vector2(x, base), str(s["label"]), fs, c[0], c[0], glow, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x)
+	return x + f.get_string_size(str(s["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - r.position.x
+
+
+# The character wheel of every name entry: `texts` are the shown positions, the middle one chosen.
+const WHEEL_SLOT := Vector2(84, 66)
+
+
+static func wheel(on: CanvasItem, texts: PackedStringArray, center_x: float, y: float, glow := Glow.FULL) -> void:
+	var num := title_font(850)
+	var x := center_x - (texts.size() * (WHEEL_SLOT.x + 10.0) - 10.0) * 0.5
+	for i in texts.size():
+		var r := Rect2(Vector2(x + i * (WHEEL_SLOT.x + 10.0), y), WHEEL_SLOT)
+		var chosen := i == texts.size() / 2
+		if chosen:
+			box(on, r, ACCENT, 18.0, 3.0, glow, Color(FILL, 0.95), 18.0)
+		else:
+			box(on, r, Color(ACCENT, 0.25), 18.0, 1.5, Glow.REDUCED, Color(FILL, 0.6))
+		var s := fit_size(num, texts[i], WHEEL_SLOT.x - 10.0, 40 if chosen else 30, 10)
+		on.draw_string(num, Vector2(r.position.x, r.position.y + WHEEL_SLOT.y * 0.5 + s * 0.36), texts[i],
+			HORIZONTAL_ALIGNMENT_CENTER, WHEEL_SLOT.x, s, TEXT_FOCUS if chosen else TEXT)

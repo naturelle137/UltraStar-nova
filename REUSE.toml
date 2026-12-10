@@ -15,6 +15,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 naturelle137 and UltraStar nova contributors"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
+# Player avatars: original art drawn in code, licensed like the brand kit (UID section 2).
+[[annotations]]
+path = "product/godot/ui/avatars.gd"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 naturelle137 and UltraStar nova contributors"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
 # Code of Conduct: Contributor Covenant 2.1.
 [[annotations]]
 path = "CODE_OF_CONDUCT.md"

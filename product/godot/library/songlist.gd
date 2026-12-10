@@ -53,6 +53,11 @@ const NOTICE_WIDTH := 1180.0
 const HINTS_ROOM := 120.0  # the button hints at the bottom
 
 var glow := Komet.Glow.FULL
+var header_room := 0.0:  # right edge of what main.gd draws in the header: the status stays right of it
+	set(v):
+		if v != header_room:
+			header_room = v
+			_layout.call_deferred()
 var cover_cache := CoverCache.new()
 var _scan := -1  # scan the cached covers belong to
 
@@ -143,7 +148,7 @@ func _layout() -> void:
 	message.size = Vector2(w * 0.8, 0)
 	message.position = Vector2(w * 0.1, h * 0.42)
 	# the status line keeps to the right of the screen title; long notes (missing model) get a smaller font
-	var room := w * 0.6
+	var room := w - 90.0 - header_room if header_room > 0.0 else w * 0.6
 	var fs := Komet.fit_size(position_label.get_theme_font("font"), position_label.text, room, 30, 18)
 	position_label.add_theme_font_size_override("font_size", fs)
 	position_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

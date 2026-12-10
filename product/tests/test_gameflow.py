@@ -13,7 +13,7 @@ import time
 import pytest
 from usn import eventlog, fixtures
 
-from test_headless import MIC_SONG, PROJECT, godot, send, start
+from test_headless import MIC_SONG, PROJECT, godot, open_mic, send, start
 from test_highscores import state
 from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
 
@@ -43,6 +43,7 @@ def library(tmp_path_factory):
 
 def test_select_sing_result_next_repeats_in_one_process(tmp_path, library):
     root, wav = library
+    open_mic(tmp_path)
     p, log = start(tmp_path, f"--usn-mic={wav}")
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
@@ -104,6 +105,7 @@ def test_unavailable_microphone_returns_to_the_list_with_a_message(tmp_path, lib
 @pytest.mark.parametrize("mic", ["performance", "unplugged"])
 def test_controller_only(tmp_path, library, mic):
     root, wav = library
+    open_mic(tmp_path)
     source = wav if mic == "performance" else "device:usn-test-unplugged"
     if mic == "unplugged":  # more than a page of songs: the message must fit below a full list
         root = shutil.copytree(root, tmp_path / "library")

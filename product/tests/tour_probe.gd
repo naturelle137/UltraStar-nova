@@ -108,6 +108,7 @@ func _run() -> void:
 	await _press("select")
 	await _focus("songs")
 	await _press("select")
+	await _press("select")  # player setup: continue
 	var deadline := Time.get_ticks_msec() + 20000
 	while JSON.parse_string(main.app.songs_json())["status"] != "ready" and Time.get_ticks_msec() < deadline:
 		await process_frame

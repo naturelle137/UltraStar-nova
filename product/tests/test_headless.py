@@ -55,6 +55,13 @@ def start(tmp_path, *extra, control=True, skip_start=True):
     return p, log
 
 
+def open_mic(tmp_path):
+    """Store the mode Open Mic: a top-list score then asks for the name (UID-S5)."""
+    (tmp_path / "cfg").mkdir(exist_ok=True)
+    players = [{"name": "", "colour": "turquoise", "avatar": "comet"}]
+    (tmp_path / "cfg" / "players.json").write_text(json.dumps({"version": 1, "mode": "open-mic", "players": players}))
+
+
 def send(p, **cmd):
     p.stdin.write(json.dumps(cmd) + "\n")
     p.stdin.flush()

@@ -8,7 +8,8 @@ extends Control
 const WIDTH := 720.0
 const ROW := 50.0
 const LINE := 60.0
-const SLOT := Vector2(84, 66)
+const SLOT := Komet.WHEEL_SLOT
+const HINT := 44.0  # the line below the wheel of an empty name
 const PAD := 34.0
 const WHEEL_IDS := {"del": "NAME_DEL", "done": "NAME_DONE", " ": "NAME_SPACE"}
 const NOTICE_KEYS := {"replaced": "HS_NOTICE_REPLACED", "unavailable": "HS_NOTICE_UNAVAILABLE", "write-failed": "HS_NOTICE_WRITE_FAILED"}
@@ -16,6 +17,7 @@ const KEY_TITLE := "HS_TITLE"
 const KEY_EMPTY := "HS_EMPTY"
 const KEY_UNAVAILABLE := "HS_UNAVAILABLE"
 const KEY_PROMPT := "NAME_PROMPT"
+const KEY_OPEN_MIC := "NAME_OPEN_MIC_HINT"
 
 var state := {}
 var glow := Komet.Glow.FULL
@@ -30,7 +32,7 @@ func show_state(s: Dictionary, level: int) -> void:
 	if state.get("notice") != null:
 		height += LINE
 	if state.get("entry") != null:
-		height += LINE + SLOT.y + 12.0 + PAD
+		height += LINE + SLOT.y + HINT + 12.0 + PAD
 	else:
 		height += PAD * 0.5
 	custom_minimum_size = Vector2(WIDTH, height)
@@ -120,16 +122,6 @@ func _draw() -> void:
 		return
 	_line(y + 4.0, tr(KEY_PROMPT), Komet.ACCENT_LIGHT)
 	y += LINE + 8.0
-	var wheel: Array = entry["wheel"]
-	var x := (size.x - wheel.size() * (SLOT.x + 10.0) + 10.0) * 0.5
-	for i in wheel.size():
-		var r := Rect2(Vector2(x + i * (SLOT.x + 10.0), y), SLOT)
-		var chosen := i == wheel.size() / 2
-		if chosen:
-			Komet.box(self, r, Komet.ACCENT, 18.0, 3.0, glow, Color(Komet.FILL, 0.95), 18.0)
-		else:
-			Komet.box(self, r, Color(Komet.ACCENT, 0.25), 18.0, 1.5, Komet.Glow.REDUCED, Color(Komet.FILL, 0.6))
-		var text := wheel_text(wheel[i])
-		var s := Komet.fit_size(num, text, SLOT.x - 10.0, 40 if chosen else 30, 10)
-		draw_string(num, Vector2(r.position.x, r.position.y + SLOT.y * 0.5 + s * 0.36), text,
-			HORIZONTAL_ALIGNMENT_CENTER, SLOT.x, s, Komet.TEXT_FOCUS if chosen else Komet.TEXT)
+	Komet.wheel(self, PackedStringArray(entry["wheel"].map(wheel_text)), size.x * 0.5, y, glow)
+	if str(entry["name"]).strip_edges().is_empty():
+		_line(y + SLOT.y - 6.0, tr(KEY_OPEN_MIC), Komet.TEXT_DIM, 26)

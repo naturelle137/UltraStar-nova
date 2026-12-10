@@ -11,8 +11,8 @@ const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
 const LIST_WIDTH := 640.0
 const SETTINGS_WIDTH := 1240.0
 const MARGIN := 70.0
-const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
-const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}
+const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
+const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "mic", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
@@ -33,6 +33,8 @@ const SongListScene := preload("res://library/songlist.tscn")
 const StartScene := preload("res://start/start.tscn")
 const MainMenu := preload("res://menu/main_menu.gd")
 const ResultView := preload("res://ui/result_view.gd")
+const SetupView := preload("res://ui/setup_view.gd")
+const SingerPanel := preload("res://ui/singer_panel.gd")
 const LOGO_COMPACT := "res://start/logo-horizontal-compact-dark.png"
 const LOAD_ERROR_KEYS := {
 	"song-unreadable": "SONG_ERR_UNREADABLE", "audio-unreadable": "SONG_ERR_AUDIO_UNREADABLE",
@@ -48,7 +50,8 @@ const HighscoreView := preload("res://ui/highscores.gd")
 const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_focus_next": JOY_BUTTON_Y,
 	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X,
 	"usn_pause": JOY_BUTTON_START, "usn_rescan": JOY_BUTTON_BACK, "usn_filter": JOY_BUTTON_RIGHT_STICK,
-	"usn_dequeue": JOY_BUTTON_START}  # on the song list Start takes a song out of the preparation queue
+	"usn_dequeue": JOY_BUTTON_START,  # on the song list Start takes a song out of the preparation queue
+	"usn_next_singer": JOY_BUTTON_LEFT_STICK}  # song list: the next player sings
 const DEVICE_KINDS := {"microphone": "input", "output": "output"}
 const KEY_DEVICE_DEFAULT := "DEVICE_DEFAULT"
 const KEY_DEVICE_FIXED := "DEVICE_FIXED"
@@ -56,6 +59,8 @@ const KEY_DEVICE_MISSING := "DEVICE_MISSING"
 const FALLBACK_KEYS := {"input": "NOTICE_MIC_FALLBACK", "output": "NOTICE_OUTPUT_FALLBACK"}
 const NONE_KEYS := {"input": "NOTICE_MIC_NONE", "output": "NOTICE_OUTPUT_NONE"}
 const KEY_NAME_HINT := "NAME_HINT"
+const KEY_PLAYERS_HINT := "PLAYERS_HINT"
+const KEY_DEFAULT_NAME := "PLAYER_DEFAULT_NAME"
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
 const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
@@ -79,6 +84,8 @@ const HINTS := {
 	"settings": [["accept", "HINTS_CHANGE"], ["cancel", "HINTS_BACK"]],
 	"calibration": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"voice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
 	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["cancel", "HINTS_BACK"]],
 	"filter": [["accept", "HINTS_TOGGLE"], ["cancel", "HINTS_BACK"]],
 	"keyboard": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
@@ -99,6 +106,9 @@ var hint_label := Label.new()
 var clock_label := Label.new()
 var result_label := Label.new()
 var result_view := ResultView.new()
+var setup_view := SetupView.new()
+var singer_panel := SingerPanel.new()
+var players_hint := ControllerHints.new()  # song list: back to the player setup
 var highway := Highway.new()
 var pause_menu := PauseScene.instantiate()
 var column := Control.new()
@@ -126,7 +136,7 @@ func _ready() -> void:
 	# the song preparation launcher that build.sh installs beside the extension (ADR-0032)
 	args.append("--usn-prep-launcher=" + ProjectSettings.globalize_path("res://bin/usn-prep"))
 	app.configure(args)
-	TranslationServer.set_locale(app.locale())
+	_set_locale(app.locale())
 	RenderingServer.set_default_clear_color(Komet.BACKGROUND)
 	theme = Komet.build_theme()
 	for action in PAD_BUTTONS:
@@ -144,6 +154,18 @@ func _ready() -> void:
 	var del := InputEventKey.new()
 	del.keycode = KEY_DELETE
 	InputMap.action_add_event("usn_dequeue", del)
+	var f2 := InputEventKey.new()
+	f2.keycode = KEY_F2
+	InputMap.action_add_event("usn_next_singer", f2)
+	# the left trigger opens the player setup from the song list
+	InputMap.add_action("usn_players", 0.5)
+	var trigger := InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_LEFT
+	trigger.axis_value = 1.0
+	InputMap.action_add_event("usn_players", trigger)
+	var f3 := InputEventKey.new()
+	f3.keycode = KEY_F3
+	InputMap.action_add_event("usn_players", f3)
 	_logo = load(LOGO_COMPACT) as Texture2D
 	content.set_anchors_preset(Control.PRESET_FULL_RECT)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -165,6 +187,7 @@ func _ready() -> void:
 	title_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
 	screen_label.visible = false
 	result_label.visible = false
+	players_hint.left = true
 	hint_label.add_theme_font_size_override("font_size", 26)
 	hint_label.add_theme_color_override("font_color", Komet.TEXT_DIM)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -176,11 +199,10 @@ func _ready() -> void:
 	for n in [start_view, menu_view, song_list]:
 		n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for n in [header, title_label, screen_label, start_view, menu_view, song_list, result_view, result_label, highscores,
-			items_box, calibration_view, hint_label, clock_label]:
+			items_box, calibration_view, setup_view, singer_panel, players_hint, hint_label, clock_label]:
 		column.add_child(n)
 	song_list.filter_changed.connect(func(f: Dictionary) -> void: app.set_filter(JSON.stringify(f)))
 	content.add_child(column)
-	highway.singers = [{"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}]
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	highway.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	highway.visible = false
@@ -214,6 +236,11 @@ func _ready() -> void:
 	_refresh()
 
 
+func _set_locale(locale: String) -> void:
+	TranslationServer.set_locale(locale)
+	app.set_default_name(tr(KEY_DEFAULT_NAME))
+
+
 func _apply_glow() -> void:
 	var level := Komet.glow_from_name(glow_flag if glow_flag != "" else app.glow())
 	items_box.glow = level
@@ -231,7 +258,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# a held stick reports many motion events: only the one that crosses the deadzone counts
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
-			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")):
+			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
+			or Input.is_action_just_pressed("usn_players")):
 		return
 	# the filter choice takes the directions, confirm and cancel while it is open
 	if app.screen() == "songs" and song_list.filter_open():
@@ -258,7 +286,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("resume" if app.paused() else "pause", "")
 		return
 	# the character wheel is horizontal and the on-screen keyboard a grid: both take left/right
-	var sideways: bool = app.entering_name() or (app.screen() == "songs" and app.keyboard_open())
+	var sideways: bool = app.entering_name() or app.screen() == "players" or (app.screen() == "songs" and app.keyboard_open())
 	# the carousel runs left to right: left and right move the focus like up and down
 	var carousel: bool = app.screen() == "songs" and not app.keyboard_open()
 	if sideways and event.is_action_pressed("ui_left"):
@@ -275,6 +303,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("page", "up")
 	elif event.is_action_pressed("ui_focus_next"):
 		app.input("sort", "")
+	elif app.screen() == "songs" and event.is_action_pressed("usn_next_singer"):
+		app.input("next-singer", "")
+	elif app.screen() == "songs" and event.is_action_pressed("usn_players"):
+		app.input("players", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_search"):
 		app.input("keyboard", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_rescan"):
@@ -294,7 +326,7 @@ func _process(delta: float) -> void:
 	var finished: bool = app.tick()
 	for effect in app.take_effects():
 		if effect.begins_with("locale:"):
-			TranslationServer.set_locale(effect.substr(7))
+			_set_locale(effect.substr(7))
 		elif effect == "pick-folder":
 			_pick_folder()
 		elif effect == "display":
@@ -396,6 +428,11 @@ func _refresh() -> void:
 	highscores.visible = not hs.is_empty()
 	if highscores.visible:
 		highscores.show_state(JSON.parse_string(hs), items_box.glow)
+	var players: Dictionary = JSON.parse_string(app.players_json())
+	setup_view.visible = screen == "players"
+	if setup_view.visible:
+		setup_view.show_state(players, items_box.glow)
+	_show_singer(screen, players)
 	var on_songs := screen == "songs"
 	song_list.visible = on_songs
 	if on_songs:
@@ -419,6 +456,8 @@ func _refresh() -> void:
 			hint_label.text = tr(KEY_SONGS_HINT_KEYBOARD)
 		else:
 			hint_label.text = tr(KEY_SONGS_HINT) + "\n" + tr(KEY_SONGS_HINT_PAGING) + "\n" + tr(KEY_SONGS_HINT_SEARCH)
+	if screen == "players" and players["wheel"] == null:
+		hint_label.text = tr(KEY_PLAYERS_HINT)
 	if app.entering_name():
 		hint_label.text = tr(KEY_NAME_HINT)
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
@@ -430,7 +469,7 @@ func _refresh() -> void:
 		var r: Dictionary = JSON.parse_string(sc)
 		result_label.text = tr(KEY_RESULT) % [r["points"], r["note_points"], r["line_bonus"], r["pitch_percent"], r["rules"], r["rule"]]
 		result_view.glow = items_box.glow
-		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow)
+		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow, _singer(players))
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	highway.song_title = tr(KEY_SONG_TITLE) % [_song["title"], _song["artist"]] if _song["title"] != "" else ""
@@ -439,10 +478,30 @@ func _refresh() -> void:
 	header.visible = true
 	clock_label.visible = screen == "play" and not highway.visible
 	# the prose help stays for the screens without button hints of their own
-	hint_label.visible = screen == "play" and not highway.visible or app.entering_name()
-	_show_hints(screen, paused)
+	hint_label.visible = screen == "play" and not highway.visible or app.entering_name() \
+		or (screen == "players" and players["wheel"] == null)
+	_show_hints(screen, paused, players)
 	_backdrop(screen)
 	_layout(screen)
+
+
+# Who sings: {label, colour, avatar}, empty in Open Mic.
+func _singer(players: Dictionary) -> Dictionary:
+	return {} if players["singer"] == null else players["singer"]
+
+
+# The singer on the play screen and, when players take turns, in the song list header.
+func _show_singer(screen: String, players: Dictionary) -> void:
+	var singer := _singer(players)
+	highway.singer = singer
+	var turns: bool = screen == "songs" and players["takes_turns"] and not app.keyboard_open()
+	singer_panel.visible = turns
+	if turns:
+		singer_panel.show_state(singer, tr(hints.key_cap("next-singer")), items_box.glow)
+	song_list.header_room = singer_panel.position.x + singer_panel.size.x if turns else 0.0
+	players_hint.visible = screen == "songs" and not app.keyboard_open() and not song_list.filter_open()
+	players_hint.pad = hints.pad
+	players_hint.show_hints([["players", "HINTS_PLAYERS"]])
 
 
 # Title, artist and cover of the focused song: the play and result screens show the chosen one.
@@ -454,8 +513,10 @@ func _remember_song(sj: Dictionary) -> void:
 				_song["title"] = str(r.get("path", "")).get_file()
 
 
-func _show_hints(screen: String, paused: bool) -> void:
+func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 	var key := screen
+	if screen == "players" and players["wheel"] != null:
+		key = "wheel"
 	if paused:
 		key = "paused"
 	elif screen == "songs" and app.keyboard_open():
@@ -499,6 +560,12 @@ func _layout(screen: String) -> void:
 	title_label.size = Vector2(w * 0.6, 80)
 	hints.position = Vector2(w * 0.3, h - 92.0)
 	hints.size = Vector2(w * 0.7 - 60.0, 50)
+	setup_view.position = Vector2.ZERO
+	setup_view.size = view
+	singer_panel.position = Vector2(w * 0.5 - 350.0, 34.0)
+	singer_panel.size = Vector2(700.0, 76.0)
+	players_hint.position = Vector2(MARGIN, h - 92.0)
+	players_hint.size = Vector2(320.0, 50)
 	hint_label.size = Vector2(w * 0.7, 0)
 	hint_label.position = Vector2(w * 0.15, h * 0.5 + 90.0 if screen == "play" else h - 156.0)
 	clock_label.position = Vector2(0, h * 0.5)
@@ -518,6 +585,8 @@ func _layout(screen: String) -> void:
 			items_box.position = Vector2(MARGIN + 30.0, result_view.position.y + panel_h + 28.0)
 			if not result_view.visible:
 				items_box.position = Vector2((w - items_box.min_width) * 0.5, h - 260.0)
+		"players":
+			items_box.position = Vector2.ZERO
 		"calibration":
 			calibration_view.position = Vector2((w - 1180.0) * 0.5, 200.0)
 			calibration_view.size = Vector2(1180.0, 0)

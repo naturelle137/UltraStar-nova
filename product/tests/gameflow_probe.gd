@@ -39,7 +39,7 @@ func _score_card() -> Dictionary:
 	var rules_top: float = at.rules_y - Komet.text_font(600).get_ascent(24)
 	return {"caption_clear": at.caption.end.y <= at.points.position.y + 0.01,
 		"points_above_tiles": at.points.end.y <= at.tiles.position.y,
-		"tiles_above_rules": at.tiles.end.y <= rules_top, "tile_height": at.tiles.size.y}
+		"tiles_above_rules": at.tiles.end.y <= at.singer.position.y and at.singer.end.y <= rules_top, "tile_height": at.tiles.size.y}
 
 
 # Waits for the result while the song is sung: the highest live score and the label that showed it.
@@ -75,6 +75,7 @@ func _run() -> void:
 	main.app.choose_folder(library)
 	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # menu: songs
 	await _button(JOY_BUTTON_A)
+	await _button(JOY_BUTTON_A)  # player setup: continue
 	var deadline := Time.get_ticks_msec() + 60000
 	while _songs().status == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame

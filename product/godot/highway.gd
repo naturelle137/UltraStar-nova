@@ -16,6 +16,16 @@ const LANE_TOP := 0.135
 const LANE_HEIGHT := 0.5
 const SING_X := 0.2
 var glow := Komet.Glow.FULL
+var singer := {}:  # {label, colour, avatar} of the player singing; empty: no player (Open Mic)
+	set(v):
+		if v == singer:
+			return
+		singer = v
+		var look: Array = Komet.player(str(v.get("colour", "turquoise")))
+		singers = [{"track": 0, "color": look[0], "light": look[1], "shape": look[2]}]
+		if score != null:
+			score.add_theme_color_override("font_color", look[0] if not v.is_empty() else Komet.TEXT_FOCUS)
+		queue_redraw()
 var singers: Array = []
 var song_title := ""  # "Title · Artist" of the sung song, empty without one
 
@@ -148,18 +158,18 @@ func _lane() -> Rect2:
 
 
 func _singer() -> Dictionary:
-	var singer: Dictionary = singers[0] if not singers.is_empty() else {"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT}
+	var found: Dictionary = singers[0] if not singers.is_empty() else {"track": 0, "color": Komet.ACCENT, "light": Komet.SINGER_LIGHT, "shape": "star"}
 	for candidate in singers:
 		if candidate.get("track") == frame.get("voice", 0):
-			singer = candidate
-	return singer
+			found = candidate
+	return found
 
 
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	var singer := _singer()
-	var col: Color = singer["color"]
+	var mark := _singer()
+	var col: Color = mark["color"]
 	# progress over the full width
 	var bar := maxf(6.0, h * 0.009)
 	draw_rect(Rect2(0, 0, w, bar), Color(1, 1, 1, 0.13))
@@ -181,7 +191,12 @@ func _draw() -> void:
 		draw_line(Vector2(lane.position.x + 18.0, y), Vector2(lane.end.x - 18.0, y), Color(col, 0.07), 1.5)
 	var sing_x := lane.position.x + lane.size.x * SING_X
 	draw_line(Vector2(sing_x, lane.position.y + 14.0), Vector2(sing_x, lane.end.y - 14.0), Color(1, 1, 1, 0.22), 2.0)
-	_shape_star(Vector2(lane.position.x + 36.0, lane.position.y + 34.0), 15.0, col, singer["light"])
+	var shape: String = mark.get("shape", "star")
+	if singer.is_empty():
+		Komet.player_shape(self, shape, Vector2(lane.position.x + 36.0, lane.position.y + 34.0), 17.0, col, mark["light"])
+	else:  # who is singing, between the title and the lane
+		var badge := clampf(h * 0.044, 20.0, 60.0)
+		Komet.singer(self, singer, Rect2(w * 0.031, h * 0.083, w * 0.4, badge), glow)
 	if frame.is_empty():
 		return
 	var notes: Array = frame.get("notes", [])
@@ -208,7 +223,7 @@ func _draw() -> void:
 		y = clampf(y, lane.position.y + 8.0, lane.end.y - row_h * TUBE - 8.0)
 		var kind: String = n["kind"]
 		var c := col
-		var light: Color = singer["light"]
+		var light: Color = mark["light"]
 		if kind == "golden":
 			c = Komet.GOLD
 			light = Color("#FFF2A0")
@@ -225,7 +240,7 @@ func _draw() -> void:
 		_tube(r, c, light, bool(n["active"]) or sung_part, kind == "freestyle")
 		if kind == "golden" or kind == "rap-golden":
 			Komet.spark(self, Vector2(r.end.x - r.size.y * 0.5, r.get_center().y), r.size.y * 0.55, c, Color.WHITE, glow)
-	_draw_pitch(sing_x, lane, row_h, notes.is_empty(), col, singer["light"])
+	_draw_pitch(sing_x, lane, row_h, notes.is_empty(), col, mark["light"], shape)
 
 
 # A note tube (UID-L3): dark fill and outline in the colour with its glow; lit from the colour to
@@ -243,7 +258,7 @@ func _tube(r: Rect2, c: Color, light: Color, lit: bool, dashed: bool) -> void:
 		Komet.box(self, r, Color(c, 0.6 if dashed else 1.0), radius, 2.5, glow, Color(c.darkened(0.82), 0.85), 14.0)
 
 
-func _draw_pitch(sing_x: float, lane: Rect2, row_h: float, no_notes: bool, col: Color, light: Color) -> void:
+func _draw_pitch(sing_x: float, lane: Rect2, row_h: float, no_notes: bool, col: Color, light: Color, shape: String) -> void:
 	var t := float(frame.get("time_s", 0.0))
 	while not _trail.is_empty() and (t - _trail[0][0] > TRAIL_S or _trail[0][0] > t):
 		_trail.pop_front()
@@ -273,17 +288,5 @@ func _draw_pitch(sing_x: float, lane: Rect2, row_h: float, no_notes: bool, col: 
 	var radius := row_h * (0.75 + 0.5 * float(pitch.get("confidence", 0.0)))
 	var center := Vector2(sing_x, _trail[-1][1])
 	Komet.halo(self, center, radius * 2.6, col, glow)
-	_shape_star(center, maxf(radius, 6.0), col, Color.WHITE)
+	Komet.player_shape(self, shape, center, maxf(radius, 6.0), col, Color.WHITE)
 
-
-# Singer 1 shape (UID-C1): a five-point star in the colour with a white-hot core.
-func _shape_star(c: Vector2, radius: float, color: Color, core: Color) -> void:
-	var pts := PackedVector2Array()
-	for k in 10:
-		var a := k * PI / 5.0 - PI / 2.0
-		pts.append(c + Vector2(cos(a), sin(a)) * (radius if k % 2 == 0 else radius * 0.45))
-	draw_colored_polygon(pts, color)
-	var inner := PackedVector2Array()
-	for p in pts:
-		inner.append(c + (p - c) * 0.55)
-	draw_colored_polygon(inner, core)
