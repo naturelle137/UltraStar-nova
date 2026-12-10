@@ -5,15 +5,17 @@
 Run `python -m usn.resfit INPUT.json`. Input is an object with `runs`, each containing
 `record` (path to rcsim.json), `memory_max_bytes` (actual scope limit), and optional
 `song_id`, `audio_s`, `source_bytes`, `artifact_dir`, `ballast_cpu_s`, `throttled_s`,
-`fdinfo` and `install_bytes`. Paths are relative to INPUT.json. `fdinfo` is a list
-of {time_s, engines_ns: {engine: cumulative_ns}} snapshots summed across product
-processes; supply per-process totals already deduplicated by DRM client. Samples are
+`runtime_cpu_percent`, `fdinfo` and `install_bytes`. Paths are relative to INPUT.json.
+`fdinfo` is a list of
+{time_s, engines_ns: {engine: cumulative_ns}} snapshots summed across product processes; supply per-process totals already deduplicated by DRM client. Samples are
 external because rcsim does not collect them. Missing diagnostics stay null.
 
 Prototype assumptions: each record represents one song/repetition; product wall time
 is preparation time; distinct song IDs determine sample sufficiency; nearest-rank
 percentiles use KPI-G09. Runs are grouped by LC and profile, with identical limits
-required per group. The runtime ledger uses LC-1 peak and CPU usage, a 15% memory
+required per group. The runtime ledger uses LC-1 peak and CPU usage (the highest
+`runtime_cpu_percent`, product CPU time over playback only, when every run supplies it;
+else the whole-run average), a 15% memory
 headroom, and zero CPU headroom (no CPU headroom threshold is specified). CPU scope
 usage includes ballast; product CPU needs its CPU time (record or input); throttling is
 only reported if supplied. DRM busy is delta cumulative engine time / sample interval;
@@ -100,6 +102,11 @@ def evaluate(data, base=Path(".")):
         ram_f = kills == 0 and peak <= limit
         ram_q = ram_f and peak <= 0.85 * limit  # the last polled peak can predate a kill
         rtfs, songs, storage, cpus, gpus = [], set(), [], [], []
+        runtime = [
+            number(i["runtime_cpu_percent"], "runtime_cpu_percent")
+            for i, *_ in runs
+            if "runtime_cpu_percent" in i
+        ]
         for item, rec, _, _ in runs:
             scope = rec["scope"]
             wall = scope.get("product_wall_s")
@@ -172,6 +179,7 @@ def evaluate(data, base=Path(".")):
                     "q": None,
                 },
                 "cpu": cpus,
+                "runtime_cpu_measured_percent": max(runtime) if len(runtime) == len(runs) else None,
                 "igpu_engine_busy_share": gpus,
                 "storage": storage,
                 "install_bytes": [
@@ -186,6 +194,8 @@ def evaluate(data, base=Path(".")):
         if g["lc"] == "LC-1":
             product = [c["product_percent"] for c in g["cpu"] if c["product_percent"] is not None]
             runtime_cpu = max(product) if len(product) == g["runs"] else None
+            if g["runtime_cpu_measured_percent"] is not None:  # playback only, ballast excluded
+                runtime_cpu = g["runtime_cpu_measured_percent"]
             ledger.append(
                 {
                     "profile": g["profile"],
