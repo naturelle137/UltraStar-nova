@@ -50,9 +50,6 @@ msgstr "The tone is playing; the clock comes from the audio output. Cancel or St
 msgid "SCREEN_RESULT"
 msgstr "Result"
 
-msgid "RESULT_TEXT"
-msgstr "Points: %d\nNote points: %d · Line bonus: %d\nPitch hits: %d %%\nScoring: %s, version %s"
-
 msgid "CLOCK_LINE"
 msgstr "Audio clock: %d ms"
 
@@ -303,7 +300,10 @@ msgid "CAL_OUT_OF_RANGE"
 msgstr "the delay is larger than one second."
 
 msgid "HS_TITLE"
-msgstr "Highscores · scoring version %s"
+msgstr "Highscores"
+
+msgid "HS_OLDER"
+msgstr "Earlier highscores"
 
 msgid "HS_EMPTY"
 msgstr "No entry yet."
@@ -613,9 +613,6 @@ msgstr "Line bonus"
 
 msgid "RESULT_PITCH"
 msgstr "Pitch hit"
-
-msgid "RESULT_RULES"
-msgstr "Rules %s, version %s"
 
 msgid "KEYCAP_F5"
 msgstr "F5"
