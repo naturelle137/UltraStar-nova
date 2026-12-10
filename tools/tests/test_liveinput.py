@@ -59,8 +59,8 @@ def test_plan_asks_for_a_quiet_replay_of_every_take(tmp_path):
 def test_verdicts():
     def groups(sung, syn, vfa):
         return {
-            "sung": {"rpa": {"value": sung}},
-            "synthetic": {"rpa": {"value": syn}, "voicing_false_alarm": {"value": vfa}},
+            "sung": {"rpa": {"mean": sung}},
+            "synthetic": {"rpa": {"mean": syn}, "voicing_false_alarm": {"mean": vfa}},
         }
 
     assert li.judge_k4(groups(0.95, 0.99, 0.05)) == {"F": "pass", "Q": "pass"}

@@ -15,7 +15,8 @@ Prototype assumptions (choices the blocks leave open, not decisions; metrics.md 
   P-1 DS-SYN = the valid single-voice DS-FIX songs of seed 1 with
       distinct, non-overlapping note sequences,
       `fixtures.synth` family perfect, timbre pure, 20 cents vibrato at 5.5 Hz; truth per 10 ms is
-      the synthesiser's instantaneous f0, onsets are the note starts.
+      the synthesiser's instantaneous f0, onsets are the note starts; the WAV ends with
+      LEAD_OUT_S of silence.
   P-2 TL-K6 counts every placed replay (busy chunks too, metrics.md §2.2 (a)); TL-K4.S and TL-K3.S
       use replays of hygiene-valid chunks only (§2.2 (b)).
   P-3 TL-K4.S: per take the mean over its replays, per song the mean over its takes, macro over
@@ -47,6 +48,7 @@ SYN_SEED = 1
 FRAME_S = 0.010
 VIBRATO_CENTS = 20.0
 INSTANCES = 3
+LEAD_OUT_S = 1.0  # as DS-REC-R: the product logs no frames for the last ~0.35 s of a song
 K4_Q = {"sung": 0.95, "synthetic": 0.99}
 K4_F = {"sung": 0.90, "synthetic": 0.98}
 K4_VFA_Q = 0.05
@@ -95,6 +97,7 @@ def syn(out: Path) -> dict:
         buf, truth = fixtures.synth(
             m, "perfect", seed=SYN_SEED, timbre="pure", vibrato_cents=VIBRATO_CENTS
         )
+        buf = list(buf) + [0.0] * round(LEAD_OUT_S * fixtures.SAMPLE_RATE)
         wav = out / f"{tid}.wav"
         fixtures._write_wav(wav, fixtures._pcm_bytes(buf))
         duration = len(buf) / fixtures.SAMPLE_RATE
@@ -287,9 +290,9 @@ def k4_group(per_take: dict[str, dict], song_of: dict[str, str]) -> dict:
 def judge_k4(groups: dict) -> dict:
     out = {}
     for level, rpa in (("F", K4_F), ("Q", K4_Q)):
-        ok = all(groups[g]["rpa"]["value"] >= rpa[g] for g in rpa)
+        ok = all(groups[g]["rpa"]["mean"] >= rpa[g] for g in rpa)
         if level == "Q":
-            ok = ok and groups["synthetic"]["voicing_false_alarm"]["value"] <= K4_VFA_Q
+            ok = ok and groups["synthetic"]["voicing_false_alarm"]["mean"] <= K4_VFA_Q
         out[level] = "pass" if ok else "fail"
     return out
 
@@ -405,7 +408,7 @@ def report(a: argparse.Namespace, work: Path) -> dict:
             "metric_stamps": [metrics.stamp("TL-K4", sub="S"), metrics.stamp("TL-K3", sub="S")],
             "gate_list": "gate-c/v1",
             "syn_seed": SYN_SEED,
-            "bootstrap_seed": scorebase.SEED,
+            "bootstrap": metrics.BOOTSTRAP,
         },
         "tl_k4s": {"verdict": judge_k4({g: s["tl_k4s"] for g, s in sets.items()})},
         "tl_k3s": judge_k3(pooled),
