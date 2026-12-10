@@ -24,7 +24,7 @@ use usn_readiness::{Artefacts, Readiness, State, Ticket, View};
 
 /// Pipeline version of the worker (`usn_prep.PIPELINE`); a stored result of another version is
 /// not used (RDY-23).
-pub const PIPELINE: &str = "usn-prep/1-thin";
+pub const PIPELINE: &str = "usn-prep/2-asr";
 /// Sample rate of the job WAV (the separation model's rate).
 pub const RATE: u32 = 44_100;
 /// Catalogue id: no worker command is installed.
@@ -440,7 +440,7 @@ mod tests {
     const GOOD: &str = r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"separate","progress":0.0}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/1-thin","duration_s":0.5,"flags":["lyrics-free"],"reason":"MISSING_LYRICS"}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/2-asr","duration_s":0.5,"flags":["lyrics-free"],"reason":"MISSING_LYRICS"}' > "$out/prep.json"
 echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
 
     fn wait(job: &mut Job) {

@@ -34,12 +34,12 @@ from pathlib import Path
 import numpy as np
 import soundfile
 
-from usn_prep import PIPELINE, lyrics, models, pair, song, spleeter_np
+from usn_prep import PIPELINE, asr, clean, lyrics, models, pair, song, spleeter_np
 
 SCHEMA = "usn.prep-event/0"
 SPLEETER = models.MANIFEST["spleeter-2stems"]
 # Overall progress share of each stage start.
-STAGES = {"separate": 0.0, "pitch": 0.55, "lyrics": 0.9, "assemble": 0.95}
+STAGES = {"separate": 0.0, "pitch": 0.3, "lyrics": 0.65, "assemble": 0.97}
 
 
 def emit(event: str, **fields) -> None:
@@ -112,6 +112,25 @@ def separate(
     )
 
 
+def recognise(stem: Path, model_dir: Path, threads: int) -> tuple[str | None, list, dict]:
+    """Words of the vocal stem for a song without lyrics; (language, words, stamp)."""
+    if fallback := asr.installed(model_dir):
+        return None, [], {"fallback": fallback}
+    import librosa
+
+    try:
+        vocals, _ = librosa.load(stem, sr=asr.RATE, mono=True)
+        language, words = asr.transcribe(
+            vocals, model_dir, threads, lambda f: progress("lyrics", f)
+        )
+    except MemoryError:
+        raise
+    except Exception:  # noqa: BLE001 - a song with `la` is better than no song
+        traceback.print_exc(file=sys.stderr)
+        return None, [], {"fallback": "asr_failed"}
+    return language, words, {"model_sha256": asr.MODEL["sha256"]}
+
+
 def run(a: argparse.Namespace) -> dict:
     from usn import contour
 
@@ -121,7 +140,8 @@ def run(a: argparse.Namespace) -> dict:
     progress("separate")
     x, rate = read_wav(a.wav)
     duration = x.shape[0] / rate
-    vocals, instrumental, sep = separate(x, rate, models.model_dir(a.model_dir), a.threads)
+    model_dir = models.model_dir(a.model_dir)
+    vocals, instrumental, sep = separate(x, rate, model_dir, a.threads)
     del x
     # the stems are kept with the song (PFS-43): `<source name> [INSTR].flac` / `[VOC].flac`
     stems = {
@@ -137,11 +157,23 @@ def run(a: argparse.Namespace) -> dict:
     write_mono(stem, vocals.mean(axis=1), rate)
     del vocals
     progress("pitch")
-    notes = contour.contour(stem)["notes"]
+    notes = clean.clean(contour.contour(stem)["notes"])
     progress("lyrics")
     lyr = lyrics.load(a.source)
+    asr_stamp = {}
+    words: list = []
+    if lyr.source == "none":
+        language, words, asr_stamp = recognise(stem, model_dir, a.threads)
     progress("assemble")
-    lines, facts = pair.pair(notes, lyr.lines, lyr.starts)
+    syllables = lyr.syllables
+    if words:
+        lines, facts = pair.pair_words(notes, words, language)
+        sung = [n["text"] for line in lines for n in line]
+        syllables = sum(t != pair.PLACEHOLDER and not t.startswith(pair.CONTINUATION) for t in sung)
+        if syllables:
+            lyr = lyrics.Lyrics("asr", language)
+    if not words or not syllables:
+        lines, facts = pair.pair(notes, lyr.lines, lyr.starts)
     if not lines:
         raise song.SongError("NO_NOTES", "no sung note found")
     artist, title = song.split_name(a.source.stem)
@@ -157,9 +189,9 @@ def run(a: argparse.Namespace) -> dict:
         "source": {"name": a.source.name, "sha256": digest},
         "duration_s": round(duration, 3),
         "stems": {**stems, "rate": stem_rate, "channels": 2},
-        "stages": {"separate": sep, "pitch": {"method": "usn.contour/1"},
+        "stages": {"separate": sep, "pitch": {"method": "usn.contour/1+clean"},
                    "lyrics": {"source": lyr.source, "language": lyr.language,
-                              "syllables": lyr.syllables},
+                              "syllables": syllables, **asr_stamp},
                    "pair": facts},
         "flags": ["lyrics-free"] if free else [],
         "reason": "MISSING_LYRICS" if free else None,

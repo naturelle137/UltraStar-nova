@@ -13,7 +13,10 @@ from usn import assemble, codec, pipeline, songmodel
 
 from usn_prep.pair import BEAT_S
 
-LANGUAGE = {"de": "German", "en": "English"}
+LANGUAGE = {
+    "de": "German", "en": "English", "es": "Spanish", "fr": "French", "it": "Italian",
+    "nl": "Dutch", "pt": "Portuguese", "pl": "Polish", "sv": "Swedish", "ja": "Japanese",
+}  # fmt: skip
 
 
 class SongError(Exception):
