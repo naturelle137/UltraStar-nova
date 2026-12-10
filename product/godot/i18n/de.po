@@ -487,7 +487,10 @@ msgid "SONGS_QUEUE_OFFER"
 msgstr "Bestätigen: in die Warteschlange stellen"
 
 msgid "SONGS_DEQUEUE_HINT"
-msgstr "Die Aufbereitung läuft im Hintergrund weiter · Start oder Entf nimmt dieses Lied heraus"
+msgstr "Läuft im Hintergrund weiter · Start oder Entf nimmt dieses Lied heraus"
+
+msgid "SONGS_WAITING"
+msgstr "In der Warteschlange: %d"
 
 msgid "SONGS_MODEL_MISSING"
 msgstr "Trennmodell fehlt: einfachere Stimmtrennung (usn-prep install-models)"

@@ -486,7 +486,10 @@ msgid "SONGS_QUEUE_OFFER"
 msgstr "Confirm: add to the preparation queue"
 
 msgid "SONGS_DEQUEUE_HINT"
-msgstr "Preparation goes on in the background · Start or Del removes this song"
+msgstr "Goes on in the background · Start or Del removes this song"
+
+msgid "SONGS_WAITING"
+msgstr "%d waiting"
 
 msgid "SONGS_MODEL_MISSING"
 msgstr "Separation model not installed: simpler vocal separation (usn-prep install-models)"
