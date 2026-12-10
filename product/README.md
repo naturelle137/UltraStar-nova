@@ -92,6 +92,7 @@ Flags after `--` (no flag, no extra behaviour; nothing listens on a socket):
 | Flag | Effect |
 |---|---|
 | `--usn-glow=full\|reduced` | set Komet glow for menus and the song list (default full; reduced retains the focus outline and spark) |
+| `--usn-frame-log=PATH` | measurement only (`usn-framecost`): per drawn frame while a song plays, the time since the previous frame and the viewports' render time; written as JSON on quit |
 | `--usn-control` | read JSON-line commands from stdin, replies as JSON lines on stdout |
 | `--usn-event-log=PATH` | append the event log there (default `$XDG_STATE_HOME/usn/events/<pid>.jsonl`) |
 | `--usn-audio=auto\|null\|device` | `null`: clock driven by a real-time thread, no sound; `device`: cpal output (`USN_AUDIO_DEVICE` selects by name part and wins over the output chosen in the settings; else the chosen output, else the default); `auto`: device, else null. With `null` no device is listed or opened, also no microphone unless `--usn-mic` names one |
