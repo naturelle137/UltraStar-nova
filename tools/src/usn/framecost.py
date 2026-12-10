@@ -19,7 +19,6 @@ hold ids and numbers, no path and no song text.
 import argparse
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -137,7 +136,7 @@ def one(txt: Path, glow: str, scale: int, out: Path) -> dict:
                 if st["audio_backend"] != "cpal" or st["mic"] is None:
                     raise productrun.RunError("no device output and device microphone")
                 player = audio.inject(tone_wav, mic.name)
-                # no state requests during most of the song: each one costs the product a frame's work
+                # no state requests for most of the song: each one costs the product work
                 time.sleep(max(len(tones) / RATE - 3.0, 0.0))
                 p.wait(lambda s: not s["playing"], 600)
     finally:
