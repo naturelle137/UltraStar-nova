@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""TL-K2.P measured with the product on DS-GATE-C (WP-M2-16, VM-02). Host only, owner corpus,
-windowed product on the dev PC (RC-DEV), not part of check.sh (the name keeps pytest from
-collecting it; `test_tlk2_product.py` holds the known answers).
+"""TL-K2.P measured with the product on DS-GATE-C (WP-M2-16, WP-M3-04, VM-02). Host only, owner
+corpus, windowed product on the dev PC (RC-DEV, or RC-SIM LC-1 with `--rc-sim`), not part of
+check.sh (the name keeps pytest from collecting it; `test_tlk2_product.py` holds the known
+answers).
 
   with-corpus uv run --project tools --locked python -I product/tests/tlk2_product.py \
-      --run-id ID [--reps 3] [--validate 20] [--limit N]
+      --run-id ID [--rc-sim] [--reps 3] [--validate 20] [--limit N]
 
 1. t_play validation at AT-02: a synthetic song whose audio starts with a click is played to a
    private null sink; the sink monitor is recorded and the click onset is compared with the
@@ -19,6 +20,12 @@ collecting it; `test_tlk2_product.py` holds the known answers).
 Everything with paths stays under USN_WORK_DIR/runs/ID; summary.json holds counts, ids and
 numbers only (M1-R1). Per-session records go to sessions.jsonl; an interrupted run continues
 with the same --run-id.
+
+`--rc-sim` (metrics.md §2.2): the validation and every repetition round are one `usn-rcsim run
+--lc LC-1` each (gamescope and product inside the scope, this harness outside on the harness
+CPUs), headless nested gamescope 1920x1080 at 60 Hz, iGPU. Each holds the RC-SIM host lock. A
+run that is busy or otherwise invalid is discarded and repeated (rule (b), up to --attempts);
+every attempt is listed in rounds.jsonl. The resume unit is the validation or one round.
 """
 
 import argparse
@@ -32,12 +39,13 @@ import sys
 import threading
 import time
 import wave
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from corpus_smoke import Dead, Product  # noqa: E402
-from usn import eventlog  # noqa: E402
+from usn import eventlog, rcsim  # noqa: E402
 from usn.corpus import load_manifest  # noqa: E402
 from usn.paths import REPO_ROOT, resolve  # noqa: E402
 
@@ -48,6 +56,8 @@ LINE1_TIMEOUT_S = 120.0
 RESIDENT_MAX = 0.02  # share of the audio file still in the page cache after eviction
 QUIET_BUSY = 0.5  # host CPU busy share above which a session is not on a quiet host
 ONSET_THRESHOLD = 0.3
+RC_LC = "LC-1"
+BUSY_WAIT_S = 120.0  # pause (host lock free) before a discarded RC-SIM run is repeated
 CLICK_TXT = (
     "#VERSION:1.0.0\n#TITLE:Click\n#ARTIST:USN\n#AUDIO:click.wav\n#BPM:240\n#GAP:0\n"
     ": 0 8 0 la\n: 8 8 4 la\n- 16\n: 24 8 -5 la\nE\n"
@@ -141,14 +151,34 @@ def read_events(path: Path, offset: int) -> tuple[list[dict], int]:
     return [json.loads(ln) for ln in raw[:cut].splitlines() if ln.startswith(b"{")], offset + cut
 
 
+def gamescope_prefix(width: int, height: int, vk_device: str | None = None) -> list[str]:
+    """Offscreen nested gamescope at 60 Hz with a private /tmp for its X11 sockets."""
+    prefer = ["--prefer-vk-device", vk_device] if vk_device else []
+    size = [str(width), str(height)]
+    return ["bwrap", "--dev-bind", "/", "/", "--tmpfs", "/tmp", "--die-with-parent", "--",
+            "gamescope", "--backend", "headless", *prefer, "-W", size[0], "-H", size[1],
+            "-w", size[0], "-h", size[1], "-r", "60", "--"]
+
+
+def rcsim_prefix(run_id: str) -> list[str]:
+    """Run the following command inside RC-SIM LC-1 (stdin/stdout pass through)."""
+    return [sys.executable, "-m", "usn.rcsim", "run", "--lc", RC_LC, "--run-id", run_id, "--"]
+
+
 class Run:
-    def __init__(self, work: Path, env: dict, display: list[str], prefix: list[str]):
+    def __init__(self, work: Path, env: dict, display: list[str], prefix: list[str], rc_sim: str | None = None):
         self.work, self.env, self.display, self.prefix = work, env, display, prefix
+        self.rc_sim = rc_sim  # RC-SIM run-id stem; None: unrestricted (RC-DEV)
+        self.rc_run: str | None = None  # RC-SIM run of the latest product
 
     def product(self, name: str) -> Product:
         for k, v in self.env.items():
             os.environ[k] = v
-        return Product(self.work / name, window=(self.prefix, self.display), audio="device",
+        prefix = self.prefix
+        if self.rc_sim:
+            self.rc_run = f"{self.rc_sim}-{name}-{time.time_ns() // 1_000_000}"
+            prefix = rcsim_prefix(self.rc_run) + prefix
+        return Product(self.work / name, window=(prefix, self.display), audio="device",
                        extra=(f"--usn-mic={self.silence()}",))
 
     def silence(self) -> Path:
@@ -204,7 +234,7 @@ def session(p: Product, index: int, path: str, offset: int, voices: bool = True)
     return rec, offset, duet
 
 
-def validate_t_play(run: Run, n: int, rec: Recorder, out: Path) -> dict:
+def validate_t_play(run: Run, n: int, rec: Recorder) -> dict:
     """AT-02: logged t_play against the click onset recorded at the sink monitor."""
     library = run.work / "click-library"
     folder = library / "click"
@@ -260,8 +290,80 @@ def validate_t_play(run: Run, n: int, rec: Recorder, out: Path) -> dict:
                 "min_ms": round(s[0], 1), "max_ms": round(s[-1], 1),
                 "max_abs_ms": round(max(abs(v) for v in deltas), 1),
                 "within_tolerance": len(deltas) == n and all(abs(v) <= TOLERANCE_MS for v in deltas)}
-    out.write_text(json.dumps(res, indent=1) + "\n")
     return res
+
+
+def rcsim_record(work: Path, run_id: str) -> dict:
+    """Verdict of one RC-SIM run; a run that left no record is invalid."""
+    path = work / "runs" / run_id / "rcsim.json"
+    if not path.exists():
+        # the wrapper was killed before it could end its scope: end this run's own scope
+        subprocess.run(["systemctl", "--user", "stop", f"usn-rcsim-{run_id}.scope"], capture_output=True)
+        return {"run_id": run_id, "valid": False, "busy": False, "hygiene": None}
+    r = json.loads(path.read_text())
+    scope = r.get("scope", {})
+    return {k: r.get(k) for k in ("run_id", "profile", "lc", "valid", "busy", "hygiene", "wall_s", "violations")} | {
+        k: scope.get(k) for k in ("memory_peak", "oom_kill", "ballast_share", "gpu_env", "gpu_env_applied")}
+
+
+def measured(run: Run, work: Path, name: str, attempts: int, body):
+    """`body()` starts one product and returns its result. Under RC-SIM it holds the host lock and
+    is repeated until its run is valid; the result of a discarded run is dropped."""
+    if not run.rc_sim:
+        return body(), None
+    for attempt in range(1, attempts + 1):
+        with rcsim.host_lock(rcsim.WAIT_LOCK_S):  # waited here, not inside a product reply timeout
+            try:
+                result = body()
+            finally:
+                verdict = rcsim_record(work, run.rc_run) if run.rc_run else None
+                if verdict:
+                    with (run.work / "rounds.jsonl").open("a") as f:
+                        f.write(json.dumps({"name": name, "attempt": attempt} | verdict, sort_keys=True) + "\n")
+        if verdict and verdict["valid"]:
+            return result, verdict["run_id"]
+        print(f"{name}: RC-SIM run invalid (attempt {attempt}): {verdict and verdict['hygiene']}", flush=True)
+        if attempt < attempts:
+            time.sleep(BUSY_WAIT_S)
+    raise RuntimeError(f"{name}: no valid RC-SIM run in {attempts} attempts")
+
+
+def run_round(run: Run, rep: int, order: list[dict], root: Path) -> list[dict]:
+    """One product process: library loaded, every song of the order cold (P), then warm."""
+    out = []
+    p = run.product(f"round{rep}")
+    try:
+        p.open_songs(root)
+        rows = p.rows()
+        index = {r["path"]: i for i, r in enumerate(rows)}
+        time.sleep(2.0)  # settle: scan finished, list on show
+        offset = p.log.stat().st_size if p.log.exists() else 0
+        for s in order:
+            folder = Path(s["txt"]).parent
+            if folder.as_posix() not in index:
+                raise RuntimeError("gate song not listed")
+            for variant in ("P", "P-warm"):
+                resident = None
+                if variant == "P":
+                    evict(root / folder)
+                    audio = root / s["audio"]
+                    resident = round(resident_share(audio), 4)
+                    if resident > RESIDENT_MAX:
+                        time.sleep(0.5)
+                        evict(root / folder)
+                        resident = round(resident_share(audio), 4)
+                c0, la = cpu_times(), os.getloadavg()[0]
+                r, offset, duet = session(p, index[folder.as_posix()], folder.as_posix(), offset)
+                busy = host_busy(c0, cpu_times())
+                r |= {"id": s["id"], "rep": rep, "variant": variant, "duet": duet,
+                      "resident_after_evict": resident, "host_busy": round(busy, 3),
+                      "loadavg1": round(la, 2), "quiet": busy <= QUIET_BUSY,
+                      "audio_duration_s": s["audio_duration_s"]}
+                out.append(r)
+                print(rep, s["id"][:8], variant, r.get("tl_k2_ms"), r.get("tl_k2_raw_ms"), r.get("reason"), flush=True)
+    finally:
+        p.close()
+    return out
 
 
 def main() -> int:
@@ -270,9 +372,14 @@ def main() -> int:
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--validate", type=int, default=20)
     ap.add_argument("--limit", type=int, help="first N gate songs only (trial; not a measurement)")
-    ap.add_argument("--display", choices=("wayland", "x11", "gamescope"), default="wayland")
+    ap.add_argument("--display", choices=("wayland", "x11", "gamescope"), help="default wayland; --rc-sim: gamescope")
+    ap.add_argument("--rc-sim", action="store_true", help="measure inside RC-SIM LC-1")
+    ap.add_argument("--attempts", type=int, default=6, help="RC-SIM runs per round until one is valid")
     ap.add_argument("--manifest", type=Path, help="default $USN_WORK_DIR/manifests/corpus-v2.jsonl")
     a = ap.parse_args()
+    if a.rc_sim and a.display not in (None, "gamescope"):
+        ap.error("--rc-sim runs the product in nested gamescope")
+    a.display = a.display or ("gamescope" if a.rc_sim else "wayland")
     root, work = resolve("USN_CORPUS_DIR"), resolve("USN_WORK_DIR")
     run_dir = work / "runs" / a.run_id
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -285,19 +392,38 @@ def main() -> int:
                          capture_output=True, text=True, check=True).stdout.strip()
     display = ["--audio-driver", "Dummy"]
     prefix: list[str] = []
-    if a.display == "gamescope":  # offscreen 1280x720 at 60 Hz, as the RC-SIM runs (measure.py)
-        prefix = ["bwrap", "--dev-bind", "/", "/", "--tmpfs", "/tmp", "--die-with-parent", "--", "gamescope", "--backend", "headless", "-W", "1280", "-H", "720", "-r", "60", "--"]
+    if a.display == "gamescope":
+        if a.rc_sim:  # RC-SIM display and GPU (metrics.md §2.2)
+            cfg = rcsim.load_config()
+            gpu = rcsim.igpu_env(rcsim.drm_enumerate(), cfg["gpu"]["vendor"])
+            prefix = gamescope_prefix(1920, 1080, gpu["MESA_VK_DEVICE_SELECT"].rstrip("!"))
+            display += ["--resolution", "1920x1080"]
+            os.sched_setaffinity(0, cfg["scope"]["harness_cpus"])
+        else:  # 1280x720, as the RC-DEV runs of measure.py
+            prefix = gamescope_prefix(1280, 720)
         display += ["--display-driver", "x11"]
     else:
         display += ["--display-driver", a.display]
-    run = Run(run_dir, {"USN_AUDIO_DEVICE": SINK, "PULSE_SINK": SINK}, display, prefix)
-    rec = Recorder(SINK)
+    run = Run(run_dir, {"USN_AUDIO_DEVICE": SINK, "PULSE_SINK": SINK}, display, prefix,
+              rc_sim=a.run_id if a.rc_sim else None)
     try:
         val_path = run_dir / "validation.json"
-        validation = json.loads(val_path.read_text()) if val_path.exists() else validate_t_play(run, a.validate, rec, val_path)
+        if val_path.exists():
+            validation = json.loads(val_path.read_text())
+        else:
+            def validate() -> dict:
+                rec = Recorder(SINK)
+                try:
+                    return validate_t_play(run, a.validate, rec)
+                finally:
+                    rec.close()
+
+            validation, rc_run = measured(run, work, "validate", a.attempts, validate)
+            validation["rcsim_run"] = rc_run
+            val_path.write_text(json.dumps(validation, indent=1) + "\n")
         print("t_play validation:", {k: validation.get(k) for k in ("n", "valid", "median_ms", "max_abs_ms", "within_tolerance")}, flush=True)
         results = run_dir / "sessions.jsonl"
-        done = {(r["id"], r["rep"], r["variant"]) for r in map(json.loads, results.read_text().splitlines())} if results.exists() else set()
+        done = {r["rep"] for r in map(json.loads, results.read_text().splitlines())} if results.exists() else set()
         rng = random.Random(20261206)
         orders = []
         for _ in range(a.reps):
@@ -305,50 +431,20 @@ def main() -> int:
             rng.shuffle(o)
             orders.append(o)
         for rep, order in enumerate(orders, 1):
-            if all((s["id"], rep, v) in done for s in order for v in ("P", "P-warm")):
+            if rep in done:
                 continue
-            p = run.product(f"round{rep}")
-            try:
-                p.open_songs(root)
-                rows = p.rows()
-                index = {r["path"]: i for i, r in enumerate(rows)}
-                time.sleep(2.0)  # settle: scan finished, list on show
-                offset = p.log.stat().st_size if p.log.exists() else 0
-                for s in order:
-                    folder = Path(s["txt"]).parent
-                    if folder.as_posix() not in index:
-                        raise RuntimeError("gate song not listed")
-                    for variant in ("P", "P-warm"):
-                        if (s["id"], rep, variant) in done:
-                            continue
-                        resident = None
-                        if variant == "P":
-                            files = evict(root / folder)
-                            audio = root / s["audio"]
-                            resident = round(resident_share(audio), 4)
-                            if resident > RESIDENT_MAX:
-                                time.sleep(0.5)
-                                evict(root / folder)
-                                resident = round(resident_share(audio), 4)
-                        c0, la = cpu_times(), os.getloadavg()[0]
-                        r, offset, duet = session(p, index[folder.as_posix()], folder.as_posix(), offset)
-                        busy = host_busy(c0, cpu_times())
-                        r |= {"id": s["id"], "rep": rep, "variant": variant, "duet": duet,
-                              "resident_after_evict": resident, "host_busy": round(busy, 3),
-                              "loadavg1": round(la, 2), "quiet": busy <= QUIET_BUSY,
-                              "audio_duration_s": s["audio_duration_s"]}
-                        with results.open("a") as f:
-                            f.write(json.dumps(r, sort_keys=True) + "\n")
-                        print(rep, s["id"][:8], variant, r.get("tl_k2_ms"), r.get("tl_k2_raw_ms"), r.get("reason"), flush=True)
-                p.close()
-            except (Dead, RuntimeError):
-                p.close()
-                raise
+            sessions, rc_run = measured(run, work, f"round{rep}", a.attempts,
+                                        partial(run_round, run, rep, order, root))
+            # written only when the whole round counts
+            with results.open("a") as f:
+                f.writelines(json.dumps(r | {"rcsim_run": rc_run}, sort_keys=True) + "\n" for r in sessions)
     finally:
-        rec.close()
         subprocess.run(["pactl", "unload-module", mod], check=False)
     allr = [json.loads(ln) for ln in results.read_text().splitlines()]
+    rounds = run_dir / "rounds.jsonl"
     summary = {"schema": "usn.tlk2-product/0", "run_id": a.run_id, "product_commit": commit,
+               "rc": RC_LC if a.rc_sim else None, "display": a.display,
+               "rcsim_runs": [json.loads(ln) for ln in rounds.read_text().splitlines()] if rounds.exists() else [],
                "manifest_sha256": manifest_sha, "gate_manifest_sha256": gate["manifest_sha256"],
                "songs": len(songs), "reps": a.reps, "limit": a.limit, "validation": validation,
                "sessions": len(allr)}
