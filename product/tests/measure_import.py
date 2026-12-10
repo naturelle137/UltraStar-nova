@@ -259,7 +259,7 @@ def main() -> int:
         # the run id of measure_search is the rcsim run id plus "-m": one directory per attempt
         scoped(run, a.run_id, name, [
             sys.executable, "-I", str(HERE / "measure_search.py"), "--run-id", f"{a.run_id}-{name}-{{attempt}}-m",
-            "--set", size, "--phase", "kpi04", "--display", "gamescope", "--bg", "100", *extra])
+            "--set", size, "--phase", "kpi04", "--display", "gamescope", "--bg", "200", *extra])
     scoped(run, a.run_id, "kpi03", [
         sys.executable, "-I", "-m", "pytest", str(HERE / "test_library_faults.py"), "-q", "-p", "no:cacheprovider",
         "--basetemp", str(run / "kpi03-{attempt}")])
