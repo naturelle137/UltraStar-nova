@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 import soundfile
 
-from usn_prep import lyrics, models, pair, song, spleeter_np, worker
+from usn_prep import lead, leadeval, lyrics, models, pair, song, spleeter_np, worker
 
 RATE = 44100
 # (start s, end s, MIDI pitch): a short melody with clear gaps between two phrases.
@@ -276,3 +276,58 @@ def test_worker_keeps_both_stems_stereo_at_source_rate(tmp_path, source_rate):
         assert (info.format, info.channels, info.samplerate) == ("FLAC", 2, expected), name
         assert abs(info.duration - 6.0) < 0.01
         assert np.abs(soundfile.read(out / name)[0]).max() > 0.01
+
+
+def tone(duration: float, notes: list[tuple[float, float, int, float]]) -> np.ndarray:
+    """Mono sum of (start s, end s, MIDI pitch, amplitude) tones."""
+    t = np.arange(int(duration * RATE)) / RATE
+    x = np.zeros_like(t)
+    for a, b, p, level in notes:
+        f = 440.0 * 2 ** ((p - 69) / 12)
+        m = (t >= a) & (t < b)
+        x[m] += level * (np.sin(2 * np.pi * f * t[m]) + 0.3 * np.sin(4 * np.pi * f * t[m]))
+    return x.astype(np.float32)
+
+
+def test_gate_keeps_the_lead_and_drops_leak_wide_and_far_register_notes():
+    sung = [(0.5 + 0.7 * i, 1.0 + 0.7 * i, p, 0.3) for i, p in enumerate([60, 62, 64, 65, 67, 64])]
+    leak = (7.0, 8.0, 69, 0.02)  # instrument bleeding into the vocal stem, quiet there
+    wide = (10.0, 11.0, 62, 0.3)  # left and right in opposite phase: not the stage centre
+    high = (13.0, 14.0, 91, 0.3)  # a loud solo far above the song
+    centre = tone(15.0, [*sung, leak, high])
+    side = tone(15.0, [wide])
+    vocals = np.stack([centre + side, centre - 0.2 * side], axis=1)
+    band = tone(15.0, [(7.0, 8.0, 69, 0.4)])
+    instrumental = np.stack([band, band], axis=1)
+    onsets = [(a, b, p) for a, b, p, _ in [*sung, leak, wide, high]]
+    notes = [{"onset_s": a, "offset_s": b, "pitch": p, "confidence": 0.5} for a, b, p in onsets]
+    f0 = np.full(int(15.0 * lead.SR / lead.HOP) + 1, np.nan)
+    for a, b, p in onsets:
+        f0[int(a * lead.SR / lead.HOP) : int(b * lead.SR / lead.HOP)] = 440 * 2 ** ((p - 69) / 12)
+    kept = lead.gate(notes, lead.features(vocals, instrumental, RATE, f0))
+    assert [n["onset_s"] for n in kept] == [n[0] for n in sung]
+
+
+@pytest.mark.parametrize(("confidence", "kept"), [(0.5, 2), (0.01, 1)])
+def test_gate_drops_a_low_phrase_only_when_the_pitch_is_doubtful(confidence, kept):
+    frames = int(8 * lead.SR / lead.HOP)
+    ft = {k: np.ones(frames) for k in ("voc", "inst", "voc_h", "inst_h", "flat")}
+    ft["side"] = np.zeros(frames)
+    notes = [
+        {"onset_s": 0.0, "offset_s": 3.0, "pitch": 64, "confidence": 0.5},
+        {"onset_s": 5.0, "offset_s": 6.0, "pitch": 52, "confidence": confidence},
+    ]
+    assert len(lead.gate(notes, ft)) == kept
+    assert lead.gate([], ft) == []
+
+
+def test_leadeval_counts_note_time_outside_the_sung_notes_and_in_gaps():
+    ref = [{"onset_s": 10.0, "offset_s": 12.0, "pitch": 60, "kind": "normal"}]
+    gen = [
+        {"onset_s": 2.0, "offset_s": 3.0, "pitch": 60},  # intro: outside, in a gap
+        {"onset_s": 10.0, "offset_s": 11.0, "pitch": 72},  # sung (octave folded)
+    ]
+    got = leadeval.score(ref, gen, 20.0)
+    assert got["outside"] == pytest.approx(0.5)
+    assert got["gap"] == pytest.approx(1.0 / (9.0 + 7.5))
+    assert got["match"] == pytest.approx(0.5)

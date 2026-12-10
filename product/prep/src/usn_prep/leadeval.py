@@ -1,0 +1,178 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""#589: notes outside the lead vocals before and after the gate (`usn_prep.lead`), on DS-DEV.
+
+Run through with-corpus: python -m usn_prep.leadeval RUN [--workers N]. Features and contour per
+song are cached under USN_WORK_DIR/runs/RUN, so a changed gate is measured again in seconds.
+
+Per song, against the .txt notes (the lead voice):
+- outside: share of generated note time further than TOLERANCE_S from every reference note.
+- gap: share of the time of reference pauses of GAP_S or more (instrumental, crowd only) that
+  generated notes cover.
+- match: SP-K2 note-time pitch match; cover: share of sung reference time under any note.
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+from usn import contour, corpus, gt, metrics, selfcheck, strandrun, work
+from usn.paths import resolve
+
+from usn_prep import lead, models, worker
+
+TOLERANCE_S = 0.25
+GAP_S = 5.0
+MARGIN_S = 0.5
+NAMED = ("Eagles - Hotel California", "Sopot Festival", "MTV Unplugged")
+# draw name -> (seed, songs); drawn in this order without repeats, per language for tune/confirm
+SEED_TUNE, SEED_FRESH = strandrun.SEED + 589, strandrun.SEED + 590
+PER_LANGUAGE, TUNE_PER_LANGUAGE, FRESH = 32, 20, 30
+
+
+def sample(records: list[dict], split: dict) -> dict:
+    """DS-DEV, single voice, English or German -> {"named"|"tune"|"confirm"|"fresh": ids}."""
+    dev = set(split["dev_ids"]) - set(split["ho_ids"])
+    eligible = {
+        r["id"]: r
+        for r in records
+        if r["id"] in dev
+        and r["voices"] == 1
+        and r.get("audio")
+        and r.get("language") in ("English", "German")
+    }
+    named = sorted(i for i, r in eligible.items() if any(k in r["txt"] for k in NAMED))
+    tune, confirm = [], []
+    for language in ("English", "German"):
+        ids = sorted(i for i, r in eligible.items() if r["language"] == language and i not in named)
+        drawn = list(strandrun.draw(ids, min(PER_LANGUAGE, len(ids)), SEED_TUNE))
+        tune += drawn[:TUNE_PER_LANGUAGE]
+        confirm += drawn[TUNE_PER_LANGUAGE:]
+    rest = sorted(set(eligible) - {*named, *tune, *confirm})
+    fresh = strandrun.draw(rest, min(FRESH, len(rest)), SEED_FRESH)
+    return {"named": named, "tune": sorted(tune), "confirm": sorted(confirm),
+            "fresh": sorted(fresh)}  # fmt: skip
+
+
+def _overlap(notes: list[dict], spans: list[tuple[float, float]]) -> float:
+    return sum(
+        max(0.0, min(n["offset_s"], b) - max(n["onset_s"], a)) for n in notes for a, b in spans
+    )
+
+
+def score(ref: list[dict], gen: list[dict], duration: float) -> dict:
+    """Generated notes of one song against its reference; notes {onset_s, offset_s, pitch}."""
+    total = sum(n["offset_s"] - n["onset_s"] for n in gen)
+    sung = sorted((r["onset_s"], r["offset_s"]) for r in ref)
+    near, pauses, last = [], [], 0.0
+    for a, b in sung:
+        if a - last >= GAP_S:
+            pauses.append((last + MARGIN_S, a - MARGIN_S))
+        a, b = max(a - TOLERANCE_S, near[-1][1] if near else 0.0), b + TOLERANCE_S
+        if b > a:
+            near.append((a, b))
+        last = max(last, b - TOLERANCE_S)
+    if duration - last >= GAP_S:
+        pauses.append((last + MARGIN_S, duration))
+    pitched = [r for r in ref if r.get("kind", "normal") in gt.PITCHED]
+    sung_time = sum(r["offset_s"] - r["onset_s"] for r in pitched)
+    paused = sum(b - a for a, b in pauses)
+    return {
+        "outside": (total - _overlap(gen, near)) / total if total else 0.0,
+        "gap": _overlap(gen, pauses) / paused if paused else None,
+        "match": metrics.sp_k2_song(ref, gen)["match"],
+        "cover": _overlap(gen, [(r["onset_s"], r["offset_s"]) for r in pitched]) / sung_time,
+    }
+
+
+def prepare(rec: dict, folder) -> None:
+    """Cache the contour and the gate features of one song."""
+    if (folder / "features.npz").exists():
+        return
+    folder.mkdir(exist_ok=True)
+    wav, stem = folder / "input.wav", folder / "vocals.wav"
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-nostdin", "-i",
+         str(resolve("USN_CORPUS_DIR") / rec["audio"]), "-map", "0:a:0", "-ac", "2", "-ar",
+         "44100", "-c:a", "pcm_s16le", str(wav)], check=True,
+    )  # fmt: skip
+    x, rate = worker.read_wav(wav)
+    vocals, instrumental, sep = worker.separate(x, rate, models.model_dir(None), 2)
+    if sep["method"] != "spleeter-2stems-onnx":
+        raise ValueError(f"product separation fallback: {sep}")
+    del x
+    worker.write_mono(stem, vocals.mean(axis=1), rate)
+    result = contour.contour(stem)
+    f0 = np.array([f["f0_hz"] or np.nan for f in result["frames"]], float)
+    (folder / "notes.json").write_text(json.dumps(result["notes"]))
+    np.savez_compressed(folder / "features.npz", **lead.features(vocals, instrumental, rate, f0))
+    wav.unlink()
+    stem.unlink()
+
+
+def report(rec: dict, folder) -> tuple[dict, dict]:
+    ref = selfcheck.voices(gt.derive_file(resolve("USN_CORPUS_DIR") / rec["txt"]))[0]
+    notes = json.loads((folder / "notes.json").read_text())
+    ft = dict(np.load(folder / "features.npz"))
+    duration = len(ft["voc"]) * lead.HOP / lead.SR
+    return score(ref, notes, duration), score(ref, lead.gate(notes, ft), duration)
+
+
+def aggregate(rows: list[tuple[dict, dict]]) -> dict:
+    out = {}
+    for key in rows[0][0]:
+        pairs = [(a[key], b[key]) for a, b in rows if a[key] is not None]
+        out[key] = {
+            "before": float(np.mean([a for a, _ in pairs])),
+            "after": float(np.mean([b for _, b in pairs])),
+            "paired_ci95": metrics.bootstrap_ci([b - a for a, b in pairs]),
+        }
+    return out
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("run")
+    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--one", help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    if not a.run or "/" in a.run or a.run in {".", ".."}:
+        ap.error("run ID must be a directory name")
+    wd = resolve("USN_WORK_DIR")
+    records, digest = corpus.load_manifest(wd / "manifests/corpus-v2.jsonl")
+    split = json.loads(strandrun.SPLIT.read_text())
+    if digest != split["manifest_sha256"]:
+        raise ValueError("manifest does not match split v2")
+    draws = sample(records, split)
+    by_id = {r["id"]: r for r in records}
+    folder = wd / "runs" / a.run
+    if a.one:
+        prepare(by_id[a.one], folder / a.one)
+        return
+    if not folder.exists():
+        work.new_run(wd, a.run, sys.argv)
+    ids = [i for v in draws.values() for i in v]
+
+    def child(sid):  # one process per song: pYIN holds the GIL
+        subprocess.run([sys.executable, "-m", "usn_prep.leadeval", a.run, "--one", sid], check=True)
+        print(sid, "complete", file=sys.stderr, flush=True)
+
+    with ThreadPoolExecutor(a.workers) as pool:
+        list(pool.map(child, ids))
+    rows = {i: report(by_id[i], folder / i) for i in ids}
+    out = {
+        "commit": work._git_stamp(),
+        "manifest_sha256": digest,
+        "n": {k: len(v) for k, v in draws.items()},
+        "draws": {k: aggregate([rows[i] for i in v]) for k, v in draws.items()},
+        "named": {by_id[i]["txt"].split("/")[0]: rows[i] for i in draws["named"]},
+    }
+    (folder / "summary.json").write_text(json.dumps(out, indent=1) + "\n")
+    print(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    main()

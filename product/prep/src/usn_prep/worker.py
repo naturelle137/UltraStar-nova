@@ -34,7 +34,7 @@ from pathlib import Path
 import numpy as np
 import soundfile
 
-from usn_prep import PIPELINE, lyrics, models, pair, song, spleeter_np
+from usn_prep import PIPELINE, lead, lyrics, models, pair, song, spleeter_np
 
 SCHEMA = "usn.prep-event/0"
 SPLEETER = models.MANIFEST["spleeter-2stems"]
@@ -132,12 +132,11 @@ def run(a: argparse.Namespace) -> dict:
     stem_rate = a.source_rate or rate
     write_stem(a.out / stems["instrumental"], instrumental, rate, stem_rate)
     write_stem(a.out / stems["vocals"], vocals, rate, stem_rate)
-    del instrumental
     stem = work / "vocals.wav"
     write_mono(stem, vocals.mean(axis=1), rate)
-    del vocals
     progress("pitch")
-    notes = contour.contour(stem)["notes"]
+    notes, gated = lead.lead_notes(contour.contour(stem), vocals, instrumental, rate)
+    del vocals, instrumental
     progress("lyrics")
     lyr = lyrics.load(a.source)
     progress("assemble")
@@ -157,7 +156,7 @@ def run(a: argparse.Namespace) -> dict:
         "source": {"name": a.source.name, "sha256": digest},
         "duration_s": round(duration, 3),
         "stems": {**stems, "rate": stem_rate, "channels": 2},
-        "stages": {"separate": sep, "pitch": {"method": "usn.contour/1"},
+        "stages": {"separate": sep, "pitch": {"method": "usn.contour/1+lead", **gated},
                    "lyrics": {"source": lyr.source, "language": lyr.language,
                               "syllables": lyr.syllables},
                    "pair": facts},
