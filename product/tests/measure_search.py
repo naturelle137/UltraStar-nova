@@ -13,6 +13,11 @@ the generator or, for the corpus, from the reference scanner and codec. kpi04: a
 window; IMP, SRCH, NAV and (generated libraries) LIST from the product event log, converted to
 `usn.response` input. Queries, paths, config and logs stay under USN_WORK_DIR/runs/ID; the
 printed summary holds counts, numbers and query ids only (M1-R1).
+
+`--rcsim` (WP-M3-07) starts the product, with its Gamescope, through `usn-rcsim run --lc LC-U`; the
+harness stays outside the scope. A drawing run fails unless the renderer is the iGPU. A run that
+RC-SIM rejects is repeated (`--attempts`); every attempt is listed in the summary. A second call
+with the same run id and commit keeps the valid KPI-04 repetitions and measures the missing ones.
 """
 
 import argparse
@@ -54,10 +59,34 @@ def now_ms() -> int:
     return time.clock_gettime_ns(time.CLOCK_MONOTONIC) // 1_000_000  # the event log's clock
 
 
+def rcsim_record(stdout: str) -> dict:
+    """The run record `usn-rcsim run` prints after the product has ended."""
+    for line in reversed(stdout.splitlines()):
+        if line.startswith("{") and '"run_id"' in line:
+            r = json.loads(line)
+            scope = r.get("scope") or {}
+            return {"run_id": r["run_id"], "profile": r["profile"], "lc": r["lc"], "valid": r["valid"],
+                    "host_nonscope_pct": r["hygiene"]["host_nonscope_pct"],
+                    "group_nonscope_pct": r["hygiene"]["group_nonscope_pct"],
+                    "violations": len(r["violations"]), "ballast_ok": r["ballast_ok"],
+                    "memory_peak": scope.get("memory_peak"), "oom_kill": scope.get("oom_kill")}
+    raise Dead("usn-rcsim printed no run record")
+
+
+def igpu_renderer(banner: list[str]) -> list[str]:
+    """The engine and device lines of the start banner; fails unless every device is the iGPU."""
+    lines = [x for x in banner if "Using Device" in x or x.startswith("Godot Engine")]
+    devices = [x for x in lines if "Using Device" in x]
+    if not devices or any("Intel" not in x for x in devices):
+        raise Dead(f"not rendered on the iGPU: {devices}")
+    return lines
+
+
 class App(Product):
     """The product under control; remembers send and reply time of every command."""
 
-    def __init__(self, work: Path, display: str):
+    def __init__(self, work: Path, display: str, scoped: bool = False):
+        self.scoped, self.record = scoped, None
         work.mkdir(parents=True, exist_ok=True)
         self.log, self.err = work / "events.jsonl", work / "stderr.log"
         self.banner: list[str] = []
@@ -71,6 +100,8 @@ class App(Product):
                     "--", *args, "--display-driver", "x11"]
         args += ["--", "--usn-audio=null", "--usn-control", "--usn-skip-start",
                  f"--usn-event-log={self.log}", f"--usn-config-dir={work / 'cfg'}"]
+        if scoped:
+            args = [sys.executable, "-m", "usn.rcsim", "run", "--lc", "LC-U", "--", *args]
         # Godot's own logs may name song files: keep them in the run directory
         env = dict(os.environ, XDG_DATA_HOME=str(work / "data"), XDG_STATE_HOME=str(work / "state"))
         with self.err.open("a") as err:
@@ -101,6 +132,19 @@ class App(Product):
             if not chunk:
                 raise Dead(f"process ended with {self.p.wait()}")
             self.buf += chunk
+
+    def close(self) -> int | None:
+        if not self.scoped:
+            return super().close()
+        try:
+            self.ok(cmd="quit")
+            out = self.p.communicate(timeout=60)[0]
+        except (Dead, RuntimeError, subprocess.TimeoutExpired):
+            self.p.terminate()  # usn-rcsim stops its scope and frees the lock on SIGTERM
+            self.p.wait()
+            return None
+        self.record = rcsim_record((self.buf + out).decode(errors="replace"))
+        return self.p.returncode
 
     def events(self) -> list[dict]:
         text = self.log.read_text()
@@ -181,10 +225,11 @@ def top_hits(app: App, query: str) -> tuple[dict, list[str]]:
 
 def kpi06(a, run: Path, root: Path, entries: list[dict]) -> dict:
     qs = queries(entries, a.per_class)
-    app = App(run / "kpi06", "headless")
+    app = App(run / "kpi06", a.display if a.rcsim else "headless", a.rcsim)
     records = []
     try:
         listed = app.open_songs(root)["total"]
+        renderer = igpu_renderer(app.banner) if a.rcsim and a.display != "headless" else None
         for q in qs:
             s, hits = top_hits(app, q["query"])
             oracle = {unicodedata.normalize("NFC", x) for x in q["oracle"]}
@@ -211,6 +256,7 @@ def kpi06(a, run: Path, root: Path, entries: list[dict]) -> dict:
         "listed": listed, "entries": len(entries), "per_class": a.per_class, "seed": LIB_SEED,
         "classes": classes, "exit_code": exit_code,
         "green": all(c["n"] and c["pass"] == c["n"] for c in judged),
+        "display": a.display if a.rcsim else "headless", "renderer": renderer, "rcsim": app.record,
     }
 
 
@@ -365,7 +411,7 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
         before, waited = wait_quiet(a.quiet_window, a.wait_quiet)
         gpu_before = gpu_busy()
         h0, t0 = rcsim.host_ticks(), time.monotonic()
-        app = App(work, a.display)
+        app = App(work, a.display, a.rcsim)
         try:
             app.ok(cmd="folder", path=str(root))
             for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}):
@@ -380,6 +426,8 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
             fps = (app.state()["frames"] - f0) / (time.monotonic() - w0)
             if a.display != "headless" and fps < MIN_FPS:
                 raise Dead(f"the window presents {fps:.1f} frames/s: no valid presentation timestamps")
+            if a.rcsim and a.display != "headless":
+                igpu_renderer(app.banner)
             s = Session(app, LIB_SEED + rep)
             srch(s, qs, a.samples)
             nav(s, a.samples)
@@ -397,7 +445,10 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
     queued = {k: [c["shown_ms"] - c["sent_ms"] for c in shown if c["kind"] == k] for k in ("SRCH", "NAV")}
     return {
         "rep": rep, "size": size, "fps": round(fps, 1), "display": a.display,
-        "quiet": before <= QUIET_PCT and after <= QUIET_PCT and during <= BUSY_RUN_PCT,
+        # in RC-SIM the profile's own hygiene rule decides; the host figures include product and ballast
+        "quiet": app.record["valid"] if a.rcsim else
+                 before <= QUIET_PCT and after <= QUIET_PCT and during <= BUSY_RUN_PCT,
+        "rcsim": app.record,
         "host_busy_pct": {"before": round(before, 1), "during_incl_product": round(during, 1),
                           "after": round(after, 1), "waited_s": round(waited)},
         "gpu_busy_pct": {"before": gpu_before, "after": gpu_busy()},
@@ -409,6 +460,24 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
         "renderer": [x for x in app.banner if "Using Device" in x or x.startswith("Godot Engine")],
         "exit_code": exit_code,
     }
+
+
+def repetition(measure, cache: Path, commit: str, attempts: int) -> tuple[dict, list[dict]]:
+    """(result to count, discarded attempts) of one KPI-04 repetition. `measure()` returns a result
+    with `quiet`; a stored valid result of the same commit is kept."""
+    if cache.exists():
+        old = json.loads(cache.read_text())
+        if old["result"]["commit"] == commit:
+            return old["result"], old["discarded"]
+    discarded = []
+    for _ in range(attempts):
+        result = {**measure(), "commit": commit}
+        if result["quiet"]:
+            cache.write_text(json.dumps({"result": result, "discarded": discarded}))
+            return result, discarded
+        discarded.append(result)
+        print(f"run discarded: {result['rcsim']}", file=sys.stderr, flush=True)
+    raise Dead(f"no valid run in {attempts} attempts")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -424,24 +493,42 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--wait-quiet", type=float, default=1800, help="longest wait for a quiet host per run, s")
     ap.add_argument("--quiet-window", type=float, default=QUIET_WINDOW_S)
     ap.add_argument("--display", choices=("window", "gamescope", "headless"), default="window",
-                    help="kpi04: desktop window, nested headless Gamescope 1080p60, or no drawing (harness test only)")
+                    help="kpi04 (and kpi06 with --rcsim): desktop window, nested headless Gamescope 1080p60, or no drawing (harness test only)")
+    ap.add_argument("--rcsim", action="store_true", help="product inside RC-SIM, LC-U")
+    ap.add_argument("--attempts", type=int, default=4, help="--rcsim: runs per repetition until one is valid")
     a = ap.parse_args(argv)
+    if a.rcsim:
+        os.sched_setaffinity(0, rcsim.load_config()["scope"]["harness_cpus"])
     run = resolve("USN_WORK_DIR") / "runs" / a.run_id
     run.mkdir(parents=True, exist_ok=True)
     os.environ["USN_WORK_DIR"] = str(run)  # the reference scanner's index stays with the run
     root, entries = library(a, run)
     commit = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"],
                             capture_output=True, text=True).stdout.strip()
+    # a changed tree must not pass as that commit
+    if subprocess.run(["git", "-C", str(REPO_ROOT), "status", "--porcelain", "--", "product", "tools"],
+                      capture_output=True, text=True).stdout.strip():
+        commit += "-dirty"
     out = {"schema": "usn.measure-search/0", "set": a.set, "phase": a.phase, "commit": commit,
-           "date": time.strftime("%Y-%m-%d")}
+           "date": time.strftime("%Y-%m-%d"), "rcsim": a.rcsim}
     if a.phase == "kpi06":
-        out["kpi06"] = kpi06(a, run, root, entries)
+        with rcsim.host_lock() if a.rcsim else contextlib.nullcontext():  # no reply timeout while waiting
+            out["kpi06"] = kpi06(a, run, root, entries)
+        if a.rcsim and not out["kpi06"]["rcsim"]["valid"]:
+            # KPI-06 is a correctness suite without a timing value; the verdict of the run is reported
+            print(f"RC-SIM run not valid: {out['kpi06']['rcsim']}", file=sys.stderr)
     else:
         qs = queries(entries, a.per_class)
-        out["runs"] = []
+        out["runs"], out["discarded"] = [], []
         logs = []
         for rep in range(1, a.reps + 1):
-            out["runs"].append(kpi04_run(a, run, root, qs, rep))
+            if a.rcsim:
+                result, discarded = repetition(lambda rep=rep: kpi04_run(a, run, root, qs, rep),
+                                               run / f"kpi04-r{rep}.json", commit, a.attempts)
+                out["runs"].append(result)
+                out["discarded"] += discarded
+            else:
+                out["runs"].append(kpi04_run(a, run, root, qs, rep))
             logs.append((run / f"kpi04-r{rep}" / "response.jsonl").read_text())
             print(json.dumps(out["runs"][-1]), file=sys.stderr, flush=True)
         out["pooled"] = pooled(logs)
