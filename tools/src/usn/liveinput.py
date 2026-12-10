@@ -313,6 +313,11 @@ def judge_k3(pooled: list[float]) -> dict:
     }
 
 
+def unplaced(rows: list[dict]) -> list[dict]:
+    """The rows without their placement, so the placement rule excludes none (sensitivity)."""
+    return [{k: v for k, v in r.items() if k != "placement"} for r in rows]
+
+
 def evaluate(work: Path, take_run: str, run_id: str, group: str) -> dict:
     """TL-K4.S and TL-K3.S of one data set from the replays of its valid chunks."""
     take_dir, index = _takes(work, take_run)
@@ -340,6 +345,13 @@ def evaluate(work: Path, take_run: str, run_id: str, group: str) -> dict:
             f0 = json.loads((take_dir / f"{tid}.synth.json").read_text())["f0_100hz"]
             tr = {"frames": [{"t_s": i / 100, "f0_hz": v or None} for i, v in enumerate(f0)]}
             gen.setdefault(tid, []).append(metrics.tl_k4s_perf(tr, frames))
+    every = _rows(out_dir / "replays.jsonl")
+    all_errors: list[float] = []
+    for r in every:
+        if "total" in r and chunk_valid(work, r["chunk"]):
+            truth = json.loads((take_dir / f"{r['take_id']}.ref.json").read_text())
+            found = onsets(out_dir / r["dir"] / "events.jsonl")
+            all_errors += metrics.tl_k3s_perf(truth, found)["errors_ms"]
     mean = lambda per: {  # noqa: E731
         t: {k: _mean([v[k] for v in vs]) for k in vs[0]} for t, vs in per.items()
     }
@@ -364,6 +376,7 @@ def evaluate(work: Path, take_run: str, run_id: str, group: str) -> dict:
             "precision": total["matched"] / total["detected"] if total["detected"] else None,
         },
         "errors_ms": pooled,
+        "all_errors_ms": all_errors,
     }
 
 
@@ -395,6 +408,7 @@ def report(a: argparse.Namespace, work: Path) -> dict:
         "synthetic": evaluate(work, a.syn_takes, a.syn, "synthetic"),
     }
     pooled = [x for s in sets.values() for x in s.pop("errors_ms")]
+    all_pooled = [x for s in sets.values() for x in s.pop("all_errors_ms")]
     _, index = _takes(work, a.rec_takes)
     rows = _rows(work / "runs" / a.rec / "replays.jsonl")
     seen = {c: chunk_valid(work, c) for c in {r["chunk"] for r in rows}}
@@ -418,7 +432,9 @@ def report(a: argparse.Namespace, work: Path) -> dict:
         "tl_k4s": {"verdict": judge_k4({g: s["tl_k4s"] for g, s in sets.items()})},
         "tl_k3s": judge_k3(pooled),
         "sets": sets,
+        "tl_k3s_all_replays": judge_k3(all_pooled),
         "tl_k6": k6,
+        "tl_k6_all_replays": scorebase.tl_k6(unplaced(done), index)["repro"],
         "kpi01": {
             "run_id": fb["run_id"],
             "commit": fb["commit"],
