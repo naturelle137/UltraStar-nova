@@ -51,9 +51,10 @@ SALIENCE_MIDI = np.arange(45, 80, 0.25)
 SALIENCE_PARTIALS = 8
 SALIENCE_DECAY = 0.8
 MIN_PROMINENCE = 2.0  # peak salience over the mean salience of the frame
-FILL_MIN_LEVEL_DB = -15.0
+FILL_MIN_LEVEL_DB = -9.0
 FILL_MIN_RATIO_DB = -9.0  # vocals against instrumental
-FILL_REGISTER = 14
+FILL_ABOVE = 14  # semitones from the median pitch
+FILL_BELOW = 9
 FILL_SMOOTH = 17  # frames
 FILL_STEP = 0.7  # semitones that start a new note
 
@@ -196,7 +197,8 @@ def fill(notes: list[dict], ft: dict) -> list[dict]:
         & (10 * np.log10((smooth["voc"] + EPS) / (smooth["inst"] + EPS)) >= FILL_MIN_RATIO_DB)
         & (smooth["side"] <= MAX_SIDE * smooth["voc"])
         & (ft["prominence"] >= MIN_PROMINENCE)
-        & (np.abs(midi - register) <= FILL_REGISTER)
+        & (midi - register <= FILL_ABOVE)
+        & (register - midi <= FILL_BELOW)
     )
     for s in _spans(notes, n):
         free[max(0, s.start - 2) : s.stop + 3] = False
