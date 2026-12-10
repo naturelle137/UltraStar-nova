@@ -132,8 +132,11 @@ def scoped(run: Path, run_id: str, step: str, command: list[str], accept=None, b
     if any(r["step"] == step and r["valid"] for r in jsonl(ledger)):
         return
     cfg, work = rcsim.load_config(), resolve("USN_WORK_DIR")
-    tried = sum(r["step"] == step for r in jsonl(ledger))
-    for attempt in range(tried, tried + ATTEMPTS):
+    attempt = 0
+    for _ in range(ATTEMPTS):
+        # a run killed from outside left its directory but no record: take the next free number
+        while (work / "runs" / f"{run_id}-{step}-{attempt}").exists():
+            attempt += 1
         with rcsim.host_lock(6 * 3600):
             measure_search.wait_quiet(10, 600)  # start on a quiet host; the run's hygiene judges it
             if before:

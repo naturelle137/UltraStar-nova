@@ -62,6 +62,7 @@ def fake(tmp_path, monkeypatch):
 
     def run(cfg, lc, command, work, *, run_id, **kw):
         commands.append(command)
+        (work / "runs" / run_id).mkdir(parents=True)  # as the real one does
         return record(run_id, *outcomes.pop(0))
 
     monkeypatch.setenv("USN_WORK_DIR", str(tmp_path))
@@ -80,6 +81,15 @@ def test_an_invalid_run_is_discarded_and_repeated(tmp_path, fake):
     assert [r["valid"] for r in measure_import.jsonl(tmp_path / "runs.jsonl")] == [False, True]
     measure_import.scoped(tmp_path, "id", "smoke-0", ["x"], kept.append)  # resumed: already measured
     assert len(commands) == 2
+
+
+def test_a_resume_after_a_killed_run_takes_the_next_attempt_number(tmp_path, fake):
+    outcomes, commands = fake
+    (tmp_path / "runs" / "id-smoke-0-0").mkdir(parents=True)  # killed: no record in the ledger
+    outcomes.append((True,))
+    kept = []
+    measure_import.scoped(tmp_path, "id", "smoke-0", ["x", "chunk-{attempt}"], kept.append)
+    assert kept == [1] and commands[0][1] == "chunk-1"
 
 
 @pytest.mark.parametrize("outcome", [(True, 1), (False, 137, 1)], ids=["failed command", "oom kill"])
