@@ -1283,9 +1283,11 @@ impl UsnApp {
         self.pump_capture(song_s);
         self.update_live_points(now);
         self.poll_calibration(song_s);
-        if self.t_play_pending && r.frames > 0 {
+        // `t_play` carries the audio thread's time of the first buffer, not the time of this frame
+        // (TL-K2: backend timestamp; the log keeps `t_ms` monotonic).
+        if let Some(t) = self.clock.first_buffer_ns().filter(|_| self.t_play_pending) {
             self.t_play_pending = false;
-            self.emit(Event::TPlay);
+            self.log.emit(t / 1_000_000, &Event::TPlay);
         }
         for _ in self.xruns_logged..self.clock.xruns() {
             self.emit(Event::Xrun { source: Source::Playback });
