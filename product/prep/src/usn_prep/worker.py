@@ -112,7 +112,9 @@ def separate(
     )
 
 
-def recognise(stem: Path, model_dir: Path, threads: int) -> tuple[str | None, list, dict]:
+def recognise(
+    stem: Path, model_dir: Path, threads: int, notes: list[dict]
+) -> tuple[str | None, list, dict]:
     """Words of the vocal stem for a song without lyrics; (language, words, stamp)."""
     if fallback := asr.installed(model_dir):
         return None, [], {"fallback": fallback}
@@ -120,8 +122,9 @@ def recognise(stem: Path, model_dir: Path, threads: int) -> tuple[str | None, li
 
     try:
         vocals, _ = librosa.load(stem, sr=asr.RATE, mono=True)
+        sung = [(n["onset_s"], n["offset_s"]) for n in notes]
         language, words = asr.transcribe(
-            vocals, model_dir, threads, lambda f: progress("lyrics", f)
+            vocals, model_dir, threads, sung, lambda f: progress("lyrics", f)
         )
     except MemoryError:
         raise
@@ -163,7 +166,7 @@ def run(a: argparse.Namespace) -> dict:
     asr_stamp = {}
     words: list = []
     if lyr.source == "none":
-        language, words, asr_stamp = recognise(stem, model_dir, a.threads)
+        language, words, asr_stamp = recognise(stem, model_dir, a.threads, notes)
     progress("assemble")
     syllables = lyr.syllables
     if words:

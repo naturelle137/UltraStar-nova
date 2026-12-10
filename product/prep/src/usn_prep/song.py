@@ -13,9 +13,12 @@ from usn import assemble, codec, pipeline, songmodel
 
 from usn_prep.pair import BEAT_S
 
+# the song languages recognition chooses from (usn_prep.asr)
 LANGUAGE = {
     "de": "German", "en": "English", "es": "Spanish", "fr": "French", "it": "Italian",
-    "nl": "Dutch", "pt": "Portuguese", "pl": "Polish", "sv": "Swedish", "ja": "Japanese",
+    "nl": "Dutch", "pt": "Portuguese", "pl": "Polish", "sv": "Swedish", "da": "Danish",
+    "no": "Norwegian", "fi": "Finnish", "ru": "Russian", "tr": "Turkish", "ja": "Japanese",
+    "ko": "Korean", "zh": "Chinese",
 }  # fmt: skip
 
 

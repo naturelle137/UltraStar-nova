@@ -12,7 +12,7 @@ import json
 import numpy as np
 
 from test_prep import melody, write_wav
-from usn_prep import asr, clean, models, pair, worker
+from usn_prep import asr, clean, models, pair, song, worker
 
 
 def note(a, b, p=0):
@@ -84,6 +84,16 @@ def test_the_song_keeps_to_two_octaves():
     assert [p % 12 for p in pitches] == [0, 5, 0, 4, 4]
 
 
+def test_the_language_is_a_song_language_heard_where_there_is_singing():
+    # the shape of the real failure: a quiet intro reads as Welsh, the singing as English
+    detections = [[("cy", 0.6), ("en", 0.3)], [("en", 0.7), ("cy", 0.1)]]
+    assert asr.pick_language(detections, song.LANGUAGE) == "en"
+    vocals = np.zeros(100 * asr.RATE, dtype=np.float32)
+    vocals[40 * asr.RATE : 90 * asr.RATE] = 1.0
+    windows = asr.sung_audio(vocals, [(40.0, 90.0)])
+    assert [len(w) / asr.RATE for w in windows] == [30, 20] and all(w.min() == 1.0 for w in windows)
+
+
 def run(tmp_path):
     src = tmp_path / "Nobody - Test Tune.mp3"
     src.write_bytes(b"not audio")
@@ -95,7 +105,8 @@ def run(tmp_path):
 
 
 def test_worker_sings_recognised_words(tmp_path, monkeypatch):
-    def transcribe(vocals, model_dir, threads, progress):
+    def transcribe(vocals, model_dir, threads, sung, progress):
+        assert sung and all(a < b for a, b in sung)
         assert vocals.dtype == np.float32 and abs(len(vocals) - 6 * asr.RATE) < asr.RATE
         progress(1.0)
         return "en", [(0.5, 1.0, "one", 0), (1.1, 1.6, "two", 0), (3.4, 3.9, "three", 1)]

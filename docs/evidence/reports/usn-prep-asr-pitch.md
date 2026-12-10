@@ -26,7 +26,7 @@ Sample: first 24 sorted song ids of the stored Spleeter stems of the `st1-l1-dev
 
 | | Before (`usn-prep/1-thin` rules) | After | Hand-made |
 |---|---|---|---|
-| Notes / lines | 579 / 77 | 531 / 79 | 488 / 93 |
+| Notes / lines | 579 / 77 | 536 / 80 | 488 / 93 |
 | Range, semitones | 38 | 24 | 24 |
 | Jumps >= 10 semitones | 39 | 11 | 13 |
 | Octave-error share of matched note time | 0.033 | 0.078 | – |
@@ -35,6 +35,6 @@ The octave-error share of this song rises: the smoothing moves some correctly tr
 
 ## 2. Recognised lyrics
 
-- Whisper small (int8, CPU), seed 0: two runs on What's Up give byte-identical `song.txt`; about 300 words, 343 syllables, at most 3 words without a sung note.
+- Whisper small (int8, CPU), seed 0, What's Up: two runs on the same WAV give byte-identical `song.txt` (305 words, 354 syllables, 3 words without a sung note). On the WAV of the product decoder the same song gave 373 words, 70 of them without a sung note (dropped): the transcript is sensitive to small input differences.
 - Accuracy of the product chain (SP-K4, WER) is not measured. Basis: ST3-R, Whisper small WER 0.43 English / 0.48 German on vocal stems without voice-activity filter ([st3r-l1](st3r-l1.md) §3): expect many wrong words.
-- Whisper picks the language itself (not measured).
+- Language: Whisper's detection over up to four 30 s windows of the stretches that carry notes, restricted to the common song languages of `usn_prep.song.LANGUAGE` (accuracy not measured). Detection on the start of the stem alone labelled What's Up as Welsh in the game while the same song read as English from a differently decoded WAV.
