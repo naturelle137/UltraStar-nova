@@ -190,7 +190,6 @@ def test_name_entry_works_with_controller_input_only(tmp_path, song):
     out = json.loads(line[4:])
     assert "SCRIPT ERROR" not in r.stderr, r.stderr
     assert out["sung"] and out["opened"]["entry"]["name"] == ""
-    assert out["title"].endswith(" 1") and "%" not in out["title"], out["title"]
     assert out["after_stick"] == "B", "a held stick turns the wheel once"
     assert (out["before_done"]["name"], out["before_done"]["choice"]) == ("ABC", "done")
     assert out["stored"]["entry"] is None

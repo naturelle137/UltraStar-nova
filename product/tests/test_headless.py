@@ -179,6 +179,12 @@ def read_po(path: Path) -> list[dict]:
             cur = None
     return entries
 
+def test_ui_shows_no_scoring_rules_id_or_version():
+    """#586: the rules stay in the stored data; no UI script reads them to display them."""
+    reads = re.compile(r"""["']rules?(_version)?["']""")
+    offenders = [f.name for f in PROJECT.rglob("*.gd") if reads.search(f.read_text())]
+    assert offenders == []
+
 
 def test_catalogues_are_complete_and_scene_has_no_user_facing_literal():
     cats = {loc: read_po(PROJECT / "i18n" / f"{loc}.po") for loc in ("de", "en")}

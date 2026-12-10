@@ -24,9 +24,19 @@ func _layout() -> Dictionary:
 			bottom = maxf(bottom, r.end.y)
 			right = maxf(right, r.end.x)
 	var notice: Label = main.song_list.notice_label
-	return {"view": [view.x, view.y], "top": main.title_label.get_global_rect().position.y, "bottom": bottom,
+	# what the notice must stay clear of: the caption with its chips, the chosen song, the hints
+	var overlaps := []
+	if notice.is_visible_in_tree():
+		var box := notice.get_global_rect()
+		var rows: Control = main.song_list.rows_box
+		if box.position.y < (rows.get_global_transform() * Vector2(0, CoverCarousel.CONTENT_HEIGHT)).y:
+			overlaps.append("chips")
+		for n in [main.song_list.preview, main.song_list.chosen_label, main.song_list.search_box, main.hints]:
+			if n.is_visible_in_tree() and box.intersects(n.get_global_transform() * Rect2(Vector2.ZERO, n.size)):
+				overlaps.append(String(n.name))
+	return {"overlaps": overlaps, "view": [view.x, view.y], "top": main.title_label.get_global_rect().position.y, "bottom": bottom,
 		"right": right, "notice": notice.text, "status": main.song_list.position_label.text,
-		"font": notice.get_theme_font_size("font_size"),
+		"font": notice.get_theme_font_size("font_size"), "lines": notice.get_line_count(),
 		"hidden_lines": notice.get_line_count() - notice.get_visible_line_count()}
 
 
@@ -40,6 +50,9 @@ func _run() -> void:
 			library = a.substr(10)
 		elif a.begins_with("--usn-locale="):
 			locale = a.substr(13)
+		elif a.begins_with("--usn-res="):  # headless ignores --resolution
+			var res := a.substr(10).split("x")
+			root.size = Vector2i(int(res[0]), int(res[1]))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(3)
@@ -64,11 +77,18 @@ func _run() -> void:
 	out.offer = await _layout()
 	await _shot("2-add-to-queue")
 	await _button(JOY_BUTTON_X)  # on-screen keyboard
+	out.keyboard = await _layout()
 	await _button(JOY_BUTTON_B)
 	main.app.input("type", "s")  # search field over a full page
 	out.search = await _layout()
 	await _shot("3-search")
 	await _button(JOY_BUTTON_B)  # clear the query
+	for i in 30:  # to the song being prepared: its chip shows the progress
+		if _songs().readiness.state == "preparing":
+			break
+		await _button(JOY_BUTTON_DPAD_UP)
+	out.preparing = await _layout()
+	await _shot("3b-preparing")
 	for i in 30:  # to a waiting song
 		if _songs().readiness.state == "queued":
 			break

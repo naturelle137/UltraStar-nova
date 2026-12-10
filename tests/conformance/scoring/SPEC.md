@@ -5,7 +5,7 @@ Language-neutral specification of the scoring rules, golden vectors and the CLI 
 | Version | Id | Status |
 |---|---|---|
 | `1` | `usn.scoring-rules/1` | decided rules `[DECISION ADR-0034]`; implemented by the reference and, as default, by the product (`usn-scoring`) |
-| `0` | `usn.scoring-rules/0` | implemented by the reference and by `usn-scoring --rules 0`; version of the highscores stored with it, which the product keeps and labels |
+| `0` | `usn.scoring-rules/0` | implemented by the reference and by `usn-scoring --rules 0`; version of the highscores stored with it, which the product keeps and lists separately |
 
 Rules v1 = everything below with the one change of §Rules v1. Values of the table are `[PROPOSAL]` unless marked otherwise; ADR-0034 adopts them for v1.
 

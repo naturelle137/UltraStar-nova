@@ -43,6 +43,7 @@ const KEY_ROW_QUEUED := "SONG_ROW_QUEUED"
 const KEY_WAITING := "SONGS_PREPARING_WAITING"
 const KEY_QUEUE_OFFER := "SONGS_QUEUE_OFFER"
 const KEY_DEQUEUE := "SONGS_DEQUEUE_HINT"
+const KEY_WAITING_ONLY := "SONGS_WAITING"
 const KEY_MODEL_MISSING := "SONGS_MODEL_MISSING"
 const QUEUE_STATES := ["queued", "preparing"]
 const OFFER_STATES := ["not-prepared", "failed", "fallback-offered"]
@@ -51,6 +52,7 @@ const KEYBOARD_SCALE := 0.56  # the carousel shrinks below the open on-screen ke
 const TOP := 150.0  # below the screen header
 const NOTICE_WIDTH := 1180.0
 const HINTS_ROOM := 120.0  # the button hints at the bottom
+const CLEARANCE := 8.0  # between the carousel and the line or notice below it
 
 var glow := Komet.Glow.FULL
 var header_room := 0.0:  # right edge of what main.gd draws in the header: the status stays right of it
@@ -141,7 +143,18 @@ func _layout() -> void:
 	filter_panel.position = Vector2((w - FilterPanel.WIDTH) * 0.5, TOP - 10.0)
 	if search_box.visible:
 		top = search_box.position.y + search_box.custom_minimum_size.y + 20.0
+	notice_label.size = Vector2(NOTICE_WIDTH, 0)
+	notice_label.reset_size()
+	notice_label.position = Vector2((w - notice_label.size.x) * 0.5, h - HINTS_ROOM - notice_label.size.y - 10.0)
+	chosen_label.size = Vector2(w, 40)
+	chosen_label.position = Vector2(0, notice_label.position.y - 48.0 if notice_label.visible else h - HINTS_ROOM - 44.0)
+	var floor_y := h - HINTS_ROOM
+	if chosen_label.visible:
+		floor_y = chosen_label.position.y
+	elif notice_label.visible:
+		floor_y = notice_label.position.y
 	var k := KEYBOARD_SCALE if keyboard else 1.0
+	k = minf(k, (floor_y - CLEARANCE - top) / CoverCarousel.CONTENT_HEIGHT)
 	rows_box.scale = Vector2(k, k)
 	rows_box.size = Vector2(w, h - TOP - dy - HINTS_ROOM - 40.0)
 	rows_box.position = Vector2(w * (1.0 - k) * 0.5, top)
@@ -155,11 +168,6 @@ func _layout() -> void:
 	position_label.clip_text = true
 	position_label.size = Vector2(room, 40)
 	position_label.position = Vector2(w - 70.0 - room, 62.0 + (30 - fs) * 0.5)
-	notice_label.size = Vector2(NOTICE_WIDTH, 0)
-	notice_label.reset_size()
-	notice_label.position = Vector2((w - notice_label.size.x) * 0.5, h - HINTS_ROOM - notice_label.size.y - 10.0)
-	chosen_label.size = Vector2(w, 40)
-	chosen_label.position = Vector2(0, notice_label.position.y - 48.0 if notice_label.visible else h - HINTS_ROOM - 44.0)
 	_place_preview()
 
 
@@ -278,10 +286,18 @@ func show_state(d: Dictionary, error := "") -> void:
 	var focused_state = d["readiness"]["state"] if d.get("readiness") != null else ""
 	var lines := PackedStringArray()
 	if prep != null:
-		var running: String = tr(KEY_PREPARING) % [tr(KEY_PATH) % prep["path"], _progress(prep)]
-		if prep["waiting"] > 0:
-			running = tr(KEY_WAITING) % [running, int(prep["waiting"])]
-		lines.append(running)
+		var waiting := int(prep["waiting"])
+		# the chip of the focused song already shows its progress: the notice does not repeat it
+		if rows.any(func(r: Dictionary) -> bool: return r["focus"] and r.get("preparation") != null):
+			if waiting > 0:
+				lines.append(tr(KEY_WAITING_ONLY) % waiting)
+		else:
+			var running: String = tr(KEY_PREPARING)
+			var progress := _progress(prep)
+			if waiting > 0:
+				running = tr(KEY_WAITING) % [running, waiting]
+			var name := _fit_name(running % ["", progress], tr(KEY_PATH) % prep["path"])
+			lines.append(running % [name, progress])
 	if error != "":
 		lines.append(error)
 	elif keyboard == null:
@@ -299,7 +315,8 @@ func show_state(d: Dictionary, error := "") -> void:
 		var name: String = tr(KEY_PATH) % refused["path"]
 		if not refused["audio_only"] and (refused["artist"] != "" or refused["title"] != ""):
 			name = tr(KEY_ROW) % [refused["artist"], refused["title"]]
-		notice_label.text = tr(KEY_REFUSED) % [name, tr(refused["reason"])]
+		var reason := tr(refused["reason"])
+		notice_label.text = tr(KEY_REFUSED) % [_fit_name(tr(KEY_REFUSED) % ["", reason], name), reason]
 	notice_label.visible = notice_label.text != ""
 	if prep != null:
 		chosen_label.visible = false  # the preparation notice takes its place
@@ -311,6 +328,20 @@ func show_state(d: Dictionary, error := "") -> void:
 	chosen_label.visible = chosen_label.visible and not choosing
 	notice_label.visible = notice_label.visible and not choosing
 	_layout()
+
+
+# `name`, cut with an ellipsis where it would wrap the notice line that holds the text `rest`.
+func _fit_name(rest: String, name: String) -> String:
+	var font := notice_label.get_theme_font("font")
+	var size_px := notice_label.get_theme_font_size("font_size")
+	var width := func(t: String) -> float: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+	var room: float = NOTICE_WIDTH - notice_label.get_theme_stylebox("normal").get_minimum_size().x - width.call(rest)
+	if width.call(name) <= room:
+		return name
+	var n := name.length()
+	while n > 8 and width.call(name.left(n) + "…") > room:
+		n -= 1
+	return name.left(n).strip_edges() + "…"
 
 
 func w_filter() -> float:

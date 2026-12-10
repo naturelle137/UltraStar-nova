@@ -128,7 +128,7 @@ def test_controller_only(tmp_path, library, mic):
             (True, "songs", i) for i in range(3)
         ], out
         c = out["card"]  # the large score never covers its caption (#580)
-        assert c["caption_clear"] and c["points_above_tiles"] and c["tiles_above_rules"], out
+        assert c["caption_clear"] and c["points_above_tiles"] and c["tiles_inside"], out
         assert c["tile_height"] >= 120, out
         # a live score is shown while singing and the result total is not zero (#565)
         for s in out["songs"]:

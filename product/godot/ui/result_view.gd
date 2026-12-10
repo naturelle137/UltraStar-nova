@@ -1,16 +1,14 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
 # Result screen score card (UID-S4, Komet): the cover and title of the sung song, the points large
-# in the singer's glow and the parts of the score as tiles (note points, line bonus, pitch hits),
-# with the rules id and version (scores compare only within one, DR-IF08). Presentation only: the
-# score comes from the Rust core; every label is a catalogue id (DR-IF15).
+# in the singer's glow and the parts of the score as tiles (note points, line bonus, pitch hits).
+# Presentation only: the score comes from the Rust core; every label is a catalogue id (DR-IF15).
 extends Control
 
 const KEY_POINTS := "RESULT_POINTS"
 const KEY_NOTES := "RESULT_NOTES"
 const KEY_LINES := "RESULT_LINES"
 const KEY_PITCH := "RESULT_PITCH"
-const KEY_RULES := "RESULT_RULES"
 
 var score := {}
 var title := ""
@@ -55,10 +53,9 @@ func card_layout() -> Dictionary:
 	var points_y := caption.end.y + pf.get_ascent(132)
 	var points := Rect2(x - 6.0, points_y - pf.get_ascent(132), room, pf.get_ascent(132) + pf.get_descent(132))
 	var ty := maxf(cr.end.y + 56.0, points.end.y + 12.0)
-	var th := minf(150.0, size.y - ty - 156.0)  # the singer and the rules line follow
+	var th := minf(150.0, size.y - ty - (44.0 if singer.is_empty() else 126.0))  # the singer follows
 	return {"cover": cr, "caption": caption, "points": points, "points_y": points_y,
-		"tiles": Rect2(44, ty, size.x - 88.0, th), "rules_y": size.y - 36.0,
-		"singer": Rect2(44, ty + th + 22.0, size.x - 88.0, 60.0)}
+		"tiles": Rect2(44, ty, size.x - 88.0, th), "singer": Rect2(44, ty + th + 22.0, size.x - 88.0, 60.0)}
 
 
 func _draw() -> void:
@@ -94,7 +91,5 @@ func _draw() -> void:
 			r.size.x - 48, Komet.fit_size(lf, tr(tiles[i][0]), r.size.x - 48, 28, 16), Komet.TEXT_DIM)
 		Komet.glow_text(self, tf, Vector2(r.position.x + 24, r.end.y - 28), tiles[i][1], int(minf(64.0, th * 0.45)),
 			Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
-	var rules := tr(KEY_RULES) % [str(score.get("rules", "")), str(score.get("rule", ""))]
-	draw_string(Komet.text_font(600), Vector2(44, at.rules_y), rules, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 24, Komet.TEXT_MUTED)
 	if not singer.is_empty():
 		Komet.singer(self, singer, at.singer, glow)

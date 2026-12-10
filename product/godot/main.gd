@@ -64,7 +64,6 @@ const KEY_DEFAULT_NAME := "PLAYER_DEFAULT_NAME"
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
 const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
-const KEY_RESULT := "RESULT_TEXT"
 const KEY_CLOCK := "CLOCK_LINE"
 const KEY_SONGS_HINT := "SONGS_HINT"
 const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
@@ -104,7 +103,6 @@ var header := Control.new()
 var items_box := FocusList.new()
 var hint_label := Label.new()
 var clock_label := Label.new()
-var result_label := Label.new()
 var result_view := ResultView.new()
 var setup_view := SetupView.new()
 var singer_panel := SingerPanel.new()
@@ -186,7 +184,6 @@ func _ready() -> void:
 	title_label.add_theme_font_size_override("font_size", 56)
 	title_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
 	screen_label.visible = false
-	result_label.visible = false
 	players_hint.left = true
 	hint_label.add_theme_font_size_override("font_size", 26)
 	hint_label.add_theme_color_override("font_color", Komet.TEXT_DIM)
@@ -198,7 +195,7 @@ func _ready() -> void:
 	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for n in [start_view, menu_view, song_list]:
 		n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for n in [header, title_label, screen_label, start_view, menu_view, song_list, result_view, result_label, highscores,
+	for n in [header, title_label, screen_label, start_view, menu_view, song_list, result_view, highscores,
 			items_box, calibration_view, setup_view, singer_panel, players_hint, hint_label, clock_label]:
 		column.add_child(n)
 	song_list.filter_changed.connect(func(f: Dictionary) -> void: app.set_filter(JSON.stringify(f)))
@@ -463,11 +460,8 @@ func _refresh() -> void:
 	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
 	var sc: String = app.score_json() if screen == "result" else ""
 	result_view.visible = not sc.is_empty()
-	if sc.is_empty():
-		result_label.text = String()
-	else:
+	if not sc.is_empty():
 		var r: Dictionary = JSON.parse_string(sc)
-		result_label.text = tr(KEY_RESULT) % [r["points"], r["note_points"], r["line_bonus"], r["pitch_percent"], r["rules"], r["rule"]]
 		result_view.glow = items_box.glow
 		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow, _singer(players))
 	# on the play screen with a song the menu column gives way to the highway
@@ -576,7 +570,7 @@ func _layout(screen: String) -> void:
 		"settings":
 			items_box.position = Vector2((w - items_box.min_width) * 0.5, maxf(170.0, (h - list_h) * 0.5 + 10.0))
 		"result":
-			var panel_h := minf(h - 330.0, 720.0)
+			var panel_h := minf(h - 330.0, 590.0 if result_view.singer.is_empty() else 672.0)  # ends below tiles or singer
 			result_view.position = Vector2(MARGIN + 30.0, 170.0)
 			result_view.size = Vector2(w * 0.5 - MARGIN, panel_h)
 			highscores.size = highscores.custom_minimum_size

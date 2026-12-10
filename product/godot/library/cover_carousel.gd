@@ -10,6 +10,7 @@ class_name CoverCarousel
 extends FocusList
 
 const BAND := 480.0  # height of the cover band
+const CONTENT_HEIGHT := BAND + 226.0  # down to the state chips under the caption
 const FOCUS_SIDE := 440.0
 const SLOTS := [[0.0, 440.0, 1.0], [420.0, 270.0, 0.92], [690.0, 220.0, 0.8], [920.0, 186.0, 0.66], [1110.0, 160.0, 0.5]]
 const TITLE_MAX := 92
@@ -133,6 +134,10 @@ func _caption() -> void:
 	var y := BAND + 70.0
 	var title := titles[i] if i < titles.size() else entries[i]
 	var fs := fitted_font_size(i)
+	if not fits(i):  # a very long file name ends in an ellipsis, not at the screen edge
+		while title.length() > 8 and font().get_string_size(title + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > text_room(i):
+			title = title.left(-1)
+		title += "…"
 	Komet.shadow_text(self, font(), Vector2(0, y + fs * 0.28), title, fs, Komet.TEXT_FOCUS, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 	y += fs * 0.28 + 50.0
 	var sub := subtitles[i] if i < subtitles.size() else ""
