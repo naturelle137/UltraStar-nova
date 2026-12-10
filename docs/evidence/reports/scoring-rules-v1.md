@@ -123,7 +123,7 @@ v1 damps timing spread but does not make a mis-placed replay pass: 4 of 5 takes 
 - Golden vectors: `usn-conformance scoring --rules 1 --impl "usn-scoring --rules 1"` passes all 26 `cases-v1/`; `--rules 0` passes the 20 `cases/`.
 - KPI-10 F with the product binary, rules v1: pass on 10 of 10 songs (detune and shift strictly decreasing, silence 0), and every total, per song and family, equals the v1 reference total of §3.
 - Differential test (`tools/tests/test_rust_scoring_diff.py`): 520 seeded pairs per rule version, all fields equal.
-- The product (`usn-core`) scores with the same crate: result screen and highscores carry rules id `usn.scoring-rules/1` and rule version `1`; stored version `0` entries stay listed under their version label.
+- The product (`usn-core`) scores with the same crate: results and stored highscores carry rules id `usn.scoring-rules/1` and rule version `1`; stored version `0` entries stay listed under their version label.
 
 ## 10. TL-K6.D with rules v1 on the product (WP-M2-41)
 
