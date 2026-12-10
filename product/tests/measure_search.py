@@ -261,7 +261,7 @@ class Session:
 
 
 def bg(s: Session, root_size: int, n: int, timeout_s: float = 600) -> list[tuple]:
-    """KPI-04.BG: move in the list while a requested rescan runs. Returns the rescan intervals;
+    """KPI-04.BG: type, erase and move in the list while a requested rescan runs. Returns the rescan intervals;
     `usn.response` attributes an input to BG when it falls inside one. Ends after `n` such inputs."""
     intervals, inside, deadline = [], 0, time.monotonic() + timeout_s
     while inside < n:
@@ -270,10 +270,13 @@ def bg(s: Session, root_size: int, n: int, timeout_s: float = 600) -> list[tuple
         asked = now_ms()
         s.app.ok(cmd="rescan")
         first = len(s.commands)
+        # the pause of `act` keeps two inputs out of one frame
+        s.act("SRCH", cmd="search", op="type", char="a")
+        s.act("SRCH", cmd="search", op="erase")
         # there and back, never against an end of the list (that would change nothing visible)
         pair = ("up", "down") if s.app.state()["songs"]["focus"] else ("down", "up")
-        for d in pair * 2:
-            s.act("NAV", cmd="navigate", dir=d)  # the pause keeps two inputs out of one frame
+        for d in pair:
+            s.act("NAV", cmd="navigate", dir=d)
         end = s.app.wait_event("songs.ready", asked)["t_ms"]
         inside += sum(c["reply_ms"] < end for c in s.commands[first:])
         intervals.append((f"bg{len(intervals)}", asked, end, root_size))
@@ -426,7 +429,8 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
     if behind:  # a log of its own: rescans are no initial imports (IMP)
         bg_log = response_log(size, behind[1], behind[0], [])
         (work / "response-bg.jsonl").write_text(bg_log)
-        report["BG.NAV"] = response.compute(bg_log)["sizes"][str(size)]["BG.NAV"]
+        behind_report = response.compute(bg_log)["sizes"][str(size)]
+        report |= {k: behind_report[k] for k in ("BG.SRCH", "BG.NAV")}
     queued = {k: [c["shown_ms"] - c["sent_ms"] for c in shown if c["kind"] == k] for k in ("SRCH", "NAV")}
     return {
         "rep": rep, "size": size, "fps": round(fps, 1), "display": a.display,
