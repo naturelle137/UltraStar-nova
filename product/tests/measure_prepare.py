@@ -63,7 +63,7 @@ def inner(run: Path) -> int:
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env,
     )  # fmt: skip
     send(p, cmd="folder", path=str(run / "lib"))
-    for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}):
+    for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}):
         send(p, **c)
     while send(p, cmd="state")["state"]["songs"]["status"] == "scanning":
         time.sleep(0.1)

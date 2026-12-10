@@ -40,13 +40,58 @@ fn wheel_id(i: usize) -> String {
     }
 }
 
+/// Stored for a top-list score of Open Mic whose name is left empty.
+pub const OPEN_MIC: &str = "Open Mic";
+
+/// The character wheel of every name entry (highscores and player setup).
+#[derive(Debug, Clone)]
+pub struct Wheel {
+    pub name: String,
+    choice: usize,
+}
+
+impl Wheel {
+    pub fn new(name: &str) -> Wheel {
+        Wheel { name: name.to_string(), choice: 0 }
+    }
+
+    pub fn turn(&mut self, forward: bool) {
+        let n = wheel_len();
+        self.choice = (self.choice + if forward { 1 } else { n - 1 }) % n;
+    }
+
+    /// Confirm the chosen position: append or delete a character; true when "done" was chosen.
+    pub fn confirm(&mut self) -> Result<bool, &'static str> {
+        match wheel_id(self.choice).as_str() {
+            DELETE => self.name.pop().map(|_| false).ok_or("name-empty"),
+            DONE => Ok(true),
+            c => {
+                if self.name.chars().count() >= NAME_MAX {
+                    Err("name-full")
+                } else if c == " " && self.name.is_empty() {
+                    Err("name-empty")
+                } else {
+                    self.name.push_str(c);
+                    Ok(false)
+                }
+            }
+        }
+    }
+
+    /// `{name, choice, wheel}`: the positions around the chosen one.
+    pub fn view(&self) -> Value {
+        let n = wheel_len();
+        let wheel: Vec<String> = (0..=2 * AROUND).map(|k| wheel_id((self.choice + n + k - AROUND) % n)).collect();
+        json!({"name": self.name, "choice": wheel_id(self.choice), "wheel": wheel})
+    }
+}
+
 #[derive(Debug, Clone)]
 struct Pending {
     song: String,
     points: u32,
     rank: usize,
-    name: String,
-    choice: usize,
+    wheel: Wheel,
 }
 
 pub struct Highscores {
@@ -118,7 +163,7 @@ impl Highscores {
         // equal scores: the earlier entry stays ahead (store order)
         let rank = 1 + list.iter().take_while(|e| e.score >= score.points).count();
         if score.points > 0 && rank <= TOP {
-            self.pending = Some(Pending { song: song.into(), points: score.points, rank, name: String::new(), choice: 0 });
+            self.pending = Some(Pending { song: song.into(), points: score.points, rank, wheel: Wheel::new("") });
         }
     }
 
@@ -138,36 +183,31 @@ impl Highscores {
     /// Turn the character wheel.
     pub fn turn(&mut self, forward: bool) {
         if let Some(p) = self.pending.as_mut() {
-            let n = wheel_len();
-            p.choice = (p.choice + if forward { 1 } else { n - 1 }) % n;
+            p.wheel.turn(forward);
         }
     }
 
     /// Confirm the chosen wheel position: append, delete or store the entry.
     pub fn confirm(&mut self) -> Result<(), &'static str> {
         let Some(p) = self.pending.as_mut() else { return Err("no-name-entry") };
-        match wheel_id(p.choice).as_str() {
-            DELETE => p.name.pop().map(drop).ok_or("name-empty"),
-            DONE => self.store_pending(),
-            c => {
-                if p.name.chars().count() >= NAME_MAX {
-                    Err("name-full")
-                } else if c == " " && p.name.is_empty() {
-                    Err("name-empty")
-                } else {
-                    p.name.push_str(c);
-                    Ok(())
-                }
-            }
+        if p.wheel.confirm()? { self.store_pending() } else { Ok(()) }
+    }
+
+    /// Store the open entry under `name` without asking (player setup). A failed write keeps the
+    /// entry open.
+    pub fn submit_as(&mut self, name: &str) -> Result<(), &'static str> {
+        if let Some(p) = self.pending.as_mut() {
+            p.wheel.name = name.to_string();
         }
+        self.store_pending()
     }
 
     fn store_pending(&mut self) -> Result<(), &'static str> {
         let Some(p) = self.pending.as_ref() else { return Err("no-name-entry") };
-        let name = p.name.trim();
-        if name.is_empty() {
-            return Err("name-empty");
-        }
+        let name = match p.wheel.name.trim() {
+            "" => OPEN_MIC,
+            n => n,
+        };
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
         self.submitted += 1;
         let id = format!("{:x}-{:x}-{}", now.as_nanos(), std::process::id(), self.submitted);
@@ -224,9 +264,10 @@ impl Highscores {
             .filter(|l| !l["top"].as_array().is_some_and(Vec::is_empty))
             .collect();
         let entry = self.pending.as_ref().filter(|p| p.song == song).map(|p| {
-            let n = wheel_len();
-            let wheel: Vec<String> = (0..=2 * AROUND).map(|k| wheel_id((p.choice + n + k - AROUND) % n)).collect();
-            json!({"name": p.name, "choice": wheel_id(p.choice), "wheel": wheel, "rank": p.rank, "points": p.points})
+            let mut v = p.wheel.view();
+            v["rank"] = p.rank.into();
+            v["points"] = p.points.into();
+            v
         });
         json!({
             "status": if list.is_some() { "ok" } else { "unavailable" },
@@ -277,7 +318,6 @@ mod tests {
         let mut h = Highscores::open(&d);
         assert!(!d.exists(), "nothing is written before an entry");
         h.offer(SONG, &score(100));
-        assert_eq!(choose(&mut h, DONE), Err("name-empty"));
         assert_eq!(choose(&mut h, " "), Err("name-empty"));
         h.turn(false); // wheel goes both ways
         for id in ["A", "B", DELETE, "Ö", " "] {
@@ -385,6 +425,19 @@ mod tests {
         assert!(again.events.is_empty());
         assert_eq!(fs::read_to_string(d.join(FILE)).unwrap(), sealed);
         assert_eq!(again.view(SONG)["top"][0]["name"], "OLD");
+    }
+
+    #[test]
+    fn an_empty_name_stores_open_mic_and_a_given_name_is_stored_unasked() {
+        let d = scratch("mic");
+        let mut h = Highscores::open(&d);
+        h.offer(SONG, &score(100));
+        choose(&mut h, DONE).unwrap();
+        h.offer(SONG, &score(50));
+        h.submit_as("Spieler 2").unwrap();
+        assert!(!h.entering());
+        let top = h.view(SONG)["top"].clone();
+        assert_eq!((&top[0]["name"], &top[1]["name"]), (&json!(OPEN_MIC), &json!("Spieler 2")));
     }
 
     #[test]

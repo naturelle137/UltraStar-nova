@@ -19,6 +19,7 @@ pub mod folderwrite;
 pub mod highscore;
 pub mod measure;
 pub mod platform;
+pub mod players;
 pub mod prefs;
 pub mod prepare;
 pub mod queue;

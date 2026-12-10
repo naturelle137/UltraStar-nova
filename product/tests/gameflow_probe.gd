@@ -38,7 +38,9 @@ func _score_card() -> Dictionary:
 	var at: Dictionary = main.result_view.card_layout()
 	return {"caption_clear": at.caption.end.y <= at.points.position.y + 0.01,
 		"points_above_tiles": at.points.end.y <= at.tiles.position.y,
-		"tiles_inside": at.tiles.end.y <= main.result_view.size.y, "tile_height": at.tiles.size.y}
+		"tiles_inside": at.tiles.end.y <= main.result_view.size.y
+			and (main.result_view.singer.is_empty() or (at.tiles.end.y <= at.singer.position.y and at.singer.end.y <= main.result_view.size.y)),
+		"tile_height": at.tiles.size.y}
 
 
 # Waits for the result while the song is sung: the highest live score and the label that showed it.
@@ -74,6 +76,7 @@ func _run() -> void:
 	main.app.choose_folder(library)
 	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # menu: songs
 	await _button(JOY_BUTTON_A)
+	await _button(JOY_BUTTON_A)  # player setup: continue
 	var deadline := Time.get_ticks_msec() + 60000
 	while _songs().status == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame

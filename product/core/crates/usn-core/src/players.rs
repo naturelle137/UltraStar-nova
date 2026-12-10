@@ -1,0 +1,355 @@
+// SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+// SPDX-License-Identifier: EUPL-1.2
+//! Player setup before the song selection (UID-S5): mode (Players or Open Mic), 1..4 players with
+//! name, colour and avatar, whose turn it is, and the cursor of the setup screen. One microphone:
+//! several players take turns (ADR-0015). Usable with the directions, confirm and cancel only.
+//! No user-facing text: only ids and player names; the fallback name comes from the host.
+
+use crate::control::Dir;
+use crate::highscore::Wheel;
+use serde_json::{json, Value};
+
+pub const MAX_PLAYERS: usize = 4;
+/// UID-C1..C4; the shape of a player is bound to the colour.
+pub const COLOURS: [&str; MAX_PLAYERS] = ["turquoise", "red", "yellow", "violet"];
+pub const AVATARS: [&str; 8] = ["comet", "planet", "rocket", "moon", "note", "robot", "cat", "ghost"];
+const FIELDS: [&str; 3] = ["name", "colour", "avatar"];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Player {
+    pub name: String,
+    /// Index into [`COLOURS`].
+    pub colour: usize,
+    /// Index into [`AVATARS`].
+    pub avatar: usize,
+}
+
+/// What is persisted (`players.json`). The profiles beyond `count` are kept for the run, so
+/// lowering the count and raising it again loses nothing; their colours stay a permutation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Roster {
+    pub open_mic: bool,
+    pub count: usize,
+    pub profiles: [Player; MAX_PLAYERS],
+}
+
+impl Default for Roster {
+    fn default() -> Self {
+        Self { open_mic: false, count: 1, profiles: std::array::from_fn(|i| Player { name: String::new(), colour: i, avatar: i }) }
+    }
+}
+
+impl Roster {
+    /// The stored players; none when the count or a value is invalid or a colour is shared.
+    pub fn new(open_mic: bool, players: Vec<Player>) -> Option<Roster> {
+        let count = players.len();
+        let valid = |p: &Player| p.colour < COLOURS.len() && p.avatar < AVATARS.len() && p.name.chars().count() <= crate::highscore::NAME_MAX;
+        let unique = players.iter().enumerate().all(|(i, p)| players[..i].iter().all(|q| q.colour != p.colour));
+        if !(1..=MAX_PLAYERS).contains(&count) || !players.iter().all(valid) || !unique {
+            return None;
+        }
+        let mut free: Vec<usize> = (0..COLOURS.len()).filter(|c| players.iter().all(|p| p.colour != *c)).collect();
+        let mut r = Roster { open_mic, count, ..Roster::default() };
+        for (i, slot) in r.profiles.iter_mut().enumerate() {
+            match players.get(i) {
+                Some(p) => *slot = p.clone(),
+                None => slot.colour = free.remove(0),
+            }
+        }
+        Some(r)
+    }
+
+    pub fn players(&self) -> &[Player] {
+        &self.profiles[..self.count]
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Row {
+    Mode,
+    Count,
+    Player(usize),
+    Continue,
+}
+
+/// What a confirm or direction on the setup screen did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    Moved,
+    /// The persisted values changed.
+    Changed,
+    /// Continue to the song selection.
+    Continue,
+}
+
+#[derive(Debug, Clone)]
+pub struct Setup {
+    pub roster: Roster,
+    /// Index of the player who sings next (or is singing).
+    pub turn: usize,
+    /// Localized fallback of an empty name, `%d` is the player number (set by the host).
+    pub default_name: String,
+    row: usize,
+    field: usize,
+    wheel: Option<Wheel>,
+}
+
+impl Default for Setup {
+    fn default() -> Self {
+        let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), row: 0, field: 0, wheel: None };
+        s.open();
+        s
+    }
+}
+
+impl Setup {
+    fn rows(&self) -> Vec<Row> {
+        let mut rows = vec![Row::Mode];
+        if !self.roster.open_mic {
+            rows.push(Row::Count);
+            rows.extend((0..self.roster.count).map(Row::Player));
+        }
+        rows.push(Row::Continue);
+        rows
+    }
+
+    fn at(&self) -> Row {
+        self.rows()[self.row]
+    }
+
+    /// Take the stored players; the cursor follows the rows of their mode.
+    pub fn load(&mut self, roster: Roster) {
+        self.roster = roster;
+        self.turn = 0;
+        self.open();
+    }
+
+    /// The screen was entered: one confirm continues.
+    pub fn open(&mut self) {
+        self.wheel = None;
+        self.field = 0;
+        self.row = self.rows().len() - 1;
+        self.turn %= self.roster.count;
+    }
+
+    pub fn editing_name(&self) -> bool {
+        self.wheel.is_some()
+    }
+
+    /// Cancel on an open name wheel closes it without a change.
+    pub fn close_wheel(&mut self) -> bool {
+        self.wheel.take().is_some()
+    }
+
+    pub fn display_name(&self, i: usize) -> String {
+        let name = self.roster.profiles[i].name.trim();
+        if name.is_empty() { self.default_name.replace("%d", &(i + 1).to_string()) } else { name.to_string() }
+    }
+
+    /// The name of the current singer; none in Open Mic.
+    pub fn singer_name(&self) -> Option<String> {
+        (!self.roster.open_mic).then(|| self.display_name(self.turn))
+    }
+
+    /// There is somebody else to choose.
+    pub fn takes_turns(&self) -> bool {
+        !self.roster.open_mic && self.roster.count > 1
+    }
+
+    pub fn next_turn(&mut self) {
+        if self.takes_turns() {
+            self.turn = (self.turn + 1) % self.roster.count;
+        }
+    }
+
+    pub fn navigate(&mut self, d: Dir) -> Outcome {
+        let forward = matches!(d, Dir::Down | Dir::Right);
+        if let Some(w) = self.wheel.as_mut() {
+            w.turn(forward);
+            return Outcome::Moved;
+        }
+        let n = self.rows().len();
+        match d {
+            Dir::Up => self.row = (self.row + n - 1) % n,
+            Dir::Down => self.row = (self.row + 1) % n,
+            Dir::Left | Dir::Right => match self.at() {
+                Row::Mode => return self.toggle_mode(),
+                Row::Count => {
+                    let c = self.roster.count;
+                    return self.set_count(if forward { (c + 1).min(MAX_PLAYERS) } else { (c - 1).max(1) });
+                }
+                Row::Player(_) => self.field = (self.field + if forward { 1 } else { FIELDS.len() - 1 }) % FIELDS.len(),
+                Row::Continue => {}
+            },
+        }
+        Outcome::Moved
+    }
+
+    pub fn confirm(&mut self) -> Result<Outcome, &'static str> {
+        let row = self.at();
+        if let Some(w) = self.wheel.as_mut() {
+            let Row::Player(i) = row else { return Err("no-name-entry") };
+            if !w.confirm()? {
+                return Ok(Outcome::Moved);
+            }
+            self.roster.profiles[i].name = w.name.trim().to_string();
+            self.wheel = None;
+            return Ok(Outcome::Changed);
+        }
+        Ok(match row {
+            Row::Mode => self.toggle_mode(),
+            Row::Count => self.set_count(self.roster.count % MAX_PLAYERS + 1),
+            Row::Player(i) => match FIELDS[self.field] {
+                "name" => {
+                    self.wheel = Some(Wheel::new(&self.roster.profiles[i].name));
+                    Outcome::Moved
+                }
+                "colour" => {
+                    self.next_colour(i);
+                    Outcome::Changed
+                }
+                _ => {
+                    let p = &mut self.roster.profiles[i];
+                    p.avatar = (p.avatar + 1) % AVATARS.len();
+                    Outcome::Changed
+                }
+            },
+            Row::Continue => Outcome::Continue,
+        })
+    }
+
+    fn toggle_mode(&mut self) -> Outcome {
+        self.roster.open_mic = !self.roster.open_mic;
+        Outcome::Changed
+    }
+
+    fn set_count(&mut self, count: usize) -> Outcome {
+        if count == self.roster.count {
+            return Outcome::Moved;
+        }
+        self.roster.count = count;
+        self.turn %= count;
+        Outcome::Changed
+    }
+
+    /// The next colour; its owner takes the old one, so no two players share a colour.
+    fn next_colour(&mut self, i: usize) {
+        let old = self.roster.profiles[i].colour;
+        let new = (old + 1) % COLOURS.len();
+        for p in &mut self.roster.profiles {
+            if p.colour == new {
+                p.colour = old;
+            }
+        }
+        self.roster.profiles[i].colour = new;
+    }
+
+    fn player_json(&self, i: usize) -> Value {
+        let p = &self.roster.profiles[i];
+        json!({"name": p.name, "label": self.display_name(i), "colour": COLOURS[p.colour], "avatar": AVATARS[p.avatar]})
+    }
+
+    /// State of the setup, the turn order and the screen cursor for the view and the state query.
+    pub fn view(&self) -> Value {
+        let (row, index) = match self.at() {
+            Row::Mode => ("mode", 0),
+            Row::Count => ("count", 0),
+            Row::Player(i) => ("player", i),
+            Row::Continue => ("continue", 0),
+        };
+        json!({
+            "mode": if self.roster.open_mic { "open-mic" } else { "players" },
+            "players": (0..self.roster.count).map(|i| self.player_json(i)).collect::<Vec<_>>(),
+            "turn": self.turn,
+            "singer": (!self.roster.open_mic).then(|| self.player_json(self.turn)),
+            "takes_turns": self.takes_turns(),
+            "row": row,
+            "index": index,
+            "field": FIELDS[self.field],
+            "wheel": self.wheel.as_ref().map(Wheel::view),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn go(s: &mut Setup, d: Dir, times: usize) {
+        for _ in 0..times {
+            s.navigate(d);
+        }
+    }
+
+    #[test]
+    fn one_confirm_continues_with_the_saved_setup() {
+        let mut s = Setup::default();
+        assert_eq!(s.confirm(), Ok(Outcome::Continue));
+    }
+
+    #[test]
+    fn loading_open_mic_keeps_the_cursor_on_a_row() {
+        let mut s = Setup::default();
+        s.load(Roster { open_mic: true, ..Roster::default() });
+        assert_eq!(s.view()["row"], "continue");
+    }
+
+    #[test]
+    fn colours_stay_unique_and_the_count_stays_in_range() {
+        let mut s = Setup::default();
+        go(&mut s, Dir::Down, 2); // continue wraps to mode, then count
+        assert_eq!(s.view()["row"], "count");
+        go(&mut s, Dir::Left, 2);
+        assert_eq!(s.roster.count, 1);
+        go(&mut s, Dir::Right, 9);
+        assert_eq!(s.roster.count, 4);
+        go(&mut s, Dir::Down, 1);
+        go(&mut s, Dir::Right, 1);
+        assert_eq!((s.view()["row"].clone(), s.view()["field"].clone()), (json!("player"), json!("colour")));
+        for _ in 0..7 {
+            s.confirm().unwrap();
+            let mut used: Vec<_> = s.roster.profiles.iter().map(|p| p.colour).collect();
+            used.sort_unstable();
+            assert_eq!(used, [0, 1, 2, 3]);
+        }
+    }
+
+    #[test]
+    fn the_name_wheel_edits_and_cancel_keeps_the_name() {
+        let mut s = Setup::default();
+        go(&mut s, Dir::Up, 1);
+        assert_eq!(s.confirm(), Ok(Outcome::Moved)); // opens the wheel on "A"
+        assert_eq!(s.confirm(), Ok(Outcome::Moved));
+        go(&mut s, Dir::Left, 1); // "done"
+        assert_eq!(s.confirm(), Ok(Outcome::Changed));
+        assert_eq!((s.roster.profiles[0].name.as_str(), s.editing_name()), ("A", false));
+        s.confirm().unwrap();
+        s.confirm().unwrap();
+        assert!(s.close_wheel());
+        assert_eq!(s.roster.profiles[0].name, "A");
+    }
+
+    #[test]
+    fn turns_wrap_and_one_player_or_open_mic_has_none() {
+        let mut s = Setup { default_name: "Spieler %d".into(), ..Setup::default() };
+        s.next_turn();
+        assert_eq!((s.turn, s.singer_name().as_deref()), (0, Some("Spieler 1")));
+        s.roster.count = 2;
+        s.next_turn();
+        assert_eq!(s.singer_name().as_deref(), Some("Spieler 2"));
+        s.next_turn();
+        assert_eq!(s.turn, 0);
+        s.roster.open_mic = true;
+        assert_eq!((s.takes_turns(), s.singer_name()), (false, None));
+    }
+
+    #[test]
+    fn stored_rosters_with_a_bad_count_or_shared_colour_are_rejected() {
+        let p = |colour| Player { name: String::new(), colour, avatar: 0 };
+        assert!(Roster::new(false, vec![]).is_none());
+        assert!(Roster::new(false, (0..5).map(|i| p(i % 4)).collect()).is_none());
+        assert!(Roster::new(false, vec![p(1), p(1)]).is_none());
+        let r = Roster::new(true, vec![p(2)]).unwrap();
+        assert_eq!(r.profiles.map(|p| p.colour), [2, 0, 1, 3]);
+    }
+}

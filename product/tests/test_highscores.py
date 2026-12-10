@@ -14,7 +14,7 @@ import time
 import pytest
 from usn import eventlog, fixtures
 
-from test_headless import MIC_SONG, PROJECT, godot, send, start
+from test_headless import MIC_SONG, PROJECT, godot, open_mic, send, start
 
 PROBE = PROJECT.parent / "tests" / "pad_probe.gd"
 
@@ -66,6 +66,7 @@ def finish(p, log):
 
 def run(tmp_path, *extra):
     (tmp_path / "events.jsonl").unlink(missing_ok=True)  # one event log per run
+    open_mic(tmp_path)  # the name entry belongs to Open Mic (test_players.py: the players' names)
     return start(tmp_path, *extra)
 
 
@@ -77,7 +78,6 @@ def test_sung_song_adds_an_entry_that_survives_a_restart(tmp_path, song):
     entry = st["highscores"]["entry"]
     assert points > 0 and (entry["rank"], entry["points"], entry["name"]) == (1, points, "")
     assert st["focus"] is None, "no menu item while the name is entered"
-    assert turn_to(p, "done") == {"ok": False, "error": "name-empty"}
     assert turn_to(p, "N")["ok"] and turn_to(p, "O")["ok"] and turn_to(p, "done")["ok"]
     st = state(p)
     assert st["highscores"]["entry"] is None and st["focus"] == "back"
@@ -178,6 +178,7 @@ def test_corrupt_store_is_reported_kept_aside_and_replaced(tmp_path, song):
 
 
 def test_name_entry_works_with_controller_input_only(tmp_path, song):
+    open_mic(tmp_path)
     r = subprocess.run(
         [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROBE), "--",
          "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",

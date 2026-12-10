@@ -697,3 +697,69 @@ msgstr "on"
 
 msgid "SWITCH_OFF"
 msgstr "off"
+
+msgid "SCREEN_PLAYERS"
+msgstr "Who sings?"
+
+msgid "PLAYERS_MODE"
+msgstr "Mode: %s"
+
+msgid "MODE_PLAYERS"
+msgstr "Players"
+
+msgid "MODE_OPEN_MIC"
+msgstr "Open Mic"
+
+msgid "PLAYERS_COUNT"
+msgstr "Players: %d"
+
+msgid "PLAYERS_CONTINUE"
+msgstr "Continue to the songs"
+
+msgid "PLAYERS_OPEN_MIC_TEXT"
+msgstr "Just sing: the name is entered after the song."
+
+msgid "PLAYERS_HINT"
+msgstr "Up/down chooses the row, left/right changes it or moves to the next field."
+
+msgid "PLAYERS_NAME_PROMPT"
+msgstr "Name of player %d"
+
+msgid "PLAYERS_NAME_EMPTY"
+msgstr "Leave empty for “Player %d”"
+
+msgid "PLAYER_DEFAULT_NAME"
+msgstr "Player %d"
+
+msgid "COLOUR_TURQUOISE"
+msgstr "Turquoise"
+
+msgid "COLOUR_RED"
+msgstr "Red"
+
+msgid "COLOUR_YELLOW"
+msgstr "Yellow"
+
+msgid "COLOUR_VIOLET"
+msgstr "Violet"
+
+msgid "SINGER_NEXT"
+msgstr "Next up:"
+
+msgid "HINTS_PLAYERS"
+msgstr "Players"
+
+msgid "NAME_OPEN_MIC_HINT"
+msgstr "Leave empty to enter “Open Mic”"
+
+msgid "KEYCAP_L3"
+msgstr "L3"
+
+msgid "KEYCAP_LT"
+msgstr "LT"
+
+msgid "KEYCAP_F2"
+msgstr "F2"
+
+msgid "KEYCAP_F3"
+msgstr "F3"

@@ -21,8 +21,8 @@ def key(e):
 
 
 def open_songs(p):
-    """Menu -> songs through the user flow (focus: play, settings, songs, quit)."""
-    for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}):
+    """Menu -> player setup -> songs through the user flow (focus: play, settings, songs, quit)."""
+    for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}):
         assert send(p, **c)["ok"]
 
 

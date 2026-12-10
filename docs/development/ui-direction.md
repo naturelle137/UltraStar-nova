@@ -2,8 +2,8 @@
 id: ui-direction
 title: UI direction Komet – look, motifs, player identity, views and release staging
 status: draft
-version: 0.2
-date: 2026-12-09
+version: 0.3
+date: 2026-12-10
 depends_on: [ADR-0007, ADR-0015, ADR-0029, strategic-roadmap]
 traces: [CEO-16, CEO-33, ML-C1, ML-C4, ML-C7, ML-C17, ML-C22, SR-R1, SR-R2, SR-R2a, SR-Z9, SR-Z10]
 prefix: UID-
@@ -25,9 +25,9 @@ SSOT for the look and the views of the product UI. Decision: ADR-0029. Release c
 
 ## 2. Player identity
 
-Three redundant marks per singer: colour, shape, fixed position (own track, or own tube within a shared note). Colour alone never carries meaning.
+Marks per singer: colour, shape (bound to the colour) and, with several simultaneous singers, a fixed position (own track, or own tube within a shared note). Colour alone never carries meaning. A player chooses a colour (unique among the players), a name and one of eight original avatars (`product/godot/ui/avatars.gd`, CC BY-SA 4.0 like the brand kit); the default colour follows the player number. Turquoise stays the accent of menus and chrome (UID-L1).
 
-| ID | Singer | Colour | Lighter tone | Shape | Marker |
+| ID | Player (default) | Colour | Lighter tone | Shape | Marker |
 |---|---|---|---|---|---|
 | UID-C1 | 1 | neon turquoise `#27E0DA` | `#9DFFF9` | star | [PROPOSAL] |
 | UID-C2 | 2 | neon red `#FF3D5A` | `#FF6B7F` | circle | [PROPOSAL] |
@@ -41,8 +41,8 @@ Three redundant marks per singer: colour, shape, fixed position (own track, or o
 | UID-S1 | Start | Logo, wave line reacting to the microphone; a sung note or the confirm button starts. | [PROPOSAL] |
 | UID-S2 | Menu | Entries along the comet tail, last sung song as video preview (until song video exists: the brand symbol in its light). Entries of capabilities that a release does not deliver are absent. | [PROPOSAL] |
 | UID-S3 | Song selection | Covers on a comet path, preview video of the focused song behind a scrim (until song video exists: its blurred cover). | [PROPOSAL] |
-| UID-S4 | Play | Note tracks on top, large current line with syllable fill and the next line below, progress, score. | [PROPOSAL] |
-| UID-S5 | Who sings | Assigns microphone, colour, shape and name per singer; from the first regular release. | [PROPOSAL] |
+| UID-S4 | Play | Note tracks on top, large current line with syllable fill and the next line below, progress, score; avatar, shape and name of the singer, whose trace and score use the singer colour (the result card too). | [PROPOSAL] |
+| UID-S5 | Who sings | Between menu and song selection, from the MVP: mode `Players` (default) or `Open Mic`, remembered (CFG players.json). Players: 1–4 with name (character wheel; empty = "Player N"), colour with shape, avatar; one confirm continues. One microphone: with two or more, players take turns; the song selection shows who is next and passes the turn (L3), reopens the setup (left trigger), and a finished song preselects the next player. Highscores take the player's name. Open Mic: no players; the name is entered after a top-list score, left empty it stores "Open Mic". Microphone assignment per singer: from the first regular release (SR-R2). | [PROPOSAL] |
 | UID-S6 | View settings | Track layout, video placement, theme; shows only delivered options. | [DECISION ADR-0029]; layout [PROPOSAL] |
 
 ## 4. Views and release staging
@@ -60,7 +60,7 @@ Three redundant marks per singer: colour, shape, fixed position (own track, or o
 
 | ID | Rule | Marker |
 |---|---|---|
-| UID-F1 | Presentation takes a list of singers and a track assignment as data from the first play screen on; the MVP passes one singer. No second capture, pitch or scoring stream is built for the MVP. | [DERIVED ADR-0015] |
+| UID-F1 | Presentation takes a list of singers and a track assignment as data from the first play screen on; the MVP passes one singer at a time (turns, UID-S5). No second capture, pitch or scoring stream is built for the MVP. | [DERIVED ADR-0015] |
 | UID-F2 | Glow has a reduced level that keeps outline, fill and shape. The level is chosen from frame-time evidence on the reference class, never by dropping notes or lyrics. | [PROPOSAL] |
 | UID-F3 | Lyrics and notes stay legible over any video: scrim and brightness are adjustable. Couch-distance legibility of four tracks is unproven and needs an owner check before 3–4 singers are credited. | [PROPOSAL] |
 | UID-F4 | Effects never drive timing: drawing follows the audio clock. | [PROPOSAL] basis ML-C1, TL-K7 |
