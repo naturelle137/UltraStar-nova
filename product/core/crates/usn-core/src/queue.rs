@@ -244,6 +244,11 @@ impl Queue {
         m.view().cloned()
     }
 
+    /// The running and the waiting songs.
+    pub fn songs(&self) -> impl Iterator<Item = &Path> {
+        self.job.iter().map(|j| j.audio.as_path()).chain(self.waiting.iter().map(|(a, _)| a.as_path()))
+    }
+
     /// The running job.
     pub fn running(&self) -> Option<&Job> {
         self.job.as_ref()
