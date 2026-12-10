@@ -39,30 +39,48 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+# Where the caption, the large score (line boxes of the fonts) and the tiles go: stacked, so the
+# score never covers its caption (#580). `points_y` is the baseline of the score.
+func card_layout() -> Dictionary:
+	var side := minf(220.0, size.y * 0.32)
+	var cr := Rect2(44, 44, side, side)
+	var x := cr.end.x + 36.0
+	var room := size.x - x - 44.0
+	var cf := Komet.text_font(700)
+	var caption := Rect2(x, 44 + 160 - cf.get_ascent(30), room, cf.get_ascent(30) + cf.get_descent(30))
+	var pf := Komet.title_font(900)
+	var points_y := caption.end.y + pf.get_ascent(132)
+	var points := Rect2(x - 6.0, points_y - pf.get_ascent(132), room, pf.get_ascent(132) + pf.get_descent(132))
+	var ty := maxf(cr.end.y + 56.0, points.end.y + 12.0)
+	var th := minf(150.0, size.y - ty - 92.0)
+	return {"cover": cr, "caption": caption, "points": points, "points_y": points_y,
+		"tiles": Rect2(44, ty, size.x - 88.0, th), "rules_y": size.y - 36.0}
+
+
 func _draw() -> void:
 	if score.is_empty():
 		return
 	var w := size.x
 	var panel := Rect2(0, 0, w, size.y)
 	Komet.box(self, panel, Color(Komet.ACCENT, 0.9), 40.0, 3.0, glow, Komet.PANEL, 26.0)
-	var side := minf(220.0, size.y * 0.32)
-	var cr := Rect2(44, 44, side, side)
+	var at := card_layout()
+	var cr: Rect2 = at.cover
 	CoverView.paint(self, cr, cover)
 	var tf := Komet.title_font(850)
-	var x := cr.end.x + 36.0
-	var room := w - x - 44.0
+	var x: float = at.caption.position.x
+	var room: float = at.caption.size.x
 	Komet.shadow_text(self, tf, Vector2(x, 44 + 64), title, Komet.fit_size(tf, title, room, 64, 26), Komet.TEXT_FOCUS)
 	draw_string(Komet.text_font(700), Vector2(x, 44 + 112), artist, HORIZONTAL_ALIGNMENT_LEFT, room, 34, Komet.ACCENT_SOFT)
 	draw_string(Komet.text_font(700), Vector2(x, 44 + 160), tr(KEY_POINTS), HORIZONTAL_ALIGNMENT_LEFT, room, 30, Komet.TEXT_DIM)
 	var pts := str(int(round(_shown)))
-	Komet.glow_text(self, Komet.title_font(900), Vector2(x - 6.0, cr.end.y + 8.0), pts, 132, Komet.TEXT_FOCUS,
+	Komet.glow_text(self, Komet.title_font(900), Vector2(at.points.position.x, at.points_y), pts, 132, Komet.TEXT_FOCUS,
 		Komet.ACCENT, glow)
 	var tiles := [[KEY_NOTES, str(int(score.get("note_points", 0)))], [KEY_LINES, str(int(score.get("line_bonus", 0)))],
 		[KEY_PITCH, "%d %%" % int(score.get("pitch_percent", 0))]]
-	var ty := cr.end.y + 56.0
+	var ty: float = at.tiles.position.y
 	var gap := 22.0
 	var tw := (w - 88.0 - gap * 2.0) / 3.0
-	var th := minf(150.0, size.y - ty - 92.0)
+	var th: float = at.tiles.size.y
 	for i in tiles.size():
 		var r := Rect2(44.0 + i * (tw + gap), ty, tw, th)
 		Komet.box(self, r, Color(Komet.ACCENT, 0.35), 26.0, 2.0, Komet.Glow.REDUCED, Color(Komet.FILL, 0.8))
@@ -72,4 +90,4 @@ func _draw() -> void:
 		Komet.glow_text(self, tf, Vector2(r.position.x + 24, r.end.y - 28), tiles[i][1], int(minf(64.0, th * 0.45)),
 			Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
 	var rules := tr(KEY_RULES) % [str(score.get("rules", "")), str(score.get("rule", ""))]
-	draw_string(Komet.text_font(600), Vector2(44, size.y - 36), rules, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 24, Komet.TEXT_MUTED)
+	draw_string(Komet.text_font(600), Vector2(44, at.rules_y), rules, HORIZONTAL_ALIGNMENT_LEFT, w - 88, 24, Komet.TEXT_MUTED)

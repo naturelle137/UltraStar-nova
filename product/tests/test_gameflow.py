@@ -122,6 +122,9 @@ def test_controller_only(tmp_path, library, mic):
         assert [(s["sung"], s["scored"], s["left"], s["focus"]) for s in out["songs"]] == [
             (True, True, "songs", i) for i in range(3)
         ], out
+        c = out["card"]  # the large score never covers its caption (#580)
+        assert c["caption_clear"] and c["points_above_tiles"] and c["tiles_above_rules"], out
+        assert c["tile_height"] >= 120, out
     else:
         assert (out["screen"], out["error"], out["dismissed"]) == ("songs", "mic-unavailable", ["songs", ""]), out
         # the message is its own panel above the help text, in another colour (#440)
