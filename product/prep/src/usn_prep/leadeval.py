@@ -28,13 +28,14 @@ TOLERANCE_S = 0.25
 GAP_S = 5.0
 MARGIN_S = 0.5
 NAMED = ("Eagles - Hotel California", "Sopot Festival", "MTV Unplugged")
+LIVE = "Manowar - Warriors of the World"  # issue #589; in neither split, so a draw of its own
 # draw name -> (seed, songs); drawn in this order without repeats, per language for tune/confirm
 SEED_TUNE, SEED_FRESH = strandrun.SEED + 589, strandrun.SEED + 590
 PER_LANGUAGE, TUNE_PER_LANGUAGE, FRESH = 32, 20, 30
 
 
 def sample(records: list[dict], split: dict) -> dict:
-    """DS-DEV, single voice, English or German -> {"named"|"tune"|"confirm"|"fresh": ids}."""
+    """DS-DEV, single voice, English or German -> {"named"|"tune"|"confirm"|"fresh"|"live": ids}."""
     dev = set(split["dev_ids"]) - set(split["ho_ids"])
     eligible = {
         r["id"]: r
@@ -53,8 +54,10 @@ def sample(records: list[dict], split: dict) -> dict:
         confirm += drawn[TUNE_PER_LANGUAGE:]
     rest = sorted(set(eligible) - {*named, *tune, *confirm})
     fresh = strandrun.draw(rest, min(FRESH, len(rest)), SEED_FRESH)
+    held = set(split["ho_ids"])
+    live = sorted(r["id"] for r in records if LIVE in r["txt"] and r["id"] not in held)
     return {"named": named, "tune": sorted(tune), "confirm": sorted(confirm),
-            "fresh": sorted(fresh)}  # fmt: skip
+            "fresh": sorted(fresh), "live": live}  # fmt: skip
 
 
 def _overlap(notes: list[dict], spans: list[tuple[float, float]]) -> float:
@@ -118,7 +121,7 @@ def report(rec: dict, folder) -> tuple[dict, dict]:
     notes = json.loads((folder / "notes.json").read_text())
     ft = dict(np.load(folder / "features.npz"))
     duration = len(ft["voc"]) * lead.HOP / lead.SR
-    return score(ref, notes, duration), score(ref, lead.gate(notes, ft), duration)
+    return score(ref, notes, duration), score(ref, lead.select(notes, ft)[0], duration)
 
 
 def aggregate(rows: list[tuple[dict, dict]]) -> dict:
@@ -168,7 +171,7 @@ def main(argv: list[str] | None = None) -> None:
         "manifest_sha256": digest,
         "n": {k: len(v) for k, v in draws.items()},
         "draws": {k: aggregate([rows[i] for i in v]) for k, v in draws.items()},
-        "named": {by_id[i]["txt"].split("/")[0]: rows[i] for i in draws["named"]},
+        "songs": {by_id[i]["txt"].split("/")[0]: rows[i] for i in draws["named"] + draws["live"]},
     }
     (folder / "summary.json").write_text(json.dumps(out, indent=1) + "\n")
     print(json.dumps(out, indent=1))

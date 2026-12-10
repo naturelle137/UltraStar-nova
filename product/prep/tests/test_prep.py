@@ -304,8 +304,8 @@ def test_gate_keeps_the_lead_and_drops_leak_wide_and_far_register_notes():
     f0 = np.full(int(15.0 * lead.SR / lead.HOP) + 1, np.nan)
     for a, b, p in onsets:
         f0[int(a * lead.SR / lead.HOP) : int(b * lead.SR / lead.HOP)] = 440 * 2 ** ((p - 69) / 12)
-    kept = lead.gate(notes, lead.features(vocals, instrumental, RATE, f0))
-    assert [n["onset_s"] for n in kept] == [n[0] for n in sung]
+    ft = lead.features(vocals, instrumental, RATE, f0)
+    assert [n["onset_s"] for n in lead.gate(notes, ft)] == [n[0] for n in sung]
 
 
 @pytest.mark.parametrize(("confidence", "kept"), [(0.5, 2), (0.01, 1)])
@@ -313,6 +313,7 @@ def test_gate_drops_a_low_phrase_only_when_the_pitch_is_doubtful(confidence, kep
     frames = int(8 * lead.SR / lead.HOP)
     ft = {k: np.ones(frames) for k in ("voc", "inst", "voc_h", "inst_h", "flat")}
     ft["side"] = np.zeros(frames)
+    ft["midi"], ft["prominence"] = np.zeros(frames), np.zeros(frames)
     notes = [
         {"onset_s": 0.0, "offset_s": 3.0, "pitch": 64, "confidence": 0.5},
         {"onset_s": 5.0, "offset_s": 6.0, "pitch": 52, "confidence": confidence},
@@ -331,3 +332,18 @@ def test_leadeval_counts_note_time_outside_the_sung_notes_and_in_gaps():
     assert got["outside"] == pytest.approx(0.5)
     assert got["gap"] == pytest.approx(1.0 / (9.0 + 7.5))
     assert got["match"] == pytest.approx(0.5)
+
+
+def test_fill_adds_the_singing_pyin_missed_and_leaves_quiet_or_noisy_frames_empty():
+    sung = [(0.5, 1.5, 60, 0.3), (2.0, 3.0, 64, 0.3), (4.0, 5.0, 67, 0.001)]
+    x = tone(6.0, sung)
+    vocals = np.stack([x, x], axis=1)
+    f0 = np.full(int(6.0 * lead.SR / lead.HOP) + 1, np.nan)
+    ft = lead.features(vocals, np.zeros_like(vocals), RATE, f0)
+    pyin = [{"onset_s": 0.5, "offset_s": 1.5, "pitch": 60, "confidence": 0.5}]
+    added = lead.fill(pyin, ft)  # the second note is missed, the third is 50 dB below the singing
+    assert [n["pitch"] for n in added] == [64]
+    assert added[0]["onset_s"] == pytest.approx(2.0, abs=0.1)
+    assert added[0]["offset_s"] == pytest.approx(3.0, abs=0.1)
+    notes, stamp = lead.select(pyin, ft)
+    assert [n["pitch"] for n in notes] == [60, 64] and stamp["added"] == 1
