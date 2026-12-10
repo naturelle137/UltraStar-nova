@@ -22,6 +22,16 @@ Sample: first 24 sorted song ids of the stored Spleeter stems of the `st1-l1-dev
 - Rejected: folding single notes toward the median of their neighbourhood (octave error 0.088, 195 jumps).
 - The octave-error gain (-3.4 pp) is below the WP-M2-34 MS2 minimum effect (-5 pp); SP-K2 match is unchanged and stays low (timing, not octave).
 
+### With the lead-voice gate (the shipped order)
+
+The worker runs `usn_prep.lead` first, then the cleanup. Cached features of run `wp-m2-34-lead-gate-02`, draws and metrics of [wp-m2-34-lead-gate](wp-m2-34-lead-gate.md); gate only → gate and cleanup. Jumps as above (sum), range = median semitones.
+
+| Draw (songs) | match | outside | gap | cover | Jumps (hand-made) | Range (hand-made) |
+|---|---|---|---|---|---|---|
+| fresh (30) | 72.3 → 72.8 | 8.2 → 8.2 | 9.9 → 10.0 | 83.4 → 84.2 | 1103 → 18 (52) | 34 → 21.5 (19) |
+| confirm (24) | 72.4 → 73.1 | 5.6 → 5.6 | 6.3 → 6.4 | 83.1 → 84.2 | 984 → 43 (37) | 33 → 22 (19) |
+| tune (40) | 70.0 → 70.9 | 6.3 → 6.3 | 6.8 → 6.9 | 83.0 → 84.0 | 1404 → 39 (24) | 33 → 22 (17) |
+
 ### What's Up (the reported song, DS-DEV)
 
 | | Before (`usn-prep/1-thin` rules) | After | Hand-made |

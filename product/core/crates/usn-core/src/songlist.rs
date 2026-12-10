@@ -1401,7 +1401,7 @@ mod tests {
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"pitch","progress":0.5}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/2-asr","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/4-lead-asr","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1455,7 +1455,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
             &script,
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 mkdir -p "$out"; printf '#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/2-asr","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/4-lead-asr","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1475,7 +1475,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!((before.path.as_str(), before.id.as_str()), ("song/tune.wav", song_id("song").as_str()));
         let written = root.join("song/Band - Tune.txt");
         let text = fs::read_to_string(&written).unwrap();
-        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/2-asr\n"));
+        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/4-lead-asr\n"));
         assert_eq!(l.rescan(Duration::ZERO), Ok(()));
         wait(&mut l);
         assert_eq!(paths(&l), vec!["song".to_string()]);
