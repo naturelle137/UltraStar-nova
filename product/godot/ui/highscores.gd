@@ -13,6 +13,7 @@ const PAD := 34.0
 const WHEEL_IDS := {"del": "NAME_DEL", "done": "NAME_DONE", " ": "NAME_SPACE"}
 const NOTICE_KEYS := {"replaced": "HS_NOTICE_REPLACED", "unavailable": "HS_NOTICE_UNAVAILABLE", "write-failed": "HS_NOTICE_WRITE_FAILED"}
 const KEY_TITLE := "HS_TITLE"
+const KEY_OLDER := "HS_OLDER"
 const KEY_EMPTY := "HS_EMPTY"
 const KEY_UNAVAILABLE := "HS_UNAVAILABLE"
 const KEY_PROMPT := "NAME_PROMPT"
@@ -51,11 +52,6 @@ func rows() -> Array:
 
 func wheel_text(id: String) -> String:
 	return tr(WHEEL_IDS[id]) if WHEEL_IDS.has(id) else id
-
-
-# Scores are only comparable within one rule version (DR-IF08), so the list names its own.
-func title_text(rule: String = "") -> String:
-	return tr(KEY_TITLE) % (rule if rule != "" else state["rule"])
 
 
 func _rows(list: Array, y: float) -> float:
@@ -102,7 +98,7 @@ func _draw() -> void:
 		_line(y, tr(NOTICE_KEYS[state["notice"]]), Komet.TEXT_FOCUS, 26)
 		y += LINE
 	var tf := Komet.title_font(820)
-	var title := title_text()
+	var title := tr(KEY_TITLE)
 	Komet.icon(self, "trophy", Vector2(PAD + 22.0, y + LINE * 0.5), 40.0, Komet.ACCENT, 3.5)
 	draw_string(tf, Vector2(PAD + 58.0, y + LINE * 0.66), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 58.0,
 		Komet.fit_size(tf, title, size.x - 2.0 * PAD - 58.0, 40, 18), Komet.TEXT_FOCUS)
@@ -112,9 +108,9 @@ func _draw() -> void:
 		_line(y, tr(KEY_UNAVAILABLE if state["status"] != "ok" else KEY_EMPTY), Komet.TEXT_DIM)
 		y += ROW
 	y = _rows(list, y)
-	# lists of earlier rule versions: kept, labelled, never ranked with the current one
+	# lists of earlier rule versions (DR-IF08): kept under their own heading, never ranked with the current one
 	for l in state.get("older", []):
-		_line(y, title_text(l["rule"]), Komet.ACCENT, 26)
+		_line(y, tr(KEY_OLDER), Komet.ACCENT, 26)
 		y = _rows(l["top"], y + LINE)
 	if entry == null:
 		return
