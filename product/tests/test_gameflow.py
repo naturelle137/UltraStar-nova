@@ -20,10 +20,8 @@ from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
 PROBE = PROJECT.parent / "tests" / "gameflow_probe.gd"
 
 
-@pytest.fixture(scope="module")
-def library(tmp_path_factory):
+def make_library(d):
     """Three songs with the same notes and the perfect performance of them as the microphone."""
-    d = tmp_path_factory.mktemp("flow-songs")
     fixtures.write_audio_set(d)
     txt = d / "mic-song.txt"
     txt.write_text(MIC_SONG)
@@ -36,6 +34,11 @@ def library(tmp_path_factory):
         (song / "song.txt").write_text(MIC_SONG.replace("#TITLE:Mic Song", f"#TITLE:Mic Song {letter}"))
         shutil.copy(d / "sync-song.wav", song / "sync-song.wav")
     return root, wav
+
+
+@pytest.fixture(scope="module")
+def library(tmp_path_factory):
+    return make_library(tmp_path_factory.mktemp("flow-songs"))
 
 
 def test_select_sing_result_next_repeats_in_one_process(tmp_path, library):
@@ -119,12 +122,15 @@ def test_controller_only(tmp_path, library, mic):
     assert "SCRIPT ERROR" not in r.stderr, r.stderr
     out = json.loads(line[5:])
     if mic == "performance":
-        assert [(s["sung"], s["scored"], s["left"], s["focus"]) for s in out["songs"]] == [
-            (True, True, "songs", i) for i in range(3)
+        assert [(s["sung"], s["left"], s["focus"]) for s in out["songs"]] == [
+            (True, "songs", i) for i in range(3)
         ], out
         c = out["card"]  # the large score never covers its caption (#580)
         assert c["caption_clear"] and c["points_above_tiles"] and c["tiles_above_rules"], out
         assert c["tile_height"] >= 120, out
+        # a live score is shown while singing and the result total is not zero (#565)
+        for s in out["songs"]:
+            assert s["points"] >= s["live"] > 0, out
     else:
         assert (out["screen"], out["error"], out["dismissed"]) == ("songs", "mic-unavailable", ["songs", ""]), out
         # the message is its own panel above the help text, in another colour (#440)

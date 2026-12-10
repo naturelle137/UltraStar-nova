@@ -3,6 +3,7 @@
 # Controller-only probe for test_gameflow.py: runs the real main scene on a synthetic song folder
 # (--usn-lib=DIR) and feeds it joypad events: song list -> sing -> result -> list -> next song,
 # three times. With a microphone that cannot be opened it checks the way back with the message.
+# Per song it also records the highest live score shown while singing (#565) and the result total.
 # Prints one "FLOW {json}" line. With --usn-shots=DIR (a window is needed) it saves screenshots.
 # Run: godot --headless --path product/godot --script <this> -- <app flags>
 extends "pad_probe.gd"
@@ -39,6 +40,23 @@ func _score_card() -> Dictionary:
 	return {"caption_clear": at.caption.end.y <= at.points.position.y + 0.01,
 		"points_above_tiles": at.points.end.y <= at.tiles.position.y,
 		"tiles_above_rules": at.tiles.end.y <= rules_top, "tile_height": at.tiles.size.y}
+
+
+# Waits for the result while the song is sung: the highest live score and the label that showed it.
+func _sing(shot: bool) -> Dictionary:
+	var song := {"live": 0}
+	var deadline := Time.get_ticks_msec() + 60000
+	while main.app.screen() != "result" and Time.get_ticks_msec() < deadline:
+		await process_frame
+		var label: Label = main.highway.score
+		var points := label.text.to_int()  # the number on screen ("–" reads as 0)
+		if main.app.screen() == "play" and label.is_visible_in_tree() and points > song.live:
+			song.live = points
+			if shot:
+				shot = false
+				await _shot("2-singing")
+	song.sung = await _wait_for("result")
+	return song
 
 
 func _run() -> void:
@@ -81,14 +99,17 @@ func _run() -> void:
 			if i == 0:
 				await _shot("1-list")
 			await _button(JOY_BUTTON_A)
-			var song := {"sung": await _wait_for("result")}
-			song.scored = not main.app.score_json().is_empty()
+			var song := await _sing(i == 0)
+			var score: String = main.app.score_json()
+			song.points = 0 if score.is_empty() else int(JSON.parse_string(score).points)
 			if main.app.entering_name():
 				if i == 0:
-					await _shot("2-result-name-entry")
+					await _shot("3-result-name-entry")
 				await _button(JOY_BUTTON_B)  # skip the name
 			if i == 0:
-				await _shot("3-result")
+				if not shots.is_empty():
+					await create_timer(1.5).timeout  # the points count up for 1.2 s
+				await _shot("4-result")
 				out.card = _score_card()
 			await _button(JOY_BUTTON_A)  # back
 			song.left = main.app.screen()
@@ -97,7 +118,7 @@ func _run() -> void:
 			if i < 2:
 				await _button(JOY_BUTTON_DPAD_DOWN)
 				if i == 0:
-					await _shot("4-list-next-song")
+					await _shot("5-list-next-song")
 	print("FLOW " + JSON.stringify(out))
 	main.app.shutdown()
 	quit()

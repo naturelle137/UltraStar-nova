@@ -21,7 +21,7 @@ Ids only (song ids of [corpus-v2](../manifests/corpus-v2.jsonl) = ids of [gate-c
 | TL-K7 audio↔display against F | 14,096 of 14,097 gate markers measured, all within the window (offset −12.4..+55.9 ms); the one unmatched marker (song `9725fec8`, §5.1) leaves that song **not shown to pass**: tool verdict `incomplete`; no marker outside the window |
 | TL-K7 audio↔scoring drift against F | at `a7c9f94`: **fail**, 3 of 30 songs above 25 ms (37.5, 36.8, 29.8 ms), the other 27 at most 15.0 ms. After the fix of [#472](https://github.com/naturelle137/UltraStar-nova/issues/472) the 3 songs re-measured in RC-SIM (§5.4) have 0.007..0.031 ms; the other 27 are not re-measured |
 | KPI-01 (software path, AT-02) | RTL 10 sessions × 20 stimuli: mean 42.72 ms, SD 0.019 ms; FB 200/200 matched, median 44.9 ms, p95 56.0 ms (§6); output stream 1024 frames (§6); no device path |
-| AC-P1 row 2 | **not met**: TL-K5 F holds at `798420d` (§4.4), TL-K7 F is not shown (display, one song) |
+| AC-P1 row 2 | judged at the M2 exit on one product commit: [exit-M2](exit-M2.md) §5.2 |
 | Credit | **none proposed** (§8) |
 | Defect issue | [#524](https://github.com/naturelle137/UltraStar-nova/issues/524) late repeated capture stamp at song start: 256 microphone frames dropped, one xrun |
 
