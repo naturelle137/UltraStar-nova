@@ -686,6 +686,9 @@ msgstr "normal"
 msgid "DIFFICULTY_HARD"
 msgstr "hard"
 
+msgid "ITEM_PREVIEW_VOLUME"
+msgstr "Song preview: %s"
+
 msgid "ITEM_SONG_VOCALS"
 msgstr "Song vocals: %d %%"
 
