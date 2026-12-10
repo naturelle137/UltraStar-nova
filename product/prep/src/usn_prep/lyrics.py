@@ -73,7 +73,7 @@ _EN = {
 
 @dataclass
 class Lyrics:
-    source: str  # "tag" | "lrc" | "none"
+    source: str  # "tag" | "lrc" | "asr" (recognised, usn_prep.asr) | "none"
     language: str | None = None
     lines: list[list[str]] = field(default_factory=list)  # UltraStar syllable texts per line
     starts: list[float | None] = field(default_factory=list)  # line start (s) from LRC stamps

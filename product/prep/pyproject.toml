@@ -9,10 +9,17 @@ dependencies = [
     "numpy==2.5.5",
     "librosa==0.11.0",
     "onnxruntime==1.32.0",
+    "faster-whisper==1.2.1",
+    "ctranslate2==4.9.2",
 ]
 
 [project.scripts]
 usn-prep = "usn_prep.worker:main"
+
+[tool.uv]
+# faster-whisper depends on PyAV only to decode files (its wheel bundles FFmpeg with GPL codecs).
+# The worker hands it samples, so PyAV is not installed (usn_prep.asr stubs the import).
+override-dependencies = ["av; sys_platform == 'never'"]
 
 [tool.uv.sources]
 usn = { path = "../../tools", editable = true }
