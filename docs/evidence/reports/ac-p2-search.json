@@ -1,11 +1,11 @@
 {
  "schema": "usn.measure-search-evidence/0",
  "runs": {
-  "job8439-sim-5000/kpi06": {
+  "job8439-m-sim-5000/kpi06": {
    "schema": "usn.measure-search/0",
    "set": "5000",
    "phase": "kpi06",
-   "commit": "30e2a05",
+   "commit": "8e7ab06",
    "date": "2026-12-10",
    "rcsim": true,
    "kpi06": {
@@ -65,192 +65,49 @@
      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
     ],
     "rcsim": {
-     "run_id": "rcsim-20261210T152705Z-671311",
+     "run_id": "rcsim-20261210T162719Z-757823",
      "profile": "rc-sim/0.2-uncalibrated",
      "lc": "LC-U",
      "valid": true,
-     "host_nonscope_pct": 5.1,
-     "group_nonscope_pct": 0.98,
+     "host_nonscope_pct": 0.52,
+     "group_nonscope_pct": 0.0,
      "violations": 0,
      "ballast_ok": true,
-     "memory_peak": 533434368,
+     "memory_peak": 537325568,
      "oom_kill": 0
     }
    }
   },
-  "job8439-sim-bg/kpi04": {
+  "job8439-m-sim-5000/kpi04": {
    "schema": "usn.measure-search/0",
    "set": "5000",
    "phase": "kpi04",
-   "commit": "a8b5294",
+   "commit": "8e7ab06",
    "date": "2026-12-10",
    "rcsim": true,
    "runs": [
     {
      "rep": 1,
      "size": 5000,
-     "fps": 60.0,
-     "display": "gamescope",
-     "quiet": true,
-     "rcsim": {
-      "run_id": "rcsim-20261210T160027Z-726357",
-      "profile": "rc-sim/0.2-uncalibrated",
-      "lc": "LC-U",
-      "valid": true,
-      "host_nonscope_pct": 7.55,
-      "group_nonscope_pct": 2.37,
-      "violations": 0,
-      "ballast_ok": true,
-      "memory_peak": 600494080,
-      "oom_kill": 0
-     },
-     "host_busy_pct": {
-      "before": 5.1,
-      "during_incl_product": 20.9,
-      "after": 9.2,
-      "waited_s": 30
-     },
-     "gpu_busy_pct": {
-      "before": {
-       "card2": 0
-      },
-      "after": {
-       "card2": 0
-      }
-     },
-     "response": {
-      "IMP": {
-       "runs": [
-        {
-         "duration_s": 1.221,
-         "songs": 5000,
-         "songs_per_min": 245700.2457002457,
-         "success": true
-        }
-       ],
-       "F": "n/a",
-       "Q": "unresolved"
-      },
-      "LIST": {
-       "n": 10,
-       "p90": 0.641,
-       "unit": "s",
-       "percentile_is_max": true,
-       "F": "n/a",
-       "Q": "pass"
-      },
-      "SRCH": {
-       "n": 316,
-       "p95": 30.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "NAV": {
-       "n": 300,
-       "p95": 20.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.SRCH": {
-       "n": 168,
-       "p95": 30.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.NAV": {
-       "n": 153,
-       "p95": 21.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "bg_rescan_s": [
-       0.773,
-       0.756,
-       0.764,
-       0.776,
-       0.805,
-       0.796,
-       0.794,
-       0.783,
-       0.788,
-       0.878,
-       0.802,
-       0.873,
-       0.827,
-       0.813,
-       0.803,
-       0.783,
-       0.845,
-       0.814,
-       0.934,
-       0.848,
-       0.848,
-       0.832,
-       0.843,
-       0.785,
-       0.801,
-       0.814,
-       0.811,
-       0.801,
-       0.796,
-       0.821
-      ]
-     },
-     "max_ms": {
-      "SRCH": 42,
-      "NAV": 30
-     },
-     "send_to_presented_ms": {
-      "SRCH": {
-       "median": 31.0,
-       "p95": 42
-      },
-      "NAV": {
-       "median": 25.0,
-       "p95": 36
-      }
-     },
-     "list_watch": {
-      "seconds": 60.0,
-      "listed_without_rescan": true
-     },
-     "renderer": [
-      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
-      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
-     ],
-     "exit_code": 0,
-     "commit": "a8b5294"
-    },
-    {
-     "rep": 2,
-     "size": 5000,
      "fps": 59.9,
      "display": "gamescope",
      "quiet": true,
      "rcsim": {
-      "run_id": "rcsim-20261210T160322Z-731579",
+      "run_id": "rcsim-20261210T163208Z-762331",
       "profile": "rc-sim/0.2-uncalibrated",
       "lc": "LC-U",
       "valid": true,
-      "host_nonscope_pct": 6.69,
-      "group_nonscope_pct": 2.09,
+      "host_nonscope_pct": 0.41,
+      "group_nonscope_pct": 0.0,
       "violations": 0,
       "ballast_ok": true,
-      "memory_peak": 595316736,
+      "memory_peak": 611975168,
       "oom_kill": 0
      },
      "host_busy_pct": {
-      "before": 5.7,
-      "during_incl_product": 20.0,
-      "after": 5.6,
+      "before": 0.6,
+      "during_incl_product": 13.6,
+      "after": 0.5,
       "waited_s": 10
      },
      "gpu_busy_pct": {
@@ -265,9 +122,9 @@
       "IMP": {
        "runs": [
         {
-         "duration_s": 1.219,
+         "duration_s": 1.191,
          "songs": 5000,
-         "songs_per_min": 246103.3634126333,
+         "songs_per_min": 251889.16876574306,
          "success": true
         }
        ],
@@ -276,7 +133,153 @@
       },
       "LIST": {
        "n": 10,
-       "p90": 0.628,
+       "p90": 0.612,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 316,
+       "p95": 27.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.SRCH": {
+       "n": 173,
+       "p95": 27.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.NAV": {
+       "n": 153,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "bg_rescan_s": [
+       0.769,
+       0.774,
+       0.745,
+       0.756,
+       0.745,
+       0.728,
+       0.757,
+       0.758,
+       0.744,
+       0.744,
+       0.765,
+       0.761,
+       0.776,
+       0.746,
+       0.745,
+       0.757,
+       0.759,
+       0.747,
+       0.725,
+       0.833,
+       0.735,
+       0.753,
+       0.752,
+       0.745,
+       0.744,
+       0.746,
+       0.738,
+       0.745,
+       0.739,
+       0.744,
+       0.759,
+       0.746,
+       0.761
+      ]
+     },
+     "max_ms": {
+      "SRCH": 42,
+      "NAV": 28
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 31.0,
+       "p95": 40
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 34
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 0,
+     "commit": "8e7ab06"
+    },
+    {
+     "rep": 2,
+     "size": 5000,
+     "fps": 59.9,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": {
+      "run_id": "rcsim-20261210T164711Z-803907",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": true,
+      "host_nonscope_pct": 0.57,
+      "group_nonscope_pct": 0.02,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 590692352,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 0.5,
+      "during_incl_product": 13.8,
+      "after": 0.7,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 1.158,
+         "songs": 5000,
+         "songs_per_min": 259067.35751295337,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.632,
        "unit": "s",
        "percentile_is_max": true,
        "F": "n/a",
@@ -284,7 +287,7 @@
       },
       "SRCH": {
        "n": 304,
-       "p95": 30.0,
+       "p95": 28.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -300,7 +303,7 @@
       },
       "BG.SRCH": {
        "n": 171,
-       "p95": 30.0,
+       "p95": 28.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -315,49 +318,50 @@
        "Q": "pass"
       },
       "bg_rescan_s": [
-       0.84,
-       0.773,
-       0.774,
-       0.747,
-       0.757,
-       0.758,
-       0.775,
-       0.757,
-       0.754,
-       0.751,
-       0.767,
-       0.776,
-       0.757,
-       0.756,
-       0.745,
-       0.758,
-       0.775,
-       0.744,
-       0.746,
-       0.762,
-       0.836,
-       0.737,
-       0.745,
-       0.715,
        0.753,
-       0.717,
-       0.759,
-       0.724,
+       0.726,
        0.747,
-       0.76,
-       0.777,
-       0.76,
-       0.778
+       0.718,
+       0.757,
+       0.741,
+       0.739,
+       0.729,
+       0.726,
+       0.709,
+       0.712,
+       0.854,
+       0.722,
+       0.747,
+       0.715,
+       0.743,
+       0.723,
+       0.725,
+       0.745,
+       0.728,
+       0.747,
+       0.732,
+       0.745,
+       0.719,
+       0.744,
+       0.723,
+       0.717,
+       0.727,
+       0.709,
+       0.718,
+       0.727,
+       0.817,
+       0.738,
+       0.742
       ]
      },
      "max_ms": {
-      "SRCH": 100,
-      "NAV": 59
+      "SRCH": 44,
+      "NAV": 23
      },
      "send_to_presented_ms": {
       "SRCH": {
-       "median": 31.5,
-       "p95": 51
+       "median": 29.5,
+       "p95": 39
       },
       "NAV": {
        "median": 24.0,
@@ -373,7 +377,7 @@
       "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
      ],
      "exit_code": 0,
-     "commit": "a8b5294"
+     "commit": "8e7ab06"
     },
     {
      "rep": 3,
@@ -382,21 +386,21 @@
      "display": "gamescope",
      "quiet": true,
      "rcsim": {
-      "run_id": "rcsim-20261210T160617Z-735791",
+      "run_id": "rcsim-20261210T171532Z-881379",
       "profile": "rc-sim/0.2-uncalibrated",
       "lc": "LC-U",
       "valid": true,
-      "host_nonscope_pct": 5.0,
-      "group_nonscope_pct": 3.62,
+      "host_nonscope_pct": 0.42,
+      "group_nonscope_pct": 0.0,
       "violations": 0,
       "ballast_ok": true,
-      "memory_peak": 619827200,
+      "memory_peak": 628764672,
       "oom_kill": 0
      },
      "host_busy_pct": {
-      "before": 6.2,
-      "during_incl_product": 18.3,
-      "after": 2.2,
+      "before": 0.7,
+      "during_incl_product": 13.7,
+      "after": 0.8,
       "waited_s": 10
      },
      "gpu_busy_pct": {
@@ -411,9 +415,9 @@
       "IMP": {
        "runs": [
         {
-         "duration_s": 1.149,
+         "duration_s": 1.198,
          "songs": 5000,
-         "songs_per_min": 261096.60574412532,
+         "songs_per_min": 250417.36227045074,
          "success": true
         }
        ],
@@ -422,7 +426,7 @@
       },
       "LIST": {
        "n": 10,
-       "p90": 0.617,
+       "p90": 0.599,
        "unit": "s",
        "percentile_is_max": true,
        "F": "n/a",
@@ -430,7 +434,7 @@
       },
       "SRCH": {
        "n": 300,
-       "p95": 34.0,
+       "p95": 23.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -445,66 +449,69 @@
        "Q": "pass"
       },
       "BG.SRCH": {
-       "n": 166,
-       "p95": 40.0,
+       "n": 174,
+       "p95": 24.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
        "Q": "pass"
       },
       "BG.NAV": {
-       "n": 152,
-       "p95": 22.0,
+       "n": 153,
+       "p95": 20.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
        "Q": "pass"
       },
       "bg_rescan_s": [
-       0.79,
-       0.778,
-       0.763,
-       0.768,
-       0.795,
-       0.825,
-       0.764,
-       0.735,
-       0.776,
-       0.765,
-       0.762,
-       0.777,
-       0.759,
-       0.794,
-       0.777,
-       0.765,
-       0.764,
+       0.751,
+       0.745,
+       0.738,
+       0.736,
+       0.754,
+       0.747,
+       0.788,
+       0.748,
+       0.756,
        0.758,
-       0.905,
-       0.835,
-       0.805,
-       0.808,
-       0.806,
-       0.879,
-       0.798,
-       0.827,
-       0.828,
-       0.835,
-       0.824,
-       0.805,
-       0.826
+       0.746,
+       0.757,
+       0.758,
+       0.725,
+       0.725,
+       0.744,
+       0.727,
+       0.762,
+       0.745,
+       0.836,
+       0.758,
+       0.757,
+       0.741,
+       0.76,
+       0.744,
+       0.744,
+       0.738,
+       0.738,
+       0.718,
+       0.729,
+       0.728,
+       0.758,
+       0.728,
+       0.718
       ]
      },
      "max_ms": {
-      "SRCH": 56,
-      "NAV": 48
+      "SRCH": 41,
+      "NAV": 32
      },
      "send_to_presented_ms": {
       "SRCH": {
-       "median": 32.0,
-       "p95": 46
+       "median": 30.0,
+       "p95": 40
       },
       "NAV": {
-       "median": 24.0,
+       "median": 25.0,
        "p95": 36
       }
      },
@@ -517,30 +524,177 @@
       "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
      ],
      "exit_code": 0,
-     "commit": "a8b5294"
+     "commit": "8e7ab06"
     }
    ],
-   "discarded": [],
+   "discarded": [
+    {
+     "rep": 2,
+     "size": 5000,
+     "fps": 59.9,
+     "display": "gamescope",
+     "quiet": false,
+     "rcsim": {
+      "run_id": "rcsim-20261210T164417Z-798924",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": false,
+      "host_nonscope_pct": 12.1,
+      "group_nonscope_pct": 8.6,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 605294592,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 1.6,
+      "during_incl_product": 25.4,
+      "after": 0.6,
+      "waited_s": 110
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 1.248,
+         "songs": 5000,
+         "songs_per_min": 240384.61538461538,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.6,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 304,
+       "p95": 28.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.SRCH": {
+       "n": 167,
+       "p95": 33.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.NAV": {
+       "n": 154,
+       "p95": 21.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "bg_rescan_s": [
+       0.732,
+       0.745,
+       0.744,
+       0.734,
+       0.752,
+       0.745,
+       0.747,
+       0.777,
+       0.757,
+       0.778,
+       0.758,
+       0.713,
+       0.713,
+       0.747,
+       0.728,
+       0.738,
+       0.734,
+       0.744,
+       0.709,
+       0.831,
+       0.729,
+       0.747,
+       0.748,
+       0.753,
+       0.789,
+       0.727,
+       0.738,
+       0.785,
+       0.863,
+       0.789,
+       0.708,
+       0.706,
+       0.708
+      ]
+     },
+     "max_ms": {
+      "SRCH": 47,
+      "NAV": 25
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 31.0,
+       "p95": 40
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 35
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 3,
+     "commit": "8e7ab06"
+    }
+   ],
    "pooled": {
     "5000": {
      "IMP": {
       "runs": [
        {
-        "duration_s": 1.221,
+        "duration_s": 1.191,
         "songs": 5000,
-        "songs_per_min": 245700.2457002457,
+        "songs_per_min": 251889.16876574306,
         "success": true
        },
        {
-        "duration_s": 1.219,
+        "duration_s": 1.158,
         "songs": 5000,
-        "songs_per_min": 246103.3634126333,
+        "songs_per_min": 259067.35751295337,
         "success": true
        },
        {
-        "duration_s": 1.149,
+        "duration_s": 1.198,
         "songs": 5000,
-        "songs_per_min": 261096.60574412532,
+        "songs_per_min": 250417.36227045074,
         "success": true
        }
       ],
@@ -549,7 +703,7 @@
      },
      "LIST": {
       "n": 30,
-      "p90": 0.632,
+      "p90": 0.611,
       "unit": "s",
       "percentile_is_max": false,
       "F": "n/a",
@@ -557,7 +711,7 @@
      },
      "SRCH": {
       "n": 920,
-      "p95": 31.0,
+      "p95": 27.0,
       "unit": "ms",
       "percentile_is_max": false,
       "F": "pass",
@@ -572,16 +726,16 @@
       "Q": "pass"
      },
      "BG.SRCH": {
-      "n": 505,
-      "p95": 32.0,
+      "n": 518,
+      "p95": 27.0,
       "unit": "ms",
       "percentile_is_max": false,
       "F": "pass",
       "Q": "pass"
      },
      "BG.NAV": {
-      "n": 458,
-      "p95": 21.0,
+      "n": 459,
+      "p95": 20.0,
       "unit": "ms",
       "percentile_is_max": false,
       "F": "pass",
@@ -590,11 +744,11 @@
     }
    }
   },
-  "job8439-sim-corpus/kpi06": {
+  "job8439-m-sim-corpus/kpi06": {
    "schema": "usn.measure-search/0",
    "set": "corpus",
    "phase": "kpi06",
-   "commit": "30e2a05",
+   "commit": "8e7ab06",
    "date": "2026-12-10",
    "rcsim": true,
    "kpi06": {
@@ -668,24 +822,24 @@
      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
     ],
     "rcsim": {
-     "run_id": "rcsim-20261210T153503Z-679960",
+     "run_id": "rcsim-20261210T192327Z-1238050",
      "profile": "rc-sim/0.2-uncalibrated",
      "lc": "LC-U",
      "valid": true,
-     "host_nonscope_pct": 3.86,
-     "group_nonscope_pct": 0.6,
+     "host_nonscope_pct": 0.74,
+     "group_nonscope_pct": 0.0,
      "violations": 0,
      "ballast_ok": true,
-     "memory_peak": 1350914048,
+     "memory_peak": 1259061248,
      "oom_kill": 0
     }
    }
   },
-  "job8439-dev-5000/kpi06": {
+  "job8439-m-dev-5000/kpi06": {
    "schema": "usn.measure-search/0",
    "set": "5000",
    "phase": "kpi06",
-   "commit": "30e2a05",
+   "commit": "8e7ab06",
    "date": "2026-12-10",
    "rcsim": false,
    "kpi06": {
@@ -744,11 +898,11 @@
     "rcsim": null
    }
   },
-  "job8439-dev-corpus/kpi06": {
+  "job8439-m-dev-corpus/kpi06": {
    "schema": "usn.measure-search/0",
    "set": "corpus",
    "phase": "kpi06",
-   "commit": "30e2a05",
+   "commit": "8e7ab06",
    "date": "2026-12-10",
    "rcsim": false,
    "kpi06": {
@@ -821,11 +975,11 @@
     "rcsim": null
    }
   },
-  "job8439-dev-bg/kpi04": {
+  "job8439-m-dev-5000/kpi04": {
    "schema": "usn.measure-search/0",
    "set": "5000",
    "phase": "kpi04",
-   "commit": "a8b5294",
+   "commit": "8e7ab06",
    "date": "2026-12-10",
    "rcsim": false,
    "runs": [
@@ -837,348 +991,9 @@
      "quiet": true,
      "rcsim": null,
      "host_busy_pct": {
-      "before": 2.2,
-      "during_incl_product": 4.4,
-      "after": 2.7,
-      "waited_s": 10
-     },
-     "gpu_busy_pct": {
-      "before": {
-       "card2": 0
-      },
-      "after": {
-       "card2": 0
-      }
-     },
-     "response": {
-      "IMP": {
-       "runs": [
-        {
-         "duration_s": 0.639,
-         "songs": 5000,
-         "songs_per_min": 469483.56807511736,
-         "success": true
-        }
-       ],
-       "F": "n/a",
-       "Q": "unresolved"
-      },
-      "LIST": {
-       "n": 10,
-       "p90": 0.34,
-       "unit": "s",
-       "percentile_is_max": true,
-       "F": "n/a",
-       "Q": "pass"
-      },
-      "SRCH": {
-       "n": 316,
-       "p95": 17.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "NAV": {
-       "n": 300,
-       "p95": 17.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.SRCH": {
-       "n": 201,
-       "p95": 26.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.NAV": {
-       "n": 150,
-       "p95": 17.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "bg_rescan_s": [
-       0.405,
-       0.399,
-       0.39,
-       0.382,
-       0.382,
-       0.381,
-       0.39,
-       0.381,
-       0.448,
-       0.398,
-       0.417,
-       0.39,
-       0.382,
-       0.376,
-       0.413,
-       0.398,
-       0.399,
-       0.398,
-       0.382,
-       0.38,
-       0.381,
-       0.399,
-       0.382,
-       0.407,
-       0.382,
-       0.397,
-       0.398,
-       0.399,
-       0.394,
-       0.413,
-       0.409,
-       0.411,
-       0.398,
-       0.39,
-       0.382,
-       0.431,
-       0.406,
-       0.407,
-       0.382,
-       0.39,
-       0.39,
-       0.382,
-       0.397,
-       0.398,
-       0.396,
-       0.406,
-       0.404,
-       0.399,
-       0.447,
-       0.414,
-       0.389,
-       0.397,
-       0.382,
-       0.405,
-       0.408,
-       0.397,
-       0.376,
-       0.396,
-       0.413,
-       0.395,
-       0.397,
-       0.397,
-       0.397,
-       0.397,
-       0.389,
-       0.374,
-       0.39,
-       0.391,
-       0.391
-      ]
-     },
-     "max_ms": {
-      "SRCH": 46,
-      "NAV": 17
-     },
-     "send_to_presented_ms": {
-      "SRCH": {
-       "median": 25.0,
-       "p95": 33
-      },
-      "NAV": {
-       "median": 25.0,
-       "p95": 32
-      }
-     },
-     "list_watch": {
-      "seconds": 60.0,
-      "listed_without_rescan": true
-     },
-     "renderer": [
-      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
-      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
-     ],
-     "exit_code": 0
-    },
-    {
-     "rep": 2,
-     "size": 5000,
-     "fps": 60.0,
-     "display": "gamescope",
-     "quiet": true,
-     "rcsim": null,
-     "host_busy_pct": {
-      "before": 2.3,
-      "during_incl_product": 3.4,
+      "before": 4.2,
+      "during_incl_product": 4.0,
       "after": 2.6,
-      "waited_s": 10
-     },
-     "gpu_busy_pct": {
-      "before": {
-       "card2": 0
-      },
-      "after": {
-       "card2": 0
-      }
-     },
-     "response": {
-      "IMP": {
-       "runs": [
-        {
-         "duration_s": 0.606,
-         "songs": 5000,
-         "songs_per_min": 495049.50495049503,
-         "success": true
-        }
-       ],
-       "F": "n/a",
-       "Q": "unresolved"
-      },
-      "LIST": {
-       "n": 10,
-       "p90": 0.341,
-       "unit": "s",
-       "percentile_is_max": true,
-       "F": "n/a",
-       "Q": "pass"
-      },
-      "SRCH": {
-       "n": 304,
-       "p95": 17.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "NAV": {
-       "n": 300,
-       "p95": 17.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.SRCH": {
-       "n": 198,
-       "p95": 25.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.NAV": {
-       "n": 150,
-       "p95": 17.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "bg_rescan_s": [
-       0.39,
-       0.392,
-       0.398,
-       0.39,
-       0.397,
-       0.413,
-       0.413,
-       0.399,
-       0.397,
-       0.439,
-       0.398,
-       0.397,
-       0.382,
-       0.399,
-       0.398,
-       0.391,
-       0.391,
-       0.405,
-       0.399,
-       0.381,
-       0.397,
-       0.407,
-       0.414,
-       0.389,
-       0.406,
-       0.391,
-       0.399,
-       0.398,
-       0.398,
-       0.415,
-       0.398,
-       0.407,
-       0.399,
-       0.39,
-       0.398,
-       0.399,
-       0.382,
-       0.381,
-       0.393,
-       0.375,
-       0.397,
-       0.398,
-       0.399,
-       0.375,
-       0.389,
-       0.39,
-       0.397,
-       0.382,
-       0.398,
-       0.414,
-       0.382,
-       0.407,
-       0.398,
-       0.399,
-       0.392,
-       0.399,
-       0.375,
-       0.397,
-       0.398,
-       0.381,
-       0.389,
-       0.39,
-       0.381,
-       0.381,
-       0.39,
-       0.399,
-       0.399,
-       0.391
-      ]
-     },
-     "max_ms": {
-      "SRCH": 44,
-      "NAV": 17
-     },
-     "send_to_presented_ms": {
-      "SRCH": {
-       "median": 25.0,
-       "p95": 33
-      },
-      "NAV": {
-       "median": 25.0,
-       "p95": 32
-      }
-     },
-     "list_watch": {
-      "seconds": 60.0,
-      "listed_without_rescan": true
-     },
-     "renderer": [
-      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
-      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
-     ],
-     "exit_code": 0
-    },
-    {
-     "rep": 3,
-     "size": 5000,
-     "fps": 60.0,
-     "display": "gamescope",
-     "quiet": true,
-     "rcsim": null,
-     "host_busy_pct": {
-      "before": 2.3,
-      "during_incl_product": 3.5,
-      "after": 2.4,
       "waited_s": 10
      },
      "gpu_busy_pct": {
@@ -1204,14 +1019,184 @@
       },
       "LIST": {
        "n": 10,
-       "p90": 0.34,
+       "p90": 0.324,
        "unit": "s",
        "percentile_is_max": true,
        "F": "n/a",
        "Q": "pass"
       },
       "SRCH": {
+       "n": 316,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "NAV": {
        "n": 300,
+       "p95": 17.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.SRCH": {
+       "n": 200,
+       "p95": 26.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.NAV": {
+       "n": 150,
+       "p95": 17.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "bg_rescan_s": [
+       0.41,
+       0.399,
+       0.391,
+       0.415,
+       0.382,
+       0.382,
+       0.415,
+       0.397,
+       0.398,
+       0.399,
+       0.383,
+       0.39,
+       0.383,
+       0.389,
+       0.381,
+       0.396,
+       0.374,
+       0.396,
+       0.382,
+       0.399,
+       0.38,
+       0.381,
+       0.381,
+       0.375,
+       0.372,
+       0.382,
+       0.381,
+       0.381,
+       0.381,
+       0.383,
+       0.375,
+       0.382,
+       0.382,
+       0.38,
+       0.382,
+       0.381,
+       0.391,
+       0.376,
+       0.382,
+       0.391,
+       0.407,
+       0.399,
+       0.382,
+       0.382,
+       0.399,
+       0.39,
+       0.404,
+       0.381,
+       0.383,
+       0.381,
+       0.397,
+       0.381,
+       0.397,
+       0.39,
+       0.391,
+       0.381,
+       0.376,
+       0.382,
+       0.38,
+       0.381,
+       0.382,
+       0.383,
+       0.399,
+       0.383,
+       0.393,
+       0.375,
+       0.405,
+       0.405,
+       0.39
+      ]
+     },
+     "max_ms": {
+      "SRCH": 50,
+      "NAV": 20
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 26.0,
+       "p95": 33
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 32
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+     ],
+     "exit_code": 0
+    },
+    {
+     "rep": 2,
+     "size": 5000,
+     "fps": 60.0,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": null,
+     "host_busy_pct": {
+      "before": 3.2,
+      "during_incl_product": 4.2,
+      "after": 2.5,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 78
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 0.622,
+         "songs": 5000,
+         "songs_per_min": 482315.1125401929,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.324,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 304,
        "p95": 17.0,
        "unit": "ms",
        "percentile_is_max": false,
@@ -1227,8 +1212,180 @@
        "Q": "pass"
       },
       "BG.SRCH": {
-       "n": 196,
+       "n": 204,
        "p95": 26.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.NAV": {
+       "n": 150,
+       "p95": 17.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "bg_rescan_s": [
+       0.408,
+       0.392,
+       0.391,
+       0.39,
+       0.381,
+       0.394,
+       0.411,
+       0.398,
+       0.399,
+       0.397,
+       0.382,
+       0.381,
+       0.416,
+       0.397,
+       0.383,
+       0.392,
+       0.391,
+       0.409,
+       0.429,
+       0.382,
+       0.399,
+       0.391,
+       0.382,
+       0.391,
+       0.39,
+       0.406,
+       0.397,
+       0.395,
+       0.397,
+       0.381,
+       0.382,
+       0.389,
+       0.415,
+       0.39,
+       0.396,
+       0.385,
+       0.383,
+       0.375,
+       0.376,
+       0.375,
+       0.412,
+       0.383,
+       0.4,
+       0.376,
+       0.445,
+       0.404,
+       0.394,
+       0.395,
+       0.382,
+       0.398,
+       0.382,
+       0.407,
+       0.416,
+       0.382,
+       0.376,
+       0.403,
+       0.393,
+       0.381,
+       0.382,
+       0.383,
+       0.375,
+       0.391,
+       0.382,
+       0.382,
+       0.391,
+       0.382,
+       0.381,
+       0.39,
+       0.383,
+       0.394,
+       0.392
+      ]
+     },
+     "max_ms": {
+      "SRCH": 38,
+      "NAV": 17
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 25.0,
+       "p95": 32
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 33
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: AMD - AMD Radeon RX 6900 XT (radeonsi, navi21, ACO, DRM 3.64, 7.3.5-ogc3.1.fc45.x86_64)"
+     ],
+     "exit_code": 0
+    },
+    {
+     "rep": 3,
+     "size": 5000,
+     "fps": 60.0,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": null,
+     "host_busy_pct": {
+      "before": 2.6,
+      "during_incl_product": 4.5,
+      "after": 2.5,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 0.605,
+         "songs": 5000,
+         "songs_per_min": 495867.7685950413,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.328,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 300,
+       "p95": 25.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 17.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.SRCH": {
+       "n": 200,
+       "p95": 25.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -1243,84 +1400,86 @@
        "Q": "pass"
       },
       "bg_rescan_s": [
-       0.403,
-       0.431,
-       0.382,
-       0.407,
-       0.406,
-       0.398,
-       0.398,
-       0.405,
-       0.398,
-       0.39,
-       0.382,
+       0.409,
+       0.393,
        0.381,
-       0.407,
-       0.39,
+       0.421,
        0.375,
-       0.398,
-       0.398,
-       0.38,
-       0.398,
-       0.381,
-       0.391,
-       0.39,
-       0.383,
+       0.382,
+       0.382,
+       0.392,
+       0.399,
+       0.392,
        0.397,
        0.399,
-       0.398,
-       0.405,
-       0.389,
-       0.405,
-       0.43,
-       0.405,
-       0.406,
-       0.397,
-       0.396,
-       0.395,
-       0.414,
-       0.383,
-       0.398,
-       0.382,
-       0.405,
-       0.398,
        0.391,
-       0.383,
-       0.381,
-       0.388,
-       0.398,
-       0.374,
-       0.389,
-       0.381,
-       0.391,
+       0.416,
        0.375,
+       0.382,
+       0.382,
+       0.382,
        0.381,
-       0.398,
-       0.381,
-       0.398,
-       0.381,
-       0.396,
-       0.391,
-       0.41,
        0.383,
-       0.398,
+       0.376,
+       0.375,
+       0.382,
        0.383,
-       0.38,
+       0.382,
+       0.382,
        0.39,
-       0.414,
-       0.397,
-       0.407,
-       0.392
+       0.374,
+       0.39,
+       0.395,
+       0.389,
+       0.39,
+       0.399,
+       0.382,
+       0.399,
+       0.382,
+       0.384,
+       0.381,
+       0.385,
+       0.391,
+       0.39,
+       0.39,
+       0.382,
+       0.382,
+       0.375,
+       0.396,
+       0.374,
+       0.381,
+       0.382,
+       0.389,
+       0.391,
+       0.382,
+       0.408,
+       0.381,
+       0.381,
+       0.382,
+       0.39,
+       0.403,
+       0.382,
+       0.382,
+       0.38,
+       0.382,
+       0.382,
+       0.391,
+       0.381,
+       0.382,
+       0.374,
+       0.374,
+       0.382,
+       0.38
       ]
      },
      "max_ms": {
-      "SRCH": 47,
-      "NAV": 18
+      "SRCH": 48,
+      "NAV": 21
      },
      "send_to_presented_ms": {
       "SRCH": {
        "median": 25.0,
-       "p95": 33
+       "p95": 35
       },
       "NAV": {
        "median": 25.0,
@@ -1344,21 +1503,21 @@
      "IMP": {
       "runs": [
        {
-        "duration_s": 0.639,
+        "duration_s": 0.622,
         "songs": 5000,
-        "songs_per_min": 469483.56807511736,
-        "success": true
-       },
-       {
-        "duration_s": 0.606,
-        "songs": 5000,
-        "songs_per_min": 495049.50495049503,
+        "songs_per_min": 482315.1125401929,
         "success": true
        },
        {
         "duration_s": 0.622,
         "songs": 5000,
         "songs_per_min": 482315.1125401929,
+        "success": true
+       },
+       {
+        "duration_s": 0.605,
+        "songs": 5000,
+        "songs_per_min": 495867.7685950413,
         "success": true
        }
       ],
@@ -1367,7 +1526,7 @@
      },
      "LIST": {
       "n": 30,
-      "p90": 0.338,
+      "p90": 0.324,
       "unit": "s",
       "percentile_is_max": false,
       "F": "n/a",
@@ -1375,7 +1534,7 @@
      },
      "SRCH": {
       "n": 920,
-      "p95": 17.0,
+      "p95": 22.0,
       "unit": "ms",
       "percentile_is_max": false,
       "F": "pass",
@@ -1390,8 +1549,8 @@
       "Q": "pass"
      },
      "BG.SRCH": {
-      "n": 595,
-      "p95": 25.0,
+      "n": 604,
+      "p95": 26.0,
       "unit": "ms",
       "percentile_is_max": false,
       "F": "pass",
@@ -1412,13 +1571,13 @@
  "p95_ms": {
   "rc_sim.SRCH": {
    "n": 920,
-   "p95": 31,
+   "p95": 27,
    "ci95": [
-    30,
-    33
+    27,
+    28
    ],
    "median": 22.0,
-   "max": 100,
+   "max": 44,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1432,8 +1591,8 @@
     20,
     20
    ],
-   "median": 18.0,
-   "max": 59,
+   "median": 17.5,
+   "max": 32,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1441,14 +1600,14 @@
    }
   },
   "rc_sim.BG.SRCH": {
-   "n": 505,
-   "p95": 32,
+   "n": 518,
+   "p95": 27,
    "ci95": [
-    30,
-    40
+    27,
+    28
    ],
-   "median": 21,
-   "max": 62,
+   "median": 21.0,
+   "max": 52,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1456,14 +1615,14 @@
    }
   },
   "rc_sim.BG.NAV": {
-   "n": 458,
-   "p95": 21,
+   "n": 459,
+   "p95": 20,
    "ci95": [
     20,
-    22
+    21
    ],
-   "median": 18.0,
-   "max": 50,
+   "median": 17,
+   "max": 39,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1472,13 +1631,13 @@
   },
   "rc_dev.SRCH": {
    "n": 920,
-   "p95": 17,
+   "p95": 22,
    "ci95": [
-    17,
-    17
+    20,
+    24
    ],
    "median": 17.0,
-   "max": 47,
+   "max": 50,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1492,8 +1651,8 @@
     17,
     17
    ],
-   "median": 16.0,
-   "max": 18,
+   "median": 16.5,
+   "max": 21,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1501,14 +1660,14 @@
    }
   },
   "rc_dev.BG.SRCH": {
-   "n": 595,
-   "p95": 25,
+   "n": 604,
+   "p95": 26,
    "ci95": [
     25,
     26
    ],
-   "median": 17,
-   "max": 28,
+   "median": 17.0,
+   "max": 29,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,

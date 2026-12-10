@@ -14,7 +14,7 @@ Lyric-free: counts, numbers and query ids only. Corpus queries and per-query rec
 
 | Item | Result |
 |---|---|
-| AC-P2 row 7: KPI-04.SRCH, NAV Q at DS-LIB-SCALE 5,000, RC-SIM LC-U | **pass**: p95 31 ms, 20 ms (Q 0.1 s) |
+| AC-P2 row 7: KPI-04.SRCH, NAV Q at DS-LIB-SCALE 5,000, RC-SIM LC-U | **pass**: p95 27 ms, 20 ms (Q 0.1 s) |
 | AC-P2 row 7: KPI-06 suite, RC-SIM LC-U | **green**: every query of every deterministic class, DS-LIB-SCALE 5,000 and corpus |
 | Rendering on the iGPU | every RC-SIM run: `Intel UHD Graphics 630` (OpenGL, Compatibility); the harness fails a run with another device |
 | 10,000 entries | not triggered: corpus 525 songs; every p95 at 5,000 is below the Q limit by more than a factor of 2 |
@@ -29,13 +29,13 @@ Lyric-free: counts, numbers and query ids only. Corpus queries and per-query rec
 | Split / gate list | none (generated library; full corpus) |
 | Manifest | corpus-v2, full manifest sha256 `2e906d39…4caa`; 525 `.txt` files, 0 changed against it (checked after the runs) |
 | RC / LC | RC-SIM `rc-sim/0.2-uncalibrated`, LC-U; RC-DEV, LC-U |
-| Commit | product: as at `4b416b8`; harness: `30e2a05` (KPI-06), `a8b5294` (KPI-04) |
+| Commit | `8e7ab06` (product and harness, all runs) |
 | Methods | `product/tests/measure_search.py` through the control interface (DR-IF10); oracles `usn.libscale` (DS-Q), for the corpus over title and artist read by `usn.libindex` / `usn.codec`; evaluation `usn.response`; Rust core release build; Godot 4.7.2 (Compatibility renderer, OpenGL, Mesa 26.3.1); null audio driver |
 | GPU | RC-SIM: iGPU UHD 630, dGPU hidden from Vulkan. RC-DEV KPI-04: dev PC default |
 | Display | KPI-04 and RC-SIM KPI-06: window 1920×1080 in a nested headless Gamescope at 60 Hz. RC-DEV KPI-06: headless |
 | Seeds | library and DS-Q 7; input order and pauses 8, 9, 10 (runs 1–3); bootstrap 7 |
 | Corpus access | read-only through the owner wrapper (M1-R1) |
-| Run ids | `job8439-sim-5000` (KPI-06), `job8439-sim-bg` (KPI-04), `job8439-sim-corpus`, `job8439-dev-5000`, `job8439-dev-corpus`, `job8439-dev-bg` |
+| Run ids | `job8439-m-sim-5000`, `job8439-m-sim-corpus`, `job8439-m-dev-5000`, `job8439-m-dev-corpus` |
 
 ## 3. KPI-06
 
@@ -56,22 +56,23 @@ Three runs per RC, each with a fresh configuration. Values from the product even
 
 | RC | Quantity | n | median ms | p95 ms pooled (95 % CI) | p95 per run | max ms | F (1.0 s) | Q (0.1 s) |
 |---|---|---|---|---|---|---|---|---|
-| RC-SIM | SRCH | 920 | 22 | 31 (30..33) | 30, 30, 34 | 100 | pass | pass |
-| RC-SIM | NAV | 900 | 18 | 20 (20..20) | 20, 20, 20 | 59 | pass | pass |
-| RC-SIM | BG.SRCH | 505 | 21 | 32 (30..40) | 30, 30, 40 | 62 | pass | pass |
-| RC-SIM | BG.NAV | 458 | 18 | 21 (20..22) | 21, 21, 22 | 50 | pass | pass |
-| RC-DEV | SRCH | 920 | 17 | 17 (17..17) | 17, 17, 17 | 47 | pass | pass |
-| RC-DEV | NAV | 900 | 16 | 17 (17..17) | 17, 17, 17 | 18 | pass | pass |
-| RC-DEV | BG.SRCH | 595 | 17 | 25 (25..26) | 26, 25, 26 | 28 | pass | pass |
+| RC-SIM | SRCH | 920 | 22 | 27 (27..28) | 27, 28, 23 | 44 | pass | pass |
+| RC-SIM | NAV | 900 | 18 | 20 (20..20) | 20, 20, 20 | 32 | pass | pass |
+| RC-SIM | BG.SRCH | 518 | 21 | 27 (27..28) | 27, 28, 24 | 52 | pass | pass |
+| RC-SIM | BG.NAV | 459 | 17 | 20 (20..21) | 20, 21, 20 | 39 | pass | pass |
+| RC-DEV | SRCH | 920 | 17 | 22 (20..24) | 20, 17, 25 | 50 | pass | pass |
+| RC-DEV | NAV | 900 | 17 | 17 (17..17) | 17, 17, 17 | 21 | pass | pass |
+| RC-DEV | BG.SRCH | 604 | 17 | 26 (25..26) | 26, 26, 25 | 29 | pass | pass |
 | RC-DEV | BG.NAV | 451 | 17 | 17 (17..17) | 17, 17, 17 | 18 | pass | pass |
 
 | Quantity | Result |
 |---|---|
-| IMP, 5,000 | completes in all 6 runs: RC-SIM 1.15–1.22 s, RC-DEV 0.61–0.64 s (warm file cache); F met, Q is TH-X (OA-16), not judged |
-| LIST | **diagnostic**: the harness requests the rescan, so the automatic listing is not timed; p90 0.63 s (RC-SIM), 0.34 s (RC-DEV), n = 30 each. The automatic listing itself picked up the watched file within 60 s in 6 of 6 runs |
-| Rescan during BG | RC-SIM 0.72–0.93 s, RC-DEV 0.37–0.45 s |
-| RC-SIM validity | every counted run valid (no violation, ballast share met); non-scope CPU ≤ 7.6 % of the host, ≤ 3.7 % of the group; no run discarded; no OOM kill |
-| Memory peak of the scope | KPI-04 0.62 GB; KPI-06 on the corpus 1.35 GB |
+| IMP, 5,000 | completes in all 6 runs: RC-SIM 1.16–1.20 s, RC-DEV 0.61–0.62 s (warm file cache); F met, Q is TH-X (OA-16), not judged |
+| LIST | **diagnostic**: the harness requests the rescan, so the automatic listing is not timed; p90 0.61 s (RC-SIM), 0.32 s (RC-DEV), n = 30 each. The automatic listing itself picked up the watched file within 60 s in 6 of 6 runs |
+| Rescan during BG | RC-SIM 0.71–0.85 s, RC-DEV 0.37–0.45 s |
+| RC-SIM validity | every counted run valid (no violation, ballast share met); non-scope CPU ≤ 0.8 % of the host, ≤ 0.1 % of the group; no OOM kill |
+| Memory peak of the scope | KPI-04 0.63 GB; KPI-06 on the corpus 1.26 GB |
+| Discarded RC-SIM KPI-04 attempts at this commit | 7, none counted: 6 invalid (host busy with other jobs: non-scope CPU 11.7–33.1 % of the host, limit 10 %), 1 aborted by the harness (window at 50.7 frames/s, minimum 54) |
 
 ## 5. Limits and residual bias
 
@@ -81,7 +82,7 @@ Three runs per RC, each with a fresh configuration. Values from the product even
 - IMP and BG read freshly written files from the page cache: no cold-cache value.
 - RC-SIM is uncalibrated; UHD 630 is not the NUC's iGPU (R-19).
 - Generated libraries use a small vocabulary. One corpus of one owner (R-07). The corpus oracle reads title and artist with the reference tooling the product mirrors.
-- Other agent jobs shared the host. An input from outside inside a command window fails a run; counted runs had none.
+- Other agent jobs shared the host, one of them driving virtual gamepads. An input from outside inside a command window fails a run; counted runs had none. Runs after `job8439-m-sim-5000` hid `/dev/input` from the product.
 
 ## 6. Credits
 
@@ -96,7 +97,7 @@ Three runs per RC, each with a fresh configuration. Values from the product even
 
 ```
 # host, after scripts/dev/with-cargo.sh product/build.sh --release
-# W = owner corpus wrapper; X = bwrap --dev-bind / / --tmpfs /tmp/.X11-unix --die-with-parent --  (Gamescope inside W)
+# W = owner corpus wrapper; X = bwrap --dev-bind / / --tmpfs /tmp/.X11-unix --die-with-parent --  (Gamescope inside W; add --tmpfs /dev/input if another job drives virtual gamepads)
 # M = uv run --project tools --locked python -I product/tests/measure_search.py
 W X M --run-id NEW_A --set 5000 --phase kpi06 --rcsim --display gamescope
 W X M --run-id NEW_B --set 5000 --phase kpi04 --rcsim --display gamescope
