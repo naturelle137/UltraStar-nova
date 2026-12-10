@@ -153,10 +153,13 @@ def read_events(path: Path, offset: int) -> tuple[list[dict], int]:
 
 
 def gamescope_prefix(width: int, height: int, vk_device: str | None = None) -> list[str]:
-    """Offscreen nested gamescope at 60 Hz with a private /tmp for its X11 sockets."""
+    """Offscreen nested gamescope at 60 Hz with a private /tmp for its X11 sockets and an empty
+    /dev/input: the product reads every joypad of the host, so another job's virtual pad (KPI-08
+    suite) would navigate it."""
     prefer = ["--prefer-vk-device", vk_device] if vk_device else []
     size = [str(width), str(height)]
-    return ["bwrap", "--dev-bind", "/", "/", "--tmpfs", "/tmp", "--die-with-parent", "--",
+    return ["bwrap", "--dev-bind", "/", "/", "--tmpfs", "/tmp", "--tmpfs", "/dev/input",
+            "--die-with-parent", "--",
             "gamescope", "--backend", "headless", *prefer, "-W", size[0], "-H", size[1],
             "-w", size[0], "-h", size[1], "-r", "60", "--"]
 
@@ -253,7 +256,7 @@ def validate_t_play(run: Run, n: int, rec: Recorder) -> dict:
     try:
         p.open_songs(library)
         deltas, invalid = [], []
-        offset = 0
+        offset = p.log.stat().st_size if p.log.exists() else 0  # a repeated run appends to the log
         for k in range(n):
             time.sleep(1.0)
             mark = rec.mark()

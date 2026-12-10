@@ -6,6 +6,7 @@
 
 use godot::prelude::*;
 use serde_json::{json, Value};
+use std::cell::Cell;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
@@ -48,7 +49,7 @@ struct UsnApp {
     audio_pref: String,
     control: Option<Receiver<String>>,
     effects: VecDeque<String>,
-    t_play_pending: bool,
+    t_play_pending: Cell<bool>,
     xruns_logged: u64,
     last_input_ms: Option<u64>,
     measure: Option<Measure>,
@@ -179,7 +180,7 @@ impl INode for UsnApp {
             audio_pref: "auto".into(),
             control: None,
             effects: VecDeque::new(),
-            t_play_pending: false,
+            t_play_pending: Cell::new(false),
             xruns_logged: 0,
             last_input_ms: None,
             measure: None,
@@ -216,7 +217,18 @@ impl INode for UsnApp {
 
 impl UsnApp {
     fn emit(&self, ev: Event) {
+        self.flush_t_play();
         self.log.emit(monotonic_ms(), &ev);
+    }
+
+    /// Log a pending `t_play` with the audio thread's time of the first buffer (TL-K2: backend
+    /// timestamp, not the time of the frame that notices it). Runs before any other event is
+    /// logged: the log keeps `t_ms` monotonic, so a later event would push `t_play` behind it.
+    fn flush_t_play(&self) {
+        if let Some(t) = self.clock.first_buffer_ns().filter(|_| self.t_play_pending.get()) {
+            self.t_play_pending.set(false);
+            self.log.emit(t / 1_000_000, &Event::TPlay);
+        }
     }
 
     /// Song time in seconds from the audio clock (DR-AP03).
@@ -230,7 +242,7 @@ impl UsnApp {
             if let Some(why) = self.song.as_ref().and_then(|l| l.stem_fallback) {
                 self.emit(Event::Readiness { state: why.into() });
             }
-            self.t_play_pending = true;
+            self.t_play_pending.set(true);
             self.playback = self.song.as_ref().map(|l| {
                 let mut p = Playback::new(l.song.clone());
                 p.set_period_ms(self.period_ms);
@@ -662,6 +674,7 @@ impl UsnApp {
         self.diag.xruns += pending;
         self.diag.peak = self.diag.peak.max(level);
         c.xruns_logged = xruns;
+        self.flush_t_play();
         for _ in 0..pending {
             self.log.emit(monotonic_ms(), &Event::Xrun { source: Source::Capture });
         }
@@ -841,7 +854,7 @@ impl UsnApp {
                     self.stop_capture();
                     self.live_points = None;
                     self.driver = None;
-                    self.t_play_pending = false;
+                    self.t_play_pending.set(false);
                     self.write_trace();
                 }
                 Effect::SetLocale(l) => {
@@ -1283,12 +1296,7 @@ impl UsnApp {
         self.pump_capture(song_s);
         self.update_live_points(now);
         self.poll_calibration(song_s);
-        // `t_play` carries the audio thread's time of the first buffer, not the time of this frame
-        // (TL-K2: backend timestamp; the log keeps `t_ms` monotonic).
-        if let Some(t) = self.clock.first_buffer_ns().filter(|_| self.t_play_pending) {
-            self.t_play_pending = false;
-            self.log.emit(t / 1_000_000, &Event::TPlay);
-        }
+        self.flush_t_play();
         for _ in self.xruns_logged..self.clock.xruns() {
             self.emit(Event::Xrun { source: Source::Playback });
         }
@@ -1334,6 +1342,7 @@ impl UsnApp {
     /// presentation events and trace of the playing song (also ends the song at its end).
     #[func]
     fn presented(&mut self) {
+        self.flush_t_play(); // before the events of this presentation
         // while the song stands still nothing new is presented; the trace leaves pauses out
         if let (Some(pb), false) = (self.playback.as_mut(), self.clock.stalled()) {
             if let Some(f) = self.latest_pitch.filter(|f| f.voiced) {
