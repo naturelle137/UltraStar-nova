@@ -12,7 +12,8 @@ audio, records the monitor of its own output and writes its pitch log and event 
 gives the score (TL-K6.D), the pitch frames (TL-K4.S) and the detected onsets (TL-K3.S).
 
 Prototype assumptions (choices the blocks leave open, not decisions; metrics.md unchanged):
-  P-1 DS-SYN = the valid single-voice DS-FIX songs of seed 1 with distinct, non-overlapping note sequences,
+  P-1 DS-SYN = the valid single-voice DS-FIX songs of seed 1 with
+      distinct, non-overlapping note sequences,
       `fixtures.synth` family perfect, timbre pure, 20 cents vibrato at 5.5 Hz; truth per 10 ms is
       the synthesiser's instantaneous f0, onsets are the note starts.
   P-2 TL-K6 counts every placed replay (busy chunks too, metrics.md §2.2 (a)); TL-K4.S and TL-K3.S
