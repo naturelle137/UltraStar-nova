@@ -85,6 +85,14 @@ def test_play_screen_frame_layout_and_glow():
     assert len(results) == 8
     assert all(x["fits"] and x["pitch"] and 0 < x["fill"] < x["resolution"] for x in results)
     assert 'Color("#9DFFF9")' in (UI / "komet.gd").read_text()
+    # #587: a pitch equal to the target note, in any octave, is drawn on that note's row
+    line = next((x for x in r.stdout.splitlines() if x.startswith("OCTAVE_PROBE ")), None)
+    assert line, r.stdout + r.stderr
+    octave = json.loads(line[len("OCTAVE_PROBE "):])
+    assert len(octave["hits"]) == 20
+    assert all(abs(row - shown) < 0.01 for row, shown in octave["hits"]), octave["hits"]
+    # near the +-6 boundary the octave is held, further off it changes
+    assert [round(x, 1) for x in octave["held"]] == [5.8, 6.3, 5.8, 6.3, -4.5], octave["held"]
 def test_song_rows_fit_and_show_translated_reason(probe):
     assert {(f["locale"], f["res"]) for f in probe["songs"]} == {
         (loc, res) for loc in ("de", "en") for res in ("1280x800", "1920x1080")
