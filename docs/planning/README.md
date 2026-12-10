@@ -6,7 +6,7 @@ audience: autonomous agents (ADR-0008)
 
 # Operational planning (docs/planning/)
 
-Current milestone: **M2** – [milestone-02.md](milestone-02.md) (status approved, partial cut; WP prefix WP-M2-; authoritative). `milestone-02-issues.yaml` = one-time issue-creation input (not maintained after consumption); [milestone-02-issue-map.md](milestone-02-issue-map.md) = WP → issue mapping.
+Current milestone: **M3** – [milestone-03.md](milestone-03.md) (status approved, partial cut; WP prefix WP-M3-; authoritative). `milestone-03-issues.yaml` = one-time issue-creation input (not maintained after consumption); [milestone-03-issue-map.md](milestone-03-issue-map.md) = WP → issue mapping.
 
 | ID | Rule | Ref |
 |---|---|---|
@@ -22,6 +22,10 @@ Current milestone: **M2** – [milestone-02.md](milestone-02.md) (status approve
 | [milestone-01.md](milestone-01.md) | M1 – evidence baseline (ML-T1), product-stack decision, walking skeleton | closed ([exit report](../evidence/reports/exit-M1.md)) |
 | `milestone-01-issues.yaml` | M1 issue-creation input (37 WPs) | approved |
 | [milestone-01-issue-map.md](milestone-01-issue-map.md) | M1 WP → issue mapping (#1–#37) | created 2026-11-30 |
-| [milestone-02.md](milestone-02.md) | M2 – classic play loop (ML-P1), F3 lane; WP-M2- cut for rows with open gates, rest coarse (current milestone) | approved (partial cut) |
+| [milestone-02.md](milestone-02.md) | M2 – classic play loop (ML-P1), F3 lane | closed ([exit report](../evidence/reports/exit-M2.md)) |
 | `milestone-02-issues.yaml` | M2 issue-creation input (17 WPs) | consumed |
 | [milestone-02-issue-map.md](milestone-02-issue-map.md) | M2 WP → issue mapping | created |
+| [milestone-03.md](milestone-03.md) | M3 – classic play on the reference platform (toward ML-P2); WP-M3- cut for rows with open gates, rest coarse (current milestone) | approved (partial cut) |
+| `milestone-03-issues.yaml` | M3 issue-creation input (14 WPs) | consumed |
+| [milestone-03-issue-map.md](milestone-03-issue-map.md) | M3 WP → issue mapping | created |
+| [owner-bundle-03.md](owner-bundle-03.md) | M3 owner items (sync point ML-P2 gate) | draft |

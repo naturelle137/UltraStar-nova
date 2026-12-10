@@ -1,0 +1,615 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: CC-BY-SA-4.0
+# One-time creation input for the WP issues of docs/planning/milestone-03.md (authoritative plan; same IDs).
+# Consumed at creation; NOT maintained afterwards. Procedure as milestone-02-issues.yaml (GOV-HQ9, GOV-P2): label
+# work-package only, no hq:hold; GitHub blocked-by links for every depends_on plus one to the release-gate issue of
+# the plan. Backlog issue_kind: qa for qa WPs, research for research WPs, none for implement.
+format: usn-wp-issues/2
+plan: docs/planning/milestone-03.md
+milestone: M3
+repo: naturelle137/UltraStar-nova
+work_packages:
+- id: WP-M3-01
+  title: 'Product: measure frame cost of the play screen on the iGPU in RC-SIM and set the glow level that fits'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  depends_on: ['#588']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    The play screen runs at 60 Hz on the RC-SIM iGPU with the default view settings of the release, chosen from frame-time evidence.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-01.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018, ADR-0021), under the RC-SIM host lock, in resumable chunks; rules M1-R1..R6. Corpus only through the owner wrapper `with-corpus`; per-song outputs under USN_WORK_DIR; committed reports lyric-free.
+
+    ### Files / areas
+    - product/godot/ui/komet.gd, ui/render_scaler.gd, highway.gd: only if the evidence asks for a change; product/core/crates/usn-core/src/prefs.rs (default of glow / render scale in display.json)
+    - product/tests/measure.py or tools/src/usn/productrun.py: frame-time capture of a full song in LC-1
+    - docs/evidence/reports/frame-cost-rcsim.md (new); docs/development/ui-direction.md UID-F2; docs/development/config-files.md if a default changes
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-01 / DR-M12 (display), ADR-0029 revisit / ADR-0029, UID-F2, UID-F5, TL-K7, TL-K5, TL-K8, LC-1, ML-C1, ML-C19, DR-HW01
+
+    ### Acceptance criteria
+    - Frame-time distribution and late-frame share at 1920x1080 / 60 Hz, iGPU only, LC-1, over at least 3 DS-GATE-C songs, for glow full and reduced and for render scale 100 % and the best FSR step; the enumeration shows the dGPU absent (KPI-11 (a))
+    - The default is the best-looking setting without late frames in play; notes and lyrics are never dropped (UID-F2); a default change carries before/after screenshots in the PR
+    - ADR-0029 revisit trigger answered in the report; no reference-platform claim beyond RC-SIM (R-19: UHD 630 is not the NUC iGPU)
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    #588 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1/RV2; ML-E4; scripts/check.sh.
+- id: WP-M3-02
+  title: 'Measure TL-K7 and TL-K5 against Q on DS-GATE-C in RC-SIM LC-1'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: true
+  depends_on: ['WP-M3-01']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    AC-P2 row 1 has a verdict: TL-K5 Q and TL-K7 Q in RC-SIM, with ML-C1 and ML-C18 L4/L5 proposed only where met.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-02.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018, ADR-0021), under the RC-SIM host lock, in resumable chunks; rules M1-R1..R6. Corpus only through the owner wrapper `with-corpus`; per-song outputs under USN_WORK_DIR; committed reports lyric-free.
+
+    ### Files / areas
+    - tools/src/usn/productrun.py, dropouts.py (reuse; fix tool defects found)
+    - docs/evidence/reports/ac-p2-sync.md (+ .json) (new)
+
+    ### Size
+    M (milestone PRs in the acceptance criteria; one HQ job per PR)
+
+    ### Traceability IDs
+    WP-M3-02 / DR-M10 (AC-P2 row 1) / AC-P2 row 1, TL-K5, TL-K7, ML-C1, ML-C18, ML-D23, LC-1, DS-GATE-C, RC-SIM-STRESS
+
+    ### Acceptance criteria
+    - Milestone PR 1: TL-K7 Q on all 30 gate songs plus the DS-FIX sync song; whether the dev-PC session had an active display output is stated (else nested headless gamescope, recorded as a deviation)
+    - Milestone PR 2: TL-K5 Q with the exposure of metrics.md, stream start included; every event listed with its source; ML-C18 L4/L5 proposed only within AT-02 and marked so (OQ-18)
+    - RC-SIM-STRESS run if metrics.md section 2.1 triggers it (AC-P2 row 10); a miss opens a fix issue with severity and the report names the cause
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    WP-M3-01 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV3; ML-E4; scripts/check.sh.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M3-03
+  title: 'Measure live input and scoring reproducibility against Q in RC-SIM LC-1'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: true
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    AC-P2 rows 2 and 3 have verdicts with RC-SIM evidence of the current product.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-03.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018, ADR-0021), under the RC-SIM host lock, in resumable chunks; rules M1-R1..R6. Corpus only through the owner wrapper `with-corpus`; per-song outputs under USN_WORK_DIR; committed reports lyric-free.
+
+    ### Files / areas
+    - tools/src/usn (productrun, audio, replay: reuse; run them inside usn-rcsim)
+    - docs/evidence/reports/ac-p2-input-scoring.md (new)
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-03 / DR-M10 (AC-P2 rows 2, 3) / AC-P2 rows 2 and 3, TL-K4.S, TL-K3.S, KPI-01.FB, TL-K6.D, KPI-10, ML-C2, ML-C3, ML-C18, DS-SYN, DS-REC-R, LC-1
+
+    ### Acceptance criteria
+    - TL-K4.S, TL-K3.S, KPI-01.FB (procedures and sample sizes of metrics.md) and TL-K6.D with rules v1 are reported against F and Q with the stamps of KPI-G42
+    - Existing evidence is linked instead of re-measured only where it is RC-SIM, rules v1 and unaffected by later product changes (ML-R3), with the commit named
+    - Device latency stays marked as AT-02 fallback (OQ-18); credits proposed only for met levels; a miss opens an issue
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV3; ML-E4; scripts/check.sh.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M3-04
+  title: 'Measure TL-K2.P against Q on DS-GATE-C in RC-SIM LC-1'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: true
+  depends_on: ['#588']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    AC-P2 row 4 has a verdict: time to the first singable line of a prepared song on the reference profile.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-04.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018, ADR-0021), under the RC-SIM host lock, in resumable chunks; rules M1-R1..R6. Corpus only through the owner wrapper `with-corpus`; per-song outputs under USN_WORK_DIR; committed reports lyric-free.
+
+    ### Files / areas
+    - product/tests/tlk2_product.py (RC-SIM run mode; player setup flow of #588)
+    - docs/evidence/reports/ac-p2-start.md (new)
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-04 / DR-M10 (AC-P2 row 4) / AC-P2 row 4, TL-K2.P, ML-C4, DS-GATE-C, LC-1
+
+    ### Acceptance criteria
+    - Procedure of metrics.md TL-K2.P (page cache evicted, sessions as defined) in RC-SIM LC-1; median and p90 against F and Q; t_play validation at AT-02
+    - The display used is stated (active output or nested headless gamescope as deviation); a miss opens an issue with the start-time breakdown
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    #588 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV3; ML-E4; scripts/check.sh.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M3-05
+  title: 'Measure TL-K8 resource fit of the game in RC-SIM LC-1'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: true
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    AC-P2 row 5 has a verdict and the runtime share of the budget ledger exists.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-05.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018, ADR-0021), under the RC-SIM host lock, in resumable chunks; rules M1-R1..R6. Corpus only through the owner wrapper `with-corpus`; per-song outputs under USN_WORK_DIR; committed reports lyric-free.
+
+    ### Files / areas
+    - tools/src/usn/rcsim.py, resfit.py (reuse; product runner)
+    - docs/evidence/reports/ac-p2-resources.md (new)
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-05 / DR-M10 (AC-P2 row 5), DR-HW02 / AC-P2 row 5, TL-K8, DR-HW02, ML-C19, ML-C21, ML-D02, LC-1
+
+    ### Acceptance criteria
+    - Whole-scope memory.peak and oom_kill over full gate songs including the longest, library of corpus size loaded: TL-K8 F and Q
+    - Budget ledger table (DR-HW02): runtime share of memory and CPU; storage footprint of the release build and its bundled preparation environment reported
+    - ML-C19 L3 proposed if the run is an automated job that stamps the profile version
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV3; ML-E4; scripts/check.sh.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M3-06
+  title: 'Measure corpus-scale import and rescan in RC-SIM'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: true
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    AC-P2 row 6 has a verdict: the owner collection imports and rescans correctly within the budget.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-06.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018, ADR-0021), under the RC-SIM host lock, in resumable chunks; rules M1-R1..R6. Corpus only through the owner wrapper `with-corpus`; per-song outputs under USN_WORK_DIR; committed reports lyric-free.
+
+    ### Files / areas
+    - product/tests/corpus_smoke.py, measure_search.py (reuse inside usn-rcsim)
+    - docs/evidence/reports/ac-p2-import.md (new)
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-06 / DR-M11 (AC-P2 row 6) / AC-P2 row 6, KPI-02, KPI-03, KPI-04.IMP, TL-K8, ML-C5, ML-C6, LC-U
+
+    ### Acceptance criteria
+    - KPI-02 F on the corpus, KPI-03 suite green and corpus part, KPI-04.IMP completes, TL-K8 F, all in RC-SIM LC-U; lyric-free aggregates only
+    - ML-C5 L4 and ML-C6 L4:classic proposed only if met; a failure opens an issue
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV3; ML-E4; scripts/check.sh.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M3-07
+  title: 'Measure search and browse at 5,000 entries in RC-SIM and credit ML-C7'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: true
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    AC-P2 row 7 has a verdict, and ML-C7 has the L1, L2 and L4 evidence its later levels build on.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-07.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018, ADR-0021), under the RC-SIM host lock, in resumable chunks; rules M1-R1..R6. Corpus only through the owner wrapper `with-corpus`; per-song outputs under USN_WORK_DIR; committed reports lyric-free.
+
+    ### Files / areas
+    - product/tests/measure_search.py (reuse inside usn-rcsim)
+    - docs/evidence/reports/ac-p2-search.md (new)
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-07 / DR-M11, DR-M15 (AC-P2 row 7) / AC-P2 row 7, KPI-04.SRCH, KPI-04.NAV, KPI-06, DS-LIB-SCALE, DS-Q, ML-C7, LC-U
+
+    ### Acceptance criteria
+    - KPI-04.SRCH/NAV Q at DS-LIB-SCALE 5,000 and KPI-06 suite green in RC-SIM LC-U, with rendering on the iGPU
+    - ML-C7 L1 and L2 proposed per met threshold; L4 and L5 evidence is recorded and credited only after L3 (WP-M3-08, ML-R1; credit batch M3-C02)
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV3; ML-E4; scripts/check.sh.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M3-08
+  title: 'Product: complete every flow by controller alone in nested Gamescope (KPI-08)'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  depends_on: ['#588']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    A player starts the game full-screen under Gamescope and reaches and leaves every screen with a controller only.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-08.
+
+    ### Files / areas
+    - product/tests: KPI-08 suite driving the product under gamescope with a uinput pad (new; flow catalogue of tools/src/usn/padsuite.py, mechanisms of docs/evidence/reports/dr-ex17.md)
+    - product/godot/main.gd and screen scripts: fixes the suite finds (focus, text entry, full-screen, controller disconnect)
+    - docs/evidence/reports/kpi-08-gamescope.md (new, with the Gamescope issue catalogue)
+
+    ### Size
+    M (milestone PRs in the acceptance criteria; one HQ job per PR)
+
+    ### Traceability IDs
+    WP-M3-08 / DR-M12 (AC-P2 row 8) / AC-P2 row 8, KPI-08, KPI-15, ML-C17, ML-C7, ML-C4, ML-D25, DR-EX17, DR-TE16, R-18, R-28
+
+    ### Acceptance criteria
+    - Milestone PR 1: the suite covers every flow (start, setup, library, search, filter, sing, pause, abort, result, name entry, highscores, settings, calibration, devices, exit) and lists the failing ones
+    - Milestone PR 2: all flows pass full-screen in nested gamescope at 1920x1080 with real uinput events; the local job command is documented (DR-TE16); scripts/check.sh stays runnable without uinput
+    - Report proposes ML-C17 L1..L3, ML-C7 L3 and ML-C4 L3:full with their evidence
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    #588 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1/RV3; ML-E5, ML-E1; scripts/check.sh plus the local KPI-08 job.
+- id: WP-M3-09
+  title: 'Spike three package formats and decide the packaging ADR (DR-EX18, DR-AD10)'
+  labels:
+  - work-package
+  hq_kind: research
+  priority: P0
+  critical: true
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    One packaging format is chosen from evidence for the owner install on Bazzite and one non-Bazzite Linux.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-09.
+
+    ### Files / areas
+    - docs/decisions/00NN-packaging-format.md (new ADR, next free number)
+    - docs/evidence/reports/dr-ex18.md (new)
+    - prototype scripts under experiments/ (ADR-0022)
+
+    ### Size
+    M (milestone PRs in the acceptance criteria; one HQ job per PR)
+
+    ### Traceability IDs
+    WP-M3-09 / DR-M13 (DR-EX18, DR-AD10) / DR-EX18, DR-AD10, DR-TE13, DR-IF17, KPI-14, KPI-11, TL-K8, ML-C21, R-25, SYS-25
+
+    ### Acceptance criteria
+    - At most 3 formats; per format: install and launch on Bazzite desktop and gamescope, one non-Bazzite container, microphone and iGPU access, all PIDs in the RC-SIM scope, footprint, bundled preparation environment
+    - ADR names format, install path, update path and gaming-mode launch entry; no public channel (OQ-26 default)
+    - Timebox 2 jobs; fallback: relocatable tarball (DR-AD10 default)
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1; ML-E1; scripts/check.sh. ADR-0013 fields: serves TL-P5 / BZ-17; hypothesis DR-EX18; decision rule above; no SP-K metric.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M3-10
+  title: 'Product: build an installable artefact in CI with install guide and gaming-mode launch entry'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  depends_on: ['WP-M3-09', 'WP-M3-14']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    The owner downloads one artefact, installs it by a short guide and starts the game from Bazzite gaming mode.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-10.
+
+    ### Files / areas
+    - product packaging scripts per the ADR of WP-M3-09; product/build.sh, bundle-prep.sh
+    - .github/workflows (artefact job; tag build)
+    - docs/development/install.md (new, German-speaking owner can follow it; project doc in English with the exact commands)
+
+    ### Size
+    M (milestone PRs in the acceptance criteria; one HQ job per PR)
+
+    ### Traceability IDs
+    WP-M3-10 / DR-M13 / DR-M13, DR-IF17, DR-REL-R1, DR-REL-R3, KPI-14, ML-C21, ML-C17, OA-01, OA-02
+
+    ### Acceptance criteria
+    - Milestone PR 1: one command builds the artefact from a clean checkout, including notices and SBOM of WP-M3-14; it runs outside the checkout and plays a DS-FIX song
+    - Milestone PR 2: CI builds the artefact from a tag; install guide and gaming-mode launch entry; no GitHub release, store or public announcement (OQ-26 default)
+    - OS-specific code stays behind the platform layer (SYS-27 check green); config and data follow XDG paths
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    WP-M3-09, WP-M3-14 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1; ML-E5; scripts/check.sh.
+- id: WP-M3-11
+  title: 'Verify the packaged game with KPI-14 on Bazzite and a non-Bazzite Linux'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P0
+  critical: true
+  depends_on: ['WP-M3-10']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    AC-P2 row 8 (install part) has a verdict on the CI artefact.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-11.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018, ADR-0021), under the RC-SIM host lock, in resumable chunks; rules M1-R1..R6. Corpus only through the owner wrapper `with-corpus`; per-song outputs under USN_WORK_DIR; committed reports lyric-free.
+
+    ### Files / areas
+    - tools/src/usn/installsuite.py (real artefact adapter)
+    - docs/evidence/reports/kpi-14.md (new)
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-11 / DR-M13 (AC-P2 row 8) / AC-P2 row 8, KPI-14, ML-C21, TL-K8, SYS-25
+
+    ### Acceptance criteria
+    - KPI-14: clean install from the CI artefact plus smoke run on Bazzite and one non-Bazzite Linux; two builds of one commit both pass; songs and settings survive reinstall and uninstall
+    - ML-C21 L2 and L3 proposed; footprint reported (L4 input)
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    WP-M3-10 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV3; ML-E5; scripts/check.sh.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M3-12
+  title: 'Package the RC-SIM-CAL calibration so the owner can run it on the NUC'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P2
+  critical: false
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    OA-19 is a single command on a plain Bazzite NUC, without a developer checkout, and it has been tested in RC-SIM against itself.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-12.
+
+    ### Files / areas
+    - tools/src/usn/rcsim_cal.py (reuse); one self-contained runner
+    - tools/README.md section usn-rcsim-cal; docs/evidence/reports/rcsim-cal-selftest.md (new)
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-12 / DR-M14 (RC-SIM-CAL part) / DR-M14, OA-19, VM-06, ML-C19, KPI-G33, R-19, R-20, GOV-HQ4
+
+    ### Acceptance criteria
+    - The runner works from a copied folder on a fresh container without repo, distrobox or developer tools beyond what it brings; model and package licences admitted
+    - Self-comparison in RC-SIM gives c = 1 and is flagged as no calibration evidence; owner instructions fit on one page
+    - Nothing is asked of the owner by this WP
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1; scripts/check.sh.
+- id: WP-M3-13
+  title: 'Pay TD-004: the auto-prep chain uses the current voicing gate'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P2
+  critical: false
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    usn.pipeline groups and quantises notes without the former voicing gaps, so the next F3 chain measurement is not biased by it.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-13.
+
+    ### Files / areas
+    - tools/src/usn/pipeline.py (ContourStage.params), line grouping and quantisation in tools/src/usn/assemble.py; tools/tests
+    - docs/registers/technical-debt.md
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-13 / DR-M05 (TD-004) / TD-004, DR-M05, ML-C15, ML-C12, SP-K2, SP-K3, KPI-16
+
+    ### Acceptance criteria
+    - ContourStage uses the usn.contour default; synthetic known-answer songs keep their lines and notes; KPI-16 round trip green
+    - TD-004 row closed; no quality claim (no DS-DEV judgement in this WP)
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1; scripts/check.sh.
+- id: WP-M3-14
+  title: 'Product: generate third-party notices and SBOM for the whole release build'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    A build lists every shipped third-party component with licence text, and fails on an unlisted or incompatible one.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-03.md §3.2 WP-M3-14.
+
+    ### Files / areas
+    - tools/src/usn/bundle_notices.py (extend to Rust crates, Godot, fonts, ported code, brand assets) or a sibling module
+    - product/build.sh --release; docs/legal/licensing.md, third-party.md
+
+    ### Size
+    S (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M3-14 / DR-M13, DR-REL-R3 / DR-REL-R3, GOV-RV4, ADR-0027, ML-C21, R-36
+
+    ### Acceptance criteria
+    - The release build writes NOTICES and an SBOM covering product core, engine, fonts and the preparation environment; the AGPL-3.0-or-later mark and the corresponding-source pointer are included
+    - A test with an injected unlisted component fails the build; R-36 (AAC) is named in the notices review and stays open for the public-build decision
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1; scripts/check.sh.
