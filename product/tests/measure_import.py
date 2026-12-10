@@ -10,7 +10,8 @@ Every step runs in `usn-rcsim run --lc LC-U` (rcsim.run) and counts only if that
 invalid one is discarded whole and repeated (ADR-0018). Steps: `library` (initial import with cold
 page cache, restart, rescan; product in a nested headless Gamescope), `smoke-N` (KPI-02 playback in
 chunks, headless), `kpi04-*` (measure_search.py), `kpi03` (library fault suite). A run continues
-with the same --run-id. Per-song data stays under USN_WORK_DIR/runs/ID; summary.json holds counts,
+with the same --run-id; `--max-runs N` bounds one call to N RC-SIM runs, so a long measurement
+fits into short calls. Per-song data stays under USN_WORK_DIR/runs/ID; summary.json holds counts,
 ids, reason codes and numbers only (M1-R1).
 """
 
@@ -34,6 +35,11 @@ from usn.paths import REPO_ROOT, resolve  # noqa: E402
 
 LC = "LC-U"
 ATTEMPTS = 20  # invalid runs of one step before giving up (resume with the same --run-id)
+EXIT_MORE = 5  # --max-runs reached: continue with the same --run-id
+
+
+class Budget:
+    left: float = float("inf")  # RC-SIM runs this call may still start
 
 
 def jsonl(path: Path) -> list[dict]:
@@ -137,6 +143,9 @@ def scoped(run: Path, run_id: str, step: str, command: list[str], accept=None, b
         # a run killed from outside left its directory but no record: take the next free number
         while (work / "runs" / f"{run_id}-{step}-{attempt}").exists():
             attempt += 1
+        if Budget.left <= 0:
+            raise SystemExit(EXIT_MORE)
+        Budget.left -= 1
         with rcsim.host_lock(6 * 3600):
             measure_search.wait_quiet(10, 600)  # start on a quiet host; the run's hygiene judges it
             if before:
@@ -208,9 +217,11 @@ def main() -> int:
     ap.add_argument("--batch", type=int, default=48, help="songs per smoke run (about 8 min with 4 workers)")
     ap.add_argument("--display", choices=("gamescope", "headless"), default="gamescope",
                     help="library step; headless is for the harness test only")
+    ap.add_argument("--max-runs", type=int, help="stop with exit 5 after this many RC-SIM runs")
     ap.add_argument("--step", choices=("library", "smoke"), help=argparse.SUPPRESS)  # inside the scope
     ap.add_argument("--chunk", type=Path, help=argparse.SUPPRESS)
     a = ap.parse_args()
+    Budget.left = a.max_runs or Budget.left
     root, work = resolve("USN_CORPUS_DIR"), resolve("USN_WORK_DIR")
     run = work / "runs" / a.run_id
     run.mkdir(parents=True, exist_ok=True)

@@ -92,6 +92,15 @@ def test_a_resume_after_a_killed_run_takes_the_next_attempt_number(tmp_path, fak
     assert kept == [1] and commands[0][1] == "chunk-1"
 
 
+def test_a_call_starts_no_more_runs_than_its_budget(tmp_path, fake, monkeypatch):
+    outcomes, commands = fake
+    monkeypatch.setattr(measure_import.Budget, "left", 1)
+    outcomes.append((False,))
+    with pytest.raises(SystemExit) as stop:
+        measure_import.scoped(tmp_path, "id", "smoke-0", ["x"])
+    assert stop.value.code == measure_import.EXIT_MORE and len(commands) == 1
+
+
 @pytest.mark.parametrize("outcome", [(True, 1), (False, 137, 1)], ids=["failed command", "oom kill"])
 def test_a_failed_command_or_an_oom_kill_stops_the_measurement(tmp_path, fake, outcome):
     fake[0].append(outcome)
