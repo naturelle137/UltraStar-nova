@@ -20,7 +20,7 @@ one, if the stem is loud enough there, not far below the instrumental, centred a
 register.
 
 No stereo information (mono source) leaves G-4 without effect. Constants: chosen on 40 DS-DEV
-songs and three named ones, wp-m2-34-lead-gate report.
+songs and four named ones, wp-m2-34-lead-gate report.
 """
 
 from collections.abc import Sequence
@@ -105,7 +105,6 @@ def features(vocals: np.ndarray, instrumental: np.ndarray, rate: int, f0: np.nda
     im, is_ = _spectra(instrumental, rate)
     n = min(len(f0), vm.shape[1], im.shape[1])
     vm, vs, im, is_, f0 = vm[:, :n], vs[:, :n], im[:, :n], is_[:, :n], np.asarray(f0[:n], float)
-    band = slice(int(80 * FRAME / SR), int(5000 * FRAME / SR))
     mono = librosa.resample(vocals.mean(axis=1).astype(np.float32), orig_sr=rate, target_sr=SR)
     midi, prominence = _salience(mono)
     return {
@@ -116,7 +115,6 @@ def features(vocals: np.ndarray, instrumental: np.ndarray, rate: int, f0: np.nda
         "side": vs.sum(0),
         "voc_h": _harmonic(vm, f0) + _harmonic(vs, f0),
         "inst_h": _harmonic(im, f0) + _harmonic(is_, f0),
-        "flat": np.exp(np.log(vm[band] + EPS).mean(0)) / (vm[band].mean(0) + EPS),
     }
 
 

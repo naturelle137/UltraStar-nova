@@ -311,7 +311,7 @@ def test_gate_keeps_the_lead_and_drops_leak_wide_and_far_register_notes():
 @pytest.mark.parametrize(("confidence", "kept"), [(0.5, 2), (0.01, 1)])
 def test_gate_drops_a_low_phrase_only_when_the_pitch_is_doubtful(confidence, kept):
     frames = int(8 * lead.SR / lead.HOP)
-    ft = {k: np.ones(frames) for k in ("voc", "inst", "voc_h", "inst_h", "flat")}
+    ft = {k: np.ones(frames) for k in ("voc", "inst", "voc_h", "inst_h")}
     ft["side"] = np.zeros(frames)
     ft["midi"], ft["prominence"] = np.zeros(frames), np.zeros(frames)
     notes = [
