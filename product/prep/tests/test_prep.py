@@ -45,7 +45,7 @@ def melody(duration: float = 6.0) -> np.ndarray:
 
 
 def run_worker(tmp: Path, source_name: str = "Nobody - Test Tune.mp3", lrc: str | None = None,
-               wav: Path | None = None) -> tuple[int, list[dict], Path]:  # fmt: skip
+               wav: Path | None = None, *extra: str) -> tuple[int, list[dict], Path]:  # fmt: skip
     src = tmp / source_name
     src.write_bytes(b"not an audio file; the worker only reads its name, tag and sidecar")
     if lrc is not None:
@@ -56,7 +56,7 @@ def run_worker(tmp: Path, source_name: str = "Nobody - Test Tune.mp3", lrc: str 
     out = tmp / "out"
     p = subprocess.run(
         [sys.executable, "-m", "usn_prep", "--wav", str(wav), "--source", str(src),
-         "--out", str(out), "--model-dir", str(tmp / "no-models"), "--threads", "1"],
+         "--out", str(out), "--model-dir", str(tmp / "no-models"), "--threads", "1", *extra],
         capture_output=True, text=True, timeout=300, check=False,
     )  # fmt: skip
     events = [json.loads(line) for line in p.stdout.splitlines()]
@@ -250,7 +250,8 @@ def test_install_models_command_runs_through_the_worker_entry_point(tmp_path):
     assert not (tmp_path / "models" / models.MANIFEST["spleeter-2stems"]["path"]).exists()
 
 
-def test_worker_keeps_both_stems_stereo_at_source_rate(tmp_path):
+@pytest.mark.parametrize("source_rate", [None, 48_000, 22_050])
+def test_worker_keeps_both_stems_stereo_at_source_rate(tmp_path, source_rate):
     # left: melody + a centre-panned accompaniment tone; right: the same melody only on the left
     t = np.arange(int(6.0 * RATE)) / RATE
     left, right = melody() + 0.1 * np.sin(2 * np.pi * 110 * t), 0.1 * np.sin(2 * np.pi * 110 * t)
@@ -261,11 +262,14 @@ def test_worker_keeps_both_stems_stereo_at_source_rate(tmp_path):
         w.setsampwidth(2)
         w.setframerate(RATE)
         w.writeframes(pcm.tobytes())
-    code, events, out = run_worker(tmp_path, wav=wav)
+    extra = ["--source-rate", str(source_rate)] if source_rate else []
+    code, events, out = run_worker(tmp_path, "Nobody - Test Tune.mp3", None, wav, *extra)
     assert code == 0, events
     assert events[-1]["method"] == "mask"
+    expected = source_rate or RATE
+    assert json.loads((out / "prep.json").read_text())["stems"]["rate"] == expected
     for name in ("Nobody - Test Tune [INSTR].flac", "Nobody - Test Tune [VOC].flac"):
         info = soundfile.info(out / name)
-        assert (info.format, info.channels, info.samplerate) == ("FLAC", 2, RATE), name
+        assert (info.format, info.channels, info.samplerate) == ("FLAC", 2, expected), name
         assert abs(info.duration - 6.0) < 0.01
         assert np.abs(soundfile.read(out / name)[0]).max() > 0.01

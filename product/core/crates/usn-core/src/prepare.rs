@@ -294,9 +294,10 @@ impl Drop for JobDir {
     }
 }
 
-/// Decode `audio` to a 16-bit WAV of at most two channels at [`RATE`].
-fn write_wav(audio: &Path, out: &Path) -> Result<f64, &'static str> {
-    let pcm = decode::load(audio, RATE)?;
+/// Decode `audio` to a 16-bit WAV of at most two channels at [`RATE`]; returns its duration and
+/// the rate of `audio`, which the kept stems get (PFS-43).
+fn write_wav(audio: &Path, out: &Path) -> Result<(f64, u32), &'static str> {
+    let (pcm, source_rate) = decode::load_with_source_rate(audio, RATE)?;
     let ch = pcm.channels.max(1);
     let keep = ch.min(2);
     let frames = pcm.samples.len() / ch;
@@ -307,7 +308,7 @@ fn write_wav(audio: &Path, out: &Path) -> Result<f64, &'static str> {
         }
     }
     std::fs::write(out, wav::encode(RATE, keep as u16, &samples)).map_err(|_| CRASH)?;
-    Ok(frames as f64 / f64::from(RATE))
+    Ok((frames as f64 / f64::from(RATE), source_rate))
 }
 
 fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Shared, key: Option<String>) -> Msg {
@@ -327,10 +328,13 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
     }
     let _ = tx.send(Msg::Progress { stage: DECODE_STAGE.into(), progress: 0.0 });
     let input = job.0.join("in.wav");
-    match write_wav(audio, &input) {
-        Ok(duration_s) => drop(tx.send(Msg::Decoded { duration_s })),
+    let source_rate = match write_wav(audio, &input) {
+        Ok((duration_s, source_rate)) => {
+            let _ = tx.send(Msg::Decoded { duration_s });
+            source_rate
+        }
         Err(code) => return Msg::Failed(if code == CRASH { CRASH } else { UNDECODABLE }.into()),
-    }
+    };
     let out = job.0.join("out");
     let log = std::fs::File::create(job.0.join("worker.log")).ok();
     let mut command = Command::new(&cmd[0]);
@@ -338,6 +342,8 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
         .args(&cmd[1..])
         .arg("--wav")
         .arg(&input)
+        .arg("--source-rate")
+        .arg(source_rate.to_string())
         .arg("--source")
         .arg(audio)
         .arg("--out")
