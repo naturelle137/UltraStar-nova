@@ -253,6 +253,8 @@ impl UsnApp {
             if self.mic.is_some() && self.capture.is_none() {
                 let fx = self.app.sing_failed("mic-unavailable");
                 if !fx.is_empty() {
+                    // the rejected song never played, even if its first buffer is already out
+                    self.t_play_pending.set(false);
                     self.emit(Event::Readiness { state: "songs.mic-unavailable".into() });
                     self.run_effects(fx);
                 }
