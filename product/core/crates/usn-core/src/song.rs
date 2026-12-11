@@ -111,6 +111,11 @@ impl Song {
         score::score(&self.model, &self.player, frames)
     }
 
+    /// [`Song::score`] as a run of the live score, off the calling thread.
+    pub fn score_live(&self, live: &mut score::LiveScore, frames: &[usn_pitch::Frame]) {
+        live.start(&self.model, &self.player, frames);
+    }
+
     /// Where a performance without points lost them (#565): the frames reaching the scorer, their
     /// voiced share and the time span against the song's, for the Godot log of a real microphone run.
     pub fn frame_report(&self, frames: &[usn_pitch::Frame]) -> String {

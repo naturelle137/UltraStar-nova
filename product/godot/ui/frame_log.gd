@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
 # Measurement only (`--usn-frame-log=PATH`, usn.framecost): while a song plays, one record per
-# drawn frame: the time since the frame before it and the render time of every viewport (the
+# drawn frame: the time since the frame before it, the time the core's tick took on the frame
+# thread (`UsnApp.tick`, set by the scene script) and the render time of every viewport (the
 # window, and the offscreen ones of the render scaler). Written as JSON when the game quits.
 class_name FrameLog
 extends Node
 
+var tick_us := 0  # of the running frame
 var _app: UsnApp
 var _scaler: RenderScaler
 var _path: String
@@ -13,6 +15,7 @@ var _last_us := 0
 var _interval := PackedFloat64Array()  # ms
 var _gpu := PackedFloat64Array()  # ms, sum over the viewports
 var _cpu := PackedFloat64Array()  # ms, sum over the viewports
+var _tick := PackedFloat64Array()  # ms
 var _measured := {}  # viewport RID -> true once its render time is measured
 
 
@@ -40,6 +43,7 @@ func _frame() -> void:
 		_interval.append((now - _last_us) / 1000.0)
 		_gpu.append(gpu)
 		_cpu.append(cpu)
+		_tick.append(tick_us / 1000.0)
 	_last_us = now if _app.playing() else 0
 
 
@@ -61,4 +65,5 @@ func _exit_tree() -> void:
 		"schema": "usn.framelog/0", "adapter": RenderingServer.get_video_adapter_name(),
 		"width": size.x, "height": size.y, "refresh_hz": DisplayServer.screen_get_refresh_rate(),
 		"render_scale": _scaler.percent, "interval_ms": _interval, "gpu_ms": _gpu, "cpu_ms": _cpu,
+		"tick_ms": _tick,
 	}))

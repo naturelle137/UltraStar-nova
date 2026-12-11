@@ -260,8 +260,9 @@ pub fn start_device(
     let stream = dev
         .build_output_stream(
             config,
-            move |out: &mut [f32], _| {
+            move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
                 let now = monotonic_ns();
+                let cycle = crate::clock::cycle_ns(info.timestamp().callback.as_nanos(), now);
                 let frames = (out.len() / channels) as u64;
                 if c.paused() {
                     // silence; neither the source position nor the clock moves
@@ -282,7 +283,7 @@ pub fn start_device(
                     }
                 }
                 last = Some((now, frames));
-                c.advance(frames, now);
+                c.advance(frames, cycle);
             },
             move |e: cpal::Error| match fault(&e) {
                 Fault::Lost => gone.store(true, Ordering::Relaxed),
