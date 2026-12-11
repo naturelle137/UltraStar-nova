@@ -20,7 +20,7 @@ use std::time::Duration;
 
 /// Decoded frames waiting for the clock at most (the bounded buffer).
 pub const AHEAD: usize = 3;
-/// The clock went back by more than this behind the decoded frame: seek.
+/// The clock went back by more than this since it was last read: seek.
 pub const SEEK_BACK_S: f64 = 0.5;
 /// The clock ran ahead of the decoded frame by more than this: seek instead of decoding through.
 pub const SEEK_AHEAD_S: f64 = 2.0;
@@ -99,6 +99,8 @@ struct Shared {
     decoded: AtomicU64,
     dropped: AtomicU64,
     seeks: AtomicU64,
+    /// Raised when the clock goes back: older frames are stale and the worker seeks.
+    epoch: AtomicU64,
     error: std::sync::OnceLock<String>,
 }
 
@@ -114,7 +116,7 @@ impl Shared {
 /// A video file playing against a clock that the owner sets every frame.
 pub struct Player {
     shared: Arc<Shared>,
-    rx: Receiver<Frame>,
+    rx: Receiver<(u64, Frame)>,
     recycle: SyncSender<Vec<u8>>,
     next: Option<Frame>,
     current: Option<Frame>,
@@ -123,6 +125,8 @@ pub struct Player {
     received: u64,
     dropped: u64,
     shown: u64,
+    /// The clock of the last [`Player::set_time`].
+    clock: f64,
 }
 
 impl Player {
@@ -143,7 +147,7 @@ impl Player {
         player
     }
 
-    fn parts() -> (Player, SyncSender<Frame>, Receiver<Vec<u8>>) {
+    fn parts() -> (Player, SyncSender<(u64, Frame)>, Receiver<Vec<u8>>) {
         let shared = Arc::new(Shared {
             target: AtomicU64::new(f64::NAN.to_bits()),
             stop: AtomicBool::new(false),
@@ -151,23 +155,33 @@ impl Player {
             decoded: AtomicU64::new(0),
             dropped: AtomicU64::new(0),
             seeks: AtomicU64::new(0),
+            epoch: AtomicU64::new(0),
             error: std::sync::OnceLock::new(),
         });
         let (tx, rx) = sync_channel(AHEAD);
         let (recycle, recycled) = sync_channel(AHEAD + 2);
-        let p = Player { shared, rx, recycle, next: None, current: None, fresh: false, received: 0, dropped: 0, shown: 0 };
+        let p = Player { shared, rx, recycle, next: None, current: None, fresh: false, received: 0, dropped: 0, shown: 0, clock: f64::NAN };
         (p, tx, recycled)
     }
 
     /// The clock: video time `t` (s) is due now. Takes the newest frame with `pts <= t`.
     pub fn set_time(&mut self, t: f64) {
+        if t < self.clock - SEEK_BACK_S {
+            // the clock went back: frames still queued are from the future, the worker seeks
+            self.shared.epoch.fetch_add(1, Ordering::Relaxed);
+            self.next = None;
+        }
+        self.clock = t;
         self.shared.target.store(t.to_bits(), Ordering::Relaxed);
+        let epoch = self.shared.epoch.load(Ordering::Relaxed);
         loop {
             if self.next.is_none() {
                 match self.rx.try_recv() {
-                    Ok(f) => {
+                    Ok((e, f)) => {
                         self.received += 1;
-                        self.next = Some(f);
+                        if e == epoch {
+                            self.next = Some(f);
+                        }
                     }
                     Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
                 }
@@ -254,7 +268,7 @@ impl Drop for Live {
     }
 }
 
-fn work(path: &std::path::Path, max_w: u32, max_h: u32, shared: &Shared, tx: &SyncSender<Frame>, recycled: &Receiver<Vec<u8>>) -> Result<(), String> {
+fn work(path: &std::path::Path, max_w: u32, max_h: u32, shared: &Shared, tx: &SyncSender<(u64, Frame)>, recycled: &Receiver<Vec<u8>>) -> Result<(), String> {
     if shared.stop.load(Ordering::Relaxed) {
         return Ok(());
     }
@@ -267,7 +281,11 @@ fn work(path: &std::path::Path, max_w: u32, max_h: u32, shared: &Shared, tx: &Sy
     let mut started = false;
     // decoding up to the clock after the start or a seek: skipped frames are not late ones
     let mut catching_up = true;
-    loop {
+    // a jump back of the clock is judged by the render thread on the clock itself ([`Player::set_time`])
+    // and announced by a new epoch; the decode head runs several frame intervals ahead of the clock
+    // (seconds at a low frame rate), so it is no yardstick
+    let mut epoch = 0;
+    'work: loop {
         if shared.stop.load(Ordering::Relaxed) {
             return Ok(());
         }
@@ -281,9 +299,13 @@ fn work(path: &std::path::Path, max_w: u32, max_h: u32, shared: &Shared, tx: &Sy
         // Forward only from a frame that was due (not while decoding up to the clock after a seek:
         // a target past the end lands on the last keyframe), and not after the end: a clock past
         // the end waits. A clock that went back always seeks.
-        let jump = match last {
+        let went_back = shared.epoch.load(Ordering::Relaxed) != epoch;
+        epoch = shared.epoch.load(Ordering::Relaxed);
+        let jump = went_back || match last {
             None => !started && want > SEEK_BACK_S,
-            Some(l) => want < l - SEEK_BACK_S || (!ended && !catching_up && want > l + SEEK_AHEAD_S),
+            // the head is at most about a frame interval past the clock, so a gap above two
+            // intervals is the clock running ahead (not the frame rate itself)
+            Some(l) => !ended && !catching_up && want > l + SEEK_AHEAD_S.max(2.0 * step),
         };
         if jump {
             dec.0.seek(want)?;
@@ -317,13 +339,17 @@ fn work(path: &std::path::Path, max_w: u32, max_h: u32, shared: &Shared, tx: &Sy
         catching_up = false;
         let mut rgb = recycled.try_recv().unwrap_or_default();
         dec.0.convert(&mut rgb)?;
-        let mut frame = Frame { pts, width: dec.0.width, height: dec.0.height, rgb };
+        let mut frame = (epoch, Frame { pts, width: dec.0.width, height: dec.0.height, rgb });
         loop {
             match tx.try_send(frame) {
                 Ok(()) => break,
                 Err(TrySendError::Full(f)) => {
                     if shared.stop.load(Ordering::Relaxed) {
                         return Ok(());
+                    }
+                    // the clock went back while the buffer is full: the frame is stale, seek
+                    if shared.epoch.load(Ordering::Relaxed) != epoch {
+                        continue 'work;
                     }
                     frame = f;
                     std::thread::sleep(IDLE);
@@ -347,7 +373,7 @@ mod tests {
     fn the_render_thread_takes_the_newest_due_frame_and_counts_the_replaced_ones() {
         let (mut p, tx, recycled) = Player::parts();
         for pts in [0.0, 0.04, 0.08] {
-            tx.send(frame(pts)).unwrap();
+            tx.send((0, frame(pts))).unwrap();
         }
         p.set_time(-0.5); // before the video starts: nothing is shown
         assert!(p.take_new().is_none() && p.current().is_none());
@@ -370,7 +396,7 @@ mod tests {
     #[test]
     fn ended_is_finished_only_once_every_frame_was_taken() {
         let (mut p, tx, _r) = Player::parts();
-        tx.send(frame(0.0)).unwrap();
+        tx.send((0, frame(0.0))).unwrap();
         p.shared.decoded.store(1, Ordering::Relaxed);
         p.shared.set_state(State::Ended);
         assert!(!p.finished());
@@ -410,5 +436,57 @@ mod tests {
         }
         assert_eq!(p.state(), State::Failed, "{:?}", p.error());
         let _ = std::fs::remove_file(path);
+    }
+
+    /// A `fps` H.264 grey ramp of `secs` s with a keyframe every second (the host `ffmpeg` encodes).
+    fn fixture(name: &str, fps: u32, secs: u32, vf: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!("usn-video-{name}-{}.mp4", std::process::id()));
+        let enc = ["libx264", "libopenh264"]
+            .into_iter()
+            .find(|e| {
+                let out = std::process::Command::new("ffmpeg").args(["-hide_banner", "-encoders"]).output().expect("ffmpeg is required for the video fixtures");
+                String::from_utf8_lossy(&out.stdout).contains(&format!(" {e} "))
+            })
+            .expect("no H.264 encoder in the host FFmpeg");
+        let src = format!("color=c=black:s=160x90:r={fps}:d={secs},format=yuv420p,geq=lum='16+T*10':cb=128:cr=128");
+        let ok = std::process::Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-f", "lavfi", "-i", &src])
+            .args(["-vf", vf, "-fps_mode", "passthrough", "-c:v", enc, "-g", &fps.to_string(), "-pix_fmt", "yuv420p"])
+            .arg(&path)
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "ffmpeg failed");
+        path
+    }
+
+    /// Advance the clock in real time for `secs`; returns the seeks and the frames shown.
+    fn run_clock(p: &mut Player, from: f64, secs: f64) -> (u64, u64) {
+        let start = std::time::Instant::now();
+        while start.elapsed().as_secs_f64() < secs {
+            p.set_time(from + start.elapsed().as_secs_f64());
+            let _ = p.take_new();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        (p.stats().seeks, p.stats().shown)
+    }
+
+    #[test]
+    fn a_low_frame_rate_video_is_not_seeked_while_the_clock_advances_and_a_jump_back_still_seeks() {
+        // 1 and 2 fps (the decode head is 3 frames = 1.5-3 s ahead of the clock), and a
+        // variable frame rate with a 3 s gap
+        let vfr = "select='lt(t,3)+gt(t,6)',setpts=N/TB/1";
+        for (name, fps, vf) in [("fps1", 1, "null"), ("fps2", 2, "null"), ("vfr", 5, vfr)] {
+            let path = fixture(name, fps, 12, vf);
+            let mut p = Player::open(path.clone(), 64, 64);
+            let (seeks, shown) = run_clock(&mut p, 0.0, 5.0);
+            assert_eq!(seeks, 0, "{name}: no seek while the clock advances");
+            assert!(shown >= 2, "{name}: shown {shown}");
+            // a real jump back seeks once
+            let (seeks, _) = run_clock(&mut p, 0.0, 2.0);
+            assert_eq!(seeks, 1, "{name}: a clock that goes back seeks");
+            drop(p);
+            let _ = std::fs::remove_file(path);
+        }
     }
 }
