@@ -1639,6 +1639,12 @@ impl UsnApp {
         self.video.as_ref().map_or(0.0, |(bg, _)| bg.alpha())
     }
 
+    /// The video background's state as JSON (`state.preview_video` of the control interface).
+    #[func]
+    fn preview_video_json(&self) -> GString {
+        self.video.as_ref().map_or(Value::Null, |(bg, _)| bg.to_json()).to_string().as_str().into()
+    }
+
     /// `audio.preview_volume`: volume of the song preview in %, 0 = off.
     #[func]
     fn preview_volume(&self) -> i64 {

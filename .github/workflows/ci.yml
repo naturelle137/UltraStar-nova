@@ -38,8 +38,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - name: System libraries for the Rust build (cpal ALSA + PipeWire backends), FFmpeg for test audio
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev pkg-config ffmpeg
+      - name: System libraries for the Rust build (cpal ALSA + PipeWire backends), FFmpeg for test media, build tools of the video decoder
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev pkg-config ffmpeg nasm meson ninja-build
+      - name: Video decoder build cache (FFmpeg LGPL + dav1d, ADR-0037; keyed by the build script)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/usn-ffmpeg
+          key: usn-ffmpeg-${{ runner.os }}-${{ hashFiles('product/video/build-ffmpeg.sh') }}
       - name: Godot (official binary, pinned sha512)
         run: |
           d="$RUNNER_TEMP/godot"; mkdir -p "$d"

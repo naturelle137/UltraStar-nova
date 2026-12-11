@@ -16,7 +16,6 @@ import subprocess
 import time
 
 import pytest
-
 from test_headless import send, start
 from test_preview import silence
 from test_songlist import open_songs, quit_clean, wait_ready

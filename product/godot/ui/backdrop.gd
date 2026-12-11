@@ -13,7 +13,7 @@ const SPARKS := 46
 const EQ_COLUMNS := 48
 const FADE_S := 0.35
 const BLUR_SIDE := 20  # the cover is shrunk to this many pixels and smoothly enlarged again
-const VIDEO_BRIGHTNESS := 0.42  # the preview video under the scrim: list, chips and hints stay legible (UID-F3)
+const VIDEO_BRIGHTNESS := 0.34  # the preview video under the scrim: list, chips and hints stay legible (UID-F3)
 const PRESETS := {  # light pool centre (uv), size, strength; second pool; cover strength; scrim
 	"start": [Vector2(0.5, 0.42), Vector2(0.48, 0.5), 0.26, Vector2(0.2, 1.1), Vector2(0.62, 0.38), 0.16, 0.0],
 	"menu": [Vector2(0.18, 0.3), Vector2(0.42, 0.6), 0.16, Vector2(0.8, 0.5), Vector2(0.5, 0.7), 0.12, 0.0],

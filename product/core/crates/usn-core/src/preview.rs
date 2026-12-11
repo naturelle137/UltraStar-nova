@@ -353,15 +353,25 @@ impl Preview {
     }
 }
 
-/// The video of a song (issue #614): `#VIDEO` beside the `.txt`, else the audio file itself when
-/// it is a video container (PFS-30); with `#VIDEOGAP` (0 without).
+/// The video of a song (issue #614), with `#VIDEOGAP` (0 without): `#VIDEO` beside the `.txt`;
+/// else the audio file itself when it is a video container (PFS-30); else a video beside the
+/// audio file: the one with its stem, or the folder's only video next to its only audio file.
 fn video_of(dir: Option<&std::path::Path>, song: Option<&crate::song::Song>, audio: &std::path::Path) -> Option<(PathBuf, f64)> {
     let gap = song.map_or(0.0, |s| s.video_gap_s);
     if let (Some(dir), Some(v)) = (dir, song.and_then(|s| s.video.as_ref())) {
         return Some((dir.join(v), gap));
     }
     let name = audio.file_name()?.to_str()?;
-    usn_library::is_video(name).then(|| (audio.to_path_buf(), gap))
+    if usn_library::is_video(name) {
+        return Some((audio.to_path_buf(), gap));
+    }
+    let folder = audio.parent()?;
+    let media: Vec<String> = std::fs::read_dir(folder).ok()?.flatten().filter_map(|f| f.file_name().into_string().ok()).filter(|n| usn_library::is_media(n)).collect();
+    let videos: Vec<&String> = media.iter().filter(|n| usn_library::is_video(n)).collect();
+    let stem = audio.file_stem()?.to_str()?;
+    let same = videos.iter().find(|v| std::path::Path::new(v.as_str()).file_stem().and_then(|s| s.to_str()) == Some(stem));
+    let only = (videos.len() == 1 && media.len() == 2).then(|| videos[0]);
+    same.copied().or(only).map(|v| (folder.join(v), gap))
 }
 
 /// The `.txt` (if any), the audio file and the video (if any) of `media`.
@@ -512,10 +522,21 @@ mod tests {
             assert_eq!(a, d.join(audio));
             assert_eq!(video, want.map(|(f, g)| (d.join(f), g)), "{tags} {audio}");
         }
-        // a bare video file (PFS-30) is its own video; a bare audio file has none
+        // a bare video file (PFS-30) is its own video; a bare audio file has none of its own
         let file = |name: &str| Media::File { audio: d.join(name), txt: None };
         assert_eq!(resolve(&file("x.MOV")).unwrap().2, Some((d.join("x.MOV"), 0.0)));
         assert_eq!(resolve(&file("x.mp3")).unwrap().2, None);
+        // a video beside the audio: the folder's only one next to its only audio file, else the
+        // one with the audio's stem
+        let bare = tmp("video-bare");
+        std::fs::write(bare.join("Song.flac"), b"").unwrap();
+        std::fs::write(bare.join("Clip.mp4"), b"").unwrap();
+        let flac = Media::File { audio: bare.join("Song.flac"), txt: None };
+        assert_eq!(resolve(&flac).unwrap().2, Some((bare.join("Clip.mp4"), 0.0)));
+        std::fs::write(bare.join("Other.mp3"), b"").unwrap();
+        assert_eq!(resolve(&flac).unwrap().2, None, "two audio files: whose video is it?");
+        std::fs::write(bare.join("Song.m4v"), b"").unwrap();
+        assert_eq!(resolve(&flac).unwrap().2, Some((bare.join("Song.m4v"), 0.0)));
     }
 
     #[test]

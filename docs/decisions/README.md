@@ -50,3 +50,4 @@ Rules:
 | [0034](0034-scoring-rules-v1.md) | Scoring rules v1 DR-AD04: rules v0 plus a per-note timing tolerance of ±40 ms; versioned highscores | accepted | agent | medium |
 | [0035](0035-st1-selection.md) | ST1 selection DR-AD05: Spleeter 2stems, baseline centre as fallback | accepted | cto | high |
 | [0036](0036-library-storage.md) | Library storage and search DR-TE14: own file index, search in memory, no database | accepted | agent | medium |
+| [0037](0037-video-decoder.md) | Video decoder DR-TE04 (video part): FFmpeg LGPL build with dav1d in an own Rust/C layer | accepted | cto | medium |
