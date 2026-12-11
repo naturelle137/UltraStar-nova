@@ -30,6 +30,7 @@ use usn_core::preview::{Mixer, Preview};
 use usn_core::score;
 use usn_core::song::Song;
 use usn_core::wav::{Mix, Pcm};
+use usn_video::Background;
 
 
 struct UsnExt;
@@ -95,6 +96,10 @@ struct UsnApp {
     level: f32,
     /// Song preview of the song selection and its own output (issue #613); none elsewhere.
     preview: Option<(Preview, Driver)>,
+    /// Video of the previewed song behind the song selection (issue #614) and the time of its
+    /// last update (ms); none elsewhere.
+    video: Option<(Background, u64)>,
+    video_size: Vector2i,
 }
 
 /// A running calibration: the response onsets heard so far (song time, no latency correction),
@@ -220,6 +225,8 @@ impl INode for UsnApp {
             start_ns: None,
             level: 0.0,
             preview: None,
+            video: None,
+            video_size: Vector2i::ZERO,
         }
     }
 }
@@ -284,6 +291,7 @@ impl UsnApp {
         let want = if on { self.app.songs.focused_media() } else { None };
         if self.preview.is_none() {
             if want.is_none() || self.app.preview_volume == 0 {
+                self.pump_video(None);
                 return;
             }
             let (p, mixer) = Preview::new();
@@ -303,8 +311,28 @@ impl UsnApp {
                 s.latency_ms
             );
         }
+        let clock = p.clock().map(|c| usn_video::Clock { key: c.key, pos_s: c.pos_s, audible_ms: c.audible_ms, video: c.video });
         if !on && p.idle() {
             self.preview = None;
+        }
+        self.pump_video(clock);
+    }
+
+    /// Per frame: the video background follows the audible preview; it fades out with it and
+    /// closes once invisible off the song selection.
+    fn pump_video(&mut self, clock: Option<usn_video::Clock>) {
+        let now = monotonic_ms();
+        if self.video.is_none() {
+            if clock.is_none() {
+                return;
+            }
+            self.video = Some((Background::new(), now));
+        }
+        let Some((bg, last)) = self.video.as_mut() else { return };
+        bg.update(now.saturating_sub(*last) as f64 / 1000.0, clock.as_ref());
+        *last = now;
+        if self.preview.is_none() && bg.alpha() <= 0.0 {
+            self.video = None;
         }
     }
 
@@ -338,8 +366,9 @@ impl UsnApp {
 
     /// Start the output (song audio or cue track) on a fresh clock; false when it failed.
     fn open_driver(&mut self, mix: Option<Mix>) -> bool {
-        // the song or cue track starts: the preview stops at once
+        // the song or cue track starts: the preview and its video stop at once
         self.preview = None;
+        self.video = None;
         let clock = Arc::new(AudioClock::new(RATE));
         match self.output_on(&clock, mix) {
             Ok(d) => {
@@ -1111,6 +1140,7 @@ impl UsnApp {
                 v["backend"] = json!(d.backend);
                 v
             }),
+            "preview_video": self.video.as_ref().map(|(b, _)| b.to_json()),
             "folder": self.app.folder,
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
@@ -1612,6 +1642,33 @@ impl UsnApp {
         self.app.write_song_files
     }
 
+    /// The song selection's video background (issue #614): the RGB8 bytes of a frame that became
+    /// due since the last call (empty: none; its size: `preview_video_size`).
+    #[func]
+    fn preview_video_frame(&mut self) -> PackedByteArray {
+        let Some(f) = self.video.as_mut().and_then(|(bg, _)| bg.take_new()) else { return PackedByteArray::new() };
+        self.video_size = Vector2i::new(f.width as i32, f.height as i32);
+        PackedByteArray::from(f.rgb.as_slice())
+    }
+
+    /// Size of the frame `preview_video_frame` returned last.
+    #[func]
+    fn preview_video_size(&self) -> Vector2i {
+        self.video_size
+    }
+
+    /// Opacity of the video background over the cover (0: the cover only).
+    #[func]
+    fn preview_video_alpha(&self) -> f64 {
+        self.video.as_ref().map_or(0.0, |(bg, _)| bg.alpha())
+    }
+
+    /// The video background's state as JSON (`state.preview_video` of the control interface).
+    #[func]
+    fn preview_video_json(&self) -> GString {
+        self.video.as_ref().map_or(Value::Null, |(bg, _)| bg.to_json()).to_string().as_str().into()
+    }
+
     /// `audio.preview_volume`: volume of the song preview in %, 0 = off.
     #[func]
     fn preview_volume(&self) -> i64 {
@@ -1681,6 +1738,7 @@ impl UsnApp {
         self.stop_calibration();
         self.stop_capture();
         self.preview = None;
+        self.video = None;
         self.driver = None;
     }
 }

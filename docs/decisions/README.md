@@ -51,3 +51,4 @@ Rules:
 | [0035](0035-st1-selection.md) | ST1 selection DR-AD05: Spleeter 2stems, baseline centre as fallback | accepted | cto | high |
 | [0036](0036-library-storage.md) | Library storage and search DR-TE14: own file index, search in memory, no database | accepted | agent | medium |
 | [0037](0037-packaging-format.md) | Packaging format DR-AD10: relocatable tarball, user-level install, no public channel | accepted | agent | medium |
+| [0038](0038-video-decoder.md) | Video decoder DR-TE04 (video part): FFmpeg LGPL build with dav1d in an own Rust/C layer | accepted | cto | medium |

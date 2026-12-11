@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
 # Backdrop of every screen (UID-L1, UID-L2, UID-F3): near-black ground, a blurred image of the
-# focused or sung song cover behind a scrim, turquoise light pools and a vignette (one shader),
+# focused or sung song cover behind a scrim (on the song selection the focused song's preview video
+# fades in over it, issue #614), turquoise light pools and a vignette (one shader),
 # twinkling four-point sparks and, on the play screen, rounded equaliser blocks driven by the
 # microphone level. Effects never drive timing (UID-F4); reduced glow (UID-F2) keeps the ground,
 # scrim and cover and drops the light pools' motion, the sparks' halos and the equaliser.
@@ -12,6 +13,7 @@ const SPARKS := 46
 const EQ_COLUMNS := 48
 const FADE_S := 0.35
 const BLUR_SIDE := 20  # the cover is shrunk to this many pixels and smoothly enlarged again
+const VIDEO_BRIGHTNESS := 0.34  # the preview video under the scrim: list, chips and hints stay legible (UID-F3)
 const PRESETS := {  # light pool centre (uv), size, strength; second pool; cover strength; scrim
 	"start": [Vector2(0.5, 0.42), Vector2(0.48, 0.5), 0.26, Vector2(0.2, 1.1), Vector2(0.62, 0.38), 0.16, 0.0],
 	"menu": [Vector2(0.18, 0.3), Vector2(0.42, 0.6), 0.16, Vector2(0.8, 0.5), Vector2(0.5, 0.7), 0.12, 0.0],
@@ -59,6 +61,8 @@ var _cover_source: Texture2D
 var _fade := 1.0
 var _cover_strength := 0.0
 var _scrim := 0.0
+var _video := ImageTexture.new()
+var _video_alpha := 0.0
 var _time := 0.0
 var _seeds: Array[Vector3] = []
 var _eq := PackedFloat32Array()
@@ -112,6 +116,23 @@ func set_cover(t: Texture2D) -> void:
 	queue_redraw()
 
 
+# A new frame of the preview video (RGB8); the texture is reused while the size stays.
+func set_video_frame(img: Image) -> void:
+	if _video.get_width() == img.get_width() and _video.get_height() == img.get_height():
+		_video.update(img)
+	else:
+		_video.set_image(img)
+	queue_redraw()
+
+
+# Opacity of the preview video over the cover; 0 shows the cover only.
+func set_video_alpha(a: float) -> void:
+	if is_equal_approx(a, _video_alpha):
+		return
+	_video_alpha = a
+	queue_redraw()
+
+
 func _blurred(t: Texture2D) -> Texture2D:
 	var img := t.get_image()
 	if img == null or img.is_empty():
@@ -154,18 +175,20 @@ func _draw() -> void:
 	if _scrim > 0.0:
 		_paint_cover(r, _cover_old, (1.0 - _fade) * _scrim)
 		_paint_cover(r, _cover, _fade * _scrim)
+		if _video_alpha > 0.01 and _video.get_width() > 0:
+			_paint_cover(r, _video, _video_alpha, VIDEO_BRIGHTNESS)
 	if show_eq and glow == Komet.Glow.FULL:
 		_draw_eq()
 
 
-# The blurred cover fills the screen (cropped to keep its aspect), dimmed by the scrim strength.
-func _paint_cover(r: Rect2, t: Texture2D, strength: float) -> void:
+# The blurred cover (or the video) fills the screen (cropped to keep its aspect), dimmed.
+func _paint_cover(r: Rect2, t: Texture2D, strength: float, brightness := 0.5) -> void:
 	if t == null or strength <= 0.01:
 		return
 	var s := t.get_size()
 	var k := maxf(r.size.x / s.x, r.size.y / s.y)
 	var fit := s * k
-	draw_texture_rect(t, Rect2(r.position + (r.size - fit) * 0.5, fit), false, Color(0.5, 0.5, 0.5, strength))
+	draw_texture_rect(t, Rect2(r.position + (r.size - fit) * 0.5, fit), false, Color(brightness, brightness, brightness, strength))
 
 
 func _draw_eq() -> void:

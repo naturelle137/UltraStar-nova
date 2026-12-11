@@ -26,6 +26,10 @@ pub struct Song {
     pub audio: String,
     /// `[#INSTRUMENTAL, #VOCALS]` (paths relative to the `.txt`).
     pub stems: [Option<String>; 2],
+    /// `media.video` (`#VIDEO`, path relative to the `.txt`) and `timing.video_gap_s` (`#VIDEOGAP`,
+    /// 0 without): the video plays at `video_gap_s` + song time (UltraStar Deluxe semantics, VID-05).
+    pub video: Option<String>,
+    pub video_gap_s: f64,
     /// Per line of the voice: start time (s) of each note, document order.
     pub lines: Vec<Vec<f64>>,
 }
@@ -74,6 +78,14 @@ impl Song {
             Some(Json::Str(s)) => Some(s.clone()),
             _ => None,
         });
+        let video = match parsed.get("media").and_then(|m| m.get("video")) {
+            Some(Json::Str(s)) if !s.is_empty() => Some(s.clone()),
+            _ => None,
+        };
+        let video_gap_s = match parsed.get("timing").and_then(|t| t.get("video_gap_s")) {
+            Some(Json::Num(v, _)) if v.is_finite() => *v,
+            _ => 0.0,
+        };
         let voices = arr(parsed.get("voices"));
         let voice = voices.get(voice_index).ok_or("model-invalid")?;
         let player = match voice.get("id") { Some(Json::Str(id)) => id.clone(), _ => return Err("model-invalid".into()) };
@@ -103,7 +115,7 @@ impl Song {
             .flat_map(|l| arr(l.get("notes")))
             .filter_map(|n| Some(num(n, "start_s")? + num(n, "duration_s")?))
             .fold(0.0, f64::max);
-        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, source: bytes.to_vec(), key, audio, stems, lines })
+        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines })
     }
 
     /// Rules v0 score of the selected voice for the sung `frames` (song time, DR-IF07).
