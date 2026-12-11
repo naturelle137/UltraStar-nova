@@ -25,6 +25,7 @@ use usn_core::measure::{Recorder, Sample};
 use usn_core::platform::{self, monotonic_ms, monotonic_ns};
 use usn_core::prefs::Prefs;
 use usn_core::playback::Playback;
+use usn_core::preview::{Mixer, Preview};
 use usn_core::score;
 use usn_core::song::Song;
 use usn_core::wav::{Mix, Pcm};
@@ -91,6 +92,8 @@ struct UsnApp {
     start_ns: Option<u64>,
     /// RMS level of the newest captured samples (drives the start screen's wave line).
     level: f32,
+    /// Song preview of the song selection and its own output (issue #613); none elsewhere.
+    preview: Option<(Preview, Driver)>,
 }
 
 /// A running calibration: the response onsets heard so far (song time, no latency correction),
@@ -211,6 +214,7 @@ impl INode for UsnApp {
             frames: 0,
             start_ns: None,
             level: 0.0,
+            preview: None,
         }
     }
 }
@@ -268,8 +272,69 @@ impl UsnApp {
         self.song.as_ref().map(|l| Mix { vocals_gain: gain, ..l.audio.clone() })
     }
 
+    /// Per frame: the preview follows the focused song while the song selection is on show and
+    /// no song is being started; it fades out elsewhere and its output closes once silent.
+    fn pump_preview(&mut self) {
+        let on = self.app.screen == Screen::Songs && !self.app.loading;
+        let want = if on { self.app.songs.focused_media() } else { None };
+        if self.preview.is_none() {
+            if want.is_none() || self.app.preview_volume == 0 {
+                return;
+            }
+            let (p, mixer) = Preview::new();
+            let out = self.preview_output(mixer);
+            self.preview = Some((p, out));
+        }
+        let Some((p, _)) = self.preview.as_mut() else { return };
+        p.update(monotonic_ms(), want, self.app.preview_volume);
+        if let Some(s) = p.poll_started() {
+            // evidence of the start rule; stdout only, never the event log
+            println!(
+                "usn: preview {} start {} ms end {} ms rule {} latency {:.1} ms",
+                s.key,
+                (s.range.start_s * 1000.0).round(),
+                (s.range.end_s * 1000.0).round(),
+                s.range.rule.id(),
+                s.latency_ms
+            );
+        }
+        if !on && p.idle() {
+            self.preview = None;
+        }
+    }
+
+    /// Output of the preview: the chosen output device, else the default; the null driver when
+    /// no device is used or none can be opened (the preview is then silent, nothing else changes).
+    fn preview_output(&mut self, mixer: Mixer) -> Driver {
+        // one output owns the mixer at a time: the lock is never contended
+        let mixer = Arc::new(std::sync::Mutex::new(mixer));
+        let fill = || -> audio::Fill {
+            let m = Arc::clone(&mixer);
+            Box::new(move |out, ch| m.lock().unwrap_or_else(|e| e.into_inner()).fill(out, ch))
+        };
+        let injected = matches!(self.app.devices.source, DeviceSource::Injected(_));
+        if self.audio_pref == "null" || injected {
+            return audio::start_fill_null(fill());
+        }
+        #[cfg(feature = "device")]
+        {
+            let pick = self.app.devices.pick(Kind::Output);
+            let opened = audio::start_fill_device(fill(), &pick).or_else(|e| {
+                godot_warn!("usn: preview output ({e}); trying the default");
+                audio::start_fill_device(fill(), &Pick::Default)
+            });
+            match opened {
+                Ok(d) => return d,
+                Err(e) => godot_warn!("usn: no preview output ({e}); preview silent"),
+            }
+        }
+        audio::start_fill_null(fill())
+    }
+
     /// Start the output (song audio or cue track) on a fresh clock; false when it failed.
     fn open_driver(&mut self, mix: Option<Mix>) -> bool {
+        // the song or cue track starts: the preview stops at once
+        self.preview = None;
         let clock = Arc::new(AudioClock::new(RATE));
         match self.output_on(&clock, mix) {
             Ok(d) => {
@@ -881,6 +946,11 @@ impl UsnApp {
                         p.set_song_vocals(v);
                     }
                 }
+                Effect::SetPreviewVolume(v) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_preview_volume(v);
+                    }
+                }
                 Effect::SetFolder(f) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_folder(&f);
@@ -1029,6 +1099,12 @@ impl UsnApp {
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
             "song_vocals": self.app.song_vocals,
+            "preview_volume": self.app.preview_volume,
+            "preview": self.preview.as_ref().map(|(p, d)| {
+                let mut v = p.to_json();
+                v["backend"] = json!(d.backend);
+                v
+            }),
             "folder": self.app.folder,
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
@@ -1162,6 +1238,7 @@ impl UsnApp {
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
         self.app.song_vocals = prefs.song_vocals();
+        self.app.preview_volume = prefs.preview_volume();
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.app.songs.set_write_song_files(prefs.write_song_files());
         // an isolated configuration (test runs) keeps its prepared songs beside it
@@ -1286,6 +1363,7 @@ impl UsnApp {
         self.frames += 1;
         self.watch_devices();
         self.poll_loading();
+        self.pump_preview();
         if let Some(state) = self.app.poll_songs() {
             self.emit(Event::Readiness { state: state.into() });
         }
@@ -1523,6 +1601,12 @@ impl UsnApp {
         self.app.write_song_files
     }
 
+    /// `audio.preview_volume`: volume of the song preview in %, 0 = off.
+    #[func]
+    fn preview_volume(&self) -> i64 {
+        i64::from(self.app.preview_volume)
+    }
+
     /// `audio.song_vocals`: level of the vocals stem in %.
     #[func]
     fn song_vocals(&self) -> i64 {
@@ -1585,6 +1669,7 @@ impl UsnApp {
         self.write_trace();
         self.stop_calibration();
         self.stop_capture();
+        self.preview = None;
         self.driver = None;
     }
 }

@@ -495,6 +495,15 @@ msgstr "In der Warteschlange: %d"
 msgid "SONGS_MODEL_MISSING"
 msgstr "Trennmodell fehlt: einfachere Stimmtrennung (usn-prep install-models)"
 
+msgid "SONGS_WORDS_MODEL_MISSING"
+msgstr "Erkennungsmodell fehlt: ohne Liedtext keine Wörter"
+
+msgid "SONGS_MODELS_MISSING"
+msgstr "Modelle fehlen: einfache Trennung, keine Wörter"
+
+msgid "SONG_NO_WORDS_MODEL"
+msgstr "ohne Text, Erkennungsmodell fehlt"
+
 msgid "SONG_AUTO_SIMPLE"
 msgstr "%s, einfache Trennung"
 
@@ -686,6 +695,9 @@ msgstr "normal"
 
 msgid "DIFFICULTY_HARD"
 msgstr "schwer"
+
+msgid "ITEM_PREVIEW_VOLUME"
+msgstr "Song-Vorschau: %s"
 
 msgid "ITEM_SONG_VOCALS"
 msgstr "Gesang im Song: %d %%"
