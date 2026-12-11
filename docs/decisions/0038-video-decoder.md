@@ -1,5 +1,5 @@
 ---
-id: ADR-0037
+id: ADR-0038
 title: Video decoder DR-TE04 (video part): FFmpeg LGPL build with dav1d in an own Rust/C layer
 status: accepted
 date: 2026-12-11

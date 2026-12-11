@@ -3,7 +3,7 @@
 //! - Keep the extension mapped for the life of the process. Godot unloads it while quitting; a
 //!   thread of ours still finishing (a preparation worker removing its job directory, a library
 //!   scan, a video decoder) would then run unmapped code and die with SIGSEGV.
-//! - Runpath (ADR-0037): the FFmpeg libraries lie beside the extension (`product/build.sh` copies
+//! - Runpath (ADR-0038): the FFmpeg libraries lie beside the extension (`product/build.sh` copies
 //!   them to `godot/bin/`). Debug builds also find them in the build prefix, for the unit test
 //!   binary (cargo has no link argument for library unit tests only); release builds do not carry
 //!   that path.

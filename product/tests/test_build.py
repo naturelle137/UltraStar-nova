@@ -35,7 +35,7 @@ def build(
         shutil.copy(PROJECT / "bin" / "libusn_gdext.so", root / "target" / "debug")
         shutil.copy(BUILD, root)
         shutil.copy(BUILD.with_name("bundle-prep.sh"), root)
-        # FFmpeg build stubbed too: a prefix with the libraries the extension links (ADR-0037).
+        # FFmpeg build stubbed too: a prefix with the libraries the extension links (ADR-0038).
         lib = tmp_path / "ffmpeg" / "lib"
         lib.mkdir(parents=True)
         for so in [*PROJECT.glob("bin/libav*.so.*"), *PROJECT.glob("bin/libsw*.so.*")]:
@@ -141,6 +141,7 @@ def test_release_bundles_the_worker_and_dev_build_does_not(tmp_path):
     root = tmp_path / "product"
     assert build(tmp_path, godot()).returncode == 0
     script(root / "bundle-prep.sh", f'echo "$1" >>{called}; mkdir -p "$1"; echo "#!/bin/sh" >"$1/usn-prep"')
+    script(tmp_path / "path" / "uv", "exit 0")
     assert build(tmp_path, godot()).returncode == 0 and not called.exists()
     (root / "target" / "release").mkdir()
     shutil.copy(root / "target" / "debug" / "libusn_gdext.so", root / "target" / "release")
@@ -151,6 +152,27 @@ def test_release_bundles_the_worker_and_dev_build_does_not(tmp_path):
     script(root / "bundle-prep.sh", "exit 1")
     p = build(tmp_path, godot(), "--release")
     assert p.returncode != 0 and "build.sh: OK" not in p.stdout
+
+
+def test_release_writes_notices_and_fails_on_an_unlisted_component(tmp_path):
+    """WP-M3-14: --release runs usn-release-notices (stubbed uv; the generator has its own tests)
+    over the game folder and the prep notices; its failure fails the build; dev builds skip it."""
+    calls = tmp_path / "uv-calls"
+    root = tmp_path / "product"
+    assert build(tmp_path, godot()).returncode == 0
+    script(root / "bundle-prep.sh", 'mkdir -p "$1"; echo "#!/bin/sh" >"$1/usn-prep"')
+    script(tmp_path / "path" / "uv", f'echo "$@" >>{calls}\nexit "${{STUB_UV_RC:-0}}"')
+    (root / "target" / "release").mkdir()
+    shutil.copy(root / "target" / "debug" / "libusn_gdext.so", root / "target" / "release")
+    assert build(tmp_path, godot()).returncode == 0 and not calls.exists()
+    p = build(tmp_path, godot(), "--release")
+    assert p.returncode == 0, p.stderr
+    args = calls.read_text()
+    assert "usn-release-notices" in args and "--out godot/bin/notices" in args
+    assert "--prep-notices godot/bin/usn-prep-env/notices" in args
+    assert (root / "godot" / "bin" / "notices").is_dir()
+    p = build(tmp_path, godot(), "--release", STUB_UV_RC="1")
+    assert p.returncode != 0 and "release notices failed" in p.stderr
 
 
 @pytest.mark.parametrize("override", [False, True])

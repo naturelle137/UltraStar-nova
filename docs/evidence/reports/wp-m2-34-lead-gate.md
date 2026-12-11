@@ -12,8 +12,51 @@ Die Vorbereitung behält eine Note nur noch, wenn beide Spuren (Gesang, Instrume
 Leadstimme sprechen, und ergänzt Gesang, den pYIN nicht erkennt. Auf 30 nie zur Abstimmung
 benutzten DS-DEV-Songs sinkt der Notenzeit-Anteil außerhalb des Leadgesangs von 11,8 % auf
 8,2 % (−31 %), in Gesangspausen von 14,4 % auf 9,9 %; der Tonhöhen-Treffer steigt von 0,709
-auf 0,721. Nicht gelöst: Mitsingende Menge und dichte Band in Live-Aufnahmen (Boney M. Sopot:
-25 % der Pausenzeit weiter mit Noten; Manowar live: Leadgesang nur zu 51 % mit Noten belegt).
+auf 0,721. Mit den Wortzeiten der Spracherkennung (Abschnitt W-1) sinkt der Anteil weiter und Manowar live
+wird zu 59 % belegt (vorher 51 %). Nicht gelöst: Mitsingende Menge und dichte Band in
+Live-Aufnahmen (Boney M. Sopot: 19 % der Pausenzeit weiter mit Noten; Manowar live: 59 %
+Abdeckung).
+
+## Wortzeiten als Leadstimmen-Beleg (W-1, #589 Rest)
+
+Die Spracherkennung (#585) liefert Wortzeiten, auch für Songs mit Liedtext (dort nur als Beleg; der Liedtext bleibt der Text, der Beleg-Stempel steht in `stages.pitch.asr`). `usn_prep.lead` nutzt sie
+doppelt: Eine Note in einer Strecke ohne Wort (mehr als 3 s Abstand, plus 0,5 s Rand) braucht
+einen um 1 dB höheren G-1-Wert; innerhalb der Wortstrecken (Wörter bis 2 s Abstand, 0,5 s Rand)
+füllt `fill` mit niedrigeren Pegel- und Prominenzschwellen und ohne Instrumental- und
+Seitenbedingung, und die Tonhöhe ist das Salienzmaximum im Register der behaltenen Noten
+(±12 / −14 Halbtöne) statt im ganzen Gesangsspur. Ohne Wörter (kein Modell,
+Erkennung fehlgeschlagen) bleibt die Kette unverändert. Pipeline `usn-prep/6-lead-words-all`.
+
+Lauf `589-words` (Features, Konturnoten und Wörter je Song gecacht; `before` = Kette des
+Vorgängers ohne Wörter, `after` = mit Wörtern; Mittel über Songs, Prozent; Intervall: gepaarte
+Differenz, 95 %-Bootstrap über Songs, Prozentpunkte). Die Konstanten wurden auf allen Ziehungen
+gesichtet (Wörter lagen für sie vor): keine ist unabhängig.
+
+| Draw | outside before → after | gap | match | cover |
+|---|---|---|---|---|
+| fresh | 8,2 → 7,3 [−1,6, −0,3] | 9,9 → 7,5 | 72,3 → 72,1 [−0,7, +0,3] | 83,4 → 83,8 |
+| confirm | 5,6 → 5,0 [−1,5, −0,1] | 6,3 → 4,4 | 72,4 → 71,8 [−1,7, +0,2] | 83,1 → 82,7 |
+| tune | 6,3 → 5,7 [−1,1, −0,1] | 6,8 → 5,4 | 70,0 → 69,3 [−1,5, −0,1] | 83,0 → 82,6 |
+| named | 12,0 → 10,2 | 9,9 → 7,1 | 72,4 → 73,2 | 83,5 → 85,3 |
+
+| Song | outside | gap | match | cover |
+|---|---|---|---|---|
+| Hotel California | 11 → 9 | 4 → 2 | 74 → 75 | 84 → 86 |
+| MTV Unplugged | 5 → 5 | 2 → 0 | 73 → 74 | 83 → 85 |
+| Rivers Of Babylon (live) | 20 → 17 | 25 → 19 | 70 → 71 | 83 → 86 |
+| Warriors of the World (live) | 12 → 5 | 4 → 1 | 31 → 33 | 51 → 59 |
+
+Warriors of the World: Abdeckung der Gesangszeit ab 114 s 45 → 60 %, 114–125 s 2 → 67 %
+(Notenzeit 114–125 s: Referenz 6,4 s, vorher 1,1 s, jetzt 6,6 s). Stärkere Pegel- und
+Seitenbedingungen allein (Wörter nur zum Verwerfen) kosteten 2–3 Punkte Treffer, weil Whisper
+Ad-libs und Gesang ohne Textwörter auslässt: verworfen, daher die milde Schwelle.
+
+Ende-zu-Ende: `usn_prep` auf Eagles *Hotel California* (flac, ohne Text, Spleeter-Modell und
+Whisper installiert) liefert 555 Noten (Referenz 456) im Bereich −6…18 (Referenz −8…10), keine
+Oktavsprünge über 12, Text "My head grew heavy and my sight grew dim" an den Noten.
+
+Offen: Rivers Of Babylon hat 19 % der Pausenzeit mit Noten, Warriors of the World 59 % Abdeckung
+(Tonhöhenbeleg der Spleeter-Gesangsspur, 33 % Treffer).
 
 ## Protocol
 
@@ -83,12 +126,12 @@ Warriors of the World, note seconds (reference / before / after): 0–114 s 0 / 
 ## Limits and open work
 
 - The `.txt` is the reference for "lead sings": ad-libs the author left out count as outside.
-- Boney M.: a quarter of the pause time still has notes (crowd and band in the vocal stem,
+- Boney M.: a fifth of the pause time still has notes (crowd and band in the vocal stem,
   close to the lead in level and pitch).
 - Warriors of the World: the salience estimate matches the reference pitch on only 43 % of the
   sung note time, so the pitch evidence of the Spleeter vocal stem is the limit. Next levers:
   a lead/backing or stronger separation model (none admitted: Demucs weights are eval-only,
-  ADR-0023), or word timing as evidence of where the lead sings (#585).
+  ADR-0023). Word timing (W-1) is in use for every song, with lyrics too.
 - Mono sources and the fallback separation have no side signal and a weak instrumental; the
   song list already marks the latter "simple separation".
 - Constants rest on one owner's corpus; no held-out acceptance, SP-K6 or NUC runtime claim.

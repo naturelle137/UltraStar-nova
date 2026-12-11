@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-// Narrow C layer over the FFmpeg libraries (ADR-0037): open the best video stream of a file, seek
+// Narrow C layer over the FFmpeg libraries (ADR-0038): open the best video stream of a file, seek
 // to a keyframe, decode the next frame, convert it to RGB24 at a reduced size. The Rust side
 // (src/ffi.rs) sees only this interface, never FFmpeg's structs. One handle per thread.
 

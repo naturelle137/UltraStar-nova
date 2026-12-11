@@ -12,7 +12,7 @@ if [ "${1:-}" = "--release" ]; then profile=release; flag=(--release); fi
 cargo build "${flag[@]}" -p usn-gdext
 mkdir -p godot/bin
 cp "target/$profile/libusn_gdext.so" godot/bin/libusn_gdext.so
-# Video decoder (ADR-0037): the FFmpeg LGPL libraries the extension links, beside it under their
+# Video decoder (ADR-0038): the FFmpeg LGPL libraries the extension links, beside it under their
 # sonames (its runpath is $ORIGIN); build-ffmpeg.sh reuses the build cargo just used.
 ffmpeg=$(video/build-ffmpeg.sh)
 rm -f godot/bin/libav*.so* godot/bin/libsw*.so*
@@ -49,9 +49,21 @@ if [ -x godot/bin/usn-prep ]; then
   godot/bin/usn-prep install-models --from "$source" >&2 \
     || echo "build.sh: preparation models incomplete (source $source; set USN_MODEL_SOURCE)" >&2
 fi
+# Release: NOTICES and SBOM of the whole build (DR-REL-R3, WP-M3-14). Fails on a component with a
+# missing or AGPL-incompatible licence and on a shipped font, image or library no one lists.
+# Written to godot/bin/notices/ after the engine lookup below.
 # Same lookup as usn.productrun.godot(), never PATH: an older engine cannot load the extension (#514).
 godot="${USN_GODOT:-$(ls "$HOME"/.local/share/usn-godot/Godot_v*_linux.x86_64 2>/dev/null | LC_ALL=C sort | tail -1 || true)}"
 [ -n "$godot" ] || { echo "build.sh: Godot not found (set USN_GODOT)" >&2; exit 1; }
+if [ "$profile" = release ]; then
+  command -v uv >/dev/null 2>&1 || { echo "build.sh: uv not found (release notices)" >&2; exit 1; }
+  rm -rf godot/bin/notices; mkdir -p godot/bin/notices
+  : >godot/bin/notices/.gdignore
+  uv run --project ../tools --locked usn-release-notices --game . --out godot/bin/notices \
+    --prep-notices godot/bin/usn-prep-env/notices --engine-version "$("$godot" --version | head -1)" \
+    --commit "$(git rev-parse HEAD 2>/dev/null || echo unknown)" >/dev/null \
+    || { echo "build.sh: release notices failed (unlisted or incompatible component)" >&2; exit 1; }
+fi
 # Cold-cache workaround (#381): Godot 4.7.2 aborts (SIGABRT) when --import loads a GDExtension
 # for the first time during its file scan. Listing it beforehand makes Godot load it at startup.
 mkdir -p godot/.godot

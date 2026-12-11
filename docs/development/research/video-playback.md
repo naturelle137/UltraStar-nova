@@ -7,7 +7,7 @@ status: draft
 
 ## Executive summary (Deutsch)
 
-Godots eingebauter Videopfad spielt nur Ogg Theora und bietet kein Seeking. Für vorhandene Songvideos und ihre Synchronisation ist daher ein Decoder über GDExtension der aussichtsreichste Kandidat. Entschieden ist ein eigener Decoder über einen FFmpeg-LGPL-Build mit dav1d (ADR-0037); er spielt das Video des fokussierten Songs in der Songauswahl. Ressourcenbedarf auf dem NUC und Patentlage (R-38) sind offen.
+Godots eingebauter Videopfad spielt nur Ogg Theora und bietet kein Seeking. Für vorhandene Songvideos und ihre Synchronisation ist daher ein Decoder über GDExtension der aussichtsreichste Kandidat. Entschieden ist ein eigener Decoder über einen FFmpeg-LGPL-Build mit dav1d (ADR-0038); er spielt das Video des fokussierten Songs in der Songauswahl. Ressourcenbedarf auf dem NUC und Patentlage (R-38) sind offen.
 
 ## Method and distribution
 
@@ -42,6 +42,6 @@ VID-05: `#VIDEOGAP` is in seconds. Let `t` be audio-clock song seconds and `g` t
 
 ## Recommendation and implementation increment
 
-VID-06 [DECISION ADR-0037]: FFmpeg LGPL build with dav1d behind an own C layer and the Rust crate `usn-video` (`product/core/crates/video/`); GStreamer stays the fallback. Delivered for the song selection (issue #614, `usn_video::Background`); the play screen (PFS-42) reuses `usn_video::Player`. Tests: `product/tests/test_preview_video.py` with generated H.264 and AV1 fixtures (positive, negative and zero gap, nonzero start, focus change, corrupt, missing, short and ended video). Open for the play screen: pause/resume and seek with the song clock, drift against the audio master.
+VID-06 [DECISION ADR-0038]: FFmpeg LGPL build with dav1d behind an own C layer and the Rust crate `usn-video` (`product/core/crates/video/`); GStreamer stays the fallback. Delivered for the song selection (issue #614, `usn_video::Background`); the play screen (PFS-42) reuses `usn_video::Player`. Tests: `product/tests/test_preview_video.py` with generated H.264 and AV1 fixtures (positive, negative and zero gap, nonzero start, focus change, corrupt, missing, short and ended video). Open for the play screen: pause/resume and seek with the song clock, drift against the audio master.
 
 VID-07: Measure the actual candidate, build footprint and representative resolutions/frame rates with the combined audio, capture, scoring and rendering workload on the host using RC-SIM (ADR-0018); record CPU, RSS, frame drops, presentation error and audio xruns, including invalid runs. Hardware acceleration and actual NUC behaviour remain unverified; RC-SIM is not calibrated. Report distributions and sample selection without identifying songs. Follow release-gate hardware checks as required by project policy.

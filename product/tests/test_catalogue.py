@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GODOT = ROOT / "product/godot"
 CORE = ROOT / "product/core/crates"
-KEY = re.compile(r'"([A-Z][A-Z0-9_]*(?:[_-][A-Z0-9]+)+)"')
+KEY = re.compile(r'(?<!get_environment\()"([A-Z][A-Z0-9_]*(?:[_-][A-Z0-9]+)+)"')
 LITERAL = re.compile(r"""\b(?:text|tooltip_text|placeholder_text|title)\s*(?:\+?=|:=)\s*((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'))""")
 
 

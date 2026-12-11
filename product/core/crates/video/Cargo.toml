@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 [package]
 name = "usn-video"
-description = "Video decoder of the product (ADR-0037): FFmpeg LGPL build behind a narrow C layer, threaded player synchronised to an external clock, song selection background"
+description = "Video decoder of the product (ADR-0038): FFmpeg LGPL build behind a narrow C layer, threaded player synchronised to an external clock, song selection background"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

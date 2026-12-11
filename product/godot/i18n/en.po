@@ -59,6 +59,12 @@ msgstr "not set"
 msgid "FOLDER_DIALOG_TITLE"
 msgstr "Choose song folder"
 
+msgid "FOLDER_USE"
+msgstr "Use this folder"
+
+msgid "FOLDER_UP"
+msgstr "One level up"
+
 msgid "HINT_SONG_IDLE"
 msgstr "Confirm starts the song, cancel goes back."
 

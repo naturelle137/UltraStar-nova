@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Video decoding of the product (ADR-0037): FFmpeg (LGPL build, dynamically linked, dav1d for
+//! Video decoding of the product (ADR-0038): FFmpeg (LGPL build, dynamically linked, dav1d for
 //! AV1) behind the narrow C layer `csrc/usn_video.c`.
 //!
 //! - [`player::Player`]: one file played against an external clock on its own thread; reusable

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-# Video decoder libraries of the product (ADR-0037): FFmpeg as an LGPL build (no GPL, no nonfree,
+# Video decoder libraries of the product (ADR-0038): FFmpeg as an LGPL build (no GPL, no nonfree,
 # no autodetected system libraries) with dav1d for AV1, built from pinned, checksummed upstream
 # sources into a per-user cache. Shared FFmpeg libraries (relinkable, LGPL); dav1d (BSD-2-Clause)
 # is linked statically into libavcodec. Idempotent: an existing build of this script is reused.

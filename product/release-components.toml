@@ -1,0 +1,70 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Shipped components of the release build that are not Cargo crates and not Python packages
+# (WP-M3-14, DR-REL-R3): engine, fonts, ported code, brand assets, bundled libraries. Read by
+# `usn-release-notices` (tools/src/usn/release_notices.py). Every font, image, audio file under
+# godot/ and every shared library in godot/bin must be covered by a `covers` entry naming the exact file (no wildcards over a directory) (relative to
+# product/); an uncovered file fails the build. Rows: docs/legal/third-party.md.
+# Fields: name, version, type, licence (SPDX), url, texts (licence files relative to the repo root),
+# covers (globs), notice (copyright line), optional `ships = false` (listed, not a file of the build).
+
+[[component]]
+name = "Godot Engine"
+version = "engine"            # replaced by the version of the engine binary the build used
+type = "engine"
+licence = "MIT"
+url = "https://godotengine.org"
+texts = ["LICENSES/MIT.txt"]
+notice = "Copyright (c) 2014-present Godot Engine contributors; (c) 2007-2014 Juan Linietsky, Ariel Manzur. The engine's own third-party list is COPYRIGHT.txt of the matching upstream release."
+ships = false                 # the engine binary is packaged by the artefact build (WP-M3-10)
+
+[[component]]
+name = "Nunito (variable)"
+version = "upstream font file"
+type = "font"
+licence = "OFL-1.1"
+url = "https://github.com/googlefonts/nunito"
+texts = ["product/godot/fonts/OFL-Nunito.txt"]
+covers = ["godot/fonts/Nunito-Variable.ttf"]
+
+[[component]]
+name = "Exo 2 (variable italic)"
+version = "upstream font file"
+type = "font"
+licence = "OFL-1.1"
+url = "https://github.com/NDISCOVER/Exo-2.0"
+texts = ["product/godot/fonts/OFL-Exo2.txt"]
+covers = ["godot/fonts/Exo2-Italic-Variable.ttf"]
+
+[[component]]
+name = "AMD FidelityFX Super Resolution 1.0 (port, godot/ui/fsr1.gd)"
+version = "FSR 1.0.2"
+type = "ported code"
+licence = "MIT"
+url = "https://github.com/GPUOpen-Effects/FidelityFX-FSR"
+texts = ["LICENSES/MIT.txt"]
+notice = "Copyright (c) 2021 Advanced Micro Devices, Inc."
+
+[[component]]
+name = "UltraStar Deluxe preview start point (port, usn-core preview_start.rs)"
+version = "commit b669b138d8395e254221ab96800baca5c9e78f3f"
+type = "ported code"
+licence = "GPL-2.0-or-later"
+url = "https://github.com/UltraStar-Deluxe/USDX"
+texts = ["LICENSES/GPL-2.0-or-later.txt"]
+notice = "Copyright UltraStar Deluxe developers; modified by UltraStar nova contributors."
+
+[[component]]
+name = "UltraStar nova brand assets (logo, icon)"
+version = "assets/brand"
+type = "brand asset"
+licence = "CC-BY-SA-4.0"
+url = "https://github.com/naturelle137/UltraStar-nova/tree/main/assets/brand"
+texts = ["LICENSES/CC-BY-SA-4.0.txt"]
+covers = [
+  "godot/start/icon-transparent-dark-1024.png",
+  "godot/start/logo-horizontal-compact-dark.png",
+  "godot/start/logo-horizontal-dark.png",
+  "godot/start/logo-stacked-dark.png",
+]
+notice = "Copyright (c) 2026 naturelle137 and UltraStar nova contributors. Licence covers copyright only, no trademark rights (ADR-0007)."

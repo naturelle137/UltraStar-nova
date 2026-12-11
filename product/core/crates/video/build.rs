@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
 //! Builds (or reuses) the FFmpeg LGPL libraries through `product/video/build-ffmpeg.sh`, compiles
-//! the C layer against them and links them dynamically (ADR-0037).
+//! the C layer against them and links them dynamically (ADR-0038).
 //! `USN_FFMPEG_DIR` names an existing prefix instead (include/, lib/).
 use std::path::PathBuf;
 use std::process::Command;
