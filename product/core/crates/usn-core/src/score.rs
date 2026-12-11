@@ -80,3 +80,38 @@ impl LiveScore {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::song::Song;
+
+    #[test]
+    fn the_live_score_is_worked_out_beside_the_calling_thread() {
+        // a long take: 500 notes, ten minutes of frames at 100 per second
+        let notes: String = (0..500).map(|i| format!(": {} 8 0 la\n", i * 10)).collect();
+        let txt = format!("#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:0\n{notes}E\n");
+        let frames: Vec<_> = (0..60_000)
+            .map(|i| usn_pitch::Frame { t_s: f64::from(i) * 0.01, voiced: true, f0_hz: Some(261.626), confidence: 1.0, onset: false })
+            .collect();
+        let song = Song::from_txt(txt.as_bytes()).unwrap();
+        let t = std::time::Instant::now();
+        let direct = song.score(&frames).unwrap();
+        let direct_time = t.elapsed();
+
+        let mut live = LiveScore::default();
+        let t = std::time::Instant::now();
+        song.score_live(&mut live, &frames);
+        live.poll().unwrap();
+        let caller_time = t.elapsed();
+        assert!(caller_time < direct_time / 4, "caller waited {caller_time:?} of {direct_time:?}");
+        assert!(live.busy());
+        assert_eq!(live.points(), None);
+        while live.busy() {
+            live.poll().unwrap();
+            std::thread::yield_now();
+        }
+        assert_eq!(live.points(), Some(direct.points));
+        assert!(direct.points > 0);
+    }
+}
