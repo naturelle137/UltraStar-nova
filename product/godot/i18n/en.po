@@ -500,6 +500,15 @@ msgstr "%d waiting"
 msgid "SONGS_MODEL_MISSING"
 msgstr "Separation model not installed: simpler vocal separation (usn-prep install-models)"
 
+msgid "SONGS_WORDS_MODEL_MISSING"
+msgstr "Recognition model missing: no words without a lyrics text"
+
+msgid "SONGS_MODELS_MISSING"
+msgstr "Models missing: simple separation, no words"
+
+msgid "SONG_NO_WORDS_MODEL"
+msgstr "no lyrics, recognition model missing"
+
 msgid "SONG_AUTO_SIMPLE"
 msgstr "%s, simple separation"
 
@@ -691,6 +700,9 @@ msgstr "normal"
 
 msgid "DIFFICULTY_HARD"
 msgstr "hard"
+
+msgid "ITEM_PREVIEW_VOLUME"
+msgstr "Song preview: %s"
 
 msgid "ITEM_SONG_VOCALS"
 msgstr "Song vocals: %d %%"

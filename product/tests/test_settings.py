@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Settings items difficulty, song-folder writes (WP-M2-46) and song vocals (WP-M2-47, PFS-47): saved in settings.json, shown
+"""Settings items difficulty, song-folder writes (WP-M2-46), song vocals (WP-M2-47, PFS-47) and song
+preview volume (#613): saved in settings.json, shown
 again after a restart, hand edits stay valid, and the screen fits at the settings width. Every run
 gets its own config directory under tmp_path.
 """
@@ -16,11 +17,12 @@ from test_prefs import run
 PROBE = PROJECT.parent / "tests" / "settings_probe.gd"
 KEY = "library.write_song_files"
 VOCALS = "audio.song_vocals"
+PREVIEW = "audio.preview_volume"
 
 
 def to_item(item):
     """Commands from the first Settings entry to `item`."""
-    items = ["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "render-scale", "glow", "calibration", "back"]
+    items = ["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "preview-volume", "render-scale", "glow", "calibration", "back"]
     return [{"cmd": "navigate", "dir": "down"}] * (items.index(item))
 
 
@@ -89,6 +91,19 @@ def test_song_vocals_is_stepped_by_ui_input_written_and_shown_after_a_restart(tm
     assert [r["error"] for r in replies] == ["unsupported-value"] and st["song_vocals"] == 65
 
 
+def test_preview_volume_is_stepped_by_ui_input_written_and_shown_after_a_restart(tmp_path):
+    replies, st, _ = run(tmp_path, *in_settings(*to_item("preview-volume"), {"cmd": "select"}, {"cmd": "select"}))
+    assert all(r["ok"] for r in replies)
+    assert st["preview_volume"] == 50  # default 30, then the upstream steps 40, 50
+    assert settings(tmp_path)[PREVIEW] == 50
+    _, st, _ = run(tmp_path)
+    assert st["preview_volume"] == 50
+    run(tmp_path, {"cmd": "setting", "key": "preview-volume", "value": "0"})
+    assert settings(tmp_path)[PREVIEW] == 0
+    replies, st, _ = run(tmp_path, {"cmd": "setting", "key": "preview-volume", "value": "101"})
+    assert [r["error"] for r in replies] == ["unsupported-value"] and st["preview_volume"] == 0
+
+
 @pytest.mark.parametrize("bad", [101, -10, 50.5, "50", None])
 def test_invalid_song_vocals_hand_edit_shows_the_default_and_keeps_the_file(tmp_path, bad):
     cfg = tmp_path / "cfg"
@@ -136,13 +151,14 @@ def probe(tmp_path_factory):
 def test_settings_fit_the_real_containers_at_both_window_sizes_and_locales(probe):
     assert {(p["locale"], p["res"]) for p in probe} == {(l, r) for l in ("de", "en") for r in ("1280x800", "1920x1080")}
     for p in probe:
-        assert "difficulty" in p["ids"] and "write-files" in p["ids"] and len(p["entries"]) == 11, p
-        assert "song-vocals" in p["ids"], p
+        assert "difficulty" in p["ids"] and "write-files" in p["ids"] and len(p["entries"]) == 12, p
+        assert "song-vocals" in p["ids"] and "preview-volume" in p["ids"], p
         assert p["fits"] and p["min_font"] >= 20, p  # minimum font size, longest values
         assert p["width"] >= 1240 and p["left"] >= 0 and p["left"] + p["width"] <= p["view"], p  # no size override
         assert p["bottom"] <= p["hints_top"], p  # the list ends above the button hints
     assert not any(p["narrow_fits"] for p in probe), "the fit check must fail at a broken width"
     texts = {p["locale"]: " ".join(p["entries"]) for p in probe}
     assert "Gesang im Song: 100 %" in texts["de"] and "Song vocals: 100 %" in texts["en"]
+    assert "Song-Vorschau: 30 %" in texts["de"] and "Song preview: 30 %" in texts["en"]
     assert "Schwierigkeit" in texts["de"] and "Songordner schreiben" in texts["de"]
     assert "Difficulty" in texts["en"] and "song folder" in texts["en"]

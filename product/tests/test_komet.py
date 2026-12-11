@@ -127,3 +127,12 @@ def test_filter_choice_and_line_fit_the_real_containers_at_both_resolutions_and_
         assert f["panel_font"] >= 20 and f["line_font"] >= 18 and f["line_fits"], f
         assert f["width"] >= 1000, f  # laid out at the design width, no size override
     assert not any(f["narrow_fits"] for f in probe["filter"]), "the fit check must fail at a broken width"
+
+
+def test_fsr_shaders_read_texture_only_where_the_engine_provides_it():
+    # TEXTURE exists in fragment() (and macros expanded there), not in a function: such a shader
+    # does not compile and the render scale falls back to a plain upscale. Headless runs compile no
+    # shader, so the source is checked (usn.framecost fails a rendered run on any engine error).
+    for shader in re.findall(r'"""(.*?)"""', (UI / "fsr1.gd").read_text(encoding="utf-8"), re.S):
+        code = [x.split("//")[0] for x in shader.split("void fragment()")[0].splitlines() if not x.startswith("#define")]
+        assert not any("TEXTURE" in x for x in code), "TEXTURE used outside fragment()"

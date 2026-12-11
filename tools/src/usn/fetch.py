@@ -14,7 +14,9 @@ from pathlib import Path
 
 from usn.paths import REPO_ROOT
 
-MANIFEST_DIR = REPO_ROOT / "tools" / "fixtures"
+# A packed folder without a checkout (usn-rcsim-cal pack) carries the manifests inside the package.
+_PACKED = Path(__file__).parent / "data" / "fixtures"
+MANIFEST_DIR = _PACKED if _PACKED.is_dir() else REPO_ROOT / "tools" / "fixtures"
 USER_AGENT = "usn-fixtures"
 CHUNK = 1 << 20
 

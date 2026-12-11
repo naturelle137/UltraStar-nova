@@ -260,6 +260,29 @@ class Session:
         return c
 
 
+def bg(s: Session, root_size: int, n: int, timeout_s: float = 600) -> list[tuple]:
+    """KPI-04.BG: type, erase and move in the list while a requested rescan runs. Returns the rescan intervals;
+    `usn.response` attributes an input to BG when it falls inside one. Ends after `n` such inputs."""
+    intervals, inside, deadline = [], 0, time.monotonic() + timeout_s
+    while inside < n:
+        if time.monotonic() > deadline:
+            raise Dead(f"only {inside} inputs fell into a rescan")
+        asked = now_ms()
+        s.app.ok(cmd="rescan")
+        first = len(s.commands)
+        # the pause of `act` keeps two inputs out of one frame
+        s.act("SRCH", cmd="search", op="type", char="a")
+        s.act("SRCH", cmd="search", op="erase")
+        # there and back, never against an end of the list (that would change nothing visible)
+        pair = ("up", "down") if s.app.state()["songs"]["focus"] else ("down", "up")
+        for d in pair:
+            s.act("NAV", cmd="navigate", dir=d)
+        end = s.app.wait_event("songs.ready", asked)["t_ms"]
+        inside += sum(c["reply_ms"] < end for c in s.commands[first:])
+        intervals.append((f"bg{len(intervals)}", asked, end, root_size))
+    return intervals
+
+
 def srch(s: Session, qs: list[dict], n: int) -> None:
     """Type queries key by key and erase them again; every key is one sample."""
     pool = [q["query"][:TYPED_MAX] for q in qs if q["deterministic"]]
@@ -301,9 +324,9 @@ def new_song(staging: Path, n: int) -> tuple[Path, str]:
 
 
 def listing(s: Session, root: Path, run: Path, n: int, watch_s: float) -> dict:
-    """KPI-04.LIST, requested-rescan path (diagnostic): the first file is watched without a command,
-    every later one gets a rescan as soon as it is there: file in place -> next `songs.ready`.
-    The automatic listing of the product (#447) is not timed here."""
+    """KPI-04.LIST. The first file is watched without a command: seconds until the product lists it
+    by itself (polled every 0.2 s). Every later one gets a rescan as soon as it is there: file in
+    place -> next `songs.ready` (the requested-rescan path, diagnostic; these are the LIST samples)."""
     staging = run / "staging"
     shutil.rmtree(staging, ignore_errors=True)
     samples, watched, added = [], None, []
@@ -317,8 +340,11 @@ def listing(s: Session, root: Path, run: Path, n: int, watch_s: float) -> dict:
             d.rename(root / d.name)
             added.append(root / d.name)
             if watched is None:
-                time.sleep(watch_s)
-                watched = {"seconds": watch_s, "listed_without_rescan": s.app.state()["songs"]["total"] > before}
+                t0 = time.monotonic()
+                while not (listed := s.app.state()["songs"]["total"] > before) and time.monotonic() - t0 < watch_s:
+                    time.sleep(0.2)
+                watched = {"seconds": watch_s, "listed_without_rescan": listed,
+                           "listed_after_s": round(time.monotonic() - t0, 1) if listed else None}
                 appeared = None  # the watch window is not a sample
                 asked = now_ms()
             else:
@@ -361,8 +387,11 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
     work = run / f"kpi04-r{rep}"
     shutil.rmtree(work, ignore_errors=True)  # a fresh configuration: the import is the initial one
     work.mkdir(parents=True)
+    # Inside an RC-SIM scope the ballast alone is above the quiet limit; the scope's own host
+    # hygiene judges the run (metrics.md 2.2).
+    scoped = rcsim.MARKER in os.environ
     with rcsim.host_lock():  # no RC-SIM run of another job beside this one
-        before, waited = wait_quiet(a.quiet_window, a.wait_quiet)
+        before, waited = (0.0, 0.0) if scoped else wait_quiet(a.quiet_window, a.wait_quiet)
         gpu_before = gpu_busy()
         h0, t0 = rcsim.host_ticks(), time.monotonic()
         app = App(work, a.display)
@@ -386,20 +415,31 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
             files = listing(s, root, run, a.files, a.watch) if a.set != "corpus" and a.files else None
             time.sleep(0.5)
             shown = presentations(app.events(), s.commands)
+            behind = None
+            if a.bg:
+                during_rescan = Session(app, LIB_SEED + rep)
+                intervals = bg(during_rescan, size, a.bg)
+                time.sleep(0.5)
+                behind = (intervals, presentations(app.events(), during_rescan.commands))
         finally:
             exit_code = app.close()
         wall = time.monotonic() - t0
         during = busy_pct(h0, rcsim.host_ticks(), wall)
-        after = idle_window(a.quiet_window)
+        after = 0.0 if scoped else idle_window(a.quiet_window)
     log = response_log(size, shown, [(f"imp{rep}", start, end, size)], files["samples"] if files else [])
     (work / "response.jsonl").write_text(log)
     report = response.compute(log)["sizes"][str(size)]
+    if behind:  # a log of its own: rescans are no initial imports (IMP)
+        bg_log = response_log(size, behind[1], behind[0], [])
+        (work / "response-bg.jsonl").write_text(bg_log)
+        behind_report = response.compute(bg_log)["sizes"][str(size)]
+        report |= {k: behind_report[k] for k in ("BG.SRCH", "BG.NAV")}
     queued = {k: [c["shown_ms"] - c["sent_ms"] for c in shown if c["kind"] == k] for k in ("SRCH", "NAV")}
     return {
         "rep": rep, "size": size, "fps": round(fps, 1), "display": a.display,
-        "quiet": before <= QUIET_PCT and after <= QUIET_PCT and during <= BUSY_RUN_PCT,
-        "host_busy_pct": {"before": round(before, 1), "during_incl_product": round(during, 1),
-                          "after": round(after, 1), "waited_s": round(waited)},
+        "quiet": None if scoped else before <= QUIET_PCT and after <= QUIET_PCT and during <= BUSY_RUN_PCT,
+        "host_busy_pct": None if scoped else {"before": round(before, 1), "during_incl_product": round(during, 1),
+                                              "after": round(after, 1), "waited_s": round(waited)},
         "gpu_busy_pct": {"before": gpu_before, "after": gpu_busy()},
         "response": report,
         "max_ms": {k: max((c["shown_ms"] - c["input_ms"] for c in shown if c["kind"] == k), default=None)
@@ -419,6 +459,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--per-class", type=int, default=100, help="DS-Q queries per class")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--samples", type=int, default=300, help="SRCH and NAV inputs per run")
+    ap.add_argument("--bg", type=int, default=0, help="inputs wanted while a rescan runs (KPI-04.BG), per run")
     ap.add_argument("--files", type=int, default=11, help="files added per run (the first one is watched)")
     ap.add_argument("--watch", type=float, default=LIST_WATCH_S)
     ap.add_argument("--wait-quiet", type=float, default=1800, help="longest wait for a quiet host per run, s")
