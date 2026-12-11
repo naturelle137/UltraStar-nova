@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 from usn import libscale
 
-from measure_search import presentations
+import measure_search
+from measure_search import Session, bg, presentations
 from test_headless import built, send, start  # noqa: F401  (built: fixture, the extension is built)
 from test_songlist import open_songs, quit_clean, songs, wait_ready
 
@@ -38,16 +39,52 @@ def test_every_query_is_judged_and_the_fuzzy_class_is_kept_apart(tmp_path):
 
 def test_inputs_imports_and_added_files_reach_the_response_report(tmp_path):
     out = harness(tmp_path, "--phase", "kpi04", "--display", "headless", "--per-class", "3", "--reps", "2",
-                  "--samples", "20", "--files", "3", "--watch", "1", "--wait-quiet", "0", "--quiet-window", "0.2")
+                  "--samples", "20", "--files", "3", "--watch", "30", "--wait-quiet", "0", "--quiet-window", "0.2")
     for run in out["runs"]:
         r = run["response"]
         assert run["size"] == 40 and run["exit_code"] == 0
         assert r["SRCH"]["n"] >= 20 and r["NAV"]["n"] == 20
         assert r["LIST"]["n"] == 2  # the watched file is no sample
         assert [i["songs"] for i in r["IMP"]["runs"]] == [40]
-        assert run["list_watch"]["seconds"] == 1.0  # whether the automatic scan fell into it is chance
+        watch = run["list_watch"]  # the product rescans every 5 s by itself: well inside the window
+        assert watch["listed_without_rescan"] and 0 <= watch["listed_after_s"] < watch["seconds"] == 30.0
     pooled = out["pooled"]["40"]
     assert pooled["NAV"]["n"] == 40 and pooled["LIST"]["n"] == 4 and len(pooled["IMP"]["runs"]) == 2
+
+
+class Rescanning:
+    """A product whose rescan ends 3 commands after it was asked for (the real one takes under a
+    frame on a library small enough for a test, so no input would fall into it)."""
+
+    def __init__(self):
+        self.t, self.sent, self.end, self.focus, self.log = 0, (0, 0), 0, 0, []
+
+    def ok(self, **cmd):
+        self.t += 10
+        self.sent = (self.t, self.t + 1)
+        if cmd["cmd"] == "rescan":
+            self.end = self.t + 35
+        else:
+            self.log.append(cmd.get("op") or cmd["dir"])
+            self.focus += {"down": 1, "up": -1}.get(cmd.get("dir"), 0)
+            assert self.focus >= 0  # a move against the end of the list would draw nothing
+
+    def state(self):
+        return {"songs": {"focus": self.focus}}
+
+    def wait_event(self, state, after_ms):
+        return {"t_ms": self.end}
+
+
+def test_bg_types_and_moves_until_enough_inputs_fell_into_rescans(monkeypatch):
+    app = Rescanning()
+    monkeypatch.setattr(measure_search, "now_ms", lambda: app.t)  # the fake's clock
+    s = Session(app, 1)
+    intervals = bg(s, 40, 7)
+    assert [i[0] for i in intervals] == ["bg0", "bg1", "bg2"]  # 3 of the 4 inputs of a round are inside
+    assert all(start < end and size == 40 for _, start, end, size in intervals)
+    assert app.log[:4] == ["type", "erase", "down", "up"]
+    assert [c["kind"] for c in s.commands[:4]] == ["SRCH", "SRCH", "NAV", "NAV"]
 
 
 def test_a_command_without_exactly_one_presentation_fails_the_run():

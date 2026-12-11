@@ -1,0 +1,1420 @@
+{
+ "chunks": 15,
+ "chunks_valid": 11,
+ "commits": [
+  "e8147a6042e7"
+ ],
+ "footprint_bytes": {
+  "engine_binary": 146414384,
+  "game_core_library": 7104768,
+  "game_project": 2033321,
+  "preparation_environment": 808731003,
+  "total": 964283476
+ },
+ "footprint_commit": "7ad39ee",
+ "longest_played": true,
+ "per_chunk": [
+  {
+   "busy": false,
+   "chunk": 1,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 0.58,
+   "host_nonscope_pct": 0.82,
+   "index_bytes": 1327712,
+   "library_entries": 525,
+   "memory_peak": 1266610176,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c1",
+   "scan_s": 2.4,
+   "valid": true
+  },
+  {
+   "busy": false,
+   "chunk": 2,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 0.23,
+   "host_nonscope_pct": 0.78,
+   "index_bytes": 1327714,
+   "library_entries": 525,
+   "memory_peak": 1295392768,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c2",
+   "scan_s": 2.3,
+   "valid": true
+  },
+  {
+   "busy": false,
+   "chunk": 3,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 1.53,
+   "host_nonscope_pct": 1.31,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1288474624,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c3",
+   "scan_s": 2.5,
+   "valid": true
+  },
+  {
+   "busy": true,
+   "chunk": 4,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 7.19,
+   "host_nonscope_pct": 11.6,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1292136448,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c4",
+   "scan_s": 2.6,
+   "valid": false
+  },
+  {
+   "busy": false,
+   "chunk": 5,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 0.17,
+   "host_nonscope_pct": 0.55,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1262678016,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c5",
+   "scan_s": 2.6,
+   "valid": true
+  },
+  {
+   "busy": false,
+   "chunk": 6,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 1.21,
+   "host_nonscope_pct": 4.8,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1710301184,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c6",
+   "scan_s": 3.5,
+   "valid": true
+  },
+  {
+   "busy": true,
+   "chunk": 7,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 9.35,
+   "host_nonscope_pct": 12.25,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1251893248,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c7",
+   "scan_s": 2.3,
+   "valid": false
+  },
+  {
+   "busy": true,
+   "chunk": 8,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 19.19,
+   "host_nonscope_pct": 26.9,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1174372352,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c8",
+   "scan_s": 2.4,
+   "valid": false
+  },
+  {
+   "busy": false,
+   "chunk": 9,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 3.91,
+   "host_nonscope_pct": 7.35,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1179246592,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c9",
+   "scan_s": 2.3,
+   "valid": true
+  },
+  {
+   "busy": false,
+   "chunk": 10,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 1.52,
+   "host_nonscope_pct": 5.44,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1222336512,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c10",
+   "scan_s": 2.5,
+   "valid": true
+  },
+  {
+   "busy": true,
+   "chunk": 11,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 3.87,
+   "host_nonscope_pct": 10.8,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1303875584,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c11",
+   "scan_s": 2.4,
+   "valid": false
+  },
+  {
+   "busy": false,
+   "chunk": 12,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 0.37,
+   "host_nonscope_pct": 1.8,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1237123072,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c12",
+   "scan_s": 2.3,
+   "valid": true
+  },
+  {
+   "busy": false,
+   "chunk": 13,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 0.91,
+   "host_nonscope_pct": 5.05,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1326465024,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c13",
+   "scan_s": 2.8,
+   "valid": true
+  },
+  {
+   "busy": false,
+   "chunk": 14,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 0.0,
+   "host_nonscope_pct": 0.83,
+   "index_bytes": 1328028,
+   "library_entries": 525,
+   "memory_peak": 1098575872,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c14",
+   "scan_s": 2.4,
+   "valid": true
+  },
+  {
+   "busy": false,
+   "chunk": 15,
+   "drm_pdevs": [
+    "0000:00:02.0"
+   ],
+   "group_nonscope_pct": 0.0,
+   "host_nonscope_pct": 0.35,
+   "index_bytes": 1327714,
+   "library_entries": 525,
+   "memory_peak": 1285074944,
+   "oom_kill": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "run_id": "job8437-tlk8-c15",
+   "scan_s": 2.8,
+   "valid": true
+  }
+ ],
+ "per_song": [
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 317.881,
+   "chunk": 1,
+   "cpu_percent": 41.4,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.3825,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.2,
+   "full": true,
+   "id": "514d487fd0d3166c7512bafab845a3f225897a4d71daf34e9059caaa06d448e3",
+   "memory_max_sampled": {
+    "anon": 699117568,
+    "current": 1066233856,
+    "file": 425275392,
+    "shmem": 420663296
+   },
+   "mic_frames": 30229,
+   "mic_source": "device",
+   "notes_end_s": 302.511,
+   "played_s": 304.33,
+   "scored": true,
+   "wall_s": 306.22,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 289.088,
+   "chunk": 1,
+   "cpu_percent": 29.5,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.3826,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.2,
+   "full": true,
+   "id": "b4bd5b07a96c0774261be1935104754f15e4cd64543b60a398ef49553b3c0b63",
+   "memory_max_sampled": {
+    "anon": 827305984,
+    "current": 1266610176,
+    "file": 428765184,
+    "shmem": 418590720
+   },
+   "mic_frames": 27818,
+   "mic_source": "device",
+   "notes_end_s": 280.183,
+   "played_s": 280.26,
+   "scored": true,
+   "wall_s": 281.99,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 285.954,
+   "chunk": 2,
+   "cpu_percent": 44.1,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.3801,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.2,
+   "full": true,
+   "id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "memory_max_sampled": {
+    "anon": 687841280,
+    "current": 1094369280,
+    "file": 426024960,
+    "shmem": 389758976
+   },
+   "mic_frames": 28217,
+   "mic_source": "device",
+   "notes_end_s": 283.381,
+   "played_s": 284.18,
+   "scored": true,
+   "wall_s": 286.03,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 283.887,
+   "chunk": 2,
+   "cpu_percent": 32.9,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.3872,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.0,
+   "full": true,
+   "id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "memory_max_sampled": {
+    "anon": 824803328,
+    "current": 1295392768,
+    "file": 467050496,
+    "shmem": 425099264
+   },
+   "mic_frames": 27616,
+   "mic_source": "device",
+   "notes_end_s": 277.42,
+   "played_s": 278.19,
+   "scored": true,
+   "wall_s": 279.82,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 277.989,
+   "chunk": 3,
+   "cpu_percent": 43.9,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4049,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.3,
+   "full": true,
+   "id": "1b96c440fd3c7980b388bc7c02ff6679d8cf82a19a299625655eac12c97a7e0b",
+   "memory_max_sampled": {
+    "anon": 694042624,
+    "current": 1122402304,
+    "file": 418693120,
+    "shmem": 346202112
+   },
+   "mic_frames": 26393,
+   "mic_source": "device",
+   "notes_end_s": 264.365,
+   "played_s": 265.95,
+   "scored": true,
+   "wall_s": 267.68,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 272.881,
+   "chunk": 3,
+   "cpu_percent": 27.6,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4019,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.7,
+   "full": true,
+   "id": "b759d0c7fcd18f385ac4acd1fda63c9ee60c009327b2a14c694fdd6cc7b12d29",
+   "memory_max_sampled": {
+    "anon": 732332032,
+    "current": 1225719808,
+    "file": 482922496,
+    "shmem": 399802368
+   },
+   "mic_frames": 25000,
+   "mic_source": "device",
+   "notes_end_s": 250.615,
+   "played_s": 251.97,
+   "scored": true,
+   "wall_s": 252.68,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 268.492,
+   "chunk": 3,
+   "cpu_percent": 28.9,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4027,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.4,
+   "full": true,
+   "id": "749516b45fd1b95d74f26337ade6b7f8cd5682370290550e52ce1b64cbc7439f",
+   "memory_max_sampled": {
+    "anon": 756314112,
+    "current": 1288437760,
+    "file": 523206656,
+    "shmem": 392691712
+   },
+   "mic_frames": 25408,
+   "mic_source": "device",
+   "notes_end_s": 254.752,
+   "played_s": 256.06,
+   "scored": true,
+   "wall_s": 257.69,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 267.61,
+   "chunk": 5,
+   "cpu_percent": 43.1,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4003,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.9,
+   "full": true,
+   "id": "f43e47697caba8962a39584cc323362017de6aa5963554f545cc2cb2a335abab",
+   "memory_max_sampled": {
+    "anon": 726659072,
+    "current": 1222598656,
+    "file": 554971136,
+    "shmem": 436121600
+   },
+   "mic_frames": 22180,
+   "mic_source": "device",
+   "notes_end_s": 221.988,
+   "played_s": 223.76,
+   "scored": true,
+   "wall_s": 225.41,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 267.006,
+   "chunk": 5,
+   "cpu_percent": 30.1,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.3994,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.3,
+   "full": true,
+   "id": "fdb1d23f87f66ec22363152b20912308efe2e512a87a060107f860f7cf29f829",
+   "memory_max_sampled": {
+    "anon": 742440960,
+    "current": 1254051840,
+    "file": 525549568,
+    "shmem": 392765440
+   },
+   "mic_frames": 26210,
+   "mic_source": "device",
+   "notes_end_s": 264.087,
+   "played_s": 264.12,
+   "scored": true,
+   "wall_s": 265.78,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 262.571,
+   "chunk": 5,
+   "cpu_percent": 28.1,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.3963,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.6,
+   "full": true,
+   "id": "8ae83319c6aba28f2485de228e426b81b0ea6db012c1492e1243719b87565d4f",
+   "memory_max_sampled": {
+    "anon": 721395712,
+    "current": 1262415872,
+    "file": 535674880,
+    "shmem": 402456576
+   },
+   "mic_frames": 24599,
+   "mic_source": "device",
+   "notes_end_s": 247.073,
+   "played_s": 247.95,
+   "scored": true,
+   "wall_s": 249.36,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 247.722,
+   "chunk": 6,
+   "cpu_percent": 48.1,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4107,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.4,
+   "full": true,
+   "id": "0727de9fab0622e67cae6f509d7fa8022df80e5b982aa7dce1920e6e71a329ea",
+   "memory_max_sampled": {
+    "anon": 676052992,
+    "current": 1492271104,
+    "file": 862294016,
+    "shmem": 416673792
+   },
+   "mic_frames": 22171,
+   "mic_source": "device",
+   "notes_end_s": 223.438,
+   "played_s": 223.69,
+   "scored": true,
+   "wall_s": 224.31,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 247.548,
+   "chunk": 6,
+   "cpu_percent": 31.0,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4102,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.2,
+   "full": true,
+   "id": "018d13ad20a4ce4c049f0bc892fc413b7dde6ea36f549cd0c1f55667e9773cca",
+   "memory_max_sampled": {
+    "anon": 729219072,
+    "current": 1613844480,
+    "file": 877744128,
+    "shmem": 373637120
+   },
+   "mic_frames": 23596,
+   "mic_source": "device",
+   "notes_end_s": 237.805,
+   "played_s": 237.95,
+   "scored": true,
+   "wall_s": 239.51,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 240.373,
+   "chunk": 6,
+   "cpu_percent": 29.0,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4067,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.7,
+   "full": true,
+   "id": "2408c96face50270cb9b10d372019a3b0f6ca0875477e8e323549e7ec5416133",
+   "memory_max_sampled": {
+    "anon": 751468544,
+    "current": 1710256128,
+    "file": 935096320,
+    "shmem": 386719744
+   },
+   "mic_frames": 21781,
+   "mic_source": "device",
+   "notes_end_s": 218.13,
+   "played_s": 219.84,
+   "scored": true,
+   "wall_s": 221.27,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 234.986,
+   "chunk": 9,
+   "cpu_percent": 49.8,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.3975,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.0,
+   "full": true,
+   "id": "c515ac087a0201d3397e5c9796680c7a10be8288a0f3153c468ad7ce9c0591b5",
+   "memory_max_sampled": {
+    "anon": 695783424,
+    "current": 1065734144,
+    "file": 409329664,
+    "shmem": 394686464
+   },
+   "mic_frames": 21164,
+   "mic_source": "device",
+   "notes_end_s": 213.644,
+   "played_s": 213.63,
+   "scored": true,
+   "wall_s": 215.24,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 233.895,
+   "chunk": 9,
+   "cpu_percent": 30.7,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.3865,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 56.4,
+   "full": true,
+   "id": "361afc076bbcbcd815720d2bdf94065cb3f7b9241abd422d038bbcf4ce144be2",
+   "memory_max_sampled": {
+    "anon": 747905024,
+    "current": 1169879040,
+    "file": 425504768,
+    "shmem": 405520384
+   },
+   "mic_frames": 22389,
+   "mic_source": "device",
+   "notes_end_s": 224.664,
+   "played_s": 225.9,
+   "scored": true,
+   "wall_s": 227.33,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 233.244,
+   "chunk": 9,
+   "cpu_percent": 28.3,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4021,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.6,
+   "full": true,
+   "id": "99534494befe58735d9631cd02949de1d82b41876531bd4d08d890254f0a6187",
+   "memory_max_sampled": {
+    "anon": 771346432,
+    "current": 1179201536,
+    "file": 415662080,
+    "shmem": 395866112
+   },
+   "mic_frames": 22581,
+   "mic_source": "device",
+   "notes_end_s": 226.093,
+   "played_s": 227.82,
+   "scored": true,
+   "wall_s": 229.2,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 226.766,
+   "chunk": 10,
+   "cpu_percent": 52.0,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4027,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 57.8,
+   "full": true,
+   "id": "0800ebc96e7bdce5c7caeba2e87e383db0b70b0e8c87c378951deb18961ad31b",
+   "memory_max_sampled": {
+    "anon": 679694336,
+    "current": 1087225856,
+    "file": 406749184,
+    "shmem": 387067904
+   },
+   "mic_frames": 21186,
+   "mic_source": "device",
+   "notes_end_s": 213.49,
+   "played_s": 213.82,
+   "scored": true,
+   "wall_s": 214.55,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 225.907,
+   "chunk": 10,
+   "cpu_percent": 32.9,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4042,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.4,
+   "full": true,
+   "id": "1d30cb6e031138acd7cc226fa3fb6d7c0b59956c5a30780558d82434cf9adc22",
+   "memory_max_sampled": {
+    "anon": 717275136,
+    "current": 1222324224,
+    "file": 494399488,
+    "shmem": 426463232
+   },
+   "mic_frames": 22378,
+   "mic_source": "device",
+   "notes_end_s": 225.057,
+   "played_s": 225.8,
+   "scored": true,
+   "wall_s": 227.21,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 223.144,
+   "chunk": 10,
+   "cpu_percent": 29.5,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4122,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.8,
+   "full": true,
+   "id": "f18f03fd4a261085830082ba19316147a65ce4585a914403065a5ab81c5a6b99",
+   "memory_max_sampled": {
+    "anon": 715177984,
+    "current": 1205125120,
+    "file": 485830656,
+    "shmem": 390127616
+   },
+   "mic_frames": 19558,
+   "mic_source": "device",
+   "notes_end_s": 196.644,
+   "played_s": 197.58,
+   "scored": true,
+   "wall_s": 198.88,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 222.354,
+   "chunk": 12,
+   "cpu_percent": 49.8,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4077,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.7,
+   "full": true,
+   "id": "9725fec8d765d0eeee216281e2fde37b8d11facc7b7591ecc6a16e019361d648",
+   "memory_max_sampled": {
+    "anon": 664416256,
+    "current": 1039622144,
+    "file": 383258624,
+    "shmem": 369270784
+   },
+   "mic_frames": 20750,
+   "mic_source": "device",
+   "notes_end_s": 208.376,
+   "played_s": 209.54,
+   "scored": true,
+   "wall_s": 210.94,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 221.681,
+   "chunk": 12,
+   "cpu_percent": 29.0,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.405,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.8,
+   "full": true,
+   "id": "9994ce5d5f5b279f106773384ac31b73b9b1cef4c221f8eb4cce89a9902b0af9",
+   "memory_max_sampled": {
+    "anon": 794800128,
+    "current": 1213513728,
+    "file": 469082112,
+    "shmem": 449667072
+   },
+   "mic_frames": 20968,
+   "mic_source": "device",
+   "notes_end_s": 210.325,
+   "played_s": 211.68,
+   "scored": true,
+   "wall_s": 213.11,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 205.311,
+   "chunk": 12,
+   "cpu_percent": 29.4,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4066,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.8,
+   "full": true,
+   "id": "b97c48d01326f6fd01d02b254efd99a64140a9635475ef30ba7e5cfc3e32bfce",
+   "memory_max_sampled": {
+    "anon": 797270016,
+    "current": 1237098496,
+    "file": 435994624,
+    "shmem": 416399360
+   },
+   "mic_frames": 19153,
+   "mic_source": "device",
+   "notes_end_s": 193.291,
+   "played_s": 193.58,
+   "scored": true,
+   "wall_s": 194.77,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 204.777,
+   "chunk": 13,
+   "cpu_percent": 48.0,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.404,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.8,
+   "full": true,
+   "id": "d5720ad9b7ba59652abc2d544357d6665599ecc9dfeb739e3505ff22c439ab14",
+   "memory_max_sampled": {
+    "anon": 648466432,
+    "current": 1241100288,
+    "file": 589537280,
+    "shmem": 359305216
+   },
+   "mic_frames": 19148,
+   "mic_source": "device",
+   "notes_end_s": 193.397,
+   "played_s": 193.48,
+   "scored": true,
+   "wall_s": 194.07,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 202.896,
+   "chunk": 13,
+   "cpu_percent": 27.1,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4105,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 59.5,
+   "full": true,
+   "id": "d8dc103780adc43a2e5f58d94d723f1564b710dd5bb7b90056652d582913f754",
+   "memory_max_sampled": {
+    "anon": 658386944,
+    "current": 1314185216,
+    "file": 648663040,
+    "shmem": 401240064
+   },
+   "mic_frames": 14709,
+   "mic_source": "device",
+   "notes_end_s": 148.16,
+   "played_s": 149.13,
+   "scored": true,
+   "wall_s": 150.42,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 197.254,
+   "chunk": 13,
+   "cpu_percent": 26.5,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4037,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 58.9,
+   "full": true,
+   "id": "cf6c9c692d2de81db791a4eae5933d445d1fdf2e0177eb6b996d9224f537cff1",
+   "memory_max_sampled": {
+    "anon": 679628800,
+    "current": 1326342144,
+    "file": 637431808,
+    "shmem": 382201856
+   },
+   "mic_frames": 17533,
+   "mic_source": "device",
+   "notes_end_s": 176.243,
+   "played_s": 177.4,
+   "scored": true,
+   "wall_s": 177.9,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 194.862,
+   "chunk": 14,
+   "cpu_percent": 48.1,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4066,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 59.0,
+   "full": true,
+   "id": "18dbff982b78fdd02ca738f45e3a056e55c6ed78d3cc968e8a21785b2e0578bc",
+   "memory_max_sampled": {
+    "anon": 613191680,
+    "current": 987738112,
+    "file": 399925248,
+    "shmem": 383303680
+   },
+   "mic_frames": 19150,
+   "mic_source": "device",
+   "notes_end_s": 191.714,
+   "played_s": 193.52,
+   "scored": true,
+   "wall_s": 194.8,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 185.992,
+   "chunk": 14,
+   "cpu_percent": 26.5,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4072,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 59.3,
+   "full": true,
+   "id": "f5ea9e88837a7c8ceada09be7c99d7fe81a8ee7b2bc44e7363f71a03bdc753b9",
+   "memory_max_sampled": {
+    "anon": 622972928,
+    "current": 1015300096,
+    "file": 402653184,
+    "shmem": 357634048
+   },
+   "mic_frames": 17339,
+   "mic_source": "device",
+   "notes_end_s": 174.162,
+   "played_s": 175.42,
+   "scored": true,
+   "wall_s": 176.48,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 185.481,
+   "chunk": 14,
+   "cpu_percent": 27.6,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.408,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 59.2,
+   "full": true,
+   "id": "84b4016a9f5799ebd8d8b6df4108aff8f4068e49d3a631483ecc8ed9ec89bc2a",
+   "memory_max_sampled": {
+    "anon": 677138432,
+    "current": 1098575872,
+    "file": 413835264,
+    "shmem": 349392896
+   },
+   "mic_frames": 17742,
+   "mic_source": "device",
+   "notes_end_s": 178.449,
+   "played_s": 179.39,
+   "scored": true,
+   "wall_s": 180.7,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 183.136,
+   "chunk": 15,
+   "cpu_percent": 49.6,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.3959,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 59.0,
+   "full": true,
+   "id": "0563b2a8d8caab8742bee8d6d759b0d90fdd8118f45aa7b70c23b8151d4c4fc6",
+   "memory_max_sampled": {
+    "anon": 643022848,
+    "current": 1111076864,
+    "file": 522801152,
+    "shmem": 410345472
+   },
+   "mic_frames": 17939,
+   "mic_source": "device",
+   "notes_end_s": 181.024,
+   "played_s": 181.43,
+   "scored": true,
+   "wall_s": 182.62,
+   "xruns": 0
+  },
+  {
+   "audio_backend": "cpal",
+   "audio_duration_s": 151.882,
+   "chunk": 15,
+   "cpu_percent": 30.5,
+   "engine_busy": {
+    "copy": 0.0,
+    "render": 0.4054,
+    "video": 0.0,
+    "video-enhance": 0.0
+   },
+   "fps": 59.3,
+   "full": true,
+   "id": "4ad315626228f4589908eff75044dfb5c066c37c06b4a4e646271fcc2d007ce4",
+   "memory_max_sampled": {
+    "anon": 746438656,
+    "current": 1285074944,
+    "file": 515776512,
+    "shmem": 390979584
+   },
+   "mic_frames": 12288,
+   "mic_source": "device",
+   "notes_end_s": 123.559,
+   "played_s": 124.94,
+   "scored": true,
+   "wall_s": 125.9,
+   "xruns": 0
+  }
+ ],
+ "resfit": {
+  "budget_ledger": [
+   {
+    "cpu_headroom_percent": 0,
+    "cpu_quota_percent": 200,
+    "memory_headroom_bytes": 1932735283.1999998,
+    "memory_limit_bytes": 12884901888,
+    "preparation_bytes": 9241865420.8,
+    "preparation_cpu_percent": 148.0,
+    "profile": "rc-sim/0.2-uncalibrated",
+    "runtime_cpu_percent": 52.0,
+    "runtime_peak_bytes": 1710301184
+   }
+  ],
+  "excluded": [],
+  "groups": [
+   {
+    "cpu": [
+     {
+      "nr_throttled": 0,
+      "product_percent": 36.62032623934852,
+      "scope_percent": 237.0323650253956,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 39.43057096316318,
+      "scope_percent": 239.8410331215551,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 34.21499390108812,
+      "scope_percent": 234.6354241099281,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 34.35320876675086,
+      "scope_percent": 234.74716613246085,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 36.89870899888063,
+      "scope_percent": 237.25307607310063,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 36.917168791492884,
+      "scope_percent": 237.21297984842252,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 39.02054537073151,
+      "scope_percent": 239.3959560484287,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 37.15076181918982,
+      "scope_percent": 237.56831265492877,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 35.627194318944646,
+      "scope_percent": 236.0016823677601,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 35.39631092955279,
+      "scope_percent": 235.81679523737157,
+      "throttled_time_share": null
+     },
+     {
+      "nr_throttled": 0,
+      "product_percent": 43.45780051474356,
+      "scope_percent": 243.8871750444235,
+      "throttled_time_share": null
+     }
+    ],
+    "igpu_engine_busy_share": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "install_bytes": [],
+    "lc": "LC-1",
+    "memory_max_bytes": 12884901888,
+    "memory_peak_bytes": 1710301184,
+    "memory_peak_share": 0.1327368418375651,
+    "oom_kills": 0,
+    "profile": "rc-sim/0.2-uncalibrated",
+    "quota_percent": 200,
+    "runs": 11,
+    "runtime_cpu_measured_percent": 52.0,
+    "sp_k8": {
+     "f": null,
+     "f_reason": "insufficient songs",
+     "p50": null,
+     "p90": null,
+     "p90_max_fallback": false,
+     "q": null,
+     "samples": 0,
+     "songs": 0
+    },
+    "sp_k9": {
+     "f": null,
+     "ram_q": true
+    },
+    "storage": [],
+    "tl_k8": {
+     "ram_f": true,
+     "ram_q": true,
+     "storage_q": null
+    }
+   }
+  ]
+ },
+ "schema": "usn.tlk8-run/0",
+ "songs_gate": 30,
+ "songs_played_full": 30,
+ "spot_check_main": {
+  "commits": [
+   "7ad39ee5687f"
+  ],
+  "per_chunk": [
+   {
+    "busy": false,
+    "chunk": 1,
+    "drm_pdevs": [
+     "0000:00:02.0"
+    ],
+    "group_nonscope_pct": 1.54,
+    "host_nonscope_pct": 3.03,
+    "index_bytes": 1328028,
+    "library_entries": 525,
+    "memory_peak": 1491947520,
+    "oom_kill": 0,
+    "profile": "rc-sim/0.2-uncalibrated",
+    "run_id": "job8437-main-c1",
+    "scan_s": 3.1,
+    "valid": true
+   }
+  ],
+  "per_song": [
+   {
+    "audio_backend": "cpal",
+    "audio_duration_s": 317.881,
+    "chunk": 1,
+    "cpu_percent": 42.4,
+    "engine_busy": {
+     "copy": 0.0,
+     "render": 0.3778,
+     "video": 0.0,
+     "video-enhance": 0.0
+    },
+    "fps": 57.2,
+    "full": true,
+    "id": "514d487fd0d3166c7512bafab845a3f225897a4d71daf34e9059caaa06d448e3",
+    "memory_max_sampled": {
+     "anon": 708165632,
+     "current": 1260179456,
+     "file": 602824704,
+     "shmem": 430718976
+    },
+    "mic_frames": 30065,
+    "mic_source": "device",
+    "notes_end_s": 302.511,
+    "played_s": 302.68,
+    "scored": true,
+    "wall_s": 304.63,
+    "xruns": 0
+   },
+   {
+    "audio_backend": "cpal",
+    "audio_duration_s": 289.088,
+    "chunk": 1,
+    "cpu_percent": 29.8,
+    "engine_busy": {
+     "copy": 0.0,
+     "render": 0.3844,
+     "video": 0.0,
+     "video-enhance": 0.0
+    },
+    "fps": 58.2,
+    "full": true,
+    "id": "b4bd5b07a96c0774261be1935104754f15e4cd64543b60a398ef49553b3c0b63",
+    "memory_max_sampled": {
+     "anon": 830046208,
+     "current": 1421066240,
+     "file": 565272576,
+     "shmem": 418525184
+    },
+    "mic_frames": 27816,
+    "mic_source": "device",
+    "notes_end_s": 280.183,
+    "played_s": 280.25,
+    "scored": true,
+    "wall_s": 282.01,
+    "xruns": 0
+   },
+   {
+    "audio_backend": "cpal",
+    "audio_duration_s": 285.954,
+    "chunk": 1,
+    "cpu_percent": 31.1,
+    "engine_busy": {
+     "copy": 0.0,
+     "render": 0.377,
+     "video": 0.0,
+     "video-enhance": 0.0
+    },
+    "fps": 58.2,
+    "full": true,
+    "id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+    "memory_max_sampled": {
+     "anon": 844054528,
+     "current": 1491861504,
+     "file": 632487936,
+     "shmem": 469549056
+    },
+    "mic_frames": 28224,
+    "mic_source": "device",
+    "notes_end_s": 283.381,
+    "played_s": 284.22,
+    "scored": true,
+    "wall_s": 286.07,
+    "xruns": 0
+   }
+  ],
+  "resfit": {
+   "budget_ledger": [
+    {
+     "cpu_headroom_percent": 0,
+     "cpu_quota_percent": 200,
+     "memory_headroom_bytes": 1932735283.1999998,
+     "memory_limit_bytes": 12884901888,
+     "preparation_bytes": 9460219084.8,
+     "preparation_cpu_percent": 157.6,
+     "profile": "rc-sim/0.2-uncalibrated",
+     "runtime_cpu_percent": 42.4,
+     "runtime_peak_bytes": 1491947520
+    }
+   ],
+   "excluded": [],
+   "groups": [
+    {
+     "cpu": [
+      {
+       "nr_throttled": 0,
+       "product_percent": 35.40184917942095,
+       "scope_percent": 235.71994612983934,
+       "throttled_time_share": null
+      }
+     ],
+     "igpu_engine_busy_share": [
+      null
+     ],
+     "install_bytes": [],
+     "lc": "LC-1",
+     "memory_max_bytes": 12884901888,
+     "memory_peak_bytes": 1491947520,
+     "memory_peak_share": 0.11579036712646484,
+     "oom_kills": 0,
+     "profile": "rc-sim/0.2-uncalibrated",
+     "quota_percent": 200,
+     "runs": 1,
+     "runtime_cpu_measured_percent": 42.4,
+     "sp_k8": {
+      "f": null,
+      "f_reason": "insufficient songs",
+      "p50": null,
+      "p90": null,
+      "p90_max_fallback": false,
+      "q": null,
+      "samples": 0,
+      "songs": 0
+     },
+     "sp_k9": {
+      "f": null,
+      "ram_q": true
+     },
+     "storage": [],
+     "tl_k8": {
+      "ram_f": true,
+      "ram_q": true,
+      "storage_q": null
+     }
+    }
+   ]
+  }
+ }
+}
