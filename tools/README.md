@@ -161,6 +161,18 @@ Library, no CLI, no capture: `from usn import syncdrop`. Inputs are WAV sample l
 
 Prototype assumptions (P-1..P-6, module docstring; not decisions, metrics.md unchanged): P-1 single-linkage 100 ms merge; P-2 source (2) assumes unity gain, a known constant lag, silence ≤ 1e-4, reference non-silent above 0.01, jump threshold 0.1 (a sub-millisecond gap still shows as a discontinuity); P-3 timestamp interval off the nominal period by more than half a period is an event; P-4 F verdict = point rate ≤ 1/h; P-5 markers matched one-to-one within ±0.4 s on each timeline (timelines already mapped to song time); P-6 accumulated drift = |slope| × matched span, jitter = SD of the detrended offsets.
 
+## usn-liveinput (AC-P2 rows 2 and 3: TL-K4.S, TL-K3.S, TL-K6.D)
+
+Host, release build (`product/build.sh --release`), through the owner corpus wrapper for DS-REC-R. `W` as in the DS-REC-R section; under `with-corpus` gamescope needs `bwrap --dev-bind / / --tmpfs /tmp/.X11-unix --die-with-parent --` in front.
+
+| Command | Purpose |
+|---|---|
+| `usn-liveinput syn --run-id ID` | DS-SYN takes (pure tones with vibrato on DS-FIX songs) with exact truth under `$USN_WORK_DIR/runs/ID/` |
+| `usn-liveinput drive --take-run T --run-id R --latency-ms MS [--replays N] [--need-valid N] [--instances N] [--budget-s S]` | resumable chunks: `usn-rcsim run --lc LC-1` around `usn-liveinput replay` (parallel loopback replays, `usn.scorebase`) until every take has N replays, at least `--need-valid` from a hygiene-valid chunk |
+| `usn-liveinput report --rec R --syn S --syn-takes T --kpi01 RUN --kpi01-rcsim RUN [--score-impl BIN] --out FILE.json` | TL-K4.S, TL-K3.S, TL-K6.D, KPI-01 and KPI-10 as lyric-free JSON; TL-K6.D only when every take has two placed replays (`--replays 1` is enough for row 2 alone) |
+
+KPI-01 is `usn-productrun` inside `usn-rcsim run --lc LC-1`; its calibration value is the `--latency-ms`. Prototype assumptions P-1..P-6: module docstring.
+
 ## usn-audio dropouts and usn-productrun (TL-K5, TL-K7, KPI-01 on AT-02)
 
 Run on the host (PipeWire, not inside `usn-dev`) after `product/build.sh`: `USN_WORK_DIR=... uv run --project tools usn-productrun`. Defaults: the DS-FIX sync song once, KPI-01 with 10 sessions x 20 stimuli (about 10 min), product in a headless gamescope at 60 Hz. Per run it loads two private null sinks (product output; product microphone) and unloads them. Recordings, logs and `report.json` stay under `$USN_WORK_DIR/runs/<id>/`; stdout is the same report on one line: ids and numbers, no path, no song text, `threshold_evidence: false`. Every quantity without a value is listed under `missing` with its reason. `--song TXT` (repeatable; audio in the corpus formats, decoded by the host `ffmpeg`) adds songs, played from a 48 kHz mono copy with click markers at the note starts; `--passes N` repeats the list for TL-K5 exposure. TL-K5 never passes below 2 h exposure, TL-K7 has no verdict below the sync song + 5 songs, KPI-01 none below 10 x 20.

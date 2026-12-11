@@ -37,6 +37,7 @@ pub struct Playback {
     flat: Vec<(f64, usize)>, // (start_s, line) per note in order
     events: Vec<String>,
     ended: bool,
+    ended_ms: Option<f64>,
     pitch_t: Option<f64>,
     pitch_pending: bool,
 }
@@ -66,6 +67,7 @@ impl Playback {
             flat,
             events: Vec::new(),
             ended: false,
+            ended_ms: None,
             pitch_t: None,
             pitch_pending: false,
         }
@@ -85,6 +87,12 @@ impl Playback {
 
     pub fn ended(&self) -> bool {
         self.ended
+    }
+
+    /// The song ended at least `tail_ms` ago (monotonic `now_ms`). The singing of the last notes
+    /// reaches the pitch detector after they were played: ending the song at once loses it.
+    pub fn drained(&mut self, now_ms: f64, tail_ms: f64) -> bool {
+        self.ended && now_ms - *self.ended_ms.get_or_insert(now_ms) >= tail_ms
     }
 
     /// Timeline JSON for the scene at song time `t_s`; queues the presentation events.
@@ -203,6 +211,19 @@ mod tests {
         let trace = p.trace().unwrap();
         assert_eq!(usn_presenttrace::validate(&trace, usn_presenttrace::FRAME_TOL_MS), vec![]);
         assert_eq!(trace.matches("\"note_start\"").count(), 3);
+    }
+
+    #[test]
+    fn the_song_is_over_only_after_the_capture_tail() {
+        let mut p = play();
+        p.frame(0.6).unwrap();
+        assert!(!p.drained(0.0, 0.0), "the song still plays");
+        p.frame(60.0).unwrap();
+        assert!(p.ended());
+        assert!(!p.drained(1000.0, 140.0));
+        assert!(!p.drained(1139.0, 140.0));
+        assert!(p.drained(1140.0, 140.0));
+        assert!(p.drained(1140.0, 0.0));
     }
 
     #[test]

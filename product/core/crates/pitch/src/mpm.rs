@@ -4,8 +4,9 @@
 //!
 //! Frame i analyses the window of `WINDOW_S` ending at sample round((i + 1) * rate / 100) and is
 //! stamped `(i + 1) / 100 - DELAY_S` (usn.frames P-1): the estimate describes the window centre,
-//! half a window before its end, hence `DELAY_S = WINDOW_S / 2`. Samples before the start of the
-//! input count as zero.
+//! half a window before its end, hence `DELAY_S = WINDOW_S / 2`. To make that true for every pitch,
+//! each lag is evaluated on samples centred there (ADR-0031). Samples before the start of the input
+//! count as zero.
 
 use std::collections::VecDeque;
 
@@ -107,18 +108,23 @@ impl Detector {
     /// (f0 or None, confidence in [0, 1]).
     fn estimate(&mut self, x: &[f64]) -> (Option<f64>, f64) {
         let n = self.window - self.tau_max;
-        let energy: f64 = x[..n].iter().map(|v| v * v).sum();
-        if (energy / n as f64).sqrt() < SILENCE_RMS {
+        // Lag tau compares the two stretches of `n` samples centred on the window centre
+        // (`n + tau` samples from `(tau_max - tau) / 2` on), so every lag describes the time the
+        // frame is stamped with.
+        let mut squares = Vec::with_capacity(x.len() + 1);
+        squares.push(0.0);
+        for v in x {
+            squares.push(squares.last().unwrap() + v * v);
+        }
+        let energy_at = |start: usize| squares[start + n] - squares[start];
+        if (energy_at(self.tau_max / 2) / n as f64).sqrt() < SILENCE_RMS {
             return (None, 0.0);
         }
         let d = &mut self.scratch;
-        let mut shifted_energy = energy;
         for tau in 0..=self.tau_max {
-            if tau > 0 {
-                shifted_energy += x[n + tau - 1].powi(2) - x[tau - 1].powi(2);
-            }
-            let corr: f64 = x[..n].iter().zip(&x[tau..tau + n]).map(|(a, b)| a * b).sum();
-            d[tau] = 2.0 * corr / (energy + shifted_energy).max(1e-12);
+            let s = (self.tau_max - tau) / 2;
+            let corr: f64 = x[s..s + n].iter().zip(&x[s + tau..s + tau + n]).map(|(a, b)| a * b).sum();
+            d[tau] = 2.0 * corr / (energy_at(s) + energy_at(s + tau)).max(1e-12);
         }
         let mut peaks = Vec::new();
         let mut i = 1;
