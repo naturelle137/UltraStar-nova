@@ -890,6 +890,19 @@ impl SongList {
         self.entry(self.browse.as_ref()?.selected()?)
     }
 
+    /// The focused song for the preview (issue #613): its path in the list and where its audio
+    /// comes from. Reads nothing from disk (the preview worker does).
+    pub fn focused_media(&self) -> Option<(String, crate::preview::Media)> {
+        let e = self.selected_entry()?;
+        let at = Path::new(self.root.as_deref()?).join(&e.path);
+        let media = if e.audio_only {
+            crate::preview::Media::File { audio: at, txt: self.prepared(&e.path).map(|p| p.txt.clone()) }
+        } else {
+            crate::preview::Media::Folder(at)
+        };
+        Some((e.path.clone(), media))
+    }
+
     /// Choose the focused song; `Err` carries the command error code. A song that is not ready is
     /// refused and its reason is shown until the next command.
     pub fn choose(&mut self) -> Result<Chosen, &'static str> {
