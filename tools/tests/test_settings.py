@@ -82,6 +82,7 @@ def test_partial_and_newer_preserved_with_valid_values(tmp_path):
         "difficulty": "normal",
         "library.write_song_files": True,
         "audio.song_vocals": 100,
+        "audio.preview_volume": 30,
     }
     assert store.reasons == {
         "version": "UNSUPPORTED_VERSION",

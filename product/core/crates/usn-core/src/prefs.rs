@@ -256,6 +256,22 @@ impl Prefs {
         self.set_key(usn_settings::SONG_VOCALS, Json::Int(level.to_string()), "song-vocals")
     }
 
+    /// `audio.preview_volume`: volume in % of the song preview in the song selection; 0 is off.
+    pub fn preview_volume(&self) -> u8 {
+        match self.store.values.iter().find(|(k, _)| k == usn_settings::PREVIEW_VOLUME) {
+            Some((_, Json::Int(v))) => v.parse().unwrap_or(crate::preview::DEFAULT_VOLUME),
+            _ => crate::preview::DEFAULT_VOLUME,
+        }
+    }
+
+    /// Persist `audio.preview_volume` if it differs from the stored one. Values above 100 are never written.
+    pub fn set_preview_volume(&mut self, level: u8) -> SaveCode {
+        if self.preview_volume() == level && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key(usn_settings::PREVIEW_VOLUME, Json::Int(level.to_string()), "preview-volume")
+    }
+
     /// Stored difficulty (`easy`, `normal`, `hard`); `normal` when nothing valid is stored.
     pub fn difficulty(&self) -> &str {
         match self.store.values.iter().find(|(k, _)| k == "difficulty") {
@@ -520,6 +536,23 @@ mod tests {
             assert_eq!(p.set_song_vocals(40), SaveCode::SourcePreserved);
             assert_eq!(fs::read_to_string(d.join(SETTINGS_FILE)).unwrap(), text);
         }
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn preview_volume_defaults_to_30_survives_reopen_and_an_invalid_value_keeps_the_file() {
+        let d = scratch("preview");
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.preview_volume(), 30);
+        assert_eq!(p.set_preview_volume(0), SaveCode::Ok);
+        assert_eq!(Prefs::open(&d).preview_volume(), 0);
+        assert_eq!(p.set_preview_volume(101), SaveCode::InvalidValue);
+        let text = r#"{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal","audio.preview_volume":"30"}"#;
+        fs::write(d.join(SETTINGS_FILE), text).unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.preview_volume(), p.events.as_slice()), (30, &["prefs.settings-damaged".to_string()][..]));
+        assert_eq!(p.set_preview_volume(40), SaveCode::SourcePreserved);
+        assert_eq!(fs::read_to_string(d.join(SETTINGS_FILE)).unwrap(), text);
         fs::remove_dir_all(d).unwrap();
     }
 
