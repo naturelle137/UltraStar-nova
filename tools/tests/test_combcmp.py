@@ -40,9 +40,10 @@ def test_failed_combinations_stay_in_table_with_stage_and_reason(report):
     assert all(r["stage"] is None and r["reason"] is None and r["k6s_ratio"] > 0 for r in ok)
     assert all(r["k6s_ratio"] == 0.0 for r in failed)
     agg = report["aggregate"]["centre+lyricline"]
-    assert (agg["songs"], agg["ok"], agg["failed"]) == (2, 1, 1)
-    assert agg["failures"] == {"lyricline: line_level_only": 1}
-    assert report["aggregate"]["centre+align"]["failures"] == {"lyricline: incomplete_placement": 1}
+    assert (agg["songs"], agg["ok"], agg["failed"]) == (2, 0, 2)
+    # the click track leaks into the centre input and adds notes between the lines
+    assert agg["failures"] == {"lyricline: line_count_mismatch": 2}
+    assert report["aggregate"]["centre+align"]["failures"] == {"lyricline: incomplete_placement": 2}
     assert report["aggregate"]["mask+align"]["failed"] == 0
 
 
@@ -52,7 +53,7 @@ def test_failures_count_in_the_denominator(report):
     assert macro["n"] == 2
     assert macro["mean"] == pytest.approx(sum(r["k4_syllable_share"] for r in rows) / 2)
     sp = report["aggregate"]["centre+align"]["sp_k6_s"]
-    assert sp["n"] == 2 and sp["median"] == pytest.approx(0.5)
+    assert sp["n"] == 2 and sp["median"] == pytest.approx(0.0)
 
 
 def test_metrics_reach_the_table(report):
@@ -71,7 +72,7 @@ def test_paired_differences_without_verdict(report):
         if (c["first"], c["second"]) == ("centre+lyricline", "mask+lyricline")
     )
     d = c["difference"]["k6s_ratio"]
-    assert d["n"] == 2 and d["mean"] == pytest.approx(0.5)
+    assert d["n"] == 2 and d["mean"] == pytest.approx(1.0)
     assert d["lower"] <= d["mean"] <= d["upper"]
     assert "pass" not in json.dumps(report["contrasts"])
 

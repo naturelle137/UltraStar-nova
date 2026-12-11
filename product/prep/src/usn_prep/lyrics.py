@@ -4,7 +4,9 @@
 
 Sources in order: an unsynchronised lyrics tag embedded in the audio file (`usn.lyrictag`), then a
 sidecar `<audio stem>.lrc` next to the audio (plain lines, or LRC lines with `[mm:ss.xx]` stamps,
-which then give the line start times). No source -> no lyrics (the song is prepared lyrics-free).
+which then give the line start times). No source -> none here; the worker then tries the opt-in
+online source (`usn_prep.online`), then recognised words (`usn_prep.asr`), else the song is
+prepared lyrics-free.
 Language: `de` when German markers outnumber English ones, else `en`; syllables by `usn.syllabify`
 and token -> UltraStar text by `usn.pipeline.parse_lyrics` (a word-final syllable ends in a space).
 """
@@ -73,7 +75,7 @@ _EN = {
 
 @dataclass
 class Lyrics:
-    source: str  # "tag" | "lrc" | "asr" (recognised, usn_prep.asr) | "none"
+    source: str  # "tag" | "lrc" | "online:<name>" (usn_prep.online) | "asr" (recognised) | "none"
     language: str | None = None
     lines: list[list[str]] = field(default_factory=list)  # UltraStar syllable texts per line
     starts: list[float | None] = field(default_factory=list)  # line start (s) from LRC stamps
@@ -114,6 +116,14 @@ def _syllables(text_lines: list[str]) -> tuple[str, list[list[str]]]:
     lang = guess_language("\n".join(text_lines))
     res = syllabify.syllabify_text("\n".join(text_lines), lang)
     return lang, pipeline.parse_lyrics("\n".join(res.lines))
+
+
+def from_lines(text_lines: list[str], starts: list[float | None], source: str) -> Lyrics:
+    """Text lines (e.g. from an online source) with line start times -> Lyrics."""
+    lang, lines = _syllables(text_lines)
+    if len(lines) != len(text_lines):
+        starts = [None] * len(lines)
+    return Lyrics(source, lang, lines, starts)
 
 
 def load(source_audio: Path) -> Lyrics:

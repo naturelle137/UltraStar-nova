@@ -19,6 +19,11 @@ unvoiced. F-1: where there is no pYIN note, the strongest harmonic series of the
 one, if the stem is loud enough there, not far below the instrumental, centred and in the song's
 register.
 
+W-1: for a song without lyrics the words of the speech-to-text stage (#585) say where somebody
+sings. A note in a long stretch without a word needs a higher G-1 score; inside the stretches `fill`
+is more generous and takes the pitch from the register of the kept notes. Without words nothing
+changes.
+
 No stereo information (mono source) leaves G-4 without effect. Constants: chosen on 40 DS-DEV
 songs and four named ones, wp-m2-34-lead-gate report.
 """
@@ -58,6 +63,13 @@ FILL_ABOVE = 14  # semitones from the median pitch
 FILL_BELOW = 12
 FILL_SMOOTH = 17  # frames
 FILL_STEP = 0.7  # semitones that start a new note
+# W-1: word timing of the speech-to-text stage (#585)
+WORD_PAD_S = 0.5  # a word's time is only as exact as Whisper hears it
+WORD_JOIN_S = 2.0  # words closer than this are one sung stretch
+WORD_QUIET_S = 3.0  # no word for this long: notes there are not the lead voice
+QUIET_SCORE_DB = 1.0  # G-1 score a note in a quiet stretch needs
+WORD_MIN_LEVEL_DB = -14.0  # the fill floor inside a stretch, against the vocal level
+WORD_MIN_PROMINENCE = 1.5
 
 
 def _spectra(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
@@ -84,9 +96,9 @@ def _harmonic(power: np.ndarray, f0: np.ndarray) -> np.ndarray:
     return out
 
 
-def _salience(mono: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Mono at SR -> per frame the MIDI pitch of the strongest harmonic series and its
-    prominence."""
+def _salience(mono: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Mono at SR -> per frame the MIDI pitch of the strongest harmonic series, its prominence
+    and the salience [SALIENCE_MIDI, frames]."""
     bins = [
         np.rint(h * librosa.midi_to_hz(SALIENCE_MIDI) * SALIENCE_FFT / SR).astype(int)
         for h in range(1, SALIENCE_PARTIALS + 1)
@@ -96,7 +108,7 @@ def _salience(mono: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     mag = np.maximum(mag - median_filter(mag, size=(41, 1)), 0)  # remove the broadband floor
     salience = sum(SALIENCE_DECAY**h * mag[b] for h, b in enumerate(bins))
     midi = median_filter(SALIENCE_MIDI[salience.argmax(0)], size=9)
-    return midi, salience.max(0) / (salience.mean(0) + EPS)
+    return midi, salience.max(0) / (salience.mean(0) + EPS), salience
 
 
 def features(vocals: np.ndarray, instrumental: np.ndarray, rate: int, f0: np.ndarray) -> dict:
@@ -106,10 +118,11 @@ def features(vocals: np.ndarray, instrumental: np.ndarray, rate: int, f0: np.nda
     n = min(len(f0), vm.shape[1], im.shape[1])
     vm, vs, im, is_, f0 = vm[:, :n], vs[:, :n], im[:, :n], is_[:, :n], np.asarray(f0[:n], float)
     mono = librosa.resample(vocals.mean(axis=1).astype(np.float32), orig_sr=rate, target_sr=SR)
-    midi, prominence = _salience(mono)
+    midi, prominence, salience = _salience(mono)
     return {
         "midi": midi[:n],
         "prominence": prominence[:n],
+        "salience": salience[:, :n].astype(np.float16),
         "voc": vm.sum(0) + vs.sum(0),
         "inst": im.sum(0) + is_.sum(0),
         "side": vs.sum(0),
@@ -149,8 +162,9 @@ def _vocal_level(notes: Sequence[dict], voc: np.ndarray) -> tuple[np.ndarray, fl
     return level, _weighted_quantile(level, time, LEVEL_PERCENTILE)
 
 
-def gate(notes: list[dict], ft: dict) -> list[dict]:
-    """The notes {onset_s, offset_s, pitch} (ordered) of `usn.contour` that the lead voice sings."""
+def gate(notes: list[dict], ft: dict, quiet: np.ndarray | None = None) -> list[dict]:
+    """The notes {onset_s, offset_s, pitch} (ordered) of `usn.contour` that the lead voice sings.
+    W-1: a note mostly in the frames `quiet` (no word for long) needs a higher score."""
     if not notes:
         return []
     spans = _spans(notes, len(ft["voc"]))
@@ -166,8 +180,11 @@ def gate(notes: list[dict], ft: dict) -> list[dict]:
     score = rel + np.minimum(harmonic, HARMONIC_CAP_DB)
     score = (score + _phrase_median(notes, score, PHRASE_GAP_S)) / 2
     register = pitch - _weighted_quantile(pitch, time, 0.5)
+    need = MIN_SCORE_DB
+    if quiet is not None:
+        need = np.where([_inside(n, quiet) >= 0.5 for n in notes], QUIET_SCORE_DB, MIN_SCORE_DB)
     keep = (
-        (score >= MIN_SCORE_DB)
+        (score >= need)
         & (rel >= MIN_LEVEL_DB)
         & (np.abs(register) <= REGISTER)
         & (
@@ -179,14 +196,35 @@ def gate(notes: list[dict], ft: dict) -> list[dict]:
     return [n for n, k in zip(notes, keep, strict=True) if k]
 
 
-def fill(notes: list[dict], ft: dict) -> list[dict]:
-    """F-1: new notes {onset_s, offset_s, pitch} where none of `notes` (all of pYIN) lies."""
+def word_mask(words: Sequence, frames: int, join_s: float = WORD_JOIN_S) -> np.ndarray:
+    """W-1: per frame whether it lies in a stretch the words (start_s, end_s, ...) say is sung;
+    words closer than `join_s` make one stretch."""
+    mask = np.zeros(frames, bool)
+    stretches: list[list[float]] = []
+    for start, end, *_ in sorted(words):
+        if stretches and start - stretches[-1][1] <= join_s:
+            stretches[-1][1] = max(stretches[-1][1], end)
+        else:
+            stretches.append([start, end])
+    for a, b in stretches:
+        mask[max(0, int((a - WORD_PAD_S) * SR / HOP)) : int((b + WORD_PAD_S) * SR / HOP) + 1] = True
+    return mask
+
+
+def fill(
+    notes: list[dict], ft: dict, sung: np.ndarray | None = None, register: float | None = None
+) -> list[dict]:
+    """F-1: new notes {onset_s, offset_s, pitch} where none of `notes` (all of pYIN) lies.
+    W-1: inside the frames `sung` (words) the level and prominence floors are lower, the
+    instrumental and side conditions do not apply, and the pitch is the strongest of the
+    salience within the register of the lead voice (`register`, MIDI), not of the whole stem."""
     if not notes:
         return []
     n = len(ft["voc"])
     _, vocal_level = _vocal_level(notes, ft["voc"])
     time = np.array([x["offset_s"] - x["onset_s"] for x in notes])
-    register = _weighted_quantile(np.array([x["pitch"] for x in notes], float), time, 0.5)
+    pyin = _weighted_quantile(np.array([x["pitch"] for x in notes], float), time, 0.5)
+    register = pyin if register is None else register
     smooth = {
         k: median_filter(ft[k].astype(float), size=FILL_SMOOTH) for k in ("voc", "inst", "side")
     }
@@ -196,9 +234,18 @@ def fill(notes: list[dict], ft: dict) -> list[dict]:
         & (10 * np.log10((smooth["voc"] + EPS) / (smooth["inst"] + EPS)) >= FILL_MIN_RATIO_DB)
         & (smooth["side"] <= FILL_MAX_SIDE * smooth["voc"])
         & (ft["prominence"] >= MIN_PROMINENCE)
-        & (midi - register <= FILL_ABOVE)
-        & (register - midi <= FILL_BELOW)
+        & (midi - pyin <= FILL_ABOVE)
+        & (pyin - midi <= FILL_BELOW)
     )
+    if sung is not None:
+        sal = ft["salience"].astype(np.float32)
+        window = (SALIENCE_MIDI - register <= FILL_ABOVE) & (register - SALIENCE_MIDI <= FILL_BELOW)
+        peak = np.where(window[:, None], sal, 0.0)
+        near = median_filter(SALIENCE_MIDI[peak.argmax(0)], size=9)
+        loud = 10 * np.log10(smooth["voc"] + EPS) >= vocal_level + WORD_MIN_LEVEL_DB
+        word = sung & loud & (peak.max(0) / (sal.mean(0) + EPS) >= WORD_MIN_PROMINENCE)
+        midi = np.where(free, midi, near)
+        free |= word
     for s in _spans(notes, n):
         free[max(0, s.start - 2) : s.stop + 3] = False
     out, a = [], None
@@ -215,16 +262,32 @@ def fill(notes: list[dict], ft: dict) -> list[dict]:
     return out
 
 
-def lead_notes(
-    result: dict, vocals: np.ndarray, instrumental: np.ndarray, rate: int
-) -> tuple[list[dict], dict]:
-    """`usn.contour` result and the stereo stems -> (notes of the lead voice, stamp)."""
+def stem_features(result: dict, vocals: np.ndarray, instrumental: np.ndarray, rate: int) -> dict:
+    """`usn.contour` result and the stereo stems -> the features `select` needs."""
     f0 = np.array([f["f0_hz"] or np.nan for f in result["frames"]], float)
-    return select(result["notes"], features(vocals, instrumental, rate, f0))
+    return features(vocals, instrumental, rate, f0)
 
 
-def select(notes: list[dict], ft: dict) -> tuple[list[dict], dict]:
-    """`gate` and `fill` together, ordered by onset."""
-    kept, added = gate(notes, ft), fill(notes, ft)
-    stamp = {"notes": len(notes), "dropped": len(notes) - len(kept), "added": len(added)}
+def _inside(note: dict, sung: np.ndarray) -> float:
+    """Share of the note's frames in `sung`."""
+    (span,) = _spans([note], len(sung))
+    return float(sung[span].mean())
+
+
+def select(notes: list[dict], ft: dict, words: list | None = None) -> tuple[list[dict], dict]:
+    """`gate` and `fill` together, ordered by onset; with `words` (W-1) see `word_mask`."""
+    sung = word_mask(words, len(ft["voc"])) if words else None
+    quiet = ~word_mask(words, len(ft["voc"]), WORD_QUIET_S) if words else None
+    kept = gate(notes, ft, quiet)
+    register = None
+    if sung is not None and kept:
+        time = np.array([k["offset_s"] - k["onset_s"] for k in kept])
+        register = _weighted_quantile(np.array([k["pitch"] for k in kept], float), time, 0.5)
+    added = fill(notes, ft, sung, register)
+    stamp = {
+        "notes": len(notes),
+        "dropped": len(notes) - len(kept),
+        "added": len(added),
+        "words": len(words or []),
+    }
     return sorted(kept + added, key=lambda n: n["onset_s"]), stamp
