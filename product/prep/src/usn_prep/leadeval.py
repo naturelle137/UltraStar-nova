@@ -10,6 +10,8 @@ Per song, against the .txt notes (the lead voice):
 - gap: share of the time of reference pauses of GAP_S or more (instrumental, crowd only) that
   generated notes cover.
 - match: SP-K2 note-time pitch match; cover: share of sung reference time under any note.
+Columns: raw (contour notes), before (gate and fill, no words), after (with the words of the
+speech-to-text stage, W-1).
 """
 
 import argparse
@@ -22,7 +24,7 @@ import numpy as np
 from usn import contour, corpus, gt, metrics, selfcheck, strandrun, work
 from usn.paths import resolve
 
-from usn_prep import lead, models, worker
+from usn_prep import asr, clean, lead, models, worker
 
 TOLERANCE_S = 0.25
 GAP_S = 5.0
@@ -93,7 +95,7 @@ def score(ref: list[dict], gen: list[dict], duration: float) -> dict:
 
 def prepare(rec: dict, folder) -> None:
     """Cache the contour and the gate features of one song."""
-    if (folder / "features.npz").exists():
+    if (folder / "features.npz").exists() and "salience" in np.load(folder / "features.npz"):
         return
     folder.mkdir(exist_ok=True)
     wav, stem = folder / "input.wav", folder / "vocals.wav"
@@ -110,28 +112,41 @@ def prepare(rec: dict, folder) -> None:
     worker.write_mono(stem, vocals.mean(axis=1), rate)
     result = contour.contour(stem)
     f0 = np.array([f["f0_hz"] or np.nan for f in result["frames"]], float)
+    ft = lead.features(vocals, instrumental, rate, f0)
     (folder / "notes.json").write_text(json.dumps(result["notes"]))
-    np.savez_compressed(folder / "features.npz", **lead.features(vocals, instrumental, rate, f0))
+    if not asr.installed(models.model_dir(None)) and not (folder / "words.json").exists():
+        # the words of the speech-to-text stage
+        sung = clean.clean(lead.select(result["notes"], ft)[0])
+        _, words, _ = worker.recognise(stem, models.model_dir(None), 2, sung)
+        (folder / "words.json").write_text(json.dumps(words))
+    np.savez_compressed(folder / "features.npz", **ft)
     wav.unlink()
     stem.unlink()
 
 
-def report(rec: dict, folder) -> tuple[dict, dict]:
+def report(rec: dict, folder) -> tuple[dict, dict, dict]:
+    """Scores of (the contour notes, the lead gate and fill without words, with words)."""
     ref = selfcheck.voices(gt.derive_file(resolve("USN_CORPUS_DIR") / rec["txt"]))[0]
     notes = json.loads((folder / "notes.json").read_text())
     ft = dict(np.load(folder / "features.npz"))
+    file = folder / "words.json"
+    words = json.loads(file.read_text()) if file.exists() else None
     duration = len(ft["voc"]) * lead.HOP / lead.SR
-    return score(ref, notes, duration), score(ref, lead.select(notes, ft)[0], duration)
+    chosen = (notes, lead.select(notes, ft)[0], lead.select(notes, ft, words)[0])
+    return tuple(score(ref, c, duration) for c in chosen)  # type: ignore[return-value]
 
 
-def aggregate(rows: list[tuple[dict, dict]]) -> dict:
+def aggregate(rows: list[tuple[dict, dict, dict]]) -> dict:
+    """Per metric: mean of the contour notes (raw), of the gate without words (before) and with
+    words (after); the 95 % song-bootstrap interval is of after minus before."""
     out = {}
     for key in rows[0][0]:
-        pairs = [(a[key], b[key]) for a, b in rows if a[key] is not None]
+        triples = [(r[key], a[key], b[key]) for r, a, b in rows if a[key] is not None]
         out[key] = {
-            "before": float(np.mean([a for a, _ in pairs])),
-            "after": float(np.mean([b for _, b in pairs])),
-            "paired_ci95": metrics.bootstrap_ci([b - a for a, b in pairs]),
+            "raw": float(np.mean([r for r, _, _ in triples])),
+            "before": float(np.mean([a for _, a, _ in triples])),
+            "after": float(np.mean([b for _, _, b in triples])),
+            "paired_ci95": metrics.bootstrap_ci([b - a for _, a, b in triples]),
         }
     return out
 
