@@ -38,6 +38,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -428,7 +429,10 @@ def report(a: argparse.Namespace, work: Path) -> dict:
     rows = _rows(work / "runs" / a.rec / "replays.jsonl")
     seen = {c: chunk_valid(work, c) for c in {r["chunk"] for r in rows}}
     done = [r for r in rows if seen[r["chunk"]] is not None]
-    k6 = scorebase.tl_k6(done, index)
+    # TL-K6 needs repeats; a run for row 2 alone (one replay per take) leaves it out
+    scored = Counter(r["take_id"] for r in scorebase.placed(done))
+    repeated = all(scored[t["take_id"]] >= 2 for t in index["takes"])
+    k6 = scorebase.tl_k6(done, index) if repeated else None
     syn_rows = _rows(work / "runs" / a.syn / "replays.jsonl")
     all_rows = rows + syn_rows
     fb = json.loads((work / "runs" / a.kpi01 / "report.json").read_text())
@@ -449,7 +453,7 @@ def report(a: argparse.Namespace, work: Path) -> dict:
         "sets": sets,
         "tl_k3s_all_replays": judge_k3(all_pooled),
         "tl_k6": k6,
-        "tl_k6_all_replays": scorebase.tl_k6(unplaced(done), index)["repro"],
+        "tl_k6_all_replays": scorebase.tl_k6(unplaced(done), index)["repro"] if repeated else None,
         "kpi01": {
             "run_id": fb["run_id"],
             "commit": fb["commit"],

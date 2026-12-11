@@ -1,55 +1,53 @@
 ---
 id: ac-p2-input-scoring
 evidence: ML-E4 (RC-SIM LC-1, uncalibrated profile) + ML-E2 (KPI-10)
-wp: WP-M3-03 (#599)
+wp: WP-M3-03 (#599), #620
 traces: AC-P2 rows 2 and 3, DR-M10, TL-K4.S, TL-K3.S, KPI-01, TL-K6.D, KPI-10, ML-C2, ML-C3, ML-C18, DS-SYN, DS-REC-R, LC-1
 date: 2026-12-11
 ---
 
 # AC-P2 rows 2 and 3: live input and scoring reproducibility in RC-SIM LC-1
 
-Machine-readable: [ac-p2-input-scoring.json](ac-p2-input-scoring.json). Definitions and thresholds: [metrics.md](../../strategy/metrics.md) (not restated). Tool: `usn-liveinput` ([tools/README](../../../tools/README.md)).
+Machine-readable: [ac-p2-live-input.json](ac-p2-live-input.json) (row 2), [ac-p2-input-scoring.json](ac-p2-input-scoring.json) (row 3). Definitions and thresholds: [metrics.md](../../strategy/metrics.md) (not restated). Tool: `usn-liveinput` ([tools/README](../../../tools/README.md)).
 
 ## 1. Verdicts
 
 | AC-P2 row | KPI | Value | F | Q |
 |---|---|---|---|---|
-| 2 | TL-K4.S sung (DS-REC-R), RPA | 0.918 [0.905, 0.935] | pass | **fail** |
-| 2 | TL-K4.S synthetic (DS-SYN), RPA; voicing false alarm | 0.968 [0.951, 0.979]; 0.020 | **fail** (RPA) | **fail** (RPA) |
-| 2 | TL-K3.S, onset error (n = 54,178) | p95 \|e\| 19.2 ms, median −2.3 ms | pass | pass |
-| 2 | KPI-01.FB, feedback latency (200 of 200) | p95 58.6 ms, median 48.3 ms | pass | pass |
+| 2 | TL-K4.S sung (DS-REC-R), RPA | 0.986 [0.983, 0.990] | pass | pass |
+| 2 | TL-K4.S synthetic (DS-SYN), RPA; voicing false alarm | 0.993 [0.991, 0.995]; 0.018 | pass | pass |
+| 2 | TL-K3.S, onset error (n = 7,316) | p95 \|e\| 26.0 ms, median −7.9 ms | pass | pass |
+| 2 | KPI-01.FB, feedback latency (200 of 200) | p95 54.6 ms, median 39.3 ms | pass | pass |
 | 3 | TL-K6.D, max score range over 15 recordings | 0.94 % (median SD 0.14 %) | pass | pass, see §4 |
 
-**Row 2 fails Q** (TL-K4.S). **Row 3 passes Q.** Miss issue: [#620](https://github.com/naturelle137/UltraStar-nova/issues/620).
+**Row 2 passes Q. Row 3 passes Q** (row 3 on product commit `4b416b8`, §2).
 
 | Also reported | Value |
 |---|---|
-| KPI-01.RTL (AT-02 software path) | mean 42.73 ms, SD 0.017 ms over 10 sessions: stable (F pass) |
+| KPI-01.RTL (AT-02 software path) | mean 42.85 ms, SD 0.34 ms over 10 sessions: stable (F pass) |
 | KPI-10 F, product binary `usn-scoring`, rules v1 | pass on 10 of 10 DS-SYN songs |
 | Device latency | **not measured**: AT-02 fallback, no electrical loopback (OQ-18) |
 
 ## 2. Stamps (KPI-G42)
 
-| Stamp | Value |
-|---|---|
-| metrics.md / KPI blocks | 0.14; TL-K3 v1, TL-K4 v1, TL-K6 v2, KPI-01 v1, KPI-10 v1 |
-| RC / LC | `rc-sim/0.2-uncalibrated` (ballast, no `--no-ballast`) / LC-1, nested headless gamescope 1920×1080 at 60 Hz |
-| Product commit | `4b416b8`, release build, Godot 4.7.2. The run records carry the tool commits `129d8f2`, `4ea8dda`, `abb3747`; `product/` is identical to `4b416b8` in all of them. KPI-01: `129d8f2` |
-| Method / rules | MPM live pitch (ADR-0031); `usn.scoring-rules/1` |
-| Split / gate list | none / gate-c/v1 |
-| Seeds | DS-REC-R 20261205; DS-SYN 1; bootstrap 1 (2000 resamples, by song) |
-| Latency compensation | 42.72 ms: the product's own calibration (KPI-01.RTL) in RC-SIM, fixed before the first replay |
-| Runs (`$USN_WORK_DIR/runs/`) | `job8435-rec` (sung), `job8435-synrep2` (synthetic), chunk records `job8435-*-c*-rcsim`, `productrun-20261210T200521-73e6de` in `job8435-kpi01-b2` |
+| Stamp | Row 2 | Row 3 |
+|---|---|---|
+| metrics.md / KPI blocks | 0.15; TL-K3 v1, TL-K4 v2, KPI-01 v1 | 0.14; TL-K6 v2, KPI-10 v1 |
+| Product commit (release, Godot 4.7.2) | `f60e35a`; KPI-01: `7c46cc3` (differs in the end of play only) | `4b416b8`; tool commits `129d8f2`, `4ea8dda`, `abb3747`, `product/` identical to `4b416b8` |
+| Runs (`$USN_WORK_DIR/runs/`) | `job8485-rec2` (sung), `job8485-syn3` (synthetic, takes `job8435-syn2`), their chunk records `*-rcsim`, `productrun-20261211T043038-d93aae` in `job8485-kpi01-a1` | `job8435-rec`, chunk records `job8435-*-c*-rcsim` |
+
+Both rows: RC `rc-sim/0.2-uncalibrated` (ballast, no `--no-ballast`) / LC-1, nested headless gamescope 1920×1080 at 60 Hz; MPM live pitch (ADR-0031); `usn.scoring-rules/1`; split none, gate list gate-c/v1; seeds DS-REC-R 20261205, DS-SYN 1, bootstrap 1 (2000 resamples, by song); latency compensation 42.72 ms (KPI-01.RTL in RC-SIM).
 
 ## 3. Procedure and deviations
 
 1. One replay (`usn.scorebase.replay_once`, aligned) is AT-02: the product plays the take as song audio, records the monitor of its own output sink and writes pitch log and event log. It gives score (TL-K6.D), pitch frames (TL-K4.S) and onsets (TL-K3.S). Reading of AT-02 for scoring: ADR-0034.
 2. DS-REC-R v1: 15 takes on 5 gate songs. DS-SYN: 11 DS-FIX songs, pure tones with 20 cents vibrato, exact truth. Assumptions P-1..P-6: docstring of `usn.liveinput`.
-3. **Parallel instances.** 5 product instances per RC-SIM run (6 for DS-SYN) instead of the single one of LC-1, to fit the shared host lock. Engine frame rate over the sung replays 38.3..59.4 fps; the lowest values come from busy runs. This is a heavier load than LC-1.
-4. Host hygiene (metrics.md §2.2): TL-K6 counts busy runs; TL-K4.S and TL-K3.S use valid runs only. Of 40 chunks with replays, 33 are valid, 5 busy and 2 have no run record (the job was interrupted; nothing from them counts).
-5. KPI-01: `usn-productrun`, 10 sessions × 20 stimuli, one valid run (non-scope CPU 0.65 %). A first run was busy (13.4 %) and is discarded.
-6. DS-SYN WAVs end with 1 s of silence, as the DS-REC-R takes do. A first pass without it (0.3 s) gave RPA 0.963: the product logs no pitch frames for about the last 0.35 s of a song, so the last note was cut.
-7. KPI-01.FB present times are those of the product's frame loop in a headless compositor, not scan-out times of a display.
+3. Row 2 needs one placed replay per take from a valid run (17 sung, 11 synthetic); row 3 uses 10 or more.
+4. **Parallel instances.** 5 product instances per RC-SIM run (6 for DS-SYN) instead of the single one of LC-1, to fit the shared host lock. Engine frame rate over the sung replays 38.3..59.4 fps; the lowest values come from busy runs. This is a heavier load than LC-1.
+5. Host hygiene (metrics.md §2.2): TL-K6 counts busy runs; TL-K4.S and TL-K3.S use valid runs only. Row 2: 8 chunks, 7 valid, 1 busy. Row 3: of 40 chunks with replays, 33 valid, 5 busy, 2 without a run record (interrupted; nothing from them counts).
+6. KPI-01: `usn-productrun`, 10 sessions × 20 stimuli, one valid run.
+7. DS-SYN WAVs end with 1 s of silence, as the DS-REC-R takes do.
+8. KPI-01.FB present times are those of the product's frame loop in a headless compositor, not scan-out times of a display.
 
 ## 4. TL-K6.D per recording
 
@@ -83,31 +81,27 @@ Time alignment, diagnostic only: RPA with the logged frames moved by the given a
 
 | Shift (ms) | −10 | −5 | 0 | +5 | +10 |
 |---|---|---|---|---|---|
-| sung | 0.941 | 0.932 | 0.917 | 0.898 | 0.876 |
-| synthetic | 0.929 | 0.966 | 0.968 | 0.985 | 0.986 |
+| sung | 0.979 | 0.985 | 0.987 | 0.981 | 0.961 |
+| synthetic | 0.954 | 0.992 | 0.993 | 0.985 | 0.985 |
 
 (Means over replays; the judged values of §1 are means per song.)
 
-- **Q misses at every tried shift** (sung < 0.95, synthetic < 0.99).
-- **The synthetic F miss depends on alignment:** 5 ms earlier, RPA is 0.985. The M2 value 0.9946 ([native-mpm](native-mpm.md), RC-DEV, `641e0ae`) aligned frames to the WAV by capture sample offset, not by the product's latency compensation. The detector code is unchanged since then, so the data show no detector regression.
-- Sung and synthetic pull in opposite directions (their references differ: `usn-reftrack` against the generator).
-- Sung detail: voicing recall 0.923, octave-error share 0.004. Against the generator f0 instead of the tracker reference (diagnostic): RPA 0.953, voicing false alarm 0.035.
-- TL-K3.S: recall 0.909, precision 0.973 (sung). Synthetic: recall 0.68 (adjacent notes without a gap give no onset), p95 12 ms, n = 78. With the replays excluded in §4 included: p95 19.8 ms, same verdicts.
+- **Sung reference.** TL-K4 version 2 drops the tracker frames over silence: 13,286 of 114,524. With all frames (version 1) the sung RPA is 0.897 [0.885, 0.910], below F. Against the generator f0 (diagnostic): RPA 0.964, voicing false alarm 0.029.
+- Sung detail: voicing recall 0.990, octave-error share 0.003.
+- TL-K3.S: recall 0.903, precision 0.977 (sung). Synthetic: recall 0.68 (adjacent notes without a gap give no onset), p95 7 ms, n = 77. With the busy and displaced replays included: p95 25.6 ms, same verdicts.
 
 ## 6. Existing evidence
 
-Nothing is linked in place of a measurement. The RC-SIM TL-K6.D run with rules v1 ([scoring-rules-v1](scoring-rules-v1.md) §10, `81cfb26`) precedes changes to capture and app code (#565, #588), and TL-K4.S had no RC-SIM run. Main has since gained #585, #597, #611 and #613 (song preparation, FSR shader build, song-list preview). Capture, pitch and scoring are unchanged by them; #597 changes how the play screen is rendered (shader compilation, optional frame log), so the load of LC-1 should be checked at the release candidate (M3-R5).
+Nothing is linked in place of a measurement. The RC-SIM TL-K6.D run with rules v1 ([scoring-rules-v1](scoring-rules-v1.md) §10, `81cfb26`) precedes changes to capture and app code (#565, #588), and TL-K4.S had no RC-SIM run. Main has since gained #585, #597, #611 and #613 (song preparation, FSR shader build, song-list preview). Capture, pitch and scoring are unchanged by them; #597 changes how the play screen is rendered (shader compilation, optional frame log), so the load of LC-1 should be checked at the release candidate (M3-R5). Row 3 also predates the #620 changes to the live pitch estimate and the end of play and is not repeated with them.
 
 ## 7. Credit proposal (GOV-RV2)
 
 | Level | Proposal | Basis |
 |---|---|---|
 | ML-C3 L4:classic | **propose** | TL-K6.D ≥F in RC-SIM under playback and recording, with and without excluded replays; KPI-10 F; L3 current |
-| ML-C3 L5[P2] | no | needs TL-K4.S Q |
-| ML-C2 L4 | no | needs TL-K4.S F, missed on DS-SYN in RC-SIM |
+| ML-C3 L5[P2] | no | not assessed here |
+| ML-C2 L4 | no | TL-K4.S F and KPI-01 pass in RC-SIM; credit not assessed here (ML-D23) |
 | ML-C18 L4/L5 | no | TL-K5 is WP-M3-02; device latency not measured (OQ-18) |
-
-Open for the CTO (in #620): whether the DS-SYN F miss at the product's compensation affects the L2/L3 credit of ML-C2 (ML-R3). This report changes no credit.
 
 ## 8. Limits (R-35)
 
@@ -122,5 +116,7 @@ uv run --project tools usn-rcsim run --lc LC-1 --run-id K -- uv run --project to
 W uv run --project tools usn-liveinput syn --run-id SYN
 W uv run --project tools usn-liveinput drive --take-run SYN --run-id S --replays 1 --latency-ms 42.72 --instances 6
 W uv run --project tools usn-liveinput drive --take-run ds-rec-r-v1 --run-id R --latency-ms 42.72 --instances 5
-W uv run --project tools usn-liveinput report --rec R --syn S --syn-takes SYN --kpi01 PRODUCTRUN --kpi01-rcsim K --score-impl product/target/release/usn-scoring --out docs/evidence/reports/ac-p2-input-scoring.json
+W uv run --project tools usn-liveinput report --rec R --syn S --syn-takes SYN --kpi01 PRODUCTRUN --kpi01-rcsim K --score-impl product/target/release/usn-scoring --out docs/evidence/reports/ac-p2-live-input.json
 ```
+
+Row 2 alone needs `--replays 1` for both data sets; the report then has no TL-K6. Row 3 needs `--replays 10`.
