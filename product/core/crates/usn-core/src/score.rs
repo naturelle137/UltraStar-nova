@@ -5,6 +5,8 @@
 //! frames enter the rules as the same `usn.pitch-track/0` numbers the pitch log holds, so a
 //! logged performance replays to the same result.
 
+use std::thread::{self, JoinHandle};
+
 use usn_codec::json::{self, Json};
 use usn_pitch::Frame;
 pub use usn_scoring::{RULES_ID, RULE_VERSION};
@@ -40,4 +42,41 @@ pub fn score(model: &str, voice: &str, frames: &[Frame]) -> Result<Score, String
         pitch_percent: if max > 0.0 { (100.0 * earned / max).round() as u32 } else { 0 },
         notes: notes as u32,
     })
+}
+
+/// The live score (#565), worked out beside the frame thread: scoring the whole take so far takes
+/// tens of milliseconds late in a song (#597). One run at a time; dropping the value drops the
+/// running one with its result.
+#[derive(Default)]
+pub struct LiveScore {
+    points: Option<u32>,
+    job: Option<JoinHandle<Result<Score, String>>>,
+}
+
+impl LiveScore {
+    /// Points of the newest finished run.
+    pub fn points(&self) -> Option<u32> {
+        self.points
+    }
+
+    /// A run is not collected yet: [`LiveScore::start`] would be ignored.
+    pub fn busy(&self) -> bool {
+        self.job.is_some()
+    }
+
+    /// Score `voice` of `model` against `frames` in a thread of its own.
+    pub fn start(&mut self, model: &str, voice: &str, frames: &[Frame]) {
+        if self.busy() {
+            return;
+        }
+        let (model, voice, frames) = (model.to_owned(), voice.to_owned(), frames.to_vec());
+        self.job = Some(thread::spawn(move || score(&model, &voice, &frames)));
+    }
+
+    /// Collect a finished run without waiting; call once per frame.
+    pub fn poll(&mut self) -> Result<(), String> {
+        let Some(job) = self.job.take_if(|j| j.is_finished()) else { return Ok(()) };
+        self.points = Some(job.join().map_err(|_| "scoring panicked".to_string())??.points);
+        Ok(())
+    }
 }
