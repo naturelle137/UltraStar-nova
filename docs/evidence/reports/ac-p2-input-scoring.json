@@ -391,6 +391,145 @@
    "songs": 5,
    "sufficient": true,
    "insufficient_reasons": [],
+   "max_range_pct": 1.65,
+   "median_sd_pct": 0.1780091928167552,
+   "identical": false,
+   "F": {
+    "limit_pct": 2,
+    "verdict": "pass"
+   },
+   "Q": {
+    "limit_pct": 1,
+    "verdict": "fail",
+    "refined": "not_evaluated",
+    "sigma_take_pct": null
+   },
+   "per_recording": [
+    {
+     "id": "0800ebc96e7b.deviating",
+     "song": "0800ebc96e7b",
+     "replays": 10,
+     "range_pct": 0.48,
+     "sd_pct": 0.18892973414591058
+    },
+    {
+     "id": "0800ebc96e7b.perfect",
+     "song": "0800ebc96e7b",
+     "replays": 12,
+     "range_pct": 0.19,
+     "sd_pct": 0.05670230608318779
+    },
+    {
+     "id": "0800ebc96e7b.poor",
+     "song": "0800ebc96e7b",
+     "replays": 12,
+     "range_pct": 0.3,
+     "sd_pct": 0.0902857416844717
+    },
+    {
+     "id": "1d30cb6e0311.deviating",
+     "song": "1d30cb6e0311",
+     "replays": 12,
+     "range_pct": 0.91,
+     "sd_pct": 0.23484843597262445
+    },
+    {
+     "id": "1d30cb6e0311.perfect",
+     "song": "1d30cb6e0311",
+     "replays": 11,
+     "range_pct": 0.29,
+     "sd_pct": 0.07972680625964919
+    },
+    {
+     "id": "1d30cb6e0311.poor",
+     "song": "1d30cb6e0311",
+     "replays": 12,
+     "range_pct": 0.43,
+     "sd_pct": 0.14345308598558582
+    },
+    {
+     "id": "2408c96face5.deviating",
+     "song": "2408c96face5",
+     "replays": 11,
+     "range_pct": 0.54,
+     "sd_pct": 0.18129333337790643
+    },
+    {
+     "id": "2408c96face5.perfect",
+     "song": "2408c96face5",
+     "replays": 12,
+     "range_pct": 0.27,
+     "sd_pct": 0.08857457053497096
+    },
+    {
+     "id": "2408c96face5.poor",
+     "song": "2408c96face5",
+     "replays": 11,
+     "range_pct": 0.47,
+     "sd_pct": 0.1780091928167552
+    },
+    {
+     "id": "361afc076bbc.deviating",
+     "song": "361afc076bbc",
+     "replays": 11,
+     "range_pct": 0.68,
+     "sd_pct": 0.26378021153983483
+    },
+    {
+     "id": "361afc076bbc.perfect",
+     "song": "361afc076bbc",
+     "replays": 13,
+     "range_pct": 0.67,
+     "sd_pct": 0.19892982914353727
+    },
+    {
+     "id": "361afc076bbc.poor",
+     "song": "361afc076bbc",
+     "replays": 11,
+     "range_pct": 0.94,
+     "sd_pct": 0.2953118536548963
+    },
+    {
+     "id": "d5720ad9b7ba.deviating",
+     "song": "d5720ad9b7ba",
+     "replays": 13,
+     "range_pct": 1.65,
+     "sd_pct": 0.3983539850885108
+    },
+    {
+     "id": "d5720ad9b7ba.perfect",
+     "song": "d5720ad9b7ba",
+     "replays": 12,
+     "range_pct": 0.3,
+     "sd_pct": 0.08996211323763921
+    },
+    {
+     "id": "d5720ad9b7ba.poor",
+     "song": "d5720ad9b7ba",
+     "replays": 12,
+     "range_pct": 0.51,
+     "sd_pct": 0.14380911169345498
+    }
+   ]
+  },
+  "excluded_recordings": {},
+  "failed_replays": [],
+  "failed_replay_count": 0,
+  "misplaced_replays": []
+ },
+ "tl_k6_placed": {
+  "repro": {
+   "kpi": "TL-K6",
+   "sub": "TL-K6.D",
+   "marking": "TL-K6.D (headline only without TL-K6.L)",
+   "rules": {
+    "id": "usn.scoring-rules/1",
+    "version": "1"
+   },
+   "recordings": 15,
+   "songs": 5,
+   "sufficient": true,
+   "insufficient_reasons": [],
    "max_range_pct": 0.94,
    "median_sd_pct": 0.13714955340794954,
    "identical": false,
@@ -635,139 +774,6 @@
     "take_id": "d5720ad9b7ba.poor",
     "replay": 3,
     "reason": "offset 9.6 ms against a median of 16.73 ms"
-   }
-  ]
- },
- "tl_k6_all_replays": {
-  "kpi": "TL-K6",
-  "sub": "TL-K6.D",
-  "marking": "TL-K6.D (headline only without TL-K6.L)",
-  "rules": {
-   "id": "usn.scoring-rules/1",
-   "version": "1"
-  },
-  "recordings": 15,
-  "songs": 5,
-  "sufficient": true,
-  "insufficient_reasons": [],
-  "max_range_pct": 1.65,
-  "median_sd_pct": 0.1780091928167552,
-  "identical": false,
-  "F": {
-   "limit_pct": 2,
-   "verdict": "pass"
-  },
-  "Q": {
-   "limit_pct": 1,
-   "verdict": "fail",
-   "refined": "not_evaluated",
-   "sigma_take_pct": null
-  },
-  "per_recording": [
-   {
-    "id": "0800ebc96e7b.deviating",
-    "song": "0800ebc96e7b",
-    "replays": 10,
-    "range_pct": 0.48,
-    "sd_pct": 0.18892973414591058
-   },
-   {
-    "id": "0800ebc96e7b.perfect",
-    "song": "0800ebc96e7b",
-    "replays": 12,
-    "range_pct": 0.19,
-    "sd_pct": 0.05670230608318779
-   },
-   {
-    "id": "0800ebc96e7b.poor",
-    "song": "0800ebc96e7b",
-    "replays": 12,
-    "range_pct": 0.3,
-    "sd_pct": 0.0902857416844717
-   },
-   {
-    "id": "1d30cb6e0311.deviating",
-    "song": "1d30cb6e0311",
-    "replays": 12,
-    "range_pct": 0.91,
-    "sd_pct": 0.23484843597262445
-   },
-   {
-    "id": "1d30cb6e0311.perfect",
-    "song": "1d30cb6e0311",
-    "replays": 11,
-    "range_pct": 0.29,
-    "sd_pct": 0.07972680625964919
-   },
-   {
-    "id": "1d30cb6e0311.poor",
-    "song": "1d30cb6e0311",
-    "replays": 12,
-    "range_pct": 0.43,
-    "sd_pct": 0.14345308598558582
-   },
-   {
-    "id": "2408c96face5.deviating",
-    "song": "2408c96face5",
-    "replays": 11,
-    "range_pct": 0.54,
-    "sd_pct": 0.18129333337790643
-   },
-   {
-    "id": "2408c96face5.perfect",
-    "song": "2408c96face5",
-    "replays": 12,
-    "range_pct": 0.27,
-    "sd_pct": 0.08857457053497096
-   },
-   {
-    "id": "2408c96face5.poor",
-    "song": "2408c96face5",
-    "replays": 11,
-    "range_pct": 0.47,
-    "sd_pct": 0.1780091928167552
-   },
-   {
-    "id": "361afc076bbc.deviating",
-    "song": "361afc076bbc",
-    "replays": 11,
-    "range_pct": 0.68,
-    "sd_pct": 0.26378021153983483
-   },
-   {
-    "id": "361afc076bbc.perfect",
-    "song": "361afc076bbc",
-    "replays": 13,
-    "range_pct": 0.67,
-    "sd_pct": 0.19892982914353727
-   },
-   {
-    "id": "361afc076bbc.poor",
-    "song": "361afc076bbc",
-    "replays": 11,
-    "range_pct": 0.94,
-    "sd_pct": 0.2953118536548963
-   },
-   {
-    "id": "d5720ad9b7ba.deviating",
-    "song": "d5720ad9b7ba",
-    "replays": 13,
-    "range_pct": 1.65,
-    "sd_pct": 0.3983539850885108
-   },
-   {
-    "id": "d5720ad9b7ba.perfect",
-    "song": "d5720ad9b7ba",
-    "replays": 12,
-    "range_pct": 0.3,
-    "sd_pct": 0.08996211323763921
-   },
-   {
-    "id": "d5720ad9b7ba.poor",
-    "song": "d5720ad9b7ba",
-    "replays": 12,
-    "range_pct": 0.51,
-    "sd_pct": 0.14380911169345498
    }
   ]
  },

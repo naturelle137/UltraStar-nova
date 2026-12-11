@@ -17,8 +17,9 @@ Prototype assumptions (choices the blocks leave open, not decisions; metrics.md 
       `fixtures.synth` family perfect, timbre pure, 20 cents vibrato at 5.5 Hz; truth per 10 ms is
       the synthesiser's instantaneous f0, onsets are the note starts; the WAV ends with
       LEAD_OUT_S of silence.
-  P-2 TL-K6 counts every placed replay (busy chunks too, metrics.md §2.2 (a)); TL-K4.S and TL-K3.S
-      use replays of hygiene-valid chunks only (§2.2 (b)).
+  P-2 TL-K6 is judged on every replay (busy chunks too, metrics.md §2.2 (a); no exclusion of
+      displaced takes, the placed figure is a diagnostic); TL-K4.S and TL-K3.S use placed replays of
+      hygiene-valid chunks only (§2.2 (b)).
   P-3 TL-K4.S: per take the mean over its replays, per song the mean over its takes, macro over
       songs with song-level bootstrap CI (KPI-G08). DS-REC-R reference = usn-reftrack frames
       (voiced only, so no false-alarm rate there; the generator f0 gives a diagnostic one).
@@ -318,6 +319,14 @@ def unplaced(rows: list[dict]) -> list[dict]:
     return [{k: v for k, v in r.items() if k != "placement"} for r in rows]
 
 
+def judge_k6(rows: list[dict], index: dict) -> dict:
+    """TL-K6.D as judged over all replays, and with the placement rule (diagnostic)."""
+    return {
+        "tl_k6": scorebase.tl_k6(unplaced(rows), index),
+        "tl_k6_placed": scorebase.tl_k6(rows, index),
+    }
+
+
 def evaluate(work: Path, take_run: str, run_id: str, group: str) -> dict:
     """TL-K4.S and TL-K3.S of one data set from the replays of its valid chunks."""
     take_dir, index = _takes(work, take_run)
@@ -414,7 +423,6 @@ def report(a: argparse.Namespace, work: Path) -> dict:
     rows = _rows(work / "runs" / a.rec / "replays.jsonl")
     seen = {c: chunk_valid(work, c) for c in {r["chunk"] for r in rows}}
     done = [r for r in rows if seen[r["chunk"]] is not None]
-    k6 = scorebase.tl_k6(done, index)
     syn_rows = _rows(work / "runs" / a.syn / "replays.jsonl")
     all_rows = rows + syn_rows
     fb = json.loads((work / "runs" / a.kpi01 / "report.json").read_text())
@@ -434,8 +442,7 @@ def report(a: argparse.Namespace, work: Path) -> dict:
         "tl_k3s": judge_k3(pooled),
         "sets": sets,
         "tl_k3s_all_replays": judge_k3(all_pooled),
-        "tl_k6": k6,
-        "tl_k6_all_replays": scorebase.tl_k6(unplaced(done), index)["repro"],
+        **judge_k6(done, index),
         "kpi01": {
             "run_id": fb["run_id"],
             "commit": fb["commit"],
