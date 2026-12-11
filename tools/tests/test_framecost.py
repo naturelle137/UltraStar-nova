@@ -17,6 +17,7 @@ def log(intervals, adapter="Intel"):
         "height": 1080,
         "interval_ms": intervals,
         "gpu_ms": [5.0] * n,
+        "tick_ms": [0.5] * n,
         "cpu_ms": [1.0] * n,
     }
 
@@ -29,6 +30,7 @@ def test_late_frames_are_those_that_missed_a_refresh_and_the_start_is_counted_ap
     assert got["late_share"] == round(3 / len(frames), 5)
     assert got["frames_after_start"] + 118 == got["frames"]  # the late frame takes two periods
     assert got["interval_ms"]["max"] == 33.4 and got["gpu_ms"]["p50"] == 5.0
+    assert got["tick_ms"]["max"] == 0.5
 
 
 def test_every_run_has_its_own_start_window():

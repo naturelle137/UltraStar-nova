@@ -108,6 +108,7 @@ var setup_view := SetupView.new()
 var singer_panel := SingerPanel.new()
 var players_hint := ControllerHints.new()  # song list: back to the player setup
 var highway := Highway.new()
+var frame_log: FrameLog  # only with --usn-frame-log
 var pause_menu := PauseScene.instantiate()
 var column := Control.new()
 var highscores := HighscoreView.new()
@@ -223,7 +224,8 @@ func _ready() -> void:
 	scaler.apply(_render_scale())
 	for a in args:
 		if a.begins_with("--usn-frame-log="):
-			add_child(FrameLog.new(app, scaler, a.substr(16)))
+			frame_log = FrameLog.new(app, scaler, a.substr(16))
+			add_child(frame_log)
 	var hz := DisplayServer.screen_get_refresh_rate()
 	if hz > 0.0:
 		app.set_refresh_hz(hz)
@@ -323,7 +325,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
 	var finished: bool = app.tick()
+	if frame_log != null:
+		frame_log.tick_us = Time.get_ticks_usec() - t0
 	for effect in app.take_effects():
 		if effect.begins_with("locale:"):
 			_set_locale(effect.substr(7))

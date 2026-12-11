@@ -160,8 +160,10 @@ def run(a: argparse.Namespace) -> dict:
     stem = work / "vocals.wav"
     write_mono(stem, vocals.mean(axis=1), rate)
     progress("pitch")
-    notes, gated = lead.lead_notes(contour.contour(stem), vocals, instrumental, rate)
+    result = contour.contour(stem)
+    ft = lead.stem_features(result, vocals, instrumental, rate)
     del vocals, instrumental
+    notes, gated = lead.select(result["notes"], ft)
     notes = clean.clean(notes)
     progress("lyrics")
     lyr = lyrics.load(a.source)
@@ -170,6 +172,9 @@ def run(a: argparse.Namespace) -> dict:
     words: list = []
     if lyr.source == "none":
         language, words, asr_stamp = recognise(stem, model_dir, a.threads, notes)
+        if words:  # W-1: the words say where the lead voice sings
+            notes, gated = lead.select(result["notes"], ft, words)
+            notes = clean.clean(notes)
         if a.online_lyrics:  # opt-in; the recognised words check the text and time it
             found, stamp = online.find(artist, title, duration, words)
             asr_stamp["online"] = stamp
