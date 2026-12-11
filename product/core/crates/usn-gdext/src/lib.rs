@@ -116,6 +116,10 @@ enum Input {
     Device { input: usn_core::capture::Input, tail: u64, stamp_tail: u64, stamps: Vec<usn_core::capture::Stamp>, stamps_lost: u64 },
 }
 
+/// Play goes on this long after the song end, beyond the microphone latency: half an analysis
+/// window and the capture buffering (see [`Playback::drained`]).
+const CAPTURE_TAIL_MS: f64 = 100.0;
+
 /// Interval of the live score update.
 const LIVE_SCORE_NS: u64 = 500_000_000;
 
@@ -1419,7 +1423,12 @@ impl UsnApp {
             for ev in pb.presented(now_ms) {
                 self.log.emit(monotonic_ms(), &ev);
             }
-            if pb.ended() && self.app.playing() {
+            // a microphone delivers the sound of a song time only its latency later
+            let tail_ms = match self.capture {
+                Some(_) => self.mic_latency_s * 1000.0 + CAPTURE_TAIL_MS,
+                None => 0.0,
+            };
+            if pb.drained(now_ms, tail_ms) && self.app.playing() {
                 self.emit(Event::Readiness { state: "song.end".into() });
                 let fx = self.app.song_ended();
                 self.run_effects(fx);
