@@ -31,6 +31,16 @@ else
     [ ! -f prep/pyproject.toml ] || echo "build.sh: product/prep not synced; song preparation unavailable" >&2
   fi
 fi
+# Preparation models (ADR-0033): copied hash-checked from a local source into the model directory
+# the game reads ($USN_MODEL_DIR, else <data dir>/models), so no one has to run a command (#611).
+# Source: $USN_MODEL_SOURCE, else the data directory beside the main checkout (ADR-0021,
+# .env.example). Without the files the build goes on and the game says which model is missing.
+if [ -x godot/bin/usn-prep ]; then
+  main=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && main=${main%/.git} || main=$(cd .. && pwd)
+  source=${USN_MODEL_SOURCE:-$main-data/models}
+  godot/bin/usn-prep install-models --from "$source" >&2 \
+    || echo "build.sh: preparation models incomplete (source $source; set USN_MODEL_SOURCE)" >&2
+fi
 # Same lookup as usn.productrun.godot(), never PATH: an older engine cannot load the extension (#514).
 godot="${USN_GODOT:-$(ls "$HOME"/.local/share/usn-godot/Godot_v*_linux.x86_64 2>/dev/null | LC_ALL=C sort | tail -1 || true)}"
 [ -n "$godot" ] || { echo "build.sh: Godot not found (set USN_GODOT)" >&2; exit 1; }

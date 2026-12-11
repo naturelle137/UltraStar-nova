@@ -35,6 +35,8 @@ uv build --wheel --quiet "$here/../tools" -o "$work/wheels"
 uv build --wheel --quiet "$here/prep" -o "$work/wheels"
 uv pip install --quiet --python "$bpy" --break-system-packages --no-deps --compile-bytecode \
   -r "$work/req-locked.txt" "$work"/wheels/*.whl
+# The Silero VAD weights inside the faster-whisper wheel are not used (usn_prep.asr): not shipped.
+rm -rf "$env_dir"/python/lib/python3.*/site-packages/faster_whisper/assets
 # Console scripts carry the build path in their shebang and are not used (the launcher runs -m).
 find "$env_dir/python/bin" \( -type f -o -type l \) ! -name 'python*' -delete
 "$bpy" -I -m usn.bundle_notices --site "$("$bpy" -I -c 'import site; print(site.getsitepackages()[0])')" \

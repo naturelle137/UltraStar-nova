@@ -144,3 +144,28 @@ def test_release_bundles_the_worker_and_dev_build_does_not(tmp_path):
     script(root / "bundle-prep.sh", "exit 1")
     p = build(tmp_path, godot(), "--release")
     assert p.returncode != 0 and "build.sh: OK" not in p.stdout
+
+
+@pytest.mark.parametrize("override", [False, True])
+def test_the_build_installs_the_preparation_models(tmp_path, override):
+    """#611: no one runs a command. Without USN_MODEL_SOURCE the source is the data directory
+    beside the checkout; a source without the files warns and the build goes on."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    build(repo, godot())  # lays out the product copy; without prep/ there is no launcher
+    prep = repo / "product" / "prep"
+    (prep / ".venv" / "bin").mkdir(parents=True)
+    (prep / "pyproject.toml").write_text("")
+    calls = tmp_path / "calls"
+    script(prep / ".venv" / "bin" / "python", f'echo "$@" >>"{calls}"\nexit "${{STUB_RC:-0}}"')
+    script(repo / "path" / "uv", "exit 0")
+    env = {"USN_MODEL_SOURCE": str(tmp_path / "elsewhere") if override else ""}
+    source = env["USN_MODEL_SOURCE"] or f"{repo.resolve()}-data/models"
+    p = build(repo, godot(), **env)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert calls.read_text() == f"-m usn_prep install-models --from {source}\n"
+    assert "models incomplete" not in p.stderr
+    p = build(repo, godot(), STUB_RC="1", **env)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert f"preparation models incomplete (source {source}" in p.stderr

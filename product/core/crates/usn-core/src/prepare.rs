@@ -24,7 +24,7 @@ use usn_readiness::{Artefacts, Readiness, State, Ticket, View};
 
 /// Pipeline version of the worker (`usn_prep.PIPELINE`); a stored result of another version is
 /// not used (RDY-23).
-pub const PIPELINE: &str = "usn-prep/3-lead";
+pub const PIPELINE: &str = "usn-prep/4-lead-asr";
 /// Sample rate of the job WAV (the separation model's rate).
 pub const RATE: u32 = 44_100;
 /// Catalogue id: no worker command is installed.
@@ -55,6 +55,8 @@ pub struct Prepared {
     pub duration_s: f64,
     /// The separation model was not used: a simpler separation made this song.
     pub fallback_separation: bool,
+    /// No lyrics text and no usable recognition model: the notes carry `la`.
+    pub unrecognised: bool,
     /// The kept stems (`[INSTR]`, `[VOC]` FLAC files) in the store, those the worker wrote (PFS-43).
     pub stems: Vec<PathBuf>,
 }
@@ -87,7 +89,8 @@ pub fn lookup(store: &Path, audio: &Path) -> Option<Prepared> {
     let txt = dir.join("song.txt");
     let (a, duration_s) = artefacts(&rec)?;
     let fallback_separation = used_fallback(&rec);
-    txt.is_file().then_some(Prepared { stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation })
+    let unrecognised = unrecognised(&rec);
+    txt.is_file().then_some(Prepared { stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation, unrecognised })
 }
 
 /// The stem files `prep.json` names that exist in `dir` (a plain file name each, never a path).
@@ -103,6 +106,10 @@ fn stems(rec: &Value, dir: &Path) -> Vec<PathBuf> {
 
 fn used_fallback(rec: &Value) -> bool {
     rec["stages"]["separate"]["fallback"].is_string()
+}
+
+fn unrecognised(rec: &Value) -> bool {
+    matches!(rec["stages"]["lyrics"]["fallback"].as_str(), Some("model_missing" | "model_hash_mismatch"))
 }
 
 /// Readiness of an audio file from the store: `not-prepared`, or the stored verdict replayed
@@ -410,7 +417,8 @@ fn publish(store: &Path, key: &str, out: &Path) -> Msg {
     if std::fs::rename(out, &dest).is_err() {
         return Msg::Failed(CRASH.into());
     }
-    let prepared = Prepared { stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation };
+    let unrecognised = unrecognised(&rec);
+    let prepared = Prepared { stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation, unrecognised };
     Msg::Done { art, prepared }
 }
 
@@ -440,7 +448,7 @@ mod tests {
     const GOOD: &str = r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"separate","progress":0.0}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/3-lead","duration_s":0.5,"flags":["lyrics-free"],"reason":"MISSING_LYRICS"}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/4-lead-asr","duration_s":0.5,"flags":["lyrics-free"],"reason":"MISSING_LYRICS"}' > "$out/prep.json"
 echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
 
     fn wait(job: &mut Job) {
