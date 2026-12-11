@@ -119,6 +119,8 @@ pub struct Player {
     next: Option<Frame>,
     current: Option<Frame>,
     fresh: bool,
+    /// Frames taken from the channel (the worker counts the sent ones in `decoded`).
+    received: u64,
     dropped: u64,
     shown: u64,
 }
@@ -153,7 +155,7 @@ impl Player {
         });
         let (tx, rx) = sync_channel(AHEAD);
         let (recycle, recycled) = sync_channel(AHEAD + 2);
-        let p = Player { shared, rx, recycle, next: None, current: None, fresh: false, dropped: 0, shown: 0 };
+        let p = Player { shared, rx, recycle, next: None, current: None, fresh: false, received: 0, dropped: 0, shown: 0 };
         (p, tx, recycled)
     }
 
@@ -163,7 +165,10 @@ impl Player {
         loop {
             if self.next.is_none() {
                 match self.rx.try_recv() {
-                    Ok(f) => self.next = Some(f),
+                    Ok(f) => {
+                        self.received += 1;
+                        self.next = Some(f);
+                    }
                     Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
                 }
             }
@@ -207,7 +212,8 @@ impl Player {
     pub fn finished(&self) -> bool {
         match self.state() {
             State::Failed => true,
-            State::Ended => self.next.is_none() && matches!(self.rx.try_recv(), Err(_)),
+            // the worker counts a frame after sending it and sets Ended after its last count
+            State::Ended => self.next.is_none() && self.received >= self.shared.decoded.load(Ordering::Relaxed),
             _ => false,
         }
     }
@@ -365,8 +371,10 @@ mod tests {
     fn ended_is_finished_only_once_every_frame_was_taken() {
         let (mut p, tx, _r) = Player::parts();
         tx.send(frame(0.0)).unwrap();
+        p.shared.decoded.store(1, Ordering::Relaxed);
         p.shared.set_state(State::Ended);
         assert!(!p.finished());
+        assert!(!p.finished(), "asking does not take the frame");
         p.set_time(0.0);
         assert!(p.finished());
         let (p, _tx, _r) = Player::parts();
