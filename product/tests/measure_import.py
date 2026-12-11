@@ -255,7 +255,7 @@ def main() -> int:
         n += 1
         print(f"smoke: {len(jsonl(run / 'results.jsonl'))}/{len(wanted)}", flush=True)
 
-    for name, size, extra in (("kpi04-corpus", "corpus", []), ("kpi04-5000", "5000", ["--files", "0"])):
+    for name, size, extra in (("kpi04-corpus", "corpus", []), ("kpi04-5000", "5000", ["--files", "1"])):
         # the run id of measure_search is the rcsim run id plus "-m": one directory per attempt
         scoped(run, a.run_id, name, [
             sys.executable, "-I", str(HERE / "measure_search.py"), "--run-id", f"{a.run_id}-{name}-{{attempt}}-m",

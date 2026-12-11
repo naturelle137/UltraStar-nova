@@ -39,14 +39,15 @@ def test_every_query_is_judged_and_the_fuzzy_class_is_kept_apart(tmp_path):
 
 def test_inputs_imports_and_added_files_reach_the_response_report(tmp_path):
     out = harness(tmp_path, "--phase", "kpi04", "--display", "headless", "--per-class", "3", "--reps", "2",
-                  "--samples", "20", "--files", "3", "--watch", "1", "--wait-quiet", "0", "--quiet-window", "0.2")
+                  "--samples", "20", "--files", "3", "--watch", "30", "--wait-quiet", "0", "--quiet-window", "0.2")
     for run in out["runs"]:
         r = run["response"]
         assert run["size"] == 40 and run["exit_code"] == 0
         assert r["SRCH"]["n"] >= 20 and r["NAV"]["n"] == 20
         assert r["LIST"]["n"] == 2  # the watched file is no sample
         assert [i["songs"] for i in r["IMP"]["runs"]] == [40]
-        assert run["list_watch"]["seconds"] == 1.0  # whether the automatic scan fell into it is chance
+        watch = run["list_watch"]  # the product rescans every 5 s by itself: well inside the window
+        assert watch["listed_without_rescan"] and 0 <= watch["listed_after_s"] < watch["seconds"] == 30.0
     pooled = out["pooled"]["40"]
     assert pooled["NAV"]["n"] == 40 and pooled["LIST"]["n"] == 4 and len(pooled["IMP"]["runs"]) == 2
 

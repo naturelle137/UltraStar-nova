@@ -324,9 +324,9 @@ def new_song(staging: Path, n: int) -> tuple[Path, str]:
 
 
 def listing(s: Session, root: Path, run: Path, n: int, watch_s: float) -> dict:
-    """KPI-04.LIST, requested-rescan path (diagnostic): the first file is watched without a command,
-    every later one gets a rescan as soon as it is there: file in place -> next `songs.ready`.
-    The automatic listing of the product (#447) is not timed here."""
+    """KPI-04.LIST. The first file is watched without a command: seconds until the product lists it
+    by itself (polled every 0.2 s). Every later one gets a rescan as soon as it is there: file in
+    place -> next `songs.ready` (the requested-rescan path, diagnostic; these are the LIST samples)."""
     staging = run / "staging"
     shutil.rmtree(staging, ignore_errors=True)
     samples, watched, added = [], None, []
@@ -340,8 +340,11 @@ def listing(s: Session, root: Path, run: Path, n: int, watch_s: float) -> dict:
             d.rename(root / d.name)
             added.append(root / d.name)
             if watched is None:
-                time.sleep(watch_s)
-                watched = {"seconds": watch_s, "listed_without_rescan": s.app.state()["songs"]["total"] > before}
+                t0 = time.monotonic()
+                while not (listed := s.app.state()["songs"]["total"] > before) and time.monotonic() - t0 < watch_s:
+                    time.sleep(0.2)
+                watched = {"seconds": watch_s, "listed_without_rescan": listed,
+                           "listed_after_s": round(time.monotonic() - t0, 1) if listed else None}
                 appeared = None  # the watch window is not a sample
                 asked = now_ms()
             else:
