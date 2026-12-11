@@ -122,3 +122,21 @@ def test_sung_pitch_accuracy_ignores_reference_frames_over_silence(tmp_path):
     assert got["tl_k4s"]["rpa"]["mean"] == 1.0
     assert got["all_reference_frames"]["rpa"]["mean"] == 0.5
     assert got["silent_reference"] == {"frames": 4, "dropped": 2}
+
+
+def test_k6_is_judged_on_all_replays_and_placement_is_diagnostic():
+    rules = {"id": "usn.scoring-rules/1", "version": "1"}
+
+    def row(n, total, offset_ms):
+        placement = {"offset_ms": offset_ms, "step_ms": 0.0}
+        row = {"take_id": "a", "replay": n, "total": total, "placement": placement}
+        return row | {"rules": rules, "max_total": 10000}
+
+    index = {"takes": [{"take_id": "a", "song_id": "s"}]}
+    rows = [row(n, 5000, 0.0) for n in range(1, 11)] + [row(11, 5200, 23.0)]
+    got = li.judge_k6(rows, index)
+    assert got["tl_k6"]["repro"]["max_range_pct"] == 2.0
+    assert got["tl_k6"]["misplaced_replays"] == []
+    assert got["tl_k6_placed"]["repro"]["max_range_pct"] == 0.0
+    assert len(got["tl_k6_placed"]["misplaced_replays"]) == 1
+    assert li.judge_k6(rows[:1], index) == {"tl_k6": None, "tl_k6_placed": None}
