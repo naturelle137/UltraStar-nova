@@ -45,6 +45,12 @@ def spdx(expr: str) -> str:
     return re.sub(r"\s*/\s*", " OR ", expr.strip())
 
 
+def standard_texts(expr: str) -> list[Path]:
+    """Texts of `LICENSES/` for the licences named in an SPDX expression (those that exist)."""
+    ids = re.findall(r"[A-Za-z0-9.+-]+", re.sub(r"\b(?:OR|AND|WITH)\b", " ", spdx(expr)))
+    return [f for i in dict.fromkeys(ids) if (f := REPO_ROOT / "LICENSES" / f"{i}.txt").is_file()]
+
+
 def crate_components(meta: dict) -> list[dict]:
     pk = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
@@ -71,6 +77,8 @@ def crate_components(meta: dict) -> list[dict]:
         ]
         if p.get("license_file"):
             texts.append(root / p["license_file"])
+        if not texts:  # package ships no licence file: the standard text of each declared licence
+            texts = standard_texts(p["license"] or "")
         if p["source"] is None:  # own crate: the EUPL-1.2 text
             texts = [REPO_ROOT / "LICENSES" / "EUPL-1.2.txt"]
         out.append({
@@ -152,6 +160,11 @@ def build(
             ok = False
         if not ok:
             violations.append({"component": c["name"], "licence": c["licence"] or "unknown"})
+        elif not any(t.is_file() for t in c["texts"]):
+            violations.append({"component": c["name"], "licence": "no licence text"})
+        else:
+            violations += [{"component": c["name"], "licence": f"missing text {t.name}"}
+                           for t in c["texts"] if not t.is_file()]  # fmt: skip
     if game is not None:
         violations += [{"component": f, "licence": "unlisted"} for f in uncovered(game, mcomps)]
     shutil.rmtree(out / "licenses", ignore_errors=True)

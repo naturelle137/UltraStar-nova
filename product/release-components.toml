@@ -3,7 +3,7 @@
 # Shipped components of the release build that are not Cargo crates and not Python packages
 # (WP-M3-14, DR-REL-R3): engine, fonts, ported code, brand assets, bundled libraries. Read by
 # `usn-release-notices` (tools/src/usn/release_notices.py). Every font, image, audio file under
-# godot/ and every shared library in godot/bin must be covered by a `covers` glob (relative to
+# godot/ and every shared library in godot/bin must be covered by a `covers` entry naming the exact file (no wildcards over a directory) (relative to
 # product/); an uncovered file fails the build. Rows: docs/legal/third-party.md.
 # Fields: name, version, type, licence (SPDX), url, texts (licence files relative to the repo root),
 # covers (globs), notice (copyright line), optional `ships = false` (listed, not a file of the build).
@@ -25,7 +25,7 @@ type = "font"
 licence = "OFL-1.1"
 url = "https://github.com/googlefonts/nunito"
 texts = ["product/godot/fonts/OFL-Nunito.txt"]
-covers = ["godot/fonts/Nunito-*.ttf"]
+covers = ["godot/fonts/Nunito-Variable.ttf"]
 
 [[component]]
 name = "Exo 2 (variable italic)"
@@ -34,7 +34,7 @@ type = "font"
 licence = "OFL-1.1"
 url = "https://github.com/NDISCOVER/Exo-2.0"
 texts = ["product/godot/fonts/OFL-Exo2.txt"]
-covers = ["godot/fonts/Exo2-*.ttf"]
+covers = ["godot/fonts/Exo2-Italic-Variable.ttf"]
 
 [[component]]
 name = "AMD FidelityFX Super Resolution 1.0 (port, godot/ui/fsr1.gd)"
@@ -61,5 +61,10 @@ type = "brand asset"
 licence = "CC-BY-SA-4.0"
 url = "https://github.com/naturelle137/UltraStar-nova/tree/main/assets/brand"
 texts = ["LICENSES/CC-BY-SA-4.0.txt"]
-covers = ["godot/start/*.png"]
+covers = [
+  "godot/start/icon-transparent-dark-1024.png",
+  "godot/start/logo-horizontal-compact-dark.png",
+  "godot/start/logo-horizontal-dark.png",
+  "godot/start/logo-stacked-dark.png",
+]
 notice = "Copyright (c) 2026 naturelle137 and UltraStar nova contributors. Licence covers copyright only, no trademark rights (ADR-0007)."

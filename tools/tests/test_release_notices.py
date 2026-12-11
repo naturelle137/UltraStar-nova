@@ -106,3 +106,33 @@ def test_real_product_closure_passes_with_cargo(tmp_path):
                        capture_output=True, text=True, check=True)  # fmt: skip
     res = run(tmp_path, json.loads(r.stdout), game=REPO_ROOT / "product")
     assert res["violations"] == [] and res["components"] > 50
+
+
+def test_component_without_licence_text_fails(tmp_path):
+    c = crate(tmp_path, "notext", "BSD-3-Clause")
+    (tmp_path / "notext" / "LICENSE-MIT").unlink()
+    res = run(tmp_path, meta(c))
+    assert res["violations"] == [{"component": "notext", "licence": "no licence text"}]
+
+
+def test_missing_manifest_text_fails(tmp_path):
+    manifest = {"component": [{"name": "X", "version": "1", "type": "font", "licence": "MIT",
+                               "texts": ["nope/LICENSE"]}]}  # fmt: skip
+    (tmp_path / "LICENSE-AGPL-3.0").write_text("agpl\n")
+    res = rn.build(meta(), manifest, ALLOWED, tmp_path / "out", root=tmp_path)
+    assert {"component": "X", "licence": "no licence text"} in res["violations"]
+
+
+def test_unlisted_image_inside_covered_directory_fails(tmp_path):
+    game = tmp_path / "game"
+    for d in ("start", "fonts"):
+        (game / "godot" / d).mkdir(parents=True)
+    (game / "godot" / "start" / "logo-stacked-dark.png").write_bytes(b"listed")
+    assert run(tmp_path, meta(), game=game)["violations"] == []
+    (game / "godot" / "start" / "unlisted-third-party.png").write_bytes(b"injected")
+    (game / "godot" / "fonts" / "Nunito-Other.ttf").write_bytes(b"injected")
+    res = run(tmp_path, meta(), game=game)
+    assert {v["component"] for v in res["violations"]} == {
+        "godot/start/unlisted-third-party.png",
+        "godot/fonts/Nunito-Other.ttf",
+    }
