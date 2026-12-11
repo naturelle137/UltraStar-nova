@@ -347,3 +347,33 @@ def test_fill_adds_the_singing_pyin_missed_and_leaves_quiet_or_noisy_frames_empt
     assert added[0]["offset_s"] == pytest.approx(3.0, abs=0.1)
     notes, stamp = lead.select(pyin, ft)
     assert [n["pitch"] for n in notes] == [60, 64] and stamp["added"] == 1
+
+
+def test_words_add_quiet_singing_and_raise_the_bar_for_notes_far_from_any_word():
+    sung = [(0.5, 1.5, 60, 0.3), (2.0, 3.0, 64, 0.3), (4.0, 5.0, 67, 0.08)]
+    x = tone(6.0, sung)
+    vocals = np.stack([x, x], axis=1)
+    f0 = np.full(int(6.0 * lead.SR / lead.HOP) + 1, np.nan)
+    ft = lead.features(vocals, np.zeros_like(vocals), RATE, f0)
+    pyin = [{"onset_s": 0.5, "offset_s": 1.5, "pitch": 60, "confidence": 0.5}]
+    assert [n["pitch"] for n in lead.select(pyin, ft)[0]] == [60, 64]
+    words = [(0.5, 1.5, "la", 0), (2.0, 3.0, "la", 0), (4.0, 5.0, "la", 1)]
+    notes, stamp = lead.select(pyin, ft, words)
+    assert [n["pitch"] for n in notes] == [60, 64, 67] and stamp["added"] == 2
+    assert [n["pitch"] for n in lead.select(pyin, ft, [])[0]] == [60, 64]  # no words: unchanged
+
+
+def test_gate_asks_more_of_a_note_in_a_stretch_without_words():
+    frames = int(8 * lead.SR / lead.HOP)
+    ft = {k: np.ones(frames) for k in ("voc", "inst", "voc_h", "inst_h")}
+    ft["side"] = np.zeros(frames)
+    a, b = int(5 * lead.SR / lead.HOP), int(6 * lead.SR / lead.HOP)
+    ft["voc"][a:b] = 0.5  # 3 dB under the song's vocal level: fine, but weak evidence
+    notes = [
+        {"onset_s": 0.0, "offset_s": 3.0, "pitch": 64, "confidence": 0.5},
+        {"onset_s": 5.0, "offset_s": 6.0, "pitch": 64, "confidence": 0.5},
+    ]
+    assert len(lead.gate(notes, ft)) == 2
+    mask = lead.word_mask([(0.0, 3.0, "la", 0)], frames, lead.WORD_QUIET_S)
+    assert mask[int(1.0 * lead.SR / lead.HOP)] and not mask[a]
+    assert [n["onset_s"] for n in lead.gate(notes, ft, ~mask)] == [0.0]
