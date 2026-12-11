@@ -3,7 +3,7 @@
 """usn-prep worker process (ADR-0032): one song per run, events as JSON lines on stdout.
 
     python -m usn_prep --wav INPUT.wav --source SONG.mp3 --out DIR [--source-rate HZ]
-        [--model-dir DIR] [--threads N]
+        [--model-dir DIR] [--threads N] [--online-lyrics]
     python -m usn_prep install-models --from DIR|FILE [--model-dir DIR]        (usn_prep.models)
 
 INPUT.wav: 44.1 kHz 16-bit PCM from the product decoder (same start alignment as playback).
@@ -11,6 +11,8 @@ SONG.mp3: the original file (name, embedded lyrics tag, sidecar `.lrc`); never w
 DIR: empty output directory; on success it holds `song.txt`, `prep.json` and the stems
 `<source name> [INSTR].flac` / `[VOC].flac` (stereo, rate of INPUT.wav), on failure nothing
 the product reads. Stages: separate -> pitch -> lyrics -> pair -> assemble (ADR-0032).
+Lyrics: tag, `.lrc`, with `--online-lyrics` LRCLIB (aligned to our audio, else rejected),
+recognised words, else none.
 
 Events (`usn.prep-event/0`, one JSON object per line, flushed):
   {"event": "progress", "stage": S, "progress": 0..1}       overall progress, S = current stage
@@ -34,7 +36,7 @@ from pathlib import Path
 import numpy as np
 import soundfile
 
-from usn_prep import PIPELINE, asr, clean, lead, lyrics, models, pair, song, spleeter_np
+from usn_prep import PIPELINE, asr, clean, lead, lyrics, models, online, pair, song, spleeter_np
 
 SCHEMA = "usn.prep-event/0"
 SPLEETER = models.MANIFEST["spleeter-2stems"]
@@ -166,6 +168,7 @@ def run(a: argparse.Namespace) -> dict:
     notes = clean.clean(notes)
     progress("lyrics")
     lyr = lyrics.load(a.source)
+    artist, title = song.split_name(a.source.stem)
     asr_stamp = {}
     words: list = []
     # W-1: the words say where the lead voice sings, also for a song with lyrics (they are then
@@ -177,6 +180,12 @@ def run(a: argparse.Namespace) -> dict:
     lead_stamp: dict = {}
     if lyr.source != "none":  # the stamp of the evidence stays out of the `lyrics` stage
         words, lead_stamp, asr_stamp = [], {"asr": asr_stamp}, {}
+    elif a.online_lyrics:  # opt-in; the recognised words check the text and time it
+        found, stamp = online.find(artist, title, duration, words)
+        asr_stamp["online"] = stamp
+        if found:
+            lyr = lyrics.from_lines(found.lines, found.starts, "online:lrclib")
+            words = []
     progress("assemble")
     syllables = lyr.syllables
     if words:
@@ -189,7 +198,6 @@ def run(a: argparse.Namespace) -> dict:
         lines, facts = pair.pair(notes, lyr.lines, lyr.starts)
     if not lines:
         raise song.SongError("NO_NOTES", "no sung note found")
-    artist, title = song.split_name(a.source.stem)
     _model, txt = song.build(lines, a.source.name, title, artist, lyr.language, stems)
     (a.out / "song.txt").write_bytes(txt)
     stem.unlink(missing_ok=True)
@@ -225,6 +233,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source-rate", type=int, help="rate of --source, default that of --wav")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--model-dir", type=Path)
+    ap.add_argument("--online-lyrics", action="store_true", help="opt-in: look up lyrics at LRCLIB")
     ap.add_argument("--threads", type=int, default=max(1, (os.process_cpu_count() or 2) // 2))
     a = ap.parse_args(argv)
     try:

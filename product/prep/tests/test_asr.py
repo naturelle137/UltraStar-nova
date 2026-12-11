@@ -100,7 +100,8 @@ def run(tmp_path):
     write_wav(tmp_path / "in.wav", melody())
     return worker.run(
         argparse.Namespace(wav=tmp_path / "in.wav", source=src, out=tmp_path / "out",
-                           source_rate=None, model_dir=tmp_path / "models", threads=1)
+                           source_rate=None, model_dir=tmp_path / "models", threads=1,
+                           online_lyrics=False)
     )  # fmt: skip
 
 

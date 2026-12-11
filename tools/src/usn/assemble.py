@@ -197,7 +197,9 @@ def _voice_lines(notes: list[dict], beat_s: float, gap_s: float, res: Result) ->
     prev = None
     for n in notes:
         n["beat"] = round((n["start"] - gap_s) / beat_s)
-        n["len"] = max(1, round(n["dur"] / beat_s))
+        # Round the end like the start: rounding is monotonic, so notes disjoint in seconds stay
+        # disjoint in beats (a rounded duration let the tail of one note reach the next).
+        n["len"] = max(1, round((n["start"] + n["dur"] - gap_s) / beat_s) - n["beat"])
         if prev is not None and (
             n["start"] < prev["end"] - songmodel.TOLERANCE_S
             or n["beat"] < prev["beat"] + prev["len"]

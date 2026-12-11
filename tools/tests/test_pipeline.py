@@ -61,7 +61,7 @@ def test_end_to_end_cache_and_accuracy(env, song_wav):
     parsed = codec.parse((out / "song.txt").read_bytes())
     assert parsed.status == "ok", parsed.reasons
     ref = [n for ln in SONG.voices[0] for n in ln]
-    assert pipeline.ContourStage.params == {"min_probability": 0.5}  # TD-004
+    assert pipeline.ContourStage.params == {}  # usn.contour default gate (TD-004 paid)
     acc = rep.accuracy
     assert acc["notes_got"] == acc["notes_truth"] == len(ref)
     assert acc["pitch_hits"] == len(ref) and acc["text_hits"] == len(ref)
