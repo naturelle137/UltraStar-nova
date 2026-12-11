@@ -172,7 +172,7 @@ impl Shared {
         }
     }
 
-    /// Capture callback: `mono` samples were delivered at monotonic `now_ns`.
+    /// Capture callback: `mono` samples were delivered in the audio cycle at monotonic `now_ns`.
     pub fn deliver(&self, mono: &[f32], now_ns: u64) {
         if self.first_cb_ns.load(Ordering::Relaxed) == 0 {
             self.first_frames.store(mono.len() as u64, Ordering::Relaxed);
@@ -258,7 +258,7 @@ impl Shared {
         self.lost.load(Ordering::Relaxed)
     }
 
-    /// Monotonic time (ns) at which capture sample 0 was recorded (first callback minus its
+    /// Monotonic time (ns) at which capture sample 0 was recorded (first cycle minus its
     /// buffer, device input latency not included); `None` before the first callback.
     pub fn origin_ns(&self) -> Option<u64> {
         let t = self.first_cb_ns.load(Ordering::Acquire);
@@ -491,7 +491,8 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
                 last = Some((now, frames));
                 let capture_ns = info.timestamp().capture.as_nanos() as u64;
                 cb.stamps.push(Stamp { capture_ns, frames });
-                cb.deliver_stamped(&mut sync, &mono, now, capture_ns);
+                let cycle = crate::clock::cycle_ns(info.timestamp().callback.as_nanos(), now);
+                cb.deliver_stamped(&mut sync, &mono, cycle, capture_ns);
             },
             move |e: cpal::Error| match crate::audio::fault(&e) {
                 crate::audio::Fault::Lost => err.report_lost(),

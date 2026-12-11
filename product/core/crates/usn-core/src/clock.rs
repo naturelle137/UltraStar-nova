@@ -21,6 +21,15 @@ impl Reading {
     }
 }
 
+/// Time of the audio graph cycle a device callback belongs to (`stamp_ns`, the backend's callback
+/// instant; PipeWire: `CLOCK_MONOTONIC`), else the wake-up time `now_ns`. Both streams anchor on
+/// it: the wake-up is late by the scheduling delay, up to a whole buffer under load, and one late
+/// first callback shifts every captured sample on the song clock (#625). A stamp that is not on
+/// the monotonic clock (outside the second before `now_ns`) is not used.
+pub fn cycle_ns(stamp_ns: u128, now_ns: u64) -> u64 {
+    u64::try_from(stamp_ns).ok().filter(|&t| t <= now_ns && now_ns - t < 1_000_000_000).unwrap_or(now_ns)
+}
+
 /// Single-writer (audio thread), multi-reader clock. Seqlock: the writer is wait-free.
 #[derive(Debug)]
 pub struct AudioClock {
@@ -231,6 +240,25 @@ mod tests {
         assert_eq!(c.origin_ns(), Some(100_000_000));
         c.advance(480, 2_140_000_000);
         assert_eq!(c.paused_ns(), 2_000_000_000, "only pauses count");
+    }
+
+    #[test]
+    fn late_wake_ups_do_not_move_the_capture_on_the_song_clock() {
+        // output starts in the cycle at 100 ms, capture one 480-frame cycle later; the two first
+        // callbacks wake 18 ms and 1 ms late
+        let (c, s) = (AudioClock::new(48_000), crate::capture::Shared::new(48_000));
+        c.advance(480, cycle_ns(100_000_000, 118_000_000));
+        s.deliver(&[0.0; 480], cycle_ns(110_000_000, 111_000_000));
+        assert_eq!((c.origin_ns(), s.origin_ns()), (Some(90_000_000), Some(100_000_000)));
+    }
+
+    #[test]
+    fn a_stamp_off_the_monotonic_clock_falls_back_to_the_wake_up_time() {
+        let now = 5_000_000_000;
+        assert_eq!(cycle_ns(4_990_000_000, now), 4_990_000_000);
+        for stamp in [0, 3_000_000_000, 5_000_000_001, u128::MAX] {
+            assert_eq!(cycle_ns(stamp, now), now, "{stamp}");
+        }
     }
 
     #[test]
