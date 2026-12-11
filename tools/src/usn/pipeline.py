@@ -132,8 +132,7 @@ class VocalCutStage(_Stage, vocalcut.VocalCut):
 class ContourStage(_Stage):
     id = "contour"
     version = contour.SCHEMA
-    # TD-004: line grouping and assembly need the gaps of the former usn.contour voicing gate
-    params = {"min_probability": 0.5}
+    params: dict = {}
 
     def run(self, inputs):
         t0 = self._begin(inputs)
