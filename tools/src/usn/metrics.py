@@ -32,7 +32,7 @@ from pathlib import Path
 
 from usn import audio, stats
 
-METRICS_MD_VERSION = "0.14"
+METRICS_MD_VERSION = "0.15"
 KPI_VERSIONS = {
     "SP-K1": 3,
     "SP-K2": 3,
@@ -42,7 +42,7 @@ KPI_VERSIONS = {
     "SP-K6": 1,
     "SP-K7": 1,
     "TL-K3": 1,
-    "TL-K4": 1,
+    "TL-K4": 2,
 }  # block `version` in metrics.md
 EPS = 1e-9  # tolerance edges are inclusive; absorbs float noise
 PITCHED = ("normal", "golden")  # freestyle/rap carry no pitch truth (as usn.gt)
@@ -62,6 +62,9 @@ BOOTSTRAP = {"resamples": 2000, "seed": 1, "confidence": 0.95}  # KPI-G08 (seed 
 TLK4S_CENTS = 50.0
 TLK_FRAME_MATCH_S = 0.025  # a truth frame is judged on the nearest detected frame within this
 TLK3S_MATCH_WINDOW_S = 0.25  # a detected onset pairs with a true onset within this
+# TL-K4 version 2: a tracked reference frame is voiced only if the take sounds at its time
+TLK4S_SILENT_DBFS = -50.0
+TLK4S_LEVEL_WINDOW_S = 0.01
 # SP-K1 (a): the block fixes the median over reference-note frames of the harmonic salience
 # difference in dB; the frame analysis is not specified there [PROPOSAL].
 VLI_PARAMS = {"frame_s": 0.04, "hop_s": 0.05, "harmonics": 4, "window": "hann", "floor": 1e-12}
@@ -432,6 +435,21 @@ def _nearest_frames(
             j += 1
         out.append(j if times and abs(times[j] - t) <= max_gap + EPS else None)
     return out
+
+
+def sounding_reference(truth: dict, samples: Sequence[float], rate: int) -> dict:
+    """The reference of a recorded take without the frames at which the take is silent (RMS of
+    `TLK4S_LEVEL_WINDOW_S` around `t_s` below `TLK4S_SILENT_DBFS`): a tracker with a long window
+    reports a pitch beyond the ends of a note (TL-K4.S). `samples` are full scale +-1.0."""
+    half = round(rate * TLK4S_LEVEL_WINDOW_S / 2)
+    floor = 10 ** (TLK4S_SILENT_DBFS / 10)  # mean square
+
+    def sounds(t_s: float) -> bool:
+        i = round(t_s * rate)
+        window = samples[max(i - half, 0) : i + half]
+        return len(window) > 0 and sum(x * x for x in window) / len(window) >= floor
+
+    return truth | {"frames": [f for f in truth["frames"] if sounds(f["t_s"])]}
 
 
 def tl_k4s_perf(

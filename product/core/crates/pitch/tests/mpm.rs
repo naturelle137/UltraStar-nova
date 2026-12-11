@@ -22,3 +22,27 @@ fn known_synthetic_frames_and_streaming() {
     let silence = mpm::analyze(&vec![0.0; sr as usize / 4], sr).unwrap();
     assert!(silence.iter().all(|f| !f.voiced && f.f0_hz.is_none()));
 }
+
+/// A frame's f0 is the f0 at its `t_s` (TL-K4.S compares there): on a steady glide the mean
+/// pitch error, expressed as time, is far below the 10 ms frame step at low and high pitches.
+#[test]
+fn estimate_describes_the_stamped_time() {
+    let sr = 48_000.0_f64;
+    let cents_per_s = 600.0;
+    for start_hz in [90.0_f64, 220.0, 440.0] {
+        let rate = std::f64::consts::LN_2 * cents_per_s / 1200.0;
+        let samples: Vec<f32> = (0..sr as usize)
+            .map(|i| (std::f64::consts::TAU * start_hz * ((rate * i as f64 / sr).exp() - 1.0) / rate))
+            .map(|phase| (0.5 * phase.sin()) as f32)
+            .collect();
+        let lags: Vec<f64> = mpm::analyze(&samples, sr as u32)
+            .unwrap()
+            .iter()
+            .skip(5)
+            .filter_map(|f| f.f0_hz.map(|f0| f.t_s - 1200.0 * (f0 / start_hz).log2() / cents_per_s))
+            .collect();
+        assert!(lags.len() > 80, "{start_hz} Hz: {} voiced frames", lags.len());
+        let lag_ms = 1000.0 * lags.iter().sum::<f64>() / lags.len() as f64;
+        assert!(lag_ms.abs() < 1.0, "{start_hz} Hz: estimates lag their stamp by {lag_ms} ms");
+    }
+}
