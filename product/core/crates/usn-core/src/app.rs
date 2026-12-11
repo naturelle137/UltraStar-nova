@@ -20,6 +20,22 @@ pub const LOCALES: [&str; 2] = ["de", "en"];
 pub const DIFFICULTIES: [&str; 3] = ["easy", "normal", "hard"];
 pub const FIXTURE_SONG: &str = "tone-440";
 
+/// Settings topics and their rows (items, in display order). A new topic or setting needs an
+/// entry here and its item id in the presentation catalogues; nothing else.
+pub const SETTINGS_TOPICS: [(&str, &[&str]); 4] = [
+    ("general", &["locale", "difficulty"]),
+    ("songs", &["folder", "write-files"]),
+    ("audio", &["microphone", "output", "calibration", "song-vocals", "preview-volume"]),
+    ("display", &["render-scale", "glow"]),
+];
+/// Focus list of the topic column: the topics, then the way back to the main menu.
+const SETTINGS_TOPIC_ITEMS: [&str; 5] = ["general", "songs", "audio", "display", "back"];
+
+/// Rows that open something instead of carrying a value to step with left and right.
+fn opens_something(id: &str) -> bool {
+    matches!(id, "folder" | "calibration")
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     /// First screen (UID-S1): logo and microphone wave line; confirm or a sung note leads to the menu.
@@ -53,7 +69,8 @@ impl Screen {
     pub fn items(self) -> &'static [&'static str] {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
-            Screen::Settings => &["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "preview-volume", "render-scale", "glow", "calibration", "back"],
+            // the topic column; the rows of the open topic come from `App::items`
+            Screen::Settings => &SETTINGS_TOPIC_ITEMS,
             Screen::Result => &["back"],
             // the voice items depend on the loaded song (`App::items`)
             Screen::Start | Screen::Players | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
@@ -119,6 +136,12 @@ pub enum Reply {
 pub struct App {
     pub screen: Screen,
     pub focus: usize,
+    /// Settings: the topic lit in the left column (index into [`SETTINGS_TOPICS`]).
+    pub topic: usize,
+    /// Settings: the focus is in the right column (the rows of `topic`), not on the topics.
+    pub column: bool,
+    /// Settings: the row last focused per topic.
+    pub rows: [usize; SETTINGS_TOPICS.len()],
     pub locale: &'static str,
     /// One of [`DIFFICULTIES`].
     pub difficulty: &'static str,
@@ -166,6 +189,9 @@ impl Default for App {
         Self {
             screen: Screen::Start,
             focus: 0,
+            topic: 0,
+            column: false,
+            rows: [0; SETTINGS_TOPICS.len()],
             locale: LOCALES[0],
             difficulty: DIFFICULTIES[1],
             write_song_files: true,
@@ -272,6 +298,9 @@ impl App {
                 [false, false] => &[],
             };
         }
+        if self.screen == Screen::Settings && self.column {
+            return SETTINGS_TOPICS[self.topic].1;
+        }
         match (self.screen, &self.calibration) {
             (Screen::Calibration, Phase::Idle) => &["calibrate", "cancel"],
             (Screen::Calibration, Phase::Running) => &["cancel"],
@@ -333,9 +362,97 @@ impl App {
         if matches!(s, Screen::Settings | Screen::Calibration) {
             self.devices.refresh();
         }
+        let from_calibration = self.screen == Screen::Calibration;
         self.screen = s;
         self.focus = 0;
+        if s == Screen::Settings {
+            // back from the calibration: Audio > the delay row stays lit; else the first topic
+            if !from_calibration {
+                (self.topic, self.column, self.rows) = (0, false, [0; SETTINGS_TOPICS.len()]);
+            }
+            self.focus = if self.column { self.rows[self.topic] } else { self.topic };
+        }
         fx.push(Effect::ScreenChanged(s));
+    }
+
+    /// Settings topics with their rows, the lit topic and whether the focus is in its column.
+    pub fn settings_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "topics": SETTINGS_TOPICS.iter().map(|(t, r)| serde_json::json!({"id": t, "rows": r})).collect::<Vec<_>>(),
+            "topic": self.topic,
+            "column": self.column,
+        })
+    }
+
+    /// Settings: keep topic and remembered row in step with the focus.
+    fn settings_follow(&mut self) {
+        if self.column {
+            self.rows[self.topic] = self.focus;
+        } else {
+            self.topic = self.focus.min(SETTINGS_TOPICS.len() - 1);
+        }
+    }
+
+    /// Settings: open the column of the lit topic, or leave it again (topic stays lit).
+    fn settings_column(&mut self, open: bool) {
+        self.column = open;
+        self.focus = if open { self.rows[self.topic] } else { self.topic };
+    }
+
+    /// Settings: change the value of a row (`back` steps the other way) or open what it opens.
+    fn change(&mut self, id: &str, back: bool, fx: &mut Vec<Effect>) -> Reply {
+        match id {
+            "locale" => {
+                let next = if self.locale == LOCALES[0] { LOCALES[1] } else { LOCALES[0] };
+                self.locale = next;
+                fx.push(Effect::SetLocale(next));
+            }
+            "difficulty" => {
+                let n = DIFFICULTIES.len();
+                let i = DIFFICULTIES.iter().position(|d| *d == self.difficulty).unwrap_or(1);
+                self.difficulty = DIFFICULTIES[(i + if back { n - 1 } else { 1 }) % n];
+                fx.push(Effect::SetDifficulty(self.difficulty));
+            }
+            "write-files" => {
+                self.write_song_files = !self.write_song_files;
+                fx.push(Effect::SetWriteSongFiles(self.write_song_files));
+            }
+            "song-vocals" => {
+                // steps of 10 %, after 100 % comes 0 %
+                self.song_vocals = match (back, self.song_vocals) {
+                    (false, v) if v >= 100 => 0,
+                    (false, v) => (v + 10).min(100),
+                    (true, 0) => 100,
+                    (true, v) => v.saturating_sub(10),
+                };
+                fx.push(Effect::SetSongVocals(self.song_vocals));
+            }
+            "preview-volume" => {
+                // the upstream steps: Off, 3, 5, 10, 20 .. 100 %, then Off again
+                self.preview_volume = if back { crate::preview::prev_volume(self.preview_volume) } else { crate::preview::next_volume(self.preview_volume) };
+                fx.push(Effect::SetPreviewVolume(self.preview_volume));
+            }
+            "render-scale" => {
+                self.display.render_scale = if back { self.display.prev_scale() } else { self.display.next_scale() };
+                fx.push(Effect::SetDisplay(self.display));
+            }
+            "glow" => {
+                self.display.glow_reduced = !self.display.glow_reduced;
+                fx.push(Effect::SetDisplay(self.display));
+            }
+            "folder" => fx.push(Effect::PickFolder),
+            "microphone" | "output" => {
+                let kind = if id == "microphone" { Kind::Input } else { Kind::Output };
+                let r = if back { self.devices.cycle_back(kind) } else { self.devices.cycle(kind) };
+                return Self::device_chosen(kind, r, fx);
+            }
+            "calibration" => {
+                self.calibration = Phase::Idle;
+                self.goto(Screen::Calibration, fx);
+            }
+            _ => return Reply::Err("nothing-to-select"),
+        }
+        Reply::Ok
     }
 
     fn device_chosen(kind: Kind, result: Result<(), &'static str>, fx: &mut Vec<Effect>) -> Reply {
@@ -638,7 +755,19 @@ impl App {
                     match d {
                         Dir::Down => self.focus = (self.focus + 1) % n,
                         Dir::Up => self.focus = (self.focus + n - 1) % n,
+                        Dir::Left | Dir::Right if self.screen == Screen::Settings => {
+                            let id = items.get(self.focus).copied().unwrap_or("");
+                            match (self.column, d) {
+                                (false, Dir::Right) if id != "back" => self.settings_column(true),
+                                (true, Dir::Left) if opens_something(id) => self.settings_column(false),
+                                (true, _) => return (self.change(id, d == Dir::Left, &mut fx), fx),
+                                _ => {}
+                            }
+                        }
                         Dir::Left | Dir::Right => return (Reply::Err("no-focus"), fx),
+                    }
+                    if self.screen == Screen::Settings {
+                        self.settings_follow();
                     }
                     Reply::Ok
                 }
@@ -667,62 +796,15 @@ impl App {
                     fx.push(Effect::Quit);
                     Reply::Ok
                 }
-                (Screen::Settings, Some("locale")) => {
-                    let next = if self.locale == LOCALES[0] { LOCALES[1] } else { LOCALES[0] };
-                    self.locale = next;
-                    fx.push(Effect::SetLocale(next));
+                (Screen::Settings, Some("back")) if !self.column => {
+                    self.goto(Screen::Menu, &mut fx);
                     Reply::Ok
                 }
-                (Screen::Settings, Some("difficulty")) => {
-                    let i = DIFFICULTIES.iter().position(|d| *d == self.difficulty).unwrap_or(1);
-                    self.difficulty = DIFFICULTIES[(i + 1) % DIFFICULTIES.len()];
-                    fx.push(Effect::SetDifficulty(self.difficulty));
+                (Screen::Settings, Some(_)) if !self.column => {
+                    self.settings_column(true);
                     Reply::Ok
                 }
-                (Screen::Settings, Some("write-files")) => {
-                    self.write_song_files = !self.write_song_files;
-                    fx.push(Effect::SetWriteSongFiles(self.write_song_files));
-                    Reply::Ok
-                }
-                (Screen::Settings, Some("song-vocals")) => {
-                    // steps of 10 %, after 100 % comes 0 %
-                    self.song_vocals = if self.song_vocals >= 100 { 0 } else { (self.song_vocals + 10).min(100) };
-                    fx.push(Effect::SetSongVocals(self.song_vocals));
-                    Reply::Ok
-                }
-                (Screen::Settings, Some("preview-volume")) => {
-                    // the upstream steps: Off, 3, 5, 10, 20 .. 100 %, then Off again
-                    self.preview_volume = crate::preview::next_volume(self.preview_volume);
-                    fx.push(Effect::SetPreviewVolume(self.preview_volume));
-                    Reply::Ok
-                }
-                (Screen::Settings, Some("render-scale")) => {
-                    self.display.render_scale = self.display.next_scale();
-                    fx.push(Effect::SetDisplay(self.display));
-                    Reply::Ok
-                }
-                (Screen::Settings, Some("glow")) => {
-                    self.display.glow_reduced = !self.display.glow_reduced;
-                    fx.push(Effect::SetDisplay(self.display));
-                    Reply::Ok
-                }
-                (Screen::Settings, Some("folder")) => {
-                    fx.push(Effect::PickFolder);
-                    Reply::Ok
-                }
-                (Screen::Settings, Some("microphone")) => {
-                    let r = self.devices.cycle(Kind::Input);
-                    Self::device_chosen(Kind::Input, r, &mut fx)
-                }
-                (Screen::Settings, Some("output")) => {
-                    let r = self.devices.cycle(Kind::Output);
-                    Self::device_chosen(Kind::Output, r, &mut fx)
-                }
-                (Screen::Settings, Some("calibration")) => {
-                    self.calibration = Phase::Idle;
-                    self.goto(Screen::Calibration, &mut fx);
-                    Reply::Ok
-                }
+                (Screen::Settings, Some(id)) => self.change(id, false, &mut fx),
                 (Screen::Calibration, Some("calibrate" | "retry")) => self.calibrate(&mut fx),
                 (Screen::Calibration, Some("accept")) => self.accept(&mut fx),
                 (Screen::Calibration, Some("cancel")) => {
@@ -738,7 +820,7 @@ impl App {
                     self.leave_song(&mut fx);
                     Reply::Ok
                 }
-                (Screen::Settings | Screen::Result, Some("back")) => {
+                (Screen::Result, Some("back")) => {
                     self.goto(Screen::Menu, &mut fx);
                     Reply::Ok
                 }
@@ -768,7 +850,10 @@ impl App {
                 }
                 self.songs.cancel();
                 self.load_error = None;
-                if self.screen == Screen::Calibration {
+                if self.screen == Screen::Settings && self.column {
+                    self.settings_column(false);
+                    Reply::Ok
+                } else if self.screen == Screen::Calibration {
                     self.leave_calibration(&mut fx);
                     Reply::Ok
                 } else if matches!(self.screen, Screen::Start | Screen::Menu) {
@@ -957,6 +1042,15 @@ mod tests {
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
     }
 
+    /// Put the focus on a settings row of its topic column.
+    fn at_row(a: &mut App, id: &str) {
+        a.screen = Screen::Settings;
+        a.topic = SETTINGS_TOPICS.iter().position(|(_, rows)| rows.contains(&id)).unwrap();
+        a.column = true;
+        a.focus = a.items().iter().position(|i| *i == id).unwrap();
+        a.rows[a.topic] = a.focus;
+    }
+
     fn open_calibration(a: &mut App) {
         if a.screen == Screen::Start {
             run(a, &[Command::Select]);
@@ -964,7 +1058,14 @@ mod tests {
         if a.screen == Screen::Menu {
             run(a, &[Command::Navigate(Dir::Down), Command::Select]);
         }
-        run(a, &[Command::Navigate(Dir::Up), Command::Navigate(Dir::Up), Command::Select]);
+        if a.screen == Screen::Settings {
+            at_row(a, "calibration");
+            run(a, &[Command::Select]);
+            assert_eq!(a.screen, Screen::Calibration);
+            return;
+        }
+        // Audio topic, open its column, third row
+        run(a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
         assert_eq!(a.screen, Screen::Calibration);
     }
 
@@ -1074,7 +1175,7 @@ mod tests {
     fn difficulty_and_song_file_writing_by_ui_and_by_setting() {
         let mut a = at_menu();
         a.screen = Screen::Settings;
-        let at = |a: &mut App, id: &str| a.focus = a.items().iter().position(|i| *i == id).unwrap();
+        let at = at_row;
         at(&mut a, "difficulty");
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetDifficulty("hard")]);
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetDifficulty("easy")]);
@@ -1091,8 +1192,7 @@ mod tests {
     #[test]
     fn song_vocals_steps_by_ten_wraps_and_is_set_by_command() {
         let mut a = at_menu();
-        a.screen = Screen::Settings;
-        a.focus = a.items().iter().position(|i| *i == "song-vocals").unwrap();
+        at_row(&mut a, "song-vocals");
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetSongVocals(0)]);
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetSongVocals(10)]);
         let set = |v: &str| Command::Setting { key: "song-vocals".into(), value: v.into() };
@@ -1107,8 +1207,7 @@ mod tests {
     #[test]
     fn preview_volume_steps_like_upstream_wraps_to_off_and_is_set_by_command() {
         let mut a = at_menu();
-        a.screen = Screen::Settings;
-        a.focus = a.items().iter().position(|i| *i == "preview-volume").unwrap();
+        at_row(&mut a, "preview-volume");
         assert_eq!(a.preview_volume, 30);
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetPreviewVolume(40)]);
         let set = |v: &str| Command::Setting { key: "preview-volume".into(), value: v.into() };
@@ -1126,7 +1225,7 @@ mod tests {
         let mut a = at_menu();
         let fx = run(
             &mut a,
-            &[Command::Navigate(Dir::Down), Command::Select, Command::Select],
+            &[Command::Navigate(Dir::Down), Command::Select, Command::Select, Command::Select],
         );
         assert_eq!(fx, vec![Effect::ScreenChanged(Screen::Settings), Effect::SetLocale("en")]);
         assert_eq!(a.locale, "en");
@@ -1143,7 +1242,7 @@ mod tests {
         let mut a = App { devices: Devices::new(crate::devices::Source::Injected(list.clone())), ..App::default() };
         a.skip_start();
         run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select, Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Input)]);
         let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
@@ -1152,6 +1251,99 @@ mod tests {
         assert_eq!(a.dispatch(set("microphone", "default")), (Reply::Ok, vec![Effect::SetDevice(Kind::Input)]));
         assert_eq!(a.dispatch(set("output", "zz")), (Reply::Err("unknown-device"), vec![]));
         std::fs::remove_file(list).unwrap();
+    }
+
+    fn nav(d: Dir) -> Command {
+        Command::Navigate(d)
+    }
+
+    #[test]
+    fn every_setting_sits_in_exactly_one_topic() {
+        let rows: Vec<&str> = SETTINGS_TOPICS.iter().flat_map(|(_, r)| r.iter().copied()).collect();
+        let mut sorted = rows.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(sorted.len(), rows.len(), "no row twice");
+        assert_eq!(rows.len(), 11, "all eleven settings of the former flat list");
+        let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
+        assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
+        assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
+    }
+
+    #[test]
+    fn settings_topic_focus_enter_leave_and_back_to_the_menu() {
+        let mut a = at_menu();
+        run(&mut a, &[nav(Dir::Down), Command::Select]);
+        assert_eq!((a.screen, a.column, a.topic, a.focus), (Screen::Settings, false, 0, 0));
+        assert_eq!(a.items(), ["general", "songs", "audio", "display", "back"]);
+        // up and down move the topic focus and light the topic
+        run(&mut a, &[nav(Dir::Down), nav(Dir::Down)]);
+        assert_eq!((a.topic, a.focus), (2, 2));
+        run(&mut a, &[nav(Dir::Up), nav(Dir::Up), nav(Dir::Up)]);
+        assert_eq!((a.topic, a.focus, a.items()[a.focus]), (3, 4, "back"), "wraps to back; the last topic stays shown");
+        // right on back does nothing, A leaves for the menu
+        assert_eq!(a.dispatch(nav(Dir::Right)).0, Reply::Ok);
+        assert!(!a.column);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
+        // right opens the column of the lit topic, A does too
+        run(&mut a, &[nav(Dir::Down), Command::Select, nav(Dir::Down), nav(Dir::Down), nav(Dir::Right)]);
+        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 5, 0));
+        // B leaves the column (topic still lit), B again goes to the menu
+        assert_eq!(run(&mut a, &[nav(Dir::Down), Command::Abort]), vec![]);
+        assert_eq!((a.column, a.topic, a.focus), (false, 2, 2));
+        run(&mut a, &[Command::Select]);
+        assert_eq!((a.column, a.focus), (true, 1), "the row last used comes back");
+        run(&mut a, &[Command::Abort]);
+        assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
+    }
+
+    #[test]
+    fn settings_left_right_change_values_and_left_on_an_opener_goes_back() {
+        let mut a = at_menu();
+        run(&mut a, &[nav(Dir::Down), Command::Select, nav(Dir::Right)]);
+        assert_eq!(run(&mut a, &[nav(Dir::Right)]), vec![Effect::SetLocale("en")]);
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetLocale("de")]);
+        run(&mut a, &[nav(Dir::Down)]);
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetDifficulty("easy")]);
+        assert_eq!(run(&mut a, &[nav(Dir::Right), nav(Dir::Right)]), vec![Effect::SetDifficulty("normal"), Effect::SetDifficulty("hard")]);
+        // the song folder opens a dialog on A and has no value: left goes back, right does nothing
+        run(&mut a, &[Command::Abort, nav(Dir::Down), nav(Dir::Right)]);
+        assert_eq!((a.topic, a.column, a.items()[a.focus]), (1, true, "folder"));
+        assert_eq!(run(&mut a, &[nav(Dir::Right)]), vec![Effect::PickFolder], "right equals A");
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![]);
+        assert_eq!((a.topic, a.column, a.focus), (1, false, 1));
+        // steps backward
+        at_row(&mut a, "song-vocals");
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetSongVocals(90)]);
+        a.song_vocals = 0;
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetSongVocals(100)]);
+        at_row(&mut a, "preview-volume");
+        a.preview_volume = 3;
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetPreviewVolume(0)]);
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetPreviewVolume(100)]);
+        at_row(&mut a, "render-scale");
+        let up = run(&mut a, &[nav(Dir::Right)]);
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]).len(), 1);
+        assert_ne!(up, vec![]);
+    }
+
+    #[test]
+    fn calibration_returns_to_audio_delay_row_and_the_menu_starts_fresh() {
+        let mut a = at_menu();
+        open_calibration(&mut a);
+        run(&mut a, &[Command::Cancel]);
+        assert_eq!((a.screen, a.topic, a.column, a.items()[a.focus]), (Screen::Settings, 2, true, "calibration"));
+        run(&mut a, &[Command::Select, Command::Calibrate]);
+        a.calibration_finished(Phase::Proposed { offset_ms: 10.0, spread_ms: 1.0 });
+        run(&mut a, &[Command::Accept]);
+        assert_eq!((a.topic, a.column, a.items()[a.focus]), (2, true, "calibration"));
+        // abort in the calibration returns the same way, then back to the topics and the menu
+        run(&mut a, &[Command::Select, Command::Abort]);
+        assert_eq!((a.screen, a.column, a.items()[a.focus]), (Screen::Settings, true, "calibration"));
+        run(&mut a, &[Command::Abort, Command::Abort]);
+        assert_eq!(a.screen, Screen::Menu);
+        run(&mut a, &[nav(Dir::Down), Command::Select]);
+        assert_eq!((a.topic, a.column, a.focus), (0, false, 0), "entering from the menu starts at the first topic");
     }
 
     #[test]
@@ -1176,7 +1368,7 @@ mod tests {
         let (r, fx) = a.dispatch(Command::Folder("rel".into()));
         assert_eq!((r, fx), (Reply::Err("invalid-folder"), vec![]));
         assert_eq!(a.folder.as_deref(), Some("/new"));
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Down), Command::Select]);
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Down), Command::Select, Command::Select]);
         assert_eq!(fx, vec![Effect::ScreenChanged(Screen::Settings), Effect::PickFolder]);
     }
 

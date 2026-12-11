@@ -48,7 +48,7 @@ def test_control_commands_are_restored_after_restart(tmp_path):
 
 
 def test_ui_input_locale_is_restored_after_restart(tmp_path):
-    ui = [{"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}]
+    ui = [{"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}, {"cmd": "select"}]
     _, st, _ = run(tmp_path, *ui)
     assert st["locale"] == "en"
     _, st, _ = run(tmp_path)

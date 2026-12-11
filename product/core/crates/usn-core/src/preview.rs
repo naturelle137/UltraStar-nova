@@ -53,6 +53,11 @@ pub fn next_volume(v: u8) -> u8 {
     VOLUMES.iter().copied().find(|s| *s > v).unwrap_or(0)
 }
 
+/// The volume step before `v`; before Off comes 100 %.
+pub fn prev_volume(v: u8) -> u8 {
+    VOLUMES.iter().copied().rev().find(|s| *s < v).unwrap_or(*VOLUMES.last().unwrap_or(&100))
+}
+
 /// Where the focused song's audio comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Media {

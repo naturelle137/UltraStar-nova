@@ -776,3 +776,45 @@ msgstr "F2"
 
 msgid "KEYCAP_F3"
 msgstr "F3"
+
+msgid "SETTINGS_TOPIC_GENERAL"
+msgstr "Allgemein"
+
+msgid "SETTINGS_TOPIC_SONGS"
+msgstr "Songs"
+
+msgid "SETTINGS_TOPIC_AUDIO"
+msgstr "Audio"
+
+msgid "SETTINGS_TOPIC_DISPLAY"
+msgstr "Anzeige"
+
+msgid "SETTINGS_SUMMARY_GENERAL"
+msgstr "Sprache, Schwierigkeit"
+
+msgid "SETTINGS_SUMMARY_SONGS"
+msgstr "Songordner, Songdateien"
+
+msgid "SETTINGS_SUMMARY_AUDIO"
+msgstr "Mikrofon, Ton, Vorschau"
+
+msgid "SETTINGS_SUMMARY_DISPLAY"
+msgstr "Auflösung, Leuchteffekte"
+
+msgid "ITEM_CALIBRATION_SUBTITLE"
+msgstr "Öffnet die Kalibrierung"
+
+msgid "HINTS_CATEGORY"
+msgstr "Kategorie"
+
+msgid "HINTS_OPEN"
+msgstr "Öffnen"
+
+msgid "HINTS_BACK_MENU"
+msgstr "Zurück zum Hauptmenü"
+
+msgid "HINTS_SETTING"
+msgstr "Einstellung"
+
+msgid "HINTS_BACK_CATEGORIES"
+msgstr "Zurück zu Kategorien"

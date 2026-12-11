@@ -151,9 +151,10 @@ def test_product_times_are_the_system_monotonic_clock(tmp_path):
 
 
 def test_ui_input_path_switches_locale_through_settings(tmp_path):
-    # the same commands the controller/keyboard produce: down, select (settings), select (locale)
+    # the same commands the controller/keyboard produce: down, select (settings), select (open the
+    # topic General), select (locale)
     p, _ = start(tmp_path)
-    for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}):
+    for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}, {"cmd": "select"}):
         assert send(p, **c)["ok"]
     st = send(p, cmd="state")["state"]
     assert (st["screen"], st["locale"]) == ("settings", "en")
