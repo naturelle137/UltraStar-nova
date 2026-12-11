@@ -55,7 +55,7 @@ pub struct Prepared {
     pub duration_s: f64,
     /// The separation model was not used: a simpler separation made this song.
     pub fallback_separation: bool,
-    /// No lyrics text and no recognition model: the notes carry `la`.
+    /// No lyrics text and no usable recognition model: the notes carry `la`.
     pub unrecognised: bool,
     /// The kept stems (`[INSTR]`, `[VOC]` FLAC files) in the store, those the worker wrote (PFS-43).
     pub stems: Vec<PathBuf>,
@@ -109,7 +109,7 @@ fn used_fallback(rec: &Value) -> bool {
 }
 
 fn unrecognised(rec: &Value) -> bool {
-    rec["stages"]["lyrics"]["fallback"] == "model_missing"
+    matches!(rec["stages"]["lyrics"]["fallback"].as_str(), Some("model_missing" | "model_hash_mismatch"))
 }
 
 /// Readiness of an audio file from the store: `not-prepared`, or the stored verdict replayed
