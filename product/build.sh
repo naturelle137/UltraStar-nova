@@ -12,6 +12,14 @@ if [ "${1:-}" = "--release" ]; then profile=release; flag=(--release); fi
 cargo build "${flag[@]}" -p usn-gdext
 mkdir -p godot/bin
 cp "target/$profile/libusn_gdext.so" godot/bin/libusn_gdext.so
+# Video decoder (ADR-0037): the FFmpeg LGPL libraries the extension links, beside it under their
+# sonames (its runpath is $ORIGIN); build-ffmpeg.sh reuses the build cargo just used.
+ffmpeg=$(video/build-ffmpeg.sh)
+rm -f godot/bin/libav*.so* godot/bin/libsw*.so*
+for so in "$ffmpeg"/lib/lib*.so.*; do
+  v=${so##*.so.}
+  [[ $v == *.* ]] || cp -L "$so" godot/bin/  # only the soname (libavcodec.so.63)
+done
 # Song preparation worker (ADR-0032), started through a launcher that execs Python (one process:
 # ending it ends the worker). --release: bundled beside the game, standalone CPython and the locked
 # environment without dev tools, launcher relative to itself (bundle-prep.sh; needs uv, fails the

@@ -336,6 +336,7 @@ func _process(delta: float) -> void:
 		start_view.glow = items_box.glow
 		start_view.show_state(app.level(), app.listening(), delta)
 	_song_frame()
+	_preview_video()
 	backdrop.eq_level = lerpf(backdrop.eq_level, clampf(sqrt(app.level()) * 1.8, 0.0, 1.0), 0.3)
 	if DisplayServer.get_name() == "headless":
 		app.presented()  # nothing is drawn headless; the refreshed state counts as presented
@@ -345,6 +346,15 @@ func _process(delta: float) -> void:
 
 
 # The timeline frame for this render frame comes from the Rust core at the audio clock time.
+# The focused song's preview video behind the song selection (issue #614): a new frame, its opacity.
+func _preview_video() -> void:
+	var data: PackedByteArray = app.preview_video_frame()
+	if not data.is_empty():
+		var size: Vector2i = app.preview_video_size()
+		backdrop.set_video_frame(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGB8, data))
+	backdrop.set_video_alpha(app.preview_video_alpha() if app.screen() == "songs" else 0.0)
+
+
 func _song_frame() -> void:
 	highway.show_points(app.live_points())
 	var pj: String = app.pitch_json()

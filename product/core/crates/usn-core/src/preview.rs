@@ -78,6 +78,8 @@ pub struct VoiceCtl {
     /// The song could not be read: silent, nothing else happens.
     failed: AtomicBool,
     range: OnceLock<Range>,
+    /// The video of the song and its `#VIDEOGAP` (issue #614); `None` when it has none.
+    video: OnceLock<Option<(PathBuf, f64)>>,
 }
 
 impl VoiceCtl {
@@ -200,6 +202,18 @@ struct Playing {
     reported: bool,
 }
 
+/// Where the playing preview is, for the video background (issue #614).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Clock {
+    pub key: String,
+    /// Song time of the preview audio (s): the clock of the video.
+    pub pos_s: f64,
+    /// Since the first sample was handed to the output (ms).
+    pub audible_ms: u64,
+    /// The video file and its `#VIDEOGAP` (s); `None` when the song has none.
+    pub video: Option<(PathBuf, f64)>,
+}
+
 /// What [`Preview::poll_started`] reports once per preview that became audible.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Started {
@@ -295,6 +309,24 @@ impl Preview {
         Some(Started { key: c.key.clone(), range, latency_ms: first.saturating_sub(c.requested_ns) as f64 / 1e6 })
     }
 
+    /// The playing preview once it is audible and its song was read; `None` otherwise (also while
+    /// it fades out after the focus moved).
+    pub fn clock(&self) -> Option<Clock> {
+        let c = self.current.as_ref()?;
+        let first = c.ctl.first_ns.load(Ordering::Relaxed);
+        let range = c.ctl.range.get()?;
+        if first == 0 || c.ctl.done.load(Ordering::Relaxed) {
+            return None;
+        }
+        let played = c.ctl.played.load(Ordering::Relaxed);
+        Some(Clock {
+            key: c.key.clone(),
+            pos_s: range.start_s + played as f64 / f64::from(RATE),
+            audible_ms: monotonic_ns().saturating_sub(first) / 1_000_000,
+            video: c.ctl.video.get().cloned().flatten(),
+        })
+    }
+
     /// State for the control interface.
     pub fn to_json(&self) -> Value {
         let current = self.current.as_ref().map(|c| {
@@ -321,23 +353,44 @@ impl Preview {
     }
 }
 
-/// The `.txt` (if any) and the audio file of `media`.
-fn resolve(media: &Media) -> Result<(Option<Vec<u8>>, PathBuf), &'static str> {
+/// The video of a song (issue #614): `#VIDEO` beside the `.txt`, else the audio file itself when
+/// it is a video container (PFS-30); with `#VIDEOGAP` (0 without).
+fn video_of(dir: Option<&std::path::Path>, song: Option<&crate::song::Song>, audio: &std::path::Path) -> Option<(PathBuf, f64)> {
+    let gap = song.map_or(0.0, |s| s.video_gap_s);
+    if let (Some(dir), Some(v)) = (dir, song.and_then(|s| s.video.as_ref())) {
+        return Some((dir.join(v), gap));
+    }
+    let name = audio.file_name()?.to_str()?;
+    usn_library::is_video(name).then(|| (audio.to_path_buf(), gap))
+}
+
+/// The `.txt` (if any), the audio file and the video (if any) of `media`.
+#[allow(clippy::type_complexity)]
+fn resolve(media: &Media) -> Result<(Option<Vec<u8>>, PathBuf, Option<(PathBuf, f64)>), &'static str> {
     match media {
         Media::Folder(dir) => {
             let txt = crate::songlist::txt_in(dir).ok_or("song-unreadable")?;
             let bytes = std::fs::read(&txt).map_err(|_| "song-unreadable")?;
-            let audio = crate::song::Song::from_txt(&bytes).map(|s| s.audio).map_err(|_| "song-unreadable")?;
-            Ok((Some(bytes), dir.join(audio)))
+            let song = crate::song::Song::from_txt(&bytes).map_err(|_| "song-unreadable")?;
+            let audio = dir.join(&song.audio);
+            let video = video_of(Some(dir), Some(&song), &audio);
+            Ok((Some(bytes), audio, video))
         }
-        Media::File { audio, txt } => Ok((txt.as_ref().and_then(|t| std::fs::read(t).ok()), audio.clone())),
+        Media::File { audio, txt } => {
+            let bytes = txt.as_ref().and_then(|t| std::fs::read(t).ok());
+            let song = bytes.as_deref().and_then(|b| crate::song::Song::from_txt(b).ok());
+            let dir = txt.as_ref().and_then(|t| t.parent());
+            let video = video_of(dir, song.as_ref(), audio);
+            Ok((bytes, audio.clone(), video))
+        }
     }
 }
 
 /// Worker: read the song, find the range, seek, then decode and send chunks until the end or
 /// until the voice is gone (the send fails).
 fn stream(media: &Media, tx: &SyncSender<Vec<f32>>, ctl: &VoiceCtl) -> Result<(), &'static str> {
-    let (txt, audio) = resolve(media)?;
+    let (txt, audio, video) = resolve(media)?;
+    let _ = ctl.video.set(video);
     let header = txt.as_deref().map(Header::parse);
     let file = File::open(&audio).map_err(|_| "audio-unreadable")?;
     let mut hint = Hint::new();
@@ -441,6 +494,28 @@ mod tests {
 
     fn missing(key: &str) -> Option<(String, Media)> {
         Some((key.into(), Media::File { audio: PathBuf::from("/nonexistent/usn-preview.wav"), txt: None }))
+    }
+
+    #[test]
+    fn video_is_the_videotag_beside_the_txt_else_a_video_audio_file_with_the_gap() {
+        let d = tmp("video");
+        let txt = |tags: &str, audio: &str| format!("#VERSION:1.1.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:{audio}\n#BPM:300\n#GAP:0\n{tags}: 0 4 0 la\nE\n");
+        let cases = [
+            ("#VIDEO:clip.mp4\n#VIDEOGAP:-1.5\n", "song.ogg", Some(("clip.mp4", -1.5))),
+            ("#VIDEO:clip.mp4\n", "song.ogg", Some(("clip.mp4", 0.0))),
+            ("", "song.ogg", None),
+            ("#VIDEOGAP:2\n", "song.mp4", Some(("song.mp4", 2.0))),
+        ];
+        for (tags, audio, want) in cases {
+            std::fs::write(d.join("song.txt"), txt(tags, audio)).unwrap();
+            let (_, a, video) = resolve(&Media::Folder(d.clone())).unwrap();
+            assert_eq!(a, d.join(audio));
+            assert_eq!(video, want.map(|(f, g)| (d.join(f), g)), "{tags} {audio}");
+        }
+        // a bare video file (PFS-30) is its own video; a bare audio file has none
+        let file = |name: &str| Media::File { audio: d.join(name), txt: None };
+        assert_eq!(resolve(&file("x.MOV")).unwrap().2, Some((d.join("x.MOV"), 0.0)));
+        assert_eq!(resolve(&file("x.mp3")).unwrap().2, None);
     }
 
     #[test]
