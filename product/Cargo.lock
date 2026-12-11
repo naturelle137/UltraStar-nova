@@ -1398,6 +1398,7 @@ dependencies = [
  "godot",
  "serde_json",
  "usn-core",
+ "usn-video",
 ]
 
 [[package]]
@@ -1479,6 +1480,14 @@ name = "usn-timeline"
 version = "0.1.0"
 dependencies = [
  "usn-codec",
+]
+
+[[package]]
+name = "usn-video"
+version = "0.0.1"
+dependencies = [
+ "cc",
+ "serde_json",
 ]
 
 [[package]]

@@ -118,7 +118,7 @@ fn is_audio(name: &str) -> bool {
 }
 
 /// Video containers the product decoder demuxes (its default audio track plays live, PFS-30).
-fn is_video(name: &str) -> bool {
+pub fn is_video(name: &str) -> bool {
     has_ext(name, &[".mp4", ".m4v", ".mov"])
 }
 

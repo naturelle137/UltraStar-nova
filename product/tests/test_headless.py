@@ -192,7 +192,7 @@ def test_catalogues_are_complete_and_scene_has_no_user_facing_literal():
     strings = []
     for f in sorted(PROJECT.rglob("*.gd")):
         src = f.read_text(encoding="utf-8")
-        for lit in re.findall(r'"([A-Z][A-Z0-9_]+)"', src):
+        for lit in re.findall(r'(?<!get_environment\()"([A-Z][A-Z0-9_]+)"', src):  # environment names are no ids
             strings.append({"kind": "user-facing", "id": lit, "where": f.name})
         for m in re.finditer(r'\b(?:text|tooltip_text|title|placeholder_text)\s*=\s*"([^"]*)"', src):
             strings.append({"kind": "user-facing", "literal": m.group(1), "where": f.name})

@@ -19,7 +19,7 @@ unvoiced. F-1: where there is no pYIN note, the strongest harmonic series of the
 one, if the stem is loud enough there, not far below the instrumental, centred and in the song's
 register.
 
-W-1: for a song without lyrics the words of the speech-to-text stage (#585) say where somebody
+W-1: the words of the speech-to-text stage (#585) say where somebody
 sings. A note in a long stretch without a word needs a higher G-1 score; inside the stretches `fill`
 is more generous and takes the pitch from the register of the kept notes. Without words nothing
 changes.

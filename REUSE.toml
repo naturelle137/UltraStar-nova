@@ -75,3 +75,17 @@ path = "product/godot/ui/fsr1.gd"
 precedence = "override"
 SPDX-FileCopyrightText = "2021 Advanced Micro Devices, Inc."
 SPDX-License-Identifier = "MIT"
+
+# Standard licence texts shipped in the release NOTICES for crates whose package carries no
+# licence file (tools/src/usn/release_notices.py); the texts are third-party, unmodified SPDX text.
+[[annotations]]
+path = "product/licence-texts/MPL-2.0.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Mozilla Foundation"
+SPDX-License-Identifier = "MPL-2.0"
+
+[[annotations]]
+path = "product/licence-texts/Apache-2.0.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "The Apache Software Foundation"
+SPDX-License-Identifier = "Apache-2.0"

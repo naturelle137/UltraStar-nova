@@ -183,6 +183,8 @@ def test_worker_takes_sidecar_lrc_and_keeps_every_syllable(tmp_path):
     assert events[-1]["flags"] == [] and events[-1]["reason"] is None
     rec = json.loads((out / "prep.json").read_text())
     assert rec["stages"]["lyrics"]["source"] == "lrc"
+    # W-1: the words are evidence only; their stamp is not the lyrics stage's (no "unrecognised")
+    assert "fallback" not in rec["stages"]["lyrics"] and "asr" in rec["stages"]["pitch"]
     assert rec["stages"]["pair"]["text_kept"] is True
     body = [ln for ln in (out / "song.txt").read_text().splitlines() if ln[:1] in ":*FRG"]
     sung = "".join(ln.split(" ", 4)[4] for ln in body).replace("~", "")
