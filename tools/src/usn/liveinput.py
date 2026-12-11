@@ -41,7 +41,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from usn import codec, corpus, fixtures, metrics, repro, scorebase
+from usn import audio, codec, corpus, fixtures, metrics, repro, scorebase
 from usn.paths import REPO_ROOT, PathError, fail_json, resolve
 
 SYN_SEED = 1
@@ -329,13 +329,25 @@ def evaluate(work: Path, take_run: str, run_id: str, group: str) -> dict:
     gen: dict[str, list] = {}
     pooled: list[float] = []
     shifted: dict[int, list] = {ms: [] for ms in SHIFTS_MS}
+    refs: dict[str, dict] = {}  # TL-K4.S reference per take
+    unfiltered: dict[str, list] = {}  # sung: RPA over all tracker frames (diagnostic)
+    dropped = total_frames = 0
     for r in rows:
         tid = r["take_id"]
         truth = json.loads((take_dir / f"{tid}.ref.json").read_text())
+        if tid not in refs:
+            refs[tid] = truth
+            if group == "sung":
+                samples, rate = audio.read_wav(take_dir / f"{tid}.wav")
+                refs[tid] = metrics.sounding_reference(truth, samples[0], rate)
+            total_frames += len(truth["frames"])
+            dropped += len(truth["frames"]) - len(refs[tid]["frames"])
         frames = json.loads((out_dir / r["dir"] / "pitch.json").read_text())["frames"]
-        k4.setdefault(tid, []).append(metrics.tl_k4s_perf(truth, frames))
+        k4.setdefault(tid, []).append(metrics.tl_k4s_perf(refs[tid], frames))
         for ms in SHIFTS_MS:
-            shifted[ms].append(metrics.tl_k4s_perf(truth, frames, ms / 1000)["rpa"])
+            shifted[ms].append(metrics.tl_k4s_perf(refs[tid], frames, ms / 1000)["rpa"])
+        if group == "sung":
+            unfiltered.setdefault(tid, []).append(metrics.tl_k4s_perf(truth, frames))
         res = metrics.tl_k3s_perf(truth, onsets(out_dir / r["dir"] / "events.jsonl"))
         pooled += res["errors_ms"]
         k3.setdefault(tid, {"matched": 0, "true": 0, "detected": 0})
@@ -369,6 +381,8 @@ def evaluate(work: Path, take_run: str, run_id: str, group: str) -> dict:
             t: {k: v[k] for k in ("rpa", "voicing_recall")} for t, v in takes.items()
         },
         "rpa_by_shift_ms": {ms: _mean(v) for ms, v in shifted.items()},
+        "silent_reference": {"frames": total_frames, "dropped": dropped},
+        "all_reference_frames": k4_group(mean(unfiltered), song_of) if unfiltered else None,
         "generator_truth": k4_group(mean(gen), song_of) if gen else None,
         "tl_k3s": judge_k3(pooled)
         | {

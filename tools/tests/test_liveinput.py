@@ -5,6 +5,7 @@
 import json
 import math
 
+from usn import fixtures
 from usn import liveinput as li
 
 
@@ -96,3 +97,28 @@ def test_a_chunk_replays_each_take_once_and_numbers_them(tmp_path, monkeypatch):
     assert sorted((r["take_id"], r["replay"], r["chunk"]) for r in rows) == [
         ("a", 1, "c1"), ("a", 2, "c2"), ("b", 1, "c1"), ("b", 2, "c2")
     ]  # fmt: skip
+
+
+def test_sung_pitch_accuracy_ignores_reference_frames_over_silence(tmp_path):
+    takes, run = tmp_path / "runs/takes", tmp_path / "runs/run"
+    (run / "a.1").mkdir(parents=True)
+    takes.mkdir()
+    index = {"takes": [{"take_id": "a", "song_id": "s"}]}
+    (takes / "index.json").write_text(json.dumps(index))
+    # 1 s of tone, 1 s of silence; the tracker reference runs on for two frames into the silence
+    fixtures._write_wav(takes / "a.wav", fixtures._pcm_bytes([0.2, -0.2] * 24000 + [0.0] * 48000))
+    t_s = [0.5, 0.9, 1.02, 1.04]
+    ref = {"frames": [{"t_s": t, "f0_hz": 220.0} for t in t_s], "onsets_s": []}
+    (takes / "a.ref.json").write_text(json.dumps(ref))
+    (takes / "a.synth.json").write_text(json.dumps({"f0_100hz": [220.0] * 100}))
+    frames = [{"t_s": t, "f0_hz": 220.0 if t < 1 else None} for t in t_s]
+    (run / "a.1/pitch.json").write_text(json.dumps({"frames": frames}))
+    (run / "a.1/events.jsonl").write_text("")
+    row = {"take_id": "a", "replay": 1, "dir": "a.1", "chunk": "c", "total": 1}
+    (run / "replays.jsonl").write_text(json.dumps(row) + "\n")
+    (tmp_path / "runs/c-rcsim").mkdir()
+    (tmp_path / "runs/c-rcsim/rcsim.json").write_text(json.dumps({"valid": True}))
+    got = li.evaluate(tmp_path, "takes", "run", "sung")
+    assert got["tl_k4s"]["rpa"]["mean"] == 1.0
+    assert got["all_reference_frames"]["rpa"]["mean"] == 0.5
+    assert got["silent_reference"] == {"frames": 4, "dropped": 2}

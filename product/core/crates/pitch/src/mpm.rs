@@ -4,8 +4,9 @@
 //!
 //! Frame i analyses the window of `WINDOW_S` ending at sample round((i + 1) * rate / 100) and is
 //! stamped `(i + 1) / 100 - DELAY_S` (usn.frames P-1): the estimate describes the window centre,
-//! half a window before its end, hence `DELAY_S = WINDOW_S / 2`. Samples before the start of the
-//! input count as zero.
+//! half a window before its end, hence `DELAY_S = WINDOW_S / 2`. To make that true for every pitch,
+//! each lag is evaluated on samples centred there (ADR-0031). Samples before the start of the input
+//! count as zero.
 
 use std::collections::VecDeque;
 
