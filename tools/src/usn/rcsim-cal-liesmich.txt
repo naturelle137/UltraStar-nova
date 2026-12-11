@@ -20,7 +20,8 @@ Dauer: wenige Minuten. Platz: rund 1 GB. Netzteil angeschlossen lassen.
    rcsim-cal-….json (Erfolg) oder fehler-….txt (dann ist etwas schiefgegangen).
 
 Alternative ohne Steam (Konsole oder SSH): ~/rcsim-cal/calibrate
-Der Lauf gilt auch so; dann ist nur der Speicherwert nicht der aus dem Spielmodus.
+Der Lauf gilt auch so; nur der Speicherwert stammt dann nicht
+aus dem Spielmodus.
 
 Was in der Datei steht: Prozessortyp, Arbeitsspeicher, Grafikchip-Kennung,
 Größe und Art der Datenträger, Sitzungsart (z. B. "gamescope") und Rechenzeiten.

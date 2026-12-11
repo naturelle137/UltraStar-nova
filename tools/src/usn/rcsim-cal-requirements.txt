@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+# Hash-locked runtime of the RC-SIM-CAL folder (usn-rcsim-cal pack). Regenerate with uv pip compile
+# (--generate-hashes) from the workload's pins, constrained by product/prep/uv.lock.
 anyio==4.16.0 \
     --hash=sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb \
     --hash=sha256:c66ae634e0b8228396b801741beb3294326d4b6102f7bba4041c0dfb58c29026

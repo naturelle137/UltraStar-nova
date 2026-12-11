@@ -181,10 +181,13 @@ def compare(nuc_path: Path, sim_path: Path) -> dict:
     for k in sim["bcal"].get("kernels", []):
         if k["threads"] in nk and k["wall_s"] > 0:
             ratios[f"kernel_{k['threads']}t"] = round(nk[k["threads"]] / k["wall_s"], 4)
+    # None: a record without per-song hashes. False: the two machines did not do the same work.
+    texts = [[s.get("transcript_sha256") for s in d["bcal"].get("songs", [])] for d in (nuc, sim)]
     out = {
         "ok": True, "bcal_version": sim["bcal_version"], "profile": sim["profile"],
         "f_core": sim["f_core"], "c": round(c, 4), "tolerance": TOLERANCE,
         "kernel_ratios_info": ratios,
+        "same_transcripts": texts[0] == texts[1] if all(texts) else None,
         "tool_version": _tool_version(),
     }  # fmt: skip
     if abs(c - 1) > TOLERANCE:
@@ -244,6 +247,9 @@ LAUNCHER = """#!/bin/sh
 here=$(cd "$(dirname "$0")" && pwd -P)
 # Steam presets these for non-Steam games; they must not leak into the bundled interpreter.
 unset LD_PRELOAD LD_LIBRARY_PATH
+# numpy's BLAS otherwise takes one thread per visible CPU, which changes the transcripts and so the
+# work that is timed. 4 = `threads` of bcal-v0.1.
+export OPENBLAS_NUM_THREADS=4
 exec "$here/python/bin/python3" -I -B -m usn.rcsim_cal run --folder "$here"
 """
 NOTICE_TITLE = "RC-SIM-CAL calibration folder"
@@ -259,8 +265,11 @@ def content_notices(df: dict) -> str:
         "",
         f"- Model {mm['model']} revision {mm['revision']} ({mm['source']}), {mm['licence']}:",
         "  Whisper base, Copyright (c) 2022 OpenAI; CTranslate2 form by Systran.",
-        "- The PyAV wheel (`av`) bundles FFmpeg with x264 and x265, GPL-2.0-or-later",
-        "  (`licenses/GPL-2.0-or-later.txt`); sources: https://github.com/PyAV-Org/pyav-ffmpeg",
+        "- The PyAV wheel (`av`) bundles FFmpeg (built as LGPL-3.0-or-later) with x264 and x265",
+        "  (GPL-2.0-or-later, `licenses/GPL-2.0-or-later.txt`): the combination is",
+        "  GPL-3.0-or-later (https://www.gnu.org/licenses/gpl-3.0.txt).",
+        "  Sources and build: https://github.com/PyAV-Org/pyav-ffmpeg",
+        "- This folder is handed to the project owner only and is not published.",
         "- Songs, unmodified, CC-BY-SA-4.0 (`licenses/CC-BY-SA-4.0.txt`):",
     ]
     for sid in df["songs"]:
