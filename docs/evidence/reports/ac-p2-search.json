@@ -1,13 +1,14 @@
 {
  "schema": "usn.measure-search-evidence/0",
  "runs": {
-  "job8439-m-sim-5000/kpi06": {
+  "job8439-p-sim-5000/kpi06": {
    "schema": "usn.measure-search/0",
    "set": "5000",
    "phase": "kpi06",
-   "commit": "8e7ab06",
-   "date": "2026-12-10",
+   "commit": "39d013b",
+   "date": "2026-12-11",
    "rcsim": true,
+   "discarded": [],
    "kpi06": {
     "listed": 5000,
     "entries": 5000,
@@ -65,48 +66,426 @@
      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
     ],
     "rcsim": {
-     "run_id": "rcsim-20261210T162719Z-757823",
+     "run_id": "rcsim-20261211T121401Z-117870",
      "profile": "rc-sim/0.2-uncalibrated",
      "lc": "LC-U",
      "valid": true,
-     "host_nonscope_pct": 0.52,
-     "group_nonscope_pct": 0.0,
+     "host_nonscope_pct": 6.3,
+     "group_nonscope_pct": 0.59,
      "violations": 0,
      "ballast_ok": true,
-     "memory_peak": 537325568,
+     "memory_peak": 528859136,
      "oom_kill": 0
     }
    }
   },
-  "job8439-m-sim-5000/kpi04": {
+  "job8439-n-sim-5000/kpi04": {
    "schema": "usn.measure-search/0",
    "set": "5000",
    "phase": "kpi04",
-   "commit": "8e7ab06",
-   "date": "2026-12-10",
+   "commit": "d2929b2",
+   "date": "2026-12-11",
    "rcsim": true,
    "runs": [
     {
      "rep": 1,
      "size": 5000,
-     "fps": 59.9,
+     "fps": 60.0,
      "display": "gamescope",
      "quiet": true,
      "rcsim": {
-      "run_id": "rcsim-20261210T163208Z-762331",
+      "run_id": "rcsim-20261211T101454Z-4062811",
       "profile": "rc-sim/0.2-uncalibrated",
       "lc": "LC-U",
       "valid": true,
-      "host_nonscope_pct": 0.41,
-      "group_nonscope_pct": 0.0,
+      "host_nonscope_pct": 6.43,
+      "group_nonscope_pct": 2.08,
       "violations": 0,
       "ballast_ok": true,
-      "memory_peak": 611975168,
+      "memory_peak": 618831872,
       "oom_kill": 0
      },
      "host_busy_pct": {
-      "before": 0.6,
-      "during_incl_product": 13.6,
+      "before": 4.7,
+      "during_incl_product": 20.5,
+      "after": 5.0,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 1.305,
+         "songs": 5000,
+         "songs_per_min": 229885.05747126436,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.751,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 316,
+       "p95": 28.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.SRCH": {
+       "n": 150,
+       "p95": 28.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.NAV": {
+       "n": 150,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "bg_rescan_s": [
+       0.912,
+       1.044,
+       0.94,
+       0.84,
+       0.943,
+       0.833,
+       0.857,
+       0.835,
+       0.842,
+       0.87,
+       0.881,
+       0.915,
+       0.841,
+       0.862,
+       0.924,
+       0.906,
+       0.87,
+       0.852,
+       0.841,
+       0.829,
+       0.91,
+       0.837,
+       0.891,
+       0.821,
+       0.848,
+       0.942,
+       0.826,
+       0.841,
+       0.845,
+       0.861,
+       0.917,
+       0.826,
+       0.821,
+       0.842,
+       0.838,
+       0.84,
+       0.839,
+       0.86,
+       0.824,
+       0.822,
+       0.822,
+       0.823,
+       0.804,
+       0.823,
+       0.824,
+       0.826,
+       0.84,
+       0.859,
+       0.846,
+       0.859,
+       0.907,
+       0.847,
+       0.822,
+       0.826,
+       0.86,
+       0.838,
+       0.835,
+       0.875,
+       0.876,
+       0.826,
+       0.825,
+       0.839,
+       0.838,
+       0.839,
+       0.876,
+       0.844,
+       0.802,
+       0.815,
+       0.803,
+       0.806,
+       0.82,
+       0.826,
+       0.826,
+       0.855,
+       0.841
+      ]
+     },
+     "max_ms": {
+      "SRCH": 48,
+      "NAV": 31
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 32.0,
+       "p95": 41
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 34
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true,
+      "listed_after_s": 1.5
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 0,
+     "commit": "d2929b2"
+    },
+    {
+     "rep": 2,
+     "size": 5000,
+     "fps": 60.0,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": {
+      "run_id": "rcsim-20261211T101736Z-4068039",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": true,
+      "host_nonscope_pct": 6.59,
+      "group_nonscope_pct": 1.21,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 649080832,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 5.0,
+      "during_incl_product": 20.7,
+      "after": 5.5,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 1.273,
+         "songs": 5000,
+         "songs_per_min": 235663.7863315004,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.766,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 304,
+       "p95": 27.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.SRCH": {
+       "n": 150,
+       "p95": 33.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.NAV": {
+       "n": 150,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "bg_rescan_s": [
+       0.848,
+       0.86,
+       0.86,
+       0.84,
+       0.85,
+       0.858,
+       0.829,
+       0.861,
+       0.821,
+       0.842,
+       0.859,
+       0.859,
+       0.841,
+       0.847,
+       0.809,
+       0.84,
+       0.848,
+       0.908,
+       0.898,
+       0.912,
+       0.928,
+       0.919,
+       0.911,
+       0.856,
+       0.891,
+       0.889,
+       0.892,
+       0.895,
+       0.89,
+       0.991,
+       0.874,
+       0.876,
+       0.894,
+       0.868,
+       0.905,
+       0.911,
+       0.895,
+       0.861,
+       0.859,
+       0.861,
+       0.843,
+       0.86,
+       0.861,
+       0.839,
+       0.839,
+       0.858,
+       0.889,
+       0.878,
+       0.877,
+       0.84,
+       0.859,
+       0.895,
+       0.887,
+       0.833,
+       0.86,
+       0.855,
+       0.838,
+       0.841,
+       0.926,
+       0.857,
+       0.858,
+       0.839,
+       0.839,
+       0.858,
+       0.858,
+       0.867,
+       0.875,
+       0.859,
+       0.891,
+       0.84,
+       0.84,
+       0.857,
+       0.86,
+       0.856,
+       0.844
+      ]
+     },
+     "max_ms": {
+      "SRCH": 41,
+      "NAV": 22
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 30.0,
+       "p95": 40
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 34
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true,
+      "listed_after_s": 1.9
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 0,
+     "commit": "d2929b2"
+    },
+    {
+     "rep": 3,
+     "size": 5000,
+     "fps": 60.0,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": {
+      "run_id": "rcsim-20261211T102016Z-4072784",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": true,
+      "host_nonscope_pct": 0.62,
+      "group_nonscope_pct": 0.0,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 625987584,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 4.7,
+      "during_incl_product": 14.6,
       "after": 0.5,
       "waited_s": 10
      },
@@ -122,9 +501,9 @@
       "IMP": {
        "runs": [
         {
-         "duration_s": 1.191,
+         "duration_s": 1.291,
          "songs": 5000,
-         "songs_per_min": 251889.16876574306,
+         "songs_per_min": 232378.00154918668,
          "success": true
         }
        ],
@@ -133,15 +512,15 @@
       },
       "LIST": {
        "n": 10,
-       "p90": 0.612,
+       "p90": 0.717,
        "unit": "s",
        "percentile_is_max": true,
        "F": "n/a",
        "Q": "pass"
       },
       "SRCH": {
-       "n": 316,
-       "p95": 27.0,
+       "n": 300,
+       "p95": 25.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -156,15 +535,15 @@
        "Q": "pass"
       },
       "BG.SRCH": {
-       "n": 173,
-       "p95": 27.0,
+       "n": 150,
+       "p95": 22.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
        "Q": "pass"
       },
       "BG.NAV": {
-       "n": 153,
+       "n": 150,
        "p95": 20.0,
        "unit": "ms",
        "percentile_is_max": false,
@@ -172,529 +551,131 @@
        "Q": "pass"
       },
       "bg_rescan_s": [
-       0.769,
-       0.774,
-       0.745,
-       0.756,
-       0.745,
-       0.728,
-       0.757,
-       0.758,
-       0.744,
-       0.744,
-       0.765,
-       0.761,
-       0.776,
-       0.746,
-       0.745,
-       0.757,
-       0.759,
-       0.747,
-       0.725,
+       0.819,
+       0.825,
+       0.84,
+       0.84,
+       0.809,
+       0.858,
+       0.8,
+       0.809,
+       0.824,
+       0.82,
+       0.811,
+       0.82,
+       0.821,
+       0.829,
+       0.829,
+       0.837,
+       0.823,
+       0.809,
+       0.818,
+       0.842,
+       0.842,
+       0.842,
+       0.846,
+       0.841,
+       0.803,
+       0.81,
+       0.828,
+       0.846,
+       0.837,
+       0.827,
+       0.826,
+       0.808,
+       0.823,
+       0.827,
+       0.811,
+       0.818,
+       0.828,
+       0.82,
+       0.829,
+       0.829,
+       0.841,
+       0.861,
+       0.84,
+       0.819,
+       0.828,
+       0.819,
+       0.819,
+       0.824,
+       0.822,
+       0.825,
+       0.83,
+       0.826,
+       0.839,
+       0.838,
        0.833,
-       0.735,
-       0.753,
-       0.752,
-       0.745,
-       0.744,
-       0.746,
-       0.738,
-       0.745,
-       0.739,
-       0.744,
-       0.759,
-       0.746,
-       0.761
+       0.819,
+       0.825,
+       0.801,
+       0.828,
+       0.827,
+       0.82,
+       0.828,
+       0.839,
+       0.826,
+       0.818,
+       0.816,
+       0.823,
+       0.807,
+       0.839,
+       0.894,
+       0.826,
+       0.827,
+       0.839,
+       0.819,
+       0.801
       ]
      },
      "max_ms": {
-      "SRCH": 42,
-      "NAV": 28
+      "SRCH": 48,
+      "NAV": 39
      },
      "send_to_presented_ms": {
       "SRCH": {
-       "median": 31.0,
-       "p95": 40
-      },
-      "NAV": {
-       "median": 25.0,
-       "p95": 34
-      }
-     },
-     "list_watch": {
-      "seconds": 60.0,
-      "listed_without_rescan": true
-     },
-     "renderer": [
-      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
-      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
-     ],
-     "exit_code": 0,
-     "commit": "8e7ab06"
-    },
-    {
-     "rep": 2,
-     "size": 5000,
-     "fps": 59.9,
-     "display": "gamescope",
-     "quiet": true,
-     "rcsim": {
-      "run_id": "rcsim-20261210T164711Z-803907",
-      "profile": "rc-sim/0.2-uncalibrated",
-      "lc": "LC-U",
-      "valid": true,
-      "host_nonscope_pct": 0.57,
-      "group_nonscope_pct": 0.02,
-      "violations": 0,
-      "ballast_ok": true,
-      "memory_peak": 590692352,
-      "oom_kill": 0
-     },
-     "host_busy_pct": {
-      "before": 0.5,
-      "during_incl_product": 13.8,
-      "after": 0.7,
-      "waited_s": 10
-     },
-     "gpu_busy_pct": {
-      "before": {
-       "card2": 0
-      },
-      "after": {
-       "card2": 0
-      }
-     },
-     "response": {
-      "IMP": {
-       "runs": [
-        {
-         "duration_s": 1.158,
-         "songs": 5000,
-         "songs_per_min": 259067.35751295337,
-         "success": true
-        }
-       ],
-       "F": "n/a",
-       "Q": "unresolved"
-      },
-      "LIST": {
-       "n": 10,
-       "p90": 0.632,
-       "unit": "s",
-       "percentile_is_max": true,
-       "F": "n/a",
-       "Q": "pass"
-      },
-      "SRCH": {
-       "n": 304,
-       "p95": 28.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "NAV": {
-       "n": 300,
-       "p95": 20.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.SRCH": {
-       "n": 171,
-       "p95": 28.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.NAV": {
-       "n": 153,
-       "p95": 21.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "bg_rescan_s": [
-       0.753,
-       0.726,
-       0.747,
-       0.718,
-       0.757,
-       0.741,
-       0.739,
-       0.729,
-       0.726,
-       0.709,
-       0.712,
-       0.854,
-       0.722,
-       0.747,
-       0.715,
-       0.743,
-       0.723,
-       0.725,
-       0.745,
-       0.728,
-       0.747,
-       0.732,
-       0.745,
-       0.719,
-       0.744,
-       0.723,
-       0.717,
-       0.727,
-       0.709,
-       0.718,
-       0.727,
-       0.817,
-       0.738,
-       0.742
-      ]
-     },
-     "max_ms": {
-      "SRCH": 44,
-      "NAV": 23
-     },
-     "send_to_presented_ms": {
-      "SRCH": {
-       "median": 29.5,
+       "median": 29.0,
        "p95": 39
       },
       "NAV": {
-       "median": 24.0,
-       "p95": 35
-      }
-     },
-     "list_watch": {
-      "seconds": 60.0,
-      "listed_without_rescan": true
-     },
-     "renderer": [
-      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
-      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
-     ],
-     "exit_code": 0,
-     "commit": "8e7ab06"
-    },
-    {
-     "rep": 3,
-     "size": 5000,
-     "fps": 59.9,
-     "display": "gamescope",
-     "quiet": true,
-     "rcsim": {
-      "run_id": "rcsim-20261210T171532Z-881379",
-      "profile": "rc-sim/0.2-uncalibrated",
-      "lc": "LC-U",
-      "valid": true,
-      "host_nonscope_pct": 0.42,
-      "group_nonscope_pct": 0.0,
-      "violations": 0,
-      "ballast_ok": true,
-      "memory_peak": 628764672,
-      "oom_kill": 0
-     },
-     "host_busy_pct": {
-      "before": 0.7,
-      "during_incl_product": 13.7,
-      "after": 0.8,
-      "waited_s": 10
-     },
-     "gpu_busy_pct": {
-      "before": {
-       "card2": 0
-      },
-      "after": {
-       "card2": 0
-      }
-     },
-     "response": {
-      "IMP": {
-       "runs": [
-        {
-         "duration_s": 1.198,
-         "songs": 5000,
-         "songs_per_min": 250417.36227045074,
-         "success": true
-        }
-       ],
-       "F": "n/a",
-       "Q": "unresolved"
-      },
-      "LIST": {
-       "n": 10,
-       "p90": 0.599,
-       "unit": "s",
-       "percentile_is_max": true,
-       "F": "n/a",
-       "Q": "pass"
-      },
-      "SRCH": {
-       "n": 300,
-       "p95": 23.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "NAV": {
-       "n": 300,
-       "p95": 20.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.SRCH": {
-       "n": 174,
-       "p95": 24.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.NAV": {
-       "n": 153,
-       "p95": 20.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "bg_rescan_s": [
-       0.751,
-       0.745,
-       0.738,
-       0.736,
-       0.754,
-       0.747,
-       0.788,
-       0.748,
-       0.756,
-       0.758,
-       0.746,
-       0.757,
-       0.758,
-       0.725,
-       0.725,
-       0.744,
-       0.727,
-       0.762,
-       0.745,
-       0.836,
-       0.758,
-       0.757,
-       0.741,
-       0.76,
-       0.744,
-       0.744,
-       0.738,
-       0.738,
-       0.718,
-       0.729,
-       0.728,
-       0.758,
-       0.728,
-       0.718
-      ]
-     },
-     "max_ms": {
-      "SRCH": 41,
-      "NAV": 32
-     },
-     "send_to_presented_ms": {
-      "SRCH": {
-       "median": 30.0,
-       "p95": 40
-      },
-      "NAV": {
-       "median": 25.0,
-       "p95": 36
-      }
-     },
-     "list_watch": {
-      "seconds": 60.0,
-      "listed_without_rescan": true
-     },
-     "renderer": [
-      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
-      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
-     ],
-     "exit_code": 0,
-     "commit": "8e7ab06"
-    }
-   ],
-   "discarded": [
-    {
-     "rep": 2,
-     "size": 5000,
-     "fps": 59.9,
-     "display": "gamescope",
-     "quiet": false,
-     "rcsim": {
-      "run_id": "rcsim-20261210T164417Z-798924",
-      "profile": "rc-sim/0.2-uncalibrated",
-      "lc": "LC-U",
-      "valid": false,
-      "host_nonscope_pct": 12.1,
-      "group_nonscope_pct": 8.6,
-      "violations": 0,
-      "ballast_ok": true,
-      "memory_peak": 605294592,
-      "oom_kill": 0
-     },
-     "host_busy_pct": {
-      "before": 1.6,
-      "during_incl_product": 25.4,
-      "after": 0.6,
-      "waited_s": 110
-     },
-     "gpu_busy_pct": {
-      "before": {
-       "card2": 0
-      },
-      "after": {
-       "card2": 0
-      }
-     },
-     "response": {
-      "IMP": {
-       "runs": [
-        {
-         "duration_s": 1.248,
-         "songs": 5000,
-         "songs_per_min": 240384.61538461538,
-         "success": true
-        }
-       ],
-       "F": "n/a",
-       "Q": "unresolved"
-      },
-      "LIST": {
-       "n": 10,
-       "p90": 0.6,
-       "unit": "s",
-       "percentile_is_max": true,
-       "F": "n/a",
-       "Q": "pass"
-      },
-      "SRCH": {
-       "n": 304,
-       "p95": 28.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "NAV": {
-       "n": 300,
-       "p95": 20.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.SRCH": {
-       "n": 167,
-       "p95": 33.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "BG.NAV": {
-       "n": 154,
-       "p95": 21.0,
-       "unit": "ms",
-       "percentile_is_max": false,
-       "F": "pass",
-       "Q": "pass"
-      },
-      "bg_rescan_s": [
-       0.732,
-       0.745,
-       0.744,
-       0.734,
-       0.752,
-       0.745,
-       0.747,
-       0.777,
-       0.757,
-       0.778,
-       0.758,
-       0.713,
-       0.713,
-       0.747,
-       0.728,
-       0.738,
-       0.734,
-       0.744,
-       0.709,
-       0.831,
-       0.729,
-       0.747,
-       0.748,
-       0.753,
-       0.789,
-       0.727,
-       0.738,
-       0.785,
-       0.863,
-       0.789,
-       0.708,
-       0.706,
-       0.708
-      ]
-     },
-     "max_ms": {
-      "SRCH": 47,
-      "NAV": 25
-     },
-     "send_to_presented_ms": {
-      "SRCH": {
-       "median": 31.0,
-       "p95": 40
-      },
-      "NAV": {
        "median": 25.0,
        "p95": 35
       }
      },
      "list_watch": {
       "seconds": 60.0,
-      "listed_without_rescan": true
+      "listed_without_rescan": true,
+      "listed_after_s": 1.5
      },
      "renderer": [
       "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
       "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
      ],
-     "exit_code": 3,
-     "commit": "8e7ab06"
+     "exit_code": 0,
+     "commit": "d2929b2"
     }
    ],
+   "discarded": [],
    "pooled": {
     "5000": {
      "IMP": {
       "runs": [
        {
-        "duration_s": 1.191,
+        "duration_s": 1.305,
         "songs": 5000,
-        "songs_per_min": 251889.16876574306,
+        "songs_per_min": 229885.05747126436,
         "success": true
        },
        {
-        "duration_s": 1.158,
+        "duration_s": 1.273,
         "songs": 5000,
-        "songs_per_min": 259067.35751295337,
+        "songs_per_min": 235663.7863315004,
         "success": true
        },
        {
-        "duration_s": 1.198,
+        "duration_s": 1.291,
         "songs": 5000,
-        "songs_per_min": 250417.36227045074,
+        "songs_per_min": 232378.00154918668,
         "success": true
        }
       ],
@@ -703,7 +684,7 @@
      },
      "LIST": {
       "n": 30,
-      "p90": 0.611,
+      "p90": 0.733,
       "unit": "s",
       "percentile_is_max": false,
       "F": "n/a",
@@ -711,7 +692,7 @@
      },
      "SRCH": {
       "n": 920,
-      "p95": 27.0,
+      "p95": 28.0,
       "unit": "ms",
       "percentile_is_max": false,
       "F": "pass",
@@ -726,15 +707,15 @@
       "Q": "pass"
      },
      "BG.SRCH": {
-      "n": 518,
-      "p95": 27.0,
+      "n": 450,
+      "p95": 28.0,
       "unit": "ms",
       "percentile_is_max": false,
       "F": "pass",
       "Q": "pass"
      },
      "BG.NAV": {
-      "n": 459,
+      "n": 450,
       "p95": 20.0,
       "unit": "ms",
       "percentile_is_max": false,
@@ -744,12 +725,12 @@
     }
    }
   },
-  "job8439-m-sim-corpus/kpi06": {
+  "job8439-n-sim-corpus/kpi06": {
    "schema": "usn.measure-search/0",
    "set": "corpus",
    "phase": "kpi06",
-   "commit": "8e7ab06",
-   "date": "2026-12-10",
+   "commit": "d2929b2",
+   "date": "2026-12-11",
    "rcsim": true,
    "kpi06": {
     "listed": 525,
@@ -822,25 +803,25 @@
      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
     ],
     "rcsim": {
-     "run_id": "rcsim-20261210T192327Z-1238050",
+     "run_id": "rcsim-20261211T102651Z-4079998",
      "profile": "rc-sim/0.2-uncalibrated",
      "lc": "LC-U",
      "valid": true,
-     "host_nonscope_pct": 0.74,
+     "host_nonscope_pct": 0.46,
      "group_nonscope_pct": 0.0,
      "violations": 0,
      "ballast_ok": true,
-     "memory_peak": 1259061248,
+     "memory_peak": 1349246976,
      "oom_kill": 0
     }
    }
   },
-  "job8439-m-dev-5000/kpi06": {
+  "job8439-n-dev-5000/kpi06": {
    "schema": "usn.measure-search/0",
    "set": "5000",
    "phase": "kpi06",
-   "commit": "8e7ab06",
-   "date": "2026-12-10",
+   "commit": "d2929b2",
+   "date": "2026-12-11",
    "rcsim": false,
    "kpi06": {
     "listed": 5000,
@@ -898,12 +879,12 @@
     "rcsim": null
    }
   },
-  "job8439-m-dev-corpus/kpi06": {
+  "job8439-n-dev-corpus/kpi06": {
    "schema": "usn.measure-search/0",
    "set": "corpus",
    "phase": "kpi06",
-   "commit": "8e7ab06",
-   "date": "2026-12-10",
+   "commit": "d2929b2",
+   "date": "2026-12-11",
    "rcsim": false,
    "kpi06": {
     "listed": 525,
@@ -975,12 +956,12 @@
     "rcsim": null
    }
   },
-  "job8439-m-dev-5000/kpi04": {
+  "job8439-n-dev-5000/kpi04": {
    "schema": "usn.measure-search/0",
    "set": "5000",
    "phase": "kpi04",
-   "commit": "8e7ab06",
-   "date": "2026-12-10",
+   "commit": "d2929b2",
+   "date": "2026-12-11",
    "rcsim": false,
    "runs": [
     {
@@ -991,9 +972,9 @@
      "quiet": true,
      "rcsim": null,
      "host_busy_pct": {
-      "before": 4.2,
-      "during_incl_product": 4.0,
-      "after": 2.6,
+      "before": 6.4,
+      "during_incl_product": 12.1,
+      "after": 7.3,
       "waited_s": 10
      },
      "gpu_busy_pct": {
@@ -1008,9 +989,9 @@
       "IMP": {
        "runs": [
         {
-         "duration_s": 0.622,
+         "duration_s": 0.723,
          "songs": 5000,
-         "songs_per_min": 482315.1125401929,
+         "songs_per_min": 414937.7593360996,
          "success": true
         }
        ],
@@ -1019,7 +1000,7 @@
       },
       "LIST": {
        "n": 10,
-       "p90": 0.324,
+       "p90": 0.441,
        "unit": "s",
        "percentile_is_max": true,
        "F": "n/a",
@@ -1027,7 +1008,7 @@
       },
       "SRCH": {
        "n": 316,
-       "p95": 20.0,
+       "p95": 17.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -1042,8 +1023,8 @@
        "Q": "pass"
       },
       "BG.SRCH": {
-       "n": 200,
-       "p95": 26.0,
+       "n": 150,
+       "p95": 20.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -1058,84 +1039,90 @@
        "Q": "pass"
       },
       "bg_rescan_s": [
-       0.41,
-       0.399,
-       0.391,
-       0.415,
-       0.382,
-       0.382,
-       0.415,
-       0.397,
-       0.398,
-       0.399,
-       0.383,
-       0.39,
-       0.383,
-       0.389,
-       0.381,
-       0.396,
-       0.374,
-       0.396,
-       0.382,
-       0.399,
-       0.38,
-       0.381,
-       0.381,
-       0.375,
-       0.372,
-       0.382,
-       0.381,
-       0.381,
-       0.381,
-       0.383,
-       0.375,
-       0.382,
-       0.382,
-       0.38,
-       0.382,
-       0.381,
-       0.391,
-       0.376,
-       0.382,
-       0.391,
-       0.407,
-       0.399,
-       0.382,
-       0.382,
-       0.399,
-       0.39,
-       0.404,
-       0.381,
-       0.383,
-       0.381,
-       0.397,
-       0.381,
-       0.397,
-       0.39,
-       0.391,
-       0.381,
-       0.376,
-       0.382,
-       0.38,
-       0.381,
-       0.382,
-       0.383,
-       0.399,
-       0.383,
-       0.393,
-       0.375,
-       0.405,
-       0.405,
-       0.39
+       0.464,
+       0.456,
+       0.453,
+       0.472,
+       0.467,
+       0.501,
+       0.453,
+       0.47,
+       0.468,
+       0.473,
+       0.471,
+       0.488,
+       0.453,
+       0.469,
+       0.469,
+       0.471,
+       0.473,
+       0.468,
+       0.454,
+       0.455,
+       0.469,
+       0.451,
+       0.468,
+       0.468,
+       0.472,
+       0.473,
+       0.471,
+       0.557,
+       0.471,
+       0.472,
+       0.472,
+       0.472,
+       0.469,
+       0.469,
+       0.501,
+       0.473,
+       0.489,
+       0.459,
+       0.472,
+       0.472,
+       0.472,
+       0.455,
+       0.471,
+       0.471,
+       0.502,
+       0.468,
+       0.502,
+       0.471,
+       0.471,
+       0.471,
+       0.471,
+       0.456,
+       0.47,
+       0.469,
+       0.487,
+       0.522,
+       0.454,
+       0.472,
+       0.455,
+       0.465,
+       0.471,
+       0.455,
+       0.452,
+       0.471,
+       0.489,
+       0.455,
+       0.472,
+       0.469,
+       0.507,
+       0.474,
+       0.47,
+       0.454,
+       0.47,
+       0.464,
+       0.486
       ]
      },
      "max_ms": {
-      "SRCH": 50,
-      "NAV": 20
+      "SRCH": 29,
+      "NAV": 17
      },
      "send_to_presented_ms": {
       "SRCH": {
-       "median": 26.0,
+       "median": 25.0,
        "p95": 33
       },
       "NAV": {
@@ -1145,7 +1132,8 @@
      },
      "list_watch": {
       "seconds": 60.0,
-      "listed_without_rescan": true
+      "listed_without_rescan": true,
+      "listed_after_s": 3.0
      },
      "renderer": [
       "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
@@ -1161,14 +1149,14 @@
      "quiet": true,
      "rcsim": null,
      "host_busy_pct": {
-      "before": 3.2,
-      "during_incl_product": 4.2,
-      "after": 2.5,
+      "before": 7.7,
+      "during_incl_product": 10.6,
+      "after": 3.7,
       "waited_s": 10
      },
      "gpu_busy_pct": {
       "before": {
-       "card2": 78
+       "card2": 0
       },
       "after": {
        "card2": 0
@@ -1178,9 +1166,9 @@
       "IMP": {
        "runs": [
         {
-         "duration_s": 0.622,
+         "duration_s": 0.724,
          "songs": 5000,
-         "songs_per_min": 482315.1125401929,
+         "songs_per_min": 414364.6408839779,
          "success": true
         }
        ],
@@ -1189,7 +1177,7 @@
       },
       "LIST": {
        "n": 10,
-       "p90": 0.324,
+       "p90": 0.41,
        "unit": "s",
        "percentile_is_max": true,
        "F": "n/a",
@@ -1197,7 +1185,7 @@
       },
       "SRCH": {
        "n": 304,
-       "p95": 17.0,
+       "p95": 19.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -1212,8 +1200,8 @@
        "Q": "pass"
       },
       "BG.SRCH": {
-       "n": 204,
-       "p95": 26.0,
+       "n": 150,
+       "p95": 17.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -1228,81 +1216,85 @@
        "Q": "pass"
       },
       "bg_rescan_s": [
-       0.408,
-       0.392,
-       0.391,
-       0.39,
-       0.381,
-       0.394,
-       0.411,
-       0.398,
-       0.399,
-       0.397,
-       0.382,
-       0.381,
-       0.416,
-       0.397,
-       0.383,
-       0.392,
-       0.391,
-       0.409,
-       0.429,
-       0.382,
-       0.399,
-       0.391,
-       0.382,
-       0.391,
-       0.39,
-       0.406,
-       0.397,
-       0.395,
-       0.397,
-       0.381,
-       0.382,
-       0.389,
-       0.415,
-       0.39,
-       0.396,
-       0.385,
-       0.383,
-       0.375,
-       0.376,
-       0.375,
-       0.412,
-       0.383,
-       0.4,
-       0.376,
-       0.445,
-       0.404,
-       0.394,
-       0.395,
-       0.382,
-       0.398,
-       0.382,
-       0.407,
-       0.416,
-       0.382,
-       0.376,
-       0.403,
-       0.393,
-       0.381,
-       0.382,
-       0.383,
-       0.375,
-       0.391,
-       0.382,
-       0.382,
-       0.391,
-       0.382,
-       0.381,
-       0.39,
-       0.383,
-       0.394,
-       0.392
+       0.477,
+       0.473,
+       0.45,
+       0.454,
+       0.474,
+       0.473,
+       0.467,
+       0.473,
+       0.467,
+       0.472,
+       0.475,
+       0.453,
+       0.456,
+       0.455,
+       0.471,
+       0.471,
+       0.455,
+       0.454,
+       0.47,
+       0.471,
+       0.453,
+       0.469,
+       0.471,
+       0.486,
+       0.469,
+       0.455,
+       0.47,
+       0.471,
+       0.453,
+       0.471,
+       0.455,
+       0.453,
+       0.454,
+       0.487,
+       0.451,
+       0.454,
+       0.453,
+       0.452,
+       0.449,
+       0.454,
+       0.451,
+       0.469,
+       0.47,
+       0.469,
+       0.469,
+       0.47,
+       0.453,
+       0.469,
+       0.47,
+       0.455,
+       0.468,
+       0.451,
+       0.453,
+       0.47,
+       0.456,
+       0.455,
+       0.448,
+       0.47,
+       0.453,
+       0.454,
+       0.452,
+       0.454,
+       0.453,
+       0.45,
+       0.454,
+       0.469,
+       0.452,
+       0.453,
+       0.471,
+       0.454,
+       0.452,
+       0.454,
+       0.45,
+       0.469,
+       0.453
       ]
      },
      "max_ms": {
-      "SRCH": 38,
+      "SRCH": 33,
       "NAV": 17
      },
      "send_to_presented_ms": {
@@ -1312,12 +1304,13 @@
       },
       "NAV": {
        "median": 25.0,
-       "p95": 33
+       "p95": 32
       }
      },
      "list_watch": {
       "seconds": 60.0,
-      "listed_without_rescan": true
+      "listed_without_rescan": true,
+      "listed_after_s": 3.7
      },
      "renderer": [
       "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
@@ -1333,9 +1326,9 @@
      "quiet": true,
      "rcsim": null,
      "host_busy_pct": {
-      "before": 2.6,
-      "during_incl_product": 4.5,
-      "after": 2.5,
+      "before": 3.8,
+      "during_incl_product": 8.3,
+      "after": 3.8,
       "waited_s": 10
      },
      "gpu_busy_pct": {
@@ -1350,9 +1343,9 @@
       "IMP": {
        "runs": [
         {
-         "duration_s": 0.605,
+         "duration_s": 0.704,
          "songs": 5000,
-         "songs_per_min": 495867.7685950413,
+         "songs_per_min": 426136.36363636365,
          "success": true
         }
        ],
@@ -1361,7 +1354,7 @@
       },
       "LIST": {
        "n": 10,
-       "p90": 0.328,
+       "p90": 0.393,
        "unit": "s",
        "percentile_is_max": true,
        "F": "n/a",
@@ -1369,7 +1362,7 @@
       },
       "SRCH": {
        "n": 300,
-       "p95": 25.0,
+       "p95": 17.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
@@ -1384,15 +1377,15 @@
        "Q": "pass"
       },
       "BG.SRCH": {
-       "n": 200,
-       "p95": 25.0,
+       "n": 150,
+       "p95": 17.0,
        "unit": "ms",
        "percentile_is_max": false,
        "F": "pass",
        "Q": "pass"
       },
       "BG.NAV": {
-       "n": 151,
+       "n": 150,
        "p95": 17.0,
        "unit": "ms",
        "percentile_is_max": false,
@@ -1400,95 +1393,101 @@
        "Q": "pass"
       },
       "bg_rescan_s": [
-       0.409,
-       0.393,
-       0.381,
-       0.421,
-       0.375,
-       0.382,
-       0.382,
-       0.392,
-       0.399,
-       0.392,
-       0.397,
-       0.399,
-       0.391,
-       0.416,
-       0.375,
-       0.382,
-       0.382,
-       0.382,
-       0.381,
-       0.383,
-       0.376,
-       0.375,
-       0.382,
-       0.383,
-       0.382,
-       0.382,
-       0.39,
-       0.374,
-       0.39,
-       0.395,
-       0.389,
-       0.39,
-       0.399,
-       0.382,
-       0.399,
-       0.382,
-       0.384,
-       0.381,
-       0.385,
-       0.391,
-       0.39,
-       0.39,
-       0.382,
-       0.382,
-       0.375,
-       0.396,
-       0.374,
-       0.381,
-       0.382,
-       0.389,
-       0.391,
-       0.382,
-       0.408,
-       0.381,
-       0.381,
-       0.382,
-       0.39,
-       0.403,
-       0.382,
-       0.382,
-       0.38,
-       0.382,
-       0.382,
-       0.391,
-       0.381,
-       0.382,
-       0.374,
-       0.374,
-       0.382,
-       0.38
+       0.446,
+       0.456,
+       0.456,
+       0.473,
+       0.453,
+       0.454,
+       0.471,
+       0.47,
+       0.468,
+       0.47,
+       0.472,
+       0.469,
+       0.474,
+       0.457,
+       0.491,
+       0.455,
+       0.454,
+       0.453,
+       0.471,
+       0.452,
+       0.453,
+       0.453,
+       0.452,
+       0.456,
+       0.456,
+       0.456,
+       0.472,
+       0.455,
+       0.472,
+       0.473,
+       0.471,
+       0.472,
+       0.474,
+       0.472,
+       0.471,
+       0.457,
+       0.456,
+       0.451,
+       0.454,
+       0.473,
+       0.453,
+       0.453,
+       0.469,
+       0.467,
+       0.456,
+       0.455,
+       0.473,
+       0.455,
+       0.452,
+       0.468,
+       0.455,
+       0.454,
+       0.451,
+       0.468,
+       0.471,
+       0.471,
+       0.471,
+       0.456,
+       0.47,
+       0.453,
+       0.455,
+       0.452,
+       0.456,
+       0.47,
+       0.471,
+       0.455,
+       0.454,
+       0.454,
+       0.451,
+       0.454,
+       0.454,
+       0.452,
+       0.457,
+       0.468,
+       0.469
       ]
      },
      "max_ms": {
-      "SRCH": 48,
-      "NAV": 21
+      "SRCH": 22,
+      "NAV": 20
      },
      "send_to_presented_ms": {
       "SRCH": {
-       "median": 25.0,
-       "p95": 35
+       "median": 24.0,
+       "p95": 33
       },
       "NAV": {
        "median": 25.0,
-       "p95": 32
+       "p95": 33
       }
      },
      "list_watch": {
       "seconds": 60.0,
-      "listed_without_rescan": true
+      "listed_without_rescan": true,
+      "listed_after_s": 4.3
      },
      "renderer": [
       "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
@@ -1503,21 +1502,21 @@
      "IMP": {
       "runs": [
        {
-        "duration_s": 0.622,
+        "duration_s": 0.723,
         "songs": 5000,
-        "songs_per_min": 482315.1125401929,
+        "songs_per_min": 414937.7593360996,
         "success": true
        },
        {
-        "duration_s": 0.622,
+        "duration_s": 0.724,
         "songs": 5000,
-        "songs_per_min": 482315.1125401929,
+        "songs_per_min": 414364.6408839779,
         "success": true
        },
        {
-        "duration_s": 0.605,
+        "duration_s": 0.704,
         "songs": 5000,
-        "songs_per_min": 495867.7685950413,
+        "songs_per_min": 426136.36363636365,
         "success": true
        }
       ],
@@ -1526,7 +1525,7 @@
      },
      "LIST": {
       "n": 30,
-      "p90": 0.324,
+      "p90": 0.409,
       "unit": "s",
       "percentile_is_max": false,
       "F": "n/a",
@@ -1534,7 +1533,7 @@
      },
      "SRCH": {
       "n": 920,
-      "p95": 22.0,
+      "p95": 18.0,
       "unit": "ms",
       "percentile_is_max": false,
       "F": "pass",
@@ -1549,15 +1548,15 @@
       "Q": "pass"
      },
      "BG.SRCH": {
-      "n": 604,
-      "p95": 26.0,
+      "n": 450,
+      "p95": 17.0,
       "unit": "ms",
       "percentile_is_max": false,
       "F": "pass",
       "Q": "pass"
      },
      "BG.NAV": {
-      "n": 451,
+      "n": 450,
       "p95": 17.0,
       "unit": "ms",
       "percentile_is_max": false,
@@ -1571,13 +1570,13 @@
  "p95_ms": {
   "rc_sim.SRCH": {
    "n": 920,
-   "p95": 27,
+   "p95": 28,
    "ci95": [
-    27,
+    28,
     28
    ],
    "median": 22.0,
-   "max": 44,
+   "max": 48,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1591,8 +1590,8 @@
     20,
     20
    ],
-   "median": 17.5,
-   "max": 32,
+   "median": 17.0,
+   "max": 39,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1600,14 +1599,14 @@
    }
   },
   "rc_sim.BG.SRCH": {
-   "n": 518,
-   "p95": 27,
+   "n": 450,
+   "p95": 28,
    "ci95": [
     27,
-    28
+    32
    ],
    "median": 21.0,
-   "max": 52,
+   "max": 74,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1615,14 +1614,14 @@
    }
   },
   "rc_sim.BG.NAV": {
-   "n": 459,
+   "n": 450,
    "p95": 20,
    "ci95": [
     20,
-    21
+    20
    ],
-   "median": 17,
-   "max": 39,
+   "median": 17.0,
+   "max": 24,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1631,13 +1630,13 @@
   },
   "rc_dev.SRCH": {
    "n": 920,
-   "p95": 22,
+   "p95": 18,
    "ci95": [
-    20,
-    24
+    17,
+    18
    ],
    "median": 17.0,
-   "max": 50,
+   "max": 33,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1651,8 +1650,8 @@
     17,
     17
    ],
-   "median": 16.5,
-   "max": 21,
+   "median": 17.0,
+   "max": 20,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1660,14 +1659,14 @@
    }
   },
   "rc_dev.BG.SRCH": {
-   "n": 604,
-   "p95": 26,
+   "n": 450,
+   "p95": 17,
    "ci95": [
-    25,
-    26
+    17,
+    17
    ],
    "median": 17.0,
-   "max": 29,
+   "max": 30,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
@@ -1675,14 +1674,14 @@
    }
   },
   "rc_dev.BG.NAV": {
-   "n": 451,
+   "n": 450,
    "p95": 17,
    "ci95": [
     17,
     17
    ],
-   "median": 17,
-   "max": 18,
+   "median": 17.0,
+   "max": 17,
    "bootstrap": {
     "resamples": 2000,
     "seed": 7,
