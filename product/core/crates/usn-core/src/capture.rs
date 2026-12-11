@@ -279,8 +279,18 @@ pub struct Live {
 
 impl Live {
     /// `origin_song_s`: song time of capture sample 0; `latency_s`: input latency to compensate.
+    ///
+    /// The detector's frame grid lies on song time, not on the capture's first sample: the samples
+    /// before the first grid point are skipped. Where a capture starts against the output differs
+    /// from song to song by whole audio cycles, and a grid that moved with it would score the same
+    /// singing differently (#625).
     pub fn new(rate: u32, origin_song_s: f64, latency_s: f64) -> Result<Self, String> {
-        Ok(Self { det: Detector::new(rate)?, rate, shift_s: origin_song_s - latency_s, frames: Vec::new(), discarded: 0, skip: 0 })
+        let period = 1.0 / f64::from(usn_pitch::mpm::RATE_HZ);
+        let shift = origin_song_s - latency_s;
+        // the tolerance keeps an origin that is on the grid from moving one frame on rounding
+        let grid = (shift / period - 1e-6).ceil() * period;
+        let skip = ((grid - shift) * f64::from(rate)).round().max(0.0) as u64;
+        Ok(Self { det: Detector::new(rate)?, rate, shift_s: grid, frames: Vec::new(), discarded: 0, skip })
     }
 
     /// Another capture takes over (the microphone was replaced during the song): its sample 0
@@ -538,6 +548,26 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         let lines: Vec<&str> = text.lines().collect();
         assert!(lines.len() == 2 && lines[0].ends_with(" one") && lines[1].ends_with(" two"), "{text}");
+    }
+
+    #[test]
+    fn frames_do_not_depend_on_where_the_capture_started() {
+        // one signal on the song clock, heard by captures that start 0, 1 and 5 audio cycles in
+        let song = sine(48_000, 330.0, 1.0);
+        let heard = |cycles: usize| {
+            let from = cycles * 1024;
+            let mut live = Live::new(48_000, from as f64 / 48_000.0, 0.04272).unwrap();
+            live.push(&song[from..]).to_vec()
+        };
+        let first = heard(0);
+        for cycles in [1, 5] {
+            let late = heard(cycles);
+            // skip the frames whose window reaches back before the later start
+            for f in late.iter().skip(10) {
+                let same = first.iter().find(|g| (g.t_s - f.t_s).abs() < 1e-9).unwrap_or_else(|| panic!("{cycles}: no frame at {}", f.t_s));
+                assert_eq!((same.voiced, same.f0_hz), (f.voiced, f.f0_hz), "{cycles} cycles, t {}", f.t_s);
+            }
+        }
     }
 
     #[test]
