@@ -3,7 +3,7 @@
 """TL-K8 resource fit of the game in RC-SIM LC-1 (WP-M3-05, AC-P2 row 5, DR-HW02). Host only,
 owner corpus, not part of check.sh (`test_resfit_run.py` holds the known answers).
 
-  with-corpus bwrap --dev-bind / / --tmpfs /tmp/.X11-unix --die-with-parent -- \
+  with-corpus bwrap --dev-bind / / --tmpfs /tmp/.X11-unix --tmpfs /dev/input --die-with-parent -- \
       uv run --project tools --locked python -I product/tests/resfit_run.py run --run-id ID
   ... resfit_run.py report --run-id ID
 
@@ -19,6 +19,10 @@ invalid (busy host included, metrics.md §2.2 rule b) counts nothing; its songs 
 `report` prints and writes `summary.json` (ids and numbers only, M1-R1): the TL-K8 verdicts and
 the DR-HW02 ledger of `usn.resfit` over the valid chunks, per song values and the footprint of
 the release build. Everything with paths stays under $USN_WORK_DIR/runs/ID.
+
+On a shared host, `--tmpfs /dev/input` keeps other jobs' virtual pads out of the product, and a
+run queues on the lock behind blocking waiters with
+`flock -w N $XDG_RUNTIME_DIR/usn-rcsim.lock env USN_RCSIM_LOCK_HELD=flock <the command above>`.
 """
 
 import argparse
@@ -400,8 +404,7 @@ def summarize(chunks: list[dict], songs: list[dict]) -> dict:
         "per_chunk": [
             {k: c.get(k) for k in ("chunk", "run_id", "profile", "valid", "busy", "memory_peak", "oom_kill",
                                    "library_entries", "scan_s", "index_bytes", "drm_pdevs")}
-            | {"non_scope_pct": (c.get("hygiene") or {}).get("non_scope_pct"),
-               "group_pct": (c.get("hygiene") or {}).get("group_pct")}
+            | {k: (c.get("hygiene") or {}).get(k) for k in ("host_nonscope_pct", "group_nonscope_pct")}
             for c in chunks
         ],
         "per_song": played,

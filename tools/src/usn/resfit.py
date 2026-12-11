@@ -6,9 +6,9 @@ Run `python -m usn.resfit INPUT.json`. Input is an object with `runs`, each cont
 `record` (path to rcsim.json), `memory_max_bytes` (actual scope limit), and optional
 `song_id`, `audio_s`, `source_bytes`, `artifact_dir`, `ballast_cpu_s`, `throttled_s`,
 `runtime_cpu_percent`, `fdinfo` and `install_bytes`. Paths are relative to INPUT.json.
-`fdinfo` is a list of
-{time_s, engines_ns: {engine: cumulative_ns}} snapshots summed across product processes; supply per-process totals already deduplicated by DRM client. Samples are
-external because rcsim does not collect them. Missing diagnostics stay null.
+`fdinfo` is a list of {time_s, engines_ns: {engine: cumulative_ns}} snapshots summed
+across product processes; supply per-process totals already deduplicated by DRM client.
+Samples are external because rcsim does not collect them. Missing diagnostics stay null.
 
 Prototype assumptions: each record represents one song/repetition; product wall time
 is preparation time; distinct song IDs determine sample sufficiency; nearest-rank

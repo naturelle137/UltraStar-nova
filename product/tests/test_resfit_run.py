@@ -52,7 +52,7 @@ def chunk_record(tmp_path, n, valid, songs):
                   "cpu_usage_s": 180, "ballast_cpu_s": 90},
     }))
     return {"chunk": n, "run_id": str(n), "record": str(path), "valid": valid, "commit": "abc",
-            "songs": songs, "hygiene": {"non_scope_pct": 1, "group_pct": 2}}
+            "songs": songs, "hygiene": {"host_nonscope_pct": 1, "group_nonscope_pct": 2}}
 
 
 def test_summary_ignores_invalid_chunks_and_takes_playback_cpu(tmp_path):
@@ -67,6 +67,7 @@ def test_summary_ignores_invalid_chunks_and_takes_playback_cpu(tmp_path):
     out = r.summarize(chunks, songs)
     assert (out["songs_played_full"], out["longest_played"], out["chunks_valid"]) == (1, True, 1)
     group = out["resfit"]["groups"][0]
+    assert [c["group_nonscope_pct"] for c in out["per_chunk"]] == [2, 2]
     assert group["memory_peak_bytes"] == 2**30
     assert group["tl_k8"] == {"ram_f": True, "ram_q": True, "storage_q": None}
     ledger = out["resfit"]["budget_ledger"][0]
