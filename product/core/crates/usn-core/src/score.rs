@@ -5,6 +5,8 @@
 //! frames enter the rules as the same `usn.pitch-track/0` numbers the pitch log holds, so a
 //! logged performance replays to the same result.
 
+use std::thread::{self, JoinHandle};
+
 use usn_codec::json::{self, Json};
 use usn_pitch::Frame;
 pub use usn_scoring::{RULES_ID, RULE_VERSION};
@@ -40,4 +42,76 @@ pub fn score(model: &str, voice: &str, frames: &[Frame]) -> Result<Score, String
         pitch_percent: if max > 0.0 { (100.0 * earned / max).round() as u32 } else { 0 },
         notes: notes as u32,
     })
+}
+
+/// The live score (#565), worked out beside the frame thread: scoring the whole take so far takes
+/// tens of milliseconds late in a song (#597). One run at a time; dropping the value drops the
+/// running one with its result.
+#[derive(Default)]
+pub struct LiveScore {
+    points: Option<u32>,
+    job: Option<JoinHandle<Result<Score, String>>>,
+}
+
+impl LiveScore {
+    /// Points of the newest finished run.
+    pub fn points(&self) -> Option<u32> {
+        self.points
+    }
+
+    /// A run is not collected yet: [`LiveScore::start`] would be ignored.
+    pub fn busy(&self) -> bool {
+        self.job.is_some()
+    }
+
+    /// Score `voice` of `model` against `frames` in a thread of its own.
+    pub fn start(&mut self, model: &str, voice: &str, frames: &[Frame]) {
+        if self.busy() {
+            return;
+        }
+        let (model, voice, frames) = (model.to_owned(), voice.to_owned(), frames.to_vec());
+        self.job = Some(thread::spawn(move || score(&model, &voice, &frames)));
+    }
+
+    /// Collect a finished run without waiting; call once per frame.
+    pub fn poll(&mut self) -> Result<(), String> {
+        let Some(job) = self.job.take_if(|j| j.is_finished()) else { return Ok(()) };
+        self.points = Some(job.join().map_err(|_| "scoring panicked".to_string())??.points);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::song::Song;
+
+    #[test]
+    fn the_live_score_is_worked_out_beside_the_calling_thread() {
+        // a long take: 500 notes, ten minutes of frames at 100 per second
+        let notes: String = (0..500).map(|i| format!(": {} 8 0 la\n", i * 10)).collect();
+        let txt = format!("#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:0\n{notes}E\n");
+        let frames: Vec<_> = (0..60_000)
+            .map(|i| usn_pitch::Frame { t_s: f64::from(i) * 0.01, voiced: true, f0_hz: Some(261.626), confidence: 1.0, onset: false })
+            .collect();
+        let song = Song::from_txt(txt.as_bytes()).unwrap();
+        let t = std::time::Instant::now();
+        let direct = song.score(&frames).unwrap();
+        let direct_time = t.elapsed();
+
+        let mut live = LiveScore::default();
+        let t = std::time::Instant::now();
+        song.score_live(&mut live, &frames);
+        live.poll().unwrap();
+        let caller_time = t.elapsed();
+        assert!(caller_time < direct_time / 4, "caller waited {caller_time:?} of {direct_time:?}");
+        assert!(live.busy());
+        assert_eq!(live.points(), None);
+        while live.busy() {
+            live.poll().unwrap();
+            std::thread::yield_now();
+        }
+        assert_eq!(live.points(), Some(direct.points));
+        assert!(direct.points > 0);
+    }
 }

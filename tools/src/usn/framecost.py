@@ -86,6 +86,7 @@ def summarise(logs: list[dict]) -> dict:
         "interval_ms": quantiles(interval),
         "gpu_ms": quantiles([x for g in logs for x in g["gpu_ms"]]),
         "cpu_render_ms": quantiles([x for g in logs for x in g["cpu_ms"]]),
+        "tick_ms": quantiles([x for g in logs for x in g["tick_ms"]]),
         "late": late,
         "late_share": round(late / len(interval), 5),
         "late_in_start": late_start,
