@@ -391,6 +391,7 @@ def hygiene(work: Path, rows: list[dict]) -> list[dict]:
         out.append(
             {
                 "chunk": c,
+                "rcsim_run": f"{c}-rcsim",
                 "valid": rec["valid"],
                 "violations": len(rec["violations"]),
                 "host_nonscope_pct": rec["hygiene"].get("host_nonscope_pct"),
