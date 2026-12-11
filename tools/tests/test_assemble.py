@@ -157,7 +157,7 @@ def test_quantisation_overlap_and_multi_note():
 
 
 def test_note_tail_rounding_does_not_overlap_next_note():
-    # TD-004: a tail ending 0.035 s before the next onset; the rounded duration reached it (start 49, len 5 vs next 53)
+    # TD-004: tail ends 0.035 s before the next onset; rounded length reached it (49+5 vs 53)
     starts = [(6.07, 0.58), (6.66, 0.59)]  # beat_s 0.125, gap 0
     common = {"voice": "P1", "confidence": 0.9}
     data = {"schema": assemble.SCHEMA, "audio": "x.wav", "metadata": {"title": "T", "artist": "A"},
