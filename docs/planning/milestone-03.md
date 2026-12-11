@@ -48,7 +48,7 @@ Current levels: [exit-M2](../evidence/reports/exit-M2.md) §4 and maturity-level
 | ML-C4 L3:loop → L5[P2]:full | WP-M3-04, 08 | owner acceptance |
 | ML-C5 L3 → L4 | WP-M3-06 | — |
 | ML-C6 L3:classic → L4:classic | WP-M3-06 | — |
-| ML-C7 L0 → L5[P2] | WP-M3-07, 08 | L4/L5 merge after L3; owner acceptance |
+| ML-C7 L2 → L5[P2] | WP-M3-07, 08 | L4/L5 merge after L3; owner acceptance |
 | ML-C17 L0 → L5[P2] | WP-M3-08 | owner acceptance in gaming mode |
 | ML-C18 L2 → L5[P2] | WP-M3-02, 03 | real device latency (OQ-18, AT-02 until then) |
 | ML-C19 L2 → L3 | WP-M3-05 | — |

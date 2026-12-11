@@ -23,5 +23,5 @@ DR-TE14 (inside DR-N25 / DR-M15) is due at ML-C6 L3. The product already persist
 
 ## Consequences
 - Register: no third-party row (own code).
-- Not covered: KPI-04 in RC-SIM LC-U (due with ML-C6/ML-C7 L4/L5).
+- KPI-04 in RC-SIM LC-U: search and navigation in [ac-p2-search](../evidence/reports/ac-p2-search.md); the corpus import part is due with ML-C6 L4.
 - Revisit when KPI-04 misses at DS-LIB-SCALE 5,000 in RC-SIM, or when stored data is no longer rebuildable from the song folder (user collections, ML-C8).

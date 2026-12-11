@@ -2,7 +2,7 @@
 id: maturity-levels
 title: Maturity levels – capability ladder, capability inventory, dependencies, product milestones, feasibility proofs, alternative paths
 status: approved
-version: 0.18
+version: 0.19
 date: 2026-12-10
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, ADR-0002, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015]
 traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53]
@@ -122,7 +122,7 @@ The sketch is no longer normative; it is read through this table [DECISION ADR-0
 | ML-C4 | Game flow, results, highscores | F1 | In: select → sing → result; highscores/personal bests; pause/abort; spontaneous flow. Not: new game modes (TL-05); online/social functions (ANA-117). | TL-P1 | FLD-18, FLD-22, VIS-20 | L3:loop ([exit M2](../evidence/reports/exit-M2.md) §4) |
 | ML-C5 | Classic song support | F2×F1 | In: parse/validate classic UltraStar .txt + audio (cover/video optional media); flag unsupported variants; play. Duets detected, played as one selected voice (ADR-0015). Not: on-disk native format (OQ-14). | TL-P1, TL-P3 | CEO-05, VIS-36, ANA-37, ANA-83, SP-F1 | L3 ([exit M2](../evidence/reports/exit-M2.md) §4) |
 | ML-C6 | Library import and persistence | F2 | In: song-folder scan of classic songs and plain audio files (MP3/WAV/FLAC); metadata; persistence; rescan/change detection. | TL-P3 | FLD-31/32, BZ-09, ANA-18 | L3:classic ([exit M2](../evidence/reports/exit-M2.md) §4, [ADR-0036](../decisions/0036-library-storage.md)) |
-| ML-C7 | Search and selection | F2×F1 | In: search by title/artist; browse/sort; selection operable by controller. | TL-P3, TL-P1 | FLD-35/36, FLD-88/89, BZ-30 | L0 |
+| ML-C7 | Search and selection | F2×F1 | In: search by title/artist; browse/sort; selection operable by controller. | TL-P3, TL-P1 | FLD-35/36, FLD-88/89, BZ-30 | L2 ([report](../evidence/reports/ac-p2-search.md)) |
 | ML-C8 | Organisation and collections | F2 | In: filter/group by artist, genre, language, decade; user collections; singing-evening lists. | TL-P3 | FLD-33/34/36, VIS-24, BZ-30 | L0 |
 | ML-C9 | Song readiness and preparation orchestration | F2×F3 | In: readiness state per song (OQ-12); progress; triggering of on-demand/background preparation; fallback offers. | TL-P3, TL-P4 | FLD-86/87, SP-I2, SP-A4.5 | L0 |
 | ML-C10 | Online sources and video-derived content as karaoke source | F2 | Long-term; no target level in ML-P1..P6; trigger HKS-33. Not: a local video file as audio container (ML-C6, plain-file-songs.md PFS-30, C-22). | — | FLD-37/38, VIS-25/26, VIS-52, TL-05 | L0 |

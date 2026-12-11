@@ -134,12 +134,14 @@ Prototype assumptions (not decisions; metrics.md and ADRs unchanged): P-1 pitch 
 
 ## usn-rcsim-cal (RC-SIM-CAL, DR-M14, metrics.md §2.3, OA-19)
 
-Owner calibration, optional. Same command on the NUC and in RC-SIM; `--out` must be a new file inside `$USN_WORK_DIR`.
+Owner calibration, optional. The owner gets one folder and runs one command; the agent runs the same folder in RC-SIM.
 
-1. Prepare inputs once: `usn-fixtures fetch --set bcal-v0` (see the B-CAL section above).
-2. On the NUC (plain host shell): `uv run --project tools --with faster-whisper==1.2.1 --with av==16.1.0 usn-rcsim-cal record --out "$USN_WORK_DIR/cal-nuc.json"`. Records `lscpu`, `free -m` (run it idle in gaming mode), iGPU device ID, storage size/type, then B-CAL v0.1 (inference, 1- and 4-thread kernels). Unreadable facts are `unavailable`; no host name, user name or serial number is recorded.
-3. In RC-SIM the agent runs the same command inside `usn-rcsim run --lc LC-0 --no-ballast -- ... usn-rcsim-cal record --out ...`, giving `cal-sim.json`; with ballast the workload refuses to run.
-4. `usn-rcsim-cal compare cal-nuc.json cal-sim.json`: c = t_NUC / t_SIM over `inference_wall_s`; if |c − 1| > 0.1 it proposes `f_core_new = f_core / c` and stamp `rc-sim/1.0-calibrated`, otherwise only the calibrated stamp. Differing B-CAL versions or definition hashes are an error. The profile is never edited; the CEO/agent applies the proposal per metrics.md §2.3. Comparing a file with itself gives c = 1 and is flagged `calibration_evidence: false`.
+1. Build (checkout, uv, network or uv cache): `usn-fixtures fetch --set bcal-v0`, then `uv run --project tools usn-rcsim-cal pack "$USN_WORK_DIR/DIR"`. Writes `DIR/rcsim-cal/` and `DIR/rcsim-cal.tar.gz` (about 300 MB; the archive keeps executable bits): standalone CPython 3.13, packages hash-locked in `src/usn/rcsim-cal-requirements.txt`, the model and the three songs of B-CAL v0.1, `notices/` (fails on a package licence outside `scripts/agpl-compatible-licences.txt`), the owner sheet `LIESMICH.txt` and `calibrate`. x86_64 Linux only.
+2. On the NUC: extract, run `calibrate` (steps for gaming mode: `src/usn/rcsim-cal-liesmich.txt`). No checkout, `USN_*` variables, network or installation. Writes `results/rcsim-cal-<UTC>.json` (on failure `results/fehler-<UTC>.txt`). Records `lscpu`, `free -m`, session (`XDG_CURRENT_DESKTOP`; `gamescope` means `free_m` was taken in gaming mode), iGPU device ID, storage size/type, then B-CAL v0.1 (inference, 1- and 4-thread kernels). Unreadable facts are `unavailable`; no host name, user name or serial number is recorded.
+3. In RC-SIM (a record from a run marked invalid is not t_SIM), from a copy of the same folder: `usn-rcsim run --lc LC-0 --no-ballast -- <folder>/calibrate`; with ballast the workload refuses to run. In a checkout `usn-rcsim-cal record --out FILE` (a new file inside `$USN_WORK_DIR`; needs `--with faster-whisper==1.2.1 --with av==16.1.0`) does the same without a folder.
+4. `usn-rcsim-cal compare cal-nuc.json cal-sim.json`: c = t_NUC / t_SIM over `inference_wall_s`; if |c − 1| > 0.1 it proposes `f_core_new = f_core / c` and stamp `rc-sim/1.0-calibrated`, otherwise only the calibrated stamp. `same_transcripts: false` means the two runs did not transcribe the same text, so c also contains a difference in work. Differing B-CAL versions or definition hashes are an error. The profile is never edited; the CEO/agent applies the proposal per metrics.md §2.3. Comparing a file with itself gives c = 1 and is flagged `calibration_evidence: false`.
+
+Self-test: [rcsim-cal-selftest](../docs/evidence/reports/rcsim-cal-selftest.md).
 
 ## usn-assemble (DR-M05 part, ML-C15 L1 prototype)
 
