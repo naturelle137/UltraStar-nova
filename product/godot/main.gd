@@ -428,6 +428,9 @@ func _show_settings(devices: Dictionary) -> void:
 func _settings_picked(in_column: bool, index: int) -> void:
 	var st := _settings_state()
 	if in_column and not st["column"]:
+		# the focus may be on Back while the last topic is only previewed: light the shown topic first
+		while app.focus() != st["topic"]:
+			app.input("navigate", "up" if app.focus() > st["topic"] else "down")
 		app.input("select", "")
 	elif not in_column and st["column"]:
 		app.input("abort", "")

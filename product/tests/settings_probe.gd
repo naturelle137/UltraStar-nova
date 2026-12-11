@@ -84,6 +84,14 @@ func _run() -> void:
 				"rows_inside": rows_inside, "left": view.position.x, "right": view.position.x + view.size.x, "view": main.column.size.x,
 				"bottom": view.position.y + view.list_height(), "hints_top": main.hints.position.y, "narrow_fits": narrow_fits,
 				"topic_hints": topic_hints, "column_hints": column_hints})
+	# a click on a previewed row while the focus is on Back opens that topic, it does not leave the settings
+	while main.app.focus() != view.topics.size() - 1:
+		main.app.input("navigate", "down")
+	main._settings_picked(true, 0)
+	var click_st: Dictionary = main._settings_state()
+	var click_back := {"screen": main.app.screen(), "column": click_st["column"], "topic": click_st["topic"]}
+	for o in out:
+		o["click_back"] = click_back
 	main.app.shutdown()
 	print("SETTINGS_PROBE " + JSON.stringify(out))
 	quit()

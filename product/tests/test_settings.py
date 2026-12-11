@@ -194,3 +194,8 @@ def test_settings_fit_the_real_containers_at_both_window_sizes_and_locales(probe
     assert "Schwierigkeit" in texts["de"] and "Songordner schreiben" in texts["de"]
     assert "Difficulty" in texts["en"] and "song folder" in texts["en"]
     assert "Öffnet die Kalibrierung" in texts["de"] and "Opens the calibration" in texts["en"]
+
+
+def test_a_click_on_a_previewed_row_with_the_focus_on_back_opens_the_topic(probe):
+    for p in probe:
+        assert p["click_back"]["screen"] == "settings" and p["click_back"]["column"] is True, p["click_back"]
