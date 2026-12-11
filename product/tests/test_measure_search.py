@@ -14,7 +14,8 @@ import pytest
 from usn import libscale
 
 import measure_search
-from measure_search import Session, bg, presentations
+from corpus_smoke import Dead
+from measure_search import Session, bg, igpu_renderer, presentations, rcsim_record, repetition
 from test_headless import built, send, start  # noqa: F401  (built: fixture, the extension is built)
 from test_songlist import open_songs, quit_clean, songs, wait_ready
 
@@ -76,11 +77,15 @@ class Rescanning:
         return {"t_ms": self.end}
 
 
-def test_bg_types_and_moves_until_enough_inputs_fell_into_rescans(monkeypatch):
+def test_bg_types_and_moves_until_enough_inputs_fell_into_rescans(monkeypatch, tmp_path):
     app = Rescanning()
+    song = tmp_path / "song.txt"
+    song.touch()
+    os.utime(song, (0, 0))
     monkeypatch.setattr(measure_search, "now_ms", lambda: app.t)  # the fake's clock
     s = Session(app, 1)
-    intervals = bg(s, 40, 7)
+    intervals = bg(s, 40, 7, touch=(song,))
+    assert song.stat().st_mtime > 0  # a touched song is read again by the rescan
     assert [i[0] for i in intervals] == ["bg0", "bg1", "bg2"]  # 3 of the 4 inputs of a round are inside
     assert all(start < end and size == 40 for _, start, end, size in intervals)
     assert app.log[:4] == ["type", "erase", "down", "up"]
@@ -113,3 +118,32 @@ def test_a_title_prefix_match_stays_in_the_top_ten_beside_a_prolific_artist(tmp_
     shown = [r["path"] for r in songs(p)["rows"]]
     quit_clean(p)
     assert "S12" in shown, shown
+
+
+def test_only_valid_runs_count_and_a_repeated_call_keeps_them(tmp_path):
+    runs = iter([{"quiet": False, "rcsim": 1}, {"quiet": True, "rcsim": 2}])
+    cache = tmp_path / "r1.json"
+    result, discarded = repetition(lambda: next(runs), cache, "abc", 2)
+    assert result["rcsim"] == 2 and [d["rcsim"] for d in discarded] == [1]
+    assert repetition(lambda: pytest.fail("measured again"), cache, "abc", 2) == (result, discarded)
+    other = repetition(lambda: {"quiet": True, "rcsim": 3}, cache, "def", 2)[0]
+    assert other["rcsim"] == 3  # a result of another commit is not kept
+    with pytest.raises(Dead):
+        repetition(lambda: {"quiet": False, "rcsim": 4}, tmp_path / "r2.json", "abc", 2)
+
+
+def test_a_drawing_run_counts_only_on_the_igpu():
+    intel = "OpenGL API 4.6 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630"
+    assert igpu_renderer(["Godot Engine v4.7.2", intel, "other"]) == ["Godot Engine v4.7.2", intel]
+    for banner in ([], [intel.replace("Intel", "AMD")]):
+        with pytest.raises(Dead):
+            igpu_renderer(banner)
+
+
+def test_the_run_record_is_read_after_the_product_output():
+    rec = {"ok": True, "run_id": "r", "profile": "p", "lc": "LC-U", "valid": True, "violations": [],
+           "hygiene": {"host_nonscope_pct": 1.0, "group_nonscope_pct": 2.0}, "ballast_ok": True, "scope": {}}
+    out = rcsim_record('{"ok": true}\n' + json.dumps(rec) + "\n")
+    assert out["run_id"] == "r" and out["valid"] and out["violations"] == 0
+    with pytest.raises(Dead):
+        rcsim_record('{"ok": true}\n')
