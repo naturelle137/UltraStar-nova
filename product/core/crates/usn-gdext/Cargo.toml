@@ -18,5 +18,6 @@ device = ["usn-core/device"]
 
 [dependencies]
 usn-core = { path = "../usn-core" }
+usn-video = { path = "../video" }
 godot.workspace = true
 serde_json.workspace = true

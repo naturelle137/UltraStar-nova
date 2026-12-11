@@ -35,6 +35,13 @@ def build(
         shutil.copy(PROJECT / "bin" / "libusn_gdext.so", root / "target" / "debug")
         shutil.copy(BUILD, root)
         shutil.copy(BUILD.with_name("bundle-prep.sh"), root)
+        # FFmpeg build stubbed too: a prefix with the libraries the extension links (ADR-0038).
+        lib = tmp_path / "ffmpeg" / "lib"
+        lib.mkdir(parents=True)
+        for so in [*PROJECT.glob("bin/libav*.so.*"), *PROJECT.glob("bin/libsw*.so.*")]:
+            shutil.copy(so, lib)
+        (root / "video").mkdir()
+        script(root / "video" / "build-ffmpeg.sh", f"echo '{lib.parent}'")
         (tmp_path / "path").mkdir()
         script(tmp_path / "path" / "cargo", "exit 0")
     env = os.environ | {

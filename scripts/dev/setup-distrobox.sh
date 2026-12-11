@@ -7,7 +7,7 @@ set -euo pipefail
 NAME=usn-dev
 IMAGE=registry.fedoraproject.org/fedora-toolbox:44
 PACKAGES=(git gcc gcc-c++ make cmake pkgconf-pkg-config clang rust cargo python3 python3-devel
-  ffmpeg-free sox alsa-lib-devel pipewire-devel)
+  ffmpeg-free sox alsa-lib-devel pipewire-devel nasm meson samurai)
 
 dry=0
 case "${1:-}" in

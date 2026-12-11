@@ -46,6 +46,7 @@ const LOAD_ERROR_KEYS := {
 const CalibrationScene := preload("res://settings/calibration.tscn")
 const PauseScene := preload("res://play/pause_menu.tscn")
 const HighscoreView := preload("res://ui/highscores.gd")
+const FolderPicker := preload("res://ui/folder_picker.gd")
 # controller buttons the engine does not map to the UI actions by default
 const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_focus_next": JOY_BUTTON_Y,
 	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X,
@@ -63,7 +64,6 @@ const KEY_PLAYERS_HINT := "PLAYERS_HINT"
 const KEY_DEFAULT_NAME := "PLAYER_DEFAULT_NAME"
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
-const KEY_FOLDER_DIALOG := "FOLDER_DIALOG_TITLE"
 const KEY_CLOCK := "CLOCK_LINE"
 const KEY_SONGS_HINT := "SONGS_HINT"
 const KEY_SONGS_HINT_PAGING := "SONGS_HINT_PAGING"
@@ -83,6 +83,7 @@ const HINTS := {
 	"settings": [["accept", "HINTS_CHANGE"], ["cancel", "HINTS_BACK"]],
 	"calibration": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"voice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"folder": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
 	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["cancel", "HINTS_BACK"]],
@@ -123,7 +124,7 @@ var glow_flag := ""  # --usn-glow wins over the stored glow level
 var scale_flag := 0  # --usn-render-scale=PERCENT wins over the stored render scale (50..100)
 
 var calibration_view := CalibrationScene.instantiate()
-var folder_dialog: FileDialog
+var folder_picker := FolderPicker.new()
 var _logo: Texture2D
 var _song := {"title": "", "artist": "", "cover": null}  # the song chosen on the list, for play and result
 
@@ -138,9 +139,14 @@ func _ready() -> void:
 	_set_locale(app.locale())
 	RenderingServer.set_default_clear_color(Komet.BACKGROUND)
 	theme = Komet.build_theme()
+	# under Gamescope (gaming mode) the game takes the whole session; on a desktop it stays a window
+	if OS.get_environment("GAMESCOPE_WAYLAND_DISPLAY") != "":
+		get_window().mode = Window.MODE_FULLSCREEN
+	Input.joy_connection_changed.connect(_on_pad_connection)
 	for action in PAD_BUTTONS:
 		var button := InputEventJoypadButton.new()
 		button.button_index = PAD_BUTTONS[action]
+		button.device = -1  # every controller, not only the first one the system lists
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 		InputMap.action_add_event(action, button)
@@ -161,6 +167,7 @@ func _ready() -> void:
 	var trigger := InputEventJoypadMotion.new()
 	trigger.axis = JOY_AXIS_TRIGGER_LEFT
 	trigger.axis_value = 1.0
+	trigger.device = -1
 	InputMap.action_add_event("usn_players", trigger)
 	var f3 := InputEventKey.new()
 	f3.keycode = KEY_F3
@@ -205,6 +212,9 @@ func _ready() -> void:
 	highway.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	highway.visible = false
 	content.add_child(highway)
+	folder_picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	folder_picker.chosen.connect(app.choose_folder)
+	content.add_child(folder_picker)
 	content.add_child(hints)
 	content.add_child(pause_menu)  # above the play screen
 	# device notices stay on top of every screen
@@ -262,6 +272,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
 			or Input.is_action_just_pressed("usn_players")):
+		return
+	# the folder choice takes the directions, confirm and cancel while it is open
+	if folder_picker.visible:
+		for pair in [["ui_up", "up"], ["ui_down", "down"], ["ui_accept", "accept"], ["ui_cancel", "cancel"]]:
+			if event.is_action_pressed(pair[0]):
+				folder_picker.press(pair[1])
+				break
 		return
 	# the filter choice takes the directions, confirm and cancel while it is open
 	if app.screen() == "songs" and song_list.filter_open():
@@ -333,7 +350,7 @@ func _process(delta: float) -> void:
 		if effect.begins_with("locale:"):
 			_set_locale(effect.substr(7))
 		elif effect == "pick-folder":
-			_pick_folder()
+			folder_picker.open(app.folder())
 		elif effect == "display":
 			_apply_glow()
 			scaler.apply(_render_scale())
@@ -344,6 +361,7 @@ func _process(delta: float) -> void:
 		start_view.glow = items_box.glow
 		start_view.show_state(app.level(), app.listening(), delta)
 	_song_frame()
+	_preview_video()
 	backdrop.eq_level = lerpf(backdrop.eq_level, clampf(sqrt(app.level()) * 1.8, 0.0, 1.0), 0.3)
 	if DisplayServer.get_name() == "headless":
 		app.presented()  # nothing is drawn headless; the refreshed state counts as presented
@@ -353,6 +371,15 @@ func _process(delta: float) -> void:
 
 
 # The timeline frame for this render frame comes from the Rust core at the audio clock time.
+# The focused song's preview video behind the song selection (issue #614): a new frame, its opacity.
+func _preview_video() -> void:
+	var data: PackedByteArray = app.preview_video_frame()
+	if not data.is_empty():
+		var size: Vector2i = app.preview_video_size()
+		backdrop.set_video_frame(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGB8, data))
+	backdrop.set_video_alpha(app.preview_video_alpha() if app.screen() == "songs" else 0.0)
+
+
 func _song_frame() -> void:
 	highway.show_points(app.live_points())
 	var pj: String = app.pitch_json()
@@ -418,7 +445,11 @@ func _refresh() -> void:
 	if paused:
 		pause_menu.show_state(texts, app.focus(), items_box.glow)
 		texts = PackedStringArray()  # the overlay carries the focus list
-	column.visible = not paused
+	if screen != "settings":
+		folder_picker.visible = false
+	if folder_picker.visible:
+		folder_picker.show_state(items_box.glow)
+	column.visible = not paused and not folder_picker.visible
 	var on_menu := screen == "menu"
 	menu_view.visible = on_menu
 	if on_menu:
@@ -521,7 +552,7 @@ func _remember_song(sj: Dictionary) -> void:
 
 
 func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
-	var key := screen
+	var key := "folder" if folder_picker.visible else screen
 	if screen == "players" and players["wheel"] != null:
 		key = "wheel"
 	if paused:
@@ -642,13 +673,7 @@ func _show_notices(devices: Dictionary) -> void:
 	notice_label.visible = not lines.is_empty() and not in_the_way
 
 
-func _pick_folder() -> void:
-	if folder_dialog == null:
-		folder_dialog = FileDialog.new()
-		folder_dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
-		folder_dialog.access = FileDialog.ACCESS_FILESYSTEM
-		folder_dialog.use_native_dialog = true
-		folder_dialog.dir_selected.connect(app.choose_folder)
-		add_child(folder_dialog)
-	folder_dialog.title = tr(KEY_FOLDER_DIALOG)
-	folder_dialog.popup_centered_ratio(0.6)
+# A controller that drops out while singing pauses the song; any controller resumes it.
+func _on_pad_connection(_device: int, connected: bool) -> void:
+	if not connected and app.playing():
+		app.input("pause", "")

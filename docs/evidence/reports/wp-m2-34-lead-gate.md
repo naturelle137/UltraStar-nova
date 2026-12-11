@@ -19,13 +19,13 @@ Abdeckung).
 
 ## Wortzeiten als Leadstimmen-Beleg (W-1, #589 Rest)
 
-Für Songs ohne Liedtext liefert die Spracherkennung (#585) Wortzeiten. `usn_prep.lead` nutzt sie
+Die Spracherkennung (#585) liefert Wortzeiten, auch für Songs mit Liedtext (dort nur als Beleg; der Liedtext bleibt der Text, der Beleg-Stempel steht in `stages.pitch.asr`). `usn_prep.lead` nutzt sie
 doppelt: Eine Note in einer Strecke ohne Wort (mehr als 3 s Abstand, plus 0,5 s Rand) braucht
 einen um 1 dB höheren G-1-Wert; innerhalb der Wortstrecken (Wörter bis 2 s Abstand, 0,5 s Rand)
 füllt `fill` mit niedrigeren Pegel- und Prominenzschwellen und ohne Instrumental- und
 Seitenbedingung, und die Tonhöhe ist das Salienzmaximum im Register der behaltenen Noten
-(±12 / −14 Halbtöne) statt im ganzen Gesangsspur. Ohne Wörter (Songtext vorhanden, kein Modell,
-Erkennung fehlgeschlagen) bleibt die Kette unverändert. Pipeline `usn-prep/5-lead-words`.
+(±12 / −14 Halbtöne) statt im ganzen Gesangsspur. Ohne Wörter (kein Modell,
+Erkennung fehlgeschlagen) bleibt die Kette unverändert. Pipeline `usn-prep/6-lead-words-all`.
 
 Lauf `589-words` (Features, Konturnoten und Wörter je Song gecacht; `before` = Kette des
 Vorgängers ohne Wörter, `after` = mit Wörtern; Mittel über Songs, Prozent; Intervall: gepaarte
@@ -131,7 +131,7 @@ Warriors of the World, note seconds (reference / before / after): 0–114 s 0 / 
 - Warriors of the World: the salience estimate matches the reference pitch on only 43 % of the
   sung note time, so the pitch evidence of the Spleeter vocal stem is the limit. Next levers:
   a lead/backing or stronger separation model (none admitted: Demucs weights are eval-only,
-  ADR-0023). Word timing (W-1) is in use for songs without lyrics only.
+  ADR-0023). Word timing (W-1) is in use for every song, with lyrics too.
 - Mono sources and the fallback separation have no side signal and a weak instrumental; the
   song list already marks the latter "simple separation".
 - Constants rest on one owner's corpus; no held-out acceptance, SP-K6 or NUC runtime claim.
