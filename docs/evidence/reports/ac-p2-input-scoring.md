@@ -18,9 +18,9 @@ Machine-readable: [ac-p2-live-input.json](ac-p2-live-input.json) (row 2), [ac-p2
 | 2 | TL-K4.S synthetic (DS-SYN), RPA; voicing false alarm | 0.993 [0.991, 0.995]; 0.018 | pass | pass |
 | 2 | TL-K3.S, onset error (n = 7,316) | p95 \|e\| 26.0 ms, median −7.9 ms | pass | pass |
 | 2 | KPI-01.FB, feedback latency (200 of 200) | p95 54.6 ms, median 39.3 ms | pass | pass |
-| 3 | TL-K6.D, max score range over 15 recordings | 0.94 % (median SD 0.14 %) | pass | pass, see §4 |
+| 3 | TL-K6.D, max score range over 15 recordings, all replays | 1.65 % (median SD 0.18 %) | pass | **fail** |
 
-**Row 2 passes Q. Row 3 passes Q** (row 3 on product commit `4b416b8`, §2).
+**Row 2 passes Q. Row 3 fails Q** (TL-K6.D, product commit `4b416b8`, §2), miss issue [#625](https://github.com/naturelle137/UltraStar-nova/issues/625).
 
 | Also reported | Value |
 |---|---|
@@ -51,28 +51,28 @@ Both rows: RC `rc-sim/0.2-uncalibrated` (ballast, no `--no-ballast`) / LC-1, nes
 
 ## 4. TL-K6.D per recording
 
-Range in % of max score. "Placed": the existing placement rule of scoring-baseline-classic §3.4 (a replay whose take sits more than 5 ms from the recording's median onset offset, or steps inside the song, is excluded and replayed). "All": the same data with no replay excluded (sensitivity, not the judged figure).
+Range in % of max score. "All": every replay, the judged figure. "Placed" (diagnostic only, not judged): the placement rule of scoring-baseline-classic §3.4 excludes a replay whose take sits more than 5 ms from the recording's median onset offset, or steps inside the song.
 
-| Recording | Placed n | Range | SD | All n | Range |
+| Recording | All n | Range | Placed n | Range | SD (placed) |
 |---|---|---|---|---|---|
-| 0800ebc96e7b.deviating | 10 | 0.48 | 0.19 | 10 | 0.48 |
-| 0800ebc96e7b.perfect | 10 | 0.19 | 0.06 | 12 | 0.19 |
-| 0800ebc96e7b.poor | 10 | 0.19 | 0.07 | 12 | 0.30 |
-| 1d30cb6e0311.deviating | 10 | 0.46 | 0.13 | 12 | 0.91 |
-| 1d30cb6e0311.perfect | 10 | 0.16 | 0.05 | 11 | 0.29 |
-| 1d30cb6e0311.poor | 10 | 0.43 | 0.15 | 12 | 0.43 |
-| 2408c96face5.deviating | 10 | 0.50 | 0.18 | 11 | 0.54 |
-| 2408c96face5.perfect | 10 | 0.21 | 0.06 | 12 | 0.27 |
-| 2408c96face5.poor | 10 | 0.47 | 0.18 | 11 | 0.47 |
-| 361afc076bbc.deviating | 10 | 0.62 | 0.24 | 11 | 0.68 |
-| 361afc076bbc.perfect | 10 | 0.36 | 0.14 | 13 | 0.67 |
-| 361afc076bbc.poor | 10 | 0.94 | 0.26 | 11 | 0.94 |
-| d5720ad9b7ba.deviating | 10 | 0.29 | 0.11 | 13 | 1.65 |
-| d5720ad9b7ba.perfect | 10 | 0.30 | 0.09 | 12 | 0.30 |
-| d5720ad9b7ba.poor | 11 | 0.51 | 0.15 | 12 | 0.51 |
+| 0800ebc96e7b.deviating | 10 | 0.48 | 10 | 0.48 | 0.19 |
+| 0800ebc96e7b.perfect | 12 | 0.19 | 10 | 0.19 | 0.06 |
+| 0800ebc96e7b.poor | 12 | 0.30 | 10 | 0.19 | 0.07 |
+| 1d30cb6e0311.deviating | 12 | 0.91 | 10 | 0.46 | 0.13 |
+| 1d30cb6e0311.perfect | 11 | 0.29 | 10 | 0.16 | 0.05 |
+| 1d30cb6e0311.poor | 12 | 0.43 | 10 | 0.43 | 0.15 |
+| 2408c96face5.deviating | 11 | 0.54 | 10 | 0.50 | 0.18 |
+| 2408c96face5.perfect | 12 | 0.27 | 10 | 0.21 | 0.06 |
+| 2408c96face5.poor | 11 | 0.47 | 10 | 0.47 | 0.18 |
+| 361afc076bbc.deviating | 11 | 0.68 | 10 | 0.62 | 0.24 |
+| 361afc076bbc.perfect | 13 | 0.67 | 10 | 0.36 | 0.14 |
+| 361afc076bbc.poor | 11 | 0.94 | 10 | 0.94 | 0.26 |
+| d5720ad9b7ba.deviating | 13 | 1.65 | 10 | 0.29 | 0.11 |
+| d5720ad9b7ba.perfect | 12 | 0.30 | 10 | 0.30 | 0.09 |
+| d5720ad9b7ba.poor | 12 | 0.51 | 11 | 0.51 | 0.15 |
 
-- **The Q verdict depends on the placement rule.** 24 replays are excluded by it, many more than in the M2 runs (0 on RC-DEV, 1 on RC-SIM). With all replays the maximum is 1.65 %: F still passes, Q would fail. That value comes from one replay of `d5720ad9b7ba.deviating` whose take sat 23 ms off on the song clock (median of the recording about 8 ms).
-- The margin of the judged value to Q is 0.06 percentage points.
+- **Q fails on all replays** (1.65 %, F passes). The maximum comes from one replay of `d5720ad9b7ba.deviating` whose take sat 23 ms off on the song clock (median of the recording about 8 ms).
+- With the placement rule the maximum is 0.94 %. It excludes 24 replays here (0 on RC-DEV and 1 on RC-SIM in M2) and the verdict would depend on it; metrics.md has no such exclusion, so this figure supports no Q verdict.
 - Where the offsets come from (stream graph under load or the product's capture clock) is not shown.
 
 ## 5. TL-K4.S and TL-K3.S detail
@@ -98,7 +98,7 @@ Nothing is linked in place of a measurement. The RC-SIM TL-K6.D run with rules v
 
 | Level | Proposal | Basis |
 |---|---|---|
-| ML-C3 L4:classic | **propose** | TL-K6.D ≥F in RC-SIM under playback and recording, with and without excluded replays; KPI-10 F; L3 current |
+| ML-C3 L4:classic | **propose** | TL-K6.D ≥F in RC-SIM under playback and recording (all replays); KPI-10 F; L3 current |
 | ML-C3 L5[P2] | no | not assessed here |
 | ML-C2 L4 | no | TL-K4.S F and KPI-01 pass in RC-SIM; credit not assessed here (ML-D23) |
 | ML-C18 L4/L5 | no | TL-K5 is WP-M3-02; device latency not measured (OQ-18) |
