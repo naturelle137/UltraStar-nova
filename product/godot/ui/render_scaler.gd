@@ -33,6 +33,15 @@ func apply(p: int) -> void:
 	_resize()
 
 
+# The offscreen viewports below 100 %, else null (frame log).
+func low_viewport() -> SubViewport:
+	return _low
+
+
+func full_viewport() -> SubViewport:
+	return _full
+
+
 func _ready() -> void:
 	host.get_viewport().size_changed.connect(_resize)
 
