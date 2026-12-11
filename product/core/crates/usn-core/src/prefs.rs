@@ -240,6 +240,11 @@ impl Prefs {
         !matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::WRITE_SONG_FILES), Some((_, Json::Bool(false))))
     }
 
+    /// `library.online_lyrics`: the worker may look lyrics up at LRCLIB (#612); off by default.
+    pub fn online_lyrics(&self) -> bool {
+        matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::ONLINE_LYRICS), Some((_, Json::Bool(true))))
+    }
+
     /// `audio.song_vocals`: level in % of the vocals stem of a song played from its stems (PFS-44).
     pub fn song_vocals(&self) -> u8 {
         match self.store.values.iter().find(|(k, _)| k == usn_settings::SONG_VOCALS) {
@@ -307,6 +312,14 @@ impl Prefs {
             return SaveCode::Ok;
         }
         self.set_key(usn_settings::WRITE_SONG_FILES, Json::Bool(on), "write-song-files")
+    }
+
+    /// Persist `library.online_lyrics` if it differs from the stored one.
+    pub fn set_online_lyrics(&mut self, on: bool) -> SaveCode {
+        if self.online_lyrics() == on && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key(usn_settings::ONLINE_LYRICS, Json::Bool(on), "online-lyrics")
     }
 
     /// Persist the locale if it differs from the stored one. Invalid values are never written.
@@ -553,6 +566,21 @@ mod tests {
         assert_eq!((p.preview_volume(), p.events.as_slice()), (30, &["prefs.settings-damaged".to_string()][..]));
         assert_eq!(p.set_preview_volume(40), SaveCode::SourcePreserved);
         assert_eq!(fs::read_to_string(d.join(SETTINGS_FILE)).unwrap(), text);
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn online_lyrics_is_off_by_default_persists_and_rejects_a_damaged_value() {
+        let d = scratch("online");
+        let mut p = Prefs::open(&d);
+        assert!(!p.online_lyrics());
+        assert_eq!(p.set_online_lyrics(true), SaveCode::Ok);
+        assert!(Prefs::open(&d).online_lyrics());
+        let text = r#"{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal","library.online_lyrics":"yes"}"#;
+        fs::write(d.join(SETTINGS_FILE), text).unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.online_lyrics(), p.events.as_slice()), (false, &["prefs.settings-damaged".to_string()][..]));
+        assert_eq!(p.set_online_lyrics(true), SaveCode::SourcePreserved);
         fs::remove_dir_all(d).unwrap();
     }
 

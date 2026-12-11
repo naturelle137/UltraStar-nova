@@ -31,7 +31,8 @@ VERSION = 1
 WRITE_SONG_FILES = "library.write_song_files"  # optional: absent means the default, no reason code
 SONG_VOCALS = "audio.song_vocals"  # optional like WRITE_SONG_FILES, integer 0..100
 PREVIEW_VOLUME = "audio.preview_volume"  # optional, integer 0..100 (0 = off), song preview
-OPTIONAL = (WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME)
+ONLINE_LYRICS = "library.online_lyrics"  # optional bool, default off: LRCLIB lookup (#612)
+OPTIONAL = (WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS)
 DEFAULTS = {
     "device": None,
     "calibration": None,
@@ -40,6 +41,7 @@ DEFAULTS = {
     WRITE_SONG_FILES: True,
     SONG_VOCALS: 100,
     PREVIEW_VOLUME: 30,
+    ONLINE_LYRICS: False,
 }
 
 
@@ -63,7 +65,7 @@ def _valid(key, value):
         return type(offset) in (int, float) and -1000 <= offset <= 1000 and math.isfinite(offset)
     if key == "language":
         return isinstance(value, str) and value in ("de", "en")
-    if key == WRITE_SONG_FILES:
+    if key in (WRITE_SONG_FILES, ONLINE_LYRICS):
         return type(value) is bool
     if key in (SONG_VOCALS, PREVIEW_VOLUME):
         return type(value) is int and 0 <= value <= 100

@@ -22,7 +22,7 @@ PREVIEW = "audio.preview_volume"
 
 def to_item(item):
     """Commands from the first Settings entry to `item`."""
-    items = ["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "preview-volume", "render-scale", "glow", "calibration", "back"]
+    items = ["locale", "folder", "write-files", "online-lyrics", "difficulty", "microphone", "output", "song-vocals", "preview-volume", "render-scale", "glow", "calibration", "back"]
     return [{"cmd": "navigate", "dir": "down"}] * (items.index(item))
 
 
@@ -76,6 +76,20 @@ def test_hand_edits_survive_unknown_keys_stay(tmp_path):
     run(tmp_path, {"cmd": "setting", "key": "difficulty", "value": "easy"})
     saved = settings(tmp_path)
     assert (saved["difficulty"], saved[KEY], saved["extra"]) == ("easy", False, [1, 2])
+
+
+def test_online_lyrics_is_off_by_default_toggled_by_ui_written_and_shown_after_a_restart(tmp_path):
+    _, st, _ = run(tmp_path)
+    assert st["online_lyrics"] is False
+    replies, st, _ = run(tmp_path, *in_settings(*to_item("online-lyrics"), {"cmd": "select"}))
+    assert all(r["ok"] for r in replies) and st["online_lyrics"] is True
+    assert settings(tmp_path)["library.online_lyrics"] is True
+    _, st, _ = run(tmp_path)
+    assert st["online_lyrics"] is True
+    replies, st, _ = run(tmp_path, {"cmd": "setting", "key": "online-lyrics", "value": "maybe"})
+    assert [r["error"] for r in replies] == ["unsupported-value"] and st["online_lyrics"] is True
+    run(tmp_path, {"cmd": "setting", "key": "online-lyrics", "value": "off"})
+    assert settings(tmp_path)["library.online_lyrics"] is False
 
 
 def test_song_vocals_is_stepped_by_ui_input_written_and_shown_after_a_restart(tmp_path):
@@ -151,7 +165,7 @@ def probe(tmp_path_factory):
 def test_settings_fit_the_real_containers_at_both_window_sizes_and_locales(probe):
     assert {(p["locale"], p["res"]) for p in probe} == {(l, r) for l in ("de", "en") for r in ("1280x800", "1920x1080")}
     for p in probe:
-        assert "difficulty" in p["ids"] and "write-files" in p["ids"] and len(p["entries"]) == 12, p
+        assert "difficulty" in p["ids"] and "write-files" in p["ids"] and len(p["entries"]) == 13, p
         assert "song-vocals" in p["ids"] and "preview-volume" in p["ids"], p
         assert p["fits"] and p["min_font"] >= 20, p  # minimum font size, longest values
         assert p["width"] >= 1240 and p["left"] >= 0 and p["left"] + p["width"] <= p["view"], p  # no size override

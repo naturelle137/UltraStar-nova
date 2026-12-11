@@ -258,6 +258,8 @@ pub struct SongList {
     store: Option<PathBuf>,
     /// `library.write_song_files`: a prepared song also gets its `.txt` in its song folder (PFS-45).
     write_song_files: bool,
+    /// `library.online_lyrics` (#612): the worker looks lyrics up at LRCLIB.
+    online_lyrics: bool,
     /// Songs waiting for the worker, the running one and the failed ones.
     queue: Queue,
     /// The separation model file, and whether the last look found it missing.
@@ -294,6 +296,7 @@ impl Default for SongList {
             scan: 0,
             store: None,
             write_song_files: true,
+            online_lyrics: false,
             queue: Queue::default(),
             model: None,
             model_missing: false,
@@ -329,7 +332,14 @@ impl SongList {
     /// `PREP_UNAVAILABLE`.
     pub fn set_preparation(&mut self, store: PathBuf, cmd: Option<Vec<String>>) {
         self.queue = Queue::open(store.clone(), cmd);
+        self.queue.set_online_lyrics(self.online_lyrics);
         self.store = Some(store);
+    }
+
+    /// `library.online_lyrics` (#612, PFS-53): from the next song on the worker may use LRCLIB.
+    pub fn set_online_lyrics(&mut self, on: bool) {
+        self.online_lyrics = on;
+        self.queue.set_online_lyrics(on);
     }
 
     /// `library.write_song_files` (PFS-45): off keeps every prepared song in the store only.
@@ -421,8 +431,8 @@ impl SongList {
         let (model, model_missing) = (self.model.take(), self.model_missing);
         let (words_model, renewed) = (self.words_model.take(), std::mem::take(&mut self.renewed));
         let words_model_missing = self.words_model_missing;
-        let write_song_files = self.write_song_files;
-        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, ..Self::default() };
+        let (write_song_files, online_lyrics) = (self.write_song_files, self.online_lyrics);
+        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, online_lyrics, ..Self::default() };
     }
 
     /// The audio file of a listed path, as the queue knows it.

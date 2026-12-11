@@ -53,7 +53,7 @@ impl Screen {
     pub fn items(self) -> &'static [&'static str] {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
-            Screen::Settings => &["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "preview-volume", "render-scale", "glow", "calibration", "back"],
+            Screen::Settings => &["locale", "folder", "write-files", "online-lyrics", "difficulty", "microphone", "output", "song-vocals", "preview-volume", "render-scale", "glow", "calibration", "back"],
             Screen::Result => &["back"],
             // the voice items depend on the loaded song (`App::items`)
             Screen::Start | Screen::Players | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
@@ -85,6 +85,7 @@ pub enum Effect {
     SetDifficulty(&'static str),
     /// Prepared songs are written into the song folder or not (persisted and applied by the host).
     SetWriteSongFiles(bool),
+    SetOnlineLyrics(bool),
     /// Level of the vocals stem in % (persisted by the host, applied at the next song start).
     SetSongVocals(u8),
     /// Volume of the song preview in % (persisted by the host, applied at once; 0 is off).
@@ -124,6 +125,8 @@ pub struct App {
     pub difficulty: &'static str,
     /// `library.write_song_files` (PFS-45).
     pub write_song_files: bool,
+    /// `library.online_lyrics` (#612).
+    pub online_lyrics: bool,
     /// `audio.song_vocals` (PFS-44), 0..=100 %.
     pub song_vocals: u8,
     /// `audio.preview_volume` (issue #613), 0..=100 %, 0 = off.
@@ -169,6 +172,7 @@ impl Default for App {
             locale: LOCALES[0],
             difficulty: DIFFICULTIES[1],
             write_song_files: true,
+            online_lyrics: false,
             song_vocals: 100,
             preview_volume: crate::preview::DEFAULT_VOLUME,
             folder: None,
@@ -684,6 +688,11 @@ impl App {
                     fx.push(Effect::SetWriteSongFiles(self.write_song_files));
                     Reply::Ok
                 }
+                (Screen::Settings, Some("online-lyrics")) => {
+                    self.online_lyrics = !self.online_lyrics;
+                    fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
+                    Reply::Ok
+                }
                 (Screen::Settings, Some("song-vocals")) => {
                     // steps of 10 %, after 100 % comes 0 %
                     self.song_vocals = if self.song_vocals >= 100 { 0 } else { (self.song_vocals + 10).min(100) };
@@ -818,6 +827,14 @@ impl App {
                     "on" | "off" => {
                         self.write_song_files = value == "on";
                         fx.push(Effect::SetWriteSongFiles(self.write_song_files));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
+                ("online-lyrics", _) => match value.as_str() {
+                    "on" | "off" => {
+                        self.online_lyrics = value == "on";
+                        fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
                         Reply::Ok
                     }
                     _ => Reply::Err("unsupported-value"),
@@ -1086,6 +1103,10 @@ mod tests {
         assert_eq!(a.dispatch(set("difficulty", "x")).0, Reply::Err("unsupported-difficulty"));
         assert_eq!(a.dispatch(set("write-song-files", "on")), (Reply::Ok, vec![Effect::SetWriteSongFiles(true)]));
         assert_eq!(a.dispatch(set("write-song-files", "x")).0, Reply::Err("unsupported-value"));
+        at(&mut a, "online-lyrics");
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetOnlineLyrics(true)]);
+        assert_eq!(a.dispatch(set("online-lyrics", "off")), (Reply::Ok, vec![Effect::SetOnlineLyrics(false)]));
+        assert_eq!(a.dispatch(set("online-lyrics", "x")).0, Reply::Err("unsupported-value"));
     }
 
     #[test]
@@ -1143,7 +1164,7 @@ mod tests {
         let mut a = App { devices: Devices::new(crate::devices::Source::Injected(list.clone())), ..App::default() };
         a.skip_start();
         run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Input)]);
         let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
