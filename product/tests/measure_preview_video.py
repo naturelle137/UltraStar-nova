@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
 """Host measurement of the song selection with the preview video (#614), inside RC-SIM
-(ADR-0018, ADR-0021) on a rendering display (gamescope headless backend, default 1920x1080 at
-60 Hz).
+(ADR-0018, ADR-0021) on a rendering display (gamescope headless backend, default 1280x800 at
+60 Hz; at 1920x1080, the size of the nested display, the main scene presented about once per
+second on the dev PC on 2026-12-11, so frame times there are flagged invalid by the warm-up).
 
 Runs `preview_video_probe.gd` on a library: every row is focused, its video faded in (or the
 row settled without one), then the frame times of the next seconds are recorded; the CPU time
@@ -10,7 +11,7 @@ and memory of the Godot process are sampled around each span from /proc. Output 
 $USN_WORK_DIR/runs/ (never committed). Not part of check.sh.
 
   uv run --project tools --locked python -I product/tests/measure_preview_video.py --library DIR
-        [--seconds 10] [--size 1920x1080] [--lc LC-0] [--shots DIR] [--no-rcsim]
+        [--seconds 10] [--size 1280x800] [--lc LC-0] [--shots DIR] [--no-rcsim]
 """
 
 import argparse
@@ -48,7 +49,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--library", required=True)
     ap.add_argument("--seconds", type=float, default=10)
-    ap.add_argument("--size", default="1920x1080")
+    ap.add_argument("--size", default="1280x800")
     ap.add_argument("--lc", default="LC-0")
     ap.add_argument("--shots")
     ap.add_argument("--no-rcsim", action="store_true")
@@ -58,14 +59,14 @@ def main() -> int:
     out_dir.mkdir(parents=True)
     cfg = tempfile.mkdtemp(prefix="cfg-", dir=out_dir)
     user = ["--", "--usn-audio=null", "--usn-skip-start", f"--usn-config-dir={cfg}",
-            f"--usn-probe-folder={a.library}", f"--usn-probe-seconds={a.seconds}", f"--usn-probe-size={a.size}"]
+            f"--usn-probe-folder={a.library}", f"--usn-probe-seconds={a.seconds}"]
     if a.shots:
         user.append(f"--usn-shots={a.shots}")
     gpu = rcsim.igpu_env(rcsim.drm_enumerate(), rcsim.load_config()["gpu"]["vendor"])
     prefer = ["--prefer-vk-device", gpu["MESA_VK_DEVICE_SELECT"].rstrip("!")] if "MESA_VK_DEVICE_SELECT" in gpu else []
     w, h = a.size.split("x")
     cmd = ["gamescope", "--backend", "headless", *prefer, "-W", w, "-H", h, "-w", w, "-h", h, "-r", "60", "--",
-           godot(), "--path", str(ROOT / "product/godot"), "--display-driver", "x11", "--audio-driver", "Dummy",
+           godot(), "--path", str(ROOT / "product/godot"), "--display-driver", "x11", "--audio-driver", "Dummy", "--resolution", a.size,
            "--script", str(PROBE), *user]
     if not a.no_rcsim:
         cmd = ["usn-rcsim", "run", "--lc", a.lc, "--", *cmd]

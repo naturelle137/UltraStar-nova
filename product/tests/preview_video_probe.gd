@@ -7,8 +7,9 @@
 # span and one "PREVIEW_VIDEO_PROBE {json}" line at the end.
 # Run: godot --path product/godot --script <this> -- --usn-audio=null --usn-skip-start
 #   --usn-config-dir=<dir> --usn-probe-folder=<library> [--usn-probe-seconds=10]
-#   [--usn-probe-size=1920x1080] [--usn-shots=DIR] (a rendering display is needed for shots, e.g.
-#   gamescope --backend headless with the same nested size: -w/-h)
+#   [--usn-shots=DIR] (a rendering display is needed for shots: gamescope --backend headless with
+#   nested size -w/-h equal to Godot's --resolution; resizing the window at run time makes it present
+#   about once per second there)
 extends SceneTree
 
 
@@ -40,14 +41,10 @@ func _run() -> void:
 	var folder := _arg("--usn-probe-folder", "")
 	var seconds := _arg("--usn-probe-seconds", "10").to_float()
 	var shots := _arg("--usn-shots", "")
-	var wh := _arg("--usn-probe-size", "1920x1080").split("x")
-	var size := Vector2i(wh[0].to_int(), wh[1].to_int())
 	print("PREVIEW_VIDEO_PID %d" % OS.get_process_id())
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
-	# warm-up: the window has the size of the nested gamescope display (-w/-h; otherwise it
-	# presents about once per second); measure once 30 frames in a row took less than 50 ms
-	root.size = size
+	# warm-up: measure once 30 frames in a row took less than 50 ms
 	var t_warm := Time.get_ticks_msec()
 	var fast := 0
 	var prev := Time.get_ticks_usec()
@@ -63,11 +60,11 @@ func _run() -> void:
 		main.app.input(step[0], step[1])
 		await process_frame
 	var rows := []
-	while true:
+	var t_scan := Time.get_ticks_msec()
+	while rows.is_empty() and Time.get_ticks_msec() - t_scan < 60000:
 		var sj = JSON.parse_string(main.app.songs_json())
-		if sj.get("status") != "scanning" and not sj.get("rescanning", false) and not sj.get("rows", []).is_empty():
-			rows = sj["rows"]
-			break
+		if sj.get("status") != "scanning" and not sj.get("rescanning", false):
+			rows = sj.get("rows", [])
 		await process_frame
 	var out := []
 	for i in rows.size():
@@ -96,6 +93,7 @@ func _run() -> void:
 			"frames": n, "frame_ms": {"p50": deltas[n / 2], "p95": deltas[int(n * 0.95)], "p99": deltas[int(n * 0.99)], "max": deltas[n - 1]},
 			"fps": n / seconds})
 		if not shots.is_empty() and v.get("current") is Dictionary and v["current"].get("alpha", 0.0) >= 1.0:
+			var size := DisplayServer.window_get_size()
 			root.get_texture().get_image().save_png("%s/row%d-%dx%d.png" % [shots, i, size.x, size.y])
 		main.app.input("navigate", "down")
 		await process_frame
