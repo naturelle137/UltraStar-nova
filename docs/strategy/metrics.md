@@ -2,8 +2,8 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.14
-date: 2026-12-09
+version: 0.15
+date: 2026-12-11
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
 prefix: KPI- (new metrics KPI-nn; rules KPI-Gnn). Also RC- (reference conditions), LC- (load conditions), AT- (audio test conditions), DS- (data sets), VM- (validation methods), OA- (owner acceptance items), AC- (milestone acceptance checklists), TH- (threshold classes)
@@ -343,7 +343,7 @@ used_by: [TL-K3.S -> ML-C2 L4/L5 (L2 reported), ML-C3 L5, ML-C18 L4/L5 (residual
 
 ```yaml
 id: TL-K4
-version: 1
+version: 2
 name: Pitch deviation vs reference (umbrella; two readings per ADR-0017)
 sub:
   TL-K4.G:
@@ -359,6 +359,7 @@ sub:
       count as errors). Octave-folded RPA, voicing recall and voicing false-alarm rate are reported.
     procedure:
       - Inputs DS-SYN pure tone sequences (exact f0, incl. vibrato) and DS-REC-R sung recordings (reference f0 per DS-REC-R rule).
+      - "DS-REC-R: a reference frame counts as voiced only if the injected take sounds at its time (RMS over 10 ms centred on it >= -50 dBFS); other tracker frames are dropped. The tracker window smears note edges into silence (ds-rec-r-v1.md F2)."
       - Inject via AT-02.
       - Compare the product's per-frame pitch output (log) with the reference at matched frames.
     conditions: L2 RC-DEV LC-1 (with playback running from L4 on); L4 RC-SIM LC-1; L5 milestone LC.
@@ -1159,3 +1160,4 @@ Change log
 | 0.12 | 2026-12-05 | RC-SIM profile `rc-sim/0.2-uncalibrated`: phase-locked CPU-time ballast replaces quota plus demand ballast, which starved multi-threaded loads (§2.2, ADR-0018, #429); KPI-11 version 5: (a) and (e) worded for a profile without quota in ballast runs; no threshold changed. |
 | 0.13 | 2026-12-06 | SP-K1 version 3: (a) level-adjusted VLI-L = VLI minus the off-note accompaniment level change ΔL, F adds ΔL median >= -3 dB, baseline method `centre` (OQ-28). SP-K3 version 3 kept: note coverage is judged by SP-K2 on the same notes (OQ-29). SP-K4 version 3: syllable share over text syllables only; F/Q values unchanged (OQ-30). Recomputed from existing evidence ([oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md)); no threshold changed except the SP-K1 F form. |
 | 0.14 | 2026-12-09 | Host hygiene (§2.2): a run above the non-scope limit is busy; for TL-K5 and TL-K6 (version 2 each) busy runs count fully (exposure, events, replays), and a miss caused only by a foreign CPU burst may be re-measured when it decides the verdict; other runs stay invalid when busy. Decided by the cto after the busy runs of WP-M2-31 and WP-M2-40 were seen (they hold 2 stream-start events and 0 events); applied to both. No threshold changed; B-CAL 3 % and RC-SIM calibration unchanged. |
+| 0.15 | 2026-12-11 | TL-K4 version 2: TL-K4.S drops DS-REC-R reference frames over silence (-50 dBFS). Decided in agent authority (refinement, #620) after the version 1 TL-K4.S sung Q miss was seen; version 1 values are reported next to version 2. No threshold changed; no TL-K4.S level was credited. |
