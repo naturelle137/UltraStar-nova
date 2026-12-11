@@ -25,7 +25,7 @@ All values are DS-DEV comparisons of many variants: no F judgement, no L2 claim,
 | Known-lyrics syllable cue † (optimistic bound) | `pyin=syl`: SP-K2 +0.057, onset F +0.067; SP-K3 (i)/(ii) not beyond the CI. |
 | Hypothesis (a second admissible estimator or an added onset cue improves SP-K2 or onset F beyond the paired CI) | Estimator part: not supported. Onset-cue part: supported for onset F, with small effects. |
 | DR-M02 candidates by the decision rule (no selection) | `pyin+med`, `pyin+onset`, `pyin+dip`, `praat+med`, `praat+onset`, `praat+dip` (§4). |
-| `usn.contour` default | Changed to pYIN's voicing decision plus the RMS gate; `usn.pipeline` pins the former gate until its note grouping can take it (§8, TD-004). |
+| `usn.contour` default | Changed to pYIN's voicing decision plus the RMS gate; `usn.pipeline` uses it too (§8). |
 | ADR-0013 record | Second iteration. Gains exceed the paired CI, so "two consecutive iterations below noise" is not met. SP-K6.S not measured. |
 
 ## 2. Method
@@ -228,8 +228,8 @@ Reading:
 
 ## 8. Effect of the new `usn.contour` default
 
-- Callers of the default chain use pYIN's voicing decision, except `usn.pipeline` (and through it `usn.prepverdict`, `usn.combcmp`, `usn.alignprep`), which pins `min_probability` 0.5 (TD-004).
-- Reason for the pin, seen on the two synthetic songs of `usn.combcmp` (seed 1; synthetic, not evidence about real songs): with the default the SP-K2 match rises to 1.0 (from 0.92..1.0), but 10 of 12 combinations fail instead of 4. Note tails close the gaps between lyric lines (`line_count_mismatch`, `incomplete_placement`) and beat-quantised notes overlap (`RC-ASM-NOTE-OVERLAP`). Line grouping and quantisation need work before the chain can take the default.
+- All callers of the default chain, including `usn.pipeline` and through it `usn.prepverdict`, `usn.combcmp`, `usn.alignprep`, use pYIN's voicing decision.
+- On the two synthetic songs of `usn.combcmp` (seed 1; synthetic, not evidence about real songs) the `mask` input passes all placements; `mix` and `centre` fail because the click track leaks into the note groups (`line_count_mismatch`, `incomplete_placement`). Assembly quantises note ends like starts, so no `RC-ASM-NOTE-OVERLAP` arises from rounding.
 - Cost: on synthetic white noise the default yields a few short notes with confidence about 0.01 (known-answer test in `tools/tests/test_contour.py`); the former gate yielded none.
 - `usn.contourscore` keeps its own cut of 0.5 on reference confidence, so contour scoring still drops the frames the old gate dropped.
 - The experiments behind st1-l1 §5, st2-l1 `base` and st3a-l1 `base` pin `min_probability` 0.5 and stay reproducible.

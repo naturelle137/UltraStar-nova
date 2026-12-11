@@ -156,6 +156,22 @@ def test_quantisation_overlap_and_multi_note():
     assert "RC-ASM-SYLLABLE-MULTI-NOTE" in codes(mutate(fn2))
 
 
+def test_note_tail_rounding_does_not_overlap_next_note():
+    # TD-004: tail ends 0.035 s before the next onset; rounded length reached it (49+5 vs 53)
+    starts = [(6.07, 0.58), (6.66, 0.59)]  # beat_s 0.125, gap 0
+    common = {"voice": "P1", "confidence": 0.9}
+    data = {"schema": assemble.SCHEMA, "audio": "x.wav", "metadata": {"title": "T", "artist": "A"},
+            "beat_grid": {"bpm": 120.0, "gap_s": 0.0},
+            "notes": [{"start_s": t, "duration_s": d, "pitch": 60, "kind": "normal", **common}
+                      for t, d in starts],
+            "syllables": [{"start_s": t, "end_s": t + d, "text": "la", **common}
+                          for t, d in starts]}  # fmt: skip
+    res = assemble.assemble(data)
+    assert not res.reasons, res.reasons
+    first, second = res.model["voices"][0]["lines"][0]["notes"]
+    assert first["start_s"] + first["duration_s"] < second["start_s"]
+
+
 def test_non_dict_input_never_crashes():
     for bad in (None, [], "x", 3):
         assert codes(assemble.assemble(bad)) == {"RC-ASM-INPUT-INVALID"}
