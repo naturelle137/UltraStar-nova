@@ -48,6 +48,7 @@ Record fields: `run_id, profile, lc, command, scope_unit, quota_percent, valid, 
 | `usn-audio at02 selftest [--delay-ms D] [--quantum N]` | load a private per-run sink `usn_at02_mic_<pid>_<id>` (never touches `usn_at02_mic`; unloads only its own module), inject stereo clicks (R delayed by D), record the monitor, fail if recovered delay is off by more than one quantum (default 1024 samples); needs host PipeWire + `USN_WORK_DIR`, not usn-dev |
 | `usn-audio dropouts REF.wav CAPTURE.wav [--event-log F] [--capture-log F] [--capture-t0-ms T] [--until-s S]` | TL-K5 union of one captured playback (see §usn-audio dropouts and usn-productrun); exit 1 on any event or when the reference is not fully captured |
 | `usn-productrun [--song TXT]... [--passes N] [--sessions N] [--stimuli N] [--display gamescope\|window\|headless] [--skip rtl\|fb]` | scripted product runs on AT-02: TL-K5, TL-K7, KPI-01 (software path); host PipeWire |
+| `usn-framecost run --out DIR --song TXT... [--glow full reduced] [--scale 100 77]`, `usn-framecost report --out DIR` | frame cost of the play screen: one RC-SIM LC-1 run per song and view setting at 1920x1080 / 60 Hz in headless gamescope, sung by a sine that follows the notes; a run with a valid result is skipped (resumable). `DIR` under `$USN_WORK_DIR` (song folders are copied there while a run lasts); needs `product/build.sh --release`, `vulkaninfo` |
 | `usn-audio replay --manifest FILE [--out FILE]` | validate a replay manifest and its frozen reference truth, inject through AT-02, and save a lyric-free record under `USN_WORK_DIR`; see `tests/conformance/replay/README.md` |
 | `usn-fixtures generate --set ds-fix-txt [--seed S] [--out DIR]` | seeded DS-FIX classic `.txt` (every DR-IF02 variant class + defect cases, each with `oracle.json`); default out `tests/fixtures/txt/` (committed, synthetic text only); same seed → byte-identical |
 | `usn-fixtures generate --set ds-fix-audio [--seed S]` | harmonic-tone WAVs (48 kHz mono) + sync song (click markers + `sync-song.markers.json`) into `$USN_WORK_DIR/fixtures`; never committed. pytest fixture `ds_fix_audio` generates them into tmp on demand |
@@ -133,12 +134,14 @@ Prototype assumptions (not decisions; metrics.md and ADRs unchanged): P-1 pitch 
 
 ## usn-rcsim-cal (RC-SIM-CAL, DR-M14, metrics.md §2.3, OA-19)
 
-Owner calibration, optional. Same command on the NUC and in RC-SIM; `--out` must be a new file inside `$USN_WORK_DIR`.
+Owner calibration, optional. The owner gets one folder and runs one command; the agent runs the same folder in RC-SIM.
 
-1. Prepare inputs once: `usn-fixtures fetch --set bcal-v0` (see the B-CAL section above).
-2. On the NUC (plain host shell): `uv run --project tools --with faster-whisper==1.2.1 --with av==16.1.0 usn-rcsim-cal record --out "$USN_WORK_DIR/cal-nuc.json"`. Records `lscpu`, `free -m` (run it idle in gaming mode), iGPU device ID, storage size/type, then B-CAL v0.1 (inference, 1- and 4-thread kernels). Unreadable facts are `unavailable`; no host name, user name or serial number is recorded.
-3. In RC-SIM the agent runs the same command inside `usn-rcsim run --lc LC-0 --no-ballast -- ... usn-rcsim-cal record --out ...`, giving `cal-sim.json`; with ballast the workload refuses to run.
-4. `usn-rcsim-cal compare cal-nuc.json cal-sim.json`: c = t_NUC / t_SIM over `inference_wall_s`; if |c − 1| > 0.1 it proposes `f_core_new = f_core / c` and stamp `rc-sim/1.0-calibrated`, otherwise only the calibrated stamp. Differing B-CAL versions or definition hashes are an error. The profile is never edited; the CEO/agent applies the proposal per metrics.md §2.3. Comparing a file with itself gives c = 1 and is flagged `calibration_evidence: false`.
+1. Build (checkout, uv, network or uv cache): `usn-fixtures fetch --set bcal-v0`, then `uv run --project tools usn-rcsim-cal pack "$USN_WORK_DIR/DIR"`. Writes `DIR/rcsim-cal/` and `DIR/rcsim-cal.tar.gz` (about 300 MB; the archive keeps executable bits): standalone CPython 3.13, packages hash-locked in `src/usn/rcsim-cal-requirements.txt`, the model and the three songs of B-CAL v0.1, `notices/` (fails on a package licence outside `scripts/agpl-compatible-licences.txt`), the owner sheet `LIESMICH.txt` and `calibrate`. x86_64 Linux only.
+2. On the NUC: extract, run `calibrate` (steps for gaming mode: `src/usn/rcsim-cal-liesmich.txt`). No checkout, `USN_*` variables, network or installation. Writes `results/rcsim-cal-<UTC>.json` (on failure `results/fehler-<UTC>.txt`). Records `lscpu`, `free -m`, session (`XDG_CURRENT_DESKTOP`; `gamescope` means `free_m` was taken in gaming mode), iGPU device ID, storage size/type, then B-CAL v0.1 (inference, 1- and 4-thread kernels). Unreadable facts are `unavailable`; no host name, user name or serial number is recorded.
+3. In RC-SIM (a record from a run marked invalid is not t_SIM), from a copy of the same folder: `usn-rcsim run --lc LC-0 --no-ballast -- <folder>/calibrate`; with ballast the workload refuses to run. In a checkout `usn-rcsim-cal record --out FILE` (a new file inside `$USN_WORK_DIR`; needs `--with faster-whisper==1.2.1 --with av==16.1.0`) does the same without a folder.
+4. `usn-rcsim-cal compare cal-nuc.json cal-sim.json`: c = t_NUC / t_SIM over `inference_wall_s`; if |c − 1| > 0.1 it proposes `f_core_new = f_core / c` and stamp `rc-sim/1.0-calibrated`, otherwise only the calibrated stamp. `same_transcripts: false` means the two runs did not transcribe the same text, so c also contains a difference in work. Differing B-CAL versions or definition hashes are an error. The profile is never edited; the CEO/agent applies the proposal per metrics.md §2.3. Comparing a file with itself gives c = 1 and is flagged `calibration_evidence: false`.
+
+Self-test: [rcsim-cal-selftest](../docs/evidence/reports/rcsim-cal-selftest.md).
 
 ## usn-assemble (DR-M05 part, ML-C15 L1 prototype)
 
@@ -159,6 +162,18 @@ Prototype assumptions: one process per request with adapter-owned persistent ind
 Library, no CLI, no capture: `from usn import syncdrop`. Inputs are WAV sample lists (`usn.audio`), xrun counter timestamps and timestamp lists captured elsewhere; nothing is measured here and no maturity credit follows from it. TL-K5: `xrun_events` (source 1), `output_events(ref, cap, rate, lag_s)` (source 2: ≥ 1 ms digital silence where the reference is not silent, sample discontinuity; authored silence is no event), `capture_timestamp_events` (source 3), `merge` (100 ms), `tl_k5(sources, exposure_h, "F"|"Q")` (exact Poisson rate and CI from `usn.stats`, rule of three at zero events; exposure below 2 h (F) / 10 h (Q) gives `insufficient_exposure`, never `pass`). TL-K7: `marker_onsets`, `timeline(expected, audio_t, other_t)` (signed offsets in ms, + = audio ahead of picture; drift slope ms/min, accumulated drift, jitter, max |offset|; the one-frame presentation uncertainty `presentation_uncertainty_ms` and 1 ms resolution are in the output), `judge_display` (BT.1359 window) and `judge_scoring` (accumulated drift). A marker missing on either timeline is listed under `missing` and the verdict is `incomplete`.
 
 Prototype assumptions (P-1..P-6, module docstring; not decisions, metrics.md unchanged): P-1 single-linkage 100 ms merge; P-2 source (2) assumes unity gain, a known constant lag, silence ≤ 1e-4, reference non-silent above 0.01, jump threshold 0.1 (a sub-millisecond gap still shows as a discontinuity); P-3 timestamp interval off the nominal period by more than half a period is an event; P-4 F verdict = point rate ≤ 1/h; P-5 markers matched one-to-one within ±0.4 s on each timeline (timelines already mapped to song time); P-6 accumulated drift = |slope| × matched span, jitter = SD of the detrended offsets.
+
+## usn-liveinput (AC-P2 rows 2 and 3: TL-K4.S, TL-K3.S, TL-K6.D)
+
+Host, release build (`product/build.sh --release`), through the owner corpus wrapper for DS-REC-R. `W` as in the DS-REC-R section; under `with-corpus` gamescope needs `bwrap --dev-bind / / --tmpfs /tmp/.X11-unix --die-with-parent --` in front.
+
+| Command | Purpose |
+|---|---|
+| `usn-liveinput syn --run-id ID` | DS-SYN takes (pure tones with vibrato on DS-FIX songs) with exact truth under `$USN_WORK_DIR/runs/ID/` |
+| `usn-liveinput drive --take-run T --run-id R --latency-ms MS [--replays N] [--need-valid N] [--instances N] [--budget-s S]` | resumable chunks: `usn-rcsim run --lc LC-1` around `usn-liveinput replay` (parallel loopback replays, `usn.scorebase`) until every take has N replays, at least `--need-valid` from a hygiene-valid chunk |
+| `usn-liveinput report --rec R --syn S --syn-takes T --kpi01 RUN --kpi01-rcsim RUN [--score-impl BIN] --out FILE.json` | TL-K4.S, TL-K3.S, TL-K6.D, KPI-01 and KPI-10 as lyric-free JSON; TL-K6.D only when every take has two placed replays (`--replays 1` is enough for row 2 alone) |
+
+KPI-01 is `usn-productrun` inside `usn-rcsim run --lc LC-1`; its calibration value is the `--latency-ms`. Prototype assumptions P-1..P-6: module docstring.
 
 ## usn-audio dropouts and usn-productrun (TL-K5, TL-K7, KPI-01 on AT-02)
 

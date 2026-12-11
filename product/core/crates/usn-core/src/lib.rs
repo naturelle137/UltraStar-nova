@@ -22,6 +22,8 @@ pub mod platform;
 pub mod players;
 pub mod prefs;
 pub mod prepare;
+pub mod preview;
+pub mod preview_start;
 pub mod queue;
 pub mod playback;
 pub mod score;

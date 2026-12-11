@@ -383,6 +383,42 @@ def worker(k: int, todo: list, root: Path, run: Path, results: Path, lock: threa
         crashes.append({"worker": k, "exit": p.close()})
 
 
+def corpus_changed(root: Path, recs: list[dict]) -> list[str]:
+    """Ids of the manifest songs whose pinned `.txt` or audio no longer has the manifest hash."""
+    return [r["id"] for r in recs
+            if sha256(root / r["txt"]) != r["txt_sha256"] or (r["audio"] and sha256(root / r["audio"]) != r["audio_sha256"])]
+
+
+def summarize(run: Path, recs: list[dict], results: Path, library: dict) -> dict:
+    """KPI-02 aggregate of the per-song records (counts, ids and reason codes only)."""
+    songs = {r["id"]: r for r in map(json.loads, results.read_text().splitlines())}
+    for sid in library["manifest_songs_without_row"]:
+        songs[sid] = {"id": sid, "failures": ["smoke-not-listed"]}
+    wanted = {r["id"] for r in recs}
+    measured = [songs[i] for i in sorted(wanted & set(songs))]
+    failed = [s for s in measured if s["failures"]]
+    played = [s for s in measured if "clock_ms" in s]
+    errors = collections.Counter()
+    for log in run.rglob("stderr.log"):
+        errors.update(ln.split(":")[0] for ln in log.read_text(errors="replace").splitlines() if "ERROR" in ln or "WARNING" in ln)
+    stat = lambda key: [s[key] for s in played if s.get(key) is not None]  # noqa: E731
+    return {
+        "denominator": len(recs), "measured": len(measured), "playable": len(measured) - len(failed),
+        "failures": [{"id": s["id"], "reasons": s["failures"]} for s in failed],
+        "failures_by_reason": dict(sorted(collections.Counter(c for s in failed for c in s["failures"]).items())),
+        "played": len(played), "ended_inside_window": sum("ended_at_ms" in s for s in played),
+        "duets_played": sum(bool(s.get("duet")) for s in played),
+        "first_note_s_max": max(stat("first_note_s"), default=None),
+        "decoded_s_min_max": [min(stat("decoded_s"), default=None), max(stat("decoded_s"), default=None)],
+        "decoded_minus_declared_s_min_max": [
+            round(f(s["decoded_s"] - s["declared_s"] for s in played if s["declared_s"] is not None), 3)
+            for f in (min, max)] if played else None,
+        "songs_with_xruns": sum(bool(s.get("xruns")) for s in played),
+        "retried": sorted(s["id"] for s in measured if s.get("retried")),
+        "stderr_error_warning_lines": dict(errors),
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--run-id", required=True)
@@ -396,8 +432,7 @@ def main() -> int:
     recs, manifest_sha = load_manifest(a.manifest or work / "manifests" / "corpus-v2.jsonl")
     commit = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
 
-    changed = [r["id"] for r in recs
-               if sha256(root / r["txt"]) != r["txt_sha256"] or (r["audio"] and sha256(root / r["audio"]) != r["audio_sha256"])]
+    changed = corpus_changed(root, recs)
     txts = sum(1 for p in root.rglob("*") if p.suffix.lower() == ".txt")
     print(f"corpus: {len(recs)} manifest songs, {txts} .txt files, {len(changed)} changed", flush=True)
 
@@ -433,38 +468,15 @@ def main() -> int:
         n = len(results.read_text().splitlines()) if results.exists() else 0
         print(f"smoke: {n} done", flush=True)
 
-    songs = {r["id"]: r for r in map(json.loads, results.read_text().splitlines())}
-    for sid in library["manifest_songs_without_row"]:
-        songs[sid] = {"id": sid, "failures": ["smoke-not-listed"]}
-    wanted = {r["id"] for r in recs}
-    measured = [songs[i] for i in sorted(wanted & set(songs))]
-    failed = [s for s in measured if s["failures"]]
-    played = [s for s in measured if "clock_ms" in s]
-    errors = collections.Counter()
-    for log in run.glob("*/stderr.log"):
-        errors.update(ln.split(":")[0] for ln in log.read_text(errors="replace").splitlines() if "ERROR" in ln or "WARNING" in ln)
-    stat = lambda key: [s[key] for s in played if s.get(key) is not None]  # noqa: E731
     summary = {
         "schema": "usn.kpi02-product/0", "run_id": a.run_id, "product_commit": commit,
         "manifest_sha256": manifest_sha, "manifest_songs": len(recs), "corpus_txt_files": txts,
         "corpus_files_changed": changed, "workers": a.workers, "limit": a.limit,
-        "denominator": len(recs), "measured": len(measured), "playable": len(measured) - len(failed),
-        "failures": [{"id": s["id"], "reasons": s["failures"]} for s in failed],
-        "failures_by_reason": dict(sorted(collections.Counter(c for s in failed for c in s["failures"]).items())),
-        "played": len(played), "ended_inside_window": sum("ended_at_ms" in s for s in played),
-        "duets_played": sum(bool(s.get("duet")) for s in played),
-        "first_note_s_max": max(stat("first_note_s"), default=None),
-        "decoded_s_min_max": [min(stat("decoded_s"), default=None), max(stat("decoded_s"), default=None)],
-        "decoded_minus_declared_s_min_max": [
-            round(f(s["decoded_s"] - s["declared_s"] for s in played if s["declared_s"] is not None), 3)
-            for f in (min, max)] if played else None,
-        "songs_with_xruns": sum(bool(s.get("xruns")) for s in played),
-        "retried": sorted(s["id"] for s in measured if s.get("retried")),
-        "process_events": crashes, "stderr_error_warning_lines": dict(errors), "library": library,
+        "process_events": crashes, "library": library, **summarize(run, recs, results, library),
     }
     (run / "summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
     print(json.dumps({k: summary[k] for k in ("denominator", "measured", "playable", "failures_by_reason")}))
-    return 0 if len(measured) == len(recs) else 1
+    return 0 if summary["measured"] == len(recs) else 1
 
 
 if __name__ == "__main__":

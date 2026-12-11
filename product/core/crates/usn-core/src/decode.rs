@@ -310,6 +310,12 @@ impl Resampler {
         self.base += drop;
     }
 
+    /// The output produced so far and not taken yet (streaming use; [`Resampler::finish`] then
+    /// returns the rest).
+    pub fn take(&mut self) -> Vec<f32> {
+        std::mem::take(&mut self.out)
+    }
+
     /// The whole output: `ceil(received * dst / src)` frames.
     pub fn finish(mut self) -> Vec<f32> {
         if self.half != 0 {

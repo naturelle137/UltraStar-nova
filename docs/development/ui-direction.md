@@ -61,7 +61,7 @@ Marks per singer: colour, shape (bound to the colour) and, with several simultan
 | ID | Rule | Marker |
 |---|---|---|
 | UID-F1 | Presentation takes a list of singers and a track assignment as data from the first play screen on; the MVP passes one singer at a time (turns, UID-S5). No second capture, pitch or scoring stream is built for the MVP. | [DERIVED ADR-0015] |
-| UID-F2 | Glow has a reduced level that keeps outline, fill and shape. The level is chosen from frame-time evidence on the reference class, never by dropping notes or lyrics. | [PROPOSAL] |
+| UID-F2 | Glow has a reduced level that keeps outline, fill and shape. The level is chosen from frame-time evidence on the reference class, never by dropping notes or lyrics. Default: full glow, render scale 100 % ([frame-cost-rcsim](../evidence/reports/frame-cost-rcsim.md): GPU time fits; late frames 0.19 % in RC-SIM, within the 0.30 % tolerance of that report; every other setting is within it too). | [PROPOSAL] |
 | UID-F3 | Lyrics and notes stay legible over any video: scrim and brightness are adjustable. Couch-distance legibility of four tracks is unproven and needs an owner check before 3–4 singers are credited. | [PROPOSAL] |
 | UID-F4 | Effects never drive timing: drawing follows the audio clock. | [PROPOSAL] basis ML-C1, TL-K7 |
 | UID-F5 | Resolution: every screen is laid out in a 1920x1080 design space (wider or taller windows extend it) and drawn at the native window resolution, sharp up to 2160p. Render scale setting (stored in `display.json` beside the settings): 100 % native; FSR 1.0 (EASU + RCAS) at 77/67/59/50 % (ultra quality, quality, balanced, performance) for weak GPUs. Glow level (UID-F2) is a setting of its own. | [PROPOSAL] |

@@ -6,6 +6,7 @@
 
 use godot::prelude::*;
 use serde_json::{json, Value};
+use std::cell::Cell;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
@@ -20,10 +21,12 @@ use usn_core::control::{self, Command, Dir, Search};
 use usn_core::devices::{Devices, Kind, Pick, Source as DeviceSource};
 use usn_core::eventlog::{Event, EventLog, Source};
 use usn_core::highscore::Highscores;
+use usn_core::score::LiveScore;
 use usn_core::measure::{Recorder, Sample};
 use usn_core::platform::{self, monotonic_ms, monotonic_ns};
 use usn_core::prefs::Prefs;
 use usn_core::playback::Playback;
+use usn_core::preview::{Mixer, Preview};
 use usn_core::score;
 use usn_core::song::Song;
 use usn_core::wav::{Mix, Pcm};
@@ -48,7 +51,7 @@ struct UsnApp {
     audio_pref: String,
     control: Option<Receiver<String>>,
     effects: VecDeque<String>,
-    t_play_pending: bool,
+    t_play_pending: Cell<bool>,
     xruns_logged: u64,
     last_input_ms: Option<u64>,
     measure: Option<Measure>,
@@ -72,7 +75,7 @@ struct UsnApp {
     performance: Vec<Frame>,
     /// Points of the frames sung so far (scoring rules v1 over the capture so far); none before
     /// the first update of a song and outside a song.
-    live_points: Option<u32>,
+    live_score: LiveScore,
     live_points_ns: u64,
     mic_latency_s: f64,
     /// `--usn-mic-latency-ms` was given: it wins over the stored calibration.
@@ -90,6 +93,8 @@ struct UsnApp {
     start_ns: Option<u64>,
     /// RMS level of the newest captured samples (drives the start screen's wave line).
     level: f32,
+    /// Song preview of the song selection and its own output (issue #613); none elsewhere.
+    preview: Option<(Preview, Driver)>,
 }
 
 /// A running calibration: the response onsets heard so far (song time, no latency correction),
@@ -112,6 +117,10 @@ enum Input {
     #[cfg(feature = "device")]
     Device { input: usn_core::capture::Input, tail: u64, stamp_tail: u64, stamps: Vec<usn_core::capture::Stamp>, stamps_lost: u64 },
 }
+
+/// Play goes on this long after the song end, beyond the microphone latency: half an analysis
+/// window and the capture buffering (see [`Playback::drained`]).
+const CAPTURE_TAIL_MS: f64 = 100.0;
 
 /// Interval of the live score update.
 const LIVE_SCORE_NS: u64 = 500_000_000;
@@ -179,7 +188,7 @@ impl INode for UsnApp {
             audio_pref: "auto".into(),
             control: None,
             effects: VecDeque::new(),
-            t_play_pending: false,
+            t_play_pending: Cell::new(false),
             xruns_logged: 0,
             last_input_ms: None,
             measure: None,
@@ -199,7 +208,7 @@ impl INode for UsnApp {
             stamps_replaced: 0,
             latest_pitch: None,
             performance: Vec::new(),
-            live_points: None,
+            live_score: LiveScore::default(),
             live_points_ns: 0,
             mic_latency_s: 0.0,
             latency_flag: false,
@@ -210,13 +219,25 @@ impl INode for UsnApp {
             frames: 0,
             start_ns: None,
             level: 0.0,
+            preview: None,
         }
     }
 }
 
 impl UsnApp {
     fn emit(&self, ev: Event) {
+        self.flush_t_play();
         self.log.emit(monotonic_ms(), &ev);
+    }
+
+    /// Log a pending `t_play` with the audio thread's time of the first buffer (TL-K2: backend
+    /// timestamp, not the time of the frame that notices it). Runs before any other event is
+    /// logged: the log keeps `t_ms` monotonic, so a later event would push `t_play` behind it.
+    fn flush_t_play(&self) {
+        if let Some(t) = self.clock.first_buffer_ns().filter(|_| self.t_play_pending.get()) {
+            self.t_play_pending.set(false);
+            self.log.emit(t / 1_000_000, &Event::TPlay);
+        }
     }
 
     /// Song time in seconds from the audio clock (DR-AP03).
@@ -230,7 +251,7 @@ impl UsnApp {
             if let Some(why) = self.song.as_ref().and_then(|l| l.stem_fallback) {
                 self.emit(Event::Readiness { state: why.into() });
             }
-            self.t_play_pending = true;
+            self.t_play_pending.set(true);
             self.playback = self.song.as_ref().map(|l| {
                 let mut p = Playback::new(l.song.clone());
                 p.set_period_ms(self.period_ms);
@@ -241,6 +262,8 @@ impl UsnApp {
             if self.mic.is_some() && self.capture.is_none() {
                 let fx = self.app.sing_failed("mic-unavailable");
                 if !fx.is_empty() {
+                    // the rejected song never played, even if its first buffer is already out
+                    self.t_play_pending.set(false);
                     self.emit(Event::Readiness { state: "songs.mic-unavailable".into() });
                     self.run_effects(fx);
                 }
@@ -254,8 +277,69 @@ impl UsnApp {
         self.song.as_ref().map(|l| Mix { vocals_gain: gain, ..l.audio.clone() })
     }
 
+    /// Per frame: the preview follows the focused song while the song selection is on show and
+    /// no song is being started; it fades out elsewhere and its output closes once silent.
+    fn pump_preview(&mut self) {
+        let on = self.app.screen == Screen::Songs && !self.app.loading;
+        let want = if on { self.app.songs.focused_media() } else { None };
+        if self.preview.is_none() {
+            if want.is_none() || self.app.preview_volume == 0 {
+                return;
+            }
+            let (p, mixer) = Preview::new();
+            let out = self.preview_output(mixer);
+            self.preview = Some((p, out));
+        }
+        let Some((p, _)) = self.preview.as_mut() else { return };
+        p.update(monotonic_ms(), want, self.app.preview_volume);
+        if let Some(s) = p.poll_started() {
+            // evidence of the start rule; stdout only, never the event log
+            println!(
+                "usn: preview {} start {} ms end {} ms rule {} latency {:.1} ms",
+                s.key,
+                (s.range.start_s * 1000.0).round(),
+                (s.range.end_s * 1000.0).round(),
+                s.range.rule.id(),
+                s.latency_ms
+            );
+        }
+        if !on && p.idle() {
+            self.preview = None;
+        }
+    }
+
+    /// Output of the preview: the chosen output device, else the default; the null driver when
+    /// no device is used or none can be opened (the preview is then silent, nothing else changes).
+    fn preview_output(&mut self, mixer: Mixer) -> Driver {
+        // one output owns the mixer at a time: the lock is never contended
+        let mixer = Arc::new(std::sync::Mutex::new(mixer));
+        let fill = || -> audio::Fill {
+            let m = Arc::clone(&mixer);
+            Box::new(move |out, ch| m.lock().unwrap_or_else(|e| e.into_inner()).fill(out, ch))
+        };
+        let injected = matches!(self.app.devices.source, DeviceSource::Injected(_));
+        if self.audio_pref == "null" || injected {
+            return audio::start_fill_null(fill());
+        }
+        #[cfg(feature = "device")]
+        {
+            let pick = self.app.devices.pick(Kind::Output);
+            let opened = audio::start_fill_device(fill(), &pick).or_else(|e| {
+                godot_warn!("usn: preview output ({e}); trying the default");
+                audio::start_fill_device(fill(), &Pick::Default)
+            });
+            match opened {
+                Ok(d) => return d,
+                Err(e) => godot_warn!("usn: no preview output ({e}); preview silent"),
+            }
+        }
+        audio::start_fill_null(fill())
+    }
+
     /// Start the output (song audio or cue track) on a fresh clock; false when it failed.
     fn open_driver(&mut self, mix: Option<Mix>) -> bool {
+        // the song or cue track starts: the preview stops at once
+        self.preview = None;
         let clock = Arc::new(AudioClock::new(RATE));
         match self.output_on(&clock, mix) {
             Ok(d) => {
@@ -533,7 +617,7 @@ impl UsnApp {
     fn start_capture(&mut self) {
         self.latest_pitch = None;
         self.performance.clear();
-        self.live_points = None;
+        self.live_score = LiveScore::default();
         #[cfg(feature = "device")]
         {
             self.stamps_replaced = 0;
@@ -662,6 +746,7 @@ impl UsnApp {
         self.diag.xruns += pending;
         self.diag.peak = self.diag.peak.max(level);
         c.xruns_logged = xruns;
+        self.flush_t_play();
         for _ in 0..pending {
             self.log.emit(monotonic_ms(), &Event::Xrun { source: Source::Capture });
         }
@@ -683,15 +768,16 @@ impl UsnApp {
     /// Live score: the rules over the frames captured so far, at most every `LIVE_SCORE_NS` while
     /// the song runs. The final score of the result screen is the same computation over all frames.
     fn update_live_points(&mut self, now_ns: u64) {
-        if !self.app.playing() || self.start_ns.is_some() || now_ns.saturating_sub(self.live_points_ns) < LIVE_SCORE_NS {
+        if let Err(e) = self.live_score.poll() {
+            godot_error!("usn: live score: {e}");
+        }
+        if self.live_score.busy()
+            || !self.app.playing() || self.start_ns.is_some() || now_ns.saturating_sub(self.live_points_ns) < LIVE_SCORE_NS {
             return;
         }
         let (Some(song), Some(live)) = (self.song.as_ref(), self.capture.as_ref().and_then(|c| c.live.as_ref())) else { return };
         self.live_points_ns = now_ns;
-        match song.song.score(live.frames()) {
-            Ok(s) => self.live_points = Some(s.points),
-            Err(e) => godot_error!("usn: live score: {e}"),
-        }
+        song.song.score_live(&mut self.live_score, live.frames());
     }
 
     /// Start screen: capture the microphone for the wave line and the first sung note.
@@ -839,9 +925,9 @@ impl UsnApp {
                 }
                 Effect::StopAudio => {
                     self.stop_capture();
-                    self.live_points = None;
+                    self.live_score = LiveScore::default();
                     self.driver = None;
-                    self.t_play_pending = false;
+                    self.t_play_pending.set(false);
                     self.write_trace();
                 }
                 Effect::SetLocale(l) => {
@@ -864,6 +950,11 @@ impl UsnApp {
                 Effect::SetSongVocals(v) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_song_vocals(v);
+                    }
+                }
+                Effect::SetPreviewVolume(v) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_preview_volume(v);
                     }
                 }
                 Effect::SetFolder(f) => {
@@ -1014,6 +1105,12 @@ impl UsnApp {
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
             "song_vocals": self.app.song_vocals,
+            "preview_volume": self.app.preview_volume,
+            "preview": self.preview.as_ref().map(|(p, d)| {
+                let mut v = p.to_json();
+                v["backend"] = json!(d.backend);
+                v
+            }),
             "folder": self.app.folder,
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
@@ -1026,7 +1123,7 @@ impl UsnApp {
             "load_error": self.app.load_error,
             "playing_song": self.song.as_ref().filter(|_| self.app.playing()).map(|l| l.id.as_str()),
             "score": self.score_value(),
-            "live_points": self.live_points,
+            "live_points": self.live_score.points(),
             "highscores": self.highscores_value(),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "devices": self.app.devices.to_json(),
@@ -1147,6 +1244,7 @@ impl UsnApp {
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
         self.app.song_vocals = prefs.song_vocals();
+        self.app.preview_volume = prefs.preview_volume();
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.app.songs.set_write_song_files(prefs.write_song_files());
         // an isolated configuration (test runs) keeps its prepared songs beside it
@@ -1271,6 +1369,7 @@ impl UsnApp {
         self.frames += 1;
         self.watch_devices();
         self.poll_loading();
+        self.pump_preview();
         if let Some(state) = self.app.poll_songs() {
             self.emit(Event::Readiness { state: state.into() });
         }
@@ -1283,10 +1382,7 @@ impl UsnApp {
         self.pump_capture(song_s);
         self.update_live_points(now);
         self.poll_calibration(song_s);
-        if self.t_play_pending && r.frames > 0 {
-            self.t_play_pending = false;
-            self.emit(Event::TPlay);
-        }
+        self.flush_t_play();
         for _ in self.xruns_logged..self.clock.xruns() {
             self.emit(Event::Xrun { source: Source::Playback });
         }
@@ -1332,6 +1428,7 @@ impl UsnApp {
     /// presentation events and trace of the playing song (also ends the song at its end).
     #[func]
     fn presented(&mut self) {
+        self.flush_t_play(); // before the events of this presentation
         // while the song stands still nothing new is presented; the trace leaves pauses out
         if let (Some(pb), false) = (self.playback.as_mut(), self.clock.stalled()) {
             if let Some(f) = self.latest_pitch.filter(|f| f.voiced) {
@@ -1341,7 +1438,12 @@ impl UsnApp {
             for ev in pb.presented(now_ms) {
                 self.log.emit(monotonic_ms(), &ev);
             }
-            if pb.ended() && self.app.playing() {
+            // a microphone delivers the sound of a song time only its latency later
+            let tail_ms = match self.capture {
+                Some(_) => self.mic_latency_s * 1000.0 + CAPTURE_TAIL_MS,
+                None => 0.0,
+            };
+            if pb.drained(now_ms, tail_ms) && self.app.playing() {
                 self.emit(Event::Readiness { state: "song.end".into() });
                 let fx = self.app.song_ended();
                 self.run_effects(fx);
@@ -1387,7 +1489,7 @@ impl UsnApp {
     /// Points earned so far in the song that plays; -1 when none are known (no song, no capture).
     #[func]
     fn live_points(&self) -> i64 {
-        self.live_points.map_or(-1, i64::from)
+        self.live_score.points().map_or(-1, i64::from)
     }
 
     /// RMS level (0..1) of the newest captured microphone samples; 0 without capture.
@@ -1510,6 +1612,12 @@ impl UsnApp {
         self.app.write_song_files
     }
 
+    /// `audio.preview_volume`: volume of the song preview in %, 0 = off.
+    #[func]
+    fn preview_volume(&self) -> i64 {
+        i64::from(self.app.preview_volume)
+    }
+
     /// `audio.song_vocals`: level of the vocals stem in %.
     #[func]
     fn song_vocals(&self) -> i64 {
@@ -1572,6 +1680,7 @@ impl UsnApp {
         self.write_trace();
         self.stop_calibration();
         self.stop_capture();
+        self.preview = None;
         self.driver = None;
     }
 }

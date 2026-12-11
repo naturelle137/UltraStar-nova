@@ -101,6 +101,86 @@ pub fn start_null(clock: Arc<AudioClock>) -> Driver {
     }
 }
 
+/// A sound source the output pulls interleaved samples from: `(out, channels)`.
+pub type Fill = Box<dyn FnMut(&mut [f32], usize) + Send>;
+
+/// Pull `fill` in real time without a device (null driver of the song preview): 10 ms of stereo
+/// per 10 ms of monotonic time. No clock: the song's audio clock is never touched.
+pub fn start_fill_null(mut fill: Fill) -> Driver {
+    let stop = Arc::new(AtomicBool::new(false));
+    let flag = Arc::clone(&stop);
+    let thread = std::thread::spawn(move || {
+        let period = NULL_CHUNK * 1_000_000_000 / u64::from(RATE);
+        let mut buf = vec![0.0f32; NULL_CHUNK as usize * 2];
+        let t0 = monotonic_ns();
+        let mut n = 0u64;
+        while !flag.load(Ordering::Relaxed) {
+            n += 1;
+            let due = t0 + period * n;
+            let now = monotonic_ns();
+            if due > now {
+                std::thread::sleep(Duration::from_nanos(due - now));
+            }
+            fill(&mut buf, 2);
+        }
+    });
+    Driver {
+        backend: "null",
+        device: String::new(),
+        stop,
+        lost: Arc::default(),
+        thread: Some(thread),
+        #[cfg(feature = "device")]
+        _stream: None,
+    }
+}
+
+/// Open the output `pick` names (else the default) in f32 at [`RATE`]: device, its description,
+/// its configuration and channel count.
+#[cfg(feature = "device")]
+fn open_output(pick: &crate::devices::Pick) -> Result<(cpal::Device, String, cpal::SupportedStreamConfig, usize), String> {
+    use cpal::traits::{DeviceTrait, HostTrait};
+    let host = cpal::default_host();
+    let all = || Ok(host.output_devices().map_err(|e| e.to_string())?.collect());
+    let dev = crate::devices::system::open(pick, all, host.default_output_device(), "output")?;
+    let device = dev.description().map(|x| x.to_string()).unwrap_or_default();
+    let cfg = dev.default_output_config().map_err(|e| e.to_string())?;
+    if cfg.sample_format() != cpal::SampleFormat::F32 {
+        return Err(format!("unsupported sample format {:?}", cfg.sample_format()));
+    }
+    if cfg.sample_rate() != RATE {
+        return Err(format!("device rate {} != clock rate {RATE}", cfg.sample_rate()));
+    }
+    let channels = usize::from(cfg.channels());
+    Ok((dev, device, cfg, channels))
+}
+
+/// Pull `fill` from an output device (feature `device`; song preview). Lost devices are
+/// reported by [`Driver::lost`]; nothing else is counted.
+#[cfg(feature = "device")]
+pub fn start_fill_device(mut fill: Fill, pick: &crate::devices::Pick) -> Result<Driver, String> {
+    use cpal::traits::{DeviceTrait, StreamTrait};
+    let (dev, device, cfg, channels) = open_output(pick)?;
+    let lost = Arc::new(AtomicBool::new(false));
+    let gone = Arc::clone(&lost);
+    let mut config = cfg.config();
+    config.buffer_size = wanted_buffer(cfg.buffer_size());
+    let stream = dev
+        .build_output_stream(
+            config,
+            move |out: &mut [f32], _| fill(out, channels),
+            move |e: cpal::Error| {
+                if fault(&e) == Fault::Lost {
+                    gone.store(true, Ordering::Relaxed);
+                }
+            },
+            None,
+        )
+        .map_err(|e| e.to_string())?;
+    stream.play().map_err(|e| e.to_string())?;
+    Ok(Driver { backend: "cpal", device, stop: Arc::default(), lost, thread: None, _stream: Some(stream) })
+}
+
 /// Output devices of the audio system (feature `device`).
 #[cfg(feature = "device")]
 pub fn output_devices() -> Vec<crate::devices::Device> {
@@ -157,16 +237,8 @@ pub fn start_device(
     song: Option<crate::wav::Mix>,
     pick: &crate::devices::Pick,
 ) -> Result<Driver, String> {
-    use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-    let host = cpal::default_host();
-    let all = || Ok(host.output_devices().map_err(|e| e.to_string())?.collect());
-    let dev = crate::devices::system::open(pick, all, host.default_output_device(), "output")?;
-    let device = dev.description().map(|x| x.to_string()).unwrap_or_default();
-    let cfg = dev.default_output_config().map_err(|e| e.to_string())?;
-    if cfg.sample_format() != cpal::SampleFormat::F32 {
-        return Err(format!("unsupported sample format {:?}", cfg.sample_format()));
-    }
-    let channels = usize::from(cfg.channels());
+    use cpal::traits::{DeviceTrait, StreamTrait};
+    let (dev, device, cfg, channels) = open_output(pick)?;
     let rate = cfg.sample_rate();
     let clock_rate = clock.rate();
     if rate != clock_rate {
@@ -188,8 +260,9 @@ pub fn start_device(
     let stream = dev
         .build_output_stream(
             config,
-            move |out: &mut [f32], _| {
+            move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
                 let now = monotonic_ns();
+                let cycle = crate::clock::cycle_ns(info.timestamp().callback.as_nanos(), now);
                 let frames = (out.len() / channels) as u64;
                 if c.paused() {
                     // silence; neither the source position nor the clock moves
@@ -210,7 +283,7 @@ pub fn start_device(
                     }
                 }
                 last = Some((now, frames));
-                c.advance(frames, now);
+                c.advance(frames, cycle);
             },
             move |e: cpal::Error| match fault(&e) {
                 Fault::Lost => gone.store(true, Ordering::Relaxed),

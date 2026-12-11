@@ -3,9 +3,11 @@
 """Known answers of the TL-K2.P harness (`tlk2_product.py`, WP-M2-16): onset detection, host busy
 share, page-cache eviction and the TL-K2 / aggregation rules it relies on. Synthetic data only."""
 
+import json
 import os
 import shutil
 import subprocess
+import sys
 
 import pytest
 from usn import eventlog
@@ -62,3 +64,53 @@ def test_aggregate_uses_the_maximum_below_20_samples():
 def test_harness_help_runs_without_a_corpus():
     r = subprocess.run(["python", "-I", t.__file__, "--help"], capture_output=True, text=True)
     assert r.returncode == 0 and "--run-id" in r.stdout
+
+
+def test_rcsim_prefix_is_a_command_usn_rcsim_accepts():
+    p = t.rcsim_prefix("x-round1-1")
+    assert p[:3] == [sys.executable, "-m", "usn.rcsim"] and p[-1] == "--"
+    assert p[p.index("--lc") + 1] == "LC-1" and p[p.index("--run-id") + 1] == "x-round1-1"
+    r = subprocess.run([*p[:3], "run", "--help"], capture_output=True, text=True)
+    assert r.returncode == 0 and "--run-id" in r.stdout
+
+
+def _fake_run(tmp_path, monkeypatch, verdicts):
+    """A Run whose product attempts end in the given RC-SIM verdicts (None: no record written)."""
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))  # own host lock, never the real one
+    monkeypatch.delenv(t.rcsim.LOCK_ENV, raising=False)
+    monkeypatch.setattr(t.time, "sleep", lambda s: None)
+    stopped = []
+    monkeypatch.setattr(t.subprocess, "run", lambda argv, **kw: stopped.append(argv))
+    run = t.Run(tmp_path, {}, [], [], rc_sim="x")
+    calls = []
+
+    def body():
+        n = len(calls)
+        calls.append(n)
+        run.rc_run = f"x-{n}"
+        d = tmp_path / "runs" / run.rc_run
+        d.mkdir(parents=True)
+        if verdicts[n] is not None:
+            (d / "rcsim.json").write_text(json.dumps({"run_id": run.rc_run, "valid": verdicts[n], "scope": {}}))
+        return f"result-{n}"
+
+    return run, body, calls, stopped
+
+
+def test_discarded_rcsim_runs_are_repeated_and_listed(tmp_path, monkeypatch):
+    run, body, calls, stopped = _fake_run(tmp_path, monkeypatch, [False, None, True])
+    assert t.measured(run, tmp_path, "round1", 3, body) == ("result-2", "x-2")
+    rounds = [json.loads(ln) for ln in (tmp_path / "rounds.jsonl").read_text().splitlines()]
+    assert [(r["attempt"], r["valid"]) for r in rounds] == [(1, False), (2, False), (3, True)]
+    assert stopped == [["systemctl", "--user", "stop", "usn-rcsim-x-1.scope"]]  # only the run without a record
+
+
+def test_no_valid_rcsim_run_is_an_error(tmp_path, monkeypatch):
+    run, body, calls, _ = _fake_run(tmp_path, monkeypatch, [False, False])
+    with pytest.raises(RuntimeError, match="no valid RC-SIM run"):
+        t.measured(run, tmp_path, "round1", 2, body)
+    assert len(calls) == 2
+
+
+def test_without_rcsim_the_body_runs_once(tmp_path):
+    assert t.measured(t.Run(tmp_path, {}, [], []), tmp_path, "round1", 3, lambda: 7) == (7, None)

@@ -46,7 +46,7 @@ def test_stamps_on_every_result():
         (metrics.sp_k1_vli(ref, [0.0] * 800, [0.0] * 800, 8000), "SP-K1"),
     ):
         s = res["stamp"]
-        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, versions.get(kpi, 1), "0.14")
+        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, versions.get(kpi, 1), "0.15")
 
 
 def test_k567_stamps():
@@ -528,11 +528,22 @@ def det(truth, f0=None, scale=1.0, voiced=lambda k: True, onsets=(0.0,), dt=0.0)
     return out
 
 
+def test_sounding_reference_drops_silent_frames():
+    rate = 8000
+    tone = [0.1 * math.sin(2 * math.pi * 200 * i / rate) for i in range(rate // 2)]
+    quiet = [0.0005] * (rate // 2)  # -66 dBFS: the noise floor of a take
+    ref = {"frames": [{"t_s": t / 10, "f0_hz": 200.0} for t in range(1, 15)], "onsets_s": [0.0]}
+    got = metrics.sounding_reference(ref, tone + quiet, rate)
+    # 0.5 s is the edge (half the window sounds); later and past the end of the take is silent
+    assert [f["t_s"] for f in got["frames"]] == [0.1, 0.2, 0.3, 0.4, 0.5]
+    assert got["onsets_s"] == [0.0] and len(ref["frames"]) == 14
+
+
 def test_tlk4s_perfect_and_stamp():
     tr = truth_tone()
     res = metrics.tl_k4s([{"id": "a", "group": "synthetic", "truth": tr, "frames": det(tr)}])
     s = res["stamp"]
-    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 1, "0.14")
+    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 2, "0.15")
     g = res["per_group"]["synthetic"]
     assert g["rpa"]["mean"] == 1.0 and g["voicing_recall"]["mean"] == 1.0
     assert g["voicing_false_alarm"]["n"] == 0  # no unvoiced truth: undefined, not 0
