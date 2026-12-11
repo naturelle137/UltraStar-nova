@@ -541,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--display", choices=("window", "gamescope", "headless"), default="window",
                     help="kpi04 (and kpi06 with --rcsim): desktop window, nested headless Gamescope 1080p60, or no drawing (harness test only)")
     ap.add_argument("--rcsim", action="store_true", help="product inside RC-SIM, LC-U")
-    ap.add_argument("--attempts", type=int, default=4, help="--rcsim: runs per repetition until one is valid")
+    ap.add_argument("--attempts", type=int, default=4, help="--rcsim: runs per kpi04 repetition (and of kpi06) until one is valid")
     a = ap.parse_args(argv)
     if a.rcsim:
         os.sched_setaffinity(0, rcsim.load_config()["scope"]["harness_cpus"])
@@ -558,11 +558,17 @@ def main(argv: list[str] | None = None) -> int:
     out = {"schema": "usn.measure-search/0", "set": a.set, "phase": a.phase, "commit": commit,
            "date": time.strftime("%Y-%m-%d"), "rcsim": a.rcsim}
     if a.phase == "kpi06":
+        out["discarded"] = []
         with rcsim.host_lock() if a.rcsim else contextlib.nullcontext():  # no reply timeout while waiting
-            out["kpi06"] = kpi06(a, run, root, entries)
-        if a.rcsim and not out["kpi06"]["rcsim"]["valid"]:
-            # KPI-06 is a correctness suite without a timing value; the verdict of the run is reported
-            print(f"RC-SIM run not valid: {out['kpi06']['rcsim']}", file=sys.stderr)
+            for _ in range(a.attempts if a.rcsim else 1):
+                shutil.rmtree(run / "kpi06", ignore_errors=True)
+                out["kpi06"] = kpi06(a, run, root, entries)
+                if not a.rcsim or out["kpi06"]["rcsim"]["valid"]:
+                    break
+                out["discarded"].append(out["kpi06"]["rcsim"])
+                print(f"run discarded: {out['discarded'][-1]}", file=sys.stderr, flush=True)
+            else:
+                raise Dead(f"no valid run in {a.attempts} attempts")
     else:
         qs = queries(entries, a.per_class)
         out["runs"], out["discarded"] = [], []
