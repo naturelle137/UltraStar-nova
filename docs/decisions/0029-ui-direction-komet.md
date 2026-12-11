@@ -24,4 +24,4 @@ Komet is the product look and the default theme: near-black background, turquois
 ## Consequences
 - The brand accent rule (turquoise only) applies to brand and UI chrome; player colours are an additional in-game set (ui-direction.md UID-C*).
 - UI work references UID- rows. The look is original: no names, art, sounds, screens or layouts of existing karaoke games are reproduced.
-- Glow cost on the reference iGPU is unmeasured; UID-F2 defines the fallback. Revisit when TL-K5/frame-time evidence shows the look does not fit the budget.
+- Glow fits the GPU budget on the RC-SIM iGPU (p99 6.8 ms of 16.7 ms at 1080p60; [frame-cost-rcsim](../evidence/reports/frame-cost-rcsim.md)); the reference iGPU is unmeasured (R-19); UID-F2 defines the fallback. Revisit when TL-K5/frame-time evidence shows the look does not fit the budget.
