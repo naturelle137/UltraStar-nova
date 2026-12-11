@@ -143,6 +143,7 @@ Prerequisites: ML-C5 L3 and ML-C6 L3:classic are credited ([exit-M2](exit-M2.md)
 - Storage I/O is not limited by the profile; the corpus is on an external drive of the dev PC, so import time says nothing about the NUC's storage.
 - One corpus of one owner (R-07). Product input is a control command, not a hardware event.
 - [#593](https://github.com/naturelle137/UltraStar-nova/pull/593) merged during the measurement. It changes song preparation (and a per-row preparation-queue lookup in `songlist.rs`), not the classic scan, index or rescan; the rows are not re-measured (ML-R3, M3-R5).
+- [#618](https://github.com/naturelle137/UltraStar-nova/pull/618) (song preview on the song list), [#619](https://github.com/naturelle137/UltraStar-nova/pull/619) (missing recognition model) and [#616](https://github.com/naturelle137/UltraStar-nova/pull/616) (play screen) merged after the measurement. #618 and #619 change code behind the song list; KPI-04 and the library step are not re-measured with them.
 
 ## 11. Recompute (GOV-RV2)
 
