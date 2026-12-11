@@ -1,0 +1,31 @@
+UltraStar nova – Kalibrierung auf dem NUC (freiwillig, OA-19)
+=============================================================
+
+Wozu: Wir messen am Entwicklungs-PC, der den NUC nur nachahmt. Dieser eine Lauf
+zeigt, wie gut die Nachahmung ist. Er ändert nichts am NUC, braucht kein
+Internet und installiert nichts.
+
+Dauer: wenige Minuten. Platz: rund 1 GB. Netzteil angeschlossen lassen.
+
+1. rcsim-cal.tar.gz auf den NUC kopieren (z. B. in den persönlichen Ordner) und
+   dort entpacken (Dateimanager: Rechtsklick > Entpacken). Es entsteht der
+   Ordner "rcsim-cal".
+2. Im Desktop-Modus in Steam: "Spiele" > "Steam-fremdes Spiel hinzufügen" >
+   "Durchsuchen" > rcsim-cal/calibrate wählen > hinzufügen.
+   Bei dem Eintrag keine Kompatibilitätsschicht (Proton) einschalten.
+3. In den Spielmodus (Gaming Mode) wechseln, nichts anderes starten, den Eintrag
+   "calibrate" starten und warten, bis er sich von selbst beendet.
+   Der Bildschirm kann dabei leer bleiben.
+4. Die neueste Datei aus rcsim-cal/results/ zurückschicken:
+   rcsim-cal-….json (Erfolg) oder fehler-….txt (dann ist etwas schiefgegangen).
+
+Alternative ohne Steam (Konsole oder SSH): ~/rcsim-cal/calibrate
+Der Lauf gilt auch so; nur der Speicherwert stammt dann nicht
+aus dem Spielmodus.
+
+Was in der Datei steht: Prozessortyp, Arbeitsspeicher, Grafikchip-Kennung,
+Größe und Art der Datenträger, Sitzungsart (z. B. "gamescope") und Rechenzeiten.
+Keine Rechner- oder Benutzernamen, keine Seriennummern, keine eigenen Dateien.
+
+Danach: Eintrag aus Steam entfernen und den Ordner löschen.
+Lizenzen der mitgelieferten Teile: Ordner "notices".
