@@ -45,6 +45,9 @@ const KEY_QUEUE_OFFER := "SONGS_QUEUE_OFFER"
 const KEY_DEQUEUE := "SONGS_DEQUEUE_HINT"
 const KEY_WAITING_ONLY := "SONGS_WAITING"
 const KEY_MODEL_MISSING := "SONGS_MODEL_MISSING"
+const KEY_WORDS_MODEL_MISSING := "SONGS_WORDS_MODEL_MISSING"
+const KEY_MODELS_MISSING := "SONGS_MODELS_MISSING"
+const KEY_NO_WORDS := "SONG_NO_WORDS_MODEL"
 const QUEUE_STATES := ["queued", "preparing"]
 const OFFER_STATES := ["not-prepared", "failed", "fallback-offered"]
 const LIST_WIDTH := 1040.0  # long artist, title and reason stay readable under the large cover
@@ -251,6 +254,9 @@ func show_state(d: Dictionary, error := "") -> void:
 		elif not r["valid"]:
 			var combined: String = tr(KEY_ROW_INVALID) % [text, tr(r["reason"])]
 			suffix = combined.substr(text.length())
+		elif r.get("wordless", false) and d.get("recognition_model_missing", false):
+			# never a silent `la`: the song says why it has no words (also as a song folder)
+			suffix = (tr(KEY_ROW_NOTE) % [text, tr(KEY_NO_WORDS)]).substr(text.length())
 		elif r.get("prepared", false):
 			var auto: String = tr(KEY_AUTO_LYRICS_FREE if r.get("flags", []).has("lyrics-free") else KEY_AUTO)
 			if r.get("simple_separation", false):
@@ -305,10 +311,15 @@ func show_state(d: Dictionary, error := "") -> void:
 			lines.append(tr(KEY_DEQUEUE))
 		elif OFFER_STATES.has(focused_state):
 			lines.append(tr(KEY_PREPARE_OFFER if prep == null else KEY_QUEUE_OFFER))
-		# without the model the result is weaker: say so before and while preparing, in the status
+		# without a model the result is weaker: say so before and while preparing, in the status
 		# line, so the notice stays two lines and the page fits
-		if d.get("separation_model_missing", false) and (OFFER_STATES.has(focused_state) or QUEUE_STATES.has(focused_state)):
-			position_label.text = tr(KEY_STATUS) % [position_label.text, tr(KEY_MODEL_MISSING)]
+		var missing := ""
+		if d.get("recognition_model_missing", false):
+			missing = KEY_MODELS_MISSING if d.get("separation_model_missing", false) else KEY_WORDS_MODEL_MISSING
+		elif d.get("separation_model_missing", false):
+			missing = KEY_MODEL_MISSING
+		if missing != "" and (OFFER_STATES.has(focused_state) or QUEUE_STATES.has(focused_state)):
+			position_label.text = tr(KEY_STATUS) % [position_label.text, tr(missing)]
 	var joined := "\n".join(lines)
 	notice_label.text = joined
 	if refused != null:

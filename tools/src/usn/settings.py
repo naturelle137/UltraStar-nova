@@ -30,7 +30,8 @@ from usn.paths import resolve
 VERSION = 1
 WRITE_SONG_FILES = "library.write_song_files"  # optional: absent means the default, no reason code
 SONG_VOCALS = "audio.song_vocals"  # optional like WRITE_SONG_FILES, integer 0..100
-OPTIONAL = (WRITE_SONG_FILES, SONG_VOCALS)
+PREVIEW_VOLUME = "audio.preview_volume"  # optional, integer 0..100 (0 = off), song preview
+OPTIONAL = (WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME)
 DEFAULTS = {
     "device": None,
     "calibration": None,
@@ -38,6 +39,7 @@ DEFAULTS = {
     "difficulty": "normal",
     WRITE_SONG_FILES: True,
     SONG_VOCALS: 100,
+    PREVIEW_VOLUME: 30,
 }
 
 
@@ -63,7 +65,7 @@ def _valid(key, value):
         return isinstance(value, str) and value in ("de", "en")
     if key == WRITE_SONG_FILES:
         return type(value) is bool
-    if key == SONG_VOCALS:
+    if key in (SONG_VOCALS, PREVIEW_VOLUME):
         return type(value) is int and 0 <= value <= 100
     return isinstance(value, str) and value in ("easy", "normal", "hard")
 

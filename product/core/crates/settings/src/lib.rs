@@ -4,7 +4,7 @@
 //! schema version 1; device, calibration, language, difficulty; reason codes on load, save codes
 //! `OK` / `INVALID_VALUE` / `SOURCE_PRESERVED` / `WRITE_FAILED`. A damaged, incompatible or partly
 //! invalid source file is never overwritten; writes are atomic (tmp file, fsync, rename, dir fsync).
-//! Unknown keys survive valid round trips; the key `library.write_song_files` (default true) and `audio.song_vocals` (default 100) may be absent. Single writer; std only. No panics on malformed input.
+//! Unknown keys survive valid round trips; the key `library.write_song_files` (default true) `audio.song_vocals` (default 100) and `audio.preview_volume` (default 30) may be absent. Single writer; std only. No panics on malformed input.
 
 pub mod json;
 
@@ -20,8 +20,10 @@ pub const VERSION: &str = "1";
 pub const WRITE_SONG_FILES: &str = "library.write_song_files";
 /// Level of the vocals stem when a song plays from its stems (PFS-44), integer 0..=100. Optional.
 pub const SONG_VOCALS: &str = "audio.song_vocals";
-const OPTIONAL: [&str; 2] = [WRITE_SONG_FILES, SONG_VOCALS];
-const KEYS: [&str; 6] = ["device", "calibration", "language", "difficulty", WRITE_SONG_FILES, SONG_VOCALS];
+/// Volume of the song preview in the song selection (issue #613), integer 0..=100, 0 = off. Optional.
+pub const PREVIEW_VOLUME: &str = "audio.preview_volume";
+const OPTIONAL: [&str; 3] = [WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME];
+const KEYS: [&str; 7] = ["device", "calibration", "language", "difficulty", WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME];
 
 fn default(key: &str) -> Json {
     match key {
@@ -29,6 +31,7 @@ fn default(key: &str) -> Json {
         "difficulty" => Json::Str("normal".into()),
         WRITE_SONG_FILES => Json::Bool(true),
         SONG_VOCALS => Json::Int("100".into()),
+        PREVIEW_VOLUME => Json::Int("30".into()),
         _ => Json::Null,
     }
 }
@@ -58,7 +61,7 @@ fn valid(key: &str, v: &Json) -> bool {
         },
         "language" => matches!(v, Json::Str(s) if s == "de" || s == "en"),
         WRITE_SONG_FILES => matches!(v, Json::Bool(_)),
-        SONG_VOCALS => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 100)),
+        SONG_VOCALS | PREVIEW_VOLUME => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 100)),
         _ => matches!(v, Json::Str(s) if ["easy", "normal", "hard"].contains(&s.as_str())),
     }
 }
@@ -274,7 +277,7 @@ mod tests {
         let p = d.join("sub").join("settings.json");
         assert_eq!(
             req("load", &p, "null"),
-            r#"{"reasons": {}, "values": {"audio.song_vocals": 100, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.write_song_files": true}}"#
+            r#"{"reasons": {}, "values": {"audio.preview_volume": 30, "audio.song_vocals": 100, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.write_song_files": true}}"#
         );
         assert!(req("save", &p, r#"{"language":"en","device":"mic","calibration":{"device":"mic","offset_ms":23}}"#)
             .starts_with(r#"{"code": "OK""#));

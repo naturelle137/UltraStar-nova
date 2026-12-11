@@ -85,7 +85,7 @@ def igpu_renderer(banner: list[str]) -> list[str]:
 class App(Product):
     """The product under control; remembers send and reply time of every command."""
 
-    def __init__(self, work: Path, display: str, scoped: bool = False, extra: tuple[str, ...] = ()):
+    def __init__(self, work: Path, display: str, scoped: bool = False):
         self.scoped, self.record = scoped, None
         work.mkdir(parents=True, exist_ok=True)
         self.log, self.err = work / "events.jsonl", work / "stderr.log"
@@ -99,7 +99,7 @@ class App(Product):
             args = ["gamescope", "--backend", "headless", "-W", "1920", "-H", "1080", "-r", str(REFRESH_HZ),
                     "--", *args, "--display-driver", "x11"]
         args += ["--", "--usn-audio=null", "--usn-control", "--usn-skip-start",
-                 f"--usn-event-log={self.log}", f"--usn-config-dir={work / 'cfg'}", *extra]
+                 f"--usn-event-log={self.log}", f"--usn-config-dir={work / 'cfg'}"]
         if scoped:
             args = [sys.executable, "-m", "usn.rcsim", "run", "--lc", "LC-U", "--", *args]
         # Godot's own logs may name song files: keep them in the run directory
@@ -306,6 +306,32 @@ class Session:
         return c
 
 
+def bg(s: Session, root_size: int, n: int, timeout_s: float = 600, touch: tuple[Path, ...] = ()) -> list[tuple]:
+    """KPI-04.BG: type, erase and move in the list while a requested rescan runs. Returns the rescan intervals;
+    `usn.response` attributes an input to BG when it falls inside one. Ends after `n` such inputs. The files in
+    `touch` are touched before every rescan, so that it reads those songs again (an import beside the list)."""
+    intervals, inside, deadline = [], 0, time.monotonic() + timeout_s
+    while inside < n:
+        if time.monotonic() > deadline:
+            raise Dead(f"only {inside} inputs fell into a rescan")
+        for p in touch:
+            os.utime(p)
+        asked = now_ms()
+        s.app.ok(cmd="rescan")
+        first = len(s.commands)
+        # the pause of `act` keeps two inputs out of one frame
+        s.act("SRCH", cmd="search", op="type", char="a")
+        s.act("SRCH", cmd="search", op="erase")
+        # there and back, never against an end of the list (that would change nothing visible)
+        pair = ("up", "down") if s.app.state()["songs"]["focus"] else ("down", "up")
+        for d in pair:
+            s.act("NAV", cmd="navigate", dir=d)
+        end = s.app.wait_event("songs.ready", asked)["t_ms"]
+        inside += sum(c["reply_ms"] < end for c in s.commands[first:])
+        intervals.append((f"bg{len(intervals)}", asked, end, root_size))
+    return intervals
+
+
 def srch(s: Session, qs: list[dict], n: int) -> None:
     """Type queries key by key and erase them again; every key is one sample."""
     pool = [q["query"][:TYPED_MAX] for q in qs if q["deterministic"]]
@@ -337,33 +363,6 @@ def nav(s: Session, n: int) -> None:
         s.act("NAV", cmd=cmd, dir=d)
 
 
-def background(s: Session, root: Path, n: int) -> list[tuple[str, int, int]]:
-    """KPI-04.BG: type and move while a rescan reads every song again (all `.txt` touched), until
-    n inputs of each kind lie inside a rescan. The product shows no list during the first import,
-    so this is its import beside a usable list. Returns the rescan intervals."""
-    txts = list(root.glob("*/song.txt"))
-    inside, spans, k = {"SRCH": 0, "NAV": 0}, [], 0
-    moves = (("SRCH", {"cmd": "search", "op": "type", "char": "a"}), ("NAV", {"cmd": "navigate", "dir": "down"}),
-             ("SRCH", {"cmd": "search", "op": "erase"}), ("NAV", {"cmd": "navigate", "dir": "up"}))
-    while min(inside.values()) < n:
-        assert len(spans) < n, f"too few inputs fall into a rescan: {inside}"
-        for t in txts:
-            os.utime(t)
-        start = now_ms()
-        s.app.ok(cmd="rescan")
-        done, sent = None, []
-        while done is None or k % len(moves):  # finish the cycle: query and focus as before
-            kind, cmd = moves[k % len(moves)]
-            sent.append(s.act(kind, **cmd))
-            k += 1
-            done = done or next((e["t_ms"] for e in s.app.events()
-                                 if e["kind"] == "readiness" and e["state"] == "songs.ready" and e["t_ms"] >= start), None)
-        for c in sent:
-            inside[c["kind"]] += c["reply_ms"] < done
-        spans.append((f"bg{len(spans)}", start, done))
-    return spans
-
-
 def new_song(staging: Path, n: int) -> tuple[Path, str]:
     title = f"Qzx Listprobe {n:03d}"
     e = {"id": f"ZZ{n:03d}", "artist": "Listprobe", "title": title, "genre": "Pop", "language": "English", "year": 2000}
@@ -374,9 +373,9 @@ def new_song(staging: Path, n: int) -> tuple[Path, str]:
 
 
 def listing(s: Session, root: Path, run: Path, n: int, watch_s: float) -> dict:
-    """KPI-04.LIST, requested-rescan path (diagnostic): the first file is watched without a command,
-    every later one gets a rescan as soon as it is there: file in place -> next `songs.ready`.
-    The automatic listing of the product (#447) is not timed here."""
+    """KPI-04.LIST. The first file is watched without a command: seconds until the product lists it
+    by itself (polled every 0.2 s). Every later one gets a rescan as soon as it is there: file in
+    place -> next `songs.ready` (the requested-rescan path, diagnostic; these are the LIST samples)."""
     staging = run / "staging"
     shutil.rmtree(staging, ignore_errors=True)
     samples, watched, added = [], None, []
@@ -390,8 +389,11 @@ def listing(s: Session, root: Path, run: Path, n: int, watch_s: float) -> dict:
             d.rename(root / d.name)
             added.append(root / d.name)
             if watched is None:
-                time.sleep(watch_s)
-                watched = {"seconds": watch_s, "listed_without_rescan": s.app.state()["songs"]["total"] > before}
+                t0 = time.monotonic()
+                while not (listed := s.app.state()["songs"]["total"] > before) and time.monotonic() - t0 < watch_s:
+                    time.sleep(0.2)
+                watched = {"seconds": watch_s, "listed_without_rescan": listed,
+                           "listed_after_s": round(time.monotonic() - t0, 1) if listed else None}
                 appeared = None  # the watch window is not a sample
                 asked = now_ms()
             else:
@@ -434,11 +436,14 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
     work = run / f"kpi04-r{rep}"
     shutil.rmtree(work, ignore_errors=True)  # a fresh configuration: the import is the initial one
     work.mkdir(parents=True)
+    # Inside an RC-SIM scope the ballast alone is above the quiet limit; the scope's own host
+    # hygiene judges the run (metrics.md 2.2).
+    scoped = rcsim.MARKER in os.environ
     with rcsim.host_lock():  # no RC-SIM run of another job beside this one
-        before, waited = wait_quiet(a.quiet_window, a.wait_quiet)
+        before, waited = (0.0, 0.0) if scoped else wait_quiet(a.quiet_window, a.wait_quiet)
         gpu_before = gpu_busy()
         h0, t0 = rcsim.host_ticks(), time.monotonic()
-        app = App(work, a.display, a.rcsim, (f"--usn-scan-delay-ms={a.scan_delay_ms}",) if a.scan_delay_ms else ())
+        app = App(work, a.display, a.rcsim)
         try:
             app.ok(cmd="folder", path=str(root))
             for c in ({"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"}, {"cmd": "select"}):
@@ -458,35 +463,39 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
             s = Session(app, LIB_SEED + rep)
             srch(s, qs, a.samples)
             nav(s, a.samples)
-            mine = len(s.commands)
-            spans = background(s, root, a.bg_samples) if a.set != "corpus" and a.bg_samples else []
             files = listing(s, root, run, a.files, a.watch) if a.set != "corpus" and a.files else None
             time.sleep(0.5)
             shown = presentations(app.events(), s.commands)
-            shown, during_rescan = shown[:mine], shown[mine:]
+            behind = None
+            if a.bg:
+                during_rescan = Session(app, LIB_SEED + rep)
+                touch = () if a.set == "corpus" else tuple(root.glob("*/song.txt"))  # the corpus is read-only
+                intervals = bg(during_rescan, size, a.bg, touch=touch)
+                time.sleep(0.5)
+                behind = (intervals, presentations(app.events(), during_rescan.commands))
         finally:
             exit_code = app.close()
         wall = time.monotonic() - t0
         during = busy_pct(h0, rcsim.host_ticks(), wall)
-        after = idle_window(a.quiet_window)
+        after = 0.0 if scoped else idle_window(a.quiet_window)
     log = response_log(size, shown, [(f"imp{rep}", start, end, size)], files["samples"] if files else [])
     (work / "response.jsonl").write_text(log)
     report = response.compute(log)["sizes"][str(size)]
-    if spans:  # its own log: a rescan is not an IMP run of the table, its inputs are not SRCH/NAV
-        bg_log = response_log(size, during_rescan, [(i, start, end, size) for i, start, end in spans], [])
+    if behind:  # a log of its own: rescans are no initial imports (IMP)
+        bg_log = response_log(size, behind[1], behind[0], [])
         (work / "response-bg.jsonl").write_text(bg_log)
-        bg = response.compute(bg_log)["sizes"][str(size)]
-        report |= {k: bg[k] for k in ("BG.SRCH", "BG.NAV")}
-        report["bg_rescan_s"] = [(end - start) / 1000 for _, start, end in spans]
+        behind_report = response.compute(bg_log)["sizes"][str(size)]
+        report |= {k: behind_report[k] for k in ("BG.SRCH", "BG.NAV")}
+        report["bg_rescan_s"] = [(end - start) / 1000 for _, start, end, _ in behind[0]]
     queued = {k: [c["shown_ms"] - c["sent_ms"] for c in shown if c["kind"] == k] for k in ("SRCH", "NAV")}
     return {
         "rep": rep, "size": size, "fps": round(fps, 1), "display": a.display,
-        # in RC-SIM the profile's own hygiene rule decides; the host figures include product and ballast
-        "quiet": app.record["valid"] if a.rcsim else
+        # with --rcsim the profile's own hygiene rule decides; the host figures include product and ballast
+        "quiet": app.record["valid"] if a.rcsim else None if scoped else
                  before <= QUIET_PCT and after <= QUIET_PCT and during <= BUSY_RUN_PCT,
         "rcsim": app.record,
-        "host_busy_pct": {"before": round(before, 1), "during_incl_product": round(during, 1),
-                          "after": round(after, 1), "waited_s": round(waited)},
+        "host_busy_pct": None if scoped else {"before": round(before, 1), "during_incl_product": round(during, 1),
+                                              "after": round(after, 1), "waited_s": round(waited)},
         "gpu_busy_pct": {"before": gpu_before, "after": gpu_busy()},
         "response": report,
         "max_ms": {k: max((c["shown_ms"] - c["input_ms"] for c in shown if c["kind"] == k), default=None)
@@ -524,9 +533,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--per-class", type=int, default=100, help="DS-Q queries per class")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--samples", type=int, default=300, help="SRCH and NAV inputs per run")
-    ap.add_argument("--bg-samples", type=int, default=150, help="SRCH and NAV inputs during rescans per run (0: skip)")
-    ap.add_argument("--scan-delay-ms", type=int, default=0,
-                    help="harness test only: stretch the scan so that inputs fall into a tiny library's rescan")
+    ap.add_argument("--bg", type=int, default=0, help="inputs wanted while a rescan runs (KPI-04.BG), per run")
     ap.add_argument("--files", type=int, default=11, help="files added per run (the first one is watched)")
     ap.add_argument("--watch", type=float, default=LIST_WATCH_S)
     ap.add_argument("--wait-quiet", type=float, default=1800, help="longest wait for a quiet host per run, s")

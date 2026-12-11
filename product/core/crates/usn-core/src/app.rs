@@ -53,7 +53,7 @@ impl Screen {
     pub fn items(self) -> &'static [&'static str] {
         match self {
             Screen::Menu => &["play", "settings", "songs", "quit"],
-            Screen::Settings => &["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "render-scale", "glow", "calibration", "back"],
+            Screen::Settings => &["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "preview-volume", "render-scale", "glow", "calibration", "back"],
             Screen::Result => &["back"],
             // the voice items depend on the loaded song (`App::items`)
             Screen::Start | Screen::Players | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
@@ -87,6 +87,8 @@ pub enum Effect {
     SetWriteSongFiles(bool),
     /// Level of the vocals stem in % (persisted by the host, applied at the next song start).
     SetSongVocals(u8),
+    /// Volume of the song preview in % (persisted by the host, applied at once; 0 is off).
+    SetPreviewVolume(u8),
     /// The player setup changed (persisted by the host).
     SetPlayers,
     /// The folder changed to this valid path (persisted by the host).
@@ -124,6 +126,8 @@ pub struct App {
     pub write_song_files: bool,
     /// `audio.song_vocals` (PFS-44), 0..=100 %.
     pub song_vocals: u8,
+    /// `audio.preview_volume` (issue #613), 0..=100 %, 0 = off.
+    pub preview_volume: u8,
     pub folder: Option<String>,
     /// Applied microphone latency offset in ms (accepted calibration or stored).
     pub offset_ms: f64,
@@ -166,6 +170,7 @@ impl Default for App {
             difficulty: DIFFICULTIES[1],
             write_song_files: true,
             song_vocals: 100,
+            preview_volume: crate::preview::DEFAULT_VOLUME,
             folder: None,
             offset_ms: 0.0,
             calibration: Phase::Idle,
@@ -685,6 +690,12 @@ impl App {
                     fx.push(Effect::SetSongVocals(self.song_vocals));
                     Reply::Ok
                 }
+                (Screen::Settings, Some("preview-volume")) => {
+                    // the upstream steps: Off, 3, 5, 10, 20 .. 100 %, then Off again
+                    self.preview_volume = crate::preview::next_volume(self.preview_volume);
+                    fx.push(Effect::SetPreviewVolume(self.preview_volume));
+                    Reply::Ok
+                }
                 (Screen::Settings, Some("render-scale")) => {
                     self.display.render_scale = self.display.next_scale();
                     fx.push(Effect::SetDisplay(self.display));
@@ -815,6 +826,14 @@ impl App {
                     Ok(v) if v <= 100 => {
                         self.song_vocals = v;
                         fx.push(Effect::SetSongVocals(v));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
+                ("preview-volume", _) => match value.parse::<u8>() {
+                    Ok(v) if v <= 100 => {
+                        self.preview_volume = v;
+                        fx.push(Effect::SetPreviewVolume(v));
                         Reply::Ok
                     }
                     _ => Reply::Err("unsupported-value"),
@@ -1083,6 +1102,23 @@ mod tests {
             assert_eq!(a.dispatch(set(bad)), (Reply::Err("unsupported-value"), vec![]), "{bad}");
         }
         assert_eq!(a.song_vocals, 100);
+    }
+
+    #[test]
+    fn preview_volume_steps_like_upstream_wraps_to_off_and_is_set_by_command() {
+        let mut a = at_menu();
+        a.screen = Screen::Settings;
+        a.focus = a.items().iter().position(|i| *i == "preview-volume").unwrap();
+        assert_eq!(a.preview_volume, 30);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetPreviewVolume(40)]);
+        let set = |v: &str| Command::Setting { key: "preview-volume".into(), value: v.into() };
+        assert_eq!(a.dispatch(set("100")), (Reply::Ok, vec![Effect::SetPreviewVolume(100)]));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetPreviewVolume(0)]);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetPreviewVolume(3)]);
+        for bad in ["101", "-1", "x"] {
+            assert_eq!(a.dispatch(set(bad)), (Reply::Err("unsupported-value"), vec![]), "{bad}");
+        }
+        assert_eq!(a.preview_volume, 3);
     }
 
     #[test]
