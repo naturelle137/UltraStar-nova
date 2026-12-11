@@ -3,7 +3,7 @@ id: ac-p2-import
 evidence: ML-E4 (AC-P2 row 6, corpus-scale import and rescan in RC-SIM LC-U); proposes ML-C5 L4 and ML-C6 L4:classic
 wp: WP-M3-06
 traces: DR-M11, AC-P2 row 6, KPI-02, KPI-03, KPI-04, TL-K8, ML-C5, ML-C6, LC-U, VM-03, VM-02
-date: 2026-12-10
+date: 2026-12-11
 ---
 
 # AC-P2 row 6: corpus-scale import and rescan in RC-SIM
@@ -31,21 +31,22 @@ Row 6 is **met**. No failure issue is opened.
 | Split / gate list | none (full corpus) |
 | Manifest | corpus-v2, full manifest sha256 `2e906d39…4caa`; 525 `.txt` files, all pinned `.txt` and audio hashes re-checked after the runs: 0 changed |
 | RC / LC | RC-SIM `rc-sim/0.2-uncalibrated` (R-19, R-20: no reference-platform claim beyond RC-SIM); LC-U |
-| Product commit | `product/core`, `product/godot` as at `4b416b8`; release build (gdext library and bundled preparation environment), Godot 4.7.2; harness commits on this PR up to `b8b972d` (they change no product code) |
+| Product commit | `product/core`, `product/godot` as at `4b416b8`; release build (gdext library and bundled preparation environment), Godot 4.7.2; harness commits on this PR up to `b8b972d`, for `kpi04-5000` up to `4905d70` (they change no product code) |
 | Methods | `product/tests/measure_import.py` (steps, one `usn-rcsim run` each) with `corpus_smoke.py`, `measure_search.py`, `test_library_faults.py`; null audio driver; reference codec `usn.codec`, reference scanner `usn.libindex` |
 | Seeds | DS-LIB-SCALE and DS-Q 7; input order and pauses 8, 9, 10 (KPI-04 runs 1–3) |
 | Corpus access | read-only through the owner wrapper (M1-R1) |
 
 ## 3. Runs
 
-Every value comes from a run RC-SIM accepted (ADR-0018); 15 runs counted. Records: `runs/job8438-import/runs.jsonl` and, for the replaced 5,000 step, `runs.jsonl.replaced`.
+Every value comes from a run RC-SIM accepted (ADR-0018); 15 runs counted. Records: `runs/job8438-import/runs.jsonl` and, for the replaced 5,000 runs, `runs.jsonl.replaced`.
 
 | Run not used | Reason |
 |---|---|
 | `smoke-6` attempt 0, `kpi04-corpus` attempt 1 | invalid: host load outside the scope (11.6 % and 26.1 %); repeated |
 | `smoke-9` attempt 0 | no record: the calling command reached its time limit; repeated |
 | `kpi04-corpus` attempt 0 | valid run, harness defect: two inputs in one frame in the new BG sample; fixed, repeated |
-| `kpi04-5000` attempt 0 | valid run, replaced: its BG sample held navigation only. Its idle p95 (SRCH 26 ms, NAV 20 ms) agrees with §7 |
+| `kpi04-5000` attempt 0 | valid run, replaced: its BG sample held navigation only. Idle p95: SRCH 26 ms, NAV 20 ms |
+| `kpi04-5000` attempt 1 | valid run, replaced: no file was added, so KPI-04.LIST was not measured. p95: SRCH 28 ms, NAV 20 ms, BG.SRCH 27 ms, BG.NAV 20 ms |
 | `kpi03` attempt 0 | valid run, build defect: the release build had no preparation worker (`bundle-prep.sh` had not run), so the undecodable-audio case ended `PREP_UNAVAILABLE` instead of `INPUT_INVALID`; the other 2 cases passed. Bundle built, repeated |
 
 | Step | Display | What runs in the scope |
@@ -100,13 +101,16 @@ Same songs and codes as RC-DEV ([kpi-02-product](kpi-02-product.md), [exit-M2](e
 
 | Data | SRCH | NAV | BG.SRCH | BG.NAV | IMP s (3 runs, warm cache) |
 |---|---|---|---|---|---|
-| DS-LIB-SCALE 5,000 | 28 (920) | 20 (900) | 27 (100 each) | 20 (100 each) | 1.14–1.18 |
+| DS-LIB-SCALE 5,000 | 23 (920) | 20 (900) | 22 (100 each) | 20 (100 each) | 1.17–1.23 |
 | corpus 525 | 21 (946) | 21 (900) | not sampled | 39–210 (≥ 100 each) | 0.27 |
+
+KPI-04.LIST at 5,000: one song folder per repetition is moved into the running library and no rescan is requested. The product listed it by itself in 3 / 3 repetitions, after 5.0, 5.2 and 5.6 s (it rescans every 5 s; time from the harness, product state polled every 0.2 s, not from the event log). No p90 is computed from 3 samples. LIST at the corpus size was not measured.
 
 | Check | Result |
 |---|---|
-| KPI-04 F at 5,000 (SRCH, NAV, BG p95 ≤ 1.0 s; IMP completes) | pass, every repetition |
-| KPI-04 Q at 5,000 (p95 ≤ 0.1 s) | met in these runs; credited by AC-P2 row 7 (WP-M3-07), not here |
+| KPI-04 F at 5,000 (SRCH, NAV, BG p95 ≤ 1.0 s; IMP completes; LIST completes and is reported) | pass, every repetition |
+| KPI-04 Q at 5,000 (SRCH, NAV, BG p95 ≤ 0.1 s) | met in these runs; credited by AC-P2 row 7 (WP-M3-07), not here |
+| KPI-04.LIST Q (p90 ≤ 10 s, provisional) | not judged (n = 3) |
 
 The corpus has no KPI-04 threshold at its size. The corpus runs were sampled before search was added to BG.
 
