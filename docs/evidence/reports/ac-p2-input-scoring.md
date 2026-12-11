@@ -96,7 +96,7 @@ Time alignment, diagnostic only: RPA with the logged frames moved by the given a
 
 ## 6. Existing evidence
 
-Nothing is linked in place of a measurement. The RC-SIM TL-K6.D run with rules v1 ([scoring-rules-v1](scoring-rules-v1.md) §10, `81cfb26`) precedes changes to capture and app code (#565, #588), and TL-K4.S had no RC-SIM run. Main has since gained #585, #611 and #613 (song preparation, song-list preview); capture, pitch, scoring and the play screen are unchanged by them.
+Nothing is linked in place of a measurement. The RC-SIM TL-K6.D run with rules v1 ([scoring-rules-v1](scoring-rules-v1.md) §10, `81cfb26`) precedes changes to capture and app code (#565, #588), and TL-K4.S had no RC-SIM run. Main has since gained #585, #597, #611 and #613 (song preparation, FSR shader build, song-list preview). Capture, pitch and scoring are unchanged by them; #597 changes how the play screen is rendered (shader compilation, optional frame log), so the load of LC-1 should be checked at the release candidate (M3-R5).
 
 ## 7. Credit proposal (GOV-RV2)
 
