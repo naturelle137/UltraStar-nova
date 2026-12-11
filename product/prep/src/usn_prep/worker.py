@@ -115,7 +115,8 @@ def separate(
 def recognise(
     stem: Path, model_dir: Path, threads: int, notes: list[dict]
 ) -> tuple[str | None, list, dict]:
-    """Words of the vocal stem for a song without lyrics; (language, words, stamp)."""
+    """Words of the vocal stem, the text of a song without lyrics, else lead-voice evidence only;
+    (language, words, stamp)."""
     if fallback := asr.installed(model_dir):
         return None, [], {"fallback": fallback}
     import librosa
@@ -167,11 +168,15 @@ def run(a: argparse.Namespace) -> dict:
     lyr = lyrics.load(a.source)
     asr_stamp = {}
     words: list = []
-    if lyr.source == "none":
-        language, words, asr_stamp = recognise(stem, model_dir, a.threads, notes)
-        if words:  # W-1: the words say where the lead voice sings
-            notes, gated = lead.select(result["notes"], ft, words)
-            notes = clean.clean(notes)
+    # W-1: the words say where the lead voice sings, also for a song with lyrics (they are then
+    # evidence only; the lyrics stay the text)
+    language, words, asr_stamp = recognise(stem, model_dir, a.threads, notes)
+    if words:
+        notes, gated = lead.select(result["notes"], ft, words)
+        notes = clean.clean(notes)
+    lead_stamp: dict = {}
+    if lyr.source != "none":  # the stamp of the evidence stays out of the `lyrics` stage
+        words, lead_stamp, asr_stamp = [], {"asr": asr_stamp}, {}
     progress("assemble")
     syllables = lyr.syllables
     if words:
@@ -197,7 +202,8 @@ def run(a: argparse.Namespace) -> dict:
         "source": {"name": a.source.name, "sha256": digest},
         "duration_s": round(duration, 3),
         "stems": {**stems, "rate": stem_rate, "channels": 2},
-        "stages": {"separate": sep, "pitch": {"method": "usn.contour/1+lead+clean", **gated},
+        "stages": {"separate": sep,
+                   "pitch": {"method": "usn.contour/1+lead+clean", **gated, **lead_stamp},
                    "lyrics": {"source": lyr.source, "language": lyr.language,
                               "syllables": syllables, **asr_stamp},
                    "pair": facts},
