@@ -39,6 +39,7 @@ pub struct AudioClock {
     stamp_ns: AtomicU64,
     last_chunk: AtomicU64,
     origin_ns: AtomicU64,
+    first_ns: AtomicU64,
     xruns: AtomicU64,
     /// Pause requested (written by the control side, read by the audio thread).
     paused: AtomicBool,
@@ -56,6 +57,7 @@ impl AudioClock {
             stamp_ns: AtomicU64::new(0),
             last_chunk: AtomicU64::new(0),
             origin_ns: AtomicU64::new(0),
+            first_ns: AtomicU64::new(0),
             xruns: AtomicU64::new(0),
             paused: AtomicBool::new(false),
             held: AtomicBool::new(false),
@@ -98,6 +100,7 @@ impl AudioClock {
         let s = self.seq.load(Ordering::Relaxed);
         self.seq.store(s + 1, Ordering::Release); // odd: write in progress
         if s == 0 {
+            self.first_ns.store(now_ns.max(1), Ordering::Release);
             // song time 0 is when the first buffer started to be consumed
             self.origin_ns.store(now_ns.saturating_sub(chunk * 1_000_000_000 / u64::from(self.rate)).max(1), Ordering::Relaxed);
         }
@@ -121,6 +124,12 @@ impl AudioClock {
     pub fn origin_ns(&self) -> Option<u64> {
         let _ = self.seq.load(Ordering::Acquire);
         Some(self.origin_ns.load(Ordering::Relaxed)).filter(|o| *o != 0)
+    }
+
+    /// Monotonic time (ns) at which the first buffer was handed to the output, `None` before it:
+    /// the backend timestamp of the event `t_play`, independent of when a reader looks.
+    pub fn first_buffer_ns(&self) -> Option<u64> {
+        Some(self.first_ns.load(Ordering::Acquire)).filter(|t| *t != 0)
     }
 
     /// Audio thread: an underrun/stall was observed.
@@ -220,6 +229,15 @@ mod tests {
         c.advance(480, 110_000_000);
         c.advance(480, 120_000_000);
         assert_eq!(c.origin_ns(), Some(100_000_000));
+    }
+
+    #[test]
+    fn first_buffer_time_is_that_of_the_first_callback_only() {
+        let c = AudioClock::new(48_000);
+        assert_eq!(c.first_buffer_ns(), None);
+        c.advance(480, 110_000_000);
+        c.advance(480, 120_000_000);
+        assert_eq!(c.first_buffer_ns(), Some(110_000_000));
     }
 
     #[test]

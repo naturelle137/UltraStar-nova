@@ -321,7 +321,11 @@ def unplaced(rows: list[dict]) -> list[dict]:
 
 
 def judge_k6(rows: list[dict], index: dict) -> dict:
-    """TL-K6.D as judged over all replays, and with the placement rule (diagnostic)."""
+    """TL-K6.D as judged over all replays, and with the placement rule (diagnostic); None when a
+    take lacks the repeats (a run for row 2 alone)."""
+    scored = Counter(r["take_id"] for r in scorebase.placed(rows))
+    if not all(scored[t["take_id"]] >= 2 for t in index["takes"]):
+        return {"tl_k6": None, "tl_k6_placed": None}
     return {
         "tl_k6": scorebase.tl_k6(unplaced(rows), index),
         "tl_k6_placed": scorebase.tl_k6(rows, index),
@@ -438,9 +442,6 @@ def report(a: argparse.Namespace, work: Path) -> dict:
     rows = _rows(work / "runs" / a.rec / "replays.jsonl")
     seen = {c: chunk_valid(work, c) for c in {r["chunk"] for r in rows}}
     done = [r for r in rows if seen[r["chunk"]] is not None]
-    # TL-K6 needs repeats; a run for row 2 alone (one replay per take) leaves it out
-    scored = Counter(r["take_id"] for r in done if "total" in r)
-    repeated = all(scored[t["take_id"]] >= 2 for t in index["takes"])
     syn_rows = _rows(work / "runs" / a.syn / "replays.jsonl")
     all_rows = rows + syn_rows
     fb = json.loads((work / "runs" / a.kpi01 / "report.json").read_text())
@@ -460,7 +461,7 @@ def report(a: argparse.Namespace, work: Path) -> dict:
         "tl_k3s": judge_k3(pooled),
         "sets": sets,
         "tl_k3s_all_replays": judge_k3(all_pooled),
-        **(judge_k6(done, index) if repeated else {"tl_k6": None}),
+        **judge_k6(done, index),
         "kpi01": {
             "run_id": fb["run_id"],
             "commit": fb["commit"],

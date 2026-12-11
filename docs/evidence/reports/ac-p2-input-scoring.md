@@ -20,7 +20,7 @@ Machine-readable: [ac-p2-live-input.json](ac-p2-live-input.json) (row 2), [ac-p2
 | 2 | KPI-01.FB, feedback latency (200 of 200) | p95 54.6 ms, median 39.3 ms | pass | pass |
 | 3 | TL-K6.D, max score range over 15 recordings, all replays | 1.65 % (median SD 0.18 %) | pass | **fail** |
 
-**Row 2 passes Q. Row 3 fails Q** (TL-K6.D, product commit `4b416b8`, §2), miss issue [#625](https://github.com/naturelle137/UltraStar-nova/issues/625).
+**Row 2 passes Q. Row 3 fails Q** (TL-K6.D, on product commit `4b416b8`, §2), miss issue [#625](https://github.com/naturelle137/UltraStar-nova/issues/625).
 
 | Also reported | Value |
 |---|---|
@@ -99,7 +99,7 @@ Nothing is linked in place of a measurement. The RC-SIM TL-K6.D run with rules v
 | Level | Proposal | Basis |
 |---|---|---|
 | ML-C3 L4:classic | **propose** | TL-K6.D ≥F in RC-SIM under playback and recording (all replays); KPI-10 F; L3 current |
-| ML-C3 L5[P2] | no | not assessed here |
+| ML-C3 L5[P2] | no | TL-K6.D misses Q (#625) |
 | ML-C2 L4 | no | TL-K4.S F and KPI-01 pass in RC-SIM; credit not assessed here (ML-D23) |
 | ML-C18 L4/L5 | no | TL-K5 is WP-M3-02; device latency not measured (OQ-18) |
 
