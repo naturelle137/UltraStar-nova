@@ -297,6 +297,8 @@ def test_queued_songs_run_in_the_background_and_resume_after_a_restart(tmp_path,
     wait_ready(p)
     s = songs_state(p)
     assert all(r["valid"] and r["prepared"] and r["simple_separation"] for r in s["rows"]), s["rows"]
+    # #611: no recognition model: every row says so instead of silently singing `la`
+    assert s["recognition_model_missing"] and all(r["wordless"] for r in s["rows"]), s["rows"]
     quit_clean(p)
     states = [e["state"] for e in eventlog.read(log.read_text())[0] if e["kind"] == "readiness"]
     assert states.count("songs.prepared") == 3
@@ -382,4 +384,5 @@ def test_queue_with_the_controller_and_a_full_page_fits(tmp_path, monkeypatch, l
     # on the song being prepared its chip shows the progress, the notice does not repeat it
     preparing = out["preparing"]
     assert preparing["lines"] == 2 and "%" not in preparing["notice"] and "2" in preparing["notice"], preparing
-    assert all("install-models" in out[n]["status"] for n in ("queued", "offer", "search")), out
+    missing = {"en": "Models missing", "de": "Modelle fehlen"}[locale]
+    assert all(missing in out[n]["status"] for n in ("queued", "offer", "search")), out

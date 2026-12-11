@@ -137,6 +137,8 @@ struct Look {
     cover_state: Option<(u64, Option<SystemTime>)>,
     /// Stored preparation of a plain audio file.
     prepared: Option<Prepared>,
+    /// The song has no words only because the recognition model was missing.
+    wordless: bool,
 }
 
 /// A video file in a container the product cannot decode: listed, never prepared (PFS-30).
@@ -157,9 +159,25 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
                 .and_then(|p| p.into_os_string().into_string().ok());
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
             let prepared = store.filter(|_| entry.audio_only).and_then(|s| prepare::lookup(s, &root.join(&entry.path)));
-            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared }, entry: entry.clone() }
+            let wordless = match &prepared {
+                Some(p) => p.unrecognised,
+                None => !entry.audio_only && store.is_some_and(|s| wordless_folder(s, &root.join(&entry.path))),
+            };
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, wordless }, entry: entry.clone() }
         })
         .collect()
+}
+
+/// The `.txt` this game wrote into the song folder `dir`, and the audio file it was made from.
+fn generated(dir: &Path) -> Option<(Vec<u8>, PathBuf)> {
+    let txt = std::fs::read(txt_in(dir)?).ok().filter(|t| folderwrite::ours(t))?;
+    let name = folderwrite::header_value(&txt, "AUDIO").or_else(|| folderwrite::header_value(&txt, "MP3"))?;
+    let audio = dir.join(Path::new(&name).file_name()?);
+    Some((txt, audio))
+}
+
+fn wordless_folder(store: &Path, dir: &Path) -> bool {
+    generated(dir).and_then(|(_, audio)| prepare::lookup(store, &audio)).is_some_and(|p| p.unrecognised)
 }
 
 enum Message {
@@ -246,6 +264,7 @@ pub struct SongList {
     model: Option<PathBuf>,
     model_missing: bool,
     words_model: Option<PathBuf>,
+    words_model_missing: bool,
     /// Prepared again since the start: once each, so a song whose new result cannot replace the
     /// old one (read-only folder, broken model) stays playable.
     renewed: HashSet<PathBuf>,
@@ -279,6 +298,7 @@ impl Default for SongList {
             model: None,
             model_missing: false,
             words_model: None,
+            words_model_missing: false,
             renewed: HashSet::new(),
         }
     }
@@ -317,7 +337,7 @@ impl SongList {
         self.write_song_files = on;
     }
 
-    /// Where the worker looks for its models: the list says when the separation model is missing.
+    /// Where the worker looks for its models: the list says when one is missing.
     pub fn set_model_dir(&mut self, dir: &Path) {
         self.model = Some(dir.join(SEPARATION_MODEL));
         self.words_model = Some(dir.join(WORDS_MODEL));
@@ -326,6 +346,7 @@ impl SongList {
 
     fn look_for_model(&mut self) {
         self.model_missing = self.model.as_ref().is_some_and(|m| !m.is_file());
+        self.words_model_missing = self.words_model.as_ref().is_some_and(|m| !m.is_file());
     }
 
     /// List `root`: the persisted index first, then the result of an incremental rescan on a
@@ -399,8 +420,9 @@ impl SongList {
         let (index_dir, store, queue) = (self.index_dir.take(), self.store.take(), std::mem::take(&mut self.queue));
         let (model, model_missing) = (self.model.take(), self.model_missing);
         let (words_model, renewed) = (self.words_model.take(), std::mem::take(&mut self.renewed));
+        let words_model_missing = self.words_model_missing;
         let write_song_files = self.write_song_files;
-        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, renewed, write_song_files, ..Self::default() };
+        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, ..Self::default() };
     }
 
     /// The audio file of a listed path, as the queue knows it.
@@ -433,11 +455,8 @@ impl SongList {
         } else {
             // only a `.txt` the new result may replace (PFS-45)
             let dir = self.audio_file(&e.path).filter(|_| self.write_song_files)?;
-            let txt = std::fs::read(txt_in(&dir)?).ok().filter(|t| folderwrite::ours(t))?;
-            let tag = |t| folderwrite::header_value(&txt, t);
-            let name = tag("AUDIO").or_else(|| tag("MP3"))?;
-            let audio = dir.join(Path::new(&name).file_name()?);
-            let current = tag(folderwrite::HEADER).is_some_and(|p| p == prepare::PIPELINE);
+            let (txt, audio) = generated(&dir)?;
+            let current = folderwrite::header_value(&txt, folderwrite::HEADER).is_some_and(|p| p == prepare::PIPELINE);
             let wordless = || words && self.store.as_ref().and_then(|s| prepare::lookup(s, &audio)).is_some_and(|p| p.unrecognised);
             if !audio.is_file() || (current && !wordless()) {
                 return None;
@@ -529,6 +548,7 @@ impl SongList {
 
     fn store_result(&mut self, audio: &Path, p: Prepared) {
         if let Some(i) = self.listed(audio).and_then(|e| self.rows.get(&e.path)).copied() {
+            self.looks[i].wordless = p.unrecognised;
             self.looks[i].prepared = Some(p);
         }
         self.scan += 1;
@@ -964,7 +984,8 @@ impl SongList {
                     "valid": is_ready(&v), "reason": self.reason(e, &v), "focus": Some(i) == focus,
                     "reasons": e.reasons, "audio_only": e.audio_only,
                     "prepared": e.audio_only && is_ready(&v), "flags": v.flags, "preparation": self.progress(e),
-                    "queued": self.queued(e), "simple_separation": self.prepared(&e.path).is_some_and(|p| p.fallback_separation),
+                    "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation),
+                    "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                 }));
             }
         }
@@ -1007,6 +1028,7 @@ impl SongList {
             "total": total, "focus": focus, "first": first, "rows": rows,
             "readiness": focused, "refused": refused, "preparation": preparation,
             "separation_model_missing": self.model_missing,
+            "recognition_model_missing": self.words_model_missing,
             "chosen": chosen.and_then(|c| self.entry(&c.path).map(|e| json!({"id": c.id, "artist": e.artist, "title": e.title}))),
         })
     }
@@ -1637,11 +1659,11 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
 
     #[test]
     fn a_song_made_without_the_words_model_is_prepared_again_once_it_is_there() {
-        for in_folder in [false, true] {
-            let (dir, root, mut l) = folder_env(if in_folder { "words-f" } else { "words-s" });
+        for (in_folder, stamp) in [(false, "model_missing"), (true, "model_missing"), (false, "model_hash_mismatch"), (true, "model_hash_mismatch")] {
+            let (dir, root, mut l) = folder_env(&format!("words-{in_folder}-{stamp}"));
             let script = dir.join("worker.sh");
             let body = fs::read_to_string(&script).unwrap();
-            let without = body.replace(r#""flags":[],"reason":null}' > "#, r#""flags":[],"reason":null,"stages":{"lyrics":{"fallback":"model_missing"}}}' > "#);
+            let without = body.replace(r#""flags":[],"reason":null}' > "#, r#""flags":[],"reason":null,"stages":{"lyrics":{"fallback":"STAMP"}}}' > "#).replace("STAMP", stamp);
             assert_ne!(without, body);
             fs::write(&script, without).unwrap();
             l.set_write_song_files(in_folder);
@@ -1652,6 +1674,11 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
                 l.rescan(Duration::ZERO).unwrap();
                 wait(&mut l);
             }
+            let shown = |l: &SongList| {
+                let j = l.to_json(None);
+                (j["rows"][0]["wordless"] == true, j["recognition_model_missing"] == true)
+            };
+            assert_eq!(shown(&l), (true, true), "{in_folder} {stamp}");
             assert_eq!(l.prepare(), Ok(false), "no model yet");
             let model = dir.join("models").join(WORDS_MODEL);
             fs::create_dir_all(model.parent().unwrap()).unwrap();
@@ -1661,6 +1688,9 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
             assert_eq!(wait_prepared(&mut l), "songs.prepared");
             let txt = if in_folder { root.join("song/Band - Tune.txt") } else { l.choose().unwrap().txt.unwrap() };
             assert!(fs::read_to_string(txt).unwrap().contains("word"));
+            l.rescan(Duration::ZERO).unwrap();
+            wait(&mut l);
+            assert_eq!(shown(&l), (false, false), "{in_folder} {stamp}");
             fs::remove_dir_all(&dir).unwrap();
         }
     }

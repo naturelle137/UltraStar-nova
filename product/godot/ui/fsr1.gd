@@ -24,10 +24,8 @@ const EASU := """
 shader_type canvas_item;
 uniform vec2 in_size;
 
-vec3 tap(ivec2 p) {
-	ivec2 m = ivec2(in_size) - 1;
-	return texelFetch(TEXTURE, clamp(p, ivec2(0), m), 0).rgb;
-}
+// a macro: the TEXTURE built-in exists in fragment() only, never in a function
+#define tap(p) texelFetch(TEXTURE, clamp((p), ivec2(0), ivec2(in_size) - 1), 0).rgb
 
 float luma(vec3 c) { return c.b * 0.5 + (c.r * 0.5 + c.g); }
 
@@ -115,10 +113,8 @@ shader_type canvas_item;
 uniform vec2 in_size;
 uniform float sharpness = 0.2;  // stops: 0 is the sharpest
 
-vec3 tap(ivec2 p) {
-	ivec2 m = ivec2(in_size) - 1;
-	return texelFetch(TEXTURE, clamp(p, ivec2(0), m), 0).rgb;
-}
+// a macro: the TEXTURE built-in exists in fragment() only, never in a function
+#define tap(p) texelFetch(TEXTURE, clamp((p), ivec2(0), ivec2(in_size) - 1), 0).rgb
 
 void fragment() {
 	ivec2 p = ivec2(floor(UV * in_size));
