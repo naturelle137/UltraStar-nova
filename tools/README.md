@@ -169,7 +169,7 @@ Host, release build (`product/build.sh --release`), through the owner corpus wra
 |---|---|
 | `usn-liveinput syn --run-id ID` | DS-SYN takes (pure tones with vibrato on DS-FIX songs) with exact truth under `$USN_WORK_DIR/runs/ID/` |
 | `usn-liveinput drive --take-run T --run-id R --latency-ms MS [--replays N] [--need-valid N] [--instances N] [--budget-s S]` | resumable chunks: `usn-rcsim run --lc LC-1` around `usn-liveinput replay` (parallel loopback replays, `usn.scorebase`) until every take has N replays, at least `--need-valid` from a hygiene-valid chunk |
-| `usn-liveinput report --rec R --syn S --syn-takes T --kpi01 RUN --kpi01-rcsim RUN [--score-impl BIN] --out FILE.json` | TL-K4.S, TL-K3.S, TL-K6.D, KPI-01 and KPI-10 as lyric-free JSON |
+| `usn-liveinput report --rec R --syn S --syn-takes T --kpi01 RUN --kpi01-rcsim RUN [--score-impl BIN] --out FILE.json` | TL-K4.S, TL-K3.S, TL-K6.D, KPI-01 and KPI-10 as lyric-free JSON; TL-K6.D only when every take has two placed replays (`--replays 1` is enough for row 2 alone) |
 
 KPI-01 is `usn-productrun` inside `usn-rcsim run --lc LC-1`; its calibration value is the `--latency-ms`. Prototype assumptions P-1..P-6: module docstring.
 

@@ -5,6 +5,7 @@
 import json
 import math
 
+from usn import fixtures
 from usn import liveinput as li
 
 
@@ -98,6 +99,31 @@ def test_a_chunk_replays_each_take_once_and_numbers_them(tmp_path, monkeypatch):
     ]  # fmt: skip
 
 
+def test_sung_pitch_accuracy_ignores_reference_frames_over_silence(tmp_path):
+    takes, run = tmp_path / "runs/takes", tmp_path / "runs/run"
+    (run / "a.1").mkdir(parents=True)
+    takes.mkdir()
+    index = {"takes": [{"take_id": "a", "song_id": "s"}]}
+    (takes / "index.json").write_text(json.dumps(index))
+    # 1 s of tone, 1 s of silence; the tracker reference runs on for two frames into the silence
+    fixtures._write_wav(takes / "a.wav", fixtures._pcm_bytes([0.2, -0.2] * 24000 + [0.0] * 48000))
+    t_s = [0.5, 0.9, 1.02, 1.04]
+    ref = {"frames": [{"t_s": t, "f0_hz": 220.0} for t in t_s], "onsets_s": []}
+    (takes / "a.ref.json").write_text(json.dumps(ref))
+    (takes / "a.synth.json").write_text(json.dumps({"f0_100hz": [220.0] * 100}))
+    frames = [{"t_s": t, "f0_hz": 220.0 if t < 1 else None} for t in t_s]
+    (run / "a.1/pitch.json").write_text(json.dumps({"frames": frames}))
+    (run / "a.1/events.jsonl").write_text("")
+    row = {"take_id": "a", "replay": 1, "dir": "a.1", "chunk": "c", "total": 1}
+    (run / "replays.jsonl").write_text(json.dumps(row) + "\n")
+    (tmp_path / "runs/c-rcsim").mkdir()
+    (tmp_path / "runs/c-rcsim/rcsim.json").write_text(json.dumps({"valid": True}))
+    got = li.evaluate(tmp_path, "takes", "run", "sung")
+    assert got["tl_k4s"]["rpa"]["mean"] == 1.0
+    assert got["all_reference_frames"]["rpa"]["mean"] == 0.5
+    assert got["silent_reference"] == {"frames": 4, "dropped": 2}
+
+
 def test_k6_is_judged_on_all_replays_and_placement_is_diagnostic():
     rules = {"id": "usn.scoring-rules/1", "version": "1"}
 
@@ -106,9 +132,11 @@ def test_k6_is_judged_on_all_replays_and_placement_is_diagnostic():
         row = {"take_id": "a", "replay": n, "total": total, "placement": placement}
         return row | {"rules": rules, "max_total": 10000}
 
+    index = {"takes": [{"take_id": "a", "song_id": "s"}]}
     rows = [row(n, 5000, 0.0) for n in range(1, 11)] + [row(11, 5200, 23.0)]
-    got = li.judge_k6(rows, {"takes": [{"take_id": "a", "song_id": "s"}]})
+    got = li.judge_k6(rows, index)
     assert got["tl_k6"]["repro"]["max_range_pct"] == 2.0
     assert got["tl_k6"]["misplaced_replays"] == []
     assert got["tl_k6_placed"]["repro"]["max_range_pct"] == 0.0
     assert len(got["tl_k6_placed"]["misplaced_replays"]) == 1
+    assert li.judge_k6(rows[:1], index) == {"tl_k6": None, "tl_k6_placed": None}
