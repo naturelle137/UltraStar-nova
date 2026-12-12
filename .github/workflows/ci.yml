@@ -52,6 +52,11 @@ jobs:
           echo "${GODOT_SHA512}  $d/g.zip" | sha512sum -c -
           unzip -q "$d/g.zip" -d "$d"
           echo "USN_GODOT=$d/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Godot export template cache (product/package.sh, sha512 pinned there)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/usn-godot-templates
+          key: usn-godot-templates-${{ env.GODOT_VERSION }}
       - run: uv sync --project tools --locked
       - run: scripts/product-check.sh
 
