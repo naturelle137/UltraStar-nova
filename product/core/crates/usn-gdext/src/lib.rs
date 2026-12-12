@@ -976,6 +976,12 @@ impl UsnApp {
                     }
                     self.app.songs.set_write_song_files(on);
                 }
+                Effect::SetOnlineLyrics(on) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_online_lyrics(on);
+                    }
+                    self.app.songs.set_online_lyrics(on);
+                }
                 Effect::SetSongVocals(v) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_song_vocals(v);
@@ -1134,6 +1140,7 @@ impl UsnApp {
             "players": self.app.setup.view(),
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
+            "online_lyrics": self.app.online_lyrics,
             "song_vocals": self.app.song_vocals,
             "preview_volume": self.app.preview_volume,
             "preview": self.preview.as_ref().map(|(p, d)| {
@@ -1274,10 +1281,12 @@ impl UsnApp {
         self.app.setup.load(prefs.players().clone());
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
+        self.app.online_lyrics = prefs.online_lyrics();
         self.app.song_vocals = prefs.song_vocals();
         self.app.preview_volume = prefs.preview_volume();
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.app.songs.set_write_song_files(prefs.write_song_files());
+        self.app.songs.set_online_lyrics(prefs.online_lyrics());
         // an isolated configuration (test runs) keeps its prepared songs beside it
         let data = arg(&args, "--usn-data-dir")
             .map(PathBuf::from)
@@ -1647,6 +1656,12 @@ impl UsnApp {
     #[func]
     fn write_song_files(&self) -> bool {
         self.app.write_song_files
+    }
+
+    /// `library.online_lyrics`: the preparation may look lyrics up at LRCLIB (#612).
+    #[func]
+    fn online_lyrics(&self) -> bool {
+        self.app.online_lyrics
     }
 
     /// The song selection's video background (issue #614): the RGB8 bytes of a frame that became

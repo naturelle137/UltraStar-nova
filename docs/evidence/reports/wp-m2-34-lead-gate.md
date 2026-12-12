@@ -122,6 +122,7 @@ Warriors of the World, note seconds (reference / before / after): 0–114 s 0 / 
 | pYIN voicing probability as a threshold | the live recordings have near-zero probability on real singing | rejected (kept only to judge a low phrase) |
 | Stereo width of a whole phrase, spectral flatness | no separation of crowd from lead | rejected |
 | Salience over the instrumental-subtracted spectrum | lower pitch match than the plain vocal stem | rejected |
+| Higher G-1 score in stretches without a word (`QUIET_SCORE_DB` 1 → 3 / 5 dB), run `589-job8695` on the cached features | Rivers Of Babylon gap 19,4 → 18,4 / 13,8 %; match on tune/confirm/fresh −0,5..−2,3 points (5 dB: fresh 72,1 → 71,2, tune 69,3 → 67,7), Warriors cover 58,9 → 58,5 | rejected: the gain is small against a loss of match on ordinary songs; the crowd in Sopot sits at the lead's level |
 
 ## Limits and open work
 
@@ -139,8 +140,10 @@ Warriors of the World, note seconds (reference / before / after): 0–114 s 0 / 
   --lc LC-0` (4 cores, 200 % quota): the stage took 46 s and 46 s of 191..200 s total (two runs;
   separation 24 s, pitch 120 s, memory peak 3.8 GB). Both runs **invalid** (host hygiene: non-scope
   CPU 18.6..19.0 %, limit 10 %), so indicative only, no `t_SIM`.
+- Play screen, real product (debug build, Xvfb 1440x900, `prepare_probe.gd --usn-sing-shot-s=… --usn-stop-after-shots`, plain FLAC in an empty library, installed Spleeter and Whisper models, no `.txt`): Hotel California (studio, 391 s) has an empty highway at 302 s (instrumental solo, text of the next line) and notes on a narrow band with their text at 150 s. Warriors of the World (live) has an empty highway at 60 s (crowd only) and 10 notes on a normal range with text at 122 s, where the chain before W-1 had none. The shots show song text (lyrics), so they are kept under `USN_WORK_DIR` (`589-play`), not in the repo (docs/legal/third-party.md). Not a hand-made-chart comparison on the play screen; range, octave jumps and text of Hotel California are in the end-to-end paragraph above.
+- Runtime of the speech-to-text stage without a lyrics file (full recognition): the same Hotel California run through `product/tests/measure_prepare.py` (`usn-rcsim run --lc LC-0`) took 404 s in total, lyrics stage 149 s of it (separation 50 s, pitch 203 s, memory peak 3.7 GB worker), host load about 11 from other jobs. **Invalid** (host hygiene: non-scope CPU 18,2 %, limit 10 %), so indicative only, no `t_SIM`; no quiet host was available (third invalid run after the two above; load average 6..8 from other jobs also when this job ended, so no further attempt). A valid `t_SIM` needs a quiet host.
 - Constants rest on one owner's corpus; no held-out acceptance, SP-K6 or valid NUC runtime claim.
-- No play-screen check of a studio song with an instrumental solo and of a live song with crowd yet.
+- Remainder of #589: Warriors of the World covers 59 % of the sung time (limit: pitch evidence of the Spleeter vocal stem), Rivers Of Babylon keeps notes on 19 % of its pause time (crowd at the lead's level). Both need a stronger lead/backing separation than the admitted models.
 
 ## Reproduction
 

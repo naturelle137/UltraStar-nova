@@ -711,6 +711,9 @@ msgstr "Gesang im Song: %d %%"
 msgid "ITEM_WRITE_FILES"
 msgstr "Songdateien in den Songordner schreiben: %s"
 
+msgid "ITEM_ONLINE_LYRICS"
+msgstr "Liedtexte online suchen (LRCLIB): %s"
+
 msgid "SWITCH_ON"
 msgstr "an"
 

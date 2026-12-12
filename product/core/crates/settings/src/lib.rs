@@ -22,14 +22,17 @@ pub const WRITE_SONG_FILES: &str = "library.write_song_files";
 pub const SONG_VOCALS: &str = "audio.song_vocals";
 /// Volume of the song preview in the song selection (issue #613), integer 0..=100, 0 = off. Optional.
 pub const PREVIEW_VOLUME: &str = "audio.preview_volume";
-const OPTIONAL: [&str; 3] = [WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME];
-const KEYS: [&str; 7] = ["device", "calibration", "language", "difficulty", WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME];
+/// Opt-in of the preparation (#612, PFS-53): the worker looks lyrics up at LRCLIB. Default false. Optional.
+pub const ONLINE_LYRICS: &str = "library.online_lyrics";
+const OPTIONAL: [&str; 4] = [WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS];
+const KEYS: [&str; 8] = ["device", "calibration", "language", "difficulty", WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS];
 
 fn default(key: &str) -> Json {
     match key {
         "language" => Json::Str("de".into()),
         "difficulty" => Json::Str("normal".into()),
         WRITE_SONG_FILES => Json::Bool(true),
+        ONLINE_LYRICS => Json::Bool(false),
         SONG_VOCALS => Json::Int("100".into()),
         PREVIEW_VOLUME => Json::Int("30".into()),
         _ => Json::Null,
@@ -60,7 +63,7 @@ fn valid(key: &str, v: &Json) -> bool {
             _ => false,
         },
         "language" => matches!(v, Json::Str(s) if s == "de" || s == "en"),
-        WRITE_SONG_FILES => matches!(v, Json::Bool(_)),
+        WRITE_SONG_FILES | ONLINE_LYRICS => matches!(v, Json::Bool(_)),
         SONG_VOCALS | PREVIEW_VOLUME => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 100)),
         _ => matches!(v, Json::Str(s) if ["easy", "normal", "hard"].contains(&s.as_str())),
     }
@@ -277,7 +280,7 @@ mod tests {
         let p = d.join("sub").join("settings.json");
         assert_eq!(
             req("load", &p, "null"),
-            r#"{"reasons": {}, "values": {"audio.preview_volume": 30, "audio.song_vocals": 100, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.write_song_files": true}}"#
+            r#"{"reasons": {}, "values": {"audio.preview_volume": 30, "audio.song_vocals": 100, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.online_lyrics": false, "library.write_song_files": true}}"#
         );
         assert!(req("save", &p, r#"{"language":"en","device":"mic","calibration":{"device":"mic","offset_ms":23}}"#)
             .starts_with(r#"{"code": "OK""#));

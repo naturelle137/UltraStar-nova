@@ -3,8 +3,9 @@
 # Controller-only probe for test_prepare.py (ADR-0032): runs the real main scene on a folder with
 # one plain audio file (--usn-lib=DIR): offer -> confirm -> preparation progress -> prepared ->
 # sing -> result. Prints one "PREP {json}" line. With --usn-shots=DIR (a window is needed) it saves
-# screenshots; --usn-sing-shot-s=S takes the singing one S seconds into the song (default 3),
-# --usn-wait-s=S bounds preparation and song (default 240).
+# screenshots; --usn-sing-shot-s=S[,S...] takes a singing one at each S seconds into the song
+# (default 3; several values name them 4-singing-S), --usn-stop-after-shots ends the run after the
+# last one (a long song), --usn-wait-s=S bounds preparation and song (default 240).
 # Run: godot --headless --path product/godot --script <this> -- <app flags>
 extends "pad_probe.gd"
 
@@ -20,7 +21,8 @@ func _state() -> String:
 
 func _run() -> void:
 	var library := ""
-	var sing_at := 3.0
+	var sing_at: Array = [3.0]
+	var stop_after := false
 	var wait_s := 240.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--usn-shots="):
@@ -28,7 +30,9 @@ func _run() -> void:
 		elif a.begins_with("--usn-lib="):
 			library = a.substr(10)
 		elif a.begins_with("--usn-sing-shot-s="):
-			sing_at = float(a.substr(18))
+			sing_at = Array(a.substr(18).split(",")).map(func(x): return float(x))
+		elif a == "--usn-stop-after-shots":
+			stop_after = true
 		elif a.begins_with("--usn-wait-s="):
 			wait_s = float(a.substr(13))
 	main = load("res://main.tscn").instantiate()
@@ -70,9 +74,15 @@ func _run() -> void:
 	await _button(JOY_BUTTON_A)
 	out.playing = await _wait_for("play")
 	var t0 := Time.get_ticks_msec()
-	while main.app.screen() == "play" and Time.get_ticks_msec() - t0 < int(sing_at * 1000):
-		await process_frame
-	await _shot("4-singing")
+	for at in sing_at:
+		while main.app.screen() == "play" and Time.get_ticks_msec() - t0 < int(at * 1000):
+			await process_frame
+		await _shot("4-singing" if sing_at.size() == 1 else "4-singing-%d" % int(at))
+	if stop_after:
+		out.screen = main.app.screen()
+		print("PREP " + JSON.stringify(out))
+		quit()
+		return
 	while main.app.screen() != "result" and Time.get_ticks_msec() < deadline + int(wait_s * 1000):
 		await process_frame
 	await _frames(3)

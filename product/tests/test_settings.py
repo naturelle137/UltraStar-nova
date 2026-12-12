@@ -20,7 +20,7 @@ VOCALS = "audio.song_vocals"
 PREVIEW = "audio.preview_volume"
 
 
-TOPICS = [("general", ["locale", "difficulty"]), ("songs", ["folder", "write-files"]),
+TOPICS = [("general", ["locale", "difficulty"]), ("songs", ["folder", "write-files", "online-lyrics"]),
           ("audio", ["microphone", "output", "calibration", "song-vocals", "preview-volume"]), ("display", ["render-scale", "glow"])]
 
 
