@@ -89,13 +89,12 @@ pub fn forget(cmd: &[String]) -> bool {
     run(cmd, &["forget"], None).is_some_and(|(ok, _)| ok)
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
     /// A stand-in worker: keeps "user\npassword" in `$STORE`, like the real one behind the secret store.
     fn worker(name: &str) -> (Vec<String>, std::path::PathBuf) {
-        use std::os::unix::fs::PermissionsExt;
         let dir = std::env::temp_dir().join(format!("usn-usdbaccount-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -117,8 +116,7 @@ esac
             ),
         )
         .unwrap();
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-        (vec![script.to_string_lossy().into_owned()], store)
+        (vec!["sh".into(), script.to_string_lossy().into_owned()], store)
     }
 
     #[test]
