@@ -1134,6 +1134,7 @@ impl UsnApp {
             "schema": "usn.state/0",
             "screen": self.app.screen.id(),
             "focus": self.app.items().get(self.app.focus).copied(),
+            "settings": self.app.settings_json(),
             "calibration": self.app.calibration_json(),
             "locale": self.app.locale,
             "players": self.app.setup.view(),
@@ -1614,6 +1615,12 @@ impl UsnApp {
     #[func]
     fn calibration_json(&self) -> GString {
         self.app.calibration_json().to_string().as_str().into()
+    }
+
+    /// Settings topics, the lit topic and whether the focus is in its column, as JSON.
+    #[func]
+    fn settings_json(&self) -> GString {
+        self.app.settings_json().to_string().as_str().into()
     }
 
     #[func]

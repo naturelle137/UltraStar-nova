@@ -238,14 +238,26 @@ impl Devices {
 
     /// Settings entry: step from the default through the listed devices and back.
     pub fn cycle(&mut self, kind: Kind) -> Result<(), &'static str> {
+        self.step(kind, false)
+    }
+
+    /// Like [`Devices::cycle`], the other way round.
+    pub fn cycle_back(&mut self, kind: Kind) -> Result<(), &'static str> {
+        self.step(kind, true)
+    }
+
+    fn step(&mut self, kind: Kind, back: bool) -> Result<(), &'static str> {
         if self.fixed(kind) {
             return Err("device-fixed");
         }
         self.refresh();
         let ids: Vec<&str> = self.available(kind).map(|d| d.id.as_str()).collect();
-        let next = match self.chosen(kind) {
-            None => ids.first().ok_or("no-devices")?,
-            Some(c) => ids.iter().position(|i| *i == c.id).and_then(|at| ids.get(at + 1)).unwrap_or(&DEFAULT),
+        let at = self.chosen(kind).and_then(|c| ids.iter().position(|i| *i == c.id));
+        let next = match (self.chosen(kind), back) {
+            (None, false) => ids.first().ok_or("no-devices")?,
+            (None, true) => ids.last().ok_or("no-devices")?,
+            (Some(_), false) => at.and_then(|at| ids.get(at + 1)).unwrap_or(&DEFAULT),
+            (Some(_), true) => at.and_then(|at| at.checked_sub(1)).map_or(&DEFAULT, |i| &ids[i]),
         }
         .to_string();
         self.choose(kind, &next)

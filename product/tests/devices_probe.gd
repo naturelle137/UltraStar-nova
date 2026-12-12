@@ -34,6 +34,20 @@ func _button(index: JoyButton, times := 1) -> void:
 			await _frames(2)
 
 
+# The rows of the open topic as "label: value" and whether every label fits next to its value.
+func _rows() -> Array:
+	return main.settings_view.rows.map(func(r): return "%s: %s" % [r.label, r.value])
+
+
+func _rows_fit() -> bool:
+	return range(main.settings_view.rows.size()).all(func(i): return main.settings_view.row_metrics(i).label_fits)
+
+
+func _open_audio() -> void:
+	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # topics: Audio
+	await _button(JOY_BUTTON_A)  # its column: microphone first
+
+
 func _devices() -> Dictionary:
 	return JSON.parse_string(main.app.devices_json())
 
@@ -86,33 +100,33 @@ func _run() -> void:
 	await _frames(3)
 	await _button(JOY_BUTTON_DPAD_DOWN)  # menu: settings
 	await _button(JOY_BUTTON_A)
-	await _button(JOY_BUTTON_DPAD_DOWN, 5)  # microphone (after locale, folder, write-files, online-lyrics, difficulty)
-	await _button(JOY_BUTTON_A, 2)  # default -> first -> second
+	await _open_audio()
+	await _button(JOY_BUTTON_A, 2)  # microphone: default -> first -> second
 	await _button(JOY_BUTTON_DPAD_DOWN)  # output
 	await _button(JOY_BUTTON_A, 2)
 	out.chosen = [_devices().input.chosen, _devices().output.chosen]
-	out.entries = Array(main.items_box.entries)
-	out.fits = range(main.items_box.entries.size()).all(func(i): return main.items_box.fits(i))
+	out.entries = _rows()
+	out.fits = _rows_fit()
 	await _shot("1_settings_chosen")
 	# unplug both chosen devices, leave the settings and come back
 	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(list))
 	for key in all:
 		all[key] = all[key].filter(func(d): return d.get("default", false))
 	FileAccess.open(list, FileAccess.WRITE).store_string(JSON.stringify(all))
-	await _button(JOY_BUTTON_B)
+	await _button(JOY_BUTTON_B, 2)  # out of the column, then to the menu
 	await _shoot_notice_elsewhere()  # leaves the focus on the first menu item
 	await _button(JOY_BUTTON_DPAD_DOWN)  # menu: settings
 	await _button(JOY_BUTTON_A)
 	out.notice = main.notice_label.text if main.notice_label.visible else ""
-	out.missing_entries = Array(main.items_box.entries)
+	await _open_audio()
+	out.missing_entries = _rows()
 	await _shot("2_settings_unplugged")
-	await _button(JOY_BUTTON_DPAD_DOWN, 5)  # microphone
 	await _button(JOY_BUTTON_A)  # a missing choice steps back to the default
 	await _button(JOY_BUTTON_DPAD_DOWN)
 	await _button(JOY_BUTTON_A)
 	out.cleared = [_devices().input.chosen, _devices().output.chosen]
 	out.notice_after = main.notice_label.visible
-	await _button(JOY_BUTTON_B)
+	await _button(JOY_BUTTON_B, 2)
 	out.left = main.app.screen()
 	print("PAD " + JSON.stringify(out))
 	main.app.shutdown()
