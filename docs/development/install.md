@@ -31,7 +31,7 @@ chmod +x install.sh
 ./install.sh usn-nova.tar.xz
 ```
 
-The script checks the checksum, extracts to `~/.local/opt/ultrastar-nova/<timestamp>/`, switches the link `current`, keeps exactly one previous version and sets:
+The script checks the checksum, extracts to a uniquely named version directory under `~/.local/opt/ultrastar-nova/`, switches the link `current`, keeps exactly one previous version and sets (concurrent install and uninstall operations on the same prefix wait for each other):
 
 | What | Where |
 |---|---|
