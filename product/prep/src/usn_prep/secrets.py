@@ -55,7 +55,8 @@ def save(user: str, password: str) -> None:
 
 
 def forget() -> None:
-    _run(["clear", "service", SERVICE])
+    if _run(["clear", "service", SERVICE]).returncode:
+        raise SecretError("the secret store refused removal")
 
 
 def load(environ=os.environ) -> tuple[tuple[str, str] | None, str]:
