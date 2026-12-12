@@ -994,7 +994,7 @@ impl SongList {
                     "valid": is_ready(&v), "reason": self.reason(e, &v), "focus": Some(i) == focus,
                     "reasons": e.reasons, "audio_only": e.audio_only,
                     "prepared": e.audio_only && is_ready(&v), "flags": v.flags, "preparation": self.progress(e),
-                    "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation),
+                    "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                 }));
             }

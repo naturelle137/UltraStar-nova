@@ -513,6 +513,9 @@ msgstr "ohne Text, Erkennungsmodell fehlt"
 msgid "SONG_AUTO_SIMPLE"
 msgstr "%s, einfache Trennung"
 
+msgid "SONG_AUTO_MONO"
+msgstr "%s, Mono-Quelle, Noten prüfen"
+
 msgid "TIMEOUT"
 msgstr "Aufbereitung dauerte zu lange – Bestätigen versucht es erneut"
 

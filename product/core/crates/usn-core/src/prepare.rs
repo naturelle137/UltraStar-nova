@@ -55,6 +55,8 @@ pub struct Prepared {
     pub duration_s: f64,
     /// The separation model was not used: a simpler separation made this song.
     pub fallback_separation: bool,
+    /// The source has one channel: no side signal, the lead-voice check is weaker (#589).
+    pub mono_source: bool,
     /// No lyrics text and no usable recognition model: the notes carry `la`.
     pub unrecognised: bool,
     /// The kept stems (`[INSTR]`, `[VOC]` FLAC files) in the store, those the worker wrote (PFS-43).
@@ -89,8 +91,9 @@ pub fn lookup(store: &Path, audio: &Path) -> Option<Prepared> {
     let txt = dir.join("song.txt");
     let (a, duration_s) = artefacts(&rec)?;
     let fallback_separation = used_fallback(&rec);
+    let mono_source = is_mono_source(&rec);
     let unrecognised = unrecognised(&rec);
-    txt.is_file().then_some(Prepared { stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation, unrecognised })
+    txt.is_file().then_some(Prepared { stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation, mono_source, unrecognised })
 }
 
 /// The stem files `prep.json` names that exist in `dir` (a plain file name each, never a path).
@@ -106,6 +109,10 @@ fn stems(rec: &Value, dir: &Path) -> Vec<PathBuf> {
 
 fn used_fallback(rec: &Value) -> bool {
     rec["stages"]["separate"]["fallback"].is_string()
+}
+
+fn is_mono_source(rec: &Value) -> bool {
+    rec["stages"]["separate"]["mono_source"].as_bool() == Some(true)
 }
 
 fn unrecognised(rec: &Value) -> bool {
@@ -418,7 +425,8 @@ fn publish(store: &Path, key: &str, out: &Path) -> Msg {
         return Msg::Failed(CRASH.into());
     }
     let unrecognised = unrecognised(&rec);
-    let prepared = Prepared { stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation, unrecognised };
+    let mono_source = is_mono_source(&rec);
+    let prepared = Prepared { stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation, mono_source, unrecognised };
     Msg::Done { art, prepared }
 }
 
@@ -458,6 +466,14 @@ echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
             assert!(t.elapsed() < Duration::from_secs(20), "job did not finish");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn mono_source_is_read_from_the_separation_stamp() {
+        let rec = |v: &str| serde_json::from_str::<Value>(v).unwrap();
+        assert!(is_mono_source(&rec(r#"{"stages":{"separate":{"method":"spleeter-2stems-onnx","mono_source":true}}}"#)));
+        assert!(!is_mono_source(&rec(r#"{"stages":{"separate":{"method":"spleeter-2stems-onnx"}}}"#)));
+        assert!(!is_mono_source(&rec(r#"{}"#)));
     }
 
     #[test]
