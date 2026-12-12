@@ -3,14 +3,14 @@
  "run": "wp-m3-02",
  "gate_songs": 30,
  "totals": {
-  "chunks": 50,
-  "k5_chunks": 50,
-  "exposure_h": 3.501175150462963,
-  "events": 40,
+  "chunks": 83,
+  "k5_chunks": 70,
+  "exposure_h": 5.088694311342593,
+  "events": 42,
   "per_source": {
-   "backend_xruns": 36,
-   "captured_output": 3,
-   "capture_timestamps": 36
+   "backend_xruns": 38,
+   "captured_output": 4,
+   "capture_timestamps": 37
   },
   "k7_songs": [
    "018d13ad20a4ce4c049f0bc892fc413b7dde6ea36f549cd0c1f55667e9773cca",
@@ -29,14 +29,14 @@
    "8ae83319c6aba28f2485de228e426b81b0ea6db012c1492e1243719b87565d4f",
    "9725fec8d765d0eeee216281e2fde37b8d11facc7b7591ecc6a16e019361d648",
    "99534494befe58735d9631cd02949de1d82b41876531bd4d08d890254f0a6187",
-   "9994ce5d5f5b279f106773384ac31b73b9b1cef4c221f8eb4cce89a9902b0af9"
+   "9994ce5d5f5b279f106773384ac31b73b9b1cef4c221f8eb4cce89a9902b0af9",
+   "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "b4bd5b07a96c0774261be1935104754f15e4cd64543b60a398ef49553b3c0b63"
   ],
-  "busy_chunks": 33
+  "busy_chunks": 52
  },
  "k7_missing": [
-  "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
-  "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
-  "b4bd5b07a96c0774261be1935104754f15e4cd64543b60a398ef49553b3c0b63",
   "b759d0c7fcd18f385ac4acd1fda63c9ee60c009327b2a14c694fdd6cc7b12d29",
   "b97c48d01326f6fd01d02b254efd99a64140a9635475ef30ba7e5cfc3e32bfce",
   "c515ac087a0201d3397e5c9796680c7a10be8288a0f3153c468ad7ce9c0591b5",
@@ -353,33 +353,85 @@
     "drift_ok": true,
     "complete": true,
     "chunk": "wp-m3-02-648-r2-0004-1797067764"
+   },
+   "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1": {
+    "markers": 595,
+    "matched": 595,
+    "offset_ms": [
+     -25.22,
+     14.76
+    ],
+    "scoring_drift_ms": 3.4549,
+    "late_events": 0,
+    "late_non_isolated": 0,
+    "early_events": 0,
+    "late_index": [],
+    "display_ok": true,
+    "drift_ok": true,
+    "complete": true,
+    "chunk": "wp-m3-02-0063-1797085017"
+   },
+   "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934": {
+    "markers": 743,
+    "matched": 743,
+    "offset_ms": [
+     -25.742,
+     55.061
+    ],
+    "scoring_drift_ms": 1.614923,
+    "late_events": 1,
+    "late_non_isolated": 0,
+    "early_events": 0,
+    "late_index": [
+     0
+    ],
+    "display_ok": true,
+    "drift_ok": true,
+    "complete": true,
+    "chunk": "wp-m3-02-0080-1797090204"
+   },
+   "b4bd5b07a96c0774261be1935104754f15e4cd64543b60a398ef49553b3c0b63": {
+    "markers": 452,
+    "matched": 452,
+    "offset_ms": [
+     -25.456,
+     71.966
+    ],
+    "scoring_drift_ms": 3.737834,
+    "late_events": 1,
+    "late_non_isolated": 0,
+    "early_events": 0,
+    "late_index": [
+     0
+    ],
+    "display_ok": true,
+    "drift_ok": true,
+    "complete": true,
+    "chunk": "wp-m3-02-0081-1797090504"
    }
   },
   "rate": {
-   "events": 7587,
-   "late_events": 6,
-   "rate": 0.0007908264136022143,
-   "upper_bound_95": 0.00156027894887648,
+   "events": 9377,
+   "late_events": 8,
+   "rate": 0.0008531513277167537,
+   "upper_bound_95": 0.001538839421501253,
    "limit": 0.005,
    "ok": true
   },
   "sync_song": {
-   "passes": 17,
-   "display_ok": 17,
-   "drift_ok": 17,
+   "passes": 20,
+   "display_ok": 20,
+   "drift_ok": 20,
    "offset_ms": [
     -22.458,
     26.109
    ]
   }
  },
- "tl_k7_q_songs_pass": 17,
+ "tl_k7_q_songs_pass": 20,
  "tl_k7_q_rate_ok": true,
  "tl_k7_q_songs_fail": [],
  "tl_k7_q_songs_unmeasured": [
-  "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
-  "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
-  "b4bd5b07a96c0774261be1935104754f15e4cd64543b60a398ef49553b3c0b63",
   "b759d0c7fcd18f385ac4acd1fda63c9ee60c009327b2a14c694fdd6cc7b12d29",
   "b97c48d01326f6fd01d02b254efd99a64140a9635475ef30ba7e5cfc3e32bfce",
   "c515ac087a0201d3397e5c9796680c7a10be8288a0f3153c468ad7ce9c0591b5",
@@ -3780,6 +3832,1849 @@
    "exit_code": 0,
    "violations": 0,
    "wall_s": 309.309
+  },
+  {
+   "run_id": "wp-m3-02-0050-1797083000",
+   "product_run_id": "productrun-20261212T144321-303673",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 36.11,
+    "group_nonscope_pct": 27.41,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 36.380089845058016,
+    "mean_group_pct": 28.089969073725555,
+    "peak_host_pct": 88.10867386590587,
+    "peak_group_pct": 73.82412778862249,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 149.002
+  },
+  {
+   "run_id": "wp-m3-02-0051-1797083149",
+   "product_run_id": "productrun-20261212T144550-2c9252",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 8.06,
+    "group_nonscope_pct": 3.47,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 8.384175581083426,
+    "mean_group_pct": 4.2985454710859345,
+    "peak_host_pct": 40.49002536498554,
+    "peak_group_pct": 47.715232391776006,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 144.543
+  },
+  {
+   "run_id": "wp-m3-02-0052-1797083293",
+   "product_run_id": "productrun-20261212T144815-1723d5",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 4.77,
+    "group_nonscope_pct": 3.06,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 5.099675542319951,
+    "mean_group_pct": 3.8923172932041017,
+    "peak_host_pct": 13.94727773862645,
+    "peak_group_pct": 27.141354177450204,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 144.604
+  },
+  {
+   "run_id": "wp-m3-02-0053-1797083438",
+   "product_run_id": "productrun-20261212T145039-12a64d",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 7.54,
+    "group_nonscope_pct": 5.79,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 7.892320053149362,
+    "mean_group_pct": 6.671295124102292,
+    "peak_host_pct": 15.929352973012895,
+    "peak_group_pct": 29.898154643999415,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 145.016
+  },
+  {
+   "run_id": "wp-m3-02-0054-1797083583",
+   "product_run_id": "productrun-20261212T145304-5025f1",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 5.77,
+    "group_nonscope_pct": 3.02,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 6.100624437826464,
+    "mean_group_pct": 3.885678320125673,
+    "peak_host_pct": 21.176075021624627,
+    "peak_group_pct": 28.573843718641363,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 144.74
+  },
+  {
+   "run_id": "wp-m3-02-0055-1797083728",
+   "product_run_id": "productrun-20261212T145529-68ead8",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 6.69,
+    "group_nonscope_pct": 3.94,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 7.031865229446755,
+    "mean_group_pct": 4.820947670307499,
+    "peak_host_pct": 24.306071026220902,
+    "peak_group_pct": 31.687366178853665,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 144.84
+  },
+  {
+   "run_id": "wp-m3-02-0056-1797083873",
+   "product_run_id": "productrun-20261212T145754-397307",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 7.27,
+    "group_nonscope_pct": 5.74,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 7.297950174860128,
+    "mean_group_pct": 5.80146180406398,
+    "peak_host_pct": 15.543128108584407,
+    "peak_group_pct": 29.083210449217656,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 145.471
+  },
+  {
+   "run_id": "wp-m3-02-0057-1797084018",
+   "product_run_id": "productrun-20261212T150019-227099",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 6.88,
+    "group_nonscope_pct": 4.02,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 7.230876935379208,
+    "mean_group_pct": 4.885445912048512,
+    "peak_host_pct": 22.352875230213428,
+    "peak_group_pct": 27.989704164482664,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 144.919
+  },
+  {
+   "run_id": "wp-m3-02-0058-1797084163",
+   "product_run_id": "productrun-20261212T150244-8d2a07",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 8.55,
+    "group_nonscope_pct": 4.83,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 8.902830914173336,
+    "mean_group_pct": 5.735846636014635,
+    "peak_host_pct": 39.182685278840815,
+    "peak_group_pct": 29.930403309298033,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 145.11
+  },
+  {
+   "run_id": "wp-m3-02-0059-1797084308",
+   "product_run_id": "productrun-20261212T150509-e623a5",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 6.83,
+    "group_nonscope_pct": 5.09,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 7.149591374605569,
+    "mean_group_pct": 5.886667462292887,
+    "peak_host_pct": 18.00388360655606,
+    "peak_group_pct": 32.274005623793975,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 144.399
+  },
+  {
+   "run_id": "wp-m3-02-0060-1797084453",
+   "product_run_id": "productrun-20261212T150734-d13053",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 5.76,
+    "group_nonscope_pct": 4.31,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 5.7601099176697526,
+    "mean_group_pct": 4.310085256899048,
+    "peak_host_pct": 7.461380292227725,
+    "peak_group_pct": 16.49049910609104,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 145.089
+  },
+  {
+   "run_id": "wp-m3-02-0061-1797084598",
+   "product_run_id": "productrun-20261212T150959-51ec12",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 5.54,
+    "group_nonscope_pct": 1.84,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 5.88207333580306,
+    "mean_group_pct": 2.7453748266257816,
+    "peak_host_pct": 42.10986573216494,
+    "peak_group_pct": 31.799655102780765,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 144.886
+  },
+  {
+   "run_id": "wp-m3-02-0062-1797084743",
+   "product_run_id": "productrun-20261212T151224-6af5ea",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": false,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 11.23,
+    "group_nonscope_pct": 6.79,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 11.262680512680614,
+    "mean_group_pct": 6.927928130597356,
+    "peak_host_pct": 70.09091595431585,
+    "peak_group_pct": 56.55823269740946,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.0,
+   "events": 0,
+   "per_source": {},
+   "event_list": [],
+   "k7": {},
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 1,
+   "violations": 0,
+   "wall_s": 145.419
+  },
+  {
+   "run_id": "wp-m3-02-0063-1797085017",
+   "product_run_id": "productrun-20261212T151710-9496e5",
+   "commit": "3991d2b80f81",
+   "song_id": "a25f25198728289cf99abdee45d6aa9259b4a440c1cb618b437f1f4dedd275e1",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": true,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 0.84,
+    "group_nonscope_pct": 1.32,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 0.8746903449772302,
+    "mean_group_pct": 1.5926703453723157,
+    "peak_host_pct": 12.089975971842044,
+    "peak_group_pct": 29.521042164340084,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.08128302662037037,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 18.935,
+     "drift_ms": 4.37171
+    },
+    "song-eaab84f460229d90": {
+     "display": true,
+     "markers": 595,
+     "matched": 595,
+     "max_abs_offset_ms": 25.22,
+     "drift_ms": 3.4549
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 326.073
+  },
+  {
+   "run_id": "wp-m3-02-0064-1797085343",
+   "product_run_id": "productrun-20261212T152225-e263fb",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 13.75,
+    "group_nonscope_pct": 9.01,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 13.92556104692954,
+    "mean_group_pct": 9.549308106915428,
+    "peak_host_pct": 86.3615589082788,
+    "peak_group_pct": 69.80576005073836,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 20.619,
+     "drift_ms": 0.0136
+    },
+    "song-07543a20a38edb49": {
+     "display": false,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 382.595,
+     "drift_ms": 4.556086
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 304.365
+  },
+  {
+   "run_id": "wp-m3-02-0065-1797085648",
+   "product_run_id": "productrun-20261212T152729-9fda1f",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 10.89,
+    "group_nonscope_pct": 6.55,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 10.891409312920018,
+    "mean_group_pct": 6.566811339668874,
+    "peak_host_pct": 85.58308059067701,
+    "peak_group_pct": 69.12133652143928,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 19.239,
+     "drift_ms": 0.0136
+    },
+    "song-07543a20a38edb49": {
+     "display": false,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 191.281,
+     "drift_ms": 0.322407
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 305.142
+  },
+  {
+   "run_id": "wp-m3-02-0066-1797085953",
+   "product_run_id": "productrun-20261212T153234-ad6fcb",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 15.18,
+    "group_nonscope_pct": 9.2,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 15.19981996136514,
+    "mean_group_pct": 9.246758183982006,
+    "peak_host_pct": 34.188491695102236,
+    "peak_group_pct": 44.76602451051265,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 16.139,
+     "drift_ms": 1.938103
+    },
+    "song-07543a20a38edb49": {
+     "display": true,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 54.203,
+     "drift_ms": 1.177678
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 305.591
+  },
+  {
+   "run_id": "wp-m3-02-0067-1797086259",
+   "product_run_id": "productrun-20261212T153740-32567a",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 19.8,
+    "group_nonscope_pct": 13.94,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 19.868270801171622,
+    "mean_group_pct": 14.111381931851188,
+    "peak_host_pct": 54.792433596147795,
+    "peak_group_pct": 43.41575230811671,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 14.585,
+     "drift_ms": 2.060411
+    },
+    "song-07543a20a38edb49": {
+     "display": null,
+     "markers": 743,
+     "matched": 742,
+     "max_abs_offset_ms": 318.407,
+     "drift_ms": 2.13669
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 306.744
+  },
+  {
+   "run_id": "wp-m3-02-0068-1797086565",
+   "product_run_id": "productrun-20261212T154247-391e38",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 19.69,
+    "group_nonscope_pct": 14.1,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 19.734374491574773,
+    "mean_group_pct": 14.218644186567554,
+    "peak_host_pct": 38.110130900888564,
+    "peak_group_pct": 45.752904950186554,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 25.593,
+     "drift_ms": 0.381859
+    },
+    "song-07543a20a38edb49": {
+     "display": true,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 71.539,
+     "drift_ms": 1.543858
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 306.295
+  },
+  {
+   "run_id": "wp-m3-02-0069-1797086872",
+   "product_run_id": "productrun-20261212T154753-19887a",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 20.8,
+    "group_nonscope_pct": 14.01,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 20.990164901501096,
+    "mean_group_pct": 14.471847829870988,
+    "peak_host_pct": 60.16647744627927,
+    "peak_group_pct": 44.281955701618905,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 13.127,
+     "drift_ms": 0.013867
+    },
+    "song-07543a20a38edb49": {
+     "display": false,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 111.133,
+     "drift_ms": 48.357451
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 304.551
+  },
+  {
+   "run_id": "wp-m3-02-0070-1797087176",
+   "product_run_id": "productrun-20261212T155258-44ffd9",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 13.65,
+    "group_nonscope_pct": 9.88,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 13.833547526855185,
+    "mean_group_pct": 10.351409631118836,
+    "peak_host_pct": 33.681267203650094,
+    "peak_group_pct": 44.235488163802636,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 24.466,
+     "drift_ms": 3.5748
+    },
+    "song-07543a20a38edb49": {
+     "display": false,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 207.268,
+     "drift_ms": 5.567315
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 304.543
+  },
+  {
+   "run_id": "wp-m3-02-0071-1797087481",
+   "product_run_id": "productrun-20261212T155802-641065",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 18.26,
+    "group_nonscope_pct": 12.86,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 18.46212129474216,
+    "mean_group_pct": 13.367118762408394,
+    "peak_host_pct": 61.723564796813605,
+    "peak_group_pct": 47.81918863754774,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 21.72,
+     "drift_ms": 0.0136
+    },
+    "song-07543a20a38edb49": {
+     "display": false,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 145.27,
+     "drift_ms": 4.481617
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 304.979
+  },
+  {
+   "run_id": "wp-m3-02-0072-1797087786",
+   "product_run_id": "productrun-20261212T160307-cf8926",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 20.07,
+    "group_nonscope_pct": 13.99,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 20.095735249760477,
+    "mean_group_pct": 14.055166008897418,
+    "peak_host_pct": 57.71527491213546,
+    "peak_group_pct": 44.8176487446441,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 18.343,
+     "drift_ms": 0.0136
+    },
+    "song-07543a20a38edb49": {
+     "display": null,
+     "markers": 743,
+     "matched": 740,
+     "max_abs_offset_ms": 379.062,
+     "drift_ms": 1.443119
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 305.823
+  },
+  {
+   "run_id": "wp-m3-02-0073-1797088092",
+   "product_run_id": "productrun-20261212T160813-b6a882",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 17.27,
+    "group_nonscope_pct": 13.14,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 17.309978084731103,
+    "mean_group_pct": 13.24901017879925,
+    "peak_host_pct": 38.68395374792558,
+    "peak_group_pct": 38.040091325971126,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 23.103,
+     "drift_ms": 0.013733
+    },
+    "song-07543a20a38edb49": {
+     "display": true,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 67.513,
+     "drift_ms": 1.810546
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 306.164
+  },
+  {
+   "run_id": "wp-m3-02-0074-1797088398",
+   "product_run_id": "productrun-20261212T161319-d14ef9",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 20.03,
+    "group_nonscope_pct": 13.31,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 20.166280792180473,
+    "mean_group_pct": 13.649189557435044,
+    "peak_host_pct": 66.06048746530327,
+    "peak_group_pct": 49.85868449875119,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 13.59,
+     "drift_ms": 0.0132
+    },
+    "song-07543a20a38edb49": {
+     "display": true,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 85.071,
+     "drift_ms": 0.177445
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 303.397
+  },
+  {
+   "run_id": "wp-m3-02-0075-1797088701",
+   "product_run_id": "productrun-20261212T161823-defa39",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 14.01,
+    "group_nonscope_pct": 9.48,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 14.108273761119055,
+    "mean_group_pct": 9.713759463758194,
+    "peak_host_pct": 30.90749044531797,
+    "peak_group_pct": 45.47242868127114,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 27.451,
+     "drift_ms": 0.013867
+    },
+    "song-07543a20a38edb49": {
+     "display": true,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 60.541,
+     "drift_ms": 0.241558
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 302.293
+  },
+  {
+   "run_id": "wp-m3-02-0076-1797089004",
+   "product_run_id": "productrun-20261212T162325-a9231e",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 15.81,
+    "group_nonscope_pct": 11.81,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 15.84484837203474,
+    "mean_group_pct": 11.899777934029501,
+    "peak_host_pct": 51.83904919517583,
+    "peak_group_pct": 38.2736174758191,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 30.125,
+     "drift_ms": 0.0136
+    },
+    "song-07543a20a38edb49": {
+     "display": true,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 58.609,
+     "drift_ms": 3.19803
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 300.977
+  },
+  {
+   "run_id": "wp-m3-02-0077-1797089305",
+   "product_run_id": "productrun-20261212T162826-19384c",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 12.06,
+    "group_nonscope_pct": 7.94,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 12.271428115052743,
+    "mean_group_pct": 8.45850823673991,
+    "peak_host_pct": 51.29176477591151,
+    "peak_group_pct": 38.36075615569485,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 15.656,
+     "drift_ms": 0.013867
+    },
+    "song-07543a20a38edb49": {
+     "display": false,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 127.971,
+     "drift_ms": 3.977196
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 300.032
+  },
+  {
+   "run_id": "wp-m3-02-0078-1797089605",
+   "product_run_id": "productrun-20261212T163326-3d1978",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 11.47,
+    "group_nonscope_pct": 8.13,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 11.65819509164985,
+    "mean_group_pct": 8.60204177636318,
+    "peak_host_pct": 24.78410462722961,
+    "peak_group_pct": 39.425102407550575,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 18.637,
+     "drift_ms": 0.0132
+    },
+    "song-07543a20a38edb49": {
+     "display": true,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 49.003,
+     "drift_ms": 0.272066
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 299.545
+  },
+  {
+   "run_id": "wp-m3-02-0079-1797089904",
+   "product_run_id": "productrun-20261212T163825-e57386",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 11.87,
+    "group_nonscope_pct": 7.62,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 11.877031085174488,
+    "mean_group_pct": 7.645732044173003,
+    "peak_host_pct": 53.0049977464222,
+    "peak_group_pct": 37.855910391171214,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 13.253,
+     "drift_ms": 0.0136
+    },
+    "song-07543a20a38edb49": {
+     "display": true,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 56.184,
+     "drift_ms": 2.175087
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 300.194
+  },
+  {
+   "run_id": "wp-m3-02-0080-1797090204",
+   "product_run_id": "productrun-20261212T164326-22013f",
+   "commit": "3991d2b80f81",
+   "song_id": "b2a156ccba6eb3663942fb03cc3308bb28a45b404d5f2fd35f7313cc017eb934",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": true,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 2.75,
+    "group_nonscope_pct": 0.59,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 2.921008167081034,
+    "mean_group_pct": 1.2063622521240134,
+    "peak_host_pct": 42.48803420242522,
+    "peak_group_pct": 31.29478034006568,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07962708333333333,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 18.369,
+     "drift_ms": 0.013867
+    },
+    "song-07543a20a38edb49": {
+     "display": true,
+     "markers": 743,
+     "matched": 743,
+     "max_abs_offset_ms": 55.061,
+     "drift_ms": 1.614923
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 299.199
+  },
+  {
+   "run_id": "wp-m3-02-0081-1797090504",
+   "product_run_id": "productrun-20261212T164825-ba59c2",
+   "commit": "3991d2b80f81",
+   "song_id": "b4bd5b07a96c0774261be1935104754f15e4cd64543b60a398ef49553b3c0b63",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": true,
+   "hygiene_ok": true,
+   "rcsim_valid": true,
+   "rcsim_hygiene": {
+    "ok": true,
+    "host_nonscope_pct": 4.42,
+    "group_nonscope_pct": 1.02,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 4.492112323813592,
+    "mean_group_pct": 1.2800265689302253,
+    "peak_host_pct": 19.000334181404718,
+    "peak_group_pct": 30.552741423035414,
+    "covered": true,
+    "ok": true,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.08039449074074075,
+   "events": 0,
+   "per_source": {
+    "backend_xruns": 0,
+    "captured_output": 0,
+    "capture_timestamps": 0
+   },
+   "event_list": [],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": true,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 19.358,
+     "drift_ms": 0.013733
+    },
+    "song-d4a1ed0db06a9452": {
+     "display": true,
+     "markers": 452,
+     "matched": 452,
+     "max_abs_offset_ms": 71.966,
+     "drift_ms": 3.737834
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 301.711
+  },
+  {
+   "run_id": "wp-m3-02-0082-1797090805",
+   "product_run_id": "productrun-20261212T165327-c0838b",
+   "commit": "3991d2b80f81",
+   "song_id": "b759d0c7fcd18f385ac4acd1fda63c9ee60c009327b2a14c694fdd6cc7b12d29",
+   "phase": "k7",
+   "eligible_k5": true,
+   "eligible_k7": false,
+   "hygiene_ok": false,
+   "rcsim_valid": false,
+   "rcsim_hygiene": {
+    "ok": false,
+    "host_nonscope_pct": 14.76,
+    "group_nonscope_pct": 10.51,
+    "max_pct": 10.0,
+    "host_cpus": 20
+   },
+   "host_samples": {
+    "mean_host_pct": 14.852615097148703,
+    "mean_group_pct": 10.743765181061628,
+    "peak_host_pct": 86.32697319082423,
+    "peak_group_pct": 70.14085536185095,
+    "covered": true,
+    "ok": false,
+    "max_pct": 10.0
+   },
+   "exposure_h": 0.07218122685185185,
+   "events": 2,
+   "per_source": {
+    "backend_xruns": 2,
+    "captured_output": 1,
+    "capture_timestamps": 1
+   },
+   "event_list": [
+    {
+     "pass_song": "song-884047c0468e3173",
+     "sync_song": true,
+     "t_s": 295622.47114093
+    },
+    {
+     "pass_song": "song-447bfb79d1c74bfa",
+     "sync_song": false,
+     "t_s": 295632.653278705
+    }
+   ],
+   "k7": {
+    "song-884047c0468e3173": {
+     "display": false,
+     "markers": 10,
+     "matched": 10,
+     "max_abs_offset_ms": 161.272,
+     "drift_ms": 75.472158
+    },
+    "song-447bfb79d1c74bfa": {
+     "display": true,
+     "markers": 338,
+     "matched": 338,
+     "max_abs_offset_ms": 36.749,
+     "drift_ms": 2.026199
+    }
+   },
+   "display": {
+    "wayland": true,
+    "x11": true,
+    "connected_outputs": [
+     "card2-DP-2",
+     "card2-DP-3"
+    ],
+    "product_display": "nested gamescope"
+   },
+   "exit_code": 0,
+   "violations": 0,
+   "wall_s": 276.992
   }
  ]
 }
