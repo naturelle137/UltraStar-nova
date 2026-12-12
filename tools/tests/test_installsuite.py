@@ -18,6 +18,8 @@ EXPECTED = {
     "uninstall_alters_songs": "songs-changed-by-uninstall",
     "reinstall_fails": "reinstall-failed",
     "reinstall_damages_songs": "reinstall-damaged-songs",
+    "uninstall_deletes_settings": "settings-changed-by-uninstall",
+    "reinstall_damages_settings": "reinstall-damaged-settings",
 }
 
 
@@ -41,7 +43,7 @@ def test_mutated_fake_fails_with_own_reason(fault):
 def test_single_violations_give_single_reason():
     assert ids(s.FakeAdapter("no_import")) == {"import-missing"}
     assert ids(s.FakeAdapter("short_play")) == {"play-too-short"}
-    assert ids(s.FakeAdapter("home_dotdir")) == {"file-outside-xdg"}
+    assert ids(s.FakeAdapter("home_dotdir")) == {"file-outside-xdg", "uninstall-left-files"}
 
 
 def test_hang_ends_in_reason_code():
@@ -79,3 +81,71 @@ def test_cli():
     assert ok.returncode == 0 and json.loads(ok.stdout)["ok"]
     bad = run("--fault", "short_play")
     assert bad.returncode == 1 and "play-too-short" in bad.stdout
+
+
+# --- real adapter against a stand-in artefact: real install.sh, tarball, launcher, control protocol
+
+FAKE_GAME = """#!/usr/bin/env python3
+import json, sys
+playing = 0
+for line in sys.stdin:
+    cmd = json.loads(line)["cmd"]
+    if cmd == "quit":
+        print('{"ok":true}', flush=True)
+        break
+    if cmd == "start":
+        playing = 2
+    state = {"screen": "menu", "playing": False, "clock_ms": 0}
+    if cmd == "state" and playing:
+        playing -= 1
+        state = {"screen": "play" if playing else "result", "playing": bool(playing),
+                 "clock_ms": 9400}
+    print(json.dumps({"ok": True, "state": state}), flush=True)
+"""
+
+
+def make_artefact(tmp_path, game=FAKE_GAME):
+    import shutil
+    import tarfile
+
+    root = tmp_path / "pack" / "usn-nova"
+    (root / "game").mkdir(parents=True)
+    (root / "usn-nova").write_text(
+        '#!/bin/sh\nhere=$(dirname "$(readlink -f "$0")")\nexec "$here/game/usn-nova.x86_64" "$@"\n'
+    )
+    (root / "game" / "usn-nova.x86_64").write_text(game)
+    for f in (root / "usn-nova", root / "game" / "usn-nova.x86_64"):
+        f.chmod(0o755)
+    out = tmp_path / "art"
+    out.mkdir()
+    with tarfile.open(out / "usn-nova.tar.xz", "w:xz") as t:
+        t.add(root, arcname="usn-nova")
+    shutil.copy(
+        s.Path(__file__).resolve().parents[2] / "product" / "install.sh", out / "install.sh"
+    )
+    import hashlib
+
+    digest = hashlib.sha256((out / "usn-nova.tar.xz").read_bytes()).hexdigest()
+    (out / "usn-nova.tar.xz.sha256").write_text(f"{digest}  usn-nova.tar.xz\n")
+    return out
+
+
+def test_real_adapter_passes_on_a_stand_in_artefact(tmp_path):
+    a, b = make_artefact(tmp_path / "a"), make_artefact(tmp_path / "b")
+    report = s.check_pair(
+        s.ArtefactAdapter(a, tmp_base=tmp_path), s.ArtefactAdapter(b, tmp_base=tmp_path), timeout=60
+    )
+    assert report["ok"], report
+
+
+def test_real_adapter_reports_a_game_that_cannot_start(tmp_path):
+    art = make_artefact(tmp_path, game="#!/bin/sh\necho 'ERROR: extension' >&2\nexit 3\n")
+    found, _ = s.check_install(s.ArtefactAdapter(art, tmp_base=tmp_path), timeout=60)
+    assert [f["id"] for f in found] == ["launch-failed"]
+
+
+def test_real_adapter_detects_a_corrupt_checksum(tmp_path):
+    art = make_artefact(tmp_path)
+    (art / "usn-nova.tar.xz.sha256").write_text("0" * 64 + "  usn-nova.tar.xz\n")
+    found, _ = s.check_install(s.ArtefactAdapter(art, tmp_base=tmp_path), timeout=60)
+    assert [f["id"] for f in found] == ["install-failed"]
