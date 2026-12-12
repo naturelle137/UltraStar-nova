@@ -155,10 +155,12 @@ def _starts(lines, stamps, anchors) -> tuple[list[float], str]:
     return out, how
 
 
-def align(rec: dict, duration: float, asr: list[tuple]) -> tuple[Match | None, dict]:
-    """O-2..O-4 for one LRCLIB record -> (match or None, facts)."""
+def align(
+    rec: dict, duration: float, asr: list[tuple], source: str = "lrclib"
+) -> tuple[Match | None, dict]:
+    """O-2..O-4 for one record of `source` -> (match or None, facts)."""
     lines, stamps = _text(rec)
-    facts = {"source": "lrclib", "lines": len(lines), "duration_s": rec.get("duration")}
+    facts = {"source": source, "lines": len(lines), "duration_s": rec.get("duration")}
     if not lines:
         return None, {**facts, "rejected": "empty"}
     if asr:
