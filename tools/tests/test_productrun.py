@@ -211,3 +211,11 @@ def test_a_child_is_made_realtime_for_recording():
 
 def test_realtime_refusal_is_reported_not_raised():
     assert productrun.make_realtime(2**22 + 1) is False  # above pid_max: no such process
+
+
+def test_injected_signal_outlasts_the_song(tmp_path):
+    # the injector exiting inside the capture window drops a capture buffer (TL-K5 xrun, #647)
+    tones = productrun.tone_bursts(19, productrun.SCORE_PERIOD_S)  # a 9.5 s song's tones
+    padded = productrun.with_tail(tones)
+    assert len(padded) / RATE == pytest.approx(len(tones) / RATE + productrun.INJECT_TAIL_S)
+    assert not padded[len(tones) :].any() and (padded[: len(tones)] == tones).all()

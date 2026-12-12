@@ -33,6 +33,10 @@ Prototype assumptions (choices the blocks leave open, not decisions; metrics.md 
       makes them lose buffers, which TL-K5 would count as output events of the product (#510).
       `recorder_realtime` of a pass says whether it was granted; false: captured-output events
       under load cannot be told from recorder losses.
+  P-8 the tone injector (pw-cat) is still playing when the song ends: the signal is followed by
+      INJECT_TAIL_S of silence. The injector exiting inside the capture window cost the product one
+      capture buffer and counted a TL-K5 xrun and a capture stamp event at the sync song's end
+      (36 of 50 RC-SIM LC-1 chunks, #647).
 """
 
 import argparse
@@ -78,6 +82,8 @@ FB_PERIOD_S = 1.2
 TONE_S = 0.2
 TONE_QUIET_S = 0.5  # a gap inside a tone (an underrun of the injection) starts no second stimulus
 LEAD_S = 0.5
+# Silence after the last tone, see P-8 in the module docstring.
+INJECT_TAIL_S = 5.0
 SONG_CUT_S = 0.1  # the last output buffers are dropped when the product stops the stream
 MIN_K7_SONGS = 6  # sync song + >= 5 further songs
 CHUNK = 65536
@@ -110,6 +116,11 @@ def tone_bursts(count: int, period_s: float, rate: int = RATE) -> np.ndarray:
         at = round((LEAD_S + k * period_s) * rate)
         out[at : at + len(tone)] = tone
     return out
+
+
+def with_tail(tones: np.ndarray, rate: int = RATE) -> np.ndarray:
+    """The injected signal followed by INJECT_TAIL_S of silence."""
+    return np.concatenate((tones, np.zeros(round(INJECT_TAIL_S * rate))))
 
 
 def bursts(x: np.ndarray, rate: int, threshold: float, quiet_s: float = 0.03) -> list[float]:
@@ -489,7 +500,7 @@ def play_with_tones(
     recordings and logs."""
     work = run_dir.parent
     tone_wav = work / f"{run_dir.name}-tones.wav"
-    write_wav(tone_wav, tones)
+    write_wav(tone_wav, with_tail(tones))
     rec_out, rec_mic, player = Recorder(out.name), None, None
     try:
         rec_mic = Recorder(mic.name)
