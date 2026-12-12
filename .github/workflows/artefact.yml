@@ -1,0 +1,48 @@
+name: Artefact
+
+# The installable artefact (ADR-0037, WP-M3-10): built from a tag, kept as a workflow artefact for the
+# owner. No GitHub release, store or announcement (OQ-26): the owner downloads it from the run page.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tarball:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+      GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: System libraries for the Rust build, build tools of the video decoder
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev pkg-config nasm meson ninja-build
+      - name: Godot (official binary, pinned sha512)
+        run: |
+          d="$RUNNER_TEMP/godot"; mkdir -p "$d"
+          curl -fsSL -o "$d/g.zip" "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          echo "${GODOT_SHA512}  $d/g.zip" | sha512sum -c -
+          unzip -q "$d/g.zip" -d "$d"
+          echo "USN_GODOT=$d/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Build the tarball (one command; the export template is downloaded and checked by the script)
+        run: product/package.sh "$RUNNER_TEMP/dist"
+      - name: Install script and archive in a scratch prefix (smoke)
+        run: |
+          product/install.sh "$RUNNER_TEMP/dist/usn-nova.tar.xz" "$RUNNER_TEMP/prefix"
+          test -x "$RUNNER_TEMP/prefix/bin/usn-nova"
+          grep -q "^Exec=$RUNNER_TEMP/prefix/opt/ultrastar-nova/current/usn-nova$" "$RUNNER_TEMP/prefix/share/applications/io.github.naturelle137.UltraStarNova.desktop"
+      - name: Keep the artefact (tarball, checksum, install script)
+        run: cp product/install.sh "$RUNNER_TEMP/dist/install.sh"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: usn-nova-${{ github.ref_name }}
+          path: |
+            ${{ runner.temp }}/dist/usn-nova.tar.xz
+            ${{ runner.temp }}/dist/usn-nova.tar.xz.sha256
+            ${{ runner.temp }}/dist/install.sh
+          if-no-files-found: error
+          retention-days: 30

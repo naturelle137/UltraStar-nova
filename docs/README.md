@@ -46,6 +46,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | CEO product-vision refinement (songs from plain files, artifacts, index, settings, highscores) | sources/src-08-ceo-product-vision-refinement.md (PVR-) | source |
 | Plain-file songs: target, state, now and later (src-08 mapping) | development/plain-file-songs.md (PFS-) | approved |
 | Hand-editable config files: keys, values, defaults, error behaviour, one example per file | development/config-files.md (CFG-) | approved |
+| Install, update, remove and gaming-mode start of the artefact | development/install.md (INS-) | approved |
 | Source conflicts and their handling | sources/README.md | living |
 | Licence scopes | legal/licensing.md | living |
 | Third-party components and admission | legal/third-party.md | living |
@@ -80,6 +81,7 @@ Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV-, PVR- (see sources/README
 | UID- | development/ui-direction.md |
 | PFS- | development/plain-file-songs.md |
 | CFG- | development/config-files.md |
+| INS- | development/install.md |
 | GOV- | governance/governance.md (roles, decision rights, escalation, HQ mapping) and governance/process.md (planning, DoR/DoD, validation, reviews, gates) |
 | M1-, WP-M1-, OB-, RP- | planning/milestone-01.md |
 | M2- (except M2-O*), WP-M2- | planning/milestone-02.md |
