@@ -190,3 +190,18 @@ def test_song_paths(tmp_path):
         assert "y" in str(e)
     else:
         raise AssertionError
+
+
+def _k7(lo, hi, drift, matched=10, markers=10):
+    return {"tl_k7": {"display": {"min_offset_ms": lo, "max_offset_ms": hi, "matched": matched,
+                                  "markers": markers},
+                      "scoring": {"accumulated_drift_ms": drift}}}  # fmt: skip
+
+
+def test_k7_q_window_and_drift():
+    assert syncrun.k7_q_pass(_k7(-125.0, 45.0, 10.0))["display_ok"]
+    assert not syncrun.k7_q_pass(_k7(-8.0, 45.1, 1.0))["display_ok"]  # F would pass at +90
+    assert not syncrun.k7_q_pass(_k7(-125.1, 5.0, 1.0))["display_ok"]
+    assert not syncrun.k7_q_pass(_k7(-8.0, 5.0, 10.1))["drift_ok"]
+    q = syncrun.k7_q_pass(_k7(-8.0, 5.0, 1.0, matched=9))
+    assert not q["display_ok"] and not q["complete"]  # a missing marker is never a pass

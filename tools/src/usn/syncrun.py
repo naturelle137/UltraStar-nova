@@ -367,15 +367,77 @@ def quiet(cfg: dict, seconds: float) -> bool:
     return hygiene(s.finish(), seconds, cfg["hygiene"]["max_pct"])["ok"]
 
 
+Q_WINDOW_MS = (-125.0, 45.0)  # metrics.md TL-K7 Q: BT.1359 detectability, + = audio ahead
+Q_DRIFT_MS = 10.0
+
+
+def k7_q_pass(p: dict) -> dict:
+    """TL-K7 Q of one pass: every marker matched, offsets in the Q window, scoring drift <= Q."""
+    d, sc = p["tl_k7"]["display"], p["tl_k7"]["scoring"]
+    lo, hi = d.get("min_offset_ms"), d.get("max_offset_ms")
+    drift = sc.get("accumulated_drift_ms")
+    complete = d.get("matched") == d.get("markers") and None not in (lo, hi, drift)
+    return {
+        "markers": d.get("markers"),
+        "matched": d.get("matched"),
+        "offset_ms": [lo, hi],
+        "scoring_drift_ms": drift,
+        "display_ok": complete and Q_WINDOW_MS[0] <= lo and hi <= Q_WINDOW_MS[1],
+        "drift_ok": drift is not None and abs(drift) <= Q_DRIFT_MS,
+        "complete": complete,
+    }
+
+
+def k7_q(work: Path, chunks: list[dict], ids: list[str]) -> dict:
+    """TL-K7 Q per gate song and for the sync song, from the raw reports of credited chunks.
+    A song's verdict is its latest credited chunk; the sync song counts over all of them."""
+    songs: dict[str, dict] = {}
+    sync = []
+    for c in chunks:
+        if not c["eligible_k7"]:
+            continue
+        rep = parse_report(work / "runs" / c["run_id"] / "stdout.txt")
+        if rep is None:
+            continue
+        for p in rep["songs"]:
+            q = k7_q_pass(p)
+            if p["sync_song"]:
+                sync.append(q)
+            else:
+                songs[c["song_id"]] = {**q, "chunk": c["run_id"]}
+    return {
+        "window_ms": list(Q_WINDOW_MS),
+        "drift_limit_ms": Q_DRIFT_MS,
+        "presentation_uncertainty_ms": 16.678,
+        "songs": {i: songs[i] for i in ids if i in songs},
+        "sync_song": {
+            "passes": len(sync),
+            "display_ok": sum(q["display_ok"] for q in sync),
+            "drift_ok": sum(q["drift_ok"] for q in sync),
+            "offset_ms": [
+                min((q["offset_ms"][0] for q in sync), default=None),
+                max((q["offset_ms"][1] for q in sync), default=None),
+            ],  # fmt: skip
+        },
+    }
+
+
 def report_doc(rdir: Path, ids: list[str]) -> dict:
     chunks = load_chunks(rdir)
     t = totals(chunks)
+    q = k7_q(rdir.parent.parent, chunks, ids)
+    missing = [i for i in ids if i not in q["songs"]]
+    ok = [i for i, v in q["songs"].items() if v["display_ok"] and v["drift_ok"]]
     return {
         "schema": "usn.syncrun/0",
         "run": rdir.name,
         "gate_songs": len(ids),
         "totals": t,
         "k7_missing": [i for i in ids if i not in t["k7_songs"]],
+        "tl_k7_q": q,
+        "tl_k7_q_songs_pass": len(ok),
+        "tl_k7_q_songs_fail": [i for i in q["songs"] if i not in ok],
+        "tl_k7_q_songs_unmeasured": missing,
         "chunks": [{k: v for k, v in c.items() if k != "samples"} for c in chunks],
     }
 
