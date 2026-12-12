@@ -3,7 +3,7 @@ id: install
 title: Install, update and remove the game; start it from Bazzite gaming mode
 status: approved
 date: 2026-12-12
-traces: [WP-M3-10, DR-IF17, DR-REL-R1, KPI-14, ML-C21, OA-01, OA-02, OQ-26]
+traces: [WP-M3-10, WP-M3-15, DR-IF17, DR-REL-R1, KPI-14, ML-C21, OA-01, OA-02, OQ-26]
 prefix: INS-
 ---
 
@@ -19,7 +19,8 @@ Format and paths: [ADR-0037](../decisions/0037-packaging-format.md). No root, no
 ## Get the artefact
 
 [INS-1] Three files: `usn-nova.tar.xz`, `usn-nova.tar.xz.sha256`, `install.sh`, together in one folder.
-- From CI: push a tag `v*` (or run the workflow "Artefact" by hand), open the run on GitHub, download the artefact `usn-nova-<tag>` (a zip with the three files), unzip it. Workflow: `.github/workflows/artefact.yml`; retention 30 days; no GitHub release is made.
+- From CI: push a tag `v*` (or run the workflow "Artefact" by hand), open the run on GitHub, download the artefact `usn-nova-<ref>` (`<ref>` is the tag, or `main` for a manual run; a zip with the three files), unzip it. Workflow: `.github/workflows/artefact.yml`; retention 30 days; no GitHub release is made.
+- Owner session: the gate package (`scripts/gate-package.sh --run RUN_ID`, [gate/ml-p2](../gate/ml-p2/README.md)) carries the three files in `game/`; the steps of this guide apply unchanged.
 - From a checkout: `product/package.sh OUT_DIR` writes the tarball and checksum; `product/install.sh` is the script.
 
 ## Install and update
