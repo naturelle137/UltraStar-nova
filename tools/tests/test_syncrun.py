@@ -1,0 +1,192 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""usn-syncrun: sampling, credit, order and resume on synthetic input (WP-M3-02).
+The measured run itself (host lock, scope, product, corpus) is not run here."""
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from usn import syncrun
+
+HZ = os.sysconf("SC_CLK_TCK")
+GROUP = [2, 3]
+CFG = {"hygiene": {"max_pct": 10.0, "group_cpus": GROUP}}
+
+
+def stat(total, per_cpu):
+    d = {"cpu": total}
+    d.update({f"cpu{i}": v for i, v in enumerate(per_cpu)})
+    return d
+
+
+def test_sample_subtracts_scope_and_own_once():
+    # 4 CPUs, 10 s: 20 s of host busy time, 6 s scope, 1 s own -> 13 s foreign of 40 CPU-s
+    a, b = stat(0, [0] * 4), stat(20 * HZ, [3 * HZ, 3 * HZ, 7 * HZ, 7 * HZ])
+    s = syncrun.sample(a, b, 100.0, 110.0, 6.0, 1.0, GROUP, HZ)
+    assert abs(s["host_pct"] - 13 / 40 * 100) < 1e-6
+    assert abs(s["group_pct"] - (14 - 6) / 20 * 100) < 1e-6
+
+
+class Fake:
+    def __init__(self):
+        self.t, self.busy, self.scope, self.own = 0.0, 0, 0.0, 0.0
+
+    def stat(self):
+        return stat(self.busy, [self.busy // 4] * 4)
+
+    def advance(self, dt, busy_s, scope_s):
+        self.t += dt
+        self.busy += int(busy_s * HZ)
+        self.scope += scope_s
+
+
+def test_sampler_includes_final_partial_interval():
+    f = Fake()
+    sm = syncrun.Sampler(GROUP, lambda: f.scope, 1000.0, f.stat, lambda: 0.0, lambda: f.t)
+    f.advance(5.0, 5.0, 5.0)
+    sm._take()
+    f.advance(2.0, 2.0, 2.0)  # the run ends 2 s into the next interval
+    samples = sm.finish()
+    assert [round(s["end_monotonic_s"] - s["start_monotonic_s"], 3) for s in samples] == [5.0, 2.0]
+    assert syncrun.coverage_s(samples) == 7.0
+    assert syncrun.hygiene(samples, 7.0, 10.0)["ok"]  # all busy time is the scope's own
+
+
+def test_hygiene_needs_coverage_of_the_whole_run():
+    f = Fake()
+    sm = syncrun.Sampler(GROUP, lambda: f.scope, 1000.0, f.stat, lambda: 0.0, lambda: f.t)
+    f.advance(5.0, 0.0, 0.0)
+    sm._take()
+    samples = sm.samples
+    assert not syncrun.hygiene(samples, 8.0, 10.0)["covered"]  # 3 s without a sample
+    assert syncrun.hygiene(samples, 5.0, 10.0)["ok"]
+
+
+def test_busy_host_fails_hygiene_and_reports_peak():
+    f = Fake()
+    sm = syncrun.Sampler(GROUP, lambda: f.scope, 1000.0, f.stat, lambda: 0.0, lambda: f.t)
+    f.advance(5.0, 6.0, 0.0)  # 6 CPU-s over 4 CPUs x 5 s: 30 % in the first sample, 15 % mean
+    sm._take()
+    f.advance(5.0, 0.0, 0.0)
+    sm._take()
+    h = syncrun.hygiene(sm.samples, 10.0, 10.0)
+    assert not h["ok"] and h["peak_host_pct"] > h["mean_host_pct"] > 10.0
+
+
+def test_real_child_cpu_is_counted_in_one_source_only():
+    """A real child burns CPU: it is the 'scope'; this process's own time excludes it."""
+    child = subprocess.Popen([sys.executable, "-c", "import time\nt=time.process_time()\n"
+                              "while time.process_time()-t<1.2: pass"])  # fmt: skip
+
+    def scope():
+        try:
+            f = Path(f"/proc/{child.pid}/stat").read_text().rsplit(")", 1)[1].split()
+        except OSError:
+            return scope.last
+        scope.last = (int(f[11]) + int(f[12])) / HZ
+        return scope.last
+
+    scope.last = 0.0
+    own0 = time.process_time()
+    sm = syncrun.Sampler(list(range(os.cpu_count())), scope, 0.2)
+    sm.start()
+    child.wait()
+    time.sleep(0.3)
+    samples = sm.finish()
+    own = sm._last[2] - own0
+    scope_s = sm._last[3]
+    assert scope_s >= 1.0
+    assert own < scope_s / 2  # the child's CPU time is not in this process's own time
+    # busy host time covers scope + own; what is left over for others is not negative nor larger
+    # than the whole host
+    for s in samples:
+        assert 0.0 <= s["host_pct"] <= 100.0
+
+
+def report(done=True, sync=True):
+    def p(i, sync_song):
+        return {"pass": 0, "song": i, "sync_song": sync_song, "song_id": f"song-{i}",
+                "completed": done,
+                "tl_k5": {"exposure_h": 0.05, "events": 1 if i else 0,
+                          "event_times_s": [3.5] * (1 if i else 0),
+                          "per_source": {"backend_xruns": 0, "captured_output": 1 if i else 0}},
+                "tl_k7": {"display": {"every_event_within_f_window": True, "markers": 10,
+                                      "matched": 10, "max_abs_offset_ms": 12.0},
+                          "scoring": {"accumulated_drift_ms": 1.0}}}  # fmt: skip
+
+    return {"run_id": "pr", "commit": "abc", "songs": [p(0, True), p(1, False)]}
+
+
+def rec(valid=True):
+    return {"run_id": "c-1", "valid": valid, "valid_except_hygiene": True, "wall_s": 10.0,
+            "hygiene": {"ok": valid}, "exit_code": 0, "violations": []}  # fmt: skip
+
+
+def quiet_samples(pct):
+    return [{"start_monotonic_s": 0.0, "end_monotonic_s": 10.0, "host_pct": pct, "group_pct": pct}]
+
+
+def test_credit_k7_only_on_a_quiet_valid_chunk():
+    ok = syncrun.credit("g", "k7", rec(), report(), quiet_samples(2.0), CFG)
+    assert ok["eligible_k5"] and ok["eligible_k7"] and ok["events"] == 1
+    assert ok["per_source"] == {"backend_xruns": 0, "captured_output": 1}
+    assert ok["event_list"][0]["sync_song"] is False
+    busy = syncrun.credit("g", "k7", rec(False), report(), quiet_samples(2.0), CFG)
+    assert busy["eligible_k5"] and not busy["eligible_k7"] and not busy["hygiene_ok"]
+    own = syncrun.credit("g", "k7", rec(), report(), quiet_samples(40.0), CFG)
+    assert own["eligible_k5"] and not own["eligible_k7"]  # own samples disagree
+
+
+def test_credit_k5_needs_every_pass_completed():
+    c = syncrun.credit("g", "k5", rec(), report(done=False), quiet_samples(2.0), CFG)
+    assert not c["eligible_k5"] and c["exposure_h"] == 0.0
+    c = syncrun.credit("g", "k5", rec(), None, quiet_samples(2.0), CFG)
+    assert not c["eligible_k5"] and not c["eligible_k7"]
+
+
+def test_order_and_resume(tmp_path):
+    ids = ["a", "b", "c"]
+    chunks = []
+    assert syncrun.next_song(ids, chunks, None) == ("a", "k7")
+    chunks.append({"song_id": "a", "eligible_k5": True, "eligible_k7": True})
+    chunks.append({"song_id": "b", "eligible_k5": True, "eligible_k7": False})  # busy: repeated
+    assert syncrun.next_song(ids, chunks, None) == ("b", "k7")
+    chunks.append({"song_id": "b", "eligible_k5": True, "eligible_k7": True})
+    chunks.append({"song_id": "c", "eligible_k5": True, "eligible_k7": True})
+    assert syncrun.next_song(ids, chunks, "k7") is None
+    assert syncrun.next_song(ids, chunks, None) == ("a", "k5")  # fewest passes, list order
+    chunks.append({"song_id": "a", "eligible_k5": True, "eligible_k7": False})
+    assert syncrun.next_song(ids, chunks, None) == ("c", "k5")
+
+
+def test_store_appends_and_totals(tmp_path):
+    c1 = syncrun.credit("g", "k7", rec(), report(), quiet_samples(2.0), CFG)
+    c2 = syncrun.credit("h", "k7", rec(False), report(), quiet_samples(2.0), CFG)
+    syncrun.append_chunk(tmp_path, c1)
+    syncrun.append_chunk(tmp_path, c2)
+    got = syncrun.load_chunks(tmp_path)
+    assert len(got) == 2
+    t = syncrun.totals(got)
+    assert t["k7_songs"] == ["g"] and t["busy_chunks"] == 1
+    assert abs(t["exposure_h"] - 0.2) < 1e-9 and t["events"] == 2  # busy chunk counts for TL-K5
+    doc = syncrun.report_doc(tmp_path, ["g", "h"])
+    assert doc["k7_missing"] == ["h"]
+    assert all("samples" not in c for c in doc["chunks"])
+
+
+def test_song_paths(tmp_path):
+    m = tmp_path / "m.jsonl"
+    m.write_text(
+        json.dumps({"kind": "header"}) + "\n" + json.dumps({"id": "x", "txt": "a/b.txt"}) + "\n"
+    )
+    assert syncrun.song_paths(m, tmp_path, ["x"]) == {"x": tmp_path / "a/b.txt"}
+    try:
+        syncrun.song_paths(m, tmp_path, ["x", "y"])
+    except RuntimeError as e:
+        assert "y" in str(e)
+    else:
+        raise AssertionError
