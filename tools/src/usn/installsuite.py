@@ -60,6 +60,7 @@ PLAY_S = 10.0
 TIMEOUT_S = 5.0
 SONG = b"#TITLE:Fixture\n#ARTIST:usn\n: 0 4 0 ba\nE\n"  # stand-in, not a corpus song
 USER_SONG = b"#TITLE:User\n#ARTIST:me\n: 0 4 0 la\nE\n"
+INSTALL_LOCK = ".local/opt/.ultrastar-nova.lock"  # product/install.sh serialises on it
 BASES = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME")
 SETTINGS = b'{"difficulty": "hard", "language": "en", "version": 1}\n'  # planted user settings
 FAULTS = (
@@ -466,7 +467,9 @@ def check_install(adapter, timeout=TIMEOUT_S):
             left = sorted(
                 str(p.relative_to(env["HOME"]))
                 for p in files(env["HOME"]) - before
-                if not any(
+                # install.sh keeps its lock file (flock needs one, #665): not game content
+                if p != Path(env["HOME"]) / INSTALL_LOCK
+                and not any(
                     a in p.parents
                     for a in [app_dir(env, k, app) for k in BASES]
                     + [Path(env["HOME"]) / e for e in kept]
