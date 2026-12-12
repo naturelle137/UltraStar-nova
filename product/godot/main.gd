@@ -133,8 +133,12 @@ func _ready() -> void:
 	app = UsnApp.new()
 	add_child(app)
 	var args := OS.get_cmdline_user_args()
-	# the song preparation launcher that build.sh installs beside the extension (ADR-0032)
-	args.append("--usn-prep-launcher=" + ProjectSettings.globalize_path("res://bin/usn-prep"))
+	# the song preparation launcher (ADR-0032): beside the executable in the packaged game
+	# (product/package.sh), else the one build.sh installs in the project's bin/
+	var prep := OS.get_executable_path().get_base_dir().path_join("usn-prep")
+	if not FileAccess.file_exists(prep):
+		prep = ProjectSettings.globalize_path("res://bin/usn-prep")
+	args.append("--usn-prep-launcher=" + prep)
 	app.configure(args)
 	_set_locale(app.locale())
 	RenderingServer.set_default_clear_color(Komet.BACKGROUND)

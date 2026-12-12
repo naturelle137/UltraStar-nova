@@ -95,6 +95,21 @@ def test_prep_environment_is_merged(tmp_path):
     )
 
 
+def test_prep_wheel_without_a_licence_file_gets_the_standard_text(tmp_path):
+    """ctranslate2, tokenizers, flatbuffers and our wheel ship no licence file (the real bundle):
+    the standard text of the declared licence stands in; an undeclared one still fails."""
+    prep = tmp_path / "prep"
+    prep.mkdir()
+    comps = [("ctranslate2", "MIT"), ("tokenizers", "Apache-2.0"), ("usn-prep", "EUPL-1.2")]
+    comps.append(("odd", "LicenseRef-x"))
+    (prep / "sbom.cdx.json").write_text(json.dumps({"components": [
+        {"name": n, "version": "1", "purl": f"pkg:pypi/{n}@1", "licenses": [{"expression": e}]}
+        for n, e in comps]}))  # fmt: skip
+    res = run(tmp_path, meta(), prep=prep)
+    assert [v["component"] for v in res["violations"]] == ["odd"]
+    assert (tmp_path / "out/licenses/preparation-environment-ctranslate2-1/MIT.txt").is_file()
+
+
 def test_real_product_closure_passes_with_cargo(tmp_path):
     """The locked crates of the product all carry an admissible licence (needs cargo metadata)."""
 

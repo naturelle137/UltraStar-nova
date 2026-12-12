@@ -51,7 +51,10 @@ if [ "$profile" = release ]; then
   command -v uv >/dev/null 2>&1 || { echo "build.sh: uv not found (release notices)" >&2; exit 1; }
   rm -rf godot/bin/notices; mkdir -p godot/bin/notices
   : >godot/bin/notices/.gdignore
-  uv run --project ../tools --locked usn-release-notices --game . --out godot/bin/notices \
+  # cargo runs here, not inside the generator: on the dev PC it is a container command (package.sh)
+  meta=$(mktemp); trap 'rm -f "$meta"' EXIT
+  cargo metadata --format-version 1 --locked --filter-platform x86_64-unknown-linux-gnu >"$meta"
+  uv run --project ../tools --locked usn-release-notices --game . --out godot/bin/notices --metadata "$meta" \
     --prep-notices godot/bin/usn-prep-env/notices --engine-version "$("$godot" --version | head -1)" \
     --commit "$(git rev-parse HEAD 2>/dev/null || echo unknown)" >/dev/null \
     || { echo "build.sh: release notices failed (unlisted or incompatible component)" >&2; exit 1; }

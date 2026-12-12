@@ -16,7 +16,7 @@ licence = "MIT"
 url = "https://godotengine.org"
 texts = ["LICENSES/MIT.txt"]
 notice = "Copyright (c) 2014-present Godot Engine contributors; (c) 2007-2014 Juan Linietsky, Ariel Manzur. The engine's own third-party list is COPYRIGHT.txt of the matching upstream release."
-ships = false                 # the engine binary is packaged by the artefact build (WP-M3-10)
+ships = false                 # the engine export template is packaged by product/package.sh (WP-M3-10)
 
 [[component]]
 name = "Nunito (variable)"
