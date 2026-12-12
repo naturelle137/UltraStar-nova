@@ -105,6 +105,22 @@ def test_headless_start_and_quit_without_control(tmp_path):
     assert errors == [] and events[0]["kind"] == "log_start"
 
 
+def test_missing_extension_prints_message_and_exits_nonzero(tmp_path):
+    """#662: without the library the game says why and ends with a failure code; it does not hang."""
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    for name in ("project.godot", "boot.gd", "boot.tscn", "main.tscn", "main.gd"):
+        shutil.copy(PROJECT / name, proj / name)
+    shutil.copytree(PROJECT / "i18n", proj / "i18n")
+    # no usn.gdextension, no bin/: the class UsnApp does not exist
+    p = subprocess.run(
+        [godot(), "--headless", "--path", str(proj), "--", "--usn-control", "--usn-skip-start"],
+        input='{"cmd":"state"}\n{"cmd":"quit"}\n', capture_output=True, text=True, timeout=60,
+    )
+    assert p.returncode == 1, p.stderr
+    assert "UltraStar nova:" in p.stderr and "libusn_gdext.so" in p.stderr, p.stderr
+
+
 def test_scripted_user_flow_event_log_and_no_network(tmp_path):
     p, log = start(tmp_path)
     st = send(p, cmd="state")

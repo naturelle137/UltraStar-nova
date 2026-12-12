@@ -25,6 +25,12 @@ reinstall-damaged-songs, songs-changed-by-uninstall.
 pass (KPI-14). Differing file manifests are reported under `manifest_diff` as information,
 never as a failure.
 
+`ArtefactAdapter` is the real adapter for the CI artefact (WP-M3-11): `--artefact DIR_A DIR_B`
+runs the suite on two builds with their own `install.sh`, the packaged game headless and the
+DS-FIX sync song; adapter attributes `app`, `allowed`, `kept`, `song`, `play_s`, `tmp_base`
+override the prototype assumptions below.
+Result of the first run: docs/evidence/reports/kpi-14.md.
+
 Prototype assumptions (provisional): the application directory below each XDG base
 directory is `ultrastar-nova`; user songs live in `$XDG_DATA_HOME/ultrastar-nova/songs` and
 imported songs are copied there; any file created under HOME outside the three XDG
@@ -39,7 +45,10 @@ hanging adapter cannot hang the suite); the fake manifest depends on the build i
 import argparse
 import hashlib
 import json
+import os
+import shlex
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -51,7 +60,8 @@ PLAY_S = 10.0
 TIMEOUT_S = 5.0
 SONG = b"#TITLE:Fixture\n#ARTIST:usn\n: 0 4 0 ba\nE\n"  # stand-in, not a corpus song
 USER_SONG = b"#TITLE:User\n#ARTIST:me\n: 0 4 0 la\nE\n"
-BASES = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME")
+BASES = ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME")
+SETTINGS = b'{"difficulty": "hard", "language": "en", "version": 1}\n'  # planted user settings
 FAULTS = (
     "install_crash",
     "hang",
@@ -62,6 +72,8 @@ FAULTS = (
     "uninstall_alters_songs",
     "reinstall_fails",
     "reinstall_damages_songs",
+    "uninstall_deletes_settings",
+    "reinstall_damages_settings",
 )
 
 
@@ -80,18 +92,19 @@ def make_env(home):
         "XDG_CONFIG_HOME": str(home / "xdg" / "config"),
         "XDG_DATA_HOME": str(home / "xdg" / "data"),
         "XDG_CACHE_HOME": str(home / "xdg" / "cache"),
+        "XDG_STATE_HOME": str(home / "xdg" / "state"),
     }
     for key in BASES:
         Path(env[key]).mkdir(parents=True, exist_ok=True)
     return env
 
 
-def songs_dir(env):
-    return Path(env["XDG_DATA_HOME"]) / APP / "songs"
+def songs_dir(env, app=APP):
+    return Path(env["XDG_DATA_HOME"]) / app / "songs"
 
 
-def app_dir(env, key):
-    return Path(env[key]) / APP
+def app_dir(env, key, app=APP):
+    return Path(env[key]) / app
 
 
 class FakeAdapter:
@@ -116,6 +129,8 @@ class FakeAdapter:
         if self.fault == "reinstall_damages_songs" and self.installs > 1:
             for song in songs_dir(env).glob("*.txt"):
                 song.write_bytes(b"")
+        if self.fault == "reinstall_damages_settings" and self.installs > 1:
+            (app_dir(env, "XDG_CONFIG_HOME") / "settings.json").write_bytes(b"{}")
 
     def launch(self, env):
         if self.fault == "hang":
@@ -141,10 +156,13 @@ class FakeAdapter:
 
     def uninstall(self, env):
         keep = songs_dir(env)
+        settings = app_dir(env, "XDG_CONFIG_HOME") / "settings.json"
         for key in BASES:
             app = app_dir(env, key)
             for path in sorted(app.rglob("*"), reverse=True):
                 if keep in (path, *path.parents) and self.fault != "uninstall_deletes_songs":
+                    continue
+                if path == settings and self.fault != "uninstall_deletes_settings":
                     continue
                 if path.is_file():
                     path.unlink()
@@ -161,6 +179,181 @@ class FakeAdapter:
             for p in sorted(root.rglob("*"))
             if p.is_file() and songs_dir(env) not in p.parents
         }
+
+
+class ArtefactAdapter:
+    """The real CI artefact (tarball, checksum, install.sh) installed with its own install script.
+
+    Everything runs in the temporary HOME of the suite: install.sh with the default prefix
+    `~/.local` (so the install lands in `$HOME/.local/{opt,bin,share}`, listed in `allowed`), the
+    game headless with the dummy audio driver. `wrapper` is a command prefix that runs every
+    command somewhere else (a container with another distribution: `podman exec CTR`); the
+    environment then travels as `env VAR=value`, never in the process environment. The smoke
+    song is the synthetic DS-FIX sync song (about 9.4 s); `play` drives the control interface
+    like a player (select, start), waits for the result screen and reports the song clock.
+    """
+
+    app = "usn"
+    # the engine keeps its own log folder below the XDG data home
+    # (`godot/app_userdata/<project>/logs`): inside XDG, outside the game's `usn` folders, and it
+    # survives uninstall (reported, not a failure)
+    allowed = (".local/opt", ".local/bin", ".local/share/applications", ".local/share/icons")
+    kept = ("xdg/data/godot",)
+    play_s = 9.0
+
+    def __init__(self, artefact, wrapper=(), tmp_base=None, step_timeout=120.0):
+        from usn import (
+            fixtures,
+        )  # tooling sibling; kept local so the fake suite has no extra import
+
+        self.dir = Path(artefact).resolve()
+        self.wrapper = list(wrapper)
+        self.tmp_base = tmp_base
+        self.step_timeout = step_timeout
+        self.timings = {}
+        self.footprint = {}
+        self.log = []
+        self._audio = Path(tempfile.mkdtemp(prefix="usn-fixture-", dir=tmp_base))
+        fixtures.write_audio_set(self._audio)
+        self.song = (
+            Path(__file__).resolve().parents[3] / "tests/fixtures/txt/sync-song/input.txt"
+        ).read_bytes()
+
+    def _cmd(self, env, *cmd):
+        keep = {"PATH": "/usr/local/bin:/usr/bin:/bin", "LANG": "C.UTF-8", **env}
+        return [*self.wrapper, "env", "-i", *[f"{k}={v}" for k, v in keep.items()], *cmd]
+
+    def _run(self, env, *cmd, stdin=None, timeout=None):
+        started = time.monotonic()
+        done = subprocess.run(
+            self._cmd(env, *cmd),
+            input=stdin,
+            capture_output=True,
+            text=True,
+            timeout=timeout or self.step_timeout,
+            cwd=self.dir,
+        )
+        self.log.append(
+            {
+                "cmd": [Path(cmd[0]).name, *cmd[1:3]],
+                "rc": done.returncode,
+                "s": round(time.monotonic() - started, 2),
+            }
+        )
+        return done
+
+    def _game(self, env):
+        return str(Path(env["HOME"]) / ".local/bin/usn-nova")
+
+    def install(self, env):
+        # install.sh names the version folder by the second: two installs in a second collide (#663)
+        while int(time.time()) == getattr(self, "_last_install", 0):
+            time.sleep(0.1)
+        self._last_install = int(time.time())
+        started = time.monotonic()
+        done = self._run(
+            env, "bash", str(self.dir / "install.sh"), str(self.dir / "usn-nova.tar.xz")
+        )
+        self.timings.setdefault("install_s", round(time.monotonic() - started, 2))
+        if done.returncode:
+            raise Failure(f"install.sh exit {done.returncode}: {done.stderr.strip()[-300:]}")
+        if not os.access(self._game(env), os.X_OK):
+            raise Failure("no launcher at ~/.local/bin/usn-nova after install")
+        opt = Path(env["HOME"]) / ".local/opt/ultrastar-nova"
+        self.footprint.setdefault("installed_bytes", tree_bytes(opt))
+        self.footprint.setdefault("tarball_bytes", (self.dir / "usn-nova.tar.xz").stat().st_size)
+
+    def _headless(self, env, *extra):
+        return [
+            self._game(env),
+            "--headless",
+            "--audio-driver",
+            "Dummy",
+            "--",
+            "--usn-audio=null",
+            "--usn-control",
+            "--usn-skip-start",
+            *extra,
+        ]
+
+    def launch(self, env):
+        started = time.monotonic()
+        done = self._run(env, *self._headless(env), stdin='{"cmd":"state"}\n{"cmd":"quit"}\n')
+        self.timings.setdefault("start_to_quit_s", round(time.monotonic() - started, 2))
+        replies = [json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")]
+        if done.returncode or not replies or replies[0].get("state", {}).get("screen") != "menu":
+            raise Failure(
+                f"start: exit {done.returncode}, {done.stderr.strip()[-300:] or done.stdout[-200:]}"
+            )
+        if "ERROR" in done.stderr:
+            raise Failure(f"start printed errors: {done.stderr.strip()[-300:]}")
+
+    def import_song(self, env, song_path):
+        folder = songs_dir(env, self.app)
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(song_path, folder / Path(song_path).name)
+        shutil.copyfile(self._audio / "sync-song.wav", folder / "sync-song.wav")
+
+    def play(self, env, seconds):
+        txt = songs_dir(env, self.app) / "fixture.txt"
+        started = time.monotonic()
+        proc = subprocess.Popen(
+            self._cmd(env, *self._headless(env, f"--usn-song={txt}")),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+
+            def ask(cmd):
+                proc.stdin.write(json.dumps({"cmd": cmd}) + "\n")
+                proc.stdin.flush()
+                while True:
+                    line = proc.stdout.readline()
+                    if not line:
+                        raise Failure("the game ended before it replied")
+                    if line.startswith("{"):
+                        return json.loads(line)
+
+            if not (ask("select").get("ok") and ask("start").get("ok")):
+                raise Failure("the song did not start")
+            state = ask("state")["state"]
+            while state["playing"]:
+                if time.monotonic() - started > self.step_timeout:
+                    raise Failure("the song did not end")
+                time.sleep(0.25)
+                state = ask("state")["state"]
+            ask("quit")
+            err = proc.communicate(timeout=30)[1]
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+        if proc.returncode or state["screen"] != "result" or "ERROR" in err:
+            raise Failure(f"screen {state['screen']}, exit {proc.returncode}, {err.strip()[-300:]}")
+        self.timings.setdefault("play_wall_s", round(time.monotonic() - started, 2))
+        return state["clock_ms"] / 1000
+
+    def uninstall(self, env):
+        done = self._run(env, "bash", str(self.dir / "install.sh"), "--uninstall")
+        if done.returncode:
+            raise Failure(
+                f"install.sh --uninstall exit {done.returncode}: {done.stderr.strip()[-300:]}"
+            )
+
+    def manifest(self, env):
+        root = Path(env["HOME"]) / ".local/opt/ultrastar-nova/current"
+        return {
+            str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(root.rglob("*"))
+            if p.is_file() and not p.is_symlink()
+        }
+
+
+def tree_bytes(root):
+    return sum(
+        p.stat().st_size for p in Path(root).rglob("*") if p.is_file() and not p.is_symlink()
+    )
 
 
 def step(name, fn, timeout):
@@ -188,8 +381,8 @@ def files(root):
     return {p for p in Path(root).rglob("*") if p.is_file()}
 
 
-def outside_xdg(env, before):
-    allowed = [app_dir(env, key) for key in BASES]
+def outside_xdg(env, before, app=APP, extra=()):
+    allowed = [app_dir(env, key, app) for key in BASES] + [Path(env["HOME"]) / e for e in extra]
     return sorted(
         str(p.relative_to(env["HOME"]))
         for p in files(env["HOME"]) - before
@@ -197,13 +390,22 @@ def outside_xdg(env, before):
     )
 
 
-def song_bytes(env):
-    return {p.name: p.read_bytes() for p in songs_dir(env).glob("*.txt")}
+def song_bytes(env, app=APP):
+    return {p.name: p.read_bytes() for p in songs_dir(env, app).glob("*.txt")}
 
 
-def unchanged(env, expected):
-    now = song_bytes(env)
+def unchanged(env, expected, app=APP):
+    now = song_bytes(env, app)
     return all(now.get(name) == data for name, data in expected.items())
+
+
+def settings_path(env, app=APP):
+    return app_dir(env, "XDG_CONFIG_HOME", app) / "settings.json"
+
+
+def settings_unchanged(env, app=APP):
+    path = settings_path(env, app)
+    return path.is_file() and path.read_bytes() == SETTINGS
 
 
 def check_install(adapter, timeout=TIMEOUT_S):
@@ -216,12 +418,19 @@ def check_install(adapter, timeout=TIMEOUT_S):
             findings.append(found)
         return value, found is None
 
-    with tempfile.TemporaryDirectory(prefix="usn-install-") as tmp:
+    app = getattr(adapter, "app", APP)
+    kept = getattr(adapter, "kept", ())
+    extra = (*getattr(adapter, "allowed", ()), *kept)
+    with tempfile.TemporaryDirectory(
+        prefix="usn-install-", dir=getattr(adapter, "tmp_base", None)
+    ) as tmp:
         env = make_env(tmp)
-        songs_dir(env).mkdir(parents=True)
-        (songs_dir(env) / "user.txt").write_bytes(USER_SONG)
+        songs_dir(env, app).mkdir(parents=True)
+        (songs_dir(env, app) / "user.txt").write_bytes(USER_SONG)
+        settings_path(env, app).parent.mkdir(parents=True)
+        settings_path(env, app).write_bytes(SETTINGS)
         song = Path(tmp) / "fixture.txt"
-        song.write_bytes(SONG)
+        song.write_bytes(getattr(adapter, "song", SONG))
         before = files(env["HOME"])
 
         if not run("install", lambda: adapter.install(env))[1]:
@@ -229,20 +438,42 @@ def check_install(adapter, timeout=TIMEOUT_S):
         manifest = step("manifest", lambda: adapter.manifest(env), timeout)[0] or {}
         if run("launch", lambda: adapter.launch(env))[1]:
             run("import", lambda: adapter.import_song(env, song))
-            if song_bytes(env).get("fixture.txt") != SONG:
+            if song_bytes(env, app).get("fixture.txt") != getattr(adapter, "song", SONG):
                 findings.append(finding("import-missing", "imported song absent or altered"))
-            played, ok = run("play", lambda: adapter.play(env, PLAY_S))
-            if ok and not (isinstance(played, (int, float)) and played >= PLAY_S):
-                findings.append(finding("play-too-short", f"reported {played} s of {PLAY_S} s"))
-        leaked = outside_xdg(env, before)
+            need = getattr(adapter, "play_s", PLAY_S)
+            played, ok = run("play", lambda: adapter.play(env, need))
+            if ok and not (isinstance(played, (int, float)) and played >= need):
+                findings.append(finding("play-too-short", f"reported {played} s of {need} s"))
+        leaked = outside_xdg(env, before, app, extra)
         if leaked:
             findings.append(finding("file-outside-xdg", ", ".join(leaked)))
 
-        expected = song_bytes(env)
-        if run("reinstall", lambda: adapter.install(env))[1] and not unchanged(env, expected):
-            findings.append(finding("reinstall-damaged-songs", "songs changed by reinstall"))
-        if run("uninstall", lambda: adapter.uninstall(env))[1] and not unchanged(env, expected):
-            findings.append(finding("songs-changed-by-uninstall", "songs not byte-identical"))
+        expected = song_bytes(env, app)
+        if run("reinstall", lambda: adapter.install(env))[1]:
+            if not unchanged(env, expected, app):
+                findings.append(finding("reinstall-damaged-songs", "songs changed by reinstall"))
+            if not settings_unchanged(env, app):
+                findings.append(
+                    finding("reinstall-damaged-settings", "settings changed by reinstall")
+                )
+        if run("uninstall", lambda: adapter.uninstall(env))[1]:
+            if not unchanged(env, expected, app):
+                findings.append(finding("songs-changed-by-uninstall", "songs not byte-identical"))
+            if not settings_unchanged(env, app):
+                findings.append(
+                    finding("settings-changed-by-uninstall", "settings not byte-identical")
+                )
+            left = sorted(
+                str(p.relative_to(env["HOME"]))
+                for p in files(env["HOME"]) - before
+                if not any(
+                    a in p.parents
+                    for a in [app_dir(env, k, app) for k in BASES]
+                    + [Path(env["HOME"]) / e for e in kept]
+                )
+            )
+            if left:
+                findings.append(finding("uninstall-left-files", ", ".join(left)))
     return findings, manifest
 
 
@@ -268,8 +499,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fault", choices=FAULTS)
     parser.add_argument("--timeout", type=float, default=TIMEOUT_S)
+    parser.add_argument(
+        "--artefact",
+        nargs=2,
+        metavar=("DIR_A", "DIR_B"),
+        help="folders of two builds of one commit (usn-nova.tar.xz, .sha256, install.sh)",
+    )
+    parser.add_argument(
+        "--wrapper",
+        default="",
+        help="command prefix for every command (shell words), e.g. 'podman exec CTR'",
+    )
+    parser.add_argument(
+        "--tmp-base", help="folder for the temporary HOMEs (must be visible to the wrapper)"
+    )
     args = parser.parse_args()
-    report = check_pair(FakeAdapter(args.fault, "a"), FakeAdapter(build_id="b"), args.timeout)
+    if args.artefact:
+        adapters = [
+            ArtefactAdapter(d, shlex.split(args.wrapper), args.tmp_base, step_timeout=args.timeout)
+            for d in args.artefact
+        ]
+        report = check_pair(*adapters, timeout=args.timeout)
+        report["timings"] = [a.timings for a in adapters]
+        report["footprint"] = [a.footprint for a in adapters]
+        report["steps"] = [a.log for a in adapters]
+    else:
+        report = check_pair(FakeAdapter(args.fault, "a"), FakeAdapter(build_id="b"), args.timeout)
     print(json.dumps(report, indent=2))
     return 0 if report["ok"] else 1
 
