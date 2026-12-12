@@ -23,7 +23,8 @@ Order (pre-registered): gate songs in the order of the frozen list until each ha
 credit, then TL-K5 passes round-robin over the gate songs with the fewest passes, until the
 target exposure. Resume = run again with the same `--run`.
 
-Run: `with-corpus usn-syncrun run --run wp-m3-02 [--budget-min M] [--target-h 10] [--phase k7|k5] [--songs ID,...]`;
+Run: `with-corpus usn-syncrun run --run wp-m3-02 [--budget-min M] [--target-h 10]
+[--phase k7|k5] [--songs ID,...]`;
 `usn-syncrun status --run wp-m3-02`; `usn-syncrun report --run wp-m3-02` (lyric-free JSON).
 Traceability: WP-M3-02, TL-K5, TL-K7, DS-GATE-C, RC-SIM, ADR-0018, ADR-0021.
 """
@@ -161,7 +162,7 @@ def gate_ids(path: Path = GATE_FILE) -> list[str]:
 
 
 def select_ids(ids: list[str], prefixes: str | None) -> list[str]:
-    """Gate ids (frozen order) whose id starts with one of the comma-separated prefixes; all if None."""
+    """Gate ids (frozen order) starting with one of the comma-separated prefixes; all if None."""
     if not prefixes:
         return ids
     want = [x.strip() for x in prefixes.split(",") if x.strip()]
