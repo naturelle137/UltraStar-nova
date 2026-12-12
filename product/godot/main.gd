@@ -20,13 +20,13 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "m
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "song-vocals": "ITEM_SONG_VOCALS", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "song-vocals": "ITEM_SONG_VOCALS", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "output": "speaker", "calibration": "timer",
-	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
@@ -422,6 +422,8 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % tr(DIFFICULTY_KEYS[app.difficulty()])
 	if id == "write-files":
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.write_song_files() else KEY_OFF)
+	if id == "online-lyrics":
+		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.online_lyrics() else KEY_OFF)
 	if id == "song-vocals":
 		return tr(ITEM_KEYS[id]) % app.song_vocals()
 	if id == "preview-volume":

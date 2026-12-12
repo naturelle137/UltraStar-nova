@@ -13,6 +13,9 @@ so external times are never taken as they are:
 - O-2 With recognised words of our vocal stem the text must agree with what is sung: at least
   MIN_SUNG_SHARE of the recognised words and MIN_TEXT_SHARE of the text words match in order
   (`difflib`), else the candidate is rejected and the next source (recognised words) is used.
+  When the candidate's duration is within DURATION_TOL_S of ours the same release is likely and
+  the recogniser's ad-libs and misses may lower the sung share down to MIN_SUNG_SHARE_SAME_LENGTH
+  (live check, DS-DEV "Pompeii": same length, 0.49 sung share, 0.41 text share).
 - O-3 Line starts come from our audio: the first matched word of a line gives its start. Synced
   stamps give an offset and tempo (robust line fit, tempo within TEMPO_RANGE); a fit that leaves
   a median residual above FIT_RESIDUAL_S is dropped for interpolation between the anchors.
@@ -35,6 +38,7 @@ API = "https://lrclib.net/api"
 USER_AGENT = "UltraStar-nova lyrics lookup (https://github.com/naturelle137/UltraStar-nova)"
 TIMEOUT_S = 8
 MIN_SUNG_SHARE = 0.5
+MIN_SUNG_SHARE_SAME_LENGTH = 0.4
 MIN_TEXT_SHARE = 0.35
 DURATION_TOL_S = 3.0
 STAMP_TOL_S = 1.5
@@ -160,7 +164,9 @@ def align(rec: dict, duration: float, asr: list[tuple]) -> tuple[Match | None, d
     if asr:
         anchors, agree = _anchors(lines, asr)
         facts |= agree
-        if agree["sung_share"] < MIN_SUNG_SHARE or agree["text_share"] < MIN_TEXT_SHARE:
+        same = abs((rec.get("duration") or 1e9) - duration) <= DURATION_TOL_S
+        floor = MIN_SUNG_SHARE_SAME_LENGTH if same else MIN_SUNG_SHARE
+        if agree["sung_share"] < floor or agree["text_share"] < MIN_TEXT_SHARE:
             return None, {**facts, "rejected": "text_differs"}
         starts, how = _starts(lines, stamps, anchors)
         return Match(lines, list(starts), {**facts, "aligned": how, "verified": True}), facts
@@ -182,10 +188,13 @@ def find(artist: str | None, title: str, duration: float, asr: list[tuple], fetc
         return None, {"fallback": "unreachable", "detail": type(e).__name__}
     if not records:
         return None, {"fallback": "not_found"}
-    rejected = []
+    rejected, shares = [], []
     for rec in records:
         match, facts = align(rec, duration, asr)
         if match:
             return match, match.stamp
         rejected.append(facts.get("rejected"))
-    return None, {"fallback": "rejected", "reasons": rejected}
+        shares.append(
+            {k: facts[k] for k in ("duration_s", "sung_share", "text_share") if k in facts}
+        )
+    return None, {"fallback": "rejected", "reasons": rejected, "candidates": shares}

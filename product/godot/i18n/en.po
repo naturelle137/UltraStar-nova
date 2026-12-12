@@ -710,6 +710,9 @@ msgstr "Song vocals: %d %%"
 msgid "ITEM_WRITE_FILES"
 msgstr "Write song files into the song folder: %s"
 
+msgid "ITEM_ONLINE_LYRICS"
+msgstr "Look up lyrics online (LRCLIB): %s"
+
 msgid "SWITCH_ON"
 msgstr "on"
 

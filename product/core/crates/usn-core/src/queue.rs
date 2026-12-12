@@ -35,6 +35,8 @@ pub struct Queue {
     /// The lock was asked for; it is asked once.
     asked: bool,
     floor: Option<Duration>,
+    /// `library.online_lyrics` (#612): the worker may look the lyrics up at LRCLIB.
+    online_lyrics: bool,
 }
 
 /// Take the lock, waiting a moment: a child forked by another thread holds a copy of the
@@ -161,6 +163,11 @@ impl Queue {
         }
     }
 
+    /// Opt-in (#612): the next worker is started with `--online-lyrics`.
+    pub fn set_online_lyrics(&mut self, on: bool) {
+        self.online_lyrics = on;
+    }
+
     /// Give the worker the next song when it is free.
     fn claim(&mut self) -> bool {
         let Some(store) = self.store.clone() else { return false };
@@ -169,7 +176,11 @@ impl Queue {
         }
         let (audio, m) = self.waiting.remove(0);
         let floor = self.floor.unwrap_or(prepare::TIMEOUT_FLOOR);
-        self.job = Job::start(audio, store, self.cmd.clone(), m, floor);
+        let mut cmd = self.cmd.clone();
+        if let Some(c) = cmd.as_mut().filter(|_| self.online_lyrics) {
+            c.push("--online-lyrics".to_string());
+        }
+        self.job = Job::start(audio, store, cmd, m, floor);
         true
     }
 
@@ -286,7 +297,8 @@ mod tests {
             }
             let body = format!(
                 r#"#!/bin/sh
-while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; --source) src="$2"; shift;; esac; shift; done
+while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; --source) src="$2"; shift;; --online-lyrics) on=1;; esac; shift; done
+[ -n "$on" ] && echo "$src" >> '{dir}/online'
 echo '{{"event":"progress","stage":"separate","progress":0.1}}'
 while [ -e '{dir}/hold' ]; do sleep 0.02; done
 case "$src" in *crash) exit 1;; esac
@@ -445,6 +457,25 @@ echo '{{"event":"done","flags":[],"reason":null}}'
         assert!(live.exists());
         env.hold(false);
         drain(&mut q);
+    }
+
+    /// #612: the worker gets `--online-lyrics` only while the setting is on, for the next song on.
+    #[test]
+    fn the_worker_gets_the_online_lyrics_flag_only_while_it_is_on() {
+        let env = Env::new("online");
+        let online = || std::fs::read_to_string(env.0.join("online")).unwrap_or_default().lines().map(String::from).collect::<Vec<_>>();
+        let mut q = env.open();
+        q.add(&env.audio("a")).unwrap();
+        drain(&mut q);
+        assert!(online().is_empty(), "off by default");
+        q.set_online_lyrics(true);
+        q.add(&env.audio("b")).unwrap();
+        drain(&mut q);
+        q.set_online_lyrics(false);
+        q.add(&env.audio("c")).unwrap();
+        drain(&mut q);
+        assert_eq!(online().len(), 1);
+        assert!(online()[0].ends_with("/b"));
     }
 
     /// A kill between publication and the queue write must not prepare the song again.

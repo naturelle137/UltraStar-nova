@@ -24,7 +24,7 @@ pub const FIXTURE_SONG: &str = "tone-440";
 /// entry here and its item id in the presentation catalogues; nothing else.
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 4] = [
     ("general", &["locale", "difficulty"]),
-    ("songs", &["folder", "write-files"]),
+    ("songs", &["folder", "write-files", "online-lyrics"]),
     ("audio", &["microphone", "output", "calibration", "song-vocals", "preview-volume"]),
     ("display", &["render-scale", "glow"]),
 ];
@@ -102,6 +102,7 @@ pub enum Effect {
     SetDifficulty(&'static str),
     /// Prepared songs are written into the song folder or not (persisted and applied by the host).
     SetWriteSongFiles(bool),
+    SetOnlineLyrics(bool),
     /// Level of the vocals stem in % (persisted by the host, applied at the next song start).
     SetSongVocals(u8),
     /// Volume of the song preview in % (persisted by the host, applied at once; 0 is off).
@@ -147,6 +148,8 @@ pub struct App {
     pub difficulty: &'static str,
     /// `library.write_song_files` (PFS-45).
     pub write_song_files: bool,
+    /// `library.online_lyrics` (#612).
+    pub online_lyrics: bool,
     /// `audio.song_vocals` (PFS-44), 0..=100 %.
     pub song_vocals: u8,
     /// `audio.preview_volume` (issue #613), 0..=100 %, 0 = off.
@@ -195,6 +198,7 @@ impl Default for App {
             locale: LOCALES[0],
             difficulty: DIFFICULTIES[1],
             write_song_files: true,
+            online_lyrics: false,
             song_vocals: 100,
             preview_volume: crate::preview::DEFAULT_VOLUME,
             folder: None,
@@ -416,6 +420,10 @@ impl App {
             "write-files" => {
                 self.write_song_files = !self.write_song_files;
                 fx.push(Effect::SetWriteSongFiles(self.write_song_files));
+            }
+            "online-lyrics" => {
+                self.online_lyrics = !self.online_lyrics;
+                fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
             }
             "song-vocals" => {
                 // steps of 10 %, after 100 % comes 0 %
@@ -907,6 +915,14 @@ impl App {
                     }
                     _ => Reply::Err("unsupported-value"),
                 },
+                ("online-lyrics", _) => match value.as_str() {
+                    "on" | "off" => {
+                        self.online_lyrics = value == "on";
+                        fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
                 ("song-vocals", _) => match value.parse::<u8>() {
                     Ok(v) if v <= 100 => {
                         self.song_vocals = v;
@@ -1187,6 +1203,10 @@ mod tests {
         assert_eq!(a.dispatch(set("difficulty", "x")).0, Reply::Err("unsupported-difficulty"));
         assert_eq!(a.dispatch(set("write-song-files", "on")), (Reply::Ok, vec![Effect::SetWriteSongFiles(true)]));
         assert_eq!(a.dispatch(set("write-song-files", "x")).0, Reply::Err("unsupported-value"));
+        at(&mut a, "online-lyrics");
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetOnlineLyrics(true)]);
+        assert_eq!(a.dispatch(set("online-lyrics", "off")), (Reply::Ok, vec![Effect::SetOnlineLyrics(false)]));
+        assert_eq!(a.dispatch(set("online-lyrics", "x")).0, Reply::Err("unsupported-value"));
     }
 
     #[test]
@@ -1264,7 +1284,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 11, "all eleven settings of the former flat list");
+        assert_eq!(rows.len(), 12, "the eleven settings of the former flat list and the online lyrics switch");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));

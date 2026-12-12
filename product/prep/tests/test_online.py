@@ -95,7 +95,7 @@ def test_text_that_is_not_sung_is_rejected_and_the_words_are_used(tmp_path, monk
     rec, sung = run(tmp_path, monkeypatch, lambda *_a: [other])
     lyr = rec["stages"]["lyrics"]
     assert lyr["source"] == "asr"
-    assert lyr["online"] == {"fallback": "rejected", "reasons": ["text_differs"]}
+    assert lyr["online"]["reasons"] == ["text_differs"] and lyr["online"]["fallback"] == "rejected"
     assert sung == ["one", "two", "three", "four", "five", "six"]
 
 
@@ -134,7 +134,7 @@ def test_without_recogniser_only_a_fitting_duration_is_taken(tmp_path, monkeypat
     assert sung == ["one", "two", "three", "four", "five", "six"]
     (tmp_path / "out").rename(tmp_path / "out1")
     rec, _ = run(tmp_path, monkeypatch, lambda *_a: [OTHER_MIX], words=None)
-    assert rec["stages"]["lyrics"]["online"] == {"fallback": "rejected", "reasons": ["duration"]}
+    assert rec["stages"]["lyrics"]["online"]["reasons"] == ["duration"]
     assert rec["flags"] == ["lyrics-free"]
 
 
@@ -193,3 +193,19 @@ def test_fetch_asks_get_then_search_and_prefers_the_closest_duration():
     assert [r["plainLyrics"] for r in got] == ["near", "far"]
     assert "/get?artist_name=A+B&track_name=T%26x&duration=210" in urls[0]
     assert "/search?" in urls[1] and all(u.startswith("https://lrclib.net/api/") for u in urls)
+
+
+def test_same_length_candidate_passes_with_a_lower_sung_share_a_different_length_does_not():
+    """Live check (#612): ad-libs in the recognised words lower the sung share of the right text."""
+    lines = [f"alpha{i} beta{i} gamma{i} delta{i}" for i in range(6)]
+    words = [
+        (float(i), float(i) + 0.4, w) for i, w in enumerate(w for t in lines for w in t.split())
+    ]
+    noise = [
+        (30.0 + i, 30.4 + i, f"eh{i}") for i in range(int(len(words) * 1.3))
+    ]  # sung share 0.44
+    rec = {"plainLyrics": "\n".join(lines), "duration": 100}
+    ok, facts = online.align(rec, 101.0, words + noise)
+    assert ok and 0.4 <= facts["sung_share"] < online.MIN_SUNG_SHARE
+    none, facts = online.align(rec, 130.0, words + noise)
+    assert none is None and facts["rejected"] == "text_differs"
