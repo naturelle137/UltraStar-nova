@@ -638,7 +638,7 @@ deliverables:
 - docs/legal/third-party.md rows for the admitted songs (ADR-0027 (c)) and the B-CAL v0 model unless already admitted (ADR-0027 (b)); tools/fixtures/free-songs.yaml (URL, SHA-256, licence, attribution); usn-fixtures fetch into $USN_WORK_DIR/cache by hash; attribution notice if required
 - 'usn-rcsim bcal --version v0: CPU-only inference of the candidate designated by WP-M1-29 on 3 admitted songs + the WP-M1-23 micro-benchmarks; fixed threads/seed; model from USN_MODEL_DIR via the committed model manifest'
 acceptance:
-- Register rows complete; fetch verifies the hash and fails closed; CI skips network tests with a notice when offline
+- Register rows complete; fetch verifies the hash and fails closed; CI tests the manifest fetch and cache without external network access
 - Workload definition deterministic (model and song hashes recorded), CPU-only, runs inside usn-rcsim on the host, documented for RC-SIM-CAL reuse
 validation: Unit tests with a stub model + host smoke log; GOV-RV1 legal row.
 depends_on:
