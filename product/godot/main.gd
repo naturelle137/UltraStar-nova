@@ -9,7 +9,11 @@ extends Control
 
 const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
 const LIST_WIDTH := 640.0
-const SETTINGS_WIDTH := 1240.0
+const TOPIC_KEYS := {"general": "SETTINGS_TOPIC_GENERAL", "songs": "SETTINGS_TOPIC_SONGS", "audio": "SETTINGS_TOPIC_AUDIO", "display": "SETTINGS_TOPIC_DISPLAY"}
+const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SETTINGS_SUMMARY_SONGS", "audio": "SETTINGS_SUMMARY_AUDIO", "display": "SETTINGS_SUMMARY_DISPLAY"}
+const KEY_CALIBRATION_SUBTITLE := "ITEM_CALIBRATION_SUBTITLE"
+const ROWS_WITHOUT_STEPS := ["folder", "calibration"]  # open something; no "< value >"
+const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "display": "display", "back": "back"}
 const MARGIN := 70.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "mic", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}
@@ -32,6 +36,7 @@ const Highway := preload("res://highway.gd")
 const SongListScene := preload("res://library/songlist.tscn")
 const StartScene := preload("res://start/start.tscn")
 const MainMenu := preload("res://menu/main_menu.gd")
+const SettingsView := preload("res://ui/settings_view.gd")
 const ResultView := preload("res://ui/result_view.gd")
 const SetupView := preload("res://ui/setup_view.gd")
 const SingerPanel := preload("res://ui/singer_panel.gd")
@@ -80,7 +85,8 @@ const KEY_SONG_TITLE := "PLAY_SONG_TITLE"
 # button hints per screen: [action, catalogue id]
 const HINTS := {
 	"menu": [["accept", "HINTS_SELECT"]],
-	"settings": [["accept", "HINTS_CHANGE"], ["cancel", "HINTS_BACK"]],
+	"settings": [["vertical", "HINTS_CATEGORY"], ["open", "HINTS_OPEN"], ["cancel", "HINTS_BACK_MENU"]],
+	"settings-column": [["vertical", "HINTS_SETTING"], ["change", "HINTS_CHANGE"], ["back-column", "HINTS_BACK_CATEGORIES"]],
 	"calibration": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"voice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"folder": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
@@ -118,6 +124,7 @@ var notice_since := 0
 var song_list := SongListScene.instantiate()
 var start_view := StartScene.instantiate()
 var menu_view := MainMenu.new()
+var settings_view := SettingsView.new()
 var hints := ControllerHints.new()
 var scaler: RenderScaler
 var glow_flag := ""  # --usn-glow wins over the stored glow level
@@ -132,6 +139,7 @@ var _song := {"title": "", "artist": "", "cover": null}  # the song chosen on th
 func _ready() -> void:
 	app = UsnApp.new()
 	add_child(app)
+	settings_view.picked.connect(_settings_picked)
 	var args := OS.get_cmdline_user_args()
 	# the song preparation launcher that build.sh installs beside the extension (ADR-0032)
 	args.append("--usn-prep-launcher=" + ProjectSettings.globalize_path("res://bin/usn-prep"))
@@ -204,7 +212,7 @@ func _ready() -> void:
 	for n in [start_view, menu_view, song_list]:
 		n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for n in [header, title_label, screen_label, start_view, menu_view, song_list, result_view, highscores,
-			items_box, calibration_view, setup_view, singer_panel, players_hint, hint_label, clock_label]:
+			items_box, settings_view, calibration_view, setup_view, singer_panel, players_hint, hint_label, clock_label]:
 		column.add_child(n)
 	song_list.filter_changed.connect(func(f: Dictionary) -> void: app.set_filter(JSON.stringify(f)))
 	content.add_child(column)
@@ -305,7 +313,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("resume" if app.paused() else "pause", "")
 		return
 	# the character wheel is horizontal and the on-screen keyboard a grid: both take left/right
-	var sideways: bool = app.entering_name() or app.screen() == "players" or (app.screen() == "songs" and app.keyboard_open())
+	var sideways: bool = app.entering_name() or app.screen() in ["players", "settings"] or (app.screen() == "songs" and app.keyboard_open())
 	# the carousel runs left to right: left and right move the focus like up and down
 	var carousel: bool = app.screen() == "songs" and not app.keyboard_open()
 	if sideways and event.is_action_pressed("ui_left"):
@@ -420,6 +428,45 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	return tr(ITEM_KEYS[id])
 
 
+func _settings_state() -> Dictionary:
+	return JSON.parse_string(app.settings_json())
+
+
+func _show_settings(devices: Dictionary) -> void:
+	var st := _settings_state()
+	var topics := []
+	for t in st["topics"]:
+		topics.append({"label": tr(TOPIC_KEYS[t["id"]]), "summary": tr(TOPIC_SUMMARY_KEYS[t["id"]]), "icon": TOPIC_ICONS[t["id"]]})
+	topics.append({"label": tr(ITEM_KEYS["back"]), "summary": "", "icon": TOPIC_ICONS["back"]})
+	var topic: int = st["topic"]
+	var rows := []
+	for id in st["topics"][topic]["rows"]:
+		var text := _item_text(id, devices)
+		var at := text.find(": ")
+		rows.append({"label": text.substr(0, at) if at > 0 else text, "value": text.substr(at + 2) if at > 0 else "",
+			"subtitle": tr(KEY_CALIBRATION_SUBTITLE) if id == "calibration" else "", "steps": not id in ROWS_WITHOUT_STEPS,
+			"head": id == "folder"})
+	settings_view.glow = items_box.glow
+	settings_view.show_state(topics, topic, st["column"], app.focus(), topics[topic]["label"], rows)
+
+
+# A click on a topic or row: the same commands as the controller (leave the column, move the focus,
+# confirm), so the core stays the only place that knows the state.
+func _settings_picked(in_column: bool, index: int) -> void:
+	var st := _settings_state()
+	if in_column and not st["column"]:
+		# the focus may be on Back while the last topic is only previewed: light the shown topic first
+		while app.focus() != st["topic"]:
+			app.input("navigate", "up" if app.focus() > st["topic"] else "down")
+		app.input("select", "")
+	elif not in_column and st["column"]:
+		app.input("abort", "")
+	var n: int = app.items().size()
+	for i in (index - app.focus() + n) % n:
+		app.input("navigate", "down")
+	app.input("select", "")
+
+
 func render_scale_text(p: int) -> String:
 	if p == 100:
 		return tr(KEY_RENDER_NATIVE) % p
@@ -435,7 +482,7 @@ func _refresh() -> void:
 	var icons := PackedStringArray()
 	var devices: Dictionary = JSON.parse_string(app.devices_json())
 	_show_notices(devices)
-	for id in items:
+	for id in items if screen != "settings" else PackedStringArray():  # the settings view builds its own
 		texts.append(_item_text(id, devices))
 		icons.append(ITEM_ICONS.get(id, ""))
 	var paused: bool = app.paused()
@@ -453,11 +500,12 @@ func _refresh() -> void:
 	if on_menu:
 		menu_view.show_state(items, texts, app.focus(), items_box.glow)
 		texts = PackedStringArray()  # the menu draws its own entries
-	items_box.min_width = SETTINGS_WIDTH if screen == "settings" else LIST_WIDTH  # device names are long
-	items_box.split_values = screen == "settings"
-	# twelve settings rows fit between the header and the button hints (1080 px view)
-	items_box.row_height = 58.0 if screen == "settings" else FocusList.ROW_HEIGHT
-	items_box.gap = 8.0 if screen == "settings" else FocusList.GAP
+	var on_settings := screen == "settings"
+	settings_view.visible = on_settings
+	if on_settings:
+		_show_settings(devices)
+		texts = PackedStringArray()  # the settings view draws its own topics and rows
+	items_box.min_width = LIST_WIDTH
 	items_box.icons = icons
 	items_box.set_entries(texts, app.focus())
 	var on_start := screen == "start"
@@ -561,6 +609,8 @@ func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 		key = "filter"
 	elif app.entering_name():
 		key = "name"
+	elif screen == "settings" and _settings_state()["column"]:
+		key = "settings-column"
 	elif screen == "play":
 		key = "" if app.playing() or highway.visible else "play-idle"
 	hints.show_hints(HINTS.get(key, []))
@@ -610,7 +660,8 @@ func _layout(screen: String) -> void:
 	items_box.size = Vector2(items_box.min_width, list_h)
 	match screen:
 		"settings":
-			items_box.position = Vector2((w - items_box.min_width) * 0.5, maxf(170.0, (h - list_h) * 0.5 + 10.0))
+			settings_view.position = Vector2(MARGIN + 30.0, 190.0)
+			settings_view.size = Vector2(w - 2.0 * (MARGIN + 30.0), settings_view.list_height())
 		"result":
 			var panel_h := minf(h - 330.0, 590.0 if result_view.singer.is_empty() else 672.0)  # ends below tiles or singer
 			result_view.position = Vector2(MARGIN + 30.0, 170.0)
