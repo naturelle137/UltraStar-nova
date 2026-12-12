@@ -22,13 +22,19 @@ opt=$prefix/opt/ultrastar-nova
 apps=$prefix/share/applications
 icon=$prefix/share/icons/hicolor/256x256/apps/$id.png
 mkdir -p "$prefix/opt"
-exec 9>"$prefix/opt/.ultrastar-nova.lock"
-flock 9
+lock=$prefix/opt/.ultrastar-nova.lock
+# Uninstall deletes the lock file: after winning the lock, make sure it is still the file at the path.
+while :; do
+  exec 9>"$lock"
+  flock 9
+  [ "$(stat -L -c %d:%i /proc/self/fd/9)" = "$(stat -c %d:%i "$lock" 2>/dev/null || true)" ] && break
+done
 
 if [ "$uninstall" = 1 ]; then
   [ -L "$prefix/bin/usn-nova" ] && rm -f "$prefix/bin/usn-nova"
   rm -f "$apps/$id.desktop" "$icon"
   rm -rf -- "${opt:?}"
+  rm -f -- "$lock"
   echo "removed the game from $prefix; songs and settings in the XDG directories are kept"
   exit 0
 fi
