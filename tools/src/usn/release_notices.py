@@ -130,6 +130,8 @@ def prep_components(prep: Path | None) -> list[dict]:
         if c["name"] == "cpython":
             d = prep / "licenses" / "cpython"
         texts = sorted(d.iterdir()) if d.is_dir() else []
+        if not texts:  # wheel without a licence file (ctranslate2, our own): the standard text
+            texts = standard_texts(c["licenses"][0]["expression"])
         out.append({
             "name": c["name"], "version": c["version"], "type": "preparation environment",
             "licence": c["licenses"][0]["expression"], "purl": c["purl"], "texts": texts,

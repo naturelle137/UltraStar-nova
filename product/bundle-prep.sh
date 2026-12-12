@@ -35,6 +35,14 @@ uv build --wheel --quiet "$here/../tools" -o "$work/wheels"
 uv build --wheel --quiet "$here/prep" -o "$work/wheels"
 uv pip install --quiet --python "$bpy" --break-system-packages --no-deps --compile-bytecode \
   -r "$work/req-locked.txt" "$work"/wheels/*.whl
+# Prune what the worker never runs (TL-K8): the standard library's tests and GUI, the headers, and the
+# test suites inside the packages.
+find "$env_dir"/python/lib/python3.* -maxdepth 1 \( -name test -o -name idlelib -o -name tkinter -o -name turtledemo -o -name ensurepip \) -exec rm -rf {} +
+rm -rf "$env_dir"/python/include "$env_dir"/python/share
+find "$env_dir"/python/lib/python3.*/site-packages -type d -name tests -prune -exec rm -rf {} +
+# direct_url.json of the two wheels names the build directory: no path of the build host in the bundle.
+find "$env_dir"/python/lib/python3.*/site-packages -path '*.dist-info/direct_url.json' -delete
+find "$env_dir"/python/lib/python3.*/site-packages -path '*.dist-info/RECORD' -exec sed -i '/\.dist-info\/direct_url\.json,/d' {} +
 # The Silero VAD weights inside the faster-whisper wheel are not used (usn_prep.asr): not shipped.
 rm -rf "$env_dir"/python/lib/python3.*/site-packages/faster_whisper/assets
 # Console scripts carry the build path in their shebang and are not used (the launcher runs -m).
