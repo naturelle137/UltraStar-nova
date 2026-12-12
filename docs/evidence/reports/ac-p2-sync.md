@@ -91,7 +91,7 @@ The fix moves the bulk by about -17 ms (median +8..+13 before, -6..-9 now; p95 +
 
 Cause, from a second run with the per-frame log (`USN_PRODUCTRUN_FRAME_LOG=1`: `--usn-frame-log` per song pass, `frames.json` beside the trace; run `wp-m3-02-648-fl`, 3 chunks, quiet host): every event beyond +30 ms coincides with one frame whose interval to the previous frame is 45..78 ms instead of 16.7 ms (note 0 of `4ad31562`: 66 ms, +45.3; note 28 of `9994ce5d`: 78 ms, +50.1; note 114 of `4ad31562`: 45 ms, +32.7), and the frame that ends the long interval is the frame that shows the note. The core tick of those frames takes at most 2.6 ms (`tick_ms`), so the stall is in the draw or present of that frame after the audio clock was read, not in the timeline. A late frame is a late picture: the product cannot show the note earlier after the stall, so only the stall count (host, iGPU, compositor) or the window limits the result. 8 intervals above 30 ms in 3 chunks (7400..12600 frames each); 3 of them end in a frame that shows a note start. The 117 ms events of `9725fec8` (6 events beyond +35 ms in one chunk) did not repeat in the frame-log chunk (0 events), so they are intermittent stalls, not a property of the song.
 
-Decision pending (GOV-DR2, window definition of TL-K7 Q; opened as an issue with label `decision`): until then Q stays failed for these songs and no credit is proposed.
+Decision pending (GOV-DR2, window definition of TL-K7 Q; [#655](https://github.com/naturelle137/UltraStar-nova/issues/655)): until then Q stays failed for these songs and no credit is proposed.
 
 ## 4. TL-K5
 
