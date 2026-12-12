@@ -89,3 +89,15 @@ path = "product/licence-texts/Apache-2.0.txt"
 precedence = "override"
 SPDX-FileCopyrightText = "The Apache Software Foundation"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "product/licence-texts/LGPL-2.1.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Free Software Foundation, Inc."
+SPDX-License-Identifier = "LGPL-2.1-or-later"
+
+[[annotations]]
+path = "product/licence-texts/BSD-2-Clause-dav1d.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "2018-2025 VideoLAN and dav1d authors"
+SPDX-License-Identifier = "BSD-2-Clause"

@@ -71,11 +71,11 @@ def test_injected_unlisted_library_and_font_fail(tmp_path):
     (game / "godot" / "bin" / "libusn_gdext.so").write_bytes(b"own")
     (game / "godot" / "fonts" / "Nunito-Variable.ttf").write_bytes(b"listed")
     assert run(tmp_path, meta(), game=game)["violations"] == []
-    (game / "godot" / "bin" / "libavcodec.so.62").write_bytes(b"injected")
+    (game / "godot" / "bin" / "libx264.so.165").write_bytes(b"injected")
     (game / "godot" / "fonts" / "Comic.ttf").write_bytes(b"injected")
     res = run(tmp_path, meta(), game=game)
     assert {v["component"] for v in res["violations"]} == {
-        "godot/bin/libavcodec.so.62",
+        "godot/bin/libx264.so.165",
         "godot/fonts/Comic.ttf",
     }
 
@@ -136,3 +136,18 @@ def test_unlisted_image_inside_covered_directory_fails(tmp_path):
         "godot/start/unlisted-third-party.png",
         "godot/fonts/Nunito-Other.ttf",
     }
+
+
+def test_ffmpeg_libraries_and_dav1d_are_covered_and_noticed(tmp_path):
+    game = tmp_path / "game"
+    (game / "godot" / "bin").mkdir(parents=True)
+    for n in ("libavcodec.so.63", "libavformat.so.63", "libavutil.so.61", "libswscale.so.10"):
+        (game / "godot" / "bin" / n).write_bytes(b"lib")
+    res = run(tmp_path, meta(), game=game)
+    assert res["violations"] == []
+    out = tmp_path / "out"
+    text = (out / "NOTICES.md").read_text()
+    for needle in ["FFmpeg", "LGPL-2.1-or-later", "dav1d", "BSD-2-Clause", "build-ffmpeg.sh"]:
+        assert needle in text, needle
+    assert any(out.glob("licenses/library-ffmpeg*/LGPL-2.1.txt"))
+    assert any(out.glob("licenses/library-dav1d*/BSD-2-Clause-dav1d.txt"))

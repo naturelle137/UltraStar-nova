@@ -68,3 +68,24 @@ covers = [
   "godot/start/logo-stacked-dark.png",
 ]
 notice = "Copyright (c) 2026 naturelle137 and UltraStar nova contributors. Licence covers copyright only, no trademark rights (ADR-0007)."
+
+# Video decoder (ADR-0038, #614): the FFmpeg libraries beside the extension, built by
+# product/video/build-ffmpeg.sh (LGPL build, dav1d statically inside libavcodec).
+[[component]]
+name = "FFmpeg (libavformat, libavcodec, libavutil, libswscale)"
+version = "9.1"
+type = "library"
+licence = "LGPL-2.1-or-later"
+url = "https://ffmpeg.org"
+texts = ["product/licence-texts/LGPL-2.1.txt"]
+covers = ["godot/bin/libavcodec.so*", "godot/bin/libavformat.so*", "godot/bin/libavutil.so*", "godot/bin/libswscale.so*"]
+notice = "Copyright (c) the FFmpeg developers. Unmodified upstream source, built by product/video/build-ffmpeg.sh with --disable-gpl --disable-nonfree --disable-version3; shared libraries, replaceable by the user. Corresponding source: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz (sha256 1a4d394a...e2433) and product/video/build-ffmpeg.sh of this repository. Patent status of H.264 decoding is not covered by the licence (R-38)."
+
+[[component]]
+name = "dav1d (statically linked into libavcodec)"
+version = "1.5.5"
+type = "library"
+licence = "BSD-2-Clause"
+url = "https://code.videolan.org/videolan/dav1d"
+texts = ["product/licence-texts/BSD-2-Clause-dav1d.txt"]
+notice = "Copyright (c) 2018-2025, VideoLAN and dav1d authors. AV1 patent status: R-38."

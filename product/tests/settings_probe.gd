@@ -24,40 +24,80 @@ func _run() -> void:
 	main.app.choose_folder("/home/synthetic/a/very/long/path/to/the/synthetic/song/collection/folder/of/the/player")
 	main.app.input("navigate", "down")
 	main.app.input("select", "")  # menu: play, settings
-	if not shots.is_empty():
-		while main.app.items()[main.app.focus()] != "preview-volume":
-			main.app.input("navigate", "down")
+	var view: SettingsView = main.settings_view
 	for loc in ["de", "en"]:
 		TranslationServer.set_locale(loc)
 		for res in [Vector2i(1280, 800), Vector2i(1920, 1080)]:
 			root.size = res
 			for i in 3:
 				await process_frame
-			if not shots.is_empty():
-				for i in 30:
+			var st: Dictionary = main._settings_state()
+			var topics := []
+			var all_rows := []
+			var inside := true
+			var rows_inside := true
+			var topic_hints: Array = []
+			var column_hints: Array = []
+			var f := Komet.text_font(800)
+			for t in st["topics"].size():
+				# the focus goes to topic t, state 1; then the column opens, state 2
+				while main.app.focus() != t:
+					main.app.input("navigate", "down")
+				for i in 3:
 					await process_frame
-				root.get_texture().get_image().save_png("%s/settings-%s-%dx%d.png" % [shots, loc, res.x, res.y])
-			var box: FocusList = main.items_box
-			var ids: PackedStringArray = main.app.items()
-			var fonts := []
-			var fits := true
-			for i in box.entries.size():
-				fonts.append(box.fitted_font_size(i))
-				fits = fits and box.fits(i)
-			var narrow := FocusList.new()
-			narrow.split_values = true
-			narrow.icons = box.icons
-			narrow.min_width = 400.0
-			narrow.set_entries(box.entries, 0)
-			narrow.size = Vector2(400, 900)
+				topic_hints = main.hints.hints.duplicate(true)
+				if not shots.is_empty() and t == 2 and res.x == 1920:
+					await _shot(main, "%s/settings-topics-%s.png" % [shots, loc])
+				main.app.input("select", "")
+				for i in 3:
+					await process_frame
+				column_hints = main.hints.hints.duplicate(true)
+				var p := view.panel_rect()
+				inside = inside and p.position.x >= view.topic_rect(0).end.x and p.end.x <= view.size.x and p.end.y <= view.size.y
+				var ids: Array = st["topics"][t]["rows"]
+				for i in view.rows.size():
+					var m := view.row_metrics(i)
+					var r: Rect2 = m["rect"]
+					var row: Dictionary = view.rows[i]
+					var label_w := f.get_string_size(row["label"], HORIZONTAL_ALIGNMENT_LEFT, -1, m["font_size"]).x
+					rows_inside = rows_inside and p.encloses(r) and (i == 0 or r.position.y >= view.row_rect(i - 1).end.y) \
+						and m["value_x"] >= m["label_x"] + label_w and m["value_end"] <= r.end.x
+					all_rows.append({"id": ids[i], "text": row["label"] + " " + row["value"] + " " + row["subtitle"], "fits": m["label_fits"],
+						"min_font": m["font_size"], "value": row["value"], "shown": m["value"]})
+				if not shots.is_empty() and t == 2 and res.x == 1920:
+					while main.app.items()[main.app.focus()] != "preview-volume":
+						main.app.input("navigate", "down")
+					for i in 30:
+						await process_frame
+					await _shot(main, "%s/settings-column-%s.png" % [shots, loc])
+				main.app.input("abort", "")
+				topics.append(st["topics"][t]["id"])
+			topics.append("back")
+			var narrow := SettingsView.new()
+			narrow.size = Vector2(700, 900)
+			narrow.show_state(view.topics, 2, true, 0, "x", view.rows)
 			var narrow_fits := true
-			for i in narrow.entries.size():
-				narrow_fits = narrow_fits and narrow.fits(i) and narrow.fitted_font_size(i) >= 20
+			for i in narrow.rows.size():
+				narrow_fits = narrow_fits and narrow.row_metrics(i)["label_fits"]
 			narrow.free()
-			var bottom := box.position.y + box.size.y - box.gap
-			out.append({"locale": loc, "res": "%dx%d" % [res.x, res.y], "ids": Array(ids), "entries": Array(box.entries), "fits": fits,
-				"min_font": fonts.min(), "width": box.size.x, "view": main.column.size.x, "left": box.position.x,
-				"bottom": bottom, "hints_top": main.hints.position.y, "narrow_fits": narrow_fits})
+			out.append({"locale": loc, "res": "%dx%d" % [res.x, res.y], "topics": topics, "all_rows": all_rows, "panel_inside": inside,
+				"rows_inside": rows_inside, "left": view.position.x, "right": view.position.x + view.size.x, "view": main.column.size.x,
+				"bottom": view.position.y + view.list_height(), "hints_top": main.hints.position.y, "narrow_fits": narrow_fits,
+				"topic_hints": topic_hints, "column_hints": column_hints})
+	# a click on a previewed row while the focus is on Back opens that topic, it does not leave the settings
+	while main.app.focus() != view.topics.size() - 1:
+		main.app.input("navigate", "down")
+	main._settings_picked(true, 0)
+	var click_st: Dictionary = main._settings_state()
+	var click_back := {"screen": main.app.screen(), "column": click_st["column"], "topic": click_st["topic"]}
+	for o in out:
+		o["click_back"] = click_back
 	main.app.shutdown()
 	print("SETTINGS_PROBE " + JSON.stringify(out))
 	quit()
+
+
+func _shot(main: Node, path: String) -> void:
+	for i in 20:
+		await process_frame
+	root.get_texture().get_image().save_png(path)
