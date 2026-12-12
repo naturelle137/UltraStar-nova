@@ -29,6 +29,8 @@ if [ "$uninstall" = 1 ]; then
   [ -L "$prefix/bin/usn-nova" ] && rm -f "$prefix/bin/usn-nova"
   rm -f "$apps/$id.desktop" "$icon"
   rm -rf -- "${opt:?}"
+  rm -f "$prefix/opt/.ultrastar-nova.lock"
+  rmdir "$prefix/opt" 2>/dev/null || true
   echo "removed the game from $prefix; songs and settings in the XDG directories are kept"
   exit 0
 fi
