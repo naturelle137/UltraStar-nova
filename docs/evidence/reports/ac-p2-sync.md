@@ -107,6 +107,14 @@ Build: release of main 3991d2b (includes #648 fix #653 and #647 fix), 20 chunks 
 
 Both late events sit on note 0 of the song (first frame after start), isolated. Rate over the 20 songs: 8 of 9377 events (0.085 %), exact one-sided 95 % bound 0.154 % <= 0.5 %.
 
+### 3.6 Adjacent late events on `fdb1d23f` ([#668](https://github.com/naturelle137/UltraStar-nova/issues/668))
+
+Build main e99c204, same RC-SIM LC-1 chunk. Credited chunk `wp-m3-02-0095` (non-scope use mean 8.1 %, peak 20.5 %): 2 adjacent late events (notes 287, 288, max +91.6 ms), 553/553 markers matched, drift 1.2 / 4.0 ms; by the rule of E41 that chunk misses Q for the song. Repeat chunk `wp-m3-02-598-fdb-0004` (credited, quiet, 0.07 h): 1 isolated late event (note 19, +71.6 ms), passes; the verdict of a song is its latest credited chunk (§3.2), so `fdb1d23f` passes.
+
+Repetition on the same song (build of this branch = e99c204 + #666/#667, release, `USN_PRODUCTRUN_FRAME_LOG=1`, run `wp-m3-02-668`): 3 chunks, none credited (non-scope use mean 14.9 / 29.1 / 22.3 %, peak 40..87 %; other agent jobs on the host, load 9..18). Their offsets are not a TL-K7 result; they show that the gate-song pass degrades with host load (max |offset| 344 / 353 / 373 ms, 552 of 553 matched in two). Earlier uncredited repeats of `wp-m3-02-598-fdb` (mean 11..20 % non-scope) show the same: 343 ms and 195 ms in the loaded chunks, 25..35 ms in the 11 % chunk, 71.6 ms in the quiet one.
+
+Status: the cause is **not proven**. Evidence for host load: the late events appear only in chunks with non-scope use, and their size grows with it; the earlier frame-log result (§3.4) attributes such events to single long frames after the audio clock was read, which the product cannot show earlier. No product defect found; no quiet-host chunk with two adjacent late events. Open: >= 3 further credited (quiet) chunks of `fdb1d23f` (`usn-syncrun run --run wp-m3-02-668 --phase k7 --songs fdb1d23f...`, resumes); a pair of adjacent late events in a quiet chunk would be a product defect.
+
 ## 4. TL-K5
 
 5.089 h counted over 70 chunks (70 sync-song passes and 70 gate-song passes on 21 distinct gate songs), busy chunks included (rule (a)).
