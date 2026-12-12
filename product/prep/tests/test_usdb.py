@@ -237,6 +237,13 @@ def test_no_secret_store_means_no_account_and_set_fails_loudly(monkeypatch, caps
     assert "per session" in capsys.readouterr().err
 
 
+def test_forget_reports_secret_store_failure(fake_tool, monkeypatch, capsys):
+    tool = fake_tool / "bin" / "secret-tool"
+    tool.write_text("#!/bin/sh\nexit 1\n")
+    assert secrets.main(["forget"]) == 1
+    assert "not removed" in capsys.readouterr().err
+
+
 def test_usdb_text_check_uses_the_same_rules_as_lrclib():
     assert (
         online.align({"plainLyrics": "one two", "syncedLyrics": None}, 10.0, [], "usdb")[1][
