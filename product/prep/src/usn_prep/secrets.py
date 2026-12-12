@@ -8,7 +8,7 @@ Order of lookup (S-1..S-3):
 - S-2 OS secret store: Secret Service (libsecret `secret-tool`, Linux). The password goes to the
   tool on stdin, never on a command line. Entry: service `usn-usdb`; secret = JSON user + password.
 - S-3 Neither: no account, the USDB step is skipped (`fallback: no_credentials`).
-Other platforms have no backend yet (OQ-31): per-session only, nothing is persisted.
+The game shows the state from `status` (Settings, songs). Other platforms have no backend yet (OQ-31): per-session only, nothing is persisted.
 """
 
 import json
@@ -93,7 +93,8 @@ def main(argv: list[str]) -> int:
         return 0
     if cmd == "status" and len(argv) == 1:
         creds, where = load()
-        print(f"{where}: {creds[0]}" if creds else "no account")
+        # one line the game reads: "session: USER" | "store: USER" | "no account" | "no secret service"
+        print(f"{where}: {creds[0]}" if creds else "no account" if available() else "no secret service")
         return 0
     if cmd == "forget" and len(argv) == 1:
         try:
