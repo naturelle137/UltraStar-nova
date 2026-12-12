@@ -8,6 +8,10 @@
 //! and [`Playback::presented`] (after the draw: event-log presentation events and the
 //! presentation timing trace v0, DR-IF09, whose TL-K7 offset and drift are computed from it).
 //!
+//! Song time of a frame is the audio clock at the read plus the typical read-to-present delay
+//! (median over the last frames): the frame shows what is audible when it appears, not what was
+//! audible when its drawing began (TL-K7 display offset, #648).
+//!
 //! Present time: the post-draw monotonic time of the frame, snapped to the display's nominal
 //! refresh grid. It carries no vblank provenance (the trace README states what a trace cannot
 //! prove); the uncertainty is one frame.
@@ -20,6 +24,8 @@ use usn_codec::json::{self, float, Json};
 /// Look-ahead of the note highway in seconds of song time.
 pub const WINDOW_S: f64 = 4.0;
 pub const DEFAULT_PERIOD_MS: f64 = 1000.0 / 60.0;
+/// Frames of read-to-present delays the look-ahead is the median of.
+const DELAY_FRAMES: usize = 31;
 
 #[derive(Debug)]
 pub struct Playback {
@@ -40,6 +46,9 @@ pub struct Playback {
     ended_ms: Option<f64>,
     pitch_t: Option<f64>,
     pitch_pending: bool,
+    read_ms: Option<f64>,
+    delays_ms: Vec<f64>,
+    delay_at: usize,
 }
 
 fn idx(v: Option<&Json>) -> Option<u64> {
@@ -70,7 +79,18 @@ impl Playback {
             ended_ms: None,
             pitch_t: None,
             pitch_pending: false,
+            read_ms: None,
+            delays_ms: Vec::new(),
+            delay_at: 0,
         }
+    }
+
+    /// Seconds between the audio clock read of a frame and its presentation: the median of the
+    /// last frames, so a single hitch does not move it; zero before the first frame is shown.
+    fn lookahead_s(&self) -> f64 {
+        let mut d = self.delays_ms.clone();
+        d.sort_by(f64::total_cmp);
+        d.get(d.len() / 2).map_or(0.0, |m| m.min(2.0 * self.period_ms) / 1000.0)
     }
 
     /// Display refresh period; ignored once the first frame is presented.
@@ -95,8 +115,11 @@ impl Playback {
         self.ended && now_ms - *self.ended_ms.get_or_insert(now_ms) >= tail_ms
     }
 
-    /// Timeline JSON for the scene at song time `t_s`; queues the presentation events.
-    pub fn frame(&mut self, t_s: f64) -> Result<String, String> {
+    /// Timeline JSON for the scene at the audio clock time `clock_s`, read at monotonic `now_ms`
+    /// (the song time shown is that of the expected presentation); queues the presentation events.
+    pub fn frame(&mut self, clock_s: f64, now_ms: f64) -> Result<String, String> {
+        let t_s = clock_s + self.lookahead_s();
+        self.read_ms = Some(now_ms);
         let f = self.song.frame(t_s, WINDOW_S)?;
         let v = json::parse(&f)?;
         let first_line = |l: &Json| match l.get("start_s") {
@@ -140,6 +163,14 @@ impl Playback {
     /// Returns the event-log events of that frame.
     pub fn presented(&mut self, now_ms: f64) -> Vec<Event> {
         let Some(t) = self.pending_t.take() else { return Vec::new() };
+        if let Some(r) = self.read_ms.take().filter(|r| now_ms >= *r) {
+            if self.delays_ms.len() < DELAY_FRAMES {
+                self.delays_ms.push(now_ms - r);
+            } else {
+                self.delays_ms[self.delay_at] = now_ms - r;
+                self.delay_at = (self.delay_at + 1) % DELAY_FRAMES;
+            }
+        }
         let origin = *self.origin_ms.get_or_insert(now_ms);
         let k = ((now_ms - origin) / self.period_ms).round().max(0.0);
         let present = (origin + k * self.period_ms).max(self.last_ms);
@@ -198,7 +229,7 @@ mod tests {
         p.set_song_origin_ms(1000.0);
         let (mut kinds, mut t) = (Vec::new(), 0.0);
         while !p.ended() {
-            p.frame(t).unwrap();
+            p.frame(t, 2000.0 + t * 1000.0).unwrap();
             kinds.extend(p.presented(2000.0 + t * 1000.0));
             t += 1.0 / 60.0;
         }
@@ -216,9 +247,9 @@ mod tests {
     #[test]
     fn the_song_is_over_only_after_the_capture_tail() {
         let mut p = play();
-        p.frame(0.6).unwrap();
+        p.frame(0.6, 0.0).unwrap();
         assert!(!p.drained(0.0, 0.0), "the song still plays");
-        p.frame(60.0).unwrap();
+        p.frame(60.0, 0.0).unwrap();
         assert!(p.ended());
         assert!(!p.drained(1000.0, 140.0));
         assert!(!p.drained(1139.0, 140.0));
@@ -230,7 +261,7 @@ mod tests {
     fn a_new_voiced_pitch_on_screen_is_one_pitch_update() {
         let mut p = play();
         for (i, pitch) in [None, Some(0.10), Some(0.10), Some(0.12)].into_iter().enumerate() {
-            p.frame(i as f64 / 60.0).unwrap();
+            p.frame(i as f64 / 60.0, 1000.0 + i as f64 * DEFAULT_PERIOD_MS).unwrap();
             if let Some(t) = pitch {
                 p.pitch_visible(t);
             }
@@ -243,7 +274,7 @@ mod tests {
     #[test]
     fn unfinished_song_gives_an_invalid_trace() {
         let mut p = play();
-        p.frame(0.6).unwrap();
+        p.frame(0.6, 10.0).unwrap();
         p.presented(10.0);
         let v = usn_presenttrace::validate(&p.trace().unwrap(), usn_presenttrace::FRAME_TOL_MS);
         assert!(v.iter().any(|(c, _)| *c == "PC-NOTE-MISSING"), "{v:?}");
@@ -253,11 +284,32 @@ mod tests {
     #[test]
     fn present_time_never_decreases_and_follows_the_grid() {
         let mut p = play();
-        p.frame(0.0).unwrap();
+        p.frame(0.0, 100.0).unwrap();
         p.presented(100.0);
-        p.frame(0.5).unwrap();
+        p.frame(0.5, 100.0).unwrap();
         p.presented(100.0 + 3.0 * DEFAULT_PERIOD_MS + 1.0);
         let tr = p.trace().unwrap();
         assert!(tr.contains(&float(100.0 + 3.0 * DEFAULT_PERIOD_MS)), "{tr}");
+    }
+
+    #[test]
+    fn a_note_is_shown_in_the_frame_that_appears_when_it_sounds() {
+        // every frame is read 12 ms before it appears; notes start at 0.5 s, 0.5 + 2/3 s ...
+        let mut p = play();
+        p.set_song_origin_ms(1000.0);
+        let mut t = 0.0;
+        while !p.ended() {
+            let appears = 1000.0 + t * 1000.0 + 12.0;
+            p.frame(t, appears - 12.0).unwrap();
+            p.presented(appears);
+            t += 1.0 / 60.0;
+        }
+        let tr = p.trace().unwrap();
+        let first = tr.lines().find(|l| l.contains("\"note_start\"")).unwrap();
+        let at: f64 = first.split("\"t_ms\":").nth(1).unwrap().trim_end_matches('}').parse().unwrap();
+        // song time 0.5 s sounds at 1500 ms; without the look-ahead the frame would be 1512 or later
+        assert!((at - 1500.0).abs() <= DEFAULT_PERIOD_MS, "{at}");
+        let sorted_delay = p.lookahead_s() * 1000.0;
+        assert!((sorted_delay - 12.0).abs() < 1.0, "{sorted_delay}");
     }
 }
