@@ -898,3 +898,9 @@ msgstr "Enter user and password"
 
 msgid "HINTS_DONE"
 msgstr "Done"
+
+msgid "BOOT_EXTENSION_MISSING"
+msgstr "The game library (libusn_gdext.so) could not be loaded. It is missing or does not match this system, for example because the system's glibc is too old. Reinstall the game or use a newer system."
+
+msgid "BOOT_CLOSE_HINT"
+msgstr "Press any key to close."
