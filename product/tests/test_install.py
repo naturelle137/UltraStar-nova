@@ -1,0 +1,98 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+"""install.sh (ADR-0037, WP-M3-10): user-level install, update with one previous version, removal that
+keeps user data, the desktop entry Steam lists. Runs on a small stand-in tree (fast); the real
+artefact goes through the same script in test_package.py."""
+
+import os
+import shutil
+import subprocess
+import tarfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+INSTALL = ROOT / "product" / "install.sh"
+ID = "io.github.naturelle137.UltraStarNova"
+
+
+def make_tarball(dest: Path, marker: str) -> Path:
+    tree = dest / f"src-{marker}" / "usn-nova"
+    (tree / "game").mkdir(parents=True)
+    launcher = tree / "usn-nova"
+    launcher.write_text(f"#!/bin/sh\necho {marker}\n")
+    launcher.chmod(0o755)
+    exe = tree / "game" / "usn-nova.x86_64"
+    exe.write_text("")
+    exe.chmod(0o755)
+    (tree / "icon-256.png").write_bytes(b"\x89PNG")
+    tarball = dest / f"{marker}.tar.xz"
+    with tarfile.open(tarball, "w:xz") as t:
+        t.add(tree, arcname="usn-nova")
+    return tarball
+
+
+def run(*args, check=True):
+    return subprocess.run([INSTALL, *map(str, args)], capture_output=True, text=True, check=check)
+
+
+def versions(prefix: Path):
+    return sorted(p.name for p in (prefix / "opt" / "ultrastar-nova").iterdir() if p.name != "current")
+
+
+def test_install_creates_launcher_link_icon_and_a_valid_desktop_entry(tmp_path):
+    prefix = tmp_path / "local"
+    run(make_tarball(tmp_path, "a"), prefix)
+    link = prefix / "bin" / "usn-nova"
+    assert link.is_symlink() and subprocess.check_output([link], text=True).strip() == "a"
+    entry = (prefix / "share" / "applications" / f"{ID}.desktop").read_text()
+    assert f"Exec={prefix}/opt/ultrastar-nova/current/usn-nova\n" in entry
+    assert "Type=Application" in entry and "Categories=Game;" in entry and f"Icon={ID}" in entry
+    assert (prefix / "share" / "icons" / "hicolor" / "256x256" / "apps" / f"{ID}.png").is_file()
+    exec_path = next(x for x in entry.splitlines() if x.startswith("Exec=")).removeprefix("Exec=")
+    assert os.access(exec_path, os.X_OK)  # the path Steam starts exists and runs
+    if shutil.which("desktop-file-validate"):
+        entry_file = prefix / "share" / "applications" / f"{ID}.desktop"
+        subprocess.run(["desktop-file-validate", entry_file], check=True)
+
+
+def test_update_switches_current_and_keeps_exactly_one_previous_version(tmp_path):
+    prefix = tmp_path / "local"
+    for marker in ("a", "b", "c"):
+        run(make_tarball(tmp_path, marker), prefix)
+        time.sleep(1.1)  # the stamp has a resolution of one second
+        assert subprocess.check_output([prefix / "bin" / "usn-nova"], text=True).strip() == marker
+    assert len(versions(prefix)) == 2
+
+
+def test_user_data_survives_update_and_uninstall(tmp_path):
+    prefix = tmp_path / "local"
+    data = tmp_path / "local" / "share" / "UltraStarNova" / "songs"  # stand-in for an XDG data directory
+    data.mkdir(parents=True)
+    (data / "keep.txt").write_text("x")
+    run(make_tarball(tmp_path, "a"), prefix)
+    run("--uninstall", prefix)
+    assert not (prefix / "opt" / "ultrastar-nova").exists()
+    assert not (prefix / "bin" / "usn-nova").exists()
+    assert not (prefix / "share" / "applications" / f"{ID}.desktop").exists()
+    assert (data / "keep.txt").read_text() == "x"
+
+
+def test_a_broken_archive_or_checksum_leaves_the_working_install(tmp_path):
+    prefix = tmp_path / "local"
+    good = make_tarball(tmp_path, "a")
+    run(good, prefix)
+    junk = tmp_path / "junk.tar.xz"
+    with tarfile.open(junk, "w:xz") as t:
+        (tmp_path / "f").write_text("x")
+        t.add(tmp_path / "f", arcname="usn-nova/f")
+    assert run(junk, prefix, check=False).returncode != 0
+    bad = make_tarball(tmp_path, "b")
+    Path(f"{bad}.sha256").write_text(f"{'0' * 64}  {bad.name}\n")
+    assert run(bad, prefix, check=False).returncode != 0
+    assert subprocess.check_output([prefix / "bin" / "usn-nova"], text=True).strip() == "a"
+    assert len(versions(prefix)) == 1
+
+
+def test_a_relative_prefix_is_refused(tmp_path):
+    assert run(make_tarball(tmp_path, "a"), "rel", check=False).returncode != 0

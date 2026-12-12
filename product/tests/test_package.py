@@ -126,3 +126,18 @@ def test_nothing_in_the_artefact_points_into_the_checkout(artefact):
         and f.stat().st_size < 2_000_000 and needle in f.read_bytes()
     ]  # fmt: skip
     assert leaks == []  # compiled code (panic paths) is the business of the reproducibility check (KPI-14)
+
+
+def test_install_script_in_the_tarball_installs_the_artefact_and_it_starts(tmp_path, artefact):
+    """The shipped install.sh on the real tarball: the installed launcher link starts the game."""
+    tarball = artefact.parents[1] / "out" / "usn-nova.tar.xz"
+    prefix = tmp_path / "local"
+    p = subprocess.run([artefact / "install.sh", tarball, prefix], capture_output=True, text=True, check=False)
+    assert p.returncode == 0, p.stdout + p.stderr
+    launcher = prefix / "bin" / "usn-nova"
+    out = subprocess.run(
+        [launcher, "--headless", "--quit-after", "2", "--", "--usn-audio=null", "--usn-skip-start"],
+        env={"PATH": BARE_PATH, "HOME": str(tmp_path / "home")}, capture_output=True, text=True, timeout=120, check=False,
+    )  # fmt: skip
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert (prefix / "share" / "icons" / "hicolor" / "256x256" / "apps" / "io.github.naturelle137.UltraStarNova.png").is_file()
