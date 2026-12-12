@@ -93,6 +93,28 @@ impl Mix {
     }
 }
 
+impl Mix {
+    /// Frames of the song touched ahead of the first callback ([`Mix::warm`]): 10 s.
+    pub const WARM_FRAMES: u64 = 480_000;
+
+    /// Make the first `frames` frames from `pos` resident and run the fill path once, before the
+    /// output stream starts: a first callback that page-faults or runs cold code under host load
+    /// misses its deadline (#671). Returns the sum of the touched samples (so the reads stay).
+    pub fn warm(&self, pos: u64, frames: u64) -> f32 {
+        const STEP: usize = 1024; // one 4 KiB page of f32
+        let mut sum = 0.0f32;
+        for pcm in std::iter::once(&self.base).chain(self.vocals.as_ref()) {
+            let from = (pos as usize).saturating_mul(pcm.channels).min(pcm.samples.len());
+            let to = from.saturating_add(frames as usize * pcm.channels).min(pcm.samples.len());
+            sum += pcm.samples[from..to].iter().step_by(STEP).sum::<f32>();
+            sum += pcm.samples[from..to].last().copied().unwrap_or(0.0);
+        }
+        let mut scratch = [0.0f32; 2048];
+        self.fill(pos, &mut scratch, 2);
+        std::hint::black_box(sum + scratch[0])
+    }
+}
+
 impl From<Arc<Pcm>> for Mix {
     fn from(base: Arc<Pcm>) -> Self {
         Self { base, vocals: None, vocals_gain: 0.0 }
@@ -121,6 +143,16 @@ pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn warm_reads_only_the_window_and_tolerates_the_end() {
+        let pcm = Arc::new(Pcm { rate: 48_000, channels: 2, samples: vec![0.5; 4000] });
+        let m = Mix { base: pcm.clone(), vocals: Some(pcm), vocals_gain: 0.5 };
+        // window inside, straddling the end, and past the end: no panic, sample sum counted
+        assert!(m.warm(0, 100) > 0.0);
+        assert!(m.warm(1900, Mix::WARM_FRAMES) > 0.0);
+        let _ = m.warm(10_000_000, 10);
+    }
 
     #[test]
     fn mix_known_answers() {
