@@ -14,6 +14,7 @@ use std::sync::Arc;
 use usn_core::app::{App, Effect, Reply, Screen};
 use usn_core::calibration::{self, Onsets, Phase};
 use usn_core::decode;
+use usn_core::usdbaccount;
 use usn_core::audio::{self, Driver, RATE};
 use usn_core::capture::{append_product_log, Diag, Frame, Live, Replay};
 use usn_core::clock::{AudioClock, Reading};
@@ -81,6 +82,8 @@ struct UsnApp {
     mic_latency_s: f64,
     /// `--usn-mic-latency-ms` was given: it wins over the stored calibration.
     latency_flag: bool,
+    /// The worker without arguments: the USDB account dialog calls `usdb-account` on it (#612).
+    worker: Vec<String>,
     calib: Option<CalRun>,
     /// Key of the microphone in use: the calibration offset is stored under it.
     mic_key: Option<String>,
@@ -217,6 +220,7 @@ impl INode for UsnApp {
             live_points_ns: 0,
             mic_latency_s: 0.0,
             latency_flag: false,
+            worker: Vec::new(),
             calib: None,
             mic_key: None,
             replaced_ns: [None; 2],
@@ -1012,6 +1016,7 @@ impl UsnApp {
                     }
                 }
                 Effect::PickFolder => self.effects.push_back("pick-folder".into()),
+                Effect::OpenUsdbAccount => self.effects.push_back("usdb-account".into()),
                 Effect::Quit => self.effects.push_back("quit".into()),
             }
         }
@@ -1110,14 +1115,17 @@ impl UsnApp {
     /// Worker command of song preparation: `USN_PREP_CMD` (split at spaces), else the launcher
     /// `bin/usn-prep` that build.sh installs into the Godot project (path from the scene). Models
     /// come from `USN_MODEL_DIR`, else `<data dir>/models`.
-    fn prep_cmd(models: &std::path::Path, launcher: Option<&str>) -> Option<Vec<String>> {
-        let mut cmd: Vec<String> = match std::env::var("USN_PREP_CMD") {
+    fn worker_cmd(launcher: Option<&str>) -> Option<Vec<String>> {
+        let cmd: Vec<String> = match std::env::var("USN_PREP_CMD") {
             Ok(c) => c.split_whitespace().map(String::from).collect(),
             Err(_) => vec![launcher.filter(|l| std::path::Path::new(l).is_file())?.to_string()],
         };
-        if cmd.is_empty() {
-            return None;
-        }
+        (!cmd.is_empty()).then_some(cmd)
+    }
+
+    /// [`Self::worker_cmd`] with the model folder.
+    fn prep_cmd(models: &std::path::Path, launcher: Option<&str>) -> Option<Vec<String>> {
+        let mut cmd = Self::worker_cmd(launcher)?;
         cmd.extend(["--model-dir".to_string(), models.to_string_lossy().into_owned()]);
         Some(cmd)
     }
@@ -1292,6 +1300,7 @@ impl UsnApp {
             .map(PathBuf::from)
             .or_else(|| arg(&args, "--usn-config-dir").map(PathBuf::from))
             .unwrap_or_else(platform::data_dir);
+        self.worker = Self::worker_cmd(arg(&args, "--usn-prep-launcher")).unwrap_or_default();
         // a measurement run prepares nothing: a resumed queue would load the machine
         if arg(&args, "--usn-measure").is_none() {
             let models = std::env::var_os("USN_MODEL_DIR").filter(|d| !d.is_empty()).map(PathBuf::from).unwrap_or_else(|| data.join("models"));
@@ -1663,6 +1672,27 @@ impl UsnApp {
     #[func]
     fn online_lyrics(&self) -> bool {
         self.app.online_lyrics
+    }
+
+    /// The USDB account in the OS secret store, asked of the worker: JSON `{"status", "user"}`
+    /// with status stored | session | not-stored | no-secret-service | unavailable. Never the password.
+    #[func]
+    fn usdb_account_status(&self) -> GString {
+        let s = usdbaccount::status(&self.worker);
+        GString::from(json!({"status": s.id(), "user": s.user()}).to_string().as_str())
+    }
+
+    /// Store or replace the USDB account; the password goes to the worker on standard input and is
+    /// kept nowhere here. False when the worker or the secret store refused.
+    #[func]
+    fn usdb_account_set(&self, user: GString, password: GString) -> bool {
+        usdbaccount::set(&self.worker, &user.to_string(), &password.to_string())
+    }
+
+    /// Remove the stored USDB account; false when the worker or the secret store refused.
+    #[func]
+    fn usdb_account_forget(&self) -> bool {
+        usdbaccount::forget(&self.worker)
     }
 
     /// The song selection's video background (issue #614): the RGB8 bytes of a frame that became

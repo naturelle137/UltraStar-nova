@@ -830,3 +830,72 @@ msgstr "Einstellung"
 
 msgid "HINTS_BACK_CATEGORIES"
 msgstr "Zurück zu Kategorien"
+
+msgid "ITEM_USDB_ACCOUNT"
+msgstr "USDB-Konto: %s"
+
+msgid "USDB_VALUE_STORED"
+msgstr "gespeichert"
+
+msgid "USDB_VALUE_SESSION"
+msgstr "nur diese Sitzung"
+
+msgid "USDB_VALUE_NOT_STORED"
+msgstr "nicht gespeichert"
+
+msgid "USDB_VALUE_NO_SERVICE"
+msgstr "kein Secret Service, übersprungen"
+
+msgid "USDB_VALUE_UNAVAILABLE"
+msgstr "unbekannt"
+
+msgid "USDB_TITLE"
+msgstr "USDB-Konto"
+
+msgid "USDB_STATUS_STORED"
+msgstr "Im Secret Service gespeichert für %s"
+
+msgid "USDB_STATUS_SESSION"
+msgstr "Nur für diese Sitzung gesetzt (%s), nichts gespeichert"
+
+msgid "USDB_STATUS_NOT_STORED"
+msgstr "Nicht gespeichert: USDB wird übersprungen"
+
+msgid "USDB_STATUS_NO_SERVICE"
+msgstr "Kein Secret Service: USDB wird übersprungen"
+
+msgid "USDB_STATUS_UNAVAILABLE"
+msgstr "Aufbereitungsprogramm nicht gefunden: Status unbekannt"
+
+msgid "USDB_USER"
+msgstr "Benutzer: %s"
+
+msgid "USDB_PASSWORD"
+msgstr "Passwort: %s"
+
+msgid "USDB_SAVE"
+msgstr "Konto speichern (ersetzt das gespeicherte)"
+
+msgid "USDB_FORGET"
+msgstr "Konto vergessen"
+
+msgid "USDB_CLOSE"
+msgstr "Schließen"
+
+msgid "USDB_SAVED"
+msgstr "Gespeichert"
+
+msgid "USDB_FORGOTTEN"
+msgstr "Entfernt"
+
+msgid "USDB_SAVE_FAILED"
+msgstr "Nicht gespeichert: Secret Service oder Aufbereitungsprogramm fehlt oder lehnt ab"
+
+msgid "USDB_FORGET_FAILED"
+msgstr "Nicht entfernt: Secret Service lehnt ab"
+
+msgid "USDB_INCOMPLETE"
+msgstr "Benutzer und Passwort eingeben"
+
+msgid "HINTS_DONE"
+msgstr "Fertig"

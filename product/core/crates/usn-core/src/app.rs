@@ -24,7 +24,7 @@ pub const FIXTURE_SONG: &str = "tone-440";
 /// entry here and its item id in the presentation catalogues; nothing else.
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 4] = [
     ("general", &["locale", "difficulty"]),
-    ("songs", &["folder", "write-files", "online-lyrics"]),
+    ("songs", &["folder", "write-files", "online-lyrics", "usdb-account"]),
     ("audio", &["microphone", "output", "calibration", "song-vocals", "preview-volume"]),
     ("display", &["render-scale", "glow"]),
 ];
@@ -33,7 +33,7 @@ const SETTINGS_TOPIC_ITEMS: [&str; 5] = ["general", "songs", "audio", "display",
 
 /// Rows that open something instead of carrying a value to step with left and right.
 fn opens_something(id: &str) -> bool {
-    matches!(id, "folder" | "calibration")
+    matches!(id, "folder" | "calibration" | "usdb-account")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,6 +115,8 @@ pub enum Effect {
     SetDevice(Kind),
     /// The scene should let the user choose a song folder.
     PickFolder,
+    /// The scene should open the USDB account dialog (#612).
+    OpenUsdbAccount,
     /// Play the cue track and capture the responses (the host reports back with
     /// [`App::calibration_finished`]).
     StartCalibration,
@@ -449,6 +451,7 @@ impl App {
                 fx.push(Effect::SetDisplay(self.display));
             }
             "folder" => fx.push(Effect::PickFolder),
+            "usdb-account" => fx.push(Effect::OpenUsdbAccount),
             "microphone" | "output" => {
                 let kind = if id == "microphone" { Kind::Input } else { Kind::Output };
                 let r = if back { self.devices.cycle_back(kind) } else { self.devices.cycle(kind) };
@@ -1284,7 +1287,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 12, "the eleven settings of the former flat list and the online lyrics switch");
+        assert_eq!(rows.len(), 13, "the eleven settings of the former flat list, the online lyrics switch and the USDB account");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -1332,6 +1335,10 @@ mod tests {
         assert_eq!(run(&mut a, &[nav(Dir::Right)]), vec![Effect::PickFolder], "right equals A");
         assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![]);
         assert_eq!((a.topic, a.column, a.focus), (1, false, 1));
+        // the USDB account opens its dialog like the folder, and has no value to step with
+        at_row(&mut a, "usdb-account");
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::OpenUsdbAccount]);
+        assert_eq!(run(&mut a, &[nav(Dir::Right)]), vec![Effect::OpenUsdbAccount], "right equals A");
         // steps backward
         at_row(&mut a, "song-vocals");
         assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetSongVocals(90)]);
