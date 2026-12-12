@@ -8,7 +8,6 @@ import os
 import shutil
 import subprocess
 import tarfile
-import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,13 +55,32 @@ def test_install_creates_launcher_link_icon_and_a_valid_desktop_entry(tmp_path):
         subprocess.run(["desktop-file-validate", entry_file], check=True)
 
 
-def test_update_switches_current_and_keeps_exactly_one_previous_version(tmp_path):
+def test_update_switches_current_and_keeps_exactly_one_previous_version(tmp_path, monkeypatch):
     prefix = tmp_path / "local"
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    date = commands / "date"
+    date.write_text("#!/bin/sh\necho 20261212T120000\n")
+    date.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{commands}:{os.environ['PATH']}")
     for marker in ("a", "b", "c"):
         run(make_tarball(tmp_path, marker), prefix)
-        time.sleep(1.1)  # the stamp has a resolution of one second
         assert subprocess.check_output([prefix / "bin" / "usn-nova"], text=True).strip() == marker
     assert len(versions(prefix)) == 2
+
+
+def test_parallel_installs_leave_two_complete_versions(tmp_path):
+    prefix = tmp_path / "local"
+    archives = [make_tarball(tmp_path, marker) for marker in ("a", "b")]
+    processes = [subprocess.Popen([INSTALL, archive, prefix], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                 for archive in archives]
+    for process in processes:
+        stdout, stderr = process.communicate(timeout=30)
+        assert process.returncode == 0, (stdout, stderr)
+    assert len(versions(prefix)) == 2
+    assert subprocess.check_output([prefix / "bin" / "usn-nova"], text=True).strip() in ("a", "b")
+    for version in versions(prefix):
+        assert (prefix / "opt" / "ultrastar-nova" / version / "game" / "usn-nova.x86_64").is_file()
 
 
 def test_user_data_survives_update_and_uninstall(tmp_path):

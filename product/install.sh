@@ -21,6 +21,9 @@ case $prefix in /*) ;; *) die "PREFIX must be an absolute path" ;; esac
 opt=$prefix/opt/ultrastar-nova
 apps=$prefix/share/applications
 icon=$prefix/share/icons/hicolor/256x256/apps/$id.png
+mkdir -p "$prefix/opt"
+exec 9>"$prefix/opt/.ultrastar-nova.lock"
+flock 9
 
 if [ "$uninstall" = 1 ]; then
   [ -L "$prefix/bin/usn-nova" ] && rm -f "$prefix/bin/usn-nova"
@@ -34,11 +37,17 @@ fi
 if [ -f "$tarball.sha256" ]; then
   (cd "$(dirname "$tarball")" && sha256sum -c --status "$(basename "$tarball").sha256") || die "checksum mismatch: $tarball"
 fi
-stamp=$(date +%Y%m%dT%H%M%S)
 mkdir -p "$opt" "$prefix/bin" "$apps" "$(dirname "$icon")"
 # Extract aside first: a broken archive never replaces a working install.
 tmp=$(mktemp -d "$opt/.new.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+base=$(date +%Y%m%dT%H%M%S)
+stamp=$base
+i=0
+while [ -e "$opt/$stamp" ] || [ -L "$opt/$stamp" ]; do
+  i=$((i + 1))
+  stamp=$base.$i
+done
 tar -C "$tmp" --strip-components=1 -xf "$tarball"
 [ -x "$tmp/usn-nova" ] && [ -x "$tmp/game/usn-nova.x86_64" ] || die "$tarball is not a UltraStar nova artefact"
 mv -T "$tmp" "$opt/$stamp"
