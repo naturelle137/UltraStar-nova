@@ -122,6 +122,10 @@ Both late events sit on note 0 of the song (first frame after start), isolated. 
 
 Window of 2026-12-12 (build 3991d2b, §3.5): 20 chunks, 1.588 h, **2 events**, both in chunk `0082` (sync song pass and the following gate song pass, both at stream start, xrun with one captured-output discontinuity; the chunk ran on a busy host, mean non-scope use 14.9 %, peak 86 %, and counts by rule (a)); the other 19 chunks (1.5 h, 3 of them credited for TL-K7) show 0 events. The stream-start cause of #647 is not gone under host load: the two events are not attributed to the fix being incomplete or to the load (no quiet-host repetition yet); the exposure of 10 h after the fix is not reached (1.588 h plus the 0.37 h re-check).
 
+### 4.1 Stream-start event under host load ([#671](https://github.com/naturelle137/UltraStar-nova/issues/671))
+
+Hypothesis, not measured: the first output callback fills from song memory and cold code while the host is busy; a page fault or cache miss there misses the first deadline (xrun plus one captured-output discontinuity). Change: `start_device` runs `Mix::warm` (touch every page of the first 10 s of the base and vocals samples, run the fill path once) before the stream is built; unit test `wav::tests::warm_reads_only_the_window_and_tolerates_the_end` (window, end of song, past the end). Not yet done: reproduction (>= 10 pass starts under RC-SIM-STRESS ballast on main), after-fix run (0 events in >= 20 starts plus >= 1 h quiet exposure), TL-K2.P and KPI-01.FB re-check. TL-K5 exposure on builds up to and including 3991d2b is pre-fix (M3-R5). No verdict changes.
+
 ## 5. Tool changes
 
 New `usn-syncrun` ([tools/src/usn/syncrun.py](../../../tools/src/usn/syncrun.py), tests in `tools/tests/test_syncrun.py`): resumable chunk driver, host sampler with the final partial interval, credit rules above, TL-K7 Q evaluation from the raw reports (late-side rate rule, exact binomial bound, `--later-run` for re-measured songs). No change to `productrun.py` or `dropouts.py`.

@@ -257,6 +257,9 @@ pub fn start_device(
     let mut config = cfg.config();
     config.buffer_size = wanted_buffer(cfg.buffer_size());
     crate::platform::tolerate_realtime_budget();
+    if let Some(mix) = &song {
+        mix.warm(pos, crate::wav::Mix::WARM_FRAMES);
+    }
     let stream = dev
         .build_output_stream(
             config,
