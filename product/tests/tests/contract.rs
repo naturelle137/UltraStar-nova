@@ -237,7 +237,7 @@ fn ds_fix_fixtures_play_end_to_end_through_the_model() {
         let n = pb.song.note_count();
         let (mut t, mut now) = (0.0, 5_000.0);
         while !pb.ended() {
-            pb.frame(t).unwrap();
+            pb.frame(t, now).unwrap();
             pb.presented(now);
             t += 1.0 / 60.0;
             now += 1000.0 / 60.0;
