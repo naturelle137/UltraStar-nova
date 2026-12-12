@@ -23,7 +23,7 @@ Order (pre-registered): gate songs in the order of the frozen list until each ha
 credit, then TL-K5 passes round-robin over the gate songs with the fewest passes, until the
 target exposure. Resume = run again with the same `--run`.
 
-Run: `with-corpus usn-syncrun run --run wp-m3-02 [--budget-min M] [--target-h 10] [--phase k7|k5]`;
+Run: `with-corpus usn-syncrun run --run wp-m3-02 [--budget-min M] [--target-h 10] [--phase k7|k5] [--songs ID,...]`;
 `usn-syncrun status --run wp-m3-02`; `usn-syncrun report --run wp-m3-02` (lyric-free JSON).
 Traceability: WP-M3-02, TL-K5, TL-K7, DS-GATE-C, RC-SIM, ADR-0018, ADR-0021.
 """
@@ -158,6 +158,17 @@ def scope_cpu_reader(unit: str):
 
 def gate_ids(path: Path = GATE_FILE) -> list[str]:
     return json.loads(path.read_text(encoding="utf-8"))["ids"]
+
+
+def select_ids(ids: list[str], prefixes: str | None) -> list[str]:
+    """Gate ids (frozen order) whose id starts with one of the comma-separated prefixes; all if None."""
+    if not prefixes:
+        return ids
+    want = [x.strip() for x in prefixes.split(",") if x.strip()]
+    got = [i for i in ids if any(i.startswith(w) for w in want)]
+    if not got or any(not any(i.startswith(w) for i in ids) for w in want):
+        raise RuntimeError(f"--songs names ids outside the gate list: {prefixes}")
+    return got
 
 
 def song_paths(manifest: Path, root: Path, ids: list[str]) -> dict[str, Path]:
@@ -330,7 +341,7 @@ def run_main(a: argparse.Namespace) -> int:
     root = resolve("USN_CORPUS_DIR")
     rdir = work / "runs" / a.run
     rdir.mkdir(parents=True, exist_ok=True)
-    ids = gate_ids()
+    ids = select_ids(gate_ids(), a.songs)
     paths = song_paths(work / "manifests" / "corpus-v2.jsonl", root, ids)
     cfg = rcsim.load_config()
     deadline = time.monotonic() + a.budget_min * 60
@@ -453,6 +464,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--wait-lock", type=float, default=rcsim.WAIT_LOCK_S)
     r.add_argument("--min-quiet", type=float, default=0.0, metavar="SECONDS",
                    help="start a chunk only after this many seconds of quiet host")  # fmt: skip
+    r.add_argument("--songs", metavar="IDS",
+                   help="only these gate songs (comma-separated id prefixes), e.g. to re-measure "
+                        "failed ones after a fix; use a new --run")  # fmt: skip
     r.add_argument("--skip-quiet-check", action="store_true")
     for n in ("status", "report"):
         sub.add_parser(n).add_argument("--run", required=True)

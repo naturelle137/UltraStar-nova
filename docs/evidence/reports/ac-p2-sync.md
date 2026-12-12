@@ -69,11 +69,29 @@ Host: the dev PC was shared with other agent jobs (load 3..19). Of 50 chunks, 33
 | `9725fec8` | 600/600 | -12.5 .. +51.9 | 6.10 | **fail** (offset) |
 | `99534494` | 248/248 | -11.5 .. +27.9 | 3.24 | pass |
 | `9994ce5d` | 422/422 | -7.2 .. +97.0 | 1.97 | **fail** (offset) |
-The five failing songs each have 1 event (9994ce5d: 2) beyond +45 ms among 365..600; medians 8..13 ms, 95th percentiles 21..28 ms, slopes within ±0.3 ms/min. The misses are isolated late presentations, not an offset or drift (cause open, [#648](https://github.com/naturelle137/UltraStar-nova/issues/648)). Against F (+90 / -185) all pass except 9994ce5d (+97.0 ms).
+The five failing songs each have 1 event (9994ce5d: 2) beyond +45 ms among 365..600; medians 8..13 ms, 95th percentiles 21..28 ms, slopes within ±0.3 ms/min. The misses are isolated late presentations, not an offset or drift (cause: §3.4, [#648](https://github.com/naturelle137/UltraStar-nova/issues/648)). Against F (+90 / -185) all pass except 9994ce5d (+97.0 ms).
 
 ### 3.3 Not yet measured (13)
 
 `a25f2519`, `b2a156cc`, `b4bd5b07`, `b759d0c7`, `b97c48d0`, `c515ac08`, `cf6c9c69`, `d5720ad9`, `d8dc1037`, `f18f03fd`, `f43e4769`, `f5ea9e88`, `fdb1d23f`: no credited chunk (busy host). They remain for the next quiet-host window with `usn-syncrun run --run wp-m3-02 --phase k7`; the run directory resumes where it stopped.
+
+### 3.4 Re-measurement of the five failing songs after the look-ahead fix (#648)
+
+Build: release of main a749fa5 (includes [#653](https://github.com/naturelle137/UltraStar-nova/pull/653), the frame shows the song time of its expected presentation), same RC-SIM LC-1 chunk and credit rules as §1, new run `wp-m3-02-648-r2` (`usn-syncrun run --phase k7 --songs ...`), quiet host in all 5 chunks, 5 of 5 credited, 0 TL-K5 events.
+
+| Song | Events | Offset range (ms) | Median / p95 (ms) | Events > +45 ms | Q |
+|---|---|---|---|---|---|
+| `018d13ad` | 456/456 | -25.9 .. +14.0 | -7.4 / +4.6 | 0 | pass |
+| `4ad31562` | 478/478 | -22.4 .. +47.6 | -6.4 / +5.6 | 1 (note 0) | **fail** |
+| `514d487f` | 420/420 | -29.0 .. +10.9 | -9.4 / +3.3 | 0 | pass |
+| `9725fec8` | 600/600 | -27.3 .. +116.9 | -6.0 / +8.4 | 4 (notes 360, 380, 388; 363 at +45.3) | **fail** |
+| `9994ce5d` | 422/422 | -26.7 .. +64.7 | -7.8 / +5.0 | 1 (note 28) | **fail** |
+
+The fix moves the bulk by about -17 ms (median +8..+13 before, -6..-9 now; p95 +21..+28 before, +3..+8 now; sync song -22.5 .. +11.5 ms in 5 passes) and removes the structural lateness. Isolated events beyond +45 ms remain (6 events in 3 songs; before: 6 in 5 songs): the Q verdict per song is not yet pass.
+
+Cause, from a second run with the per-frame log (`USN_PRODUCTRUN_FRAME_LOG=1`: `--usn-frame-log` per song pass, `frames.json` beside the trace; run `wp-m3-02-648-fl`, 3 chunks, quiet host): every event beyond +30 ms coincides with one frame whose interval to the previous frame is 45..78 ms instead of 16.7 ms (note 0 of `4ad31562`: 66 ms, +45.3; note 28 of `9994ce5d`: 78 ms, +50.1; note 114 of `4ad31562`: 45 ms, +32.7), and the frame that ends the long interval is the frame that shows the note. The core tick of those frames takes at most 2.6 ms (`tick_ms`), so the stall is in the draw or present of that frame after the audio clock was read, not in the timeline. A late frame is a late picture: the product cannot show the note earlier after the stall, so only the stall count (host, iGPU, compositor) or the window limits the result. 8 intervals above 30 ms in 3 chunks (7400..12600 frames each); 3 of them end in a frame that shows a note start. The 117 ms events of `9725fec8` (6 events beyond +35 ms in one chunk) did not repeat in the frame-log chunk (0 events), so they are intermittent stalls, not a property of the song.
+
+Decision pending (GOV-DR2, window definition of TL-K7 Q; opened as an issue with label `decision`): until then Q stays failed for these songs and no credit is proposed.
 
 ## 4. TL-K5
 
@@ -94,4 +112,4 @@ New `usn-syncrun` ([tools/src/usn/syncrun.py](../../../tools/src/usn/syncrun.py)
 
 ## 6. Credit and next steps
 
-No credit is proposed (ML-C1, ML-C18 L4/L5: not met; AT-02 only, OQ-18). Open: the 13 songs (§3.3), fixes of #647 and #648, then TL-K5 exposure of 10 h through the same driver and the final verdict of AC-P2 row 1 (milestone PR 2, `Closes #598`).
+No credit is proposed (ML-C1, ML-C18 L4/L5: not met; AT-02 only, OQ-18). Open: the 13 songs (§3.3), the window decision of #648, then TL-K5 exposure of 10 h through the same driver and the final verdict of AC-P2 row 1 (milestone PR 2, `Closes #598`).

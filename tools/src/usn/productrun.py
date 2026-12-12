@@ -8,7 +8,10 @@ is recorded; its microphone is the monitor of the `mic` sink, into which tones a
 which is recorded too). For KPI-01.RTL the microphone is the `out` monitor instead (software
 loopback) and the product's own calibration screen is driven. Recordings, logs and the report are
 written to `$USN_WORK_DIR/runs/<id>/` only. The report holds ids and numbers, no path and no song
-text; it is tool output, never threshold evidence by itself.
+text; it is tool output, never threshold evidence by itself. With `USN_PRODUCTRUN_FRAME_LOG=1`
+each song pass also writes `frames.json` (per-frame intervals, `--usn-frame-log`) to find the
+frame behind a late presentation; the extra render-time queries make it a diagnosis run, not a
+measurement run.
 
 Prototype assumptions (choices the blocks leave open, not decisions; metrics.md unchanged):
   P-1 clock: product logs and traces use CLOCK_MONOTONIC. A recording is placed on it by the
@@ -507,6 +510,8 @@ def play_with_tones(
         flags = [f"--usn-song={txt}", f"--usn-song-audio={ref}", f"--usn-mic=device:{mic.name}"]
         flags += [f"--usn-present-trace={run_dir / 'trace.jsonl'}"]
         flags += [f"--usn-capture-log={run_dir / 'capture.jsonl'}"]
+        if os.environ.get("USN_PRODUCTRUN_FRAME_LOG"):  # per-frame times of the song pass (#648)
+            flags += [f"--usn-frame-log={run_dir / 'frames.json'}"]
         with Product(run_dir, display, out.name, flags) as p:
             p.do(cmd="select")
             p.do(cmd="start")

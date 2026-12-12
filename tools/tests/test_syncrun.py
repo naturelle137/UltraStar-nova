@@ -10,6 +10,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 from usn import syncrun
 
 HZ = os.sysconf("SC_CLK_TCK")
@@ -205,3 +207,11 @@ def test_k7_q_window_and_drift():
     assert not syncrun.k7_q_pass(_k7(-8.0, 5.0, 10.1))["drift_ok"]
     q = syncrun.k7_q_pass(_k7(-8.0, 5.0, 1.0, matched=9))
     assert not q["display_ok"] and not q["complete"]  # a missing marker is never a pass
+
+
+def test_select_ids_keeps_gate_order_and_rejects_unknown():
+    ids = ["aa11", "bb22", "cc33"]
+    assert syncrun.select_ids(ids, None) == ids
+    assert syncrun.select_ids(ids, "cc,aa11") == ["aa11", "cc33"]
+    with pytest.raises(RuntimeError):
+        syncrun.select_ids(ids, "aa,zz")
