@@ -216,9 +216,14 @@ def test_account_goes_through_stdin_to_the_secret_store_and_back(fake_tool, monk
     assert "hunter2" not in (fake_tool / "argv").read_text()  # never on a command line
     assert json.loads((fake_tool / "store").read_text()) == {"user": "me", "password": "hunter2"}
     assert secrets.load() == (("me", "hunter2"), "store")
+    capsys.readouterr()
     assert secrets.main(["status"]) == 0
-    assert "hunter2" not in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert out == "store: me\n" and "hunter2" not in out
     assert secrets.main(["forget"]) == 0
+    capsys.readouterr()
+    assert secrets.main(["status"]) == 0
+    assert capsys.readouterr().out == "no account\n"
     assert secrets.load() == (None, "none")
 
 
@@ -235,6 +240,8 @@ def test_no_secret_store_means_no_account_and_set_fails_loudly(monkeypatch, caps
     assert secrets.load() == (None, "none")
     assert secrets.main(["set", "me"]) == 1
     assert "per session" in capsys.readouterr().err
+    assert secrets.main(["status"]) == 0
+    assert capsys.readouterr().out == "no secret service\n"
 
 
 def test_forget_reports_secret_store_failure(fake_tool, monkeypatch, capsys):

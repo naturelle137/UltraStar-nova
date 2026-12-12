@@ -826,3 +826,72 @@ msgstr "Setting"
 
 msgid "HINTS_BACK_CATEGORIES"
 msgstr "Back to categories"
+
+msgid "ITEM_USDB_ACCOUNT"
+msgstr "USDB account: %s"
+
+msgid "USDB_VALUE_STORED"
+msgstr "stored"
+
+msgid "USDB_VALUE_SESSION"
+msgstr "this session only"
+
+msgid "USDB_VALUE_NOT_STORED"
+msgstr "not stored"
+
+msgid "USDB_VALUE_NO_SERVICE"
+msgstr "no Secret Service, skipped"
+
+msgid "USDB_VALUE_UNAVAILABLE"
+msgstr "unknown"
+
+msgid "USDB_TITLE"
+msgstr "USDB account"
+
+msgid "USDB_STATUS_STORED"
+msgstr "Stored in the Secret Service for %s"
+
+msgid "USDB_STATUS_SESSION"
+msgstr "Set for this session only (%s), nothing stored"
+
+msgid "USDB_STATUS_NOT_STORED"
+msgstr "Not stored: USDB is skipped"
+
+msgid "USDB_STATUS_NO_SERVICE"
+msgstr "No Secret Service: USDB is skipped"
+
+msgid "USDB_STATUS_UNAVAILABLE"
+msgstr "Preparation worker not found: status unknown"
+
+msgid "USDB_USER"
+msgstr "User: %s"
+
+msgid "USDB_PASSWORD"
+msgstr "Password: %s"
+
+msgid "USDB_SAVE"
+msgstr "Store account (replaces the stored one)"
+
+msgid "USDB_FORGET"
+msgstr "Forget account"
+
+msgid "USDB_CLOSE"
+msgstr "Close"
+
+msgid "USDB_SAVED"
+msgstr "Stored"
+
+msgid "USDB_FORGOTTEN"
+msgstr "Removed"
+
+msgid "USDB_SAVE_FAILED"
+msgstr "Not stored: Secret Service or preparation worker missing or refusing"
+
+msgid "USDB_FORGET_FAILED"
+msgstr "Not removed: the Secret Service refused"
+
+msgid "USDB_INCOMPLETE"
+msgstr "Enter user and password"
+
+msgid "HINTS_DONE"
+msgstr "Done"

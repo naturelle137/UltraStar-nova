@@ -12,7 +12,7 @@ const LIST_WIDTH := 640.0
 const TOPIC_KEYS := {"general": "SETTINGS_TOPIC_GENERAL", "songs": "SETTINGS_TOPIC_SONGS", "audio": "SETTINGS_TOPIC_AUDIO", "display": "SETTINGS_TOPIC_DISPLAY"}
 const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SETTINGS_SUMMARY_SONGS", "audio": "SETTINGS_SUMMARY_AUDIO", "display": "SETTINGS_SUMMARY_DISPLAY"}
 const KEY_CALIBRATION_SUBTITLE := "ITEM_CALIBRATION_SUBTITLE"
-const ROWS_WITHOUT_STEPS := ["folder", "calibration"]  # open something; no "< value >"
+const ROWS_WITHOUT_STEPS := ["folder", "calibration", "usdb-account"]  # open something; no "< value >"
 const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "display": "display", "back": "back"}
 const MARGIN := 70.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
@@ -20,13 +20,13 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "m
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "song-vocals": "ITEM_SONG_VOCALS", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "song-vocals": "ITEM_SONG_VOCALS", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "output": "speaker", "calibration": "timer",
-	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
@@ -52,6 +52,9 @@ const CalibrationScene := preload("res://settings/calibration.tscn")
 const PauseScene := preload("res://play/pause_menu.tscn")
 const HighscoreView := preload("res://ui/highscores.gd")
 const FolderPicker := preload("res://ui/folder_picker.gd")
+const UsdbAccount := preload("res://ui/usdb_account.gd")
+const USDB_VALUE_KEYS := {"stored": "USDB_VALUE_STORED", "session": "USDB_VALUE_SESSION", "not-stored": "USDB_VALUE_NOT_STORED",
+	"no-secret-service": "USDB_VALUE_NO_SERVICE", "unavailable": "USDB_VALUE_UNAVAILABLE"}
 # controller buttons the engine does not map to the UI actions by default
 const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_focus_next": JOY_BUTTON_Y,
 	"ui_page_up": JOY_BUTTON_LEFT_SHOULDER, "ui_page_down": JOY_BUTTON_RIGHT_SHOULDER, "usn_search": JOY_BUTTON_X,
@@ -90,6 +93,8 @@ const HINTS := {
 	"calibration": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"voice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"folder": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"usdb": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"usdb-entry": [["accept", "HINTS_DONE"]],
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
 	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["cancel", "HINTS_BACK"]],
@@ -132,6 +137,7 @@ var scale_flag := 0  # --usn-render-scale=PERCENT wins over the stored render sc
 
 var calibration_view := CalibrationScene.instantiate()
 var folder_picker := FolderPicker.new()
+var usdb_account := UsdbAccount.new()
 var _logo: Texture2D
 var _song := {"title": "", "artist": "", "cover": null}  # the song chosen on the list, for play and result
 
@@ -227,6 +233,9 @@ func _ready() -> void:
 	folder_picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	folder_picker.chosen.connect(app.choose_folder)
 	content.add_child(folder_picker)
+	usdb_account.app = app
+	usdb_account.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.add_child(usdb_account)
 	content.add_child(hints)
 	content.add_child(pause_menu)  # above the play screen
 	# device notices stay on top of every screen
@@ -284,6 +293,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
 			or Input.is_action_just_pressed("usn_players")):
+		return
+	# the USDB account takes keys, directions, confirm and cancel while it is open
+	if usdb_account.visible:
+		if usdb_account.is_editing() and event is InputEventKey and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
+			if event.keycode == KEY_BACKSPACE:
+				usdb_account.erase()
+				return
+			if event.unicode >= 32 and event.unicode != 127:
+				usdb_account.type(String.chr(event.unicode))
+				return
+		for pair in [["ui_up", "up"], ["ui_down", "down"], ["ui_left", "left"], ["ui_right", "right"], ["ui_accept", "accept"], ["ui_cancel", "cancel"]]:
+			if event.is_action_pressed(pair[0]):
+				usdb_account.press(pair[1])
+				break
 		return
 	# the folder choice takes the directions, confirm and cancel while it is open
 	if folder_picker.visible:
@@ -363,6 +386,8 @@ func _process(delta: float) -> void:
 			_set_locale(effect.substr(7))
 		elif effect == "pick-folder":
 			folder_picker.open(app.folder())
+		elif effect == "usdb-account":
+			usdb_account.open()
 		elif effect == "display":
 			_apply_glow()
 			scaler.apply(_render_scale())
@@ -424,6 +449,8 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.write_song_files() else KEY_OFF)
 	if id == "online-lyrics":
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.online_lyrics() else KEY_OFF)
+	if id == "usdb-account":
+		return tr(ITEM_KEYS[id]) % tr(USDB_VALUE_KEYS[usdb_account.current()["status"]])
 	if id == "song-vocals":
 		return tr(ITEM_KEYS[id]) % app.song_vocals()
 	if id == "preview-volume":
@@ -498,9 +525,12 @@ func _refresh() -> void:
 		texts = PackedStringArray()  # the overlay carries the focus list
 	if screen != "settings":
 		folder_picker.visible = false
+		usdb_account.visible = false
 	if folder_picker.visible:
 		folder_picker.show_state(items_box.glow)
-	column.visible = not paused and not folder_picker.visible
+	if usdb_account.visible:
+		usdb_account.show_state(items_box.glow)
+	column.visible = not paused and not folder_picker.visible and not usdb_account.visible
 	var on_menu := screen == "menu"
 	menu_view.visible = on_menu
 	if on_menu:
@@ -605,6 +635,7 @@ func _remember_song(sj: Dictionary) -> void:
 
 func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 	var key := "folder" if folder_picker.visible else screen
+
 	if screen == "players" and players["wheel"] != null:
 		key = "wheel"
 	if paused:
@@ -619,6 +650,8 @@ func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 		key = "settings-column"
 	elif screen == "play":
 		key = "" if app.playing() or highway.visible else "play-idle"
+	if usdb_account.visible:
+		key = "usdb-entry" if usdb_account.is_editing() else "usdb"
 	hints.show_hints(HINTS.get(key, []))
 
 
