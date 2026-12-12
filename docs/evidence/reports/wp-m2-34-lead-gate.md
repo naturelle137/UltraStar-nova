@@ -134,7 +134,10 @@ Warriors of the World, note seconds (reference / before / after): 0–114 s 0 / 
   a lead/backing or stronger separation model (none admitted: Demucs weights are eval-only,
   ADR-0023). Word timing (W-1) is in use for every song, with lyrics too.
 - Mono sources and the fallback separation have no side signal and a weak instrumental; the
-  song list already marks the latter "simple separation".
+  song list marks the latter "simple separation" and a mono source (identical channels, also
+  with Spleeter) "mono source, check the notes" (`stages.separate.mono_source` in `prep.json`;
+  issue item 3). The gate itself is unchanged for mono: G-4 has no effect, the other
+  conditions run as measured.
 - Runtime of the speech-to-text stage for a song with lyrics (W-1 evidence only): Eagles *Hotel
   California* (391 s, FLAC, `.lrc` beside it), `usn-prep` worker, `--threads 2`, `usn-rcsim run
   --lc LC-0` (4 cores, 200 % quota): the stage took 46 s and 46 s of 191..200 s total (two runs;

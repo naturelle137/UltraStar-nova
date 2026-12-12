@@ -153,6 +153,7 @@ def test_worker_without_lyrics_ends_playable_reduced(tmp_path):
     assert progress == sorted(progress) and progress[-1] < 1.0
     rec = json.loads((out / "prep.json").read_text())
     assert rec["stages"]["separate"]["fallback"] == "model_missing"
+    assert rec["stages"]["separate"]["mono_source"] is True  # #589: no side signal
     # mono mix: the instrumental is silent to the product, which then plays #AUDIO (usn-core)
     instr, _ = soundfile.read(str(out / "Nobody - Test Tune [INSTR].flac"))
     assert np.max(np.abs(instr)) <= 2 / 32768

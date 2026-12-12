@@ -512,6 +512,9 @@ msgstr "no lyrics, recognition model missing"
 msgid "SONG_AUTO_SIMPLE"
 msgstr "%s, simple separation"
 
+msgid "SONG_AUTO_MONO"
+msgstr "%s, mono source, check the notes"
+
 msgid "TIMEOUT"
 msgstr "preparation took too long – confirm to try again"
 

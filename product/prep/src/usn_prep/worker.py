@@ -161,7 +161,10 @@ def run(a: argparse.Namespace) -> dict:
     x, rate = read_wav(a.wav)
     duration = x.shape[0] / rate
     model_dir = models.model_dir(a.model_dir)
+    mono_source = bool(np.array_equal(x[:, 0], x[:, 1]))
     vocals, instrumental, sep = separate(x, rate, model_dir, a.threads)
+    # no side signal: the stereo-width evidence of the lead gate is absent (#589)
+    sep = {**sep, "mono_source": True} if mono_source else sep
     del x
     # the stems are kept with the song (PFS-43): `<source name> [INSTR].flac` / `[VOC].flac`
     stems = {
