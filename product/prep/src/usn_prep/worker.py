@@ -4,6 +4,7 @@
 
     python -m usn_prep --wav INPUT.wav --source SONG.mp3 --out DIR [--source-rate HZ]
         [--model-dir DIR] [--threads N] [--online-lyrics]
+    python -m usn_prep usdb-account set USER|status|forget            (usn_prep.secrets)
     python -m usn_prep install-models --from DIR|FILE [--model-dir DIR]        (usn_prep.models)
 
 INPUT.wav: 44.1 kHz 16-bit PCM from the product decoder (same start alignment as playback).
@@ -11,8 +12,8 @@ SONG.mp3: the original file (name, embedded lyrics tag, sidecar `.lrc`); never w
 DIR: empty output directory; on success it holds `song.txt`, `prep.json` and the stems
 `<source name> [INSTR].flac` / `[VOC].flac` (stereo, rate of INPUT.wav), on failure nothing
 the product reads. Stages: separate -> pitch -> lyrics -> pair -> assemble (ADR-0032).
-Lyrics: tag, `.lrc`, with `--online-lyrics` LRCLIB (aligned to our audio, else rejected),
-recognised words, else none.
+Lyrics: tag, `.lrc`, with `--online-lyrics` LRCLIB, then USDB when the user stored an
+account (both aligned to our audio, else rejected), recognised words, else none.
 
 Events (`usn.prep-event/0`, one JSON object per line, flushed):
   {"event": "progress", "stage": S, "progress": 0..1}       overall progress, S = current stage
@@ -36,7 +37,20 @@ from pathlib import Path
 import numpy as np
 import soundfile
 
-from usn_prep import PIPELINE, asr, clean, lead, lyrics, models, online, pair, song, spleeter_np
+from usn_prep import (
+    PIPELINE,
+    asr,
+    clean,
+    lead,
+    lyrics,
+    models,
+    online,
+    pair,
+    secrets,
+    song,
+    spleeter_np,
+    usdb,
+)
 
 SCHEMA = "usn.prep-event/0"
 SPLEETER = models.MANIFEST["spleeter-2stems"]
@@ -186,6 +200,13 @@ def run(a: argparse.Namespace) -> dict:
         if found:
             lyr = lyrics.from_lines(found.lines, found.starts, "online:lrclib")
             words = []
+        else:  # PFS-53: USDB with the user's own account is the last online source
+            creds, _where = secrets.load()
+            found, stamp = usdb.find(artist, title, duration, words, creds)
+            asr_stamp["usdb"] = stamp
+            if found:
+                lyr = lyrics.from_lines(found.lines, found.starts, "online:usdb")
+                words = []
     progress("assemble")
     syllables = lyr.syllables
     if words:
@@ -227,6 +248,8 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["install-models"]:
         return models.main(argv[1:])
+    if argv[:1] == ["usdb-account"]:
+        return secrets.main(argv[1:])
     ap = argparse.ArgumentParser(prog="usn-prep", description=__doc__.splitlines()[0])
     ap.add_argument("--wav", type=Path, required=True)
     ap.add_argument("--source", type=Path, required=True)
