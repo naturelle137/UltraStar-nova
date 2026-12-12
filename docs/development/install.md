@@ -64,4 +64,4 @@ If the list does not show the entry, start Steam anew; as a fallback add `~/.loc
 ./install.sh --uninstall
 ```
 
-removes the game, the launcher link, the desktop entry and the icon. Songs, settings, highscores and prepared songs stay in `~/.config/usn`, `~/.local/share/usn` and `~/.local/state/usn`; delete them by hand for a clean slate. The Steam shortcut is removed in Steam.
+removes the game, the launcher link, the desktop entry and the icon. Songs, settings, highscores and prepared songs stay in `~/.config/usn`, `~/.local/share/usn` and `~/.local/state/usn`; delete them by hand for a clean slate. The empty `~/.local/opt/.ultrastar-nova.lock` remains to serialize concurrent operations. The Steam shortcut is removed in Steam.

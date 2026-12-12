@@ -29,6 +29,7 @@ if [ "$uninstall" = 1 ]; then
   [ -L "$prefix/bin/usn-nova" ] && rm -f "$prefix/bin/usn-nova"
   rm -f "$apps/$id.desktop" "$icon"
   rm -rf -- "${opt:?}"
+  # The lock inode must survive uninstall so waiting and new processes share it.
   echo "removed the game from $prefix; songs and settings in the XDG directories are kept"
   exit 0
 fi

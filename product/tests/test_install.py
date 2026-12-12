@@ -4,10 +4,13 @@
 keeps user data, the desktop entry Steam lists. Runs on a small stand-in tree (fast); the real
 artefact goes through the same script in test_package.py."""
 
+import fcntl
 import os
 import shutil
 import subprocess
 import tarfile
+import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -82,6 +85,68 @@ def test_parallel_installs_leave_two_complete_versions(tmp_path):
     for version in versions(prefix):
         assert (prefix / "opt" / "ultrastar-nova" / version / "game" / "usn-nova.x86_64").is_file()
 
+
+
+def test_uninstall_keeps_lock_for_waiting_and_new_installs(tmp_path, monkeypatch):
+    prefix = tmp_path / "local"
+    archive = make_tarball(tmp_path, "a")
+    run(archive, prefix)
+    lock = prefix / "opt" / ".ultrastar-nova.lock"
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    pause = commands / "rm"
+    pause.write_text(f"""#!/bin/sh
+case "$*" in
+  *ultrastar-nova) touch '{tmp_path}/paused'; while [ ! -e '{tmp_path}/resume' ]; do sleep 0.02; done ;;
+esac
+exec '{shutil.which("rm")}' "$@"
+""")
+    pause.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{commands}:{os.environ['PATH']}")
+    uninstall = subprocess.Popen([INSTALL, "--uninstall", prefix], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        deadline = time.monotonic() + 10
+        while not (tmp_path / "paused").exists():
+            assert uninstall.poll() is None and time.monotonic() < deadline
+            time.sleep(0.02)
+        with lock.open("w") as waiter:
+            inode = os.fstat(waiter.fileno()).st_ino
+            waiting = threading.Event()
+            acquired = threading.Event()
+            release = threading.Event()
+
+            def wait_for_lock():
+                waiting.set()
+                fcntl.flock(waiter, fcntl.LOCK_EX)
+                acquired.set()
+                release.wait(timeout=10)
+                fcntl.flock(waiter, fcntl.LOCK_UN)
+
+            thread = threading.Thread(target=wait_for_lock)
+            thread.start()
+            assert waiting.wait(timeout=10)
+            assert not acquired.is_set()
+            (tmp_path / "resume").touch()
+            assert uninstall.wait(timeout=10) == 0
+            assert acquired.wait(timeout=10)
+            assert lock.stat().st_ino == inode
+            install = subprocess.Popen([INSTALL, archive, prefix], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            try:
+                try:
+                    install.wait(timeout=0.5)
+                    assert False, "new install bypassed the waiting process's lock"
+                except subprocess.TimeoutExpired:
+                    pass
+            finally:
+                release.set()
+                thread.join(timeout=10)
+                stdout, stderr = install.communicate(timeout=10)
+                assert install.returncode == 0, (stdout, stderr)
+    finally:
+        (tmp_path / "resume").touch()
+        if uninstall.poll() is None:
+            uninstall.kill()
+        uninstall.communicate(timeout=10)
 
 def test_user_data_survives_update_and_uninstall(tmp_path):
     prefix = tmp_path / "local"
