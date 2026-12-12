@@ -111,6 +111,9 @@ here=$(dirname "$(readlink -f "$0")")
 exec "$here/game/usn-nova.x86_64" "$@"
 L
 chmod +x "$root/usn-nova"
+# Icon of the desktop entry and the install script (product/install.sh) beside the launcher.
+cp "$here/../assets/brand/app-icon-dark-256.png" "$root/icon-256.png"
+cp "$here/install.sh" "$root/install.sh"
 
 # Archive: sorted names, fixed owner and time; xz because the Python bundle compresses well.
 epoch=${SOURCE_DATE_EPOCH:-$(git -C "$here" log -1 --format=%ct 2>/dev/null || echo 0)}
