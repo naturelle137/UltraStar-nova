@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import subprocess
 import sys
@@ -379,32 +380,81 @@ def quiet(cfg: dict, seconds: float) -> bool:
     return hygiene(s.finish(), seconds, cfg["hygiene"]["max_pct"])["ok"]
 
 
-Q_WINDOW_MS = (-125.0, 45.0)  # metrics.md TL-K7 Q: BT.1359 detectability, + = audio ahead
+Q_LATE_MS = 45.0  # metrics.md TL-K7 Q, late side (+ = audio ahead): a rate rule, E41/#655
+Q_EARLY_MS = -125.0  # early side: zero events
+Q_WINDOW_MS = (Q_EARLY_MS, Q_LATE_MS)
 Q_DRIFT_MS = 10.0
+Q_RATE_MAX = 0.005  # upper bound of the late-event rate over all measured gate songs
+Q_CONFIDENCE = 0.95
+
+
+def upper_bound(k: int, n: int, confidence: float = Q_CONFIDENCE) -> float:
+    """One-sided exact binomial (Clopper-Pearson) upper bound of the rate after k of n events."""
+    if n <= 0:
+        return 1.0
+    if k >= n:
+        return 1.0
+    alpha = 1.0 - confidence
+    lg = math.lgamma
+
+    def cdf(p: float) -> float:  # P(X <= k | n, p), decreasing in p
+        return sum(math.exp(lg(n + 1) - lg(i + 1) - lg(n - i + 1) + i * math.log(p)
+                            + (n - i) * math.log1p(-p)) for i in range(k + 1))  # fmt: skip
+
+    lo, hi = 0.0, 1.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if mid <= 0.0 or cdf(mid) > alpha:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+def offset_events(offsets: list[float]) -> dict:
+    """Late and early events of one song. A late event (> +45 ms) is isolated when every
+    neighbouring event of the song is within +45 ms; a song fails on a non-isolated late event
+    or on any event below -125 ms."""
+    late = [i for i, o in enumerate(offsets) if o > Q_LATE_MS]
+    lateset = set(late)
+    consecutive = [i for i in late if {i - 1, i + 1} & lateset]
+    return {
+        "late_events": len(late),
+        "late_non_isolated": len(consecutive),
+        "early_events": sum(o < Q_EARLY_MS for o in offsets),
+        "late_index": late,
+    }
 
 
 def k7_q_pass(p: dict) -> dict:
-    """TL-K7 Q of one pass: every marker matched, offsets in the Q window, scoring drift <= Q."""
+    """TL-K7 Q of one pass: every marker matched, early side without event, late events isolated,
+    scoring drift <= Q."""
     d, sc = p["tl_k7"]["display"], p["tl_k7"]["scoring"]
     lo, hi = d.get("min_offset_ms"), d.get("max_offset_ms")
+    offs = d.get("offsets_ms")
     drift = sc.get("accumulated_drift_ms")
-    complete = d.get("matched") == d.get("markers") and None not in (lo, hi, drift)
+    complete = (d.get("matched") == d.get("markers") and None not in (lo, hi, drift)
+                and isinstance(offs, list) and len(offs) == d.get("matched"))  # fmt: skip
+    ev = offset_events(offs) if complete else {}
     return {
         "markers": d.get("markers"),
         "matched": d.get("matched"),
         "offset_ms": [lo, hi],
         "scoring_drift_ms": drift,
-        "display_ok": complete and Q_WINDOW_MS[0] <= lo and hi <= Q_WINDOW_MS[1],
+        **{k: v for k, v in ev.items() if k != "late_index"},
+        "late_index": ev.get("late_index", []),
+        "display_ok": complete and not ev["early_events"] and not ev["late_non_isolated"],
         "drift_ok": drift is not None and abs(drift) <= Q_DRIFT_MS,
         "complete": complete,
     }
 
 
 def k7_q(work: Path, chunks: list[dict], ids: list[str]) -> dict:
-    """TL-K7 Q per gate song and for the sync song, from the raw reports of credited chunks.
-    A song's verdict is its latest credited chunk; the sync song counts over all of them."""
+    """TL-K7 Q per gate song, for the sync song and over all measured gate songs, from the raw
+    reports of credited chunks. A song's verdict is its latest credited chunk (chunks of a later
+    run come last); the sync song counts over the chunks that supply the song verdicts."""
     songs: dict[str, dict] = {}
-    sync = []
+    sync: dict[str, list[dict]] = {}
     for c in chunks:
         if not c["eligible_k7"]:
             continue
@@ -414,30 +464,48 @@ def k7_q(work: Path, chunks: list[dict], ids: list[str]) -> dict:
         for p in rep["songs"]:
             q = k7_q_pass(p)
             if p["sync_song"]:
-                sync.append(q)
+                sync.setdefault(c["run_id"], []).append(q)
             else:
                 songs[c["song_id"]] = {**q, "chunk": c["run_id"]}
+    sel = {i: songs[i] for i in ids if i in songs}
+    final = {v["chunk"] for v in sel.values()}
+    sy = [q for r, qs in sync.items() if r in final for q in qs]
+    events = sum(v["markers"] or 0 for v in sel.values())
+    late = sum(v["late_events"] or 0 for v in sel.values())
+    bound = upper_bound(late, events)
     return {
         "window_ms": list(Q_WINDOW_MS),
         "drift_limit_ms": Q_DRIFT_MS,
         "presentation_uncertainty_ms": 16.678,
-        "songs": {i: songs[i] for i in ids if i in songs},
+        "songs": sel,
+        "rate": {
+            "events": events,
+            "late_events": late,
+            "rate": late / events if events else None,
+            "upper_bound_95": bound,
+            "limit": Q_RATE_MAX,
+            "ok": bool(events) and bound <= Q_RATE_MAX,
+        },
         "sync_song": {
-            "passes": len(sync),
-            "display_ok": sum(q["display_ok"] for q in sync),
-            "drift_ok": sum(q["drift_ok"] for q in sync),
+            "passes": len(sy),
+            "display_ok": sum(q["display_ok"] for q in sy),
+            "drift_ok": sum(q["drift_ok"] for q in sy),
             "offset_ms": [
-                min((q["offset_ms"][0] for q in sync), default=None),
-                max((q["offset_ms"][1] for q in sync), default=None),
+                min((q["offset_ms"][0] for q in sy), default=None),
+                max((q["offset_ms"][1] for q in sy), default=None),
             ],  # fmt: skip
         },
     }
 
 
-def report_doc(rdir: Path, ids: list[str]) -> dict:
+def report_doc(rdir: Path, ids: list[str], later: tuple[Path, ...] = ()) -> dict:
+    """`later`: run directories whose credited chunks replace the TL-K7 verdict of a song
+    measured again (e.g. after a fix); TL-K5 totals come from `rdir` only."""
     chunks = load_chunks(rdir)
     t = totals(chunks)
-    q = k7_q(rdir.parent.parent, chunks, ids)
+    k7_chunks = chunks + [c for r in later for c in load_chunks(r)]
+    q = k7_q(rdir.parent.parent, k7_chunks, ids)
+    credited = {c["song_id"] for c in k7_chunks if c["eligible_k7"]}
     missing = [i for i in ids if i not in q["songs"]]
     ok = [i for i, v in q["songs"].items() if v["display_ok"] and v["drift_ok"]]
     return {
@@ -445,9 +513,10 @@ def report_doc(rdir: Path, ids: list[str]) -> dict:
         "run": rdir.name,
         "gate_songs": len(ids),
         "totals": t,
-        "k7_missing": [i for i in ids if i not in t["k7_songs"]],
+        "k7_missing": [i for i in ids if i not in credited],
         "tl_k7_q": q,
         "tl_k7_q_songs_pass": len(ok),
+        "tl_k7_q_rate_ok": q["rate"]["ok"],
         "tl_k7_q_songs_fail": [i for i in q["songs"] if i not in ok],
         "tl_k7_q_songs_unmeasured": missing,
         "chunks": [{k: v for k, v in c.items() if k != "samples"} for c in chunks],
@@ -470,13 +539,17 @@ def main(argv: list[str] | None = None) -> int:
                         "failed ones after a fix; use a new --run")  # fmt: skip
     r.add_argument("--skip-quiet-check", action="store_true")
     for n in ("status", "report"):
-        sub.add_parser(n).add_argument("--run", required=True)
+        sp = sub.add_parser(n)
+        sp.add_argument("--run", required=True)
+        sp.add_argument("--later-run", action="append", default=[], metavar="RUN",
+                        help="run whose credited chunks supersede song verdicts")  # fmt: skip
     a = ap.parse_args(argv)
     try:
         if a.cmd == "run":
             return run_main(a)
         rdir = resolve("USN_WORK_DIR") / "runs" / a.run
-        doc = report_doc(rdir, gate_ids())
+        later = tuple(resolve("USN_WORK_DIR") / "runs" / r for r in a.later_run)
+        doc = report_doc(rdir, gate_ids(), later)
         print(json.dumps(doc["totals"] if a.cmd == "status" else doc, indent=1))
         return 0
     except PathError as e:

@@ -4,6 +4,7 @@
 The measured run itself (host lock, scope, product, corpus) is not run here."""
 
 import json
+import math
 import os
 import subprocess
 import sys
@@ -194,19 +195,51 @@ def test_song_paths(tmp_path):
         raise AssertionError
 
 
-def _k7(lo, hi, drift, matched=10, markers=10):
-    return {"tl_k7": {"display": {"min_offset_ms": lo, "max_offset_ms": hi, "matched": matched,
-                                  "markers": markers},
+def _k7(offsets, drift=1.0, matched=None, markers=None):
+    n = len(offsets)
+    return {"tl_k7": {"display": {"min_offset_ms": min(offsets), "max_offset_ms": max(offsets),
+                                  "matched": n if matched is None else matched,
+                                  "markers": n if markers is None else markers,
+                                  "offsets_ms": offsets},
                       "scoring": {"accumulated_drift_ms": drift}}}  # fmt: skip
 
 
-def test_k7_q_window_and_drift():
-    assert syncrun.k7_q_pass(_k7(-125.0, 45.0, 10.0))["display_ok"]
-    assert not syncrun.k7_q_pass(_k7(-8.0, 45.1, 1.0))["display_ok"]  # F would pass at +90
-    assert not syncrun.k7_q_pass(_k7(-125.1, 5.0, 1.0))["display_ok"]
-    assert not syncrun.k7_q_pass(_k7(-8.0, 5.0, 10.1))["drift_ok"]
-    q = syncrun.k7_q_pass(_k7(-8.0, 5.0, 1.0, matched=9))
+def test_k7_q_early_side_and_drift():
+    assert syncrun.k7_q_pass(_k7([0.0, -125.0, 5.0], 10.0))["display_ok"]
+    assert not syncrun.k7_q_pass(_k7([0.0, -125.1, 5.0]))["display_ok"]  # early: zero events
+    assert not syncrun.k7_q_pass(_k7([0.0, 5.0], 10.1))["drift_ok"]
+    q = syncrun.k7_q_pass(_k7([0.0, 5.0, 1.0], matched=2))
     assert not q["display_ok"] and not q["complete"]  # a missing marker is never a pass
+
+
+def test_k7_q_isolated_late_event_is_tolerated():
+    q = syncrun.k7_q_pass(_k7([45.0, 2.0, 90.0, 3.0, 45.1]))  # first, middle and last event
+    assert q["late_events"] == 2 and q["late_non_isolated"] == 0 and q["display_ok"]
+    assert q["late_index"] == [2, 4]
+    at = syncrun.k7_q_pass(_k7([1.0, 45.0, 44.0]))
+    assert at["late_events"] == 0  # +45.0 is within the window
+
+
+def test_k7_q_consecutive_late_events_fail():
+    q = syncrun.k7_q_pass(_k7([1.0, 46.0, 50.0, 2.0, 3.0]))
+    assert q["late_events"] == 2 and q["late_non_isolated"] == 2 and not q["display_ok"]
+    assert not syncrun.k7_q_pass(_k7([60.0, 61.0]))["display_ok"]  # at the song start
+    assert not syncrun.k7_q_pass(_k7([1.0, 60.0, 61.0]))["display_ok"]  # at the song end
+    assert syncrun.k7_q_pass(_k7([60.0, 1.0, 61.0]))["display_ok"]  # not neighbours
+
+
+def test_upper_bound_matches_known_values():
+    assert syncrun.upper_bound(0, 3) == pytest.approx(1 - 0.05 ** (1 / 3), abs=1e-9)
+    assert syncrun.upper_bound(0, 598) == pytest.approx(1 - 0.05 ** (1 / 598), abs=1e-9)
+    # defining equation: P(X <= k | n, bound) = 0.05 (hand-checked: 1 of 10 -> 0.39416)
+    assert syncrun.upper_bound(1, 10) == pytest.approx(0.3941633, abs=1e-6)
+    for k, n in ((1, 10), (3, 20), (6, 7000)):
+        p = syncrun.upper_bound(k, n)
+        cdf = sum(math.comb(n, i) * p**i * (1 - p) ** (n - i) for i in range(k + 1))
+        assert cdf == pytest.approx(0.05, abs=1e-9)
+    assert syncrun.upper_bound(10, 10) == 1.0 and syncrun.upper_bound(0, 0) == 1.0
+    big = syncrun.upper_bound(6, 7000)
+    assert 0.0015 < big < 0.002 and big > syncrun.upper_bound(5, 7000)
 
 
 def test_select_ids_keeps_gate_order_and_rejects_unknown():
