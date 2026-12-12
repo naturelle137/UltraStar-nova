@@ -458,8 +458,8 @@ func _refresh() -> void:
 	items_box.min_width = SETTINGS_WIDTH if screen == "settings" else LIST_WIDTH  # device names are long
 	items_box.split_values = screen == "settings"
 	# twelve settings rows fit between the header and the button hints (1080 px view)
-	items_box.row_height = 58.0 if screen == "settings" else FocusList.ROW_HEIGHT
-	items_box.gap = 8.0 if screen == "settings" else FocusList.GAP
+	items_box.row_height = 52.0 if screen == "settings" else FocusList.ROW_HEIGHT
+	items_box.gap = 6.0 if screen == "settings" else FocusList.GAP
 	items_box.icons = icons
 	items_box.set_entries(texts, app.focus())
 	var on_start := screen == "start"

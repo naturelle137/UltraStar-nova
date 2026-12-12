@@ -36,7 +36,7 @@ def settings(tmp_path):
 
 def test_items_sit_in_the_settings_list_and_cycle_by_ui_input(tmp_path):
     ui = in_settings(*to_item("difficulty"), {"cmd": "select"}, {"cmd": "select"},
-                     {"cmd": "navigate", "dir": "up"}, {"cmd": "select"})
+                     {"cmd": "navigate", "dir": "up"}, {"cmd": "navigate", "dir": "up"}, {"cmd": "select"})
     _, st, _ = run(tmp_path, *ui)
     assert (st["difficulty"], st["write_song_files"]) == ("easy", False)
     assert settings(tmp_path)["difficulty"] == "easy" and settings(tmp_path)[KEY] is False
