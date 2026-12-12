@@ -3,7 +3,6 @@
 import hashlib
 import io
 import json
-import socket
 import subprocess
 import sys
 
@@ -122,19 +121,26 @@ def test_fetch_cli_unknown_id_and_unset_dir(monkeypatch, capsys):
     assert "unknown song id" in capsys.readouterr().out
 
 
-def _online() -> bool:
-    try:
-        socket.create_connection(("upload.wikimedia.org", 443), timeout=3).close()
-        return True
-    except OSError:
-        return False
+def test_fetch_song_uses_manifest_hash_and_cache(tmp_path, monkeypatch):
+    song = fetch.songs_by_id(fetch.load_manifest("free-songs.yaml"))["FSS-02"]
+    data = b"synthetic song"
 
+    def opener(req, timeout=0):
+        assert req.full_url == song["url"]
+        assert req.get_header("User-agent") == fetch.USER_AGENT
+        return io.BytesIO(data)
 
-def test_network_fetch_real_song_matches_pinned_hash(tmp_path):
-    if not _online():
-        pytest.skip("NOTICE: offline, network fetch test skipped")
-    r = fetch.fetch_songs(tmp_path, ["FSS-02"])
-    assert r[0]["cached"] is False and (tmp_path / "cache" / r[0]["sha256"]).is_dir()
+    # The committed hash must reject different content and leave no cached file.
+    with pytest.raises(fetch.FetchError, match="sha256 mismatch"):
+        fetch.fetch_songs(tmp_path, [song["id"]], opener)
+    assert not fetch.song_path(tmp_path, song).exists()
+
+    song["sha256"] = sha(data)
+    monkeypatch.setattr(fetch, "load_manifest", lambda _: {"songs": [song]})
+    result = fetch.fetch_songs(tmp_path, [song["id"]], opener)
+    assert result[0]["cached"] is False
+    assert fetch.song_path(tmp_path, song).read_bytes() == data
+    assert fetch.fetch_songs(tmp_path, [song["id"]], None)[0]["cached"] is True
 
 
 # ---------- workload with a stub model ----------
