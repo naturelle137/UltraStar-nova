@@ -111,6 +111,10 @@ here=$(dirname "$(readlink -f "$0")")
 exec "$here/game/usn-nova.x86_64" "$@"
 L
 chmod +x "$root/usn-nova"
+# The highest glibc the tree needs is recorded for install.sh, which refuses an older host with a readable
+# message. The release build runs on the baseline distribution (Ubuntu 24.04, glibc 2.39); the Artefact
+# workflow fails when the recorded version is higher.
+"$here/glibc-check.sh" "$root" >"$root/glibc-min"
 # Icon of the desktop entry and the install script (product/install.sh) beside the launcher.
 cp "$here/../assets/brand/app-icon-dark-256.png" "$root/icon-256.png"
 cp "$here/install.sh" "$root/install.sh"

@@ -17,7 +17,7 @@ DR-AD10 is due before ML-C21 L3. DR-EX18 packaged the ADR-0028 product with the 
 - Update path: extract the next artefact beside the old one, switch `current`, keep one previous version; user data stays in the XDG directories. No self-updater.
 - Gaming-mode launch entry: the desktop entry is listed by Steam's "Add a Non-Steam Game"; Steam starts the launcher in Gamescope.
 - Channel: owner-installed CI artefact only; no public channel or store (OQ-26 default).
-- Runtime dependencies of the host: glibc, PipeWire or ALSA client libraries, X11/Wayland and Mesa libraries (present on Bazzite and any desktop distribution).
+- Runtime dependencies of the host: glibc 2.39 or newer (the artefact is built on Ubuntu 24.04; `product/glibc-check.sh` enforces it in `package.sh`), PipeWire or ALSA client libraries, X11/Wayland and Mesa libraries (present on Bazzite and any desktop distribution).
 
 ## Alternatives considered
 | Option | Why not |

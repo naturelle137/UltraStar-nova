@@ -50,6 +50,12 @@ while [ -e "$opt/$stamp" ] || [ -L "$opt/$stamp" ]; do
 done
 tar -C "$tmp" --strip-components=1 -xf "$tarball"
 [ -x "$tmp/usn-nova" ] && [ -x "$tmp/game/usn-nova.x86_64" ] || die "$tarball is not a UltraStar nova artefact"
+if [ -f "$tmp/glibc-min" ]; then
+  need=$(cat "$tmp/glibc-min"); have=$(getconf GNU_LIBC_VERSION 2>/dev/null | sed 's/^glibc //' || true)
+  if [ -n "$have" ] && [ "$(printf '%s\n%s\n' "$need" "$have" | sort -V | head -1)" != "$need" ]; then
+    die "this game needs glibc $need or newer, this system has $have (Ubuntu 24.04 / Debian 13 or newer); nothing was installed"
+  fi
+fi
 mv -T "$tmp" "$opt/$stamp"
 old=$(readlink "$opt/current" 2>/dev/null || true)
 ln -sfn "$stamp" "$opt/current.new" && mv -T "$opt/current.new" "$opt/current"

@@ -41,7 +41,7 @@ The script checks the checksum, extracts to a uniquely named version directory u
 
 An update is the same command with the new tarball. The desktop entry points at `current`, so the Steam shortcut of [INS-4] keeps working. A broken archive or a wrong checksum stops before anything is replaced. A second argument sets another prefix instead of `~/.local`: `./install.sh usn-nova.tar.xz /some/dir` (absolute path).
 
-Host needs: glibc, PipeWire or ALSA client libraries, X11 or Wayland and Mesa libraries; Bazzite and every desktop distribution have them.
+Host needs: glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40; `install.sh` refuses an older host), PipeWire or ALSA client libraries, X11 or Wayland and Mesa libraries; Bazzite and every desktop distribution have them.
 
 ## Start
 

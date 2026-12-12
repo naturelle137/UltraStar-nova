@@ -114,3 +114,30 @@ def test_a_broken_archive_or_checksum_leaves_the_working_install(tmp_path):
 
 def test_a_relative_prefix_is_refused(tmp_path):
     assert run(make_tarball(tmp_path, "a"), "rel", check=False).returncode != 0
+
+
+def test_install_refuses_a_host_older_than_the_glibc_the_artefact_needs(tmp_path):
+    prefix = tmp_path / "local"
+    tarball = make_tarball(tmp_path, "new")
+    with tarfile.open(tarball, "w:xz") as t:  # same tree plus the recorded requirement
+        tree = tmp_path / "src-new" / "usn-nova"
+        (tree / "glibc-min").write_text("99.0\n")
+        t.add(tree, arcname="usn-nova")
+    r = run(tarball, prefix, check=False)
+    assert r.returncode != 0 and "needs glibc 99.0 or newer" in r.stderr
+    assert not (prefix / "opt" / "ultrastar-nova" / "current").exists()
+    (tmp_path / "src-new" / "usn-nova" / "glibc-min").write_text("2.17\n")
+    with tarfile.open(tarball, "w:xz") as t:
+        t.add(tmp_path / "src-new" / "usn-nova", arcname="usn-nova")
+    run(tarball, prefix)
+    assert (prefix / "bin" / "usn-nova").is_symlink()
+
+
+def test_glibc_check_reports_the_highest_version_and_fails_over_the_baseline(tmp_path):
+    check = ROOT / "product" / "glibc-check.sh"
+    shutil.copy("/bin/sh", tmp_path / "elf")
+    top = subprocess.run([check, tmp_path], capture_output=True, text=True, check=True).stdout.strip()
+    assert top[0] == "2"
+    low = subprocess.run([check, tmp_path, "2.0"], capture_output=True, text=True)
+    assert low.returncode == 1 and "baseline is 2.0" in low.stderr
+    assert subprocess.run([check, tmp_path, "99.0"], capture_output=True).returncode == 0
