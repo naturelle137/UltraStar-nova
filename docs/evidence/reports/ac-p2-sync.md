@@ -1,13 +1,13 @@
 ---
 id: ac-p2-sync
-evidence: ML-E4 (TL-K7 Q and TL-K5 in RC-SIM LC-1 on DS-GATE-C); AC-P2 row 1; milestone PR 1 of 2 of WP-M3-02; no credit proposed (§6)
+evidence: ML-E4 (TL-K7 Q and TL-K5 in RC-SIM LC-1 on DS-GATE-C); AC-P2 row 1; milestone PR 1 of 2 of WP-M3-02 (TL-K7 complete, TL-K5 exposure open); no credit proposed (§6)
 wp: WP-M3-02
 traces: AC-P2 row 1, TL-K5, TL-K7, ML-C1, ML-C18, ML-D23, LC-1, DS-GATE-C, DS-FIX, RC-SIM, RC-SIM-STRESS
 date: 2026-12-12
 commit: 00197d2 (harness `usn-syncrun`); product and tools of main 23b3651 and 3991d2b (release builds)
 ---
 
-# AC-P2 row 1: TL-K7 Q and TL-K5 in RC-SIM LC-1 on DS-GATE-C (partial: 20 of 30 songs, late-side rate rule)
+# AC-P2 row 1: TL-K7 Q and TL-K5 in RC-SIM LC-1 on DS-GATE-C (all 30 songs measured; TL-K5 exposure partial)
 
 Counts, song ids (first 8 hex digits of the ids of [gate-c-v1](../splits/gate-c-v1.json)) and numbers only; no title, artist, lyric or path. Every chunk (valid or not), every TL-K5 event with its source and the per-song TL-K7 values: [ac-p2-sync.json](ac-p2-sync.json). Raw runs: `$USN_WORK_DIR/runs/wp-m3-02/` (`chunks.jsonl`) and `$USN_WORK_DIR/runs/wp-m3-02-NNNN-*/` (RC-SIM record, scope report, product report).
 
@@ -15,14 +15,14 @@ Counts, song ids (first 8 hex digits of the ids of [gate-c-v1](../splits/gate-c-
 
 | Item | Result | Verdict |
 |---|---|---|
-| TL-K7 Q song coverage | sync song (20 credited passes) and **20 of 30** gate songs credited; 10 not yet measured (§3.3) | **incomplete** |
-| TL-K7 Q audio↔display (+45 / -125 ms, rule of E41/#655) | all 20 measured gate songs pass: 0 events below -125 ms, 0 non-isolated late events; 8 isolated late events of 9377 (rate 0.085 %), 95 % upper bound **0.154 %** <= 0.5 %; sync song 20 of 20 passes within (-22.5 .. +26.1 ms) | **pass for the 20 measured songs** (§3.2, §3.4, §3.5); final over the 10 open songs (§3.3) |
-| TL-K7 Q audio↔scoring drift (<= 10 ms) | all 20 gate songs (0.01 .. 6.10 ms) and all 20 sync passes | pass for the measured songs |
-| TL-K5 Q (0 events over >= 10 h) | **5.089 h** counted, **42 events**: 38 at stream start (backend xrun, 37 with capture stamp discontinuity), 4 in the captured output, §4; after the fix of #647 (build 3991d2b): 1.588 h, 2 events, both in one chunk on a busy host, 0 in the other 19 chunks | **fail** (a single event misses Q; more exposure cannot repair it) |
-| RC-SIM-STRESS (metrics.md §2.1) | not run: the trigger needs a pass with < 20 % margin or an event in a zero-event run; neither applies (TL-K5 and TL-K7 miss Q outright) | not triggered |
+| TL-K7 Q song coverage | sync song (30 credited passes) and **30 of 30** gate songs credited | **complete** |
+| TL-K7 Q audio↔display (+45 / -125 ms, rule of E41/#655) | 0 events below -125 ms. Verdict chunk per song: 29 songs with 0 non-isolated late events; 9 isolated late events of 12665 (0.071 %), 95 % upper bound **0.124 %** <= 0.5 %; sync song 30 of 30 passes within (-25.0 .. +26.1 ms). **`fdb1d23f` missed once**: first credited chunk had 2 adjacent late events (notes 287, 288, up to +91.6 ms, non-isolated); the repeat chunk shows 1 isolated late event (note 19, +71.6 ms). Latest-chunk convention: pass | **pass by the latest-chunk convention, with one recorded miss** (§3.6, [#668](https://github.com/naturelle137/UltraStar-nova/issues/668)) |
+| TL-K7 Q audio↔scoring drift (<= 10 ms) | all 30 gate songs (0.01 .. 7.97 ms) and all 30 sync passes | **pass** |
+| TL-K5 Q (0 events over >= 10 h) | **6.275 h** counted (main run 5.895 h, repeat run 0.380 h), **42 events** (38 at stream start: backend xrun, 37 with capture stamp discontinuity; 4 in the captured output), §4. After the fix of #647: 3.15 h (builds 3991d2b, e99c204 and the 0.37 h re-check), 2 events (both in one chunk on a busy host), 0 events in the other 43 of 44 chunks | **fail** (a single event misses Q; the exposure of 10 h is not reached, §4) |
+| RC-SIM-STRESS (metrics.md §2.1) | not run: the trigger needs a pass with < 20 % margin or an event in a zero-event run; neither applies (TL-K5 misses Q outright; TL-K7 has margin: bound 0.124 % against 0.5 %, no non-isolated event in the verdict chunks) | not triggered |
 | ML-C1 / ML-C18 L4/L5 | no credit proposed; ML-C18 L4/L5 stays within AT-02 (OQ-18) and is not met | none |
 
-Defects opened (#648 is resolved by the rule of E41/#655 after the product fix #653): [#647](https://github.com/naturelle137/UltraStar-nova/issues/647) (TL-K5, critical), [#648](https://github.com/naturelle137/UltraStar-nova/issues/648) (TL-K7, major).
+Defects opened (#668 is the open TL-K7 miss of §3.6; #648 is resolved by the rule of E41/#655 after the product fix #653): [#647](https://github.com/naturelle137/UltraStar-nova/issues/647) (TL-K5, critical), [#668](https://github.com/naturelle137/UltraStar-nova/issues/668) (TL-K7, minor), [#648](https://github.com/naturelle137/UltraStar-nova/issues/648) (TL-K7, major).
 
 ## 2. Stamps and design
 
@@ -48,7 +48,7 @@ Host: the dev PC was shared with other agent jobs (load 3..19). Of 83 chunks, 52
 
 20 passes (17 chunks supply the song verdicts in the same way; the chunks that supply the song verdicts: 12 of `wp-m3-02`, 5 of `wp-m3-02-648-r2`, §3.2): offsets -22.5 .. +26.1 ms, all markers matched, scoring drift <= 10 ms in all.
 
-### 3.2 Gate songs measured (20)
+### 3.2 Gate songs measured in the first window (20)
 
 The table shows the first measurement (run `wp-m3-02`, build main 23b3651). The Q verdict of a song is its latest credited chunk: five songs were measured again after the look-ahead fix (§3.4, run `wp-m3-02-648-r2`), the other 12 count from `wp-m3-02`. Verdicts re-derived from the stored per-event offsets, no new measurement: `usn-syncrun report --run wp-m3-02 --later-run wp-m3-02-648-r2` ([ac-p2-sync.json](ac-p2-sync.json)). Over the verdict chunks: 7587 events, 6 beyond +45 ms (all isolated), 0 below -125 ms, rate 0.079 %, one-sided 95 % Clopper-Pearson upper bound 0.156 % (limit 0.5 %).
 
@@ -73,9 +73,9 @@ The table shows the first measurement (run `wp-m3-02`, build main 23b3651). The 
 | `9994ce5d` | 422/422 | -7.2 .. +97.0 | 1.97 | pass (re-measured, §3.4) |
 In the first measurement the five songs had each 1 event (9994ce5d: 2) beyond +45 ms among 365..600; medians 8..13 ms, 95th percentiles 21..28 ms, slopes within ±0.3 ms/min: isolated late presentations, not an offset or drift (cause: §3.4, [#648](https://github.com/naturelle137/UltraStar-nova/issues/648)).
 
-### 3.3 Not yet measured (10)
+### 3.3 Remaining 10 songs
 
-`b759d0c7`, `b97c48d0`, `c515ac08`, `cf6c9c69`, `d5720ad9`, `d8dc1037`, `f18f03fd`, `f43e4769`, `f5ea9e88`, `fdb1d23f`: no credited chunk (busy host, §3.5). They remain for the next quiet-host window with `usn-syncrun run --run wp-m3-02 --phase k7`; the run directory resumes where it stopped.
+Measured in the window of §3.6; none is open any more.
 
 ### 3.4 Re-measurement of the five songs with late events after the look-ahead fix (#648)
 
@@ -107,9 +107,29 @@ Build: release of main 3991d2b (includes #648 fix #653 and #647 fix), 20 chunks 
 
 Both late events sit on note 0 of the song (first frame after start), isolated. Rate over the 20 songs: 8 of 9377 events (0.085 %), exact one-sided 95 % bound 0.154 % <= 0.5 %.
 
+### 3.6 Window of 2026-12-12, evening (the last 10 songs)
+
+Build: release of main e99c204 (product identical to 3991d2b; docs only since), run `wp-m3-02` chunks `0083` .. `0095` plus run `wp-m3-02-598-fdb` (5 chunks), host lock held per chunk, sampler and credit rules as §1. Display: same as §2 (the dev-PC session had an active Wayland/X11 output, not used; nested headless gamescope, recorded deviation). 13 chunks of `wp-m3-02`: 10 credited (one per remaining song, none beyond the first quiet one), 3 busy; 0 TL-K5 events.
+
+| Song | Events | Offset range (ms) | Scoring drift (ms) | Events > +45 ms | Q (rule of E41) |
+|---|---|---|---|---|---|
+| `b759d0c7` | 338/338 | -24.2 .. +13.8 | 2.94 | 0 | pass |
+| `b97c48d0` | 390/390 | -25.7 .. +31.4 | 1.70 | 0 | pass |
+| `c515ac08` | 491/491 | -29.5 .. +29.2 | 1.82 | 0 | pass |
+| `cf6c9c69` | 221/221 | -26.8 .. +9.0 | 7.97 | 0 | pass |
+| `d5720ad9` | 292/292 | -27.7 .. +11.0 | 4.49 | 0 | pass |
+| `d8dc1037` | 185/185 | -24.0 .. +20.1 | 0.07 | 0 | pass |
+| `f18f03fd` | 334/334 | -27.8 .. +13.1 | 7.69 | 0 | pass |
+| `f43e4769` | 253/253 | -25.5 .. +18.5 | 1.67 | 0 | pass |
+| `f5ea9e88` | 231/231 | -26.9 .. +10.2 | 5.21 | 0 | pass |
+| `fdb1d23f` (first chunk `0095`) | 553/553 | -22.8 .. +91.6 | 1.21 | 2 (notes 287, 288), **non-isolated** | **miss** |
+| `fdb1d23f` (repeat `598-fdb-0004`) | 553/553 | -27.0 .. +71.6 | 3.96 | 1 (note 19), isolated | pass |
+
+`fdb1d23f`: the first credited chunk misses Q (two adjacent late events; chunk host non-scope mean 8.1 %, peak 20.5 %, below the credit limit of 10 % mean). The repeat was run to see whether the miss repeats: 5 chunks, 4 busy, the 5th credited, passes. Both measurements are kept in [ac-p2-sync.json](ac-p2-sync.json) (`tl_k7_q.songs` holds the latest chunk, `remeasure_runs` the repeat run). Using the repeat as the verdict follows the latest-chunk convention of §3.2 but there is no product change between the two chunks, so this is a repeat after a miss, not a re-measurement after a fix: the song is **not** a clean pass. Opened [#668](https://github.com/naturelle137/UltraStar-nova/issues/668) (minor). Rate over all 30 songs with the repeat as verdict: 9 isolated late events of 12665 (0.071 %), 95 % bound 0.124 %; with the first chunk instead: 10 of 12665, bound 0.134 %, one song fails on isolation.
+
 ## 4. TL-K5
 
-5.089 h counted over 70 chunks (70 sync-song passes and 70 gate-song passes on 21 distinct gate songs), busy chunks included (rule (a)).
+6.275 h counted over 101 chunks (`wp-m3-02` 96 chunks, 5.895 h; repeat run 5 chunks, 0.380 h; one sync-song pass and one gate-song pass each, all 30 gate songs), busy chunks included (rule (a)).
 
 | Source | Events |
 |---|---|
@@ -122,10 +142,12 @@ Both late events sit on note 0 of the song (first frame after start), isolated. 
 
 Window of 2026-12-12 (build 3991d2b, §3.5): 20 chunks, 1.588 h, **2 events**, both in chunk `0082` (sync song pass and the following gate song pass, both at stream start, xrun with one captured-output discontinuity; the chunk ran on a busy host, mean non-scope use 14.9 %, peak 86 %, and counts by rule (a)); the other 19 chunks (1.5 h, 3 of them credited for TL-K7) show 0 events. The stream-start cause of #647 is not gone under host load: the two events are not attributed to the fix being incomplete or to the load (no quiet-host repetition yet); the exposure of 10 h after the fix is not reached (1.588 h plus the 0.37 h re-check).
 
+Window of 2026-12-12 evening (build e99c204, §3.6): 18 chunks, 1.187 h, **0 events**, 7 of them on a busy host. After the fix of #647 the exposure is **3.15 h with 2 events** (both in the busy chunk `0082`, §4 above), 0 events in 43 of 44 chunks (with the 6 re-check chunks). Exposure still open to the 10 h of metrics.md: 6.85 h counted from the fix (3.7 h counted over all builds); the Q verdict stays fail, the open question is whether the post-fix rate is zero outside busy chunks (milestone PR 2).
+
 ## 5. Tool changes
 
 New `usn-syncrun` ([tools/src/usn/syncrun.py](../../../tools/src/usn/syncrun.py), tests in `tools/tests/test_syncrun.py`): resumable chunk driver, host sampler with the final partial interval, credit rules above, TL-K7 Q evaluation from the raw reports (late-side rate rule, exact binomial bound, `--later-run` for re-measured songs). No change to `productrun.py` or `dropouts.py`.
 
 ## 6. Credit and next steps
 
-No credit is proposed (ML-C1, ML-C18 L4/L5: not met; AT-02 only, OQ-18). Open: the 10 songs (§3.3, [#598](https://github.com/naturelle137/UltraStar-nova/issues/598), same rule), then TL-K5 exposure of 10 h through the same driver and the final verdict of AC-P2 row 1 (milestone PR 2, `Closes #598`).
+No credit is proposed (ML-C1, ML-C18 L4/L5: not met; AT-02 only, OQ-18). Open ([#598](https://github.com/naturelle137/UltraStar-nova/issues/598), milestone PR 2, `Closes #598`): TL-K5 exposure of 10 h through the same driver (`usn-syncrun run --run wp-m3-02 --phase k5`, quiet-host windows), every event listed with its source, the final verdict of AC-P2 row 1; [#668](https://github.com/naturelle137/UltraStar-nova/issues/668) is a TL-K7 follow-up (repeat on a quiet host).
