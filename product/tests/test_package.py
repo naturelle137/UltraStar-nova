@@ -91,6 +91,12 @@ def test_the_engine_is_the_export_template_and_the_tree_is_complete(artefact):
     assert exe.stat().st_size < editor.stat().st_size  # the editor binary is the larger one
     for rel in ("usn-nova", "game/usn-nova.pck", "game/libusn_gdext.so", "game/usn-prep", "game/usn-prep-env/python/bin/python3"):
         assert (artefact / rel).exists(), rel
+    for lib in ("libavformat", "libavcodec", "libavutil", "libswscale"):  # LGPL: shared, soname files kept
+        assert list((artefact / "game").glob(f"{lib}.so.*")), lib
+    ffmpeg = artefact / "NOTICES" / "ffmpeg"
+    for rel in ("COPYING.LGPLv2.1", "LICENSE.md", "COPYING.dav1d", "BUILDINFO", "build-ffmpeg.sh"):
+        assert (ffmpeg / rel).is_file(), rel
+    assert len(list(ffmpeg.glob("ffmpeg-*.tar.xz"))) == 1 and len(list(ffmpeg.glob("dav1d-*.tar.xz"))) == 1
     # Godot must scan neither the worker environment nor the notices of an installed game; the
     # export has no .gdignore to carry
     assert not list(artefact.rglob(".gdignore"))
@@ -99,7 +105,7 @@ def test_the_engine_is_the_export_template_and_the_tree_is_complete(artefact):
 
 def test_notices_and_sbom_cover_the_whole_release_build(artefact):
     notices = (artefact / "NOTICES" / "NOTICES.md").read_text()
-    for name in ("Godot Engine", "Nunito", "Exo 2", "numpy", "librosa", "usn-core"):
+    for name in ("Godot Engine", "Nunito", "Exo 2", "numpy", "librosa", "usn-core", "FFmpeg", "dav1d"):
         assert name in notices, name
     assert (artefact / "NOTICES" / "LICENSE-AGPL-3.0").is_file()
     sbom = json.loads((artefact / "NOTICES" / "sbom.cdx.json").read_text())

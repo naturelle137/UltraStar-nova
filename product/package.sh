@@ -9,7 +9,8 @@
 # Env: USN_GODOT (engine, default newest in ~/.local/share/usn-godot/, as build.sh);
 #      USN_GODOT_TEMPLATES_DIR (cache of the export templates, default ~/.cache/usn-godot-templates;
 #      downloaded once, sha512 pinned below); SOURCE_DATE_EPOCH (archive time, default commit time).
-# Needs: cargo (else distrobox usn-dev), uv, unzip, curl (first run), xz, tar.
+# Needs: cargo (else distrobox usn-dev), uv, unzip, curl (first run), xz, tar, and the build tools of
+# video/build-ffmpeg.sh.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:-$here/dist}
@@ -75,6 +76,34 @@ done
 cp -a "$here/godot/bin/usn-prep" "$here/godot/bin/usn-prep-env" "$root/game/"
 cp -a "$here/godot/bin/notices" "$root/NOTICES"
 rm -f "$root/NOTICES/.gdignore" "$root/game/usn-prep-env/.gdignore"
+# FFmpeg and dav1d (LGPL-2.1-or-later, BSD-2-Clause; ADR-0038 §Consequences): the four shared libraries beside
+# the extension (its $ORIGIN runpath finds them; they stay replaceable, the soname files are kept), the licence
+# texts and build record from the build prefix, and the corresponding source: the two pinned tarballs and the
+# script that builds them.
+prefix=$("$here/video/build-ffmpeg.sh" 2>/dev/null | tail -1)
+[ -f "$prefix/BUILDINFO" ] || die "FFmpeg build prefix not found"
+for lib in libavformat libavcodec libavutil libswscale; do
+  ls "$here"/godot/bin/"$lib".so.* >/dev/null 2>&1 || die "$lib is not in godot/bin"
+  cp -a "$here"/godot/bin/"$lib".so.* "$root/game/"
+done
+ff=$root/NOTICES/ffmpeg
+mkdir -p "$ff"
+cp "$prefix"/COPYING.LGPLv2.1 "$prefix"/LICENSE.md "$prefix"/COPYING.dav1d "$prefix"/BUILDINFO "$ff/"
+cp "$here/video/build-ffmpeg.sh" "$ff/"
+srcs=${XDG_CACHE_HOME:-$HOME/.cache}/usn-ffmpeg/source
+mkdir -p "$srcs"
+setting() { sed -n "s/^$1=//p" "$here/video/build-ffmpeg.sh" | head -1; }
+fetch_source() { # file url sha256
+  if [ -f "$srcs/$1" ] && echo "$3  $srcs/$1" | sha256sum -c --status -; then return 0; fi
+  command -v curl >/dev/null 2>&1 || die "curl not found (FFmpeg source)"
+  curl -fsSL --retry 3 -o "$srcs/$1.part" "$2"
+  echo "$3  $srcs/$1.part" | sha256sum -c --status - || { rm -f "$srcs/$1.part"; die "$1: sha256 mismatch"; }
+  mv "$srcs/$1.part" "$srcs/$1"
+}
+fv=$(setting FFMPEG_VERSION); dv=$(setting DAV1D_VERSION)
+fetch_source "ffmpeg-$fv.tar.xz" "https://ffmpeg.org/releases/ffmpeg-$fv.tar.xz" "$(setting FFMPEG_SHA256)"
+fetch_source "dav1d-$dv.tar.xz" "https://downloads.videolan.org/pub/videolan/dav1d/$dv/dav1d-$dv.tar.xz" "$(setting DAV1D_SHA256)"
+cp "$srcs/ffmpeg-$fv.tar.xz" "$srcs/dav1d-$dv.tar.xz" "$ff/"
 cat >"$root/usn-nova" <<'L'
 #!/bin/sh
 # Launcher: finds everything relative to itself, also through a link; config and data follow XDG.
