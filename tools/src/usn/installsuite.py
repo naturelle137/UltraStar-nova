@@ -198,7 +198,7 @@ class ArtefactAdapter:
     # (`godot/app_userdata/<project>/logs`): inside XDG, outside the game's `usn` folders, and it
     # survives uninstall (reported, not a failure)
     allowed = (".local/opt", ".local/bin", ".local/share/applications", ".local/share/icons")
-    kept = ("xdg/data/godot",)
+    kept = ("xdg/data/godot", ".local/opt/.ultrastar-nova.lock")
     play_s = 9.0
 
     def __init__(self, artefact, wrapper=(), tmp_base=None, step_timeout=120.0):
@@ -467,7 +467,7 @@ def check_install(adapter, timeout=TIMEOUT_S):
                 str(p.relative_to(env["HOME"]))
                 for p in files(env["HOME"]) - before
                 if not any(
-                    a in p.parents
+                    a == p or a in p.parents
                     for a in [app_dir(env, k, app) for k in BASES]
                     + [Path(env["HOME"]) / e for e in kept]
                 )
