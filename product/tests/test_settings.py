@@ -20,10 +20,16 @@ VOCALS = "audio.song_vocals"
 PREVIEW = "audio.preview_volume"
 
 
+TOPICS = [("general", ["locale", "difficulty"]), ("songs", ["folder", "write-files"]),
+          ("audio", ["microphone", "output", "calibration", "song-vocals", "preview-volume"]), ("display", ["render-scale", "glow"])]
+
+
 def to_item(item):
-    """Commands from the first Settings entry to `item`."""
-    items = ["locale", "folder", "write-files", "difficulty", "microphone", "output", "song-vocals", "preview-volume", "render-scale", "glow", "calibration", "back"]
-    return [{"cmd": "navigate", "dir": "down"}] * (items.index(item))
+    """Commands from the first Settings topic to the row `item`: down to its topic, open the column, down to the row."""
+    for at, (_, rows) in enumerate(TOPICS):
+        if item in rows:
+            return [{"cmd": "navigate", "dir": "down"}] * at + [{"cmd": "select"}] + [{"cmd": "navigate", "dir": "down"}] * rows.index(item)
+    raise KeyError(item)
 
 
 def in_settings(*cmds):
@@ -35,13 +41,35 @@ def settings(tmp_path):
 
 
 def test_items_sit_in_the_settings_list_and_cycle_by_ui_input(tmp_path):
+    nav = lambda d: {"cmd": "navigate", "dir": d}  # noqa: E731
+    # difficulty twice, back to the topics (B), topic Songs, its second row (write files)
     ui = in_settings(*to_item("difficulty"), {"cmd": "select"}, {"cmd": "select"},
-                     {"cmd": "navigate", "dir": "up"}, {"cmd": "select"})
+                     {"cmd": "abort"}, nav("down"), {"cmd": "select"}, nav("down"), {"cmd": "select"})
     _, st, _ = run(tmp_path, *ui)
     assert (st["difficulty"], st["write_song_files"]) == ("easy", False)
     assert settings(tmp_path)["difficulty"] == "easy" and settings(tmp_path)[KEY] is False
     _, st, _ = run(tmp_path)  # a restart shows the saved values
     assert (st["difficulty"], st["write_song_files"]) == ("easy", False)
+
+
+def test_topics_and_the_column_follow_the_controller_in_the_state(tmp_path):
+    nav = lambda d: {"cmd": "navigate", "dir": d}  # noqa: E731
+    replies, st, _ = run(tmp_path, *in_settings(nav("down"), nav("down")))
+    assert all(r["ok"] for r in replies)
+    assert st["screen"] == "settings" and st["focus"] == "audio"
+    assert (st["settings"]["topic"], st["settings"]["column"]) == (2, False)
+    assert [t["id"] for t in st["settings"]["topics"]] == [t for t, _ in TOPICS]
+    # right opens the column; right changes the row value, left steps back, left on the delay row leaves
+    replies, st, _ = run(tmp_path, *in_settings(*to_item("preview-volume"), nav("right"), nav("left"), nav("left")))
+    assert st["preview_volume"] == 20 and st["focus"] == "preview-volume"
+    assert st["settings"]["column"] is True
+    replies, st, _ = run(tmp_path, *in_settings(*to_item("calibration"), nav("left")))
+    assert (st["focus"], st["settings"]["column"], st["settings"]["topic"]) == ("audio", False, 2)
+    # B leaves the column first and the screen second
+    replies, st, _ = run(tmp_path, *in_settings(*to_item("glow"), {"cmd": "abort"}))
+    assert st["screen"] == "settings" and st["settings"]["column"] is False
+    replies, st, _ = run(tmp_path, *in_settings(*to_item("glow"), {"cmd": "abort"}, {"cmd": "abort"}))
+    assert st["screen"] == "menu"
 
 
 def test_control_commands_write_each_key_and_a_restart_shows_it(tmp_path):
@@ -151,14 +179,23 @@ def probe(tmp_path_factory):
 def test_settings_fit_the_real_containers_at_both_window_sizes_and_locales(probe):
     assert {(p["locale"], p["res"]) for p in probe} == {(l, r) for l in ("de", "en") for r in ("1280x800", "1920x1080")}
     for p in probe:
-        assert "difficulty" in p["ids"] and "write-files" in p["ids"] and len(p["entries"]) == 12, p
-        assert "song-vocals" in p["ids"] and "preview-volume" in p["ids"], p
-        assert p["fits"] and p["min_font"] >= 20, p  # minimum font size, longest values
-        assert p["width"] >= 1240 and p["left"] >= 0 and p["left"] + p["width"] <= p["view"], p  # no size override
-        assert p["bottom"] <= p["hints_top"], p  # the list ends above the button hints
+        assert p["topics"] == ["general", "songs", "audio", "display", "back"], p
+        assert [r["id"] for r in p["all_rows"]] == [i for _, rows in TOPICS for i in rows], p  # every setting, none twice
+        for r in p["all_rows"]:
+            assert r["fits"] and r["min_font"] >= 22, (r, p["locale"])  # minimum font size, longest values
+        assert p["left"] >= 0 and p["right"] <= p["view"], p  # no size override: the width the container gives
+        assert p["bottom"] <= p["hints_top"], p  # the topics end above the button hints
+        assert p["panel_inside"] and p["rows_inside"], p  # rows sit inside the glass panel, never overlap
+        assert p["column_hints"] != p["topic_hints"] and p["column_hints"] and p["topic_hints"], p
     assert not any(p["narrow_fits"] for p in probe), "the fit check must fail at a broken width"
-    texts = {p["locale"]: " ".join(p["entries"]) for p in probe}
-    assert "Gesang im Song: 100 %" in texts["de"] and "Song vocals: 100 %" in texts["en"]
-    assert "Song-Vorschau: 30 %" in texts["de"] and "Song preview: 30 %" in texts["en"]
+    texts = {p["locale"]: " ".join(r["text"] for r in p["all_rows"]) for p in probe}
+    assert "Gesang im Song" in texts["de"] and "Song vocals" in texts["en"]
+    assert "Song-Vorschau" in texts["de"] and "Song preview" in texts["en"]
     assert "Schwierigkeit" in texts["de"] and "Songordner schreiben" in texts["de"]
     assert "Difficulty" in texts["en"] and "song folder" in texts["en"]
+    assert "Öffnet die Kalibrierung" in texts["de"] and "Opens the calibration" in texts["en"]
+
+
+def test_a_click_on_a_previewed_row_with_the_focus_on_back_opens_the_topic(probe):
+    for p in probe:
+        assert p["click_back"]["screen"] == "settings" and p["click_back"]["column"] is True, p["click_back"]

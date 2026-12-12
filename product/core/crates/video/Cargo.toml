@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-video"
+description = "Video decoder of the product (ADR-0038): FFmpeg LGPL build behind a narrow C layer, threaded player synchronised to an external clock, song selection background"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+# build.rs hands the FFmpeg prefix to dependents (DEP_USN_FFMPEG_PREFIX) for their runpath
+links = "usn_ffmpeg"
+
+[dependencies]
+serde_json.workspace = true
+
+[build-dependencies]
+cc = "=1.12.0"

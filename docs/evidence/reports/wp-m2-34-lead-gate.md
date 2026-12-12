@@ -134,7 +134,13 @@ Warriors of the World, note seconds (reference / before / after): 0–114 s 0 / 
   ADR-0023). Word timing (W-1) is in use for every song, with lyrics too.
 - Mono sources and the fallback separation have no side signal and a weak instrumental; the
   song list already marks the latter "simple separation".
-- Constants rest on one owner's corpus; no held-out acceptance, SP-K6 or NUC runtime claim.
+- Runtime of the speech-to-text stage for a song with lyrics (W-1 evidence only): Eagles *Hotel
+  California* (391 s, FLAC, `.lrc` beside it), `usn-prep` worker, `--threads 2`, `usn-rcsim run
+  --lc LC-0` (4 cores, 200 % quota): the stage took 46 s and 46 s of 191..200 s total (two runs;
+  separation 24 s, pitch 120 s, memory peak 3.8 GB). Both runs **invalid** (host hygiene: non-scope
+  CPU 18.6..19.0 %, limit 10 %), so indicative only, no `t_SIM`.
+- Constants rest on one owner's corpus; no held-out acceptance, SP-K6 or valid NUC runtime claim.
+- No play-screen check of a studio song with an instrumental solo and of a live song with crowd yet.
 
 ## Reproduction
 

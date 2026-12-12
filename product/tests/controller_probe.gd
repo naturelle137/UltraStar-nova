@@ -46,7 +46,8 @@ func _run() -> void:
 	await _frames(3)
 	await _button(JOY_BUTTON_DPAD_DOWN)  # menu: settings
 	await _button(JOY_BUTTON_A)
-	await _button(JOY_BUTTON_DPAD_DOWN)  # folder
+	await _button(JOY_BUTTON_DPAD_DOWN)  # topic: songs
+	await _button(JOY_BUTTON_A)  # its rows, the folder first
 	await _button(JOY_BUTTON_A)
 	var picker: Control = main.folder_picker
 	out.opened = [picker.visible, picker.shown_path(), main.column.visible]
@@ -63,6 +64,7 @@ func _run() -> void:
 	await _button(JOY_BUTTON_A)  # into it again
 	await _button(JOY_BUTTON_A)  # use this folder
 	out.chosen = [picker.visible, main.app.folder()]
+	await _button(JOY_BUTTON_B)  # the topics
 	await _button(JOY_BUTTON_B)  # menu
 	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # songs
 	await _button(JOY_BUTTON_A)

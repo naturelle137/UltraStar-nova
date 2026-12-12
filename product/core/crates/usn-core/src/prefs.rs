@@ -62,6 +62,12 @@ impl Display {
         let i = RENDER_SCALES.iter().position(|s| *s == self.render_scale).unwrap_or(0);
         RENDER_SCALES[(i + 1) % RENDER_SCALES.len()]
     }
+
+    /// The render scale step before the current one.
+    pub fn prev_scale(self) -> u16 {
+        let i = RENDER_SCALES.iter().position(|s| *s == self.render_scale).unwrap_or(0);
+        RENDER_SCALES[(i + RENDER_SCALES.len() - 1) % RENDER_SCALES.len()]
+    }
 }
 
 /// `{"version":1,"render_scale":100,"glow":"full"|"reduced"}`; none when anything is off.
