@@ -124,6 +124,17 @@ Warriors of the World, note seconds (reference / before / after): 0–114 s 0 / 
 | Salience over the instrumental-subtracted spectrum | lower pitch match than the plain vocal stem | rejected |
 | Higher G-1 score in stretches without a word (`QUIET_SCORE_DB` 1 → 3 / 5 dB), run `589-job8695` on the cached features | Rivers Of Babylon gap 19,4 → 18,4 / 13,8 %; match on tune/confirm/fresh −0,5..−2,3 points (5 dB: fresh 72,1 → 71,2, tune 69,3 → 67,7), Warriors cover 58,9 → 58,5 | rejected: the gain is small against a loss of match on ordinary songs; the crowd in Sopot sits at the lead's level |
 
+## Lead/backing separation candidates (licence survey, 2026-12-12)
+
+Read from the model cards and the training-data list; no weights run yet (not measured).
+
+| Candidate | Weights licence | Training data | Verdict |
+|---|---|---|---|
+| `musetric/mel-band-roformer-duality-kara2-student` (revision 116 M parameters, `model.safetensors` sha256 `1f2dfa76eb7968bbaa004850b0f4654691da21cf60b4e5df3f9a2784ab765845`, `config.yaml` sha256 `9ffaeac11097e3a4271bd04b557684d54fe77c87838908d0797bbdce8b512c1f`): instrumental, lead and backing in one pass, 44.1 kHz stereo, 11 s windows | Apache-2.0 (model card). Lineage: Mel-Band RoFormer Duality (Apache-2.0) ← MelBandRoformerMergedSYHFTBeta1 (MIT) ← KimberleyJSN/melbandroformer (MIT); split distilled from UVR MDX-Net KARA 2 (MIT) | own training: 6,094 FMA clips and 470 ccMixter a cappellas, CC BY / CC0 / Public Domain Mark only (list `training-data.csv`, sha256 `baab7435e3c168ee87426ac443ff9c7ce8443e443aa0406e7a2c987f6dac11e4`); not MUSDB18. The teachers' training data is not stated | licence admissible (third-party.md item 1: OSI-free); lead SDR 3.65..6.20 dB on 41 ccMixter a cappellas / 18 mixes (author), backing SDR 0.5..1.9 dB: weak; teacher-data risk of the same kind as Spleeter (ADR-0033) needs a CEO admission before any product use. Next: run on Warriors of the World (live) and Boney M. Sopot, then DS-DEV |
+| `musetric/uvr-mdxnet-kara2-onnx` (UVR MDX-Net KARA 2) | MIT (model card; upstream UVR model release) | not documented upstream | second stage on a vocal stem only; a vocal stem from Spleeter is the input, so it keeps the Spleeter limit; not first choice |
+| BS-RoFormer karaoke (anvuew) | GPL-3.0 | n/a | weights licence copyleft: excluded |
+| Mel-RoFormer Karaoke (aufr33, viperx), MVSEP models | unclear / none stated | not stated | excluded until a licence is stated |
+
 ## Limits and open work
 
 - The `.txt` is the reference for "lead sings": ad-libs the author left out count as outside.
