@@ -7,7 +7,7 @@ source: docs/planning/milestone-03-issues.yaml
 
 # Milestone 3 – WP → GitHub issue map
 
-All WP issues carry `work-package`, none `hq:hold` (M3-R2). Blocked-by links follow depends_on. Created 2026-12-10.
+All WP issues carry `work-package`, none `hq:hold` (M3-R2). Blocked-by links follow depends_on. Created 2026-12-10; WP-M3-15..17 cut 2026-12-12 (M3-RP1).
 
 | WP | Issue | REST id | Kind | Title | Blocked by |
 |---|---|---|---|---|---|
@@ -25,3 +25,6 @@ All WP issues carry `work-package`, none `hq:hold` (M3-R2). Blocked-by links fol
 | WP-M3-12 | [#608](https://github.com/naturelle137/UltraStar-nova/issues/608) | 6919814721 | implement | Package the RC-SIM-CAL calibration so the owner can run it on the NUC | — |
 | WP-M3-13 | [#609](https://github.com/naturelle137/UltraStar-nova/issues/609) | 6919815438 | implement | Pay TD-004: the auto-prep chain uses the current voicing gate | — |
 | WP-M3-14 | [#610](https://github.com/naturelle137/UltraStar-nova/issues/610) | 6919816022 | implement | Product: generate third-party notices and SBOM for the whole release build | — |
+| WP-M3-15 | [#672](https://github.com/naturelle137/UltraStar-nova/issues/672) | 6971153562 | implement | Gate package for the ML-P2 owner session: checklist file, install guide, songs, CI build | — |
+| WP-M3-16 | [#673](https://github.com/naturelle137/UltraStar-nova/issues/673) | 6971156608 | docs | Gate decision bundle for ML-P2 in plain German | #598, #671 |
+| WP-M3-17 | [#674](https://github.com/naturelle137/UltraStar-nova/issues/674) | 6971156883 | qa | RC exit pack and exit-M3 report | #598, #671, #672, #673 |

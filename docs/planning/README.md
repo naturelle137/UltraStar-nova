@@ -26,6 +26,6 @@ Current milestone: **M3** – [milestone-03.md](milestone-03.md) (status approve
 | `milestone-02-issues.yaml` | M2 issue-creation input (17 WPs) | consumed |
 | [milestone-02-issue-map.md](milestone-02-issue-map.md) | M2 WP → issue mapping | created |
 | [milestone-03.md](milestone-03.md) | M3 – classic play on the reference platform (toward ML-P2); WP-M3- cut for rows with open gates, rest coarse (current milestone) | approved (partial cut) |
-| `milestone-03-issues.yaml` | M3 issue-creation input (14 WPs) | consumed |
+| `milestone-03-issues.yaml` | M3 issue-creation input (14 WPs; WP-M3-15..17 cut later, issues only) | consumed |
 | [milestone-03-issue-map.md](milestone-03-issue-map.md) | M3 WP → issue mapping | created |
 | [owner-bundle-03.md](owner-bundle-03.md) | M3 owner items (sync point ML-P2 gate) | draft |
