@@ -147,12 +147,35 @@ Runs: RC-SIM LC-1 and RC-SIM-STRESS (f_core x 0.4, quota 160 %, ballast share 0.
 Result:
 - The before run reproduces the event class of the issue: backend xrun, timestamp discontinuity and captured-output events, in 4 of 6 chunks, all in gate-song passes. It ran on a far busier host than the after runs (47.6 % against 2.0 %), so the two are not a like-for-like pair; the before run shows the events appear under ballast plus host load, the after runs show their absence at lower foreign load.
 - After the change 58 stream starts and 1.85 h (0.77 h under ballast, 1.08 h LC-1) have 0 backend xruns and 0 timestamp discontinuities; the 1 h quiet exposure of the issue is met with 0 events.
-- Two captured-output events remain in the stress run (chunks `0000` and `0010`), both with the same signature: sync-song pass, `ref_s` 0.0, one 5.333 ms silence (one 256-frame buffer) at the start of the capture, no xrun, no timestamp discontinuity, lag change 0. The backend delivered every callback on time; the source is not shown (capture start of the harness or the first buffer of the product output). The criterion "0 events in >= 20 starts under ballast" is therefore not met as stated; 22 of 24 starts have none, and no gate-song pass (the pre-fix event class) has one.
+- Two captured-output events remained in the stress run (chunks `0000` and `0010`): sync-song pass, `ref_s` 0.0, one 5.333 ms silence (one 256-frame buffer) at the start of the capture, no xrun, no timestamp discontinuity. Source and fix: §4.2.
 - Hypothesis: the xrun class (late first callback) is no longer observed after the change (0 of 58 starts, 2 of 12 before), consistent with the page-fault and cold-code cause; not separated from the lower foreign load of the after runs, so not proven.
 - TL-K2.P (`tlk2_product.py --rc-sim --reps 1`, run `m3-671-tlk2`, 30 sessions on DS-GATE-C): median 1.351 s, p90 1.811 s <= 5 s (before, `ac-p2-start.md` §1: 1.344 s / 1.717 s, 90 sessions); P-warm p90 1.761 s.
 - KPI-01.FB (`usn-productrun --skip rtl` in LC-1, valid run `m3-671-fb2`, 200 of 200 matched): median 37.8 ms, p95 48.6 ms <= 100 ms (Q); before 57.6 ms ([ac-p2-input-scoring.md](ac-p2-input-scoring.md)). An earlier run on a busy host (hygiene invalid, `m3-671-fb`, 199 of 200 matched, p95 184.6 ms) is not counted; `m3-671-fb1` (invalid, 17.5 % non-scope) gave p95 59.0 ms.
 
-TL-K5 exposure on builds up to and including 3991d2b and the baseline c275b96 is pre-fix (M3-R5); the exposure of builds from 5938a4a counts after the fix (1.85 h of the 10 h). Open: the sync-song captured-output events at the capture start (above), then the full exposure of 10 h.
+TL-K5 exposure on builds up to and including 3991d2b and the baseline c275b96 is pre-fix (M3-R5); the exposure of builds from 5938a4a counts after the fix (1.85 h of the 10 h).
+
+### 4.2 Lost first buffer of the song start ([#671](https://github.com/naturelle137/UltraStar-nova/issues/671))
+
+Source: the two remaining events are one lost 256-frame buffer at the very start of the song, not a harness artefact. In a reproduced event (stress run, `j9131-base` pass 10) the capture holds the reference from reference sample 256 on, in place (capture onset 256 samples after the lag of the rest, lag change 0); the first 256 reference samples (0..5.3 ms) are missing. The recorder had run for seconds, the backend reported no xrun and no timestamp discontinuity. The effect is only visible in the sync song, whose audio starts with signal at sample 0; the gate songs start with silence, so a lost first buffer there is invisible to the harness, not absent. Cause hypothesis (supported by the before/after counts below, not isolated at graph level): the first buffer of a freshly linked output stream is dropped by the audio graph under host load.
+
+Change: `start_device` plays 40 ms of silence (`LEAD_FRAMES`, 1920 frames) on the new stream before the first song frame; position and audio clock stay at 0 during it (as in a pause), so `t_play` and song time start with the first song buffer. Unit test `audio::tests::lead_in_covers_the_first_buffers_only`.
+
+Runs (RC-SIM-STRESS as in §4.1, one sync-song pass per start, `usn.productrun --skip rtl --skip fb --passes N`; dev-profile build of the lead-in change `c28e251` against main `2a48ce4`; raw runs `$USN_WORK_DIR/runs/`):
+
+| Run | Build | Host (non-scope mean, valid) | Starts | Events |
+|---|---|---|---|---|
+| `j9131-base` | main 2a48ce4 | 5.4 %, valid | 12 | 1 (captured output) |
+| `j9131-base2` | main 2a48ce4 | 9.4 %, valid | 36 | 7 events in 4 starts (source counts: 5 xruns, 2 timestamp discontinuities, 3 captured output) |
+| `j9131-lead` | `c28e251` | 1.7 %, valid | 48 | 0 |
+| `j9131-lead-rel` | `c28e251`, release | 0.5 %, valid | 24 | 0 |
+
+Result:
+- Before: 5 of 48 starts with an event on the same code (and 2 of 12 and 1 of 12 in earlier runs of §4.1); after: 0 of 72 starts under the same ballast. Fisher exact one-sided p for 5 of 48 against 0 of 48 is 0.03. The before runs had the higher foreign load (9.4 % against 1.7 %), so the pair is not strictly like-for-like; the first run (5.4 %) is closer and has 1 of 12.
+- Quiet-host exposure after the fix (`usn-syncrun run --phase k5`, LC-1, run `j9131-quiet`, build `c28e251`): 20 chunks (40 starts, sync song plus gate song each), 1.321 h, **0 events** (0 xruns, 0 timestamp discontinuities, 0 captured-output events). 16 of the 20 chunks have valid host hygiene (1.064 h, mean non-scope use 4.7 %, at most 9.7 %); the other 4 ran on a busy host and count by rule (a).
+- TL-K2.P (`tlk2_product.py --rc-sim --reps 1`, release build of `c28e251`, run `j9131-tlk2r`, 30 sessions, 30 quiet): median 1.381 s, p90 1.699 s <= 5 s (before, `ac-p2-start.md` §1: 1.344 s / 1.717 s). `t_play` against click onset (20 validations): 7.2 ms median, at most 7.5 ms (tolerance 10 ms). A dev-profile build (run `j9131-tlk2`) measured median 1.860 s, p90 2.323 s: the build profile, not the lead-in, moves it (40 ms lead-in).
+- KPI-01.FB (`usn-productrun --skip rtl`, LC-1, valid run `j9131-fb-1`, release build, 200 of 200 matched): median 43.3 ms, p95 55.4 ms <= 100 ms (Q).
+
+TL-K5 exposure of builds from `c28e251` counts after the fix: 1.321 h plus the 1.85 h of §4.1. The exposure of 10 h is not reached.
 
 ## 5. Tool changes
 
