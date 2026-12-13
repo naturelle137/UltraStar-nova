@@ -16,15 +16,20 @@ speech-to-text stage, W-1).
 
 import argparse
 import json
+import os
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 from usn import contour, corpus, gt, metrics, selfcheck, strandrun, work
 from usn.paths import resolve
 
 from usn_prep import asr, clean, lead, models, worker
+
+LEADSEP = Path(__file__).parents[4] / "experiments/589-lead-separation/leadsep.py"
 
 TOLERANCE_S = 0.25
 GAP_S = 5.0
@@ -93,8 +98,20 @@ def score(ref: list[dict], gen: list[dict], duration: float) -> dict:
     }
 
 
+def lead_stems(wav: Path, folder: Path, python: str, model: str) -> tuple[np.ndarray, np.ndarray]:
+    """Lead and rest (mix minus lead), stereo [samples, 2], of the evaluation-only lead/backing
+    model: the repo code experiments/589-lead-separation run by `python` (a venv holding torch)."""
+    sep = folder / "sep"
+    if not (sep / "lead.wav").exists():
+        subprocess.run([python, "-I", str(LEADSEP), model, str(wav), str(sep), "4"], check=True)
+    mix, _ = worker.read_wav(wav)
+    lead_stem, _ = worker.read_wav(sep / "lead.wav")
+    return lead_stem, mix - lead_stem
+
+
 def prepare(rec: dict, folder) -> None:
-    """Cache the contour and the gate features of one song."""
+    """Cache the contour and the gate features of one song (stem: the Spleeter vocals, or with
+    USN_LEADSEP_PYTHON and USN_LEADSEP_MODEL set the lead stem of the lead/backing model)."""
     if (folder / "features.npz").exists() and "salience" in np.load(folder / "features.npz"):
         return
     folder.mkdir(exist_ok=True)
@@ -105,9 +122,12 @@ def prepare(rec: dict, folder) -> None:
          "44100", "-c:a", "pcm_s16le", str(wav)], check=True,
     )  # fmt: skip
     x, rate = worker.read_wav(wav)
-    vocals, instrumental, sep = worker.separate(x, rate, models.model_dir(None), 2)
-    if sep["method"] != "spleeter-2stems-onnx":
-        raise ValueError(f"product separation fallback: {sep}")
+    if python := os.environ.get("USN_LEADSEP_PYTHON"):
+        vocals, instrumental = lead_stems(wav, folder, python, os.environ["USN_LEADSEP_MODEL"])
+    else:
+        vocals, instrumental, sep = worker.separate(x, rate, models.model_dir(None), 2)
+        if sep["method"] != "spleeter-2stems-onnx":
+            raise ValueError(f"product separation fallback: {sep}")
     del x
     worker.write_mono(stem, vocals.mean(axis=1), rate)
     result = contour.contour(stem)
@@ -122,6 +142,7 @@ def prepare(rec: dict, folder) -> None:
     np.savez_compressed(folder / "features.npz", **ft)
     wav.unlink()
     stem.unlink()
+    shutil.rmtree(folder / "sep", ignore_errors=True)
 
 
 def report(rec: dict, folder) -> tuple[dict, dict, dict]:
