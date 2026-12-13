@@ -109,6 +109,10 @@ Library, no CLI: `from usn import metrics`. Per KPI block in metrics.md §6.2 (v
 
 Synthetic-voice takes (own additive formant synthesiser, no lyrics) on five gate-c/v1 songs, families perfect / deviating / poor, in `$USN_WORK_DIR/runs/ds-rec-r-v1/`. Order, through the owner corpus wrapper, replay on the host with PipeWire on a quiet host: `usn-dsrecr generate` (needs `$USN_WORK_DIR/manifests/corpus.jsonl`, the manifest gate-c/v1 was frozen on) → `track` (usn-reftrack truth, replay manifests, spot-check against generator truth) → `replay` (AT-02 record per take; takes with a clean record are skipped, failed attempts are kept) → `summary --out FILE.json` (lyric-free). `usn-audio at02 teardown` afterwards. Evidence: [ds-rec-r-v1](../docs/evidence/reports/ds-rec-r-v1.md).
 
+## usn-gate-package (WP-M3-15, VM-06)
+
+`scripts/gate-package.sh --run RUN_ID` (host, needs `gh`, `ffmpeg`, `uv`, `USN_WORK_DIR`; network for the artefact and the songs) builds the owner package of the ML-P2 gate from one successful run of the workflow "Artefact" on `main`: `$USN_WORK_DIR/gate-package/gate-package-<commit7>/` and `.tar` next to it. Content: `game/` (artefact files, checksum verified), the German `README.md` and `CHECKLIST.md` (docs/gate/ml-p2), `INSTALL.md`, `songs/` (the hash-pinned free songs of `free-songs.yaml` as FLAC, three generated classic songs "Testlied 1..3"), `LIZENZEN-LIEDER.md`, `PACKAGE.txt` (artefact name, run, commit, SHA-256) and `SHA256SUMS`. It refuses a run that is not on `main`, not the Artefact workflow, not green, or whose tarball does not match its checksum file. One-line JSON on stdout. The package goes to the owner only; it is never committed.
+
 ## usn-fixtures fetch / usn-rcsim bcal (WP-M1-26, DR-DX06/DX07, KPI-11 (b))
 
 | Command | Purpose |

@@ -531,3 +531,11 @@ def test_run_serializes_and_stops_scope_on_exception(tmp_path, monkeypatch):
     assert stopped[0] == ["systemctl", "--user", "stop"]
     with rcsim.host_lock(0.1, lock):  # released after the exception
         pass
+
+
+def test_load_config_reads_the_effective_json_config(tmp_path):
+    cfg = rcsim.load_config()
+    cfg["scope"]["f_core"] = 0.4
+    p = tmp_path / "config.json"
+    p.write_text(json.dumps(cfg))
+    assert rcsim.load_config(p)["scope"]["f_core"] == 0.4

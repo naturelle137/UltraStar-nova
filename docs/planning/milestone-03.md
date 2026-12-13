@@ -2,8 +2,8 @@
 id: milestone-03
 title: Operational plan M3 – classic play on the reference platform (toward ML-P2, MVP candidate ML-V1); partial cut
 status: approved
-version: 0.1
-date: 2026-12-10
+version: 0.2
+date: 2026-12-12
 depends_on: [milestone-02, exit-M2, maturity-levels, metrics, development-roadmap, strategic-roadmap, governance, process, ADR-0013, ADR-0015, ADR-0018, ADR-0021, ADR-0026, ADR-0027, ADR-0029, ADR-0034, ADR-0035]
 traces: [CEO-55, ML-P2, ML-V1, AC-P2, SR-H1, SR-R0, SR-R1, SR-DP06, DR-M10..DR-M16, DR-REL1, DR-AD10, DR-EX18, DR-M05, GOV-P2, GOV-P5, GOV-HQ9, GOV-RG1, GOV-RG2, GOV-OB1, GOV-DOR1..5]
 prefix: WP-M3-
@@ -95,6 +95,9 @@ Current levels: [exit-M2](../evidence/reports/exit-M2.md) §4 and maturity-level
 | WP-M3-12 | Package the RC-SIM-CAL calibration so the owner can run it on the NUC | S | implement | P2 | no | F4 | DR-M14 (RC-SIM-CAL part) | — |
 | WP-M3-13 | Pay TD-004: the auto-prep chain uses the current voicing gate | S | implement | P2 | no | F3 | DR-M05 (TD-004) | — |
 | WP-M3-14 | Product: generate third-party notices and SBOM for the whole release build | S | implement | P0 | yes | F4 | DR-M13, DR-REL-R3 | — |
+| WP-M3-15 | Gate package for the ML-P2 owner session: checklist file, install guide, songs, CI build | S | implement | P0 | yes | F4 | DR-M14 (M3-C01) | — |
+| WP-M3-16 | Gate decision bundle for ML-P2 in plain German | S | docs | P0 | yes | F4 | DR-M14 (M3-C01) | WP-M3-02, #671 |
+| WP-M3-17 | RC exit pack and exit-M3 report | M | qa | P0 | yes | all | M3-C02 | WP-M3-02, #671, WP-M3-15, WP-M3-16 |
 
 ### 3.2 WP details
 
@@ -373,9 +376,18 @@ acceptance:
 validation: 'GOV-RV1; scripts/check.sh.'
 ```
 
+#### WP-M3-15 Gate package for the ML-P2 owner session
+Issue [#672](https://github.com/naturelle137/UltraStar-nova/issues/672) carries goal, files and acceptance (VM-06, ML-E6, metrics.md §8 OA items marked for ML-P2, GOV-RG2 (1), DR-REL-R1). Free-licence songs only.
+
+#### WP-M3-16 Gate decision bundle for ML-P2 in plain German
+Issue [#673](https://github.com/naturelle137/UltraStar-nova/issues/673) (GOV-OB1 (c), GOV-RG2 (2), KPI-G31, SR-DP06, OQ-10, OQ-19, ML-A9). Every AC-P2 Q miss is fixed or a deviation request.
+
+#### WP-M3-17 RC exit pack and exit-M3 report
+Issue [#674](https://github.com/naturelle137/UltraStar-nova/issues/674) (GOV-RG1 (a)–(e), GOV-RV4, M3-R5 re-measurement, credit batch, register review; PL-4).
+
 ## 4. Dependency graph
 
-`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links. Chains: #588 → 01 → 02; #588 → 04, 08; 09 + 14 → 10 → 11.
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links. Chains: #588 → 01 → 02; #588 → 04, 08; 09 + 14 → 10 → 11; 02 + #671 → 16; 02 + #671 + 15 + 16 → 17. #671 = TL-K5 fix issue of AC-P2 row 1 (M3-RP2).
 
 ## 5. Coarse rows
 
@@ -383,8 +395,8 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 
 | ID | DR row: content | Gate |
 |---|---|---|
-| M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9, OQ-26 only if a public channel is wanted; recommendation "no release; continue other work", GOV-RG2) | WP-M3-01..11 and 14 merged with AC-P2 rows 1–8 verdicts |
-| M3-C02 | RC exit pack and exit report `exit-M3.md` (qa; GOV-RG1 (a)–(e), GOV-RV4), re-measurement of rows affected by later changes (M3-R5), credit batch | as M3-C01 |
+| M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9, OQ-26 only if a public channel is wanted; recommendation "no release; continue other work", GOV-RG2) | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-15, WP-M3-16 |
+| M3-C02 | RC exit pack and exit report `exit-M3.md` (qa; GOV-RG1 (a)–(e), GOV-RV4), re-measurement of rows affected by later changes (M3-R5), credit batch | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-17 |
 | M3-C03 | AT-03 device-level evidence (KPI-01.RTL, TL-K6.L, TL-K5 on the device path) | OQ-18 answered (one cable); not asked while AT-02 is not stalling work (GOV-HQ4) |
 | M3-C04 | DR-M02, DR-M03: L2 judgements and selection ADRs | ML-C11 L2 credited (ML-D12, ML-D13); currently rejected |
 | M3-C05 | DR-M04 L2 | OQ-13 requires recognition |
