@@ -248,3 +248,13 @@ def test_select_ids_keeps_gate_order_and_rejects_unknown():
     assert syncrun.select_ids(ids, "cc,aa11") == ["aa11", "cc33"]
     with pytest.raises(RuntimeError):
         syncrun.select_ids(ids, "aa,zz")
+
+
+def test_stress_config_scales_f_core_and_leaves_the_base_untouched():
+    from usn import rcsim
+
+    base = rcsim.load_config()
+    st = syncrun.stress_config(base)
+    assert st["scope"]["f_core"] == pytest.approx(base["scope"]["f_core"] * 0.8)
+    assert rcsim.quota_percent(st) < rcsim.quota_percent(base)
+    assert base["scope"]["f_core"] == 0.5

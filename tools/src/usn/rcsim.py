@@ -60,7 +60,8 @@ while True:
 
 
 def load_config(path: Path = CONFIG) -> dict:
-    return tomllib.loads(path.read_text())
+    text = path.read_text()
+    return json.loads(text) if path.suffix == ".json" else tomllib.loads(text)
 
 
 def cpulist(cpus: list[int]) -> str:
@@ -473,8 +474,10 @@ def run(
     unit = f"usn-rcsim-{run_id}"
     rdir = new_run(work, run_id, command)
     report = rdir / "scope-report.json"
+    used = rdir / "config.json"  # the effective config (a variant such as RC-SIM-STRESS differs)
+    used.write_text(json.dumps(cfg))
     inner = [sys.executable, "-m", "usn.rcsim", "_inner", "--report", str(report),
-             "--config", str(CONFIG)]  # fmt: skip
+             "--config", str(used)]  # fmt: skip
     if not ballast:
         inner.append("--no-ballast")
     argv = scope_argv(cfg, unit, [*inner, "--", *command], ballast)
