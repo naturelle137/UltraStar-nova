@@ -48,6 +48,7 @@ INTERVAL_S = 5.0
 TARGET_H = 10.0
 GATE_FILE = REPO_ROOT / "docs" / "evidence" / "splits" / "gate-c-v1.json"
 CHUNKS = "chunks.jsonl"
+STRESS_F_CORE = 0.8
 
 
 # ---------- host sampling ----------
@@ -334,8 +335,14 @@ def one_chunk(work: Path, rdir: Path, run: str, n: int, song_id: str, phase: str
             samples = sampler.finish()
     report = parse_report(Path(rec["run_dir"]) / "stdout.txt")
     out = credit(song_id, phase, rec, report, samples, cfg)
+    out["f_core"] = cfg["scope"]["f_core"]
     out["samples"] = samples
     return out
+
+
+def stress_config(cfg: dict) -> dict:
+    """RC-SIM-STRESS (metrics.md 2.1): f_core x 0.8; quota and ballast share follow from it."""
+    return {**cfg, "scope": {**cfg["scope"], "f_core": cfg["scope"]["f_core"] * STRESS_F_CORE}}
 
 
 def run_main(a: argparse.Namespace) -> int:
@@ -346,6 +353,8 @@ def run_main(a: argparse.Namespace) -> int:
     ids = select_ids(gate_ids(), a.songs)
     paths = song_paths(work / "manifests" / "corpus-v2.jsonl", root, ids)
     cfg = rcsim.load_config()
+    if a.stress:
+        cfg = stress_config(cfg)
     deadline = time.monotonic() + a.budget_min * 60
     while time.monotonic() < deadline:
         chunks = load_chunks(rdir)
@@ -538,6 +547,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="only these gate songs (comma-separated id prefixes), e.g. to re-measure "
                         "failed ones after a fix; use a new --run")  # fmt: skip
     r.add_argument("--skip-quiet-check", action="store_true")
+    r.add_argument("--stress", action="store_true",
+                   help="RC-SIM-STRESS: f_core x 0.8 (metrics.md 2.1)")  # fmt: skip
     for n in ("status", "report"):
         sp = sub.add_parser(n)
         sp.add_argument("--run", required=True)
