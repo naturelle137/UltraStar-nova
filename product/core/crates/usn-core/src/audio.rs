@@ -204,6 +204,20 @@ fn wanted_buffer(range: &cpal::SupportedBufferSize) -> cpal::BufferSize {
     }
 }
 
+/// Silence the output stream runs before the song's first frame (40 ms), so the song starts on a
+/// stream the audio graph already pulls: the first buffer of a stream that has just been linked
+/// can be dropped by the graph under host load (#671), which would cut the song's first 5 ms.
+#[cfg(feature = "device")]
+const LEAD_FRAMES: u64 = RATE as u64 / 25;
+
+/// Count down the silent lead-in of [`LEAD_FRAMES`]; true while the buffer of `frames` is part of it.
+#[cfg(feature = "device")]
+fn in_lead(left: &mut u64, frames: u64) -> bool {
+    let silent = *left > 0;
+    *left = left.saturating_sub(frames);
+    silent
+}
+
 /// What a stream error of the audio system means for the product.
 #[cfg(feature = "device")]
 #[derive(Debug, PartialEq)]
@@ -250,6 +264,7 @@ pub fn start_device(
     let mut tone = Tone::new(rate);
     let mut pos = clock.read(monotonic_ns()).frames; // source frame, owned by the callback
     let mut last: Option<(u64, u64)> = None; // (callback ns, frames)
+    let mut lead = LEAD_FRAMES;
     let c = Arc::clone(&clock);
     let cx = Arc::clone(&clock);
     let lost = Arc::new(AtomicBool::new(false));
@@ -267,7 +282,7 @@ pub fn start_device(
                 let now = monotonic_ns();
                 let cycle = crate::clock::cycle_ns(info.timestamp().callback.as_nanos(), now);
                 let frames = (out.len() / channels) as u64;
-                if c.paused() {
+                if in_lead(&mut lead, frames) || c.paused() {
                     // silence; neither the source position nor the clock moves
                     out.fill(0.0);
                     last = Some((now, frames));
@@ -323,6 +338,16 @@ mod tests {
         assert_eq!(f(cpal::ErrorKind::Xrun), Fault::Xrun);
         assert_eq!(f(cpal::ErrorKind::DeviceNotAvailable), Fault::Lost);
         assert_eq!(f(cpal::ErrorKind::StreamInvalidated), Fault::Lost);
+    }
+
+    #[cfg(feature = "device")]
+    #[test]
+    fn lead_in_covers_the_first_buffers_only() {
+        let mut left = 1_920;
+        let silent: Vec<bool> = (0..5).map(|_| in_lead(&mut left, 1_024)).collect();
+        assert_eq!(silent, [true, true, false, false, false]);
+        let mut none = 0;
+        assert!(!in_lead(&mut none, 256));
     }
 
     #[test]
