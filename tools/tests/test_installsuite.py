@@ -144,6 +144,17 @@ def test_real_adapter_reports_a_game_that_cannot_start(tmp_path):
     assert [f["id"] for f in found] == ["launch-failed"]
 
 
+def test_real_adapter_reports_other_files_left_after_uninstall(tmp_path):
+    class LeakyAdapter(s.ArtefactAdapter):
+        def uninstall(self, env):
+            super().uninstall(env)
+            (s.Path(env["HOME"]) / ".local/opt/unexpected").write_text("left over")
+
+    found, _ = s.check_install(LeakyAdapter(make_artefact(tmp_path), tmp_base=tmp_path), timeout=60)
+    assert [f["id"] for f in found] == ["uninstall-left-files"]
+    assert found[0]["message"] == ".local/opt/unexpected"
+
+
 def test_real_adapter_detects_a_corrupt_checksum(tmp_path):
     art = make_artefact(tmp_path)
     (art / "usn-nova.tar.xz.sha256").write_text("0" * 64 + "  usn-nova.tar.xz\n")
