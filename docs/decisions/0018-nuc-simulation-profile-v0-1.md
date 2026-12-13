@@ -59,7 +59,7 @@ Known fidelity limits (R-19):
 - Product speed in ballast runs depends on the ballast: the ballast runs also while the product is idle (it uses about half of CPUs 2–5 for the whole run), and `cpu.stat` shows no quota throttling (`nr_throttled` 0), so a throttled-time share cannot be read from ballast runs. The spinners are phase-aligned only up to their wake-up delay on busy CPUs. Fidelity was shown with a SHA-256 kernel at 1 and 4 threads and with the B-CAL v0 inference; other thread counts and real-time loads were not measured.
 - Host load inside the 10 % hygiene limit also slows ballast runs (B-CAL v0 workload under ballast: +6 % at 5.7 % non-scope host use; rc-sim-v0.2-gang-ballast).
 - KPI-11 (b) shows reproducibility for B-CAL runs under ≤ 3 % non-scope use only. Other measured runs stay valid up to 10 %, where the same CPU work was observed about 10 % slower: differences of that size between such runs are not evidence of an effect.
-- B-CAL sessions need a quiet host and may take several attempts.
+- B-CAL sessions need a quiet host. HQ may pause other agent jobs for the session (CEO order 2026-12): at most 3 attempts or 30 min, whichever is longer; usable measurements are checked before jobs resume; the hygiene limits above stay as the validity test, never stricter.
 - Memory bandwidth and cache differences are not modelled.
 - iGPU allocations are not charged to MemoryMax.
 - Without cpuset, host processes may use CPUs 2–5; the hygiene check partly covers this. The NUC is N-series class: F3 budgets are much tighter than a dev-PC impression suggests (R-20). Revisit: after RC-SIM-CAL, or if KPI-11 shows the limits are not effective.
