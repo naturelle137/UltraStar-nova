@@ -34,4 +34,4 @@ Scope table and working rules (SSOT): docs/legal/licensing.md. Machine-readable 
 ## Consequences
 - EUPL-compatible but AGPL-incompatible licences (EPL without secondary licence, OSL, CDDL, GPL-2.0-only), Ms-PL and proprietary engines/SDKs are not admissible in the product.
 - A port or translation of GPL code is a derivative work and keeps the upstream licence.
-- Revisit if a required component is AGPL-incompatible, or a store's terms conflict with AGPL-3.0 (OQ-26, e.g. iOS).
+- Revisit if a required component is AGPL-incompatible, or a store's terms conflict with AGPL-3.0 (e.g. iOS).

@@ -30,7 +30,7 @@ SSOT for M3 scope and cut. Format, field meanings, rules M1-R1..R6 and gating fo
 
 | ID | Item | Content | Marker |
 |---|---|---|---|
-| M3-D1 | Name / target | M3 – classic play on the reference platform: release candidate for ML-V1 per GOV-RG1 and the ML-P2 gate package handed to the CEO. ML-P2 is credited after the owner gate (GOV-RG2); release go stays a CEO decision (GOV-DR2/DR6). M3 plans no public release act. | [DERIVED ML-P2, SR-R0, GOV-RG1] |
+| M3-D1 | Name / target | M3 – classic play on the reference platform: release candidate for ML-V1 per GOV-RG1 and the ML-P2 gate package handed to the CEO. ML-P2 is credited after the owner gate (GOV-RG2); release go stays a CEO decision (GOV-DR2/DR6). The release v0.1.0 (SR-R5) is published as a GitHub release by the artefact workflow after the CEO go (GOV-RG2 (6)), not by M3 planning. | [DERIVED ML-P2, SR-R0, GOV-RG1] |
 | M3-D2 | Scope (DR rows) | DR-M10..M15 (ML-P2); DR-M05 debt (TD-004) as F3 lookahead. Cut: §3. Coarse: §5. | [DERIVED DR §13] |
 | M3-D3 | Critical path | F4: packaging decision → artefact → KPI-14; frame cost → TL-K5/K7 Q (≥ 10 h exposure); controller operation (KPI-08) → gate package → owner session. | [HYPOTHESIS exit-M2 §8, SR-SY-P2] |
 | M3-D4 | Owner inputs | [owner-bundle-03.md](owner-bundle-03.md): nothing blocks an agent; the owner session blocks the release only. | [DERIVED GOV-OB1, GOV-HQ4] |
@@ -276,7 +276,7 @@ files:
 - 'prototype scripts under experiments/ (ADR-0022)'
 acceptance:
 - 'At most 3 formats; per format: install and launch on Bazzite desktop and gamescope, one non-Bazzite container, microphone and iGPU access, all PIDs in the RC-SIM scope, footprint, bundled preparation environment'
-- 'ADR names format, install path, update path and gaming-mode launch entry; no public channel (OQ-26 default)'
+- 'ADR names format, install path, update path and gaming-mode launch entry; GitHub release as the channel (ADR-0037)'
 - 'Timebox 2 jobs; fallback: relocatable tarball (DR-AD10 default)'
 validation: 'GOV-RV1; ML-E1; scripts/check.sh.'
 notes: 'ADR-0013 fields: serves TL-P5 / BZ-17; hypothesis DR-EX18; decision rule above; no SP-K metric.'
@@ -297,7 +297,7 @@ files:
 - 'docs/development/install.md (new, German-speaking owner can follow it; project doc in English with the exact commands)'
 acceptance:
 - 'Milestone PR 1: one command builds the artefact from a clean checkout, including notices and SBOM of WP-M3-14; it runs outside the checkout and plays a DS-FIX song'
-- 'Milestone PR 2: CI builds the artefact from a tag; install guide and gaming-mode launch entry; no GitHub release, store or public announcement (OQ-26 default)'
+- 'Milestone PR 2: CI builds the artefact from a tag; install guide and gaming-mode launch entry; GitHub release on a `v*` tag with the CHANGELOG section as notes, dry-run by workflow_dispatch; no store'
 - 'OS-specific code stays behind the platform layer (SYS-27 check green); config and data follow XDG paths'
 validation: 'GOV-RV1; ML-E5; scripts/check.sh.'
 ```
@@ -395,7 +395,7 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 
 | ID | DR row: content | Gate |
 |---|---|---|
-| M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9, OQ-26 only if a public channel is wanted; recommendation "no release; continue other work", GOV-RG2) | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-15, WP-M3-16 |
+| M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9; recommendation "no release; continue other work", GOV-RG2) | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-15, WP-M3-16 |
 | M3-C02 | RC exit pack and exit report `exit-M3.md` (qa; GOV-RG1 (a)–(e), GOV-RV4), re-measurement of rows affected by later changes (M3-R5), credit batch | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-17 |
 | M3-C03 | AT-03 device-level evidence (KPI-01.RTL, TL-K6.L, TL-K5 on the device path) | OQ-18 answered (one cable); not asked while AT-02 is not stalling work (GOV-HQ4) |
 | M3-C04 | DR-M02, DR-M03: L2 judgements and selection ADRs | ML-C11 L2 credited (ML-D12, ML-D13); currently rejected |
@@ -417,7 +417,7 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 | Item | Reference |
 |---|---|
 | Decisions | DR-AD10 packaging ADR (WP-M3-09); ADR-0029 revisit (WP-M3-01) |
-| Open questions | OQ-18 (M3-C03), OQ-19, OQ-26 (gate bundle); OQ-13 gates M3-C05; none added |
+| Open questions | OQ-18 (M3-C03), OQ-19 (gate bundle); OQ-13 gates M3-C05; none added |
 | Risks | R-18, R-28 (WP-M3-08), R-19 (WP-M3-01, 02, 12), R-25 (WP-M3-09), R-36 (WP-M3-14, [owner-bundle-03](owner-bundle-03.md)) |
 | Technical debt | TD-004 → WP-M3-13 (scheduled, GOV-TD3); TD-003 open, trigger not fired |
 | Note for the next F3 chain WP | ADR-0034: re-derive SP-K2..K4 values under rules v1 before ML-T2 evidence is judged |
