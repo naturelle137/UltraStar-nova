@@ -132,11 +132,29 @@ Window of 2026-12-12 (build 3991d2b, §3.5): 20 chunks, 1.588 h, **2 events**, b
 
 ### 4.1 Stream-start event under host load ([#671](https://github.com/naturelle137/UltraStar-nova/issues/671))
 
-Hypothesis, not measured: the first output callback fills from song memory and cold code while the host is busy; a page fault or cache miss there misses the first deadline (xrun plus one captured-output discontinuity). Change: `start_device` runs `Mix::warm` (touch every page of the first 10 s of the base and vocals samples, run the fill path once) before the stream is built; unit test `wav::tests::warm_reads_only_the_window_and_tolerates_the_end` (window, end of song, past the end). Not yet done: reproduction (>= 10 pass starts under RC-SIM-STRESS ballast on main), after-fix run (0 events in >= 20 starts plus >= 1 h quiet exposure), TL-K2.P and KPI-01.FB re-check. TL-K5 exposure on builds up to and including 3991d2b is pre-fix (M3-R5). No verdict changes.
+Change ([#678](https://github.com/naturelle137/UltraStar-nova/pull/678)): `start_device` runs `Mix::warm` (touch every page of the first 10 s of the base and vocals samples, run the fill path once) before the stream is built; unit test `wav::tests::warm_reads_only_the_window_and_tolerates_the_end`. Hypothesis: the first output callback fills from cold song memory and cold code; under host load that misses the first deadline.
+
+Runs: RC-SIM LC-1 and RC-SIM-STRESS (f_core x 0.4, quota 160 %, ballast share 0.59..0.60; `usn-syncrun run --stress`), every chunk one sync-song pass plus one gate-song pass (2 stream starts), TL-K5 counted by rule (a). Raw runs `$USN_WORK_DIR/runs/`.
+
+| Run | Build | Load | Chunks / starts | Exposure (h) | Backend xruns | Timestamp discontinuities | Captured-output events | Union |
+|---|---|---|---|---|---|---|---|---|
+| `issue-671-baseline-stress` (before) | main c275b96, no warm-up | stress ballast, other jobs busy: non-scope mean 47.6 % (peak 91 %), hygiene invalid | 6 / 12 | 0.38 | 2 | 1 | 4 | 6 (4 of 6 chunks) |
+| `m3-671-stress` (after) | main 8f1a3e2, product as 5938a4a | stress ballast, host quiet: non-scope mean 2.0 % (peak 84.5 % in one chunk), valid | 12 / 24 | 0.77 | 0 | 0 | 2 | 2 |
+| `m3-671-quiet` (after) | main 8f1a3e2 | LC-1, quiet to moderate host: non-scope mean 4.1 % (peak 86 %) | 17 / 34 | 1.08 | 0 | 0 | 0 | 0 |
+
+Result:
+- The before run reproduces the event class of the issue: backend xrun, timestamp discontinuity and captured-output events, in 4 of 6 chunks, all in gate-song passes. It ran on a far busier host than the after runs (47.6 % against 2.0 %), so the two are not a like-for-like pair; the before run shows the events appear under ballast plus host load, the after runs show their absence at lower foreign load.
+- After the change 58 stream starts and 1.85 h (0.77 h under ballast, 1.08 h LC-1) have 0 backend xruns and 0 timestamp discontinuities; the 1 h quiet exposure of the issue is met with 0 events.
+- Two captured-output events remain in the stress run (chunks `0000` and `0010`), both with the same signature: sync-song pass, `ref_s` 0.0, one 5.333 ms silence (one 256-frame buffer) at the start of the capture, no xrun, no timestamp discontinuity, lag change 0. The backend delivered every callback on time; the source is not shown (capture start of the harness or the first buffer of the product output). The criterion "0 events in >= 20 starts under ballast" is therefore not met as stated; 22 of 24 starts have none, and no gate-song pass (the pre-fix event class) has one.
+- Hypothesis: the xrun class (late first callback) is no longer observed after the change (0 of 58 starts, 2 of 12 before), consistent with the page-fault and cold-code cause; not separated from the lower foreign load of the after runs, so not proven.
+- TL-K2.P (`tlk2_product.py --rc-sim --reps 1`, run `m3-671-tlk2`, 30 sessions on DS-GATE-C): median 1.351 s, p90 1.811 s <= 5 s (before, `ac-p2-start.md` §1: 1.344 s / 1.717 s, 90 sessions); P-warm p90 1.761 s.
+- KPI-01.FB (`usn-productrun --skip rtl` in LC-1, valid run `m3-671-fb2`, 200 of 200 matched): median 37.8 ms, p95 48.6 ms <= 100 ms (Q); before 57.6 ms ([ac-p2-input-scoring.md](ac-p2-input-scoring.md)). An earlier run on a busy host (hygiene invalid, `m3-671-fb`, 199 of 200 matched, p95 184.6 ms) is not counted; `m3-671-fb1` (invalid, 17.5 % non-scope) gave p95 59.0 ms.
+
+TL-K5 exposure on builds up to and including 3991d2b and the baseline c275b96 is pre-fix (M3-R5); the exposure of builds from 5938a4a counts after the fix (1.85 h of the 10 h). Open: the sync-song captured-output events at the capture start (above), then the full exposure of 10 h.
 
 ## 5. Tool changes
 
-New `usn-syncrun` ([tools/src/usn/syncrun.py](../../../tools/src/usn/syncrun.py), tests in `tools/tests/test_syncrun.py`): resumable chunk driver, host sampler with the final partial interval, credit rules above, TL-K7 Q evaluation from the raw reports (late-side rate rule, exact binomial bound, `--later-run` for re-measured songs). No change to `productrun.py` or `dropouts.py`.
+New `usn-syncrun` ([tools/src/usn/syncrun.py](../../../tools/src/usn/syncrun.py), tests in `tools/tests/test_syncrun.py`): resumable chunk driver, host sampler with the final partial interval, credit rules above, TL-K7 Q evaluation from the raw reports (late-side rate rule, exact binomial bound, `--later-run` for re-measured songs). No change to `productrun.py` or `dropouts.py`. `usn-syncrun run --stress` runs RC-SIM-STRESS (f_core x 0.8); `usn.rcsim.run` hands the effective config (not the stock file) to the ballast process, so a variant also changes the ballast share.
 
 ## 6. Credit and next steps
 
