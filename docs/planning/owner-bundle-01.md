@@ -7,7 +7,7 @@ traces: [WP-M1-01, DR-N32, GOV-OB1, GOV-T1, GOV-T2, GOV-OB3, GOV-HQ4, SR-H1, R-2
 
 # Owner bundle OB-01 (H1)
 
-Scope: milestone 1 (H1), bundle GOV-OB1 (a). Corpus permission is recorded below. OQ-25 is answered by ADR-0028; OQ-26, OQ-13 and GOV-H7 defaults are accepted.
+Scope: milestone 1 (H1), bundle GOV-OB1 (a). Corpus permission is recorded below. OQ-25 is answered by ADR-0028; the distribution channel is decided in ADR-0037; OQ-13 and GOV-H7 defaults are accepted.
 Not asked (GOV-HQ4): loopback cable (OQ-18), labels/listening (OQ-20), sudo rule (OQ-21), own recordings (OQ-16).
 
 ## 1. OB-01.1 – Corpus path and permission scope
@@ -28,7 +28,7 @@ CEO answer: [ADR-0028](../decisions/0028-product-stack.md); no further veto noti
 - Accepted default: owner-installable CI artefact only; no public channel, no store submission.
 - Reversibility: easy.
 - Deadline / delay / effort: needed by the ML-P2 gate; no delay. Effort: minutes.
-- Affected: OQ-26, DR-AD10, DR-REL-R2.
+- Affected: DR-AD10, DR-REL-R2.
 
 ## 4. OB-01.7 – Lyrics policy (early notice, answer optional)
 

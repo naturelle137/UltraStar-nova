@@ -196,7 +196,6 @@ Authority per CEO-16 (CEO: strategic direction, fundamental product requirements
 | Before | CEO input | Blocking? | Ref | Marker |
 |---|---|---|---|---|
 | OB-01 | Product language and UI framework | answered by CEO | ADR-0028 | [DECISION ADR-0028] |
-| OB-01 (early notice); ML-P2 gate | Distribution channel | no (default: owner-installable CI artefact) | OQ-26, SR-DP06 | [SOURCE OQ-26] |
 | ML-P2 gate | MVP gate checklist, Q confirmations, latency status | yes for release | SR-DP06, OQ-19 | [SOURCE KPI-G31] |
 | ML-P3 scope (request in H1) | Lyrics policy | no (default applies) | OQ-13, SR-DP04 | [PROPOSAL] |
 | ML-P3 planning bundle, only if no dataset fits | Own recordings (about 3 h) | yes for SP-K6 | OQ-16, GOV-HQ4, SR-LA5 | [DECISION ADR-0024] |
@@ -227,6 +226,14 @@ Switch criteria and product effects: maturity-levels.md §10 (SSOT). This sectio
 | SR-R3 | Later releases (ML-V4) | ML-P5, ML-P6; activated perspectives | de + en | Live steps; platforms and perspectives only after SR-DP11..DP13 | AC-P5, AC-P6 | [SOURCE ML-V4]; [PROPOSAL] |
 
 ML-P1 and ML-P3 are internal milestones, never releases. [SOURCE maturity-levels.md §11]
+
+Every release is published as a GitHub release (ADR-0037). Versions:
+
+| ID | Rule | Marker |
+|---|---|---|
+| SR-R4 | Scheme 0.MINOR.PATCH. One release per completed release milestone (SR-R0 gate passed, CEO go), never per merge batch; a patch release only fixes an already released version. | [DECISION ADR-0037] |
+| SR-R5 | Version of each planned release: **v0.1.0 = MVP (ML-V1, ML-P2)**; first regular release (ML-V2 or ML-V3, SR-R2/SR-R2a) = v0.2.0; further release milestones (ML-V4) take the next free minor in order; **v0.9.0 = feature complete** (final release definition, development-roadmap.md §10), assigned by the cto when its content is reached; releases after v0.9.0 continue v0.10.0, v0.11.0, … | [DECISION ADR-0037] |
+| SR-R6 | No version ≥ 1.0.0 without explicit CEO approval (GOV-DR4). | [DECISION ADR-0037] |
 
 ## 9. Priorities and trade-off principles
 

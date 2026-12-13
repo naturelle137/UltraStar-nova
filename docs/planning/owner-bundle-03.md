@@ -6,7 +6,7 @@ traces: [milestone-03, GOV-OB1, GOV-T2, GOV-ES6, GOV-HQ4, KPI-G31, SR-DP06, SR-D
 
 # Owner bundle OB-03 (M3)
 
-Items of strategic-roadmap.md §6.1 whose sync point is the ML-P2 gate (GOV-OB1 (b)). Not sent: nothing blocks agent work; the cto decides when to send. Ask the owner in plain German. The gate decision itself is a separate bundle (GOV-OB1 (c), milestone-03.md M3-C01). Distribution channel (OQ-26) has an accepted default (OB-01.5) and is not asked again. Not asked (GOV-HQ4): loopback cable (OQ-18), listening or labels (OQ-20).
+Items of strategic-roadmap.md §6.1 whose sync point is the ML-P2 gate (GOV-OB1 (b)). Not sent: nothing blocks agent work; the cto decides when to send. Ask the owner in plain German. The gate decision itself is a separate bundle (GOV-OB1 (c), milestone-03.md M3-C01). The distribution channel is decided (ADR-0037) and is not asked. Not asked (GOV-HQ4): loopback cable (OQ-18), listening or labels (OQ-20).
 
 ## 1. OB-03.1 – Quality targets before the long measurements
 
@@ -46,12 +46,12 @@ Items of strategic-roadmap.md §6.1 whose sync point is the ML-P2 gate (GOV-OB1 
 
 ## 4. OB-03.4 – AAC patents before a public build (early notice)
 
-- Decision needed: before any public download, accept the unscreened AAC patent exposure, drop M4A/AAC playback, or have it checked (R-36).
+- Decision needed: before the first GitHub release (v0.1.0 tag), accept the unscreened AAC patent exposure, drop M4A/AAC playback, or have it checked (R-36).
 - Decision class: GOV-DR4 (legal).
-- Impact: public release only; the owner install is not affected.
-- Alternatives: (a) decide when a public channel is wanted. (b) drop AAC now (7 corpus songs stop playing).
+- Impact: every GitHub release is a public download; the tag v0.1.0 waits for this decision.
+- Alternatives: (a) decide before the v0.1.0 tag. (b) drop AAC now (7 corpus songs stop playing).
 - Recommendation: (a).
-- Accepted default: (a); no public release channel.
+- Accepted default: (a); no tag before the decision.
 - Reversibility: easy.
-- Deadline / delay / effort: before a public build; no delay. Effort: minutes.
-- Affected: R-36, DR-REL-R2, DR-REL-R3, OQ-26.
+- Deadline / delay / effort: before the v0.1.0 tag; no delay. Effort: minutes.
+- Affected: R-36, DR-REL-R2, DR-REL-R3, SR-R5.

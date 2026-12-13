@@ -1,11 +1,17 @@
 name: Artefact
 
-# The installable artefact (ADR-0037, WP-M3-10): built from a tag, kept as a workflow artefact for the
-# owner. No GitHub release, store or announcement (OQ-26): the owner downloads it from the run page.
+# The installable artefact (ADR-0037, WP-M3-10): built from a tag and published as a GitHub release with
+# the CHANGELOG.md section of that version as notes (no author credits). A manual run builds the same
+# artefact; with `draft` it also creates a draft release and deletes it again (dry run of the release job).
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      draft:
+        description: Dry run of the release job (draft release, deleted afterwards)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,3 +57,33 @@ jobs:
             ${{ runner.temp }}/dist/install.sh
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    needs: tarball
+    if: github.event_name == 'push' || inputs.draft
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # a tag publishes under its name; a dry run uses a throw-away tag name and is a draft
+      TAG: ${{ github.event_name == 'push' && github.ref_name || format('dry-run-{0}', github.run_id) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: usn-nova-${{ github.ref_name }}
+          path: dist
+      - name: Release notes (CHANGELOG section of the version)
+        run: scripts/changelog-section.sh "$([ "$GITHUB_EVENT_NAME" = push ] && echo "$GITHUB_REF_NAME" || echo Unreleased)" CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+      - name: Publish the release (dry run: draft, then deleted)
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            gh release create "$TAG" dist/usn-nova.tar.xz dist/usn-nova.tar.xz.sha256 dist/install.sh \
+              --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" dist/usn-nova.tar.xz dist/usn-nova.tar.xz.sha256 dist/install.sh \
+              --draft --target "$GITHUB_SHA" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release view "$TAG" --json isDraft,assets --jq '.isDraft, (.assets | map(.name))'
+            gh release delete "$TAG" --yes --cleanup-tag
+          fi
