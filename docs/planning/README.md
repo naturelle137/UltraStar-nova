@@ -8,6 +8,8 @@ audience: autonomous agents (ADR-0008)
 
 Current milestone: **M3** – [milestone-03.md](milestone-03.md) (status approved, partial cut; WP prefix WP-M3-; authoritative). `milestone-03-issues.yaml` = one-time issue-creation input (not maintained after consumption); [milestone-03-issue-map.md](milestone-03-issue-map.md) = WP → issue mapping.
 
+Next milestone: **M4** – [milestone-04.md](milestone-04.md) (status approved, partial cut; WP prefix WP-M4-; ML-P3). It does not become current before the M3 exit PR moves this pointer (PL-4). `milestone-04-issues.yaml` = one-time issue-creation input; [milestone-04-issue-map.md](milestone-04-issue-map.md) = WP → issue mapping.
+
 | ID | Rule | Ref |
 |---|---|---|
 | PL-1 | One plan per operational milestone: `milestone-NN.md` (WP prefix `WP-MN-`, authoritative) + `milestone-NN-issues.yaml` (same IDs; one-time creation input) + `milestone-NN-issue-map.md` (mapping). GitHub issues are the operational copy, updated after re-plan PRs. Format and cut rules = the M1 plan and ADR-0026. | process.md GOV-P2, GOV-P5; ADR-0026 |
@@ -29,3 +31,7 @@ Current milestone: **M3** – [milestone-03.md](milestone-03.md) (status approve
 | `milestone-03-issues.yaml` | M3 issue-creation input (14 WPs; WP-M3-15..17 cut later, issues only) | consumed |
 | [milestone-03-issue-map.md](milestone-03-issue-map.md) | M3 WP → issue mapping | created |
 | [owner-bundle-03.md](owner-bundle-03.md) | M3 owner items (sync point ML-P2 gate) | draft |
+| [milestone-04.md](milestone-04.md) | M4 – auto-prepared offline play on the dev PC (ML-P3); WP-M4- cut for rows whose inputs exist, rest coarse (next milestone) | approved (partial cut) |
+| `milestone-04-issues.yaml` | M4 issue-creation input (5 WPs) | consumed |
+| [milestone-04-issue-map.md](milestone-04-issue-map.md) | M4 WP → issue mapping | created |
+| [owner-bundle-04.md](owner-bundle-04.md) | M4 owner items (sync point ML-P3; no owner gate) | draft |
