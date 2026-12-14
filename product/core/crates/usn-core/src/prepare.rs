@@ -32,7 +32,9 @@ pub const UNAVAILABLE: &str = "PREP_UNAVAILABLE";
 /// Catalogue id: the worker ended without a verdict, or its result could not be stored.
 pub const CRASH: &str = "STAGE_CRASH";
 /// Catalogue id: the audio file cannot be decoded.
-pub const UNDECODABLE: &str = "INPUT_INVALID";
+pub const UNDECODABLE: &str = "DECODE";
+/// Worker output is missing or malformed.
+pub const INCOMPLETE: &str = "INCOMPLETE";
 /// Catalogue id: the worker exceeded its time budget and was ended.
 pub const TIMEOUT: &str = "TIMEOUT";
 /// Catalogue id: the system ended the worker, or it ran out of memory.
@@ -426,7 +428,14 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
     let lost = if status.is_some_and(|s| crate::platform::killed(&s)) { OOM } else { CRASH };
     let Some(ev) = verdict else { return Msg::Failed(lost.into()) };
     if ev["event"] == "failed" || !status.is_some_and(|s| s.success()) {
-        let reason = ev["reason"].as_str().filter(|r| [UNDECODABLE, OOM].contains(r)).unwrap_or(lost);
+        let reason = match ev["reason"].as_str() {
+            Some("INPUT_INVALID" | "DECODE") => UNDECODABLE,
+            Some("MISSING_LYRICS") => "MISSING_LYRICS",
+            Some("LOW_CONFIDENCE") => "LOW_CONFIDENCE",
+            Some("INCOMPLETE") => INCOMPLETE,
+            Some("WORKER_OOM") => OOM,
+            _ => lost,
+        };
         return Msg::Failed(reason.into());
     }
     let mut published = shared.published.lock().unwrap_or_else(|e| e.into_inner());
@@ -465,33 +474,33 @@ fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
         (rec["pipeline"].as_str() == Some(PIPELINE) && out.join("song.txt").is_file()).then_some(())?;
         artefacts(&rec).map(|(a, d)| (a, d, used_fallback(&rec), rec))
     };
-    let Some((art, duration_s, fallback_separation, rec)) = read() else { return Msg::Failed("INCOMPLETE".into()) };
+    let Some((art, duration_s, fallback_separation, rec)) = read() else { return Msg::Failed(INCOMPLETE.into()) };
     // The worker rounds its duration to milliseconds; generated notes have a 50 ms grid.
     let song = std::fs::read(out.join("song.txt")).ok().and_then(|b| crate::song::Song::from_txt(&b).ok());
     if !decoded_duration.is_finite() || decoded_duration <= 0.0
         || !duration_s.is_finite() || (duration_s - decoded_duration).abs() > 0.001
         || song.as_ref().is_none_or(|s| s.end_s <= 0.0 || s.end_s > decoded_duration + 0.05 || !notes_covered(&rec, s, decoded_duration))
     {
-        return Msg::Failed("INCOMPLETE".into());
+        return Msg::Failed(INCOMPLETE.into());
     }
     for (index, kind) in ["instrumental", "vocals"].iter().enumerate() {
         if let Some(name) = rec["stems"][*kind].as_str() {
             if Path::new(name).file_name().is_none_or(|n| n != name)
                 || song.as_ref().and_then(|s| s.stems[index].as_deref()) != Some(name)
             {
-                return Msg::Failed("INCOMPLETE".into());
+                return Msg::Failed(INCOMPLETE.into());
             }
             if !decode::load(&out.join(name), RATE).is_ok_and(|p| p.channels > 0 && (p.samples.len() as f64 / p.channels as f64 / f64::from(RATE) - decoded_duration).abs() <= 0.05) {
-                return Msg::Failed("INCOMPLETE".into());
+                return Msg::Failed(INCOMPLETE.into());
             }
         } else if song.as_ref().is_some_and(|s| s.stems[index].is_some()) {
-            return Msg::Failed("INCOMPLETE".into());
+            return Msg::Failed(INCOMPLETE.into());
         }
     }
     let mut validation = machine(None);
-    let Some(ticket) = validation.request(false).ok().flatten() else { return Msg::Failed("INCOMPLETE".into()) };
+    let Some(ticket) = validation.request(false).ok().flatten() else { return Msg::Failed(INCOMPLETE.into()) };
     if !validation.complete(ticket, &art) || !validation.state().is_some_and(|s| s.is_playable()) {
-        return Msg::Failed("INCOMPLETE".into());
+        return Msg::Failed(INCOMPLETE.into());
     }
     let dest = store.join(key);
     let _ = std::fs::remove_dir_all(&dest);
@@ -608,6 +617,32 @@ echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
             assert!(t.elapsed() < Duration::from_secs(20), "job did not finish");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn worker_failures_preserve_known_reasons_and_reject_unknown_values() {
+        let d = tmp("reasons");
+        let audio = d.join("tune.wav");
+        tone(&audio);
+        let store = d.join("store");
+        for (reported, expected) in [("MISSING_LYRICS", "MISSING_LYRICS"),
+            ("LOW_CONFIDENCE", "LOW_CONFIDENCE"), ("INCOMPLETE", INCOMPLETE),
+            ("INPUT_INVALID", UNDECODABLE), ("unknown", CRASH)] {
+            let script = format!("echo '{{\"event\":\"failed\",\"reason\":\"{reported}\"}}'; exit 1");
+            let mut job = Job::start(audio.clone(), store.clone(), Some(fake_worker(&d, &script)), machine(None), TIMEOUT_FLOOR).unwrap();
+            wait(&mut job);
+            assert_eq!(job.view().reason.as_deref(), Some(expected));
+            assert_eq!(job.view().state, State::Failed);
+            assert_eq!(job.view().offers, ["CLASSIC", "RETRY"]);
+        }
+        let script = r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
+mkdir -p "$out"; echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"flags":[]}' > "$out/prep.json"
+echo '{"event":"done"}'"#;
+        let mut job = Job::start(audio, store.clone(), Some(fake_worker(&d, script)), machine(None), TIMEOUT_FLOOR).unwrap();
+        wait(&mut job);
+        assert_eq!(job.view().reason.as_deref(), Some(INCOMPLETE));
+        assert!(job.prepared.is_none());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

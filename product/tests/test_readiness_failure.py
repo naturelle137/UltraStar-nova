@@ -328,12 +328,11 @@ BASE = ["CLASSIC", "RETRY"]
 # Where the product's verdict differs from the specified one: name -> (the product's verdict, why).
 # "DEFECT #n": an issue tracks it. "OPEN": the draft leaves the choice to DR-AD09 (RDY-41), no defect.
 DIFFS = {
-    "RDY-27": (("failed", "INPUT_INVALID", BASE, []), "DEFECT #699"),
     "RDY-28": (("failed", "STAGE_CRASH", BASE, []), "OPEN: no same-song recovery exists, so no conditional offer applies (RDY-13, RDY-21)"),
     "RDY-30": (("failed", "WORKER_OOM", BASE, []), "OPEN: PRECOMPUTE is not a capability of the product (RDY-13)"),
     "RDY-30-installed": (("failed", "WORKER_OOM", BASE, []), "OPEN: PRECOMPUTE is not a capability of the product (RDY-13)"),
-    "RDY-31": (("failed", "STAGE_CRASH", BASE, []), "DEFECT #699"),
-    "RDY-32": (("failed", "STAGE_CRASH", BASE, []), "DEFECT #699"),
+    "RDY-31": (("failed", "MISSING_LYRICS", BASE, []), "OPEN: no same-song recovery exists, so no conditional offer applies (RDY-13, RDY-21)"),
+    "RDY-32": (("failed", "LOW_CONFIDENCE", BASE, []), "OPEN: no same-song recovery exists, so no conditional offer applies (RDY-13, RDY-21)"),
     "RDY-37": (("preparing", None, [], []), "OPEN: the queue keeps the request and runs it under the new version (RDY-41 precedence)"),
 }  # fmt: skip
 
