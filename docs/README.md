@@ -48,6 +48,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | Hand-editable config files: keys, values, defaults, error behaviour, one example per file | development/config-files.md (CFG-) | approved |
 | Install, update, remove and gaming-mode start of the artefact | development/install.md (INS-) | approved |
 | Gate package for the owner session ML-P2 (German: README, checklist; builder `scripts/gate-package.sh`) | gate/ml-p2/README.md (GPK-), gate/ml-p2/checklist.md (GCL-) | draft |
+| Owner recording package for DS-REC-I (German: steps, effort, consent text; tool `usn-dsreci`) | gate/ds-rec-i/README.md (DRI-) | draft |
 | Source conflicts and their handling | sources/README.md | living |
 | Licence scopes | legal/licensing.md | living |
 | Third-party components and admission | legal/third-party.md | living |
@@ -84,6 +85,7 @@ Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV-, PVR- (see sources/README
 | CFG- | development/config-files.md |
 | INS- | development/install.md |
 | GPK-, GCL- | gate/ml-p2/README.md, gate/ml-p2/checklist.md |
+| DRI- | gate/ds-rec-i/README.md |
 | GOV- | governance/governance.md (roles, decision rights, escalation, HQ mapping) and governance/process.md (planning, DoR/DoD, validation, reviews, gates) |
 | M1-, WP-M1-, OB-, RP- | planning/milestone-01.md |
 | M2- (except M2-O*), WP-M2- | planning/milestone-02.md |
