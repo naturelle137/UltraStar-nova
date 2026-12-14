@@ -58,6 +58,10 @@ SPLEETER = models.MANIFEST["spleeter-2stems"]
 STAGES = {"separate": 0.0, "pitch": 0.3, "lyrics": 0.65, "assemble": 0.97}
 
 
+class DecodeError(Exception):
+    """The worker input could not be decoded."""
+
+
 def emit(event: str, **fields) -> None:
     sys.stdout.write(json.dumps({"schema": SCHEMA, "event": event, **fields}) + "\n")
     sys.stdout.flush()
@@ -158,7 +162,10 @@ def run(a: argparse.Namespace) -> dict:
     work = a.out / "work"
     work.mkdir(parents=True, exist_ok=True)
     progress("separate")
-    x, rate = read_wav(a.wav)
+    try:
+        x, rate = read_wav(a.wav)
+    except (OSError, ValueError, EOFError, wave.Error) as e:
+        raise DecodeError(str(e)) from e
     duration = x.shape[0] / rate
     model_dir = models.model_dir(a.model_dir)
     mono_source = bool(np.array_equal(x[:, 0], x[:, 1]))
@@ -270,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     except MemoryError:
         emit("failed", reason="WORKER_OOM", detail="MemoryError")
         return 1
-    except (OSError, ValueError, wave.Error) as e:
+    except DecodeError as e:
         emit("failed", reason="DECODE", detail=str(e))
         return 1
     except Exception as e:  # noqa: BLE001 - every failure ends in a defined event (DR-IF03)

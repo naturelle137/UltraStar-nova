@@ -210,6 +210,27 @@ def test_worker_rejects_non_wav_input(tmp_path):
     assert events[-1]["event"] == "failed" and events[-1]["reason"] == "DECODE"
 
 
+def test_worker_does_not_report_output_errors_as_decode(tmp_path, monkeypatch, capsys):
+    def fail(_args):
+        raise OSError("output write failed")
+
+    monkeypatch.setattr(worker, "run", fail)
+    assert (
+        worker.main(
+            [
+                "--wav",
+                str(tmp_path / "in.wav"),
+                "--source",
+                str(tmp_path / "source"),
+                "--out",
+                str(tmp_path / "out"),
+            ]
+        )
+        == 1
+    )
+    assert json.loads(capsys.readouterr().out)["reason"] == "STAGE_CRASH"
+
+
 def fake_model(tmp: Path) -> tuple[dict, Path]:
     """A manifest entry and a source directory that holds the file it pins."""
     data = b"weights " * 300_000

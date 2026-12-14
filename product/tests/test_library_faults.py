@@ -156,3 +156,30 @@ def test_plain_audio_is_listed_as_not_prepared_and_undecodable_fails_to_prepare(
     for locale in ("de", "en"):
         texts = {e["id"]: e["text"] for e in read_po(PROJECT / "i18n" / f"{locale}.po")}
         assert texts["SONG_NOT_PREPARED"] and texts["SONGS_RESCANNING"]
+
+
+@pytest.mark.parametrize("reason", ["MISSING_LYRICS", "LOW_CONFIDENCE", "INCOMPLETE"])
+def test_worker_failure_reason_reaches_the_running_product(tmp_path, monkeypatch, reason):
+    from test_prepare import tune_wav
+
+    root = tmp_path / "music"
+    root.mkdir()
+    tune_wav(root / "Synthetic - Tune.wav")
+    script = tmp_path / "worker.sh"
+    script.write_text(f"echo '{{\"event\":\"failed\",\"reason\":\"{reason}\"}}'\nexit 1\n")
+    monkeypatch.setenv("USN_PREP_CMD", f"sh {script}")
+    p, _ = start(tmp_path)
+    try:
+        assert send(p, cmd="folder", path=str(root))["ok"]
+        open_songs(p)
+        wait_ready(p)
+        assert send(p, cmd="select")["ok"]
+        deadline = time.time() + 60
+        while (r := songs(p)["readiness"])["state"] == "preparing":
+            assert time.time() < deadline, r
+            time.sleep(0.1)
+        assert (r["state"], r["reason"], r["offers"]) == (
+            "failed", reason, ["CLASSIC", "RETRY"]
+        )
+    finally:
+        quit_clean(p)
