@@ -494,6 +494,22 @@ mod tests {
     }
 
     #[test]
+    fn declared_stems_must_decode_and_cover_the_source() {
+        let d = tmp("stem-validation");
+        let out = d.join("out");
+        std::fs::create_dir_all(&out).unwrap();
+        tone(&out.join("instrumental.wav"));
+        tone(&out.join("vocals.wav"));
+        std::fs::write(out.join("song.txt"), b"#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#INSTRUMENTAL:instrumental.wav\n#VOCALS:vocals.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n").unwrap();
+        std::fs::write(out.join("prep.json"), format!(r#"{{"pipeline":"{PIPELINE}","duration_s":0.5,"flags":[],"stems":{{"instrumental":"instrumental.wav","vocals":"vocals.wav"}}}}"#)).unwrap();
+        std::fs::write(out.join("instrumental.wav"), b"garbage").unwrap();
+        assert!(matches!(publish(&d, "result", &out, 0.5), Msg::Failed(reason) if reason == "INCOMPLETE"));
+        tone(&out.join("instrumental.wav"));
+        assert!(matches!(publish(&d, "result", &out, 0.5), Msg::Done { .. }));
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
     fn incomplete_worker_output_is_failed_with_recovery_offers() {
         let d = tmp("incomplete-worker");
         let audio = d.join("tune.wav");
