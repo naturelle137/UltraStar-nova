@@ -20,7 +20,7 @@ Events (`usn.prep-event/0`, one JSON object per line, flushed):
   {"event": "done", "flags": [...], "reason": R|null, ...}  exit 0; flags ["lyrics-free"] and
                                                             reason "MISSING_LYRICS" without lyrics
   {"event": "failed", "reason": R, "detail": text}          exit 1; R = STAGE_CRASH |
-                                                            INPUT_INVALID | WORKER_OOM
+                                                            DECODE | WORKER_OOM | LOW_CONFIDENCE
 The product cancels by ending the process; the worker holds no state outside DIR.
 """
 
@@ -56,6 +56,10 @@ SCHEMA = "usn.prep-event/0"
 SPLEETER = models.MANIFEST["spleeter-2stems"]
 # Overall progress share of each stage start.
 STAGES = {"separate": 0.0, "pitch": 0.3, "lyrics": 0.65, "assemble": 0.97}
+
+
+class DecodeError(Exception):
+    """The worker input could not be decoded."""
 
 
 def emit(event: str, **fields) -> None:
@@ -158,7 +162,10 @@ def run(a: argparse.Namespace) -> dict:
     work = a.out / "work"
     work.mkdir(parents=True, exist_ok=True)
     progress("separate")
-    x, rate = read_wav(a.wav)
+    try:
+        x, rate = read_wav(a.wav)
+    except (OSError, ValueError, EOFError, wave.Error) as e:
+        raise DecodeError(str(e)) from e
     duration = x.shape[0] / rate
     model_dir = models.model_dir(a.model_dir)
     mono_source = bool(np.array_equal(x[:, 0], x[:, 1]))
@@ -266,13 +273,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         record = run(a)
     except song.SongError as e:
-        emit("failed", reason="STAGE_CRASH", detail=f"{e.reason}: {e.detail}")
+        reason = "LOW_CONFIDENCE" if e.reason == "NO_NOTES" else "STAGE_CRASH"
+        emit("failed", reason=reason, detail=f"{e.reason}: {e.detail}")
         return 1
     except MemoryError:
         emit("failed", reason="WORKER_OOM", detail="MemoryError")
         return 1
-    except (OSError, ValueError, wave.Error) as e:
-        emit("failed", reason="INPUT_INVALID", detail=str(e))
+    except DecodeError as e:
+        emit("failed", reason="DECODE", detail=str(e))
         return 1
     except Exception as e:  # noqa: BLE001 - every failure ends in a defined event (DR-IF03)
         traceback.print_exc(file=sys.stderr)

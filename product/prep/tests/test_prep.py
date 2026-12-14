@@ -200,7 +200,7 @@ def test_worker_silence_fails_with_defined_reason(tmp_path):
     write_wav(wav, np.zeros(RATE * 2))
     code, events, out = run_worker(tmp_path, wav=wav)
     assert code == 1
-    assert events[-1]["event"] == "failed" and events[-1]["reason"] == "STAGE_CRASH"
+    assert events[-1]["event"] == "failed" and events[-1]["reason"] == "LOW_CONFIDENCE"
     assert not (out / "song.txt").exists()
 
 
@@ -209,7 +209,28 @@ def test_worker_rejects_non_wav_input(tmp_path):
     bad.write_bytes(b"RIFF....nope")
     code, events, _out = run_worker(tmp_path, wav=bad)
     assert code == 1
-    assert events[-1]["event"] == "failed" and events[-1]["reason"] == "INPUT_INVALID"
+    assert events[-1]["event"] == "failed" and events[-1]["reason"] == "DECODE"
+
+
+def test_worker_does_not_report_output_errors_as_decode(tmp_path, monkeypatch, capsys):
+    def fail(_args):
+        raise OSError("output write failed")
+
+    monkeypatch.setattr(worker, "run", fail)
+    assert (
+        worker.main(
+            [
+                "--wav",
+                str(tmp_path / "in.wav"),
+                "--source",
+                str(tmp_path / "source"),
+                "--out",
+                str(tmp_path / "out"),
+            ]
+        )
+        == 1
+    )
+    assert json.loads(capsys.readouterr().out)["reason"] == "STAGE_CRASH"
 
 
 def fake_model(tmp: Path) -> tuple[dict, Path]:

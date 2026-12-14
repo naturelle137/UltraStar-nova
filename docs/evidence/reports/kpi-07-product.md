@@ -28,12 +28,12 @@ Status: `conforms` = end state, reason, offers and flags as specified; `DEFECT #
 
 | RDY row | Injection | Specified (state; reason; offers) | Product | Status |
 |---|---|---|---|---|
-| RDY-27 | audio file that does not decode | `failed`; `DECODE`; CLASSIC, RETRY | `failed`; `INPUT_INVALID`; CLASSIC, RETRY | DEFECT #699 |
+| RDY-27 | audio file that does not decode | `failed`; `DECODE`; CLASSIC, RETRY | same | conforms |
 | RDY-28 | worker ends without verdict after the separation stage started | `fallback-offered`; `STAGE_CRASH`; CLASSIC, RETRY, SUPPLY_INSTRUMENTAL, REDUCED_MIX, STORED_INSTRUMENTAL | `failed`; `STAGE_CRASH`; CLASSIC, RETRY | OPEN |
 | RDY-30 | worker killed by SIGKILL (stub) | `failed`; `WORKER_OOM`; CLASSIC, RETRY, PRECOMPUTE | `failed`; `WORKER_OOM`; CLASSIC, RETRY | OPEN |
 | RDY-30-installed | the installed worker killed by SIGKILL 0.5 s after start | as RDY-30 | as RDY-30 | OPEN |
-| RDY-31 | worker reports `failed` with `MISSING_LYRICS` | `fallback-offered`; `MISSING_LYRICS`; CLASSIC, RETRY, SUPPLY_LYRICS, LYRICS_FREE | `failed`; `STAGE_CRASH`; CLASSIC, RETRY | DEFECT #699 |
-| RDY-32 | worker reports `failed` with `LOW_CONFIDENCE` | `fallback-offered`; `LOW_CONFIDENCE`; CLASSIC, RETRY, CONTOUR, EDIT_REIMPORT | `failed`; `STAGE_CRASH`; CLASSIC, RETRY | DEFECT #699 |
+| RDY-31 | worker reports `failed` with `MISSING_LYRICS` | `fallback-offered`; `MISSING_LYRICS`; CLASSIC, RETRY, SUPPLY_LYRICS, LYRICS_FREE | `failed`; `MISSING_LYRICS`; CLASSIC, RETRY | OPEN |
+| RDY-32 | worker reports `failed` with `LOW_CONFIDENCE` | `fallback-offered`; `LOW_CONFIDENCE`; CLASSIC, RETRY, CONTOUR, EDIT_REIMPORT | `failed`; `LOW_CONFIDENCE`; CLASSIC, RETRY | OPEN |
 | RDY-33 | cancel while preparing; the worker would publish a complete song 2 s later | `not-prepared`; `CANCELLED`; CLASSIC, RETRY; late output rejected | `not-prepared`; `CANCELLED`; CLASSIC, RETRY; no late output (worker ended, store empty, queue empty) | conforms |
 | RDY-33-queued | cancel of a song waiting behind a running one | as RDY-33 | `not-prepared`; `CANCELLED`; CLASSIC, RETRY; the running song unaffected | conforms |
 | RDY-34-restart | app killed while preparing; restarted | `preparing`; `INTERRUPTED`; CLASSIC, RETRY | same | conforms |
@@ -56,11 +56,7 @@ Status: `conforms` = end state, reason, offers and flags as specified; `DEFECT #
 
 ## 4. Differences per RDY row, and the open points of RDY-41
 
-Defects (each has an issue; severity as in the issue):
-
-| Issue | Rows | Severity | Difference |
-|---|---|---|---|
-| [#699](https://github.com/naturelle137/UltraStar-nova/issues/699) | RDY-27, 31, 32 | low | reason ids differ from RDY-14 (`INPUT_INVALID`); worker reasons other than `INPUT_INVALID` and `WORKER_OOM` become `STAGE_CRASH`; no low-confidence path |
+Defects: none open; every difference left is an open point of RDY-41.
 
 Open points of RDY-41 that the scenarios touch (decided by none of this work; input to DR-AD09):
 
@@ -70,12 +66,12 @@ Open points of RDY-41 that the scenarios touch (decided by none of this work; in
 | Failure/retry limits and recovery persistence | `queue.json` keeps queue order, the running attempt and failure verdicts; a restart repeats the interrupted attempt from the beginning (RDY-34 conforms); a restart that cannot proceed ends `failed(INTERRUPTED)` (unit test, assumption A-3) |
 | Cancellation and concurrent-event precedence | a cancel is final for the attempt: the worker process is ended before it can publish (RDY-33); a result already published wins over a later cancel (`nothing-to-cancel`) |
 | Unknown-version migration | a pipeline version change keeps the request and runs it again; the draft says the song becomes `not-prepared(INVALIDATED)` first (RDY-37). Which is right is the open point |
-| Reason/flag granularity | the product reports `INPUT_INVALID` for decode failures and loses reasons the worker does not know (#699) |
+| Reason/flag granularity | the product passes the worker's `DECODE`, `MISSING_LYRICS`, `LOW_CONFIDENCE`, `INCOMPLETE` and `WORKER_OOM` through and maps unknown reasons to `STAGE_CRASH`; the worker reports `LOW_CONFIDENCE` only when it generates no note |
 | Reduced modes and the whole-song contract | the product publishes lyrics-free results as `playable-reduced` (RDY-38 conforms); results that do not cover the whole song are refused as `INCOMPLETE` (RDY-36) |
 
 ## 5. Proposal
 
-ML-C9 L2:auto is proposed for the state-transition part only: the states, reasons and offers of the table in §2 and the machine's own conformance. It is not met today, because RDY-27, 31, 32 differ (#699); it is met when those issues are closed and this suite is green without a defect row. The SP-K7 part waits for ML-C15 L2 (M4-C06). Nothing here closes OQ-12 or credits a level; DR-AD09 decides the open points of §4.
+ML-C9 L2:auto is proposed for the state-transition part only: the states, reasons and offers of the table in §2 and the machine's own conformance. The suite is green without a defect row; the remaining differences are open points of RDY-41 (§4). The SP-K7 part waits for ML-C15 L2 (M4-C06). Nothing here closes OQ-12 or credits a level; DR-AD09 decides the open points of §4.
 
 ## 6. Limits
 

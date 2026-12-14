@@ -476,6 +476,15 @@ msgstr "preparation failed – confirm to try again"
 msgid "INPUT_INVALID"
 msgstr "the audio file cannot be read"
 
+msgid "DECODE"
+msgstr "the audio file cannot be read"
+
+msgid "INCOMPLETE"
+msgstr "preparation is incomplete"
+
+msgid "LOW_CONFIDENCE"
+msgstr "preparation confidence is too low"
+
 msgid "MISSING_LYRICS"
 msgstr "no lyrics found"
 
