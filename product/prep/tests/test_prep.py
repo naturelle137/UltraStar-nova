@@ -198,7 +198,7 @@ def test_worker_silence_fails_with_defined_reason(tmp_path):
     write_wav(wav, np.zeros(RATE * 2))
     code, events, out = run_worker(tmp_path, wav=wav)
     assert code == 1
-    assert events[-1]["event"] == "failed" and events[-1]["reason"] == "STAGE_CRASH"
+    assert events[-1]["event"] == "failed" and events[-1]["reason"] == "LOW_CONFIDENCE"
     assert not (out / "song.txt").exists()
 
 

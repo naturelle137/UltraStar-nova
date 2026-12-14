@@ -20,7 +20,7 @@ Events (`usn.prep-event/0`, one JSON object per line, flushed):
   {"event": "done", "flags": [...], "reason": R|null, ...}  exit 0; flags ["lyrics-free"] and
                                                             reason "MISSING_LYRICS" without lyrics
   {"event": "failed", "reason": R, "detail": text}          exit 1; R = STAGE_CRASH |
-                                                            DECODE | WORKER_OOM
+                                                            DECODE | WORKER_OOM | LOW_CONFIDENCE
 The product cancels by ending the process; the worker holds no state outside DIR.
 """
 
@@ -272,7 +272,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         record = run(a)
     except song.SongError as e:
-        emit("failed", reason="STAGE_CRASH", detail=f"{e.reason}: {e.detail}")
+        reason = "LOW_CONFIDENCE" if e.reason == "NO_NOTES" else "STAGE_CRASH"
+        emit("failed", reason=reason, detail=f"{e.reason}: {e.detail}")
         return 1
     except MemoryError:
         emit("failed", reason="WORKER_OOM", detail="MemoryError")
