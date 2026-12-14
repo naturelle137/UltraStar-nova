@@ -126,14 +126,28 @@ Warriors of the World, note seconds (reference / before / after): 0–114 s 0 / 
 
 ## Lead/backing separation candidates (licence survey, 2026-12-12)
 
-Read from the model cards and the training-data list; no weights run yet (not measured).
+Licence read from the model cards and the training-data list; the first candidate is measured below.
 
 | Candidate | Weights licence | Training data | Verdict |
 |---|---|---|---|
-| `musetric/mel-band-roformer-duality-kara2-student` (revision 116 M parameters, `model.safetensors` sha256 `1f2dfa76eb7968bbaa004850b0f4654691da21cf60b4e5df3f9a2784ab765845`, `config.yaml` sha256 `9ffaeac11097e3a4271bd04b557684d54fe77c87838908d0797bbdce8b512c1f`): instrumental, lead and backing in one pass, 44.1 kHz stereo, 11 s windows | Apache-2.0 (model card). Lineage: Mel-Band RoFormer Duality (Apache-2.0) ← MelBandRoformerMergedSYHFTBeta1 (MIT) ← KimberleyJSN/melbandroformer (MIT); split distilled from UVR MDX-Net KARA 2 (MIT) | own training: 6,094 FMA clips and 470 ccMixter a cappellas, CC BY / CC0 / Public Domain Mark only (list `training-data.csv`, sha256 `baab7435e3c168ee87426ac443ff9c7ce8443e443aa0406e7a2c987f6dac11e4`); not MUSDB18. The teachers' training data is not stated | licence admissible (third-party.md item 1: OSI-free); lead SDR 3.65..6.20 dB on 41 ccMixter a cappellas / 18 mixes (author), backing SDR 0.5..1.9 dB: weak; teacher-data risk of the same kind as Spleeter (ADR-0033) needs a CEO admission before any product use. Next: run on Warriors of the World (live) and Boney M. Sopot, then DS-DEV |
+| `musetric/mel-band-roformer-duality-kara2-student` (revision 116 M parameters, `model.safetensors` sha256 `1f2dfa76eb7968bbaa004850b0f4654691da21cf60b4e5df3f9a2784ab765845`, `config.yaml` sha256 `9ffaeac11097e3a4271bd04b557684d54fe77c87838908d0797bbdce8b512c1f`): instrumental, lead and backing in one pass, 44.1 kHz stereo, 11 s windows | Apache-2.0 (model card). Lineage: Mel-Band RoFormer Duality (Apache-2.0) ← MelBandRoformerMergedSYHFTBeta1 (MIT) ← KimberleyJSN/melbandroformer (MIT); split distilled from UVR MDX-Net KARA 2 (MIT) | own training: 6,094 FMA clips and 470 ccMixter a cappellas, CC BY / CC0 / Public Domain Mark only (list `training-data.csv`, sha256 `baab7435e3c168ee87426ac443ff9c7ce8443e443aa0406e7a2c987f6dac11e4`); not MUSDB18. The teachers' training data is not stated | licence admissible (third-party.md item 1: OSI-free); lead SDR 3.65..6.20 dB on 41 ccMixter a cappellas / 18 mixes (author), backing SDR 0.5..1.9 dB: weak; teacher-data risk of the same kind as Spleeter (ADR-0033) needs a CEO admission before any product use. Measured below: not adopted, no admission requested |
 | `musetric/uvr-mdxnet-kara2-onnx` (UVR MDX-Net KARA 2) | MIT (model card; upstream UVR model release) | not documented upstream | second stage on a vocal stem only; a vocal stem from Spleeter is the input, so it keeps the Spleeter limit; not first choice |
 | BS-RoFormer karaoke (anvuew) | GPL-3.0 | n/a | weights licence copyleft: excluded |
 | Mel-RoFormer Karaoke (aufr33, viperx), MVSEP models | unclear / none stated | not stated | excluded until a licence is stated |
+
+## Lead stem instead of the Spleeter vocal stem (job 9146, 2026-12-13)
+
+Measured: the lead stem of `musetric/mel-band-roformer-duality-kara2-student` replaces the Spleeter vocals (stem for contour, gate features and speech-to-text; rest = mix minus lead). Code: `experiments/589-lead-separation/leadsep.py` (vendored network, tests `test_leadsep.py` on synthetic clips); run: `USN_LEADSEP_PYTHON=<venv python with torch> USN_LEADSEP_MODEL=<model dir> ... python -m usn_prep.leadeval <run> --one <id>`, run `589-leadsep` (host, CPU, `with-corpus`; about 8 min of separation per 4 min song, not an RC-SIM measurement). Gate constants unchanged (chosen on the Spleeter stem). Column "after" (with words), Spleeter → lead stem, in percent:
+
+| Song | outside | gap | match | cover |
+|---|---|---|---|---|
+| Manowar *Warriors of the World* (live) | 4.6 → 21.6 | 1.1 → 15.3 | 32.7 → 41.2 | 58.9 → 72.8 |
+| Boney M. *Rivers Of Babylon* (Sopot, live) | 16.8 → 14.3 | 19.4 → 12.1 | 71.4 → 74.6 | 85.6 → 88.9 |
+| Eagles *Hotel California* | 8.9 → 4.3 | 1.8 → 0.0 | 74.6 → 80.2 | 85.7 → 89.1 |
+| Udo Lindenberg *MTV Unplugged* | 4.8 → 4.3 | 0.0 → 0.0 | 73.8 → 74.3 | 84.6 → 86.5 |
+| Sido feat. Adel Tawil *Der Himmel soll warten* (MTV Unplugged) | 5.7 → 5.8 | 12.6 → 13.0 | 80.2 → 82.4 | 86.6 → 88.2 |
+
+Verdict: **not adopted** (rule: both live songs must improve). Sopot and the studio songs improve in match and cover (Sopot also in outside and gap); Warriors of the World gains coverage and pitch match but its false notes in the crowd rise from 5 % to 22 % of the note time and 15 % of its pause time carries notes. The lead stem keeps the crowd's chant in a stadium (the model separates lead from backing by KARA 2's idea of backing, backing SDR 0.5..1.9 dB), so the voice-over-instrument conditions of the gate no longer remove it. Five songs, no held-out set, constants not retuned: not a result for DS-DEV as a whole. Next lever, if a CEO admission of the model (teacher data unstated, ADR-0033) is ever wanted: retune the gate on the lead stem over the tune/confirm draws, then check both live songs again.
 
 ## Limits and open work
 
@@ -143,7 +157,7 @@ Read from the model cards and the training-data list; no weights run yet (not me
 - Warriors of the World: the salience estimate matches the reference pitch on only 43 % of the
   sung note time, so the pitch evidence of the Spleeter vocal stem is the limit. Next levers:
   a lead/backing or stronger separation model (none admitted: Demucs weights are eval-only,
-  ADR-0023). Word timing (W-1) is in use for every song, with lyrics too.
+  ADR-0023; the lead stem of the candidate above raises the match to 41 % but adds crowd notes). Word timing (W-1) is in use for every song, with lyrics too.
 - Mono sources and the fallback separation have no side signal and a weak instrumental; the
   song list marks the latter "simple separation" and a mono source (identical channels, also
   with Spleeter) "mono source, check the notes" (`stages.separate.mono_source` in `prep.json`;
@@ -155,9 +169,9 @@ Read from the model cards and the training-data list; no weights run yet (not me
   separation 24 s, pitch 120 s, memory peak 3.8 GB). Both runs **invalid** (host hygiene: non-scope
   CPU 18.6..19.0 %, limit 10 %), so indicative only, no `t_SIM`.
 - Play screen, real product (debug build, Xvfb 1440x900, `prepare_probe.gd --usn-sing-shot-s=… --usn-stop-after-shots`, plain FLAC in an empty library, installed Spleeter and Whisper models, no `.txt`): Hotel California (studio, 391 s) has an empty highway at 302 s (instrumental solo, text of the next line) and notes on a narrow band with their text at 150 s. Warriors of the World (live) has an empty highway at 60 s (crowd only) and 10 notes on a normal range with text at 122 s, where the chain before W-1 had none. The shots show song text (lyrics), so they are kept under `USN_WORK_DIR` (`589-play`), not in the repo (docs/legal/third-party.md). Not a hand-made-chart comparison on the play screen; range, octave jumps and text of Hotel California are in the end-to-end paragraph above.
-- Runtime of the speech-to-text stage without a lyrics file (full recognition): the same Hotel California run through `product/tests/measure_prepare.py` (`usn-rcsim run --lc LC-0`) took 404 s in total, lyrics stage 149 s of it (separation 50 s, pitch 203 s, memory peak 3.7 GB worker), host load about 11 from other jobs. **Invalid** (host hygiene: non-scope CPU 18,2 %, limit 10 %), so indicative only, no `t_SIM`; no quiet host was available (third invalid run after the two above; load average 6..8 from other jobs also when this job ended, so no further attempt). A valid `t_SIM` needs a quiet host.
+- Runtime of a full preparation without a lyrics file (speech recognition as the lyrics source): Eagles *Hotel California* (391 s, FLAC, no text file), `product/tests/measure_prepare.py` (`usn-rcsim run --lc LC-0`, profile `rc-sim/0.2-uncalibrated`, 4 cores, 200 % quota; prep launcher into the checkout's locked environment, release library of an earlier build because this host has no Rust toolchain; host quiet, load 0.8 at start). **Valid** (hygiene: non-scope CPU 8.2 % of 10 %, no violations, 2980 samples): `t_SIM` 384 s wall for 391 s of audio (0.98 x real time), stages start at decode 0 s, separation 1.6 s, pitch 48.5 s, lyrics 264.3 s, assemble 382.6 s (separation 47 s, pitch 216 s, speech recognition 118 s), memory peak 3.7 GB worker, 0.62 GB game, scope peak 4.1 GB. One run, uncalibrated profile: a first valid value of SP-K8, no NUC claim and no repeat statistics. The earlier three runs were invalid (host hygiene 18.2..19.0 % non-scope CPU) and count nothing.
 - Constants rest on one owner's corpus; no held-out acceptance, SP-K6 or valid NUC runtime claim.
-- Remainder of #589: Warriors of the World covers 59 % of the sung time (limit: pitch evidence of the Spleeter vocal stem), Rivers Of Babylon keeps notes on 19 % of its pause time (crowd at the lead's level). Both need a stronger lead/backing separation than the admitted models.
+- Remainder of #589: Warriors of the World covers 59 % of the sung time (limit: pitch evidence of the Spleeter vocal stem), Rivers Of Babylon keeps notes on 19 % of its pause time (crowd at the lead's level). Both need a stronger lead/backing separation than the admitted models; the one candidate measured (section above) fixes neither fully and is not admitted.
 
 ## Reproduction
 

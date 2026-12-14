@@ -76,6 +76,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "2021 Advanced Micro Devices, Inc."
 SPDX-License-Identifier = "MIT"
 
+# Lead/backing separation network code vendored from musetric/lab (licensing.md §Third-party code); NOTICE and the licence text are part of it.
+[[annotations]]
+path = ["experiments/589-lead-separation/leadsep.py", "experiments/589-lead-separation/NOTICE", "experiments/589-lead-separation/LICENSE-musetric-lab.md"]
+precedence = "override"
+SPDX-FileCopyrightText = ["2025 Vladlen Popelenkov", "2026 naturelle137 and UltraStar nova contributors"]
+SPDX-License-Identifier = "MIT"
+
 # Standard licence texts shipped in the release NOTICES for crates whose package carries no
 # licence file (tools/src/usn/release_notices.py); the texts are third-party, unmodified SPDX text.
 [[annotations]]

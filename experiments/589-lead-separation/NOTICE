@@ -1,0 +1,11 @@
+leadsep.py contains the network code of the class LeadBackingRoformer of
+musetric/lab (musetric_toolkit/separate_audio/roformer/: lead_backing_roformer.py,
+pooled_mel_band_roformer.py, mel_band_roformer.py, attend.py), commit 6daf2f3,
+https://github.com/musetric/lab, MIT licence, Copyright (c) 2025 Vladlen Popelenkov
+(text: LICENSE-musetric-lab.md). Changes: training, loss, MPS and attention-chunk code
+removed; rotary embedding written without the rotary_embedding_torch package (same
+formula); 50 % overlap-add over 11 s windows and a command line added.
+Its mel-band RoFormer part derives from lucidrains/BS-RoFormer (MIT) and
+KimberleyJSN/melbandroformer (MIT), as stated in the upstream file headers.
+The weights (musetric/mel-band-roformer-duality-kara2-student, Apache-2.0) are not part of
+the repository: docs/legal/third-party.md.

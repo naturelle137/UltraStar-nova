@@ -3,7 +3,7 @@ id: install
 title: Install, update and remove the game; start it from Bazzite gaming mode
 status: approved
 date: 2026-12-12
-traces: [WP-M3-10, WP-M3-15, DR-IF17, DR-REL-R1, KPI-14, ML-C21, OA-01, OA-02, OQ-26]
+traces: [WP-M3-10, WP-M3-15, DR-IF17, DR-REL-R1, KPI-14, ML-C21, OA-01, OA-02, ADR-0037]
 prefix: INS-
 ---
 
@@ -14,12 +14,13 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 # Install guide
 
-Format and paths: [ADR-0037](../decisions/0037-packaging-format.md). No root, no package manager, no public channel (OQ-26): the artefact comes from a CI run the owner started or from `product/package.sh`.
+Format and paths: [ADR-0037](../decisions/0037-packaging-format.md). No root, no package manager: the artefact comes from a GitHub release (tag `v*`), a CI run started by hand, or `product/package.sh`.
 
 ## Get the artefact
 
 [INS-1] Three files: `usn-nova.tar.xz`, `usn-nova.tar.xz.sha256`, `install.sh`, together in one folder.
-- From CI: push a tag `v*` (or run the workflow "Artefact" by hand), open the run on GitHub, download the artefact `usn-nova-<ref>` (`<ref>` is the tag, or `main` for a manual run; a zip with the three files), unzip it. Workflow: `.github/workflows/artefact.yml`; retention 30 days; no GitHub release is made.
+- From a release: a pushed tag `v*` makes the workflow "Artefact" (`.github/workflows/artefact.yml`) publish a GitHub release with the three files as assets and the `CHANGELOG.md` section as notes; download them from the release page into one folder.
+- From CI by hand: run the workflow "Artefact" (workflow_dispatch), open the run, download the artefact `usn-nova-<ref>` (`<ref>` is the branch, e.g. `main`; a zip with the three files, retention 30 days), unzip it. With the input `draft` set, the run also creates a draft release `dry-run-<run id>` and deletes it again (dry run of the release job).
 - Owner session: the gate package (`scripts/gate-package.sh --run RUN_ID`, [gate/ml-p2](../gate/ml-p2/README.md)) carries the three files in `game/`; the steps of this guide apply unchanged.
 - From a checkout: `product/package.sh OUT_DIR` writes the tarball and checksum; `product/install.sh` is the script.
 

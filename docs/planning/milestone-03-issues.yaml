@@ -390,7 +390,7 @@ work_packages:
 
     ### Acceptance criteria
     - At most 3 formats; per format: install and launch on Bazzite desktop and gamescope, one non-Bazzite container, microphone and iGPU access, all PIDs in the RC-SIM scope, footprint, bundled preparation environment
-    - ADR names format, install path, update path and gaming-mode launch entry; no public channel (OQ-26 default)
+    - ADR names format, install path, update path and gaming-mode launch entry; GitHub release as the channel (ADR-0037)
     - Timebox 2 jobs; fallback: relocatable tarball (DR-AD10 default)
 
     ### Test command
@@ -434,7 +434,7 @@ work_packages:
 
     ### Acceptance criteria
     - Milestone PR 1: one command builds the artefact from a clean checkout, including notices and SBOM of WP-M3-14; it runs outside the checkout and plays a DS-FIX song
-    - Milestone PR 2: CI builds the artefact from a tag; install guide and gaming-mode launch entry; no GitHub release, store or public announcement (OQ-26 default)
+    - Milestone PR 2: CI builds the artefact from a tag; install guide and gaming-mode launch entry; GitHub release on a `v*` tag with the CHANGELOG section as notes, dry-run by workflow_dispatch; no store
     - OS-specific code stays behind the platform layer (SYS-27 check green); config and data follow XDG paths
 
     ### Test command

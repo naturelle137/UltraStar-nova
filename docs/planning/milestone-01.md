@@ -93,7 +93,7 @@ One decision issue + one `hq escalate --default-after 168`; blocking item first;
 |---|---|---|---|---|---|---|
 | OB-01.1 | Corpus path and permission scope | GOV-DR4/DR8 | answered | Analysis, evaluation and training permitted for all 525 songs under ADR-0011 and held-out exclusions; path in HQ owner config | — | WP-M1-14 (then 22, 40, 47, 49, 50) |
 | OB-01.4 | OQ-25 preference/constraint on product language or UI framework | CEO decision (ADR-0028) | no | Godot 4 + Rust gdext; separate Python preparation | minutes | WP-M1-28, WP-M1-37 |
-| OB-01.5 | OQ-26 distribution channel (early notice) | GOV-DR4 | no | owner-installable CI artefact only; no public channel | minutes | ML-P2 gate |
+| OB-01.5 | Distribution channel (early notice) | GOV-DR4 | no | GitHub release (ADR-0037) | minutes | ML-P2 gate |
 | OB-01.7 | OQ-13 lyrics policy (early notice, answer optional now) | GOV-DR2/DR4 | no | report TL-K1 variants V0..V2 without headline claim; no external lyrics service | minutes | ML-P3 scope (SR-DP04) |
 | OB-01.9 | GOV-H7 HQ directive exception "owner tasks explicitly assigned or accepted by the CEO for a project" | CEO decision (GOV-DR3) | no | no directive change; C-19 project handling stands | minutes | — |
 
@@ -157,7 +157,7 @@ role: writer
 priority: P0
 critical: false
 strand: X
-traces: DR-N32, GOV-OB1 (a), GOV-HQ4, GOV-H7, GOV-T2, SR §6.1, OQ-13, OQ-25, OQ-26, R-23
+traces: DR-N32, GOV-OB1 (a), GOV-HQ4, GOV-H7, GOV-T2, SR §6.1, OQ-13, OQ-25, R-23
 goal: The CEO receives one compact bundle with every H1 owner input; each item states its reversible default.
 deliverables:
 - 'docs/planning/owner-bundle-01.md: GOV-T2 bundle (scope, total owner effort, reply format, items in GOV-T1 fields, blocking item first) with exactly the items of milestone-01.md §3'
