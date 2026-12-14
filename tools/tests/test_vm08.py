@@ -45,6 +45,7 @@ def done(tmp_path_factory):
     (splits / "gate-c-v1.json").write_text("{}")
     res = vm08.run(wd, root, "t1", "v1", manifest, splits, jobs=2)
     assert res["songs_split"] == res["songs_scored"] == 2
+    vm08.run(wd, root, "t2", "v1", manifest, splits, jobs=2, rules="1")
     return wd, ids
 
 
@@ -66,6 +67,15 @@ def test_report_recomputes_byte_for_byte_and_carries_no_song_id(done):
     lyrics = out["injectors"]["shift"]
     assert {c["ratio_median"] for c in lyrics["curve"]} == {1}  # rules v0 ignore text
     assert not lyrics["candidates"]["F"]["reached"]
+
+
+def test_rules_switch_is_stamped_and_v0_report_has_no_rules_field(done):
+    wd, _ = done
+    v0, v1 = vm08.build(wd, "t1", 10), vm08.build(wd, "t2", 10)
+    assert "rules" not in v0 and v0["stamps"]["methods"]["scoring"] == "usn.scoring-rules/0"
+    assert v1["rules"] == "1" and v1["stamps"]["methods"]["scoring"] == "usn.scoring-rules/1"
+    assert v1["injectors"]["pitch"]["curve"][0]["ratio_median"] == 1
+    assert v1["joint"].keys() == v0["joint"].keys()
 
 
 def test_report_covers_every_kpi_g16_stratum(done):
