@@ -14,11 +14,21 @@ recompute  Rebuild a report from its run and compare byte for byte (GOV-RV2).
 import argparse
 import json
 import multiprocessing
-import random
 import sys
 from pathlib import Path
 
-from usn import corpus, fixtures, gt, metrics, report, scoring, scoring_suite, selfcheck, stats, work
+from usn import (
+    corpus,
+    fixtures,
+    gt,
+    metrics,
+    report,
+    scoring,
+    scoring_suite,
+    selfcheck,
+    stats,
+    work,
+)
 from usn.paths import PathError, fail_json, resolve
 
 SCHEMA = "usn.chain-sp-k6s/0"
@@ -138,7 +148,9 @@ def _ratio_block(values: list[float]) -> dict:
 
 
 def _rho(pairs: list[tuple[float, float]]) -> dict:
-    ci = stats.bootstrap([[p] for p in pairs], lambda v: metrics.spearman(*zip(*v, strict=True)) or 0.0, SEED)
+    ci = stats.bootstrap(
+        [[p] for p in pairs], lambda v: metrics.spearman(*zip(*v, strict=True)) or 0.0, SEED
+    )
     rho = metrics.spearman([p[0] for p in pairs], [p[1] for p in pairs])
     return {"n": len(pairs), "rho": rho, "ci95": [ci["lower"], ci["upper"]]}
 
@@ -207,16 +219,22 @@ def aggregate(rows: list[dict], languages: dict[str, str], failures: dict, expec
             entry |= {
                 "sp_k6_s": _ratio_block(ratios),
                 "sp_k6_s_failures_as_zero": _ratio_block(ratios + [0.0] * failed),
-                "oracle": {"min": min(r["oracle"] for r in mine),
-                           "median": stats.median([r["oracle"] for r in mine])},  # fmt: skip
+                "oracle": {
+                    "min": min(r["oracle"] for r in mine),
+                    "median": stats.median([r["oracle"] for r in mine]),
+                },  # fmt: skip
                 "by_language": {
-                    lang: _ratio_block([r["ratio"] for r in mine if bucket(languages[r["id"]]) == lang])
+                    lang: _ratio_block(
+                        [r["ratio"] for r in mine if bucket(languages[r["id"]]) == lang]
+                    )
                     for lang in sorted({bucket(languages[r["id"]]) for r in mine})
                 },
                 "sp_k2_match": _mean_ci([r["k2"] for r in mine]),
                 "sp_k3_onset_f": _mean_ci([r["onset_f"] for r in mine]),
                 "sp_k3_i_median_ms": stats.median([r["k3i"] for r in mine if r["k3i"] is not None]),
-                "sp_k3_ii_median_ms": stats.median([r["k3ii"] for r in mine if r["k3ii"] is not None]),
+                "sp_k3_ii_median_ms": stats.median(
+                    [r["k3ii"] for r in mine if r["k3ii"] is not None]
+                ),
                 "follows": follows(mine),
                 "false_positives": false_positives(mine),
             }
@@ -266,8 +284,8 @@ def run(wd: Path, root: Path, run_id: str, gen_run: str, split_version: str, man
                 why = g.get("error") or a.get("reason", "missing")
                 failures[arm][why] = failures[arm].get(why, 0) + 1
             else:
-                todo.append((g["id"], arm, root / rec["txt"], gdir / "songs" / f"{g['id']}.{arm}.txt",
-                             g["duration_s"], frame_s))  # fmt: skip
+                gen_txt = gdir / "songs" / f"{g['id']}.{arm}.txt"
+                todo.append((g["id"], arm, root / rec["txt"], gen_txt, g["duration_s"], frame_s))
     metrics_md = report.parse_metrics()
     d = work.new_run(wd, run_id, ["usn.chainscore", "run", "--gen-run", gen_run,
                                   "--split-version", split_version])  # fmt: skip
@@ -343,7 +361,9 @@ def build(wd: Path, run_id: str) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m usn.chainscore", description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(
+        prog="python -m usn.chainscore", description=__doc__.split("\n")[0]
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
     r.add_argument("--run-id", required=True)

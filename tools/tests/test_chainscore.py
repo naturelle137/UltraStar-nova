@@ -31,12 +31,12 @@ def test_octave_is_ignored_but_a_late_or_wrong_note_costs_score():
 
 def test_rules_v1_forgive_a_short_offset_that_rules_v0_do_not():
     m = model()
-    small = degrade.global_offset(m, 30)
+    small = degrade.global_offset(m, 60)
     assert chainscore.RULES == "1" == scoring.PRODUCT_RULES
     v1 = chainscore.ratio(m, small)
     track = chainscore.perfect_track(small, 0.01)
     v0 = scoring.score(m, track)["total"] / scoring.PARAMS["max_points"]
-    assert v1 > v0
+    assert v1 == pytest.approx(1.0) and v0 < 0.9
 
 
 def test_false_positives_count_note_time_outside_the_sung_notes_and_in_gaps():
@@ -138,7 +138,7 @@ def test_report_recomputes_byte_for_byte_and_carries_no_song_id(done):
     assert out["arms"]["chain"]["false_positives"]["all"]["n"] == 2
 
 
-def test_a_generation_run_with_a_held_out_song_is_refused(done, tmp_path):
+def test_a_generation_run_with_a_held_out_song_is_refused(done):
     wd, ids, _ = done
     gdir = wd / "runs" / "gen"
     rows = (gdir / "rows.jsonl").read_text()
@@ -146,7 +146,7 @@ def test_a_generation_run_with_a_held_out_song_is_refused(done, tmp_path):
     (gdir / "rows.jsonl").write_text(bad)
     try:
         with pytest.raises(ValueError, match="outside DS-DEV"):
-            chainscore.run(wd, tmp_path, "t2", "gen", "v1", wd / "manifests" / "m.jsonl",
-                           tmp_path.parent / "splits", jobs=1)  # fmt: skip
+            chainscore.run(wd, wd.parent / "corpus", "t2", "gen", "v1",
+                           wd / "manifests" / "m.jsonl", wd.parent / "splits", jobs=1)  # fmt: skip
     finally:
         (gdir / "rows.jsonl").write_text(rows)

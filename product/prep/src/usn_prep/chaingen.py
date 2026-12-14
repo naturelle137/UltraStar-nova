@@ -33,7 +33,7 @@ from usn_prep import clean, evaluate, lead, models, pair, song, worker
 
 ARMS = ("chain", "gated")
 ORDER_SEED = f"694-chain:{strandrun.SEED}"
-BATCH, THREADS = 4, 2
+BATCH, THREADS = 8, 2
 LANG = {"English": "en", "German": "de"}
 
 
@@ -42,7 +42,9 @@ def population(records: list[dict], split: dict) -> list[dict]:
     dev = set(split["dev_ids"])
     if dev & set(split["ho_ids"]):
         raise ValueError("split overlap")
-    pool = sorted((r for r in records if r["id"] in dev and r["voices"] == 1), key=lambda r: r["id"])
+    pool = sorted(
+        (r for r in records if r["id"] in dev and r["voices"] == 1), key=lambda r: r["id"]
+    )
     order = list(range(len(pool)))
     random.Random(ORDER_SEED).shuffle(order)
     return [pool[i] for i in order]
