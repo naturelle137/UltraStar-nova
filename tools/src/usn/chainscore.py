@@ -51,14 +51,17 @@ def note_scores(ref: list[dict], gen: list[dict], duration: float) -> dict:
     """Generated notes of one song against its reference; notes {onset_s, offset_s, pitch}.
     outside: share of generated note time further than TOLERANCE_S from every reference note
     (false positive). gap: share of the time of reference pauses (instrumental, crowd only) that
-    generated notes cover, None without a pause. match: SP-K2. cover: share of the sung
+    generated notes cover, None without a pause; gap_inner the same for the pauses between
+    sung notes only (intro and outro left out). match: SP-K2. cover: share of the sung
     reference time under any generated note (recall)."""
     total = sum(n["offset_s"] - n["onset_s"] for n in gen)
     sung = sorted((r["onset_s"], r["offset_s"]) for r in ref)
-    near, pauses, last = [], [], 0.0
-    for a, b in sung:
+    near, pauses, inner, last = [], [], [], 0.0
+    for k, (a, b) in enumerate(sung):
         if a - last >= GAP_S:
             pauses.append((last + MARGIN_S, a - MARGIN_S))
+            if k:  # between sung notes: a solo or a crowd part, not the intro
+                inner.append(pauses[-1])
         a, b = max(a - TOLERANCE_S, near[-1][1] if near else 0.0), b + TOLERANCE_S
         if b > a:
             near.append((a, b))
@@ -67,10 +70,11 @@ def note_scores(ref: list[dict], gen: list[dict], duration: float) -> dict:
         pauses.append((last + MARGIN_S, duration))
     pitched = [r for r in ref if r.get("kind", "normal") in gt.PITCHED]
     sung_time = sum(r["offset_s"] - r["onset_s"] for r in pitched)
-    paused = sum(b - a for a, b in pauses)
+    paused, inside = sum(b - a for a, b in pauses), sum(b - a for a, b in inner)
     return {
         "outside": (total - _overlap(gen, near)) / total if total else 0.0,
         "gap": _overlap(gen, pauses) / paused if paused else None,
+        "gap_inner": _overlap(gen, inner) / inside if inside else None,
         "match": metrics.sp_k2_song(ref, gen)["match"],
         "cover": _overlap(gen, [(r["onset_s"], r["offset_s"]) for r in pitched]) / sung_time,
     }
@@ -192,9 +196,11 @@ def false_positives(rows: list[dict]) -> dict:
         }
 
     pause = [r for r in rows if r["gap"] is not None]
+    inner = [r for r in rows if r["gap_inner"] is not None]
     return {
         "all": block(rows),
         "with_pause": block(pause),  # songs where the reference has an instrumental/crowd pause
+        "with_inner_pause": block(inner),  # a solo or crowd part between sung notes
         "pause_definition": f"reference gap of {GAP_S:g} s or more, {MARGIN_S:g} s margin",
         "tolerance_s": TOLERANCE_S,
     }

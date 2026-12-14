@@ -48,9 +48,21 @@ def test_false_positives_count_note_time_outside_the_sung_notes_and_in_gaps():
     got = chainscore.note_scores(ref, gen, 20.0)
     assert got["outside"] == pytest.approx(0.5)
     assert got["gap"] == pytest.approx(1.0 / (9.0 + 7.5))
+    assert got["gap_inner"] is None  # the only pauses are the intro and the outro
     assert got["match"] == pytest.approx(0.5)
     assert got["cover"] == pytest.approx(0.5)
     assert chainscore.note_scores(ref, [], 20.0)["outside"] == 0.0
+
+
+def test_notes_in_a_pause_between_sung_notes_count_in_gap_inner():
+    ref = [
+        {"onset_s": 0.0, "offset_s": 2.0, "pitch": 60, "kind": "normal"},
+        {"onset_s": 12.0, "offset_s": 14.0, "pitch": 60, "kind": "normal"},
+    ]
+    gen = [{"onset_s": 6.0, "offset_s": 8.0, "pitch": 60}]  # a solo played as notes
+    got = chainscore.note_scores(ref, gen, 14.5)
+    assert got["gap_inner"] == pytest.approx(2.0 / 9.0)  # pause 2.5..11.5: reference gap less the margin
+    assert got["gap"] == got["gap_inner"] and got["cover"] == 0.0
 
 
 def test_the_follows_verdict_names_the_metric_with_the_larger_rank_correlation():
