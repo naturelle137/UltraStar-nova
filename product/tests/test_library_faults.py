@@ -9,6 +9,7 @@ no corpus, media or real lyrics. Oracle: tests/conformance/library/README.md (un
 
 import json
 import os
+import subprocess
 import time
 from pathlib import Path
 
@@ -183,3 +184,34 @@ def test_worker_failure_reason_reaches_the_running_product(tmp_path, monkeypatch
         )
     finally:
         quit_clean(p)
+
+
+@pytest.mark.parametrize("locale", ["de", "en"])
+@pytest.mark.parametrize("resolution", ["1280x720", "1440x900"])
+def test_failure_reason_fits_in_the_real_song_list(tmp_path, monkeypatch, locale, resolution):
+    from test_headless import godot
+    from test_prepare import tune_wav
+
+    root = tmp_path / "music"
+    root.mkdir()
+    tune_wav(root / "Synthetic - Test.wav")
+    script = tmp_path / "worker.sh"
+    script.write_text("echo '{\"event\":\"failed\",\"reason\":\"LOW_CONFIDENCE\"}'\nexit 1\n")
+    monkeypatch.setenv("USN_PREP_CMD", f"sh {script}")
+    probe = PROJECT.parent / "tests" / "failure_probe.gd"
+    p = subprocess.run(
+        [godot(), "--headless", "--resolution", resolution, "--path", str(PROJECT),
+         "--script", str(probe), "--", "--usn-audio=null", "--usn-skip-start",
+         f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-event-log={tmp_path / 'events'}",
+         f"--usn-lib={root}", f"--usn-locale={locale}", f"--usn-res={resolution}"],
+        capture_output=True, text=True, timeout=120, check=False,
+    )  # fmt: skip
+    line = next((x for x in p.stdout.splitlines() if x.startswith("FAILURE ")), None)
+    assert p.returncode == 0 and line and "ERROR" not in p.stderr, p.stdout + p.stderr
+    result = json.loads(line[8:])
+    catalogue = {e["id"]: e["text"] for e in read_po(PROJECT / "i18n" / f"{locale}.po")}
+    assert result["state"]["reason"] == "LOW_CONFIDENCE"
+    assert catalogue["LOW_CONFIDENCE"] in result["suffix"] and result["fits"]
+    assert not result["overlaps"] and result["hidden_lines"] == 0
+    assert result["notice_font"] >= 16
+    assert result["notice_right"] <= result["view"][0] and result["notice_bottom"] <= result["view"][1]
