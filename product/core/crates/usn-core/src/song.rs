@@ -19,6 +19,7 @@ pub struct Song {
     pub choices: [bool; 2],
     /// Latest note end (s) of all voices: without `#END` the song ends here, whichever voice is sung.
     pub(crate) end_s: f64,
+    pub(crate) note_spans: Vec<(f64, f64)>,
     source: Vec<u8>,
     /// Highscore key of this file and the sung voice (`usn_loop::highscore_key`).
     pub key: String,
@@ -109,13 +110,14 @@ impl Song {
             Some(Json::Num(v, _)) => Some(*v),
             _ => None,
         };
-        let end_s = voices
+        let note_spans: Vec<(f64, f64)> = voices
             .iter()
             .flat_map(|v| arr(v.get("lines")))
             .flat_map(|l| arr(l.get("notes")))
-            .filter_map(|n| Some(num(n, "start_s")? + num(n, "duration_s")?))
-            .fold(0.0, f64::max);
-        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines })
+            .filter_map(|n| { let start = num(n, "start_s")?; Some((start, start + num(n, "duration_s")?)) })
+            .collect();
+        let end_s = note_spans.iter().map(|(_, end)| *end).fold(0.0, f64::max);
+        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, note_spans, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines })
     }
 
     /// Rules v0 score of the selected voice for the sung `frames` (song time, DR-IF07).

@@ -24,7 +24,7 @@ use usn_readiness::{Artefacts, Readiness, State, Ticket, View};
 
 /// Pipeline version of the worker (`usn_prep.PIPELINE`); a stored result of another version is
 /// not used (RDY-23).
-pub const PIPELINE: &str = "usn-prep/6-lead-words-all";
+pub const PIPELINE: &str = "usn-prep/7-validated-coverage";
 /// Sample rate of the job WAV (the separation model's rate).
 pub const RATE: u32 = 44_100;
 /// Catalogue id: no worker command is installed.
@@ -411,6 +411,26 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
     msg
 }
 
+/// Every detected note must survive pairing and serialization, including after long pauses.
+fn notes_covered(rec: &Value, song: &crate::song::Song, duration: f64) -> bool {
+    let Some(expected) = rec["note_coverage"].as_array().filter(|v| !v.is_empty()) else { return false };
+    let mut actual = song.note_spans.clone();
+    actual.sort_by(|a, b| a.0.total_cmp(&b.0));
+    expected.iter().all(|span| {
+        let Some(pair) = span.as_array().filter(|v| v.len() == 2) else { return false };
+        let (Some(a), Some(b)) = (pair[0].as_u64(), pair[1].as_u64()) else { return false };
+        let (start, end) = (a as f64 * 0.05, b as f64 * 0.05);
+        if a >= b || end > duration + 0.05 { return false }
+        let mut covered = start;
+        for &(x, y) in &actual {
+            if x > covered + 0.001 { break }
+            if y > covered { covered = y; }
+            if covered + 0.001 >= end { return true }
+        }
+        false
+    })
+}
+
 /// Move the worker's output into the store (rename within one file system: atomic per song).
 fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
     let read = || -> Option<(Artefacts, f64, bool, Value)> {
@@ -423,7 +443,7 @@ fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
     let song = std::fs::read(out.join("song.txt")).ok().and_then(|b| crate::song::Song::from_txt(&b).ok());
     if !decoded_duration.is_finite() || decoded_duration <= 0.0
         || !duration_s.is_finite() || (duration_s - decoded_duration).abs() > 0.001
-        || song.as_ref().is_none_or(|s| s.end_s <= 0.0 || s.end_s > decoded_duration + 0.05)
+        || song.as_ref().is_none_or(|s| s.end_s <= 0.0 || s.end_s > decoded_duration + 0.05 || !notes_covered(&rec, s, decoded_duration))
     {
         return Msg::Failed("INCOMPLETE".into());
     }
@@ -474,6 +494,16 @@ mod tests {
     }
 
     #[test]
+    fn chart_must_cover_detected_notes_even_with_instrumental_outro() {
+        let chart = |body: &str| crate::song::Song::from_txt(format!("#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n{body}E\n").as_bytes()).unwrap();
+        let rec = serde_json::json!({"note_coverage": [[0, 4], [100, 104]]});
+        assert!(!notes_covered(&rec, &chart(": 0 4 0 la \n"), 20.0));
+        assert!(!notes_covered(&rec, &chart(": 0 4 0 la \n: 100 2 0 la \n"), 20.0));
+        assert!(notes_covered(&rec, &chart(": 0 4 0 la \n: 100 2 0 la \n: 102 2 0 la \n"), 20.0));
+        assert!(!notes_covered(&serde_json::json!({}), &chart(": 0 4 0 la \n"), 20.0));
+    }
+
+    #[test]
     fn invalid_worker_output_never_replaces_the_existing_result() {
         let d = tmp("invalid-output");
         let out = d.join("out");
@@ -482,7 +512,7 @@ mod tests {
         std::fs::create_dir_all(&dest).unwrap();
         std::fs::write(dest.join("keep"), b"previous").unwrap();
         let chart = b"#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n";
-        let record = |duration, stems: &str| format!(r#"{{"pipeline":"{PIPELINE}","duration_s":{duration},"flags":[],"stems":{stems}}}"#);
+        let record = |duration, stems: &str| format!(r#"{{"pipeline":"{PIPELINE}","duration_s":{duration},"note_coverage":[[0,4]],"flags":[],"stems":{stems}}}"#);
         for (duration, stems, txt) in [(0.1, "{}", true), (0.5, r#"{"instrumental":"broken.wav"}"#, true), (0.5, "{}", false)] {
             std::fs::write(out.join("prep.json"), record(duration, stems)).unwrap();
             std::fs::write(out.join("broken.wav"), b"garbage").unwrap();
@@ -501,7 +531,7 @@ mod tests {
         tone(&out.join("instrumental.wav"));
         tone(&out.join("vocals.wav"));
         std::fs::write(out.join("song.txt"), b"#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#INSTRUMENTAL:instrumental.wav\n#VOCALS:vocals.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n").unwrap();
-        std::fs::write(out.join("prep.json"), format!(r#"{{"pipeline":"{PIPELINE}","duration_s":0.5,"flags":[],"stems":{{"instrumental":"instrumental.wav","vocals":"vocals.wav"}}}}"#)).unwrap();
+        std::fs::write(out.join("prep.json"), format!(r#"{{"pipeline":"{PIPELINE}","duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"stems":{{"instrumental":"instrumental.wav","vocals":"vocals.wav"}}}}"#)).unwrap();
         std::fs::write(out.join("instrumental.wav"), b"garbage").unwrap();
         assert!(matches!(publish(&d, "result", &out, 0.5), Msg::Failed(reason) if reason == "INCOMPLETE"));
         tone(&out.join("instrumental.wav"));
@@ -517,6 +547,7 @@ mod tests {
         let store = d.join("store");
         let cases = [
             GOOD.replace("\"duration_s\":0.5", "\"duration_s\":0.1"),
+            GOOD.replace("[[0,4]]", "[[0,4],[6,8]]"),
             GOOD.replace("echo '{\"event\":\"done\"", "rm \"$out/song.txt\"\necho '{\"event\":\"done\""),
             GOOD.replace("echo '{\"event\":\"done\"", "printf garbage > \"$out/broken.wav\"\nsed -i 's/\"flags\"/\"stems\":{\"instrumental\":\"broken.wav\"},\"flags\"/' \"$out/prep.json\"\necho '{\"event\":\"done\""),
         ];
@@ -540,7 +571,7 @@ mod tests {
     const GOOD: &str = r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"separate","progress":0.0}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/6-lead-words-all","duration_s":0.5,"flags":["lyrics-free"],"reason":"MISSING_LYRICS"}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":["lyrics-free"],"reason":"MISSING_LYRICS"}' > "$out/prep.json"
 echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
 
     fn wait(job: &mut Job) {
