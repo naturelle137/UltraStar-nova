@@ -297,6 +297,51 @@
           0.056343729503
         ]
       },
+      "sp_k6_s_metrics_md_form": {
+        "at_or_above_margin": 0,
+        "mean": 0.517168654648,
+        "mean_ci95": [
+          0.503989818182,
+          0.529984235298
+        ],
+        "median": 0.509,
+        "median_ci95": [
+          0.4977,
+          0.528
+        ],
+        "min": 0.1522,
+        "n": 275,
+        "p10": 0.3751,
+        "rho_k2_match": {
+          "ci95": [
+            0.431962201082,
+            0.612202879391
+          ],
+          "n": 275,
+          "rho": 0.530216551932
+        },
+        "rho_k3_onset_f": {
+          "ci95": [
+            0.204704655606,
+            0.427617753524
+          ],
+          "n": 275,
+          "rho": 0.323647365271
+        },
+        "rho_with_issue_form": {
+          "ci95": [
+            0.427738223066,
+            0.608980578964
+          ],
+          "n": 275,
+          "rho": 0.524157314879
+        },
+        "share_at_or_above_margin": 0.0,
+        "share_wilson95": [
+          0.0,
+          0.013776498075
+        ]
+      },
       "sp_k6_s_over_oracle": {
         "at_or_above_margin": 11,
         "mean": 0.719247496221,
@@ -616,6 +661,51 @@
           0.056343729503
         ]
       },
+      "sp_k6_s_metrics_md_form": {
+        "at_or_above_margin": 0,
+        "mean": 0.538354257272,
+        "mean_ci95": [
+          0.525215375803,
+          0.551365682214
+        ],
+        "median": 0.5347,
+        "median_ci95": [
+          0.5206,
+          0.5484
+        ],
+        "min": 0.1504,
+        "n": 275,
+        "p10": 0.4178,
+        "rho_k2_match": {
+          "ci95": [
+            0.401739797805,
+            0.588623549755
+          ],
+          "n": 275,
+          "rho": 0.500919406555
+        },
+        "rho_k3_onset_f": {
+          "ci95": [
+            0.133527279736,
+            0.357258350718
+          ],
+          "n": 275,
+          "rho": 0.250634143217
+        },
+        "rho_with_issue_form": {
+          "ci95": [
+            0.390242586489,
+            0.579712315134
+          ],
+          "n": 275,
+          "rho": 0.489387536011
+        },
+        "share_at_or_above_margin": 0.0,
+        "share_wilson95": [
+          0.0,
+          0.013776498075
+        ]
+      },
       "sp_k6_s_over_oracle": {
         "at_or_above_margin": 10,
         "mean": 0.73797047373,
@@ -642,9 +732,9 @@
   "frame_s": 0.02,
   "margin": 0.9,
   "resamples": 2000,
-  "results_sha256": "37518a86cab6d77ebb84d6a831336de91a4c07232bc04dbb9328967d6c4151d3",
+  "results_sha256": "d4d0ef6fc164eda81493c494bd664e5543d80f5265b20ae93f86fbb576661085",
   "rules": "1",
-  "run_id": "sp-k6s-chain-v1",
+  "run_id": "sp-k6s-chain-v1b",
   "schema": "usn.chain-sp-k6s/0",
   "songs_unscorable_reference": 0,
   "split": "dev",
@@ -683,7 +773,7 @@
       "id": "RC-DEV",
       "version": "rc-dev"
     },
-    "scoring_commit": "b41b48ce27d2ef23f885d220fde4e74ad332717c",
+    "scoring_commit": "0f73a814cfa10a6e469db2c35f1fe485bd64c2b5",
     "seeds": {
       "bootstrap": 20261214,
       "order": "694-chain:20261205"
