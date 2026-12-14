@@ -57,22 +57,25 @@ def inject(name: str, model: dict, level: float, seed: int) -> dict:
     return degrade.INJECTORS["pitch" if name == "pitch" else name](model, level, seed)
 
 
-def prepare(model: dict, frame_s: float = scoring_suite.FRAME_S) -> tuple[dict, tuple, int]:
+def prepare(
+    model: dict, frame_s: float = scoring_suite.FRAME_S, rules: str = scoring.RULE_VERSION
+) -> tuple[dict, tuple, int]:
     """First voice only (P-5), its DS-SYN perfect pitch track and the clean score."""
     m = model | {"voices": model["voices"][:1]}
     _, truth = fixtures.synth(m, "perfect", audio=False)
     track = scoring.load_track(scoring_suite.render_track(truth, frame_s=frame_s))
-    return m, track, scoring.score(m, track)["total"]
+    return m, track, scoring.score(m, track, rules=rules)["total"]
 
 
-def measure(clean: dict, bad: dict, name: str, level: float, track: tuple, base: int) -> dict:
+def measure(clean: dict, bad: dict, name: str, level: float, track: tuple, base: int,
+            rules: str = scoring.RULE_VERSION) -> dict:  # fmt: skip
     ref, gen = degrade._ref(clean), degrade._ref(bad)
     aligned = gen
     if name == "shift":  # syllable i sits on the note that now carries its text
         aligned = [gen[(i - int(level)) % len(gen)] for i in range(len(ref))]
     k3 = metrics.sp_k3_song(ref, gen)
     return {
-        "ratio": scoring.score(bad, track)["total"] / base,
+        "ratio": scoring.score(bad, track, rules=rules)["total"] / base,
         "k2": metrics.sp_k2_song(ref, gen)["match"],
         "k3i": k3["median_abs_onset_ms"],
         "k3ii": k3["abs_gap_error_ms"],
@@ -81,17 +84,21 @@ def measure(clean: dict, bad: dict, name: str, level: float, track: tuple, base:
 
 
 def song_rows(
-    song_id: str, model: dict, plan: list[tuple[str, float, int]], frame_s: float
+    song_id: str,
+    model: dict,
+    plan: list[tuple[str, float, int]],
+    frame_s: float,
+    rules: str = scoring.RULE_VERSION,
 ) -> list[dict]:
     """One row per (injector, level, seed); [] if the clean data cannot be scored."""
-    m, track, base = prepare(model, frame_s)
+    m, track, base = prepare(model, frame_s, rules)
     if not base or not any(n["kind"] in metrics.PITCHED for n in degrade._ref(m)):
         return []
     rows = []
     for name, level, seed in plan:
         bad = inject(name, m, level, f"{seed}:{song_id}")  # own error placement per song
         rows.append({"id": song_id, "injector": name, "level": level, "seed": seed}
-                    | measure(m, bad, name, level, track, base))  # fmt: skip
+                    | measure(m, bad, name, level, track, base, rules))  # fmt: skip
     return rows
 
 
@@ -105,10 +112,15 @@ def full_plan() -> list[tuple[str, float, int]]:
 
 
 def joint_rows(
-    song_id: str, model: dict, levels: dict[str, dict], seed: int, frame_s: float
+    song_id: str,
+    model: dict,
+    levels: dict[str, dict],
+    seed: int,
+    frame_s: float,
+    rules: str = scoring.RULE_VERSION,
 ) -> list[dict]:
     """All JOINT errors at once, each at its single-error candidate injection level."""
-    m, track, base = prepare(model, frame_s)
+    m, track, base = prepare(model, frame_s, rules)
     if not base:
         return []
     rows = []
@@ -118,7 +130,7 @@ def joint_rows(
             if lv.get(name) is not None:
                 bad = inject(name, bad, lv[name], f"{seed}:{song_id}")
         rows.append({"id": song_id, "injector": f"joint_{margin}", "level": 0, "seed": seed}
-                    | measure(m, bad, "joint", 0, track, base))  # fmt: skip
+                    | measure(m, bad, "joint", 0, track, base, rules))  # fmt: skip
     return rows
 
 
@@ -284,18 +296,18 @@ def _load(root: Path, rec: dict) -> dict:
 
 
 def _work_single(job: tuple) -> tuple[str, list[dict]]:
-    root, rec, frame_s = job
-    return rec["id"], song_rows(rec["id"], _load(root, rec), full_plan(), frame_s)
+    root, rec, frame_s, rules = job
+    return rec["id"], song_rows(rec["id"], _load(root, rec), full_plan(), frame_s, rules)
 
 
 def _work_joint(job: tuple) -> list[dict]:
-    root, rec, levels, frame_s = job
-    return joint_rows(rec["id"], _load(root, rec), levels, SEEDS[0], frame_s)
+    root, rec, levels, frame_s, rules = job
+    return joint_rows(rec["id"], _load(root, rec), levels, SEEDS[0], frame_s, rules)
 
 
 def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
-        splits: Path | None = None, jobs: int = 8,
-        frame_s: float = scoring_suite.FRAME_S) -> dict:  # fmt: skip
+        splits: Path | None = None, jobs: int = 8, frame_s: float = scoring_suite.FRAME_S,
+        rules: str = scoring.RULE_VERSION) -> dict:  # fmt: skip
     from usn import evalrun  # split rules and stamps (DS-DEV only)
 
     splits = splits or corpus.SPLIT_DIR
@@ -308,11 +320,12 @@ def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
     by_id = {r["id"]: r for r in recs}
     todo = [by_id[i] for i in sp["dev_ids"]]
     metrics_md = report.parse_metrics()
-    d = work.new_run(
-        wd, run_id, ["usn.vm08", "run", "--split-version", split_version, "--frame-s", str(frame_s)]
-    )
+    cmd = ["usn.vm08", "run", "--split-version", split_version, "--frame-s", str(frame_s)]
+    if rules != scoring.RULE_VERSION:
+        cmd += ["--rules", rules]
+    d = work.new_run(wd, run_id, cmd)
     with multiprocessing.Pool(jobs) as pool:
-        done = pool.map(_work_single, [(root, r, frame_s) for r in todo], chunksize=1)
+        done = pool.map(_work_single, [(root, r, frame_s, rules) for r in todo], chunksize=1)
         rows = [row for _, rs in done for row in rs]
         used = [by_id[i] for i, rs in done if rs]
         strata = {r["id"]: {k: evalrun._label(corpus.SPLIT_DIMS[k](r)) for k in STRATA}
@@ -324,7 +337,8 @@ def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
                 lv, ids, table = _table(rows, inj, SEEDS[0], AXES[inj][1])
                 c = crossing(_points(lv, table, list(range(len(ids)))), margin)
                 levels[tag][inj] = c["level"] if c["reached"] else None
-        for rs in pool.map(_work_joint, [(root, r, levels, frame_s) for r in used], chunksize=1):
+        joint_jobs = [(root, r, levels, frame_s, rules) for r in used]
+        for rs in pool.map(_work_joint, joint_jobs, chunksize=1):
             rows += rs
     text = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
     (d / "results.jsonl").write_text(text, encoding="utf-8")
@@ -334,6 +348,7 @@ def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
     man |= {
         "kind": "vm08",
         "frame_s": frame_s,
+        "rules": rules,
         "joint_levels": levels,
         "results_sha256": report.sha256_file(d / "results.jsonl"),
         "strata_sha256": report.sha256_file(d / "strata.json"),
@@ -348,7 +363,7 @@ def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
             "rc": evalrun.rc_stamp("RC-DEV"),
             "lc": "n/a",
             "product_commit": man["git_commit"],
-            "methods": {"scoring": scoring.RULES_ID, "injectors": degrade.STAMP},
+            "methods": {"scoring": scoring.RULESETS[rules][0], "injectors": degrade.STAMP},
             "models": [],
             "seeds": {"injection": list(SEEDS), "bootstrap": SEEDS[0]},
         },
@@ -382,6 +397,8 @@ def build(wd: Path, run_id: str, resamples: int = stats.RESAMPLES) -> dict:
         "joint_levels": man["joint_levels"],
         "resamples": resamples,
     } | aggregate(rows, strata, SEEDS[0], resamples)
+    if man.get("rules", scoring.RULE_VERSION) != scoring.RULE_VERSION:
+        out["rules"] = man["rules"]  # v0 reports stay byte-identical (no field)
     # results_sha256 is a file hash, not a song id
     report.assert_lyric_free(out | {"results_sha256": "", "stamps": {}}, set(strata))
     return out
@@ -398,6 +415,10 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument(
         "--frame-s", type=float, default=scoring_suite.FRAME_S, help="DS-SYN pitch frame hop"
     )
+    r.add_argument(
+        "--rules", choices=sorted(scoring.RULESETS), default=scoring.RULE_VERSION,
+        help="scoring rule version of the ratio (ADR-0034; default 0 = the v1 report)",
+    )  # fmt: skip
     b = sub.add_parser("report")
     b.add_argument("--run-id", required=True)
     b.add_argument("--out", type=Path, required=True)
@@ -409,7 +430,14 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "run":
             root = resolve("USN_CORPUS_DIR")
             res = run(
-                wd, root, a.run_id, a.split_version, a.manifest, jobs=a.jobs, frame_s=a.frame_s
+                wd,
+                root,
+                a.run_id,
+                a.split_version,
+                a.manifest,
+                jobs=a.jobs,
+                frame_s=a.frame_s,
+                rules=a.rules,
             )
         elif a.cmd == "report":
             a.out.write_text(report.canonical(build(wd, a.run_id)), encoding="utf-8")
