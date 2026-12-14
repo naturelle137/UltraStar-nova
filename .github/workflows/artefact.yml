@@ -76,7 +76,7 @@ jobs:
           path: dist
       - name: Release notes (CHANGELOG section of the version)
         run: scripts/changelog-section.sh "$([ "$GITHUB_EVENT_NAME" = push ] && echo "$GITHUB_REF_NAME" || echo Unreleased)" CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-      - name: Publish the release (dry run: draft, then deleted)
+      - name: "Publish the release (dry run: draft, then deleted)"
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             gh release create "$TAG" dist/usn-nova.tar.xz dist/usn-nova.tar.xz.sha256 dist/install.sh \
