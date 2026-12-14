@@ -159,7 +159,7 @@ def test_plain_audio_is_listed_as_not_prepared_and_undecodable_fails_to_prepare(
         assert texts["SONG_NOT_PREPARED"] and texts["SONGS_RESCANNING"]
 
 
-@pytest.mark.parametrize("reason", ["MISSING_LYRICS", "LOW_CONFIDENCE", "INCOMPLETE"])
+@pytest.mark.parametrize("reason", ["MISSING_LYRICS", "LOW_CONFIDENCE", "INCOMPLETE", "missing-output"])
 def test_worker_failure_reason_reaches_the_running_product(tmp_path, monkeypatch, reason):
     from test_prepare import tune_wav
 
@@ -167,7 +167,11 @@ def test_worker_failure_reason_reaches_the_running_product(tmp_path, monkeypatch
     root.mkdir()
     tune_wav(root / "Synthetic - Tune.wav")
     script = tmp_path / "worker.sh"
-    script.write_text(f"echo '{{\"event\":\"failed\",\"reason\":\"{reason}\"}}'\nexit 1\n")
+    if reason == "missing-output":
+        script.write_text("echo '{\"event\":\"done\"}'\nexit 0\n")
+        reason = "INCOMPLETE"
+    else:
+        script.write_text(f"echo '{{\"event\":\"failed\",\"reason\":\"{reason}\"}}'\nexit 1\n")
     monkeypatch.setenv("USN_PREP_CMD", f"sh {script}")
     p, _ = start(tmp_path)
     try:
