@@ -47,7 +47,13 @@ def test_split_partitions_ds_cur():
 
 def test_held_out_ledger_present_and_well_formed():
     assert evalrun.LEDGER.is_file()
-    assert all(r["kind"] in ("entry", "run") for r in evalrun.read_ledger())
+    rows = evalrun.read_ledger()
+    assert all(r["kind"] in ("entry", "run", "declaration") for r in rows)
+    assert all(
+        {"date", "kpi", "purpose", "ref", "split_version"} <= r.keys()
+        for r in rows
+        if r["kind"] == "declaration"
+    )
 
 
 def test_self_consistency_reports_are_valid_and_filled():
