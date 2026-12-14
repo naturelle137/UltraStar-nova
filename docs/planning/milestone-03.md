@@ -395,7 +395,7 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 
 | ID | DR row: content | Gate |
 |---|---|---|
-| M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9; recommendation "no release; continue other work", GOV-RG2) | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-15, WP-M3-16 |
+| M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9; recommendation "no release; continue other work", GOV-RG2) | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-15, WP-M3-16; the gate bundle is drafted in [owner-bundle-03](owner-bundle-03.md) §5 (sent by the cto, GOV-RG2 (2)) |
 | M3-C02 | RC exit pack and exit report `exit-M3.md` (qa; GOV-RG1 (a)–(e), GOV-RV4), re-measurement of rows affected by later changes (M3-R5), credit batch | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-17 |
 | M3-C03 | AT-03 device-level evidence (KPI-01.RTL, TL-K6.L, TL-K5 on the device path) | OQ-18 answered (one cable); not asked while AT-02 is not stalling work (GOV-HQ4) |
 | M3-C04 | DR-M02, DR-M03: L2 judgements and selection ADRs | ML-C11 L2 credited (ML-D12, ML-D13); currently rejected |
