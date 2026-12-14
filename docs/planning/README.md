@@ -6,9 +6,9 @@ audience: autonomous agents (ADR-0008)
 
 # Operational planning (docs/planning/)
 
-Current milestone: **M3** – [milestone-03.md](milestone-03.md) (status approved, partial cut; WP prefix WP-M3-; authoritative). `milestone-03-issues.yaml` = one-time issue-creation input (not maintained after consumption); [milestone-03-issue-map.md](milestone-03-issue-map.md) = WP → issue mapping.
+Current milestone: **M4** – [milestone-04.md](milestone-04.md) (status approved, partial cut; WP prefix WP-M4-; ML-P3). `milestone-04-issues.yaml` = one-time issue-creation input; [milestone-04-issue-map.md](milestone-04-issue-map.md) = WP → issue mapping.
 
-Next milestone: **M4** – [milestone-04.md](milestone-04.md) (status approved, partial cut; WP prefix WP-M4-; ML-P3). It does not become current before the M3 exit PR moves this pointer (PL-4). `milestone-04-issues.yaml` = one-time issue-creation input; [milestone-04-issue-map.md](milestone-04-issue-map.md) = WP → issue mapping.
+Closed: **M3** – [milestone-03.md](milestone-03.md), release candidate for ML-P2 ([exit report](../evidence/reports/exit-M3.md)); the owner gate (GOV-RG2 steps 3–5) follows and holds no other work.
 
 | ID | Rule | Ref |
 |---|---|---|
@@ -27,11 +27,11 @@ Next milestone: **M4** – [milestone-04.md](milestone-04.md) (status approved, 
 | [milestone-02.md](milestone-02.md) | M2 – classic play loop (ML-P1), F3 lane | closed ([exit report](../evidence/reports/exit-M2.md)) |
 | `milestone-02-issues.yaml` | M2 issue-creation input (17 WPs) | consumed |
 | [milestone-02-issue-map.md](milestone-02-issue-map.md) | M2 WP → issue mapping | created |
-| [milestone-03.md](milestone-03.md) | M3 – classic play on the reference platform (toward ML-P2); WP-M3- cut for rows with open gates, rest coarse (current milestone) | approved (partial cut) |
+| [milestone-03.md](milestone-03.md) | M3 – classic play on the reference platform (toward ML-P2) | closed as release candidate ([exit report](../evidence/reports/exit-M3.md)) |
 | `milestone-03-issues.yaml` | M3 issue-creation input (14 WPs; WP-M3-15..17 cut later, issues only) | consumed |
 | [milestone-03-issue-map.md](milestone-03-issue-map.md) | M3 WP → issue mapping | created |
 | [owner-bundle-03.md](owner-bundle-03.md) | M3 owner items (sync point ML-P2 gate) | draft |
-| [milestone-04.md](milestone-04.md) | M4 – auto-prepared offline play on the dev PC (ML-P3); WP-M4- cut for rows whose inputs exist, rest coarse (next milestone) | approved (partial cut) |
+| [milestone-04.md](milestone-04.md) | M4 – auto-prepared offline play on the dev PC (ML-P3); WP-M4- cut for rows whose inputs exist, rest coarse (current milestone) | approved (partial cut) |
 | `milestone-04-issues.yaml` | M4 issue-creation input (5 WPs) | consumed |
 | [milestone-04-issue-map.md](milestone-04-issue-map.md) | M4 WP → issue mapping | created |
 | [owner-bundle-04.md](owner-bundle-04.md) | M4 owner items (sync point ML-P3; no owner gate) | draft |

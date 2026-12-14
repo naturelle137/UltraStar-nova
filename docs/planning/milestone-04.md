@@ -11,7 +11,7 @@ prefix: WP-M4-
 
 # Operational plan M4
 
-SSOT for M4 scope and cut. Next milestone, not yet current: the "current milestone" pointer stays at M3 until the M3 exit PR (PL-4). Format, field meanings, rules M1-R1..R6 and gating follow [milestone-01.md](milestone-01.md) (PL-1, ADR-0026) and are not restated; cut rule M2-R1 / M3-R1 and WP size per GOV-P5. `milestone-04-issues.yaml` = one-time issue-creation input; GitHub issues are the operational copy; [milestone-04-issue-map.md](milestone-04-issue-map.md) = WP → issue mapping.
+SSOT for M4 scope and cut. Current milestone since the M3 exit PR moved the pointer (PL-4, [exit-M3](../evidence/reports/exit-M3.md)). Format, field meanings, rules M1-R1..R6 and gating follow [milestone-01.md](milestone-01.md) (PL-1, ADR-0026) and are not restated; cut rule M2-R1 / M3-R1 and WP size per GOV-P5. `milestone-04-issues.yaml` = one-time issue-creation input; GitHub issues are the operational copy; [milestone-04-issue-map.md](milestone-04-issue-map.md) = WP → issue mapping.
 
 ## 0. Frame and cut rules
 
