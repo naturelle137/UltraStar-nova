@@ -467,6 +467,9 @@ msgstr "auto, no lyrics"
 msgid "PREP_UNAVAILABLE"
 msgstr "song preparation is not installed"
 
+msgid "CACHE_CORRUPT"
+msgstr "Stored preparation is damaged – confirm to retry"
+
 msgid "STAGE_CRASH"
 msgstr "preparation failed – confirm to try again"
 
