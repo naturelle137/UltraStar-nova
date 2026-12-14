@@ -58,7 +58,7 @@ Items of strategic-roadmap.md §6.1 whose sync point is the ML-P2 gate (GOV-OB1 
 
 ## 5. Gate-Entscheidung ML-P2 (GOV-OB1 (c), GOV-RG2 Schritt 2)
 
-Das ist das eine Gate-Bündel (WP-M3-16). Der cto sendet es als Entscheidungs-Issue plus Eskalation; die Empfehlung ist „keine Veröffentlichung; andere Arbeit weiterführen". Stand der Messungen: Commit des jeweiligen Berichts. RC-SIM ist unkalibriert (R-19, R-20): kein Anspruch über die Referenzmaschine hinaus. Der Gate-Stand wird beim Versand gegen die Berichte geprüft (WP-M3-17, M3-R5).
+Das ist das eine Gate-Bündel (WP-M3-16). Der cto sendet es als Entscheidungs-Issue plus Eskalation; die Empfehlung ist „keine Veröffentlichung; andere Arbeit weiterführen". Stand der Messungen: alle Zeilen am Commit 912a376 neu gemessen oder auf dem finalen Produkt bestätigt ([exit-M3](../evidence/reports/exit-M3.md) §2, M3-R5). RC-SIM ist unkalibriert (R-19, R-20): kein Anspruch über die Referenzmaschine hinaus.
 
 ### 5.1 Stand der Prüfpunkte (AC-P2, metrics.md)
 
@@ -66,15 +66,15 @@ Das ist das eine Gate-Bündel (WP-M3-16). Der cto sendet es als Entscheidungs-Is
 |---|---|---|---|
 | 1 | Wiedergabe und Gleichlauf: TL-K7 Q | bestanden: alle 30 Gate-Lieder; die Befunde #648 und #668 sind behoben und geschlossen | [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §3 |
 | 1 | Wiedergabe: TL-K5 Q (0 Aussetzer in mindestens 10 h) | bestanden: 0 Aussetzer in 10,047 h auf dem finalen Produkt (AT-02) | [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §4.3 |
-| 2 | Live-Eingabe (TL-K4.S, TL-K3.S, KPI-01.FB) | bestanden | [ac-p2-input-scoring](../evidence/reports/ac-p2-input-scoring.md) |
-| 3 | Reproduzierbare Wertung (TL-K6) | bestanden (0,00 % Abweichung; nach Fix #625) | [ac-p2-input-scoring](../evidence/reports/ac-p2-input-scoring.md) |
-| 4 | Startzeit (TL-K2.P) | bestanden: p90 1,7 s bei Grenze 5 s | [ac-p2-start](../evidence/reports/ac-p2-start.md) |
-| 5 | Ressourcen (TL-K8) | bestanden: Spitze 1,6 GiB bei Grenze 10,2 GiB | [ac-p2-resources](../evidence/reports/ac-p2-resources.md) |
-| 6 | Import im Korpusmaßstab | bestanden: 522 von 525 Liedern, die 3 übrigen mit Grund gemeldet | [ac-p2-import](../evidence/reports/ac-p2-import.md) |
-| 7 | Suche im Maßstab (5 000 Lieder) | bestanden: p95 28 ms bei Grenze 100 ms | [ac-p2-search](../evidence/reports/ac-p2-search.md) |
-| 8 | Controller, Installation | Controller (KPI-08): bestanden, 17 von 17 Abläufen. Installation (KPI-14): bestanden auf Bazzite und Ubuntu 26.04; Ubuntu 24.04 lief nicht an, Fix #661 ist gemergt und wird im RC-Abschluss neu gemessen (WP-M3-17) | [kpi-08-gamescope](../evidence/reports/kpi-08-gamescope.md), [kpi-14](../evidence/reports/kpi-14.md) |
+| 2 | Live-Eingabe (TL-K4.S, TL-K3.S, KPI-01.FB) | bestanden; Rückmeldezeit p95 52 ms bei Grenze 100 ms | [exit-M3](../evidence/reports/exit-M3.md) §2, [ac-p2-input-scoring](../evidence/reports/ac-p2-input-scoring.md) |
+| 3 | Reproduzierbare Wertung (TL-K6) | bestanden (0,00 % Abweichung) | [exit-M3](../evidence/reports/exit-M3.md) §2, [ac-p2-input-scoring](../evidence/reports/ac-p2-input-scoring.md) |
+| 4 | Startzeit (TL-K2.P) | bestanden: p90 1,8 s bei Grenze 5 s | [exit-M3](../evidence/reports/exit-M3.md) §2, [ac-p2-start](../evidence/reports/ac-p2-start.md) |
+| 5 | Ressourcen (TL-K8) | bestanden: Spitze 1,5 GiB bei Grenze 10,2 GiB | [exit-M3](../evidence/reports/exit-M3.md) §2, [ac-p2-resources](../evidence/reports/ac-p2-resources.md) |
+| 6 | Import im Korpusmaßstab | bestanden: 522 von 525 Liedern, die 3 übrigen mit Grund gemeldet | [exit-M3](../evidence/reports/exit-M3.md) §2, [ac-p2-import](../evidence/reports/ac-p2-import.md) |
+| 7 | Suche im Maßstab (5 000 Lieder) | bestanden: p95 24 ms bei Grenze 100 ms | [exit-M3](../evidence/reports/exit-M3.md) §2, [ac-p2-search](../evidence/reports/ac-p2-search.md) |
+| 8 | Controller, Installation | Controller (KPI-08): bestanden, 17 von 17 Abläufen (nach Reparatur des Prüfskripts, das seit der Umgruppierung der Einstellungen veraltet war; das Spiel war nicht betroffen). Installation (KPI-14): bestanden auf Bazzite, Ubuntu 24.04 (der frühere Fehler #661 ist behoben) und Ubuntu 26.04 | [exit-M3](../evidence/reports/exit-M3.md) §2, §6, [kpi-14](../evidence/reports/kpi-14.md) |
 | 9 | Abnahme durch dich am NUC | offen: das ist deine Sitzung, siehe 5.5 | [Abnahme-Paket](../gate/ml-p2/README.md) |
-| 10 | Belastungstest RC-SIM-STRESS | gelaufen für TL-K5 und TL-K2.P: nach dem Fix #682 0 Aussetzer bei 72 Starts unter Last; Startzeit p90 1,7 s | [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §4.1, §4.2 |
+| 10 | Belastungstest RC-SIM-STRESS | gelaufen für TL-K5 und TL-K2.P: nach dem Fix #682 0 Aussetzer bei 72 Starts unter Last; Startzeit unter Last p90 2,1 s bei Grenze 5 s | [exit-M3](../evidence/reports/exit-M3.md) §2, [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §4.1, §4.2 |
 
 ### 5.2 Aussetzer-Messung TL-K5
 

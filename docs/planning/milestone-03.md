@@ -2,7 +2,7 @@
 id: milestone-03
 title: Operational plan M3 – classic play on the reference platform (toward ML-P2, MVP candidate ML-V1); partial cut
 status: approved
-version: 0.3
+version: 0.4
 date: 2026-12-14
 depends_on: [milestone-02, exit-M2, maturity-levels, metrics, development-roadmap, strategic-roadmap, governance, process, ADR-0013, ADR-0015, ADR-0018, ADR-0021, ADR-0026, ADR-0027, ADR-0029, ADR-0034, ADR-0035]
 traces: [CEO-55, ML-P2, ML-V1, AC-P2, SR-H1, SR-R0, SR-R1, SR-DP06, DR-M10..DR-M16, DR-REL1, DR-AD10, DR-EX18, DR-M05, GOV-P2, GOV-P5, GOV-HQ9, GOV-RG1, GOV-RG2, GOV-OB1, GOV-DOR1..5]
@@ -10,6 +10,8 @@ prefix: WP-M3-
 ---
 
 # Operational plan M3
+
+State: closed by the exit PR (WP-M3-17) as release candidate: AC-P2 rows 1–8 and 10 pass, exit conditions §2 in [exit-M3](../evidence/reports/exit-M3.md). ML-P2 is credited after the owner gate (GOV-RG2 steps 3–5), which holds no other work; GOV-RG1 (e) (candidate tag) is a decision request of that report. No WP carried over.
 
 SSOT for M3 scope and cut. Format, field meanings, rules M1-R1..R6 and gating follow [milestone-01.md](milestone-01.md) (PL-1, ADR-0026) and are not restated; WP size per GOV-P5 (an M/L WP lists its milestone PRs; one HQ kind per job). `milestone-03-issues.yaml` = one-time issue-creation input; GitHub issues are the operational copy; [milestone-03-issue-map.md](milestone-03-issue-map.md) = WP → issue mapping.
 
@@ -396,7 +398,7 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 | ID | DR row: content | Gate |
 |---|---|---|
 | M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9; recommendation "no release; continue other work", GOV-RG2) | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-15, WP-M3-16; the gate bundle is drafted in [owner-bundle-03](owner-bundle-03.md) §5 (sent by the cto, GOV-RG2 (2)) |
-| M3-C02 | RC exit pack and exit report `exit-M3.md` (qa; GOV-RG1 (a)–(e), GOV-RV4), re-measurement of rows affected by later changes (M3-R5), credit batch | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-17 |
+| M3-C02 | RC exit pack and exit report `exit-M3.md` (qa; GOV-RG1 (a)–(e), GOV-RV4), re-measurement of rows affected by later changes (M3-R5), credit batch | delivered: WP-M3-17 ([exit-M3](../evidence/reports/exit-M3.md)) |
 | M3-C03 | carried by [M4-C01](milestone-04.md) (AT-03 device-level evidence) | gate there |
 | M3-C04 | carried by [M4-C02](milestone-04.md) (DR-M02, DR-M03) | gate there |
 | M3-C05 | carried by [M4-C03](milestone-04.md) (DR-M04 L2) | gate there |
