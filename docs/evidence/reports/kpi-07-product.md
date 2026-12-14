@@ -34,8 +34,8 @@ Status: `conforms` = end state, reason, offers and flags as specified; `DEFECT #
 | RDY-30-installed | the installed worker killed by SIGKILL 0.5 s after start | as RDY-30 | as RDY-30 | OPEN |
 | RDY-31 | worker reports `failed` with `MISSING_LYRICS` | `fallback-offered`; `MISSING_LYRICS`; CLASSIC, RETRY, SUPPLY_LYRICS, LYRICS_FREE | `failed`; `STAGE_CRASH`; CLASSIC, RETRY | DEFECT #699 |
 | RDY-32 | worker reports `failed` with `LOW_CONFIDENCE` | `fallback-offered`; `LOW_CONFIDENCE`; CLASSIC, RETRY, CONTOUR, EDIT_REIMPORT | `failed`; `STAGE_CRASH`; CLASSIC, RETRY | DEFECT #699 |
-| RDY-33 | cancel while preparing; the worker would publish a complete song 2 s later | `not-prepared`; `CANCELLED`; CLASSIC, RETRY; late output rejected | same | conforms |
-| RDY-33-queued | cancel of a song waiting behind a running one | as RDY-33 | same | conforms |
+| RDY-33 | cancel while preparing; the worker would publish a complete song 2 s later | `not-prepared`; `CANCELLED`; CLASSIC, RETRY; late output rejected | `not-prepared`; `CANCELLED`; CLASSIC, RETRY; no late output (worker ended, store empty, queue empty) | conforms |
+| RDY-33-queued | cancel of a song waiting behind a running one | as RDY-33 | `not-prepared`; `CANCELLED`; CLASSIC, RETRY; the running song unaffected | conforms |
 | RDY-34-restart | app killed while preparing; restarted | `preparing`; `INTERRUPTED`; CLASSIC, RETRY | same | conforms |
 | RDY-34 | as above; the worker then succeeds | `playable` | `playable`; no job directory left; result stored | conforms |
 | RDY-35-json | stored `prep.json` truncated | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | `not-prepared`; no reason | DEFECT #697 |
