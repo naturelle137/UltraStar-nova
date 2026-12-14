@@ -137,6 +137,7 @@ struct Look {
     cover_state: Option<(u64, Option<SystemTime>)>,
     /// Stored preparation of a plain audio file.
     prepared: Option<Prepared>,
+    corrupt: bool,
     /// The song has no words only because the recognition model was missing.
     wordless: bool,
 }
@@ -158,12 +159,12 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
                 .or_else(|| index_dir.zip(usn_library::media_file(root, entry)).and_then(|(d, m)| crate::cover::embedded(&m, d)))
                 .and_then(|p| p.into_os_string().into_string().ok());
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
-            let prepared = store.filter(|_| entry.audio_only).and_then(|s| prepare::lookup(s, &root.join(&entry.path)));
+            let (prepared, corrupt) = store.filter(|_| entry.audio_only).map_or((None, false), |s| prepare::inspect(s, &root.join(&entry.path)));
             let wordless = match &prepared {
                 Some(p) => p.unrecognised,
                 None => !entry.audio_only && store.is_some_and(|s| wordless_folder(s, &root.join(&entry.path))),
             };
-            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, wordless }, entry: entry.clone() }
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless }, entry: entry.clone() }
         })
         .collect()
 }
@@ -490,7 +491,9 @@ impl SongList {
         if let Some(p) = self.prepared(&e.path) {
             return prepare::view(Some(p));
         }
-        self.audio_file(&e.path).and_then(|a| self.queue.view(&a)).unwrap_or_else(|| prepare::view(None))
+        if let Some(v) = self.audio_file(&e.path).and_then(|a| self.queue.view(&a)) { return v; }
+        if self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.corrupt) { return prepare::corrupt_view(); }
+        prepare::view(None)
     }
 
     fn prepared(&self, path: &str) -> Option<&Prepared> {

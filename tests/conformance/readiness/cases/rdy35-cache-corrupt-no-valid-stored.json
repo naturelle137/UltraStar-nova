@@ -6,7 +6,7 @@
   "RDY-21"
  ],
  "kind": "spec",
- "source": "RDY-35: STORED_INSTRUMENTAL only if separately valid; RDY-21: without a conditional offer the state is failed",
+ "source": "RDY-35: fallback-offered; STORED_INSTRUMENTAL only if separately valid",
  "events": [
   {
    "op": "discover_audio",
@@ -35,7 +35,7 @@
      "RETRY"
     ],
     "playable": false,
-    "state": "failed",
+    "state": "fallback-offered",
     "accepted": true
    }
   }

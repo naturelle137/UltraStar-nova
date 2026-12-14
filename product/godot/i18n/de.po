@@ -468,6 +468,9 @@ msgstr "autom., ohne Text"
 msgid "PREP_UNAVAILABLE"
 msgstr "Aufbereitung ist nicht installiert"
 
+msgid "CACHE_CORRUPT"
+msgstr "Gespeicherte Aufbereitung beschädigt – Bestätigen versucht es erneut"
+
 msgid "STAGE_CRASH"
 msgstr "Aufbereitung fehlgeschlagen – Bestätigen versucht es erneut"
 

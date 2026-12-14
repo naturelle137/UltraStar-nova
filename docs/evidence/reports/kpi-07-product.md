@@ -38,9 +38,9 @@ Status: `conforms` = end state, reason, offers and flags as specified; `DEFECT #
 | RDY-33-queued | cancel of a song waiting behind a running one | as RDY-33 | `not-prepared`; `CANCELLED`; CLASSIC, RETRY; the running song unaffected | conforms |
 | RDY-34-restart | app killed while preparing; restarted | `preparing`; `INTERRUPTED`; CLASSIC, RETRY | same | conforms |
 | RDY-34 | as above; the worker then succeeds | `playable` | `playable`; no job directory left; result stored | conforms |
-| RDY-35-json | stored `prep.json` truncated | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | `not-prepared`; no reason | DEFECT #697 |
-| RDY-35-txt-missing | stored `song.txt` removed | as RDY-35-json | `not-prepared`; no reason | DEFECT #697 |
-| RDY-35-txt-empty | stored `song.txt` emptied | as RDY-35-json | `playable` | DEFECT #697 |
+| RDY-35-json | stored `prep.json` truncated | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | conforms |
+| RDY-35-txt-missing | stored `song.txt` removed | as RDY-35-json | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | conforms |
+| RDY-35-txt-empty | stored `song.txt` emptied | as RDY-35-json | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | conforms |
 | RDY-36-no-txt | worker says `done` but wrote no `song.txt` | `failed`; `INCOMPLETE`; CLASSIC, RETRY | `failed`; `STAGE_CRASH`; CLASSIC, RETRY | DEFECT #699 |
 | RDY-36-short | worker publishes a duration of 0.5 s for a 7.5 s file | `failed`; `INCOMPLETE`; CLASSIC, RETRY | `playable` | DEFECT #698 |
 | RDY-36-accompaniment | result names an instrumental stem that is garbage | `failed`; `INCOMPLETE`; CLASSIC, RETRY | `playable` | DEFECT #698 |
@@ -60,7 +60,6 @@ Defects (each has an issue; severity as in the issue):
 
 | Issue | Rows | Severity | Difference |
 |---|---|---|---|
-| [#697](https://github.com/naturelle137/UltraStar-nova/issues/697) | RDY-35 | medium | a damaged store entry is silently prepared again; an emptied `song.txt` counts as playable |
 | [#698](https://github.com/naturelle137/UltraStar-nova/issues/698) | RDY-20, RDY-36 | high | coverage, duration and accompaniment are not validated: the worker's own claim is the verdict (oracle (c) of TL-K1 is not enforced) |
 | [#699](https://github.com/naturelle137/UltraStar-nova/issues/699) | RDY-27, 31, 32, 36 | low | reason ids differ from RDY-14 (`INPUT_INVALID`); worker reasons other than `INPUT_INVALID` and `WORKER_OOM` become `STAGE_CRASH`; no low-confidence path |
 
@@ -77,7 +76,7 @@ Open points of RDY-41 that the scenarios touch (decided by none of this work; in
 
 ## 5. Proposal
 
-ML-C9 L2:auto is proposed for the state-transition part only: the states, reasons and offers of the table in §2 and the machine's own conformance. It is not met today, because RDY-35, 36 differ (#697, #698); it is met when those issues are closed and this suite is green without a defect row. The SP-K7 part waits for ML-C15 L2 (M4-C06). Nothing here closes OQ-12 or credits a level; DR-AD09 decides the open points of §4.
+ML-C9 L2:auto is proposed for the state-transition part only: the states, reasons and offers of the table in §2 and the machine's own conformance. It is not met today, because RDY-36 differs (#698); it is met when those issues are closed and this suite is green without a defect row. The SP-K7 part waits for ML-C15 L2 (M4-C06). Nothing here closes OQ-12 or credits a level; DR-AD09 decides the open points of §4.
 
 ## 6. Limits
 
