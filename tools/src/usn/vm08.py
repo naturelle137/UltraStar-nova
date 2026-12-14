@@ -84,7 +84,10 @@ def measure(clean: dict, bad: dict, name: str, level: float, track: tuple, base:
 
 
 def song_rows(
-    song_id: str, model: dict, plan: list[tuple[str, float, int]], frame_s: float,
+    song_id: str,
+    model: dict,
+    plan: list[tuple[str, float, int]],
+    frame_s: float,
     rules: str = scoring.RULE_VERSION,
 ) -> list[dict]:
     """One row per (injector, level, seed); [] if the clean data cannot be scored."""
@@ -109,7 +112,11 @@ def full_plan() -> list[tuple[str, float, int]]:
 
 
 def joint_rows(
-    song_id: str, model: dict, levels: dict[str, dict], seed: int, frame_s: float,
+    song_id: str,
+    model: dict,
+    levels: dict[str, dict],
+    seed: int,
+    frame_s: float,
     rules: str = scoring.RULE_VERSION,
 ) -> list[dict]:
     """All JOINT errors at once, each at its single-error candidate injection level."""
@@ -299,8 +306,8 @@ def _work_joint(job: tuple) -> list[dict]:
 
 
 def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
-        splits: Path | None = None, jobs: int = 8,
-        frame_s: float = scoring_suite.FRAME_S, rules: str = scoring.RULE_VERSION) -> dict:  # fmt: skip
+        splits: Path | None = None, jobs: int = 8, frame_s: float = scoring_suite.FRAME_S,
+        rules: str = scoring.RULE_VERSION) -> dict:  # fmt: skip
     from usn import evalrun  # split rules and stamps (DS-DEV only)
 
     splits = splits or corpus.SPLIT_DIR
@@ -314,7 +321,9 @@ def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
     todo = [by_id[i] for i in sp["dev_ids"]]
     metrics_md = report.parse_metrics()
     cmd = ["usn.vm08", "run", "--split-version", split_version, "--frame-s", str(frame_s)]
-    d = work.new_run(wd, run_id, cmd + ([] if rules == scoring.RULE_VERSION else ["--rules", rules]))
+    if rules != scoring.RULE_VERSION:
+        cmd += ["--rules", rules]
+    d = work.new_run(wd, run_id, cmd)
     with multiprocessing.Pool(jobs) as pool:
         done = pool.map(_work_single, [(root, r, frame_s, rules) for r in todo], chunksize=1)
         rows = [row for _, rs in done for row in rs]
@@ -328,7 +337,8 @@ def run(wd: Path, root: Path, run_id: str, split_version: str, manifest: Path,
                 lv, ids, table = _table(rows, inj, SEEDS[0], AXES[inj][1])
                 c = crossing(_points(lv, table, list(range(len(ids)))), margin)
                 levels[tag][inj] = c["level"] if c["reached"] else None
-        for rs in pool.map(_work_joint, [(root, r, levels, frame_s, rules) for r in used], chunksize=1):
+        joint_jobs = [(root, r, levels, frame_s, rules) for r in used]
+        for rs in pool.map(_work_joint, joint_jobs, chunksize=1):
             rows += rs
     text = "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows)
     (d / "results.jsonl").write_text(text, encoding="utf-8")
@@ -420,7 +430,13 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "run":
             root = resolve("USN_CORPUS_DIR")
             res = run(
-                wd, root, a.run_id, a.split_version, a.manifest, jobs=a.jobs, frame_s=a.frame_s,
+                wd,
+                root,
+                a.run_id,
+                a.split_version,
+                a.manifest,
+                jobs=a.jobs,
+                frame_s=a.frame_s,
                 rules=a.rules,
             )
         elif a.cmd == "report":
