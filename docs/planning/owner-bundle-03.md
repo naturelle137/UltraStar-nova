@@ -6,7 +6,7 @@ traces: [milestone-03, GOV-OB1, GOV-T2, GOV-ES6, GOV-HQ4, KPI-G31, SR-DP06, SR-D
 
 # Owner bundle OB-03 (M3)
 
-Items of strategic-roadmap.md §6.1 whose sync point is the ML-P2 gate (GOV-OB1 (b)). Not sent: nothing blocks agent work; the cto decides when to send. Ask the owner in plain German. The gate decision itself is a separate bundle (GOV-OB1 (c), milestone-03.md M3-C01). The distribution channel is decided (ADR-0037) and is not asked. Not asked (GOV-HQ4): loopback cable (OQ-18), listening or labels (OQ-20).
+Items of strategic-roadmap.md §6.1 whose sync point is the ML-P2 gate (GOV-OB1 (b)). Not sent: nothing blocks agent work; the cto decides when to send. Ask the owner in plain German. The gate decision itself is a separate bundle (GOV-OB1 (c), milestone-03.md M3-C01), §5. The distribution channel is decided (ADR-0037) and is not asked. Not asked (GOV-HQ4): loopback cable (OQ-18), listening or labels (OQ-20).
 
 ## 1. OB-03.1 – Quality targets before the long measurements
 
@@ -55,3 +55,53 @@ Items of strategic-roadmap.md §6.1 whose sync point is the ML-P2 gate (GOV-OB1 
 - Reversibility: easy.
 - Deadline / delay / effort: before the v0.1.0 tag; no delay. Effort: minutes.
 - Affected: R-36, DR-REL-R2, DR-REL-R3, SR-R5.
+
+## 5. Gate-Entscheidung ML-P2 (GOV-OB1 (c), GOV-RG2 Schritt 2)
+
+Das ist das eine Gate-Bündel (WP-M3-16). Der cto sendet es als Entscheidungs-Issue plus Eskalation; die Empfehlung ist „keine Veröffentlichung; andere Arbeit weiterführen". Stand der Messungen: Commit des jeweiligen Berichts. RC-SIM ist unkalibriert (R-19, R-20): kein Anspruch über die Referenzmaschine hinaus. Der Gate-Stand wird beim Versand gegen die Berichte geprüft (WP-M3-17, M3-R5).
+
+### 5.1 Stand der Prüfpunkte (AC-P2, metrics.md)
+
+| Zeile | Prüfpunkt | Urteil | Bericht |
+|---|---|---|---|
+| 1 | Wiedergabe und Gleichlauf: TL-K7 Q | bestanden: alle 30 Gate-Lieder; die Befunde #648 und #668 sind behoben und geschlossen | [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §3 |
+| 1 | Wiedergabe: TL-K5 Q (0 Aussetzer in mindestens 10 h) | bestanden: 0 Aussetzer in 10,047 h auf dem finalen Produkt (AT-02) | [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §4.3 |
+| 2 | Live-Eingabe (TL-K4.S, TL-K3.S, KPI-01.FB) | bestanden | [ac-p2-input-scoring](../evidence/reports/ac-p2-input-scoring.md) |
+| 3 | Reproduzierbare Wertung (TL-K6) | bestanden (0,00 % Abweichung; nach Fix #625) | [ac-p2-input-scoring](../evidence/reports/ac-p2-input-scoring.md) |
+| 4 | Startzeit (TL-K2.P) | bestanden: p90 1,7 s bei Grenze 5 s | [ac-p2-start](../evidence/reports/ac-p2-start.md) |
+| 5 | Ressourcen (TL-K8) | bestanden: Spitze 1,6 GiB bei Grenze 10,2 GiB | [ac-p2-resources](../evidence/reports/ac-p2-resources.md) |
+| 6 | Import im Korpusmaßstab | bestanden: 522 von 525 Liedern, die 3 übrigen mit Grund gemeldet | [ac-p2-import](../evidence/reports/ac-p2-import.md) |
+| 7 | Suche im Maßstab (5 000 Lieder) | bestanden: p95 28 ms bei Grenze 100 ms | [ac-p2-search](../evidence/reports/ac-p2-search.md) |
+| 8 | Controller, Installation | Controller (KPI-08): bestanden, 17 von 17 Abläufen. Installation (KPI-14): bestanden auf Bazzite und Ubuntu 26.04; Ubuntu 24.04 lief nicht an, Fix #661 ist gemergt und wird im RC-Abschluss neu gemessen (WP-M3-17) | [kpi-08-gamescope](../evidence/reports/kpi-08-gamescope.md), [kpi-14](../evidence/reports/kpi-14.md) |
+| 9 | Abnahme durch dich am NUC | offen: das ist deine Sitzung, siehe 5.5 | [Abnahme-Paket](../gate/ml-p2/README.md) |
+| 10 | Belastungstest RC-SIM-STRESS | gelaufen für TL-K5 und TL-K2.P: nach dem Fix #682 0 Aussetzer bei 72 Starts unter Last; Startzeit p90 1,7 s | [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §4.1, §4.2 |
+
+### 5.2 Aussetzer-Messung TL-K5
+
+- Die Vorgabe ist auf dem finalen Produkt im Softwarepfad AT-02 erfüllt: 0 Aussetzer in 10,047 Stunden. Die Messung am Gerät steht noch aus (OQ-18); RC-SIM ist unkalibriert (R-19, R-20). Details: [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §4.3.
+
+### 5.3 Zu bestätigen: Qualitätswerte (OB-03.1, OQ-10)
+
+- Entscheidung: Bestätige die mit „CEO" markierten Q-Werte aus metrics.md §5, nach denen die Zeilen 1 bis 8 oben beurteilt wurden: Aussetzer (TL-K5), Gleichlauf (TL-K7), Tonhöhe und Einsatzzeit beim Singen (TL-K4.S, TL-K3.S), Wertung (TL-K6), Startzeit (TL-K2), Ressourcen (TL-K8), Rückmeldezeit (KPI-01.FB), Suchzeit (KPI-04). Die Werte stehen dort; sie wurden nicht angepasst, um ein Urteil zu ändern.
+- Entscheidungsklasse: CEO (KPI-G31).
+- Alternativen: (a) Werte behalten. (b) Einzelne Werte ändern; das braucht eine Neumessung der betroffenen Zeile.
+- Empfehlung: (a).
+- Zugesagter Standard: (a).
+- Umkehrbarkeit: leicht.
+- Aufwand: Minuten.
+- Betrifft: OQ-10, AC-P2, M3-C01.
+
+### 5.4 Latenz als Pflichtwert (OB-03.2, OQ-19) und Desktop-Modus (ML-A9)
+
+- Latenz: Entscheidung ist, ob ein Latenzwert verbindlich wird. Stand: Die Latenz am Gerät ist nicht gemessen (kein Loopback-Kabel, OQ-18); gemessen ist nur der Softwarepfad (42,7 ms, stabil). Alternativen: (a) gemessen und nach Gefühl in deiner Sitzung beurteilt (OA-05, OA-06). (b) verbindlicher Wert. Empfehlung und Standard: (a). Umkehrbarkeit: leicht; Aufwand: Minuten.
+- Desktop-Modus (ML-A9): nicht ausgelöst. Controller-Bedienung im verschachtelten Gamescope besteht (Zeile 8). Ob der Start aus dem Gaming-Modus des NUC klappt, prüfst du in der Sitzung (OA-02, OA-03). Fällt das durch, läuft das Spiel zunächst im Desktop-Modus (ML-A9), und Gamescope folgt später; das entscheidest du dann im nächsten Bündel (M3-RP3).
+- Vertriebsweg: GitHub Releases ist entschieden (ADR-0037). Vor dem ersten Tag v0.1.0 steht die AAC-Entscheidung (OB-03.4) aus.
+
+### 5.5 Empfehlung und deine Sitzung (VM-06)
+
+- Entscheidung: Keine Veröffentlichung jetzt; andere Arbeit weiterführen (GOV-RG2). Zeile 9 wartet auf deine Sitzung am NUC.
+- Alternativen: (a) keine Veröffentlichung, Sitzung später, wenn du Zeit hast. (b) Sitzung jetzt mit dem Abnahme-Paket.
+- Empfehlung: (a). Das Paket ([README](../gate/ml-p2/README.md), [Bogen](../gate/ml-p2/checklist.md)) ist fertig; ein späterer Termin ändert daran nichts, vorbehaltlich der Prüfung des aktuellen Gate-Stands.
+- Aufwand für dich: etwa 1 bis 2 Stunden am NUC mit deinem Controller und Karaoke-Mikrofon (VM-06); optional ein Kalibrierbefehl (OA-19). Keine technische Aufgabe außerhalb des Pakets.
+- Deadline: keine; es verzögert nur eine Veröffentlichung.
+- Betrifft: AC-P2 Zeile 9, SR-DP06, ML-E6, DR-M14.
