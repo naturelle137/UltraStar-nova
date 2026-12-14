@@ -335,8 +335,16 @@ def song_audio(songs: dict, corpus_root: Path | None, song_id: str) -> np.ndarra
         return None
     row = next((s for s in songs["songs"] if s["id"] == song_id), None)
     path = corpus_root / row["audio"] if row else None
-    dec = refscreen._decode_ffmpeg(path, RATE) if path and path.is_file() else None
-    return dec[0] if dec else None
+    if not path or not path.is_file():
+        return None
+    dec = refscreen._read_wav(path) or refscreen._decode_ffmpeg(path, RATE)
+    if not dec:
+        return None
+    x, rate = dec
+    if rate != RATE:
+        g = math.gcd(rate, RATE)
+        x = resample_poly(x, RATE // g, rate // g).astype(np.float32)
+    return x
 
 
 def check_take(path: Path, song: np.ndarray | None, song_start_s: float) -> list[str]:
