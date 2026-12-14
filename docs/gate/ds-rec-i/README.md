@@ -40,6 +40,8 @@ Alle Befehle laufen über den Wrapper, der die Datenordner setzt (`/var/home/cri
 4. **Prüfen:** `with-corpus uv run --project tools usn-dsreci validate`
    Ergebnis `"ok": true` heißt: Format, Pegel, Einwilligung, Anzahl und kein Mitschwingen des Songs sind in Ordnung.
 
+Songs mit DS-HO „ja“ sind Prüfmaterial: Ihre Takes dienen nur der Messung (SP-K6) und nie dem Abstimmen von Verfahren; das ist im Held-out-Ledger (`docs/evidence/ledger/held-out.jsonl`) festgehalten.
+
 ## Wo die Dateien bleiben
 
 Alles liegt unter `$USN_WORK_DIR/ds-rec-i/` auf diesem Rechner: Takes (48 kHz, mono, trocken), `takes.json` (Einwilligung, Prüfsummen), Songliste. Nichts kommt ins Repository, nichts wird verschickt, nichts wird zum Training verwendet. Widerruf: Ordner `takes/<Kennung>/` löschen und dem Projekt Bescheid geben.
