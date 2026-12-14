@@ -76,7 +76,7 @@ pub fn key(audio: &Path) -> Option<String> {
 
 fn artefacts(rec: &Value) -> Option<(Artefacts, f64)> {
     let duration_s = rec["duration_s"].as_f64()?;
-    let flags = rec["flags"].as_array()?.iter().filter_map(|f| f.as_str().map(String::from)).collect();
+    let flags = rec["flags"].as_array()?.iter().map(|f| f.as_str().map(String::from)).collect::<Option<Vec<_>>>()?;
     let reason = rec["reason"].as_str().map(String::from);
     Some((Artefacts { duration_s, covered_s: duration_s, accompaniment_decodable: true, flags, reason }, duration_s))
 }
@@ -95,6 +95,7 @@ pub fn inspect(store: &Path, audio: &Path) -> (Option<Prepared>, bool) {
         let txt = dir.join("song.txt");
         let bytes = std::fs::read(&txt).ok()?;
         if usn_codec::parse::parse(&bytes).model_json.is_none() { return None; }
+        if rec.get("stems").is_some_and(|s| !s.is_object()) { return None; }
         for k in ["instrumental", "vocals"] {
             if let Some(v) = rec.get("stems").and_then(|s| s.get(k)) {
                 let n = v.as_str()?;

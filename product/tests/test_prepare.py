@@ -145,6 +145,10 @@ def test_damaged_store_is_reported_after_restart(tmp_path):
         assert (r["state"], r["reason"], r["offers"]) == (
             "fallback-offered", "CACHE_CORRUPT", ["CLASSIC", "RETRY"]
         ), (damage, r)
+        assert not wait_ready(p)["rows"][0]["valid"]
+        if damage == "empty":
+            assert send(p, cmd="select")["ok"]
+            assert wait_verdict(p)[0]["state"] == "playable-reduced"
         quit_clean(p)
 
 def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song_once(tmp_path):
