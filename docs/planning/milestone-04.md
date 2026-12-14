@@ -1,0 +1,225 @@
+---
+id: milestone-04
+title: Operational plan M4 – auto-prepared offline play on the dev PC (ML-P3, join of the classic and F3 tracks); partial cut
+status: approved
+version: 0.1
+date: 2026-12-14
+depends_on: [milestone-03, maturity-levels, metrics, development-roadmap, strategic-roadmap, governance, process, ADR-0013, ADR-0015, ADR-0023, ADR-0026, ADR-0032, ADR-0033, ADR-0034, ADR-0035]
+traces: [ML-P3, AC-P3, SR-H2, SR-SY-P3, DR-M20, DR-M21, DR-INT09, DR-N31, DR-DEP03, OQ-16, GOV-P2, GOV-P5, GOV-HQ9, GOV-RG3, GOV-OB1, GOV-DOR1..5]
+prefix: WP-M4-
+---
+
+# Operational plan M4
+
+SSOT for M4 scope and cut. Next milestone, not yet current: the "current milestone" pointer stays at M3 until the M3 exit PR (PL-4). Format, field meanings, rules M1-R1..R6 and gating follow [milestone-01.md](milestone-01.md) (PL-1, ADR-0026) and are not restated; cut rule M2-R1 / M3-R1 and WP size per GOV-P5. `milestone-04-issues.yaml` = one-time issue-creation input; GitHub issues are the operational copy; [milestone-04-issue-map.md](milestone-04-issue-map.md) = WP → issue mapping.
+
+## 0. Frame and cut rules
+
+| ID | Statement | Marker |
+|---|---|---|
+| M4-00 | Partial cut, triggered by M3-RP4 / PL-3: M3 has only the serial chain #598 → #673 → #674 left, the coarse rows M3-C03..C06 are gated, and the owner gate does not hold other work (GOV-RG3). M4 takes DR-M20 and DR-M21 (ML-P3, DR-INT09, AC-P3), the four coarse rows of M3 (§5) and the ADR-0034 note of M3 §7. | [DERIVED PL-3, M3-RP4, GOV-RG3] |
+| M4-R1 | Cut rule M3-R1 applies: a row or separable part is cut only when every input exists or is a WP or open issue linked as blocked-by; an open gate keeps it coarse (§5) with the gate named. | [DECISION ADR-0026 cut rules, applied] |
+| M4-R2 | M1-R1..R6 apply to every WP. WPs carry no `hq:hold` (GOV-HQ9) and are sequenced by blocked-by links. Backlog `issue_kind`: qa for qa WPs, research for research WPs, none for implement. | [DERIVED GOV-HQ9, M1-R4] |
+| M4-R3 | `priority`: P0 = on the path to an M4 exit condition; P1 = needed by M4 but not on the critical path; P2 = optional. | [DECISION ADR-0026, adapted] |
+| M4-R4 | Evidence on the preparation chain uses DS-DEV and the lyric-free aggregates only; no DS-HO song is read before the ML-P3 held-out run (KPI-G40, ADR-0012). F3 experiments declare the ADR-0013 fields in the WP. | [DERIVED ADR-0012, ADR-0013] |
+| M4-R5 | Open product issue [#589](https://github.com/naturelle137/UltraStar-nova/issues/589) (prepared-song quality) runs outside the cut; its remainder is M4-C04. | [DERIVED M3-R4] |
+
+## 1. Milestone definition
+
+### 1.1 Identity
+
+| ID | Item | Content | Marker |
+|---|---|---|---|
+| M4-D1 | Name / target | M4 – auto-prepared offline play on the dev PC: ML-P3 (internal milestone, never a release: maturity-levels.md ML-P3). The classic track (ML-P1, ML-P2) and the F3 evidence track join here (ADR-0015). | [DERIVED ML-P3, ADR-0015] |
+| M4-D2 | Scope (DR rows) | DR-M20: DR-EX12, DR-AD07/AD08, SP-K6 with DS-REC-I, readiness v1 (DR-EX13, DR-AD09), runtime ADR (DR-AD06). DR-M21: MD1 integration, auto entries, scoring `:auto`, correction path (DR-INT09). Cut: §3. Coarse: §5. | [DERIVED DR §13] |
+| M4-D3 | Critical path | SP-K6.S baseline of the chain (WP-M4-04) → composition and representation (WP-M4-05) → ML-T2 evidence (SP-K2..K4 F, gate M4-C02) → ML-C15 L2 with SP-K6 on DS-REC-I (M4-C06) → L3@MD1 credits and the AC-P3 held-out run (M4-C08, M4-C09). | [HYPOTHESIS exit-M2 §8, SR-SY-P3] |
+| M4-D4 | Owner inputs | [owner-bundle-04.md](owner-bundle-04.md): nothing blocks an agent. ML-P3 has no owner gate (ML-R7, GOV-RG3). | [DERIVED GOV-OB1, GOV-HQ4] |
+| M4-D5 | Player-visible increments | none by the cut WPs; the product already prepares a plain audio file on demand (ADR-0032, WP-M2-34 MS1/MS4). The increments of ML-P3 (readiness shown, flagged songs scored, minimal correction) arrive with M4-C08. | [DERIVED ML-P3] |
+
+### 1.2 Independent-performance source (DR-N31, DR-DEP03, OQ-16) – checked before planning
+
+| ID | Finding | Consequence | Marker |
+|---|---|---|---|
+| M4-S0 | The dataset part of DR-N31 is done and negative: no checked dataset combines classic song data, an original mix and ≥ 2 takes per singer-song ([FSS-04](../development/research/free-songs-shortlist.md); OQ-16 row: GOV-HQ4 condition met). Limits of the search: the owner's corpus titles were not matched against any dataset; DAMP/Smule, OpenSinger, M4Singer, Opencpop and the Children's Song Dataset were not covered. | The fallback of DR-DEP03 applies: owner takes per VM-07. SP-K6 without them has no Q anchor (sigma_take exists only for synthetic voice, R-35). | [SOURCE OQ-16, FSS-04] |
+| M4-S0a | The second part of DR-N31 (owner package: song list, steps, recording tool, consent text) does not exist yet. It is built by WP-M4-01 without any owner answer. The ask to record about 3 h is OB-04.1 in the owner bundle, never work an agent waits for (GOV-HQ4). | Until the takes exist: DS-REC-R and DS-SYN proxies, SP-K6.S (WP-M4-04) as the synthetic end-to-end check; ML-C15 L2 stays open (M4-C06). | [DERIVED DR-DEP03, GOV-HQ4, GOV-OB1] |
+
+### 1.3 Shortfall (named, not filled)
+
+| ID | Statement | Marker |
+|---|---|---|
+| M4-S1 | ML-P3 is not reachable with the WPs of §3: it requires ML-T2, and ML-T2 is open: SP-K2 0.702 against F 0.90, SP-K3 61.1 ms against 36 ms, SP-K4 0.08..0.12 against 0.80 with the selected stem; ML-C11 L2 is rejected ([ADR-0035](../decisions/0035-st1-selection.md), [st1-downstream-l2](../evidence/reports/st1-downstream-l2.md)); the WP-M2-34 strands MS2/MS3 were stopped under ADR-0013 (M2-RP8). WP-M4-04/05 measure the end-to-end gap and decide the next redirect; the F3 continue/redirect decision itself is SR-DP03 (M4-RP2). | [DERIVED ML-P3, ADR-0013, SR-DP03] |
+| M4-S2 | SP-K6 against independent takes (ML-C15 L2, AC-P3 row 2) waits for the owner takes (OB-04.1); M4-C06. | [DERIVED OQ-16] |
+| M4-S3 | Lyrics source policy (OQ-13) is unanswered; recognition (ML-C14 L2+) and the TL-K1 headline stay at the accepted default V0..V2 (M4-C03). | [DERIVED OQ-13] |
+
+## 2. Exit conditions
+
+| ID | Condition | Carrier | Marker |
+|---|---|---|---|
+| M4-X1 | ML-T2 reached or SR-DP03 decided with a recorded redirect (ML-A2..A4, ML-A8; ML-A1 only by the CEO) and AC-P3 rescoped by plan PR accordingly. | WP-M4-04, 05, M4-C02, M4-RP2 | [SOURCE SR-DP03, SR-H1] |
+| M4-X2 | AC-P3 rows 1–7 pass in RC-DEV (TL-K1 measured, SP-K7 F, SP-K6.R F, SP-K2..K4 F, KPI-07 green, oracle thresholds fixed before the held-out run, user-flow demo with CI fixture audio); required levels of ML-P3 credited. | WP-M4-03, M4-C06..C09 | [SOURCE AC-P3, ML-P3] |
+| M4-X3 | All P0 WPs merged or superseded by a recorded re-plan; open P1/P2 WPs carried over with reason; registers, TD rows and ADR triggers reviewed (GOV-RK1, GOV-TD3, GOV-AD2). | M4-C09 | [DERIVED GOV-AC4] |
+| M4-X4 | Exit PR (GOV-V3, GOV-RV3) with `docs/evidence/reports/exit-M4.md`. No owner gate (GOV-RG3). | M4-C09 | [DERIVED PL-4] |
+
+## 3. Work packages (cut in full)
+
+### 3.1 Summary (authoritative for ID, kind, priority, strand and dependencies)
+
+WP-M4-NN = this plan. Issues: [milestone-04-issue-map.md](milestone-04-issue-map.md). Without an open dependency at the cut: WP-M4-01..04. The WPs have no dependency on M3 issues: they touch no screen of #588 and no RC-SIM host lock queue beyond WP-M4-05 PR 2.
+
+| WP | Title | Size | Kind | Prio | Crit | Strand | DR row | Depends on |
+|---|---|---|---|---|---|---|---|---|
+| WP-M4-01 | Owner recording package for DS-REC-I: song list, recording command, German steps, consent text (VM-07) | S | implement | P1 | no | F1×F3 | DR-N31 (OQ-16, DR-DEP03) | — |
+| WP-M4-02 | Re-derive the SP-K2..K4 candidate values under scoring rules v1 (ADR-0034 note) | S | research | P1 | no | F3 | DR-M20 (ADR-0034 note, VM-08, VM-10) | — |
+| WP-M4-03 | Verify readiness states under failure injection (KPI-07, VM-12) on the product's real preparation worker | S | qa | P1 | no | F2×F3 | DR-M20 (DR-EX13 real part), DR-M21 (ML-C9) | — |
+| WP-M4-04 | Measure SP-K6.S of the product's preparation chain on DS-DEV under rules v1 | S | qa | P0 | yes | F3 | DR-M20 (SP-K6.S end to end), AC-P3 row 2 (synthetic part) | — |
+| WP-M4-05 | Compare pipeline compositions (mix vs stem input, sequential vs joint, note-informed alignment) and decide DR-AD07 and DR-AD08 | M | research | P0 | yes | F3 | DR-M20 (DR-EX12, ML-F10, DR-AD07, DR-AD08) | WP-M4-02, WP-M4-04 |
+
+### 3.2 WP details
+
+#### WP-M4-01 Owner recording package for DS-REC-I: song list, recording command, German steps, consent text (VM-07)
+
+```yaml
+id: WP-M4-01
+size: S
+kind: implement
+priority: P1
+traces: DR-N31, DR-DS03, DR-DEP03, OQ-16, VM-07, DS-REC-I, SP-K6, ML-C15, R-13, R-35, GOV-HQ4, GOV-OB4
+goal: 'The dataset search of OQ-16 is negative (FSS-04), so the owner takes of VM-07 are the source of DS-REC-I: after this WP the owner can record them on the dev PC from one German page and one command, and nothing waits for an owner answer to build it.'
+files:
+- 'tools/src/usn/dsreci.py (new) and tools/tests: song pick from the lyric-free corpus manifest, take recorder with count-in click, take manifest with consent record and hashes, validator'
+- 'docs/gate/ds-rec-i/README.md (new, German: steps, effort, consent text); docs/README.md map row; tools/README.md section'
+- 'docs/registers/open-questions.md OQ-16 row (package location); docs/development/research/free-songs-shortlist.md FSS-04 last paragraph'
+acceptance:
+- 'The song list is generated by one command from the corpus manifest into USN_WORK_DIR: at least 20 solo songs that have classic data and an original mix, mixed registers and languages, DS-HO membership stated per KPI-G40; the repo holds no titles, lyrics or audio (check.sh guards stay green)'
+- 'The recorder writes 48 kHz mono dry WAV takes with a count-in click aligned to song time, the singer hears the original on closed headphones; the manifest records consent per singer (scope: local evaluation only) and take hashes; the validator rejects wrong format, clipping, missing consent, fewer than 2 takes per singer-song or fewer than 4 deliberately poor takes, and bleed of the song into the take; tests run on synthetic takes (DS-REC-R voice)'
+- 'The German page fits one sheet, states the effort (about 3 h for 40 takes, GOV-OB4), the consent scope and where the files stay; nothing is sent to the owner by this WP (owner-bundle-04.md OB-04.1 carries the ask, the cto decides when)'
+validation: 'GOV-RV1; ML-E1; scripts/check.sh.'
+notes: 'Does not need an owner answer; the recording itself is owner work (OB-04.1) and is never a blocker for agents (GOV-HQ4).'
+```
+
+#### WP-M4-02 Re-derive the SP-K2..K4 candidate values under scoring rules v1 (ADR-0034 note)
+
+```yaml
+id: WP-M4-02
+size: S
+kind: research
+priority: P1
+traces: ADR-0034, ADR-0013, VM-08, VM-10, SP-K2, SP-K3, SP-K4, SP-K6.S, DR-EX06, ML-C12, ML-C13
+goal: 'The VM-08 candidate values for SP-K2..K4 are derived under the scoring rules the product uses (v1, ±40 ms per-note tolerance), so ML-T2 evidence is judged against values that fit them.'
+files:
+- 'tools/src/usn/vm08.py (rules switch; v0 stays default for the old report to recompute byte for byte), tools/tests'
+- 'docs/evidence/reports/vm-08-sensitivity-v2.md and .json (new)'
+acceptance:
+- 'The run of vm-08-sensitivity-v1 is repeated on DS-DEV with `--rules 1` and the same level grids, hop and bootstrap; candidate F and Q for SP-K2, SP-K3 (i) and (ii) and, where derivable, SP-K4, with 95 % CI and the difference to v1; non-additivity (V8-1) re-measured with the joint injection'
+- 'The report states which metrics.md values would change and proposes them; it edits no threshold (VM-10: cto sets them in a separate metrics.md PR before any judged ML-T2 evidence, ML-R5); no DS-HO song is read (KPI-G40)'
+- 'ADR-0013 fields in the PR: serves TL-P4 / BZ-10; hypothesis: the v1 tolerance loosens the timing candidates; metric SP-K2..K4 (diagnostic); decision rule: values from the margin crossing as in v1; timebox 1 job; fallback: keep the v1 values and note that they were derived under rules v0'
+validation: 'GOV-RV1/RV2; ML-E2; scripts/check.sh.'
+host_execution: 'Offline runs on RC-DEV (ADR-0012), corpus only through with-corpus; no RC-SIM claim except the resource profile of WP-M4-05 PR 2 (ADR-0018, ADR-0021, host lock).'
+notes: 'ADR-0013 fields in acceptance.'
+```
+
+#### WP-M4-03 Verify readiness states under failure injection (KPI-07, VM-12) on the product's real preparation worker
+
+```yaml
+id: WP-M4-03
+size: S
+kind: qa
+priority: P1
+traces: KPI-07, VM-12, ML-C9, ML-F15, DR-EX13, DR-IF03, DR-AD09, RDY-27..RDY-39, ADR-0032, OQ-12, ML-E5
+goal: 'Every VM-12 scenario of KPI-07 ends in the specified state with the specified fallback offer on the real worker, with no crash, so the readiness contract v1 (DR-AD09) is decided on product evidence.'
+files:
+- 'product/tests/test_prepare.py, readiness_probe.gd, queue_probe.gd (extend: failure injection through the worker launcher), product/prep tests'
+- 'tests/conformance/readiness (reuse the cases; new product adapter if needed), tools/src/usn/readyconf.py'
+- 'docs/evidence/reports/kpi-07-product.md (new)'
+acceptance:
+- 'Scenarios: decode failure, stage crash, timeout, worker OOM, missing lyrics, low confidence, cancellation, restart during preparation, cache corruption; each against the product through its control interface, expected states and offers taken from readiness-semantics.md (RDY rows), not from the product''s output'
+- 'Differences between the conformance reference (`usn.readiness`) and the product are listed per RDY row; each defect found opens an issue with severity, the open points of RDY-41 are listed for DR-AD09 and decided by none here'
+- 'The suite runs in scripts/check.sh without models (stub worker) and on the host with the installed worker; ML-C9 L2:auto is proposed for the state-transition part only, the SP-K7 part waits for ML-C15 L2 (M4-C06)'
+validation: 'GOV-RV3; ML-E5; scripts/check.sh.'
+host_execution: 'Host run of the installed worker for states only; resource figures are not claimed.'
+notes: 'Host run of the real worker follows the RC-SIM rules only where it measures resources; this WP measures states.'
+```
+
+#### WP-M4-04 Measure SP-K6.S of the product's preparation chain on DS-DEV under rules v1
+
+```yaml
+id: WP-M4-04
+size: S
+kind: qa
+priority: P0
+traces: SP-K6, VM-08, ADR-0034, ADR-0035, ADR-0013, ML-C15, ML-C12, ML-C3, AC-P3 row 2, DS-DEV, DS-SYN, KPI-G42
+goal: 'One end-to-end number exists for the current chain: the score a perfect performance of the prepared song data earns against the hand-made chart (SP-K6.S), the binding product check that SP-K2..K4 only approximate (metrics.md note after VM-08).'
+files:
+- 'tools/src/usn (scoring, degrade, vm08 reuse; a runner that scores the DS-SYN perfect performance of the prepared notes against the hand-made chart under rules v1), tools/tests'
+- 'docs/evidence/reports/sp-k6s-chain-v1.md and .json (new)'
+acceptance:
+- 'On all 275 single-voice DS-DEV songs of st1-downstream-l2, the chain of ADR-0035 (Spleeter, pYIN contour, product pairing, assembly, KPI-16 re-import) prepares the song; per song the ratio SP-K6.S = score of the perfect performance of the generated notes against the reference chart over the maximum, rules v1, with the stamps of KPI-G42; median, share of songs at or above the VM-08 F margin 0.90 (theta_a of the TL-K1 oracle) and macro CI (song bootstrap, KPI-G08)'
+- 'Per-song ratio against SP-K2 and SP-K3 of the same song, so the report says which of them the score follows; false positives of the generator (notes outside the reference, instrumental and live sections) reported with recall, on the songs where #589 found instrument parts'
+- 'Aggregates only, no lyrics, no per-song rows in the repo; no DS-HO song (KPI-G40); the result is a baseline for WP-M4-05 and judges nothing: no L2 credit, no threshold edited'
+validation: 'GOV-RV2/RV3; ML-E2; scripts/check.sh.'
+host_execution: 'Offline runs on RC-DEV (ADR-0012), corpus only through with-corpus; no RC-SIM claim except the resource profile of WP-M4-05 PR 2 (ADR-0018, ADR-0021, host lock).'
+notes: 'Measured offline on RC-DEV; resource figures are not claimed.'
+```
+
+#### WP-M4-05 Compare pipeline compositions (mix vs stem input, sequential vs joint, note-informed alignment) and decide DR-AD07 and DR-AD08
+
+```yaml
+id: WP-M4-05
+size: M
+kind: research
+priority: P0
+traces: DR-EX12, ML-F10, DR-AD07, DR-AD08, OQ-08, OQ-14, ADR-0013, ADR-0023, ADR-0032, ADR-0033, ADR-0034, ADR-0035, SP-K2, SP-K3, SP-K4, SP-K6, SP-K9, ML-C15, TD-004
+goal: 'The composition of the preparation pipeline and the song-data representation are chosen from product-level evidence, and the next ADR-0013 redirect for the stopped F3 strand is named.'
+files:
+- 'experiments/DR-EX12-composition/ (new, ADR-0022; README with rules committed before scoring)'
+- 'docs/decisions/00NN-pipeline-composition.md (new ADR, next free number; DR-AD07, DR-AD08; or the recorded defaults confirmed)'
+- 'docs/evidence/reports/dr-ex12.md (new); docs/registers/open-questions.md OQ-08, OQ-14'
+acceptance:
+- 'Milestone PR 1: rules committed first (ADR-0013: hypothesis, SP-K6.S of WP-M4-04 as the deciding metric, SP-K2..K4 as diagnostics with the values of WP-M4-02, minimum effect size fixed by the cto before the run, timebox 2 jobs, fallback: simplest sequential pipeline, ML-F10); comparison on DS-DEV with mix vs stem input and sequential vs joint, paired song-level CI'
+- 'Milestone PR 2: note-informed alignment and lyric-informed note formation (st2-iter3 `=rsyl` lever) on the songs of PR 1; candidates without admitted weights run eval-only (ADR-0023) and are marked so; summed resource profile of the winner in RC-SIM LC-0 (SP-K9, t_SIM as in the Hotel California evidence) for the gate of ML-C20 L2'
+- 'The ADR records the composition, the representation (default: in-memory model, classic .txt only as import/export) and the ADR-0013 verdict per iteration; below the minimum effect the strand stays stopped and the report names the redirect for the cto (SR-DP03: ML-A2..A4, ML-A8, or continue); no held-out song (KPI-G40); no L2 credit'
+validation: 'GOV-RV1/RV2; ML-E2; scripts/check.sh.'
+host_execution: 'Offline runs on RC-DEV (ADR-0012), corpus only through with-corpus; no RC-SIM claim except the resource profile of WP-M4-05 PR 2 (ADR-0018, ADR-0021, host lock).'
+notes: 'ADR-0013 fields: serves TL-P4 / BZ-10; hypothesis DR-EX12; decision rule and timebox above; metric SP-K6.S.'
+```
+
+## 4. Dependency graph
+
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links. Chains: 02 + 04 → 05. WP-M4-01 and 03 stand alone (their outputs feed M4-C06 and M4-C07). Serial chain of F3 evidence after the cut: 05 → M4-C02 (cut by plan PR when its gate holds).
+
+## 5. Coarse rows
+
+No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, taking the next free WP-M4 number. M4-C01..C04 are the rows M3-C03..C06 taken over unchanged in scope and gate.
+
+| ID | DR row: content | Gate |
+|---|---|---|
+| M4-C01 | AT-03 device-level evidence (KPI-01.RTL, TL-K6.L, TL-K5 on the device path; from M3-C03) | OQ-18 answered (one cable); not asked while AT-02 is not stalling work (GOV-HQ4) |
+| M4-C02 | DR-M02, DR-M03: L2 judgements and selection ADRs for ST2 and ST3-A, including the lyric-informed note formation of st2-iter3 (from M3-C04) | ML-C11 L2 credited (ML-D12, ML-D13), currently rejected; the redirect named by WP-M4-05 or decided under SR-DP03; aligner weights admitted (ADR-0033 admits none) |
+| M4-C03 | DR-M04 L2: lyrics recognition (from M3-C05) | OQ-13 requires recognition |
+| M4-C04 | F3: lead-vocal isolation for live recordings (remainder of #589, DR-EX07 candidates; from M3-C06) | CEO decision E44 on the licence of the KARA2 student weights ([third-party](../legal/third-party.md): eval-only until then); #589's remaining scope stated |
+| M4-C05 | DR-AD06 runtime ADR and ML-C20 L2: CPU performance and optional iGPU path of the selected chain, licence admission | at least one strand at L2 (ML-D26); summed profile of WP-M4-05 PR 2 |
+| M4-C06 | ML-C15 L2: SP-K6 on DS-REC-I against classic data (AC-P3 row 2 input), SP-K7 measured with the readiness verdict, DR-AD07 data-model ADR confirmed | owner takes recorded (OB-04.1, WP-M4-01 package); ML-C3 L2:classic holds (met) |
+| M4-C07 | DR-AD09 readiness contract v1 (closes OQ-12) and ML-C9 L2:auto | WP-M4-03 merged; ML-C15 L2 for the SP-K7 part (M4-C06) |
+| M4-C08 | DR-M21: MD1 integration remainder: auto entries as first-class library items, scoring `:auto` with reduced or flagged segments (ADR-0034 change, ML-C3 L3:auto), correction path, ML-C11..C13/C15/C16 L3@MD1, ML-C6/C9 L3:auto | ML-T2 reached or SR-DP03 redirect recorded (M4-X1); ML-C15 L2 |
+| M4-C09 | AC-P3 evidence and ML-P3 exit pack: held-out run on DS-HO (RSS-0, ledger KPI-G40), TL-K1 via SP-K7, SP-K2..K5, TL-K3.G/K4.G, oracle thresholds fixed first (VM-10 or provisional values, OQ-20), user-flow demo, CI test with freely licensed fixture audio, `exit-M4.md` | M4-C06..C08 merged and the plan frozen by M4-RP1 |
+
+## 6. Re-planning triggers
+
+| ID | Trigger (detectable) | Action | Authority | Marker |
+|---|---|---|---|---|
+| M4-RP1 | WP-M4-04 and WP-M4-05 merged | Decide M4-C02, M4-C05, M4-C08 cut or SR-DP03 request | cto (GOV-DR15) | [DERIVED ADR-0013] |
+| M4-RP2 | WP-M4-05 shows the stopped F3 strand below its minimum effect, or ML-F6/ML-F7 failed after the ADR-0013 redirect order | SR-DP03: continue, partial redirect (ML-A2..A4), ML-A8 (ADR-0011 trigger check); ML-A1 only as a decision request to the CEO (GOV-ES3), keeping the reversible default meanwhile | cto; CEO for ML-A1 | [SOURCE SR-DP03, ML-A1] |
+| M4-RP3 | OB-04.1 answered: takes exist under USN_WORK_DIR | Cut M4-C06 | cto | [DERIVED OQ-16] |
+| M4-RP4 | OQ-13 answered, or E44 answered | Cut M4-C03 or M4-C04 | cto | [DERIVED OQ-13, #589] |
+| M4-RP5 | Exit PR of M3 merged | The M3 exit PR moves the "current milestone" pointer to M4 (PL-4); re-check §3 against the then-open issues | cto | [DERIVED PL-4] |
+| M4-RP6 | Fewer executable WPs than HQ `issue_buffer` and none can be cut | Next plan or re-cut (PL-3) | cto | [SOURCE PL-3] |
+
+## 7. Registers touched
+
+| Item | Reference |
+|---|---|
+| Decisions | DR-AD07, DR-AD08 (WP-M4-05); DR-AD09 (M4-C07); DR-AD06 (M4-C05). ADR-0034 reduced mode change (M4-C08). Values of SP-K2..K4: VM-10, cto, after WP-M4-02 |
+| Open questions | OQ-16 (WP-M4-01, M4-C06), OQ-08, OQ-14 (WP-M4-05), OQ-12 (M4-C07), OQ-13 (M4-C03), OQ-18 (M4-C01), OQ-20 (M4-C09, bundle); none added |
+| Risks | R-13 (scoring-fit validation, WP-M4-01, 04, M4-C06), R-35 (synthetic voice only) |
+| Technical debt | TD-004 paid by WP-M3-13 (M3); no new row |
+| Third-party register | KARA2 weights (M4-C04); aligner weights (M4-C02) |

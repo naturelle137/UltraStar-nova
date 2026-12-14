@@ -2,8 +2,8 @@
 id: milestone-03
 title: Operational plan M3 – classic play on the reference platform (toward ML-P2, MVP candidate ML-V1); partial cut
 status: approved
-version: 0.2
-date: 2026-12-12
+version: 0.3
+date: 2026-12-14
 depends_on: [milestone-02, exit-M2, maturity-levels, metrics, development-roadmap, strategic-roadmap, governance, process, ADR-0013, ADR-0015, ADR-0018, ADR-0021, ADR-0026, ADR-0027, ADR-0029, ADR-0034, ADR-0035]
 traces: [CEO-55, ML-P2, ML-V1, AC-P2, SR-H1, SR-R0, SR-R1, SR-DP06, DR-M10..DR-M16, DR-REL1, DR-AD10, DR-EX18, DR-M05, GOV-P2, GOV-P5, GOV-HQ9, GOV-RG1, GOV-RG2, GOV-OB1, GOV-DOR1..5]
 prefix: WP-M3-
@@ -397,10 +397,10 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 |---|---|---|
 | M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9; recommendation "no release; continue other work", GOV-RG2) | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-15, WP-M3-16 |
 | M3-C02 | RC exit pack and exit report `exit-M3.md` (qa; GOV-RG1 (a)–(e), GOV-RV4), re-measurement of rows affected by later changes (M3-R5), credit batch | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-17 |
-| M3-C03 | AT-03 device-level evidence (KPI-01.RTL, TL-K6.L, TL-K5 on the device path) | OQ-18 answered (one cable); not asked while AT-02 is not stalling work (GOV-HQ4) |
-| M3-C04 | DR-M02, DR-M03: L2 judgements and selection ADRs | ML-C11 L2 credited (ML-D12, ML-D13); currently rejected |
-| M3-C05 | DR-M04 L2 | OQ-13 requires recognition |
-| M3-C06 | F3: lead-vocal isolation for live recordings (remainder of #589, DR-EX07 candidates) | #589's first change (PR #595) merged and its remaining scope stated |
+| M3-C03 | carried by [M4-C01](milestone-04.md) (AT-03 device-level evidence) | gate there |
+| M3-C04 | carried by [M4-C02](milestone-04.md) (DR-M02, DR-M03) | gate there |
+| M3-C05 | carried by [M4-C03](milestone-04.md) (DR-M04 L2) | gate there |
+| M3-C06 | carried by [M4-C04](milestone-04.md) (lead-vocal isolation, remainder of #589) | gate there |
 
 ## 6. Re-planning triggers
 
@@ -410,14 +410,14 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 | M3-RP2 | An AC-P2 row misses Q | Fix WP or issue with severity; if the miss is not fixable in budget, put it in the gate bundle as a deviation request (KPI-G31) | cto; CEO accepts a deviation | [SOURCE KPI-G31] |
 | M3-RP3 | WP-M3-08 or the gate shows Gamescope unusable (ML-F3 fails) | ML-A9: desktop mode on the NUC | cto; CEO at the gate | [SOURCE ML-A9, SR-B4] |
 | M3-RP4 | Fewer executable WPs than HQ `issue_buffer` and none can be cut | Next plan or re-cut (PL-3) | cto | [SOURCE PL-3] |
-| M3-RP5 | PR #595 merged | Decide M3-C06 | cto | [DERIVED #589] |
+| M3-RP5 | PR #595 merged | Decide M4-C04 (carried over from M3-C06) | cto | [DERIVED #589] |
 
 ## 7. Registers touched
 
 | Item | Reference |
 |---|---|
 | Decisions | DR-AD10 packaging ADR (WP-M3-09); ADR-0029 revisit (WP-M3-01) |
-| Open questions | OQ-18 (M3-C03), OQ-19 (gate bundle); OQ-13 gates M3-C05; none added |
+| Open questions | OQ-19 (gate bundle); OQ-18 and OQ-13 gates carried by M4-C01, M4-C03; none added |
 | Risks | R-18, R-28 (WP-M3-08), R-19 (WP-M3-01, 02, 12), R-25 (WP-M3-09), R-36 (WP-M3-14, [owner-bundle-03](owner-bundle-03.md)) |
 | Technical debt | TD-004 → WP-M3-13 (scheduled, GOV-TD3); TD-003 open, trigger not fired |
-| Note for the next F3 chain WP | ADR-0034: re-derive SP-K2..K4 values under rules v1 before ML-T2 evidence is judged |
+| Note for the next F3 chain WP | carried by WP-M4-02 ([milestone-04.md](milestone-04.md)) |
