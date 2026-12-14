@@ -28,7 +28,7 @@ from usn_prep import chaingen, clean, evaluate, lead, models, pair, song, worker
 
 ARMS = ("seq-stem", "seq-mix", "joint-stem", "joint-mix", "stem-clean")
 ORDER_SEED = chaingen.ORDER_SEED  # the population and order of WP-M4-04
-BATCH, THREADS = chaingen.BATCH, chaingen.THREADS
+BATCH, THREADS = int(os.environ.get("DR_EX12_BATCH", chaingen.BATCH)), chaingen.THREADS
 
 
 def prune(notes: list[dict], lines: list[list[str]]) -> list[dict]:
