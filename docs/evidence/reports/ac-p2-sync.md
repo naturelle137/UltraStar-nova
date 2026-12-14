@@ -1,13 +1,13 @@
 ---
 id: ac-p2-sync
-evidence: ML-E4 (TL-K7 Q and TL-K5 in RC-SIM LC-1 on DS-GATE-C); AC-P2 row 1; milestone PR 1 of 2 of WP-M3-02 (TL-K7 complete, TL-K5 exposure open); no credit proposed (§6)
+evidence: ML-E4 (TL-K7 Q and TL-K5 in RC-SIM LC-1 on DS-GATE-C); AC-P2 row 1; milestone PR 2 of 2 of WP-M3-02 (TL-K7 complete, TL-K5 Q exposure of 10 h reached on the final product, §4.3); credit proposals §6
 wp: WP-M3-02
 traces: AC-P2 row 1, TL-K5, TL-K7, ML-C1, ML-C18, ML-D23, LC-1, DS-GATE-C, DS-FIX, RC-SIM, RC-SIM-STRESS
-date: 2026-12-12
-commit: 00197d2 (harness `usn-syncrun`); product and tools of main 23b3651 and 3991d2b (release builds)
+date: 2026-12-14
+commit: 00197d2 (harness `usn-syncrun`); product and tools of main 23b3651, 3991d2b and 606277a (release builds)
 ---
 
-# AC-P2 row 1: TL-K7 Q and TL-K5 in RC-SIM LC-1 on DS-GATE-C (all 30 songs measured; TL-K5 exposure partial)
+# AC-P2 row 1: TL-K7 Q and TL-K5 in RC-SIM LC-1 on DS-GATE-C (all 30 songs measured; TL-K5 Q met on the final product)
 
 Counts, song ids (first 8 hex digits of the ids of [gate-c-v1](../splits/gate-c-v1.json)) and numbers only; no title, artist, lyric or path. Every chunk (valid or not), every TL-K5 event with its source and the per-song TL-K7 values: [ac-p2-sync.json](ac-p2-sync.json). Raw runs: `$USN_WORK_DIR/runs/wp-m3-02/` (`chunks.jsonl`) and `$USN_WORK_DIR/runs/wp-m3-02-NNNN-*/` (RC-SIM record, scope report, product report).
 
@@ -18,9 +18,9 @@ Counts, song ids (first 8 hex digits of the ids of [gate-c-v1](../splits/gate-c-
 | TL-K7 Q song coverage | sync song (30 credited passes) and **30 of 30** gate songs credited | **complete** |
 | TL-K7 Q audio↔display (+45 / -125 ms, rule of E41/#655) | 0 events below -125 ms. Verdict chunk per song: 29 songs with 0 non-isolated late events; 9 isolated late events of 12665 (0.071 %), 95 % upper bound **0.124 %** <= 0.5 %; sync song 30 of 30 passes within (-25.0 .. +26.1 ms). **`fdb1d23f` missed once**: first credited chunk had 2 adjacent late events (notes 287, 288, up to +91.6 ms, non-isolated); the repeat chunk shows 1 isolated late event (note 19, +71.6 ms). Latest-chunk convention: pass | **pass by the latest-chunk convention, with one recorded miss** (§3.6, §3.7, [#668](https://github.com/naturelle137/UltraStar-nova/issues/668)) |
 | TL-K7 Q audio↔scoring drift (<= 10 ms) | all 30 gate songs (0.01 .. 7.97 ms) and all 30 sync passes | **pass** |
-| TL-K5 Q (0 events over >= 10 h) | **6.275 h** counted (main run 5.895 h, repeat run 0.380 h), **42 events** (38 at stream start: backend xrun, 37 with capture stamp discontinuity; 4 in the captured output), §4. After the fix of #647: 3.15 h (builds 3991d2b, e99c204 and the 0.37 h re-check), 2 events (both in one chunk on a busy host), 0 events in the other 43 of 44 chunks | **fail** (a single event misses Q; the exposure of 10 h is not reached, §4) |
+| TL-K5 Q (0 events over >= 10 h) | **Final product** (lead-in of [#682](https://github.com/naturelle137/UltraStar-nova/pull/682), builds `c28e251` and main `606277a`, identical product code): **10.047 h counted, 0 events** (0 backend xruns, 0 capture timestamp discontinuities, 0 captured-output events; 314 stream starts), §4.3; exact one-sided 95 % upper bound of the rate 0.30 events/h. Before the fix: 6.275 h and 42 events (38 at stream start, §4), a further 2 captured-output events on builds from 5938a4a before the lead-in (§4.1, §4.2); those builds do not count toward the 10 h | **pass on the final product (AT-02)**; the earlier fail of §4 stays as measured on the earlier builds |
 | RC-SIM-STRESS (metrics.md §2.1) | not triggered by the original TL-K7/TL-K5 verdicts; separately run for #671 (§4.1), with 2 captured-output events after the product fix | see §4.1 |
-| ML-C1 / ML-C18 L4/L5 | no credit proposed; ML-C18 L4/L5 stays within AT-02 (OQ-18) and is not met | none |
+| ML-C1 / ML-C18 L4/L5 | TL-K5 criterion of ML-C18 L4 (>= F under load) and L5 (>= Q) met within AT-02; no level proposed (§6) | see §6 |
 
 Defects recorded (#668 is the resolved TL-K7 miss of §3.6, status §3.7; #648 is resolved by the rule of E41/#655 after the product fix #653): [#647](https://github.com/naturelle137/UltraStar-nova/issues/647) (TL-K5, critical), [#668](https://github.com/naturelle137/UltraStar-nova/issues/668) (TL-K7, minor), [#648](https://github.com/naturelle137/UltraStar-nova/issues/648) (TL-K7, major).
 
@@ -197,7 +197,23 @@ Result:
 - TL-K2.P (`tlk2_product.py --rc-sim --reps 1`, release build of `c28e251`, run `j9131-tlk2r`, 30 sessions, 30 quiet): median 1.381 s, p90 1.699 s <= 5 s (before, `ac-p2-start.md` §1: 1.344 s / 1.717 s). `t_play` against click onset (20 validations): 7.2 ms median, at most 7.5 ms (tolerance 10 ms). A dev-profile build (run `j9131-tlk2`) measured median 1.860 s, p90 2.323 s: the build profile, not the lead-in, moves it (40 ms lead-in).
 - KPI-01.FB (`usn-productrun --skip rtl`, LC-1, valid run `j9131-fb-1`, release build, 200 of 200 matched): median 43.3 ms, p95 55.4 ms <= 100 ms (Q).
 
-TL-K5 exposure of builds from `c28e251` counts after the fix: 1.321 h plus the 1.85 h of §4.1. The exposure of 10 h is not reached.
+TL-K5 exposure of builds from `c28e251` (identical product code to main 76b1d63 and 606277a) counts after the fix; exposure of the final product: §4.3. The 1.85 h of §4.1 predate the lead-in and are not counted toward the 10 h.
+
+### 4.3 TL-K5 exposure of the final product ([#598](https://github.com/naturelle137/UltraStar-nova/issues/598))
+
+Build: release of main 606277a (product code identical to `c28e251` of §4.2: `git diff 76b1d63 606277a -- product/core product/godot` is empty and #682 equals `c28e251` in `product/`), `usn-syncrun run --run wp-m3-02-k5-598 --phase k5 --skip-quiet-check`, LC-1 (RC-SIM, CPUs 2-5, ballast, quota), host lock held per chunk, nested headless gamescope (the dev-PC session had an active Wayland/X11 output, not used; deviation as in §2). Every chunk: one sync-song pass and one gate-song pass (2 stream starts, stream start included), one gate song per chunk in list order, repeated. TL-K5 counts by rule (a): every completed pass counts, busy host or not. Window: 2026-12-13 16:08 .. 2026-12-14 01:27 (two driver invocations of one run directory, 6.9 h and 8.7 h targets).
+
+| Part | Chunks | Starts | Exposure (h) | Events |
+|---|---|---|---|---|
+| `wp-m3-02-k5-598`, host hygiene valid (non-scope mean 0.76 %, no chunk above 9.2 %) | 122 | 244 | 7.758 | 0 |
+| `wp-m3-02-k5-598`, busy host (non-scope mean 10.5 .. 35.8 %, counted by rule (a)) | 15 | 30 | 0.968 | 0 |
+| `j9131-quiet` (build `c28e251`, §4.2) | 20 | 40 | 1.321 | 0 |
+| **Final product** | **157** | **314** | **10.047** | **0** |
+
+- Events: **0** (0 backend xruns, 0 capture timestamp discontinuities, 0 captured-output events), all 30 gate songs and the sync song covered 4 to 5 times each. Exact one-sided 95 % upper bound of the event rate 0.30 per hour (rule of three on 10.05 h). TL-K5 Q (0 events over >= 10 h, stream start included): **met within AT-02**.
+- Not counted, kept in `chunks.jsonl` and [ac-p2-sync.json](ac-p2-sync.json) `tl_k5_final`: chunk `0000` (exit 1, no reply to select: the Godot class cache of the fresh worktree was missing, repaired with one `--import`; chunk 0001 of the first start was killed with the driver) and chunk `0049` (RC-SIM record invalid, 1 scope violation; the product report of 0.080 h shows 0 events, not counted).
+- Builds before the lead-in: 42 events in 6.275 h (§4), 2 more in the stress run of §4.1 (source §4.2). The 2026-12-12 windows (§4 windows, 3.15 h, 2 events) and §4.1 do not count toward the exposure of the final product.
+- Limits: AT-02 software path, no device path (OQ-18); uncalibrated RC-SIM (R-19); the host chunks are on the shared dev PC, 15 of 137 chunks busy; one machine, one build.
 
 ## 5. Tool changes
 
@@ -205,4 +221,12 @@ New `usn-syncrun` ([tools/src/usn/syncrun.py](../../../tools/src/usn/syncrun.py)
 
 ## 6. Credit and next steps
 
-No credit is proposed (ML-C1, ML-C18 L4/L5: not met; AT-02 only, OQ-18). Open ([#598](https://github.com/naturelle137/UltraStar-nova/issues/598), milestone PR 2, `Closes #598`): TL-K5 exposure of 10 h through the same driver (`usn-syncrun run --run wp-m3-02 --phase k5`, quiet-host windows), every event listed with its source, the final verdict of AC-P2 row 1; [#668](https://github.com/naturelle137/UltraStar-nova/issues/668) is resolved by the quiet-host repetitions (§3.7); post-#678 TL-K5 exposure and the capture-start events remain open (§4.1).
+AC-P2 row 1 verdict: TL-K7 Q pass (§3), TL-K5 Q pass on the final product (§4.3), both in RC-SIM LC-1 on DS-GATE-C within AT-02; RC-SIM is uncalibrated (R-19), no claim about the real reference machine.
+
+| Item | Proposal | Basis |
+|---|---|---|
+| ML-C18 L4 (TL-K5 >= F under load) | criterion met within AT-02; **level not proposed here** | TL-K5 0 events over 10.05 h LC-1 and 0 of 72 starts under RC-SIM-STRESS ballast (§4.2); L3 (device selection and latency-offset calibration in the product) is not credited, ML-C18 is at L2 |
+| ML-C18 L5[P2] (TL-K5 >= Q, real-device latency accepted) | **no**; TL-K5 Q criterion met within AT-02 | real-device latency is not accepted: AT-03 absent (OQ-18) |
+| ML-C1 | no | TL-K7 Q met (§3); the level is judged by the CTO with the other ML-C1 criteria (ML-D23) |
+
+Credit is the CTO's judgement (GOV-RV2); nothing is credited by this report. Closes [#598](https://github.com/naturelle137/UltraStar-nova/issues/598) (milestone PR 2). [#668](https://github.com/naturelle137/UltraStar-nova/issues/668) is resolved by the quiet-host repetitions (§3.7).
