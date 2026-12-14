@@ -410,7 +410,6 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 | M3-RP2 | An AC-P2 row misses Q | Fix WP or issue with severity; if the miss is not fixable in budget, put it in the gate bundle as a deviation request (KPI-G31) | cto; CEO accepts a deviation | [SOURCE KPI-G31] |
 | M3-RP3 | WP-M3-08 or the gate shows Gamescope unusable (ML-F3 fails) | ML-A9: desktop mode on the NUC | cto; CEO at the gate | [SOURCE ML-A9, SR-B4] |
 | M3-RP4 | Fewer executable WPs than HQ `issue_buffer` and none can be cut | Next plan or re-cut (PL-3) | cto | [SOURCE PL-3] |
-| M3-RP5 | PR #595 merged | Decide M4-C04 (carried over from M3-C06) | cto | [DERIVED #589] |
 
 ## 7. Registers touched
 

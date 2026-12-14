@@ -1,12 +1,12 @@
 ---
 id: owner-bundle-04
 status: draft
-traces: [milestone-04, GOV-OB1, GOV-T2, GOV-ES6, GOV-HQ4, OQ-16, OQ-13, OQ-20, SR-DP04, SR-LA5, DR-DEP03]
+traces: [milestone-04, GOV-OB1, GOV-T2, GOV-ES6, GOV-HQ4, OQ-16, OQ-13, SR-DP04, SR-LA5, DR-DEP03]
 ---
 
 # Owner bundle OB-04 (M4)
 
-Items of strategic-roadmap.md §6.1 whose sync point is ML-P3 (GOV-OB1 (b)). Not sent: nothing blocks agent work (ML-P3 has no owner gate, GOV-RG3); the cto decides when to send, after WP-M4-01 has delivered the recording package. Ask the owner in plain German. Not asked (GOV-HQ4): loopback cable (OQ-18, M4-C01). The licence decision E44 for the KARA2 weights (M4-C04) is a separate, already raised decision request and is not repeated here.
+Items of strategic-roadmap.md §6.1 whose sync point is ML-P3 (GOV-OB1 (b)). Not sent: nothing blocks agent work (ML-P3 has no owner gate, GOV-RG3); the cto decides when to send, after WP-M4-01 has delivered the recording package. Ask the owner in plain German. Not asked (GOV-HQ4): loopback cable (OQ-18, M4-C01), labels and listening (OQ-20; the provisional oracle values apply, AC-P3 row 6). The licence admission of the KARA2 weights (M4-C04, third-party.md) is a separate CEO decision request and is not repeated here.
 
 ## 1. OB-04.1 – Own recordings for the scoring-fit check (OQ-16)
 
@@ -31,15 +31,3 @@ Items of strategic-roadmap.md §6.1 whose sync point is ML-P3 (GOV-OB1 (b)). Not
 - Reversibility: easy.
 - Deadline / delay / effort: before M4-C09 fixes the TL-K1 headline; no delay. Effort: minutes.
 - Affected: OQ-13, SR-DP04, M4-C03, M4-C09.
-
-## 3. OB-04.3 – Owner judgement tasks on the dev PC (OQ-20, early notice)
-
-- Decision needed: accept and date (a) labelling at least 20 auto-prepared dev songs playable or not (about 1.5 h, VM-10) and (b) listening sessions of about 15 min each (VM-05).
-- Decision class: CEO task (GOV-HQ4, OQ-20).
-- Impact: calibrated oracle thresholds for TL-K1 and the SP-K1 quality setting; without them the provisional values are frozen before the held-out run, with a note in the report (AC-P3 row 6).
-- Alternatives: (a) answer when the held-out run is near. (b) answer now. (c) decline.
-- Recommendation: (a).
-- Accepted default: (c) behaviour: provisional values frozen; non-blocking.
-- Reversibility: easy.
-- Deadline / delay / effort: before M4-C09 starts; no delay. Effort: about 1.5 h plus 15 min per session.
-- Affected: OQ-20, VM-10, AC-P3 row 6, M4-C09.
