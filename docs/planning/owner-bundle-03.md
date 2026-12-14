@@ -74,7 +74,7 @@ Das ist das eine Gate-Bündel (WP-M3-16). Der cto sendet es als Entscheidungs-Is
 | 7 | Suche im Maßstab (5 000 Lieder) | bestanden: p95 24 ms bei Grenze 100 ms | [exit-M3](../evidence/reports/exit-M3.md) §2, [ac-p2-search](../evidence/reports/ac-p2-search.md) |
 | 8 | Controller, Installation | Controller (KPI-08): bestanden, 17 von 17 Abläufen (nach Reparatur des Prüfskripts, das seit der Umgruppierung der Einstellungen veraltet war; das Spiel war nicht betroffen). Installation (KPI-14): bestanden auf Bazzite, Ubuntu 24.04 (der frühere Fehler #661 ist behoben) und Ubuntu 26.04 | [exit-M3](../evidence/reports/exit-M3.md) §2, §6, [kpi-14](../evidence/reports/kpi-14.md) |
 | 9 | Abnahme durch dich am NUC | offen: das ist deine Sitzung, siehe 5.5 | [Abnahme-Paket](../gate/ml-p2/README.md) |
-| 10 | Belastungstest RC-SIM-STRESS | gelaufen für TL-K5 und TL-K2.P: nach dem Fix #682 0 Aussetzer bei 72 Starts unter Last; Startzeit p90 1,7 s | [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §4.1, §4.2 |
+| 10 | Belastungstest RC-SIM-STRESS | gelaufen für TL-K5 und TL-K2.P: nach dem Fix #682 0 Aussetzer bei 72 Starts unter Last; Startzeit unter Last p90 2,1 s bei Grenze 5 s | [exit-M3](../evidence/reports/exit-M3.md) §2, [ac-p2-sync](../evidence/reports/ac-p2-sync.md) §4.1, §4.2 |
 
 ### 5.2 Aussetzer-Messung TL-K5
 

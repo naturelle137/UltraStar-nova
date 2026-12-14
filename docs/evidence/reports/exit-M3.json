@@ -436,6 +436,15 @@
   "runs": {
    "counted": 15,
    "not_counted": 0
+  },
+  "kpi03_after_701": {
+   "run": "m3x-kpi03b",
+   "lc": "LC-U",
+   "tree": "598dfd4",
+   "passed": 11,
+   "failed": 0,
+   "host_nonscope_pct": 0.37,
+   "valid": true
   }
  },
  "row1_tl_k7_final_product": {
@@ -586,5 +595,40 @@
     ]
    }
   }
+ },
+ "row10": {
+  "run": "m3x-row10",
+  "variant": "RC-SIM-STRESS f_core x 0.8 (effective f_core 0.4)",
+  "sessions": 60,
+  "P": {
+   "median_s": 1.655,
+   "p90_is_max": false,
+   "p90_s": 2.071
+  },
+  "P_warm": {
+   "median_s": 1.627,
+   "p90_is_max": false,
+   "p90_s": 2.032
+  },
+  "validation": {
+   "n": 20,
+   "valid": 20,
+   "median_ms": 7.1,
+   "max_abs_ms": 7.4,
+   "within_tolerance": true
+  },
+  "rcsim_runs": [
+   {
+    "name": "validate",
+    "valid": true,
+    "host_nonscope_pct": 0.33
+   },
+   {
+    "name": "round1",
+    "valid": true,
+    "host_nonscope_pct": 0.68
+   }
+  ],
+  "tl_k5_under_stress": "ac-p2-sync \u00a74.2: 0 events in 72 starts"
  }
 }
