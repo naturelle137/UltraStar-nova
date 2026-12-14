@@ -81,19 +81,45 @@ fn artefacts(rec: &Value) -> Option<(Artefacts, f64)> {
     Some((Artefacts { duration_s, covered_s: duration_s, accompaniment_decodable: true, flags, reason }, duration_s))
 }
 
-/// The stored result for `audio`, if one of this pipeline version exists.
-pub fn lookup(store: &Path, audio: &Path) -> Option<Prepared> {
-    let dir = store.join(key(audio)?);
-    let rec: Value = serde_json::from_slice(&std::fs::read(dir.join("prep.json")).ok()?).ok()?;
-    if rec["pipeline"].as_str() != Some(PIPELINE) {
-        return None;
+/// Inspect a store entry, distinguishing an absent or obsolete entry from damage.
+pub fn inspect(store: &Path, audio: &Path) -> (Option<Prepared>, bool) {
+    let Some(key) = key(audio) else { return (None, false) };
+    let dir = store.join(key);
+    if !dir.exists() { return (None, false); }
+    let read = || -> Option<Option<Prepared>> {
+        let rec: Value = serde_json::from_slice(&std::fs::read(dir.join("prep.json")).ok()?).ok()?;
+        let pipeline = rec["pipeline"].as_str()?;
+        if pipeline != PIPELINE { return Some(None); }
+        let (a, duration_s) = artefacts(&rec)?;
+        if !duration_s.is_finite() || duration_s <= 0.0 { return None; }
+        let txt = dir.join("song.txt");
+        let bytes = std::fs::read(&txt).ok()?;
+        if usn_codec::parse::parse(&bytes).model_json.is_none() { return None; }
+        for k in ["instrumental", "vocals"] {
+            if let Some(v) = rec.get("stems").and_then(|s| s.get(k)) {
+                let n = v.as_str()?;
+                if !Path::new(n).file_name().is_some_and(|f| f == n) || decode::load(&dir.join(n), RATE).is_err() { return None; }
+            }
+        }
+        Some(Some(Prepared { stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation: used_fallback(&rec), mono_source: is_mono_source(&rec), unrecognised: unrecognised(&rec) }))
+    };
+    match read() {
+        Some(Some(p)) => (Some(p), false),
+        Some(None) => (None, false),
+        None => (None, true),
     }
-    let txt = dir.join("song.txt");
-    let (a, duration_s) = artefacts(&rec)?;
-    let fallback_separation = used_fallback(&rec);
-    let mono_source = is_mono_source(&rec);
-    let unrecognised = unrecognised(&rec);
-    txt.is_file().then_some(Prepared { stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation, mono_source, unrecognised })
+}
+
+/// The validated stored result for `audio`, if one of this pipeline version exists.
+pub fn lookup(store: &Path, audio: &Path) -> Option<Prepared> {
+    inspect(store, audio).0
+}
+
+/// Replay a cache corruption as a checked readiness transition.
+pub fn corrupt_view() -> View {
+    let mut m = machine(None);
+    if let Ok(Some(t)) = m.request(false) { m.fail(t, "CACHE_CORRUPT", Some(&[])); }
+    m.view().expect("discovered").clone()
 }
 
 /// The stem files `prep.json` names that exist in `dir` (a plain file name each, never a path).
@@ -466,6 +492,39 @@ echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
             assert!(t.elapsed() < Duration::from_secs(20), "job did not finish");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn damaged_stored_entries_are_not_playable() {
+        let dir = tmp("corrupt-store");
+        let audio = dir.join("audio.wav");
+        tone(&audio);
+        let store = dir.join("store");
+        let entry = store.join(key(&audio).unwrap());
+        assert_eq!(inspect(&store, &audio), (None, false));
+        std::fs::create_dir_all(&entry).unwrap();
+        let record = format!(r#"{{"pipeline":"{PIPELINE}","duration_s":0.5,"flags":[]}}"#);
+        let song = b"#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n";
+        for (rec, txt) in [("{", Some(&song[..])), (record.as_str(), None), (record.as_str(), Some(&b""[..])), (record.as_str(), Some(&b"garbage"[..]))] {
+            std::fs::write(entry.join("prep.json"), rec).unwrap();
+            let _ = std::fs::remove_file(entry.join("song.txt"));
+            if let Some(txt) = txt { std::fs::write(entry.join("song.txt"), txt).unwrap(); }
+            assert_eq!(inspect(&store, &audio), (None, true));
+            let v = corrupt_view();
+            assert_eq!((v.state, v.reason.as_deref()), (State::FallbackOffered, Some("CACHE_CORRUPT")));
+            assert_eq!(v.offers, ["CLASSIC", "RETRY"]);
+        }
+        std::fs::write(entry.join("song.txt"), song).unwrap();
+        assert!(lookup(&store, &audio).is_some());
+        let named = format!(r#"{{"pipeline":"{PIPELINE}","duration_s":0.5,"flags":[],"stems":{{"instrumental":"stem.wav"}}}}"#);
+        std::fs::write(entry.join("prep.json"), named).unwrap();
+        assert_eq!(inspect(&store, &audio), (None, true));
+        std::fs::write(entry.join("stem.wav"), b"not audio").unwrap();
+        assert_eq!(inspect(&store, &audio), (None, true));
+        tone(&entry.join("stem.wav"));
+        assert!(lookup(&store, &audio).is_some());
+        std::fs::write(entry.join("prep.json"), r#"{"pipeline":"older"}"#).unwrap();
+        assert_eq!(inspect(&store, &audio), (None, false));
     }
 
     #[test]
