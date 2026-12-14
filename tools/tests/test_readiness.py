@@ -131,7 +131,7 @@ def test_rdy34_cancel_persisted_wins_over_stale_completion(tmp_path):
 def test_rdy35_cache_corrupt():
     o = make()
     o.stages.inject("s", "separate", "CACHE_CORRUPT", extras=())
-    expect(prepare(o), rd.FAILED, "CACHE_CORRUPT", B)
+    expect(prepare(o), rd.FALLBACK, "CACHE_CORRUPT", B)
     o.stages.inject("s", "separate", "CACHE_CORRUPT", extras=("STORED_INSTRUMENTAL",))
     expect(prepare(o), rd.FALLBACK, "CACHE_CORRUPT", B + ("STORED_INSTRUMENTAL",))
 

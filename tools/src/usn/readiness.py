@@ -333,7 +333,7 @@ class Orchestrator:
         if not self._live(t):
             return False
         offers = _offers(reason, extras)
-        state = FALLBACK if reason in FALLBACK_REASONS and len(offers) > 2 else FAILED
+        state = FALLBACK if reason in FALLBACK_REASONS and (len(offers) > 2 or reason == "CACHE_CORRUPT") else FAILED
         self._commit(t.song, state, reason, offers)
         return True
 
