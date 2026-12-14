@@ -62,7 +62,7 @@ def done(flags='"lyrics-free"', reason='"MISSING_LYRICS"', duration="7.5", extra
     return (
         PROGRESS + 'mkdir -p "$out"\n'
         "printf '#TITLE:t\\n#ARTIST:a\\n#AUDIO:x.wav\\n#BPM:300\\n#GAP:0\\n: 0 4 0 la \\nE\\n' > \"$out/song.txt\"\n"
-        f"""echo '{{"pipeline":"{PIPELINE}","duration_s":{duration},"flags":[{flags}],"reason":{reason}}}' > "$out/prep.json"\n"""
+        f"""echo '{{"pipeline":"{PIPELINE}","duration_s":{duration},"note_coverage":[[0,4]],"flags":[{flags}],"reason":{reason}}}' > "$out/prep.json"\n"""
         + extra
         + f"""echo '{{"event":"done","flags":[{flags}],"reason":{reason}}}'\n"""
     )
@@ -334,14 +334,9 @@ DIFFS = {
     "RDY-30-installed": (("failed", "WORKER_OOM", BASE, []), "OPEN: PRECOMPUTE is not a capability of the product (RDY-13)"),
     "RDY-31": (("failed", "STAGE_CRASH", BASE, []), "DEFECT #699"),
     "RDY-32": (("failed", "STAGE_CRASH", BASE, []), "DEFECT #699"),
-    "RDY-33": (("not-prepared", None, [], []), "DEFECT #696"),
-    "RDY-33-queued": (("not-prepared", None, [], []), "DEFECT #696"),
     "RDY-35-json": (("not-prepared", None, [], []), "DEFECT #697"),
     "RDY-35-txt-missing": (("not-prepared", None, [], []), "DEFECT #697"),
     "RDY-35-txt-empty": (("playable", None, [], []), "DEFECT #697"),
-    "RDY-36-no-txt": (("failed", "STAGE_CRASH", BASE, []), "DEFECT #699"),
-    "RDY-36-short": (("playable", None, [], []), "DEFECT #698"),
-    "RDY-36-accompaniment": (("playable", None, [], []), "DEFECT #698"),
     "RDY-37": (("preparing", None, [], []), "OPEN: the queue keeps the request and runs it under the new version (RDY-41 precedence)"),
 }  # fmt: skip
 
