@@ -342,10 +342,10 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
     }
     let _ = tx.send(Msg::Progress { stage: DECODE_STAGE.into(), progress: 0.0 });
     let input = job.0.join("in.wav");
-    let source_rate = match write_wav(audio, &input) {
+    let (decoded_duration, source_rate) = match write_wav(audio, &input) {
         Ok((duration_s, source_rate)) => {
             let _ = tx.send(Msg::Decoded { duration_s });
-            source_rate
+            (duration_s, source_rate)
         }
         Err(code) => return Msg::Failed(if code == CRASH { CRASH } else { UNDECODABLE }.into()),
     };
@@ -406,19 +406,46 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
     if cancelled.load(Ordering::SeqCst) {
         return Msg::Failed(CRASH.into());
     }
-    let msg = publish(store, &key, &out);
+    let msg = publish(store, &key, &out, decoded_duration);
     *published = matches!(msg, Msg::Done { .. });
     msg
 }
 
 /// Move the worker's output into the store (rename within one file system: atomic per song).
-fn publish(store: &Path, key: &str, out: &Path) -> Msg {
+fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
     let read = || -> Option<(Artefacts, f64, bool, Value)> {
         let rec: Value = serde_json::from_slice(&std::fs::read(out.join("prep.json")).ok()?).ok()?;
         (rec["pipeline"].as_str() == Some(PIPELINE) && out.join("song.txt").is_file()).then_some(())?;
         artefacts(&rec).map(|(a, d)| (a, d, used_fallback(&rec), rec))
     };
-    let Some((art, duration_s, fallback_separation, rec)) = read() else { return Msg::Failed(CRASH.into()) };
+    let Some((art, duration_s, fallback_separation, rec)) = read() else { return Msg::Failed("INCOMPLETE".into()) };
+    // The worker rounds its duration to milliseconds; generated notes have a 50 ms grid.
+    let song = std::fs::read(out.join("song.txt")).ok().and_then(|b| crate::song::Song::from_txt(&b).ok());
+    if !decoded_duration.is_finite() || decoded_duration <= 0.0
+        || !duration_s.is_finite() || (duration_s - decoded_duration).abs() > 0.001
+        || song.as_ref().is_none_or(|s| s.end_s <= 0.0 || s.end_s > decoded_duration + 0.05)
+    {
+        return Msg::Failed("INCOMPLETE".into());
+    }
+    for (index, kind) in ["instrumental", "vocals"].iter().enumerate() {
+        if let Some(name) = rec["stems"][*kind].as_str() {
+            if Path::new(name).file_name().is_none_or(|n| n != name)
+                || song.as_ref().and_then(|s| s.stems[index].as_deref()) != Some(name)
+            {
+                return Msg::Failed("INCOMPLETE".into());
+            }
+            if !decode::load(&out.join(name), RATE).is_ok_and(|p| p.channels > 0 && (p.samples.len() as f64 / p.channels as f64 / f64::from(RATE) - decoded_duration).abs() <= 0.05) {
+                return Msg::Failed("INCOMPLETE".into());
+            }
+        } else if song.as_ref().is_some_and(|s| s.stems[index].is_some()) {
+            return Msg::Failed("INCOMPLETE".into());
+        }
+    }
+    let mut validation = machine(None);
+    let Some(ticket) = validation.request(false).ok().flatten() else { return Msg::Failed("INCOMPLETE".into()) };
+    if !validation.complete(ticket, &art) || !validation.state().is_some_and(|s| s.is_playable()) {
+        return Msg::Failed("INCOMPLETE".into());
+    }
     let dest = store.join(key);
     let _ = std::fs::remove_dir_all(&dest);
     if std::fs::rename(out, &dest).is_err() {
@@ -444,6 +471,47 @@ mod tests {
     fn tone(path: &Path) {
         let samples: Vec<i16> = (0..RATE / 2).map(|i| ((i as f64 * 0.06).sin() * 8000.0) as i16).collect();
         std::fs::write(path, wav::encode(RATE, 1, &samples)).unwrap();
+    }
+
+    #[test]
+    fn invalid_worker_output_never_replaces_the_existing_result() {
+        let d = tmp("invalid-output");
+        let out = d.join("out");
+        let dest = d.join("existing");
+        std::fs::create_dir_all(&out).unwrap();
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("keep"), b"previous").unwrap();
+        let chart = b"#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n";
+        let record = |duration, stems: &str| format!(r#"{{"pipeline":"{PIPELINE}","duration_s":{duration},"flags":[],"stems":{stems}}}"#);
+        for (duration, stems, txt) in [(0.1, "{}", true), (0.5, r#"{"instrumental":"broken.wav"}"#, true), (0.5, "{}", false)] {
+            std::fs::write(out.join("prep.json"), record(duration, stems)).unwrap();
+            std::fs::write(out.join("broken.wav"), b"garbage").unwrap();
+            if txt { std::fs::write(out.join("song.txt"), chart).unwrap(); } else { let _ = std::fs::remove_file(out.join("song.txt")); }
+            assert!(matches!(publish(&d, "existing", &out, 0.5), Msg::Failed(reason) if reason == "INCOMPLETE"));
+            assert_eq!(std::fs::read(dest.join("keep")).unwrap(), b"previous");
+        }
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn incomplete_worker_output_is_failed_with_recovery_offers() {
+        let d = tmp("incomplete-worker");
+        let audio = d.join("tune.wav");
+        tone(&audio);
+        let store = d.join("store");
+        let cases = [
+            GOOD.replace("\"duration_s\":0.5", "\"duration_s\":0.1"),
+            GOOD.replace("echo '{\"event\":\"done\"", "rm \"$out/song.txt\"\necho '{\"event\":\"done\""),
+            GOOD.replace("echo '{\"event\":\"done\"", "printf garbage > \"$out/broken.wav\"\nsed -i 's/\"flags\"/\"stems\":{\"instrumental\":\"broken.wav\"},\"flags\"/' \"$out/prep.json\"\necho '{\"event\":\"done\""),
+        ];
+        for body in cases {
+            let mut job = Job::start(audio.clone(), store.clone(), Some(fake_worker(&d, &body)), machine(None), TIMEOUT_FLOOR).unwrap();
+            wait(&mut job);
+            assert_eq!((job.view().state, job.view().reason.as_deref()), (State::Failed, Some("INCOMPLETE")));
+            assert_eq!(job.view().offers, ["CLASSIC", "RETRY"]);
+            assert!(lookup(&store, &audio).is_none());
+        }
+        std::fs::remove_dir_all(d).unwrap();
     }
 
     /// A stand-in worker: a shell script that writes what the real one writes.
@@ -541,7 +609,7 @@ echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
         let samples: Vec<i16> = (0..48_000 * 240).map(|i| ((i as f64 * 0.06).sin() * 8000.0) as i16).collect();
         std::fs::write(&audio, wav::encode(48_000, 1, &samples)).unwrap();
         let store = d.join("store");
-        let worker = fake_worker(&d, GOOD);
+        let worker = fake_worker(&d, &GOOD.replace("\"duration_s\":0.5", "\"duration_s\":240.0"));
         let start = |m| Job::start(audio.clone(), store.clone(), Some(worker.clone()), m, TIMEOUT_FLOOR).unwrap();
         let mut first = start(machine(None));
         let t = Instant::now();

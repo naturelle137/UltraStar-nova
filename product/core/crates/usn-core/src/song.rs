@@ -18,7 +18,7 @@ pub struct Song {
     /// Which of the selectable duet voices `P1` and `P2` the song has.
     pub choices: [bool; 2],
     /// Latest note end (s) of all voices: without `#END` the song ends here, whichever voice is sung.
-    end_s: f64,
+    pub(crate) end_s: f64,
     source: Vec<u8>,
     /// Highscore key of this file and the sung voice (`usn_loop::highscore_key`).
     pub key: String,
