@@ -134,6 +134,8 @@ def test_run_scores_dev_only_and_counts_a_failed_arm_as_failure(done):
     chain, gated = out["arms"]["chain"], out["arms"]["gated"]
     assert chain["sp_k6_s"]["median"] == pytest.approx(1.0, abs=1e-3)
     assert chain["sp_k6_s"]["share_at_or_above_margin"] == 1
+    assert chain["sp_k6_s_metrics_md_form"]["median"] == pytest.approx(1.0, abs=1e-3)
+    assert gated["sp_k6_s_metrics_md_form"]["median"] < 0.9
     assert chain["oracle"]["min"] == pytest.approx(1.0, abs=1e-3)
     assert chain["oracle"]["songs_below_0_99"] == 0
     assert chain["sp_k6_s_over_oracle"]["median"] == pytest.approx(1.0, abs=1e-3)

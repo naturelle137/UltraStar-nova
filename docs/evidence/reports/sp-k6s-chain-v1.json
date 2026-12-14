@@ -231,7 +231,8 @@
       },
       "oracle": {
         "median": 1.0,
-        "min": 0.4074
+        "min": 0.4074,
+        "songs_below_0_99": 3
       },
       "songs_expected": 275,
       "songs_failed": 0,
@@ -294,6 +295,27 @@
         "share_wilson95": [
           0.014813045048,
           0.056343729503
+        ]
+      },
+      "sp_k6_s_over_oracle": {
+        "at_or_above_margin": 11,
+        "mean": 0.719247496221,
+        "mean_ci95": [
+          0.702345050565,
+          0.737094551932
+        ],
+        "median": 0.7306,
+        "median_ci95": [
+          0.715,
+          0.7455
+        ],
+        "min": 0.3206,
+        "n": 275,
+        "p10": 0.5341,
+        "share_at_or_above_margin": 0.04,
+        "share_wilson95": [
+          0.022479748096,
+          0.070194630133
         ]
       }
     },
@@ -528,7 +550,8 @@
       },
       "oracle": {
         "median": 1.0,
-        "min": 0.4074
+        "min": 0.4074,
+        "songs_below_0_99": 3
       },
       "songs_expected": 275,
       "songs_failed": 0,
@@ -592,6 +615,27 @@
           0.014813045048,
           0.056343729503
         ]
+      },
+      "sp_k6_s_over_oracle": {
+        "at_or_above_margin": 10,
+        "mean": 0.73797047373,
+        "mean_ci95": [
+          0.722839078701,
+          0.754626921627
+        ],
+        "median": 0.7486,
+        "median_ci95": [
+          0.7326,
+          0.7677
+        ],
+        "min": 0.3636,
+        "n": 275,
+        "p10": 0.5827,
+        "share_at_or_above_margin": 0.036363636364,
+        "share_wilson95": [
+          0.019869835211,
+          0.065632008459
+        ]
       }
     }
   },
@@ -600,7 +644,7 @@
   "resamples": 2000,
   "results_sha256": "37518a86cab6d77ebb84d6a831336de91a4c07232bc04dbb9328967d6c4151d3",
   "rules": "1",
-  "run_id": "694-sp-k6s-chain-v1",
+  "run_id": "sp-k6s-chain-v1",
   "schema": "usn.chain-sp-k6s/0",
   "songs_unscorable_reference": 0,
   "split": "dev",
@@ -639,7 +683,7 @@
       "id": "RC-DEV",
       "version": "rc-dev"
     },
-    "scoring_commit": "7b26363e17d8de4951994c9abe7918b6fc3e73f0",
+    "scoring_commit": "b41b48ce27d2ef23f885d220fde4e74ad332717c",
     "seeds": {
       "bootstrap": 20261214,
       "order": "694-chain:20261205"

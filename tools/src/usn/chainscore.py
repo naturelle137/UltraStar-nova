@@ -4,9 +4,11 @@
 
 run        Per song of a `usn_prep.chaingen` run and arm: the DS-SYN perfect performance of the
            generated notes is scored against the hand-made chart (usn.scoring rules v1);
-           SP-K6.S = score / maximum. Also SP-K2, SP-K3 and the false-positive measures of the
-           generator. Per-song rows (numbers and ids only) and the KPI-G42 stamps go to
-           $USN_WORK_DIR/runs/<run_id>/. DS-HO is never read (KPI-G40).
+           SP-K6.S = score / maximum (the form of issue #694). Next to it the metrics.md form (the
+           chart sung and scored against the generated data, over the chart's own score), SP-K2,
+           SP-K3 and the false-positive measures of the generator. Per-song rows (numbers and ids
+           only) and the KPI-G42 stamps go to $USN_WORK_DIR/runs/<run_id>/. DS-HO is never read
+           (KPI-G40).
 report     Aggregate a run into the lyric-free JSON report (no per-song rows).
 recompute  Rebuild a report from its run and compare byte for byte (GOV-RV2).
 """
@@ -97,19 +99,29 @@ def ratio(ref_model: dict, model: dict, frame_s: float = scoring_suite.FRAME_S) 
     return res["total"] / res["max_total"]
 
 
+def ratio_metrics_md(ref_track: tuple, ref_total: int, model: dict) -> float:
+    """SP-K6.S as metrics.md defines it: the perfect performance of the hand-made chart scored
+    against the generated data, over its score against the chart itself (`ref_total`)."""
+    gen = model | {"voices": model["voices"][:1]}
+    return scoring.score(gen, ref_track, rules=RULES)["total"] / ref_total
+
+
 def song_row(ref_txt: Path, gen_txt: Path, duration: float, frame_s: float) -> dict | None:
     """Measures of one generated song; None when the reference cannot be scored (no scorable
     tick), so the song is counted out, not as a failure of the chain."""
     ref_model = fixtures.load_model(ref_txt)
     ref_model = ref_model | {"voices": ref_model["voices"][:1]}
-    oracle = scoring.score(ref_model, perfect_track(ref_model, frame_s), rules=RULES)
-    if not oracle["scorable"]:
+    ref_track = perfect_track(ref_model, frame_s)
+    oracle = scoring.score(ref_model, ref_track, rules=RULES)
+    if not oracle["scorable"] or not oracle["total"]:
         return None
     ref = selfcheck.voices(gt.derive_file(ref_txt))[0]
     gen = selfcheck.voices(gt.derive_file(gen_txt))[0]
     k3 = metrics.sp_k3_song(ref, gen)
+    gen_model = fixtures.load_model(gen_txt)
     return {
-        "ratio": ratio(ref_model, fixtures.load_model(gen_txt), frame_s),
+        "ratio": ratio(ref_model, gen_model, frame_s),
+        "ratio_md": ratio_metrics_md(ref_track, oracle["total"], gen_model),
         "oracle": oracle["total"] / oracle["max_total"],
         "k2": metrics.sp_k2_song(ref, gen)["match"],
         "k3i": k3["median_abs_onset_ms"],
@@ -157,6 +169,16 @@ def _rho(pairs: list[tuple[float, float]]) -> dict:
     )
     rho = metrics.spearman([p[0] for p in pairs], [p[1] for p in pairs])
     return {"n": len(pairs), "rho": rho, "ci95": [ci["lower"], ci["upper"]]}
+
+
+def _md_form(rows: list[dict]) -> dict:
+    """The metrics.md direction (chart sung, generated data scores it), with its rank
+    correlation to SP-K2 and SP-K3 (onset F)."""
+    return _ratio_block([r["ratio_md"] for r in rows]) | {
+        "rho_k2_match": _rho([(r["ratio_md"], r["k2"]) for r in rows]),
+        "rho_k3_onset_f": _rho([(r["ratio_md"], r["onset_f"]) for r in rows]),
+        "rho_with_issue_form": _rho([(r["ratio_md"], r["ratio"]) for r in rows]),
+    }
 
 
 def follows(rows: list[dict]) -> dict:
@@ -232,6 +254,7 @@ def aggregate(rows: list[dict], languages: dict[str, str], failures: dict, expec
                     "songs_below_0_99": sum(r["oracle"] < 0.99 for r in mine),
                 },
                 # VM-08 form: score of the generated data over the score of the chart itself
+                "sp_k6_s_metrics_md_form": _md_form(mine),
                 "sp_k6_s_over_oracle": _ratio_block(
                     [r["ratio"] / r["oracle"] for r in mine if r["oracle"] > 0]
                 ),
