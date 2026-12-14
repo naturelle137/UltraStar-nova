@@ -20,7 +20,7 @@ Events (`usn.prep-event/0`, one JSON object per line, flushed):
   {"event": "done", "flags": [...], "reason": R|null, ...}  exit 0; flags ["lyrics-free"] and
                                                             reason "MISSING_LYRICS" without lyrics
   {"event": "failed", "reason": R, "detail": text}          exit 1; R = STAGE_CRASH |
-                                                            INPUT_INVALID | WORKER_OOM
+                                                            DECODE | WORKER_OOM
 The product cancels by ending the process; the worker holds no state outside DIR.
 """
 
@@ -271,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
         emit("failed", reason="WORKER_OOM", detail="MemoryError")
         return 1
     except (OSError, ValueError, wave.Error) as e:
-        emit("failed", reason="INPUT_INVALID", detail=str(e))
+        emit("failed", reason="DECODE", detail=str(e))
         return 1
     except Exception as e:  # noqa: BLE001 - every failure ends in a defined event (DR-IF03)
         traceback.print_exc(file=sys.stderr)

@@ -474,6 +474,15 @@ msgstr "Aufbereitung fehlgeschlagen – Bestätigen versucht es erneut"
 msgid "INPUT_INVALID"
 msgstr "Audiodatei kann nicht gelesen werden"
 
+msgid "DECODE"
+msgstr "Audiodatei kann nicht gelesen werden"
+
+msgid "INCOMPLETE"
+msgstr "Aufbereitung unvollständig"
+
+msgid "LOW_CONFIDENCE"
+msgstr "Aufbereitung zu unsicher"
+
 msgid "MISSING_LYRICS"
 msgstr "kein Text gefunden"
 

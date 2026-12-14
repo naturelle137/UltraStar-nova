@@ -147,7 +147,7 @@ def test_plain_audio_is_listed_as_not_prepared_and_undecodable_fails_to_prepare(
     while (r := songs(p)["readiness"])["state"] == "preparing":
         assert time.time() < deadline, r
         time.sleep(0.1)
-    assert (r["state"], r["reason"]) == ("failed", "INPUT_INVALID"), r
+    assert (r["state"], r["reason"]) == ("failed", "DECODE"), r
     st = send(p, cmd="state")["state"]
     assert (st["screen"], st["selected_song"]) == ("songs", None)
     assert send(p, cmd="search", query="seco")["ok"]
