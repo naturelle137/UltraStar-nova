@@ -39,6 +39,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | Free vocal songs, multitrack and singing-dataset findings (OQ-16) | development/research/free-songs-shortlist.md (FSS-) | draft |
 | Governance and process | governance/governance.md, governance/process.md (GOV-) | approved |
 | Operational plan (current milestone M3, partial cut; WP-M3-) | planning/README.md → planning/milestone-03.md (+ milestone-03-issues.yaml) | approved |
+| Operational plan M4 (next milestone, not current; ML-P3; WP-M4-) | planning/milestone-04.md (+ milestone-04-issues.yaml) | approved |
 | Operational plan M2 (closed; cut rules M2-R1 referenced by M3; WP-M2-) | planning/milestone-02.md (+ milestone-02-issues.yaml) | approved |
 | Operational plan M1 (closed; rules M1-R1..R6 referenced by M2; WP-M1-) | planning/milestone-01.md (+ milestone-01-issues.yaml) | approved |
 | Management report of the bootstrap order | reports/2026-11-30-management-report.md | final |
@@ -90,6 +91,7 @@ Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV-, PVR- (see sources/README
 | M1-, WP-M1-, OB-, RP- | planning/milestone-01.md |
 | M2- (except M2-O*), WP-M2- | planning/milestone-02.md |
 | M3-, WP-M3- | planning/milestone-03.md |
+| M4-, WP-M4- | planning/milestone-04.md |
 | PL- | planning/README.md |
 | ADR-NNNN | decisions/NNNN-*.md (index: decisions/README.md) |
 | OQ-, R-, TD- | registers/open-questions.md, registers/risks.md, registers/technical-debt.md |
