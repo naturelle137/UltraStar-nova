@@ -20,6 +20,11 @@ LOG = """# Changelog
 ### Added
 - the MVP
 
+## [0.1.0-rc.1] - 2026-12-20
+
+### Added
+- the candidate
+
 ## [0.0.9]
 
 - older
@@ -38,6 +43,12 @@ def test_tag_selects_its_section_only(tmp_path):
     assert "- the MVP" in r.stdout
     assert "next thing" not in r.stdout and "older" not in r.stdout
     assert "## [" not in r.stdout
+
+
+def test_prerelease_tag_selects_its_own_section(tmp_path):
+    r = run(tmp_path, "v0.1.0-rc.1")
+    assert r.returncode == 0 and "- the candidate" in r.stdout and "MVP" not in r.stdout
+    assert "candidate" not in run(tmp_path, "v0.1.0").stdout
 
 
 def test_unreleased_for_dry_run(tmp_path):
