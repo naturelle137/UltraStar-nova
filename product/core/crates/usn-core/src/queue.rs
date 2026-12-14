@@ -154,7 +154,7 @@ impl Queue {
             .iter()
             .map(|j| entry(&j.audio, j.machine(), j.key.clone()))
             .chain(self.waiting.iter().map(|(a, m)| entry(a, m, prepare::key(a))))
-            .chain(self.failed.iter().map(|(a, (m, key))| entry(a, m, key.clone())))
+            .chain(self.failed.iter().filter(|(_, (m, _))| m.state() == Some(State::Failed)).map(|(a, (m, key))| entry(a, m, key.clone())))
             .collect();
         let tmp = store.join(".queue.json.tmp");
         let text = json!({"schema": SCHEMA, "songs": songs}).to_string();
@@ -211,11 +211,17 @@ impl Queue {
     /// Take a queued or running song out of the queue (RDY-22); false when it is in neither.
     pub fn cancel(&mut self, audio: &Path) -> bool {
         if let Some(i) = self.waiting.iter().position(|(a, _)| a == audio) {
-            self.waiting.remove(i);
+            let (a, mut m) = self.waiting.remove(i);
+            m.cancel();
+            self.keep_cancelled(a, m);
         } else if self.job.as_ref().is_some_and(|j| j.audio == audio) {
-            if let Some(Err(done)) = self.job.take().map(Job::cancel) {
-                self.job = Some(*done);
-                return false;
+            match self.job.take().map(Job::cancel) {
+                Some(Err(done)) => {
+                    self.job = Some(*done);
+                    return false;
+                }
+                Some(Ok(m)) => self.keep_cancelled(audio.to_path_buf(), m),
+                None => {}
             }
             self.claim();
         } else {
@@ -223,6 +229,13 @@ impl Queue {
         }
         self.save();
         true
+    }
+
+    /// RDY-22, RDY-33: the cancelled machine (`CANCELLED`, offers) stays the song's readiness until
+    /// the next request. It is not persisted: a restart does not bring the song back.
+    fn keep_cancelled(&mut self, audio: PathBuf, m: Readiness) {
+        let key = prepare::key(&audio);
+        self.failed.insert(audio, (m, key));
     }
 
     /// Per-frame poll: take the worker's progress, start the next song; the job that ended.
@@ -303,8 +316,8 @@ echo '{{"event":"progress","stage":"separate","progress":0.1}}'
 while [ -e '{dir}/hold' ]; do sleep 0.02; done
 case "$src" in *crash) exit 1;; esac
 basename "$src" >> '{dir}/runs'
-mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{{"pipeline":"{PIPELINE}","duration_s":0.1,"flags":[],"reason":null}}' > "$out/prep.json"
+mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 2 0 la \nE\n' > "$out/song.txt"
+echo '{{"pipeline":"{PIPELINE}","duration_s":0.1,"note_coverage":[[0,2]],"flags":[],"reason":null}}' > "$out/prep.json"
 echo '{{"event":"done","flags":[],"reason":null}}'
 "#,
                 dir = d.display()
@@ -507,6 +520,12 @@ echo '{{"event":"done","flags":[],"reason":null}}'
         assert!(q.cancel(&env.audio("a")), "the running song; the next one starts");
         assert!(!q.cancel(&env.audio("a")) && !q.cancel(&env.audio("d")));
         assert_eq!(state(&q, &env, "c"), Some(State::Preparing));
+        // RDY-22, RDY-33: the verdict is CANCELLED with the offers, for a waiting and a running song
+        for n in ["a", "b"] {
+            let v = q.view(&env.audio(n)).unwrap();
+            assert_eq!((v.state, v.reason.as_deref()), (State::NotPrepared, Some("CANCELLED")), "{n}");
+            assert_eq!(v.offers, ["CLASSIC", "RETRY"], "{n}");
+        }
         drop(q);
         env.hold(false);
         let mut q = env.open();

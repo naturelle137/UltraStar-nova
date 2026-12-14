@@ -1,0 +1,45 @@
+---
+id: gate-ds-rec-i
+title: Aufnahmen für DS-REC-I – Schritte, Aufwand, Einwilligung
+status: draft
+date: 2026-12-14
+traces: [WP-M4-01, DR-N31, VM-07, OQ-16, DS-REC-I, GOV-HQ4, GOV-OB4, SP-K6, ML-C15]
+prefix: DRI-
+---
+
+<!--
+SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+
+# Aufnahmen für DS-REC-I
+
+Kein frei nutzbarer Gesangsdatensatz passt (OQ-16). Deshalb brauchen wir deine Aufnahmen: Du singst 20 Songs je zweimal und vier Takes absichtlich schlecht. Damit messen wir, ob die Punktevergabe bei selbst erstellten Songs so fair ist wie bei Handarbeit.
+
+**Aufwand:** etwa 3 h für 40 Takes (20 Songs × 2) plus 4 schlechte Takes. Du kannst jederzeit mit `q` pausieren und später weitermachen; fertige Takes bleiben erhalten.
+
+**Du brauchst:** den Entwicklungsrechner, ein Mikrofon als Standard-Eingang, **geschlossene** Kopfhörer als Standard-Ausgang (offene Kopfhörer oder Lautsprecher lassen den Song ins Mikrofon, solche Takes werden abgelehnt) und einen ruhigen Raum.
+
+## Einwilligung (Umfang: nur lokale Auswertung)
+
+> Ich willige ein, dass meine Gesangsaufnahmen für das Projekt UltraStar nova ausschließlich zur lokalen Auswertung (Messung der Notenvergabe) auf dem Entwicklungsrechner verwendet werden. Die Aufnahmen werden nicht veröffentlicht, nicht weitergegeben, nicht in das Repository übernommen und nicht zum Training von Modellen genutzt. Ich kann die Einwilligung jederzeit widerrufen; die Aufnahmen werden dann gelöscht.
+
+Du bestätigst das einmal am Anfang mit `ja`; die Bestätigung wird mit Datum und Prüfsumme des Textes gespeichert. Mitsänger*innen erhalten eine eigene Kennung (S2, S3, …) und stimmen selbst zu; es werden keine Namen gespeichert.
+
+## Schritte
+
+Alle Befehle laufen über den Wrapper, der die Datenordner setzt (`/var/home/critter/lokal/dev/ultrastar-nova-data/with-corpus`).
+
+1. **Songliste erzeugen** (einmal):
+   `with-corpus uv run --project tools usn-dsreci songs`
+   Die Liste `songs.txt` (mindestens 20 Solo-Songs, gemischte Stimmlagen und Sprachen, DS-HO ja/nein) liegt in `$USN_WORK_DIR/ds-rec-i/`. Du kennst die Songs oder hörst sie vorher kurz an.
+2. **Pegel prüfen:** Kopfhörer aufsetzen, Mikrofon so einstellen, dass lautes Singen nicht übersteuert (Takes mit Übersteuerung werden sofort verworfen).
+3. **Aufnehmen:**
+   `with-corpus uv run --project tools usn-dsreci session --singer S1`
+   Pro Take: Enter drücken, vier Klicks abwarten, zum Original singen. Das Tool prüft jeden Take sofort und sagt, wenn du ihn wiederholen musst. Am Ende kommen vier Takes, die du **absichtlich schlecht** singst (falsche Töne, schief, zu früh oder zu spät).
+4. **Prüfen:** `with-corpus uv run --project tools usn-dsreci validate`
+   Ergebnis `"ok": true` heißt: Format, Pegel, Einwilligung, Anzahl und kein Mitschwingen des Songs sind in Ordnung.
+
+## Wo die Dateien bleiben
+
+Alles liegt unter `$USN_WORK_DIR/ds-rec-i/` auf diesem Rechner: Takes (48 kHz, mono, trocken), `takes.json` (Einwilligung, Prüfsummen), Songliste. Nichts kommt ins Repository, nichts wird verschickt, nichts wird zum Training verwendet. Widerruf: Ordner `takes/<Kennung>/` löschen und dem Projekt Bescheid geben.

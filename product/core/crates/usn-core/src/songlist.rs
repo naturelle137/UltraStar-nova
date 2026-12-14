@@ -137,6 +137,7 @@ struct Look {
     cover_state: Option<(u64, Option<SystemTime>)>,
     /// Stored preparation of a plain audio file.
     prepared: Option<Prepared>,
+    corrupt: bool,
     /// The song has no words only because the recognition model was missing.
     wordless: bool,
 }
@@ -158,12 +159,12 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
                 .or_else(|| index_dir.zip(usn_library::media_file(root, entry)).and_then(|(d, m)| crate::cover::embedded(&m, d)))
                 .and_then(|p| p.into_os_string().into_string().ok());
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
-            let prepared = store.filter(|_| entry.audio_only).and_then(|s| prepare::lookup(s, &root.join(&entry.path)));
+            let (prepared, corrupt) = store.filter(|_| entry.audio_only).map_or((None, false), |s| prepare::inspect(s, &root.join(&entry.path)));
             let wordless = match &prepared {
                 Some(p) => p.unrecognised,
                 None => !entry.audio_only && store.is_some_and(|s| wordless_folder(s, &root.join(&entry.path))),
             };
-            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, wordless }, entry: entry.clone() }
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless }, entry: entry.clone() }
         })
         .collect()
 }
@@ -490,7 +491,9 @@ impl SongList {
         if let Some(p) = self.prepared(&e.path) {
             return prepare::view(Some(p));
         }
-        self.audio_file(&e.path).and_then(|a| self.queue.view(&a)).unwrap_or_else(|| prepare::view(None))
+        if let Some(v) = self.audio_file(&e.path).and_then(|a| self.queue.view(&a)) { return v; }
+        if self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.corrupt) { return prepare::corrupt_view(); }
+        prepare::view(None)
     }
 
     fn prepared(&self, path: &str) -> Option<&Prepared> {
@@ -1446,7 +1449,7 @@ mod tests {
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"pitch","progress":0.5}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/6-lead-words-all","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1500,7 +1503,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
             &script,
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 mkdir -p "$out"; printf '#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/6-lead-words-all","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1520,7 +1523,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!((before.path.as_str(), before.id.as_str()), ("song/tune.wav", song_id("song").as_str()));
         let written = root.join("song/Band - Tune.txt");
         let text = fs::read_to_string(&written).unwrap();
-        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/6-lead-words-all\n"));
+        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/7-validated-coverage\n"));
         assert_eq!(l.rescan(Duration::ZERO), Ok(()));
         wait(&mut l);
         assert_eq!(paths(&l), vec!["song".to_string()]);
@@ -1620,8 +1623,12 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         // the worker also writes new stems
         let script = dir.join("worker.sh");
         let body = fs::read_to_string(&script).unwrap().replace(
+            "--out) out=\"$2\"; shift;;", "--out) out=\"$2\"; shift;; --source) source=\"$2\"; shift;;",
+        ).replace(
+            "#BPM:300", "#INSTRUMENTAL:tune [INSTR].flac\\n#VOCALS:tune [VOC].flac\\n#BPM:300",
+        ).replace(
             r#"echo '{"pipeline""#,
-            "printf new > \"$out/tune [INSTR].flac\"; printf new > \"$out/tune [VOC].flac\"\necho '{\"stems\":{\"instrumental\":\"tune [INSTR].flac\",\"vocals\":\"tune [VOC].flac\"},\"pipeline\"",
+            "cp \"$source\" \"$out/tune [INSTR].flac\"; cp \"$source\" \"$out/tune [VOC].flac\"\necho '{\"stems\":{\"instrumental\":\"tune [INSTR].flac\",\"vocals\":\"tune [VOC].flac\"},\"pipeline\"",
         );
         fs::write(&script, body).unwrap();
         l.rescan(Duration::ZERO).unwrap();
@@ -1635,7 +1642,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!(wait_prepared(&mut l), "songs.prepared");
         let new = fs::read_to_string(&txt).unwrap();
         assert!(new.contains(&format!("#USNOVA-GENERATED:{}\n", prepare::PIPELINE)) && new.contains(": 0 4 0 la"), "{new}");
-        assert_eq!(fs::read(root.join("song/tune [VOC].flac")).unwrap(), b"new");
+        assert_eq!(fs::read(root.join("song/tune [VOC].flac")).unwrap(), fs::read(root.join("song/tune.wav")).unwrap());
         assert_eq!((l.prepare(), l.choose().unwrap().path.as_str()), (Ok(false), "song"));
         fs::remove_dir_all(&dir).unwrap();
     }

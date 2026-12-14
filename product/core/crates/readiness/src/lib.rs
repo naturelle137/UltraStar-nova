@@ -305,7 +305,7 @@ impl Readiness {
             Some(a) => base_plus(a),
             None => base_plus(extra_offers(reason)),
         };
-        let state = if is_fallback_reason(reason) && offers.len() > 2 { State::FallbackOffered } else { State::Failed };
+        let state = if is_fallback_reason(reason) && (offers.len() > 2 || reason == "CACHE_CORRUPT") { State::FallbackOffered } else { State::Failed };
         self.commit(state, Some(reason), offers, vec![])
     }
 

@@ -240,6 +240,7 @@ def run(a: argparse.Namespace) -> dict:
         "pipeline": PIPELINE,
         "source": {"name": a.source.name, "sha256": digest},
         "duration_s": round(duration, 3),
+        "note_coverage": [[n["beat"], n["beat"] + n["len"]] for n in pair.snap(notes)],
         "stems": {**stems, "rate": stem_rate, "channels": 2},
         "stages": {"separate": sep,
                    "pitch": {"method": "usn.contour/1+lead+clean", **gated, **lead_stamp},

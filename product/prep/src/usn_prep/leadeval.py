@@ -25,15 +25,13 @@ from pathlib import Path
 
 import numpy as np
 from usn import contour, corpus, gt, metrics, selfcheck, strandrun, work
+from usn.chainscore import note_scores as score
 from usn.paths import resolve
 
 from usn_prep import asr, clean, lead, models, worker
 
 LEADSEP = Path(__file__).parents[4] / "experiments/589-lead-separation/leadsep.py"
 
-TOLERANCE_S = 0.25
-GAP_S = 5.0
-MARGIN_S = 0.5
 NAMED = ("Eagles - Hotel California", "Sopot Festival", "MTV Unplugged")
 LIVE = "Manowar - Warriors of the World"  # issue #589; in neither split, so a draw of its own
 # draw name -> (seed, songs); drawn in this order without repeats, per language for tune/confirm
@@ -65,37 +63,6 @@ def sample(records: list[dict], split: dict) -> dict:
     live = sorted(r["id"] for r in records if LIVE in r["txt"] and r["id"] not in held)
     return {"named": named, "tune": sorted(tune), "confirm": sorted(confirm),
             "fresh": sorted(fresh), "live": live}  # fmt: skip
-
-
-def _overlap(notes: list[dict], spans: list[tuple[float, float]]) -> float:
-    return sum(
-        max(0.0, min(n["offset_s"], b) - max(n["onset_s"], a)) for n in notes for a, b in spans
-    )
-
-
-def score(ref: list[dict], gen: list[dict], duration: float) -> dict:
-    """Generated notes of one song against its reference; notes {onset_s, offset_s, pitch}."""
-    total = sum(n["offset_s"] - n["onset_s"] for n in gen)
-    sung = sorted((r["onset_s"], r["offset_s"]) for r in ref)
-    near, pauses, last = [], [], 0.0
-    for a, b in sung:
-        if a - last >= GAP_S:
-            pauses.append((last + MARGIN_S, a - MARGIN_S))
-        a, b = max(a - TOLERANCE_S, near[-1][1] if near else 0.0), b + TOLERANCE_S
-        if b > a:
-            near.append((a, b))
-        last = max(last, b - TOLERANCE_S)
-    if duration - last >= GAP_S:
-        pauses.append((last + MARGIN_S, duration))
-    pitched = [r for r in ref if r.get("kind", "normal") in gt.PITCHED]
-    sung_time = sum(r["offset_s"] - r["onset_s"] for r in pitched)
-    paused = sum(b - a for a, b in pauses)
-    return {
-        "outside": (total - _overlap(gen, near)) / total if total else 0.0,
-        "gap": _overlap(gen, pauses) / paused if paused else None,
-        "match": metrics.sp_k2_song(ref, gen)["match"],
-        "cover": _overlap(gen, [(r["onset_s"], r["offset_s"]) for r in pitched]) / sung_time,
-    }
 
 
 def lead_stems(wav: Path, folder: Path, python: str, model: str) -> tuple[np.ndarray, np.ndarray]:
