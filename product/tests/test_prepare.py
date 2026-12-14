@@ -115,6 +115,50 @@ def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
     quit_clean(p)
 
 
+
+def test_damaged_store_is_reported_after_restart(tmp_path, monkeypatch):
+    stub = tmp_path / "worker.sh"
+    stub.write_text("""while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
+mkdir -p "$out"
+printf '#TITLE:t\\n#ARTIST:a\\n#AUDIO:x.wav\\n#BPM:300\\n#GAP:0\\n: 0 4 0 la \\nE\\n' > "$out/song.txt"
+echo '{"pipeline":"usn-prep/6-lead-words-all","duration_s":7.5,"flags":[]}' > "$out/prep.json"
+echo '{"event":"done"}'
+""")
+    monkeypatch.setenv("USN_PREP_CMD", f"sh {stub}")
+    root = library(tmp_path)
+    p, _ = start(tmp_path)
+    assert send(p, cmd="folder", path=str(root))["ok"]
+    open_songs(p)
+    wait_ready(p)
+    assert send(p, cmd="select")["ok"]
+    assert wait_verdict(p)[0]["state"] == "playable"
+    quit_clean(p)
+    entry, = (tmp_path / "cfg" / "prepared").glob("*/prep.json")
+    entry = entry.parent
+    record = (entry / "prep.json").read_bytes()
+    chart = (entry / "song.txt").read_bytes()
+    for damage in ("record", "missing", "empty"):
+        (entry / "prep.json").write_bytes(record)
+        (entry / "song.txt").write_bytes(chart)
+        if damage == "record":
+            (entry / "prep.json").write_bytes(b"{")
+        elif damage == "missing":
+            (entry / "song.txt").unlink()
+        else:
+            (entry / "song.txt").write_bytes(b"")
+        p, _ = start(tmp_path)
+        assert send(p, cmd="folder", path=str(root))["ok"]
+        open_songs(p)
+        r = wait_ready(p)["readiness"]
+        assert (r["state"], r["reason"], r["offers"]) == (
+            "fallback-offered", "CACHE_CORRUPT", ["CLASSIC", "RETRY"]
+        ), (damage, r)
+        assert not wait_ready(p)["rows"][0]["valid"]
+        if damage == "empty":
+            assert send(p, cmd="select")["ok"]
+            assert wait_verdict(p)[0]["state"] == "playable"
+        quit_clean(p)
+
 def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song_once(tmp_path):
     """PFS-45: a bare file in its own folder becomes a classic song other UltraStar games read."""
     root = tmp_path / "songs"

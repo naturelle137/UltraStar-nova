@@ -334,9 +334,6 @@ DIFFS = {
     "RDY-30-installed": (("failed", "WORKER_OOM", BASE, []), "OPEN: PRECOMPUTE is not a capability of the product (RDY-13)"),
     "RDY-31": (("failed", "STAGE_CRASH", BASE, []), "DEFECT #699"),
     "RDY-32": (("failed", "STAGE_CRASH", BASE, []), "DEFECT #699"),
-    "RDY-35-json": (("not-prepared", None, [], []), "DEFECT #697"),
-    "RDY-35-txt-missing": (("not-prepared", None, [], []), "DEFECT #697"),
-    "RDY-35-txt-empty": (("playable", None, [], []), "DEFECT #697"),
     "RDY-37": (("preparing", None, [], []), "OPEN: the queue keeps the request and runs it under the new version (RDY-41 precedence)"),
 }  # fmt: skip
 
