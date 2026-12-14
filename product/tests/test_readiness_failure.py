@@ -334,8 +334,6 @@ DIFFS = {
     "RDY-30-installed": (("failed", "WORKER_OOM", BASE, []), "OPEN: PRECOMPUTE is not a capability of the product (RDY-13)"),
     "RDY-31": (("failed", "STAGE_CRASH", BASE, []), "DEFECT #699"),
     "RDY-32": (("failed", "STAGE_CRASH", BASE, []), "DEFECT #699"),
-    "RDY-33": (("not-prepared", None, [], []), "DEFECT #696"),
-    "RDY-33-queued": (("not-prepared", None, [], []), "DEFECT #696"),
     "RDY-35-json": (("not-prepared", None, [], []), "DEFECT #697"),
     "RDY-35-txt-missing": (("not-prepared", None, [], []), "DEFECT #697"),
     "RDY-35-txt-empty": (("playable", None, [], []), "DEFECT #697"),
