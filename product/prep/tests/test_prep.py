@@ -158,6 +158,8 @@ def test_worker_without_lyrics_ends_playable_reduced(tmp_path):
     instr, _ = soundfile.read(str(out / "Nobody - Test Tune [INSTR].flac"))
     assert np.max(np.abs(instr)) <= 2 / 32768
     assert rec["stages"]["pair"]["notes_in"] >= len(MELODY) - 1
+    assert len(rec["note_coverage"]) == rec["stages"]["pair"]["notes_in"]
+    assert all(0 <= a < b <= round(6.0 / pair.BEAT_S) for a, b in rec["note_coverage"])
     txt = (out / "song.txt").read_text()
     assert "#TITLE:Test Tune" in txt and "#ARTIST:Nobody" in txt
     assert "#AUDIO:Nobody - Test Tune.mp3" in txt

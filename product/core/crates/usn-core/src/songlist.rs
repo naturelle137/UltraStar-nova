@@ -1449,7 +1449,7 @@ mod tests {
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"pitch","progress":0.5}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/6-lead-words-all","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1503,7 +1503,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
             &script,
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 mkdir -p "$out"; printf '#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/6-lead-words-all","duration_s":0.5,"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1523,7 +1523,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!((before.path.as_str(), before.id.as_str()), ("song/tune.wav", song_id("song").as_str()));
         let written = root.join("song/Band - Tune.txt");
         let text = fs::read_to_string(&written).unwrap();
-        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/6-lead-words-all\n"));
+        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/7-validated-coverage\n"));
         assert_eq!(l.rescan(Duration::ZERO), Ok(()));
         wait(&mut l);
         assert_eq!(paths(&l), vec!["song".to_string()]);
@@ -1623,8 +1623,12 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         // the worker also writes new stems
         let script = dir.join("worker.sh");
         let body = fs::read_to_string(&script).unwrap().replace(
+            "--out) out=\"$2\"; shift;;", "--out) out=\"$2\"; shift;; --source) source=\"$2\"; shift;;",
+        ).replace(
+            "#BPM:300", "#INSTRUMENTAL:tune [INSTR].flac\\n#VOCALS:tune [VOC].flac\\n#BPM:300",
+        ).replace(
             r#"echo '{"pipeline""#,
-            "printf new > \"$out/tune [INSTR].flac\"; printf new > \"$out/tune [VOC].flac\"\necho '{\"stems\":{\"instrumental\":\"tune [INSTR].flac\",\"vocals\":\"tune [VOC].flac\"},\"pipeline\"",
+            "cp \"$source\" \"$out/tune [INSTR].flac\"; cp \"$source\" \"$out/tune [VOC].flac\"\necho '{\"stems\":{\"instrumental\":\"tune [INSTR].flac\",\"vocals\":\"tune [VOC].flac\"},\"pipeline\"",
         );
         fs::write(&script, body).unwrap();
         l.rescan(Duration::ZERO).unwrap();
@@ -1638,7 +1642,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!(wait_prepared(&mut l), "songs.prepared");
         let new = fs::read_to_string(&txt).unwrap();
         assert!(new.contains(&format!("#USNOVA-GENERATED:{}\n", prepare::PIPELINE)) && new.contains(": 0 4 0 la"), "{new}");
-        assert_eq!(fs::read(root.join("song/tune [VOC].flac")).unwrap(), b"new");
+        assert_eq!(fs::read(root.join("song/tune [VOC].flac")).unwrap(), fs::read(root.join("song/tune.wav")).unwrap());
         assert_eq!((l.prepare(), l.choose().unwrap().path.as_str()), (Ok(false), "song"));
         fs::remove_dir_all(&dir).unwrap();
     }

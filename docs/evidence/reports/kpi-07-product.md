@@ -41,9 +41,9 @@ Status: `conforms` = end state, reason, offers and flags as specified; `DEFECT #
 | RDY-35-json | stored `prep.json` truncated | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | conforms |
 | RDY-35-txt-missing | stored `song.txt` removed | as RDY-35-json | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | conforms |
 | RDY-35-txt-empty | stored `song.txt` emptied | as RDY-35-json | `failed`; `CACHE_CORRUPT`; CLASSIC, RETRY | conforms |
-| RDY-36-no-txt | worker says `done` but wrote no `song.txt` | `failed`; `INCOMPLETE`; CLASSIC, RETRY | `failed`; `STAGE_CRASH`; CLASSIC, RETRY | DEFECT #699 |
-| RDY-36-short | worker publishes a duration of 0.5 s for a 7.5 s file | `failed`; `INCOMPLETE`; CLASSIC, RETRY | `playable` | DEFECT #698 |
-| RDY-36-accompaniment | result names an instrumental stem that is garbage | `failed`; `INCOMPLETE`; CLASSIC, RETRY | `playable` | DEFECT #698 |
+| RDY-36-no-txt | worker says `done` but wrote no `song.txt` | `failed`; `INCOMPLETE`; CLASSIC, RETRY | same | conforms |
+| RDY-36-short | worker publishes a duration of 0.5 s for a 7.5 s file | `failed`; `INCOMPLETE`; CLASSIC, RETRY | same | conforms |
+| RDY-36-accompaniment | result names an instrumental stem that is garbage | `failed`; `INCOMPLETE`; CLASSIC, RETRY | same | conforms |
 | RDY-37 | queued/preparing attempt of another pipeline version after a restart | `not-prepared`; `INVALIDATED`; CLASSIC, RETRY | `preparing`; no reason (the request is kept and runs under the current version) | OPEN |
 | RDY-38 | worker without lyrics (lyrics-free output) | `playable-reduced`; `MISSING_LYRICS`; `lyrics-free`; CLASSIC, RETRY, SUPPLY_LYRICS | same | conforms |
 
@@ -60,8 +60,7 @@ Defects (each has an issue; severity as in the issue):
 
 | Issue | Rows | Severity | Difference |
 |---|---|---|---|
-| [#698](https://github.com/naturelle137/UltraStar-nova/issues/698) | RDY-20, RDY-36 | high | coverage, duration and accompaniment are not validated: the worker's own claim is the verdict (oracle (c) of TL-K1 is not enforced) |
-| [#699](https://github.com/naturelle137/UltraStar-nova/issues/699) | RDY-27, 31, 32, 36 | low | reason ids differ from RDY-14 (`INPUT_INVALID`); worker reasons other than `INPUT_INVALID` and `WORKER_OOM` become `STAGE_CRASH`; no low-confidence path |
+| [#699](https://github.com/naturelle137/UltraStar-nova/issues/699) | RDY-27, 31, 32 | low | reason ids differ from RDY-14 (`INPUT_INVALID`); worker reasons other than `INPUT_INVALID` and `WORKER_OOM` become `STAGE_CRASH`; no low-confidence path |
 
 Open points of RDY-41 that the scenarios touch (decided by none of this work; input to DR-AD09):
 
@@ -72,11 +71,11 @@ Open points of RDY-41 that the scenarios touch (decided by none of this work; in
 | Cancellation and concurrent-event precedence | a cancel is final for the attempt: the worker process is ended before it can publish (RDY-33); a result already published wins over a later cancel (`nothing-to-cancel`) |
 | Unknown-version migration | a pipeline version change keeps the request and runs it again; the draft says the song becomes `not-prepared(INVALIDATED)` first (RDY-37). Which is right is the open point |
 | Reason/flag granularity | the product reports `INPUT_INVALID` for decode failures and loses reasons the worker does not know (#699) |
-| Reduced modes and the whole-song contract | the product publishes lyrics-free results as `playable-reduced` (RDY-38 conforms); it does not check that reduced results cover the whole song (#698) |
+| Reduced modes and the whole-song contract | the product publishes lyrics-free results as `playable-reduced` (RDY-38 conforms); results that do not cover the whole song are refused as `INCOMPLETE` (RDY-36) |
 
 ## 5. Proposal
 
-ML-C9 L2:auto is proposed for the state-transition part only: the states, reasons and offers of the table in §2 and the machine's own conformance. It is not met today, because RDY-36 differs (#698); it is met when those issues are closed and this suite is green without a defect row. The SP-K7 part waits for ML-C15 L2 (M4-C06). Nothing here closes OQ-12 or credits a level; DR-AD09 decides the open points of §4.
+ML-C9 L2:auto is proposed for the state-transition part only: the states, reasons and offers of the table in §2 and the machine's own conformance. It is not met today, because RDY-27, 31, 32 differ (#699); it is met when those issues are closed and this suite is green without a defect row. The SP-K7 part waits for ML-C15 L2 (M4-C06). Nothing here closes OQ-12 or credits a level; DR-AD09 decides the open points of §4.
 
 ## 6. Limits
 
