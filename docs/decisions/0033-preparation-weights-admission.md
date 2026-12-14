@@ -22,3 +22,5 @@ The CEO admits Spleeter 2stems, Whisper and Silero VAD weights for use by the pr
 
 ## Consequences
 Register rows of the three weights and of onnxruntime/tf2onnx state product use. Distribution of the weights with a release (notices, download path) is decided with WP-M2-34 MS4 packaging under ADR-0027.
+
+The CEO does not admit the Mel-Band RoFormer Duality KARA2 student weights (lead/backing split, third-party register): mixed gain, worse on live recordings with a singing crowd (crowd notes 5 % → 22 % of note time, `wp-m2-34-lead-gate.md`), and a second unitemised-training-data risk. Crowd and instrument notes on live recordings stay a known limit of song preparation. Re-checked only when a lead/backing model with disclosed training data exists.

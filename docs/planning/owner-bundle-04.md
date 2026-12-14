@@ -6,7 +6,7 @@ traces: [milestone-04, GOV-OB1, GOV-T2, GOV-ES6, GOV-HQ4, OQ-16, OQ-13, SR-DP04,
 
 # Owner bundle OB-04 (M4)
 
-Items of strategic-roadmap.md §6.1 whose sync point is ML-P3 (GOV-OB1 (b)). Not sent: nothing blocks agent work (ML-P3 has no owner gate, GOV-RG3); the cto decides when to send, after WP-M4-01 has delivered the recording package. Ask the owner in plain German. Not asked (GOV-HQ4): loopback cable (OQ-18, M4-C01), labels and listening (OQ-20; the provisional oracle values apply, AC-P3 row 6). The licence admission of the KARA2 weights (M4-C04, third-party.md) is a separate CEO decision request and is not repeated here.
+Items of strategic-roadmap.md §6.1 whose sync point is ML-P3 (GOV-OB1 (b)). Not sent: nothing blocks agent work (ML-P3 has no owner gate, GOV-RG3); the cto decides when to send, after WP-M4-01 has delivered the recording package. Ask the owner in plain German. Not asked (GOV-HQ4): loopback cable (OQ-18, M4-C01), labels and listening (OQ-20; the provisional oracle values apply, AC-P3 row 6).
 
 ## 1. OB-04.1 – Own recordings for the scoring-fit check (OQ-16)
 

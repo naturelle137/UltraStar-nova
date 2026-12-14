@@ -196,7 +196,7 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 | M4-C01 | AT-03 device-level evidence (KPI-01.RTL, TL-K6.L, TL-K5 on the device path; from M3-C03) | OQ-18 answered (one cable); not asked while AT-02 is not stalling work (GOV-HQ4) |
 | M4-C02 | DR-M02, DR-M03: L2 judgements and selection ADRs for ST2 and ST3-A, including the lyric-informed note formation of st2-iter3 (from M3-C04) | ML-C11 L2 credited (ML-D12, ML-D13), currently rejected; the redirect named by WP-M4-05 or decided under SR-DP03; aligner weights admitted (ADR-0033 admits none) |
 | M4-C03 | DR-M04 L2: lyrics recognition (from M3-C05) | OQ-13 requires recognition |
-| M4-C04 | F3: lead-vocal isolation for live recordings (remainder of #589, DR-EX07 candidates; from M3-C06) | CEO admission of the KARA2 student weights ([third-party](../legal/third-party.md): eval-only until then); #589's remaining scope stated |
+| M4-C04 | F3: lead-vocal isolation for live recordings (remainder of #589, DR-EX07 candidates; from M3-C06) | a lead/backing model with disclosed training data exists and is admitted (KARA2 student not admitted, ADR-0033; known limit stated in `wp-m2-34-lead-gate.md`) |
 | M4-C05 | DR-AD06 runtime ADR and ML-C20 L2: CPU performance and optional iGPU path of the selected chain, licence admission | at least one strand at L2 (ML-D26); summed profile of WP-M4-05 PR 2 |
 | M4-C06 | ML-C15 L2: SP-K6 on DS-REC-I against classic data (AC-P3 row 2 input), SP-K7 measured with the readiness verdict, DR-AD07 data-model ADR confirmed | owner takes recorded (OB-04.1, WP-M4-01 package); ML-C3 L2:classic holds (met) |
 | M4-C07 | DR-AD09 readiness contract v1 (closes OQ-12) and ML-C9 L2:auto | WP-M4-03 merged; ML-C15 L2 for the SP-K7 part (M4-C06) |
@@ -210,7 +210,7 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 | M4-RP1 | WP-M4-04 and WP-M4-05 merged | Decide M4-C02, M4-C05, M4-C08 cut or SR-DP03 request | cto (GOV-DR15) | [DERIVED ADR-0013] |
 | M4-RP2 | WP-M4-05 shows the stopped F3 strand below its minimum effect, or ML-F6/ML-F7 failed after the ADR-0013 redirect order | SR-DP03: continue, partial redirect (ML-A2..A4), ML-A8 (ADR-0011 trigger check); ML-A1 only as a decision request to the CEO (GOV-ES3), keeping the reversible default meanwhile | cto; CEO for ML-A1 | [SOURCE SR-DP03, ML-A1] |
 | M4-RP3 | OB-04.1 answered: takes exist under USN_WORK_DIR | Cut M4-C06 | cto | [DERIVED OQ-16] |
-| M4-RP4 | OQ-13 answered, or the KARA2 admission decided | Cut M4-C03 or M4-C04 | cto | [DERIVED OQ-13, #589] |
+| M4-RP4 | OQ-13 answered, or a lead/backing model with disclosed training data admitted | Cut M4-C03 or M4-C04 | cto | [DERIVED OQ-13, #589] |
 | M4-RP5 | Exit PR of M3 merged | The M3 exit PR moves the "current milestone" pointer to M4 (PL-4); re-check §3 against the then-open issues | cto | [DERIVED PL-4] |
 | M4-RP6 | Fewer executable WPs than HQ `issue_buffer` and none can be cut | Next plan or re-cut (PL-3) | cto | [SOURCE PL-3] |
 
@@ -222,4 +222,4 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 | Open questions | OQ-16 (WP-M4-01, M4-C06), OQ-08, OQ-14 (WP-M4-05), OQ-12 (M4-C07), OQ-13 (M4-C03), OQ-18 (M4-C01); none added |
 | Risks | R-13 (scoring-fit validation, WP-M4-01, 04, M4-C06), R-35 (synthetic voice only) |
 | Technical debt | TD-004 paid by WP-M3-13 (M3); no new row |
-| Third-party register | KARA2 weights (M4-C04); aligner weights (M4-C02) |
+| Third-party register | lead/backing weights (M4-C04; KARA2 not admitted); aligner weights (M4-C02) |
