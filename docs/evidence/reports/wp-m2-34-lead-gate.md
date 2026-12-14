@@ -149,6 +149,30 @@ Measured: the lead stem of `musetric/mel-band-roformer-duality-kara2-student` re
 
 Verdict: **not adopted** (rule: both live songs must improve). Sopot and the studio songs improve in match and cover (Sopot also in outside and gap); Warriors of the World gains coverage and pitch match but its false notes in the crowd rise from 5 % to 22 % of the note time and 15 % of its pause time carries notes. The lead stem keeps the crowd's chant in a stadium (the model separates lead from backing by KARA 2's idea of backing, backing SDR 0.5..1.9 dB), so the voice-over-instrument conditions of the gate no longer remove it. Five songs, no held-out set, constants not retuned: not a result for DS-DEV as a whole. Next lever, if a CEO admission of the model (teacher data unstated, ADR-0033) is ever wanted: retune the gate on the lead stem over the tune/confirm draws, then check both live songs again.
 
+## Admitted methods only, second look (job 9303, 2026-12-14)
+
+No model beyond ADR-0033 and no kara2 (CEO decision E44 not given). Scratch script on the cached features, contour notes and words of run `589-words` (reproduces the W-1 table exactly: Warriors 4.6 / 1.1 / 32.7 / 58.9, Sopot 16.8 / 19.4 / 71.4 / 85.6 for outside / gap / match / cover, percent).
+
+| Variant (words, all other constants as above) | Sopot gap | Sopot match | Warriors outside / cover | tune match | fresh match | fresh gap |
+|---|---|---|---|---|---|---|
+| shipped (`QUIET_SCORE_DB` 1) | 19.4 | 71.4 | 4.6 / 58.9 | 69.3 | 72.1 | 7.5 |
+| notes in a stretch without a word always dropped | 11.9 | 66.4 | 3.6 / 58.3 | 60.0 | 66.4 | 5.1 |
+
+Dropping every note without a word removes two fifths of Sopot's pause notes but costs 5..9 points of match and 6..11 points of cover on ordinary songs (Whisper skips ad-libs and held vowels), and does not change Warriors: rejected, constant unchanged. With the 3/5 dB steps of the table above the word condition is exhausted as a lever.
+
+Warriors of the World and Sopot against their hand-made charts, notes as the product writes them (after `usn_prep.clean`; semitones, `p10..p90` of the note pitch; hand-made = `.txt` of DS-DEV):
+
+| Song | notes | range | p10..p90 | jumps > 12 st within 1 s |
+|---|---|---|---|---|
+| Warriors, hand-made | 427 | 60..91 | 69..83 | 0 |
+| Warriors, prepared | 426 | 54..78 | 58..72 | 0 |
+| Sopot, hand-made | 288 | 67..84 | 72..79 | 0 |
+| Sopot, prepared | 398 | 47..71 | 58..67 | 0 |
+
+The prepared charts have the right note count (Warriors) or 38 % more notes (Sopot), no octave jumps, a 24-semitone range (C-3) and sit about one octave below the hand-made charts; scoring ignores the octave (ADR-0034), the octave-folded match is the metric. Before `clean` the Warriors notes have 78 and the Sopot notes 34 jumps over an octave. Where Warriors' pitch is wrong, it is wrong by the salience and pYIN picking the guitar and crowd (mean fold error: 28 % of the matched time an octave off, the remaining 40 % neither within one semitone nor an octave): the pitch evidence of the Spleeter vocal stem, as stated before. The play screen itself was not compared with a hand-made chart in this job (no Godot run; the earlier play-screen shots stay under `USN_WORK_DIR`, lyrics are not committed).
+
+Result: no change to the chain. Acceptance of #589 (Warriors 59 % cover / 33 % match, Sopot 19 % pause time with notes) is **not met** with admitted methods; the remaining lever is a stronger lead/backing separation, which needs a CEO admission (ADR-0033) and, by the measurement above, a gate retuned on its lead stem.
+
 ## Limits and open work
 
 - The `.txt` is the reference for "lead sings": ad-libs the author left out count as outside.
