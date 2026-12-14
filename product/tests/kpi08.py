@@ -98,6 +98,11 @@ def check(condition, message):
         raise Failure(message)
 
 
+SETTINGS_TOPICS = [("general", ["locale", "difficulty"]), ("songs", ["folder", "write-files", "online-lyrics", "usdb-account"]),
+                   ("audio", ["microphone", "output", "calibration", "song-vocals", "preview-volume"]),
+                   ("display", ["render-scale", "glow"])]  # as product/tests/test_settings.py TOPICS (#628)
+
+
 class Game:
     """One game process in its own Gamescope, with its own pad, home and configuration."""
 
@@ -189,6 +194,39 @@ class Game:
     def choose(self, item):
         self.focus(item)
         self.press("a")
+
+    def leave_column(self):
+        """Settings: B closes an open topic column and keeps the screen."""
+        if (self.state().get("settings") or {}).get("column"):
+            self.press("b")
+            self.wait(lambda s: not s["settings"]["column"], "B does not close the topic column")
+
+    def focus_row(self, item):
+        """Settings: focus the row `item` (down to its topic, A opens the column, down to the row)."""
+        topic = next(t for t, rows in SETTINGS_TOPICS if item in rows)
+        self.leave_column()
+        for step in ("down", "up"):  # the topic may lie above the current one
+            for _ in range(8):
+                if self.state()["focus"] == topic:
+                    break
+                self.press(step)
+            else:
+                continue
+            break
+        check(self.state()["focus"] == topic, f"focus never reaches the topic {topic}")
+        self.press("a")
+        self.wait(lambda s: s["settings"]["column"], f"A does not open the topic {topic}")
+        self.focus(item)
+
+    def choose_row(self, item):
+        self.focus_row(item)
+        self.press("a")
+
+    def leave_settings(self):
+        """Settings -> menu: close a column, then the Back topic."""
+        self.leave_column()
+        self.choose("back")
+        self.screen("menu")
 
     def songs(self):
         """Menu -> player setup -> song list."""
@@ -311,14 +349,14 @@ def flow_library(game, lib):
     g.screen("menu")
     g.choose("settings")
     g.screen("settings")
-    g.choose("folder")
+    g.choose_row("folder")
     g.shot("folder-picker")
     # home: [use this folder, up, Music]; Music: [use, up, Karaoke]
     g.press("down", "down", "a", "down", "down", "a")
     g.shot("folder-picker-songs")
     g.press("a")  # use this folder
     g.wait(lambda s: s["folder"] == str(music / "Karaoke"), "the controller cannot choose the song folder")
-    g.choose("back")
+    g.leave_settings()
     st = g.songs()
     total = st["songs"]["total"]
     check(total == 13, f"{total} songs listed, 13 expected")
@@ -490,20 +528,19 @@ def flow_settings(game, lib):
     for item, key in (("locale", "locale"), ("write-files", "write_song_files"), ("difficulty", "difficulty"),
                       ("song-vocals", "song_vocals")):
         before = g.state()[key]
-        g.choose(item)
+        g.choose_row(item)
         g.wait(lambda s: s[key] != before, f"{item} does not change")
     for item in ("render-scale", "glow", "microphone", "output"):
-        g.choose(item)
+        g.choose_row(item)
         check(g.state()["screen"] == "settings", f"{item} leaves the settings")
     folder = g.state()["folder"]
-    g.choose("folder")
+    g.choose_row("folder")
     g.press("b")  # close the folder choice without a change
     g.wait(lambda s: s["screen"] == "settings" and s["folder"] == folder, "cancel does not close the folder choice")
     g.press("down")
     g.wait(lambda s: s["focus"] != "folder", "the focus is trapped after the folder choice")
     g.shot("settings")
-    g.choose("back")
-    g.screen("menu")
+    g.leave_settings()
 
 
 def flow_calibration(game, lib):
@@ -518,7 +555,7 @@ def flow_calibration(game, lib):
         g.screen("menu")
         g.choose("settings")
         g.screen("settings")
-        g.choose("calibration")
+        g.choose_row("calibration")
         g.screen("calibration")
         g.choose("calibrate")
         return g
@@ -551,11 +588,10 @@ def flow_devices(game, lib):
     g.screen("settings")
     for item, kind in (("microphone", "input"), ("output", "output")):
         before = g.state()["devices"][kind]["chosen"]
-        g.choose(item)
+        g.choose_row(item)
         g.wait(lambda s: s["devices"][kind]["chosen"] != before, f"{kind} cannot be chosen")
     g.shot("devices")
-    g.choose("back")
-    g.screen("menu")
+    g.leave_settings()
 
 
 def flow_disconnect(game, lib):

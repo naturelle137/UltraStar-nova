@@ -1,0 +1,634 @@
+{
+ "schema": "usn.exit-m3/0",
+ "commit": "912a3763c802",
+ "note": "Counts and numbers only. Per-row values of the re-measurement at the commit of this exit (M3-R5); raw runs under USN_WORK_DIR/runs/<run id>.",
+ "rc_sim": "rc-sim/0.2-uncalibrated",
+ "row4": {
+  "run": "m3x-row4b",
+  "sessions": 180,
+  "songs": 30,
+  "reps": 3,
+  "P": {
+   "median_s": 1.403,
+   "p90_is_max": false,
+   "p90_s": 1.79
+  },
+  "P_warm": {
+   "median_s": 1.388,
+   "p90_is_max": false,
+   "p90_s": 1.761
+  },
+  "validation": {
+   "n": 20,
+   "valid": 20,
+   "median_ms": 7.3,
+   "max_abs_ms": 7.6,
+   "within_tolerance": true
+  },
+  "rcsim_runs": [
+   {
+    "name": "validate",
+    "attempt": 1,
+    "valid": false,
+    "host_nonscope_pct": 28.77,
+    "group_nonscope_pct": 19.98
+   },
+   {
+    "name": "validate",
+    "attempt": 2,
+    "valid": true,
+    "host_nonscope_pct": 4.34,
+    "group_nonscope_pct": 2.21
+   },
+   {
+    "name": "round1",
+    "attempt": 1,
+    "valid": true,
+    "host_nonscope_pct": 5.56,
+    "group_nonscope_pct": 1.97
+   },
+   {
+    "name": "round2",
+    "attempt": 1,
+    "valid": true,
+    "host_nonscope_pct": 7.39,
+    "group_nonscope_pct": 1.97
+   },
+   {
+    "name": "round3",
+    "attempt": 1,
+    "valid": true,
+    "host_nonscope_pct": 4.97,
+    "group_nonscope_pct": 1.07
+   }
+  ],
+  "display": "gamescope",
+  "rc": "LC-1"
+ },
+ "row2_3": {
+  "runs": {
+   "kpi01": "m3x-k (productrun-20261214T072117-9c3d98)",
+   "synthetic": "m3x-s",
+   "sung": "m3x-r"
+  },
+  "tl_k4s": {
+   "verdict": {
+    "F": "pass",
+    "Q": "pass"
+   }
+  },
+  "tl_k4s_sung_rpa": {
+   "n": 5,
+   "n_undefined": 0,
+   "mean": 0.9912486776667653,
+   "median": 0.9906894186881615,
+   "ci95": [
+    0.9893478858971279,
+    0.9931830585765857
+   ]
+  },
+  "tl_k4s_synthetic_rpa": {
+   "n": 11,
+   "n_undefined": 0,
+   "mean": 0.9940606422117129,
+   "median": 0.9941747572815534,
+   "ci95": [
+    0.9915023476650155,
+    0.9965505023038925
+   ]
+  },
+  "sung_replays": 120,
+  "tl_k3s": {
+   "n": 49490,
+   "median_e_ms": -7.96,
+   "median_abs_e_ms": 8.53,
+   "p95_abs_e_ms": 23.65,
+   "F": "pass",
+   "Q": "pass"
+  },
+  "kpi01": {
+   "fb": {
+    "kpi": "KPI-01.FB",
+    "level": "F",
+    "sessions": 10,
+    "stimuli": 200,
+    "matched": 200,
+    "missing": [],
+    "median_ms": 41.309872,
+    "p95_ms": 52.069417,
+    "limit_p95_ms": 250.0,
+    "presentation_uncertainty_ms": 16.7,
+    "verdict": "pass",
+    "failed_sessions": []
+   },
+   "rtl": {
+    "kpi": "KPI-01.RTL",
+    "level": "F",
+    "path": "AT-02 software path only; device round trip needs AT-03",
+    "sessions": 10,
+    "failed_sessions": [],
+    "mean_ms": 42.6875,
+    "sd_ms": 0.0,
+    "limit_sd_ms": 5.0,
+    "verdict": "pass"
+   },
+   "rcsim": {
+    "run_id": "m3x-k",
+    "profile": "rc-sim/0.2-uncalibrated",
+    "lc": "LC-1",
+    "valid": true,
+    "hygiene": {
+     "ok": true,
+     "host_nonscope_pct": 5.0,
+     "group_nonscope_pct": 1.67,
+     "max_pct": 10.0,
+     "host_cpus": 20
+    }
+   }
+  },
+  "tl_k6": {
+   "sub": "TL-K6.D",
+   "recordings": 15,
+   "songs": 5,
+   "sufficient": true,
+   "max_range_pct": 0.0,
+   "median_sd_pct": 0.0,
+   "identical": true,
+   "F": {
+    "limit_pct": 2,
+    "verdict": "pass"
+   },
+   "Q": {
+    "limit_pct": 1,
+    "verdict": "pass",
+    "refined": "not_evaluated",
+    "sigma_take_pct": null
+   }
+  },
+  "tl_k6_placed": {
+   "sufficient": true,
+   "max_range_pct": 0.0,
+   "F": {
+    "limit_pct": 2,
+    "verdict": "pass"
+   },
+   "Q": {
+    "limit_pct": 1,
+    "verdict": "pass",
+    "refined": "not_evaluated",
+    "sigma_take_pct": null
+   }
+  },
+  "kpi10": {
+   "ok": true,
+   "songs": 10
+  },
+  "chunks": 32,
+  "chunks_valid": 26
+ },
+ "row5": {
+  "run": "m3x-tlk8",
+  "chunks": 10,
+  "chunks_valid": 10,
+  "songs_played_full": 30,
+  "memory_max_bytes": 12884901888,
+  "memory_peak_bytes": 1565523968,
+  "oom_kills": 0,
+  "xruns": 0,
+  "cpu_percent_min_median_max": [
+   25.8,
+   31.15,
+   48.7
+  ],
+  "igpu_render_busy_min_median_max": [
+   0.407,
+   0.423,
+   0.429
+  ],
+  "fps_min_median_max": [
+   59.8,
+   60.0,
+   60.0
+  ],
+  "scope_memory_current_bytes_min_median_max": [
+   989032448,
+   1171683328,
+   1565523968
+  ],
+  "footprint_bytes": {
+   "engine_binary": 146414384,
+   "game_core_library": 7299224,
+   "game_project": 2068458,
+   "preparation_environment": 730004157,
+   "total": 885786223
+  },
+  "host_nonscope_pct_max": 1.28
+ },
+ "row7": {
+  "kpi06_5000": {
+   "run": "m3x-a",
+   "green": true,
+   "classes": {
+    "exact-title": {
+     "n": 100,
+     "pass": 100,
+     "judged": true
+    },
+    "exact-artist": {
+     "n": 100,
+     "pass": 100,
+     "judged": true
+    },
+    "prefix": {
+     "n": 100,
+     "pass": 100,
+     "judged": true
+    },
+    "fold": {
+     "n": 100,
+     "pass": 100,
+     "judged": true
+    },
+    "multi-word": {
+     "n": 100,
+     "pass": 100,
+     "judged": true
+    },
+    "fuzzy": {
+     "n": 100,
+     "pass": 100,
+     "judged": false
+    }
+   },
+   "rcsim_valid": true,
+   "lc": "LC-U"
+  },
+  "kpi06_corpus": {
+   "run": "m3x-c",
+   "green": true,
+   "classes": {
+    "exact-title": {
+     "n": 525,
+     "pass": 525,
+     "judged": true
+    },
+    "exact-artist": {
+     "n": 525,
+     "pass": 525,
+     "judged": true
+    },
+    "prefix": {
+     "n": 522,
+     "pass": 522,
+     "judged": true
+    },
+    "fold": {
+     "n": 15,
+     "pass": 15,
+     "judged": true
+    },
+    "multi-word": {
+     "n": 420,
+     "pass": 420,
+     "judged": true
+    },
+    "fuzzy": {
+     "n": 524,
+     "pass": 511,
+     "judged": false
+    }
+   },
+   "rcsim_valid": true
+  },
+  "kpi04_5000": {
+   "run": "m3x-b",
+   "reps": 3,
+   "rcsim_valid": [
+    true,
+    true,
+    true
+   ],
+   "pooled": {
+    "LIST": {
+     "n": 30,
+     "p90": 0.7,
+     "unit": "s",
+     "F": "n/a",
+     "Q": "pass"
+    },
+    "SRCH": {
+     "n": 920,
+     "p95": 24.0,
+     "unit": "ms",
+     "F": "pass",
+     "Q": "pass"
+    },
+    "NAV": {
+     "n": 900,
+     "p95": 20.0,
+     "unit": "ms",
+     "F": "pass",
+     "Q": "pass"
+    },
+    "BG.SRCH": {
+     "n": 450,
+     "p95": 23.0,
+     "unit": "ms",
+     "F": "pass",
+     "Q": "pass"
+    },
+    "BG.NAV": {
+     "n": 450,
+     "p95": 20.0,
+     "unit": "ms",
+     "F": "pass",
+     "Q": "pass"
+    }
+   },
+   "imp_s": [
+    1.322,
+    1.269,
+    1.271
+   ],
+   "max_ms": [
+    {
+     "SRCH": 48,
+     "NAV": 30
+    },
+    {
+     "SRCH": 43,
+     "NAV": 23
+    },
+    {
+     "SRCH": 34,
+     "NAV": 31
+    }
+   ]
+  }
+ },
+ "row6": {
+  "run": "m3x-imp",
+  "kpi02": {
+   "denominator": 525,
+   "measured": 525,
+   "playable": 522,
+   "played": 523,
+   "failures_by_reason": {
+    "RC-SCR-DURATION-LONGER": 1,
+    "RC-TXT-NOTE-ORDER": 2
+   },
+   "duets_played": 8,
+   "songs_with_xruns": 0
+  },
+  "corpus_files_changed": [],
+  "library_check": {
+   "product_song_rows": 525,
+   "product_valid": 523,
+   "product_reason_counts": {
+    "LIB-DUPLICATE": 2,
+    "LIB-EXTRA-FILE": 292,
+    "LIB-REF-MISSING": 4,
+    "RC-TXT-NOTE-ORDER": 2
+   },
+   "reference_scanner": {
+    "entries": 525,
+    "reason_differences_without_duplicate": [],
+    "verdict_differences": []
+   }
+  },
+  "library_run": {
+   "import": {
+    "command_to_ready_s": 2.292,
+    "index_error": null,
+    "parsed": 525,
+    "s": 0.589,
+    "songs": 525
+   },
+   "rescan": {
+    "parsed": 0,
+    "rows_identical": true,
+    "s": 0.182
+   },
+   "restart": {
+    "command_to_ready_s": 1.863,
+    "index_error": null,
+    "parsed": 0,
+    "rows_identical": true,
+    "s": 0.213,
+    "songs": 525
+   },
+   "exit_codes": [
+    0,
+    0
+   ]
+  },
+  "kpi04_corpus_imp_s": [
+   0.301,
+   0.301,
+   0.313
+  ],
+  "tl_k8": {
+   "memory_max_bytes": 12884901888,
+   "memory_peak_bytes": 3706744832,
+   "oom_kills": 0,
+   "peak_share": 0.2877
+  },
+  "runs": {
+   "counted": 15,
+   "not_counted": 0
+  },
+  "kpi03_after_701": {
+   "run": "m3x-kpi03b",
+   "lc": "LC-U",
+   "tree": "598dfd4",
+   "passed": 11,
+   "failed": 0,
+   "host_nonscope_pct": 0.37,
+   "valid": true
+  }
+ },
+ "row1_tl_k7_final_product": {
+  "run": "wp-m3-02-k5-598",
+  "build": "606277a71fbd",
+  "songs": 30,
+  "songs_pass": 30,
+  "markers": 12665,
+  "matched": 12665,
+  "offset_ms": [
+   -30.098,
+   72.059
+  ],
+  "scoring_drift_max_ms": 7.208252,
+  "late_events": 4,
+  "late_non_isolated": 0,
+  "rate": {
+   "events": 12665,
+   "late_events": 4,
+   "rate": 0.0003158310303987367,
+   "upper_bound_95": 0.0007225943008763254,
+   "limit": 0.005,
+   "ok": true
+  },
+  "sync_song": {
+   "passes": 30,
+   "display_ok": 30,
+   "drift_ok": 30,
+   "offset_ms": [
+    -26.206,
+    10.877
+   ]
+  },
+  "tl_k5_run_only": {
+   "exposure_h": 8.725702771990742,
+   "events": 0
+  }
+ },
+ "row8": {
+  "kpi08": {
+   "nested_wayland": {
+    "backend": "wayland",
+    "resolution": [
+     1920,
+     1080
+    ],
+    "passed": 17,
+    "total": 17,
+    "failures": {}
+   },
+   "headless": {
+    "backend": "headless",
+    "resolution": [
+     1920,
+     1080
+    ],
+    "passed": 17,
+    "total": 17,
+    "failures": {}
+   }
+  },
+  "kpi14": {
+   "ci_runs": [
+    49224814769,
+    49230532351
+   ],
+   "commit": "912a3763c802",
+   "sha256": [
+    "e792f63cb66098ddea34e25b57e07b80ef4ac0bf9a11dcef88bb62b7a3664f02",
+    "e3e3ce3956efd28fa204dc474dedd6296c1a517c622df2628644568b511dce90"
+   ],
+   "bazzite_45": {
+    "ok": true,
+    "findings": [],
+    "timings": [
+     {
+      "install_s": 2.29,
+      "start_to_quit_s": 0.64,
+      "play_wall_s": 10.16
+     },
+     {
+      "install_s": 1.68,
+      "start_to_quit_s": 0.63,
+      "play_wall_s": 9.97
+     }
+    ],
+    "footprint": [
+     {
+      "installed_bytes": 824479368,
+      "tarball_bytes": 198474300
+     },
+     {
+      "installed_bytes": 824479368,
+      "tarball_bytes": 198469400
+     }
+    ]
+   },
+   "ubuntu_24_04_glibc_2_39": {
+    "ok": true,
+    "findings": [],
+    "timings": [
+     {
+      "install_s": 8.87,
+      "start_to_quit_s": 0.33,
+      "play_wall_s": 9.82
+     },
+     {
+      "install_s": 8.85,
+      "start_to_quit_s": 0.33,
+      "play_wall_s": 9.81
+     }
+    ],
+    "footprint": [
+     {
+      "installed_bytes": 824479368,
+      "tarball_bytes": 198474300
+     },
+     {
+      "installed_bytes": 824479368,
+      "tarball_bytes": 198469400
+     }
+    ]
+   },
+   "ubuntu_26_04_glibc_2_43": {
+    "ok": true,
+    "findings": [],
+    "timings": [
+     {
+      "install_s": 2.66,
+      "start_to_quit_s": 0.36,
+      "play_wall_s": 9.84
+     },
+     {
+      "install_s": 2.56,
+      "start_to_quit_s": 0.36,
+      "play_wall_s": 9.85
+     }
+    ],
+    "footprint": [
+     {
+      "installed_bytes": 824479368,
+      "tarball_bytes": 198474300
+     },
+     {
+      "installed_bytes": 824479368,
+      "tarball_bytes": 198469400
+     }
+    ]
+   }
+  }
+ },
+ "row10": {
+  "run": "m3x-row10",
+  "variant": "RC-SIM-STRESS f_core x 0.8 (effective f_core 0.4)",
+  "sessions": 60,
+  "P": {
+   "median_s": 1.655,
+   "p90_is_max": false,
+   "p90_s": 2.071
+  },
+  "P_warm": {
+   "median_s": 1.627,
+   "p90_is_max": false,
+   "p90_s": 2.032
+  },
+  "validation": {
+   "n": 20,
+   "valid": 20,
+   "median_ms": 7.1,
+   "max_abs_ms": 7.4,
+   "within_tolerance": true
+  },
+  "rcsim_runs": [
+   {
+    "name": "validate",
+    "valid": true,
+    "host_nonscope_pct": 0.33
+   },
+   {
+    "name": "round1",
+    "valid": true,
+    "host_nonscope_pct": 0.68
+   }
+  ],
+  "tl_k5_under_stress": "ac-p2-sync \u00a74.2: 0 events in 72 starts"
+ }
+}
