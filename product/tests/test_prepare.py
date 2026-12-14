@@ -121,7 +121,7 @@ def test_damaged_store_is_reported_after_restart(tmp_path, monkeypatch):
     stub.write_text("""while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 mkdir -p "$out"
 printf '#TITLE:t\\n#ARTIST:a\\n#AUDIO:x.wav\\n#BPM:300\\n#GAP:0\\n: 0 4 0 la \\nE\\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/6-lead-words-all","duration_s":7.5,"flags":[]}' > "$out/prep.json"
+echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":7.5,"note_coverage":[[0,4]],"flags":[]}' > "$out/prep.json"
 echo '{"event":"done"}'
 """)
     monkeypatch.setenv("USN_PREP_CMD", f"sh {stub}")
