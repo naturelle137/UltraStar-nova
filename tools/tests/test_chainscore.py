@@ -61,7 +61,9 @@ def test_notes_in_a_pause_between_sung_notes_count_in_gap_inner():
     ]
     gen = [{"onset_s": 6.0, "offset_s": 8.0, "pitch": 60}]  # a solo played as notes
     got = chainscore.note_scores(ref, gen, 14.5)
-    assert got["gap_inner"] == pytest.approx(2.0 / 9.0)  # pause 2.5..11.5: reference gap less the margin
+    assert got["gap_inner"] == pytest.approx(
+        2.0 / 9.0
+    )  # pause 2.5..11.5: reference gap less the margin
     assert got["gap"] == got["gap_inner"] and got["cover"] == 0.0
 
 
@@ -133,6 +135,8 @@ def test_run_scores_dev_only_and_counts_a_failed_arm_as_failure(done):
     assert chain["sp_k6_s"]["median"] == pytest.approx(1.0, abs=1e-3)
     assert chain["sp_k6_s"]["share_at_or_above_margin"] == 1
     assert chain["oracle"]["min"] == pytest.approx(1.0, abs=1e-3)
+    assert chain["oracle"]["songs_below_0_99"] == 0
+    assert chain["sp_k6_s_over_oracle"]["median"] == pytest.approx(1.0, abs=1e-3)
     assert gated["songs_prepared"] == 1 and gated["songs_failed"] == 1
     assert gated["failures"] == {"SongError: NO_NOTES": 1}
     assert gated["sp_k6_s"]["median"] < 0.9

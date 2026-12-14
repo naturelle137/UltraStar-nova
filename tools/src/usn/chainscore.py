@@ -225,10 +225,16 @@ def aggregate(rows: list[dict], languages: dict[str, str], failures: dict, expec
             entry |= {
                 "sp_k6_s": _ratio_block(ratios),
                 "sp_k6_s_failures_as_zero": _ratio_block(ratios + [0.0] * failed),
+                # perfect performance of the chart itself: the ceiling of the ratio
                 "oracle": {
                     "min": min(r["oracle"] for r in mine),
                     "median": stats.median([r["oracle"] for r in mine]),
-                },  # fmt: skip
+                    "songs_below_0_99": sum(r["oracle"] < 0.99 for r in mine),
+                },
+                # VM-08 form: score of the generated data over the score of the chart itself
+                "sp_k6_s_over_oracle": _ratio_block(
+                    [r["ratio"] / r["oracle"] for r in mine if r["oracle"] > 0]
+                ),
                 "by_language": {
                     lang: _ratio_block(
                         [r["ratio"] for r in mine if bucket(languages[r["id"]]) == lang]
