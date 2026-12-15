@@ -5,7 +5,7 @@ status: approved
 version: 0.14
 date: 2026-12-07
 depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0030, ADR-0031, ADR-0032]
-traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12, OQ-14]
+traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12]
 prefix: DR-
 ---
 
@@ -34,7 +34,7 @@ Columns: ML-C = capabilities the subsystem realises (primary in bold); Path = le
 | DR-SUB02 | Microphone pitch detection (live) | In: real-time f0/voicing/onset of one microphone stream with timestamps and confidence. Not up to the MVP: multi-singer (ADR-0015; first regular release, OQ-27). Not: offline transcription of stems (DR-SUB07b; shared technology possible, ML-D28). | **ML-C2** | L1 → L2 (pitch ADR) → L3 (P1) → L5[P2] | SR-H1.F1 | DR-IF07 | TL-K4.S, TL-K3.S, KPI-01.FB | DR-TE06 |
 | DR-SUB03 | Scoring engine | In: pitch + timing scoring against the song model incl. confidence-flagged/reduced segments (`:auto`), deterministic replay mode, versioned scoring rules, per-note result log. Not: new scoring methods (SR-Z8). | **ML-C3** | L1 (early, SR-LA2) → L2:classic (P1 baseline) → L3:classic → L5[P2] → L3:auto (P3) → L5[P4] | SR-H1.F1, SR-H2.F1 | DR-IF08, DR-IF07, DR-IF01, DR-IF11 | TL-K6, KPI-10, SP-K6 | rules spec (DR-AD04) |
 | DR-SUB04 | Playback, timeline and presentation | In: song timeline derived from the audio clock; lyrics/note highway; live pitch feedback; result screens rendering; presentation-timestamp logging; optional classic background video [PROPOSAL]. Not: video as karaoke source (ML-C10). | **ML-C1** | L1 → L2 → L3 (P1) → L5[P2] → L5[P4] | SR-H1.F1 | DR-IF09, DR-IF06, DR-IF01 | TL-K7, TL-K5, KPI-01.FB | DR-TE02 |
-| DR-SUB05 | Song data model and classic codec | In: in-memory song model (ADR-0015 a); classic UltraStar .txt parse/validate/write; variant catalogue; encoding handling; conformance suite. Not: own on-disk format before SR-DP05 evidence (OQ-14). | **ML-C5**; ML-C15 (model + export) | C5 L1 → L3 (P1) → L4 (P2); C15 export L1 (T2) | SR-H1.F2, SR-H1.F3, SR-H2.F3 | DR-IF01, DR-IF02 | KPI-02, KPI-16 | DR-TE17 (= OQ-14) |
+| DR-SUB05 | Song data model and classic codec | In: in-memory song model (ADR-0015 a); classic UltraStar .txt parse/validate/write; variant catalogue; encoding handling; conformance suite. Not: own on-disk format (ADR-0039). | **ML-C5**; ML-C15 (model + export) | C5 L1 → L3 (P1) → L4 (P2); C15 export L1 (T2) | SR-H1.F2, SR-H1.F3, SR-H2.F3 | DR-IF01, DR-IF02 | KPI-02, KPI-16 | DR-TE17 (ADR-0039) |
 | DR-SUB06 | Library | In: song-folder scan (classic + plain audio, ANA-18), metadata extraction, persistent index, rescan/change detection, search, browse, organisation and collections, readiness store and display. Not: preparation itself. | **ML-C6, ML-C7, ML-C8, ML-C9** | C6 L3:classic (P1) → L4 (P2) → L3:auto (P3) → L4; C7 L3 → L5[P2]; C8 L3 → L5[P4]; C9 L1:auto (lookahead) → L2/L3:auto (P3) → L5[P4] | SR-H1.F2, SR-H2.F2 | DR-IF03, DR-IF14 (product side), DR-IF02 | KPI-03, KPI-04, KPI-05, KPI-06, KPI-07, SP-K7 | DR-TE14 |
 | DR-SUB07 | Song-preparation pipeline | Sub-components: 07a separation (ST1), 07b transcription (ST2), 07c known-lyrics alignment (ST3-A), 07d lyrics recognition (ST3-R), 07e assembly + confidence + readiness verdict + .txt export (ST4), 07f orchestration: job queue, cache, background scheduling, modes MD1–MD4 (ST5). Not: model training (dormant, ADR-0011). | **ML-C11..ML-C16** | C11..C13 L1 (T1) → L2 (T2) → L3@MD1 (P3) → L4@MD2 (P4); C14 L1 (T2), further iff OQ-13; C15 L1 (T2) → L2 → L3 (P3) → L5[P4]@MD2; C16 L1 (optional, T1) → L3@MD1 (P3) → L5[P4]@MD2 | SR-H1.F3, SR-H2.F3, SR-H3.F3 | DR-IF04, DR-IF03, DR-IF05, DR-IF01, DR-IF11 | SP-K1..K10, TL-K1 | DR-TE07..TE10, DR-AD08, DR-AD11 |
 | DR-SUB08 | Inference runtime | In: local execution of admitted models; CPU baseline; optional vendor-neutral acceleration; thread/priority caps; resource accounting. | **ML-C20** | L1 (T1, recommended) → L2 (ML-F14) → L3 (P3) → L4 (P4) | SR-H1.F4, SR-H2.F4 | DR-IF05 | SP-K8, SP-K9 | DR-TE11 |
@@ -69,7 +69,7 @@ Contracts state inputs, outputs and invariants only; data types, encodings and t
     - Classic songs round-trip through the model without loss of scoring-relevant data (KPI-16 analogue for classic).
   versioning: semantic version of the model schema; additive changes preferred.
   verified_by: DR-IF02 conformance suite; consumer contract tests on DS-FIX.
-  basis: [ADR-0015 a, SP-I1, SP-G4.1, ANA-113, OQ-14]
+  basis: [ADR-0015 a, SP-I1, SP-G4.1, ANA-113, ADR-0039]
 - id: DR-IF02
   name: Classic UltraStar .txt codec
   between: files <-> DR-IF01
@@ -226,7 +226,7 @@ Contracts state inputs, outputs and invariants only; data types, encodings and t
 | ID | Principle | Basis | Marker |
 |---|---|---|---|
 | DR-AP01 | Evidence-gated commitments: a technology or architecture ADR is taken at its LRM (§3.3), citing ML-E2/E4 evidence and the third-party admission result (ML-E7). Before that, work proceeds behind interfaces. | CEO-52, CEO-55, ADR-0011, SR-PR6 | [DERIVED] |
-| DR-AP02 | Song model as hub; on-disk formats only behind codecs (DR-IF01/02). | ADR-0015 a, OQ-14 | [SOURCE ADR-0015] |
+| DR-AP02 | Song model as hub; on-disk formats only behind codecs (DR-IF01/02). | ADR-0015 a, ADR-0039 | [SOURCE ADR-0015] |
 | DR-AP03 | Audio output clock is the master timeline; renderer, scoring and logs derive song time from it; logs use one monotonic clock. | BZ-14, TL-K7, TL-K2 | [PROPOSAL] |
 | DR-AP04 | Real-time isolation: the playback/capture/scoring path never waits on disk, preparation or inference; heavy work runs at lower priority, preferably in a separate process (crash and OOM isolation, KPI-07 "worker OOM"). | BZ-19, KPI-07, C-12 (decoupling stays an ADR, DR-AD11) | [PROPOSAL] |
 | DR-AP05 | Measure what you ship: RC-SIM evidence runs host-executable artefacts (packaged build, or host-runnable uv environment for tooling), never container-exec'd processes. | DR-05, ADR-0009, SYS-32 | [DECISION ADR-0021] |
@@ -303,8 +303,8 @@ Rule: an ADR in this table is taken only after its preceding evidence exists, an
 | DR-AD04 | Scoring rules v1 (tolerances, reduced mode, versioning): [ADR-0034](../decisions/0034-scoring-rules-v1.md) | DR-EX06 (ML-F5), VM-09 (a) | ML-C3 L2:classic | cto; CEO confirms perceived fairness at the gate (OA-09) | medium: changes invalidate highscore comparability → rule version stamped (DR-IF08) | [DECISION ADR-0034]: v0 plus ±40 ms timing tolerance per note; the product scores v0 until WP-M2-37 |
 | DR-AD05 | Strand selection ADRs ST1, ST2, ST3-A (ST3-R iff OQ-13) incl. admission results (DR-TE07..10) | DR-EX07..EX10 at F (AC-T2) | ML-T2 exit | cto | high (behind DR-IF04/IF05) | Best dev-subset candidate, flagged provisional |
 | DR-AD06 | Inference runtime and acceleration policy (DR-TE11) | DR-EX11; ≥ 1 strand at L2 (ML-D26) | ML-C20 L2 (before ML-P3 needs ML-C20 L3) | cto | medium (model export formats) | CPU runtime used in DR-EX07..10; M2: CPU onnxruntime ([ADR-0032](../decisions/0032-song-preparation-architecture.md)) |
-| DR-AD07 | Song-data representation (OQ-14, DR-TE17) | DR-EX05, DR-EX12, ML-C15 L1 | ML-C15 L2 | cto | medium | SR-DP05 default: in-memory model; classic .txt as only on-disk import/export |
-| DR-AD08 | Pipeline composition (stem vs mix input, sequential vs joint, note-informed alignment) | DR-EX12 (ML-F10) | ML-C15 L2 | cto | high | Simplest sequential pipeline (ML-F10 fallback) |
+| DR-AD07 | Song-data representation (DR-TE17): [ADR-0039](../decisions/0039-pipeline-composition.md) | DR-EX05, DR-EX12, ML-C15 L1 | ML-C15 L2 | cto | medium | [DECISION ADR-0039]: in-memory model; classic .txt as only on-disk import/export |
+| DR-AD08 | Pipeline composition (stem vs mix input, sequential vs joint, note-informed alignment): [ADR-0039](../decisions/0039-pipeline-composition.md) | DR-EX12 (ML-F10) | ML-C15 L2 | cto | high | [DECISION ADR-0039]: simplest sequential pipeline on the vocal stem (ML-F10 fallback) |
 | DR-AD09 | Readiness contract v1 (closes OQ-12) | DR-EX13 draft (SR-LA4), ML-C15 L2 | ML-C9 L2:auto | cto; CEO sees UX at ML-P4 gate (OA-15) | high | DR-IF03 draft enum |
 | DR-AD10 | Packaging format: [ADR-0037](../decisions/0037-packaging-format.md); build pipeline (WP-M3-10); distribution channel (GitHub releases, ADR-0037) | DR-EX18 | Before ML-C21 L3 (CI artefact), i.e. before ML-P2 release-candidate preparation | cto (format); CEO (channel beyond GitHub releases) | medium (re-packaging is mechanical if DR-IF17 holds) | Tarball published as GitHub release |
 | DR-AD11 | Preparation/playback decoupling and process model (C-12; DR-ARC-A vs B) | DR-EX12, DR-EX14 (ML-F11) | Before the first ML-C16 L4@MD2 evidence (ML-F11, start of ML-P4 work) | cto | medium (IPC seam DR-IF03/IF04 limits cost) | ML-P3 MD1 via subprocess invocation of the pipeline (reversible); M2: on-demand worker process ([ADR-0032](../decisions/0032-song-preparation-architecture.md)) |
@@ -398,7 +398,7 @@ Named candidates, indicative licences (incl. corrections) and per-candidate note
 | DR-TE14 | Library storage and search | embedded SQL database with full-text search; embedded key-value store; in-memory index rebuilt from scan. TCN-12 | KPI-04 at DS-LIB-SCALE 5,000 in RC-SIM, KPI-06 classes, robustness (KPI-03), migration path | inside DR-N25 / DR-M15 | cto (engineer proposes) | medium (schema migrations) | ML-C6 L3 | — |
 | DR-TE15 | Dev environment and build tooling | distrobox `usn-dev` + uv; host execution of measured runs | — | DR-EX01 confirms | cto | high | decided | [DECISION ADR-0021] |
 | DR-TE16 | CI extension | GitHub Actions (existing, `ci-ok`); headless Gamescope and uinput in CI to be tested; GPU-free runners | KPI-08/KPI-15 automatability; free of cost | DR-EX17 (DR-M16) | cto | high | before ML-C17 L3 | KPI-08 run locally on the dev PC |
-| DR-TE17 | Song-data representation (OQ-14) | SP-A4.1 classic .txt native; SP-A4.2 own model + .txt import/export | per SR-DP05 | DR-EX05, DR-EX12 | cto | medium | DR-AD07 | SR-DP05 default |
+| DR-TE17 | Song-data representation | SP-A4.1 classic .txt native; SP-A4.2 own model + .txt import/export | per SR-DP05 | DR-EX05, DR-EX12 | cto | medium | DR-AD07 | SR-DP05 default |
 
 ### 4.3 Datasets for evaluation (not technology, same admission rules)
 
@@ -632,7 +632,7 @@ Parallel start set (P0, no dependency between them except DR-N01 first): DR-N01,
 | Decisions | ADR-0020 (tooling language and conformance pattern), ADR-0021 (dev environment, data directories, host execution of measured runs), ADR-0022 (repository layout for tooling, experiments, fixtures, evidence), ADR-0023 (non-commercial / research-only items for local evaluation only) |
 | New open questions | OQ-25 (owner preference on product language/framework) |
 | New risks | R-24 (work-dir/model-cache disk exhaustion), R-25 (measured processes escape the RC-SIM scope), R-26 (product-stack choice mismatched with maintainability), R-27 (tooling reference vs product implementation drift), R-28 (platform/audio tests not runnable in CI) |
-| Pointers updated in other documents (2026-11-30, editorial) | metrics.md VM-02 → `docs/evidence/reports/` (ADR-0022); TL-K1 → DR-IF10; §2.2 rendering → DR-EX01 (DR-N07a) / DR-AD01; §2.2 compute → DR-AD06; KPI-11 (a) v2 scope membership (R-25). maturity-levels.md ML-C21 L3 → DR-TE13/DR-AD10; ML-F3 → DR-AD01; §11 → §10 here; ML-C14/ML-D14/ML-PT3 L1 unconditional. hoshin-song-processing §1.2 → §2; OQ-14 → DR-AD07; HKS-16 → DR-AD05 |
+| Pointers updated in other documents (2026-11-30, editorial) | metrics.md VM-02 → `docs/evidence/reports/` (ADR-0022); TL-K1 → DR-IF10; §2.2 rendering → DR-EX01 (DR-N07a) / DR-AD01; §2.2 compute → DR-AD06; KPI-11 (a) v2 scope membership (R-25). maturity-levels.md ML-C21 L3 → DR-TE13/DR-AD10; ML-F3 → DR-AD01; §11 → §10 here; ML-C14/ML-D14/ML-PT3 L1 unconditional. hoshin-song-processing §1.2 → §2; HKS-16 → DR-AD05 |
 | Moved near-term rows | DR-N08 → DR-M14; DR-N16 → DR-M04; DR-N26 → DR-M15; DR-N33 → DR-M16; DR-N07 → DR-N07a + DR-N07b |
 | Third-party | Candidates under evaluation: §4.2, §4.3 and the research note `docs/development/research/technology-candidates.md` (not admitted; docs/legal/third-party.md); eval-only rule ADR-0023 |
 

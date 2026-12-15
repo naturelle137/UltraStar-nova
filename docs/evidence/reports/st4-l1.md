@@ -93,7 +93,7 @@ The first spot-check (run st4-spot-smoke) was refused by the product with `model
 - Line breaks follow the note gap rule A-2 on a beat-tracker grid, not the lyric lines.
 - The spot-check shows loading, the stem's full decoding and presentation of the notes on the audio clock. It used the null audio driver: nothing was heard, no synchrony was judged by a person and no microphone was sung into.
 - Inputs are eval-only (Spleeter and CTC weights, [third-party.md](../../legal/third-party.md)): the exports stay under `$USN_WORK_DIR`.
-- No readiness verdict, no confidence display, no data-model decision (OQ-14 stays open; this report is its ST4 L1 evidence).
+- No readiness verdict, no confidence display, no data-model decision (ADR-0039 decides it; this report is its ST4 L1 evidence).
 
 ## 9. Reproduce
 

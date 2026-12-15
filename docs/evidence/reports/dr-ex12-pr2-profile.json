@@ -1,0 +1,203 @@
+{
+ "profile": "rc-sim/0.2-uncalibrated",
+ "songs": {
+  "1": {
+   "attempts": 2,
+   "chain": {
+    "audio_s": 217.2,
+    "hygiene_nonscope_pct": 0.42,
+    "max_stage_peak_rss_gib": 2.07,
+    "scope_cpu_s": 64.9,
+    "scope_memory_peak_gib": 2.12,
+    "scope_wall_s": 121.6,
+    "stages": {
+     "assembly": {
+      "cpu_s": 0.05,
+      "peak_rss_kib": 507864,
+      "stage": "assembly",
+      "wall_s": 0.1
+     },
+     "clean": {
+      "cpu_s": 0.005,
+      "peak_rss_kib": 507220,
+      "stage": "clean",
+      "wall_s": 0.01
+     },
+     "contour": {
+      "cpu_s": 35.976,
+      "peak_rss_kib": 1301540,
+      "stage": "contour",
+      "wall_s": 71.48
+     },
+     "decode": {
+      "cpu_s": 0.562,
+      "peak_rss_kib": 257160,
+      "stage": "decode",
+      "wall_s": 0.833
+     },
+     "lead_gate": {
+      "cpu_s": 12.21,
+      "peak_rss_kib": 1233196,
+      "stage": "lead_gate",
+      "wall_s": 24.52
+     },
+     "pairing": {
+      "cpu_s": 0.083,
+      "peak_rss_kib": 507220,
+      "stage": "pairing",
+      "wall_s": 0.168
+     },
+     "separation": {
+      "cpu_s": 15.153,
+      "peak_rss_kib": 2172584,
+      "stage": "separation",
+      "wall_s": 23.219
+     }
+    },
+    "sum_cpu_s": 64.0,
+    "sum_wall_s": 120.3,
+    "threads": 2,
+    "x_realtime": 0.56
+   },
+   "eval_only_aligner": {
+    "audio_s": 217.2,
+    "scope_cpu_s": 131.5,
+    "scope_memory_peak_gib": 4.0,
+    "wall_s": 68.6
+   },
+   "invalid_attempts": 0
+  },
+  "2": {
+   "attempts": 2,
+   "chain": {
+    "audio_s": 238.0,
+    "hygiene_nonscope_pct": 0.42,
+    "max_stage_peak_rss_gib": 2.22,
+    "scope_cpu_s": 73.5,
+    "scope_memory_peak_gib": 2.26,
+    "scope_wall_s": 137.7,
+    "stages": {
+     "assembly": {
+      "cpu_s": 0.024,
+      "peak_rss_kib": 531816,
+      "stage": "assembly",
+      "wall_s": 0.049
+     },
+     "clean": {
+      "cpu_s": 0.002,
+      "peak_rss_kib": 531584,
+      "stage": "clean",
+      "wall_s": 0.007
+     },
+     "contour": {
+      "cpu_s": 40.311,
+      "peak_rss_kib": 1401480,
+      "stage": "contour",
+      "wall_s": 79.631
+     },
+     "decode": {
+      "cpu_s": 0.641,
+      "peak_rss_kib": 274664,
+      "stage": "decode",
+      "wall_s": 0.778
+     },
+     "lead_gate": {
+      "cpu_s": 13.695,
+      "peak_rss_kib": 1327140,
+      "stage": "lead_gate",
+      "wall_s": 27.398
+     },
+     "pairing": {
+      "cpu_s": 0.03,
+      "peak_rss_kib": 531692,
+      "stage": "pairing",
+      "wall_s": 0.06
+     },
+     "separation": {
+      "cpu_s": 17.977,
+      "peak_rss_kib": 2330000,
+      "stage": "separation",
+      "wall_s": 28.523
+     }
+    },
+    "sum_cpu_s": 72.7,
+    "sum_wall_s": 136.4,
+    "threads": 2,
+    "x_realtime": 0.58
+   },
+   "eval_only_aligner": {
+    "audio_s": 238.0,
+    "scope_cpu_s": 142.5,
+    "scope_memory_peak_gib": 3.69,
+    "wall_s": 74.1
+   },
+   "invalid_attempts": 0
+  },
+  "3": {
+   "attempts": 2,
+   "chain": {
+    "audio_s": 283.0,
+    "hygiene_nonscope_pct": 0.41,
+    "max_stage_peak_rss_gib": 2.63,
+    "scope_cpu_s": 85.4,
+    "scope_memory_peak_gib": 2.68,
+    "scope_wall_s": 160.4,
+    "stages": {
+     "assembly": {
+      "cpu_s": 0.096,
+      "peak_rss_kib": 587508,
+      "stage": "assembly",
+      "wall_s": 0.191
+     },
+     "clean": {
+      "cpu_s": 0.007,
+      "peak_rss_kib": 586512,
+      "stage": "clean",
+      "wall_s": 0.012
+     },
+     "contour": {
+      "cpu_s": 48.098,
+      "peak_rss_kib": 1614708,
+      "stage": "contour",
+      "wall_s": 95.256
+     },
+     "decode": {
+      "cpu_s": 0.728,
+      "peak_rss_kib": 314000,
+      "stage": "decode",
+      "wall_s": 0.859
+     },
+     "lead_gate": {
+      "cpu_s": 16.269,
+      "peak_rss_kib": 1532800,
+      "stage": "lead_gate",
+      "wall_s": 32.651
+     },
+     "pairing": {
+      "cpu_s": 0.203,
+      "peak_rss_kib": 586592,
+      "stage": "pairing",
+      "wall_s": 0.408
+     },
+     "separation": {
+      "cpu_s": 19.166,
+      "peak_rss_kib": 2754476,
+      "stage": "separation",
+      "wall_s": 29.69
+     }
+    },
+    "sum_cpu_s": 84.6,
+    "sum_wall_s": 159.1,
+    "threads": 2,
+    "x_realtime": 0.57
+   },
+   "eval_only_aligner": {
+    "audio_s": 283.0,
+    "scope_cpu_s": 169.2,
+    "scope_memory_peak_gib": 3.68,
+    "wall_s": 87.7
+   },
+   "invalid_attempts": 0
+  }
+ }
+}
