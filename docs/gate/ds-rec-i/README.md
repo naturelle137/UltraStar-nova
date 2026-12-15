@@ -31,7 +31,8 @@ Du bestätigst das einmal am Anfang mit `ja`; die Bestätigung wird mit Datum un
 Alle Befehle laufen über den Wrapper, der die Datenordner setzt (`/var/home/critter/lokal/dev/ultrastar-nova-data/with-corpus`).
 
 1. **Songliste erzeugen** (einmal):
-   `with-corpus uv run --project tools usn-dsreci songs`
+   `with-corpus uv run --project tools usn-dsreci songs --languages german,english,italian`
+   (`--languages`: nur Sprachen, in denen du singst.)
    Die Liste `songs.txt` (mindestens 20 Solo-Songs, gemischte Stimmlagen und Sprachen, DS-HO ja/nein) liegt in `$USN_WORK_DIR/ds-rec-i/`. Du kennst die Songs oder hörst sie vorher kurz an.
 2. **Pegel prüfen:** Kopfhörer aufsetzen, Mikrofon so einstellen, dass lautes Singen nicht übersteuert (Takes mit Übersteuerung werden sofort verworfen).
 3. **Aufnehmen:**

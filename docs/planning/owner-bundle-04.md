@@ -10,6 +10,8 @@ Items of strategic-roadmap.md §6.1 whose sync point is ML-P3 (GOV-OB1 (b)). Not
 
 ## 1. OB-04.1 – Own recordings for the scoring-fit check (OQ-16)
 
+- Answer: (a), CEO E50. Recording runs from the desktop launcher `usn-aufnahme` (singer S1, song list restricted to German, English and Italian).
+
 - Decision needed: the owner sings the recorded takes of VM-07 on the dev PC (about 40 takes, about 3 h, over several sessions; volunteers may add takes), with the written consent for local evaluation only.
 - Decision class: CEO task (GOV-HQ4 condition met: the dataset search of OQ-16 is negative, FSS-04).
 - Impact: without the takes SP-K6 (scoring fit of auto-prepared songs against real singing) has no independent anchor; ML-C15 L2 and AC-P3 row 2 wait (M4-C06). Nothing else waits.

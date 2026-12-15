@@ -304,6 +304,36 @@ def missing_quantities(report: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------- host glue
+STALE_SINK = re.compile(r"sink_name=usn_pr_[a-z0-9]+_(\d+)_[0-9a-f]{6}(?:\s|$)")
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def sweep_stale_sinks() -> list[str]:
+    """Unload usn_pr_<role>_<pid>_<hex> null sinks whose owner pid is gone (killed runs leak them).
+    Live pids and other sink names (usn_at02_mic ...) stay untouched; returns the unloaded ids."""
+    audio._need("pactl")
+    gone = []
+    for line in audio._run(["pactl", "list", "short", "modules"]).stdout.splitlines():
+        f = line.split("\t")
+        if len(f) < 3 or f[1] != "module-null-sink":
+            continue
+        m = STALE_SINK.search(f[2] + " ")
+        if not (m and f[0].isdigit()) or _pid_alive(int(m.group(1))):
+            continue
+        if audio._run(["pactl", "unload-module", f[0]]).returncode == 0:
+            gone.append(f[0])
+    return gone
+
+
 class NullSink:
     def __init__(self, role: str, channels: int = 2, rate: int = RATE):
         self.name = f"usn_pr_{role}_{os.getpid()}_{uuid.uuid4().hex[:6]}"
@@ -311,6 +341,7 @@ class NullSink:
 
     def __enter__(self):
         audio._need("pactl")
+        sweep_stale_sinks()
         self.module, err = audio._load(self.name, self.channels, self.rate)
         if self.module is None:
             raise RunError(f"cannot load a null sink: {err}")

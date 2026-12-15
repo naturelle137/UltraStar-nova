@@ -11,6 +11,7 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.
+- Pre-releases: a tag such as `v0.1.0-rc.1` is published as a GitHub pre-release.
 
 ## [0.1.0-rc.1] - 2026-12-14
 

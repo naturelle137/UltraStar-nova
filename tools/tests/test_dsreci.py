@@ -292,6 +292,24 @@ def test_pick_songs_fills_with_dev_after_ho():
     assert [r["ho"] for r in got].count(True) == 2 and got[0]["ho"] and got[1]["ho"]
 
 
+def test_pick_songs_keeps_only_the_singers_languages():
+    langs = ("german", "english", "chinese (romanized)")
+    recs = [rec(i, language=langs[i % 3], median_pitch=72 if i % 2 else 55) for i in range(1, 91)]
+    got = dsreci.pick_songs(recs, set(), 20, {"german", "english"})
+    assert len(got) == 20 and {r["language"] for r in got} == {"german", "english"}
+    with pytest.raises(dsreci.DsreciError):
+        dsreci.pick_songs(recs, set(), 20, {"italian"})
+
+
+def test_pick_songs_rejects_a_manifest_without_note_statistics():
+    old = [
+        {k: v for k, v in rec(i).items() if k not in ("rap_share", "median_pitch")}
+        for i in range(1, 30)
+    ]
+    with pytest.raises(dsreci.DsreciError, match="corpus-v2"):
+        dsreci.pick_songs(old, set(), 20)
+
+
 def test_songs_command_writes_only_to_work_dir(tmp_path):
     root = tmp_path / "corpus"
     root.mkdir()
