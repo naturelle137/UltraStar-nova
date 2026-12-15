@@ -72,7 +72,7 @@ def run(tmp_path, *extra):
 
 def test_sung_song_adds_an_entry_that_survives_a_restart(tmp_path, song):
     p, log = run(tmp_path, *flags(song))
-    assert state(p)["highscores"] == {"status": "ok", "rule": "1", "notice": None, "top": [], "older": [], "entry": None}
+    assert state(p)["highscores"] == {"status": "ok", "rule": "1", "contour": False, "notice": None, "top": [], "older": [], "entry": None}
     st = sing(p)
     points = st["score"]["points"]
     entry = st["highscores"]["entry"]
