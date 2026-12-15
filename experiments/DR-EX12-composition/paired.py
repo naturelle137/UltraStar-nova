@@ -74,6 +74,15 @@ def build(rows: list[dict], pairs=PR1_PAIRS, eval_only=()) -> dict:
             entry["verdict"] = verdict(entry["vs_baseline"][DECIDING])
             entry["eval_only"] = name in eval_only
         out["arms"][name] = entry
+    if eval_only and eval_only[0] in arms:  # control on the songs of the eval-only subset (README rule 7)
+        ids = set(arms[eval_only[0]])
+        sub = {n: {i: r for i, r in a.items() if i in ids} for n, a in arms.items()}
+        out["subset_control"] = {
+            "n": len(ids),
+            "arms": {n: {"median": stats.median([r[DECIDING] for r in a.values()]),
+                         **({"vs_baseline": compare(sub[BASELINE], a, DECIDING)} if n != BASELINE else {})}
+                     for n, a in sorted(sub.items())},
+        }  # fmt: skip
     out["contrasts"] = {
         f"{x} vs {y}": compare(arms[y], arms[x], DECIDING) for x, y in pairs if x in arms
     }

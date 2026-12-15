@@ -320,7 +320,7 @@ def ctc_batch(job: tuple[list[dict], str]) -> list[str]:
     return [r["id"] for r in recs]
 
 
-def stage_ctc(wd, name, records, split, digest, limit, per_proc=4, procs=4):
+def stage_ctc(wd, name, records, split, digest, limit, per_proc=6, procs=1):
     rdir = wd / "runs" / name
     ids = {p.stem for p in (rdir / "cache").glob("*.json")}
     todo = [r for r in chaingen.population(records, split)
