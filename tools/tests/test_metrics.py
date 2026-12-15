@@ -36,7 +36,7 @@ def test_kpi_versions_match_metrics_md():
 
 def test_stamps_on_every_result():
     ref = [note(0, 1)]
-    versions = {"SP-K1": 3, "SP-K2": 3, "SP-K3": 3, "SP-K4": 3}
+    versions = {"SP-K1": 3, "SP-K2": 3, "SP-K3": 4, "SP-K4": 3}
     for res, kpi in (
         (metrics.sp_k2([{"id": "a", "ref": ref, "gen": ref}]), "SP-K2"),
         (metrics.sp_k3([{"id": "a", "ref": ref, "gen": ref}]), "SP-K3"),
@@ -46,7 +46,7 @@ def test_stamps_on_every_result():
         (metrics.sp_k1_vli(ref, [0.0] * 800, [0.0] * 800, 8000), "SP-K1"),
     ):
         s = res["stamp"]
-        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, versions.get(kpi, 1), "0.16")
+        assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == (kpi, versions.get(kpi, 1), "0.17")
 
 
 def test_k567_stamps():
@@ -543,7 +543,7 @@ def test_tlk4s_perfect_and_stamp():
     tr = truth_tone()
     res = metrics.tl_k4s([{"id": "a", "group": "synthetic", "truth": tr, "frames": det(tr)}])
     s = res["stamp"]
-    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 2, "0.16")
+    assert (s["kpi"], s["kpi_version"], s["metrics_md"]) == ("TL-K4", 2, "0.17")
     g = res["per_group"]["synthetic"]
     assert g["rpa"]["mean"] == 1.0 and g["voicing_recall"]["mean"] == 1.0
     assert g["voicing_false_alarm"]["n"] == 0  # no unvoiced truth: undefined, not 0

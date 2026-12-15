@@ -2,7 +2,7 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.16
+version: 0.17
 date: 2026-12-15
 depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0040]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
@@ -494,7 +494,8 @@ Common rules for SP-K2..K5 [PROPOSAL]:
 VM-10 notes on the SP-K2..K4 values (cto):
 - The VM-08 margins are not additive: errors that each sit at their single-error candidate level give a joint median SP-K6.S ratio far below the margin ([vm-08-sensitivity-v1](../evidence/reports/vm-08-sensitivity-v1.md) V8-1). Meeting SP-K2 and SP-K3 does not show that the margin holds; the end-to-end SP-K6.S stays the binding product check. This note sets no SP-K6.S threshold.
 - The spread between strata (V8-6) is reported; it is not a separate limit.
-- Revisit the values when scoring rules v1 (DR-AD04) or the VM-09 ceiling land.
+- SP-K2 and SP-K3 values are derived under scoring rules v1 ([vm-08-sensitivity-v2](../evidence/reports/vm-08-sensitivity-v2.md)). The timing candidates are a ceiling for data error, not a budget on top of singer error (V8b-8); SP-K3 (ii) above the 50 ms onset tolerance does not guard onset accuracy alone, (i) is the tighter check (V8b-R2).
+- Revisit the values when the scoring rules change again or the VM-09 ceiling lands.
 
 ```yaml
 id: SP-K1
@@ -583,7 +584,7 @@ marker: "[PROPOSAL]"
 
 ```yaml
 id: SP-K3
-version: 3
+version: 4
 name: Note timing accuracy of generated notes
 measures: Onset/offset timing and tempo grid of generated notes vs reference.
 unit: >
@@ -598,18 +599,18 @@ procedure: >
   Onset recall is reported with (iii) and is no limit.
 data: DS-DEV (L2), DS-HO (L4/L5)
 F:
-  value: "median over songs: (i) <= 36 ms and (ii) <= 25 ms"
+  value: "median over songs: (i) <= 44 ms and (ii) <= 60 ms"
   class: X
   basis: >
-    VM-08 candidates at the SP-K6.S F margin ([vm-08-sensitivity-v1](../evidence/reports/vm-08-sensitivity-v1.md)
-    §1: DS-DEV, all songs, 5 ms hop, scoring rules v0): (i) 36.5 ms; (ii) 25.3 ms with the data early, the
-    stricter sign, applied to both signs. The report's x axis is the macro mean over songs (§2). Set by the
-    cto (VM-10).
+    VM-08 candidates at the SP-K6.S F margin ([vm-08-sensitivity-v2](../evidence/reports/vm-08-sensitivity-v2.md)
+    §2: DS-DEV, all songs, 5 ms hop, scoring rules v1): (i) 43.5 ms; (ii) 69.1 ms, both signs. (ii) sits on a
+    cliff inside one 20 ms grid step (V8b-3), so the limit is the last grid level with ratio 1.000 (60 ms,
+    V8b-R1). The report's x axis is the macro mean over songs. Set by the cto (VM-10).
   marker: "[DERIVED VM-08]; margin [HYPOTHESIS]"
 Q:
-  value: "median over songs: (i) <= 22 ms and (ii) <= 23 ms; capped by the ground-truth ceiling (VM-09)"
+  value: "median over songs: (i) <= 32 ms and (ii) <= 60 ms; capped by the ground-truth ceiling (VM-09)"
   class: X
-  basis: "VM-08 candidates at the SP-K6.S Q margin, same report and conditions: (i) 22.1 ms; (ii) 22.6 ms, data early, applied to both signs. Set by the cto (VM-10)."
+  basis: "VM-08 candidates at the SP-K6.S Q margin, same report and conditions: (i) 32.0 ms; (ii) 64.6 ms, both signs, limited to the last grid level with ratio 1.000 (60 ms, V8b-3, V8b-R1). Set by the cto (VM-10)."
   marker: "[DERIVED VM-08]; margin [HYPOTHESIS]"
 tolerance: KPI-G06 (point estimate, CI reported).
 responsible: produce researcher; harness qa.
@@ -1169,3 +1170,4 @@ Change log
 | 0.14 | 2026-12-09 | Host hygiene (§2.2): a run above the non-scope limit is busy; for TL-K5 and TL-K6 (version 2 each) busy runs count fully (exposure, events, replays), and a miss caused only by a foreign CPU burst may be re-measured when it decides the verdict; other runs stay invalid when busy. Decided by the cto after the busy runs of WP-M2-31 and WP-M2-40 were seen (they hold 2 stream-start events and 0 events); applied to both. No threshold changed; B-CAL 3 % and RC-SIM calibration unchanged. |
 | 0.15 | 2026-12-11 | TL-K4 version 2: TL-K4.S drops DS-REC-R reference frames over silence (-50 dBFS). Decided in agent authority (refinement, #620) after the version 1 TL-K4.S sung Q miss was seen; version 1 values are reported next to version 2. No threshold changed; no TL-K4.S level was credited. |
 | 0.16 | 2026-12-15 | SR-DP03 partial redirect ML-A4 (ADR-0040): TL-K1 version 2 (contour-scored auto songs are playable-reduced; oracle (a) uses SP-K6.S:c; full and reduced share separate; corrected songs not counted); SP-K6 version 2 (sub-metric SP-K6.S:c, auto score taken in the product's mode, note-level result reported as trigger); AC-P3 rows 1 and 2 reworded accordingly. No threshold changed; theta_a stays provisional 0.90. |
+| 0.17 | 2026-12-15 | VM-10 values under scoring rules v1 (cto), basis [vm-08-sensitivity-v2](../evidence/reports/vm-08-sensitivity-v2.md): SP-K3 version 4: F (i) ≤ 44 ms and (ii) ≤ 60 ms, Q (i) ≤ 32 ms and (ii) ≤ 60 ms; (ii) at the last grid level with ratio 1.000, not the interpolated cliff (V8b-R1). SP-K2 F/Q unchanged (V8b-1), SP-K4 unchanged and provisional (V8b-6). §6.2 VM-10 notes: rules-v1 revisit discharged. No other threshold changed. |
