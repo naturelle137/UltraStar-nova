@@ -108,7 +108,7 @@ func _draw() -> void:
 		Komet.draw(self, lf, Vector2(r.position.x + 24, r.position.y + (36 if compact else 44)), tr(tiles[i][0]), HORIZONTAL_ALIGNMENT_LEFT,
 			r.size.x - 48, Komet.fit_size(lf, tr(tiles[i][0]), r.size.x - 48, 26 if compact else 28, 16), Komet.TEXT_DIM)
 		Komet.glow_text(self, tf, Vector2(r.position.x + 24, r.end.y - (20 if compact else 28)), tiles[i][1],
-			int(minf(64.0, th * (0.40 if compact else 0.45))), Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
+			maxi(1, int(minf(64.0, th * (0.40 if compact else 0.45)))), Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
 	if contour():
 		var mr: Rect2 = at.mode
 		Komet.box(self, mr, Color(Komet.ACCENT, 0.5), mr.size.y * 0.5, 2.0, Komet.Glow.REDUCED, Color(Komet.FILL, 0.8))

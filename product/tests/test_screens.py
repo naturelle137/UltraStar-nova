@@ -68,9 +68,10 @@ def run_probe(tmp_path, lib, wav, locale, res, *extra, mic=True):
     if mic:
         cmd.append(f"--usn-mic={wav}")
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert not re.search(r"(?m)^(?:SCRIPT )?ERROR:", r.stdout + "\n" + r.stderr), r.stdout + r.stderr
     line = next((x for x in r.stdout.splitlines() if x.startswith("SCREENS ")), None)
     assert line, r.stdout[-2000:] + r.stderr[-2000:]
-    assert "SCRIPT ERROR" not in r.stderr + r.stdout, r.stderr + r.stdout
     return json.loads(line[len("SCREENS "):])
 
 
