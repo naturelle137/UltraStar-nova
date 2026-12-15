@@ -3,8 +3,10 @@
 """#694 (WP-M4-04): the preparation chain on DS-DEV, one generated `song.txt` per song and arm.
 
 Run through with-corpus: python -m usn_prep.chaingen RUN [--limit N]. Resumable; scored by
-`python -m usn.chainscore` (SP-K6.S, rules v1). Generated song files hold the reference lyrics
-(known-lyrics condition, ST3-R/OQ-13), so they stay under USN_WORK_DIR/runs/RUN/songs/.
+`python -m usn.chainscore` (SP-K6.S, rules v1; SP-K6.S:c with the reference contour of each arm,
+`<id>.<arm>.contour.json`, scoring contour mode, WP-M4-06). Generated song files hold the
+reference lyrics (known-lyrics condition, ST3-R/OQ-13), so they stay under
+USN_WORK_DIR/runs/RUN/songs/.
 
 Arms (same Spleeter 2stems stem and pYIN contour, then):
 - chain: product pairing with the reference text, assembly, KPI-16 re-import (ADR-0035).
@@ -29,7 +31,7 @@ from pathlib import Path
 from usn import contour, corpus, gt, rcsim, selfcheck, strandrun, work
 from usn.paths import resolve
 
-from usn_prep import clean, evaluate, lead, models, pair, song, worker
+from usn_prep import clean, evaluate, lead, models, pair, refcontour, song, worker
 
 ARMS = ("chain", "gated")
 ORDER_SEED = f"694-chain:{strandrun.SEED}"
@@ -90,12 +92,16 @@ def one_song(job: tuple[dict, str]) -> dict:
             return row
         for arm in ARMS:
             try:
-                sung, facts = pair.pair(arm_notes(arm, result["notes"], ft), lines)
+                notes = arm_notes(arm, result["notes"], ft)
+                sung, facts = pair.pair(notes, lines)
                 if not sung:
                     raise song.SongError("NO_NOTES", "no sung note found")
                 _model, txt = song.build(sung, "input.wav", "Evaluation", None,
                                          LANG.get(rec["language"]))  # fmt: skip
                 (out / f"{rec['id']}.{arm}.txt").write_bytes(txt)
+                # the reference contour of the arm, as the worker persists it (WP-M4-06)
+                text, _stamp = refcontour.dump(refcontour.build(result["frames"], notes))
+                (out / f"{rec['id']}.{arm}.contour.json").write_text(text, encoding="utf-8")
                 row["arms"][arm] = {"status": "ok", "syllables_in": facts["syllables_in"]}
             except Exception as e:  # noqa: BLE001 - every failure is counted with its reason
                 row["arms"][arm] = {"status": "error", "reason": f"{type(e).__name__}: {e}"[:120]}

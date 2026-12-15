@@ -40,6 +40,7 @@ const KEY_AUTO := "SONG_AUTO"
 const KEY_AUTO_LYRICS_FREE := "SONG_AUTO_LYRICS_FREE"
 const KEY_AUTO_SIMPLE := "SONG_AUTO_SIMPLE"
 const KEY_AUTO_MONO := "SONG_AUTO_MONO"
+const KEY_AUTO_CONTOUR := "SONG_AUTO_CONTOUR"
 const KEY_ROW_QUEUED := "SONG_ROW_QUEUED"
 const KEY_WAITING := "SONGS_PREPARING_WAITING"
 const KEY_QUEUE_OFFER := "SONGS_QUEUE_OFFER"
@@ -264,6 +265,8 @@ func show_state(d: Dictionary, error := "") -> void:
 				auto = tr(KEY_AUTO_SIMPLE) % auto
 			if r.get("mono_source", false):
 				auto = tr(KEY_AUTO_MONO) % auto
+			if r.get("flags", []).has("SCORING_CONTOUR"):  # the reduced scoring mode, ADR-0034
+				auto = tr(KEY_AUTO_CONTOUR) % auto
 			suffix = (tr(KEY_ROW_NOTE) % [text, auto]).substr(text.length())
 		texts.append(text)
 		suffixes.append(suffix)

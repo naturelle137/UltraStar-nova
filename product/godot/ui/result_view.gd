@@ -9,6 +9,9 @@ const KEY_POINTS := "RESULT_POINTS"
 const KEY_NOTES := "RESULT_NOTES"
 const KEY_LINES := "RESULT_LINES"
 const KEY_PITCH := "RESULT_PITCH"
+const KEY_MODE := "RESULT_MODE_CONTOUR"
+const KEY_MODE_NOTE := "RESULT_MODE_CONTOUR_NOTE"
+const MODE_BAND := 76.0  # the reduced-mode label under the tiles (ADR-0034)
 
 var score := {}
 var title := ""
@@ -40,6 +43,12 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+# A song the product prepared from plain audio is scored by its pitch contour: a reduced mode the
+# player is told about, and its score is not ranked against note scores (ADR-0034).
+func contour() -> bool:
+	return str(score.get("mode", "notes")) == "contour"
+
+
 # Where the caption, the large score (line boxes of the fonts) and the tiles go: stacked, so the
 # score never covers its caption (#580). `points_y` is the baseline of the score.
 func card_layout() -> Dictionary:
@@ -53,9 +62,11 @@ func card_layout() -> Dictionary:
 	var points_y := caption.end.y + pf.get_ascent(132)
 	var points := Rect2(x - 6.0, points_y - pf.get_ascent(132), room, pf.get_ascent(132) + pf.get_descent(132))
 	var ty := maxf(cr.end.y + 56.0, points.end.y + 12.0)
-	var th := minf(150.0, size.y - ty - (44.0 if singer.is_empty() else 126.0))  # the singer follows
+	var band := MODE_BAND if contour() else 0.0
+	var th := minf(150.0, size.y - ty - band - (44.0 if singer.is_empty() else 126.0))  # the singer follows
 	return {"cover": cr, "caption": caption, "points": points, "points_y": points_y,
-		"tiles": Rect2(44, ty, size.x - 88.0, th), "singer": Rect2(44, ty + th + 22.0, size.x - 88.0, 60.0)}
+		"tiles": Rect2(44, ty, size.x - 88.0, th), "mode": Rect2(44, ty + th + 12.0, size.x - 88.0, MODE_BAND - 12.0),
+		"singer": Rect2(44, ty + th + 22.0 + band, size.x - 88.0, 60.0)}
 
 
 func _draw() -> void:
@@ -91,5 +102,14 @@ func _draw() -> void:
 			r.size.x - 48, Komet.fit_size(lf, tr(tiles[i][0]), r.size.x - 48, 28, 16), Komet.TEXT_DIM)
 		Komet.glow_text(self, tf, Vector2(r.position.x + 24, r.end.y - 28), tiles[i][1], int(minf(64.0, th * 0.45)),
 			Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
+	if contour():
+		var mr: Rect2 = at.mode
+		Komet.box(self, mr, Color(Komet.ACCENT, 0.5), 18.0, 2.0, Komet.Glow.REDUCED, Color(Komet.FILL, 0.8))
+		var mf := Komet.text_font(700)
+		var room_m := mr.size.x - 40.0
+		draw_string(mf, Vector2(mr.position.x + 20, mr.position.y + 26), tr(KEY_MODE), HORIZONTAL_ALIGNMENT_LEFT,
+			room_m, Komet.fit_size(mf, tr(KEY_MODE), room_m, 26, 14), Komet.ACCENT_LIGHT)
+		draw_string(mf, Vector2(mr.position.x + 20, mr.position.y + 52), tr(KEY_MODE_NOTE), HORIZONTAL_ALIGNMENT_LEFT,
+			room_m, Komet.fit_size(mf, tr(KEY_MODE_NOTE), room_m, 22, 13), Komet.TEXT_DIM)
 	if not singer.is_empty():
 		Komet.singer(self, singer, at.singer, glow)
