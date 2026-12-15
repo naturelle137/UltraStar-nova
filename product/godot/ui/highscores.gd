@@ -49,7 +49,7 @@ func contour_note_size() -> int:
 
 
 func contour() -> bool:
-	return str(state.get("rule", "")).ends_with("-contour")
+	return bool(state.get("contour", false))
 
 
 # The stored list; while a name is entered the new entry is previewed at its rank.

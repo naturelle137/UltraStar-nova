@@ -277,6 +277,7 @@ impl Highscores {
         json!({
             "status": if list.is_some() { "ok" } else { "unavailable" },
             "rule": self.rule,
+            "contour": self.rule.ends_with("-contour"),
             "notice": self.notice,
             "top": top,
             "older": older,
