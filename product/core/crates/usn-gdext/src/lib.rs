@@ -1043,14 +1043,15 @@ impl UsnApp {
         let (Some(root), Some(c)) = (self.app.folder.as_deref(), self.app.chosen.as_ref()) else { return };
         let dir = std::path::Path::new(root).join(&c.path);
         let prepared = c.txt.clone();
+        let contour = c.contour.clone();
         let (tx, rx) = channel();
         std::thread::spawn(move || {
             // a prepared song: its .txt from the store, the audio file from the library (ADR-0032)
             let loaded = match prepared {
-                Some(txt) => Self::load_song(&txt.to_string_lossy(), Some(&dir.to_string_lossy())),
+                Some(txt) => Self::load_song(&txt.to_string_lossy(), Some(&dir.to_string_lossy()), contour.as_deref()),
                 None => usn_core::songlist::txt_in(&dir)
                     .ok_or_else(|| "song-unreadable".to_string())
-                    .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None)),
+                    .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None, contour.as_deref())),
             }
             .map(|l| Loaded { id, ..l });
             let _ = tx.send(loaded);
@@ -1098,9 +1099,16 @@ impl UsnApp {
     }
 
     /// Read a song: classic .txt -> song model, then its audio into memory at the clock rate.
-    fn load_song(txt: &str, audio: Option<&str>) -> Result<Loaded, String> {
+    /// `contour`: the reference contour of a song the game prepared (the origin selects the scoring
+    /// mode, ADR-0034); the store entry's own `song.txt` finds its contour itself.
+    fn load_song(txt: &str, audio: Option<&str>, contour: Option<&std::path::Path>) -> Result<Loaded, String> {
         let bytes = std::fs::read(txt).map_err(|_| "song-unreadable".to_string())?;
-        let song = Song::from_txt(&bytes)?;
+        let mut song = Song::from_txt(&bytes)?;
+        // the origin of the song selects the scoring mode: a prepared store entry is scored by its contour
+        if let Some(contour) = contour.map(std::path::Path::to_path_buf).or_else(|| usn_core::prepare::stored_contour(std::path::Path::new(txt))) {
+            let text = std::fs::read_to_string(contour).map_err(|_| "song-unreadable".to_string())?;
+            song.set_contour(&text)?;
+        }
         let audio_path = audio.map(PathBuf::from).unwrap_or_else(|| {
             std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(&song.audio)
         });
@@ -1132,7 +1140,7 @@ impl UsnApp {
 
     fn score_value(&self) -> Option<Value> {
         self.app.score.as_ref().map(|s| {
-            json!({"rules": score::RULES_ID, "rule": score::RULE_VERSION, "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
+            json!({"rules": score::RULES_ID, "rule": s.rule(), "mode": s.mode(), "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
         })
     }
 
@@ -1232,7 +1240,7 @@ impl UsnApp {
             Err(e) => godot_error!("usn: event log {}: {e}", path.display()),
         }
         if let Some(txt) = arg(&args, "--usn-song") {
-            match Self::load_song(txt, arg(&args, "--usn-song-audio")) {
+            match Self::load_song(txt, arg(&args, "--usn-song-audio"), None) {
                 Ok(l) => self.song = Some(l),
                 Err(code) => {
                     godot_error!("usn: song {code}");

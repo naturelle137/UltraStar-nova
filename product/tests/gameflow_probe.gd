@@ -40,7 +40,8 @@ func _score_card() -> Dictionary:
 		"points_above_tiles": at.points.end.y <= at.tiles.position.y,
 		"tiles_inside": at.tiles.end.y <= main.result_view.size.y
 			and (main.result_view.singer.is_empty() or (at.tiles.end.y <= at.singer.position.y and at.singer.end.y <= main.result_view.size.y)),
-		"tile_height": at.tiles.size.y}
+		"tile_height": at.tiles.size.y,
+		"contour_label": main.result_view.contour(), "mode": main.result_view.score.get("mode", "")}
 
 
 # Waits for the result while the song is sung: the highest live score and the label that showed it.

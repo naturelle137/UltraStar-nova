@@ -9,6 +9,8 @@ use usn_codec::model;
 /// The product rules (ADR-0034): rules v0 plus a per-note timing tolerance.
 pub const RULES_ID: &str = "usn.scoring-rules/1";
 pub const RULE_VERSION: &str = "1";
+/// Schema of the persisted contour of a prepared song (`:auto`).
+pub const CONTOUR_SCHEMA: &str = "usn.contour-ref/0";
 const TIMING_TOLERANCE_S: f64 = 0.04;
 const TIMING_STEP_S: f64 = 0.01;
 const TOLERANCE: f64 = 1.0;
@@ -23,6 +25,7 @@ const MAX_TICKS_PER_NOTE: f64 = 1e7;
 type R<T> = Result<T, String>;
 
 /// Pitch track: parallel arrays of time, f0 (None = unvoiced) and confidence (null -> 1).
+#[derive(Debug)]
 pub struct Track {
     t: Vec<f64>,
     f0: Vec<Option<f64>>,
@@ -37,9 +40,19 @@ fn num(v: &Json) -> Option<f64> {
 }
 
 pub fn load_track(text: &str) -> R<Track> {
+    load(text, "usn.pitch-track/0")
+}
+
+/// A reference contour (`usn.contour-ref/0`, frames as in a pitch track): the per-tick target of
+/// the contour mode (SPEC.md §Contour mode).
+pub fn load_contour(text: &str) -> R<Track> {
+    load(text, CONTOUR_SCHEMA)
+}
+
+fn load(text: &str, schema: &str) -> R<Track> {
     let j = json::parse(text)?;
-    if j.get("schema") != Some(&Json::Str("usn.pitch-track/0".into())) {
-        return Err("pitch track schema must be 'usn.pitch-track/0'".into());
+    if j.get("schema") != Some(&Json::Str(schema.into())) {
+        return Err(format!("track schema must be '{schema}'"));
     }
     let Some(Json::Arr(frames)) = j.get("frames") else { return Err("pitch track needs frames[]".into()) };
     let mut tr = Track { t: vec![], f0: vec![], conf: vec![] };
@@ -107,6 +120,13 @@ pub fn score(song: &str, track: &Track, voice: Option<&str>) -> R<String> {
 
 /// Like [`score`] under rule version `rules` (`"0"` or `"1"`).
 pub fn score_rules(song: &str, track: &Track, voice: Option<&str>, rules: &str) -> R<String> {
+    score_mode(song, track, voice, rules, None)
+}
+
+/// Like [`score_rules`]; with `contour` the contour mode of a song the product prepared from plain
+/// audio: the target of a tick is the reference pitch at its nominal centre, a tick without a
+/// voiced reference leaves earned and maximum, and the result carries `mode` (SPEC.md).
+pub fn score_mode(song: &str, track: &Track, voice: Option<&str>, rules: &str, contour: Option<&Track>) -> R<String> {
     let (rules_id, offsets): (&str, Vec<f64>) = match rules {
         "0" => ("usn.scoring-rules/0", vec![0.0]),
         "1" => {
@@ -136,13 +156,15 @@ pub fn score_rules(song: &str, track: &Track, voice: Option<&str>, rules: &str) 
             segments.push((g("start_s")?, g("end_s")?));
         }
     }
-    let voiced_midi = |t: f64| -> Option<f64> {
-        let i = track.t.partition_point(|&x| x <= t + EPS_S).checked_sub(1)?;
-        if t - track.t[i] > MAX_FRAME_AGE_S || track.conf[i] < MIN_CONFIDENCE {
+    let voiced_in = |tr: &Track, t: f64| -> Option<f64> {
+        let i = tr.t.partition_point(|&x| x <= t + EPS_S).checked_sub(1)?;
+        if t - tr.t[i] > MAX_FRAME_AGE_S || tr.conf[i] < MIN_CONFIDENCE {
             return None;
         }
-        Some(69.0 + 12.0 * (track.f0[i]? / 440.0).log2())
+        Some(69.0 + 12.0 * (tr.f0[i]? / 440.0).log2())
     };
+    let voiced_midi = |t: f64| voiced_in(track, t);
+    let mut unvoiced_ref = 0usize;
 
     let (mut notes_out, mut lines_out) = (vec![], vec![]);
     let (mut ex_ticks, mut ex_notes, mut unscored) = (0usize, 0usize, 0usize);
@@ -186,16 +208,26 @@ pub fn score_rules(song: &str, track: &Track, voice: Option<&str>, rules: &str) 
             // exclusion is decided on the nominal centres, never on the shifted ones
             let kept: Vec<f64> = centres.iter().copied().filter(|&t| !segments.iter().any(|&(a, b)| a <= t && t < b)).collect();
             ex_ticks += centres.len() - kept.len();
-            let n_ticks = kept.len();
+            // a tick and the pitch it is judged against; contour mode: the reference at the nominal
+            // centre (never a shifted one), none voiced -> the tick leaves the maximum
+            let targets: Vec<(f64, f64)> = match contour {
+                Some(c) if !note.kind.starts_with("rap") => {
+                    let t: Vec<_> = kept.iter().filter_map(|&t| voiced_in(c, t).map(|m| (t, m))).collect();
+                    unvoiced_ref += kept.len() - t.len();
+                    t
+                }
+                _ => kept.iter().map(|&t| (t, note.pitch)).collect(),
+            };
+            let n_ticks = targets.len();
             // one common offset for all ticks of the note: late/early is forgiven, short is not
-            let hit = |t: f64| {
+            let hit = |t: f64, target: f64| {
                 voiced_midi(t).is_some_and(|midi| {
-                    let d = midi - note.pitch;
+                    let d = midi - target;
                     let d = d - 12.0 * (d / 12.0).round_ties_even();
                     note.kind.starts_with("rap") || d.abs() <= TOLERANCE
                 })
             };
-            let hits = offsets.iter().map(|&o| kept.iter().filter(|&&t| hit(t + o)).count()).max().unwrap_or(0);
+            let hits = offsets.iter().map(|&o| targets.iter().filter(|&&(t, m)| hit(t + o, m)).count()).max().unwrap_or(0);
             let status = if n_ticks == 0 { "excluded" } else { "scored" };
             ex_notes += usize::from(n_ticks == 0);
             notes_out.push(rec(status, n_ticks, hits));
@@ -245,8 +277,9 @@ pub fn score_rules(song: &str, track: &Track, voice: Option<&str>, rules: &str) 
             format!("{{\"line\":{i},\"earned\":{e},\"max\":{m},\"ratio\":{ratio}}}")
         })
         .collect();
+    let mode = if contour.is_some() { format!("\"mode\":\"contour\",\"contour\":{{\"unvoiced_reference_ticks\":{unvoiced_ref}}},") } else { String::new() };
     Ok(format!(
-        "{{\"rules\":{{\"id\":{},\"version\":{}}},\"params\":{{\"tolerance_semitones\":{},\"min_confidence\":{},\"max_frame_age_s\":{},\"fallback_tick_s\":{},\"max_points\":10000,\"note_points\":9000,\"line_bonus_points\":1000{}}},\"voice\":{},\"scorable\":{},\"total\":{},\"max_total\":10000,\"note_points\":{note_pts},\"line_bonus\":{bonus},\"earned_weight\":{total_e},\"max_weight\":{total_m},\"excluded\":{{\"notes\":{ex_notes},\"ticks\":{ex_ticks}}},\"unscored_notes\":{unscored},\"lines\":[{}],\"notes\":[{}]}}",
+        "{{{mode}\"rules\":{{\"id\":{},\"version\":{}}},\"params\":{{\"tolerance_semitones\":{},\"min_confidence\":{},\"max_frame_age_s\":{},\"fallback_tick_s\":{},\"max_points\":10000,\"note_points\":9000,\"line_bonus_points\":1000{}}},\"voice\":{},\"scorable\":{},\"total\":{},\"max_total\":10000,\"note_points\":{note_pts},\"line_bonus\":{bonus},\"earned_weight\":{total_e},\"max_weight\":{total_m},\"excluded\":{{\"notes\":{ex_notes},\"ticks\":{ex_ticks}}},\"unscored_notes\":{unscored},\"lines\":[{}],\"notes\":[{}]}}",
         quote(rules_id),
         quote(rules),
         float(TOLERANCE),

@@ -1,11 +1,11 @@
 ---
 id: ADR-0034
-title: "Scoring rules v1 (DR-AD04): rules v0 plus a per-note timing tolerance of ±40 ms"
+title: "Scoring rules v1 (DR-AD04): rules v0 plus a per-note timing tolerance of ±40 ms; contour mode for songs prepared from plain audio"
 status: accepted
 date: 2026-12-08
 authority: agent
 reversibility: medium
-traces: [DR-AD04, DR-SUB03, DR-N23, DR-EX06, DR-IF08, ML-C3, ML-F5, VM-09, TL-K6, KPI-10, OA-09, M2-C05, M2-C15, R-35, ADR-0015]
+traces: [DR-AD04, DR-SUB03, DR-N23, DR-EX06, DR-IF08, ML-C3, ML-C15, ML-A4, ML-F5, VM-09, TL-K6, KPI-10, OA-09, M2-C05, M2-C15, R-35, SP-F5, DR-M21, WP-M4-06, RDY-10, ADR-0015, ADR-0040]
 ---
 
 ## Context
@@ -26,9 +26,10 @@ Adopt rules v1 (`usn.scoring-rules/1`, version `1`): rules v0 with one change. T
 | Timing tolerance | `timing_tolerance_s` 0.04, `timing_step_s` 0.01, symmetric, per note. 40 ms = the ±35 ms calibration bound rounded up to the 10 ms frame grid; below the 50 ms of TL-K3.S Q (p95); the largest 10 ms step that keeps KPI-10 strict on DS-SYN. It does not replace latency calibration. |
 | Pitch tolerance | 1.0 semitone, octave-folded, unchanged: no measurement here argues for another value. No difficulty levels. |
 | Other parameters, weights, line bonus | unchanged from v0 |
-| Reduced / `:auto` segments | no reduced scoring mode: as v0, ticks in a `segments[]` interval and notes with confidence < 0.5 are excluded from earned and maximum points and reported (DR-IF08). Exclusion is decided on the unshifted tick centres. A reduced mode needs ML-C15 flag semantics and is a change of this ADR (ML-C3 L3:auto, ML-P3). |
-| Version stamp (DR-IF08) | every result carries `rules {id, version}` and all `params`; every highscore entry carries `rule_version` |
-| Highscore comparability | rankings and personal bests only within one `(song_hash, rule_version)`. Version `0` entries stay stored, are never converted or ranked against version `1` (no pitch track is stored, so they cannot be re-scored). |
+| `:auto` songs: contour mode | A song the product prepared from plain audio (a store entry of the preparation worker with its persisted contour) is scored in **contour mode**; any other song, classic or a `.txt` in a song folder, in notes mode, its rules-v1 results unchanged. The mode follows the origin of the song, never a user setting. Everything of rules v1 holds (ticks, octave-folded 1.0 semitone, ±40 ms per note, weights, totals); only the target of a pitched tick changes: the reference pitch of the persisted contour of the lead-gated vocal stem at the tick centre (`usn.contour-ref/0`, SPEC.md §Contour mode) instead of the note pitch. Ticks without a voiced reference leave earned and maximum and are reported (`contour.unvoiced_reference_ticks`). Ticks in a `segments[]` interval and notes with confidence < 0.5 stay excluded from earned and maximum points and reported (DR-IF08), decided on the unshifted tick centres. |
+| Reduced-mode flag and label | The readiness verdict of such a song is `playable-reduced` with flag `SCORING_CONTOUR` (RDY-10). The song list says it in the row ("scored by contour (reduced)"), the result screen in a label with the comparability statement (result carries `mode` `contour`); texts in the catalogue, German and English. |
+| Version stamp (DR-IF08) | every result carries `rules {id, version}` and all `params`; a contour-mode result also `mode` `contour`; every highscore entry carries `rule_version`, `1-contour` for the contour mode of rules v1 |
+| Highscore comparability | rankings and personal bests only within one `(song_hash, rule_version)`; a contour score (`1-contour`) is never ranked against a note score (`1`), and the result screen says so. Version `0` entries stay stored, are never converted or ranked against version `1` (no pitch track is stored, so they cannot be re-scored). |
 | When the version changes | any change of hit logic, parameter, weight or point formula. Also a change of live pitch method or frame time stamping that moves a DS-REC-R family median by more than 2 % of max. |
 | Live display | a note's result is final when the pitch track reaches note end + 40 ms |
 
@@ -83,4 +84,5 @@ The replay of scoring-baseline-classic §3.4 (the product plays the take as song
 - The product implements v1 (WP-M2-37, #526): `usn-scoring` v1 is the default and passes `cases-v1/`; rule version `1` in the result, `highscores` and `loop` (`known_rules` includes `0` and `1`); KPI-10 and totals on the product binary: [scoring-rules-v1](../evidence/reports/scoring-rules-v1.md) §9.
 - **TL-K6.D must be re-measured with v1 on the product** before the ML-P1 exit pack (M2-C09) cites it: the offline re-scoring here is no product measurement. It does not block the WP-M2-37 merge.
 - metrics.md is unchanged. Its note to revisit the SP-K2..K4 values (derived by VM-08 with rules v0) is now triggered (cto, before ML-T2 evidence is judged).
-- Revisit when: OA-09 or DS-REC-I takes show unfair or too lenient scores; the calibration screen measures a residual outside ±35 ms (TL-K3.S); ML-C15 flags need a reduced mode.
+- Contour mode (WP-M4-06, #722): reference `usn.scoring --mode contour`, product `usn-scoring` and the song scorer; golden vectors `tests/conformance/scoring/cases-contour/` (20 cases), KPI-10 in contour mode on the 10 DS-SYN songs (strictly monotone, silence 0). SP-K6.S:c, the perfect performance of the hand-made chart scored against the generated contour on the DS-DEV songs, is the baseline of the TL-K1 oracle (a): [scoring-contour-mode](../evidence/reports/scoring-contour-mode.md). No L2/L3 credit: ML-A4 and ML-C3 L3:auto stay with M4-C08 (ADR-0040).
+- Revisit when: OA-09 or DS-REC-I takes show unfair or too lenient scores; the calibration screen measures a residual outside ±35 ms (TL-K3.S); the contour of a prepared song proves a worse target than the notes on DS-REC-I takes (SP-K6.R).

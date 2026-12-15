@@ -6,9 +6,9 @@
                                              CLI contract (tests/conformance/codec/README.md)
   usn-conformance roundtrip --impl "<command>"  KPI-16: parse -> write -> parse on all variants
   usn-conformance seed [--seed N]            (re)write cases/ from the DS-FIX generator
-  usn-conformance scoring [--rules N] --impl "<command>"  scoring golden vectors of rule version N
-  usn-conformance kpi10 [--rules N]          KPI-10 graded-error monotonicity on DS-SYN families
-  usn-conformance seed-scoring [--rules N]   (re)write the scoring golden vectors
+  usn-conformance scoring [--rules N] [--mode contour] --impl "<command>"  scoring golden vectors
+  usn-conformance kpi10 [--rules N] [--mode contour]  KPI-10 graded-error monotonicity on DS-SYN
+  usn-conformance seed-scoring [--rules N] [--mode contour]  (re)write the scoring golden vectors
 
 Cases: cases/<id>/input.txt plus expected.json (a song model v0; variants) or
 expected-reasons.json ({status, reasons[]}; defects). Standard library only.
@@ -301,18 +301,26 @@ def main(argv: list[str] | None = None) -> int:
     ss_ = sub.add_parser("seed-scoring", help="write the scoring golden vectors")
     for p in (sc, k, ss_):
         p.add_argument("--rules", choices=("0", "1"), default="0", help="rule version")
+        p.add_argument("--mode", choices=("notes", "contour"), default="notes",
+                       help="contour: the contour mode of `:auto` songs (rules 1)")  # fmt: skip
     a = ap.parse_args(argv)
     if a.cmd in ("scoring", "kpi10", "seed-scoring"):
         from usn import scoring_suite as ss
 
+        if a.mode == "contour":
+            a.rules = ss.CONTOUR_RULES
         if a.cmd == "seed-scoring":
-            n = len(ss.seed_cases(ss.CASES_DIRS[a.rules], a.rules))
+            if a.mode == "contour":
+                n = len(ss.seed_contour_cases())
+            else:
+                n = len(ss.seed_cases(ss.CASES_DIRS[a.rules], a.rules))
             print(json.dumps({"ok": True, "cases": n}))
             return 0
         if a.cmd == "kpi10":
-            report = ss.run_kpi10(rules=a.rules)
+            report = ss.run_kpi10(rules=a.rules, mode=a.mode)
         else:
-            report = ss.run_scoring(shlex.split(a.impl), ss.CASES_DIRS[a.rules])
+            cases = ss.CASES_CONTOUR_DIR if a.mode == "contour" else ss.CASES_DIRS[a.rules]
+            report = ss.run_scoring(shlex.split(a.impl), cases)
         print(json.dumps(report, indent=2))
         return 0 if report["ok"] else 1
     if a.cmd == "seed":

@@ -11,8 +11,9 @@ pub use store::{Entry, Store, SubmitCode};
 
 use json::Json;
 
-/// Rule versions the product accepts and keeps (ADR-0034). Rankings never mix them.
-pub const KNOWN_RULES: [&str; 2] = ["0", "1"];
+/// Rule versions the product accepts and keeps (ADR-0034). Rankings never mix them; `1-contour`
+/// is rules v1 in contour mode (a song prepared from plain audio).
+pub const KNOWN_RULES: [&str; 3] = ["0", "1", "1-contour"];
 use std::path::Path;
 
 /// Runs a `{"ops": [...]}` request on the store at `path`; returns the `{"results": [...]}`

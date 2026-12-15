@@ -33,6 +33,8 @@ pub struct Song {
     pub video_gap_s: f64,
     /// Per line of the voice: start time (s) of each note, document order.
     pub lines: Vec<Vec<f64>>,
+    /// Reference contour of a song prepared from plain audio: scored in contour mode (ADR-0034).
+    contour: Option<score::Contour>,
 }
 
 fn arr(v: Option<&Json>) -> &[Json] {
@@ -53,8 +55,21 @@ impl Song {
         let parsed = json::parse(&self.model).map_err(|_| "model-invalid".to_string())?;
         let id = match voice { 0 => "P1", 1 => "P2", _ => return Err("model-invalid".into()) };
         let index = arr(parsed.get("voices")).iter().position(|v| matches!(v.get("id"), Some(Json::Str(s)) if s == id)).ok_or("model-invalid")?;
+        let contour = self.contour.take();
         *self = Self::from_txt_voice(&self.source, index)?;
+        self.contour = contour;
         Ok(())
+    }
+
+    /// Score this song in contour mode against the reference contour `text` (`usn.contour-ref/0`).
+    pub fn set_contour(&mut self, text: &str) -> Result<(), String> {
+        self.contour = Some(score::Contour::new(usn_scoring::load_contour(text)?));
+        Ok(())
+    }
+
+    /// The song is scored in contour mode (selected by its origin, never by a setting).
+    pub fn is_contour(&self) -> bool {
+        self.contour.is_some()
     }
 
     fn from_txt_voice(bytes: &[u8], voice_index: usize) -> Result<Song, String> {
@@ -117,17 +132,18 @@ impl Song {
             .filter_map(|n| { let start = num(n, "start_s")?; Some((start, start + num(n, "duration_s")?)) })
             .collect();
         let end_s = note_spans.iter().map(|(_, end)| *end).fold(0.0, f64::max);
-        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, note_spans, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines })
+        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, note_spans, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines, contour: None })
     }
 
-    /// Rules v0 score of the selected voice for the sung `frames` (song time, DR-IF07).
+    /// Rules v1 score of the selected voice for the sung `frames` (song time, DR-IF07); in contour
+    /// mode for a song prepared from plain audio.
     pub fn score(&self, frames: &[usn_pitch::Frame]) -> Result<score::Score, String> {
-        score::score(&self.model, &self.player, frames)
+        score::score(&self.model, &self.player, frames, self.contour.as_ref())
     }
 
     /// [`Song::score`] as a run of the live score, off the calling thread.
     pub fn score_live(&self, live: &mut score::LiveScore, frames: &[usn_pitch::Frame]) {
-        live.start(&self.model, &self.player, frames);
+        live.start(&self.model, &self.player, frames, self.contour.as_ref());
     }
 
     /// Where a performance without points lost them (#565): the frames reaching the scorer, their
@@ -228,6 +244,32 @@ mod tests {
         let p2 = s.score(&g4).unwrap();
         assert_eq!((p2.points, p2.note_points, p2.line_bonus, p2.pitch_percent, p2.notes), (10_000, 9000, 1000, 100, 1));
         assert_eq!(s.score(&[]).unwrap().points, 0);
+    }
+
+    #[test]
+    fn a_song_with_a_contour_is_scored_against_it_not_the_note_pitches() {
+        // the note says C4 (261.6 Hz) for 1 s; the contour says G4 there, and G4 is sung
+        let txt = "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:0\n: 0 16 0 ba\nE\n";
+        let frames = |hz: f64| -> Vec<usn_pitch::Frame> {
+            (0..60).map(|i| usn_pitch::Frame { t_s: f64::from(i) * 0.02, voiced: true, f0_hz: Some(hz), confidence: 1.0, onset: false }).collect()
+        };
+        let contour = r#"{"schema":"usn.contour-ref/0","frames":[[0.0,391.995,null],[1.2,null,null]]}"#;
+        let mut s = Song::from_txt(txt.as_bytes()).unwrap();
+        assert!(!s.is_contour());
+        let notes = s.score(&frames(261.626)).unwrap();
+        assert_eq!((notes.points, notes.contour, notes.mode(), notes.rule()), (10_000, false, "notes", "1"));
+        s.set_contour(contour).unwrap();
+        assert!(s.is_contour());
+        let c = s.score(&frames(391.995)).unwrap();
+        assert_eq!((c.points, c.contour, c.mode(), c.rule()), (10_000, true, "contour", "1-contour"));
+        assert_eq!(s.score(&frames(261.626)).unwrap().points, 0, "the note pitch is not read");
+        // the contour survives the choice of a voice; a pitch track is not a contour
+        s.select_voice(0).unwrap();
+        assert!(s.is_contour());
+        assert!(s.set_contour(r#"{"schema":"usn.pitch-track/0","frames":[]}"#).is_err());
+        // no voiced reference: nothing to score, never a score by note pitch
+        s.set_contour(r#"{"schema":"usn.contour-ref/0","frames":[]}"#).unwrap();
+        assert_eq!(s.score(&frames(261.626)).unwrap().points, 0);
     }
 
     #[test]

@@ -40,8 +40,13 @@ def spec(case_id, op, last=False):
 
 
 def view(p):
+    """The verdict as the conformance cases state it. `SCORING_CONTOUR` marks the scoring mode of
+    every song prepared from plain audio (RDY-10, ADR-0034); it is no reduction a scenario injects,
+    so a verdict that carries only it reads as `playable`. Its own case: rdy10-scoring-contour-reduced."""
     r = readiness(p)
-    return r["state"], r["reason"], sorted(r["offers"]), sorted(r["flags"])
+    flags = sorted(f for f in r["flags"] if f != "SCORING_CONTOUR")
+    plain = r["state"] == "playable-reduced" and not flags and r["reason"] is None
+    return ("playable", None, [], []) if plain else (r["state"], r["reason"], sorted(r["offers"]), flags)
 
 
 @pytest.fixture(autouse=True)
@@ -62,7 +67,8 @@ def done(flags='"lyrics-free"', reason='"MISSING_LYRICS"', duration="7.5", extra
     return (
         PROGRESS + 'mkdir -p "$out"\n'
         "printf '#TITLE:t\\n#ARTIST:a\\n#AUDIO:x.wav\\n#BPM:300\\n#GAP:0\\n: 0 4 0 la \\nE\\n' > \"$out/song.txt\"\n"
-        f"""echo '{{"pipeline":"{PIPELINE}","duration_s":{duration},"note_coverage":[[0,4]],"flags":[{flags}],"reason":{reason}}}' > "$out/prep.json"\n"""
+        """echo '{"schema":"usn.contour-ref/0","frames":[]}' > "$out/contour.json"\n"""
+        f"""echo '{{"pipeline":"{PIPELINE}","contour":{{"file":"contour.json"}},"duration_s":{duration},"note_coverage":[[0,4]],"flags":[{flags}],"reason":{reason}}}' > "$out/prep.json"\n"""
         + extra
         + f"""echo '{{"event":"done","flags":[{flags}],"reason":{reason}}}'\n"""
     )

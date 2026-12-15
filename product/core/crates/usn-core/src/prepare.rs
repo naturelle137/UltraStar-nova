@@ -24,7 +24,7 @@ use usn_readiness::{Artefacts, Readiness, State, Ticket, View};
 
 /// Pipeline version of the worker (`usn_prep.PIPELINE`); a stored result of another version is
 /// not used (RDY-23).
-pub const PIPELINE: &str = "usn-prep/7-validated-coverage";
+pub const PIPELINE: &str = "usn-prep/8-contour";
 /// Sample rate of the job WAV (the separation model's rate).
 pub const RATE: u32 = 44_100;
 /// Catalogue id: no worker command is installed.
@@ -48,6 +48,9 @@ pub const DECODE_STAGE: &str = "decode";
 /// Share of the overall progress taken by decoding.
 const DECODE_SHARE: f64 = 0.05;
 
+/// Flag of every song prepared from plain audio: it is scored in contour mode (ADR-0034, RDY-10).
+pub const SCORING_CONTOUR: &str = "SCORING_CONTOUR";
+
 /// A stored preparation result.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Prepared {
@@ -63,6 +66,9 @@ pub struct Prepared {
     pub unrecognised: bool,
     /// The kept stems (`[INSTR]`, `[VOC]` FLAC files) in the store, those the worker wrote (PFS-43).
     pub stems: Vec<PathBuf>,
+    /// The reference contour of the scoring (`contour.json`, `usn.contour-ref/0`): the song is
+    /// scored in contour mode against it, never against its note pitches (ADR-0034).
+    pub contour: PathBuf,
 }
 
 /// Store key of an audio file: its absolute path, size and change time (a changed or replaced
@@ -80,7 +86,18 @@ fn artefacts(rec: &Value) -> Option<(Artefacts, f64)> {
     let duration_s = rec["duration_s"].as_f64()?;
     let flags = rec["flags"].as_array()?.iter().map(|f| f.as_str().map(String::from)).collect::<Option<Vec<_>>>()?;
     let reason = rec["reason"].as_str().map(String::from);
+    let mut flags = flags;
+    flags.push(SCORING_CONTOUR.to_string()); // every result of this pipeline carries its contour
     Some((Artefacts { duration_s, covered_s: duration_s, accompaniment_decodable: true, flags, reason }, duration_s))
+}
+
+/// The reference contour `rec` names in `dir`: a plain file name, a readable `usn.contour-ref/0`.
+fn contour_file(rec: &Value, dir: &Path) -> Option<PathBuf> {
+    let name = rec["contour"]["file"].as_str()?;
+    if !Path::new(name).file_name().is_some_and(|f| f == name) { return None; }
+    let path = dir.join(name);
+    usn_scoring::load_contour(&std::fs::read_to_string(&path).ok()?).ok()?;
+    Some(path)
 }
 
 /// Inspect a store entry, distinguishing an absent or obsolete entry from damage.
@@ -104,13 +121,25 @@ pub fn inspect(store: &Path, audio: &Path) -> (Option<Prepared>, bool) {
                 if !Path::new(n).file_name().is_some_and(|f| f == n) || decode::load(&dir.join(n), RATE).is_err() { return None; }
             }
         }
-        Some(Some(Prepared { stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation: used_fallback(&rec), mono_source: is_mono_source(&rec), unrecognised: unrecognised(&rec) }))
+        let contour = contour_file(&rec, &dir)?;
+        Some(Some(Prepared { contour, stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation: used_fallback(&rec), mono_source: is_mono_source(&rec), unrecognised: unrecognised(&rec) }))
     };
     match read() {
         Some(Some(p)) => (Some(p), false),
         Some(None) => (None, false),
         None => (None, true),
     }
+}
+
+/// The reference contour of the store entry `txt` belongs to: the song file of an entry of this
+/// pipeline that names a valid contour. This is the origin of a prepared song, and it selects the
+/// contour scoring mode (ADR-0034); a classic `.txt` anywhere else has none.
+pub fn stored_contour(txt: &Path) -> Option<PathBuf> {
+    let dir = txt.parent()?;
+    if txt.file_name()? != "song.txt" { return None; }
+    let rec: Value = serde_json::from_slice(&std::fs::read(dir.join("prep.json")).ok()?).ok()?;
+    if rec["pipeline"].as_str()? != PIPELINE { return None; }
+    contour_file(&rec, dir)
 }
 
 /// The validated stored result for `audio`, if one of this pipeline version exists.
@@ -475,6 +504,9 @@ fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
         artefacts(&rec).map(|(a, d)| (a, d, used_fallback(&rec), rec))
     };
     let Some((art, duration_s, fallback_separation, rec)) = read() else { return Msg::Failed(INCOMPLETE.into()) };
+    if contour_file(&rec, out).is_none() {
+        return Msg::Failed(INCOMPLETE.into());
+    }
     // The worker rounds its duration to milliseconds; generated notes have a 50 ms grid.
     let song = std::fs::read(out.join("song.txt")).ok().and_then(|b| crate::song::Song::from_txt(&b).ok());
     if !decoded_duration.is_finite() || decoded_duration <= 0.0
@@ -509,13 +541,16 @@ fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
     }
     let unrecognised = unrecognised(&rec);
     let mono_source = is_mono_source(&rec);
-    let prepared = Prepared { stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation, mono_source, unrecognised };
+    let prepared = Prepared { contour: dest.join(rec["contour"]["file"].as_str().unwrap_or_default()), stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation, mono_source, unrecognised };
     Msg::Done { art, prepared }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A reference contour the stand-in workers write (`usn.contour-ref/0`).
+    const CONTOUR: &str = r#"{"schema":"usn.contour-ref/0","frames":[[0.0,261.626,null],[0.2,null,null]]}"#;
 
     fn tmp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("usn-prepare-{}-{name}", std::process::id()));
@@ -548,9 +583,10 @@ mod tests {
         std::fs::create_dir_all(&dest).unwrap();
         std::fs::write(dest.join("keep"), b"previous").unwrap();
         let chart = b"#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n";
-        let record = |duration, stems: &str| format!(r#"{{"pipeline":"{PIPELINE}","duration_s":{duration},"note_coverage":[[0,4]],"flags":[],"stems":{stems}}}"#);
+        let record = |duration, stems: &str| format!(r#"{{"pipeline":"{PIPELINE}","contour":{{"file":"contour.json"}},"duration_s":{duration},"note_coverage":[[0,4]],"flags":[],"stems":{stems}}}"#);
         for (duration, stems, txt) in [(0.1, "{}", true), (0.5, r#"{"instrumental":"broken.wav"}"#, true), (0.5, "{}", false)] {
             std::fs::write(out.join("prep.json"), record(duration, stems)).unwrap();
+            std::fs::write(out.join("contour.json"), CONTOUR).unwrap();
             std::fs::write(out.join("broken.wav"), b"garbage").unwrap();
             if txt { std::fs::write(out.join("song.txt"), chart).unwrap(); } else { let _ = std::fs::remove_file(out.join("song.txt")); }
             assert!(matches!(publish(&d, "existing", &out, 0.5), Msg::Failed(reason) if reason == "INCOMPLETE"));
@@ -567,7 +603,8 @@ mod tests {
         tone(&out.join("instrumental.wav"));
         tone(&out.join("vocals.wav"));
         std::fs::write(out.join("song.txt"), b"#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#INSTRUMENTAL:instrumental.wav\n#VOCALS:vocals.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n").unwrap();
-        std::fs::write(out.join("prep.json"), format!(r#"{{"pipeline":"{PIPELINE}","duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"stems":{{"instrumental":"instrumental.wav","vocals":"vocals.wav"}}}}"#)).unwrap();
+        std::fs::write(out.join("prep.json"), format!(r#"{{"pipeline":"{PIPELINE}","contour":{{"file":"contour.json"}},"duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"stems":{{"instrumental":"instrumental.wav","vocals":"vocals.wav"}}}}"#)).unwrap();
+        std::fs::write(out.join("contour.json"), CONTOUR).unwrap();
         std::fs::write(out.join("instrumental.wav"), b"garbage").unwrap();
         assert!(matches!(publish(&d, "result", &out, 0.5), Msg::Failed(reason) if reason == "INCOMPLETE"));
         tone(&out.join("instrumental.wav"));
@@ -607,7 +644,8 @@ mod tests {
     const GOOD: &str = r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"separate","progress":0.0}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":["lyrics-free"],"reason":"MISSING_LYRICS"}' > "$out/prep.json"
+echo '{"schema":"usn.contour-ref/0","frames":[[0.0,261.626,null],[0.2,null,null]]}' > "$out/contour.json"
+echo '{"pipeline":"usn-prep/8-contour","contour":{"file":"contour.json"},"duration_s":0.5,"note_coverage":[[0,4]],"flags":["lyrics-free"],"reason":"MISSING_LYRICS"}' > "$out/prep.json"
 echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
 
     fn wait(job: &mut Job) {
@@ -636,7 +674,7 @@ echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
             assert_eq!(job.view().offers, ["CLASSIC", "RETRY"]);
         }
         let script = r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
-mkdir -p "$out"; echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"flags":[]}' > "$out/prep.json"
+mkdir -p "$out"; echo '{"pipeline":"usn-prep/8-contour","duration_s":0.5,"flags":[]}' > "$out/prep.json"
 echo '{"event":"done"}'"#;
         let mut job = Job::start(audio, store.clone(), Some(fake_worker(&d, script)), machine(None), TIMEOUT_FLOOR).unwrap();
         wait(&mut job);
@@ -654,7 +692,7 @@ echo '{"event":"done"}'"#;
         let entry = store.join(key(&audio).unwrap());
         assert_eq!(inspect(&store, &audio), (None, false));
         std::fs::create_dir_all(&entry).unwrap();
-        let record = format!(r#"{{"pipeline":"{PIPELINE}","duration_s":0.5,"flags":[]}}"#);
+        let record = format!(r#"{{"pipeline":"{PIPELINE}","contour":{{"file":"contour.json"}},"duration_s":0.5,"flags":[]}}"#);
         let song = b"#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n";
         for (rec, txt) in [("{", Some(&song[..])), (record.as_str(), None), (record.as_str(), Some(&b""[..])), (record.as_str(), Some(&b"garbage"[..]))] {
             std::fs::write(entry.join("prep.json"), rec).unwrap();
@@ -666,8 +704,21 @@ echo '{"event":"done"}'"#;
             assert_eq!(v.offers, ["CLASSIC", "RETRY"]);
         }
         std::fs::write(entry.join("song.txt"), song).unwrap();
+        // no contour, or one that is not a contour: a damaged entry, never scored by note pitch
+        assert_eq!(inspect(&store, &audio), (None, true));
+        std::fs::write(entry.join("contour.json"), b"{}").unwrap();
+        assert_eq!(inspect(&store, &audio), (None, true));
+        std::fs::write(entry.join("contour.json"), CONTOUR).unwrap();
         assert!(lookup(&store, &audio).is_some());
-        let named = format!(r#"{{"pipeline":"{PIPELINE}","duration_s":0.5,"flags":[],"stems":{{"instrumental":"stem.wav"}}}}"#);
+        // the origin selects the scoring mode: the store entry's song file, nothing else
+        assert_eq!(stored_contour(&entry.join("song.txt")), Some(entry.join("contour.json")));
+        assert_eq!(stored_contour(&entry.join("other.txt")), None);
+        let classic = tmp("classic-song");
+        std::fs::write(classic.join("song.txt"), song).unwrap();
+        assert_eq!(stored_contour(&classic.join("song.txt")), None);
+        std::fs::copy(entry.join("prep.json"), classic.join("prep.json")).unwrap();
+        assert_eq!(stored_contour(&classic.join("song.txt")), None, "named contour missing");
+        let named = format!(r#"{{"pipeline":"{PIPELINE}","contour":{{"file":"contour.json"}},"duration_s":0.5,"flags":[],"stems":{{"instrumental":"stem.wav"}}}}"#);
         std::fs::write(entry.join("prep.json"), named).unwrap();
         assert_eq!(inspect(&store, &audio), (None, true));
         std::fs::write(entry.join("stem.wav"), b"not audio").unwrap();
@@ -697,7 +748,7 @@ echo '{"event":"done"}'"#;
         assert_eq!(job.view().state, State::Preparing);
         wait(&mut job);
         assert_eq!(job.view().state, State::PlayableReduced);
-        assert_eq!(job.view().flags, ["lyrics-free"]);
+        assert_eq!(job.view().flags, ["lyrics-free", SCORING_CONTOUR]);
         let found = lookup(&store, &audio).expect("stored");
         assert_eq!(Some(&found), job.prepared.as_ref());
         assert_eq!(view(Some(&found)).state, State::PlayableReduced);
