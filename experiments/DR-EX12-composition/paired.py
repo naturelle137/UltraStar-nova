@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 """DR-EX12 (WP-M4-05): paired song-level comparison of the arms scored by `usn.chainscore`.
 
-  uv run --project tools python experiments/DR-EX12-composition/paired.py SCORING_RUN OUT.json
+  uv run --project tools python experiments/DR-EX12-composition/paired.py SCORING_RUN OUT.json [pr2 [EVAL_ONLY,...]]
 Rules: README.md rule 3 (median of the per-song difference to the baseline arm, two-sided 95 %
 song bootstrap CI, 2000 resamples, seed 20261214; minimum effect 0.03). Aggregates only.
 """
@@ -52,10 +52,16 @@ def verdict(c: dict) -> str:
     return "no effect"
 
 
-def build(rows: list[dict]) -> dict:
+PR1_PAIRS = (("seq-mix", "seq-stem"), ("joint-mix", "joint-stem"), ("joint-stem", "seq-stem"),
+             ("joint-mix", "seq-mix"), ("stem-clean", "seq-stem"))  # fmt: skip
+PR2_PAIRS = (("phrase-rsyl", "phrase"), ("phrase-rsyl", "rsyl"), ("ctc-gate", "ctc-lines"),
+             ("ctc-rsyl", "ctc-gate"))  # fmt: skip
+
+
+def build(rows: list[dict], pairs=PR1_PAIRS, eval_only=()) -> dict:
     arms = by_arm(rows)
     base = arms[BASELINE]
-    out = {"baseline": BASELINE, "deciding": DECIDING, "min_effect": MIN_EFFECT, "arms": {}}
+    out = {"eval_only": sorted(eval_only), "baseline": BASELINE, "deciding": DECIDING, "min_effect": MIN_EFFECT, "arms": {}}
     for name, a in sorted(arms.items()):
         own = {
             k: {"median": stats.median([r[k] for r in a.values()]),
@@ -66,9 +72,8 @@ def build(rows: list[dict]) -> dict:
         if name != BASELINE:
             entry["vs_baseline"] = {k: compare(base, a, k) for k in (DECIDING, *DIAG)}
             entry["verdict"] = verdict(entry["vs_baseline"][DECIDING])
+            entry["eval_only"] = name in eval_only
         out["arms"][name] = entry
-    pairs = (("seq-mix", "seq-stem"), ("joint-mix", "joint-stem"), ("joint-stem", "seq-stem"),
-             ("joint-mix", "seq-mix"), ("stem-clean", "seq-stem"))  # fmt: skip
     out["contrasts"] = {
         f"{x} vs {y}": compare(arms[y], arms[x], DECIDING) for x, y in pairs if x in arms
     }
@@ -76,10 +81,12 @@ def build(rows: list[dict]) -> dict:
 
 
 def main(argv: list[str]) -> int:
-    run, dest = argv
+    run, dest = argv[:2]
+    pr2 = len(argv) > 2 and argv[2] == "pr2"
+    eval_only = tuple(argv[3].split(",")) if len(argv) > 3 else ()
     path = resolve("USN_WORK_DIR") / "runs" / run / "results.jsonl"
     rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines()]
-    Path(dest).write_text(json.dumps(build(rows), indent=1, sort_keys=True) + "\n")
+    Path(dest).write_text(json.dumps(build(rows, PR2_PAIRS if pr2 else PR1_PAIRS, eval_only), indent=1, sort_keys=True) + "\n")
     return 0
 
 
