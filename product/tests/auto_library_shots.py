@@ -35,7 +35,8 @@ STUB = """while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shi
 while [ -e '{hold}' ]; do sleep 0.1; done
 mkdir -p "$out"
 printf '#TITLE:t\\n#ARTIST:a\\n#AUDIO:x.flac\\n#BPM:300\\n#GAP:0\\n: 0 4 0 la \\nE\\n' > "$out/song.txt"
-echo '{{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":'"$(cat '{flags}')"',"reason":null}}' > "$out/prep.json"
+echo '{{"schema":"usn.contour-ref/0","frames":[[0.0,261.626,null],[0.2,null,null]]}}' > "$out/contour.json"
+echo '{{"pipeline":"usn-prep/8-contour","contour":{{"file":"contour.json"}},"duration_s":0.5,"note_coverage":[[0,4]],"flags":'"$(cat '{flags}')"',"reason":null}}' > "$out/prep.json"
 echo '{{"event":"done"}}'
 """
 
@@ -89,8 +90,11 @@ def main() -> int:
                    f"--usn-lib={root}", f"--usn-shots={shots}"]
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
             line = next((x for x in r.stdout.splitlines() if x.startswith("AUTOLIB ")), None)
-            assert line and "SCRIPT ERROR" not in r.stderr, r.stdout[-2000:] + r.stderr[-2000:]
-            print(size, json.dumps(json.loads(line[8:])))
+            assert r.returncode == 0 and line and "ERROR" not in r.stderr, r.stdout[-2000:] + r.stderr[-2000:]
+            result = json.loads(line[8:])
+            assert len(result["mode_fits"]) == 2 and all(result["mode_fits"]), result
+            assert result["after"] == "preparing", result
+            print(size, json.dumps(result))
     return 0
 
 

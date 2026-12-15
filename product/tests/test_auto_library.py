@@ -4,8 +4,8 @@
 title and artist from its tags, shows its readiness state, is found by search and filters like a
 classic song, keeps its stored result across restart and rescan (key and bytes unchanged, no second
 preparation), a reduced song can be started, a damaged entry offers instead of preparing silently.
-Synthetic tones tagged by ffmpeg at test time and a stub worker; no corpus, no lyrics, no scoring
-mode (WP-M4-06 owns it).
+Synthetic tones tagged by ffmpeg at test time and a stub worker; no corpus, no lyrics. The reduced
+song is started and scored in contour mode (WP-M4-06).
 """
 
 import hashlib
@@ -138,6 +138,9 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
         "blue.flac": ("playable-reduced", True),
     }
     assert row(p, "red.flac")["flags"] == ["lyrics-free", "SCORING_CONTOUR"]
+    # the reduced scoring mode (WP-M4-06) is part of the row, also for a plain file after restart
+    assert row(p, "red.flac")["contour"] and row(p, "blue.flac")["contour"]
+    assert not row(p, "plain.flac")["contour"]
     assert row(p, "blue.flac")["flags"] == ["SCORING_CONTOUR"]
     assert send(p, cmd="filter", language=["english"])["ok"]
     assert {r["path"] for r in songs(p)["rows"]} == {"blue.flac", "red.flac"}
@@ -150,6 +153,8 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
     assert send(p, cmd="search", query="red sun")["ok"]
     assert send(p, cmd="select")["ok"]
     wait_screen(p, "play")
+    result = wait_screen(p, "result")  # the 0.5 s tone ends on its own
+    assert result["score"]["mode"] == "contour"  # scored by contour, not by notes
     assert send(p, cmd="abort")["ok"]
     wait_screen(p, "songs")
     quit_clean(p)
