@@ -36,7 +36,7 @@ def test_kpi_versions_match_metrics_md():
 
 def test_stamps_on_every_result():
     ref = [note(0, 1)]
-    versions = {"SP-K1": 3, "SP-K2": 3, "SP-K3": 3, "SP-K4": 3}
+    versions = {"SP-K1": 3, "SP-K2": 3, "SP-K3": 4, "SP-K4": 3}
     for res, kpi in (
         (metrics.sp_k2([{"id": "a", "ref": ref, "gen": ref}]), "SP-K2"),
         (metrics.sp_k3([{"id": "a", "ref": ref, "gen": ref}]), "SP-K3"),
