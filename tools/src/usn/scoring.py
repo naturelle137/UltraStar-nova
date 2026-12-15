@@ -7,6 +7,9 @@ parameters) and are echoed in every output. Points are integers computed with ex
 arithmetic; the only floating-point decisions are the pitch tolerance and the frame lookup.
 CLI contract: `usn-score [--rules 0|1] batch --song <txt|json> --perf <pitch.json> [--voice ID]`.
 Rules v0 (default) is what the product implements; rules v1 adds a per-note timing tolerance.
+`--mode contour --contour REF.json` is the contour mode of a song the product prepared from plain
+audio (`:auto`, SP-F5, ADR-0034): the reference pitch of every tick comes from the persisted
+contour (`usn.contour-ref/0`) of the prepared vocal stem instead of the note pitch.
 """
 
 import argparse
@@ -23,6 +26,8 @@ RULES_ID = "usn.scoring-rules/0"
 RULE_VERSION = "0"
 PRODUCT_RULES = "1"  # rule version of the product and of its references (ADR-0034)
 PITCH_TRACK_SCHEMA = "usn.pitch-track/0"
+CONTOUR_SCHEMA = "usn.contour-ref/0"  # frames as the pitch track: [t_s, f0_hz | null, confidence]
+MODES = ("notes", "contour")
 
 PARAMS = {
     "tolerance_semitones": 1.0,
@@ -47,11 +52,14 @@ class ScoreError(ValueError):
     """Invalid song, voice or pitch track (CLI exit 1)."""
 
 
-def load_track(raw: dict) -> tuple[list[float], list[float | None], list[float]]:
-    """Validate a pitch track; returns parallel (times, f0_hz|None, confidence)."""
+def load_track(
+    raw: dict, schema: str = PITCH_TRACK_SCHEMA
+) -> tuple[list[float], list[float | None], list[float]]:
+    """Validate a pitch track (or, with `schema=CONTOUR_SCHEMA`, a reference contour); returns
+    parallel (times, f0_hz|None, confidence)."""
     try:
-        if raw["schema"] != PITCH_TRACK_SCHEMA:
-            raise ScoreError(f"pitch track schema must be {PITCH_TRACK_SCHEMA!r}")
+        if raw["schema"] != schema:
+            raise ScoreError(f"track schema must be {schema!r}")
         frames = raw["frames"]
         times, f0s, confs = [], [], []
         for t, f0, conf in frames:
@@ -84,8 +92,16 @@ def _round_half_up(x: Fraction) -> int:
     return math.floor(x + Fraction(1, 2))
 
 
-def score(model: dict, track: tuple, voice: str | None = None, rules: str = RULE_VERSION) -> dict:
-    """Score one voice of `model` against a loaded pitch track (see load_track)."""
+def score(
+    model: dict,
+    track: tuple,
+    voice: str | None = None,
+    rules: str = RULE_VERSION,
+    contour: tuple | None = None,
+) -> dict:
+    """Score one voice of `model` against a loaded pitch track (see load_track). With `contour`
+    (a loaded reference contour) the contour mode scores: the target of a tick is the reference
+    pitch at its centre, ticks without a voiced reference leave earned and maximum (SPEC.md)."""
     problems = verify_model(model)
     if problems:
         raise ScoreError("invalid song model: " + "; ".join(problems[:3]))
@@ -93,7 +109,6 @@ def score(model: dict, track: tuple, voice: str | None = None, rules: str = RULE
     voice = voice or model["voices"][0]["id"]
     if voice not in voices:
         raise ScoreError(f"unknown voice {voice!r}")
-    times, f0s, confs = track
     if rules not in RULESETS:
         raise ScoreError(f"unknown rule version {rules!r}")
     rules_id, p = RULESETS[rules]
@@ -104,27 +119,28 @@ def score(model: dict, track: tuple, voice: str | None = None, rules: str = RULE
     tick_s = beat_s if beat_s else p["fallback_tick_s"]
     segments = model["segments"]
 
-    def voiced_pitch(t: float):
+    def lookup(tr: tuple, t: float):
         """(voiced, MIDI pitch) of the latest frame at or before t, at most max_frame_age_s old."""
-        i = bisect.bisect_right(times, t + EPS_S) - 1
-        if i < 0 or t - times[i] > p["max_frame_age_s"]:
+        ts, fs, cs = tr
+        i = bisect.bisect_right(ts, t + EPS_S) - 1
+        if i < 0 or t - ts[i] > p["max_frame_age_s"]:
             return False, None
-        if f0s[i] is None or confs[i] < p["min_confidence"]:
+        if fs[i] is None or cs[i] < p["min_confidence"]:
             return False, None
-        return True, 69 + 12 * math.log2(f0s[i] / 440.0)
+        return True, 69 + 12 * math.log2(fs[i] / 440.0)
 
-    def hit(note: dict, t: float) -> bool:
-        ok, midi = voiced_pitch(t)
+    def hit(note: dict, t: float, target: float) -> bool:
+        ok, midi = lookup(track, t)
         if not ok:
             return False
         if note["kind"] in UNPITCHED:
             return True
-        d = midi - note["pitch"]
+        d = midi - target
         d -= 12 * round(d / 12)  # octave folding: nearest octave of the target pitch
         return abs(d) <= p["tolerance_semitones"]
 
     notes_out, lines_out = [], []
-    ex_ticks = ex_notes = unscored = 0
+    ex_ticks = ex_notes = unscored = unvoiced_ref = 0
     for li, line in enumerate(voices[voice]["lines"]):
         earned = maximum = 0
         for note in line["notes"]:
@@ -145,9 +161,17 @@ def score(model: dict, track: tuple, voice: str | None = None, rules: str = RULE
             # exclusion is decided on the nominal centres, never on the shifted ones
             kept = [t for t in centres if not any(s["start_s"] <= t < s["end_s"] for s in segments)]
             ex_ticks += len(centres) - len(kept)
-            ticks = len(kept)
+            # a tick and the pitch it is judged against; contour mode: the reference at the
+            # nominal centre (never at a shifted one), none voiced -> the tick leaves the maximum
+            if contour is None or note["kind"] in UNPITCHED:
+                targets = [(t, note["pitch"]) for t in kept]
+            else:
+                refs = [(t, lookup(contour, t)) for t in kept]
+                targets = [(t, m) for t, (ok, m) in refs if ok]
+                unvoiced_ref += len(kept) - len(targets)
+            ticks = len(targets)
             # one common offset for all ticks of the note: late/early is forgiven, short is not
-            hits = max(sum(hit(note, t + d) for t in kept) for d in offsets)
+            hits = max(sum(hit(note, t + d, m) for t, m in targets) for d in offsets)
             status = "excluded" if ticks == 0 else "scored"
             ex_notes += status == "excluded"
             notes_out.append({**rec, "status": status, "ticks": ticks, "hits": hits})
@@ -166,7 +190,11 @@ def score(model: dict, track: tuple, voice: str | None = None, rules: str = RULE
         note_pts = bonus = 0
     for ln in lines_out:
         ln["ratio"] = round(ln["earned"] / ln["max"], 6) if ln["max"] else None
+    extra = {}
+    if contour is not None:  # keys of the contour mode only: a notes-mode result stays as before
+        extra = {"mode": "contour", "contour": {"unvoiced_reference_ticks": unvoiced_ref}}
     return {
+        **extra,
         "rules": {"id": rules_id, "version": rules},
         "params": dict(p),
         "voice": voice,
@@ -192,13 +220,22 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--song", required=True, type=Path, help="classic .txt or song-model .json")
     b.add_argument("--perf", required=True, type=Path, help="pitch track JSON")
     b.add_argument("--voice", help="voice id (default: first voice)")
+    b.add_argument("--mode", choices=MODES, default="notes", help="scoring mode (SPEC.md)")
+    b.add_argument("--contour", type=Path, help="reference contour JSON (--mode contour)")
     a = ap.parse_args(argv)
     from usn.fixtures import load_model  # lazy: fixtures imports the audio stack
 
     try:
         model = load_model(a.song)
         raw = json.loads(a.perf.read_text(encoding="utf-8"))
-        result = score(model, load_track(raw), a.voice, a.rules)
+        ref = None
+        if a.mode == "contour":
+            if a.contour is None:
+                raise ScoreError("--mode contour needs --contour")
+            ref = load_track(json.loads(a.contour.read_text(encoding="utf-8")), CONTOUR_SCHEMA)
+        elif a.contour is not None:
+            raise ScoreError("--contour needs --mode contour")
+        result = score(model, load_track(raw), a.voice, a.rules, ref)
     except OSError as e:
         print(f"usn-score: {e}", file=sys.stderr)
         return 2
