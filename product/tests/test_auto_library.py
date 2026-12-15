@@ -45,7 +45,8 @@ echo run >> '{tmp_path / "runs"}'
 flags=$(cat '{tmp_path / "flags"}')
 mkdir -p "$out"
 printf '#TITLE:t\\n#ARTIST:a\\n#LANGUAGE:English\\n#GENRE:Pop\\n#AUDIO:x.flac\\n#BPM:300\\n#GAP:0\\n: 0 4 0 la \\nE\\n' > "$out/song.txt"
-echo '{{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":'"$flags"',"reason":null}}' > "$out/prep.json"
+echo '{{"schema":"usn.contour-ref/0","frames":[[0.0,261.626,null],[0.2,null,null]]}}' > "$out/contour.json"
+echo '{{"pipeline":"usn-prep/8-contour","contour":{{"file":"contour.json"}},"duration_s":0.5,"note_coverage":[[0,4]],"flags":'"$flags"',"reason":null}}' > "$out/prep.json"
 echo '{{"event":"done"}}'
 """)
     (tmp_path / "flags").write_text("[]")
@@ -89,7 +90,7 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
     assert send(p, cmd="search", query="fixtures moon")["ok"]
     assert [r["path"] for r in songs(p)["rows"]] == ["blue.flac"]
     assert send(p, cmd="select")["ok"]
-    assert wait_verdict(p)[0]["state"] == "playable"
+    assert wait_verdict(p)[0]["state"] == "playable-reduced"  # every contour-scored result is reduced
     (tmp_path / "flags").write_text('["lyrics-free"]')
     assert send(p, cmd="search", query="red sun")["ok"]
     assert send(p, cmd="select")["ok"]
@@ -102,8 +103,9 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
     # restart: state, verdict and result stay; nothing is prepared or rewritten; search and filters find them
     p = open_library(tmp_path, root)
     assert {r["path"]: (r["state"], r["valid"]) for r in songs(p)["rows"] if r["audio_only"]} == {
-        "plain.flac": ("not-prepared", False), "red.flac": ("playable-reduced", True), "blue.flac": ("playable", True)}
-    assert row(p, "red.flac")["flags"] == ["lyrics-free"]
+        "plain.flac": ("not-prepared", False), "red.flac": ("playable-reduced", True), "blue.flac": ("playable-reduced", True)}
+    assert row(p, "red.flac")["flags"] == ["lyrics-free", "SCORING_CONTOUR"]
+    assert row(p, "blue.flac")["flags"] == ["SCORING_CONTOUR"]
     assert send(p, cmd="filter", language=["english"])["ok"]
     assert {r["path"] for r in songs(p)["rows"]} == {"blue.flac", "red.flac"}
     assert send(p, cmd="search", query="fixtures")["ok"]

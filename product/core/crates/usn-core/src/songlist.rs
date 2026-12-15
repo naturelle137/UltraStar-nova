@@ -1916,7 +1916,8 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
                 r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo run >> '{runs}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n{header}#AUDIO:x.flac\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{{"pipeline":"{PIPELINE}","duration_s":0.5,"note_coverage":[[0,4]],"flags":{flags},"reason":null}}' > "$out/prep.json"
+echo '{{"schema":"usn.contour-ref/0","frames":[[0.0,261.626,null],[0.2,null,null]]}}' > "$out/contour.json"
+echo '{{"pipeline":"{PIPELINE}","contour":{{"file":"contour.json"}},"duration_s":0.5,"note_coverage":[[0,4]],"flags":{flags},"reason":null}}' > "$out/prep.json"
 echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
                 runs = runs.display(),
                 PIPELINE = prepare::PIPELINE,
@@ -1981,7 +1982,7 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
         assert_eq!(wait_prepared(&mut l), "songs.prepared");
         assert_eq!(runs(&dir), 1);
         let j = l.to_json(None);
-        assert_eq!((row(&j, "blue.flac")["state"].as_str(), row(&j, "blue.flac")["valid"].as_bool()), (Some("playable"), Some(true)));
+        assert_eq!((row(&j, "blue.flac")["state"].as_str(), row(&j, "blue.flac")["valid"].as_bool()), (Some("playable-reduced"), Some(true)));
 
         // the filters of the library find it with the metadata of the stored song
         assert!(l.search(&Search::Query(String::new())));
@@ -2014,10 +2015,10 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
         // a rescan and a restart keep state, verdict and result: no worker run, store untouched
         l.start(root.to_str(), Duration::ZERO);
         wait(&mut l);
-        assert_eq!(row(&l.to_json(None), "blue.flac")["state"], "playable");
+        assert_eq!(row(&l.to_json(None), "blue.flac")["state"], "playable-reduced");
         let mut again = auto_list(&dir, &root, cmd.clone());
         let j = again.to_json(None);
-        assert_eq!((row(&j, "blue.flac")["state"].as_str(), row(&j, "blue.flac")["valid"].as_bool()), (Some("playable"), Some(true)));
+        assert_eq!((row(&j, "blue.flac")["state"].as_str(), row(&j, "blue.flac")["valid"].as_bool()), (Some("playable-reduced"), Some(true)));
         assert_eq!(row(&j, "blue.flac")["title"], "Blue Moon");
         assert!(again.filter(Filter { language: vec!["english".into()], ..Filter::default() }));
         assert_eq!(paths(&again), ["blue.flac"]);
@@ -2058,7 +2059,7 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
         let j = l.to_json(None);
         let r = row(&j, "dull.flac");
         assert_eq!((r["state"].as_str(), r["valid"].as_bool(), r["prepared"].as_bool()), (Some("playable-reduced"), Some(true), Some(true)));
-        assert_eq!(r["flags"], json!(["lyrics-free"]));
+        assert_eq!(r["flags"], json!(["lyrics-free", "SCORING_CONTOUR"]));
         assert_eq!(j["readiness"]["state"], "playable-reduced");
         let c = l.choose().expect("a reduced song can be started");
         assert!(c.txt.is_some());
