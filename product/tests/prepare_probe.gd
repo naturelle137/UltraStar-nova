@@ -27,6 +27,8 @@ func _result_card() -> Dictionary:
 	return {"contour_label": main.result_view.contour(), "mode_inside": inside,
 		"mode_below_tiles": at.mode.position.y >= at.tiles.end.y,
 		"singer_below_mode": main.result_view.singer.is_empty() or at.singer.position.y >= at.mode.end.y,
+		"mode_font": main.result_view.mode_font_size(), "note_font": main.highscores.contour_note_size(),
+		"note": main.highscores.contour(), "highscores_wide": main.highscores.size.x,
 		"tile_height": at.tiles.size.y}
 
 
@@ -35,11 +37,14 @@ func _run() -> void:
 	var sing_at: Array = [3.0]
 	var stop_after := false
 	var wait_s := 240.0
+	var locale := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--usn-shots="):
 			shots = a.substr(12)
 		elif a.begins_with("--usn-lib="):
 			library = a.substr(10)
+		elif a.begins_with("--usn-locale="):
+			locale = a.substr(13)
 		elif a.begins_with("--usn-sing-shot-s="):
 			sing_at = Array(a.substr(18).split(",")).map(func(x): return float(x))
 		elif a == "--usn-stop-after-shots":
@@ -49,6 +54,9 @@ func _run() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(3)
+	if not locale.is_empty():
+		TranslationServer.set_locale(locale)
+		await _frames(2)
 	main.app.choose_folder(library)
 	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # menu: songs
 	await _button(JOY_BUTTON_A)

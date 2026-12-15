@@ -365,12 +365,13 @@ def test_an_installed_model_is_not_reported_missing(tmp_path):
     quit_clean(p)
 
 
-def test_controller_only(tmp_path):
+@pytest.mark.parametrize("locale", ["en", "de"])
+def test_controller_only(tmp_path, locale):
     root = library(tmp_path)
     r = subprocess.run(
         [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROBE), "--",
          "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",
-         f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={root}",
+         f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={root}", f"--usn-locale={locale}",
          f"--usn-mic={root / 'Testers - Plain Tune.wav'}"],
         capture_output=True, text=True, timeout=400, check=False,
     )  # fmt: skip
@@ -382,11 +383,12 @@ def test_controller_only(tmp_path):
         "not-prepared", True, "playable-reduced", ["lyrics-free", "SCORING_CONTOUR"]), out
     assert out["playing"] and out["screen"] == "result" and out["score"]["points"] > 0, out
     # the song list and the result screen tell the player about the reduced mode (ADR-0034)
-    assert "contour" in out["row"] or "Tonverlauf" in out["row"], out["row"]
+    assert ("Tonverlauf" if locale == "de" else "contour") in out["row"], out["row"]
     assert out["score"]["mode"] == "contour" and out["card"]["contour_label"], out
     card = out["card"]
     assert card["mode_inside"] and card["mode_below_tiles"] and card["singer_below_mode"], out
-    assert card["tile_height"] >= 80, out  # the label band takes 76 px of the card, the tiles stay legible
+    assert card["tile_height"] >= 110, out  # the label band takes 40 px of the card, the tiles stay legible
+    assert card["mode_font"] >= 16 and card["note_font"] >= 16 and card["note"], out  # real containers, readable
     assert set(out["stages"]) <= {"decode", "separate", "pitch", "lyrics", "assemble"}, out
 
 

@@ -648,8 +648,8 @@ msgstr "Zeilenbonus"
 msgid "RESULT_MODE_CONTOUR"
 msgstr "Reduzierter Modus: Wertung nach dem Tonverlauf"
 
-msgid "RESULT_MODE_CONTOUR_NOTE"
-msgstr "Nicht mit Notenwertungen verglichen; eigene Bestenliste"
+msgid "HS_CONTOUR_NOTE"
+msgstr "Reduzierter Modus: eigene Liste, nicht mit Notenwertungen verglichen"
 
 msgid "RESULT_PITCH"
 msgstr "Tonhöhe getroffen"

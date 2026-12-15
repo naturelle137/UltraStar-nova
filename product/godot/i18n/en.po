@@ -647,8 +647,8 @@ msgstr "Line bonus"
 msgid "RESULT_MODE_CONTOUR"
 msgstr "Reduced mode: scored by the pitch contour"
 
-msgid "RESULT_MODE_CONTOUR_NOTE"
-msgstr "Not compared with note scores; own high score list"
+msgid "HS_CONTOUR_NOTE"
+msgstr "Reduced mode: own list, not ranked with note scores"
 
 msgid "RESULT_PITCH"
 msgstr "Pitch hit"
