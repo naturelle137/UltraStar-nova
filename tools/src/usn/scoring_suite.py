@@ -19,7 +19,9 @@ from usn.paths import REPO_ROOT
 SCORING_DIR = REPO_ROOT / "tests" / "conformance" / "scoring"
 CASES_DIR = SCORING_DIR / "cases"
 CASES_V1_DIR = SCORING_DIR / "cases-v1"
+CASES_CONTOUR_DIR = SCORING_DIR / "cases-contour"
 CASES_DIRS = {"0": CASES_DIR, "1": CASES_V1_DIR}
+CONTOUR_RULES = scoring.PRODUCT_RULES  # the contour mode exists under rules v1 (ADR-0034)
 FRAME_S = 0.02
 TIMEOUT_S = 30
 KPI10_DETUNE = (0, 30, 60, 100)  # % of pitched notes sung 300 cents high
@@ -154,6 +156,86 @@ def build_timing_cases() -> dict[str, tuple[dict, dict]]:
     return cases
 
 
+def as_contour(track: dict) -> dict:
+    """A DS-SYN track read as the reference contour of a prepared song (`usn.contour-ref/0`)."""
+    return {**track, "schema": scoring.CONTOUR_SCHEMA}
+
+
+def build_contour_cases() -> dict[str, tuple[dict, dict, dict]]:
+    """id -> (song model, pitch track, reference contour) of the contour mode (`:auto`, ADR-0034).
+    The reference is the DS-SYN perfect track of the song transposed by `ref_shift` semitones, so
+    a case can tell the note pitch from the contour pitch."""
+    classic, rap, flagged = make_model(CLASSIC_ROWS), make_model(RAP_ROWS), _flagged_model()
+    fast = make_model(CLASSIC_ROWS, bpm=300.0)  # 50 ms beats, as the timing cases of rules v1
+
+    def ref(model, shift=0, frame_s=0.01, **kw):
+        _, truth = fixtures.synth(model, "perfect", transpose=shift)
+        return as_contour(render_track(truth, frame_s=frame_s, **kw))
+
+    def sung(model, family="perfect", level=None, frame_s=0.01, transpose=0, **kw):
+        _, truth = fixtures.synth(model, family, level, transpose=transpose)
+        return render_track(truth, frame_s=frame_s, **kw)
+
+    cases = {"perfect": (classic, sung(classic), ref(classic))}
+    for name, shift in (("octave-up", 12), ("octave-down", -12)):
+        _, t = fixtures.synth(classic, "perfect", transpose=shift)
+        cases[name] = (classic, render_track(t, frame_s=0.01), ref(classic))
+    cases["silence"] = (classic, sung(classic, "silence"), ref(classic))
+    for lv in (30, 60, 100):
+        cases[f"detune-{lv}"] = (classic, sung(classic, "detune", lv), ref(classic))
+    for lv in (1, 2, 4):
+        cases[f"shift-{lv}"] = (classic, sung(classic, "shift", lv), ref(classic))
+    base = sung(fast)
+    for name, ms in (("late-40", 40), ("late-80", 80)):
+        cases[name] = (fast, _delayed(base, ms / 1000), ref(fast))
+    # the contour, not the note pitch, is the target
+    cases["contour-followed"] = (classic, sung(classic, transpose=5), ref(classic, 5))
+    cases["notes-sung-against-contour"] = (classic, sung(classic), ref(classic, 5))
+    # reference unvoiced where the generator found nothing: those ticks leave the maximum
+    gap = ref(classic, mute=lambda n: n["index"] in (3, 4, 5))
+    cases["reference-gap"] = (classic, sung(classic), gap)
+    cases["reference-gap-sung-wrong"] = (classic, sung(classic, "detune", 100), gap)
+    cases["reference-unvoiced"] = (classic, sung(classic), ref(classic, confidence=0.3))
+    # the reference of one note is unvoiced and the singer is silent there: no penalty
+    _, silent = fixtures.synth(classic, "perfect")
+    cases["reference-gap-silent"] = (
+        classic,
+        render_track(silent, frame_s=0.01, mute=lambda n: n["index"] in (3, 4, 5)),
+        gap,
+    )
+    _, fperfect = fixtures.synth(flagged, "perfect")
+    _, fdetune = fixtures.synth(flagged, "detune", 100)
+    mixed = json.loads(json.dumps(fperfect))
+    for a, b in zip(mixed["notes"], fdetune["notes"], strict=True):
+        if 4 <= a["index"] <= 7:
+            a["f0_hz"] = b["f0_hz"]
+    cases["flagged-segment"] = (flagged, render_track(mixed, frame_s=0.01), ref(flagged))
+    _, rtruth = fixtures.synth(rap, "perfect")
+    cases["rap-voiced"] = (rap, render_track(rtruth, frame_s=0.01, voice_unpitched=True), ref(rap))
+    return cases
+
+
+def seed_contour_cases(out: Path = CASES_CONTOUR_DIR) -> list[str]:
+    ids = []
+    for cid, (model, track, contour) in build_contour_cases().items():
+        d = out / cid
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "song.json").write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+        for name, doc in (("pitch-track.json", track), ("contour.json", contour)):
+            (d / name).write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
+        result = scoring.score(
+            model,
+            scoring.load_track(track),
+            rules=CONTOUR_RULES,
+            contour=scoring.load_track(contour, scoring.CONTOUR_SCHEMA),
+        )
+        (d / "expected-score.json").write_text(
+            json.dumps(result, indent=2) + "\n", encoding="utf-8"
+        )
+        ids.append(cid)
+    return ids
+
+
 def seed_cases(out: Path = CASES_DIR, rules: str = scoring.RULE_VERSION) -> list[str]:
     ids = []
     cases = build_cases()
@@ -174,6 +256,8 @@ def seed_cases(out: Path = CASES_DIR, rules: str = scoring.RULE_VERSION) -> list
 
 
 def _check_case(impl: list[str], case: Path) -> list[str]:
+    contour = case / "contour.json"
+    mode = ["--mode", "contour", "--contour", str(contour)] if contour.exists() else []
     try:
         p = subprocess.run(
             [
@@ -183,6 +267,7 @@ def _check_case(impl: list[str], case: Path) -> list[str]:
                 str(case / "song.json"),
                 "--perf",
                 str(case / "pitch-track.json"),
+                *mode,
             ],
             capture_output=True,
             text=True,
@@ -224,12 +309,24 @@ def kpi10_songs(n: int = 10, seed: int = fixtures.DEFAULT_SEED) -> dict[str, dic
 
 
 def run_kpi10(
-    songs: dict[str, dict] | None = None, score_fn=None, rules: str = scoring.RULE_VERSION
+    songs: dict[str, dict] | None = None,
+    score_fn=None,
+    rules: str = scoring.RULE_VERSION,
+    mode: str = "notes",
 ) -> dict:
     """Per song and family: totals at graded levels. Detune and shift totals must strictly
     decrease with level; silence must score <= 1 % of max. `score_fn(model, track) -> result`
-    defaults to the reference; the report carries the rule version."""
-    score_fn = score_fn or (lambda m, t: scoring.score(m, scoring.load_track(t), rules=rules))
+    defaults to the reference; the report carries the rule version. `mode="contour"`: the
+    reference contour of a song is the perfect performance of its own notes (`:auto`)."""
+
+    def reference(m, t):
+        c = None
+        if mode == "contour":
+            perfect = as_contour(syn_track(m, "perfect"))
+            c = scoring.load_track(perfect, scoring.CONTOUR_SCHEMA)
+        return scoring.score(m, scoring.load_track(t), rules=rules, contour=c)
+
+    score_fn = score_fn or reference
     results, ok = {}, True
     for sid, model in (songs or kpi10_songs()).items():
         fam = {}
@@ -244,6 +341,7 @@ def run_kpi10(
     return {
         "kpi": "KPI-10",
         "rules": {"id": scoring.RULESETS[rules][0], "version": rules},
+        **({"mode": mode} if mode != "notes" else {}),
         "ok": ok,
         "songs": len(results),
         "results": results,

@@ -106,9 +106,34 @@ def ratio_metrics_md(ref_track: tuple, ref_total: int, model: dict) -> float:
     return scoring.score(gen, ref_track, rules=RULES)["total"] / ref_total
 
 
-def song_row(ref_txt: Path, gen_txt: Path, duration: float, frame_s: float) -> dict | None:
+def ratio_contour(
+    ref_track: tuple, ref_total: int, model: dict, contour_path: Path
+) -> tuple[float, float, float]:
+    """SP-K6.S:c (WP-M4-06): the perfect performance of the hand-made chart scored in contour mode
+    against the reference contour the preparation persisted (the song's ticks are the generated
+    notes'). Returns (score / maximum, score / the chart's own score, share of the generated
+    ticks without a voiced reference)."""
+    contour = scoring.load_track(
+        json.loads(contour_path.read_text(encoding="utf-8")), scoring.CONTOUR_SCHEMA
+    )
+    gen = model | {"voices": model["voices"][:1]}
+    res = scoring.score(gen, ref_track, rules=RULES, contour=contour)
+    ticks = sum(n["ticks"] for n in res["notes"] if n["status"] == "scored")
+    unvoiced = res["contour"]["unvoiced_reference_ticks"]
+    share = unvoiced / (ticks + unvoiced) if ticks + unvoiced else 0.0
+    return res["total"] / res["max_total"], res["total"] / ref_total, share
+
+
+def song_row(
+    ref_txt: Path,
+    gen_txt: Path,
+    duration: float,
+    frame_s: float,
+    gen_contour: Path | None = None,
+) -> dict | None:
     """Measures of one generated song; None when the reference cannot be scored (no scorable
-    tick), so the song is counted out, not as a failure of the chain."""
+    tick), so the song is counted out, not as a failure of the chain. With `gen_contour` also
+    SP-K6.S:c (contour mode)."""
     ref_model = fixtures.load_model(ref_txt)
     ref_model = ref_model | {"voices": ref_model["voices"][:1]}
     ref_track = perfect_track(ref_model, frame_s)
@@ -119,17 +144,25 @@ def song_row(ref_txt: Path, gen_txt: Path, duration: float, frame_s: float) -> d
     gen = selfcheck.voices(gt.derive_file(gen_txt))[0]
     k3 = metrics.sp_k3_song(ref, gen)
     gen_model = fixtures.load_model(gen_txt)
-    return {
-        "ratio": ratio(ref_model, gen_model, frame_s),
-        "ratio_md": ratio_metrics_md(ref_track, oracle["total"], gen_model),
-        "oracle": oracle["total"] / oracle["max_total"],
-        "k2": metrics.sp_k2_song(ref, gen)["match"],
-        "k3i": k3["median_abs_onset_ms"],
-        "k3ii": k3["abs_gap_error_ms"],
-        "onset_f": k3["onset_f"],
-        "n_gen": len(gen),
-        "n_ref": len(ref),
-    } | note_scores(ref, gen, duration)
+    contour = {}
+    if gen_contour is not None:
+        c, c_over, unvoiced = ratio_contour(ref_track, oracle["total"], gen_model, gen_contour)
+        contour = {"ratio_c": c, "ratio_c_over_oracle": c_over, "unvoiced_c": unvoiced}
+    return (
+        contour
+        | {
+            "ratio": ratio(ref_model, gen_model, frame_s),
+            "ratio_md": ratio_metrics_md(ref_track, oracle["total"], gen_model),
+            "oracle": oracle["total"] / oracle["max_total"],
+            "k2": metrics.sp_k2_song(ref, gen)["match"],
+            "k3i": k3["median_abs_onset_ms"],
+            "k3ii": k3["abs_gap_error_ms"],
+            "onset_f": k3["onset_f"],
+            "n_gen": len(gen),
+            "n_ref": len(ref),
+        }
+        | note_scores(ref, gen, duration)
+    )
 
 
 # --- aggregation ---------------------------------------------------------------------------
@@ -178,6 +211,19 @@ def _md_form(rows: list[dict]) -> dict:
         "rho_k2_match": _rho([(r["ratio_md"], r["k2"]) for r in rows]),
         "rho_k3_onset_f": _rho([(r["ratio_md"], r["onset_f"]) for r in rows]),
         "rho_with_issue_form": _rho([(r["ratio_md"], r["ratio"]) for r in rows]),
+    }
+
+
+def _contour_form(rows: list[dict]) -> dict:
+    """SP-K6.S:c, the contour mode (ADR-0034) as the baseline of the TL-K1 oracle (a): the ratio
+    block, the share of generated ticks without a voiced reference, and its difference to the
+    notes form of the same songs (ratio_md: the chart sung, the generated notes score it)."""
+    return _ratio_block([r["ratio_c"] for r in rows]) | {
+        "over_oracle": _ratio_block([r["ratio_c_over_oracle"] for r in rows]),
+        "unvoiced_reference_share": _mean_ci([r["unvoiced_c"] for r in rows]),
+        "minus_notes_form": _mean_ci([r["ratio_c"] - r["ratio_md"] for r in rows]),
+        "songs_below_notes_form": sum(r["ratio_c"] < r["ratio_md"] - 1e-12 for r in rows),
+        "rho_with_notes_form": _rho([(r["ratio_c"], r["ratio_md"]) for r in rows]),
     }
 
 
@@ -255,6 +301,7 @@ def aggregate(rows: list[dict], languages: dict[str, str], failures: dict, expec
                 },
                 # VM-08 form: score of the generated data over the score of the chart itself
                 "sp_k6_s_metrics_md_form": _md_form(mine),
+                **({"sp_k6_s_c": _contour_form(mine)} if all("ratio_c" in r for r in mine) else {}),
                 "sp_k6_s_over_oracle": _ratio_block(
                     [r["ratio"] / r["oracle"] for r in mine if r["oracle"] > 0]
                 ),
@@ -282,8 +329,9 @@ def aggregate(rows: list[dict], languages: dict[str, str], failures: dict, expec
 
 def _work(job: tuple) -> dict | None:
     sid, arm, ref_txt, gen_txt, duration, frame_s = job
+    contour = gen_txt.with_name(f"{sid}.{arm}.contour.json")
     try:
-        row = song_row(ref_txt, gen_txt, duration, frame_s)
+        row = song_row(ref_txt, gen_txt, duration, frame_s, contour if contour.exists() else None)
     except (OSError, ValueError, KeyError, gt.GtError) as e:
         return {"id": sid, "arm": arm, "error": f"{type(e).__name__}: {e}"[:120]}
     return None if row is None else {"id": sid, "arm": arm} | row

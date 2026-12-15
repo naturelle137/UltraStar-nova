@@ -91,7 +91,7 @@ def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
     assert st["screen"] == "songs" and st["songs"]["preparation"]["path"] == "Testers - Plain Tune.wav"
     assert send(p, cmd="select") == {"ok": False, "error": "song-preparing"}
     r, stages = wait_verdict(p)
-    assert r["state"] == "playable-reduced" and r["flags"] == ["lyrics-free"], r
+    assert r["state"] == "playable-reduced" and r["flags"] == ["lyrics-free", "SCORING_CONTOUR"], r
     assert stages <= {"decode", "separate", "pitch", "lyrics", "assemble"} and stages, stages
     s = send(p, cmd="state")["state"]["songs"]
     assert s["rows"][0]["valid"] and s["rows"][0]["prepared"] and s["preparation"] is None
@@ -100,6 +100,8 @@ def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
     wait_screen(p, "play")
     st = wait_screen(p, "result")
     assert st["score"]["points"] > 0 and st["score"]["notes"] > 0, st["score"]
+    # a song prepared from plain audio is scored by its contour, kept apart from note scores (ADR-0034)
+    assert (st["score"]["mode"], st["score"]["rule"]) == ("contour", "1-contour"), st["score"]
     assert send(p, cmd="abort")["ok"]
     quit_clean(p)
     states = [e["state"] for e in eventlog.read(log.read_text())[0] if e["kind"] == "readiness"]
@@ -121,7 +123,8 @@ def test_damaged_store_is_reported_after_restart(tmp_path, monkeypatch):
     stub.write_text("""while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 mkdir -p "$out"
 printf '#TITLE:t\\n#ARTIST:a\\n#AUDIO:x.wav\\n#BPM:300\\n#GAP:0\\n: 0 4 0 la \\nE\\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":7.5,"note_coverage":[[0,4]],"flags":[]}' > "$out/prep.json"
+echo '{"schema":"usn.contour-ref/0","frames":[]}' > "$out/contour.json"
+echo '{"pipeline":"usn-prep/8-contour","contour":{"file":"contour.json"},"duration_s":7.5,"note_coverage":[[0,4]],"flags":[]}' > "$out/prep.json"
 echo '{"event":"done"}'
 """)
     monkeypatch.setenv("USN_PREP_CMD", f"sh {stub}")
@@ -131,7 +134,7 @@ echo '{"event":"done"}'
     open_songs(p)
     wait_ready(p)
     assert send(p, cmd="select")["ok"]
-    assert wait_verdict(p)[0]["state"] == "playable"
+    assert wait_verdict(p)[0]["state"] == "playable-reduced"
     quit_clean(p)
     entry, = (tmp_path / "cfg" / "prepared").glob("*/prep.json")
     entry = entry.parent
@@ -156,7 +159,7 @@ echo '{"event":"done"}'
         assert not wait_ready(p)["rows"][0]["valid"]
         if damage == "empty":
             assert send(p, cmd="select")["ok"]
-            assert wait_verdict(p)[0]["state"] == "playable"
+            assert wait_verdict(p)[0]["state"] == "playable-reduced"
         quit_clean(p)
 
 def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song_once(tmp_path):
@@ -362,12 +365,13 @@ def test_an_installed_model_is_not_reported_missing(tmp_path):
     quit_clean(p)
 
 
-def test_controller_only(tmp_path):
+@pytest.mark.parametrize("locale", ["en", "de"])
+def test_controller_only(tmp_path, locale):
     root = library(tmp_path)
     r = subprocess.run(
         [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROBE), "--",
          "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",
-         f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={root}",
+         f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={root}", f"--usn-locale={locale}",
          f"--usn-mic={root / 'Testers - Plain Tune.wav'}"],
         capture_output=True, text=True, timeout=400, check=False,
     )  # fmt: skip
@@ -376,8 +380,15 @@ def test_controller_only(tmp_path):
     assert "SCRIPT ERROR" not in r.stderr, r.stderr
     out = json.loads(line[5:])
     assert (out["before"], out["offer"], out["after"], out["flags"]) == (
-        "not-prepared", True, "playable-reduced", ["lyrics-free"]), out
+        "not-prepared", True, "playable-reduced", ["lyrics-free", "SCORING_CONTOUR"]), out
     assert out["playing"] and out["screen"] == "result" and out["score"]["points"] > 0, out
+    # the song list and the result screen tell the player about the reduced mode (ADR-0034)
+    assert ("Tonverlauf" if locale == "de" else "contour") in out["row"], out["row"]
+    assert out["score"]["mode"] == "contour" and out["card"]["contour_label"], out
+    card = out["card"]
+    assert card["mode_inside"] and card["mode_below_tiles"] and card["singer_below_mode"], out
+    assert card["tile_height"] >= 110, out  # the label band takes 40 px of the card, the tiles stay legible
+    assert card["mode_font"] >= 16 and card["note_font"] >= 16 and card["note"], out  # real containers, readable
     assert set(out["stages"]) <= {"decode", "separate", "pitch", "lyrics", "assemble"}, out
 
 
@@ -438,7 +449,8 @@ def test_incomplete_worker_output_is_not_playable(tmp_path, monkeypatch, fault):
     root = library(tmp_path)
     script = tmp_path / "incomplete.sh"
     record = {
-        "pipeline": "usn-prep/7-validated-coverage",
+        "pipeline": "usn-prep/8-contour",
+        "contour": {"file": "contour.json"},
         "duration_s": 0.5 if fault == "duration" else 7.5,
         "note_coverage": [[0, 4], [100, 104]] if fault == "truncated" else [[0, 4]],
         "flags": [],
@@ -453,6 +465,7 @@ def test_incomplete_worker_output_is_not_playable(tmp_path, monkeypatch, fault):
         'mkdir -p "$out"\n'
         + setup
         + "printf garbage > \"$out/broken.wav\"\n"
+        + "echo '{\"schema\":\"usn.contour-ref/0\",\"frames\":[]}' > \"$out/contour.json\"\n"
         + f"cat > \"$out/prep.json\" <<'RECORD'\n{json.dumps(record)}\nRECORD\n"
         + "echo '{\"event\":\"done\"}'\n"
     )

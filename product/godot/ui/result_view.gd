@@ -9,6 +9,9 @@ const KEY_POINTS := "RESULT_POINTS"
 const KEY_NOTES := "RESULT_NOTES"
 const KEY_LINES := "RESULT_LINES"
 const KEY_PITCH := "RESULT_PITCH"
+const KEY_MODE := "RESULT_MODE_CONTOUR"
+const MODE_MIN_FONT := 14
+const MODE_BAND := 40.0  # the reduced-mode label under the tiles (ADR-0034): 32 px and a gap
 
 var score := {}
 var title := ""
@@ -40,6 +43,18 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+# Font size of the reduced-mode label: the largest that fits its chip, never below MODE_MIN_FONT.
+func mode_font_size() -> int:
+	var mr: Rect2 = card_layout().mode
+	return Komet.fit_size(Komet.text_font(700), tr(KEY_MODE), mr.size.x - 40.0, 22, MODE_MIN_FONT)
+
+
+# A song the product prepared from plain audio is scored by its pitch contour: a reduced mode the
+# player is told about, and its score is not ranked against note scores (ADR-0034).
+func contour() -> bool:
+	return str(score.get("mode", "notes")) == "contour"
+
+
 # Where the caption, the large score (line boxes of the fonts) and the tiles go: stacked, so the
 # score never covers its caption (#580). `points_y` is the baseline of the score.
 func card_layout() -> Dictionary:
@@ -53,9 +68,11 @@ func card_layout() -> Dictionary:
 	var points_y := caption.end.y + pf.get_ascent(132)
 	var points := Rect2(x - 6.0, points_y - pf.get_ascent(132), room, pf.get_ascent(132) + pf.get_descent(132))
 	var ty := maxf(cr.end.y + 56.0, points.end.y + 12.0)
-	var th := minf(150.0, size.y - ty - (44.0 if singer.is_empty() else 126.0))  # the singer follows
+	var band := MODE_BAND if contour() else 0.0
+	var th := minf(150.0, size.y - ty - band - (44.0 if singer.is_empty() else 126.0))  # the singer follows
 	return {"cover": cr, "caption": caption, "points": points, "points_y": points_y,
-		"tiles": Rect2(44, ty, size.x - 88.0, th), "singer": Rect2(44, ty + th + 22.0, size.x - 88.0, 60.0)}
+		"tiles": Rect2(44, ty, size.x - 88.0, th), "mode": Rect2(44, ty + th + 8.0, size.x - 88.0, MODE_BAND - 8.0),
+		"singer": Rect2(44, ty + th + 22.0 + band, size.x - 88.0, 60.0)}
 
 
 func _draw() -> void:
@@ -87,9 +104,17 @@ func _draw() -> void:
 		var r := Rect2(44.0 + i * (tw + gap), ty, tw, th)
 		Komet.box(self, r, Color(Komet.ACCENT, 0.35), 26.0, 2.0, Komet.Glow.REDUCED, Color(Komet.FILL, 0.8))
 		var lf := Komet.text_font(700)
-		draw_string(lf, Vector2(r.position.x + 24, r.position.y + 44), tr(tiles[i][0]), HORIZONTAL_ALIGNMENT_LEFT,
-			r.size.x - 48, Komet.fit_size(lf, tr(tiles[i][0]), r.size.x - 48, 28, 16), Komet.TEXT_DIM)
-		Komet.glow_text(self, tf, Vector2(r.position.x + 24, r.end.y - 28), tiles[i][1], int(minf(64.0, th * 0.45)),
-			Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
+		var compact := th < 130.0  # the reduced-mode label takes room from the tiles: tighter inside
+		draw_string(lf, Vector2(r.position.x + 24, r.position.y + (36 if compact else 44)), tr(tiles[i][0]), HORIZONTAL_ALIGNMENT_LEFT,
+			r.size.x - 48, Komet.fit_size(lf, tr(tiles[i][0]), r.size.x - 48, 26 if compact else 28, 16), Komet.TEXT_DIM)
+		Komet.glow_text(self, tf, Vector2(r.position.x + 24, r.end.y - (20 if compact else 28)), tiles[i][1],
+			int(minf(64.0, th * (0.40 if compact else 0.45))), Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
+	if contour():
+		var mr: Rect2 = at.mode
+		Komet.box(self, mr, Color(Komet.ACCENT, 0.5), mr.size.y * 0.5, 2.0, Komet.Glow.REDUCED, Color(Komet.FILL, 0.8))
+		var mf := Komet.text_font(700)
+		var room_m := mr.size.x - 40.0
+		draw_string(mf, Vector2(mr.position.x + 20, mr.position.y + mr.size.y * 0.5 + 8.0), tr(KEY_MODE), HORIZONTAL_ALIGNMENT_CENTER,
+			room_m, mode_font_size(), Komet.ACCENT_LIGHT)
 	if not singer.is_empty():
 		Komet.singer(self, singer, at.singer, glow)

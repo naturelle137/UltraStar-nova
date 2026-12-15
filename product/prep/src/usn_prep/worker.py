@@ -10,7 +10,8 @@
 INPUT.wav: 44.1 kHz 16-bit PCM from the product decoder (same start alignment as playback).
 SONG.mp3: the original file (name, embedded lyrics tag, sidecar `.lrc`); never written.
 DIR: empty output directory; on success it holds `song.txt`, `prep.json` and the stems
-`<source name> [INSTR].flac` / `[VOC].flac` (stereo, rate of INPUT.wav), on failure nothing
+`<source name> [INSTR].flac` / `[VOC].flac` (stereo, rate of INPUT.wav) and `contour.json`
+(reference contour of the scoring, `usn.contour-ref/0`), on failure nothing
 the product reads. Stages: separate -> pitch -> lyrics -> pair -> assemble (ADR-0032).
 Lyrics: tag, `.lrc`, with `--online-lyrics` LRCLIB, then USDB when the user stored an
 account (both aligned to our audio, else rejected), recognised words, else none.
@@ -46,6 +47,7 @@ from usn_prep import (
     models,
     online,
     pair,
+    refcontour,
     secrets,
     song,
     spleeter_np,
@@ -231,6 +233,9 @@ def run(a: argparse.Namespace) -> dict:
         raise song.SongError("NO_NOTES", "no sung note found")
     _model, txt = song.build(lines, a.source.name, title, artist, lyr.language, stems)
     (a.out / "song.txt").write_bytes(txt)
+    # the pitch the lead voice sings, for the contour mode of the scoring (ADR-0034, SPEC.md)
+    ref_text, ref_stamp = refcontour.dump(refcontour.build(result["frames"], notes))
+    (a.out / refcontour.FILE).write_text(ref_text, encoding="utf-8")
     stem.unlink(missing_ok=True)
     work.rmdir()
     free = lyr.source == "none"
@@ -242,6 +247,7 @@ def run(a: argparse.Namespace) -> dict:
         "duration_s": round(duration, 3),
         "note_coverage": [[n["beat"], n["beat"] + n["len"]] for n in pair.snap(notes)],
         "stems": {**stems, "rate": stem_rate, "channels": 2},
+        "contour": ref_stamp,
         "stages": {"separate": sep,
                    "pitch": {"method": "usn.contour/1+lead+clean", **gated, **lead_stamp},
                    "lyrics": {"source": lyr.source, "language": lyr.language,

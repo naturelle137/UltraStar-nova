@@ -28,7 +28,7 @@ All RDY rows are [PROPOSAL], input to DR-AD09; they neither close OQ-12 nor cred
 | RDY-07 | `queued` | Durable preparation intent waiting for a worker. |
 | RDY-08 | `preparing(progress, stage)` | One current attempt; progress is advisory, stage identified. |
 | RDY-09 | `playable` | Complete, validated current-generation artefacts; full mode. |
-| RDY-10 | `playable-reduced(flags)` | Same completeness gate, with explicitly identified accepted reduced capabilities. |
+| RDY-10 | `playable-reduced(flags)` | Same completeness gate, with explicitly identified accepted reduced capabilities. Flags the product publishes: `lyrics-free` (RDY-38) and `SCORING_CONTOUR` (every song prepared from plain audio is scored in contour mode, ADR-0034; no reason, offers `CLASSIC`, `RETRY`). |
 | RDY-11 | `fallback-offered(options)` | No current playable verdict; reason and at least one applicable offer. |
 | RDY-12 | `failed(reason)` | No usable current result; reason and at least one applicable offer. |
 

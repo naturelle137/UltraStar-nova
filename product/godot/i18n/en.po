@@ -524,6 +524,9 @@ msgstr "no lyrics, recognition model missing"
 msgid "SONG_AUTO_SIMPLE"
 msgstr "%s, simple separation"
 
+msgid "SONG_AUTO_CONTOUR"
+msgstr "%s, scored by contour (reduced)"
+
 msgid "SONG_AUTO_MONO"
 msgstr "%s, mono source, check the notes"
 
@@ -640,6 +643,12 @@ msgstr "Note points"
 
 msgid "RESULT_LINES"
 msgstr "Line bonus"
+
+msgid "RESULT_MODE_CONTOUR"
+msgstr "Reduced mode: scored by the pitch contour"
+
+msgid "HS_CONTOUR_NOTE"
+msgstr "Reduced mode: own list, not ranked with note scores"
 
 msgid "RESULT_PITCH"
 msgstr "Pitch hit"

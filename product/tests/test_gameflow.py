@@ -130,6 +130,8 @@ def test_controller_only(tmp_path, library, mic):
         c = out["card"]  # the large score never covers its caption (#580)
         assert c["caption_clear"] and c["points_above_tiles"] and c["tiles_inside"], out
         assert c["tile_height"] >= 120, out
+        # a classic song is scored by its notes and shows no reduced-mode label (ADR-0034)
+        assert (c["mode"], c["contour_label"]) == ("notes", False), out
         # a live score is shown while singing and the result total is not zero (#565)
         for s in out["songs"]:
             assert s["points"] >= s["live"] > 0, out

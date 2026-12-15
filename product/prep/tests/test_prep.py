@@ -166,9 +166,23 @@ def test_worker_without_lyrics_ends_playable_reduced(tmp_path):
     assert sorted(p.name for p in out.iterdir()) == [
         "Nobody - Test Tune [INSTR].flac",
         "Nobody - Test Tune [VOC].flac",
+        "contour.json",
         "prep.json",
         "song.txt",
     ]
+    # the reference contour of the scoring (WP-M4-06): stamped in prep.json, pitch where sung
+    ref_text = (out / "contour.json").read_text()
+    ref = json.loads(ref_text)
+    assert rec["contour"]["sha256"] == hashlib.sha256(ref_text.encode()).hexdigest()
+    assert (rec["contour"]["file"], rec["contour"]["schema"]) == ("contour.json", ref["schema"])
+    voiced = [f for f in ref["frames"] if f[1] is not None]
+    assert rec["contour"]["voiced_frames"] == len(voiced) > 20
+    for t, f0, _ in voiced:  # every voiced frame lies in a sung note, at its pitch (octaves aside)
+        near = [n for n in MELODY if n[0] - 0.15 <= t <= n[1] + 0.15]
+        folds = [12 * np.log2(f0 / 440.0) + 69 - n[2] for n in near]
+        assert near and any(abs(d - 12 * round(d / 12)) <= 1.0 for d in folds), (t, f0)
+    silent = [f for f in ref["frames"] if 2.6 < f[0] < 3.2]  # the gap between the phrases
+    assert all(f[1] is None for f in silent)
     assert "#INSTRUMENTAL:Nobody - Test Tune [INSTR].flac" in txt
     assert "#VOCALS:Nobody - Test Tune [VOC].flac" in txt
     assert rec["stems"] == {
@@ -403,3 +417,27 @@ def test_gate_asks_more_of_a_note_in_a_stretch_without_words():
     mask = lead.word_mask([(0.0, 3.0, "la", 0)], frames, lead.WORD_QUIET_S)
     assert mask[int(1.0 * lead.SR / lead.HOP)] and not mask[a]
     assert [n["onset_s"] for n in lead.gate(notes, ft, ~mask)] == [0.0]
+
+
+def test_reference_contour_follows_the_sung_notes_and_marks_the_end_of_each_run():
+    from usn_prep import refcontour
+
+    frames = [{"t_s": i * 0.01, "f0_hz": 220.0 if i % 10 else None} for i in range(100)]
+    notes = [
+        {"onset_s": 0.2, "offset_s": 0.5, "pitch": 57},
+        {"onset_s": 0.7, "offset_s": 0.9, "pitch": 60},
+    ]
+    ref = refcontour.build(frames, notes)
+    assert ref["schema"] == refcontour.SCHEMA
+    times = [f[0] for f in ref["frames"]]
+    voiced = [f for f in ref["frames"] if f[1] is not None]
+    assert min(f[0] for f in voiced) >= 0.2 and max(f[0] for f in voiced) < 0.9
+    # a frame pYIN left unvoiced inside a note takes the note pitch (C4 = MIDI 60, 261.626 Hz)
+    assert [f[1] for f in ref["frames"] if f[0] == 0.8] == [261.626]
+    # after a voiced run one unvoiced frame follows; none outside notes otherwise
+    assert [f for f in ref["frames"] if f[1] is None] == [[0.5, None, None], [0.9, None, None]]
+    assert times == sorted(times)
+    text, stamp = refcontour.dump(ref)
+    assert stamp["sha256"] == hashlib.sha256(text.encode()).hexdigest()
+    assert stamp["voiced_frames"] == len(voiced)
+    assert refcontour.build(frames, []) == {"schema": refcontour.SCHEMA, "frames": []}

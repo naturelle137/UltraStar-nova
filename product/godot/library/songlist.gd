@@ -40,6 +40,7 @@ const KEY_AUTO := "SONG_AUTO"
 const KEY_AUTO_LYRICS_FREE := "SONG_AUTO_LYRICS_FREE"
 const KEY_AUTO_SIMPLE := "SONG_AUTO_SIMPLE"
 const KEY_AUTO_MONO := "SONG_AUTO_MONO"
+const KEY_AUTO_CONTOUR := "SONG_AUTO_CONTOUR"
 const KEY_ROW_QUEUED := "SONG_ROW_QUEUED"
 const KEY_WAITING := "SONGS_PREPARING_WAITING"
 const KEY_QUEUE_OFFER := "SONGS_QUEUE_OFFER"
@@ -257,14 +258,22 @@ func show_state(d: Dictionary, error := "") -> void:
 			suffix = combined.substr(text.length())
 		elif r.get("wordless", false) and d.get("recognition_model_missing", false):
 			# never a silent `la`: the song says why it has no words (also as a song folder)
-			suffix = (tr(KEY_ROW_NOTE) % [text, tr(KEY_NO_WORDS)]).substr(text.length())
+			var note: String = tr(KEY_NO_WORDS)
+			if r.get("contour", false):
+				note = tr(KEY_AUTO_CONTOUR) % note
+			suffix = (tr(KEY_ROW_NOTE) % [text, note]).substr(text.length())
 		elif r.get("prepared", false):
 			var auto: String = tr(KEY_AUTO_LYRICS_FREE if r.get("flags", []).has("lyrics-free") else KEY_AUTO)
 			if r.get("simple_separation", false):
 				auto = tr(KEY_AUTO_SIMPLE) % auto
 			if r.get("mono_source", false):
 				auto = tr(KEY_AUTO_MONO) % auto
+			if r.get("contour", false):  # the reduced scoring mode, ADR-0034
+				auto = tr(KEY_AUTO_CONTOUR) % auto
 			suffix = (tr(KEY_ROW_NOTE) % [text, auto]).substr(text.length())
+		elif r.get("contour", false):
+			# the `.txt` the game wrote into the song folder: still scored by the contour while unedited
+			suffix = (tr(KEY_ROW_NOTE) % [text, tr(KEY_AUTO_CONTOUR) % tr(KEY_AUTO)]).substr(text.length())
 		texts.append(text)
 		suffixes.append(suffix)
 		var plain: bool = (r["audio_only"] and not r.get("tagged", false)) or (r["artist"] == "" and r["title"] == "")

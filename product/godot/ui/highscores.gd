@@ -17,6 +17,7 @@ const KEY_TITLE := "HS_TITLE"
 const KEY_OLDER := "HS_OLDER"
 const KEY_EMPTY := "HS_EMPTY"
 const KEY_UNAVAILABLE := "HS_UNAVAILABLE"
+const KEY_CONTOUR := "HS_CONTOUR_NOTE"  # a contour list is its own list, not ranked with note scores (ADR-0034)
 const KEY_PROMPT := "NAME_PROMPT"
 const KEY_OPEN_MIC := "NAME_OPEN_MIC_HINT"
 
@@ -32,12 +33,23 @@ func show_state(s: Dictionary, level: int) -> void:
 		height += LINE + ROW * l["top"].size()
 	if state.get("notice") != null:
 		height += LINE
+	if contour():
+		height += LINE
 	if state.get("entry") != null:
 		height += LINE + SLOT.y + HINT + 12.0 + PAD
 	else:
 		height += PAD * 0.5
 	custom_minimum_size = Vector2(WIDTH, height)
 	queue_redraw()
+
+
+# Font size of the note under the title (an own list, ADR-0034): the largest that fits, at least 14.
+func contour_note_size() -> int:
+	return Komet.fit_size(Komet.text_font(800), tr(KEY_CONTOUR), size.x - 2.0 * PAD, 22, 14)
+
+
+func contour() -> bool:
+	return bool(state.get("contour", false))
 
 
 # The stored list; while a name is entered the new entry is previewed at its rank.
@@ -105,6 +117,9 @@ func _draw() -> void:
 	draw_string(tf, Vector2(PAD + 58.0, y + LINE * 0.66), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 58.0,
 		Komet.fit_size(tf, title, size.x - 2.0 * PAD - 58.0, 40, 18), Komet.TEXT_FOCUS)
 	y += LINE + 4.0
+	if contour():
+		_line(y - 6.0, tr(KEY_CONTOUR), Komet.TEXT_DIM, 22)
+		y += LINE
 	var list := rows()
 	if list.is_empty():
 		_line(y, tr(KEY_UNAVAILABLE if state["status"] != "ok" else KEY_EMPTY), Komet.TEXT_DIM)

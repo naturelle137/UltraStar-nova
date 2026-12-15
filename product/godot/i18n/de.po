@@ -525,6 +525,9 @@ msgstr "ohne Text, Erkennungsmodell fehlt"
 msgid "SONG_AUTO_SIMPLE"
 msgstr "%s, einfache Trennung"
 
+msgid "SONG_AUTO_CONTOUR"
+msgstr "%s, Wertung nach Tonverlauf (reduziert)"
+
 msgid "SONG_AUTO_MONO"
 msgstr "%s, Mono-Quelle, Noten prüfen"
 
@@ -641,6 +644,12 @@ msgstr "Notenpunkte"
 
 msgid "RESULT_LINES"
 msgstr "Zeilenbonus"
+
+msgid "RESULT_MODE_CONTOUR"
+msgstr "Reduzierter Modus: Wertung nach dem Tonverlauf"
+
+msgid "HS_CONTOUR_NOTE"
+msgstr "Reduzierter Modus: eigene Liste, nicht mit Notenwertungen verglichen"
 
 msgid "RESULT_PITCH"
 msgstr "Tonhöhe getroffen"

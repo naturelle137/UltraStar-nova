@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from usn import chainscore, codec, corpus, degrade, fixtures, report, scoring
+from usn import chainscore, codec, corpus, degrade, fixtures, report, scoring, scoring_suite
 
 SEED = fixtures.DEFAULT_SEED
 
@@ -110,6 +110,10 @@ def done(tmp_path_factory):
         i = int(rec["txt"].split("/")[0].removeprefix("song"))
         src = models[i]
         (gen / "songs" / f"{rec['id']}.chain.txt").write_bytes(codec.write(src))
+        # the reference contour of the chain arm (WP-M4-06): the song sung perfectly
+        _, truth = fixtures.synth(src | {"voices": src["voices"][:1]}, "perfect", audio=False)
+        contour = scoring_suite.as_contour(scoring_suite.render_track(truth, frame_s=0.01))
+        (gen / "songs" / f"{rec['id']}.chain.contour.json").write_text(json.dumps(contour))
         row = {"id": rec["id"], "language": rec["language"], "duration_s": 60.0, "arms": {
             "chain": {"status": "ok"}, "gated": {"status": "ok"}}}  # fmt: skip
         if i == 0:
@@ -136,6 +140,12 @@ def test_run_scores_dev_only_and_counts_a_failed_arm_as_failure(done):
     assert chain["sp_k6_s"]["share_at_or_above_margin"] == 1
     assert chain["sp_k6_s_metrics_md_form"]["median"] == pytest.approx(1.0, abs=1e-3)
     assert gated["sp_k6_s_metrics_md_form"]["median"] < 0.9
+    # SP-K6.S:c: the chart sung perfectly, the generated contour is that song: the ceiling
+    c = chain["sp_k6_s_c"]
+    assert c["median"] == pytest.approx(1.0, abs=1e-3) and c["n"] == 2
+    assert c["unvoiced_reference_share"]["mean"] == pytest.approx(0.0, abs=1e-6)
+    assert c["minus_notes_form"]["mean"] == pytest.approx(0.0, abs=1e-3)
+    assert "sp_k6_s_c" not in gated  # no contour of that arm: no claim
     assert chain["oracle"]["min"] == pytest.approx(1.0, abs=1e-3)
     assert chain["oracle"]["songs_below_0_99"] == 0
     assert chain["sp_k6_s_over_oracle"]["median"] == pytest.approx(1.0, abs=1e-3)
@@ -168,3 +178,28 @@ def test_a_generation_run_with_a_held_out_song_is_refused(done):
                            wd / "manifests" / "m.jsonl", wd.parent / "splits", jobs=1)  # fmt: skip
     finally:
         (gdir / "rows.jsonl").write_text(rows)
+
+
+def test_the_contour_form_drops_with_a_contour_off_the_chart_and_counts_unvoiced_ticks(tmp_path):
+    m = model()
+    one = m | {"voices": m["voices"][:1]}
+    track = chainscore.perfect_track(one, 0.01)
+    total = scoring.score(one, track, rules="1")["total"]
+    _, truth = fixtures.synth(one, "perfect", audio=False)
+
+    def write(shift, **kw):
+        _, t = fixtures.synth(one, "perfect", transpose=shift, audio=False)
+        path = tmp_path / f"c{shift}{len(kw)}.json"
+        track_c = scoring_suite.as_contour(scoring_suite.render_track(t, frame_s=0.01, **kw))
+        path.write_text(json.dumps(track_c))
+        return path
+
+    on, _, none = chainscore.ratio_contour(track, total, one, write(0))
+    assert on == pytest.approx(1.0, abs=1e-3) and none == 0.0
+    off, _, _ = chainscore.ratio_contour(track, total, one, write(5))
+    assert off < 0.1  # the contour is five semitones from the chart: not sung there
+    first = truth["notes"][0]["index"]
+    gap, _, share = chainscore.ratio_contour(
+        track, total, one, write(0, mute=lambda n: n["index"] == first)
+    )
+    assert gap == pytest.approx(1.0, abs=1e-3) and 0.0 < share < 1.0  # left out, never penalised

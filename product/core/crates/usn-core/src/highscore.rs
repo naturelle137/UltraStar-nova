@@ -92,12 +92,16 @@ struct Pending {
     points: u32,
     rank: usize,
     wheel: Wheel,
+    /// Rule version of the scored song (`1`, or `1-contour` in contour mode): the list it ranks in.
+    rule: &'static str,
 }
 
 pub struct Highscores {
     path: PathBuf,
     store: Store,
     pending: Option<Pending>,
+    /// Rule version of the result on screen: the list `view` shows (ADR-0034, never mixed).
+    rule: &'static str,
     /// Performance id of the entry stored for the result on screen.
     new_id: Option<String>,
     /// Problem to show: `replaced`, `unavailable` or `write-failed`.
@@ -152,18 +156,19 @@ impl Highscores {
         if store.seal_file().is_err() {
             events.push("highscores.write-failed".into()); // retried by the next load; the list stays usable
         }
-        Highscores { path, store, pending: None, new_id: None, notice, submitted: 0, events }
+        Highscores { path, store, pending: None, rule: RULE, new_id: None, notice, submitted: 0, events }
     }
 
     /// A song was scored: open the name entry when the score reaches the top list. A score of 0
     /// (nothing hit) never does.
     pub fn offer(&mut self, song: &str, score: &Score) {
         self.leave();
-        let Some(list) = self.store.ranking(song, RULE) else { return };
+        self.rule = score.rule();
+        let Some(list) = self.store.ranking(song, self.rule) else { return };
         // equal scores: the earlier entry stays ahead (store order)
         let rank = 1 + list.iter().take_while(|e| e.score >= score.points).count();
         if score.points > 0 && rank <= TOP {
-            self.pending = Some(Pending { song: song.into(), points: score.points, rank, wheel: Wheel::new("") });
+            self.pending = Some(Pending { song: song.into(), points: score.points, rank, wheel: Wheel::new(""), rule: self.rule });
         }
     }
 
@@ -217,7 +222,7 @@ impl Highscores {
             quote(&p.song),
             quote(name),
             p.points,
-            quote(RULE),
+            quote(p.rule),
             now.as_millis()
         );
         let fields = json::parse(&fields).map_err(|_| "highscore-invalid")?;
@@ -255,11 +260,11 @@ impl Highscores {
     /// stored under earlier rule versions, each labelled with its version, never ranked
     /// against the current one.
     pub fn view(&self, song: &str) -> Value {
-        let list = self.store.ranking(song, RULE);
-        let top = self.top(song, RULE);
+        let list = self.store.ranking(song, self.rule);
+        let top = self.top(song, self.rule);
         let older: Vec<Value> = KNOWN_RULES
             .iter()
-            .filter(|&&r| r != RULE)
+            .filter(|&&r| r != self.rule)
             .map(|&r| json!({"rule": r, "top": self.top(song, r)}))
             .filter(|l| !l["top"].as_array().is_some_and(Vec::is_empty))
             .collect();
@@ -271,7 +276,8 @@ impl Highscores {
         });
         json!({
             "status": if list.is_some() { "ok" } else { "unavailable" },
-            "rule": RULE,
+            "rule": self.rule,
+            "contour": self.rule.ends_with("-contour"),
             "notice": self.notice,
             "top": top,
             "older": older,
@@ -292,6 +298,29 @@ mod tests {
 
     fn score(points: u32) -> Score {
         Score { points, notes: 1, ..Score::default() }
+    }
+
+    #[test]
+    fn contour_scores_are_kept_apart_from_note_scores() {
+        let d = scratch("contour");
+        let mut h = Highscores::open(&d);
+        let contour = |points| Score { contour: true, ..score(points) };
+        h.offer(SONG, &score(900));
+        h.submit_as("NOTES").unwrap();
+        h.offer(SONG, &contour(9000));
+        assert_eq!(h.view(SONG)["rule"], "1-contour");
+        assert_eq!(h.view(SONG)["top"], json!([]), "a note score is not in the contour list");
+        h.submit_as("AUTO").unwrap();
+        let v = h.view(SONG);
+        assert_eq!((v["rule"].as_str(), v["top"][0]["name"].as_str(), v["top"][0]["points"].as_u64()), (Some("1-contour"), Some("AUTO"), Some(9000)));
+        assert_eq!(v["top"].as_array().unwrap().len(), 1);
+        h.offer(SONG, &score(50));
+        let v = h.view(SONG);
+        assert_eq!((v["rule"].as_str(), v["top"][0]["name"].as_str()), (Some("1"), Some("NOTES")));
+        assert_eq!(v["older"], json!([{"rule": "1-contour", "top": [{"rank": 1, "name": "AUTO", "points": 9000, "new": false}]}]));
+        let stored = fs::read_to_string(d.join(FILE)).unwrap();
+        assert!(stored.contains("\"rule_version\": \"1-contour\"") && stored.contains("\"rule_version\": \"1\""));
+        fs::remove_dir_all(d).unwrap();
     }
 
     fn choose(h: &mut Highscores, id: &str) -> Result<(), &'static str> {
