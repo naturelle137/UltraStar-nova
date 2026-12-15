@@ -53,3 +53,4 @@ Rules:
 | [0037](0037-packaging-format.md) | Packaging format DR-AD10: relocatable tarball, user-level install, GitHub release | accepted | cto | medium |
 | [0038](0038-video-decoder.md) | Video decoder DR-TE04 (video part): FFmpeg LGPL build with dav1d in an own Rust/C layer | accepted | cto | medium |
 | [0039](0039-pipeline-composition.md) | Pipeline composition and song-data representation (DR-AD08, DR-AD07): sequential chain on the vocal stem; in-memory model, classic .txt only as import/export | accepted | cto | medium |
+| [0040](0040-partial-redirect-contour-scoring.md) | SR-DP03 partial redirect ML-A4: auto-prepared songs are scored by contour scoring (SP-F5) as the reversible default | accepted | cto | high |

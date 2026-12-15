@@ -2,9 +2,9 @@
 id: metrics
 title: Metrics – KPI definitions, measurement procedures, reference conditions, thresholds, validation methods, milestone acceptance
 status: approved
-version: 0.15
-date: 2026-12-11
-depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018]
+version: 0.16
+date: 2026-12-15
+depends_on: [src-00, src-02, src-03, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0040]
 traces: [CEO-12, CEO-16, CEO-52, CEO-60, CEO-61, BZ-11, BZ-12, BZ-14, BZ-16, BZ-17, BZ-18, BZ-19, BZ-27, BZ-28, HKS-19, HKS-26, ANA-52, ANA-56, ANA-57, ANA-114, PRV-23, FLD-67, FLD-93, FLD-97, SYS-16, SYS-22, SYS-32]
 prefix: KPI- (new metrics KPI-nn; rules KPI-Gnn). Also RC- (reference conditions), LC- (load conditions), AT- (audio test conditions), DS- (data sets), VM- (validation methods), OA- (owner acceptance items), AC- (milestone acceptance checklists), TH- (threshold classes)
 ---
@@ -215,17 +215,17 @@ Block schema: `id, version, name, measures, unit, procedure, data, conditions, a
 
 ```yaml
 id: TL-K1
-version: 1
+version: 2
 name: Auto-playable share
 measures: Share of the representative song stock that becomes actually playable without manual intervention (BZ-11).
-unit: share [0..1]; Wilson 95% CI; reported per lyrics variant V0/V1/V2 and per stratum; split into full (verdict playable) and reduced (verdict playable-reduced).
+unit: share [0..1]; Wilson 95% CI; reported per lyrics variant V0/V1/V2 and per stratum; split into full (verdict playable) and reduced (verdict playable-reduced); an auto song scored in contour mode (ADR-0040) is reduced by definition (flag SCORING_CONTOUR), so the full share needs note scoring.
 procedure:
   - Input DS-RSS (RSS-0: DS-HO audio only, .txt withheld; RSS-U per KPI-G18). Lyrics input per variant (KPI-G15).
   - Drive the product through its normal flow via the test-automation interface (development-roadmap.md DR-IF10); no per-song parameters (KPI-G20..G22). Mode and conditions per `conditions`.
   - Record the readiness verdict per song (playable / playable-reduced / fallback / failed; SP-A4.5).
-  - Actually-playable oracle AP for RSS-0 songs. AP holds iff (a) SP-K6.S perfect-performance score ratio >= theta_a, and (b) for variants with lyrics, the SP-K4 line-level share (line starts within ±0.5 s) >= theta_b, and (c) no blocking defect (accompaniment present and decodable, data covers the whole song).
+  - Actually-playable oracle AP for RSS-0 songs. AP holds iff (a) SP-K6.S perfect-performance score ratio >= theta_a (for a song scored in contour mode: SP-K6.S:c, same theta_a), and (b) for variants with lyrics, the SP-K4 line-level share (line starts within ±0.5 s) >= theta_b, and (c) no blocking defect (accompaniment present and decodable, data covers the whole song).
   - For RSS-U songs, AP = the owner spot-check verdict (OA-15).
-  - TL-K1 = count(verdict in {playable, playable-reduced} AND AP AND no manual intervention) / n.
+  - TL-K1 = count(verdict in {playable, playable-reduced} AND AP AND no manual intervention) / n. The headline counts both verdicts (KPI-G31 default); the full share and the reduced share are reported separately, never merged into one number. A song corrected through the classic .txt path (ML-A7) is a manual intervention and is not counted.
 data: DS-RSS
 conditions: ML-P3 = RC-DEV @MD1. ML-C15 L4@MD2 = RC-SIM, preparation under LC-0. L5[P4] = RC-SIM, preparation under LC-2/MD2.
 aggregation: song-level binary; share over songs (KPI-G08).
@@ -664,7 +664,7 @@ marker: "[PROPOSAL]"
 
 ```yaml
 id: SP-K6
-version: 1
+version: 2
 name: Scoring fit
 measures: Whether performances score comparably on auto-prepared vs classic song data (FLD-97 product anchor).
 sub:
@@ -674,6 +674,13 @@ sub:
       performance rendered from the classic .txt. Independent of the auto data, so not circular.
       Diagnostic from ML-T2 on. Input to the TL-K1 oracle and to VM-08.
     unit: ratio per song; median and 10th percentile.
+  SP-K6.S:c:
+    measures: >
+      The ratio of SP-K6.S in contour scoring mode (ML-A4, ADR-0040): score of the DS-SYN perfect performance
+      rendered from the classic .txt, scored against the contour of the generated data under contour scoring,
+      over the score of the same performance against the classic data. Oracle (a) of TL-K1 for songs scored
+      in contour mode; diagnostic otherwise.
+    unit: ratio per song; median and 10th percentile.
   SP-K6.R:
     measures: >
       For independent recorded performances (DS-REC-I), per performance delta = score_auto - score_classic
@@ -681,7 +688,7 @@ sub:
       auto and classic scores.
     unit: "% of max score; rho"
 procedure:
-  - Scores from the product scoring module (ML-C3), same settings for both data versions.
+  - Scores from the product scoring module (ML-C3), same settings for both data versions. The auto score is taken in the mode the product uses for auto songs (contour scoring, ADR-0040) and, as the confirm-or-revert trigger of that decision, also with note scoring on the generated notes; both are reported.
   - Replaying the separated original vocal is allowed only against classic data or as a sanity lower bound (circular against auto data).
 data: DS-HO songs with DS-REC-I recordings (gate); DS-DEV for development.
 anchor: >
@@ -1049,8 +1056,8 @@ Thresholds by class F/Q per §6; "→" = data set; all corpus gate measurements 
 
 | # | Check | KPI / threshold | RC / DS | Evidence |
 |---|---|---|---|---|
-| 1 | Auto-playable share measured; readiness calibrated | TL-K1 measured (V0..V2); SP-K7 F | RC-DEV @MD1 → DS-HO (RSS-0) | ML-E3 |
-| 2 | Scoring fit (needs OQ-16) | SP-K6.R F (sigma_take anchor from VM-09) | RC-DEV → DS-HO + DS-REC-I | ML-E3 |
+| 1 | Auto-playable share measured; readiness calibrated | TL-K1 measured (V0..V2) with full and reduced share separate (contour-scored songs are reduced, ADR-0040); SP-K7 F | RC-DEV @MD1 → DS-HO (RSS-0) | ML-E3 |
+| 2 | Scoring fit (needs OQ-16) | SP-K6.R F (sigma_take anchor from VM-09) in the scoring mode the product uses for auto songs (contour, ADR-0040); the note-level SP-K6.R is reported and confirms or reverts that mode | RC-DEV → DS-HO + DS-REC-I | ML-E3 |
 | 3 | Strand KPIs on held-out | SP-K2, SP-K3, SP-K4 F; SP-K5 F iff OQ-13 | RC-DEV → DS-HO | ML-E3 |
 | 4 | Generated-data deviation reported | TL-K3.G, TL-K4.G | idem | ML-E3 |
 | 5 | Readiness/failure handling | KPI-07 suite green | CI | ML-E5 |
@@ -1161,3 +1168,4 @@ Change log
 | 0.13 | 2026-12-06 | SP-K1 version 3: (a) level-adjusted VLI-L = VLI minus the off-note accompaniment level change ΔL, F adds ΔL median >= -3 dB, baseline method `centre` (OQ-28). SP-K3 version 3 kept: note coverage is judged by SP-K2 on the same notes (OQ-29). SP-K4 version 3: syllable share over text syllables only; F/Q values unchanged (OQ-30). Recomputed from existing evidence ([oq28-30-kpi-versions](../evidence/reports/oq28-30-kpi-versions.md)); no threshold changed except the SP-K1 F form. |
 | 0.14 | 2026-12-09 | Host hygiene (§2.2): a run above the non-scope limit is busy; for TL-K5 and TL-K6 (version 2 each) busy runs count fully (exposure, events, replays), and a miss caused only by a foreign CPU burst may be re-measured when it decides the verdict; other runs stay invalid when busy. Decided by the cto after the busy runs of WP-M2-31 and WP-M2-40 were seen (they hold 2 stream-start events and 0 events); applied to both. No threshold changed; B-CAL 3 % and RC-SIM calibration unchanged. |
 | 0.15 | 2026-12-11 | TL-K4 version 2: TL-K4.S drops DS-REC-R reference frames over silence (-50 dBFS). Decided in agent authority (refinement, #620) after the version 1 TL-K4.S sung Q miss was seen; version 1 values are reported next to version 2. No threshold changed; no TL-K4.S level was credited. |
+| 0.16 | 2026-12-15 | SR-DP03 partial redirect ML-A4 (ADR-0040): TL-K1 version 2 (contour-scored auto songs are playable-reduced; oracle (a) uses SP-K6.S:c; full and reduced share separate; corrected songs not counted); SP-K6 version 2 (sub-metric SP-K6.S:c, auto score taken in the product's mode, note-level result reported as trigger); AC-P3 rows 1 and 2 reworded accordingly. No threshold changed; theta_a stays provisional 0.90. |

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: CC-BY-SA-4.0
 # One-time creation input for the WP issues of docs/planning/milestone-04.md (authoritative plan; same IDs).
-# Consumed at creation; NOT maintained afterwards. Procedure as milestone-03-issues.yaml (GOV-HQ9, GOV-P2): label
+# Consumed at creation (WP-M4-01..05 on 2026-12-14, WP-M4-06..09 on 2026-12-15); NOT maintained afterwards. Procedure as milestone-03-issues.yaml (GOV-HQ9, GOV-P2): label
 # work-package only, no hq:hold; GitHub blocked-by links for every depends_on. Backlog issue_kind: qa for qa WPs,
 # research for research WPs, none for implement.
 format: usn-wp-issues/2
@@ -231,5 +231,190 @@ work_packages:
 
     ### Validation method
     GOV-RV1/RV2; ML-E2; scripts/check.sh. ADR-0013 fields: serves TL-P4 / BZ-10; hypothesis DR-EX12; decision rule and timebox above; metric SP-K6.S.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M4-06
+  title: 'Score auto-prepared songs by contour scoring (`:auto`, SP-F5) and show the reduced mode to the player'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    A song the product prepared from plain audio is scored in the declared contour mode, and the player sees on the song and on the result screen that the score is a reduced-mode score; classic songs keep rules v1.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-04.md §3.2 WP-M4-06.
+
+    Corpus checks offline on RC-DEV through with-corpus (ADR-0012); no RC-SIM claim. Per-song outputs under USN_WORK_DIR; committed reports lyric-free; no DS-HO song (KPI-G40); no L2 credit.
+
+    ### Files / areas
+    - tests/conformance/scoring/SPEC.md (contour mode of `:auto`: per-tick reference pitch from the persisted contour of the prepared vocal stem, octave-folded 1.0 semitone and ±40 ms as ADR-0034, unvoiced reference ticks outside the maximum, segments[] and confidence flags excluded and reported as in v1), new golden cases, tools/src/usn/scoring.py (`--mode contour`) and tools/tests; the SP-K6.S:c runner of ADR-0040 item 2
+    - product/prep (the worker persists the contour of the lead-gated stem in the store entry next to song.txt and prep.json, with the stamp; today only the notes are stored), product/core/crates/scoring, usn-core prepare/songlist/session (mode selection by song origin, flag `SCORING_CONTOUR` and verdict `playable-reduced`, result and highscore carry mode and rule version), product/godot (song screen label, result screen label, German strings in the catalogue)
+    - docs/decisions/0034-scoring-rules-v1.md (reduced / `:auto` row changed in place: contour mode for auto songs; flagged segments as before), docs/decisions/README.md row if the title changes
+
+    ### Size
+    M (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M4-06 / DR-M21 (scoring `:auto`, ADR-0034 change), ADR-0040 / ADR-0040, ADR-0034, ADR-0039, SP-F5, ML-A4, ML-C3, ML-C15, SP-K6, KPI-10, DR-INT09, DR-IF08, DR-SUB03, RDY-10, TL-K1
+
+    ### Acceptance criteria
+    - The reference (usn.scoring) and the product pass the new golden cases; KPI-10 holds in contour mode on the DS-SYN families (strictly monotone in graded error, silence 0); the mode is selected by song origin, never by a user setting; a classic song and its rules-v1 cases stay byte for byte unchanged
+    - A scripted flow with CI fixture audio (synthetic audio generated at test time): drop an audio file, prepare, sing a synthetic take, result screen shows the contour label and the score; the same flow on a classic fixture shows no label. Frontend: the app runs and the PR carries screenshots of the song screen and the result screen
+    - Checked on at least one real DS-DEV song through with-corpus against its hand-made chart: range, octave jumps and text shown on the play screen (lead gate and clean-up as shipped); a DS-SYN perfect performance of the hand-made chart scores against the generated contour, SP-K6.S:c reported on the 275 DS-DEV songs of WP-M4-04 (aggregates only, no lyrics, no DS-HO song, KPI-G40) as the baseline of the TL-K1 oracle (a) under ADR-0040; no threshold edited, no L2/L3 credit (ML-C3 L3:auto is credited by M4-C08)
+    - F1 acceptance of the mode (ML-C3, ML-A4): the label texts, the rule text and the comparability statement (contour scores are not ranked against note scores, ADR-0034 highscore rule) are in the PR; ML-A4 in maturity-levels.md is not changed by this WP
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1/RV2; ML-E1, ML-E2; scripts/check.sh; frontend screenshots in the PR. Input check at the cut: the scoring crate, SPEC, cases-v1, usn.scoring and the pYIN contour of the worker exist; the contour is not yet persisted (part of this WP). Blocks WP-M4-07 and WP-M4-09.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M4-07
+  title: 'Auto-prepared songs as first-class library items: verdict and mode shown, result persisted and reused, flagged songs playable and scorable'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P0
+  critical: true
+  depends_on: ['WP-M4-06']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    A plain audio file in the song folder is a library item like a classic song: it shows its readiness state and, once prepared, verdict and scoring mode, is found by search and filters, keeps its prepared result across restarts and rescans, and a song flagged reduced can still be played and scored under WP-M4-06.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-04.md §3.2 WP-M4-07.
+
+    Offline on RC-DEV; no RC-SIM claim (library scale and TL-K8 belong to ML-P4). Per-song outputs under USN_WORK_DIR; committed reports lyric-free; no DS-HO song (KPI-G40); no L2 credit.
+
+    ### Files / areas
+    - product/core/crates/library, usn-core songlist/prepare (entry identity of an audio-only file across scan, preparation, restart and rescan; title and artist from the file tags where present, else the file name; store entry reused by key, never rewritten while valid), product/godot/library (row and panel: state, verdict, flags, mode)
+    - product/tests (scan, restart and rescan with a prepared store; search and filter find the auto entry; flagged song start), tests/conformance/readiness cases only where a state row changes
+    - docs/evidence: none; the PR carries the checks
+
+    ### Size
+    M (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M4-07 / DR-M21 (auto entries, ML-C6/C9 L3:auto part) / DR-M21, DR-INT09, ML-C6, ML-C9, ML-C15, ML-C16, ML-A4, ADR-0032, ADR-0036, ADR-0040, KPI-03, KPI-04, KPI-06, RDY-10, RDY-20, RDY-35
+
+    ### Acceptance criteria
+    - After preparation the entry is found by title and artist search and by the filters of KPI-04/06 with the same code path as a classic entry; a rescan and an app restart keep state, verdict and result without preparing again (store key unchanged, no rewrite); a corrupt or invalidated store entry falls back to the states of readiness-semantics.md (RDY rows), never to a silent re-preparation of a valid one
+    - A song with `playable-reduced` and its flags is listed with the verdict and flags, can be started and is scored in the mode of WP-M4-06; a failed or fallback-offered song shows the offers of the readiness contract and no score start; scripted flow with CI fixture audio, controller-operable (KPI-08 suite green)
+    - Frontend: the app runs and the PR carries screenshots of the list (unprepared, preparing, prepared, reduced, failed). A preparation change is not part of this WP; if it touches the chain, the real DS-DEV song check of WP-M4-06 is repeated
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    WP-M4-06 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1/RV2; ML-E1, ML-E5; scripts/check.sh; frontend screenshots in the PR. Takes the library part of M4-C08. ML-C6/C9 L3:auto are credited by M4-C08, not here.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M4-08
+  title: 'Correction path for auto songs: export the prepared song as classic .txt, re-import the edited file, score it as classic (ML-A7)'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P1
+  critical: false
+  depends_on: ['WP-M4-07']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    A player who finds a prepared song wrong can export it as a classic .txt, edit it in an external editor, put it back, and the song then plays and scores as a classic song.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-04.md §3.2 WP-M4-08.
+
+    Offline on RC-DEV; no RC-SIM claim. Per-song outputs under USN_WORK_DIR; committed reports lyric-free; no DS-HO song (KPI-G40); no L2 credit.
+
+    ### Files / areas
+    - product/core/crates/corrections (wire the existing export and re-import into usn-core and usn-gdext; identity binding SHA-256 as implemented), product/core/crates/usn-core (export action: writes `<audio stem>.txt` next to the audio file only on the explicit user action, never overwrites, refuses a read-only folder with a catalogue reason), library scan (a classic .txt that belongs to an audio file replaces the auto entry of that file)
+    - product/godot (action in the song panel for a prepared song, German strings, result text), product/tests
+    - docs/evidence: none; the PR carries the checks
+
+    ### Size
+    M (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M4-08 / DR-M21 (correction path) / ML-A7, SP-F8, SP-A4.3, SP-A4.4, ADR-0020, ADR-0039, ADR-0040, ML-C15, KPI-16, KPI-G20, DR-INT09
+
+    ### Acceptance criteria
+    - Export of a prepared song produces a .txt that the classic codec reads without a chain error (KPI-16 path) and that references the audio; the song folder is written only by this action; an existing .txt is never overwritten
+    - An edited .txt placed next to the audio is imported by the normal scan, the auto entry for that audio file disappears, the song plays and is scored in rules v1 as a classic song (no contour label); a re-import that does not match its export identity is handled as a classic import, not as a correction of the prepared model (ADR-0020); a corrected song is a manual intervention and is marked out of the TL-K1 count (KPI-G20)
+    - Scripted flow with CI fixture audio; frontend: the app runs, screenshots of the action and the result in the PR; one real DS-DEV song through with-corpus: export, change one note, re-import, score (range, octave jumps and text on the play screen as exported)
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    WP-M4-07 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1/RV2; ML-E1, ML-E5; scripts/check.sh; frontend screenshots in the PR. Takes the correction path of M4-C08. Minimal in-game adjustments (global offset, tempo/gap, SP-A4.3) are not in this WP. Depends on WP-M4-07 for the library entry.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M4-09
+  title: 'Readiness contract v1, state-transition part (DR-AD09): decide the open points of RDY-41 on the evidence of WP-M4-03'
+  labels:
+  - work-package
+  hq_kind: implement
+  priority: P1
+  critical: false
+  depends_on: ['WP-M4-06']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    The readiness contract v1 fixes the states, reasons, flags and offers the product really supports, including the reduced verdict of ADR-0040, so ML-C9 L2:auto can be credited for the state-transition part and library and worker implement one contract.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-04.md §3.2 WP-M4-09.
+
+    Host run of the installed worker for states only; resource figures are not claimed. Per-song outputs under USN_WORK_DIR; committed reports lyric-free; no DS-HO song (KPI-G40); no L2 credit.
+
+    ### Files / areas
+    - docs/decisions/00NN-readiness-contract-v1.md (new ADR, next free number, authority cto per DR-AD09; open points of RDY-41 from docs/evidence/reports/kpi-07-product.md §4: offer eligibility and order, retry limits and recovery persistence, cancellation and event precedence, unknown-version migration (RDY-37), reason and flag granularity, reduced modes and the whole-song contract), docs/development/research/readiness-semantics.md (the rows the decision changes; draft status removed where decided), docs/development/development-roadmap.md DR-AD09 row
+    - tests/conformance/readiness (cases follow the decided rows), tools/src/usn/readiness.py and readyconf.py, product/core/crates/readiness and usn-core prepare where the product differs from the decided rows, product/tests/test_readiness_failure.py
+    - docs/registers/open-questions.md OQ-12 (narrowed to the SP-K7 part, remains open), docs/evidence/reports/kpi-07-product.md only if a result changes
+
+    ### Size
+    M (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M4-09 / DR-M20 (DR-AD09, DR-EX13 closed part) / DR-AD09, DR-EX13, OQ-12, RDY-10, RDY-13, RDY-21, RDY-37, RDY-41, KPI-07, ML-C9, ML-F15, ADR-0032, ADR-0040, kpi-07-product
+
+    ### Acceptance criteria
+    - Each open point of RDY-41 named in kpi-07-product §4 has a recorded decision with its reason; where the decision is "playable / not playable plus reason" (ML-F15 fallback) the ADR says which rows fall back; the flag `SCORING_CONTOUR` and the verdict `playable-reduced` for contour-scored auto songs (ADR-0040 item 2) are rows of the contract
+    - The conformance cases, the reference and the product agree row for row; the KPI-07 suite is green without a defect row (scripts/check.sh, stub workers); the installed worker is run on the host for states only
+    - ML-C9 L2:auto is proposed for the state-transition part only; the SP-K7 part (false-ready rate) stays open behind M4-C06 and keeps OQ-12 open in that narrowed form; no held-out song, no threshold edited
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    implement
+
+    ### Dependencies
+    WP-M4-06 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1/RV3; ML-E5; scripts/check.sh. Takes the state-transition part of M4-C07. Depends on WP-M4-06 only for the verdict and flag of the contour mode.
 
     The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
