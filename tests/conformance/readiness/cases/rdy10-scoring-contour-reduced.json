@@ -1,0 +1,50 @@
+{
+ "id": "rdy10-scoring-contour-reduced",
+ "title": "song prepared from plain audio: playable-reduced with the scoring-mode flag",
+ "rdy": [
+  "RDY-10",
+  "RDY-20"
+ ],
+ "kind": "spec",
+ "source": "RDY-10: playable-reduced with explicitly identified accepted reduced capabilities; SCORING_CONTOUR = scored in contour mode (ADR-0034), no reason, no extra offer",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "flags": [
+    "SCORING_CONTOUR"
+   ],
+   "reason": null,
+   "expect": {
+    "reason": null,
+    "flags": [
+     "SCORING_CONTOUR"
+    ],
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": true,
+    "state": "playable-reduced",
+    "accepted": true
+   }
+  }
+ ]
+}

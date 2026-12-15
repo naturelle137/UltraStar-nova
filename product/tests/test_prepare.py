@@ -121,7 +121,8 @@ def test_damaged_store_is_reported_after_restart(tmp_path, monkeypatch):
     stub.write_text("""while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 mkdir -p "$out"
 printf '#TITLE:t\\n#ARTIST:a\\n#AUDIO:x.wav\\n#BPM:300\\n#GAP:0\\n: 0 4 0 la \\nE\\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":7.5,"note_coverage":[[0,4]],"flags":[]}' > "$out/prep.json"
+echo '{"schema":"usn.contour-ref/0","frames":[]}' > "$out/contour.json"
+echo '{"pipeline":"usn-prep/8-contour","contour":{"file":"contour.json"},"duration_s":7.5,"note_coverage":[[0,4]],"flags":[]}' > "$out/prep.json"
 echo '{"event":"done"}'
 """)
     monkeypatch.setenv("USN_PREP_CMD", f"sh {stub}")
@@ -438,7 +439,8 @@ def test_incomplete_worker_output_is_not_playable(tmp_path, monkeypatch, fault):
     root = library(tmp_path)
     script = tmp_path / "incomplete.sh"
     record = {
-        "pipeline": "usn-prep/7-validated-coverage",
+        "pipeline": "usn-prep/8-contour",
+        "contour": {"file": "contour.json"},
         "duration_s": 0.5 if fault == "duration" else 7.5,
         "note_coverage": [[0, 4], [100, 104]] if fault == "truncated" else [[0, 4]],
         "flags": [],
@@ -453,6 +455,7 @@ def test_incomplete_worker_output_is_not_playable(tmp_path, monkeypatch, fault):
         'mkdir -p "$out"\n'
         + setup
         + "printf garbage > \"$out/broken.wav\"\n"
+        + "echo '{\"schema\":\"usn.contour-ref/0\",\"frames\":[]}' > \"$out/contour.json\"\n"
         + f"cat > \"$out/prep.json\" <<'RECORD'\n{json.dumps(record)}\nRECORD\n"
         + "echo '{\"event\":\"done\"}'\n"
     )

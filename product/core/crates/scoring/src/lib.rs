@@ -25,6 +25,7 @@ const MAX_TICKS_PER_NOTE: f64 = 1e7;
 type R<T> = Result<T, String>;
 
 /// Pitch track: parallel arrays of time, f0 (None = unvoiced) and confidence (null -> 1).
+#[derive(Debug)]
 pub struct Track {
     t: Vec<f64>,
     f0: Vec<Option<f64>>,

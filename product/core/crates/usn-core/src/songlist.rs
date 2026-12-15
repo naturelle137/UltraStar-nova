@@ -1449,7 +1449,8 @@ mod tests {
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 echo '{"event":"progress","stage":"pitch","progress":0.5}'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"schema":"usn.contour-ref/0","frames":[]}' > "$out/contour.json"
+echo '{"pipeline":"usn-prep/8-contour","contour":{"file":"contour.json"},"duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1463,8 +1464,9 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!(l.to_json(None)["rows"][0]["reason"], PREPARING);
         assert_eq!(wait_prepared(&mut l), "songs.prepared");
         let j = l.to_json(None);
-        assert_eq!(j["readiness"]["state"], "playable");
+        assert_eq!(j["readiness"]["state"], "playable-reduced");
         assert_eq!((j["rows"][0]["valid"].as_bool(), j["rows"][0]["prepared"].as_bool()), (Some(true), Some(true)));
+        assert_eq!(j["readiness"]["flags"], json!(["SCORING_CONTOUR"]));
         assert_eq!(l.prepare(), Ok(false));
         let c = l.choose().unwrap();
         assert_eq!((c.path.as_str(), c.txt.as_deref()), ("tune.wav", prepare::lookup(&store, &root.join("tune.wav")).map(|p| p.txt).as_deref()));
@@ -1473,7 +1475,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         again.set_preparation(store.clone(), cmd);
         again.start(root.to_str(), Duration::ZERO);
         wait(&mut again);
-        assert_eq!(again.to_json(None)["readiness"]["state"], "playable");
+        assert_eq!(again.to_json(None)["readiness"]["state"], "playable-reduced");
         assert!(again.choose().unwrap().txt.is_some());
         // a failed preparation shows its reason and can be retried
         let mut f = SongList::default();
@@ -1503,7 +1505,8 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
             &script,
             r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
 mkdir -p "$out"; printf '#VERSION:1.1.0\n#TITLE:Tune\n#ARTIST:Band\n#AUDIO:tune.wav\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
-echo '{"pipeline":"usn-prep/7-validated-coverage","duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"schema":"usn.contour-ref/0","frames":[]}' > "$out/contour.json"
+echo '{"pipeline":"usn-prep/8-contour","contour":{"file":"contour.json"},"duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
 echo '{"event":"done","flags":[],"reason":null}'"#,
         )
         .unwrap();
@@ -1523,7 +1526,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!((before.path.as_str(), before.id.as_str()), ("song/tune.wav", song_id("song").as_str()));
         let written = root.join("song/Band - Tune.txt");
         let text = fs::read_to_string(&written).unwrap();
-        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/7-validated-coverage\n"));
+        assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/8-contour\n"));
         assert_eq!(l.rescan(Duration::ZERO), Ok(()));
         wait(&mut l);
         assert_eq!(paths(&l), vec!["song".to_string()]);
@@ -1546,7 +1549,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!(fs::read_to_string(&foreign).unwrap(), "#TITLE:not ours\n");
         assert_eq!(fs::read_dir(root.join("song")).unwrap().count(), 2);
         assert!(prepare::lookup(&dir.join("store"), &root.join("song/tune.wav")).is_some());
-        assert_eq!(l.to_json(None)["readiness"]["state"], "playable");
+        assert_eq!(l.to_json(None)["readiness"]["state"], "playable-reduced");
         fs::remove_dir_all(&dir).unwrap();
     }
 

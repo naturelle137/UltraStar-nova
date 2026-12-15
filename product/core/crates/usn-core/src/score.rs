@@ -1,15 +1,23 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! The product score: scoring rules v0 (DR-IF08, `usn-scoring`) over the song model, the sung
+//! The product score: scoring rules v1 (DR-IF08, `usn-scoring`) over the song model, the sung
 //! voice and the calibrated pitch frames (song time after latency compensation, DR-IF07). The
 //! frames enter the rules as the same `usn.pitch-track/0` numbers the pitch log holds, so a
-//! logged performance replays to the same result.
+//! logged performance replays to the same result. A song the product prepared from plain audio is
+//! scored in contour mode against its persisted reference contour (ADR-0034, SPEC.md).
 
+use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 
 use usn_codec::json::{self, Json};
 use usn_pitch::Frame;
 pub use usn_scoring::{RULES_ID, RULE_VERSION};
+
+/// The reference contour of a prepared song, parsed once and shared with the live score thread.
+pub type Contour = Arc<usn_scoring::Track>;
+
+/// Highscore rule version of the contour mode: its rankings never mix with note scores (ADR-0034).
+pub const CONTOUR_RULE: &str = "1-contour";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Score {
@@ -20,12 +28,26 @@ pub struct Score {
     pub pitch_percent: u32,
     /// Notes the rules score (freestyle notes are not).
     pub notes: u32,
+    /// Scored in contour mode (a song prepared from plain audio); else against the note pitches.
+    pub contour: bool,
+}
+
+impl Score {
+    /// Rule version this score belongs to for highscores: contour scores are kept apart.
+    pub fn rule(&self) -> &'static str {
+        if self.contour { CONTOUR_RULE } else { RULE_VERSION }
+    }
+
+    /// Scoring mode id of the result: `contour` or `notes`.
+    pub fn mode(&self) -> &'static str {
+        if self.contour { "contour" } else { "notes" }
+    }
 }
 
 /// Score `voice` of the song model JSON against `frames`.
-pub fn score(model: &str, voice: &str, frames: &[Frame]) -> Result<Score, String> {
+pub fn score(model: &str, voice: &str, frames: &[Frame], contour: Option<&Contour>) -> Result<Score, String> {
     let track = usn_scoring::load_track(&usn_loop::track_json(frames))?;
-    let out = json::parse(&usn_scoring::score(model, &track, Some(voice))?)?;
+    let out = json::parse(&usn_scoring::score_mode(model, &track, Some(voice), RULE_VERSION, contour.map(|c| &**c))?)?;
     let num = |k: &str| match out.get(k) {
         Some(Json::Num(n, _)) => Ok(*n),
         _ => Err(format!("score result without {k}")),
@@ -41,6 +63,7 @@ pub fn score(model: &str, voice: &str, frames: &[Frame]) -> Result<Score, String
         line_bonus: num("line_bonus")? as u32,
         pitch_percent: if max > 0.0 { (100.0 * earned / max).round() as u32 } else { 0 },
         notes: notes as u32,
+        contour: contour.is_some(),
     })
 }
 
@@ -65,12 +88,12 @@ impl LiveScore {
     }
 
     /// Score `voice` of `model` against `frames` in a thread of its own.
-    pub fn start(&mut self, model: &str, voice: &str, frames: &[Frame]) {
+    pub fn start(&mut self, model: &str, voice: &str, frames: &[Frame], contour: Option<&Contour>) {
         if self.busy() {
             return;
         }
-        let (model, voice, frames) = (model.to_owned(), voice.to_owned(), frames.to_vec());
-        self.job = Some(thread::spawn(move || score(&model, &voice, &frames)));
+        let (model, voice, frames, contour) = (model.to_owned(), voice.to_owned(), frames.to_vec(), contour.cloned());
+        self.job = Some(thread::spawn(move || score(&model, &voice, &frames, contour.as_ref())));
     }
 
     /// Collect a finished run without waiting; call once per frame.

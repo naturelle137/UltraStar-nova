@@ -1100,7 +1100,12 @@ impl UsnApp {
     /// Read a song: classic .txt -> song model, then its audio into memory at the clock rate.
     fn load_song(txt: &str, audio: Option<&str>) -> Result<Loaded, String> {
         let bytes = std::fs::read(txt).map_err(|_| "song-unreadable".to_string())?;
-        let song = Song::from_txt(&bytes)?;
+        let mut song = Song::from_txt(&bytes)?;
+        // the origin of the song selects the scoring mode: a prepared store entry is scored by its contour
+        if let Some(contour) = usn_core::prepare::stored_contour(std::path::Path::new(txt)) {
+            let text = std::fs::read_to_string(contour).map_err(|_| "song-unreadable".to_string())?;
+            song.set_contour(&text)?;
+        }
         let audio_path = audio.map(PathBuf::from).unwrap_or_else(|| {
             std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(&song.audio)
         });
@@ -1132,7 +1137,7 @@ impl UsnApp {
 
     fn score_value(&self) -> Option<Value> {
         self.app.score.as_ref().map(|s| {
-            json!({"rules": score::RULES_ID, "rule": score::RULE_VERSION, "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
+            json!({"rules": score::RULES_ID, "rule": s.rule(), "mode": s.mode(), "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
         })
     }
 

@@ -317,7 +317,8 @@ while [ -e '{dir}/hold' ]; do sleep 0.02; done
 case "$src" in *crash) exit 1;; esac
 basename "$src" >> '{dir}/runs'
 mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n: 0 2 0 la \nE\n' > "$out/song.txt"
-echo '{{"pipeline":"{PIPELINE}","duration_s":0.1,"note_coverage":[[0,2]],"flags":[],"reason":null}}' > "$out/prep.json"
+echo '{{"schema":"usn.contour-ref/0","frames":[]}}' > "$out/contour.json"
+echo '{{"pipeline":"{PIPELINE}","contour":{{"file":"contour.json"}},"duration_s":0.1,"note_coverage":[[0,2]],"flags":[],"reason":null}}' > "$out/prep.json"
 echo '{{"event":"done","flags":[],"reason":null}}'
 "#,
                 dir = d.display()

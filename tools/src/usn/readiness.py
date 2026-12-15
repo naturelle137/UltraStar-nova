@@ -49,7 +49,9 @@ EXTRA_OFFERS = {
     "CACHE_CORRUPT": ("STORED_INSTRUMENTAL",),
 }
 FALLBACK_REASONS = {"STAGE_CRASH", "MISSING_LYRICS", "LOW_CONFIDENCE", "CACHE_CORRUPT"}  # P-3
-SUPPORTED_FLAGS = {"lyrics-free"}  # reduced modes this prototype can publish (RDY-10)
+# reduced modes this prototype can publish (RDY-10): lyrics-free (RDY-38), and SCORING_CONTOUR,
+# a song prepared from plain audio is scored in contour mode (ADR-0034)
+SUPPORTED_FLAGS = {"lyrics-free", "SCORING_CONTOUR"}
 
 # RDY-15..25: every allowed (from, to); None = discovery. Anything else is rejected.
 _PREP = {NOT_PREPARED, FAILED, FALLBACK, PLAYABLE, REDUCED}

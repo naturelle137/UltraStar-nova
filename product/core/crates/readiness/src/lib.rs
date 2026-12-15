@@ -52,7 +52,9 @@ impl State {
 }
 
 const BASE_OFFERS: [&str; 2] = ["CLASSIC", "RETRY"];
-const SUPPORTED_FLAGS: [&str; 1] = ["lyrics-free"];
+/// Reduced modes the product publishes (RDY-10): `lyrics-free` (RDY-38) and `SCORING_CONTOUR`, the
+/// song is scored in contour mode (a song prepared from plain audio, ADR-0034).
+const SUPPORTED_FLAGS: [&str; 2] = ["lyrics-free", "SCORING_CONTOUR"];
 
 /// Conditional same-song offers per failure reason (RDY-27..32, 35).
 fn extra_offers(reason: &str) -> &'static [&'static str] {
