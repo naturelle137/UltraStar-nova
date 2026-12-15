@@ -1,0 +1,56 @@
+{
+ "id": "rdy22-cancel-after-completion",
+ "title": "a result already published wins over a later cancel",
+ "rdy": [
+  "RDY-22",
+  "RDY-26"
+ ],
+ "kind": "spec",
+ "source": "ADR-0041 item 4: an event is decided by the order in which the machine commits it; a cancel finds nothing to cancel once the result is published",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "complete",
+   "ticket": "t1",
+   "duration_s": 180.0,
+   "covered_s": 180.0,
+   "expect": {
+    "state": "playable",
+    "playable": true,
+    "accepted": true
+   }
+  },
+  {
+   "op": "cancel",
+   "expect": {
+    "state": "playable",
+    "playable": true,
+    "accepted": false
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "state": "playable",
+    "playable": true,
+    "accepted": false
+   }
+  }
+ ]
+}

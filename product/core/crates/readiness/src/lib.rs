@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Readiness state machine of one song (DR-IF03, RDY-15..39; draft: DR-AD09 open, RDY-41).
+//! Readiness state machine of one song (DR-IF03, RDY-15..39; contract v1: ADR-0041).
 //!
 //! Pure: no I/O, no clock, no threads. Callers drive it with events; every state change goes through
 //! `commit`, which checks the transition table (RDY-15..25) and records state, reason, offers and
@@ -11,7 +11,7 @@
 pub mod contract;
 pub mod json;
 
-/// Draft state set (RDY-04..12); stays a draft until DR-AD09 is decided.
+/// State set of contract v1 (RDY-04..12, ADR-0041); an unknown state is non-playable (RDY-26).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
     ClassicValid,
@@ -56,18 +56,10 @@ const BASE_OFFERS: [&str; 2] = ["CLASSIC", "RETRY"];
 /// song is scored in contour mode (a song prepared from plain audio, ADR-0034).
 const SUPPORTED_FLAGS: [&str; 2] = ["lyrics-free", "SCORING_CONTOUR"];
 
-/// Conditional same-song offers per failure reason (RDY-27..32, 35).
-fn extra_offers(reason: &str) -> &'static [&'static str] {
-    match reason {
-        "STAGE_CRASH" => &["SUPPLY_INSTRUMENTAL", "REDUCED_MIX", "STORED_INSTRUMENTAL"],
-        "TIMEOUT" | "WORKER_OOM" => &["PRECOMPUTE"],
-        "MISSING_LYRICS" => &["SUPPLY_LYRICS", "LYRICS_FREE"],
-        "LOW_CONFIDENCE" => &["CONTOUR", "EDIT_REIMPORT"],
-        "CACHE_CORRUPT" => &["STORED_INSTRUMENTAL"],
-        _ => &[],
-    }
-}
-
+/// Contract v1 publishes no conditional same-song offer (ADR-0041 item 1): the product has no
+/// recovery capability behind SP-F2..F10, so every verdict carries `CLASSIC`, `RETRY` only. A
+/// capability that exists adds its offers through `applicable` of `fail`; the verdict is then
+/// `fallback-offered` (RDY-21).
 fn is_fallback_reason(reason: &str) -> bool {
     matches!(reason, "STAGE_CRASH" | "MISSING_LYRICS" | "LOW_CONFIDENCE" | "CACHE_CORRUPT")
 }
@@ -292,20 +284,18 @@ impl Readiness {
         if art.flags.is_empty() {
             return self.commit(State::Playable, None, vec![], vec![]);
         }
-        let extras: Vec<&str> =
-            art.reason.as_deref().map_or(&[][..], extra_offers).iter().copied().filter(|o| *o != "LYRICS_FREE").collect();
-        self.commit(State::PlayableReduced, art.reason.as_deref(), base_plus(&extras), art.flags.clone())
+        self.commit(State::PlayableReduced, art.reason.as_deref(), base_plus::<&str>(&[]), art.flags.clone())
     }
 
     /// RDY-21: `failed` or `fallback-offered` with reason and offers; `applicable` = the conditional
-    /// offers that apply (None = all that exist for the reason, RDY-13). False if stale.
+    /// offers that apply (None = none: v1 has no capability that supplies one, RDY-13). False if stale.
     pub fn fail(&mut self, t: Ticket, reason: &str, applicable: Option<&[String]>) -> bool {
         if !self.live(t) {
             return false;
         }
         let offers = match applicable {
             Some(a) => base_plus(a),
-            None => base_plus(extra_offers(reason)),
+            None => base_plus::<&str>(&[]),
         };
         let state = if is_fallback_reason(reason) && (offers.len() > 2 || reason == "CACHE_CORRUPT") { State::FallbackOffered } else { State::Failed };
         self.commit(state, Some(reason), offers, vec![])
@@ -341,14 +331,21 @@ impl Readiness {
     }
 
     /// Process restart over the surviving value (RDY-24). A stored pipeline differing from
-    /// `pipeline` invalidates the automatic result (RDY-23); otherwise a queued/preparing attempt
-    /// restarts from the beginning under a new attempt number, which fences the lost worker.
-    /// `resume` false = the restart cannot proceed, RDY-21 applies (assumption A-3).
+    /// `pipeline` invalidates the automatic result (RDY-23, `INVALIDATED` in the history); a
+    /// queued/preparing request is an intent, not a result, so it stands: it is queued again as a
+    /// new attempt of the new generation (claimed if `resume`; RDY-37, ADR-0041 item 5). Otherwise
+    /// a queued/preparing attempt restarts from the beginning under a new attempt number, which
+    /// fences the lost worker. `resume` false = the restart cannot proceed, RDY-21 applies (A-3).
     pub fn restart(&mut self, resume: bool, pipeline: &str) {
         let stale = self.pipeline != pipeline;
         self.pipeline = pipeline.to_string();
         match self.state() {
-            Some(s) if stale && s.is_auto() => self.invalidate(),
+            Some(s) if stale && s.is_auto() => {
+                self.invalidate();
+                if matches!(s, State::Queued | State::Preparing) && self.request(true).is_ok() && resume {
+                    self.claim();
+                }
+            }
             Some(State::Queued | State::Preparing) => {
                 let r = self.rec().expect("active has a record");
                 r.attempt = r.attempt.saturating_add(1);
@@ -425,6 +422,22 @@ mod tests {
         m.set_pipeline("p2");
         assert!(!m.complete(t, &art(100.0)));
         assert_eq!(m.view().unwrap().reason.as_deref(), Some("INVALIDATED"));
+    }
+
+    /// RDY-37, ADR-0041 item 5: a request survives a version change as a new attempt, a result does not.
+    #[test]
+    fn version_change_across_a_restart_keeps_the_request_and_drops_the_result() {
+        let (mut m, t) = preparing();
+        m.restart(true, "p2");
+        let v = m.view().unwrap();
+        assert_eq!((v.state, v.reason.as_deref(), v.offers.len()), (State::Preparing, None, 0));
+        assert_eq!(m.history(), ["INVALIDATED"]);
+        assert!(!m.complete(t, &art(100.0)), "the old attempt is fenced");
+        let t2 = m.live_ticket().unwrap();
+        assert!(m.complete(t2, &art(100.0)));
+        m.restart(true, "p3");
+        let v = m.view().unwrap();
+        assert_eq!((v.state, v.reason.as_deref()), (State::NotPrepared, Some("INVALIDATED")));
     }
 
     #[test]

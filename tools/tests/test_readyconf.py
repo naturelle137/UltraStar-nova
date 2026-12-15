@@ -196,10 +196,15 @@ def test_mutation_progress_and_publication_rdy19_20_36():
 
 def test_mutation_failure_reasons_and_offers_rdy21_27_35():
     class M(rd.Orchestrator):
-        def fail(self, t, reason, extras=None):
-            return super().fail(t, reason, ())  # conditional offers dropped
+        conditional = rd.ALL_CONDITIONAL  # offers a capability the contract does not publish (v1)
 
     assert_caught(run_with(M), "rdy28-separation-crash", "rdy29-timeout", "rdy31-missing-lyrics")
+
+    class N(rd.Orchestrator):
+        def fail(self, t, reason, extras=None):
+            return super().fail(t, reason, ("PRECOMPUTE",))  # an offer no capability supplies
+
+    assert_caught(run_with(N), "rdy27-decode", "rdy36-truncated")
 
 
 def test_mutation_cancel_rdy22_33():

@@ -40,8 +40,18 @@ def test_rdy27_decode():
     expect(prepare(o), rd.FAILED, "DECODE", B)
 
 
+CAP = rd.ALL_CONDITIONAL  # an orchestrator whose capabilities supply every conditional offer
+
+
 def test_rdy28_separation_crash():
+    """Contract v1 (ADR-0041 item 1): no capability, so failed with CLASSIC, RETRY (ML-F15)."""
     o = make()
+    o.stages.inject("s", "separate", "STAGE_CRASH")
+    expect(prepare(o), rd.FAILED, "STAGE_CRASH", B)
+
+
+def test_rdy28_with_capabilities_the_recovery_is_offered():
+    o = make(conditional=CAP)
     o.stages.inject("s", "separate", "STAGE_CRASH")
     expect(
         prepare(o),
@@ -61,17 +71,26 @@ def test_rdy28_unexpected_exception_does_not_escape():
 def test_rdy29_30_timeout_oom(reason, n):
     o = make()
     o.stages.inject("s", "separate", reason)
+    expect(prepare(o), rd.FAILED, reason, B)
+    o = make(conditional=CAP)
+    o.stages.inject("s", "separate", reason)
     expect(prepare(o), rd.FAILED, reason, B + ("PRECOMPUTE",))
 
 
 def test_rdy31_missing_lyrics():
     o = make()
     o.stages.inject("s", "lyrics", "MISSING_LYRICS")
+    expect(prepare(o), rd.FAILED, "MISSING_LYRICS", B)
+    o = make(conditional=CAP)
+    o.stages.inject("s", "lyrics", "MISSING_LYRICS")
     expect(prepare(o), rd.FALLBACK, "MISSING_LYRICS", B + ("SUPPLY_LYRICS", "LYRICS_FREE"))
 
 
 def test_rdy32_low_confidence():
     o = make()
+    o.stages.inject("s", "assemble", "LOW_CONFIDENCE")
+    expect(prepare(o), rd.FAILED, "LOW_CONFIDENCE", B)
+    o = make(conditional=CAP)
     o.stages.inject("s", "assemble", "LOW_CONFIDENCE")
     expect(prepare(o), rd.FALLBACK, "LOW_CONFIDENCE", B + ("CONTOUR", "EDIT_REIMPORT"))
 
@@ -161,8 +180,21 @@ def test_rdy37_pipeline_change_during_preparation(tmp_path):
     t2 = o.request("s")  # revalidation before play: new attempt, new generation
     assert t2.generation == t.generation + 1
     assert o.complete(t, rd.Artefacts(10, 10)) is False
-    # same through restart with a different pipeline version
+    # through a restart with a different pipeline version the request stands (ADR-0041 item 5)
     o2 = rd.Orchestrator(tmp_path / "state.json", pipeline="p3")
+    expect(o2.view("s"), rd.PREPARING, None, ())
+    assert o2.songs["s"]["generation"] == t2.generation + 1
+    assert [h["reason"] for h in o2.history("s")] == ["INVALIDATED", "INVALIDATED"]
+    assert o2.complete(t2, rd.Artefacts(10, 10)) is False  # the old attempt is fenced
+    # without a worker that can resume, the request waits queued
+    o3 = rd.Orchestrator(tmp_path / "state.json", pipeline="p4", resume=False)
+    expect(o3.view("s"), rd.QUEUED, None, ())
+
+
+def test_rdy37_result_does_not_survive_a_version_change_across_a_restart(tmp_path):
+    o = make(tmp_path)
+    prepare(o)
+    o2 = rd.Orchestrator(tmp_path / "state.json", pipeline="p2")
     expect(o2.view("s"), rd.NOT_PREPARED, "INVALIDATED", B)
 
 
@@ -177,8 +209,12 @@ def test_rdy38_lyrics_free_reduced():
     o.stages.lyrics_free_validated = True
     o.stages.inject("s", "lyrics", "MISSING_LYRICS")
     v = prepare(o)
-    expect(v, rd.REDUCED, "MISSING_LYRICS", B + ("SUPPLY_LYRICS",))
+    expect(v, rd.REDUCED, "MISSING_LYRICS", B)
     assert v.flags == ("lyrics-free",)
+    o = make(conditional=CAP)
+    o.stages.lyrics_free_validated = True
+    o.stages.inject("s", "lyrics", "MISSING_LYRICS")
+    expect(prepare(o), rd.REDUCED, "MISSING_LYRICS", B + ("SUPPLY_LYRICS",))
 
 
 def test_rdy39_invalid_classic():
@@ -190,7 +226,7 @@ def test_rdy39_invalid_classic():
 
 
 def test_rdy25_offer_selection_starts_attempt_inputs_alone_are_no_verdict():
-    o = make()
+    o = make(conditional=CAP)
     o.stages.inject("s", "separate", "STAGE_CRASH")
     prepare(o)
     with pytest.raises(rd.TransitionError):

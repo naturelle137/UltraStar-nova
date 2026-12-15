@@ -607,9 +607,11 @@ echo '{{"event":"done","flags":[],"reason":null}}'
             }
         });
         let q = env.open();
-        for n in ["a", "b"] {
+        // the request stands as a new attempt: the song of the old version is claimed again by the
+        // free worker (history `INVALIDATED`), the song with the changed file waits behind it
+        for (n, want) in [("a", State::Preparing), ("b", State::Queued)] {
             let v = q.view(&env.audio(n)).unwrap();
-            assert_eq!((n, v.state, v.reason), (n, State::Queued, None));
+            assert_eq!((n, v.state, v.reason), (n, want, None));
         }
         drop(q);
         env.rewrite(|s| {

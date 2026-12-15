@@ -5,7 +5,7 @@
   "RDY-28"
  ],
  "kind": "spec",
- "source": "RDY-28 row: fallback-offered; STAGE_CRASH; CLASSIC, RETRY; SUPPLY_INSTRUMENTAL, REDUCED_MIX, STORED_INSTRUMENTAL",
+ "source": "ADR-0041 item 1 (ML-F15 fallback): failed; STAGE_CRASH; CLASSIC, RETRY. The draft row named SUPPLY_INSTRUMENTAL, REDUCED_MIX, STORED_INSTRUMENTAL: no capability supplies them in v1",
  "events": [
   {
    "op": "discover_audio",
@@ -30,13 +30,10 @@
     "reason": "STAGE_CRASH",
     "offers": [
      "CLASSIC",
-     "RETRY",
-     "SUPPLY_INSTRUMENTAL",
-     "REDUCED_MIX",
-     "STORED_INSTRUMENTAL"
+     "RETRY"
     ],
     "playable": false,
-    "state": "fallback-offered",
+    "state": "failed",
     "accepted": true
    }
   }

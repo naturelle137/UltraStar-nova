@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Readiness stub orchestrator (DR-EX13 stub step, DR-IF03/IF04, KPI-07, VM-12, ML-F15).
 
-Executable check of docs/development/research/readiness-semantics.md (RDY-04..40) on fake stages
-with injectable faults. Tooling only: no product-stack choice (DR-AD01), no maturity credit, no
-media. State lives in one JSON file, replaced atomically on every commit (a prototype choice, RDY-02
-makes no database choice). Choices the draft leaves open are listed in tools/README.md (P-1..P-8).
+Reference of the readiness contract v1 (ADR-0041, docs/development/research/readiness-semantics.md,
+RDY-04..40) on fake stages with injectable faults. Contract v1 publishes no conditional same-song
+offer: `conditional` (the capabilities that supply one, RDY-13) is empty by default; a stub that
+models a capability passes the offers it supplies. Tooling only: no maturity credit, no media.
+State lives in one JSON file, replaced atomically on every commit (a prototype choice, RDY-02 makes
+no database choice). Stub assumptions are listed in tools/README.md (P-1..P-8).
 """
 
 import json
@@ -39,7 +41,8 @@ REASONS = {
     "INCOMPLETE",
 }
 BASE_OFFERS = ("CLASSIC", "RETRY")
-# Conditional same-song offers per failure reason (RDY-27..32, 35).
+# Conditional same-song offers a capability supplies per failure reason (RDY-13; ADR-0041 item 1:
+# v1 has none, so they are published only for the capabilities an Orchestrator is given).
 EXTRA_OFFERS = {
     "STAGE_CRASH": ("SUPPLY_INSTRUMENTAL", "REDUCED_MIX", "STORED_INSTRUMENTAL"),
     "TIMEOUT": ("PRECOMPUTE",),
@@ -48,6 +51,9 @@ EXTRA_OFFERS = {
     "LOW_CONFIDENCE": ("CONTOUR", "EDIT_REIMPORT"),
     "CACHE_CORRUPT": ("STORED_INSTRUMENTAL",),
 }
+ALL_CONDITIONAL = frozenset(
+    o for offers in EXTRA_OFFERS.values() for o in offers
+)  # every capability
 FALLBACK_REASONS = {"STAGE_CRASH", "MISSING_LYRICS", "LOW_CONFIDENCE", "CACHE_CORRUPT"}  # P-3
 # reduced modes this prototype can publish (RDY-10): lyrics-free (RDY-38), and SCORING_CONTOUR,
 # a song prepared from plain audio is scored in contour mode (ADR-0034)
@@ -170,17 +176,23 @@ class StubStages:
         )
 
 
-def _offers(reason, extras=None):
+def _offers(reason, extras=None, conditional=frozenset()):
     if extras is None:
-        extras = EXTRA_OFFERS.get(reason, ())
+        extras = tuple(o for o in EXTRA_OFFERS.get(reason, ()) if o in conditional)
     return BASE_OFFERS + tuple(extras)
 
 
 class Orchestrator:
-    def __init__(self, path=None, stages=None, pipeline="p1", resume=True):
+    conditional = frozenset()  # contract v1: no capability supplies a conditional offer (ADR-0041)
+
+    def __init__(self, path=None, stages=None, pipeline="p1", resume=True, conditional=None):
         """`path` None keeps state in memory. On load, persisted queued/preparing attempts restart
         (RDY-24; `resume=False` simulates a restart that cannot proceed, then RDY-21 applies); a
-        stored pipeline differing from `pipeline` invalidates all auto results (RDY-23)."""
+        stored pipeline differing from `pipeline` invalidates all auto results (RDY-23), a
+        queued/preparing request is queued again as a new attempt (RDY-37, ADR-0041 item 5).
+        `conditional`: the conditional offers a capability supplies (default none, v1)."""
+        if conditional is not None:
+            self.conditional = frozenset(conditional)
         self.path = Path(path) if path else None
         self.stages = stages or StubStages()
         self.pipeline = pipeline
@@ -196,7 +208,12 @@ class Orchestrator:
             self.songs, stored = data["songs"], data["pipeline"]
         for song, r in self.songs.items():
             if stored is not None and stored != pipeline and r["state"] in AUTO:
+                active = r["state"] in (QUEUED, PREPARING)
                 self._invalidate(song)
+                if active and r["state"] == NOT_PREPARED:  # the request is an intent: it stands
+                    self.request(song, background=True)
+                    if resume:
+                        self.claim(song)
             elif r["state"] in (QUEUED, PREPARING):
                 self._restart(song, resume)
         if stored is not None:
@@ -324,7 +341,11 @@ class Orchestrator:
         if not ok:
             return self.fail(t, "INCOMPLETE", ())
         if art.flags:
-            extras = tuple(o for o in EXTRA_OFFERS.get(art.reason, ()) if o != "LYRICS_FREE")
+            extras = tuple(
+                o
+                for o in EXTRA_OFFERS.get(art.reason, ())
+                if o != "LYRICS_FREE" and o in self.conditional
+            )
             self._commit(t.song, REDUCED, art.reason, BASE_OFFERS + extras, art.flags)
         else:
             self._commit(t.song, PLAYABLE)
@@ -334,7 +355,7 @@ class Orchestrator:
         """RDY-21: failed or fallback-offered with reason and offers; False if stale."""
         if not self._live(t):
             return False
-        offers = _offers(reason, extras)
+        offers = _offers(reason, extras, self.conditional)
         state = (
             FALLBACK
             if reason in FALLBACK_REASONS and (len(offers) > 2 or reason == "CACHE_CORRUPT")

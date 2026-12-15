@@ -47,7 +47,10 @@ ON_DEMAND, BACKGROUND = 0, 1
 
 
 class _Orch(rdy.Orchestrator):
-    """Readiness orchestrator with a fault hook per commit and queue-preserving recovery."""
+    """Readiness orchestrator with a fault hook per commit and queue-preserving recovery. A research
+    tool: it models every conditional offer (ADR-0041 item 1 leaves them out of contract v1)."""
+
+    conditional = rdy.ALL_CONDITIONAL
 
     def __init__(self, *args, hook=None, **kwargs):
         self.hook = hook
