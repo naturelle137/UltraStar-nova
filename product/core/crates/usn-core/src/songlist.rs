@@ -142,6 +142,8 @@ struct Look {
     corrupt: bool,
     /// The song has no words only because the recognition model was missing.
     wordless: bool,
+    /// Title and artist of a plain audio file come from its tags, not from its file name.
+    tagged: bool,
     /// The reference contour that scores the song (ADR-0034): its stored result for a plain audio
     /// file, or for the `.txt` this game wrote into the song folder while its notes are still the
     /// stored ones. A classic song, or one the player edited, has none and is scored by its notes.
@@ -170,9 +172,30 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
                 Some(p) => (p.unrecognised, Some(p.contour.clone())),
                 None => store.filter(|_| !entry.audio_only).map_or((false, None), |s| folder_result(s, &root.join(&entry.path))),
             };
-            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, contour }, entry: entry.clone() }
+            let mut entry = entry.clone();
+            let tagged = entry.audio_only && !unsupported(&entry) && { let file = root.join(&entry.path); identify(&mut entry, &file, prepared.as_ref()) };
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, tagged, contour }, entry }
         })
         .collect()
+}
+
+/// Give a plain audio file the identity of a library item (WP-M4-07): title and artist from its
+/// tags where present (the file name stays the title otherwise), and the filter metadata (genre,
+/// language, year, ...) of its stored preparation once there is one, read like a classic `.txt`.
+/// Nothing here changes the path or the store key. True if a tag named the song.
+fn identify(entry: &mut Entry, file: &Path, prepared: Option<&Prepared>) -> bool {
+    let tags = crate::tags::read(file);
+    let named = tags.title.is_some() || tags.artist.is_some();
+    if let Some(t) = tags.title {
+        entry.title = t;
+    }
+    if let Some(a) = tags.artist {
+        entry.artist = a;
+    }
+    if let Some(bytes) = prepared.and_then(|p| std::fs::read(&p.txt).ok()) {
+        entry.meta = usn_library::txt::check(&bytes).meta;
+    }
+    named
 }
 
 /// The `.txt` this game wrote into the song folder `dir`, and the audio file it was made from.
@@ -583,6 +606,10 @@ impl SongList {
     fn store_result(&mut self, audio: &Path, p: Prepared) {
         if let Some(i) = self.listed(audio).and_then(|e| self.rows.get(&e.path)).copied() {
             self.looks[i].wordless = p.unrecognised;
+            // the filters find the new item at once, as after the next scan
+            if let Some(bytes) = std::fs::read(&p.txt).ok().filter(|_| self.entries[i].audio_only) {
+                self.entries[i].meta = usn_library::txt::check(&bytes).meta;
+            }
             self.looks[i].contour = Some(p.contour.clone());
             self.looks[i].prepared = Some(p);
         }
@@ -1024,6 +1051,8 @@ impl SongList {
                     "path": e.path, "artist": e.artist, "title": e.title, "cover": self.cover(&e.path),
                     "valid": is_ready(&v), "reason": self.reason(e, &v), "focus": Some(i) == focus,
                     "reasons": e.reasons, "audio_only": e.audio_only,
+                    "tagged": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.tagged),
+                    "state": v.state.as_str(), "offers": v.offers,
                     "prepared": e.audio_only && is_ready(&v), "flags": v.flags, "preparation": self.progress(e),
                     "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
@@ -1146,7 +1175,7 @@ mod tests {
 
     #[test]
     fn filter_narrows_the_list_with_the_query_and_the_sort_order() {
-        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-h", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-fl", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         for (d, artist, header) in [
             ("s1", "Beta", "#GENRE:Pop\n#YEAR:1987\n#TAGS:Party, Café"),
@@ -1862,6 +1891,196 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         l.up();
         l.down();
         assert_eq!(l.to_json(None)["first"], 10);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A tagged FLAC (ffmpeg at test time) in `root`.
+    fn tagged_flac(root: &Path, name: &str, title: &str, artist: &str) {
+        let ok = std::process::Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-f", "lavfi", "-i", "sine=frequency=330:duration=0.5", "-c:a", "flac"])
+            .args(["-metadata", &format!("title={title}"), "-metadata", &format!("artist={artist}")])
+            .arg(root.join(name))
+            .status()
+            .expect("ffmpeg is required for the tag fixtures")
+            .success();
+        assert!(ok);
+    }
+
+    /// Fake preparation worker: counts its runs in `runs`, writes a song with `header` lines and the given flags.
+    fn counting_worker(dir: &Path, header: &str, flags: &str) -> Option<Vec<String>> {
+        let script = dir.join("worker.sh");
+        let runs = dir.join("runs");
+        fs::write(
+            &script,
+            format!(
+                r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
+echo run >> '{runs}'
+mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n{header}#AUDIO:x.flac\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n' > "$out/song.txt"
+echo '{{"schema":"usn.contour-ref/0","frames":[[0.0,261.626,null],[0.2,null,null]]}}' > "$out/contour.json"
+echo '{{"pipeline":"{PIPELINE}","contour":{{"file":"contour.json"}},"duration_s":0.5,"note_coverage":[[0,4]],"flags":{flags},"reason":null}}' > "$out/prep.json"
+echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
+                runs = runs.display(),
+                PIPELINE = prepare::PIPELINE,
+            ),
+        )
+        .unwrap();
+        Some(vec!["sh".to_string(), script.to_string_lossy().into_owned()])
+    }
+
+    fn runs(dir: &Path) -> usize {
+        fs::read_to_string(dir.join("runs")).map_or(0, |t| t.lines().count())
+    }
+
+    fn row<'a>(j: &'a Value, path: &str) -> &'a Value {
+        j["rows"].as_array().unwrap().iter().find(|r| r["path"] == path).unwrap_or_else(|| panic!("no row {path}"))
+    }
+
+    fn auto_list(dir: &Path, root: &Path, cmd: Option<Vec<String>>) -> SongList {
+        let mut l = SongList::default();
+        l.set_preparation(dir.join("store"), cmd);
+        l.set_write_song_files(false);
+        l.start(root.to_str(), Duration::ZERO);
+        wait(&mut l);
+        l
+    }
+
+    #[test]
+    fn an_auto_entry_is_found_like_a_classic_one_and_its_result_is_reused_without_a_rewrite() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-auto", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let root = dir.join("songs");
+        fs::create_dir_all(&root).unwrap();
+        tagged_flac(&root, "blue.flac", "Blue Moon", "The Fixtures");
+        tagged_flac(&root, "plain.flac", "", "");
+        song(&root, "classic", "Other Band", "Red Sun", true);
+        let cmd = counting_worker(&dir, "#LANGUAGE:English\n#GENRE:Pop\n#YEAR:1999\n", "[]");
+        let mut l = auto_list(&dir, &root, cmd.clone());
+
+        // identity: tags where present, else the file name; the tag never changes the path
+        let j = l.to_json(None);
+        let blue = row(&j, "blue.flac");
+        assert_eq!((blue["artist"].as_str(), blue["title"].as_str(), blue["tagged"].as_bool()), (Some("The Fixtures"), Some("Blue Moon"), Some(true)));
+        let plain = row(&j, "plain.flac");
+        assert_eq!((plain["artist"].as_str(), plain["title"].as_str(), plain["tagged"].as_bool()), (Some(""), Some("plain"), Some(false)));
+        assert_eq!((blue["state"].as_str(), blue["valid"].as_bool()), (Some("not-prepared"), Some(false)));
+
+        // search finds it before and after preparation: the one path of the classic entries
+        let q = |l: &mut SongList, text: &str| {
+            assert!(l.search(&Search::Query(text.into())));
+            paths(l)
+        };
+        assert_eq!(q(&mut l, "fixtures moon"), ["blue.flac"]);
+        assert_eq!(q(&mut l, "plain"), ["plain.flac"]);
+        assert_eq!(q(&mut l, "").len(), 3);
+        // no filter value yet: the unprepared file has no language
+        assert!(l.filter(Filter { language: vec!["english".into()], ..Filter::default() }));
+        assert!(paths(&l).is_empty());
+        assert!(l.filter(Filter::default()));
+
+        assert!(l.search(&Search::Query("moon".into())));
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        assert_eq!(runs(&dir), 1);
+        let j = l.to_json(None);
+        assert_eq!((row(&j, "blue.flac")["state"].as_str(), row(&j, "blue.flac")["valid"].as_bool()), (Some("playable-reduced"), Some(true)));
+
+        // the filters of the library find it with the metadata of the stored song
+        assert!(l.search(&Search::Query(String::new())));
+        assert!(l.filter(Filter { language: vec!["English".into()], genre: vec!["pop".into()], decade: vec![1990], ..Filter::default() }));
+        assert_eq!(paths(&l), ["blue.flac"]);
+        assert!(l.search(&Search::Query("fixtures".into())));
+        assert_eq!(paths(&l), ["blue.flac"]);
+        assert!(l.search(&Search::Query("red sun".into())));
+        assert!(paths(&l).is_empty(), "the filter still holds back the classic song");
+        assert!(l.filter(Filter::default()));
+        assert!(l.search(&Search::Query(String::new())));
+
+        // the stored result as it is on disk
+        let entries = |store: &Path| -> Vec<(String, Vec<u8>, SystemTime)> {
+            let mut v: Vec<_> = fs::read_dir(store)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .filter(|p| p.join("prep.json").is_file())
+                .map(|p| {
+                    let f = p.join("prep.json");
+                    (p.file_name().unwrap().to_string_lossy().into_owned(), fs::read(&f).unwrap(), fs::metadata(&f).unwrap().modified().unwrap())
+                })
+                .collect();
+            v.sort();
+            v
+        };
+        let before = entries(&dir.join("store"));
+        assert_eq!(before.len(), 1);
+
+        // a rescan and a restart keep state, verdict and result: no worker run, store untouched
+        l.start(root.to_str(), Duration::ZERO);
+        wait(&mut l);
+        assert_eq!(row(&l.to_json(None), "blue.flac")["state"], "playable-reduced");
+        let mut again = auto_list(&dir, &root, cmd.clone());
+        let j = again.to_json(None);
+        assert_eq!((row(&j, "blue.flac")["state"].as_str(), row(&j, "blue.flac")["valid"].as_bool()), (Some("playable-reduced"), Some(true)));
+        assert_eq!(row(&j, "blue.flac")["title"], "Blue Moon");
+        assert!(again.filter(Filter { language: vec!["english".into()], ..Filter::default() }));
+        assert_eq!(paths(&again), ["blue.flac"]);
+        assert_eq!(runs(&dir), 1, "a valid stored result is never prepared again");
+        assert_eq!(entries(&dir.join("store")), before, "key, bytes and change time are unchanged");
+
+        // a damaged entry: the readiness row of a failed cache, offers, no silent preparation
+        let key_dir = fs::read_dir(dir.join("store")).unwrap().map(|e| e.unwrap().path()).find(|p| p.join("prep.json").is_file()).unwrap();
+        fs::write(key_dir.join("prep.json"), b"{broken").unwrap();
+        let mut hurt = auto_list(&dir, &root, cmd.clone());
+        let j = hurt.to_json(None);
+        let r = row(&j, "blue.flac");
+        assert_eq!((r["state"].as_str(), r["valid"].as_bool(), r["reason"].as_str()), (Some("fallback-offered"), Some(false), Some("CACHE_CORRUPT")));
+        assert!(r["offers"].as_array().unwrap().iter().any(|o| o == "RETRY"));
+        assert!(hurt.search(&Search::Query("blue moon".into())));
+        assert_eq!(hurt.choose(), Err("song-invalid"));
+        assert_eq!(runs(&dir), 1, "no silent re-preparation of a damaged entry");
+
+        // an entry of another pipeline version is not a result: not prepared, offered, not run
+        fs::write(key_dir.join("prep.json"), br#"{"pipeline":"usn-prep/0-old","duration_s":0.5,"flags":[]}"#).unwrap();
+        let old = auto_list(&dir, &root, cmd);
+        let j = old.to_json(None);
+        assert_eq!((row(&j, "blue.flac")["state"].as_str(), row(&j, "blue.flac")["valid"].as_bool()), (Some("not-prepared"), Some(false)));
+        assert_eq!(runs(&dir), 1);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_reduced_song_is_listed_with_verdict_and_flags_and_can_be_chosen_a_failed_one_offers_and_cannot() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-reduced", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let root = dir.join("songs");
+        fs::create_dir_all(&root).unwrap();
+        tagged_flac(&root, "dull.flac", "Dull", "Quiet");
+        let mut l = auto_list(&dir, &root, counting_worker(&dir, "", r#"["lyrics-free"]"#));
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let j = l.to_json(None);
+        let r = row(&j, "dull.flac");
+        assert_eq!((r["state"].as_str(), r["valid"].as_bool(), r["prepared"].as_bool()), (Some("playable-reduced"), Some(true), Some(true)));
+        assert_eq!(r["flags"], json!(["lyrics-free", "SCORING_CONTOUR"]));
+        assert_eq!(j["readiness"]["state"], "playable-reduced");
+        let c = l.choose().expect("a reduced song can be started");
+        assert!(c.txt.is_some());
+        // and after a restart
+        let mut again = auto_list(&dir, &root, None);
+        assert_eq!(row(&again.to_json(None), "dull.flac")["state"], "playable-reduced");
+        assert!(again.choose().is_ok());
+
+        // failed: reason, offers, no start
+        let store2 = dir.join("store2");
+        let mut f = SongList::default();
+        f.set_preparation(store2, None);
+        f.start(root.to_str(), Duration::ZERO);
+        wait(&mut f);
+        assert_eq!(f.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut f), "songs.prepare-failed");
+        let j = f.to_json(None);
+        let r = row(&j, "dull.flac");
+        assert_eq!((r["state"].as_str(), r["valid"].as_bool(), r["reason"].as_str()), (Some("failed"), Some(false), Some(prepare::UNAVAILABLE)));
+        assert!(!r["offers"].as_array().unwrap().is_empty());
+        assert_eq!(f.choose(), Err("song-invalid"));
         fs::remove_dir_all(&dir).unwrap();
     }
 }
