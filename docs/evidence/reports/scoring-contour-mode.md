@@ -8,7 +8,7 @@ date: 2026-12-15
 
 # Contour scoring for `:auto` songs (rules v1, contour mode)
 
-Aggregates and counts only; no title, artist, lyric or path. Machine-readable: [scoring-contour-mode.json](scoring-contour-mode.json) (`usn.chainscore report`, rebuilt byte for byte by `recompute`). The plan section and ADR-0040 named in the issue are absent on main; the requirements come from the issue text, the rule text is in ADR-0034.
+Aggregates and counts only; no title, artist, lyric or path. Machine-readable: [scoring-contour-mode.json](scoring-contour-mode.json) (`usn.chainscore report`, rebuilt byte for byte by `recompute`). Decision: [ADR-0040](../../decisions/0040-partial-redirect-contour-scoring.md) item 2; plan: WP-M4-06 in [milestone-04](../../planning/milestone-04.md); rule text: ADR-0034.
 
 ## 1. Result
 

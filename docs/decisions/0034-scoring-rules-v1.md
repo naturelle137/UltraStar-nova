@@ -5,7 +5,7 @@ status: accepted
 date: 2026-12-08
 authority: agent
 reversibility: medium
-traces: [DR-AD04, DR-SUB03, DR-N23, DR-EX06, DR-IF08, ML-C3, ML-C15, ML-A4, ML-F5, VM-09, TL-K6, KPI-10, OA-09, M2-C05, M2-C15, R-35, SP-F5, DR-M21, WP-M4-06, RDY-10, ADR-0015]
+traces: [DR-AD04, DR-SUB03, DR-N23, DR-EX06, DR-IF08, ML-C3, ML-C15, ML-A4, ML-F5, VM-09, TL-K6, KPI-10, OA-09, M2-C05, M2-C15, R-35, SP-F5, DR-M21, WP-M4-06, RDY-10, ADR-0015, ADR-0040]
 ---
 
 ## Context
@@ -84,5 +84,5 @@ The replay of scoring-baseline-classic §3.4 (the product plays the take as song
 - The product implements v1 (WP-M2-37, #526): `usn-scoring` v1 is the default and passes `cases-v1/`; rule version `1` in the result, `highscores` and `loop` (`known_rules` includes `0` and `1`); KPI-10 and totals on the product binary: [scoring-rules-v1](../evidence/reports/scoring-rules-v1.md) §9.
 - **TL-K6.D must be re-measured with v1 on the product** before the ML-P1 exit pack (M2-C09) cites it: the offline re-scoring here is no product measurement. It does not block the WP-M2-37 merge.
 - metrics.md is unchanged. Its note to revisit the SP-K2..K4 values (derived by VM-08 with rules v0) is now triggered (cto, before ML-T2 evidence is judged).
-- Contour mode (WP-M4-06, #722): reference `usn.scoring --mode contour`, product `usn-scoring` and the song scorer; golden vectors `tests/conformance/scoring/cases-contour/` (20 cases), KPI-10 in contour mode on the 10 DS-SYN songs (strictly monotone, silence 0). SP-K6.S:c, the perfect performance of the hand-made chart scored against the generated contour on the DS-DEV songs, is the baseline of the TL-K1 oracle (a): [scoring-contour-mode](../evidence/reports/scoring-contour-mode.md). No L2/L3 credit: ML-A4 and ML-C3 L3:auto stay with M4-C08.
+- Contour mode (WP-M4-06, #722): reference `usn.scoring --mode contour`, product `usn-scoring` and the song scorer; golden vectors `tests/conformance/scoring/cases-contour/` (20 cases), KPI-10 in contour mode on the 10 DS-SYN songs (strictly monotone, silence 0). SP-K6.S:c, the perfect performance of the hand-made chart scored against the generated contour on the DS-DEV songs, is the baseline of the TL-K1 oracle (a): [scoring-contour-mode](../evidence/reports/scoring-contour-mode.md). No L2/L3 credit: ML-A4 and ML-C3 L3:auto stay with M4-C08 (ADR-0040).
 - Revisit when: OA-09 or DS-REC-I takes show unfair or too lenient scores; the calibration screen measures a residual outside ±35 ms (TL-K3.S); the contour of a prepared song proves a worse target than the notes on DS-REC-I takes (SP-K6.R).
