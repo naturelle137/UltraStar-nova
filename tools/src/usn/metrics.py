@@ -32,7 +32,7 @@ from pathlib import Path
 
 from usn import audio, stats
 
-METRICS_MD_VERSION = "0.16"
+METRICS_MD_VERSION = "0.17"
 KPI_VERSIONS = {
     "SP-K1": 3,
     "SP-K2": 3,
