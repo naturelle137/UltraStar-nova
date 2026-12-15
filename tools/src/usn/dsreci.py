@@ -49,6 +49,7 @@ MIN_POOR = 4  # deliberately poor takes in total
 MAX_SONG_S = 300.0
 MAX_RAP_SHARE = 0.05
 HO_SPLIT = REPO_ROOT / "docs/evidence/splits/split-v2.json"
+MANIFEST = "manifests/corpus-v2.jsonl"  # the manifest split-v2 was frozen from
 COUNT_IN_BEATS = 4
 BEAT_S = 0.5
 COUNT_IN_S = COUNT_IN_BEATS * BEAT_S  # the song starts exactly here in the playback stream
@@ -100,12 +101,20 @@ def _write_json(path: Path, doc: dict) -> None:
 # --- song list --------------------------------------------------------------------------------
 
 
-def pick_songs(recs: list[dict], ho_ids: set[str], n: int = MIN_SONGS) -> list[dict]:
-    """>= n solo songs, DS-HO first, round robin over register x language cells (lyric-free)."""
+def pick_songs(
+    recs: list[dict], ho_ids: set[str], n: int = MIN_SONGS, languages: set[str] | None = None
+) -> list[dict]:
+    """>= n solo songs, DS-HO first, round robin over register x language cells (lyric-free).
+
+    languages: only songs in these (lower-case manifest) languages, the ones the singer can sing.
+    """
+    if any("rap_share" not in r for r in recs):
+        raise DsreciError("manifest lacks the note statistics; use manifests/corpus-v2.jsonl")
     pool = [
         r
         for r in corpus.eligible(recs)
         if corpus.vocal(r) == "solo"
+        and (languages is None or corpus.language(r) in languages)
         and r["status"] != "fatal"
         and (r["rap_share"] or 0) < MAX_RAP_SHARE
         and r["median_pitch"] is not None
@@ -135,10 +144,17 @@ def _display(root: Path, rec: dict) -> dict:
     return {"artist": md.get("artist") or "?", "title": md.get("title") or "?"}
 
 
-def cmd_songs(manifest: Path, corpus_root: Path, split: Path, n: int, work: Path) -> dict:
+def cmd_songs(
+    manifest: Path,
+    corpus_root: Path,
+    split: Path,
+    n: int,
+    work: Path,
+    languages: set[str] | None = None,
+) -> dict:
     recs, msha = corpus.load_manifest(manifest)
     sp = json.loads(split.read_text(encoding="utf-8"))
-    songs = pick_songs(recs, set(sp["ho_ids"]), n)
+    songs = pick_songs(recs, set(sp["ho_ids"]), n, languages)
     rows = []
     for i, r in enumerate(songs, 1):
         rows.append(
@@ -526,9 +542,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="usn-dsreci", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("songs", help="write the song list for the recording")
-    s.add_argument("--manifest", type=Path, help="default $USN_WORK_DIR/manifests/corpus.jsonl")
+    s.add_argument(
+        "--manifest", type=Path, help=f"default $USN_WORK_DIR/{MANIFEST} (source of the split)"
+    )
     s.add_argument("--split", type=Path, default=HO_SPLIT, help="frozen split with ho_ids")
     s.add_argument("--count", type=int, default=MIN_SONGS)
+    s.add_argument(
+        "--languages",
+        type=lambda v: {x.strip().lower() for x in v.split(",") if x.strip()},
+        help="comma list of manifest languages the singer sings, e.g. german,english",
+    )
     c = sub.add_parser("consent", help="record the consent of one singer")
     c.add_argument("--singer", required=True)
     r = sub.add_parser("session", help="record the takes of one singer (resumable)")
@@ -541,8 +564,8 @@ def main(argv: list[str] | None = None) -> int:
         work = _work()
         if a.cmd == "songs":
             root = resolve("USN_CORPUS_DIR")
-            man = a.manifest or resolve("USN_WORK_DIR") / "manifests" / "corpus.jsonl"
-            out = cmd_songs(man, root, a.split, a.count, work)
+            man = a.manifest or resolve("USN_WORK_DIR") / MANIFEST
+            out = cmd_songs(man, root, a.split, a.count, work, a.languages)
         elif a.cmd == "consent":
             print(CONSENT_TEXT)
             if input("Einverstanden? Tippe 'ja': ").strip().lower() != "ja":
