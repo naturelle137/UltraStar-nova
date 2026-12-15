@@ -12,3 +12,34 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 ### Added
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.
 - Pre-releases: a tag such as `v0.1.0-rc.1` is published as a GitHub pre-release.
+
+## [0.1.0-rc.1] - 2026-12-14
+
+Pre-release: release candidate of the classic-play MVP (milestone M3), published before the owner acceptance on the reference NUC. Not v0.1.0; it is measured on the development PC in the NUC simulation profile only, not on real NUC hardware, with no real microphone and no device latency.
+
+### Added
+- Classic karaoke play from UltraStar `.txt` songs: playback in sync with the song clock, live pitch scoring from the microphone, result screen and tamper-evident highscores that name their scoring rule version.
+- Players: player setup before song selection, turns and Open Mic.
+- Song list: search, filters by genre, edition, tag, language and decade, local cover fallback (including an embedded picture), UltraStar 1.1.0 tags, video files (mp4/m4v/mov) as song input, and a video preview background in song selection; the preview starts at the song's UltraStar Deluxe start point.
+- Song preparation from a bare audio or video file: a playable, scored song with recognised words and singable pitches, a background queue that resumes after a restart, a mono-source mark, and the prepared UltraStar `.txt` written into the song folder. Instrumental and vocals stems are kept; a song vocals level can be set while playing.
+- Lyrics from LRCLIB aligned to the audio (online lyrics switch in Settings, off by default) and, as the last online source, USDB with your own account (account entry in Settings, stored in the Secret Service).
+- Settings grouped by topic with a fold-out column, including difficulty and song-folder writes.
+- Komet look for all screens, render scale with FSR 1.0, live score on the play screen.
+- Complete operation by controller alone; German interface.
+- Installable release artefact: one tarball with the game, the preparation worker, the recognition models, NOTICES and SBOM (FFmpeg and dav1d included), an install script, a desktop entry and an install guide.
+
+### Changed
+- Prepared songs keep only notes with lead-voice evidence, with word timing as evidence also for songs that have lyrics.
+- The scoring-rules id and version are no longer shown in the interface.
+- The play screen keeps its frame cost within tolerance; the live score runs off the frame thread.
+
+### Fixed
+- The song starts after a short silent lead-in, with warmed-up memory and audio path, so no first frame is lost.
+- Realtime audio threads keep the stream free of dropouts under host load; a repeated capture timestamp at stream start no longer drops samples.
+- A missing recognition model is named; a failing GDExtension gives a clear message and exit code 1; the build refuses hosts older than glibc 2.39 readably.
+- A cancelled preparation keeps its state; damaged cache entries and worker failure reasons are reported; worker output is validated before it is published.
+- Installing twice within the same second works; failed account removal is reported; the result screen keeps the score below its caption.
+
+### Known limits
+- ML-P2 is not reached: the owner acceptance on the real NUC is outstanding.
+- Lead and backing voices of live recordings are not separated; crowd noise in live recordings can show up in prepared songs.
