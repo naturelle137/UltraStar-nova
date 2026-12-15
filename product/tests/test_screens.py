@@ -67,7 +67,11 @@ def run_probe(tmp_path, lib, wav, locale, res, *extra, mic=True):
            f"--usn-event-log={cfg}.events.jsonl", f"--usn-lib={lib}", f"--usn-locale={locale}", f"--usn-res={res}", *extra]
     if mic:
         cmd.append(f"--usn-mic={wav}")
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    # Godot rotates user:// logs at startup. Parallel probes must not share that directory.
+    data = cfg.with_suffix(".data")
+    data.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "XDG_DATA_HOME": str(data)}
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, env=env)
     assert r.returncode == 0, r.stdout + r.stderr
     assert not re.search(r"(?m)^(?:SCRIPT )?ERROR:", r.stdout + "\n" + r.stderr), r.stdout + r.stderr
     line = next((x for x in r.stdout.splitlines() if x.startswith("SCREENS ")), None)
