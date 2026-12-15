@@ -181,5 +181,7 @@ def test_product_parity_fixture_matches_the_reference_plan():
     for case in cases:
         entries = [cp.Entry(path=None, **e) for e in case["entries"]]
         r = cp.plan(entries, case["budget"], case["current_stage_version"])
-        want = {k: r[k] for k in ("evict", "total_bytes", "after_bytes", "attainable", "missing_bytes")}
+        want = {
+            k: r[k] for k in ("evict", "total_bytes", "after_bytes", "attainable", "missing_bytes")
+        }
         assert case["expected"] == want, case["name"]
