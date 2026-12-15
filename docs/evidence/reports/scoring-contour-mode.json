@@ -1,0 +1,917 @@
+{
+  "arms": {
+    "chain": {
+      "by_language": {
+        "English": {
+          "at_or_above_margin": 8,
+          "mean": 0.712303240741,
+          "mean_ci95": [
+            0.694681481481,
+            0.728380555556
+          ],
+          "median": 0.7281,
+          "median_ci95": [
+            0.71095,
+            0.7454
+          ],
+          "min": 0.3206,
+          "n": 216,
+          "p10": 0.534,
+          "share_at_or_above_margin": 0.037037037037,
+          "share_wilson95": [
+            0.01888459381,
+            0.071368895805
+          ]
+        },
+        "German": {
+          "at_or_above_margin": 0,
+          "mean": 0.713898,
+          "mean_ci95": [
+            0.678926,
+            0.746656
+          ],
+          "median": 0.73435,
+          "median_ci95": [
+            0.70055,
+            0.76775
+          ],
+          "min": 0.341,
+          "n": 50,
+          "p10": 0.5076,
+          "share_at_or_above_margin": 0.0,
+          "share_wilson95": [
+            0.0,
+            0.071347599133
+          ]
+        },
+        "other": {
+          "at_or_above_margin": 0,
+          "mean": 0.726077777778,
+          "mean_ci95": [
+            0.665922222222,
+            0.775866666667
+          ],
+          "median": 0.7328,
+          "median_ci95": [
+            0.6294,
+            0.797
+          ],
+          "min": 0.5465,
+          "n": 9,
+          "p10": 0.5465,
+          "share_at_or_above_margin": 0.0,
+          "share_wilson95": [
+            0.0,
+            0.29914504842
+          ]
+        }
+      },
+      "failures": {},
+      "false_positives": {
+        "all": {
+          "cover_recall": {
+            "ci95": [
+              0.799996005431,
+              0.823836023898
+            ],
+            "mean": 0.811841841966,
+            "n": 275
+          },
+          "gap": {
+            "ci95": [
+              0.13861123911,
+              0.173700407995
+            ],
+            "mean": 0.155375415507,
+            "n": 268
+          },
+          "k2_match": {
+            "ci95": [
+              0.686842530694,
+              0.716665819555
+            ],
+            "mean": 0.701815357179,
+            "n": 275
+          },
+          "n": 275,
+          "outside": {
+            "ci95": [
+              0.113148394468,
+              0.134337985188
+            ],
+            "mean": 0.123677201816,
+            "n": 275
+          },
+          "songs_with_note_in_pause": 241,
+          "songs_with_outside_notes_above_10_percent": 141
+        },
+        "pause_definition": "reference gap of 5 s or more, 0.5 s margin",
+        "tolerance_s": 0.25,
+        "with_inner_pause": {
+          "cover_recall": {
+            "ci95": [
+              0.790870873691,
+              0.819605073361
+            ],
+            "mean": 0.805266470239,
+            "n": 182
+          },
+          "gap": {
+            "ci95": [
+              0.15451002242,
+              0.196096457612
+            ],
+            "mean": 0.175910028458,
+            "n": 182
+          },
+          "k2_match": {
+            "ci95": [
+              0.677957819909,
+              0.713343953353
+            ],
+            "mean": 0.695045736527,
+            "n": 182
+          },
+          "n": 182,
+          "outside": {
+            "ci95": [
+              0.132820162744,
+              0.15911587231
+            ],
+            "mean": 0.145702717195,
+            "n": 182
+          },
+          "songs_with_note_in_pause": 180,
+          "songs_with_outside_notes_above_10_percent": 114
+        },
+        "with_pause": {
+          "cover_recall": {
+            "ci95": [
+              0.800427283502,
+              0.825140931605
+            ],
+            "mean": 0.812731578454,
+            "n": 268
+          },
+          "gap": {
+            "ci95": [
+              0.13861123911,
+              0.173700407995
+            ],
+            "mean": 0.155375415507,
+            "n": 268
+          },
+          "k2_match": {
+            "ci95": [
+              0.688082349107,
+              0.718798006819
+            ],
+            "mean": 0.703085379718,
+            "n": 268
+          },
+          "n": 268,
+          "outside": {
+            "ci95": [
+              0.114072605771,
+              0.136187807832
+            ],
+            "mean": 0.125048521697,
+            "n": 268
+          },
+          "songs_with_note_in_pause": 241,
+          "songs_with_outside_notes_above_10_percent": 140
+        }
+      },
+      "follows": {
+        "follows": "k2_match",
+        "median_ratio_minus_k2": 0.015660223063,
+        "median_ratio_minus_onset_f": 0.346288856305,
+        "ratio_minus_k2": {
+          "ci95": [
+            0.006580123847,
+            0.015494090066
+          ],
+          "mean": 0.011228642821,
+          "n": 275
+        },
+        "ratio_minus_onset_f": {
+          "ci95": [
+            0.336866592941,
+            0.366859416523
+          ],
+          "mean": 0.351854359263,
+          "n": 275
+        },
+        "rho_k2_match": {
+          "ci95": [
+            0.928958000959,
+            0.958899414135
+          ],
+          "n": 275,
+          "rho": 0.946942323583
+        },
+        "rho_k3_onset_f": {
+          "ci95": [
+            0.335176420487,
+            0.534332556047
+          ],
+          "n": 275,
+          "rho": 0.440545853396
+        },
+        "rho_neg_k3_i": {
+          "ci95": [
+            0.244750087641,
+            0.451072559233
+          ],
+          "n": 275,
+          "rho": 0.351031601147
+        },
+        "songs_ratio_above_k2": 188,
+        "songs_ratio_above_onset_f": 274
+      },
+      "oracle": {
+        "median": 1.0,
+        "min": 0.4074,
+        "songs_below_0_99": 3
+      },
+      "songs_expected": 275,
+      "songs_failed": 0,
+      "songs_prepared": 275,
+      "sp_k2_match": {
+        "ci95": [
+          0.686842530694,
+          0.716665819555
+        ],
+        "mean": 0.701815357179,
+        "n": 275
+      },
+      "sp_k3_i_median_ms": 61.148000000003,
+      "sp_k3_ii_median_ms": 37.276999999989,
+      "sp_k3_onset_f": {
+        "ci95": [
+          0.348856698993,
+          0.373460045787
+        ],
+        "mean": 0.361189640737,
+        "n": 275
+      },
+      "sp_k6_s": {
+        "at_or_above_margin": 8,
+        "mean": 0.713044,
+        "mean_ci95": [
+          0.697906909091,
+          0.727959636364
+        ],
+        "median": 0.7302,
+        "median_ci95": [
+          0.715,
+          0.7454
+        ],
+        "min": 0.3206,
+        "n": 275,
+        "p10": 0.5341,
+        "share_at_or_above_margin": 0.029090909091,
+        "share_wilson95": [
+          0.014813045048,
+          0.056343729503
+        ]
+      },
+      "sp_k6_s_c": {
+        "at_or_above_margin": 0,
+        "mean": 0.524782545455,
+        "mean_ci95": [
+          0.511358545455,
+          0.538133818182
+        ],
+        "median": 0.522,
+        "median_ci95": [
+          0.5125,
+          0.5411
+        ],
+        "min": 0.1521,
+        "minus_notes_form": {
+          "ci95": [
+            0.004349963432,
+            0.010629658565
+          ],
+          "mean": 0.007620799898,
+          "n": 275
+        },
+        "n": 275,
+        "over_oracle": {
+          "at_or_above_margin": 0,
+          "mean": 0.527007382081,
+          "mean_ci95": [
+            0.513809903894,
+            0.540422272171
+          ],
+          "median": 0.5252,
+          "median_ci95": [
+            0.5141,
+            0.5436
+          ],
+          "min": 0.1521,
+          "n": 275,
+          "p10": 0.3874,
+          "share_at_or_above_margin": 0.0,
+          "share_wilson95": [
+            0.0,
+            0.013776498075
+          ]
+        },
+        "p10": 0.3854,
+        "rho_with_notes_form": {
+          "ci95": [
+            0.945756344339,
+            0.985704556215
+          ],
+          "n": 275,
+          "rho": 0.971278192213
+        },
+        "share_at_or_above_margin": 0.0,
+        "share_wilson95": [
+          0.0,
+          0.013776498075
+        ],
+        "songs_below_notes_form": 78,
+        "unvoiced_reference_share": {
+          "ci95": [
+            8.2264552e-05,
+            0.000126896922
+          ],
+          "mean": 0.000103535817,
+          "n": 275
+        }
+      },
+      "sp_k6_s_failures_as_zero": {
+        "at_or_above_margin": 8,
+        "mean": 0.713044,
+        "mean_ci95": [
+          0.697906909091,
+          0.727959636364
+        ],
+        "median": 0.7302,
+        "median_ci95": [
+          0.715,
+          0.7454
+        ],
+        "min": 0.3206,
+        "n": 275,
+        "p10": 0.5341,
+        "share_at_or_above_margin": 0.029090909091,
+        "share_wilson95": [
+          0.014813045048,
+          0.056343729503
+        ]
+      },
+      "sp_k6_s_metrics_md_form": {
+        "at_or_above_margin": 0,
+        "mean": 0.517161745557,
+        "mean_ci95": [
+          0.503989818182,
+          0.529984235298
+        ],
+        "median": 0.509,
+        "median_ci95": [
+          0.4977,
+          0.528
+        ],
+        "min": 0.1522,
+        "n": 275,
+        "p10": 0.3751,
+        "rho_k2_match": {
+          "ci95": [
+            0.431962466548,
+            0.612360413708
+          ],
+          "n": 275,
+          "rho": 0.530243671773
+        },
+        "rho_k3_onset_f": {
+          "ci95": [
+            0.204704655606,
+            0.427612810712
+          ],
+          "n": 275,
+          "rho": 0.323645057199
+        },
+        "rho_with_issue_form": {
+          "ci95": [
+            0.427738223066,
+            0.609165813359
+          ],
+          "n": 275,
+          "rho": 0.524246752756
+        },
+        "share_at_or_above_margin": 0.0,
+        "share_wilson95": [
+          0.0,
+          0.013776498075
+        ]
+      },
+      "sp_k6_s_over_oracle": {
+        "at_or_above_margin": 11,
+        "mean": 0.719242041676,
+        "mean_ci95": [
+          0.702339596019,
+          0.737089097386
+        ],
+        "median": 0.7306,
+        "median_ci95": [
+          0.715,
+          0.7455
+        ],
+        "min": 0.3206,
+        "n": 275,
+        "p10": 0.5341,
+        "share_at_or_above_margin": 0.04,
+        "share_wilson95": [
+          0.022479748096,
+          0.070194630133
+        ]
+      }
+    },
+    "gated": {
+      "by_language": {
+        "English": {
+          "at_or_above_margin": 7,
+          "mean": 0.729435185185,
+          "mean_ci95": [
+            0.714398148148,
+            0.744403703704
+          ],
+          "median": 0.74285,
+          "median_ci95": [
+            0.7232,
+            0.7635
+          ],
+          "min": 0.3636,
+          "n": 216,
+          "p10": 0.5822,
+          "share_at_or_above_margin": 0.032407407407,
+          "share_wilson95": [
+            0.015785136754,
+            0.065370887757
+          ]
+        },
+        "German": {
+          "at_or_above_margin": 1,
+          "mean": 0.739564,
+          "mean_ci95": [
+            0.712058,
+            0.766692
+          ],
+          "median": 0.7608,
+          "median_ci95": [
+            0.73025,
+            0.7853
+          ],
+          "min": 0.4522,
+          "n": 50,
+          "p10": 0.5827,
+          "share_at_or_above_margin": 0.02,
+          "share_wilson95": [
+            0.003539259272,
+            0.104954435896
+          ]
+        },
+        "other": {
+          "at_or_above_margin": 0,
+          "mean": 0.741,
+          "mean_ci95": [
+            0.686088888889,
+            0.789477777778
+          ],
+          "median": 0.778,
+          "median_ci95": [
+            0.6221,
+            0.8063
+          ],
+          "min": 0.5783,
+          "n": 9,
+          "p10": 0.5783,
+          "share_at_or_above_margin": 0.0,
+          "share_wilson95": [
+            0.0,
+            0.29914504842
+          ]
+        }
+      },
+      "failures": {},
+      "false_positives": {
+        "all": {
+          "cover_recall": {
+            "ci95": [
+              0.842429342831,
+              0.859236409149
+            ],
+            "mean": 0.850809932385,
+            "n": 275
+          },
+          "gap": {
+            "ci95": [
+              0.076624000581,
+              0.106276625776
+            ],
+            "mean": 0.090547041225,
+            "n": 268
+          },
+          "k2_match": {
+            "ci95": [
+              0.71393320164,
+              0.739947686681
+            ],
+            "mean": 0.726876854973,
+            "n": 275
+          },
+          "n": 275,
+          "outside": {
+            "ci95": [
+              0.072468670024,
+              0.088923969604
+            ],
+            "mean": 0.080691406343,
+            "n": 275
+          },
+          "songs_with_note_in_pause": 208,
+          "songs_with_outside_notes_above_10_percent": 87
+        },
+        "pause_definition": "reference gap of 5 s or more, 0.5 s margin",
+        "tolerance_s": 0.25,
+        "with_inner_pause": {
+          "cover_recall": {
+            "ci95": [
+              0.834222677128,
+              0.854404934789
+            ],
+            "mean": 0.844135705329,
+            "n": 182
+          },
+          "gap": {
+            "ci95": [
+              0.083302698081,
+              0.116552646599
+            ],
+            "mean": 0.100066766446,
+            "n": 182
+          },
+          "k2_match": {
+            "ci95": [
+              0.704964862499,
+              0.735747669156
+            ],
+            "mean": 0.720311105217,
+            "n": 182
+          },
+          "n": 182,
+          "outside": {
+            "ci95": [
+              0.082282440236,
+              0.103375792976
+            ],
+            "mean": 0.092788733164,
+            "n": 182
+          },
+          "songs_with_note_in_pause": 166,
+          "songs_with_outside_notes_above_10_percent": 72
+        },
+        "with_pause": {
+          "cover_recall": {
+            "ci95": [
+              0.841647541778,
+              0.859359933235
+            ],
+            "mean": 0.850738505251,
+            "n": 268
+          },
+          "gap": {
+            "ci95": [
+              0.076624000581,
+              0.106276625776
+            ],
+            "mean": 0.090547041225,
+            "n": 268
+          },
+          "k2_match": {
+            "ci95": [
+              0.713986168716,
+              0.740865033747
+            ],
+            "mean": 0.727606895445,
+            "n": 268
+          },
+          "n": 268,
+          "outside": {
+            "ci95": [
+              0.072849381639,
+              0.090503355375
+            ],
+            "mean": 0.081537395155,
+            "n": 268
+          },
+          "songs_with_note_in_pause": 208,
+          "songs_with_outside_notes_above_10_percent": 86
+        }
+      },
+      "follows": {
+        "follows": "k2_match",
+        "median_ratio_minus_k2": 0.008473572161,
+        "median_ratio_minus_onset_f": 0.354232315522,
+        "ratio_minus_k2": {
+          "ci95": [
+            -0.000141834021,
+            0.009451160069
+          ],
+          "mean": 0.004778417754,
+          "n": 275
+        },
+        "ratio_minus_onset_f": {
+          "ci95": [
+            0.351985336604,
+            0.381835211678
+          ],
+          "mean": 0.366939640566,
+          "n": 275
+        },
+        "rho_k2_match": {
+          "ci95": [
+            0.89603941972,
+            0.939629734889
+          ],
+          "n": 275,
+          "rho": 0.921417196959
+        },
+        "rho_k3_onset_f": {
+          "ci95": [
+            0.25362120215,
+            0.461437811381
+          ],
+          "n": 275,
+          "rho": 0.365205512255
+        },
+        "rho_neg_k3_i": {
+          "ci95": [
+            0.203588716297,
+            0.420146255774
+          ],
+          "n": 275,
+          "rho": 0.319122758553
+        },
+        "songs_ratio_above_k2": 164,
+        "songs_ratio_above_onset_f": 274
+      },
+      "oracle": {
+        "median": 1.0,
+        "min": 0.4074,
+        "songs_below_0_99": 3
+      },
+      "songs_expected": 275,
+      "songs_failed": 0,
+      "songs_prepared": 275,
+      "sp_k2_match": {
+        "ci95": [
+          0.71393320164,
+          0.739947686681
+        ],
+        "mean": 0.726876854973,
+        "n": 275
+      },
+      "sp_k3_i_median_ms": 66.132999999994,
+      "sp_k3_ii_median_ms": 39.561499999992,
+      "sp_k3_onset_f": {
+        "ci95": [
+          0.352077362774,
+          0.377679752959
+        ],
+        "mean": 0.364715632162,
+        "n": 275
+      },
+      "sp_k6_s": {
+        "at_or_above_margin": 8,
+        "mean": 0.731655272727,
+        "mean_ci95": [
+          0.718677818182,
+          0.744897818182
+        ],
+        "median": 0.7479,
+        "median_ci95": [
+          0.7319,
+          0.7677
+        ],
+        "min": 0.3636,
+        "n": 275,
+        "p10": 0.5827,
+        "share_at_or_above_margin": 0.029090909091,
+        "share_wilson95": [
+          0.014813045048,
+          0.056343729503
+        ]
+      },
+      "sp_k6_s_c": {
+        "at_or_above_margin": 0,
+        "mean": 0.545264,
+        "mean_ci95": [
+          0.532049090909,
+          0.558922909091
+        ],
+        "median": 0.5468,
+        "median_ci95": [
+          0.5333,
+          0.5608
+        ],
+        "min": 0.1482,
+        "minus_notes_form": {
+          "ci95": [
+            0.003623252518,
+            0.010031272727
+          ],
+          "mean": 0.006910833637,
+          "n": 275
+        },
+        "n": 275,
+        "over_oracle": {
+          "at_or_above_margin": 0,
+          "mean": 0.547485629789,
+          "mean_ci95": [
+            0.534542178208,
+            0.56068079132
+          ],
+          "median": 0.5481,
+          "median_ci95": [
+            0.5354,
+            0.5611
+          ],
+          "min": 0.1482,
+          "n": 275,
+          "p10": 0.4144,
+          "share_at_or_above_margin": 0.0,
+          "share_wilson95": [
+            0.0,
+            0.013776498075
+          ]
+        },
+        "p10": 0.4101,
+        "rho_with_notes_form": {
+          "ci95": [
+            0.947571877683,
+            0.983649795725
+          ],
+          "n": 275,
+          "rho": 0.970739787697
+        },
+        "share_at_or_above_margin": 0.0,
+        "share_wilson95": [
+          0.0,
+          0.013776498075
+        ],
+        "songs_below_notes_form": 82,
+        "unvoiced_reference_share": {
+          "ci95": [
+            0.001412923301,
+            0.00177418821
+          ],
+          "mean": 0.001591190477,
+          "n": 275
+        }
+      },
+      "sp_k6_s_failures_as_zero": {
+        "at_or_above_margin": 8,
+        "mean": 0.731655272727,
+        "mean_ci95": [
+          0.718677818182,
+          0.744897818182
+        ],
+        "median": 0.7479,
+        "median_ci95": [
+          0.7319,
+          0.7677
+        ],
+        "min": 0.3636,
+        "n": 275,
+        "p10": 0.5827,
+        "share_at_or_above_margin": 0.029090909091,
+        "share_wilson95": [
+          0.014813045048,
+          0.056343729503
+        ]
+      },
+      "sp_k6_s_metrics_md_form": {
+        "at_or_above_margin": 0,
+        "mean": 0.538353166363,
+        "mean_ci95": [
+          0.525212103076,
+          0.551361318578
+        ],
+        "median": 0.5347,
+        "median_ci95": [
+          0.5206,
+          0.5484
+        ],
+        "min": 0.1504,
+        "n": 275,
+        "p10": 0.4178,
+        "rho_k2_match": {
+          "ci95": [
+            0.401739797805,
+            0.588623549755
+          ],
+          "n": 275,
+          "rho": 0.500918252518
+        },
+        "rho_k3_onset_f": {
+          "ci95": [
+            0.133527279736,
+            0.35730188634
+          ],
+          "n": 275,
+          "rho": 0.250644529549
+        },
+        "rho_with_issue_form": {
+          "ci95": [
+            0.390245014311,
+            0.579712315134
+          ],
+          "n": 275,
+          "rho": 0.48962433174
+        },
+        "share_at_or_above_margin": 0.0,
+        "share_wilson95": [
+          0.0,
+          0.013776498075
+        ]
+      },
+      "sp_k6_s_over_oracle": {
+        "at_or_above_margin": 10,
+        "mean": 0.737961746458,
+        "mean_ci95": [
+          0.722830351428,
+          0.754609467082
+        ],
+        "median": 0.7486,
+        "median_ci95": [
+          0.7326,
+          0.7677
+        ],
+        "min": 0.3636,
+        "n": 275,
+        "p10": 0.5827,
+        "share_at_or_above_margin": 0.036363636364,
+        "share_wilson95": [
+          0.019869835211,
+          0.065632008459
+        ]
+      }
+    }
+  },
+  "frame_s": 0.02,
+  "margin": 0.9,
+  "resamples": 2000,
+  "results_sha256": "99bf7e50f03b8cd3ac92ca0e061d5f9d2d34d34d08fdff52a11fb5567349eabd",
+  "rules": "1",
+  "run_id": "722-score-c",
+  "schema": "usn.chain-sp-k6s/0",
+  "songs_unscorable_reference": 0,
+  "split": "dev",
+  "stamps": {
+    "gate_list_version": "gate-c-v1",
+    "kpi_block_versions": {
+      "SP-K2": 3,
+      "SP-K3": 3,
+      "SP-K6": 1
+    },
+    "lc": "n/a",
+    "manifest_sha256": "2e906d39e336cb9b6867ac07df9d1c9f8075b927f3bebe198e85407cffbb4caa",
+    "methods": {
+      "chain": {
+        "arms": [
+          "chain",
+          "gated"
+        ],
+        "contour": "usn.contour/1",
+        "order_seed": "694-chain:20261205",
+        "pipeline": "usn-prep/8-contour",
+        "separation": "5e37dba9d1051f50d5259c6fb82c16f79579b0ad4176c26b513fdbb3fdf2179c"
+      },
+      "scoring": "usn.scoring-rules/1"
+    },
+    "metrics_md_version": "0.15",
+    "models": [
+      {
+        "name": "spleeter-2stems",
+        "sha256": "5e37dba9d1051f50d5259c6fb82c16f79579b0ad4176c26b513fdbb3fdf2179c"
+      }
+    ],
+    "product_commit": "4c81a7e2bf33995e9f156a5208152b3fd73d5283",
+    "rc": {
+      "calibration": "n/a",
+      "id": "RC-DEV",
+      "version": "rc-dev"
+    },
+    "scoring_commit": "993ed523df432ba1d111a96c7b17c12ea3345d38",
+    "seeds": {
+      "bootstrap": 20261214,
+      "order": "694-chain:20261205"
+    },
+    "split_version": "split-v2"
+  }
+}
