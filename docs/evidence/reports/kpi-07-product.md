@@ -20,6 +20,7 @@ Synthetic audio only; no corpus, no lyrics, no model. States are measured, not t
 | Expected verdict | the last observation of the conformance case of the same RDY row (`tests/conformance/readiness/cases/`, hand-derived from [readiness-semantics](../../development/research/readiness-semantics.md)), read from the case file when the test runs; never the product's output |
 | Product verdict | `songs.readiness` of the control state: state, reason, offers, flags |
 | Pinning | a differing verdict (a defect) is pinned in `DIFFS` of the suite until fixed; `DIFFS` is empty |
+| Host run | the suite ran on the host through the owner wrapper (`with-corpus`, installed worker `bin/usn-prep` for RDY-30-installed): 22 passed (`test_readiness_failure.py`, `test_readiness.py`); states only, no resource figure, no RC-SIM claim (WP-M4-09) |
 | Reference | the state machine of the product (`usn-readiness`) passes the conformance suite by itself (`cargo test`); every difference below comes from the layer between worker and machine (`usn-core` `prepare.rs`, `queue.rs`), not from the machine |
 
 ## 2. Scenarios through the control interface

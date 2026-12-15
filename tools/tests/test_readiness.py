@@ -44,7 +44,7 @@ CAP = rd.ALL_CONDITIONAL  # an orchestrator whose capabilities supply every cond
 
 
 def test_rdy28_separation_crash():
-    """Contract v1 (ADR-0041 item 1): no capability, so failed with CLASSIC, RETRY (ML-F15 fallback)."""
+    """Contract v1 (ADR-0041 item 1): no capability, so failed with CLASSIC, RETRY (ML-F15)."""
     o = make()
     o.stages.inject("s", "separate", "STAGE_CRASH")
     expect(prepare(o), rd.FAILED, "STAGE_CRASH", B)

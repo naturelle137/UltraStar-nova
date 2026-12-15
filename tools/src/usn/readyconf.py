@@ -19,10 +19,11 @@ Commands (`python -m usn.readyconf ...`):
 - `coverage`: RDY ID -> case IDs.
 
 Assumptions of the suite (`assumption` cases name one; ADR-0041 confirms A-1 in item 1, A-2 in
-item 2, A-3 in item 3, so all three hold for contract v1): A-1 selecting an offer the song does not currently
-offer is rejected; A-2 a result with an unsupported reduced flag ends `failed(INCOMPLETE)` with
-`CLASSIC`, `RETRY`; A-3 a restart that cannot proceed ends `failed(INTERRUPTED)` with `CLASSIC`,
-`RETRY` (RDY-24 only says RDY-21 applies). Offers are compared as sets; their order (`CLASSIC`, `RETRY`, then the capability offers, ADR-0041 item 1) is checked by the unit tests of the implementations.
+item 2, A-3 in item 3, so all three hold for contract v1): A-1 selecting an offer the song does not
+currently offer is rejected; A-2 a result with an unsupported reduced flag ends `failed(INCOMPLETE)`
+with `CLASSIC`, `RETRY`; A-3 a restart that cannot proceed ends `failed(INTERRUPTED)` with
+`CLASSIC`, `RETRY` (RDY-24 only says RDY-21 applies). Offers are compared as sets; their order
+(ADR-0041 item 1) is checked by the unit tests of the implementations.
 """
 
 import argparse

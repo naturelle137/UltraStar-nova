@@ -5,9 +5,9 @@
 Reference of the readiness contract v1 (ADR-0041, docs/development/research/readiness-semantics.md,
 RDY-04..40) on fake stages with injectable faults. Contract v1 publishes no conditional same-song
 offer: `conditional` (the capabilities that supply one, RDY-13) is empty by default; a stub that
-models a capability passes the offers it supplies. Tooling only: no product-stack choice (DR-AD01), no maturity credit, no
-media. State lives in one JSON file, replaced atomically on every commit (a prototype choice, RDY-02
-makes no database choice). Choices the draft leaves open are listed in tools/README.md (P-1..P-8).
+models a capability passes the offers it supplies. Tooling only: no maturity credit, no media.
+State lives in one JSON file, replaced atomically on every commit (a prototype choice, RDY-02 makes
+no database choice). Stub assumptions are listed in tools/README.md (P-1..P-8).
 """
 
 import json
@@ -51,7 +51,9 @@ EXTRA_OFFERS = {
     "LOW_CONFIDENCE": ("CONTOUR", "EDIT_REIMPORT"),
     "CACHE_CORRUPT": ("STORED_INSTRUMENTAL",),
 }
-ALL_CONDITIONAL = frozenset(o for offers in EXTRA_OFFERS.values() for o in offers)  # every capability
+ALL_CONDITIONAL = frozenset(
+    o for offers in EXTRA_OFFERS.values() for o in offers
+)  # every capability
 FALLBACK_REASONS = {"STAGE_CRASH", "MISSING_LYRICS", "LOW_CONFIDENCE", "CACHE_CORRUPT"}  # P-3
 # reduced modes this prototype can publish (RDY-10): lyrics-free (RDY-38), and SCORING_CONTOUR,
 # a song prepared from plain audio is scored in contour mode (ADR-0034)
@@ -208,7 +210,7 @@ class Orchestrator:
             if stored is not None and stored != pipeline and r["state"] in AUTO:
                 active = r["state"] in (QUEUED, PREPARING)
                 self._invalidate(song)
-                if active:  # the request is an intent, not a result: it stands
+                if active and r["state"] == NOT_PREPARED:  # the request is an intent: it stands
                     self.request(song, background=True)
                     if resume:
                         self.claim(song)
@@ -340,7 +342,9 @@ class Orchestrator:
             return self.fail(t, "INCOMPLETE", ())
         if art.flags:
             extras = tuple(
-                o for o in EXTRA_OFFERS.get(art.reason, ()) if o != "LYRICS_FREE" and o in self.conditional
+                o
+                for o in EXTRA_OFFERS.get(art.reason, ())
+                if o != "LYRICS_FREE" and o in self.conditional
             )
             self._commit(t.song, REDUCED, art.reason, BASE_OFFERS + extras, art.flags)
         else:
