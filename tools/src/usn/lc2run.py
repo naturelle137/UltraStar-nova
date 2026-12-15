@@ -53,7 +53,7 @@ LC = "LC-2/MD2"
 BG_COUNT = 3  # the plan asks for >= 2 songs; the third keeps the queue busy over the longest song
 BG_MIN = 2
 COVERED_MIN = 0.95  # share of the play window in which the worker ran
-ATTEMPTS = 3
+ATTEMPTS = 4
 POLL_S = 1.0
 SETTLE_S = 20.0  # the worker has been running this long when the gate song is chosen (steady state)
 TAIL_MAX_S = 420.0  # after the song: sample on until the first job is finished, at most this long
