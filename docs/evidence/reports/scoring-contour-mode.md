@@ -38,7 +38,7 @@ Product worker on the original audio, then compared with the hand-made chart. Tw
 | SP-K6.S:c (contour form) | 0.633 | 0.543 |
 | SP-K6.S notes form | 0.738 | 0.728 |
 
-Generated notes carry the original syllables; the play screen shows the lines as in the chart (same line counts); `~` holds appear 14 and 45 times. Generated ranges are wider than the charts' (octave errors of the extractor), which is why the contour form is the honest target for `:auto` songs.
+The generated song has the same line count as the chart, so the play screen shows the same number of text lines; syllable counts differ (generated text is transcribed, `~` holds appear 14 and 45 times). Generated ranges are wider than the charts' (octave errors of the extractor), which is why the contour form is the honest target for `:auto` songs.
 
 ## 3. Player-visible texts (en / de)
 
