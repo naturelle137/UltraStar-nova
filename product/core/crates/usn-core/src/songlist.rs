@@ -89,6 +89,8 @@ pub struct Chosen {
     pub path: String,
     /// The prepared `.txt` of a plain audio file (outside the song folder).
     pub txt: Option<PathBuf>,
+    /// The reference contour of a song the game prepared: it is scored in contour mode (ADR-0034).
+    pub contour: Option<PathBuf>,
 }
 
 /// The `.txt` of a song folder: the first by name, as the library scan picks it.
@@ -140,6 +142,10 @@ struct Look {
     corrupt: bool,
     /// The song has no words only because the recognition model was missing.
     wordless: bool,
+    /// The reference contour that scores the song (ADR-0034): its stored result for a plain audio
+    /// file, or for the `.txt` this game wrote into the song folder while its notes are still the
+    /// stored ones. A classic song, or one the player edited, has none and is scored by its notes.
+    contour: Option<PathBuf>,
 }
 
 /// A video file in a container the product cannot decode: listed, never prepared (PFS-30).
@@ -160,11 +166,11 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
                 .and_then(|p| p.into_os_string().into_string().ok());
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
             let (prepared, corrupt) = store.filter(|_| entry.audio_only).map_or((None, false), |s| prepare::inspect(s, &root.join(&entry.path)));
-            let wordless = match &prepared {
-                Some(p) => p.unrecognised,
-                None => !entry.audio_only && store.is_some_and(|s| wordless_folder(s, &root.join(&entry.path))),
+            let (wordless, contour) = match &prepared {
+                Some(p) => (p.unrecognised, Some(p.contour.clone())),
+                None => store.filter(|_| !entry.audio_only).map_or((false, None), |s| folder_result(s, &root.join(&entry.path))),
             };
-            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless }, entry: entry.clone() }
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, contour }, entry: entry.clone() }
         })
         .collect()
 }
@@ -177,8 +183,23 @@ fn generated(dir: &Path) -> Option<(Vec<u8>, PathBuf)> {
     Some((txt, audio))
 }
 
-fn wordless_folder(store: &Path, dir: &Path) -> bool {
-    generated(dir).and_then(|(_, audio)| prepare::lookup(store, &audio)).is_some_and(|p| p.unrecognised)
+/// For a song folder holding a `.txt` this game wrote: whether its stored result has no words only
+/// because the model was missing, and the contour that still scores it (its notes are the stored
+/// ones; an edited song is a classic song, ADR-0034).
+fn folder_result(store: &Path, dir: &Path) -> (bool, Option<PathBuf>) {
+    let Some((txt, audio)) = generated(dir) else { return (false, None) };
+    let Some(p) = prepare::lookup(store, &audio) else { return (false, None) };
+    let same = std::fs::read(&p.txt).is_ok_and(|stored| same_notes(&txt, &stored));
+    (p.unrecognised, same.then_some(p.contour))
+}
+
+/// Two song files hold the same voices (notes, lines, text): the header and file names may differ.
+fn same_notes(a: &[u8], b: &[u8]) -> bool {
+    let voices = |t: &[u8]| -> Option<Value> {
+        let model: Value = serde_json::from_str(&usn_codec::parse(t).model_json?).ok()?;
+        Some(model["voices"].clone())
+    };
+    voices(a).is_some_and(|v| v.is_array() && Some(v) == voices(b))
 }
 
 enum Message {
@@ -562,6 +583,7 @@ impl SongList {
     fn store_result(&mut self, audio: &Path, p: Prepared) {
         if let Some(i) = self.listed(audio).and_then(|e| self.rows.get(&e.path)).copied() {
             self.looks[i].wordless = p.unrecognised;
+            self.looks[i].contour = Some(p.contour.clone());
             self.looks[i].prepared = Some(p);
         }
         self.scan += 1;
@@ -929,7 +951,13 @@ impl SongList {
         // the id of a song alone in its folder is the folder's: the same before and after its `.txt`
         // is written there (highscores)
         let id = song_id(self.own_folder(&path).unwrap_or(&path));
-        Ok(Chosen { id, path, txt })
+        let contour = self.contour(&path);
+        Ok(Chosen { id, path, txt, contour })
+    }
+
+    /// The reference contour that scores the song at `path`, if the game prepared it (ADR-0034).
+    fn contour(&self, path: &str) -> Option<PathBuf> {
+        self.looks.get(*self.rows.get(path)?)?.contour.clone()
     }
 
     /// The folder of a plain audio file that is the only song in it (not the library root).
@@ -999,6 +1027,7 @@ impl SongList {
                     "prepared": e.audio_only && is_ready(&v), "flags": v.flags, "preparation": self.progress(e),
                     "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
+                    "contour": is_ready(&v) && self.contour(&e.path).is_some(),
                 }));
             }
         }
@@ -1524,6 +1553,8 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!(wait_prepared(&mut l), "songs.prepared");
         let before = l.choose().unwrap();
         assert_eq!((before.path.as_str(), before.id.as_str()), ("song/tune.wav", song_id("song").as_str()));
+        assert!(before.contour.is_some(), "a prepared song is scored by its contour");
+        assert_eq!(l.to_json(None)["rows"][0]["contour"], true);
         let written = root.join("song/Band - Tune.txt");
         let text = fs::read_to_string(&written).unwrap();
         assert!(text.starts_with("#VERSION:1.1.0\n#PROVIDEDBY:UltraStar nova\n#USNOVA-GENERATED:usn-prep/8-contour\n"));
@@ -1533,7 +1564,16 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         let j = l.to_json(None);
         assert_eq!((j["rows"][0]["audio_only"].as_bool(), j["rows"][0]["valid"].as_bool()), (Some(false), Some(true)));
         let after = l.choose().unwrap();
+        // the `.txt` in the folder is still the stored result: the origin keeps the scoring mode
+        assert_eq!(after.contour, before.contour);
+        assert_eq!(j["rows"][0]["contour"], true);
         assert_eq!((after.id, after.txt), (before.id, None));
+        // the player edits a note: a classic song now, scored by its notes
+        fs::write(&written, text.replace(": 0 4 0 la", ": 0 4 2 la")).unwrap();
+        assert_eq!(l.rescan(Duration::ZERO), Ok(()));
+        wait(&mut l);
+        assert_eq!(l.to_json(None)["rows"][0]["contour"], false);
+        assert_eq!(l.choose().unwrap().contour, None);
         // preparing again (a changed file) replaces our own file, never adds a second one
         assert_eq!(fs::read_dir(root.join("song")).unwrap().count(), 2);
         fs::remove_dir_all(&dir).unwrap();

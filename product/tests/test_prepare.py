@@ -91,7 +91,7 @@ def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
     assert st["screen"] == "songs" and st["songs"]["preparation"]["path"] == "Testers - Plain Tune.wav"
     assert send(p, cmd="select") == {"ok": False, "error": "song-preparing"}
     r, stages = wait_verdict(p)
-    assert r["state"] == "playable-reduced" and r["flags"] == ["lyrics-free"], r
+    assert r["state"] == "playable-reduced" and r["flags"] == ["lyrics-free", "SCORING_CONTOUR"], r
     assert stages <= {"decode", "separate", "pitch", "lyrics", "assemble"} and stages, stages
     s = send(p, cmd="state")["state"]["songs"]
     assert s["rows"][0]["valid"] and s["rows"][0]["prepared"] and s["preparation"] is None
@@ -100,6 +100,8 @@ def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
     wait_screen(p, "play")
     st = wait_screen(p, "result")
     assert st["score"]["points"] > 0 and st["score"]["notes"] > 0, st["score"]
+    # a song prepared from plain audio is scored by its contour, kept apart from note scores (ADR-0034)
+    assert (st["score"]["mode"], st["score"]["rule"]) == ("contour", "1-contour"), st["score"]
     assert send(p, cmd="abort")["ok"]
     quit_clean(p)
     states = [e["state"] for e in eventlog.read(log.read_text())[0] if e["kind"] == "readiness"]
@@ -132,7 +134,7 @@ echo '{"event":"done"}'
     open_songs(p)
     wait_ready(p)
     assert send(p, cmd="select")["ok"]
-    assert wait_verdict(p)[0]["state"] == "playable"
+    assert wait_verdict(p)[0]["state"] == "playable-reduced"
     quit_clean(p)
     entry, = (tmp_path / "cfg" / "prepared").glob("*/prep.json")
     entry = entry.parent
@@ -157,7 +159,7 @@ echo '{"event":"done"}'
         assert not wait_ready(p)["rows"][0]["valid"]
         if damage == "empty":
             assert send(p, cmd="select")["ok"]
-            assert wait_verdict(p)[0]["state"] == "playable"
+            assert wait_verdict(p)[0]["state"] == "playable-reduced"
         quit_clean(p)
 
 def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song_once(tmp_path):
@@ -377,8 +379,14 @@ def test_controller_only(tmp_path):
     assert "SCRIPT ERROR" not in r.stderr, r.stderr
     out = json.loads(line[5:])
     assert (out["before"], out["offer"], out["after"], out["flags"]) == (
-        "not-prepared", True, "playable-reduced", ["lyrics-free"]), out
+        "not-prepared", True, "playable-reduced", ["lyrics-free", "SCORING_CONTOUR"]), out
     assert out["playing"] and out["screen"] == "result" and out["score"]["points"] > 0, out
+    # the song list and the result screen tell the player about the reduced mode (ADR-0034)
+    assert "contour" in out["row"] or "Tonverlauf" in out["row"], out["row"]
+    assert out["score"]["mode"] == "contour" and out["card"]["contour_label"], out
+    card = out["card"]
+    assert card["mode_inside"] and card["mode_below_tiles"] and card["singer_below_mode"], out
+    assert card["tile_height"] >= 80, out  # the label band takes 76 px of the card, the tiles stay legible
     assert set(out["stages"]) <= {"decode", "separate", "pitch", "lyrics", "assemble"}, out
 
 

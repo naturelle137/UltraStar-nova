@@ -19,6 +19,17 @@ func _state() -> String:
 	return r.state if r != null else ""
 
 
+# The result card with the reduced-mode label (ADR-0034): the label band lies inside the card, under
+# the tiles and above the singer; none for a song scored by its notes.
+func _result_card() -> Dictionary:
+	var at: Dictionary = main.result_view.card_layout()
+	var inside: bool = at.mode.end.y <= main.result_view.size.y and at.mode.position.x >= 0.0 and at.mode.end.x <= main.result_view.size.x
+	return {"contour_label": main.result_view.contour(), "mode_inside": inside,
+		"mode_below_tiles": at.mode.position.y >= at.tiles.end.y,
+		"singer_below_mode": main.result_view.singer.is_empty() or at.singer.position.y >= at.mode.end.y,
+		"tile_height": at.tiles.size.y}
+
+
 func _run() -> void:
 	var library := ""
 	var sing_at: Array = [3.0]
@@ -64,6 +75,7 @@ func _run() -> void:
 	await _frames(3)
 	out.after = _state()
 	out.flags = _songs().readiness.flags
+	out.row = main.song_list.rows_box.suffixes[0] if main.song_list.rows_box.suffixes.size() > 0 else ""
 	await _shot("3-prepared")
 	# a `.txt` written into the song folder (PFS-45) makes the next scan list it as the classic song
 	var rescan_until := Time.get_ticks_msec() + 4000
@@ -88,6 +100,7 @@ func _run() -> void:
 	await _frames(3)
 	out.screen = main.app.screen()
 	out.score = JSON.parse_string(main.app.score_json()) if not main.app.score_json().is_empty() else null
+	out.card = _result_card()
 	if main.app.entering_name():
 		await _button(JOY_BUTTON_B)  # skip the name
 	await _shot("5-result")

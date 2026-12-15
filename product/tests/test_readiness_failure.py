@@ -40,8 +40,13 @@ def spec(case_id, op, last=False):
 
 
 def view(p):
+    """The verdict as the conformance cases state it. `SCORING_CONTOUR` marks the scoring mode of
+    every song prepared from plain audio (RDY-10, ADR-0034); it is no reduction a scenario injects,
+    so a verdict that carries only it reads as `playable`. Its own case: rdy10-scoring-contour-reduced."""
     r = readiness(p)
-    return r["state"], r["reason"], sorted(r["offers"]), sorted(r["flags"])
+    flags = sorted(f for f in r["flags"] if f != "SCORING_CONTOUR")
+    plain = r["state"] == "playable-reduced" and not flags and r["reason"] is None
+    return ("playable", None, [], []) if plain else (r["state"], r["reason"], sorted(r["offers"]), flags)
 
 
 @pytest.fixture(autouse=True)
