@@ -158,7 +158,8 @@ fn unsupported(e: &Entry) -> bool {
 
 /// Songs and audio files of a library with what the view needs from disk.
 fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option<&Path>) -> Vec<Found> {
-    library
+    let mut adopt: Vec<(String, PathBuf)> = Vec::new();
+    let found: Vec<Found> = library
         .songs
         .iter()
         .chain(&library.audio)
@@ -173,11 +174,19 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
                 Some(p) => (p.unrecognised, Some(p.contour.clone())),
                 None => store.filter(|_| !entry.audio_only).map_or((false, None), |s| folder_result(s, &root.join(&entry.path))),
             };
+            if let Some(s) = store {
+                let result = prepared.as_ref().map(|p| (p.txt.as_path(), root.join(&entry.path))).or_else(|| contour.as_deref().zip(generated(&root.join(&entry.path)).map(|(_, a)| a)));
+                adopt.extend(result.and_then(|(file, audio)| Some((evict::key_of(s, file)?, std::path::absolute(audio).ok()?))));
+            }
             let mut entry = entry.clone();
             let tagged = entry.audio_only && !unsupported(&entry) && { let file = root.join(&entry.path); identify(&mut entry, &file, prepared.as_ref()) };
             Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, tagged, contour }, entry }
         })
-        .collect()
+        .collect();
+    if let Some(s) = store.filter(|_| !adopt.is_empty()) {
+        evict::adopt(s, &adopt);
+    }
+    found
 }
 
 /// Give a plain audio file the identity of a library item (WP-M4-07): title and artist from its
@@ -200,7 +209,7 @@ fn identify(entry: &mut Entry, file: &Path, prepared: Option<&Prepared>) -> bool
 }
 
 /// The `.txt` this game wrote into the song folder `dir`, and the audio file it was made from.
-fn generated(dir: &Path) -> Option<(Vec<u8>, PathBuf)> {
+pub(crate) fn generated(dir: &Path) -> Option<(Vec<u8>, PathBuf)> {
     let txt = std::fs::read(txt_in(dir)?).ok().filter(|t| folderwrite::ours(t))?;
     let name = folderwrite::header_value(&txt, "AUDIO").or_else(|| folderwrite::header_value(&txt, "MP3"))?;
     let audio = dir.join(Path::new(&name).file_name()?);
@@ -398,22 +407,11 @@ impl SongList {
         self.storage_budget
     }
 
-    /// The songs the store must not lose: queued or preparing (the queue), in use (`busy`, the
-    /// store key of the song being sung) and classic (a song folder holding the `.txt` the game
-    /// wrote keeps its contour in the store). `Err`: the library is not known yet, so the classic
-    /// songs are not either.
+    /// The songs the store must not lose that the queue and the caller know: queued or preparing,
+    /// and in use (`busy`, store keys). Classic songs (a song folder holding the `.txt` the game
+    /// wrote keeps its contour in the store) and entries without a record are told by the store.
     fn protection(&self, busy: &[String]) -> Result<evict::Context, &'static str> {
-        if !matches!(self.status, Status::Ready | Status::Empty | Status::NoFolder) {
-            return Err("library-not-ready");
-        }
         let mut owners = std::collections::HashMap::new();
-        // only a song folder is classic; a prepared plain audio file stays evictable
-        for (e, look) in self.entries.iter().zip(&self.looks) {
-            let key = self.store.as_deref().zip(look.contour.as_deref()).and_then(|(s, c)| evict::key_of(s, c));
-            if let (false, Some(key)) = (e.audio_only, key) {
-                owners.insert(key, evict::Owner::Classic);
-            }
-        }
         for audio in self.queue.songs() {
             if let (Some(key), Some(v)) = (prepare::key(audio), self.queue.view(audio)) {
                 owners.insert(key, if v.state == State::Preparing { evict::Owner::Preparing } else { evict::Owner::Queued });
@@ -2244,19 +2242,28 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
     }
 
     #[test]
-    fn nothing_is_planned_before_the_library_is_known_and_a_budget_is_a_setting() {
-        let l = SongList::default();
-        assert_eq!(l.storage_budget(), None);
-        assert_eq!(l.storage_plan(0, &[]).unwrap_err(), "no-store");
+    fn entries_of_an_earlier_version_are_adopted_by_a_scan_and_stay_until_then() {
         let (dir, _root, mut l) = folder_env("ev-c");
+        l.set_write_song_files(false);
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let store = dir.join("store");
+        // a store from before the record: the entry has none, whose it is is not known
+        fs::remove_file(store.join(evict::USAGE)).unwrap();
+        let plan = l.storage_plan(0, &[]).unwrap();
+        assert!(plan.evict.is_empty() && !plan.attainable);
+        // the next scan finds the result for its song and records it, with the age of the result
+        assert_eq!(l.rescan(Duration::ZERO), Ok(()));
+        wait(&mut l);
+        let key = store_entries(&dir).remove(0);
+        let rec = evict::Usage::load(&store).get(&key).cloned().unwrap();
+        assert!(rec.last_use > 1.0e9 && rec.audio.unwrap().ends_with("song/tune.wav"));
+        assert_eq!(l.storage_plan(0, &[]).unwrap().evict.len(), 1);
+        // no store, no plan
+        assert_eq!(SongList::default().storage_plan(0, &[]).unwrap_err(), "no-store");
+        assert_eq!(l.storage_budget(), None);
         l.set_storage_budget(Some(7));
         assert_eq!(l.storage_budget(), Some(7));
-        assert!(l.storage_plan(0, &[]).is_ok());
-        // a list that has not scanned yet does not know its classic songs
-        let mut fresh = SongList::default();
-        fresh.set_preparation(dir.join("store"), None);
-        assert_eq!(fresh.storage_plan(0, &[]).unwrap_err(), "library-not-ready");
-        assert_eq!(fresh.storage_evict(0, &[]).unwrap_err(), "library-not-ready");
         fs::remove_dir_all(&dir).unwrap();
     }
 }

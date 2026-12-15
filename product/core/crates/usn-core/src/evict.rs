@@ -35,6 +35,8 @@ pub const LRU: &str = "lru";
 /// What the song an entry belongs to is doing (the reference `song_state`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Owner {
+    /// No record of the entry: whose it is is not known, it stays (as `usn.cachereal` does).
+    Unknown,
     /// Waiting for the worker or running: never evicted.
     Queued,
     Preparing,
@@ -59,7 +61,7 @@ impl Owner {
     }
 
     fn protected(self) -> bool {
-        matches!(self, Owner::Queued | Owner::Preparing | Owner::Classic)
+        matches!(self, Owner::Unknown | Owner::Queued | Owner::Preparing | Owner::Classic)
     }
 }
 
@@ -189,6 +191,26 @@ fn write_atomic(store: &Path, name: &str, text: &str) -> bool {
     std::fs::write(&tmp, text).is_ok() && std::fs::rename(&tmp, store.join(name)).is_ok()
 }
 
+/// One writer of `usage.json` at a time within the process.
+static USAGE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Give entries that have no record one, from what a scan found: the audio file that made them
+/// and, as last use, the change time of the result (an entry from before the record existed).
+pub fn adopt(store: &Path, items: &[(String, PathBuf)]) {
+    let _guard = USAGE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut usage = Usage::load(store);
+    let before = usage.0.len();
+    for (key, audio) in items.iter().filter(|(k, _)| is_key(k)) {
+        if !usage.0.contains_key(key) {
+            let at = std::fs::metadata(store.join(key).join("prep.json")).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(SystemTime::UNIX_EPOCH).ok()).map_or(0.0, |d| d.as_secs_f64());
+            usage.0.insert(key.clone(), Record { last_use: at, audio: Some(audio.clone()), pinned: false });
+        }
+    }
+    if usage.0.len() != before {
+        usage.save(store);
+    }
+}
+
 /// Record that the entry `key` was used (a song started from it, or prepared) now; `audio` is the
 /// file it was made from. A store that does not exist is not created.
 pub fn touch(store: &Path, key: &str, audio: Option<&Path>) {
@@ -199,6 +221,7 @@ pub fn touch_at(store: &Path, key: &str, audio: Option<&Path>, at: f64) {
     if !is_key(key) || !store.is_dir() {
         return;
     }
+    let _guard = USAGE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut usage = Usage::load(store);
     let old = usage.0.get(key).cloned();
     let record = Record { last_use: at, audio: audio.map(Path::to_path_buf).or_else(|| old.as_ref().and_then(|r| r.audio.clone())), pinned: old.is_some_and(|r| r.pinned) };
@@ -251,11 +274,22 @@ pub fn entries(store: &Path, ctx: &Context) -> Vec<Entry> {
         }
         let rec = usage.get(key);
         let state = pipeline_state(&path);
-        let owner = ctx.owners.get(key).copied().or(if state.is_none() { Some(Owner::Failed) } else { rec.filter(|r| known(key, r.audio.as_deref())).map(|_| Owner::Ready) });
+        let owner = ctx.owners.get(key).copied().or_else(|| match rec {
+            None => Some(Owner::Unknown),
+            Some(r) if classic(r.audio.as_deref()) => Some(Owner::Classic),
+            Some(_) if state.is_none() => Some(Owner::Failed),
+            Some(r) => known(key, r.audio.as_deref()).then_some(Owner::Ready),
+        });
         out.push(Entry { key: key.to_string(), size: dir_size(&path), last_use: rec.map_or(0.0, |r| r.last_use), outdated: state == Some(true), owner, pinned: rec.is_some_and(|r| r.pinned) });
     }
     out.sort_by(|a, b| a.key.cmp(&b.key));
     out
+}
+
+/// The song folder of the audio file holds the `.txt` this game wrote from it: the entry is that
+/// song's contour (ADR-0034), which scores it.
+fn classic(audio: Option<&Path>) -> bool {
+    audio.and_then(|a| a.parent()).and_then(crate::songlist::generated).is_some_and(|(_, made)| Some(made.as_path()) == audio)
 }
 
 /// The audio file of an entry is still the one that made it, or cannot be told because its folder
@@ -477,12 +511,17 @@ mod tests {
         // a file and a symlink named like a key are no entries
         std::fs::write(env.store().join(C), b"file").unwrap();
         symlink(env.0.join("store"), env.store().join(D)).unwrap();
-        // a damaged one
+        // one without a record: whose it is is not known
         std::fs::create_dir_all(env.store().join("00000000000000e0")).unwrap();
         let es = entries(&env.store(), &ctx(&[]));
         let by: Vec<_> = es.iter().map(|e| (e.key.as_str(), e.size, e.outdated, e.owner)).collect();
         // the audio files exist with another key: their songs are gone (changed or replaced)
-        assert_eq!(by, [(A, 100, false, None), (B, 50, true, None), ("00000000000000e0", 0, false, Some(Owner::Failed))]);
+        assert_eq!(by, [(A, 100, false, None), (B, 50, true, None), ("00000000000000e0", 0, false, Some(Owner::Unknown))]);
+        // a damaged one with a record is failed
+        let audio = env.0.join("e0.wav");
+        std::fs::write(&audio, b"x").unwrap();
+        touch_at(&env.store(), "00000000000000e0", Some(&audio), 1.0);
+        assert_eq!(entries(&env.store(), &ctx(&[]))[2].owner, Some(Owner::Failed));
         // a source whose folder is not there is not a gone song
         let usage = Usage::load(&env.store());
         assert_eq!(usage.get(A).unwrap().last_use, 10.0);
