@@ -31,6 +31,13 @@ func _run() -> void:
 		await process_frame
 	await _frames(5)
 	out.rows = _songs().rows.map(func(r): return {"path": r.path, "state": r.state, "valid": r.valid, "flags": r.flags})
+	out.mode_fits = []
+	for i in out.rows.size():
+		if out.rows[i].flags.has("SCORING_CONTOUR"):
+			var carousel = main.song_list.rows_box
+			var chip: String = carousel.chips[i][0][0]
+			var width := Komet.text_font(800).get_string_size(chip, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+			out.mode_fits.append(chip.contains("Tonverlauf") and width + 48.0 <= carousel.size.x * 0.8)
 	# one picture per row, top to bottom: unprepared, prepared, reduced, failed (damaged store), unprepared
 	for i in out.rows.size():
 		var state: String = out.rows[i].state
