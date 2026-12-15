@@ -1,0 +1,919 @@
+{
+ "arms": {
+  "ctc-gate": {
+   "eval_only": true,
+   "n_scored": 19,
+   "values": {
+    "cover": {
+     "mean": 0.8502528797789886,
+     "median": 0.8580824113079522
+    },
+    "k2": {
+     "mean": 0.7250756150771437,
+     "median": 0.6837109803366507
+    },
+    "k3i": {
+     "mean": 65.5732368421029,
+     "median": 62.97499999999445
+    },
+    "onset_f": {
+     "mean": 0.38410666424399326,
+     "median": 0.38578680203045684
+    },
+    "outside": {
+     "mean": 0.054236550831062574,
+     "median": 0.051415455882352384
+    },
+    "ratio": {
+     "mean": 0.7170684210526316,
+     "median": 0.717
+    },
+    "ratio_md": {
+     "mean": 0.5699473684210526,
+     "median": 0.5518
+    }
+   },
+   "verdict": "no effect",
+   "vs_baseline": {
+    "cover": {
+     "difference_of_medians": 0.0,
+     "mean_difference": -0.013614083080340482,
+     "median_difference": -0.005329721860231729,
+     "median_difference_ci95": [
+      -0.015007785725295597,
+      -3.3306690738754696e-16
+     ],
+     "n": 19,
+     "songs_better": 3,
+     "songs_worse": 14
+    },
+    "k2": {
+     "difference_of_medians": -0.03152292251608402,
+     "mean_difference": -0.009925389422070843,
+     "median_difference": -0.0008440475818997095,
+     "median_difference_ci95": [
+      -0.011929298001891353,
+      -6.661338147750939e-16
+     ],
+     "n": 19,
+     "songs_better": 1,
+     "songs_worse": 17
+    },
+    "k3i": {
+     "difference_of_medians": 0.29649999999747934,
+     "mean_difference": -1.087131578950626,
+     "median_difference": -0.13500000000021828,
+     "median_difference_ci95": [
+      -2.647500000001912,
+      0.28900000000086834
+     ],
+     "n": 19,
+     "songs_better": 8,
+     "songs_worse": 10
+    },
+    "onset_f": {
+     "difference_of_medians": 0.0006516668953217009,
+     "mean_difference": -0.00174542197066791,
+     "median_difference": -0.00476104815014694,
+     "median_difference_ci95": [
+      -0.007400582984700477,
+      0.002594816751951168
+     ],
+     "n": 19,
+     "songs_better": 8,
+     "songs_worse": 11
+    },
+    "outside": {
+     "difference_of_medians": -0.005193887445982606,
+     "mean_difference": -0.006683290622955022,
+     "median_difference": -0.0002492538202059462,
+     "median_difference_ci95": [
+      -0.005526406064549863,
+      2.1659657079178656e-06
+     ],
+     "n": 19,
+     "songs_better": 7,
+     "songs_worse": 11
+    },
+    "ratio": {
+     "difference_of_medians": -0.01990000000000003,
+     "mean_difference": -0.010205263157894735,
+     "median_difference": -0.0009000000000000119,
+     "median_difference_ci95": [
+      -0.012199999999999989,
+      0.0
+     ],
+     "n": 19,
+     "songs_better": 0,
+     "songs_worse": 10
+    },
+    "ratio_md": {
+     "difference_of_medians": 0.017799999999999927,
+     "mean_difference": 0.010463157894736837,
+     "median_difference": 0.007099999999999995,
+     "median_difference_ci95": [
+      0.004500000000000004,
+      0.01100000000000001
+     ],
+     "n": 19,
+     "songs_better": 19,
+     "songs_worse": 0
+    }
+   }
+  },
+  "ctc-lines": {
+   "eval_only": true,
+   "n_scored": 19,
+   "values": {
+    "cover": {
+     "mean": 0.8638669628593293,
+     "median": 0.8580824113079522
+    },
+    "k2": {
+     "mean": 0.7350010044992138,
+     "median": 0.7152339028527342
+    },
+    "k3i": {
+     "mean": 65.53781578947212,
+     "median": 63.16000000001054
+    },
+    "onset_f": {
+     "mean": 0.3859285267664763,
+     "median": 0.3879598662207358
+    },
+    "outside": {
+     "mean": 0.060919841454017604,
+     "median": 0.056609343328334824
+    },
+    "ratio": {
+     "mean": 0.7272736842105263,
+     "median": 0.7369
+    },
+    "ratio_md": {
+     "mean": 0.5643,
+     "median": 0.5352
+    }
+   },
+   "verdict": "no effect",
+   "vs_baseline": {
+    "cover": {
+     "difference_of_medians": 0.0,
+     "mean_difference": 1.5776853507831172e-16,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      -3.3306690738754696e-16,
+      4.440892098500626e-16
+     ],
+     "n": 19,
+     "songs_better": 9,
+     "songs_worse": 7
+    },
+    "k2": {
+     "difference_of_medians": -4.440892098500626e-16,
+     "mean_difference": -6.661338147750939e-16,
+     "median_difference": -4.440892098500626e-16,
+     "median_difference_ci95": [
+      -8.881784197001252e-16,
+      -3.3306690738754696e-16
+     ],
+     "n": 19,
+     "songs_better": 1,
+     "songs_worse": 16
+    },
+    "k3i": {
+     "difference_of_medians": 0.4815000000135683,
+     "mean_difference": -1.122552631581406,
+     "median_difference": -0.23699999999848842,
+     "median_difference_ci95": [
+      -2.352500000007751,
+      0.28900000000086834
+     ],
+     "n": 19,
+     "songs_better": 8,
+     "songs_worse": 10
+    },
+    "onset_f": {
+     "difference_of_medians": 0.0028247310856006624,
+     "mean_difference": 7.64405518151104e-05,
+     "median_difference": 2.7893113588750573e-05,
+     "median_difference_ci95": [
+      -0.006759247149464409,
+      0.005908544254408954
+     ],
+     "n": 19,
+     "songs_better": 10,
+     "songs_worse": 9
+    },
+    "outside": {
+     "difference_of_medians": -1.6653345369377348e-16,
+     "mean_difference": 6.761997759975383e-18,
+     "median_difference": -4.85722573273506e-17,
+     "median_difference_ci95": [
+      -1.8735013540549517e-16,
+      1.0842021724855044e-19
+     ],
+     "n": 19,
+     "songs_better": 6,
+     "songs_worse": 11
+    },
+    "ratio": {
+     "difference_of_medians": 0.0,
+     "mean_difference": 0.0,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 19,
+     "songs_better": 0,
+     "songs_worse": 0
+    },
+    "ratio_md": {
+     "difference_of_medians": 0.0011999999999999789,
+     "mean_difference": 0.004815789473684209,
+     "median_difference": 0.0040999999999999925,
+     "median_difference_ci95": [
+      0.0012999999999999678,
+      0.008099999999999996
+     ],
+     "n": 19,
+     "songs_better": 18,
+     "songs_worse": 1
+    }
+   }
+  },
+  "ctc-rsyl": {
+   "eval_only": true,
+   "n_scored": 19,
+   "values": {
+    "cover": {
+     "mean": 0.963188684551077,
+     "median": 0.9674507310227756
+    },
+    "k2": {
+     "mean": 0.7201434642307399,
+     "median": 0.7136848650541765
+    },
+    "k3i": {
+     "mean": 66.55028947368699,
+     "median": 56.471000000001936
+    },
+    "onset_f": {
+     "mean": 0.3947928657444515,
+     "median": 0.3935091277890467
+    },
+    "outside": {
+     "mean": 0.21020443683508847,
+     "median": 0.21699425430778443
+    },
+    "ratio": {
+     "mean": 0.6710947368421053,
+     "median": 0.651
+    },
+    "ratio_md": {
+     "mean": 0.3792315789473684,
+     "median": 0.35
+    }
+   },
+   "verdict": "worse by the minimum effect",
+   "vs_baseline": {
+    "cover": {
+     "difference_of_medians": 0.10936831971482341,
+     "mean_difference": 0.09932172169174794,
+     "median_difference": 0.0907246450202931,
+     "median_difference_ci95": [
+      0.07102428288599083,
+      0.11871590817565969
+     ],
+     "n": 19,
+     "songs_better": 19,
+     "songs_worse": 0
+    },
+    "k2": {
+     "difference_of_medians": -0.001549037798558195,
+     "mean_difference": -0.014857540268474523,
+     "median_difference": -0.0033247465776166107,
+     "median_difference_ci95": [
+      -0.04784183029892908,
+      0.018456628137823228
+     ],
+     "n": 19,
+     "songs_better": 8,
+     "songs_worse": 11
+    },
+    "k3i": {
+     "difference_of_medians": -6.207499999995036,
+     "mean_difference": -0.11007894736653494,
+     "median_difference": -2.1674999999978795,
+     "median_difference_ci95": [
+      -7.535000000011394,
+      13.243000000016991
+     ],
+     "n": 19,
+     "songs_better": 8,
+     "songs_worse": 11
+    },
+    "onset_f": {
+     "difference_of_medians": 0.008373992653911533,
+     "mean_difference": 0.008940779529790327,
+     "median_difference": 0.0217363222813014,
+     "median_difference_ci95": [
+      -0.03973349291841216,
+      0.06880752269203821
+     ],
+     "n": 19,
+     "songs_better": 11,
+     "songs_worse": 8
+    },
+    "outside": {
+     "difference_of_medians": 0.16038491097944946,
+     "mean_difference": 0.14928459538107086,
+     "median_difference": 0.14226739693374107,
+     "median_difference_ci95": [
+      0.06637462362343531,
+      0.1734136339284263
+     ],
+     "n": 19,
+     "songs_better": 19,
+     "songs_worse": 0
+    },
+    "ratio": {
+     "difference_of_medians": -0.08589999999999998,
+     "mean_difference": -0.05617894736842104,
+     "median_difference": -0.06879999999999997,
+     "median_difference_ci95": [
+      -0.10859999999999992,
+      -0.012899999999999912
+     ],
+     "n": 19,
+     "songs_better": 3,
+     "songs_worse": 16
+    },
+    "ratio_md": {
+     "difference_of_medians": -0.18400000000000005,
+     "mean_difference": -0.18025263157894736,
+     "median_difference": -0.1793,
+     "median_difference_ci95": [
+      -0.1895,
+      -0.13999999999999996
+     ],
+     "n": 19,
+     "songs_better": 0,
+     "songs_worse": 19
+    }
+   }
+  },
+  "phrase": {
+   "eval_only": false,
+   "n_scored": 80,
+   "values": {
+    "cover": {
+     "mean": 0.8487102600230945,
+     "median": 0.8562245427802386
+    },
+    "k2": {
+     "mean": 0.7164440048773578,
+     "median": 0.7225790684211921
+    },
+    "k3i": {
+     "mean": 76.54948125000114,
+     "median": 65.03050000000066
+    },
+    "onset_f": {
+     "mean": 0.3564812214374128,
+     "median": 0.3610433743671103
+    },
+    "outside": {
+     "mean": 0.07504485095492211,
+     "median": 0.05355600273767143
+    },
+    "ratio": {
+     "mean": 0.718915,
+     "median": 0.73365
+    },
+    "ratio_md": {
+     "mean": 0.5391390093717409,
+     "median": 0.5359014792899408
+    }
+   },
+   "verdict": "no effect",
+   "vs_baseline": {
+    "cover": {
+     "difference_of_medians": 0.0,
+     "mean_difference": -2.966948324359814e-05,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 80,
+     "songs_better": 1,
+     "songs_worse": 2
+    },
+    "k2": {
+     "difference_of_medians": 0.0,
+     "mean_difference": -2.1077650279471145e-05,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 80,
+     "songs_better": 0,
+     "songs_worse": 2
+    },
+    "k3i": {
+     "difference_of_medians": 0.0,
+     "mean_difference": 0.1275187500000996,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 80,
+     "songs_better": 3,
+     "songs_worse": 1
+    },
+    "onset_f": {
+     "difference_of_medians": 0.00036114435026124436,
+     "mean_difference": 0.00020989989552969504,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 80,
+     "songs_better": 18,
+     "songs_worse": 1
+    },
+    "outside": {
+     "difference_of_medians": -0.0010175203706639935,
+     "mean_difference": -0.0018927249984793952,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 80,
+     "songs_better": 2,
+     "songs_worse": 18
+    },
+    "ratio": {
+     "difference_of_medians": 0.0,
+     "mean_difference": -2.7499999999999747e-05,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 80,
+     "songs_better": 0,
+     "songs_worse": 1
+    },
+    "ratio_md": {
+     "difference_of_medians": 0.0011499999999999844,
+     "mean_difference": 0.0010625000000000003,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 80,
+     "songs_better": 18,
+     "songs_worse": 2
+    }
+   }
+  },
+  "phrase-rsyl": {
+   "eval_only": false,
+   "n_scored": 80,
+   "values": {
+    "cover": {
+     "mean": 0.9429762657898826,
+     "median": 0.9523566465359932
+    },
+    "k2": {
+     "mean": 0.7227217350047306,
+     "median": 0.743646811656596
+    },
+    "k3i": {
+     "mean": 781.7419999999986,
+     "median": 94.83024999999934
+    },
+    "onset_f": {
+     "mean": 0.3083894522842031,
+     "median": 0.30026496823382165
+    },
+    "outside": {
+     "mean": 0.2369791926544401,
+     "median": 0.21669372533109546
+    },
+    "ratio": {
+     "mean": 0.6938449999999999,
+     "median": 0.7085
+    },
+    "ratio_md": {
+     "mean": 0.3732934811113208,
+     "median": 0.3779
+    }
+   },
+   "verdict": "worse by the minimum effect",
+   "vs_baseline": {
+    "cover": {
+     "difference_of_medians": 0.09613210375575454,
+     "mean_difference": 0.09423633628354454,
+     "median_difference": 0.08719740138181686,
+     "median_difference_ci95": [
+      0.0729480496076888,
+      0.09896184366122418
+     ],
+     "n": 80,
+     "songs_better": 79,
+     "songs_worse": 1
+    },
+    "k2": {
+     "difference_of_medians": 0.021067743235403835,
+     "mean_difference": 0.006256652477093267,
+     "median_difference": 0.008804720587971271,
+     "median_difference_ci95": [
+      -0.0017694615462260366,
+      0.019120002017875115
+     ],
+     "n": 80,
+     "songs_better": 48,
+     "songs_worse": 32
+    },
+    "k3i": {
+     "difference_of_medians": 29.79974999999868,
+     "mean_difference": 705.3200374999975,
+     "median_difference": 15.913499999996361,
+     "median_difference_ci95": [
+      14.039499999990213,
+      20.779500000000617
+     ],
+     "n": 80,
+     "songs_better": 78,
+     "songs_worse": 2
+    },
+    "onset_f": {
+     "difference_of_medians": -0.06041726178302742,
+     "mean_difference": -0.047881869257679996,
+     "median_difference": -0.04393217504877642,
+     "median_difference_ci95": [
+      -0.05801171234431618,
+      -0.037087576212695206
+     ],
+     "n": 80,
+     "songs_better": 7,
+     "songs_worse": 73
+    },
+    "outside": {
+     "difference_of_medians": 0.16212020222276002,
+     "mean_difference": 0.1600416167010386,
+     "median_difference": 0.1425777400135323,
+     "median_difference_ci95": [
+      0.12070880491032544,
+      0.17276400532328018
+     ],
+     "n": 80,
+     "songs_better": 80,
+     "songs_worse": 0
+    },
+    "ratio": {
+     "difference_of_medians": -0.025150000000000006,
+     "mean_difference": -0.025097500000000002,
+     "median_difference": -0.024599999999999955,
+     "median_difference_ci95": [
+      -0.03149999999999997,
+      -0.009800000000000031
+     ],
+     "n": 80,
+     "songs_better": 22,
+     "songs_worse": 58
+    },
+    "ratio_md": {
+     "difference_of_medians": -0.1568514792899408,
+     "mean_difference": -0.16478302826042,
+     "median_difference": -0.15084999999999998,
+     "median_difference_ci95": [
+      -0.16169999999999995,
+      -0.14025000000000004
+     ],
+     "n": 80,
+     "songs_better": 0,
+     "songs_worse": 80
+    }
+   }
+  },
+  "rsyl": {
+   "eval_only": false,
+   "n_scored": 80,
+   "values": {
+    "cover": {
+     "mean": 0.9433396174636517,
+     "median": 0.954149397320442
+    },
+    "k2": {
+     "mean": 0.722175392415261,
+     "median": 0.743646811656596
+    },
+    "k3i": {
+     "mean": 781.5706187499997,
+     "median": 93.1762499999973
+    },
+    "onset_f": {
+     "mean": 0.3074172585550402,
+     "median": 0.30225632562795546
+    },
+    "outside": {
+     "mean": 0.24245128970726637,
+     "median": 0.22336051645395338
+    },
+    "ratio": {
+     "mean": 0.692705,
+     "median": 0.7085
+    },
+    "ratio_md": {
+     "mean": 0.3704072311113208,
+     "median": 0.37185
+    }
+   },
+   "verdict": "worse by the minimum effect",
+   "vs_baseline": {
+    "cover": {
+     "difference_of_medians": 0.09792485454020339,
+     "mean_difference": 0.09459968795731374,
+     "median_difference": 0.08752079861019585,
+     "median_difference_ci95": [
+      0.0729480496076888,
+      0.09867546009547679
+     ],
+     "n": 80,
+     "songs_better": 79,
+     "songs_worse": 1
+    },
+    "k2": {
+     "difference_of_medians": 0.021067743235403835,
+     "mean_difference": 0.0057103098876237265,
+     "median_difference": 0.00812713245616542,
+     "median_difference_ci95": [
+      -0.0017694615462260366,
+      0.018359119655088962
+     ],
+     "n": 80,
+     "songs_better": 48,
+     "songs_worse": 32
+    },
+    "k3i": {
+     "difference_of_medians": 28.14574999999664,
+     "mean_difference": 705.1486562499986,
+     "median_difference": 15.913499999996361,
+     "median_difference_ci95": [
+      13.884249999999376,
+      21.06200000000058
+     ],
+     "n": 80,
+     "songs_better": 78,
+     "songs_worse": 2
+    },
+    "onset_f": {
+     "difference_of_medians": -0.05842590438889361,
+     "mean_difference": -0.04885406298684288,
+     "median_difference": -0.04393217504877642,
+     "median_difference_ci95": [
+      -0.0574592503175822,
+      -0.037087576212695206
+     ],
+     "n": 80,
+     "songs_better": 6,
+     "songs_worse": 74
+    },
+    "outside": {
+     "difference_of_medians": 0.16878699334561797,
+     "mean_difference": 0.16551371375386487,
+     "median_difference": 0.14367058541497174,
+     "median_difference_ci95": [
+      0.12276834266026977,
+      0.17849850104491385
+     ],
+     "n": 80,
+     "songs_better": 80,
+     "songs_worse": 0
+    },
+    "ratio": {
+     "difference_of_medians": -0.025150000000000006,
+     "mean_difference": -0.026237500000000004,
+     "median_difference": -0.02479999999999999,
+     "median_difference_ci95": [
+      -0.03149999999999997,
+      -0.016949999999999965
+     ],
+     "n": 80,
+     "songs_better": 20,
+     "songs_worse": 60
+    },
+    "ratio_md": {
+     "difference_of_medians": -0.1629014792899408,
+     "mean_difference": -0.16766927826042,
+     "median_difference": -0.15414999999999998,
+     "median_difference_ci95": [
+      -0.16620000000000001,
+      -0.14260000000000006
+     ],
+     "n": 80,
+     "songs_better": 0,
+     "songs_worse": 80
+    }
+   }
+  },
+  "seq-stem": {
+   "n_scored": 80,
+   "values": {
+    "cover": {
+     "mean": 0.848739929506338,
+     "median": 0.8562245427802386
+    },
+    "k2": {
+     "mean": 0.7164650825276373,
+     "median": 0.7225790684211921
+    },
+    "k3i": {
+     "mean": 76.42196250000104,
+     "median": 65.03050000000066
+    },
+    "onset_f": {
+     "mean": 0.3562713215418831,
+     "median": 0.36068223001684907
+    },
+    "outside": {
+     "mean": 0.0769375759534015,
+     "median": 0.05457352310833542
+    },
+    "ratio": {
+     "mean": 0.7189425,
+     "median": 0.73365
+    },
+    "ratio_md": {
+     "mean": 0.5380765093717408,
+     "median": 0.5347514792899408
+    }
+   }
+  }
+ },
+ "baseline": "seq-stem",
+ "contrasts": {
+  "ctc-gate vs ctc-lines": {
+   "difference_of_medians": 0.016599999999999948,
+   "mean_difference": 0.005647368421052629,
+   "median_difference": 0.0019000000000000128,
+   "median_difference_ci95": [
+    0.0004999999999999449,
+    0.0041999999999999815
+   ],
+   "n": 19,
+   "songs_better": 14,
+   "songs_worse": 2
+  },
+  "ctc-rsyl vs ctc-gate": {
+   "difference_of_medians": -0.20179999999999998,
+   "mean_difference": -0.1907157894736842,
+   "median_difference": -0.1856,
+   "median_difference_ci95": [
+    -0.20039999999999997,
+    -0.15000000000000002
+   ],
+   "n": 19,
+   "songs_better": 0,
+   "songs_worse": 19
+  },
+  "phrase-rsyl vs phrase": {
+   "difference_of_medians": -0.1580014792899408,
+   "mean_difference": -0.16584552826042,
+   "median_difference": -0.15369999999999998,
+   "median_difference_ci95": [
+    -0.16484999999999997,
+    -0.14025000000000004
+   ],
+   "n": 80,
+   "songs_better": 0,
+   "songs_worse": 80
+  },
+  "phrase-rsyl vs rsyl": {
+   "difference_of_medians": 0.00605,
+   "mean_difference": 0.002886250000000001,
+   "median_difference": 0.0,
+   "median_difference_ci95": [
+    0.0,
+    0.0
+   ],
+   "n": 80,
+   "songs_better": 12,
+   "songs_worse": 6
+  }
+ },
+ "deciding": "ratio_md",
+ "eval_only": [
+  "ctc-gate",
+  "ctc-lines",
+  "ctc-rsyl"
+ ],
+ "min_effect": 0.03,
+ "subset_control": {
+  "arms": {
+   "ctc-gate": {
+    "median": 0.5518,
+    "vs_baseline": {
+     "difference_of_medians": 0.017799999999999927,
+     "mean_difference": 0.010463157894736837,
+     "median_difference": 0.007099999999999995,
+     "median_difference_ci95": [
+      0.004500000000000004,
+      0.01100000000000001
+     ],
+     "n": 19,
+     "songs_better": 19,
+     "songs_worse": 0
+    }
+   },
+   "ctc-lines": {
+    "median": 0.5352,
+    "vs_baseline": {
+     "difference_of_medians": 0.0011999999999999789,
+     "mean_difference": 0.004815789473684209,
+     "median_difference": 0.0040999999999999925,
+     "median_difference_ci95": [
+      0.0012999999999999678,
+      0.008099999999999996
+     ],
+     "n": 19,
+     "songs_better": 18,
+     "songs_worse": 1
+    }
+   },
+   "ctc-rsyl": {
+    "median": 0.35,
+    "vs_baseline": {
+     "difference_of_medians": -0.18400000000000005,
+     "mean_difference": -0.18025263157894736,
+     "median_difference": -0.1793,
+     "median_difference_ci95": [
+      -0.1895,
+      -0.13999999999999996
+     ],
+     "n": 19,
+     "songs_better": 0,
+     "songs_worse": 19
+    }
+   },
+   "phrase": {
+    "median": 0.534,
+    "vs_baseline": {
+     "difference_of_medians": 0.0,
+     "mean_difference": 0.0010789473684210565,
+     "median_difference": 0.0,
+     "median_difference_ci95": [
+      0.0,
+      0.0
+     ],
+     "n": 19,
+     "songs_better": 5,
+     "songs_worse": 1
+    }
+   },
+   "phrase-rsyl": {
+    "median": 0.3751,
+    "vs_baseline": {
+     "difference_of_medians": -0.15890000000000004,
+     "mean_difference": -0.15963684210526313,
+     "median_difference": -0.14389999999999997,
+     "median_difference_ci95": [
+      -0.16699999999999998,
+      -0.13790000000000002
+     ],
+     "n": 19,
+     "songs_better": 0,
+     "songs_worse": 19
+    }
+   },
+   "rsyl": {
+    "median": 0.3751,
+    "vs_baseline": {
+     "difference_of_medians": -0.15890000000000004,
+     "mean_difference": -0.1617157894736842,
+     "median_difference": -0.14389999999999997,
+     "median_difference_ci95": [
+      -0.16699999999999998,
+      -0.13790000000000002
+     ],
+     "n": 19,
+     "songs_better": 0,
+     "songs_worse": 19
+    }
+   },
+   "seq-stem": {
+    "median": 0.534
+   }
+  },
+  "n": 19
+ }
+}

@@ -140,7 +140,7 @@ Credits lost (ML-R3): none. A regression that the exit found: row 8's KPI-08 job
 | OQ-10 | Q confirmation is part of the bundle (§5.3 there) |
 | OQ-18 | not answered: no electrical loopback; AT-02 fallback marked wherever a latency value is used; bundle §5.4 |
 | OQ-19 | in the bundle (default: measured, judged by feel in OA-05/OA-06) |
-| OQ-13, OQ-14, OQ-16, OQ-20 | M4 lane; not due |
+| OQ-13, OQ-16, OQ-20 | M4 lane; not due |
 
 ### 7.3 Technical debt
 

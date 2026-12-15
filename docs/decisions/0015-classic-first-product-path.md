@@ -9,11 +9,11 @@ traces: [CEO-05, CEO-51, CEO-52, CEO-53, CEO-55, BZ-22, VIS-33, VIS-36, VIS-37, 
 ---
 
 ## Context
-The owner provides about 500 playable classic UltraStar songs (CEO-05). Classic songs are an always-available fallback (SP-F1). BZ-22: an early intermediate step allows testing game quality under controlled conditions. Scoring-fit validation of auto-generated data (SP-K6) needs a working F1 scoring implementation (R-13). F3 carries the main feasibility uncertainty (HKS-10), which must be proven, not presumed (CEO-52). Long-term vision must not block short-term steps (CEO-53, VIS-53). Countervailing points: the project is not a modernised UltraStar with some AI (VIS-33, VIS-50), and classic formats are not binding architecture (VIS-36, OQ-14). Options ML-X1..ML-X4 are evaluated in maturity-levels.md §8.
+The owner provides about 500 playable classic UltraStar songs (CEO-05). Classic songs are an always-available fallback (SP-F1). BZ-22: an early intermediate step allows testing game quality under controlled conditions. Scoring-fit validation of auto-generated data (SP-K6) needs a working F1 scoring implementation (R-13). F3 carries the main feasibility uncertainty (HKS-10), which must be proven, not presumed (CEO-52). Long-term vision must not block short-term steps (CEO-53, VIS-53). Countervailing points: the project is not a modernised UltraStar with some AI (VIS-33, VIS-50), and classic formats are not binding architecture (VIS-36, ADR-0039). Options ML-X1..ML-X4 are evaluated in maturity-levels.md §8.
 
 ## Decision
 Follow option ML-X1. The first product milestone is classic play: ML-P1 on the dev PC, then ML-P2 on the reference platform. The F3 evidence track (ML-T1 → ML-T2) runs in parallel; the two tracks join at ML-P3. Guard rails (= ML-X6):
-- (a) F1 consumes an in-memory song model decoupled from any on-disk format, so OQ-14 stays open.
+- (a) F1 consumes an in-memory song model decoupled from any on-disk format; ADR-0039 keeps classic .txt as the only on-disk import/export format.
 - (b) ML-C3 L3:auto (scoring of reduced or confidence-flagged auto-prepared data) is required at ML-P3.
 - (c) The ML-C3 L2:classic scoring baseline (TL-K6; reference for SP-K6) is a required ML-P1 output.
 - (d) The ML-T1/T2 track is staffed from the start, not after ML-P2.

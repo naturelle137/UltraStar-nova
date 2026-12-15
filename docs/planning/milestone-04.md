@@ -168,12 +168,12 @@ id: WP-M4-05
 size: M
 kind: research
 priority: P0
-traces: DR-EX12, ML-F10, DR-AD07, DR-AD08, OQ-08, OQ-14, ADR-0013, ADR-0023, ADR-0032, ADR-0033, ADR-0034, ADR-0035, SP-K2, SP-K3, SP-K4, SP-K6, SP-K9, ML-C15, TD-004
+traces: DR-EX12, ML-F10, DR-AD07, DR-AD08, ADR-0039, ADR-0013, ADR-0023, ADR-0032, ADR-0033, ADR-0034, ADR-0035, SP-K2, SP-K3, SP-K4, SP-K6, SP-K9, ML-C15, TD-004
 goal: 'The composition of the preparation pipeline and the song-data representation are chosen from product-level evidence, and the next ADR-0013 redirect for the stopped F3 strand is named.'
 files:
 - 'experiments/DR-EX12-composition/ (new, ADR-0022; README with rules committed before scoring)'
-- 'docs/decisions/00NN-pipeline-composition.md (new ADR, next free number; DR-AD07, DR-AD08; or the recorded defaults confirmed)'
-- 'docs/evidence/reports/dr-ex12.md (new); docs/registers/open-questions.md OQ-08, OQ-14'
+- 'docs/decisions/0039-pipeline-composition.md (new ADR; DR-AD07, DR-AD08)'
+- 'docs/evidence/reports/dr-ex12.md (new); docs/registers/open-questions.md (OQ-08, OQ-14 rows removed)'
 acceptance:
 - 'Milestone PR 1: rules committed first (ADR-0013: hypothesis, SP-K6.S of WP-M4-04 as the deciding metric, SP-K2..K4 as diagnostics with the values of WP-M4-02, minimum effect size fixed by the cto before the run, timebox 2 jobs, fallback: simplest sequential pipeline, ML-F10); comparison on DS-DEV with mix vs stem input and sequential vs joint, paired song-level CI'
 - 'Milestone PR 2: note-informed alignment and lyric-informed note formation (st2-iter3 `=rsyl` lever) on the songs of PR 1; candidates without admitted weights run eval-only (ADR-0023) and are marked so; summed resource profile of the winner in RC-SIM LC-0 (SP-K9, t_SIM as in the Hotel California evidence) for the gate of ML-C20 L2'
@@ -219,7 +219,7 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 | Item | Reference |
 |---|---|
 | Decisions | DR-AD07, DR-AD08 (WP-M4-05); DR-AD09 (M4-C07); DR-AD06 (M4-C05). ADR-0034 reduced mode change (M4-C08). Values of SP-K2..K4: VM-10, cto, after WP-M4-02 |
-| Open questions | OQ-16 (WP-M4-01, M4-C06), OQ-08, OQ-14 (WP-M4-05), OQ-12 (M4-C07), OQ-13 (M4-C03), OQ-18 (M4-C01); none added |
+| Open questions | OQ-16 (WP-M4-01, M4-C06), OQ-12 (M4-C07), OQ-13 (M4-C03), OQ-18 (M4-C01); none added |
 | Risks | R-13 (scoring-fit validation, WP-M4-01, 04, M4-C06), R-35 (synthetic voice only) |
 | Technical debt | TD-004 paid by WP-M3-13 (M3); no new row |
 | Third-party register | lead/backing weights (M4-C04; KARA2 not admitted); aligner weights (M4-C02) |
