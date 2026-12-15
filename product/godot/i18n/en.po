@@ -525,7 +525,7 @@ msgid "SONG_AUTO_SIMPLE"
 msgstr "%s, simple separation"
 
 msgid "SONG_AUTO_CONTOUR"
-msgstr "%s, scored by contour (reduced)"
+msgstr "contour scoring (reduced), %s"
 
 msgid "SONG_AUTO_MONO"
 msgstr "%s, mono source, check the notes"

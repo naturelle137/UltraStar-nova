@@ -526,7 +526,7 @@ msgid "SONG_AUTO_SIMPLE"
 msgstr "%s, einfache Trennung"
 
 msgid "SONG_AUTO_CONTOUR"
-msgstr "%s, Wertung nach Tonverlauf (reduziert)"
+msgstr "Tonverlauf-Wertung (reduziert), %s"
 
 msgid "SONG_AUTO_MONO"
 msgstr "%s, Mono-Quelle, Noten prüfen"
