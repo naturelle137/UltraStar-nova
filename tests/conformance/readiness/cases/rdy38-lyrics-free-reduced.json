@@ -5,7 +5,7 @@
   "RDY-38"
  ],
  "kind": "spec",
- "source": "RDY-38 row: playable-reduced; MISSING_LYRICS, lyrics-free flag; CLASSIC, RETRY; SUPPLY_LYRICS",
+ "source": "ADR-0041 items 1, 6: playable-reduced; MISSING_LYRICS; lyrics-free; CLASSIC, RETRY (the draft row named SUPPLY_LYRICS: no capability in v1)",
  "events": [
   {
    "op": "discover_audio",
@@ -38,8 +38,7 @@
     ],
     "offers": [
      "CLASSIC",
-     "RETRY",
-     "SUPPLY_LYRICS"
+     "RETRY"
     ],
     "playable": true,
     "state": "playable-reduced",

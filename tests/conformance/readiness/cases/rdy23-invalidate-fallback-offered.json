@@ -6,7 +6,7 @@
   "RDY-28"
  ],
  "kind": "spec",
- "source": "RDY-23: any auto state (fallback-offered) -> not-prepared with INVALIDATED, CLASSIC, RETRY; not playable",
+ "source": "RDY-23: any auto state (fallback-offered) -> not-prepared with INVALIDATED, CLASSIC, RETRY; not playable; the conditional offers come from a capability that supplies them (ADR-0041 item 1), so they are passed as `applicable`",
  "events": [
   {
    "op": "discover_audio",
@@ -39,7 +39,12 @@
     "playable": false,
     "state": "fallback-offered",
     "accepted": true
-   }
+   },
+   "applicable": [
+    "SUPPLY_INSTRUMENTAL",
+    "REDUCED_MIX",
+    "STORED_INSTRUMENTAL"
+   ]
   },
   {
    "op": "set_pipeline",

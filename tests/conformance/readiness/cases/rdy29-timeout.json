@@ -5,7 +5,7 @@
   "RDY-29"
  ],
  "kind": "spec",
- "source": "RDY-29 row: failed; TIMEOUT; CLASSIC, RETRY; PRECOMPUTE",
+ "source": "ADR-0041 item 1 (ML-F15 fallback): failed; TIMEOUT; CLASSIC, RETRY. The draft row named PRECOMPUTE: no capability supplies them in v1",
  "events": [
   {
    "op": "discover_audio",
@@ -30,8 +30,7 @@
     "reason": "TIMEOUT",
     "offers": [
      "CLASSIC",
-     "RETRY",
-     "PRECOMPUTE"
+     "RETRY"
     ],
     "playable": false,
     "state": "failed",

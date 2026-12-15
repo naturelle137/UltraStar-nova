@@ -1,0 +1,119 @@
+{
+ "id": "rdy25-retry-without-limit",
+ "title": "RETRY is offered after every failure; no attempt limit",
+ "rdy": [
+  "RDY-25",
+  "RDY-21"
+ ],
+ "kind": "spec",
+ "source": "ADR-0041 item 3: no automatic retry and no retry counter in v1; every attempt is an explicit RETRY and the verdict after the fourth failure equals the one after the first",
+ "events": [
+  {
+   "op": "discover_audio",
+   "expect": {
+    "state": "not-prepared",
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t1",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t1",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "state": "failed",
+    "reason": "STAGE_CRASH",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t2",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t2",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "state": "failed",
+    "reason": "STAGE_CRASH",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t3",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t3",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "state": "failed",
+    "reason": "STAGE_CRASH",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t4",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  },
+  {
+   "op": "fail",
+   "ticket": "t4",
+   "reason": "STAGE_CRASH",
+   "expect": {
+    "state": "failed",
+    "reason": "STAGE_CRASH",
+    "offers": [
+     "CLASSIC",
+     "RETRY"
+    ],
+    "playable": false,
+    "accepted": true
+   }
+  },
+  {
+   "op": "request",
+   "ticket": "t5",
+   "expect": {
+    "state": "preparing",
+    "accepted": true
+   }
+  }
+ ]
+}

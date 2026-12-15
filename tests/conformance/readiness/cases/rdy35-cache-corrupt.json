@@ -5,7 +5,7 @@
   "RDY-35"
  ],
  "kind": "spec",
- "source": "RDY-35 row: fallback-offered; CACHE_CORRUPT; CLASSIC, RETRY; STORED_INSTRUMENTAL",
+ "source": "RDY-35 row: fallback-offered; CACHE_CORRUPT; CLASSIC, RETRY; STORED_INSTRUMENTAL; the conditional offers come from a capability that supplies them (ADR-0041 item 1), so they are passed as `applicable`",
  "events": [
   {
    "op": "discover_audio",
@@ -36,7 +36,10 @@
     "playable": false,
     "state": "fallback-offered",
     "accepted": true
-   }
+   },
+   "applicable": [
+    "STORED_INSTRUMENTAL"
+   ]
   }
  ]
 }

@@ -93,7 +93,7 @@ Contracts state inputs, outputs and invariants only; data types, encodings and t
     - Every failure ends in a defined state with a reason code and fallback offer (SP-F chain); no crash (ML L3, KPI-07).
     - State survives restart; interrupted preparation resumes or restarts deterministically.
     - A playable verdict is only issued with complete artefacts for the whole song (TL-K1 oracle (c)).
-  versioning: enum is extensible (MD3 states, SR-LA8); state v1 closes OQ-12 (DR-AD09).
+  versioning: enum is extensible (MD3 states, SR-LA8); state v1 (state-transition part): [ADR-0041](../decisions/0041-readiness-contract-v1.md); the false-ready part (SP-K7) closes OQ-12 (DR-AD09).
   verified_by: KPI-07 suite (VM-12 scenarios), ML-F15.
   basis: [SP-I2, OQ-12, FLD-87, ML-C9, ML-F15]
 - id: DR-IF04
@@ -305,7 +305,7 @@ Rule: an ADR in this table is taken only after its preceding evidence exists, an
 | DR-AD06 | Inference runtime and acceleration policy (DR-TE11) | DR-EX11; ≥ 1 strand at L2 (ML-D26) | ML-C20 L2 (before ML-P3 needs ML-C20 L3) | cto | medium (model export formats) | CPU runtime used in DR-EX07..10; M2: CPU onnxruntime ([ADR-0032](../decisions/0032-song-preparation-architecture.md)) |
 | DR-AD07 | Song-data representation (DR-TE17): [ADR-0039](../decisions/0039-pipeline-composition.md) | DR-EX05, DR-EX12, ML-C15 L1 | ML-C15 L2 | cto | medium | [DECISION ADR-0039]: in-memory model; classic .txt as only on-disk import/export |
 | DR-AD08 | Pipeline composition (stem vs mix input, sequential vs joint, note-informed alignment): [ADR-0039](../decisions/0039-pipeline-composition.md) | DR-EX12 (ML-F10) | ML-C15 L2 | cto | high | [DECISION ADR-0039]: simplest sequential pipeline on the vocal stem (ML-F10 fallback) |
-| DR-AD09 | Readiness contract v1 (closes OQ-12) | DR-EX13 draft (SR-LA4), ML-C15 L2 | ML-C9 L2:auto | cto; CEO sees UX at ML-P4 gate (OA-15) | high | DR-IF03 draft enum |
+| DR-AD09 | Readiness contract v1: [ADR-0041](../decisions/0041-readiness-contract-v1.md) (state-transition part); the SP-K7 part (false-ready rate) closes OQ-12 | DR-EX13 (kpi-07-product), ML-C15 L2 (SP-K7 part) | ML-C9 L2:auto | cto; CEO sees UX at ML-P4 gate (OA-15) | high | [DECISION ADR-0041]: states, reasons, flags and offers the product supports; offers `CLASSIC`, `RETRY`, ML-F15 fallback for the rest |
 | DR-AD10 | Packaging format: [ADR-0037](../decisions/0037-packaging-format.md); build pipeline (WP-M3-10); distribution channel (GitHub releases, ADR-0037) | DR-EX18 | Before ML-C21 L3 (CI artefact), i.e. before ML-P2 release-candidate preparation | cto (format); CEO (channel beyond GitHub releases) | medium (re-packaging is mechanical if DR-IF17 holds) | Tarball published as GitHub release |
 | DR-AD11 | Preparation/playback decoupling and process model (C-12; DR-ARC-A vs B) | DR-EX12, DR-EX14 (ML-F11) | Before the first ML-C16 L4@MD2 evidence (ML-F11, start of ML-P4 work) | cto | medium (IPC seam DR-IF03/IF04 limits cost) | ML-P3 MD1 via subprocess invocation of the pipeline (reversible); M2: on-demand worker process ([ADR-0032](../decisions/0032-song-preparation-architecture.md)) |
 | DR-AD12 | Performance-class split (ML-A6) / permanent offline-only (ML-A5) | DR-EX14, DR-EX15; KPI-G33 guard (RC-SIM-CAL or explicit CEO decision) | SR-DP09 | cto temporary; CEO permanent | low (product promise) | ML-A5 temporary (SR-DP09 default) |

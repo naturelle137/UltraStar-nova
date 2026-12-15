@@ -6,7 +6,7 @@ Every VM-12 scenario (RDY-27..39) is injected into the running app through the w
 (`USN_PREP_CMD`, stub workers) or into its input and store, and the verdict is read from the control
 interface. The expected end state, reason and offers are not the product's: they are the last
 observation of the conformance case of the same RDY row (`tests/conformance/readiness/cases`,
-hand-derived from readiness-semantics.md). Where the product differs, `DIFFS` states the product's
+hand-derived from readiness-semantics.md, contract v1: ADR-0041). Where the product differs (a defect), `DIFFS` states the product's
 verdict next to the specified one; the test then pins the product to that verdict, so a fix (or a
 new regression) fails here until the table and docs/evidence/reports/kpi-07-product.md are updated.
 Synthetic audio only; no models, no corpus. States are measured, no timing.
@@ -332,22 +332,16 @@ SCENARIOS = {
 
 BASE = ["CLASSIC", "RETRY"]
 # Where the product's verdict differs from the specified one: name -> (the product's verdict, why).
-# "DEFECT #n": an issue tracks it. "OPEN": the draft leaves the choice to DR-AD09 (RDY-41), no defect.
-DIFFS = {
-    "RDY-28": (("failed", "STAGE_CRASH", BASE, []), "OPEN: no same-song recovery exists, so no conditional offer applies (RDY-13, RDY-21)"),
-    "RDY-30": (("failed", "WORKER_OOM", BASE, []), "OPEN: PRECOMPUTE is not a capability of the product (RDY-13)"),
-    "RDY-30-installed": (("failed", "WORKER_OOM", BASE, []), "OPEN: PRECOMPUTE is not a capability of the product (RDY-13)"),
-    "RDY-31": (("failed", "MISSING_LYRICS", BASE, []), "OPEN: no same-song recovery exists, so no conditional offer applies (RDY-13, RDY-21)"),
-    "RDY-32": (("failed", "LOW_CONFIDENCE", BASE, []), "OPEN: no same-song recovery exists, so no conditional offer applies (RDY-13, RDY-21)"),
-    "RDY-37": (("preparing", None, [], []), "OPEN: the queue keeps the request and runs it under the new version (RDY-41 precedence)"),
-}  # fmt: skip
+# "DEFECT #n": an issue tracks it. Contract v1 (ADR-0041) leaves no other difference: every row of
+# the conformance cases is the decided row, so the table is empty.
+DIFFS = {}
 
 
 @pytest.mark.parametrize("name", SCENARIOS)
 def test_scenario(name, tmp_path, monkeypatch):
     case, op, last, run = SCENARIOS[name]
     want, got = spec(case, op, last), run(tmp_path, monkeypatch)
-    if name in DIFFS:  # pinned: a fix or a new regression changes the verdict and fails here
+    if name in DIFFS:  # pinned defect: a fix or a new regression changes the verdict and fails here
         assert got != want and got == DIFFS[name][0], (name, got, want)
     else:
         assert got == want, (name, got, want)
@@ -355,6 +349,6 @@ def test_scenario(name, tmp_path, monkeypatch):
 
 def test_report_lists_every_scenario_with_its_status():
     """docs/evidence/reports/kpi-07-product.md carries one row per scenario, with the same status."""
-    rows = dict(re.findall(r"^\| (RDY-[\w-]+) \|.*\| (conforms|DEFECT #\d+|OPEN) \|$", REPORT.read_text(), re.MULTILINE))
+    rows = dict(re.findall(r"^\| (RDY-[\w-]+) \|.*\| (conforms|DEFECT #\d+) \|$", REPORT.read_text(), re.MULTILINE))
     want = {n: ("conforms" if n not in DIFFS else DIFFS[n][1].split(":")[0]) for n in SCENARIOS}
     assert rows == want

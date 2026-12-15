@@ -5,7 +5,7 @@
   "RDY-32"
  ],
  "kind": "spec",
- "source": "RDY-32 row: fallback-offered; LOW_CONFIDENCE; CLASSIC, RETRY; CONTOUR, EDIT_REIMPORT",
+ "source": "ADR-0041 item 1 (ML-F15 fallback): failed; LOW_CONFIDENCE; CLASSIC, RETRY. The draft row named CONTOUR, EDIT_REIMPORT: no capability supplies them in v1",
  "events": [
   {
    "op": "discover_audio",
@@ -30,12 +30,10 @@
     "reason": "LOW_CONFIDENCE",
     "offers": [
      "CLASSIC",
-     "RETRY",
-     "CONTOUR",
-     "EDIT_REIMPORT"
+     "RETRY"
     ],
     "playable": false,
-    "state": "fallback-offered",
+    "state": "failed",
     "accepted": true
    }
   }

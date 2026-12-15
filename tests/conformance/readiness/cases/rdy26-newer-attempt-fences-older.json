@@ -5,7 +5,7 @@
   "RDY-26"
  ],
  "kind": "spec",
- "source": "RDY-26: a newer attempt fences stale completions; result commits state, reason, offers together",
+ "source": "RDY-26: a newer attempt fences stale completions; result commits state, reason, offers together; the conditional offers come from a capability that supplies them (ADR-0041 item 1), so they are passed as `applicable`",
  "events": [
   {
    "op": "discover_audio",
@@ -36,7 +36,10 @@
     "playable": false,
     "state": "failed",
     "accepted": true
-   }
+   },
+   "applicable": [
+    "PRECOMPUTE"
+   ]
   },
   {
    "op": "request",

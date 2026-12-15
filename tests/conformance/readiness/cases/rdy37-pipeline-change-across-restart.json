@@ -1,13 +1,13 @@
 {
  "id": "rdy37-pipeline-change-across-restart",
- "title": "pipeline version differs after a restart",
+ "title": "pipeline version differs after a restart: the request stands as a new attempt",
  "rdy": [
   "RDY-37",
   "RDY-23",
   "RDY-24"
  ],
  "kind": "spec",
- "source": "RDY-37 + RDY-23: a stored attempt of an older pipeline version is invalidated, not resumed",
+ "source": "ADR-0041 item 5 (RDY-37, RDY-23, RDY-24): the stored attempt of the older version is invalidated and fenced (history INVALIDATED, generation advanced); the request is an intent and is queued and claimed again under the new version",
  "events": [
   {
    "op": "discover_audio",
@@ -36,13 +36,14 @@
    "op": "restart",
    "pipeline": "p2",
    "expect": {
-    "reason": "INVALIDATED",
-    "offers": [
-     "CLASSIC",
-     "RETRY"
-    ],
+    "state": "preparing",
+    "reason": null,
+    "offers": [],
+    "flags": [],
     "playable": false,
-    "state": "not-prepared",
+    "history": [
+     "INVALIDATED"
+    ],
     "accepted": true
    }
   },
@@ -52,8 +53,8 @@
    "duration_s": 180.0,
    "covered_s": 180.0,
    "expect": {
+    "state": "preparing",
     "playable": false,
-    "state": "not-prepared",
     "accepted": false
    }
   }

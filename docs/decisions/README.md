@@ -54,3 +54,4 @@ Rules:
 | [0038](0038-video-decoder.md) | Video decoder DR-TE04 (video part): FFmpeg LGPL build with dav1d in an own Rust/C layer | accepted | cto | medium |
 | [0039](0039-pipeline-composition.md) | Pipeline composition and song-data representation (DR-AD08, DR-AD07): sequential chain on the vocal stem; in-memory model, classic .txt only as import/export | accepted | cto | medium |
 | [0040](0040-partial-redirect-contour-scoring.md) | SR-DP03 partial redirect ML-A4: auto-prepared songs are scored by contour scoring (SP-F5) as the reversible default | accepted | cto | high |
+| [0041](0041-readiness-contract-v1.md) | Readiness contract v1, state-transition part (DR-AD09): the states, reasons, flags and offers the product supports; the points of RDY-41 decided | accepted | cto | high |

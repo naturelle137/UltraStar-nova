@@ -5,7 +5,7 @@
   "RDY-31"
  ],
  "kind": "spec",
- "source": "RDY-31 row: fallback-offered; MISSING_LYRICS; CLASSIC, RETRY; SUPPLY_LYRICS, LYRICS_FREE",
+ "source": "ADR-0041 item 1 (ML-F15 fallback): failed; MISSING_LYRICS; CLASSIC, RETRY. The draft row named SUPPLY_LYRICS, LYRICS_FREE: no capability supplies them in v1",
  "events": [
   {
    "op": "discover_audio",
@@ -30,12 +30,10 @@
     "reason": "MISSING_LYRICS",
     "offers": [
      "CLASSIC",
-     "RETRY",
-     "SUPPLY_LYRICS",
-     "LYRICS_FREE"
+     "RETRY"
     ],
     "playable": false,
-    "state": "fallback-offered",
+    "state": "failed",
     "accepted": true
    }
   }
