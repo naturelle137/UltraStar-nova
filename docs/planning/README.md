@@ -8,6 +8,8 @@ audience: autonomous agents (ADR-0008)
 
 Current milestone: **M4** – [milestone-04.md](milestone-04.md) (status approved, partial cut; WP prefix WP-M4-; ML-P3). `milestone-04-issues.yaml` = one-time issue-creation input; [milestone-04-issue-map.md](milestone-04-issue-map.md) = WP → issue mapping.
 
+Parallel milestone: **M5** – [milestone-05.md](milestone-05.md) (status approved, partial cut; WP prefix WP-M5-; DR-M23, DR-HW08, DR-EX14 prerequisites). Cut in parallel to M4 per PL-3 (M4 exit not met); it does not become current before the M4 exit PR moves this pointer (PL-4). `milestone-05-issues.yaml` = one-time issue-creation input; [milestone-05-issue-map.md](milestone-05-issue-map.md) = WP → issue mapping.
+
 Closed: **M3** – [milestone-03.md](milestone-03.md), release candidate for ML-P2 ([exit report](../evidence/reports/exit-M3.md)); the owner gate (GOV-RG2 steps 3–5) follows and holds no other work.
 
 | ID | Rule | Ref |
@@ -35,3 +37,6 @@ Closed: **M3** – [milestone-03.md](milestone-03.md), release candidate for ML-
 | `milestone-04-issues.yaml` | M4 issue-creation input (9 WPs) | consumed |
 | [milestone-04-issue-map.md](milestone-04-issue-map.md) | M4 WP → issue mapping | created |
 | [owner-bundle-04.md](owner-bundle-04.md) | M4 owner items (sync point ML-P3; no owner gate) | draft |
+| [milestone-05.md](milestone-05.md) | M5 – organisation, English and background-preparation groundwork (ML-V3, ML-P4 prerequisites); WP-M5- cut for rows whose inputs exist, rest coarse (parallel to M4) | approved (partial cut) |
+| `milestone-05-issues.yaml` | M5 issue-creation input (9 WPs) | approved |
+| [milestone-05-issue-map.md](milestone-05-issue-map.md) | M5 WP → issue mapping | created with the issues |

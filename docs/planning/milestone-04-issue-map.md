@@ -7,7 +7,7 @@ source: docs/planning/milestone-04-issues.yaml
 
 # Milestone 4 – WP → GitHub issue map
 
-All WP issues carry `work-package`, none `hq:hold` (M4-R2). Blocked-by links follow depends_on. WP-M4-01..05 created 2026-12-14 (closed), WP-M4-06..09 created 2026-12-15.
+All WP issues carry `work-package`, none `hq:hold` (M4-R2). Blocked-by links follow depends_on. WP-M4-01..05 created 2026-12-14, WP-M4-06..09 created 2026-12-15. Closed: WP-M4-01..06 and WP-M4-09.
 
 | WP | Issue | REST id | Kind | Title | Blocked by |
 |---|---|---|---|---|---|
@@ -16,7 +16,7 @@ All WP issues carry `work-package`, none `hq:hold` (M4-R2). Blocked-by links fol
 | WP-M4-03 | [#693](https://github.com/naturelle137/UltraStar-nova/issues/693) | 6989381139 | qa | Verify readiness states under failure injection (KPI-07, VM-12) on the product's real preparation worker | — |
 | WP-M4-04 | [#694](https://github.com/naturelle137/UltraStar-nova/issues/694) | 6989381380 | qa | Measure SP-K6.S of the product's preparation chain on DS-DEV under rules v1 | — |
 | WP-M4-05 | [#695](https://github.com/naturelle137/UltraStar-nova/issues/695) | 6989381615 | research | Compare pipeline compositions (mix vs stem input, sequential vs joint, note-informed alignment) and decide DR-AD07 and DR-AD08 | #692, #694 |
-| WP-M4-06 | [#722](https://github.com/naturelle137/UltraStar-nova/issues/722) | 7020302303 | implement | Score auto-prepared songs by contour scoring (`:auto`, SP-F5) and show the reduced mode to the player | — |
+| WP-M4-06 | [#722](https://github.com/naturelle137/UltraStar-nova/issues/722) closed | 7020302303 | implement | Score auto-prepared songs by contour scoring (`:auto`, SP-F5) and show the reduced mode to the player | — |
 | WP-M4-07 | [#723](https://github.com/naturelle137/UltraStar-nova/issues/723) | 7020302654 | implement | Auto-prepared songs as first-class library items: verdict and mode shown, result persisted and reused, flagged songs playable and scorable | #722 |
 | WP-M4-08 | [#724](https://github.com/naturelle137/UltraStar-nova/issues/724) | 7020303020 | implement | Correction path for auto songs: export the prepared song as classic .txt, re-import the edited file, score it as classic (ML-A7) | #723 |
-| WP-M4-09 | [#725](https://github.com/naturelle137/UltraStar-nova/issues/725) | 7020303750 | implement | Readiness contract v1, state-transition part (DR-AD09): decide the open points of RDY-41 on the evidence of WP-M4-03 | #722 |
+| WP-M4-09 | [#725](https://github.com/naturelle137/UltraStar-nova/issues/725) closed | 7020303750 | implement | Readiness contract v1, state-transition part (DR-AD09): decide the open points of RDY-41 on the evidence of WP-M4-03 | #722 |
