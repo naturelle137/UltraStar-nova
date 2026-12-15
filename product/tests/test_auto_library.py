@@ -13,7 +13,6 @@ import subprocess
 import time
 
 import pytest
-
 from test_headless import send, start
 from test_prepare import wait_verdict
 from test_songlist import open_songs, quit_clean, songs, wait_ready, wait_screen
@@ -31,9 +30,28 @@ def hermetic(monkeypatch):
 
 
 def tone(path, title, artist):
-    meta = [x for k, v in (("title", title), ("artist", artist)) if v for x in ("-metadata", f"{k}={v}")]
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-f", "lavfi", "-i",
-           "sine=frequency=330:duration=0.5", "-c:a", "flac", *meta, str(path)]
+    meta = [
+        x
+        for k, v in (("title", title), ("artist", artist))
+        if v
+        for x in ("-metadata", f"{k}={v}")
+    ]
+    cmd = [
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-nostdin",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=330:duration=0.5",
+        "-c:a",
+        "flac",
+        *meta,
+        str(path),
+    ]
     subprocess.run(cmd, check=True)
 
 
@@ -71,8 +89,11 @@ def open_library(tmp_path, root):
 
 
 def store_bytes(tmp_path):
-    return {e.parent.name: hashlib.sha256(e.read_bytes()).hexdigest() + str(e.stat().st_mtime_ns)
-            for e in (tmp_path / "cfg" / "prepared").glob("*/prep.json")}
+    return {
+        e.parent.name: hashlib.sha256(e.read_bytes()).hexdigest()
+        + str(e.stat().st_mtime_ns)
+        for e in (tmp_path / "cfg" / "prepared").glob("*/prep.json")
+    }
 
 
 def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeypatch):
@@ -83,14 +104,21 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
         tone(root / name, title, artist)
     p = open_library(tmp_path, root)
     blue, plain = row(p, "blue.flac"), row(p, "plain.flac")
-    assert (blue["artist"], blue["title"], blue["tagged"], blue["state"]) == ("The Fixtures", "Blue Moon", True, "not-prepared")
+    assert (blue["artist"], blue["title"], blue["tagged"], blue["state"]) == (
+        "The Fixtures",
+        "Blue Moon",
+        True,
+        "not-prepared",
+    )
     assert (plain["artist"], plain["title"], plain["tagged"]) == ("", "plain", False)
 
     # prepared: one normal, one reduced
     assert send(p, cmd="search", query="fixtures moon")["ok"]
     assert [r["path"] for r in songs(p)["rows"]] == ["blue.flac"]
     assert send(p, cmd="select")["ok"]
-    assert wait_verdict(p)[0]["state"] == "playable-reduced"  # every contour-scored result is reduced
+    assert (
+        wait_verdict(p)[0]["state"] == "playable-reduced"
+    )  # every contour-scored result is reduced
     (tmp_path / "flags").write_text('["lyrics-free"]')
     assert send(p, cmd="search", query="red sun")["ok"]
     assert send(p, cmd="select")["ok"]
@@ -102,8 +130,13 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
 
     # restart: state, verdict and result stay; nothing is prepared or rewritten; search and filters find them
     p = open_library(tmp_path, root)
-    assert {r["path"]: (r["state"], r["valid"]) for r in songs(p)["rows"] if r["audio_only"]} == {
-        "plain.flac": ("not-prepared", False), "red.flac": ("playable-reduced", True), "blue.flac": ("playable-reduced", True)}
+    assert {
+        r["path"]: (r["state"], r["valid"]) for r in songs(p)["rows"] if r["audio_only"]
+    } == {
+        "plain.flac": ("not-prepared", False),
+        "red.flac": ("playable-reduced", True),
+        "blue.flac": ("playable-reduced", True),
+    }
     assert row(p, "red.flac")["flags"] == ["lyrics-free", "SCORING_CONTOUR"]
     assert row(p, "blue.flac")["flags"] == ["SCORING_CONTOUR"]
     assert send(p, cmd="filter", language=["english"])["ok"]
@@ -125,7 +158,11 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
     entry = next(e for e in (tmp_path / "cfg" / "prepared").glob("*/prep.json"))
     entry.write_bytes(b"{")
     p = open_library(tmp_path, root)
-    hit = [r for r in songs(p)["rows"] if r["audio_only"] and r["state"] == "fallback-offered"]
+    hit = [
+        r
+        for r in songs(p)["rows"]
+        if r["audio_only"] and r["state"] == "fallback-offered"
+    ]
     assert len(hit) == 1 and hit[0]["reason"] == "CACHE_CORRUPT" and not hit[0]["valid"]
     assert "RETRY" in hit[0]["offers"]
     assert send(p, cmd="search", query=hit[0]["title"])["ok"]
