@@ -52,6 +52,27 @@ impl Reason {
     }
 }
 
+impl Reason {
+    /// Code of the control interface (`error` of a failed command): the reason name in kebab case.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::BadKind => "bad-kind",
+            Self::NameEmpty => "name-empty",
+            Self::NameTaken => "name-taken",
+            Self::NoSuchList => "no-such-list",
+            Self::NoSuchSong => "no-such-song",
+            Self::AlreadyMember => "already-member",
+            Self::NotMember => "not-member",
+            Self::BadPosition => "bad-position",
+            Self::KindMismatch => "kind-mismatch",
+            Self::BadFacet => "bad-facet",
+            Self::StoreDamaged => "store-damaged",
+            Self::WriteFailed => "write-failed",
+            Self::UnknownOp => "unknown-op",
+        }
+    }
+}
+
 type Res<T> = Result<T, Reason>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,6 +144,31 @@ fn decade_of(v: Option<&Json>) -> Option<i64> {
         _ => return None,
     };
     Some(y.div_euclid(10) * 10)
+}
+
+/// One song of a library scan as the product hands it over: the library entry key and the
+/// facet values (blank = missing). The title is not kept.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Scan {
+    pub id: String,
+    pub artist: String,
+    pub genre: String,
+    pub language: String,
+    pub year: Option<i64>,
+}
+
+impl Scan {
+    fn into_song(self) -> (String, Song) {
+        let text = |s: String| Some(s.trim().to_string()).filter(|s| !s.is_empty());
+        let song = Song {
+            artist: text(self.artist),
+            genre: text(self.genre),
+            language: text(self.language),
+            decade: self.year.map(|y| y.div_euclid(10) * 10),
+            missing: false,
+        };
+        (self.id, song)
+    }
 }
 
 impl Song {
@@ -288,12 +334,15 @@ fn load(path: &Path) -> Result<State, ()> {
     parse_state(&json::parse(&text).map_err(|_| ())?)
 }
 
-/// Atomic commit (C-6): write `<path>.tmp`, fsync, rename over the store, fsync the directory.
+/// Atomic commit (C-6): create the directory, write `<path>.tmp`, fsync, rename over the store, fsync the directory.
 fn commit(path: &Path, st: &State) -> std::io::Result<()> {
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
     let result = (|| {
+        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            fs::create_dir_all(dir)?;
+        }
         let mut f = File::create(&tmp)?;
         f.write_all(serialize(st).as_bytes())?;
         f.flush()?;
@@ -480,14 +529,45 @@ impl Store {
 
     /// Upserts the scanned songs and marks every other catalogue song missing (C-5).
     pub fn rescan(&mut self, songs: &[Json]) -> Res<()> {
-        self.apply(|st| {
-            let scanned: Vec<(String, Song)> = songs.iter().filter_map(Song::from_scan).collect();
-            for s in st.songs.values_mut() {
-                s.missing = true;
-            }
-            st.songs.extend(scanned);
-            Ok(())
-        })
+        self.rescan_songs(songs.iter().filter_map(Song::from_scan).collect())
+    }
+
+    /// Same as [`Store::rescan`] for the scan of the product. The file is written only when the
+    /// catalogue changed, so a scan that finds the same library costs no write.
+    pub fn rescan_scan(&mut self, songs: Vec<Scan>) -> Res<()> {
+        self.rescan_songs(songs.into_iter().map(Scan::into_song).collect())
+    }
+
+    fn rescan_songs(&mut self, scanned: Vec<(String, Song)>) -> Res<()> {
+        self.ok()?;
+        let mut new = self.state.clone();
+        for s in new.songs.values_mut() {
+            s.missing = true;
+        }
+        new.songs.extend(scanned);
+        if new == self.state {
+            return Ok(());
+        }
+        commit(&self.path, &new).map_err(|_| Reason::WriteFailed)?;
+        self.state = new;
+        Ok(())
+    }
+
+    /// True when the store file could not be used; every operation then fails with
+    /// `StoreDamaged` and the file is left as it is.
+    pub fn damaged(&self) -> bool {
+        self.damaged
+    }
+
+    /// `(list id, name, kind, count)` in creation order.
+    pub fn lists_with_ids(&self) -> Res<Vec<(String, String, Kind, usize)>> {
+        self.ok()?;
+        Ok(self.state.lists.iter().map(|(id, l)| (id.clone(), l.name.clone(), l.kind, l.items.len())).collect())
+    }
+
+    /// Number of songs the catalogue knows (present and missing).
+    pub fn song_count(&self) -> usize {
+        self.state.songs.len()
     }
 
     /// Present songs matching all facets (`None` value = the missing value), sorted ids.

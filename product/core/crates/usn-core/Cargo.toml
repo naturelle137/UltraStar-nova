@@ -24,6 +24,7 @@ usn-pitch = { path = "../pitch" }
 usn-library = { path = "../library" }
 usn-browse = { path = "../browse" }
 usn-highscores = { path = "../highscores" }
+usn-collections = { path = "../collections" }
 usn-loop = { path = "../loop" }
 usn-scoring = { path = "../scoring" }
 usn-songmodel = { path = "../songmodel" }
