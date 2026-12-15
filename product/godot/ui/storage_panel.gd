@@ -56,12 +56,12 @@ static func format_bytes(b: int) -> String:
 			break
 		value /= 1000.0
 		unit = u
-	var text := "%d" % roundi(value) if unit == "B" or value >= 10.0 else String.num(value, 1)
-	if text.ends_with(".0"):
-		text = text.trim_suffix(".0")
+	var number := "%d" % roundi(value) if unit == "B" or value >= 10.0 else String.num(value, 1)
+	if number.ends_with(".0"):
+		number = number.trim_suffix(".0")
 	if TranslationServer.get_locale().begins_with("de"):
-		text = text.replace(".", ",")
-	return "%s %s" % [text, unit]
+		number = number.replace(".", ",")
+	return "%s %s" % [number, unit]
 
 
 # True when the confirm entry is offered: the budget removes something and nothing was removed yet.
