@@ -219,3 +219,29 @@ def test_injected_signal_outlasts_the_song(tmp_path):
     padded = productrun.with_tail(tones)
     assert len(padded) / RATE == pytest.approx(len(tones) / RATE + productrun.INJECT_TAIL_S)
     assert not padded[len(tones) :].any() and (padded[: len(tones)] == tones).all()
+
+
+def test_sweep_stale_sinks_unloads_only_dead_usn_pr_owners(monkeypatch):
+    dead = subprocess.Popen(["true"])
+    dead.wait()
+    live = os.getpid()
+    listing = "\n".join(
+        [
+            f"11\tmodule-null-sink\tsink_name=usn_pr_out_{dead.pid}_abc123 rate=48000",
+            f"12\tmodule-null-sink\tsink_name=usn_pr_mic_{live}_abc123 rate=48000",
+            "13\tmodule-null-sink\tsink_name=usn_at02_mic rate=48000",
+            f"14\tmodule-null-sink\tsink_name=usn_pr_out_{dead.pid}_abc123x rate=48000",
+            f"15\tmodule-loopback\tsink_name=usn_pr_out_{dead.pid}_abc123",
+        ]
+    )
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        out = listing if cmd[:3] == ["pactl", "list", "short"] else ""
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+    monkeypatch.setattr(productrun.audio, "_need", lambda tool: None)
+    monkeypatch.setattr(productrun.audio, "_run", fake_run)
+    assert productrun.sweep_stale_sinks() == ["11"]
+    assert [c for c in calls if c[1] == "unload-module"] == [["pactl", "unload-module", "11"]]
