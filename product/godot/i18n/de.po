@@ -52,7 +52,7 @@ msgid "SCREEN_RESULT"
 msgstr "Ergebnis"
 
 msgid "CLOCK_LINE"
-msgstr "Audiouhr: %d ms"
+msgstr "Audiouhr: %s ms"
 
 msgid "FOLDER_NONE"
 msgstr "nicht gesetzt"
@@ -127,7 +127,7 @@ msgid "SONGS_SORT_TITLE"
 msgstr "Sortiert nach Titel"
 
 msgid "SONGS_POSITION"
-msgstr "%d von %d"
+msgstr "%s von %s"
 
 msgid "SONGS_CHOSEN"
 msgstr "Gewählt: %s"
@@ -256,7 +256,7 @@ msgid "SCREEN_CALIBRATION"
 msgstr "Mikrofon-Kalibrierung"
 
 msgid "ITEM_CALIBRATION"
-msgstr "Mikrofonverzögerung: %d ms"
+msgstr "Mikrofonverzögerung: %s ms"
 
 msgid "ITEM_CALIBRATE"
 msgstr "Kalibrierung starten"
@@ -274,13 +274,13 @@ msgid "CAL_INSTRUCTIONS"
 msgstr "Es erklingen zehn Pieptöne. Halte das Mikrofon dicht an den Lautsprecher oder klatsche bei jedem Piepton mit."
 
 msgid "CAL_CURRENT"
-msgstr "Aktuelle Verzögerung: %d ms"
+msgstr "Aktuelle Verzögerung: %s ms"
 
 msgid "CAL_RUNNING"
 msgstr "Hört zu … bitte das Mikrofon nicht bewegen."
 
 msgid "CAL_PROPOSED"
-msgstr "Gemessene Verzögerung: %d ms (Streuung %d ms). Übernimm sie, damit die Wertung sie nutzt."
+msgstr "Gemessene Verzögerung: %s ms (Streuung %s ms). Übernimm sie, damit die Wertung sie nutzt."
 
 msgid "CAL_FAILED"
 msgstr "Kein klares Ergebnis: %s"
@@ -331,7 +331,7 @@ msgid "NAME_PROMPT"
 msgstr "Neuer Highscore! Gib deinen Namen ein."
 
 msgid "NAME_DEL"
-msgstr "Löschen"
+msgstr "Entf."
 
 msgid "NAME_DONE"
 msgstr "Fertig"
@@ -343,7 +343,7 @@ msgid "NAME_HINT"
 msgstr "Links/rechts wählt, Bestätigen übernimmt, Zurück überspringt."
 
 msgid "PLAY_SCORE"
-msgstr "Punkte: %d"
+msgstr "Punkte: %s"
 
 msgid "PLAY_SCORE_UNAVAILABLE"
 msgstr "Punkte: –"
@@ -439,7 +439,7 @@ msgid "SONGS_PREPARING"
 msgstr "Wird aufbereitet: %s – %s"
 
 msgid "PREP_PROGRESS"
-msgstr "%s %d %%"
+msgstr "%s %s"
 
 msgid "PREP_STAGE_DECODE"
 msgstr "Audio lesen"
@@ -496,10 +496,10 @@ msgid "SONG_QUEUED"
 msgstr "wartet auf die Aufbereitung"
 
 msgid "SONG_ROW_QUEUED"
-msgstr "%s (Warteschlange: %d)"
+msgstr "%s (Warteschlange: %s)"
 
 msgid "SONGS_PREPARING_WAITING"
-msgstr "%s · in der Warteschlange: %d"
+msgstr "%s · in der Warteschlange: %s"
 
 msgid "SONGS_QUEUE_OFFER"
 msgstr "Bestätigen: in die Warteschlange stellen"
@@ -508,7 +508,7 @@ msgid "SONGS_DEQUEUE_HINT"
 msgstr "Läuft im Hintergrund weiter · Start oder Entf nimmt dieses Lied heraus"
 
 msgid "SONGS_WAITING"
-msgstr "In der Warteschlange: %d"
+msgstr "In der Warteschlange: %s"
 
 msgid "SONGS_MODEL_MISSING"
 msgstr "Trennmodell fehlt: einfachere Stimmtrennung (usn-prep install-models)"
@@ -607,10 +607,10 @@ msgid "ITEM_RENDER_SCALE"
 msgstr "Renderauflösung: %s"
 
 msgid "RENDER_NATIVE"
-msgstr "%d %% (nativ)"
+msgstr "%s (nativ)"
 
 msgid "RENDER_FSR"
-msgstr "%d %% · FSR 1.0 %s"
+msgstr "%s · FSR 1.0 %s"
 
 msgid "FSR_ULTRA"
 msgstr "Ultra-Qualität"
@@ -730,7 +730,7 @@ msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song-Vorschau: %s"
 
 msgid "ITEM_SONG_VOCALS"
-msgstr "Gesang im Song: %d %%"
+msgstr "Gesang im Song: %s"
 
 msgid "ITEM_WRITE_FILES"
 msgstr "Songdateien in den Songordner schreiben: %s"

@@ -116,7 +116,7 @@ func _entry(i: int, cy: float) -> void:
 	if w > 0.05 and SUBTITLES.has(id):
 		var sub := tr(SUBTITLES[id])
 		var sf := Komet.text_font(700)
-		draw_string(sf, Vector2(tx + 6.0, base + 48.0), sub, HORIZONTAL_ALIGNMENT_LEFT, room, 34, Color(Komet.ACCENT_SOFT, w))
+		Komet.draw(self, sf, Vector2(tx + 6.0, base + 48.0), sub, HORIZONTAL_ALIGNMENT_LEFT, room, 34, Color(Komet.ACCENT_SOFT, w))
 
 
 func _draw_symbol() -> void:

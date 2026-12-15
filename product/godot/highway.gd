@@ -125,7 +125,7 @@ func clear() -> void:
 
 # Points earned so far (live score); negative = not known.
 func show_points(points: int) -> void:
-	score.text = tr("PLAY_SCORE") % points if points >= 0 else tr("PLAY_SCORE_UNAVAILABLE")
+	score.text = tr("PLAY_SCORE") % Fmt.integer(points) if points >= 0 else tr("PLAY_SCORE_UNAVAILABLE")
 
 
 func _layout() -> void:

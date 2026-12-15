@@ -435,7 +435,7 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % tr(LOCALE_KEYS[app.locale()])
 	if id == "calibration":
 		var c: Dictionary = JSON.parse_string(app.calibration_json())
-		return tr(ITEM_KEYS[id]) % roundi(c["offset_ms"])
+		return tr(ITEM_KEYS[id]) % Fmt.integer(roundi(c["offset_ms"]))
 	if id in DEVICE_KINDS:
 		return tr(ITEM_KEYS[id]) % _device_text(devices[DEVICE_KINDS[id]])
 	if id == "folder":
@@ -452,10 +452,10 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "usdb-account":
 		return tr(ITEM_KEYS[id]) % tr(USDB_VALUE_KEYS[usdb_account.current()["status"]])
 	if id == "song-vocals":
-		return tr(ITEM_KEYS[id]) % app.song_vocals()
+		return tr(ITEM_KEYS[id]) % Fmt.percent(app.song_vocals())
 	if id == "preview-volume":
 		var v: int = app.preview_volume()
-		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if v == 0 else "%d %%" % v)
+		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if v == 0 else Fmt.percent(v))
 	if id == "glow":
 		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
 	return tr(ITEM_KEYS[id])
@@ -502,8 +502,8 @@ func _settings_picked(in_column: bool, index: int) -> void:
 
 func render_scale_text(p: int) -> String:
 	if p == 100:
-		return tr(KEY_RENDER_NATIVE) % p
-	return tr(KEY_RENDER_FSR) % [p, tr(FSR_KEYS.get(p, "FSR_QUALITY"))]
+		return tr(KEY_RENDER_NATIVE) % Fmt.percent(p)
+	return tr(KEY_RENDER_FSR) % [Fmt.percent(p), tr(FSR_KEYS.get(p, "FSR_QUALITY"))]
 
 
 func _refresh() -> void:
@@ -583,7 +583,7 @@ func _refresh() -> void:
 		hint_label.text = tr(KEY_PLAYERS_HINT)
 	if app.entering_name():
 		hint_label.text = tr(KEY_NAME_HINT)
-	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
+	clock_label.text = tr(KEY_CLOCK) % Fmt.integer(app.clock_ms()) if screen == "play" else ""
 	var sc: String = app.score_json() if screen == "result" else ""
 	result_view.visible = not sc.is_empty()
 	if not sc.is_empty():

@@ -97,25 +97,25 @@ func _draw() -> void:
 		var base: float = r.get_center().y + c["size"] * 0.36
 		if c["field"] == "colour":
 			Komet.player_shape(self, look[2], Vector2(r.position.x + 60.0, r.get_center().y), 30.0, look[0], look[1])
-			draw_string(font, Vector2(r.position.x + 110.0, base), c["text"], HORIZONTAL_ALIGNMENT_LEFT, c["room"], c["size"], look[0])
+			Komet.draw(self, font, Vector2(r.position.x + 110.0, base), c["text"], HORIZONTAL_ALIGNMENT_LEFT, c["room"], c["size"], look[0])
 		elif c["field"] == "avatar":
 			Avatars.paint(self, p["avatar"], r.get_center(), 42.0, look[0], look[1], glow)
 		elif c["field"] == "name":
 			# the player's mark stands in front of the name
 			var mx := r.position.x - MARK
 			Komet.player_shape(self, look[2], Vector2(mx + 30.0, r.get_center().y), 24.0, look[0], look[1])
-			draw_string(font, Vector2(mx + 62.0, r.get_center().y + 13.0), str(c["index"] + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 36, look[0])
-			draw_string(font, Vector2(r.position.x + 30.0, base), c["text"], HORIZONTAL_ALIGNMENT_LEFT, c["room"], c["size"],
+			Komet.draw(self, font, Vector2(mx + 62.0, r.get_center().y + 13.0), str(c["index"] + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 36, look[0])
+			Komet.draw(self, font, Vector2(r.position.x + 30.0, base), c["text"], HORIZONTAL_ALIGNMENT_LEFT, c["room"], c["size"],
 				color if str(p["name"]) != "" else Komet.TEXT_MUTED)
 		else:
-			draw_string(font, Vector2(r.position.x + 80.0, base), c["text"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 160.0, c["size"], color)
+			Komet.draw(self, font, Vector2(r.position.x + 80.0, base), c["text"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 160.0, c["size"], color)
 			if c["row"] != "continue":  # left and right change the value
 				for side in [[r.position.x + 44.0, "‹"], [r.end.x - 60.0, "›"]]:
-					draw_string(font, Vector2(side[0], base), side[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Komet.ACCENT)
+					Komet.draw(self, font, Vector2(side[0], base), side[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Komet.ACCENT)
 	if state.get("mode") == "open-mic":
 		var tf := Komet.text_font(700)
 		var text := tr(KEY_OPEN_MIC_TEXT)
-		draw_string(tf, Vector2(70.0, 170.0 + ROW + GAP + 40.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 140.0,
+		Komet.draw(self, tf, Vector2(70.0, 170.0 + ROW + GAP + 40.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 140.0,
 			Komet.fit_size(tf, text, size.x - 140.0, 32, 18), Komet.TEXT_DIM)
 	if state.get("wheel") != null:
 		_draw_wheel(state["wheel"])
@@ -129,12 +129,12 @@ func _draw_wheel(entry: Dictionary) -> void:
 	Komet.box(self, r, look[0], 40.0, 3.0, glow, Komet.BACKGROUND, 26.0)
 	var tf := Komet.text_font(800)
 	var cx := r.get_center().x
-	draw_string(tf, Vector2(r.position.x, r.position.y + 70.0), tr(KEY_PROMPT) % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 36, look[1])
+	Komet.draw(self, tf, Vector2(r.position.x, r.position.y + 70.0), tr(KEY_PROMPT) % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 36, look[1])
 	Komet.player_shape(self, look[2], Vector2(r.position.x + 60.0, r.position.y + 58.0), 24.0, look[0], look[1])
-	draw_string(Komet.title_font(850), Vector2(r.position.x, r.position.y + 170.0), str(entry["name"]) + "_",
+	Komet.draw(self, Komet.title_font(850), Vector2(r.position.x, r.position.y + 170.0), str(entry["name"]) + "_",
 		HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 64, Komet.TEXT_FOCUS)
 	var texts := PackedStringArray(entry["wheel"].map(func(id: String) -> String: return tr(WHEEL_IDS[id]) if WHEEL_IDS.has(id) else id))
 	Komet.wheel(self, texts, cx, r.position.y + 230.0, glow)
 	var empty := tr(KEY_EMPTY) % (i + 1)
-	draw_string(tf, Vector2(r.position.x, r.position.y + 370.0), empty, HORIZONTAL_ALIGNMENT_CENTER, r.size.x,
+	Komet.draw(self, tf, Vector2(r.position.x, r.position.y + 370.0), empty, HORIZONTAL_ALIGNMENT_CENTER, r.size.x,
 		Komet.fit_size(tf, empty, r.size.x - 40.0, 28, 16), Komet.TEXT_DIM)
