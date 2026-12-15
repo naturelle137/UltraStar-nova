@@ -29,5 +29,6 @@ pub mod playback;
 pub mod score;
 pub mod song;
 pub mod songlist;
+pub mod tags;
 pub mod usdbaccount;
 pub mod wav;

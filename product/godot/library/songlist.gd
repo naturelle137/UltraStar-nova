@@ -243,7 +243,7 @@ func show_state(d: Dictionary, error := "") -> void:
 	for i in rows.size():
 		var r: Dictionary = rows[i]
 		var text: String
-		if r["audio_only"] or (r["artist"] == "" and r["title"] == ""):
+		if (r["audio_only"] and not r.get("tagged", false)) or (r["artist"] == "" and r["title"] == ""):
 			text = tr(KEY_PATH) % r["path"]
 		else:
 			text = tr(KEY_ROW) % [r["artist"], r["title"]]
@@ -267,7 +267,7 @@ func show_state(d: Dictionary, error := "") -> void:
 			suffix = (tr(KEY_ROW_NOTE) % [text, auto]).substr(text.length())
 		texts.append(text)
 		suffixes.append(suffix)
-		var plain: bool = r["audio_only"] or (r["artist"] == "" and r["title"] == "")
+		var plain: bool = (r["audio_only"] and not r.get("tagged", false)) or (r["artist"] == "" and r["title"] == "")
 		titles.append(text if plain else (r["title"] if r["title"] != "" else text))
 		subtitles.append("" if plain else r["artist"])
 		chips.append(_chips(suffix, r))
