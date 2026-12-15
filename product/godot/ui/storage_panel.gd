@@ -133,6 +133,6 @@ func show_state(json: String, glow: int) -> void:
 	title.position = Vector2(x, 60.0)
 	title.size = Vector2(WIDTH, 80)
 	body.position = Vector2(x, 170.0)
-	body.size = Vector2(WIDTH, 520.0)
-	list.position = Vector2(x, 740.0)
+	body.size = Vector2(WIDTH, 610.0)
+	list.position = Vector2(x, 800.0)
 	list.size = Vector2(WIDTH, list.custom_minimum_size.y)

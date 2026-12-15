@@ -7,15 +7,19 @@ test_prepare.py); the policy itself is covered by the Rust scenarios and the par
 """
 
 import json
+import os
+import subprocess
+import tempfile
 
 import pytest
 
-from test_headless import PROJECT, send, start
+from test_headless import PROJECT, godot, send, start
 from test_prepare import hermetic, library, tune_wav, wait_verdict  # noqa: F401 (hermetic is autouse)
 from test_settings import TOPICS, settings
 from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
 
 BUDGET = "library.storage_budget"
+PROBE = PROJECT.parent / "tests" / "storage_probe.gd"
 NAV = lambda d: {"cmd": "navigate", "dir": d}  # noqa: E731
 
 
@@ -191,3 +195,21 @@ def test_budget_values_must_be_whole_bytes(tmp_path, value):
     assert send(p, cmd="setting", key="storage-budget", value=value) == {"ok": False, "error": "unsupported-value"}
     quit_clean(p)
     assert not (tmp_path / "cfg").exists()
+
+
+def test_the_dialog_fits_in_its_longest_state_in_both_languages_and_window_sizes():
+    """Real main scene, real containers: the longest text (ten songs, budget not reached) stays in its
+    area above the entries, readable at 32 px; a text area of 520 px (the first layout) fails this."""
+    out = subprocess.run(
+        [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROBE), "--", "--usn-audio=null", "--usn-skip-start",
+         f"--usn-config-dir={tempfile.mkdtemp(dir=os.environ.get('TMPDIR'))}"],
+        capture_output=True, text=True, timeout=120)
+    assert "SCRIPT ERROR" not in out.stderr and "ERROR" not in out.stderr.replace("ERROR: Can't", ""), out.stderr[-2000:]
+    cases = json.loads(next(x for x in out.stdout.splitlines() if x.startswith("STORAGE "))[8:])
+    assert len(cases) == 4
+    for c in cases:
+        where = f"{c['locale']} {c['res']}: {c}"
+        assert c["visible"], where
+        assert c["need"] <= c["area"], where  # no line is cut off
+        assert c["bottom"] <= c["list_top"], where  # and none reaches the entries
+        assert c["font"] >= 24 and c["width"] <= c["panel_width"], where
