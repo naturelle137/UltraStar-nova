@@ -39,4 +39,4 @@ Closed: **M3** – [milestone-03.md](milestone-03.md), release candidate for ML-
 | [owner-bundle-04.md](owner-bundle-04.md) | M4 owner items (sync point ML-P3; no owner gate) | draft |
 | [milestone-05.md](milestone-05.md) | M5 – organisation, English and background-preparation groundwork (ML-V3, ML-P4 prerequisites); WP-M5- cut for rows whose inputs exist, rest coarse (parallel to M4) | approved (partial cut) |
 | `milestone-05-issues.yaml` | M5 issue-creation input (9 WPs) | approved |
-| [milestone-05-issue-map.md](milestone-05-issue-map.md) | M5 WP → issue mapping | created with the issues |
+| [milestone-05-issue-map.md](milestone-05-issue-map.md) | M5 WP → issue mapping | created |
