@@ -161,6 +161,6 @@ func _caption() -> void:
 		var r := Rect2(x, y + 8.0, widths[j], 46.0)
 		var hi: bool = list[j][1]
 		Komet.pill(self, r, Komet.ACCENT if hi else Color(1, 1, 1, 0.14), glow, Komet.ACCENT if hi else Color.TRANSPARENT)
-		draw_string(cf, Vector2(r.position.x, r.position.y + 32.0), list[j][0], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26,
+		Komet.draw(self, cf, Vector2(r.position.x, r.position.y + 32.0), list[j][0], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26,
 			Color("#04282C") if hi else Komet.TEXT_FOCUS)
 		x += widths[j] + 16.0

@@ -252,7 +252,7 @@ func show_state(d: Dictionary, error := "") -> void:
 		if r.get("preparation") != null:
 			suffix = (tr(KEY_ROW_PREPARING) % [text, _progress(r["preparation"])]).substr(text.length())
 		elif r.get("queued") != null:
-			suffix = (tr(KEY_ROW_QUEUED) % [text, int(r["queued"])]).substr(text.length())
+			suffix = (tr(KEY_ROW_QUEUED) % [text, Fmt.integer(int(r["queued"]))]).substr(text.length())
 		elif not r["valid"]:
 			var combined: String = tr(KEY_ROW_INVALID) % [text, tr(r["reason"])]
 			suffix = combined.substr(text.length())
@@ -292,7 +292,7 @@ func show_state(d: Dictionary, error := "") -> void:
 	rows_box.suffixes = suffixes
 	rows_box.set_entries(texts, focused)
 	var listed: bool = d["total"] > 0
-	var position: String = tr(KEY_POSITION) % [int(d["focus"]) + 1, int(d["total"])] if listed else ""
+	var position: String = tr(KEY_POSITION) % [Fmt.integer(int(d["focus"]) + 1), Fmt.integer(int(d["total"]))] if listed else ""
 	position_label.text = tr(KEY_STATUS) % [position, tr(SORT_KEYS[d["sort"]])] if listed else ""
 	if d["rescanning"]:
 		var scanning: String = tr(KEY_RESCANNING)
@@ -308,12 +308,12 @@ func show_state(d: Dictionary, error := "") -> void:
 		# the chip of the focused song already shows its progress: the notice does not repeat it
 		if rows.any(func(r: Dictionary) -> bool: return r["focus"] and r.get("preparation") != null):
 			if waiting > 0:
-				lines.append(tr(KEY_WAITING_ONLY) % waiting)
+				lines.append(tr(KEY_WAITING_ONLY) % Fmt.integer(waiting))
 		else:
 			var running: String = tr(KEY_PREPARING)
 			var progress := _progress(prep)
 			if waiting > 0:
-				running = tr(KEY_WAITING) % [running, waiting]
+				running = tr(KEY_WAITING) % [running, Fmt.integer(waiting)]
 			var name := _fit_name(running % ["", progress], tr(KEY_PATH) % prep["path"])
 			lines.append(running % [name, progress])
 	if error != "":
@@ -399,7 +399,7 @@ func _progress(p: Dictionary) -> String:
 	var stage = p.get("stage")
 	var name: String = tr(STAGE_KEYS[stage]) if stage != null and STAGE_KEYS.has(stage) else ""
 	var fraction = p.get("progress")
-	return tr(KEY_PROGRESS) % [name, int(round(100.0 * (fraction if fraction != null else 0.0)))]
+	return tr(KEY_PROGRESS) % [name, Fmt.percent(int(round(100.0 * (fraction if fraction != null else 0.0))))]
 
 
 # Textures of the rows on screen and the large cover of the focused one; the focused cover loads

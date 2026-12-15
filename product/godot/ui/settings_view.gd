@@ -146,10 +146,10 @@ func _draw() -> void:
 		var room := r.size.x - 112.0 - 26.0
 		var summary: String = t.get("summary", "")
 		var name_y := r.position.y + (r.size.y * 0.5 + 11.0 if summary == "" else 48.0)
-		draw_string(f, Vector2(tx, name_y), fit_text(f, t["label"], 34, room), HORIZONTAL_ALIGNMENT_LEFT, room, 34, c)
+		Komet.draw(self, f, Vector2(tx, name_y), fit_text(f, t["label"], 34, room), HORIZONTAL_ALIGNMENT_LEFT, room, 34, c)
 		if summary != "":
 			var sf := Komet.text_font(600)
-			draw_string(sf, Vector2(tx, r.position.y + 88.0), fit_text(sf, summary, SMALL_SIZE, room), HORIZONTAL_ALIGNMENT_LEFT,
+			Komet.draw(self, sf, Vector2(tx, r.position.y + 88.0), fit_text(sf, summary, SMALL_SIZE, room), HORIZONTAL_ALIGNMENT_LEFT,
 				room, SMALL_SIZE, Komet.ACCENT_SOFT if on else Komet.TEXT_MUTED)
 	if topic >= back:
 		return
@@ -162,7 +162,7 @@ func _draw() -> void:
 		Color(Komet.ACCENT, 0.9 if column else 0.6), Komet.ACCENT_LIGHT, 3.0, glow)
 	Komet.box(self, p, Color(Komet.EDGE, 0.9 if column else 0.5), 32.0, 2.5, glow if column else Komet.Glow.REDUCED, Komet.PANEL, 24.0)
 	var title_font := Komet.title_font(800)
-	draw_string(title_font, Vector2(p.position.x + PANEL_PAD, 62.0), panel_title, HORIZONTAL_ALIGNMENT_LEFT,
+	Komet.draw(self, title_font, Vector2(p.position.x + PANEL_PAD, 62.0), panel_title, HORIZONTAL_ALIGNMENT_LEFT,
 		p.size.x - 2.0 * PANEL_PAD, 40, Komet.ACCENT_LIGHT if column else Komet.TEXT_DIM)
 	var dim := 1.0 if column else 0.5
 	for i in rows.size():
@@ -184,15 +184,15 @@ func _draw() -> void:
 		var sub: String = row.get("subtitle", "")
 		var label_y := y_mid + 10.0 if sub == "" else y_mid - 2.0
 		var lc := (Komet.TEXT_FOCUS if focused else Komet.TEXT).darkened(0.0 if dim == 1.0 else 0.35)
-		draw_string(f, Vector2(inner_l, label_y), fit_text(f, label, TEXT_SIZE, label_room), HORIZONTAL_ALIGNMENT_LEFT, label_room, TEXT_SIZE, lc)
+		Komet.draw(self, f, Vector2(inner_l, label_y), fit_text(f, label, TEXT_SIZE, label_room), HORIZONTAL_ALIGNMENT_LEFT, label_room, TEXT_SIZE, lc)
 		if sub != "":
 			var sf := Komet.text_font(600)
-			draw_string(sf, Vector2(inner_l, y_mid + 26.0), fit_text(sf, sub, SMALL_SIZE, label_room), HORIZONTAL_ALIGNMENT_LEFT,
+			Komet.draw(self, sf, Vector2(inner_l, y_mid + 26.0), fit_text(sf, sub, SMALL_SIZE, label_room), HORIZONTAL_ALIGNMENT_LEFT,
 				label_room, SMALL_SIZE, Color(Komet.TEXT_MUTED, dim))
 		if has_value:
 			var vc := (Komet.ACCENT_LIGHT if focused else Komet.ACCENT_SOFT)
 			vc = Color(vc, dim if column else 0.55)
-			draw_string(f, Vector2(vx, y_mid + 10.0), shown, HORIZONTAL_ALIGNMENT_LEFT, vw + 2.0, TEXT_SIZE, vc)
+			Komet.draw(self, f, Vector2(vx, y_mid + 10.0), shown, HORIZONTAL_ALIGNMENT_LEFT, vw + 2.0, TEXT_SIZE, vc)
 			if focused and row["steps"]:
 				_arrow(Vector2(vx - 22.0, y_mid), 9.0, -1, Komet.ACCENT)
 				_arrow(Vector2(vx + vw + 22.0, y_mid), 9.0, 1, Komet.ACCENT)

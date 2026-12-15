@@ -131,16 +131,16 @@ func _draw() -> void:
 			var label := entries[i].substr(0, at)
 			var value := entries[i].substr(at + 2)
 			var vw := minf(room * 0.62, f.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x)
-			draw_string(f, Vector2(x, base), label, HORIZONTAL_ALIGNMENT_LEFT, room - vw - 16.0, s, color)
-			draw_string(f, Vector2(x + room - vw, base), value, HORIZONTAL_ALIGNMENT_RIGHT, vw, s,
+			Komet.draw(self, f, Vector2(x, base), label, HORIZONTAL_ALIGNMENT_LEFT, room - vw - 16.0, s, color)
+			Komet.draw(self, f, Vector2(x + room - vw, base), value, HORIZONTAL_ALIGNMENT_RIGHT, vw, s,
 				Komet.ACCENT_SOFT.lerp(Komet.ACCENT_LIGHT, w))
 			continue
 		var suffix := suffixes[i] if i < suffixes.size() else ""
 		var suffix_width := minf(room, f.get_string_size(suffix, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x)
 		var name_width := room - suffix_width
-		draw_string(f, Vector2(x, base), entries[i], HORIZONTAL_ALIGNMENT_LEFT, name_width, s, color)
+		Komet.draw(self, f, Vector2(x, base), entries[i], HORIZONTAL_ALIGNMENT_LEFT, name_width, s, color)
 		if not suffix.is_empty():
-			draw_string(f, Vector2(x + name_width, base), suffix, HORIZONTAL_ALIGNMENT_LEFT, suffix_width, s, Komet.ACCENT_SOFT)
+			Komet.draw(self, f, Vector2(x + name_width, base), suffix, HORIZONTAL_ALIGNMENT_LEFT, suffix_width, s, Komet.ACCENT_SOFT)
 
 
 # Struck ring: the shape marks a song that cannot be played, without relying on colour.

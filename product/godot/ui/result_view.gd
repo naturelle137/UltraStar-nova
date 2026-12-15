@@ -89,13 +89,13 @@ func _draw() -> void:
 	var x: float = at.caption.position.x
 	var room: float = at.caption.size.x
 	Komet.shadow_text(self, tf, Vector2(x, 44 + 64), title, Komet.fit_size(tf, title, room, 64, 26), Komet.TEXT_FOCUS)
-	draw_string(Komet.text_font(700), Vector2(x, 44 + 112), artist, HORIZONTAL_ALIGNMENT_LEFT, room, 34, Komet.ACCENT_SOFT)
-	draw_string(Komet.text_font(700), Vector2(x, 44 + 160), tr(KEY_POINTS), HORIZONTAL_ALIGNMENT_LEFT, room, 30, Komet.TEXT_DIM)
-	var pts := str(int(round(_shown)))
+	Komet.draw(self, Komet.text_font(700), Vector2(x, 44 + 112), artist, HORIZONTAL_ALIGNMENT_LEFT, room, 34, Komet.ACCENT_SOFT)
+	Komet.draw(self, Komet.text_font(700), Vector2(x, 44 + 160), tr(KEY_POINTS), HORIZONTAL_ALIGNMENT_LEFT, room, 30, Komet.TEXT_DIM)
+	var pts := Fmt.integer(int(round(_shown)))
 	Komet.glow_text(self, Komet.title_font(900), Vector2(at.points.position.x, at.points_y), pts, 132,
 		Komet.TEXT_FOCUS if singer.is_empty() else own, own, glow)
-	var tiles := [[KEY_NOTES, str(int(score.get("note_points", 0)))], [KEY_LINES, str(int(score.get("line_bonus", 0)))],
-		[KEY_PITCH, "%d %%" % int(score.get("pitch_percent", 0))]]
+	var tiles := [[KEY_NOTES, Fmt.integer(int(score.get("note_points", 0)))], [KEY_LINES, Fmt.integer(int(score.get("line_bonus", 0)))],
+		[KEY_PITCH, Fmt.percent(int(score.get("pitch_percent", 0)))]]
 	var ty: float = at.tiles.position.y
 	var gap := 22.0
 	var tw := (w - 88.0 - gap * 2.0) / 3.0
@@ -105,7 +105,7 @@ func _draw() -> void:
 		Komet.box(self, r, Color(Komet.ACCENT, 0.35), 26.0, 2.0, Komet.Glow.REDUCED, Color(Komet.FILL, 0.8))
 		var lf := Komet.text_font(700)
 		var compact := th < 130.0  # the reduced-mode label takes room from the tiles: tighter inside
-		draw_string(lf, Vector2(r.position.x + 24, r.position.y + (36 if compact else 44)), tr(tiles[i][0]), HORIZONTAL_ALIGNMENT_LEFT,
+		Komet.draw(self, lf, Vector2(r.position.x + 24, r.position.y + (36 if compact else 44)), tr(tiles[i][0]), HORIZONTAL_ALIGNMENT_LEFT,
 			r.size.x - 48, Komet.fit_size(lf, tr(tiles[i][0]), r.size.x - 48, 26 if compact else 28, 16), Komet.TEXT_DIM)
 		Komet.glow_text(self, tf, Vector2(r.position.x + 24, r.end.y - (20 if compact else 28)), tiles[i][1],
 			int(minf(64.0, th * (0.40 if compact else 0.45))), Komet.ACCENT_LIGHT, Komet.ACCENT, glow)
@@ -114,7 +114,7 @@ func _draw() -> void:
 		Komet.box(self, mr, Color(Komet.ACCENT, 0.5), mr.size.y * 0.5, 2.0, Komet.Glow.REDUCED, Color(Komet.FILL, 0.8))
 		var mf := Komet.text_font(700)
 		var room_m := mr.size.x - 40.0
-		draw_string(mf, Vector2(mr.position.x + 20, mr.position.y + mr.size.y * 0.5 + 8.0), tr(KEY_MODE), HORIZONTAL_ALIGNMENT_CENTER,
+		Komet.draw(self, mf, Vector2(mr.position.x + 20, mr.position.y + mr.size.y * 0.5 + 8.0), tr(KEY_MODE), HORIZONTAL_ALIGNMENT_CENTER,
 			room_m, mode_font_size(), Komet.ACCENT_LIGHT)
 	if not singer.is_empty():
 		Komet.singer(self, singer, at.singer, glow)

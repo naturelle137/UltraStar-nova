@@ -79,10 +79,10 @@ func _rows(list: Array, y: float) -> float:
 			_spark(Vector2(PAD + 14.0, y + ROW * 0.5), 13.0)
 			color = Komet.TEXT_FOCUS
 		var base := y + ROW * 0.5 + 11.0
-		draw_string(num, Vector2(PAD + 30.0, base), str(int(row["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 48, 32,
+		Komet.draw(self, num, Vector2(PAD + 30.0, base), str(int(row["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 48, 32,
 			Komet.ACCENT_LIGHT if row["new"] else Komet.ACCENT_SOFT)
-		draw_string(font, Vector2(PAD + 104.0, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 300.0, 30, color)
-		draw_string(num, Vector2(size.x - PAD - 200.0, base), str(int(row["points"])), HORIZONTAL_ALIGNMENT_RIGHT, 190, 32, color)
+		Komet.draw(self, font, Vector2(PAD + 104.0, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 300.0, 30, color)
+		Komet.draw(self, num, Vector2(size.x - PAD - 200.0, base), Fmt.integer(int(row["points"])), HORIZONTAL_ALIGNMENT_RIGHT, 190, 32, color)
 		y += ROW
 	return y
 
@@ -90,7 +90,7 @@ func _rows(list: Array, y: float) -> float:
 func _line(y: float, text: String, color: Color, font_size := 30) -> void:
 	var font := Komet.text_font(800)
 	var s := Komet.fit_size(font, text, size.x - 2.0 * PAD, font_size, 14)
-	draw_string(font, Vector2(PAD, y + LINE * 0.62), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 2.0 * PAD, s, color)
+	Komet.draw(self, font, Vector2(PAD, y + LINE * 0.62), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 2.0 * PAD, s, color)
 
 
 func _lit(r: Rect2) -> void:
@@ -114,7 +114,7 @@ func _draw() -> void:
 	var tf := Komet.title_font(820)
 	var title := tr(KEY_TITLE)
 	Komet.icon(self, "trophy", Vector2(PAD + 22.0, y + LINE * 0.5), 40.0, Komet.ACCENT, 3.5)
-	draw_string(tf, Vector2(PAD + 58.0, y + LINE * 0.66), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 58.0,
+	Komet.draw(self, tf, Vector2(PAD + 58.0, y + LINE * 0.66), title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 58.0,
 		Komet.fit_size(tf, title, size.x - 2.0 * PAD - 58.0, 40, 18), Komet.TEXT_FOCUS)
 	y += LINE + 4.0
 	if contour():
