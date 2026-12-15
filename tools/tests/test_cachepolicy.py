@@ -169,3 +169,17 @@ def test_unset_work_dir(monkeypatch, tmp_path, capsys):
 def test_budget_required(capsys):
     with pytest.raises(SystemExit):
         cp.main(["--cache", "c", "--manifest", "m"])
+
+
+def test_product_parity_fixture_matches_the_reference_plan():
+    """The product (usn-core evict.rs, WP-M5-06) checks the same file against its own plan."""
+    from pathlib import Path
+
+    path = Path(__file__).parents[2] / "tests/fixtures/cache-eviction/parity.json"
+    cases = json.loads(path.read_text())["cases"]
+    assert len(cases) >= 6
+    for case in cases:
+        entries = [cp.Entry(path=None, **e) for e in case["entries"]]
+        r = cp.plan(entries, case["budget"], case["current_stage_version"])
+        want = {k: r[k] for k in ("evict", "total_bytes", "after_bytes", "attainable", "missing_bytes")}
+        assert case["expected"] == want, case["name"]

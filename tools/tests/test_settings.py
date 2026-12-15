@@ -84,6 +84,7 @@ def test_partial_and_newer_preserved_with_valid_values(tmp_path):
         "audio.song_vocals": 100,
         "audio.preview_volume": 30,
         "library.online_lyrics": False,
+        "library.storage_budget": None,
     }
     assert store.reasons == {
         "version": "UNSUPPORTED_VERSION",

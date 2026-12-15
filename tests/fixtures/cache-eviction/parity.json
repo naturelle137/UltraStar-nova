@@ -1,0 +1,426 @@
+{
+ "comment": "Inputs in the manifest format of usn.cachepolicy; expected = its plan(). Checked by tools/tests/test_cachepolicy.py and usn-core evict.rs.",
+ "cases": [
+  {
+   "name": "lru order, stops at budget",
+   "current_stage_version": "v2",
+   "budget": 25,
+   "entries": [
+    {
+     "key": "c",
+     "size": 10,
+     "last_use": 3,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "a",
+     "size": 10,
+     "last_use": 1,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "b",
+     "size": 10,
+     "last_use": 2,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "d",
+     "size": 10,
+     "last_use": 4,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    }
+   ],
+   "expected": {
+    "evict": [
+     {
+      "key": "a",
+      "size": 10,
+      "reason": "lru"
+     },
+     {
+      "key": "b",
+      "size": 10,
+      "reason": "lru"
+     }
+    ],
+    "total_bytes": 40,
+    "after_bytes": 20,
+    "attainable": true,
+    "missing_bytes": 0
+   }
+  },
+  {
+   "name": "ties by key",
+   "current_stage_version": "v2",
+   "budget": 10,
+   "entries": [
+    {
+     "key": "b",
+     "size": 10,
+     "last_use": 5,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "a",
+     "size": 10,
+     "last_use": 5,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "c",
+     "size": 10,
+     "last_use": 5,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    }
+   ],
+   "expected": {
+    "evict": [
+     {
+      "key": "a",
+      "size": 10,
+      "reason": "lru"
+     },
+     {
+      "key": "b",
+      "size": 10,
+      "reason": "lru"
+     }
+    ],
+    "total_bytes": 30,
+    "after_bytes": 10,
+    "attainable": true,
+    "missing_bytes": 0
+   }
+  },
+  {
+   "name": "outdated, unreferenced and failed before use order",
+   "current_stage_version": "v2",
+   "budget": 0,
+   "entries": [
+    {
+     "key": "lru-new",
+     "size": 10,
+     "last_use": 9,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "lru-old",
+     "size": 10,
+     "last_use": 2,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "failed",
+     "size": 10,
+     "last_use": 8,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "failed",
+     "pinned": false
+    },
+    {
+     "key": "orphan",
+     "size": 10,
+     "last_use": 7,
+     "stage_version": "v2",
+     "song": null,
+     "song_state": null,
+     "pinned": false
+    },
+    {
+     "key": "old",
+     "size": 10,
+     "last_use": 9,
+     "stage_version": "v1",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    }
+   ],
+   "expected": {
+    "evict": [
+     {
+      "key": "old",
+      "size": 10,
+      "reason": "outdated-version"
+     },
+     {
+      "key": "orphan",
+      "size": 10,
+      "reason": "unreferenced"
+     },
+     {
+      "key": "failed",
+      "size": 10,
+      "reason": "failed"
+     },
+     {
+      "key": "lru-old",
+      "size": 10,
+      "reason": "lru"
+     },
+     {
+      "key": "lru-new",
+      "size": 10,
+      "reason": "lru"
+     }
+    ],
+    "total_bytes": 50,
+    "after_bytes": 0,
+    "attainable": true,
+    "missing_bytes": 0
+   }
+  },
+  {
+   "name": "queued, preparing, classic and pinned stay",
+   "current_stage_version": "v2",
+   "budget": 0,
+   "entries": [
+    {
+     "key": "q",
+     "size": 10,
+     "last_use": 1,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "queued",
+     "pinned": false
+    },
+    {
+     "key": "p",
+     "size": 10,
+     "last_use": 1,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "preparing",
+     "pinned": false
+    },
+    {
+     "key": "cv",
+     "size": 10,
+     "last_use": 1,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "classic-valid",
+     "pinned": false
+    },
+    {
+     "key": "ci",
+     "size": 10,
+     "last_use": 1,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "classic-invalid",
+     "pinned": false
+    },
+    {
+     "key": "pin",
+     "size": 10,
+     "last_use": 1,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": true
+    },
+    {
+     "key": "x",
+     "size": 10,
+     "last_use": 5,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    }
+   ],
+   "expected": {
+    "evict": [
+     {
+      "key": "x",
+      "size": 10,
+      "reason": "lru"
+     }
+    ],
+    "total_bytes": 60,
+    "after_bytes": 50,
+    "attainable": false,
+    "missing_bytes": 50
+   }
+  },
+  {
+   "name": "budget unattainable",
+   "current_stage_version": "v2",
+   "budget": 5,
+   "entries": [
+    {
+     "key": "q",
+     "size": 40,
+     "last_use": 1,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "queued",
+     "pinned": false
+    },
+    {
+     "key": "x",
+     "size": 7,
+     "last_use": 2,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "y",
+     "size": 8,
+     "last_use": 3,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    }
+   ],
+   "expected": {
+    "evict": [
+     {
+      "key": "x",
+      "size": 7,
+      "reason": "lru"
+     },
+     {
+      "key": "y",
+      "size": 8,
+      "reason": "lru"
+     }
+    ],
+    "total_bytes": 55,
+    "after_bytes": 40,
+    "attainable": false,
+    "missing_bytes": 35
+   }
+  },
+  {
+   "name": "budget already met",
+   "current_stage_version": "v2",
+   "budget": 100,
+   "entries": [
+    {
+     "key": "a",
+     "size": 10,
+     "last_use": 1,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "b",
+     "size": 10,
+     "last_use": 2,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    }
+   ],
+   "expected": {
+    "evict": [],
+    "total_bytes": 20,
+    "after_bytes": 20,
+    "attainable": true,
+    "missing_bytes": 0
+   }
+  },
+  {
+   "name": "zero budget on an empty store",
+   "current_stage_version": "v2",
+   "budget": 0,
+   "entries": [],
+   "expected": {
+    "evict": [],
+    "total_bytes": 0,
+    "after_bytes": 0,
+    "attainable": true,
+    "missing_bytes": 0
+   }
+  },
+  {
+   "name": "a protected entry counts in the total",
+   "current_stage_version": "v2",
+   "budget": 30,
+   "entries": [
+    {
+     "key": "q",
+     "size": 25,
+     "last_use": 1,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "queued",
+     "pinned": false
+    },
+    {
+     "key": "a",
+     "size": 10,
+     "last_use": 2,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    },
+    {
+     "key": "b",
+     "size": 10,
+     "last_use": 3,
+     "stage_version": "v2",
+     "song": "s",
+     "song_state": "playable",
+     "pinned": false
+    }
+   ],
+   "expected": {
+    "evict": [
+     {
+      "key": "a",
+      "size": 10,
+      "reason": "lru"
+     },
+     {
+      "key": "b",
+      "size": 10,
+      "reason": "lru"
+     }
+    ],
+    "total_bytes": 45,
+    "after_bytes": 25,
+    "attainable": true,
+    "missing_bytes": 0
+   }
+  }
+ ]
+}
