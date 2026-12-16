@@ -33,13 +33,19 @@ SONG_VOCALS = "audio.song_vocals"  # optional like WRITE_SONG_FILES, integer 0..
 PREVIEW_VOLUME = "audio.preview_volume"  # optional, integer 0..100 (0 = off), song preview
 ONLINE_LYRICS = "library.online_lyrics"  # optional bool, default off: LRCLIB lookup (#612)
 STORAGE_BUDGET = "library.storage_budget"  # optional, null (no budget) or integer bytes (DR-HW08)
-VOICE_LEVEL = "audio.voice_level"  # optional, integer 0..10: player voice slider step at song start (#767)
+VOICE_LEVEL = "audio.voice_level"  # optional, integer 0..10: player voice slider step (#767)
 VOICE_PRESET = "audio.voice_preset"  # optional, integer 0..7: player voice effect preset (#767)
 OUTPUT_OFFSET = "audio.output_offset_ms"  # optional, integer 0..500: manual output offset (#767)
 MAX_BUDGET = (1 << 53) - 1
 OPTIONAL = (
-    WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET,
-    VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET,
+    WRITE_SONG_FILES,
+    SONG_VOCALS,
+    PREVIEW_VOLUME,
+    ONLINE_LYRICS,
+    STORAGE_BUDGET,
+    VOICE_LEVEL,
+    VOICE_PRESET,
+    OUTPUT_OFFSET,
 )
 DEFAULTS = {
     "device": None,
