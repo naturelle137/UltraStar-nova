@@ -65,6 +65,8 @@ struct UsnApp {
     song: Option<Loaded>,
     song_error: Option<String>,
     loading: Option<Receiver<Result<Loaded, String>>>,
+    /// The stem separation the load of the chosen song waits for: stage and progress, and its cancel.
+    separating: Option<Wait>,
     playback: Option<Playback>,
     trace_path: Option<PathBuf>,
     period_ms: f64,
@@ -179,6 +181,12 @@ struct Measure {
     started_ns: u64,
 }
 
+/// The stage and progress of a separation a song load waits for, and its cancel.
+type Wait = (Arc<std::sync::Mutex<Option<(String, f64)>>>, Arc<std::sync::atomic::AtomicBool>);
+
+/// What a song load needs to separate stems first: the separator, the progress sink, the cancel.
+type Separate<'a> = (&'a usn_core::stems::Separator, &'a mut dyn FnMut(&str, f64), &'a std::sync::atomic::AtomicBool);
+
 fn rms(samples: &[f32]) -> f32 {
     if samples.is_empty() {
         return 0.0;
@@ -214,6 +222,7 @@ impl INode for UsnApp {
             song: None,
             song_error: None,
             loading: None,
+            separating: None,
             playback: None,
             trace_path: None,
             period_ms: usn_core::playback::DEFAULT_PERIOD_MS,
@@ -1126,16 +1135,29 @@ impl UsnApp {
         let dir = std::path::Path::new(root).join(&c.path);
         let prepared = c.txt.clone();
         let contour = c.contour.clone();
+        // a song with its own `.txt` and no stems is separated first (player voice, #760)
+        let separator = self.app.songs.separator().filter(|_| prepared.is_none());
+        if let Some((_, cancel)) = self.separating.take() {
+            cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        let wait = (Arc::new(std::sync::Mutex::new(None)), Arc::new(std::sync::atomic::AtomicBool::new(false)));
+        self.separating = Some(wait.clone());
         let (tx, rx) = channel();
         std::thread::spawn(move || {
+            let (shown, cancel) = wait;
+            let mut progress = |stage: &str, p: f64| {
+                if let Ok(mut s) = shown.lock() { *s = Some((stage.to_string(), p)); }
+            };
+            let sep = separator.as_ref().map(|s| (s, &mut progress as &mut dyn FnMut(&str, f64), cancel.as_ref()));
             // a prepared song: its .txt from the store, the audio file from the library (ADR-0032)
             let loaded = match prepared {
-                Some(txt) => Self::load_song(&txt.to_string_lossy(), Some(&dir.to_string_lossy()), contour.as_deref()),
+                Some(txt) => Self::load_song(&txt.to_string_lossy(), Some(&dir.to_string_lossy()), contour.as_deref(), None),
                 None => usn_core::songlist::txt_in(&dir)
                     .ok_or_else(|| "song-unreadable".to_string())
-                    .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None, contour.as_deref())),
+                    .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None, contour.as_deref(), sep)),
             }
             .map(|l| Loaded { id, ..l });
+            if let Ok(mut s) = shown.lock() { *s = None; }
             let _ = tx.send(loaded);
         });
         self.loading = Some(rx);
@@ -1143,6 +1165,12 @@ impl UsnApp {
 
     /// A finished load of the chosen song: play it, or stay on the list with the error code.
     fn poll_loading(&mut self) {
+        // the choice was left: a separation it waits for is not needed now
+        if self.loading.is_some() && !self.app.loading {
+            if let Some((_, cancel)) = self.separating.take() {
+                cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
         let Some(res) = self.loading.as_ref().and_then(|rx| rx.try_recv().ok()) else { return };
         self.loading = None;
         match res {
@@ -1182,8 +1210,10 @@ impl UsnApp {
 
     /// Read a song: classic .txt -> song model, then its audio into memory at the clock rate.
     /// `contour`: the reference contour of a song the game prepared (the origin selects the scoring
-    /// mode, ADR-0034); the store entry's own `song.txt` finds its contour itself.
-    fn load_song(txt: &str, audio: Option<&str>, contour: Option<&std::path::Path>) -> Result<Loaded, String> {
+    /// mode, ADR-0034); the store entry's own `song.txt` finds its contour itself. `separate`: a song
+    /// without its own stems takes the stored ones, else waits for a separation (player voice, #760);
+    /// one that fails leaves the song playing from its audio file.
+    fn load_song(txt: &str, audio: Option<&str>, contour: Option<&std::path::Path>, separate: Option<Separate>) -> Result<Loaded, String> {
         let bytes = std::fs::read(txt).map_err(|_| "song-unreadable".to_string())?;
         let mut song = Song::from_txt(&bytes)?;
         // the origin of the song selects the scoring mode: a prepared store entry is scored by its contour
@@ -1195,7 +1225,12 @@ impl UsnApp {
             std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(&song.audio)
         });
         // stems lie beside the `.txt` (store or song folder)
-        let stems = song.stems.clone().map(|s| s.map(|s| std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(s)));
+        let mut stems = song.stems.clone().map(|s| s.map(|s| std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(s)));
+        if let Some((sep, progress, cancel)) = separate {
+            let why;
+            (stems, why) = usn_core::stems::resolve(stems, &audio_path, Some(sep), progress, cancel);
+            if let Some(why) = why { godot_warn!("usn: stems {why}"); }
+        }
         let (audio, stem_fallback) = decode::load_song(&audio_path, stems.each_ref().map(Option::as_deref), RATE)?;
         // path-independent id without title or file name (event log carries no free text)
         let h = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3));
@@ -1218,6 +1253,19 @@ impl UsnApp {
         let mut cmd = Self::worker_cmd(launcher)?;
         cmd.extend(["--model-dir".to_string(), models.to_string_lossy().into_owned()]);
         Some(cmd)
+    }
+
+    /// The song list state; while the chosen song waits for its stems, that separation is the
+    /// preparation on show (the list's progress notice), unless the queue runs one.
+    fn songs_value(&self) -> Value {
+        let mut v = self.app.songs.to_json(self.app.chosen.as_ref());
+        let shown = self.separating.as_ref().and_then(|(s, _)| s.lock().ok().and_then(|s| s.clone()));
+        if let (Some((stage, progress)), Some(c), true) = (shown, self.app.chosen.as_ref(), v["preparation"].is_null()) {
+            let e = self.app.songs.find(&c.path);
+            v["preparation"] = json!({"path": c.path, "artist": e.map(|e| &e.artist), "title": e.map(|e| &e.title),
+                "state": "preparing", "stage": stage, "progress": progress, "waiting": 0});
+        }
+        v
     }
 
     fn score_value(&self) -> Option<Value> {
@@ -1265,7 +1313,7 @@ impl UsnApp {
             "highscores": self.highscores_value(),
             "collections": self.app.collections.as_ref().map(Collections::view),
             "evening": self.app.evening_json(),
-            "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
+            "songs": self.songs_value(),
             "devices": self.app.devices.to_json(),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
             "frames": self.frames,
@@ -1326,7 +1374,7 @@ impl UsnApp {
             Err(e) => godot_error!("usn: event log {}: {e}", path.display()),
         }
         if let Some(txt) = arg(&args, "--usn-song") {
-            match Self::load_song(txt, arg(&args, "--usn-song-audio"), None) {
+            match Self::load_song(txt, arg(&args, "--usn-song-audio"), None, None) {
                 Ok(l) => self.song = Some(l),
                 Err(code) => {
                     godot_error!("usn: song {code}");
@@ -1798,7 +1846,7 @@ impl UsnApp {
     /// Song list state (status, focus, page of rows, chosen id) as JSON for the list view.
     #[func]
     fn songs_json(&self) -> GString {
-        self.app.songs.to_json(self.app.chosen.as_ref()).to_string().as_str().into()
+        self.songs_value().to_string().as_str().into()
     }
 
     #[func]

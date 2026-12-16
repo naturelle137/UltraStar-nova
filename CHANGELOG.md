@@ -14,6 +14,7 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.
 - Pre-releases: a tag such as `v0.1.0-rc.1` is published as a GitHub pre-release.
 - Player voice: your own voice through the speakers, pulled onto the song's notes and polished (noise gate, eight sound presets, feedback damping); Page Up/Down while singing fades the original vocals out and your voice in, Home/End switches the sound. Scoring still uses the unprocessed microphone.
+- Songs with their own UltraStar `.txt` and no stems are separated into instrumental and vocals when started (progress shown in the song list), so the player voice can fade the original vocals out; the stems are kept in the game's store, never in the song folder, and a song still plays from its audio file when separation is unavailable or fails.
 
 ### Changed
 - Shorter audio buffers (256 frames) and notes and lyrics shown when they are audible: the reported output latency is taken into account.
