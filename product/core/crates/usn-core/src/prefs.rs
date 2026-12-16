@@ -251,6 +251,23 @@ impl Prefs {
         matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::ONLINE_LYRICS), Some((_, Json::Bool(true))))
     }
 
+    /// `library.storage_budget` (DR-HW08): bytes the prepared songs may use; none (default) means no
+    /// eviction.
+    pub fn storage_budget(&self) -> Option<u64> {
+        match self.store.values.iter().find(|(k, _)| k == usn_settings::STORAGE_BUDGET) {
+            Some((_, Json::Int(v))) => v.parse().ok(),
+            _ => None,
+        }
+    }
+
+    /// Persist `library.storage_budget` (`None` writes `null`) if it differs from the stored one.
+    pub fn set_storage_budget(&mut self, bytes: Option<u64>) -> SaveCode {
+        if self.storage_budget() == bytes && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key(usn_settings::STORAGE_BUDGET, bytes.map_or(Json::Null, |b| Json::Int(b.to_string())), "storage-budget")
+    }
+
     /// `audio.song_vocals`: level in % of the vocals stem of a song played from its stems (PFS-44).
     pub fn song_vocals(&self) -> u8 {
         match self.store.values.iter().find(|(k, _)| k == usn_settings::SONG_VOCALS) {
@@ -587,6 +604,23 @@ mod tests {
         let mut p = Prefs::open(&d);
         assert_eq!((p.online_lyrics(), p.events.as_slice()), (false, &["prefs.settings-damaged".to_string()][..]));
         assert_eq!(p.set_online_lyrics(true), SaveCode::SourcePreserved);
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn storage_budget_is_off_by_default_persists_and_rejects_a_damaged_value() {
+        let d = scratch("budget");
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.storage_budget(), None);
+        assert_eq!(p.set_storage_budget(Some(5_000_000_000)), SaveCode::Ok);
+        assert_eq!(Prefs::open(&d).storage_budget(), Some(5_000_000_000));
+        assert_eq!(p.set_storage_budget(None), SaveCode::Ok);
+        assert_eq!(Prefs::open(&d).storage_budget(), None);
+        let text = r#"{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal","library.storage_budget":"5GB"}"#;
+        fs::write(d.join(SETTINGS_FILE), text).unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.storage_budget(), p.events.as_slice()), (None, &["prefs.settings-damaged".to_string()][..]));
+        assert_eq!(p.set_storage_budget(Some(1)), SaveCode::SourcePreserved);
         fs::remove_dir_all(d).unwrap();
     }
 
