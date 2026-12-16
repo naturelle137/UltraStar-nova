@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 import json
 import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -231,6 +232,113 @@ def test_session_consent_resume_and_reject(tmp_path, monkeypatch):
     assert len(list((work / "takes/S1").glob("*.wav"))) == len(before)
 
 
+def fake_game(start=0.42, clean=True, issues=(), x=None, abort=False):
+    """The game stand-in: writes the take and its usn.record/1 sidecar (`--usn-record-wav`)."""
+    seen = []
+
+    def play(txt, audio, out, duration_s):
+        seen.append((txt, audio, duration_s))
+        if abort:
+            return None
+        dsreci.write_wav(out, voice(seed=3) if x is None else x)
+        side = {
+            "schema": "usn.record/1",
+            "rate": R,
+            "song_start_s": start,
+            "clean": clean,
+            "issues": list(issues),
+        }
+        Path(f"{out}.json").write_text(json.dumps(side))
+        return side
+
+    play.seen = seen
+    return play
+
+
+def test_gui_take_is_registered_like_a_terminal_take(tmp_path):
+    work, root, rows = make_work(tmp_path)
+    dsreci.record_consent(work, "S1")
+    rows[0]["txt"] = "1.txt"
+    play = fake_game()
+    ok, why = dsreci.record_one_gui(work, root, "S1", rows[0], "poor", play)
+    assert ok and why == []
+    (t,) = dsreci.load_takes(work)["takes"]
+    assert (t["file"], t["kind"], t["take"], t["rate"]) == ("takes/S1/01-poor1.wav", "poor", 1, R)
+    assert t["song_start_s"] == 0.42 and t["source"] == "game" and len(t["sha256"]) == 64
+    assert play.seen == [(root / "1.txt", root / "1.wav", 16.0)]  # .txt only to display
+    assert not (work / "gui-tmp").exists()
+    # the next take of the same kind is numbered on and nothing is overwritten
+    ok, _ = dsreci.record_one_gui(work, root, "S1", rows[0], "poor", play)
+    assert ok and [x["take"] for x in dsreci.load_takes(work)["takes"]] == [1, 2]
+
+
+def test_gui_take_needs_consent_and_a_txt(tmp_path):
+    work, root, rows = make_work(tmp_path)
+    dsreci.record_consent(work, "S1")
+    with pytest.raises(dsreci.DsreciError, match="consent"):
+        dsreci.record_one_gui(work, root, "S9", rows[0], "normal", fake_game())
+    with pytest.raises(dsreci.DsreciError, match="songs"):
+        dsreci.record_one_gui(work, root, "S1", rows[0], "normal", fake_game())  # no txt
+    assert dsreci.record_one_gui(
+        work, root, "S1", rows[0], "normal", fake_game(), txt_of={rows[0]["id"]: "x.txt"}
+    )[0]
+    assert dsreci.load_takes(work)["takes"][0]["song_id"] == rows[0]["id"]
+
+
+@pytest.mark.parametrize(
+    ("kw", "code"),
+    [
+        ({"clean": False, "issues": ["paused"]}, "RC-REC-INTERRUPTED"),
+        ({"clean": False, "issues": ["overrun", "stalled"]}, "RC-REC-INTERRUPTED"),
+        ({"abort": True}, "RC-REC-ABORTED"),
+        ({"x": np.ones(R * 3, np.float32)}, "RC-REC-CLIPPING"),
+        ({"x": np.zeros(R * 3, np.float32)}, "RC-REC-SILENT"),
+    ],
+)
+def test_gui_take_that_is_not_one_clean_take_is_dropped(tmp_path, kw, code):
+    work, root, rows = make_work(tmp_path)
+    dsreci.record_consent(work, "S1")
+    rows[0]["txt"] = "1.txt"
+    ok, why = dsreci.record_one_gui(work, root, "S1", rows[0], "normal", fake_game(**kw))
+    assert not ok and code in why
+    assert dsreci.load_takes(work)["takes"] == []
+    assert not list((work / "takes").rglob("*.wav")) and not (work / "gui-tmp").exists()
+
+
+def test_gui_take_with_the_song_in_the_microphone_is_rejected(tmp_path):
+    work, root, rows = make_work(tmp_path)
+    dsreci.record_consent(work, "S1")
+    rows[0]["txt"] = "1.txt"
+    ok, why = dsreci.record_one_gui(
+        work,
+        root,
+        "S1",
+        rows[0],
+        "normal",
+        fake_game(start=1.0, x=np.concatenate([np.zeros(R), song()])),
+    )
+    assert not ok and "RC-REC-BLEED" in why
+
+
+def test_session_gui_asks_per_take_and_resumes(tmp_path):
+    work, root, rows = make_work(tmp_path)
+    dsreci.record_consent(work, "S1")
+    for r in rows:
+        r["txt"] = f"{r['no']}.txt"
+    (work / "songs.json").write_text(json.dumps({"songs": rows}))
+    prompts = []
+
+    def ask(prompt):
+        prompts.append(prompt)
+        return "ja" if "Einverstanden" in prompt else ("q" if len(prompts) > 4 else "")
+
+    play = fake_game()
+    out = dsreci.session(work, root, "S1", 1, None, ask=ask, play=play)
+    assert out["recorded"] == len(dsreci.load_takes(work)["takes"]) == 4
+    assert "Spiel öffnen" in prompts[0] and len(play.seen) == 4
+    assert {t["source"] for t in dsreci.load_takes(work)["takes"]} == {"game"}
+
+
 def test_session_without_consent_records_nothing(tmp_path):
     work, root, rows = make_work(tmp_path)
     with pytest.raises(dsreci.DsreciError):
@@ -327,6 +435,8 @@ def test_songs_command_writes_only_to_work_dir(tmp_path):
     out = dsreci.cmd_songs(man, root, split, 20, work)
     assert out["songs"] == 20 and out["ho"] == 1
     assert {p.name for p in work.iterdir()} == {"songs.json", "songs.txt"}
+    rows = json.loads((work / "songs.json").read_text())["songs"]
+    assert all(r["txt"].endswith("/s.txt") for r in rows)  # the game shows it (session --gui)
     assert "T" in (work / "songs.txt").read_text()
     assert "T" not in json.dumps(out)  # the CLI summary is lyric- and title-free
 

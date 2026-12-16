@@ -121,22 +121,28 @@ impl From<Arc<Pcm>> for Mix {
     }
 }
 
+/// The 44 header bytes of a 16-bit PCM WAV file holding `data_len` bytes of samples.
+pub fn header(rate: u32, channels: u16, data_len: u32) -> [u8; 44] {
+    let mut h = [0u8; 44];
+    h[..4].copy_from_slice(b"RIFF");
+    h[4..8].copy_from_slice(&(36 + data_len).to_le_bytes());
+    h[8..16].copy_from_slice(b"WAVEfmt ");
+    h[16..20].copy_from_slice(&16u32.to_le_bytes());
+    h[20..22].copy_from_slice(&1u16.to_le_bytes());
+    h[22..24].copy_from_slice(&channels.to_le_bytes());
+    h[24..28].copy_from_slice(&rate.to_le_bytes());
+    h[28..32].copy_from_slice(&(rate * u32::from(channels) * 2).to_le_bytes());
+    h[32..34].copy_from_slice(&(channels * 2).to_le_bytes());
+    h[34..36].copy_from_slice(&16u16.to_le_bytes());
+    h[36..40].copy_from_slice(b"data");
+    h[40..44].copy_from_slice(&data_len.to_le_bytes());
+    h
+}
+
 /// 16-bit PCM WAV file bytes.
 pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
-    let data: Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
-    let mut v = b"RIFF".to_vec();
-    v.extend((36 + data.len() as u32).to_le_bytes());
-    v.extend(b"WAVEfmt ");
-    v.extend(16u32.to_le_bytes());
-    v.extend(1u16.to_le_bytes());
-    v.extend(channels.to_le_bytes());
-    v.extend(rate.to_le_bytes());
-    v.extend((rate * u32::from(channels) * 2).to_le_bytes());
-    v.extend((channels * 2).to_le_bytes());
-    v.extend(16u16.to_le_bytes());
-    v.extend(b"data");
-    v.extend((data.len() as u32).to_le_bytes());
-    v.extend(data);
+    let mut v = header(rate, channels, (samples.len() * 2) as u32).to_vec();
+    v.extend(samples.iter().flat_map(|s| s.to_le_bytes()));
     v
 }
 

@@ -422,6 +422,11 @@ def test_host_clean_run_record_and_ballast_stops(tmp_path):
 
 
 @needs_host
+@pytest.mark.skipif(
+    os.environ.get("USN_RCSIM_OOM_TEST") != "1",
+    reason="opt-in (USN_RCSIM_OOM_TEST=1): a real kernel OOM kill raises a desktop "
+    "'memory shortage' notification on every suite run",
+)
 def test_host_oom_kill_unseen_by_polls(tmp_path, monkeypatch):
     """Real scope with a small cap; the live `oom_kill` readout is blanked."""
     cfg = rcsim.load_config()

@@ -8,6 +8,9 @@ songs     pick >= 20 solo songs with classic data and an original mix from the c
 consent   record the consent of one singer (scope: local evaluation only).
 session   record the takes of one singer: count-in click, original on the headphones, dry 48 kHz
           mono WAV from the microphone; resumable, every take checked on the spot.
+          With --gui the game window plays the song instead (lyrics and note lanes of the classic
+          .txt shown, the original on the headphones) and the game writes the dry take
+          (`--usn-record-wav`, issue #758); same checks, same take manifest.
 validate  check the take manifest against the VM-07 protocol (format, clipping, consent, take
           counts, bleed of the song into the take); lyric-free JSON report.
 
@@ -161,6 +164,7 @@ def cmd_songs(
             {
                 "no": i,
                 "id": r["id"],
+                "txt": r["txt"],
                 "audio": r["audio"],
                 "ho": r["ho"],
                 "register": corpus.register_class(r),
@@ -428,6 +432,150 @@ def validate(work: Path, corpus_root: Path | None) -> dict:
     }
 
 
+# --- game window (lyrics and note lanes shown, issue #758) --------------------------------------
+
+PROJECT = REPO_ROOT / "product" / "godot"
+GUI_START_WAIT_S = 60.0  # the game window reaches the menu
+GUI_TAIL_WAIT_S = 20.0  # the take file appears after the result screen
+GUI_SLACK_S = 180.0  # on top of the song duration (pauses are rejected anyway)
+GUI_ISSUES = {  # the game's reasons for an interrupted take -> this tool's code
+    "paused": "RC-REC-INTERRUPTED",
+    "overrun": "RC-REC-INTERRUPTED",
+    "stalled": "RC-REC-INTERRUPTED",
+    "mic-replaced": "RC-REC-INTERRUPTED",
+}
+
+
+def godot_bin() -> str:
+    env = os.environ.get("USN_GODOT")
+    if env:
+        return env
+    found = sorted((Path.home() / ".local/share/usn-godot").glob("Godot_v*_linux.x86_64"))
+    if not found:
+        raise DsreciError("Godot 4.7 not found: set USN_GODOT (see product/README.md)")
+    return str(found[-1])
+
+
+def song_files(
+    corpus_root: Path, song: dict, txt_of: dict[str, str] | None = None
+) -> tuple[Path, Path]:
+    """-> (classic .txt, original audio) of a listed song; the .txt is for display only."""
+    rel = song.get("txt") or (txt_of or {}).get(song["id"])
+    if not rel:
+        raise DsreciError("songs.json has no .txt path; run `usn-dsreci songs` again")
+    return corpus_root / rel, corpus_root / song["audio"]
+
+
+class _Game:
+    """The game process, driven over its control interface; window and audio are the real ones."""
+
+    def __init__(self, args: list[str], log: Path):
+        self.log = log.open("wb")
+        self.proc = subprocess.Popen(
+            args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, text=True
+        )
+
+    def send(self, **cmd) -> dict:
+        assert self.proc.stdin and self.proc.stdout
+        try:
+            self.proc.stdin.write(json.dumps(cmd) + "\n")
+            self.proc.stdin.flush()
+            while line := self.proc.stdout.readline():
+                if line.startswith("{"):
+                    return json.loads(line)
+        except (BrokenPipeError, OSError):
+            pass
+        raise DsreciError("the game ended unexpectedly")
+
+    def screen(self) -> dict:
+        return self.send(cmd="state")["state"]
+
+    def close(self) -> None:
+        try:
+            if self.proc.poll() is None:
+                self.send(cmd="quit")
+                self.proc.wait(timeout=15)
+        except (DsreciError, subprocess.TimeoutExpired, OSError):
+            self.proc.kill()
+            self.proc.wait()
+        finally:
+            self.log.close()
+
+
+def play_in_game(
+    txt: Path,
+    audio: Path,
+    out: Path,
+    cfg: Path,
+    duration_s: float,
+    mic: str | None = None,
+    lead_s: float = 3.0,
+    godot: str | None = None,
+    engine: list[str] | None = None,
+    extra: list[str] | None = None,
+) -> dict | None:
+    """Sing one song in the game window; the game writes `out` and `out.json` (usn.record/1).
+
+    -> the sidecar, or None when the singer left the song before its end (abort, window closed).
+    The game starts from a private configuration (`cfg`): no highscore or setting of the player's
+    own is touched. The microphone is the default input unless `mic` (a `--usn-mic` value:
+    `device:NAME`, or a WAV) names another.
+    """
+    cfg.mkdir(parents=True, exist_ok=True)
+    args = [
+        godot or godot_bin(),
+        *(engine or []),
+        "--path",
+        str(PROJECT),
+        "--",
+        "--usn-control",
+        "--usn-skip-start",
+        f"--usn-config-dir={cfg}",
+        f"--usn-song={txt}",
+        f"--usn-song-audio={audio}",
+        f"--usn-mic={mic or 'device'}",
+        f"--usn-record-wav={out}",
+        *(extra or []),
+    ]
+    game = _Game(args, cfg / "game.log")
+    try:
+        deadline = time.monotonic() + GUI_START_WAIT_S
+        while True:
+            st = game.screen()
+            if st["screen"] == "menu" and st.get("song") and not st.get("song_error"):
+                break
+            if st.get("song_error") or time.monotonic() > deadline:
+                raise DsreciError(
+                    f"the game cannot show the song: {st.get('song_error') or st['screen']}"
+                )
+            time.sleep(0.2)
+        time.sleep(lead_s)
+        if not (game.send(cmd="select")["ok"] and game.send(cmd="start")["ok"]):
+            raise DsreciError("the game did not start the song")
+        deadline = time.monotonic() + duration_s + GUI_SLACK_S
+        seen_play = False
+        while True:
+            st = game.screen()
+            if st["screen"] == "result":
+                break
+            if st["screen"] == "play":
+                seen_play = True
+            elif seen_play or st.get("load_error"):
+                return None  # left the song (abort), or the microphone is unavailable
+            if time.monotonic() > deadline:
+                raise DsreciError("the song did not end in time")
+            time.sleep(0.25)
+        side = Path(f"{out}.json")
+        deadline = time.monotonic() + GUI_TAIL_WAIT_S
+        while not side.is_file():
+            if time.monotonic() > deadline:
+                raise DsreciError("the game wrote no take")
+            time.sleep(0.1)
+        return json.loads(side.read_text(encoding="utf-8"))
+    finally:
+        game.close()
+
+
 # --- session ----------------------------------------------------------------------------------
 
 
@@ -450,31 +598,22 @@ def plan(doc: dict, singer: str, songs: list[dict], poor: int) -> list[tuple[dic
     return todo
 
 
-def record_one(
+def _register(
     work: Path,
     corpus_root: Path,
+    doc: dict,
     singer: str,
     song: dict,
     kind: str,
-    cap: Callable[[Path, Path], float] = capture,
+    n: int,
+    rel: str,
+    song_start_s: float,
+    extra: dict,
 ) -> tuple[bool, list[str]]:
-    doc = load_takes(work)
-    if not (doc["consent"].get(singer) or {}).get("given"):
-        raise DsreciError(f"no consent recorded for singer {singer}")
-    n = next_take(doc, singer, song["id"], kind)
-    rel = f"takes/{singer}/{song['no']:02d}-{kind}{n}.wav"
+    """Check the take file `work/rel` and register it; a rejected take is deleted."""
     out = work / rel
-    out.parent.mkdir(parents=True, exist_ok=True)
-    if out.exists():
-        raise DsreciError(f"{out} exists; takes are never overwritten")
-    stream = work / "stream.wav"
-    build_stream(corpus_root / song["audio"], stream)
-    delay = cap(stream, out)
-    try:
-        ref = song_audio({"songs": [song]}, corpus_root, song["id"])
-        reasons = check_take(out, ref, COUNT_IN_S + delay)
-    finally:
-        stream.unlink(missing_ok=True)
+    ref = song_audio({"songs": [song]}, corpus_root, song["id"])
+    reasons = check_take(out, ref, song_start_s)
     if reasons:
         out.unlink(missing_ok=True)
         return False, reasons
@@ -487,13 +626,82 @@ def record_one(
             "kind": kind,
             "take": n,
             "rate": RATE,
-            "count_in_s": COUNT_IN_S,
-            "song_start_s": round(COUNT_IN_S + delay, 3),
+            "song_start_s": round(song_start_s, 3),
             "recorded_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
+        | extra
     )
     _write_json(work / "takes.json", doc)
     return True, []
+
+
+def _take_slot(work: Path, singer: str, song: dict, kind: str) -> tuple[dict, int, str, Path]:
+    doc = load_takes(work)
+    if not (doc["consent"].get(singer) or {}).get("given"):
+        raise DsreciError(f"no consent recorded for singer {singer}")
+    n = next_take(doc, singer, song["id"], kind)
+    rel = f"takes/{singer}/{song['no']:02d}-{kind}{n}.wav"
+    out = work / rel
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        raise DsreciError(f"{out} exists; takes are never overwritten")
+    return doc, n, rel, out
+
+
+def record_one(
+    work: Path,
+    corpus_root: Path,
+    singer: str,
+    song: dict,
+    kind: str,
+    cap: Callable[[Path, Path], float] = capture,
+) -> tuple[bool, list[str]]:
+    doc, n, rel, out = _take_slot(work, singer, song, kind)
+    stream = work / "stream.wav"
+    build_stream(corpus_root / song["audio"], stream)
+    try:
+        delay = cap(stream, out)
+    finally:
+        stream.unlink(missing_ok=True)
+    return _register(
+        work, corpus_root, doc, singer, song, kind, n, rel, COUNT_IN_S + delay,
+        {"count_in_s": COUNT_IN_S},
+    )  # fmt: skip
+
+
+def record_one_gui(
+    work: Path,
+    corpus_root: Path,
+    singer: str,
+    song: dict,
+    kind: str,
+    play: Callable[[Path, Path, Path, float], dict | None],
+    txt_of: dict[str, str] | None = None,
+) -> tuple[bool, list[str]]:
+    """One take sung in the game window: the game shows the classic .txt (lyrics, note lanes) and
+    plays the original; the take is the dry microphone signal the game wrote, with the song time
+    of its first sample. The take does not depend on the scoring display."""
+    doc, n, rel, out = _take_slot(work, singer, song, kind)
+    txt, audio = song_files(corpus_root, song, txt_of)
+    tmp = work / "gui-tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    try:
+        side = play(txt, audio, tmp / "take.wav", float(song.get("duration_s") or MAX_SONG_S))
+        if side is None:
+            return False, ["RC-REC-ABORTED"]
+        if side.get("schema") != "usn.record/1" or side.get("rate") != RATE:
+            return False, ["RC-REC-FORMAT"]
+        if not side.get("clean"):
+            issues = side.get("issues") or ["unknown"]
+            return False, sorted({GUI_ISSUES.get(i, "RC-REC-INTERRUPTED") for i in issues})
+        shutil.move(tmp / "take.wav", out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return _register(
+        work, corpus_root, doc, singer, song, kind, n, rel, float(side["song_start_s"]),
+        {"count_in_s": 0.0, "source": "game"},
+    )  # fmt: skip
 
 
 def session(
@@ -504,6 +712,8 @@ def session(
     count: int | None,
     ask: Callable[[str], str] = input,
     cap: Callable[[Path, Path], float] = capture,
+    play: Callable[[Path, Path, Path, float], dict | None] | None = None,
+    txt_of: dict[str, str] | None = None,
 ) -> dict:
     songs = load_songs(work)["songs"]
     if not (load_takes(work)["consent"].get(singer) or {}).get("given"):
@@ -519,13 +729,21 @@ def session(
             if kind == "poor"
             else "normal, so gut du kannst"
         )
+        go = (
+            "Enter = Spiel öffnen, Song startet nach wenigen Sekunden"
+            if play
+            else "Enter = starten (4 Klicks, dann singen)"
+        )
         reply = ask(
             f"[{i}/{len(todo)}] Song {song['no']}: {song['artist']} - {song['title']} ({what}). "
-            "Enter = starten (4 Klicks, dann singen), 'q' = Pause: "
+            f"{go}, 'q' = Pause: "
         )
         if reply.strip().lower() == "q":
             break
-        ok, reasons = record_one(work, corpus_root, singer, song, kind, cap)
+        if play:
+            ok, reasons = record_one_gui(work, corpus_root, singer, song, kind, play, txt_of)
+        else:
+            ok, reasons = record_one(work, corpus_root, singer, song, kind, cap)
         print("Take gespeichert." if ok else f"Take verworfen ({', '.join(reasons)}); nochmal.")
         done += ok
     return {
@@ -558,6 +776,17 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--singer", required=True, help="pseudonym such as S1, never a name")
     r.add_argument("--poor", type=int, default=MIN_POOR, help="deliberately poor takes")
     r.add_argument("--songs", type=int, help="only the first N songs of the list")
+    r.add_argument(
+        "--gui",
+        action="store_true",
+        help="sing in the game window (lyrics and note lanes shown) instead of the terminal",
+    )
+    r.add_argument(
+        "--mic", help="with --gui: name of the input device (default: the default input)"
+    )
+    r.add_argument(
+        "--lead", type=float, default=3.0, help="with --gui: seconds between window and song start"
+    )
     sub.add_parser("validate", help="check all takes against VM-07")
     a = ap.parse_args(argv)
     try:
@@ -572,7 +801,28 @@ def main(argv: list[str] | None = None) -> int:
                 raise DsreciError("no consent given")
             out = record_consent(work, a.singer)
         elif a.cmd == "session":
-            out = session(work, resolve("USN_CORPUS_DIR"), a.singer, a.poor, a.songs)
+            root = resolve("USN_CORPUS_DIR")
+            play = txt_of = None
+            if a.gui:
+                godot = godot_bin()
+                cfg = work / "game-cfg"
+
+                def play(txt, audio, out, dur):
+                    return play_in_game(
+                        txt,
+                        audio,
+                        out,
+                        cfg,
+                        dur,
+                        f"device:{a.mic}" if a.mic else None,
+                        a.lead,
+                        godot,
+                    )
+
+                if any("txt" not in s for s in load_songs(work)["songs"]):
+                    man = resolve("USN_WORK_DIR") / MANIFEST
+                    txt_of = {r["id"]: r["txt"] for r in corpus.load_manifest(man)[0]}
+            out = session(work, root, a.singer, a.poor, a.songs, play=play, txt_of=txt_of)
         else:
             out = validate(work, resolve("USN_CORPUS_DIR"))
     except PathError as e:

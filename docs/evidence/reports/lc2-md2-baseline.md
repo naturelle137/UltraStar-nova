@@ -21,7 +21,7 @@ Aggregates and song ids (first 8 hex digits of [gate-c-v1](../splits/gate-c-v1.j
 | TL-K5 event time after play start | 16 at stream start (-0.08 .. +0.01 s), 5 within 60 s, 25 after 150 s; preparation stage then running: decode 17, separate 15, pitch 8, assemble 6 | – |
 | TL-K7 late events (>= +45 ms), eligible chunks | 15 of 12665 markers; 0 non-isolated; 95 % upper bound of the rate 0.182 % (rule of E41/#655, <= 0.5 %) | 9 on the same songs (verdict chunk) |
 | TL-K7 drift (<= 10 ms) | 30 of 30 songs; median 1.15 ms | 30 of 30 |
-| TL-K7 display (Q window) | 28 of 30 songs; `9725fec8` and `d5720ad9` incomplete passes (599 of 600 and 291 of 292 markers matched), offsets -253 .. +385 ms and -29 .. +58 ms | 30 of 30 |
+| TL-K7 display (Q window) | 28 of 30 songs in the baseline; `9725fec8` and `d5720ad9` incomplete passes (599 of 600 and 291 of 292 markers matched), offsets -253 .. +385 ms and -29 .. +58 ms; both complete and display_ok in the repeat (§3.2) | 30 of 30 |
 | Queue coverage of the play window | 1.00 on all counted chunks (3 background songs per chunk, median play 220 s) | – |
 | SP-K8 RTF, all 30 preparations finished in the window | p50 1.02, p90 1.56, max 1.94, min 0.79 | – |
 | SP-K8 RTF, 13 preparations with >= 90 % of their run inside the play window | p50 0.96, p90 1.57 (max), min 0.79 | – |
@@ -39,8 +39,8 @@ Profile `rc-sim/0.2-uncalibrated` on all chunks. **The figures are uncalibrated*
 
 ## 3. Disturbances (LC-2/MD2 shows, LC-1 does not)
 
-1. **TL-K5 (critical for DR-EX14)**: with a queue preparing at `nice` 19, 46 events in 3.84 h against 0 in 8.73 h in LC-1; present in every preparation stage and at every point of the play window; clusters at stream start and from ~170 s on. Cause not established: the data separate neither CPU contention nor memory-bandwidth or I/O contention; `nice` does not stop the worker's FFmpeg/ONNX threads from competing for cores and caches with the audio threads. Issue: [#749](https://github.com/naturelle137/UltraStar-nova/issues/749).
-2. **TL-K7 display on two songs**: incomplete passes with offsets far outside the Q window; LC-1 shows none. Issue: [#750](https://github.com/naturelle137/UltraStar-nova/issues/750).
+1. **TL-K5 (critical for DR-EX14)**: with a queue preparing at `nice` 19, 46 events in 3.84 h against 0 in 8.73 h in LC-1; present in every preparation stage and at every point of the play window; clusters at stream start and from ~170 s on. Cause not established: the data separate neither CPU contention nor memory-bandwidth or I/O contention; `nice` does not stop the worker's FFmpeg/ONNX threads from competing for cores and caches with the audio threads. Issue: [#749](https://github.com/naturelle137/UltraStar-nova/issues/749); where the events are and what does not move them: [lc2-md2-tlk5-749](lc2-md2-tlk5-749.md).
+2. **TL-K7 display on two songs** ([#750](https://github.com/naturelle137/UltraStar-nova/issues/750)): the baseline run showed `9725fec8` and `d5720ad9` as incomplete passes with offsets far outside the Q window; LC-1 shows none. The display timeline matched a note shown late by value and could lose it or give it a neighbour's time; it now keeps each note's own present time (#753). Repeat under LC-2/MD2 (`usn-lc2run run --keep-traces`, eligible chunks, same build, valid host): `9725fec8` 600 of 600 markers matched, offsets -27.6 .. +270.6 ms, one isolated late event (marker 294), display_ok; `d5720ad9` 292 of 292, -26.9 .. +11.9 ms, display_ok. The baseline chunks kept no trace; the traces of the repeat are under `$USN_WORK_DIR/runs/lc2-750c/*/traces/`. One repeat per song; LC-1 not repeated (30 of 30 in the baseline).
 3. TL-K7 late events 15 against 9 on the same songs, all isolated; within the rate rule; no separate issue.
 
 ## 4. For DR-AD11 and the next experiment
