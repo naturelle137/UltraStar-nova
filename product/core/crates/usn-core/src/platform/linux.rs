@@ -60,6 +60,23 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     cmd.spawn()
 }
 
+pub fn lower_thread_priority() {
+    // SAFETY: plain syscalls; PRIO_PROCESS with a thread id addresses that thread only.
+    unsafe {
+        let tid = libc::syscall(libc::SYS_gettid) as libc::id_t;
+        libc::setpriority(libc::PRIO_PROCESS, tid, 19);
+    }
+}
+
+/// Nice value of the calling thread (tests).
+#[cfg(test)]
+pub fn thread_nice() -> i32 {
+    unsafe {
+        let tid = libc::syscall(libc::SYS_gettid) as libc::id_t;
+        libc::getpriority(libc::PRIO_PROCESS, tid)
+    }
+}
+
 pub fn killed(status: &std::process::ExitStatus) -> bool {
     std::os::unix::process::ExitStatusExt::signal(status) == Some(libc::SIGKILL)
 }
@@ -108,5 +125,18 @@ mod tests {
     fn state_dir_honours_xdg() {
         // read-only check on whatever the environment gives; always ends with usn
         assert!(state_dir().ends_with("usn"));
+    }
+
+    #[test]
+    fn lowering_one_thread_leaves_the_others_alone() {
+        let before = super::thread_nice();
+        let lowered = std::thread::spawn(|| {
+            super::lower_thread_priority();
+            super::thread_nice()
+        })
+        .join()
+        .unwrap();
+        assert_eq!(lowered, 19);
+        assert_eq!(super::thread_nice(), before);
     }
 }
