@@ -300,6 +300,50 @@ impl Prefs {
         self.set_key(usn_settings::PREVIEW_VOLUME, Json::Int(level.to_string()), "preview-volume")
     }
 
+    fn int_key(&self, key: &str, max: u32) -> u32 {
+        match self.store.values.iter().find(|(k, _)| k == key) {
+            Some((_, Json::Int(v))) => v.parse().ok().filter(|v| *v <= max).unwrap_or(0),
+            _ => 0,
+        }
+    }
+
+    fn set_int_key(&mut self, key: &str, value: u32, max: u32, event: &str) -> SaveCode {
+        if value > max {
+            return SaveCode::InvalidValue;
+        }
+        if self.int_key(key, max) == value && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key(key, Json::Int(value.to_string()), event)
+    }
+
+    /// `audio.voice_level` (#767): player voice slider step at song start, 0..=10.
+    pub fn voice_level(&self) -> u8 {
+        self.int_key(usn_settings::VOICE_LEVEL, 10) as u8
+    }
+
+    pub fn set_voice_level(&mut self, v: u8) -> SaveCode {
+        self.set_int_key(usn_settings::VOICE_LEVEL, u32::from(v), 10, "voice-level")
+    }
+
+    /// `audio.voice_preset` (#767): player voice effect preset, 0..=7.
+    pub fn voice_preset(&self) -> u8 {
+        self.int_key(usn_settings::VOICE_PRESET, 7) as u8
+    }
+
+    pub fn set_voice_preset(&mut self, v: u8) -> SaveCode {
+        self.set_int_key(usn_settings::VOICE_PRESET, u32::from(v), 7, "voice-preset")
+    }
+
+    /// `audio.output_offset_ms` (#767): manual output offset in ms, 0..=500.
+    pub fn output_offset_ms(&self) -> u16 {
+        self.int_key(usn_settings::OUTPUT_OFFSET, 500) as u16
+    }
+
+    pub fn set_output_offset_ms(&mut self, v: u16) -> SaveCode {
+        self.set_int_key(usn_settings::OUTPUT_OFFSET, u32::from(v), 500, "output-offset")
+    }
+
     /// Stored difficulty (`easy`, `normal`, `hard`); `normal` when nothing valid is stored.
     pub fn difficulty(&self) -> &str {
         match self.store.values.iter().find(|(k, _)| k == "difficulty") {
@@ -573,6 +617,26 @@ mod tests {
             assert_eq!(fs::read_to_string(d.join(SETTINGS_FILE)).unwrap(), text);
         }
         fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn player_voice_and_output_offset_default_to_0_survive_reopen_and_an_invalid_value_keeps_the_file() {
+        let d = scratch("voice");
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.voice_level(), p.voice_preset(), p.output_offset_ms()), (0, 0, 0));
+        assert_eq!(p.set_voice_level(6), SaveCode::Ok);
+        assert_eq!(p.set_voice_preset(3), SaveCode::Ok);
+        assert_eq!(p.set_output_offset_ms(180), SaveCode::Ok);
+        let q = Prefs::open(&d);
+        assert_eq!((q.voice_level(), q.voice_preset(), q.output_offset_ms()), (6, 3, 180));
+        assert_eq!(p.set_voice_level(11), SaveCode::InvalidValue);
+        assert_eq!(p.set_voice_preset(8), SaveCode::InvalidValue);
+        assert_eq!(p.set_output_offset_ms(501), SaveCode::InvalidValue);
+        let text = r#"{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal","audio.output_offset_ms":-5}"#;
+        std::fs::write(d.join("settings.json"), text).unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.output_offset_ms(), p.events.as_slice()), (0, &["prefs.settings-damaged".to_string()][..]));
+        assert_eq!(p.set_output_offset_ms(40), SaveCode::SourcePreserved);
     }
 
     #[test]

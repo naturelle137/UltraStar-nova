@@ -729,6 +729,15 @@ msgstr "schwer"
 msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song-Vorschau: %s"
 
+msgid "ITEM_VOICE_LEVEL"
+msgstr "Eigene Stimme: %s"
+
+msgid "ITEM_VOICE_PRESET"
+msgstr "Stimm-Klang: %s"
+
+msgid "ITEM_OUTPUT_OFFSET"
+msgstr "Ausgabe-Versatz: %s"
+
 msgid "ITEM_SONG_VOCALS"
 msgstr "Gesang im Song: %d %%"
 

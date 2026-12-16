@@ -33,8 +33,14 @@ SONG_VOCALS = "audio.song_vocals"  # optional like WRITE_SONG_FILES, integer 0..
 PREVIEW_VOLUME = "audio.preview_volume"  # optional, integer 0..100 (0 = off), song preview
 ONLINE_LYRICS = "library.online_lyrics"  # optional bool, default off: LRCLIB lookup (#612)
 STORAGE_BUDGET = "library.storage_budget"  # optional, null (no budget) or integer bytes (DR-HW08)
+VOICE_LEVEL = "audio.voice_level"  # optional, integer 0..10: player voice slider step at song start (#767)
+VOICE_PRESET = "audio.voice_preset"  # optional, integer 0..7: player voice effect preset (#767)
+OUTPUT_OFFSET = "audio.output_offset_ms"  # optional, integer 0..500: manual output offset (#767)
 MAX_BUDGET = (1 << 53) - 1
-OPTIONAL = (WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET)
+OPTIONAL = (
+    WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET,
+    VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET,
+)
 DEFAULTS = {
     "device": None,
     "calibration": None,
@@ -45,6 +51,9 @@ DEFAULTS = {
     PREVIEW_VOLUME: 30,
     ONLINE_LYRICS: False,
     STORAGE_BUDGET: None,
+    VOICE_LEVEL: 0,
+    VOICE_PRESET: 0,
+    OUTPUT_OFFSET: 0,
 }
 
 
@@ -74,6 +83,9 @@ def _valid(key, value):
         return value is None or (type(value) is int and 0 <= value <= MAX_BUDGET)
     if key in (SONG_VOCALS, PREVIEW_VOLUME):
         return type(value) is int and 0 <= value <= 100
+    if key in (VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET):
+        top = {VOICE_LEVEL: 10, VOICE_PRESET: 7, OUTPUT_OFFSET: 500}[key]
+        return type(value) is int and 0 <= value <= top
     return isinstance(value, str) and value in ("easy", "normal", "hard")
 
 

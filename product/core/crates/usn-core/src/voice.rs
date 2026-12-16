@@ -34,8 +34,11 @@ const HOP: usize = 64; // decimated samples per pitch frame (5.3 ms)
 /// Song time between what the output plays now and the singing that reaches us now.
 const SING_LAG_S: f64 = 0.2;
 const KEEP_VIBRATO: f32 = 0.5;
-/// Presence reference (dB, band 1.8-5 kHz over < 800 Hz) calibrated on the S1/03 test.
+/// Presence reference (dB, band 1.8-5 kHz over < 800 Hz) calibrated on the S1/03 test: used for
+/// a song without a usable vocal stem; with one the reference comes from the stem (#767).
 const PRESENCE_REF_DB: f32 = -13.5;
+/// A stem's own presence ratio is kept in this range (separation artefacts, extreme voices).
+const PRESENCE_REF_RANGE: (f32, f32) = (-20.0, -8.0);
 const ORIG_AT_MID: f32 = 0.533;
 const OWN_MID_DB: f32 = 3.8;
 const OWN_END_DB: f32 = 9.8;
@@ -70,6 +73,11 @@ impl VoiceCtl {
         let p = (self.preset() as i32 + delta).rem_euclid(n) as usize;
         self.preset.store(p as u32, Ordering::Relaxed);
         p
+    }
+    /// Slider step and preset a song starts with (the saved settings, #767).
+    pub fn set_start(&self, step: u8, preset: u8) {
+        self.step.store(u32::from(step).min(STEPS), Ordering::Relaxed);
+        self.preset.store(u32::from(preset), Ordering::Relaxed);
     }
     pub fn set_mic(&self, mic: Option<Arc<Shared>>) {
         *self.mic.lock().unwrap_or_else(|e| e.into_inner()) = mic;
@@ -220,6 +228,7 @@ pub struct Voice {
     e_hi: f32,
     e_lo: f32,
     pres_db: f32,
+    pres_ref_db: f32,
     blk_acc: f32,
     blk_n: u32,
     blk_rms: f32,
@@ -247,6 +256,9 @@ impl Voice {
     /// `notes` from [`crate::song::Song::note_targets`]; `stem` the vocals stem (or the song
     /// audio when the song has no stems) whose active level the own voice is set against.
     pub fn new(ctl: Arc<VoiceCtl>, notes: Vec<(f64, f64, f64)>, stem: Option<&crate::wav::Pcm>, no_stems: bool) -> Self {
+        let own_stem = stem.filter(|p| !no_stems && p.rate == 48_000);
+        let pres_ref_db = own_stem.and_then(|p| presence_ref_db(&p.samples, p.channels)).unwrap_or(PRESENCE_REF_DB);
+        let profile = own_stem.and_then(|p| crate::voicefx::band_profile(&p.samples, p.channels));
         let stem_rms = stem.map_or(0.05, |p| active_rms(&p.samples, p.channels)) * if no_stems { 0.5 } else { 1.0 };
         let eq = [
             Biquad::rbj(3, 280.0, 0.8, 2.5),   // warmth
@@ -293,6 +305,7 @@ impl Voice {
             e_hi: 1e-9,
             e_lo: 1e-9,
             pres_db: 0.0,
+            pres_ref_db,
             blk_acc: 0.0,
             blk_n: 0,
             blk_rms: 0.0,
@@ -305,7 +318,13 @@ impl Voice {
             out_gain: 1.0,
             verb: Reverb::new(),
             voice_gain: 0.0,
-            studios: (1..crate::voicefx::PRESETS.len()).filter_map(crate::voicefx::Studio::new).collect(),
+            studios: (1..crate::voicefx::PRESETS.len())
+                .filter_map(crate::voicefx::Studio::new)
+                .map(|mut s| {
+                    s.set_match_target(profile);
+                    s
+                })
+                .collect(),
             howl: crate::voicefx::Howl::new(SR / DEC as f32),
             howl_k: 0,
             #[cfg(test)]
@@ -620,7 +639,7 @@ impl Voice {
         }
         if self.n_in % 512 == 0 {
             let ratio = 10.0 * (self.e_hi.max(1e-12) / self.e_lo.max(1e-12)).log10();
-            let want = (0.8 * (PRESENCE_REF_DB - ratio)).clamp(0.0, 6.0);
+            let want = (0.8 * (self.pres_ref_db - ratio)).clamp(0.0, 6.0);
             self.pres_db += (want - self.pres_db) * 0.1;
             self.pres.set(Biquad::rbj(3, 3200.0, 0.6, self.pres_db));
         }
@@ -655,6 +674,28 @@ impl Voice {
     }
 }
 
+/// Presence ratio (dB, band 1.8-5 kHz over < 800 Hz, as the live measurement) of a vocal stem's
+/// active part; the voice is lifted until it shows as much presence as the song's singer (#767).
+fn presence_ref_db(samples: &[f32], channels: usize) -> Option<f32> {
+    let ch = channels.max(1);
+    let block = 4800 * ch;
+    let (mut hi_e, mut lo_e) = (0f64, 0f64);
+    for i in crate::voicefx::active_blocks(samples, ch)? {
+        let (mut hi, mut lo) = (Biquad::rbj(2, 3000.0, 0.6, 0.0), Biquad::rbj(1, 800.0, 0.707, 0.0));
+        for frame in samples[i * block..(i + 1) * block].chunks(ch) {
+            let x = frame.iter().sum::<f32>() / ch as f32;
+            let (h, l) = (hi.run(x), lo.run(x));
+            hi_e += f64::from(h * h);
+            lo_e += f64::from(l * l);
+        }
+    }
+    if hi_e <= 1e-12 || lo_e <= 1e-12 {
+        return None;
+    }
+    let ratio = (10.0 * (hi_e / lo_e).log10()) as f32;
+    Some(ratio.clamp(PRESENCE_REF_RANGE.0, PRESENCE_REF_RANGE.1))
+}
+
 /// RMS of the loudest half of 100 ms blocks (the "active RMS" of the offline test).
 fn active_rms(samples: &[f32], channels: usize) -> f32 {
     let ch = channels.max(1);
@@ -671,6 +712,28 @@ fn active_rms(samples: &[f32], channels: usize) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_presence_reference_comes_from_the_songs_vocal_stem() {
+        let tone = |hi: f32| -> Vec<f32> {
+            (0..48_000 * 6)
+                .map(|i| {
+                    let t = i as f32 / 48_000.0;
+                    0.3 * (std::f32::consts::TAU * 150.0 * t).sin() + hi * (std::f32::consts::TAU * 3000.0 * t).sin()
+                })
+                .collect()
+        };
+        let (dark, bright) = (presence_ref_db(&tone(0.035), 1).unwrap(), presence_ref_db(&tone(0.07), 1).unwrap());
+        assert!(dark < bright - 4.0, "{dark} {bright}");
+        assert!((PRESENCE_REF_RANGE.0..=PRESENCE_REF_RANGE.1).contains(&dark) && (PRESENCE_REF_RANGE.0..=PRESENCE_REF_RANGE.1).contains(&bright));
+        assert!(presence_ref_db(&vec![0.0; 48_000 * 6], 1).is_none());
+        // the song's own stem sets the reference, a song without stems keeps the fixed one
+        let pcm = |s: Vec<f32>| crate::wav::Pcm { rate: 48_000, channels: 1, samples: s };
+        let ctl = Arc::new(VoiceCtl::default());
+        let own = Voice::new(Arc::clone(&ctl), vec![], Some(&pcm(tone(0.07))), false);
+        let none = Voice::new(Arc::clone(&ctl), vec![], Some(&pcm(tone(0.07))), true);
+        assert!((own.pres_ref_db - bright).abs() < 1e-3 && none.pres_ref_db == PRESENCE_REF_DB);
+    }
 
     #[test]
     fn the_slider_points_are_the_owners() {

@@ -728,6 +728,15 @@ msgstr "hard"
 msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song preview: %s"
 
+msgid "ITEM_VOICE_LEVEL"
+msgstr "Own voice: %s"
+
+msgid "ITEM_VOICE_PRESET"
+msgstr "Voice sound: %s"
+
+msgid "ITEM_OUTPUT_OFFSET"
+msgstr "Output offset: %s"
+
 msgid "ITEM_SONG_VOCALS"
 msgstr "Song vocals: %d %%"
 
