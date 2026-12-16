@@ -12,7 +12,8 @@ use crate::highscore::Highscores;
 use crate::players::{Outcome, Setup};
 use crate::prefs::Display;
 use crate::score::Score;
-use crate::songlist::{Chosen, SongList};
+use crate::songlist::{Chosen, Shown, SongList};
+use std::collections::HashMap;
 use crate::evict;
 use std::time::Duration;
 use usn_session::{Command as Sing, State as SessionState};
@@ -676,8 +677,70 @@ impl App {
         // every finished scan tells the lists which songs are present (missing ones stay members)
         if let (true, Some(c)) = (self.songs.take_scanned(), self.collections.as_mut()) {
             c.rescan(self.songs.entries());
+            self.sync_collections();
         }
         polled.or(prepared)
+    }
+
+    /// The collection panel as JSON: `status` (`ok`, `damaged`, `unavailable`), the focused song
+    /// of the list (`focused`, a path), the collection shown (`shown`) and per collection its
+    /// members with artist and title (empty for a member that is not in the library: `missing`).
+    pub fn collections_view(&self) -> serde_json::Value {
+        use serde_json::json;
+        let Some(c) = self.collections.as_ref() else { return json!({"status": "unavailable", "lists": []}) };
+        let focused = self.songs.focused_path();
+        let lists: Vec<_> = c
+            .collections()
+            .into_iter()
+            .map(|v| {
+                let members: Vec<_> = v
+                    .members
+                    .iter()
+                    .map(|(id, missing)| {
+                        let e = self.songs.find(id);
+                        json!({"id": id, "missing": missing, "artist": e.map_or("", |e| e.artist.as_str()),
+                               "title": e.map_or("", |e| e.title.as_str()), "audio_only": e.is_some_and(|e| e.audio_only)})
+                    })
+                    .collect();
+                json!({"id": v.id, "name": v.name, "count": v.members.len(), "missing": v.members.iter().filter(|m| m.1).count(),
+                       "has_focused": focused.is_some_and(|f| v.members.iter().any(|m| m.0 == f)), "members": members})
+            })
+            .collect();
+        let status = if c.damaged() { "damaged" } else { "ok" };
+        json!({"status": status, "focused": focused, "shown": self.songs.collection_id(), "lists": lists})
+    }
+
+    /// The song list follows the collections: its chips, and the collection it shows.
+    pub fn sync_collections(&mut self) {
+        let id = self.songs.collection_id().map(String::from);
+        // a deleted collection is no longer shown
+        let _ = self.push_collections(id);
+    }
+
+    /// Hand the lists to the song list and show collection `id` (`None`: all songs).
+    fn push_collections(&mut self, id: Option<String>) -> Result<(), &'static str> {
+        let views = self.collections.as_ref().ok_or("collections-unavailable")?.collections();
+        let mut memberships: HashMap<String, Vec<String>> = HashMap::new();
+        for v in &views {
+            for (song, _) in &v.members {
+                memberships.entry(song.clone()).or_default().push(v.name.clone());
+            }
+        }
+        let shown = match id {
+            None => None,
+            Some(id) => match views.iter().find(|v| v.id == id) {
+                Some(v) => Some(Shown {
+                    id: v.id.clone(),
+                    name: v.name.clone(),
+                    members: v.members.iter().filter(|m| !m.1).map(|m| m.0.clone()).collect(),
+                    missing: v.members.iter().filter(|m| m.1).count(),
+                }),
+                None if self.songs.collection_id() == Some(id.as_str()) => None,
+                None => return Err("no-such-list"),
+            },
+        };
+        self.songs.set_collections(memberships, shown);
+        Ok(())
     }
 
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
@@ -849,7 +912,13 @@ impl App {
                 None => Reply::Err("collections-unavailable"),
                 Some(l) => l.run(c).map_or_else(Reply::Err, Reply::Data),
             };
+            if matches!(reply, Reply::Data(_)) {
+                self.sync_collections();
+            }
             return (reply, fx);
+        }
+        if let Command::ShowCollection(id) = &cmd {
+            return (self.push_collections(id.clone()).map_or_else(Reply::Err, |()| Reply::Ok), fx);
         }
         let items = self.items();
         if self.screen == Screen::Players {
@@ -883,7 +952,7 @@ impl App {
         }
         let reply = match cmd {
             Command::State => Reply::State,
-            Command::List(_) => unreachable!("answered before the screens"),
+            Command::List(_) | Command::ShowCollection(_) => unreachable!("answered before the screens"),
             Command::NextSinger => Reply::Err("no-other-singer"),
             Command::Players => Reply::Err("not-on-songs-screen"),
             Command::Voice(v) => match v.as_str() {
@@ -1323,6 +1392,56 @@ mod tests {
         assert_eq!(ask(&mut a, r#"{"cmd":"list-add","list":"L0001","song":"x"}"#), Reply::Err("no-such-song"));
         // the scan hand-over: only a finished scan reaches the store, once
         assert!(!a.songs.take_scanned());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn show_collection_follows_the_lists_and_a_deleted_collection_is_not_shown() {
+        use crate::control::parse;
+        let dir = std::env::temp_dir().join(format!("usn-app-show-{}", std::process::id()));
+        let songs = dir.join("songs");
+        let _ = std::fs::remove_dir_all(&dir);
+        for (d, artist) in [("a", "Alpha"), ("b", "Beta"), ("c", "Gamma")] {
+            std::fs::create_dir_all(songs.join(d)).unwrap();
+            std::fs::write(songs.join(d).join("s.txt"), format!("#TITLE:T{d}\n#ARTIST:{artist}\n#MP3:s.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\nE\n")).unwrap();
+            std::fs::write(songs.join(d).join("s.wav"), [0u8; 8]).unwrap();
+        }
+        let mut a = App::default();
+        a.collections = Some(Collections::open(&dir.join("cfg")));
+        a.songs.start(songs.to_str(), Duration::ZERO);
+        while a.poll_songs().is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let ask = |a: &mut App, line: &str| a.dispatch(parse(line).unwrap()).0;
+        let total = |a: &App| a.songs.to_json(None)["total"].as_u64().unwrap();
+        assert_eq!(ask(&mut a, r#"{"cmd":"show-collection","list":"L0001"}"#), Reply::Err("no-such-list"));
+        assert_eq!(ask(&mut a, r#"{"cmd":"list-create","kind":"collection","name":"Mine"}"#), Reply::Data(serde_json::json!({"id": "L0001"})));
+        assert_eq!(ask(&mut a, r#"{"cmd":"list-create","kind":"evening","name":"Fri"}"#), Reply::Data(serde_json::json!({"id": "L0002"})));
+        for song in ["a", "c"] {
+            assert!(matches!(ask(&mut a, &format!(r#"{{"cmd":"list-add","list":"L0001","song":"{song}"}}"#)), Reply::Data(_)));
+        }
+        assert_eq!(ask(&mut a, r#"{"cmd":"show-collection","list":"L0002"}"#), Reply::Err("no-such-list"), "an evening list is not a collection");
+        assert_eq!(ask(&mut a, r#"{"cmd":"show-collection","list":"L0001"}"#), Reply::Ok);
+        assert_eq!(total(&a), 2);
+        // adding while it is shown reaches the view at once; so do removing and renaming
+        ask(&mut a, r#"{"cmd":"list-add","list":"L0001","song":"b"}"#);
+        assert_eq!(total(&a), 3);
+        ask(&mut a, r#"{"cmd":"list-remove","list":"L0001","song":"b"}"#);
+        ask(&mut a, r#"{"cmd":"list-rename","list":"L0001","name":"Better"}"#);
+        let j = a.songs.to_json(None);
+        assert_eq!((j["total"].clone(), j["collection"]["name"].clone(), j["rows"][0]["collections"].clone()), (2.into(), "Better".into(), serde_json::json!(["Better"])));
+        let view = a.collections_view();
+        assert_eq!((view["status"].as_str(), view["shown"].as_str(), view["focused"].as_str()), (Some("ok"), Some("L0001"), Some("a")));
+        assert_eq!((view["lists"][0]["has_focused"].clone(), view["lists"][0]["count"].clone()), (true.into(), 2.into()));
+        assert_eq!(view["lists"][0]["members"][0]["title"], "Ta");
+        // deleting the shown collection shows all songs again; so does asking for none
+        ask(&mut a, r#"{"cmd":"list-delete","list":"L0001"}"#);
+        assert_eq!((total(&a), a.songs.collection_id()), (3, None));
+        ask(&mut a, r#"{"cmd":"list-create","kind":"collection","name":"Again"}"#);
+        assert_eq!(ask(&mut a, r#"{"cmd":"show-collection","list":"L0003"}"#), Reply::Ok);
+        assert_eq!(total(&a), 0);
+        assert_eq!(ask(&mut a, r#"{"cmd":"show-collection"}"#), Reply::Ok);
+        assert_eq!(total(&a), 3);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

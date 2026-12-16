@@ -9,6 +9,7 @@
 extends Control
 
 signal filter_changed(filter: Dictionary)  # the full new filter, for the core command `filter`
+signal collection_cleared  # "clear all" of the filter panel also shows all collections' songs
 
 const STATUS_KEYS := {
 	"scanning": "SONGS_SCANNING", "no-folder": "SONGS_NO_FOLDER", "empty": "SONGS_EMPTY",
@@ -19,6 +20,11 @@ const KEYBOARD_ROWS := 5  # list rows that stay beside the open on-screen keyboa
 const KEY_NO_MATCH := "SONGS_NO_MATCH"
 const KEY_NO_MATCH_FILTER := "SONGS_NO_MATCH_FILTER"
 const KEY_FILTER_ACTIVE := "FILTER_ACTIVE"
+const KEY_COLLECTION_FACET := "COLLECTION_FACET"
+const KEY_COLLECTION_UNAVAILABLE := "COLLECTION_UNAVAILABLE"
+const KEY_COLLECTION_CHIP := "COLLECTION_CHIP"
+const KEY_COLLECTION_CHIP_MORE := "COLLECTION_CHIP_MORE"
+const CHIPS_SHOWN := 2  # collection chips under a title; the others are counted
 const FILTER_LINE := 36.0  # the active-filter line pushes search and list down
 const KEY_STATUS := "SONGS_STATUS"
 const KEY_ROW := "SONG_ROW"
@@ -79,6 +85,7 @@ var _scan := -1  # scan the cached covers belong to
 
 var focused_cover: Texture2D  # for the backdrop
 var filter_panel := FilterPanel.new()
+var collection_panel := CollectionPanel.new()
 var filter_label := Label.new()
 var _listed := false  # a list is on show: the filter can be opened
 var _empty := false  # the filter leaves no song
@@ -109,16 +116,31 @@ func _ready() -> void:
 	filter_label.visible = false
 	add_child(filter_label)
 	add_child(filter_panel)
+	add_child(collection_panel)
 	filter_panel.changed.connect(func(f: Dictionary) -> void: filter_changed.emit(f))
+	filter_panel.cleared.connect(func() -> void: collection_cleared.emit())
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
-			filter_panel.close_panel())
+			filter_panel.close_panel()
+			collection_panel.close_panel())
 	resized.connect(_layout)
 	_layout()
 
 
 func filter_open() -> bool:
 	return filter_panel.open
+
+
+func collections_open() -> bool:
+	return collection_panel.open
+
+
+# False while there is no list.
+func open_collections() -> bool:
+	if not _listed or filter_panel.open:
+		return false
+	collection_panel.open_panel()
+	return true
 
 
 # False while there is no list to filter.
@@ -146,6 +168,7 @@ func _layout() -> void:
 	search_box.size = search_box.custom_minimum_size
 	var top := TOP + dy
 	filter_panel.position = Vector2((w - FilterPanel.WIDTH) * 0.5, TOP - 10.0)
+	collection_panel.position = Vector2((w - CollectionPanel.WIDTH) * 0.5, TOP - 10.0)
 	if search_box.visible:
 		top = search_box.position.y + search_box.custom_minimum_size.y + 20.0
 	notice_label.size = Vector2(NOTICE_WIDTH, 0)
@@ -201,18 +224,23 @@ func show_state(d: Dictionary, error := "") -> void:
 		message.text = tr(STATUS_KEYS[status]) if STATUS_KEYS.has(status) else ""
 	var query: String = d["query"]
 	var active = d.get("filter")  # null without a filter
+	var collection = d.get("collection")  # the collection shown, null without one
+	var narrowed: bool = active != null or collection != null
 	_listed = status == "ready" and d.has("facets")
-	_empty = status == "ready" and d["total"] == 0 and active != null
+	_empty = status == "ready" and d["total"] == 0 and narrowed
 	if status == "ready" and d["total"] == 0:
-		message.text = tr(KEY_NO_MATCH_FILTER if active != null else KEY_NO_MATCH)
-	filter_label.text = _filter_line(active) if active != null else ""
-	filter_label.visible = active != null
+		message.text = tr(KEY_NO_MATCH_FILTER if narrowed else KEY_NO_MATCH)
+	filter_label.text = _filter_line(active if active != null else {}, collection) if narrowed else ""
+	filter_label.visible = narrowed
 	filter_label.add_theme_font_size_override("font_size", Komet.fit_size(filter_label.get_theme_font("font"),
 		filter_label.text, w_filter(), 28, 18))
 	filter_panel.glow = glow
+	filter_panel.collection_shown = collection != null
 	filter_panel.show_state(d.get("facets", {}), active if active != null else {})
+	collection_panel.glow = glow
 	if not _listed:
 		filter_panel.close_panel()
+		collection_panel.close_panel()
 	if message.text == "" and d["index_error"] != null:
 		message.text = tr(d["index_error"])
 	message.visible = message.text != ""
@@ -344,7 +372,7 @@ func show_state(d: Dictionary, error := "") -> void:
 	if prep != null:
 		chosen_label.visible = false  # the preparation notice takes its place
 	# the filter choice takes the place of the list
-	var choosing := filter_panel.open
+	var choosing := filter_panel.open or collection_panel.open
 	rows_box.visible = not choosing
 	preview.visible = preview.visible and not choosing
 	message.visible = message.visible and not choosing
@@ -371,9 +399,14 @@ func w_filter() -> float:
 	return size.x - 140.0
 
 
-# "Filter: Genre: Pop, Rock · Decade: 1990s" for the active filter.
-func _filter_line(active: Dictionary) -> String:
+# "Filter: Collection: Favourites (1 unavailable) · Genre: Pop, Rock · Decade: 1990s" for the active filter.
+func _filter_line(active: Dictionary, collection = null) -> String:
 	var parts := PackedStringArray()
+	if collection != null:
+		var named: String = collection["name"]
+		if int(collection["missing"]) > 0:
+			named = tr(KEY_COLLECTION_UNAVAILABLE) % [named, int(collection["missing"])]
+		parts.append("%s: %s" % [tr(KEY_COLLECTION_FACET), named])
 	for f in FilterPanel.FACETS:
 		var picked := PackedStringArray()
 		for v in active.get(f[0], []):
@@ -391,6 +424,11 @@ func _chips(suffix: String, r: Dictionary) -> Array:
 		note = note.substr(1, note.length() - 2)
 	if note != "":
 		out.append([note, r.get("preparation") != null or r.get("prepared", false)])
+	var names: Array = r.get("collections", [])
+	for i in mini(names.size(), CHIPS_SHOWN):
+		out.append([tr(KEY_COLLECTION_CHIP) % names[i], false])
+	if names.size() > CHIPS_SHOWN:
+		out.append([tr(KEY_COLLECTION_CHIP_MORE) % (names.size() - CHIPS_SHOWN), false])
 	return out
 
 

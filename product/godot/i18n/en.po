@@ -973,3 +973,99 @@ msgstr "Could not be removed: %d. The next run tries again."
 
 msgid "STORAGE_ERR_STORE"
 msgstr "There is no storage for prepared songs."
+
+msgid "COLLECTION_TITLE"
+msgstr "Collections"
+
+msgid "COLLECTION_TITLE_POS"
+msgstr "%s (%d/%d)"
+
+msgid "COLLECTION_TITLE_NEW"
+msgstr "New collection"
+
+msgid "COLLECTION_TITLE_RENAME"
+msgstr "Rename collection"
+
+msgid "COLLECTION_TITLE_DELETE"
+msgstr "Delete “%s”?"
+
+msgid "COLLECTION_ROW"
+msgstr "%s (%d)"
+
+msgid "COLLECTION_SHOWN"
+msgstr "· shown"
+
+msgid "COLLECTION_NEW"
+msgstr "New collection …"
+
+msgid "COLLECTION_SHOW_ALL"
+msgstr "Show all songs"
+
+msgid "COLLECTION_SHOW"
+msgstr "Show only this collection"
+
+msgid "COLLECTION_ADD"
+msgstr "Add the focused song"
+
+msgid "COLLECTION_REMOVE"
+msgstr "Remove the focused song"
+
+msgid "COLLECTION_MEMBERS"
+msgstr "Songs in it (%d)"
+
+msgid "COLLECTION_RENAME"
+msgstr "Rename"
+
+msgid "COLLECTION_DELETE"
+msgstr "Delete collection"
+
+msgid "COLLECTION_KEEP"
+msgstr "Keep it"
+
+msgid "COLLECTION_NO_MEMBERS"
+msgstr "No songs in it yet"
+
+msgid "COLLECTION_MISSING"
+msgstr "(unavailable)"
+
+msgid "COLLECTION_NAME_EMPTY"
+msgstr "Enter a name first"
+
+msgid "COLLECTION_DAMAGED"
+msgstr "The collections file is damaged and was left as it is"
+
+msgid "COLLECTION_ERR_OTHER"
+msgstr "That did not work"
+
+msgid "COLLECTION_ERR_NAME_TAKEN"
+msgstr "A collection with this name exists already"
+
+msgid "COLLECTION_ERR_WRITE"
+msgstr "The collections could not be saved"
+
+msgid "COLLECTION_ERR_NAME_FULL"
+msgstr "The name cannot be longer"
+
+msgid "COLLECTION_FACET"
+msgstr "Collection"
+
+msgid "COLLECTION_UNAVAILABLE"
+msgstr "%s (%d unavailable)"
+
+msgid "COLLECTION_CHIP"
+msgstr "Collection: %s"
+
+msgid "COLLECTION_CHIP_MORE"
+msgstr "+%d"
+
+msgid "HINTS_COLLECTIONS"
+msgstr "Collections"
+
+msgid "HINTS_REMOVE"
+msgstr "Remove"
+
+msgid "KEYCAP_RT"
+msgstr "RT"
+
+msgid "KEYCAP_F7"
+msgstr "F7"

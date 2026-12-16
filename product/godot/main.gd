@@ -99,8 +99,11 @@ const HINTS := {
 	"storage": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
-	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["cancel", "HINTS_BACK"]],
+	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
 	"filter": [["accept", "HINTS_TOGGLE"], ["cancel", "HINTS_BACK"]],
+	"collections": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"collections-members": [["accept", "HINTS_REMOVE"], ["cancel", "HINTS_BACK"]],
+	"collections-name": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_BACK"]],
 	"keyboard": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
 	"play-idle": [["accept", "HINTS_START"], ["cancel", "HINTS_BACK"]],
 	"paused": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_RESUME"]],
@@ -193,6 +196,16 @@ func _ready() -> void:
 	var f3 := InputEventKey.new()
 	f3.keycode = KEY_F3
 	InputMap.action_add_event("usn_players", f3)
+	# the right trigger opens the collections of the song list
+	InputMap.add_action("usn_collections", 0.5)
+	var right_trigger := InputEventJoypadMotion.new()
+	right_trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+	right_trigger.axis_value = 1.0
+	right_trigger.device = -1
+	InputMap.action_add_event("usn_collections", right_trigger)
+	var f7 := InputEventKey.new()
+	f7.keycode = KEY_F7
+	InputMap.action_add_event("usn_collections", f7)
 	_logo = load(LOGO_COMPACT) as Texture2D
 	content.set_anchors_preset(Control.PRESET_FULL_RECT)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -228,6 +241,8 @@ func _ready() -> void:
 			items_box, settings_view, calibration_view, setup_view, singer_panel, players_hint, hint_label, clock_label]:
 		column.add_child(n)
 	song_list.filter_changed.connect(func(f: Dictionary) -> void: app.set_filter(JSON.stringify(f)))
+	song_list.collection_panel.app = app
+	song_list.collection_cleared.connect(func() -> void: app.collection_command(JSON.stringify({"cmd": "show-collection"})))
 	content.add_child(column)
 	highway.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	highway.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -297,7 +312,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# a held stick reports many motion events: only the one that crosses the deadzone counts
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
-			or Input.is_action_just_pressed("usn_players")):
+			or Input.is_action_just_pressed("usn_players") or Input.is_action_just_pressed("usn_collections")):
 		return
 	# the dialog of "Free space" takes the directions, confirm and cancel while it is open
 	if storage_panel.visible:
@@ -337,6 +352,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_filter"):
 		song_list.open_filter()
+		return
+	# the collections take the directions (also left/right: the name wheel), confirm and cancel while open
+	if app.screen() == "songs" and song_list.collections_open():
+		for pair in [["ui_up", "up"], ["ui_left", "left"], ["ui_down", "down"], ["ui_right", "right"], ["ui_accept", "accept"],
+				["ui_cancel", "cancel"], ["usn_collections", "cancel"]]:
+			if event.is_action_pressed(pair[0]):
+				song_list.collection_panel.press(pair[1])
+				break
+		return
+	if app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_collections"):
+		song_list.open_collections()
 		return
 	# typing on the song list searches; this comes first so that space is text, not confirm
 	if app.screen() == "songs" and event is InputEventKey and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
@@ -635,7 +661,7 @@ func _show_singer(screen: String, players: Dictionary) -> void:
 	if turns:
 		singer_panel.show_state(singer, tr(hints.key_cap("next-singer")), items_box.glow)
 	song_list.header_room = singer_panel.position.x + singer_panel.size.x if turns else 0.0
-	players_hint.visible = screen == "songs" and not app.keyboard_open() and not song_list.filter_open()
+	players_hint.visible = screen == "songs" and not app.keyboard_open() and not song_list.filter_open() and not song_list.collections_open()
 	players_hint.pad = hints.pad
 	players_hint.show_hints([["players", "HINTS_PLAYERS"]])
 
@@ -660,6 +686,8 @@ func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 		key = "keyboard"
 	elif screen == "songs" and song_list.filter_open():
 		key = "filter"
+	elif screen == "songs" and song_list.collections_open():
+		key = song_list.collection_panel.hint_key()
 	elif app.entering_name():
 		key = "name"
 	elif screen == "settings" and _settings_state()["column"]:

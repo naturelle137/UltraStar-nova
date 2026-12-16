@@ -37,6 +37,14 @@ pub enum Cmd {
     Group(String),
 }
 
+/// One collection for the song list and its panel: `members` are `(song id, missing)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CollectionView {
+    pub id: String,
+    pub name: String,
+    pub members: Vec<(String, bool)>,
+}
+
 pub struct Collections {
     path: PathBuf,
     store: Store,
@@ -100,6 +108,17 @@ impl Collections {
     pub fn view(&self) -> Value {
         let lists = self.store.lists_with_ids().map(|l| l.len()).unwrap_or(0);
         json!({"status": if self.store.damaged() { "damaged" } else { "ok" }, "lists": lists})
+    }
+
+    /// The collections (not the evening lists) with their members, in creation order; none for a
+    /// damaged store.
+    pub fn collections(&self) -> Vec<CollectionView> {
+        let Ok(lists) = self.store.lists_with_ids() else { return Vec::new() };
+        lists
+            .into_iter()
+            .filter(|(_, _, kind, _)| kind.name() == "collection")
+            .filter_map(|(id, name, _, _)| Some(CollectionView { members: self.store.members(&id).ok()?, id, name }))
+            .collect()
     }
 
     fn id(list: &Option<String>) -> &str {
