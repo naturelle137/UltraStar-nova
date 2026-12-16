@@ -6,7 +6,7 @@ Runs the product (Godot + gdext + Rust cpal output) on a private null sink, insi
 `usn-rcsim run`, for N seconds and combines the product's measurement JSON with the RC-SIM
 verdict. Output stays under $USN_WORK_DIR/runs/ (never committed). Not part of check.sh.
 
-  uv run --project tools --locked python -I product/tests/measure.py [--seconds 30] [--lc LC-1]
+  uv run --project tools --locked python -I product/tests/measure.py [--seconds 30] [--lc LC-0|LC-1]
         [--mode window|headless] [--driver device|null]
 """
 
@@ -38,6 +38,11 @@ def main() -> int:
     ap.add_argument("--mode", choices=("window", "headless"), default="window")
     ap.add_argument("--driver", choices=("device", "null"), default="device")
     a = ap.parse_args()
+    if a.lc.startswith("LC-2"):
+        # `--usn-measure` prepares nothing (a resumed queue would load the machine) and plays no song:
+        # the LC-2/MD2 condition (a gate song played while the product queue prepares) is `usn-lc2run`.
+        print("measure.py: LC-2 needs the product queue running during play; use usn-lc2run (WP-M5-07)", file=sys.stderr)
+        return 2
     work = Path(os.environ["USN_WORK_DIR"])
     out_dir = work / "runs" / f"m52-{time.strftime('%Y%m%dT%H%M%S')}"
     out_dir.mkdir(parents=True)
