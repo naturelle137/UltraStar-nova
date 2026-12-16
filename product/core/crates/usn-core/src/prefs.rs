@@ -304,6 +304,21 @@ impl Prefs {
         code
     }
 
+    /// `audio.mic_sensitivity`: 1..=10, see [`crate::capture::sensitivity_db`].
+    pub fn mic_sensitivity(&self) -> u8 {
+        match self.store.values.iter().find(|(k, _)| k == usn_settings::MIC_SENSITIVITY) {
+            Some((_, Json::Int(v))) => v.parse().ok().filter(|v| (1..=10).contains(v)).unwrap_or(crate::capture::SENSITIVITY_DEFAULT),
+            _ => crate::capture::SENSITIVITY_DEFAULT,
+        }
+    }
+
+    pub fn set_mic_sensitivity(&mut self, level: u8) -> SaveCode {
+        if self.mic_sensitivity() == level && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key(usn_settings::MIC_SENSITIVITY, Json::Int(level.to_string()), "mic-sensitivity")
+    }
+
     /// `audio.preview_volume`: volume in % of the song preview in the song selection; 0 is off.
     pub fn preview_volume(&self) -> u8 {
         match self.store.values.iter().find(|(k, _)| k == usn_settings::PREVIEW_VOLUME) {

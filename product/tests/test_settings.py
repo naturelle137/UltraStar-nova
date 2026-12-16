@@ -21,7 +21,7 @@ PREVIEW = "audio.preview_volume"
 
 
 TOPICS = [("general", ["locale", "difficulty"]), ("songs", ["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-          ("audio", ["microphone", "mic-split", "output", "calibration", "song-vocals", "preview-volume"]), ("display", ["render-scale", "glow"])]
+          ("audio", ["microphone", "output", "calibration", "mic-split", "mic-sensitivity"]), ("playback", ["song-vocals", "preview-volume"]), ("display", ["render-scale", "glow"])]
 
 
 def to_item(item):
@@ -179,7 +179,7 @@ def probe(tmp_path_factory):
 def test_settings_fit_the_real_containers_at_both_window_sizes_and_locales(probe):
     assert {(p["locale"], p["res"]) for p in probe} == {(l, r) for l in ("de", "en") for r in ("1280x800", "1920x1080")}
     for p in probe:
-        assert p["topics"] == ["general", "songs", "audio", "display", "back"], p
+        assert p["topics"] == ["general", "songs", "audio", "playback", "display", "back"], p
         assert [r["id"] for r in p["all_rows"]] == [i for _, rows in TOPICS for i in rows], p  # every setting, none twice
         for r in p["all_rows"]:
             assert r["fits"] and r["min_font"] >= 22, (r, p["locale"])  # minimum font size, longest values

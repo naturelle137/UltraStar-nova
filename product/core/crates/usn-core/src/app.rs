@@ -25,14 +25,15 @@ pub const FIXTURE_SONG: &str = "tone-440";
 
 /// Settings topics and their rows (items, in display order). A new topic or setting needs an
 /// entry here and its item id in the presentation catalogues; nothing else.
-pub const SETTINGS_TOPICS: [(&str, &[&str]); 4] = [
+pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("general", &["locale", "difficulty"]),
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-    ("audio", &["microphone", "mic-split", "output", "calibration", "song-vocals", "preview-volume"]),
+    ("audio", &["microphone", "output", "calibration", "mic-split", "mic-sensitivity"]),
+    ("playback", &["song-vocals", "preview-volume"]),
     ("display", &["render-scale", "glow"]),
 ];
 /// Focus list of the topic column: the topics, then the way back to the main menu.
-const SETTINGS_TOPIC_ITEMS: [&str; 5] = ["general", "songs", "audio", "display", "back"];
+const SETTINGS_TOPIC_ITEMS: [&str; 6] = ["general", "songs", "audio", "playback", "display", "back"];
 
 /// Rows that open something instead of carrying a value to step with left and right.
 fn opens_something(id: &str) -> bool {
@@ -176,6 +177,8 @@ pub enum Effect {
     /// Which player each microphone channel (left, right) belongs to (persisted by the host,
     /// applied at the next capture start; see [`crate::capture::ChannelMap`]).
     SetMicChannels([u8; 2]),
+    /// Microphone sensitivity 1..=10 (persisted by the host, applied at once).
+    SetMicSensitivity(u8),
     /// Volume of the song preview in % (persisted by the host, applied at once; 0 is off).
     SetPreviewVolume(u8),
     /// Byte budget of the prepared songs (persisted by the host; none: no eviction, DR-HW08).
@@ -235,6 +238,8 @@ pub struct App {
     pub song_vocals: u8,
     /// `audio.mic_left`, `audio.mic_right`: player (1, 2) of each microphone channel, 0 = unused.
     pub mic_channels: [u8; 2],
+    /// `audio.mic_sensitivity`, 1..=10 ([`crate::capture::sensitivity_db`]).
+    pub mic_sensitivity: u8,
     /// `audio.preview_volume` (issue #613), 0..=100 %, 0 = off.
     pub preview_volume: u8,
     pub folder: Option<String>,
@@ -292,6 +297,7 @@ impl Default for App {
             storage: None,
             song_vocals: 100,
             mic_channels: crate::capture::UNSPLIT,
+            mic_sensitivity: crate::capture::SENSITIVITY_DEFAULT,
             preview_volume: crate::preview::DEFAULT_VOLUME,
             folder: None,
             offset_ms: 0.0,
@@ -549,6 +555,12 @@ impl App {
                 };
                 fx.push(Effect::SetSongVocals(self.song_vocals));
             }
+            "mic-sensitivity" => {
+                let n = crate::capture::SENSITIVITY_MAX;
+                // 1..=10, after 10 comes 1
+                self.mic_sensitivity = if back { (self.mic_sensitivity + n - 2) % n + 1 } else { self.mic_sensitivity % n + 1 };
+                fx.push(Effect::SetMicSensitivity(self.mic_sensitivity));
+            }
             "mic-split" => {
                 // stereo microphone (UltraStar Deluxe style): not split, left P1 + right P2, swapped
                 const SPLITS: [[u8; 2]; 3] = [crate::capture::UNSPLIT, [1, 2], [2, 1]];
@@ -776,6 +788,16 @@ impl App {
         self.session = None;
         fx.push(Effect::SongPicked { id: c.id.clone(), rep: self.rep });
         self.chosen = Some(c);
+    }
+
+    /// Step the microphone sensitivity by `delta` (live keys while singing); returns the new level.
+    pub fn nudge_mic_sensitivity(&mut self, delta: i32) -> Vec<Effect> {
+        let v = (i32::from(self.mic_sensitivity) + delta).clamp(1, i32::from(crate::capture::SENSITIVITY_MAX)) as u8;
+        if v == self.mic_sensitivity {
+            return Vec::new();
+        }
+        self.mic_sensitivity = v;
+        vec![Effect::SetMicSensitivity(v)]
     }
 
     /// Which player each microphone channel belongs to; split channels let two sing at once.
@@ -1383,6 +1405,14 @@ impl App {
                     }
                     _ => Reply::Err("unsupported-value"),
                 },
+                ("mic-sensitivity", _) => match value.parse::<u8>() {
+                    Ok(v) if (1..=crate::capture::SENSITIVITY_MAX).contains(&v) => {
+                        self.mic_sensitivity = v;
+                        fx.push(Effect::SetMicSensitivity(v));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
                 ("mic-left" | "mic-right", _) => match value.parse::<u8>() {
                     Ok(v) if v <= 2 => {
                         let mut map = self.mic_channels;
@@ -1940,14 +1970,18 @@ mod tests {
         let mut a = App { devices: Devices::new(crate::devices::Source::Injected(list.clone())), ..App::default() };
         a.skip_start();
         run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select, Command::Select]);
+        let fx = run(&mut a, &[nav(Dir::Down), nav(Dir::Down), Command::Select, Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Input)]);
-        // the stereo split row: not split, left P1 + right P2, swapped (UltraStar Deluxe style)
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
+        let fx = run(&mut a, &[nav(Dir::Down), Command::Select]);
+        assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
+        // the stereo split row (after the delay): not split, left P1 + right P2, swapped (UltraStar Deluxe style)
+        let fx = run(&mut a, &[nav(Dir::Down), nav(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::SetMicChannels([1, 2])]);
         assert_eq!(run(&mut a, &[Command::Select, Command::Navigate(Dir::Left)]), vec![Effect::SetMicChannels([2, 1]), Effect::SetMicChannels([1, 2])]);
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
-        assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Left), Command::Navigate(Dir::Left)]);
+        assert_eq!(fx, vec![Effect::SetMicSensitivity(6), Effect::SetMicSensitivity(5), Effect::SetMicSensitivity(4)]);
+        assert_eq!(a.nudge_mic_sensitivity(-9), vec![Effect::SetMicSensitivity(1)]);
+        assert_eq!(a.nudge_mic_sensitivity(-1), vec![]);
         assert_eq!(a.devices.chosen(Kind::Input).unwrap().id, "m");
         let set = |key: &str, value: &str| Command::Setting { key: key.into(), value: value.into() };
         assert_eq!(a.dispatch(set("microphone", "default")), (Reply::Ok, vec![Effect::SetDevice(Kind::Input)]));
@@ -1968,7 +2002,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 16, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action and the stereo microphone split");
+        assert_eq!(rows.len(), 17, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split and the microphone sensitivity");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -1979,19 +2013,19 @@ mod tests {
         let mut a = at_menu();
         run(&mut a, &[nav(Dir::Down), Command::Select]);
         assert_eq!((a.screen, a.column, a.topic, a.focus), (Screen::Settings, false, 0, 0));
-        assert_eq!(a.items(), ["general", "songs", "audio", "display", "back"]);
+        assert_eq!(a.items(), ["general", "songs", "audio", "playback", "display", "back"]);
         // up and down move the topic focus and light the topic
         run(&mut a, &[nav(Dir::Down), nav(Dir::Down)]);
         assert_eq!((a.topic, a.focus), (2, 2));
         run(&mut a, &[nav(Dir::Up), nav(Dir::Up), nav(Dir::Up)]);
-        assert_eq!((a.topic, a.focus, a.items()[a.focus]), (3, 4, "back"), "wraps to back; the last topic stays shown");
+        assert_eq!((a.topic, a.focus, a.items()[a.focus]), (4, 5, "back"), "wraps to back; the last topic stays shown");
         // right on back does nothing, A leaves for the menu
         assert_eq!(a.dispatch(nav(Dir::Right)).0, Reply::Ok);
         assert!(!a.column);
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
         // right opens the column of the lit topic, A does too
         run(&mut a, &[nav(Dir::Down), Command::Select, nav(Dir::Down), nav(Dir::Down), nav(Dir::Right)]);
-        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 6, 0));
+        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 5, 0));
         // B leaves the column (topic still lit), B again goes to the menu
         assert_eq!(run(&mut a, &[nav(Dir::Down), Command::Abort]), vec![]);
         assert_eq!((a.column, a.topic, a.focus), (false, 2, 2));

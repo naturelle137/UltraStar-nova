@@ -164,6 +164,8 @@ struct Capture {
     live: Option<Live>,
     /// The pitch pipeline of the second singer (duet), on capture lane 2.
     live2: Option<Live>,
+    /// Level gates (microphone sensitivity) of the scoring path, per lane.
+    gates: [usn_core::capture::LevelGate; 2],
     /// The injected device this capture reads (unplug watch).
     injected: Option<String>,
     /// `live` belongs to the replaced capture and has to switch over to this one.
@@ -738,6 +740,7 @@ impl UsnApp {
                     takeover: live.is_some(),
                     live,
                     live2,
+                    gates: Default::default(),
                     injected,
                     xruns_logged: 0,
                     #[cfg(feature = "device")]
@@ -767,6 +770,9 @@ impl UsnApp {
         let Some(c) = self.capture.as_mut() else { return };
         let lat = self.mic_latency_s;
         let duet = self.duet;
+        for g in &mut c.gates {
+            g.set_level(self.app.mic_sensitivity);
+        }
         let mut new: Vec<Frame> = Vec::new();
         let mut new2: Vec<Frame> = Vec::new();
         let mut xruns = 0;
@@ -793,16 +799,21 @@ impl UsnApp {
                     }
                 }
                 if let Some(l) = c.live.as_mut() {
+                    let rate = r.rate;
                     let due = r.due(song_s);
                     level = rms(due);
                     if let Some(rec) = self.recorder.as_mut() {
                         rec.push(due);
                     }
                     self.diag.samples += due.len() as u64;
-                    new.extend_from_slice(l.push(due));
+                    let mut gated = due.to_vec();
+                    c.gates[0].apply(rate, &mut gated);
+                    new.extend_from_slice(l.push(&gated));
                     // a WAV microphone has one lane: the second singer hears the same
                     if let Some(l2) = c.live2.as_mut() {
-                        new2.extend_from_slice(l2.push(due));
+                        let mut gated = due.to_vec();
+                        c.gates[1].apply(rate, &mut gated);
+                        new2.extend_from_slice(l2.push(&gated));
                     }
                 }
             }
@@ -854,6 +865,7 @@ impl UsnApp {
                         if !start && paused > c.paused_ns {
                             new2.extend_from_slice(l2.resume((paused - c.paused_ns) as f64 / 1e9));
                         }
+                        c.gates[1].apply(input.shared.rate, &mut buf);
                         new2.extend_from_slice(l2.push(&buf));
                     }
                 }
@@ -888,6 +900,7 @@ impl UsnApp {
                         if let Some(rec) = self.recorder.as_mut() {
                             rec.push(&buf);
                         }
+                        c.gates[0].apply(input.shared.rate, &mut buf);
                         new.extend_from_slice(l.push(&buf));
                     }
                 }
@@ -1145,6 +1158,11 @@ impl UsnApp {
                         p.set_song_vocals(v);
                     }
                 }
+                Effect::SetMicSensitivity(v) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_mic_sensitivity(v);
+                    }
+                }
                 Effect::SetMicChannels(map) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_mic_channels(map);
@@ -1372,6 +1390,7 @@ impl UsnApp {
             "storage": self.app.storage.as_ref().map(usn_core::app::Storage::json),
             "song_vocals": self.app.song_vocals,
             "mic_channels": self.app.mic_channels,
+            "mic_sensitivity": self.app.mic_sensitivity,
             "preview_volume": self.app.preview_volume,
             "preview": self.preview.as_ref().map(|(p, d)| {
                 let mut v = p.to_json();
@@ -1520,6 +1539,7 @@ impl UsnApp {
         self.app.songs.set_storage_budget(prefs.storage_budget());
         self.app.song_vocals = prefs.song_vocals();
         self.app.set_mic_channels(prefs.mic_channels());
+        self.app.mic_sensitivity = prefs.mic_sensitivity();
         self.app.preview_volume = prefs.preview_volume();
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.app.songs.set_write_song_files(prefs.write_song_files());
@@ -2090,6 +2110,26 @@ impl UsnApp {
     #[func]
     fn preview_volume(&self) -> i64 {
         i64::from(self.app.preview_volume)
+    }
+
+    /// `audio.mic_sensitivity` (1..=10).
+    #[func]
+    fn mic_sensitivity(&self) -> i64 {
+        i64::from(self.app.mic_sensitivity)
+    }
+
+    /// Scoring threshold of the current sensitivity in dBFS.
+    #[func]
+    fn mic_sensitivity_db(&self) -> f64 {
+        f64::from(usn_core::capture::sensitivity_db(self.app.mic_sensitivity))
+    }
+
+    /// Live keys while singing: step the microphone sensitivity by `delta`; returns the new level.
+    #[func]
+    fn mic_sensitivity_step(&mut self, delta: i64) -> i64 {
+        let fx = self.app.nudge_mic_sensitivity(delta.clamp(-10, 10) as i32);
+        self.run_effects(fx);
+        i64::from(self.app.mic_sensitivity)
     }
 
     /// `audio.mic_left` (0) / `audio.mic_right` (1): player of that microphone channel, 0 = unused.

@@ -729,6 +729,12 @@ msgstr "schwer"
 msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song-Vorschau: %s"
 
+msgid "ITEM_MIC_SENSITIVITY"
+msgstr "Mikrofon-Empfindlichkeit: %d / 10"
+
+msgid "MIC_SENSITIVITY_LIVE"
+msgstr "Mikrofon-Empfindlichkeit %d / 10 (zählt ab %d dB)  ·  Einfg mehr, Entf weniger"
+
 msgid "ITEM_MIC_SPLIT"
 msgstr "Stereo-Mikrofon: %s"
 
@@ -828,6 +834,12 @@ msgstr "Allgemein"
 msgid "SETTINGS_TOPIC_SONGS"
 msgstr "Songs"
 
+msgid "SETTINGS_TOPIC_PLAYBACK"
+msgstr "Wiedergabe"
+
+msgid "SETTINGS_SUMMARY_PLAYBACK"
+msgstr "Gesang im Song, Vorschau"
+
 msgid "SETTINGS_TOPIC_AUDIO"
 msgstr "Audio"
 
@@ -841,7 +853,7 @@ msgid "SETTINGS_SUMMARY_SONGS"
 msgstr "Songordner, Songdateien"
 
 msgid "SETTINGS_SUMMARY_AUDIO"
-msgstr "Mikrofon, Ton, Vorschau"
+msgstr "Mikrofon, Ausgabe, Empfindlichkeit"
 
 msgid "SETTINGS_SUMMARY_DISPLAY"
 msgstr "Auflösung, Leuchteffekte"

@@ -728,6 +728,12 @@ msgstr "hard"
 msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song preview: %s"
 
+msgid "ITEM_MIC_SENSITIVITY"
+msgstr "Microphone sensitivity: %d / 10"
+
+msgid "MIC_SENSITIVITY_LIVE"
+msgstr "Microphone sensitivity %d / 10 (scores from %d dB)  ·  Insert more, Delete less"
+
 msgid "ITEM_MIC_SPLIT"
 msgstr "Stereo microphone: %s"
 
@@ -827,6 +833,12 @@ msgstr "General"
 msgid "SETTINGS_TOPIC_SONGS"
 msgstr "Songs"
 
+msgid "SETTINGS_TOPIC_PLAYBACK"
+msgstr "Playback"
+
+msgid "SETTINGS_SUMMARY_PLAYBACK"
+msgstr "Song vocals, preview"
+
 msgid "SETTINGS_TOPIC_AUDIO"
 msgstr "Audio"
 
@@ -840,7 +852,7 @@ msgid "SETTINGS_SUMMARY_SONGS"
 msgstr "Song folder, song files"
 
 msgid "SETTINGS_SUMMARY_AUDIO"
-msgstr "Microphone, sound, preview"
+msgstr "Microphone, output, sensitivity"
 
 msgid "SETTINGS_SUMMARY_DISPLAY"
 msgstr "Resolution, glow effects"

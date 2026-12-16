@@ -475,6 +475,54 @@ pub fn downmix_mask(data: &[f32], channels: usize, mask: u32, out: &mut Vec<f32>
     out.extend(data.chunks(ch).map(|f| f.iter().enumerate().filter(|(c, _)| *c < 32 && mask & (1 << c) != 0).map(|(_, x)| x).sum::<f32>() / n));
 }
 
+/// Microphone sensitivity steps (settings, live keys): 1 = least sensitive, 10 = most.
+pub const SENSITIVITY_MAX: u8 = 10;
+pub const SENSITIVITY_DEFAULT: u8 = 5;
+
+/// Level (dBFS, RMS of 10 ms) a sound must reach to be scored at sensitivity `level`:
+/// 10 = -50 dBFS (almost everything), 5 = -30 dBFS, 1 = -14 dBFS (only close, loud singing).
+pub fn sensitivity_db(level: u8) -> f32 {
+    -10.0 - 4.0 * f32::from(level.clamp(1, SENSITIVITY_MAX))
+}
+
+/// Level gate of the scoring path: 10 ms blocks below the sensitivity threshold become silence,
+/// so room sound, the speakers and the other singer's microphone score nothing. Opens on a loud
+/// block and holds 150 ms (consonants, note tails).
+#[derive(Debug, Clone)]
+pub struct LevelGate {
+    threshold: f32,
+    hold: u32,
+}
+
+impl Default for LevelGate {
+    fn default() -> Self {
+        Self { threshold: 10f32.powf(sensitivity_db(SENSITIVITY_DEFAULT) / 20.0), hold: 0 }
+    }
+}
+
+impl LevelGate {
+    const HOLD_BLOCKS: u32 = 15;
+
+    pub fn set_level(&mut self, level: u8) {
+        self.threshold = 10f32.powf(sensitivity_db(level) / 20.0);
+    }
+
+    /// Gate `buf` (mono, `rate` Hz) in place.
+    pub fn apply(&mut self, rate: u32, buf: &mut [f32]) {
+        let block = (rate / 100).max(1) as usize;
+        for b in buf.chunks_mut(block) {
+            let rms = (b.iter().map(|x| x * x).sum::<f32>() / b.len() as f32).sqrt();
+            if rms >= self.threshold {
+                self.hold = Self::HOLD_BLOCKS;
+            } else if self.hold > 0 {
+                self.hold -= 1;
+            } else {
+                b.fill(0.0);
+            }
+        }
+    }
+}
+
 /// What the capture of one song heard, for the product log of a song without points (#565).
 #[derive(Debug, Default)]
 pub struct Diag {
@@ -954,6 +1002,22 @@ mod tests {
         }
         let score = song.score(live.unwrap().frames()).unwrap();
         assert!(score.points > 8000 && score.pitch_percent > 85, "{score:?}");
+    }
+
+    #[test]
+    fn the_level_gate_silences_quiet_sound_and_holds_after_singing() {
+        let mut g = LevelGate::default(); // -30 dBFS
+        let mut quiet = vec![0.01f32; 1000]; // -40 dBFS
+        g.apply(1000, &mut quiet);
+        assert!(quiet.iter().all(|x| *x == 0.0));
+        let mut sung: Vec<f32> = [vec![0.2f32; 10], vec![0.01; 300]].concat();
+        g.apply(1000, &mut sung);
+        assert!(sung[..160].iter().all(|x| *x != 0.0) && sung[170..].iter().all(|x| *x == 0.0), "held 150 ms");
+        g.set_level(SENSITIVITY_MAX);
+        let mut quiet = vec![0.01f32; 100];
+        g.apply(1000, &mut quiet);
+        assert!(quiet.iter().all(|x| *x != 0.0), "most sensitive: -50 dBFS passes");
+        assert_eq!((sensitivity_db(1), sensitivity_db(10)), (-14.0, -50.0));
     }
 
     #[test]
