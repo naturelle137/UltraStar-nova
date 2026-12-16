@@ -394,7 +394,7 @@ def inner(spec: dict) -> dict:
                     p.do(cmd="select")
                 deadline = time.monotonic() + 120
                 # no background song (control chunk, #749): nothing to wait for, same settle time
-                while labels and not (s := songs_state(p)).get("preparation"):
+                while labels and not songs_state(p).get("preparation"):
                     if time.monotonic() > deadline:
                         raise productrun.RunError("the queue did not start working")
                     time.sleep(0.2)
