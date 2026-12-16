@@ -973,3 +973,30 @@ msgstr "Could not be removed: %d. The next run tries again."
 
 msgid "STORAGE_ERR_STORE"
 msgstr "There is no storage for prepared songs."
+
+msgid "SONGS_EXPORT_HINT"
+msgstr "Export as classic .txt to correct it: F7 / right trigger"
+
+msgid "SONGS_EXPORTED"
+msgstr "Exported: %s – after editing, the song is scored as a classic song"
+
+msgid "SONGS_EXPORT_FAILED"
+msgstr "Export not possible: %s"
+
+msgid "SONG_CORRECTED"
+msgstr "corrected by hand, classic scoring"
+
+msgid "SONG_EXPORT_NOT_PREPARED"
+msgstr "this song is not prepared"
+
+msgid "SONG_EXPORT_READ_ONLY"
+msgstr "the folder cannot be written"
+
+msgid "SONG_EXPORT_SHARED"
+msgstr "the audio file is not alone in its folder"
+
+msgid "SONG_EXPORT_EXISTS"
+msgstr "a .txt file is already there"
+
+msgid "SONG_EXPORT_FAILED"
+msgstr "writing the file failed"

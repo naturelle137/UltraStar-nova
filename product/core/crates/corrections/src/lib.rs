@@ -310,3 +310,14 @@ pub fn undo(base: &[u8], song: &[u8], correction: &Correction) -> R<Vec<u8>> {
 pub fn export(base: &[u8], song: &[u8]) -> R<Vec<u8>> {
     export_model(&identity(base, song)?.0)
 }
+
+/// The identity of `song` and its prepared model `base` as one hex string: SHA-256 over both
+/// digests and the preparation stamp. An exported file carries it, so a re-import can tell its own
+/// export (a correction of this prepared model) from any other classic file (ADR-0020).
+pub fn identity_tag(base: &[u8], song: &[u8]) -> R<String> {
+    let (_, id) = identity(base, song)?;
+    let mut bytes = id.song.to_vec();
+    bytes.extend_from_slice(&id.model);
+    bytes.extend_from_slice(id.stamp.as_bytes());
+    Ok(sha256::sha256(&bytes).iter().map(|b| format!("{b:02x}")).collect())
+}

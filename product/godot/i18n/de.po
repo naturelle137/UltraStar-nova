@@ -974,3 +974,30 @@ msgstr "Nicht entfernt werden konnten: %d. Beim nächsten Mal wird es erneut ver
 
 msgid "STORAGE_ERR_STORE"
 msgstr "Es gibt keinen Speicher für vorbereitete Songs."
+
+msgid "SONGS_EXPORT_HINT"
+msgstr "Als klassische .txt zum Korrigieren exportieren: F7 / rechter Trigger"
+
+msgid "SONGS_EXPORTED"
+msgstr "Exportiert: %s – nach dem Bearbeiten wird das Lied klassisch gewertet"
+
+msgid "SONGS_EXPORT_FAILED"
+msgstr "Export nicht möglich: %s"
+
+msgid "SONG_CORRECTED"
+msgstr "von Hand korrigiert, klassische Wertung"
+
+msgid "SONG_EXPORT_NOT_PREPARED"
+msgstr "das Lied ist nicht aufbereitet"
+
+msgid "SONG_EXPORT_READ_ONLY"
+msgstr "der Ordner ist nicht beschreibbar"
+
+msgid "SONG_EXPORT_SHARED"
+msgstr "die Audiodatei liegt nicht allein in ihrem Ordner"
+
+msgid "SONG_EXPORT_EXISTS"
+msgstr "dort liegt schon eine .txt-Datei"
+
+msgid "SONG_EXPORT_FAILED"
+msgstr "die Datei konnte nicht geschrieben werden"

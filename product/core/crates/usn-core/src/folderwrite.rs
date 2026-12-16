@@ -94,7 +94,7 @@ pub fn file_name(txt: &[u8]) -> String {
 }
 
 /// `text` without its `#INSTRUMENTAL` and `#VOCALS` lines.
-fn without_stems(text: &[u8]) -> Vec<u8> {
+pub(crate) fn without_stems(text: &[u8]) -> Vec<u8> {
     let mut head = true;
     let mut out = Vec::with_capacity(text.len());
     for line in text.split_inclusive(|b| *b == b'\n') {
@@ -107,7 +107,7 @@ fn without_stems(text: &[u8]) -> Vec<u8> {
 }
 
 /// Copy `from` to `to` through a temporary file; `replace`: an existing `to` is ours and goes.
-fn place(from: &Path, to: &Path, replace: bool) -> bool {
+pub(crate) fn place(from: &Path, to: &Path, replace: bool) -> bool {
     let (Some(dir), Some(name)) = (to.parent(), to.file_name().and_then(|n| n.to_str())) else { return false };
     let tmp = dir.join(format!(".{name}.{}.usn-tmp", std::process::id()));
     let copied = File::open(from).and_then(|mut src| {
