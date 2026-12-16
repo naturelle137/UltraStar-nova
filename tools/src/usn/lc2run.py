@@ -572,10 +572,13 @@ def one_chunk(
     c["run_id"] = chunk_id
     c["samples"] = samples
     if lc2 is not None:  # lib copies and recordings are not kept; the logs of a failed chunk are
-        if keep_traces:  # timing records only (no lyrics, no audio): the display analysis can be redone
+        if keep_traces:  # timing records only (no lyrics, no audio); display analysis can be redone
             keep = cdir / "traces"
             keep.mkdir()
-            for src in (cdir / "work" / "product-trace.jsonl", cdir / "work" / "product" / "events.jsonl"):
+            for src in (
+                cdir / "work" / "product-trace.jsonl",
+                cdir / "work" / "product" / "events.jsonl",
+            ):
                 if src.exists():
                     shutil.copy2(src, keep / src.name)
         shutil.rmtree(cdir / "work", ignore_errors=True)
@@ -662,7 +665,9 @@ def run_main(a: argparse.Namespace) -> int:
             "settle_s": a.settle_s,
         }
         try:
-            rec = one_chunk(work, rdir, a.run, len(chunks), song_id, spec, cfg, a.wait_lock, a.keep_traces)
+            rec = one_chunk(
+                work, rdir, a.run, len(chunks), song_id, spec, cfg, a.wait_lock, a.keep_traces
+            )
         except rcsim.LockTimeout as e:
             print(json.dumps({"stopped": str(e), "chunks": len(chunks)}))
             return 4
@@ -727,7 +732,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument(
         "--keep-traces",
         action="store_true",
-        help="keep product-trace.jsonl and events.jsonl of each chunk (TL-K7 display analysis, #750)",
+        help="keep product-trace.jsonl and events.jsonl of each chunk (TL-K7 display, #750)",
     )
     s = sub.add_parser("status")
     s.add_argument("--run", required=True)
