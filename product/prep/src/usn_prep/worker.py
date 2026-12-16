@@ -3,7 +3,7 @@
 """usn-prep worker process (ADR-0032): one song per run, events as JSON lines on stdout.
 
     python -m usn_prep --wav INPUT.wav --source SONG.mp3 --out DIR [--source-rate HZ]
-        [--model-dir DIR] [--threads N] [--online-lyrics]
+        [--model-dir DIR] [--threads N] [--online-lyrics] [--separate-only]
     python -m usn_prep usdb-account set USER|status|forget            (usn_prep.secrets)
     python -m usn_prep install-models --from DIR|FILE [--model-dir DIR]        (usn_prep.models)
 
@@ -13,6 +13,9 @@ DIR: empty output directory; on success it holds `song.txt`, `prep.json` and the
 `<source name> [INSTR].flac` / `[VOC].flac` (stereo, rate of INPUT.wav) and `contour.json`
 (reference contour of the scoring, `usn.contour-ref/0`), on failure nothing
 the product reads. Stages: separate -> pitch -> lyrics -> pair -> assemble (ADR-0032).
+`--separate-only` (a song that has its own `.txt` and no stems): only the separate stage runs; DIR
+then holds the two stems and `prep.json` (schema `usn.prep-stems/0`: pipeline, duration_s, stems,
+stages.separate), and the progress of the separate stage is the overall progress.
 Lyrics: tag, `.lrc`, with `--online-lyrics` LRCLIB, then USDB when the user stored an
 account (both aligned to our audio, else rejected), recognised words, else none.
 
@@ -55,9 +58,12 @@ from usn_prep import (
 )
 
 SCHEMA = "usn.prep-event/0"
+STEMS_SCHEMA = "usn.prep-stems/0"
 SPLEETER = models.MANIFEST["spleeter-2stems"]
 # Overall progress share of each stage start.
 STAGES = {"separate": 0.0, "pitch": 0.3, "lyrics": 0.65, "assemble": 0.97}
+# The stages of this run (`--separate-only`: the separate stage alone).
+_stages = STAGES
 
 
 class DecodeError(Exception):
@@ -70,10 +76,10 @@ def emit(event: str, **fields) -> None:
 
 
 def progress(stage: str, within: float = 0.0) -> None:
-    names = list(STAGES)
+    names = list(_stages)
     i = names.index(stage)
-    start = STAGES[stage]
-    end = STAGES[names[i + 1]] if i + 1 < len(names) else 1.0
+    start = _stages[stage]
+    end = _stages[names[i + 1]] if i + 1 < len(names) else 1.0
     emit("progress", stage=stage, progress=round(start + (end - start) * within, 4))
 
 
@@ -157,19 +163,15 @@ def recognise(
     return language, words, {"model_sha256": asr.MODEL["sha256"]}
 
 
-def run(a: argparse.Namespace) -> dict:
-    from usn import contour
-
-    t0 = time.monotonic()
-    work = a.out / "work"
-    work.mkdir(parents=True, exist_ok=True)
+def separate_stems(a: argparse.Namespace, model_dir: Path):
+    """Separate INPUT.wav and write both stems into DIR; (vocals, instrumental, rate, duration,
+    stems, stem rate, separation stamp)."""
     progress("separate")
     try:
         x, rate = read_wav(a.wav)
     except (OSError, ValueError, EOFError, wave.Error) as e:
         raise DecodeError(str(e)) from e
     duration = x.shape[0] / rate
-    model_dir = models.model_dir(a.model_dir)
     mono_source = bool(np.array_equal(x[:, 0], x[:, 1]))
     vocals, instrumental, sep = separate(x, rate, model_dir, a.threads)
     # no side signal: the stereo-width evidence of the lead gate is absent (#589)
@@ -182,8 +184,43 @@ def run(a: argparse.Namespace) -> dict:
     }
     # at the rate of the source, not of the job WAV
     stem_rate = a.source_rate or rate
+    a.out.mkdir(parents=True, exist_ok=True)
     write_stem(a.out / stems["instrumental"], instrumental, rate, stem_rate)
     write_stem(a.out / stems["vocals"], vocals, rate, stem_rate)
+    return vocals, instrumental, rate, duration, stems, stem_rate, sep
+
+
+def run_separate_only(a: argparse.Namespace) -> dict:
+    """`--separate-only`: the stems of a song that has its own `.txt`, nothing else."""
+    global _stages
+    _stages = {"separate": 0.0}
+    t0 = time.monotonic()
+    model_dir = models.model_dir(a.model_dir)
+    _v, _i, _rate, duration, stems, stem_rate, sep = separate_stems(a, model_dir)
+    record = {
+        "schema": STEMS_SCHEMA,
+        "pipeline": PIPELINE,
+        "duration_s": round(duration, 3),
+        "stems": {**stems, "rate": stem_rate, "channels": 2},
+        "stages": {"separate": sep},
+        "flags": [],
+        "reason": None,
+        "seconds": round(time.monotonic() - t0, 1),
+    }
+    (a.out / "prep.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    return record
+
+
+def run(a: argparse.Namespace) -> dict:
+    if getattr(a, "separate_only", False):  # absent: the whole pipeline
+        return run_separate_only(a)
+    from usn import contour
+
+    t0 = time.monotonic()
+    work = a.out / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    model_dir = models.model_dir(a.model_dir)
+    vocals, instrumental, rate, duration, stems, stem_rate, sep = separate_stems(a, model_dir)
     stem = work / "vocals.wav"
     write_mono(stem, vocals.mean(axis=1), rate)
     progress("pitch")
@@ -274,6 +311,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--model-dir", type=Path)
     ap.add_argument("--online-lyrics", action="store_true", help="opt-in: look up lyrics at LRCLIB")
+    ap.add_argument("--separate-only", action="store_true", help="stems only (own .txt)")
     ap.add_argument("--threads", type=int, default=max(1, (os.process_cpu_count() or 2) // 2))
     a = ap.parse_args(argv)
     try:

@@ -9,24 +9,24 @@ extends Control
 
 const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
 const LIST_WIDTH := 640.0
-const TOPIC_KEYS := {"general": "SETTINGS_TOPIC_GENERAL", "songs": "SETTINGS_TOPIC_SONGS", "audio": "SETTINGS_TOPIC_AUDIO", "own-voice": "SETTINGS_TOPIC_OWN_VOICE", "display": "SETTINGS_TOPIC_DISPLAY"}
-const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SETTINGS_SUMMARY_SONGS", "audio": "SETTINGS_SUMMARY_AUDIO", "own-voice": "SETTINGS_SUMMARY_OWN_VOICE", "display": "SETTINGS_SUMMARY_DISPLAY"}
+const TOPIC_KEYS := {"general": "SETTINGS_TOPIC_GENERAL", "songs": "SETTINGS_TOPIC_SONGS", "audio": "SETTINGS_TOPIC_AUDIO", "playback": "SETTINGS_TOPIC_PLAYBACK", "display": "SETTINGS_TOPIC_DISPLAY"}
+const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SETTINGS_SUMMARY_SONGS", "audio": "SETTINGS_SUMMARY_AUDIO", "playback": "SETTINGS_SUMMARY_PLAYBACK", "display": "SETTINGS_SUMMARY_DISPLAY"}
 const KEY_CALIBRATION_SUBTITLE := "ITEM_CALIBRATION_SUBTITLE"
 const ROWS_WITHOUT_STEPS := ["folder", "calibration", "usdb-account", "free-space"]  # open something; no "< value >"
-const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "own-voice": "voice", "display": "display", "back": "back"}
+const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "playback": "tone", "display": "display", "back": "back"}
 const MARGIN := 70.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "mic", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"voice-level": "ITEM_VOICE_LEVEL", "voice-preset": "ITEM_VOICE_PRESET", "output-offset": "ITEM_OUTPUT_OFFSET",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
-const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "output": "speaker", "calibration": "timer",
+const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-split": "mic", "mic-sensitivity": "mic", "output": "speaker", "calibration": "timer",
 	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
@@ -426,6 +426,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event is InputEventKey and (event.keycode == KEY_HOME or event.keycode == KEY_END):
 			app.voice_preset(-1 if event.keycode == KEY_HOME else 1)
 			moved = true
+		elif event is InputEventKey and event.pressed and (event.keycode == KEY_INSERT or event.keycode == KEY_DELETE):
+			# microphone sensitivity: Insert more, Delete less (the block beside Home/End, no numpad needed)
+			app.mic_sensitivity_step(1 if event.keycode == KEY_INSERT else -1)
+			_show_voice(tr("MIC_SENSITIVITY_LIVE") % [app.mic_sensitivity(), roundi(app.mic_sensitivity_db())])
+			return
 		if moved:
 			_show_voice(_voice_text())
 			return
@@ -527,9 +532,13 @@ func _preview_video() -> void:
 
 func _song_frame() -> void:
 	highway.show_points(app.live_points())
+	highway.show_points2(app.live_points2())
 	var pj: String = app.pitch_json()
 	if not pj.is_empty():
 		highway.show_pitch(JSON.parse_string(pj))
+	var pj2: String = app.pitch2_json()
+	if not pj2.is_empty():
+		highway.show_pitch2(JSON.parse_string(pj2))
 	var f: String = app.frame_json()
 	if f.is_empty():
 		if not (app.song_loaded() and app.screen() == "play"):
@@ -567,6 +576,13 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if b < 0 else StoragePanel.format_bytes(b))
 	if id == "song-vocals":
 		return tr(ITEM_KEYS[id]) % app.song_vocals()
+	if id == "mic-sensitivity":
+		return tr(ITEM_KEYS[id]) % app.mic_sensitivity()
+	if id == "mic-split":  # which player sings into which channel of a stereo microphone
+		var left: int = app.mic_channel(0)
+		var right: int = app.mic_channel(1)
+		var split := "MIC_SPLIT_OFF" if left == right else ("MIC_SPLIT_LEFT_P1" if left == 1 else "MIC_SPLIT_LEFT_P2")
+		return tr(ITEM_KEYS[id]) % tr(split)
 	if id == "preview-volume":
 		var v: int = app.preview_volume()
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if v == 0 else "%d %%" % v)
@@ -739,7 +755,10 @@ func _refresh() -> void:
 	if not sc.is_empty():
 		var r: Dictionary = JSON.parse_string(sc)
 		result_view.glow = items_box.glow
-		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow, _singer(players))
+		var s2: String = app.score2_json()
+		var partner: Dictionary = {} if players.get("partner") == null else players["partner"]
+		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow, _singer(players),
+			partner, {} if s2.is_empty() else JSON.parse_string(s2))
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	highway.song_title = tr(KEY_SONG_TITLE) % [_song["title"], _song["artist"]] if _song["title"] != "" else ""
@@ -776,6 +795,7 @@ func _singer(players: Dictionary) -> Dictionary:
 func _show_singer(screen: String, players: Dictionary) -> void:
 	var singer := _singer(players)
 	highway.singer = singer
+	highway.partner = players["partner"] if app.duet() and players.get("partner") != null else {}
 	var turns: bool = screen == "songs" and players["takes_turns"] and not app.keyboard_open()
 	singer_panel.visible = turns
 	if turns:

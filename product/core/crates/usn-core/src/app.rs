@@ -28,12 +28,12 @@ pub const FIXTURE_SONG: &str = "tone-440";
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("general", &["locale", "difficulty"]),
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-    ("audio", &["microphone", "output", "calibration", "song-vocals", "preview-volume", "output-offset"]),
-    ("own-voice", &["voice-level", "voice-preset"]),
+    ("audio", &["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]),
+    ("playback", &["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
     ("display", &["render-scale", "glow"]),
 ];
 /// Focus list of the topic column: the topics, then the way back to the main menu.
-const SETTINGS_TOPIC_ITEMS: [&str; 6] = ["general", "songs", "audio", "own-voice", "display", "back"];
+const SETTINGS_TOPIC_ITEMS: [&str; 6] = ["general", "songs", "audio", "playback", "display", "back"];
 
 /// Rows that open something instead of carrying a value to step with left and right.
 fn opens_something(id: &str) -> bool {
@@ -188,6 +188,11 @@ pub enum Effect {
     SetOnlineLyrics(bool),
     /// Level of the vocals stem in % (persisted by the host, applied at the next song start).
     SetSongVocals(u8),
+    /// Which player each microphone channel (left, right) belongs to (persisted by the host,
+    /// applied at the next capture start; see [`crate::capture::ChannelMap`]).
+    SetMicChannels([u8; 2]),
+    /// Microphone sensitivity 1..=10 (persisted by the host, applied at once).
+    SetMicSensitivity(u8),
     /// Volume of the song preview in % (persisted by the host, applied at once; 0 is off).
     SetPreviewVolume(u8),
     /// Player voice (#767): slider step at song start, 0..=10 (persisted by the host).
@@ -251,6 +256,10 @@ pub struct App {
     pub storage: Option<Storage>,
     /// `audio.song_vocals` (PFS-44), 0..=100 %.
     pub song_vocals: u8,
+    /// `audio.mic_left`, `audio.mic_right`: player (1, 2) of each microphone channel, 0 = unused.
+    pub mic_channels: [u8; 2],
+    /// `audio.mic_sensitivity`, 1..=10 ([`crate::capture::sensitivity_db`]).
+    pub mic_sensitivity: u8,
     /// `audio.preview_volume` (issue #613), 0..=100 %, 0 = off.
     pub preview_volume: u8,
     /// `audio.voice_level` (#767), 0..=10: player voice slider step at song start (0 = off).
@@ -282,6 +291,8 @@ pub struct App {
     pub load_error: Option<String>,
     /// Score of the song just sung (result screen).
     pub score: Option<Score>,
+    /// Score of the second singer of a duet (result screen).
+    pub score2: Option<Score>,
     /// Persistent highscores; none without a settings data directory.
     pub highscores: Option<Highscores>,
     /// Collections and singing-evening lists; none without a settings data directory.
@@ -311,6 +322,8 @@ impl Default for App {
             storage_budget: None,
             storage: None,
             song_vocals: 100,
+            mic_channels: crate::capture::UNSPLIT,
+            mic_sensitivity: crate::capture::SENSITIVITY_DEFAULT,
             preview_volume: crate::preview::DEFAULT_VOLUME,
             voice_level: 0,
             voice_preset: 0,
@@ -328,6 +341,7 @@ impl Default for App {
             voices: [true; 2],
             load_error: None,
             score: None,
+            score2: None,
             highscores: None,
             collections: None,
             scan_delay: Duration::ZERO,
@@ -375,6 +389,7 @@ impl App {
             Sing::Resume => fx.push(Effect::ResumeAudio),
             Sing::Restart => {
                 self.score = None;
+                self.score2 = None;
                 fx.push(Effect::RestartAudio);
             }
             Sing::Abort | Sing::Finish => fx.push(Effect::StopAudio),
@@ -483,6 +498,7 @@ impl App {
             // the next song of the evening starts: the former score is gone
             if matches!(s, Screen::Voice | Screen::Play) {
                 self.score = None;
+                self.score2 = None;
             }
         }
         // the evening ends where the song list, the menu or any other screen takes over
@@ -567,6 +583,19 @@ impl App {
                     (true, v) => v.saturating_sub(10),
                 };
                 fx.push(Effect::SetSongVocals(self.song_vocals));
+            }
+            "mic-sensitivity" => {
+                let n = crate::capture::SENSITIVITY_MAX;
+                // 1..=10, after 10 comes 1
+                self.mic_sensitivity = if back { (self.mic_sensitivity + n - 2) % n + 1 } else { self.mic_sensitivity % n + 1 };
+                fx.push(Effect::SetMicSensitivity(self.mic_sensitivity));
+            }
+            "mic-split" => {
+                // stereo microphone (UltraStar Deluxe style): not split, left P1 + right P2, swapped
+                const SPLITS: [[u8; 2]; 3] = [crate::capture::UNSPLIT, [1, 2], [2, 1]];
+                let i = SPLITS.iter().position(|m| *m == self.mic_channels).map_or(0, |i| i + if back { 2 } else { 1 });
+                self.set_mic_channels(SPLITS[i % 3]);
+                fx.push(Effect::SetMicChannels(self.mic_channels));
             }
             "preview-volume" => {
                 // the upstream steps: Off, 3, 5, 10, 20 .. 100 %, then Off again
@@ -802,9 +831,31 @@ impl App {
         self.chosen = Some(c);
     }
 
+    /// Step the microphone sensitivity by `delta` (live keys while singing); returns the new level.
+    pub fn nudge_mic_sensitivity(&mut self, delta: i32) -> Vec<Effect> {
+        let v = (i32::from(self.mic_sensitivity) + delta).clamp(1, i32::from(crate::capture::SENSITIVITY_MAX)) as u8;
+        if v == self.mic_sensitivity {
+            return Vec::new();
+        }
+        self.mic_sensitivity = v;
+        vec![Effect::SetMicSensitivity(v)]
+    }
+
+    /// Which player each microphone channel belongs to; split channels let two sing at once.
+    pub fn set_mic_channels(&mut self, map: [u8; 2]) {
+        self.mic_channels = map;
+        self.setup.split = map[0] != map[1];
+        self.setup.next_turn_if_stale();
+    }
+
     /// The sung song is scored: show the result and, for a top-list score, ask for the name.
     /// `song` is the highscore key of the sung song and voice.
     pub fn show_result(&mut self, score: Score, song: Option<&str>) -> Vec<Effect> {
+        self.show_duet_result(score, None, song)
+    }
+
+    /// [`App::show_result`] with the score of the duet partner (stored under the partner's name).
+    pub fn show_duet_result(&mut self, score: Score, score2: Option<Score>, song: Option<&str>) -> Vec<Effect> {
         let mut fx = Vec::new();
         self.goto(Screen::Result, &mut fx);
         if let (Some(h), Some(song)) = (self.highscores.as_mut(), song) {
@@ -813,8 +864,15 @@ impl App {
             if let Some(name) = self.setup.singer_name().filter(|_| h.entering()) {
                 let _ = h.submit_as(&name);
             }
+            if let (Some(s2), Some(name), false) = (score2.as_ref(), self.setup.partner_name(), h.entering()) {
+                h.offer(song, s2);
+                if h.entering() {
+                    let _ = h.submit_as(&name);
+                }
+            }
         }
         self.score = Some(score);
+        self.score2 = score2;
         if let Some(pos) = self.evening.as_ref().map(|r| r.pos) {
             let offer = self.offer_after(Some(pos), Vec::new());
             self.evening = Some(EveningRun { pos, offer: Some(offer) });
@@ -1006,6 +1064,7 @@ impl App {
                     Ok(c) => {
                         self.evening = None;
                         self.score = None;
+                        self.score2 = None;
                         self.start_chosen(c, fx);
                         Reply::Ok
                     }
@@ -1282,6 +1341,7 @@ impl App {
                 } else {
                     self.session = Some(SessionState::Playing);
                     self.score = None;
+                    self.score2 = None;
                     fx.push(Effect::StartAudio);
                     Reply::Ok
                 }
@@ -1382,6 +1442,24 @@ impl App {
                     Ok(v) if v <= 100 => {
                         self.song_vocals = v;
                         fx.push(Effect::SetSongVocals(v));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
+                ("mic-sensitivity", _) => match value.parse::<u8>() {
+                    Ok(v) if (1..=crate::capture::SENSITIVITY_MAX).contains(&v) => {
+                        self.mic_sensitivity = v;
+                        fx.push(Effect::SetMicSensitivity(v));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
+                ("mic-left" | "mic-right", _) => match value.parse::<u8>() {
+                    Ok(v) if v <= 2 => {
+                        let mut map = self.mic_channels;
+                        map[usize::from(key == "mic-right")] = v;
+                        self.set_mic_channels(map);
+                        fx.push(Effect::SetMicChannels(self.mic_channels));
                         Reply::Ok
                     }
                     _ => Reply::Err("unsupported-value"),
@@ -1805,7 +1883,10 @@ mod tests {
         let song = "a".repeat(64);
         let mut a = App { highscores: Some(Highscores::open(&dir)), screen: Screen::Songs, ..App::default() };
         assert_eq!(a.dispatch(Command::NextSinger).0, Reply::Err("no-other-singer"));
+        a.set_mic_channels([1, 2]);
         a.setup.roster.count = 2;
+        assert_eq!(a.dispatch(Command::NextSinger).0, Reply::Err("no-other-singer"), "two players sing at once");
+        a.setup.roster.count = 3;
         a.setup.roster.profiles[0].name = "ANNA".into();
         a.setup.default_name = "Spieler %d".into();
         let score = Score { points: 7, notes: 1, ..Score::default() };
@@ -1817,15 +1898,15 @@ mod tests {
             run(&mut a, &[Command::Select]);
         }
         let top = a.highscores.as_ref().unwrap().view(&song)["top"].clone();
-        assert_eq!((&top[0]["name"], &top[1]["name"]), (&serde_json::json!("ANNA"), &serde_json::json!("Spieler 2")));
-        assert_eq!(a.setup.turn, 0);
+        assert_eq!((&top[0]["name"], &top[1]["name"]), (&serde_json::json!("ANNA"), &serde_json::json!("Spieler 3")));
+        assert_eq!(a.setup.turn, 1);
         a.from_list = true;
         a.screen = Screen::Play;
         a.session = Some(SessionState::Playing);
         run(&mut a, &[Command::Abort]);
-        assert_eq!((a.screen, a.setup.turn), (Screen::Songs, 0));
+        assert_eq!((a.screen, a.setup.turn), (Screen::Songs, 1));
         run(&mut a, &[Command::NextSinger]);
-        assert_eq!(a.setup.turn, 1);
+        assert_eq!(a.setup.turn, 0);
         assert_eq!(run(&mut a, &[Command::Players]), vec![Effect::ScreenChanged(Screen::Players)]);
         assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
         std::fs::remove_dir_all(&dir).unwrap();
@@ -1976,14 +2057,24 @@ mod tests {
         let mut a = App { devices: Devices::new(crate::devices::Source::Injected(list.clone())), ..App::default() };
         a.skip_start();
         run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select, Command::Select]);
+        let fx = run(&mut a, &[nav(Dir::Down), nav(Dir::Down), Command::Select, Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Input)]);
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
+        let fx = run(&mut a, &[nav(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
+        // the stereo split row (after the delay): not split, left P1 + right P2, swapped (UltraStar Deluxe style)
+        let fx = run(&mut a, &[nav(Dir::Down), nav(Dir::Down), Command::Select]);
+        assert_eq!(fx, vec![Effect::SetMicChannels([1, 2])]);
+        assert_eq!(run(&mut a, &[Command::Select, Command::Navigate(Dir::Left)]), vec![Effect::SetMicChannels([2, 1]), Effect::SetMicChannels([1, 2])]);
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Left), Command::Navigate(Dir::Left)]);
+        assert_eq!(fx, vec![Effect::SetMicSensitivity(6), Effect::SetMicSensitivity(5), Effect::SetMicSensitivity(4)]);
+        assert_eq!(a.nudge_mic_sensitivity(-9), vec![Effect::SetMicSensitivity(1)]);
+        assert_eq!(a.nudge_mic_sensitivity(-1), vec![]);
         assert_eq!(a.devices.chosen(Kind::Input).unwrap().id, "m");
         let set = |key: &str, value: &str| Command::Setting { key: key.into(), value: value.into() };
         assert_eq!(a.dispatch(set("microphone", "default")), (Reply::Ok, vec![Effect::SetDevice(Kind::Input)]));
         assert_eq!(a.dispatch(set("output", "zz")), (Reply::Err("unknown-device"), vec![]));
+        assert_eq!(a.dispatch(set("mic-left", "2")), (Reply::Ok, vec![Effect::SetMicChannels([2, 2])]));
+        assert_eq!(a.dispatch(set("mic-right", "3")).0, Reply::Err("unsupported-value"));
         std::fs::remove_file(list).unwrap();
     }
 
@@ -1998,7 +2089,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 18, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action, the output offset and the two player voice rows");
+        assert_eq!(rows.len(), 20, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -2009,7 +2100,7 @@ mod tests {
         let mut a = at_menu();
         run(&mut a, &[nav(Dir::Down), Command::Select]);
         assert_eq!((a.screen, a.column, a.topic, a.focus), (Screen::Settings, false, 0, 0));
-        assert_eq!(a.items(), ["general", "songs", "audio", "own-voice", "display", "back"]);
+        assert_eq!(a.items(), ["general", "songs", "audio", "playback", "display", "back"]);
         // up and down move the topic focus and light the topic
         run(&mut a, &[nav(Dir::Down), nav(Dir::Down)]);
         assert_eq!((a.topic, a.focus), (2, 2));

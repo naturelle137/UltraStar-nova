@@ -244,6 +244,8 @@ pub struct Voice {
     studios: Vec<crate::voicefx::Studio>,
     pub howl: crate::voicefx::Howl,
     howl_k: u32,
+    /// Which player's capture lane this voice sings (0 or 1, [`Shared::lane`]).
+    lane: usize,
     #[cfg(test)]
     no_howl: bool,
     #[cfg(test)]
@@ -327,6 +329,7 @@ impl Voice {
                 .collect(),
             howl: crate::voicefx::Howl::new(SR / DEC as f32),
             howl_k: 0,
+            lane: 0,
             #[cfg(test)]
             no_howl: false,
             #[cfg(test)]
@@ -334,6 +337,12 @@ impl Voice {
             #[cfg(test)]
             identity: false,
         }
+    }
+
+    /// This voice sings the capture lane of player `lane + 1` (duet, two players at once).
+    pub fn for_lane(mut self, lane: usize) -> Self {
+        self.lane = lane.min(1);
+        self
     }
 
     /// Gain of the vocals stem for the slider (multiplied with the player's song vocals level).
@@ -347,12 +356,16 @@ impl Voice {
             self.tail = None;
             return;
         };
-        let tail = self.tail.get_or_insert_with(|| mic.ring.written());
+        if self.lane > 0 && !mic.split.load(Ordering::Relaxed) {
+            return; // an unsplit microphone is one voice: the second would double it
+        }
+        let ring = mic.lane(self.lane);
+        let tail = self.tail.get_or_insert_with(|| ring.written());
         self.mic_rate = mic.rate as f32;
         // pull everything new into the fifo
         let room = self.fifo.len() - self.fifo_len;
         let want = room.min(self.scratch.len());
-        let n = mic.ring.read(tail, &mut self.scratch[..want]);
+        let n = ring.read(tail, &mut self.scratch[..want]);
         self.fifo[self.fifo_len..self.fifo_len + n].copy_from_slice(&self.scratch[..n]);
         self.fifo_len += n;
         let target_db = mix_at(self.ctl.step()).1;

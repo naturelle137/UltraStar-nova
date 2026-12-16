@@ -728,6 +728,24 @@ msgstr "hard"
 msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song preview: %s"
 
+msgid "ITEM_MIC_SENSITIVITY"
+msgstr "Microphone sensitivity: %d / 10"
+
+msgid "MIC_SENSITIVITY_LIVE"
+msgstr "Microphone sensitivity %d / 10 (scores from %d dB)  ·  Insert more, Delete less"
+
+msgid "ITEM_MIC_SPLIT"
+msgstr "Stereo microphone: %s"
+
+msgid "MIC_SPLIT_OFF"
+msgstr "not split"
+
+msgid "MIC_SPLIT_LEFT_P1"
+msgstr "left player 1, right player 2"
+
+msgid "MIC_SPLIT_LEFT_P2"
+msgstr "left player 2, right player 1"
+
 msgid "ITEM_VOICE_LEVEL"
 msgstr "Own voice: %s"
 
@@ -824,11 +842,14 @@ msgstr "General"
 msgid "SETTINGS_TOPIC_SONGS"
 msgstr "Songs"
 
+msgid "SETTINGS_TOPIC_PLAYBACK"
+msgstr "Playback"
+
+msgid "SETTINGS_SUMMARY_PLAYBACK"
+msgstr "Song vocals, own voice, preview"
+
 msgid "SETTINGS_TOPIC_AUDIO"
 msgstr "Audio"
-
-msgid "SETTINGS_TOPIC_OWN_VOICE"
-msgstr "Own voice"
 
 msgid "SETTINGS_TOPIC_DISPLAY"
 msgstr "Display"
@@ -840,10 +861,7 @@ msgid "SETTINGS_SUMMARY_SONGS"
 msgstr "Song folder, song files"
 
 msgid "SETTINGS_SUMMARY_AUDIO"
-msgstr "Microphone, sound, preview"
-
-msgid "SETTINGS_SUMMARY_OWN_VOICE"
-msgstr "Your voice through the speakers"
+msgstr "Microphone, output, sensitivity"
 
 msgid "SETTINGS_SUMMARY_DISPLAY"
 msgstr "Resolution, glow effects"
