@@ -4,7 +4,7 @@
 //! schema version 1; device, calibration, language, difficulty; reason codes on load, save codes
 //! `OK` / `INVALID_VALUE` / `SOURCE_PRESERVED` / `WRITE_FAILED`. A damaged, incompatible or partly
 //! invalid source file is never overwritten; writes are atomic (tmp file, fsync, rename, dir fsync).
-//! Unknown keys survive valid round trips; the key `library.write_song_files` (default true) `audio.song_vocals` (default 100) and `audio.preview_volume` (default 30) may be absent. Single writer; std only. No panics on malformed input.
+//! Unknown keys survive valid round trips; the key `library.write_song_files` (default true) `audio.song_vocals` (default 100), `audio.preview_volume` (default 30), `audio.mic_left` and `audio.mic_right` (default 1) may be absent. Single writer; std only. No panics on malformed input.
 
 pub mod json;
 
@@ -23,12 +23,16 @@ pub const SONG_VOCALS: &str = "audio.song_vocals";
 /// Volume of the song preview in the song selection (issue #613), integer 0..=100, 0 = off. Optional.
 pub const PREVIEW_VOLUME: &str = "audio.preview_volume";
 /// Opt-in of the preparation (#612, PFS-53): the worker looks lyrics up at LRCLIB. Default false. Optional.
+/// Player of the left / right microphone channel (UltraStar Deluxe style channel split), integer
+/// 0..=2, 0 = unused. Default 1 (both channels: player 1, no split). Optional.
+pub const MIC_LEFT: &str = "audio.mic_left";
+pub const MIC_RIGHT: &str = "audio.mic_right";
 pub const ONLINE_LYRICS: &str = "library.online_lyrics";
 /// Byte budget of the prepared songs in the store (DR-HW08, ADR-0042): `null` (default) = no
 /// budget, nothing is evicted; else an integer >= 0. Optional.
 pub const STORAGE_BUDGET: &str = "library.storage_budget";
-const OPTIONAL: [&str; 5] = [WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET];
-const KEYS: [&str; 9] = ["device", "calibration", "language", "difficulty", WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET];
+const OPTIONAL: [&str; 7] = [WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT];
+const KEYS: [&str; 11] = ["device", "calibration", "language", "difficulty", WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT];
 
 /// Largest budget: 2^53 - 1 bytes, so that every reader of the file holds it exactly.
 pub const MAX_BUDGET: u64 = (1 << 53) - 1;
@@ -41,6 +45,7 @@ fn default(key: &str) -> Json {
         ONLINE_LYRICS => Json::Bool(false),
         SONG_VOCALS => Json::Int("100".into()),
         PREVIEW_VOLUME => Json::Int("30".into()),
+        MIC_LEFT | MIC_RIGHT => Json::Int("1".into()),
         _ => Json::Null,
     }
 }
@@ -71,6 +76,7 @@ fn valid(key: &str, v: &Json) -> bool {
         "language" => matches!(v, Json::Str(s) if s == "de" || s == "en"),
         WRITE_SONG_FILES | ONLINE_LYRICS => matches!(v, Json::Bool(_)),
         SONG_VOCALS | PREVIEW_VOLUME => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 100)),
+        MIC_LEFT | MIC_RIGHT => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 2)),
         STORAGE_BUDGET => matches!(v, Json::Null) || matches!(v, Json::Int(i) if i.parse::<u64>().is_ok_and(|i| i <= MAX_BUDGET)),
         _ => matches!(v, Json::Str(s) if ["easy", "normal", "hard"].contains(&s.as_str())),
     }
@@ -287,7 +293,7 @@ mod tests {
         let p = d.join("sub").join("settings.json");
         assert_eq!(
             req("load", &p, "null"),
-            r#"{"reasons": {}, "values": {"audio.preview_volume": 30, "audio.song_vocals": 100, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.online_lyrics": false, "library.storage_budget": null, "library.write_song_files": true}}"#
+            r#"{"reasons": {}, "values": {"audio.mic_left": 1, "audio.mic_right": 1, "audio.preview_volume": 30, "audio.song_vocals": 100, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.online_lyrics": false, "library.storage_budget": null, "library.write_song_files": true}}"#
         );
         assert!(req("save", &p, r#"{"language":"en","device":"mic","calibration":{"device":"mic","offset_ms":23}}"#)
             .starts_with(r#"{"code": "OK""#));

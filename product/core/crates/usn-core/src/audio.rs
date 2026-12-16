@@ -252,16 +252,16 @@ pub fn start_device(
     song: Option<crate::wav::Mix>,
     pick: &crate::devices::Pick,
 ) -> Result<Driver, String> {
-    start_device_voice(clock, song, pick, None)
+    start_device_voice(clock, song, pick, Vec::new())
 }
 
-/// [`start_device`] with the prototype player voice (#760) mixed into the song output.
+/// [`start_device`] with the player voices (#760, one per singing player) mixed into the song output.
 #[cfg(feature = "device")]
 pub fn start_device_voice(
     clock: Arc<AudioClock>,
     song: Option<crate::wav::Mix>,
     pick: &crate::devices::Pick,
-    mut voice: Option<crate::voice::Voice>,
+    mut voices: Vec<crate::voice::Voice>,
 ) -> Result<Driver, String> {
     use cpal::traits::{DeviceTrait, StreamTrait};
     let mut song = song;
@@ -306,14 +306,14 @@ pub fn start_device_voice(
                 // output latency (callback -> audible) for the display offset (#762)
                 let p = info.timestamp().playback.duration_since(info.timestamp().callback);
                 crate::voice::OUTPUT_LATENCY_NS.store(p.as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
-                if let (Some(mix), Some(v)) = (song.as_mut(), voice.as_ref()) {
+                if let (Some(mix), Some(v)) = (song.as_mut(), voices.first()) {
                     mix.vocals_gain = base_vocals * v.orig_gain();
                 }
                 match &song {
                     Some(mix) => mix.fill(pos, out, channels),
                     None => tone.fill(out, channels),
                 }
-                if let Some(v) = voice.as_mut() {
+                for v in &mut voices {
                     v.process(pos as f64 / f64::from(rate), out, channels);
                 }
                 pos += frames;

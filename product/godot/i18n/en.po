@@ -728,6 +728,15 @@ msgstr "hard"
 msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song preview: %s"
 
+msgid "ITEM_MIC_LEFT"
+msgstr "Microphone left: %s"
+
+msgid "ITEM_MIC_RIGHT"
+msgstr "Microphone right: %s"
+
+msgid "MIC_CHANNEL_PLAYER"
+msgstr "Player %d"
+
 msgid "ITEM_SONG_VOCALS"
 msgstr "Song vocals: %d %%"
 

@@ -99,7 +99,7 @@ def check(condition, message):
 
 
 SETTINGS_TOPICS = [("general", ["locale", "difficulty"]), ("songs", ["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-                   ("audio", ["microphone", "output", "calibration", "song-vocals", "preview-volume"]),
+                   ("audio", ["microphone", "mic-left", "mic-right", "output", "calibration", "song-vocals", "preview-volume"]),
                    ("display", ["render-scale", "glow"])]  # as product/tests/test_settings.py TOPICS (#628)
 
 

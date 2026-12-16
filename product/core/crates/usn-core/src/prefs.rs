@@ -284,6 +284,26 @@ impl Prefs {
         self.set_key(usn_settings::SONG_VOCALS, Json::Int(level.to_string()), "song-vocals")
     }
 
+    /// `audio.mic_left`, `audio.mic_right`: player of each microphone channel (0 = unused).
+    pub fn mic_channels(&self) -> [u8; 2] {
+        [usn_settings::MIC_LEFT, usn_settings::MIC_RIGHT].map(|key| match self.store.values.iter().find(|(k, _)| k == key) {
+            Some((_, Json::Int(v))) => v.parse().ok().filter(|v| *v <= 2).unwrap_or(1),
+            _ => 1,
+        })
+    }
+
+    /// Persist the channel players that differ from the stored ones. Values above 2 are never written.
+    pub fn set_mic_channels(&mut self, map: [u8; 2]) -> SaveCode {
+        let old = self.mic_channels();
+        let mut code = SaveCode::Ok;
+        for (i, (key, id)) in [(usn_settings::MIC_LEFT, "mic-left"), (usn_settings::MIC_RIGHT, "mic-right")].into_iter().enumerate() {
+            if old[i] != map[i] || !self.store.reasons.is_empty() {
+                code = self.set_key(key, Json::Int(map[i].to_string()), id);
+            }
+        }
+        code
+    }
+
     /// `audio.preview_volume`: volume in % of the song preview in the song selection; 0 is off.
     pub fn preview_volume(&self) -> u8 {
         match self.store.values.iter().find(|(k, _)| k == usn_settings::PREVIEW_VOLUME) {

@@ -20,12 +20,12 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "m
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-left": "ITEM_MIC_LEFT", "mic-right": "ITEM_MIC_RIGHT", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
-const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "output": "speaker", "calibration": "timer",
+const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-left": "mic", "mic-right": "mic", "output": "speaker", "calibration": "timer",
 	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
@@ -526,9 +526,13 @@ func _preview_video() -> void:
 
 func _song_frame() -> void:
 	highway.show_points(app.live_points())
+	highway.show_points2(app.live_points2())
 	var pj: String = app.pitch_json()
 	if not pj.is_empty():
 		highway.show_pitch(JSON.parse_string(pj))
+	var pj2: String = app.pitch2_json()
+	if not pj2.is_empty():
+		highway.show_pitch2(JSON.parse_string(pj2))
 	var f: String = app.frame_json()
 	if f.is_empty():
 		if not (app.song_loaded() and app.screen() == "play"):
@@ -566,6 +570,9 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if b < 0 else StoragePanel.format_bytes(b))
 	if id == "song-vocals":
 		return tr(ITEM_KEYS[id]) % app.song_vocals()
+	if id == "mic-left" or id == "mic-right":  # the player of a microphone channel (stereo split)
+		var who: int = app.mic_channel(0 if id == "mic-left" else 1)
+		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if who == 0 else tr("MIC_CHANNEL_PLAYER") % who)
 	if id == "preview-volume":
 		var v: int = app.preview_volume()
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if v == 0 else "%d %%" % v)
@@ -731,7 +738,10 @@ func _refresh() -> void:
 	if not sc.is_empty():
 		var r: Dictionary = JSON.parse_string(sc)
 		result_view.glow = items_box.glow
-		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow, _singer(players))
+		var s2: String = app.score2_json()
+		var partner: Dictionary = {} if players.get("partner") == null else players["partner"]
+		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow, _singer(players),
+			partner, {} if s2.is_empty() else JSON.parse_string(s2))
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	highway.song_title = tr(KEY_SONG_TITLE) % [_song["title"], _song["artist"]] if _song["title"] != "" else ""
@@ -768,6 +778,7 @@ func _singer(players: Dictionary) -> Dictionary:
 func _show_singer(screen: String, players: Dictionary) -> void:
 	var singer := _singer(players)
 	highway.singer = singer
+	highway.partner = players["partner"] if app.duet() and players.get("partner") != null else {}
 	var turns: bool = screen == "songs" and players["takes_turns"] and not app.keyboard_open()
 	singer_panel.visible = turns
 	if turns:
