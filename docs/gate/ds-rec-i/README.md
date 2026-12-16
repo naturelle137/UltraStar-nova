@@ -33,7 +33,7 @@ Alle Befehle laufen über den Wrapper, der die Datenordner setzt (`/var/home/cri
 1. **Songliste erzeugen** (einmal):
    `with-corpus uv run --project tools usn-dsreci songs --languages german,english,italian`
    (`--languages`: nur Sprachen, in denen du singst.)
-   Die Liste `songs.txt` (mindestens 20 Solo-Songs, gemischte Stimmlagen und Sprachen, DS-HO ja/nein) liegt in `$USN_WORK_DIR/ds-rec-i/`. Du kennst die Songs oder hörst sie vorher kurz an.
+   Die Liste `songs.txt` (mindestens 20 Solo-Songs, gemischte Stimmlagen und Sprachen, DS-HO ja/nein) liegt in `$USN_WORK_DIR/ds-rec-i/`. Du kennst die Songs oder hörst sie vorher kurz an. Alle Texte in Absätzen zum Lesen oder Ausdrucken: `with-corpus uv run --project tools usn-dsreci lyrics` schreibt `texte.txt` in denselben Ordner. Während der Aufnahme zeigt das Tool den Text des jeweiligen Songs vor jedem Take an; die Zeitangabe [m:ss] vor jedem Absatz ist die Songzeit.
 2. **Pegel prüfen:** Kopfhörer aufsetzen, Mikrofon so einstellen, dass lautes Singen nicht übersteuert (Takes mit Übersteuerung werden sofort verworfen).
 3. **Aufnehmen:**
    `with-corpus uv run --project tools usn-dsreci session --singer S1`

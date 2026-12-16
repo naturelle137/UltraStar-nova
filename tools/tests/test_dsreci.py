@@ -355,3 +355,22 @@ def test_german_page_carries_the_consent_text_and_facts():
         "USN_WORK_DIR",
     ):
         assert needle in page
+
+
+def test_lyrics_text_paragraphs_at_long_pauses():
+    def line(start, *words):
+        return {
+            "notes": [
+                {"start_s": start + i, "duration_s": 0.5, "text": w} for i, w in enumerate(words)
+            ]
+        }
+
+    starts = [10, 13, 16, 19, 22, 25, 60, 63, 66, 69, 72, 75]
+    lines = [line(s, "La ", "~", "la") for s in starts[:-1]] + [line(75, "End")]
+    text = dsreci.lyrics_text({"voices": [{"lines": lines}]})
+    paras = text.split("\n\n")
+    assert (
+        len(paras) == 2 and paras[0].startswith("[0:10]\nLa la") and paras[1].startswith("[1:00]")
+    )
+    assert paras[1].endswith("End")
+    assert dsreci.lyrics_text({"voices": []}) == ""
