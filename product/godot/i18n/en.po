@@ -1096,3 +1096,66 @@ msgstr "a .txt file is already there"
 
 msgid "SONG_EXPORT_FAILED"
 msgstr "writing the file failed"
+
+msgid "EVENING_ROW"
+msgstr "Singing evening (%d)"
+
+msgid "EVENING_TITLE"
+msgstr "Singing evening"
+
+msgid "EVENING_ADD"
+msgstr "Add the focused song"
+
+msgid "EVENING_SING"
+msgstr "Sing the evening"
+
+msgid "EVENING_CLEAR"
+msgstr "Clear the evening"
+
+msgid "EVENING_CLEAR_TITLE"
+msgstr "Clear the whole evening?"
+
+msgid "EVENING_EMPTY"
+msgstr "No songs in the evening yet"
+
+msgid "EVENING_ENTRY"
+msgstr "%d. %s"
+
+msgid "EVENING_UP"
+msgstr "Move up"
+
+msgid "EVENING_DOWN"
+msgstr "Move down"
+
+msgid "EVENING_SING_FROM"
+msgstr "Sing from here"
+
+msgid "EVENING_REMOVE"
+msgstr "Remove from the evening"
+
+msgid "EVENING_UNPLAYABLE"
+msgstr "(cannot be sung)"
+
+msgid "EVENING_ERR_NOTHING"
+msgstr "No song of the evening can be sung"
+
+msgid "EVENING_ERR_UNPLAYABLE"
+msgstr "This song cannot be sung now"
+
+msgid "ITEM_EVENING_NEXT"
+msgstr "Next song %d/%d: %s"
+
+msgid "EVENING_SKIPPED"
+msgstr "Skipped: %s (%s)"
+
+msgid "EVENING_SKIPPED_MORE"
+msgstr "Skipped: %s (%s) and %d more"
+
+msgid "EVENING_REASON_MISSING"
+msgstr "file missing"
+
+msgid "EVENING_REASON_UNPLAYABLE"
+msgstr "cannot be sung"
+
+msgid "EVENING_END"
+msgstr "That was the last song of the evening"

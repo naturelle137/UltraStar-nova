@@ -1097,3 +1097,66 @@ msgstr "dort liegt schon eine .txt-Datei"
 
 msgid "SONG_EXPORT_FAILED"
 msgstr "die Datei konnte nicht geschrieben werden"
+
+msgid "EVENING_ROW"
+msgstr "Singabend (%d)"
+
+msgid "EVENING_TITLE"
+msgstr "Singabend"
+
+msgid "EVENING_ADD"
+msgstr "Markiertes Lied hinzufügen"
+
+msgid "EVENING_SING"
+msgstr "Singabend starten"
+
+msgid "EVENING_CLEAR"
+msgstr "Singabend leeren"
+
+msgid "EVENING_CLEAR_TITLE"
+msgstr "Ganzen Singabend leeren?"
+
+msgid "EVENING_EMPTY"
+msgstr "Noch keine Lieder im Singabend"
+
+msgid "EVENING_ENTRY"
+msgstr "%d. %s"
+
+msgid "EVENING_UP"
+msgstr "Nach oben"
+
+msgid "EVENING_DOWN"
+msgstr "Nach unten"
+
+msgid "EVENING_SING_FROM"
+msgstr "Ab hier singen"
+
+msgid "EVENING_REMOVE"
+msgstr "Aus dem Singabend entfernen"
+
+msgid "EVENING_UNPLAYABLE"
+msgstr "(nicht singbar)"
+
+msgid "EVENING_ERR_NOTHING"
+msgstr "Kein Lied des Singabends ist singbar"
+
+msgid "EVENING_ERR_UNPLAYABLE"
+msgstr "Dieses Lied ist gerade nicht singbar"
+
+msgid "ITEM_EVENING_NEXT"
+msgstr "Nächstes Lied %d/%d: %s"
+
+msgid "EVENING_SKIPPED"
+msgstr "Übersprungen: %s (%s)"
+
+msgid "EVENING_SKIPPED_MORE"
+msgstr "Übersprungen: %s (%s) und %d weitere"
+
+msgid "EVENING_REASON_MISSING"
+msgstr "Datei fehlt"
+
+msgid "EVENING_REASON_UNPLAYABLE"
+msgstr "nicht singbar"
+
+msgid "EVENING_END"
+msgstr "Das war das letzte Lied des Singabends"

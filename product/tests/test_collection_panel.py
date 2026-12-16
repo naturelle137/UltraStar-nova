@@ -53,7 +53,7 @@ def test_create_add_rename_filter_remove_delete_with_the_controller_or_the_keybo
     # stage 1: the panel replaces the list, a new collection takes a name from the wheel
     assert one["start"]["total"] == SIZE and not one["start"]["open"] and one["start"]["lists"] == []
     assert one["opened"]["open"] and one["opened"]["level"] == LISTS and not one["opened"]["rows_visible"]
-    assert len(one["opened"]["panel"]) == 1 and one["opened"]["hint"] != one["start"]["hint"]
+    assert len(one["opened"]["panel"]) == 2 and one["opened"]["hint"] != one["start"]["hint"]
     assert one["wheel"]["level"] == NAME
     created = one["created"]
     assert created["level"] == ACTIONS and created["title"] == "AB" and created["lists"][0]["name"] == "AB"
