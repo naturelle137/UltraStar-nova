@@ -34,7 +34,7 @@ MIN_FONT = 22  # px, the minimum of the Settings probe (test_settings.py)
 
 # The stops of the walk through the screens, in order; the Markdown table of the report lists them.
 STOPS = [
-    "start", "menu", "settings", "settings-general", "settings-songs", "folder-picker", "usdb-account", "settings-audio", "calibration",
+    "start", "menu", "settings", "settings-general", "settings-songs", "folder-picker", "usdb-account", "storage-free-space", "settings-audio", "calibration",
     "calibration-running", "calibration-proposed", "calibration-failed-too_few", "calibration-failed-ambiguous_period",
     "calibration-failed-clock_jump", "calibration-failed-too_scattered", "calibration-failed-no-microphone", "calibration-failed-no-audio",
     "calibration-failed-out-of-range", "settings-display", "players", "songs", "row-preparing", "row-queued", "row-invalid",

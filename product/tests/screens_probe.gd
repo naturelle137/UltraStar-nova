@@ -224,6 +224,10 @@ func _settings() -> void:
 			await _button(JOY_BUTTON_A)
 			await _stop("usdb-account")
 			await _button(JOY_BUTTON_B)
+			await _goto("free-space")
+			await _button(JOY_BUTTON_A)  # the free-space dialog (WP-M5-06)
+			await _stop("storage-free-space")
+			await _button(JOY_BUTTON_B)
 		if names[t] == "audio":
 			await _goto("calibration")
 			await _button(JOY_BUTTON_A)

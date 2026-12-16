@@ -185,14 +185,14 @@ func _draw() -> void:
 			draw_rect(Rect2(0, 0, w * progress, bar * 2.6), Color(Komet.ACCENT, 0.18))
 		draw_rect(Rect2(0, 0, w * progress, bar), Komet.ACCENT)
 	if song_title != "":
-		# A long "Title · Artist" shrinks to the minimum size and wraps onto a second line above the lane.
+		# A long "Title · Artist" shrinks to the minimum size and wraps upward onto a second line.
 		var tf := Komet.text_font(700)
 		var big := int(clampf(h * 0.028, 12.0, 30.0))
 		var fit := Komet.fit_lines(tf, song_title, w * 0.5, big, mini(big, TITLE_MIN_FONT), 2)
 		var fs: int = fit["size"]
 		var lh := tf.get_height(fs)
 		var lines: PackedStringArray = fit["lines"]
-		var y: float = h * 0.075 - (lines.size() - 1) * lh * 0.5
+		var y: float = h * 0.075 - (lines.size() - 1) * lh  # the last line keeps the baseline above the singer badge
 		for line in lines:
 			Komet.shadow_text(self, tf, Vector2(w * 0.031, y), line, fs, Color("#C9F5F3"), HORIZONTAL_ALIGNMENT_LEFT, w * 0.5)
 			y += lh
