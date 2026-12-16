@@ -6,7 +6,7 @@
 
 use crate::calibration::Phase;
 use crate::collections::Collections;
-use crate::control::{Command, Dir};
+use crate::control::{Command, Dir, GroupBy};
 use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
 use crate::players::{Outcome, Setup};
@@ -758,6 +758,17 @@ impl App {
             }
             Command::Search(s) => return Some(if self.songs.search(s) { Reply::Ok } else { Reply::Err("nothing-to-search") }),
             Command::Filter(f) => return Some(if self.songs.filter(f.clone()) { Reply::Ok } else { Reply::Err("nothing-to-search") }),
+            Command::Group(by) => {
+                return Some(if match by {
+                    None => self.songs.toggle_group(),
+                    Some(GroupBy::None) => self.songs.set_group(None),
+                    Some(GroupBy::By(g)) => self.songs.set_group(Some(*g)),
+                } {
+                    Reply::Ok
+                } else {
+                    Reply::Err("nothing-to-search")
+                })
+            }
             Command::Navigate(Dir::Down) => self.songs.down(),
             Command::Navigate(Dir::Up) => self.songs.up(),
             Command::Navigate(Dir::Left | Dir::Right) => false,
@@ -970,7 +981,7 @@ impl App {
                 self.leave_calibration(&mut fx);
                 Reply::Ok
             }
-            Command::Page(_) | Command::Sort | Command::Rescan | Command::Export | Command::Search(_) | Command::Filter(_) => Reply::Err("not-on-songs-screen"),
+            Command::Page(_) | Command::Sort | Command::Group(_) | Command::Rescan | Command::Export | Command::Search(_) | Command::Filter(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")

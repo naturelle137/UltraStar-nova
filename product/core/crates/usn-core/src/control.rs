@@ -28,6 +28,13 @@ pub enum Search {
     Keyboard,
 }
 
+/// The grouping a `group` command asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GroupBy {
+    None,
+    By(usn_browse::Group),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Navigate(Dir),
@@ -38,8 +45,11 @@ pub enum Command {
     /// Switch the song list to the next order (artist, title, recently added; best match
     /// while searching).
     Sort,
+    /// Group the song list (WP-M5-04): by artist, genre, language or decade, or not at all.
+    /// `None` takes the next grouping in the cycle. In a grouped list `Page` jumps between groups.
+    Group(Option<GroupBy>),
     Search(Search),
-    /// Filter the song list by genre, edition, tag, language and decade; an empty filter shows all.
+    /// Filter the song list by artist, genre, edition, tag, language and decade; an empty filter shows all.
     Filter(Filter),
     /// Song list: the next player sings (turns).
     NextSinger,
@@ -110,6 +120,11 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
             _ => return Err(ParseError::Unknown),
         },
         "sort" => Command::Sort,
+        "group" => Command::Group(match v.get("by").and_then(Value::as_str) {
+            None => None,
+            Some("none") => Some(GroupBy::None),
+            Some(id) => Some(GroupBy::By(usn_browse::Group::parse(id).ok_or(ParseError::Unknown)?)),
+        }),
         "rescan" => Command::Rescan,
         "export" => Command::Export,
         "next-singer" => Command::NextSinger,
@@ -129,6 +144,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
                 a.iter().filter_map(Value::as_i64).filter_map(|d| i32::try_from(d).ok()).collect()
             });
             Command::Filter(Filter {
+                artist: strings("artist"),
                 genre: strings("genre"),
                 edition: strings("edition"),
                 tag: strings("tag"),
@@ -192,8 +208,15 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"search","query":"ab"}"#), Ok(Command::Search(Search::Query("ab".into()))));
         assert_eq!(parse(r#"{"cmd":"search","op":"type","char":"x"}"#), Ok(Command::Search(Search::Type('x'))));
         assert_eq!(
-            parse(r#"{"cmd":"filter","genre":["Pop","Rock"],"decade":[1980]}"#),
-            Ok(Command::Filter(Filter { genre: vec!["Pop".into(), "Rock".into()], decade: vec![1980], ..Filter::default() }))
+            parse(r#"{"cmd":"group","by":"decade"}"#),
+            Ok(Command::Group(Some(GroupBy::By(usn_browse::Group::Decade))))
+        );
+        assert_eq!(parse(r#"{"cmd":"group"}"#), Ok(Command::Group(None)));
+        assert_eq!(parse(r#"{"cmd":"group","by":"none"}"#), Ok(Command::Group(Some(GroupBy::None))));
+        assert_eq!(parse(r#"{"cmd":"group","by":"mood"}"#), Err(ParseError::Unknown));
+        assert_eq!(
+            parse(r#"{"cmd":"filter","artist":["ABBA"],"genre":["Pop","Rock"],"decade":[1980]}"#),
+            Ok(Command::Filter(Filter { artist: vec!["ABBA".into()], genre: vec!["Pop".into(), "Rock".into()], decade: vec![1980], ..Filter::default() }))
         );
         assert_eq!(parse(r#"{"cmd":"filter"}"#), Ok(Command::Filter(Filter::default())));
         assert_eq!(parse(r#"{"cmd":"search","op":"erase"}"#), Ok(Command::Search(Search::Erase)));
