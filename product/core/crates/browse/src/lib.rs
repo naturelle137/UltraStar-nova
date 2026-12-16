@@ -11,6 +11,9 @@
 //!   group in view order; entries with missing values belong to no group.
 //! - `narrow` limits the view to search hits (ranked, until `sort` is called); a selection that is
 //!   still shown stays, else the first entry is selected; with no hit it is held for the next call.
+//! - `group_by` (WP-M5-04, product only): the view is ordered by the group key (folded, years by decade
+//!   numerically, missing value last) and keeps the sort or the ranking inside a group; `jump_group` selects
+//!   the first song of the next or previous group; `sort`, `narrow`, `update` and a regroup keep the selection.
 //! - `Added` (time a song appeared in the library) is a product field outside the suite.
 //! - `sort` and `update` (rescan) keep the selection; a vanished selection moves to the nearest
 //!   later surviving entry of the old view, else the nearest earlier one, else none.
@@ -30,7 +33,80 @@ pub struct Entry {
     pub artist: Option<String>,
     pub year: Option<i64>,
     pub language: Option<String>,
+    /// Primary genre (the first one of the header); grouping by genre uses it.
+    pub genre: Option<String>,
     pub added: Option<i64>,
+}
+
+/// What the list is grouped by (WP-M5-04): the group operation of the collections suite
+/// (ascending folded key, the missing value last). A song is in exactly one group, so a song with
+/// several genres or languages is listed under the first one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Group {
+    Artist,
+    Genre,
+    Language,
+    Decade,
+}
+
+impl Group {
+    pub const ALL: [Group; 4] = [Group::Artist, Group::Genre, Group::Language, Group::Decade];
+
+    pub fn parse(s: &str) -> Option<Group> {
+        Group::ALL.into_iter().find(|g| g.id() == s)
+    }
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Group::Artist => "artist",
+            Group::Genre => "genre",
+            Group::Language => "language",
+            Group::Decade => "decade",
+        }
+    }
+
+    /// The next grouping in the cycle none, artist, genre, language, decade, none.
+    pub fn next(now: Option<Group>) -> Option<Group> {
+        match now {
+            None => Some(Group::Artist),
+            Some(Group::Artist) => Some(Group::Genre),
+            Some(Group::Genre) => Some(Group::Language),
+            Some(Group::Language) => Some(Group::Decade),
+            Some(Group::Decade) => None,
+        }
+    }
+}
+
+/// One group of the view: its display value (`None`: the songs without a value), the number of
+/// songs and the position of its first song in the view.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Section {
+    pub label: Option<String>,
+    pub count: usize,
+    pub start: usize,
+}
+
+fn group_key(e: &Entry, g: Group) -> Option<Key> {
+    let text = |v: &Option<String>| {
+        v.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(|s| Key::Text(fold::fold(s)))
+    };
+    match g {
+        Group::Artist => text(&e.artist),
+        Group::Genre => text(&e.genre),
+        Group::Language => text(&e.language),
+        Group::Decade => e.year.map(|y| Key::Number(y.div_euclid(10) * 10)),
+    }
+}
+
+/// Display value of the group of `e`: the text as written, the first year of a decade.
+fn group_label(e: &Entry, g: Group) -> Option<String> {
+    let text = |v: &Option<String>| v.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(String::from);
+    match g {
+        Group::Artist => text(&e.artist),
+        Group::Genre => text(&e.genre),
+        Group::Language => text(&e.language),
+        Group::Decade => e.year.map(|y| (y.div_euclid(10) * 10).to_string()),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,6 +192,10 @@ pub struct Browse {
     ranked: bool,
     /// Selection kept while the hits are empty.
     held: Option<String>,
+    group: Option<Group>,
+    sections: Vec<Section>,
+    /// Per position of the view: index into `sections`.
+    section_of: Vec<usize>,
 }
 
 impl Browse {
@@ -125,6 +205,7 @@ impl Browse {
         }
         let mut b = Browse {
             page, field, desc, entries: Vec::new(), view: Vec::new(), selected: None, hits: None, ranked: false, held: None,
+            group: None, sections: Vec::new(), section_of: Vec::new(),
         };
         b.set(entries)?;
         b.selected = b.view.first().map(|e| e.path.clone());
@@ -155,6 +236,59 @@ impl Browse {
                 sort_entries(&shown, self.field, self.desc)
             }
         };
+        self.regroup();
+    }
+
+    /// Order the view by group (stable: inside a group the order of the sort or the ranking stays)
+    /// and rebuild the sections.
+    fn regroup(&mut self) {
+        self.sections.clear();
+        self.section_of.clear();
+        let Some(g) = self.group else { return };
+        let (mut have, missing): (Vec<_>, Vec<_>) =
+            self.view.drain(..).map(|e| (group_key(&e, g), e)).partition(|(k, _)| k.is_some());
+        have.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut last: Option<Option<Key>> = None;
+        for (k, e) in have.into_iter().chain(missing) {
+            if last.as_ref() != Some(&k) {
+                self.sections.push(Section { label: group_label(&e, g), count: 0, start: self.view.len() });
+                last = Some(k);
+            }
+            let at = self.sections.len() - 1;
+            self.sections[at].count += 1;
+            self.section_of.push(at);
+            self.view.push(e);
+        }
+    }
+
+    /// Group the view by `group` (`None`: no groups, the plain order). The selection stays.
+    pub fn group_by(&mut self, group: Option<Group>) {
+        self.group = group;
+        self.review();
+    }
+
+    pub fn grouping(&self) -> Option<Group> {
+        self.group
+    }
+
+    /// The groups of the view in order; empty without a grouping.
+    pub fn sections(&self) -> &[Section] {
+        &self.sections
+    }
+
+    /// Index of the group that holds view position `pos`.
+    pub fn section_at(&self, pos: usize) -> Option<usize> {
+        self.section_of.get(pos).copied()
+    }
+
+    /// Select the first song of the next (`forward`) or previous group; wraps like the arrows.
+    /// False without a grouping or a selection.
+    pub fn jump_group(&mut self, forward: bool) -> bool {
+        let n = self.sections.len();
+        let Some(i) = self.pos().and_then(|p| self.section_at(p)) else { return false };
+        let target = if forward { (i + 1) % n } else { (i + n - 1) % n };
+        self.go(self.sections[target].start);
+        true
     }
 
     /// Show only the search hits (entry paths, best first, shown in this order), or all entries
@@ -284,7 +418,7 @@ mod tests {
     use super::*;
 
     fn e(path: &str, title: &str) -> Entry {
-        Entry { path: path.into(), title: Some(title.into()), artist: None, year: None, language: None, added: None }
+        Entry { path: path.into(), title: Some(title.into()), artist: None, year: None, language: None, genre: None, added: None }
     }
 
     #[test]
@@ -349,6 +483,62 @@ mod tests {
         assert_eq!((b.selected(), b.view()), (Some("p3"), vec!["p4", "p1", "p3"]));
         b.update(vec![e("p1", "Cherry"), e("p4", "Date")]).unwrap();
         assert_eq!(b.selected(), Some("p1"));
+    }
+
+    fn g(path: &str, artist: &str, genre: &str, year: Option<i64>) -> Entry {
+        let some = |v: &str| (!v.is_empty()).then(|| v.to_string());
+        Entry { artist: some(artist), genre: some(genre), year, language: None, ..e(path, path) }
+    }
+
+    fn library() -> Vec<Entry> {
+        vec![
+            g("p1", "Zebra", "Pop", Some(1985)),
+            g("p2", "Ärzte", "Rock", Some(1999)),
+            g("p3", "", "", None),
+            g("p4", "abba", "pop", Some(1979)),
+            g("p5", "Zebra", "Rock", Some(2003)),
+        ]
+    }
+
+    #[test]
+    fn grouping_orders_by_the_folded_key_with_the_missing_value_last_and_lists_every_song_once() {
+        let mut b = Browse::new(library(), Field::Title, false, 10).unwrap();
+        b.group_by(Some(Group::Artist));
+        assert_eq!(b.view(), vec!["p4", "p2", "p1", "p5", "p3"], "abba, Ärzte (a), Zebra twice, none");
+        let s = b.sections();
+        assert_eq!(s.iter().map(|s| (s.label.as_deref(), s.count, s.start)).collect::<Vec<_>>(),
+            vec![(Some("abba"), 1, 0), (Some("Ärzte"), 1, 1), (Some("Zebra"), 2, 2), (None, 1, 4)]);
+        b.group_by(Some(Group::Genre));
+        assert_eq!(b.view(), vec!["p1", "p4", "p2", "p5", "p3"], "one group for Pop and pop, the sort inside");
+        assert_eq!(b.sections().len(), 3);
+        b.group_by(Some(Group::Decade));
+        assert_eq!(b.view(), vec!["p4", "p1", "p2", "p5", "p3"]);
+        assert_eq!(b.sections().iter().map(|s| s.label.clone()).collect::<Vec<_>>(),
+            vec![Some("1970".into()), Some("1980".into()), Some("1990".into()), Some("2000".into()), None]);
+        b.group_by(Some(Group::Language));
+        assert_eq!((b.view().len(), b.sections().len(), b.sections()[0].label.clone()), (5, 1, None));
+        b.group_by(None);
+        assert_eq!((b.sections().len(), b.view()), (0, vec!["p1", "p2", "p3", "p4", "p5"]));
+    }
+
+    #[test]
+    fn group_jump_selects_the_first_song_of_the_next_group_and_wraps() {
+        let mut b = Browse::new(library(), Field::Title, false, 10).unwrap();
+        assert!(!b.jump_group(true), "no grouping, no jump");
+        b.group_by(Some(Group::Artist));
+        assert_eq!(b.selected(), Some("p1"), "the selection stays on regrouping");
+        assert!(b.jump_group(true));
+        assert_eq!(b.selected(), Some("p3"), "Zebra is followed by the songs without an artist");
+        b.jump_group(true);
+        assert_eq!(b.selected(), Some("p4"), "wraps to the first group");
+        b.jump_group(false);
+        assert_eq!(b.selected(), Some("p3"), "and back to the last");
+        b.jump_group(false);
+        assert_eq!(b.selected(), Some("p1"), "start of the group before");
+        b.sort(Field::Title, true);
+        assert_eq!(b.selected(), Some("p1"));
+        b.narrow(Some(vec!["p5".into(), "p2".into()]));
+        assert_eq!((b.view(), b.sections().len()), (vec!["p2", "p5"], 2));
     }
 
     #[test]

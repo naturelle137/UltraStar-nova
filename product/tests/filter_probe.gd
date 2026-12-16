@@ -87,6 +87,7 @@ func _run() -> void:
 	await _button(JOY_BUTTON_RIGHT_STICK)  # R3 opens the filter choice
 	out.opened = _songs()
 	await _shot("2_filter_facets")
+	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # past the grouping row and the artist: genre
 	await _button(JOY_BUTTON_A)  # into the genre values
 	out.genre_values = _songs()
 	await _shot("3_filter_genre_values")

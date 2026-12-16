@@ -123,7 +123,7 @@ def test_filter_choice_and_line_fit_the_real_containers_at_both_resolutions_and_
     assert {(f["locale"], f["res"]) for f in probe["filter"]} == {
         (loc, res) for loc in ("de", "en") for res in ("1280x800", "1920x1080")}
     for f in probe["filter"]:
-        assert f["panel_ok"] and f["in_view"] and f["line_visible"], f
+        assert f["panel_ok"] and f["in_view"] and f["line_visible"] and f["group_ok"], f
         assert f["panel_font"] >= 20 and f["line_font"] >= 18 and f["line_fits"], f
         assert f["width"] >= 1000, f  # laid out at the design width, no size override
     assert not any(f["narrow_fits"] for f in probe["filter"]), "the fit check must fail at a broken width"

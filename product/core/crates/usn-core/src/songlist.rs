@@ -21,7 +21,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use usn_browse::{Browse, Field};
+use usn_browse::{Browse, Field, Group};
 use usn_library::filter::{Facets, Filter};
 use usn_library::{index, Entry, Library};
 use usn_readiness::{Readiness, State, View};
@@ -319,6 +319,10 @@ pub struct SongList {
     looks: Vec<Look>,
     browse: Option<Browse>,
     field: Field,
+    /// What the list is grouped by (WP-M5-04); kept across scans like the order.
+    group: Option<Group>,
+    /// The values of the filter facets in the library, built when a scan is taken over.
+    facets: Facets,
     query: String,
     /// Genre, edition, tag, language and decade filter; combined with the query.
     filter: Filter,
@@ -375,6 +379,8 @@ impl Default for SongList {
             looks: Vec::new(),
             browse: None,
             field: Field::Artist,
+            group: None,
+            facets: Facets::default(),
             query: String::new(),
             filter: Filter::default(),
             collection: None,
@@ -873,6 +879,7 @@ impl SongList {
         self.entries.clear();
         self.rows.clear();
         self.looks.clear();
+        self.facets = Facets::default();
         self.browse = None;
         self.query.clear();
         self.filter = Filter::default();
@@ -892,8 +899,9 @@ impl SongList {
                 path: f.entry.path.clone(),
                 title: nonempty(&f.entry.title),
                 artist: nonempty(&f.entry.artist),
-                year: None,
-                language: None,
+                year: f.entry.meta.year.map(i64::from),
+                language: f.entry.meta.language.first().cloned(),
+                genre: f.entry.meta.genre.first().cloned(),
                 added: f.look.added,
             })
             .collect();
@@ -908,9 +916,14 @@ impl SongList {
                     b.select(&folder);
                 }
             }
-            None => self.browse = Browse::new(list, self.field, newest_first(self.field), PAGE).ok(),
+            None => {
+                self.browse = Browse::new(list, self.field, newest_first(self.field), PAGE).ok();
+                let group = self.group;
+                self.with(|b| b.group_by(group));
+            }
         }
         (self.entries, self.looks) = scanned.into_iter().map(|f| (f.entry, f.look)).unzip();
+        self.facets = Facets::of(&self.entries);
         self.rows = self.entries.iter().enumerate().map(|(i, e)| (e.path.clone(), i)).collect();
         // a shown reason goes with its song: removed, or ready now
         if self.refused.as_deref().is_some_and(|p| self.entry(p).is_none_or(|e| is_ready(&self.view(e)))) {
@@ -958,12 +971,40 @@ impl SongList {
         self.with(Browse::up)
     }
 
+    /// Page down; in a grouped list the jump to the first song of the next group (WP-M5-04).
     pub fn page_down(&mut self) -> bool {
-        self.with(Browse::page_down)
+        match self.group {
+            Some(_) => self.jump_group(true),
+            None => self.with(Browse::page_down),
+        }
     }
 
+    /// Page up; in a grouped list the jump to the first song of the previous group.
     pub fn page_up(&mut self) -> bool {
-        self.with(Browse::page_up)
+        match self.group {
+            Some(_) => self.jump_group(false),
+            None => self.with(Browse::page_up),
+        }
+    }
+
+    /// Select the first song of the next or previous group; false without a list or a grouping.
+    pub fn jump_group(&mut self, forward: bool) -> bool {
+        self.browse.as_mut().is_some_and(|b| b.jump_group(forward))
+    }
+
+    /// Group the list by `group`, `None` for the plain order. The selection stays. False without a list.
+    pub fn set_group(&mut self, group: Option<Group>) -> bool {
+        self.group = group;
+        self.with(|b| b.group_by(group))
+    }
+
+    /// The next grouping: none, artist, genre, language, decade, none.
+    pub fn toggle_group(&mut self) -> bool {
+        self.set_group(Group::next(self.group))
+    }
+
+    pub fn grouping(&self) -> Option<Group> {
+        self.group
     }
 
     /// Switch to the next order: artist, title, recently added and, while searching, best match.
@@ -1263,6 +1304,20 @@ impl SongList {
         }
     }
 
+    /// The grouping on show: what by, the group of the focused song with its position and size, and the
+    /// number of groups; null without a grouping.
+    fn group_json(&self, b: &Browse, focus: Option<usize>) -> Option<Value> {
+        let g = b.grouping()?;
+        let s = focus.and_then(|f| b.section_at(f));
+        let section = s.map(|s| &b.sections()[s]);
+        Some(json!({
+            "by": g.id(), "groups": b.sections().len(), "index": s,
+            "label": section.and_then(|s| s.label.as_ref()), "count": section.map(|s| s.count),
+            "missing": section.map(|s| s.label.is_none()),
+            "at": section.zip(focus).map(|(s, f)| f - s.start),
+        }))
+    }
+
     /// State for the presentation layer and the control interface: status, focus position, the
     /// readiness of the focused song, a refused choice and the page of rows around the focus (ids
     /// and catalogue ids only).
@@ -1286,6 +1341,7 @@ impl SongList {
                     "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                     "contour": is_ready(&v) && self.contour(&e.path).is_some(),
+                    "group_start": b.section_at(i).map(|s| &b.sections()[s]).filter(|s| s.start == i).map(|s| json!({"label": s.label, "count": s.count})),
                     "collections": self.memberships.get(&e.path).map_or(&[][..], Vec::as_slice),
                     "exportable": e.audio_only && self.prepared(&e.path).is_some(),
                     "manual_intervention": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).and_then(|l| l.exported.as_ref()).is_some_and(correction::Origin::manual_intervention),
@@ -1310,7 +1366,7 @@ impl SongList {
                    "state": j.view().state.as_str(), "stage": j.progress().map(|p| p.0), "progress": j.progress().map(|p| p.1),
                    "waiting": self.queue.waiting()})
         });
-        let facets = Facets::of(&self.entries);
+        let facets = &self.facets;
         json!({
             "status": self.status.id(),
             "scan": self.scan,
@@ -1321,12 +1377,13 @@ impl SongList {
             "sort": self.order(),
             "query": self.query,
             "filter": (!self.filter.is_empty()).then(|| json!({
-                "genre": self.filter.genre, "edition": self.filter.edition, "tag": self.filter.tag,
+                "artist": self.filter.artist, "genre": self.filter.genre, "edition": self.filter.edition, "tag": self.filter.tag,
                 "language": self.filter.language, "decade": self.filter.decade,
             })),
             "collection": self.collection.as_ref().map(|c| json!({"id": c.id, "name": c.name, "missing": c.missing})),
+            "group": self.browse.as_ref().and_then(|b| self.group_json(b, focus)),
             "facets": {
-                "genre": facets.genre, "edition": facets.edition, "tag": facets.tag,
+                "artist": facets.artist, "genre": facets.genre, "edition": facets.edition, "tag": facets.tag,
                 "language": facets.language, "decade": facets.decade,
             },
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
@@ -1503,6 +1560,77 @@ mod tests {
         assert_eq!(paths(&l), ["s2", "s3"]);
         assert_eq!(by(&mut l, Filter::default()).len(), 3);
         assert!(l.to_json(None)["filter"].is_null());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn grouping_lists_every_song_once_jumps_between_groups_and_combines_with_the_artist_filter() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-grp", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        for (d, artist, header) in [
+            ("s1", "Beta", "#GENRE:Pop\n#YEAR:1987\n#LANGUAGE:English"),
+            ("s2", "Alpha", "#GENRE:Rock\n#YEAR:1995\n#LANGUAGE:German"),
+            ("s3", "beta", "#GENRE:pop, Rock\n#YEAR:1991"),
+            ("s4", "Ärger", ""),
+        ] {
+            song(&dir, d, artist, "T", true);
+            let txt = dir.join(d).join("a.txt");
+            let text = fs::read_to_string(&txt).unwrap();
+            fs::write(&txt, format!("{header}\n{text}")).unwrap();
+        }
+        let mut l = SongList::default();
+        assert!(!l.set_group(Some(Group::Artist)), "no list yet");
+        l.set_group(None);
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        assert!(l.to_json(None)["group"].is_null());
+        let rows = |l: &SongList| -> Vec<(String, Option<(Value, i64)>)> {
+            l.to_json(None)["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| (r["path"].as_str().unwrap().into(), r["group_start"].as_object().map(|g| (g["label"].clone(), g["count"].as_i64().unwrap()))))
+                .collect()
+        };
+        assert!(l.set_group(Some(Group::Artist)));
+        assert_eq!(paths(&l), ["s2", "s4", "s1", "s3"]);
+        let g = l.to_json(None)["group"].clone();
+        assert_eq!((g["by"].as_str(), g["groups"].as_i64(), g["label"].as_str(), g["count"].as_i64()), (Some("artist"), Some(3), Some("Alpha"), Some(1)));
+        assert_eq!(rows(&l)[2], ("s1".into(), Some((json!("Beta"), 2))));
+        assert_eq!(rows(&l)[3].1, None, "only the first song of a group starts it");
+        // every grouping lists every song once, the missing value last
+        for (by, order) in [(Group::Genre, ["s1", "s3", "s2", "s4"]), (Group::Language, ["s1", "s2", "s4", "s3"]), (Group::Decade, ["s1", "s2", "s3", "s4"])] {
+            l.set_group(Some(by));
+            let mut p = paths(&l);
+            assert_eq!(p, order, "{by:?}");
+            p.sort();
+            p.dedup();
+            assert_eq!(p.len(), 4);
+        }
+        l.set_group(Some(Group::Artist));
+        // the selection survives the regroup, page keys jump between groups
+        assert_eq!(l.focused_path(), Some("s2"));
+        l.toggle_sort();
+        assert_eq!(l.focused_path(), Some("s2"));
+        assert!(l.page_down());
+        assert_eq!(l.focused_path(), Some("s4"));
+        assert!(l.page_down() && l.page_down());
+        assert_eq!(l.focused_path(), Some("s2"), "wraps");
+        assert!(l.page_up());
+        assert_eq!(l.focused_path(), Some("s1"));
+        // the artist filter folds, combines with the query and the other facets
+        assert!(l.filter(Filter { artist: vec!["BETA".into()], ..Filter::default() }));
+        assert_eq!(paths(&l), ["s1", "s3"]);
+        assert!(l.filter(Filter { artist: vec!["beta".into()], genre: vec!["rock".into()], ..Filter::default() }));
+        assert_eq!(paths(&l), ["s3"]);
+        assert!(l.filter(Filter { artist: vec!["beta".into(), "alpha".into()], ..Filter::default() }));
+        l.search(&Search::Query("alpha".into()));
+        assert_eq!(paths(&l), ["s2"]);
+        let f = &l.to_json(None)["facets"];
+        assert_eq!(f["artist"], json!(["Alpha", "Ärger", "Beta"]));
+        assert_eq!(l.to_json(None)["filter"]["artist"], json!(["beta", "alpha"]));
+        l.set_group(None);
+        assert!(l.to_json(None)["group"].is_null());
         fs::remove_dir_all(&dir).unwrap();
     }
 
