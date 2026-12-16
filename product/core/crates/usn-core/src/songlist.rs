@@ -1223,7 +1223,19 @@ impl SongList {
     /// Choose the focused song; `Err` carries the command error code. A song that is not ready is
     /// refused and its reason is shown until the next command.
     pub fn choose(&mut self) -> Result<Chosen, &'static str> {
-        let e = self.selected_entry().ok_or("nothing-to-select")?;
+        let path = self.selected_entry().ok_or("nothing-to-select")?.path.clone();
+        self.choose_path(&path)
+    }
+
+    /// The song at `path` can be sung now (a classic song that is valid, or a prepared one).
+    pub fn playable(&self, path: &str) -> bool {
+        self.entry(path).is_some_and(|e| is_ready(&self.view(e)))
+    }
+
+    /// Choose the song at `path`, wherever the focus is (the singing evening, WP-M5-03); same
+    /// refusals as [`SongList::choose`].
+    pub fn choose_path(&mut self, path: &str) -> Result<Chosen, &'static str> {
+        let e = self.entry(path).ok_or("nothing-to-select")?;
         let path = e.path.clone();
         if !is_ready(&self.view(e)) {
             self.refused = Some(path);

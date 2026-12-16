@@ -1090,7 +1090,7 @@ impl UsnApp {
                 self.song = Some(l);
                 self.song_error = None;
                 let fx = self.app.song_loaded_with_voices(voices);
-                if self.app.load_error.is_some() {
+                if self.app.load_error.is_some() || self.app.screen == Screen::Result {
                     self.song = None;
                 }
                 self.run_effects(fx);
@@ -1203,6 +1203,7 @@ impl UsnApp {
             "live_points": self.live_score.points(),
             "highscores": self.highscores_value(),
             "collections": self.app.collections.as_ref().map(Collections::view),
+            "evening": self.app.evening_json(),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "devices": self.app.devices.to_json(),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
@@ -1404,12 +1405,12 @@ impl UsnApp {
     }
 
     /// A command on collections from the collection panel: the JSON of the control commands
-    /// `list-*` and `show-collection`; the reply is the control reply (`{"ok": ...}`) as JSON.
+    /// `list-*`, `show-collection` and `evening-start`; the reply is the control reply (`{"ok": ...}`) as JSON.
     #[func]
     fn collection_command(&mut self, json: GString) -> GString {
         self.last_input_ms = Some(monotonic_ms());
         let reply = match control::parse(&json.to_string()) {
-            Ok(c @ (Command::List(_) | Command::ShowCollection(_))) => self.apply(c),
+            Ok(c @ (Command::List(_) | Command::ShowCollection(_) | Command::EveningStart(_))) => self.apply(c),
             _ => json!({"ok": false, "error": "invalid-command"}),
         };
         reply.to_string().as_str().into()
@@ -1419,6 +1420,13 @@ impl UsnApp {
     #[func]
     fn collections_json(&self) -> GString {
         self.app.collections_view().to_string().as_str().into()
+    }
+
+    /// The singing evening in progress and what its result screen offers (see
+    /// `usn_core::app::App::evening_json`).
+    #[func]
+    fn evening_json(&self) -> GString {
+        self.app.evening_json().to_string().as_str().into()
     }
 
     /// The character wheel of a name of up to `max` characters at position `choice`:
