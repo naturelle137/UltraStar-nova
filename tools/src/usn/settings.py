@@ -37,7 +37,16 @@ MIC_LEFT = "audio.mic_left"  # optional, integer 0..2: player of the left microp
 MIC_RIGHT = "audio.mic_right"  # optional, integer 0..2: player of the right microphone channel
 MIC_SENSITIVITY = "audio.mic_sensitivity"  # optional, integer 1..10: level gate of the scoring
 MAX_BUDGET = (1 << 53) - 1
-OPTIONAL = (WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT, MIC_SENSITIVITY)
+OPTIONAL = (
+    WRITE_SONG_FILES,
+    SONG_VOCALS,
+    PREVIEW_VOLUME,
+    ONLINE_LYRICS,
+    STORAGE_BUDGET,
+    MIC_LEFT,
+    MIC_RIGHT,
+    MIC_SENSITIVITY,
+)
 DEFAULTS = {
     "device": None,
     "calibration": None,
