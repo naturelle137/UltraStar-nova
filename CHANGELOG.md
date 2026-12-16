@@ -13,6 +13,10 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 - DS-REC-I: owner takes can be recorded in the game window (`usn-dsreci session --gui`) with lyrics and note lanes shown; the game writes the dry microphone take (`--usn-record-wav`).
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.
 - Pre-releases: a tag such as `v0.1.0-rc.1` is published as a GitHub pre-release.
+- Player voice: your own voice through the speakers, pulled onto the song's notes and polished (noise gate, eight sound presets, feedback damping); Page Up/Down while singing fades the original vocals out and your voice in, Home/End switches the sound. Scoring still uses the unprocessed microphone.
+
+### Changed
+- Shorter audio buffers (256 frames) and notes and lyrics shown when they are audible: the reported output latency is taken into account.
 
 ## [0.1.0-rc.1] - 2026-12-14
 

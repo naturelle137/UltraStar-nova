@@ -1183,3 +1183,42 @@ msgstr "cannot be sung"
 
 msgid "EVENING_END"
 msgstr "That was the last song of the evening"
+
+msgid "VOICE_SLIDER"
+msgstr "Own voice %d/%d · original vocals %s · own voice %s"
+
+msgid "VOICE_PRESET"
+msgstr "Sound %d/%d: %s (Home/End)"
+
+msgid "VOICE_NOT_SEPARATED"
+msgstr "not separated"
+
+msgid "VOICE_OFF"
+msgstr "off"
+
+msgid "VOICE_HOWL"
+msgstr "Feedback detected and damped (%d)"
+
+msgid "VOICE_PRESET_NATURAL"
+msgstr "Natural"
+
+msgid "VOICE_PRESET_STUDIO_DRY"
+msgstr "Studio dry"
+
+msgid "VOICE_PRESET_STUDIO_SPACE"
+msgstr "Studio with reverb and delay"
+
+msgid "VOICE_PRESET_TINA_MATCH"
+msgstr "Forward mids"
+
+msgid "VOICE_PRESET_DENSE"
+msgstr "Dense with saturation"
+
+msgid "VOICE_PRESET_DOUBLER"
+msgstr "Doubler"
+
+msgid "VOICE_PRESET_RADIO_LEAD"
+msgstr "Radio lead"
+
+msgid "VOICE_PRESET_LIVE_LEAN"
+msgstr "Live lean"

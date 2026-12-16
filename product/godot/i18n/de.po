@@ -1184,3 +1184,42 @@ msgstr "nicht singbar"
 
 msgid "EVENING_END"
 msgstr "Das war das letzte Lied des Singabends"
+
+msgid "VOICE_SLIDER"
+msgstr "Eigene Stimme %d/%d · Original-Gesang %s · eigene Stimme %s"
+
+msgid "VOICE_PRESET"
+msgstr "Klang %d/%d: %s (Pos1/Ende)"
+
+msgid "VOICE_NOT_SEPARATED"
+msgstr "nicht getrennt"
+
+msgid "VOICE_OFF"
+msgstr "aus"
+
+msgid "VOICE_HOWL"
+msgstr "Rückkopplung erkannt und gedämpft (%d)"
+
+msgid "VOICE_PRESET_NATURAL"
+msgstr "Natürlich"
+
+msgid "VOICE_PRESET_STUDIO_DRY"
+msgstr "Studio trocken"
+
+msgid "VOICE_PRESET_STUDIO_SPACE"
+msgstr "Studio mit Hall und Delay"
+
+msgid "VOICE_PRESET_TINA_MATCH"
+msgstr "Präsente Mitten"
+
+msgid "VOICE_PRESET_DENSE"
+msgstr "Dicht mit Sättigung"
+
+msgid "VOICE_PRESET_DOUBLER"
+msgstr "Doubler"
+
+msgid "VOICE_PRESET_RADIO_LEAD"
+msgstr "Radio-Lead"
+
+msgid "VOICE_PRESET_LIVE_LEAN"
+msgstr "Live sparsam"
