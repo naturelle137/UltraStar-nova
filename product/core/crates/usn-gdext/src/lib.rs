@@ -1390,6 +1390,7 @@ impl UsnApp {
             ("page", _) => Command::Page(Dir::Down),
             ("sort", _) => Command::Sort,
             ("rescan", _) => Command::Rescan,
+            ("export", _) => Command::Export,
             ("next-singer", _) => Command::NextSinger,
             ("players", _) => Command::Players,
             ("cancel", _) => Command::Cancel,

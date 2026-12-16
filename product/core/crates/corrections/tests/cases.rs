@@ -58,3 +58,17 @@ fn malformed_input_does_not_panic() {
     assert!(out.contains("RC-COR-MODEL"), "{out}");
     assert!(session::run(&format!("{{\"model\":\"\",\"song\":\"\",\"ops\":{}}}", "[".repeat(100_000))).is_err());
 }
+
+#[test]
+fn identity_tag_binds_song_model_and_stamp() {
+    let (model, song) = (base(), b"song");
+    let tag = usn_corrections::identity_tag(model.as_bytes(), song).unwrap();
+    assert_eq!(tag.len(), 64);
+    assert!(tag.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
+    assert_eq!(usn_corrections::identity_tag(model.as_bytes(), song).unwrap(), tag);
+    assert_ne!(usn_corrections::identity_tag(model.as_bytes(), b"other").unwrap(), tag);
+    let restamped = model.replace("\"stamp\": \"", "\"stamp\": \"x");
+    assert_ne!(restamped, model);
+    assert_ne!(usn_corrections::identity_tag(restamped.as_bytes(), song).unwrap(), tag);
+    assert_eq!(usn_corrections::identity_tag(read("models/no-stamp.json").as_bytes(), song), Err("RC-COR-STAMP"));
+}

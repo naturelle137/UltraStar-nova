@@ -177,6 +177,16 @@ func _ready() -> void:
 	var del := InputEventKey.new()
 	del.keycode = KEY_DELETE
 	InputMap.action_add_event("usn_dequeue", del)
+	# the right trigger exports the focused prepared song as classic .txt (ML-A7)
+	InputMap.add_action("usn_export", 0.5)
+	var export_trigger := InputEventJoypadMotion.new()
+	export_trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+	export_trigger.axis_value = 1.0
+	export_trigger.device = -1
+	InputMap.action_add_event("usn_export", export_trigger)
+	var f7 := InputEventKey.new()
+	f7.keycode = KEY_F7
+	InputMap.action_add_event("usn_export", f7)
 	var f2 := InputEventKey.new()
 	f2.keycode = KEY_F2
 	InputMap.action_add_event("usn_next_singer", f2)
@@ -292,7 +302,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# a held stick reports many motion events: only the one that crosses the deadzone counts
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
-			or Input.is_action_just_pressed("usn_players")):
+			or Input.is_action_just_pressed("usn_players") or Input.is_action_just_pressed("usn_export")):
 		return
 	# the USDB account takes keys, directions, confirm and cancel while it is open
 	if usdb_account.visible:
@@ -365,6 +375,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("keyboard", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_rescan"):
 		app.input("rescan", "")
+	elif app.screen() == "songs" and event.is_action_pressed("usn_export"):
+		app.input("export", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_dequeue"):
 		app.input("cancel", "")
 	elif event.is_action_pressed("ui_cancel"):

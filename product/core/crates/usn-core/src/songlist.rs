@@ -11,6 +11,7 @@
 //! (DR-IF15).
 
 use crate::control::{Dir, Search};
+use crate::correction;
 use crate::folderwrite;
 use crate::prepare::{self, Prepared};
 use crate::queue::Queue;
@@ -148,6 +149,9 @@ struct Look {
     /// file, or for the `.txt` this game wrote into the song folder while its notes are still the
     /// stored ones. A classic song, or one the player edited, has none and is scored by its notes.
     contour: Option<PathBuf>,
+    /// The `.txt` of the folder is an export of a prepared song (WP-M4-08): a correction of its
+    /// prepared model, or a classic import of a file that does not match its export identity.
+    exported: Option<correction::Origin>,
 }
 
 /// A video file in a container the product cannot decode: listed, never prepared (PFS-30).
@@ -168,13 +172,13 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
                 .and_then(|p| p.into_os_string().into_string().ok());
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
             let (prepared, corrupt) = store.filter(|_| entry.audio_only).map_or((None, false), |s| prepare::inspect(s, &root.join(&entry.path)));
-            let (wordless, contour) = match &prepared {
-                Some(p) => (p.unrecognised, Some(p.contour.clone())),
-                None => store.filter(|_| !entry.audio_only).map_or((false, None), |s| folder_result(s, &root.join(&entry.path))),
+            let (wordless, contour, exported) = match &prepared {
+                Some(p) => (p.unrecognised, Some(p.contour.clone()), None),
+                None => store.filter(|_| !entry.audio_only).map_or((false, None, None), |s| folder_result(s, &root.join(&entry.path))),
             };
             let mut entry = entry.clone();
             let tagged = entry.audio_only && !unsupported(&entry) && { let file = root.join(&entry.path); identify(&mut entry, &file, prepared.as_ref()) };
-            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, tagged, contour }, entry }
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, tagged, contour, exported }, entry }
         })
         .collect()
 }
@@ -209,11 +213,15 @@ fn generated(dir: &Path) -> Option<(Vec<u8>, PathBuf)> {
 /// For a song folder holding a `.txt` this game wrote: whether its stored result has no words only
 /// because the model was missing, and the contour that still scores it (its notes are the stored
 /// ones; an edited song is a classic song, ADR-0034).
-fn folder_result(store: &Path, dir: &Path) -> (bool, Option<PathBuf>) {
-    let Some((txt, audio)) = generated(dir) else { return (false, None) };
-    let Some(p) = prepare::lookup(store, &audio) else { return (false, None) };
+fn folder_result(store: &Path, dir: &Path) -> (bool, Option<PathBuf>, Option<correction::Origin>) {
+    let Some((txt, audio)) = generated(dir) else {
+        // an exported song is a classic song (no contour), marked as a correction while it matches (WP-M4-08)
+        let exported = txt_in(dir).and_then(|t| std::fs::read(t).ok()).and_then(|t| correction::classify(&t, dir, store));
+        return (false, None, exported);
+    };
+    let Some(p) = prepare::lookup(store, &audio) else { return (false, None, None) };
     let same = std::fs::read(&p.txt).is_ok_and(|stored| same_notes(&txt, &stored));
-    (p.unrecognised, same.then_some(p.contour))
+    (p.unrecognised, same.then_some(p.contour), None)
 }
 
 /// Two song files hold the same voices (notes, lines, text): the header and file names may differ.
@@ -297,6 +305,9 @@ pub struct SongList {
     keyboard: Option<usize>,
     /// Path of the not-ready song the player just chose: its reason is on show.
     refused: Option<String>,
+    /// Result of the last export action (WP-M4-08): the written file name or the catalogue id of the
+    /// reason; on show until the next command.
+    export: Option<Result<String, &'static str>>,
     /// Number of scans started and lists taken: the view drops what it cached for an earlier one.
     scan: u64,
     /// Where prepared songs are stored; none: plain audio files cannot be prepared.
@@ -338,6 +349,7 @@ impl Default for SongList {
             filter: Filter::default(),
             keyboard: None,
             refused: None,
+            export: None,
             scan: 0,
             store: None,
             write_song_files: true,
@@ -586,6 +598,32 @@ impl SongList {
         }
         self.refused = None;
         Ok(true)
+    }
+
+    /// Export the focused prepared song as a classic `.txt` beside its audio file (ML-A7, WP-M4-08):
+    /// only on this explicit action, never over an existing file. The next scan lists the folder as the
+    /// classic song it is, in place of the auto entry. `Err` carries the command error code; the
+    /// catalogue id of the reason is shown by [`SongList::to_json`].
+    pub fn export(&mut self) -> Result<(), &'static str> {
+        let Some(e) = self.selected_entry() else { return Err("nothing-to-select") };
+        let (path, audio_only) = (e.path.clone(), e.audio_only);
+        let prepared = if audio_only { self.prepared(&path).cloned() } else { None };
+        let (Some(p), Some(root)) = (prepared, self.root.as_deref().and_then(|r| std::path::absolute(r).ok())) else {
+            self.export = Some(Err(correction::NOT_PREPARED));
+            return Err("not-exportable");
+        };
+        let Some(audio) = self.audio_file(&path) else { return Err("not-exportable") };
+        match correction::export(&root, &audio, &p) {
+            Ok(file) => {
+                self.export = Some(Ok(file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
+                self.due = Some(Instant::now());
+                Ok(())
+            }
+            Err(reason) => {
+                self.export = Some(Err(reason));
+                Err("export-refused")
+            }
+        }
     }
 
     /// Write the prepared `.txt` into the song folder (PFS-45) and let the next scan list the folder
@@ -932,7 +970,7 @@ impl SongList {
 
     /// Take the reason of a refused choice off the screen; false when none was shown.
     pub fn dismiss(&mut self) -> bool {
-        self.refused.take().is_some()
+        self.export.take().is_some() | self.refused.take().is_some()
     }
 
     /// Cancel one step: dismiss a shown reason, else close the keyboard, else clear the query. False
@@ -1057,6 +1095,9 @@ impl SongList {
                     "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                     "contour": is_ready(&v) && self.contour(&e.path).is_some(),
+                    "exportable": e.audio_only && self.prepared(&e.path).is_some(),
+                    "manual_intervention": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).and_then(|l| l.exported.as_ref()).is_some_and(correction::Origin::manual_intervention),
+                    "correction": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).and_then(|l| l.exported.as_ref()).map(correction_json),
                 }));
             }
         }
@@ -1098,10 +1139,26 @@ impl SongList {
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
             "readiness": focused, "refused": refused, "preparation": preparation,
+            "export": self.export.as_ref().map(|r| match r {
+                Ok(file) => json!({"ok": true, "file": file, "reason": null}),
+                Err(reason) => json!({"ok": false, "file": null, "reason": reason}),
+            }),
             "separation_model_missing": self.model_missing,
             "recognition_model_missing": self.words_model_missing,
             "chosen": chosen.and_then(|c| self.entry(&c.path).map(|e| json!({"id": c.id, "artist": e.artist, "title": e.title}))),
         })
+    }
+}
+
+/// A song folder that holds an export of a prepared song: whether it still is a correction of the
+/// prepared model (identity match, a manual intervention) or a classic import, and the change counts.
+fn correction_json(o: &correction::Origin) -> Value {
+    match o {
+        correction::Origin::Correction(c) => json!({
+            "identity": "match",
+            "changes": c.map(|c| json!({"notes": c.notes, "syllables": c.syllables, "timing": c.timing})),
+        }),
+        correction::Origin::Imported => json!({"identity": "mismatch", "changes": null}),
     }
 }
 

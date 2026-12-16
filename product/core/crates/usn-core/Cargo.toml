@@ -20,6 +20,7 @@ libc.workspace = true
 symphonia.workspace = true
 usn-settings = { path = "../settings" }
 usn-codec = { path = "../codec" }
+usn-corrections = { path = "../corrections" }
 usn-pitch = { path = "../pitch" }
 usn-library = { path = "../library" }
 usn-browse = { path = "../browse" }
