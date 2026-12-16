@@ -756,9 +756,15 @@ impl Howl {
                 (kp, mp) = (k, m);
             }
         }
+        // silent (or empty) band: no peak, nothing to judge; also keeps `kp - half` in range
+        if total <= 0.0 || kp < k0 {
+            self.cand_frames = 0;
+            self.cand_level = -200.0;
+            return;
+        }
         // energy in a narrow band (about +-3 %) around the peak against the whole band
         let half = ((kp as f32 * 0.03) as usize).max(2);
-        let band: f32 = self.mag[(kp - half).max(k0)..(kp + half + 1).min(k1)].iter().sum();
+        let band: f32 = self.mag[kp.saturating_sub(half).max(k0)..(kp + half + 1).min(k1)].iter().sum();
         let level = 10.0 * (band + 1e-12).log10();
         let peak_hz = kp as f32 * bin_hz;
         let howl_like = band > 0.6 * total && peak_hz >= 300.0 && level > -10.0;
@@ -891,5 +897,35 @@ mod tests {
             &mut buf,
         );
         assert_eq!((v.hits, v.notches.len()), (0, 0));
+    }
+
+    fn feed(h: &mut Howl, rate: f32, sig: &dyn Fn(usize) -> f32) {
+        let mut buf = vec![0.0f32; 1024];
+        let mut n = 0usize;
+        for _ in 0..20 {
+            for _ in 0..256 {
+                buf[n % 1024] = sig(n);
+                n += 1;
+            }
+            h.analyse(&buf, n % 1024, 256.0 / rate);
+        }
+    }
+
+    #[test]
+    fn silent_input_does_not_panic_or_trigger() {
+        for rate in [12_000.0, 16_000.0, 48_000.0] {
+            let mut h = Howl::new(rate);
+            feed(&mut h, rate, &|_| 0.0);
+            assert_eq!((h.hits, h.notches.len()), (0, 0));
+        }
+    }
+
+    #[test]
+    fn peaks_at_the_band_edges_do_not_panic() {
+        let rate = 12_000.0;
+        for hz in [190.0, 200.0, 210.0, 5400.0, 5500.0, 5600.0] {
+            let mut h = Howl::new(rate);
+            feed(&mut h, rate, &|n| 0.3 * (std::f32::consts::TAU * hz * n as f32 / rate).sin());
+        }
     }
 }
