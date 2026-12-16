@@ -109,7 +109,48 @@ func _next_group() -> void:
 	await _frames(2)
 
 
+# The header lines at both window sizes in both locales, with the longest artist name of the library
+# (the first one) and an active filter line above: no overlap, the text fits at a font size of 18 or more.
+func _fit() -> void:
+	var d: Dictionary = JSON.parse_string(main.app.songs_json())
+	var artist: String = d["facets"]["artist"][0]
+	var res := []
+	for loc in ["de", "en"]:
+		TranslationServer.set_locale(loc)
+		for size in [Vector2i(1280, 800), Vector2i(1920, 1080)]:
+			root.size = size
+			await _frames(4)
+			main.app.input("group", "")  # artist
+			main.app.set_filter(JSON.stringify({"artist": [artist]}))
+			await _frames(4)
+			var st := _state()
+			var gl: Label = main.song_list.group_label
+			var fl: Label = main.song_list.filter_label
+			var rows: Control = main.song_list.rows_box
+			var view: Control = main.song_list
+			res.append({"locale": loc, "res": "%dx%d" % [size.x, size.y], "group": st["group"], "text": gl.text,
+				"font": st["label_font"], "width": st["label_width"], "room": gl.size.x,
+				"group_rect": [gl.global_position.x, gl.global_position.y, gl.global_position.x + gl.size.x, gl.global_position.y + gl.size.y],
+				"filter_rect": [fl.global_position.x, fl.global_position.y, fl.global_position.x + fl.size.x, fl.global_position.y + fl.size.y],
+				"filter_visible": fl.visible, "rows_top": rows.global_position.y, "view": [view.size.x, view.size.y]})
+			main.app.set_filter("{}")
+			main.app.input("group", "")
+			main.app.input("group", "")
+			main.app.input("group", "")
+			main.app.input("group", "")  # back to none
+			await _frames(2)
+	out.fit = res
+	out.artist = artist
+	# the check fails at a broken width: the same text in a label that is too narrow
+	var narrow := Label.new()
+	narrow.add_theme_font_size_override("font_size", 28)
+	var font := narrow.get_theme_font("font")
+	out.narrow_fits = font.get_string_size(res[0]["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x <= 120.0
+	narrow.free()
+
+
 func _run() -> void:
+	var mode := "flow"
 	var folder := ""
 	var lang := ""
 	for a in OS.get_cmdline_user_args():
@@ -121,6 +162,8 @@ func _run() -> void:
 			pad = a.substr(12) == "pad"
 		elif a.begins_with("--usn-lang="):
 			lang = a.substr(11)
+		elif a.begins_with("--usn-mode="):
+			mode = a.substr(11)
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await _frames(3)
@@ -133,6 +176,12 @@ func _run() -> void:
 	while JSON.parse_string(main.app.songs_json())["status"] == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame
 	await _frames(6)
+	if mode == "fit":
+		await _fit()
+		print("GROUPING " + JSON.stringify(out))
+		main.app.shutdown()
+		quit()
+		return
 	out.start = _state()
 	await _shot("0_not_grouped")
 	if pad:

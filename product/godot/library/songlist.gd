@@ -182,7 +182,8 @@ func _layout() -> void:
 	var dy := FILTER_LINE if filter_label.visible else 0.0
 	filter_label.position = Vector2(70.0, TOP - 44.0)
 	filter_label.size = Vector2(w - 140.0, FILTER_LINE)
-	group_label.position = Vector2(70.0, TOP - 44.0 + dy)
+	# the group line sits right under the filter line, whatever height its font gives that line
+	group_label.position = Vector2(70.0, TOP - 44.0 + (filter_label.size.y if filter_label.visible else 0.0))
 	group_label.size = Vector2(w - 140.0, FILTER_LINE)
 	if group_label.visible:
 		dy += FILTER_LINE

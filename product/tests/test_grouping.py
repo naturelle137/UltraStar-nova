@@ -209,10 +209,10 @@ def test_grouping_is_refused_outside_the_song_list(tmp_path):
     quit_clean(p)
 
 
-def probe(tmp_path, root, mode, locale="en", *extra, wrap=()):
+def probe(tmp_path, root, mode, locale="en", *extra, wrap=(), kind="flow"):
     args = [*wrap, godot(), "--path", str(PROJECT), "--script", str(PROBE), "--", "--usn-audio=null", "--usn-skip-start",
             f"--usn-event-log={tmp_path / 'events.jsonl'}", f"--usn-config-dir={tmp_path / 'cfg'}",
-            f"--usn-folder-probe={root}", f"--usn-input={mode}", f"--usn-lang={locale}", *extra]
+            f"--usn-folder-probe={root}", f"--usn-input={mode}", f"--usn-lang={locale}", f"--usn-mode={kind}", *extra]
     if not wrap:
         args.insert(len(wrap) + 1, "--headless")
     r = subprocess.run(args, capture_output=True, text=True, timeout=300)
@@ -254,3 +254,23 @@ def test_controller_and_keyboard_group_and_jump_in_both_locales(tmp_path, mode, 
     assert filtered["total"] == len(mine) and filtered["group"]["by"] == "decade" and filtered["filter_line_visible"]
     assert chosen[0] in filtered["filter_line"] and filtered["label_visible"]
     assert out["cycled"]["group"] is None and not out["cycled"]["label_visible"] and out["cycled"]["total"] == len(mine)  # the artist filter stays
+
+
+def test_the_header_lines_fit_and_do_not_overlap_at_both_window_sizes_in_both_locales(tmp_path):
+    root, entries = lib(tmp_path, SIZE, SEED)
+    long = "Aaa " + "Wolfeschlegelsteinhausenbergerdorff " * 2  # sorts first, far longer than the line
+    first = min(entries, key=lambda e: libscale.fold(e["artist"]))
+    txt = root / first["id"] / "song.txt"
+    txt.write_text(re.sub(r"#ARTIST:.*", f"#ARTIST:{long.strip()}", txt.read_text()))
+    out = probe(tmp_path, root, "pad", "en", kind="fit")
+    assert out["artist"] == long.strip()
+    assert [(r["locale"], r["res"]) for r in out["fit"]] == [(loc, res) for loc in ("de", "en") for res in ("1280x800", "1920x1080")]
+    for r in out["fit"]:
+        assert r["group"]["by"] == "artist" and r["group"]["count"] >= 1 and r["filter_visible"], r
+        assert r["font"] >= 18 and r["width"] <= r["room"], r  # the text fits its line at the smallest font size
+        g, f = r["group_rect"], r["filter_rect"]
+        assert g[3] <= f[1] or g[1] >= f[3], ("group line overlaps the filter line", r)
+        assert g[3] <= r["rows_top"] and f[3] <= r["rows_top"], ("a header line reaches into the list", r)
+        assert g[0] >= 0 and g[2] <= r["view"][0], r
+    # the check fails at a broken width
+    assert out["narrow_fits"] is False
