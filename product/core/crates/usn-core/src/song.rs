@@ -67,6 +67,29 @@ impl Song {
         Ok(())
     }
 
+    /// Prototype (player voice, #760): `(start_s, end_s, midi)` of the sung notes of the selected
+    /// voice, in time order; freestyle and rap notes have no pitch to correct to and are left out.
+    pub fn note_targets(&self) -> Vec<(f64, f64, f64)> {
+        let Ok(parsed) = json::parse(&self.model) else { return Vec::new() };
+        let voices = arr(parsed.get("voices"));
+        let Some(voice) = voices.get(self.voice) else { return Vec::new() };
+        let num = |n: &Json, k: &str| match n.get(k) {
+            Some(Json::Num(v, _)) if v.is_finite() => Some(*v),
+            _ => None,
+        };
+        let mut out: Vec<(f64, f64, f64)> = arr(voice.get("lines"))
+            .iter()
+            .flat_map(|l| arr(l.get("notes")))
+            .filter(|n| !matches!(n.get("kind"), Some(Json::Str(k)) if k == "freestyle" || k.starts_with("rap")))
+            .filter_map(|n| {
+                let s = num(n, "start_s")?;
+                Some((s, s + num(n, "duration_s")?, num(n, "pitch")?))
+            })
+            .collect();
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out
+    }
+
     /// The song is scored in contour mode (selected by its origin, never by a setting).
     pub fn is_contour(&self) -> bool {
         self.contour.is_some()

@@ -48,6 +48,27 @@ impl Ring {
         self.written.store(w + samples.len() as u64, Ordering::Release);
     }
 
+    /// Samples written so far (a new consumer starts its tail here).
+    pub fn written(&self) -> u64 {
+        self.written.load(Ordering::Acquire)
+    }
+
+    /// Consumer without allocation (output callback, #760 prototype): copy up to `out.len()`
+    /// samples after `*tail` into `out`; returns how many. A lapped tail skips to the newest.
+    pub fn read(&self, tail: &mut u64, out: &mut [f32]) -> usize {
+        let cap = self.buf.len() as u64;
+        let w = self.written.load(Ordering::Acquire);
+        if w - *tail > cap / 2 {
+            *tail = w.saturating_sub(out.len() as u64);
+        }
+        let n = ((w - *tail) as usize).min(out.len());
+        for (i, o) in out[..n].iter_mut().enumerate() {
+            *o = f32::from_bits(self.buf[((*tail + i as u64) % cap) as usize].load(Ordering::Relaxed));
+        }
+        *tail += n as u64;
+        n
+    }
+
     /// Consumer: append the samples after `*tail` to `out`; returns how many were lost to an
     /// overrun (the consumer was too slow), which `out` does not contain.
     pub fn drain(&self, tail: &mut u64, out: &mut Vec<f32>) -> u64 {
@@ -485,9 +506,11 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
     let mut sync = Resync::default();
     let rate = u64::from(cfg.sample_rate());
     crate::platform::tolerate_realtime_budget();
+    let mut config = cfg.config();
+    config.buffer_size = crate::audio::wanted_buffer(cfg.buffer_size()); // short input buffers for the player voice (#760)
     let stream = dev
         .build_input_stream(
-            cfg.config(),
+            config,
             move |data: &[f32], info: &cpal::InputCallbackInfo| {
                 let now = crate::platform::monotonic_ns();
                 downmix(data, channels, &mut mono);
