@@ -17,6 +17,7 @@ def test_background_songs_are_the_next_gate_songs_wrapping_and_never_the_song_it
     assert lc2run.background_ids(IDS, 0) == [IDS[1], IDS[2], IDS[3]]
     assert lc2run.background_ids(IDS, 4) == [IDS[5], IDS[0], IDS[1]]
     assert IDS[2] not in lc2run.background_ids(IDS, 2)
+    assert lc2run.background_ids(IDS, 3, 0) == []  # control chunk without a queue (#749)
     assert len(lc2run.background_ids(IDS[:3], 0)) == 2  # fewer songs than the count
     assert lc2run.BG_COUNT >= lc2run.BG_MIN >= 2  # the plan: a queue of at least two songs
 
