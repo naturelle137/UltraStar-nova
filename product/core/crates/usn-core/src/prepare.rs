@@ -118,7 +118,7 @@ pub fn inspect(store: &Path, audio: &Path) -> (Option<Prepared>, bool) {
         for k in ["instrumental", "vocals"] {
             if let Some(v) = rec.get("stems").and_then(|s| s.get(k)) {
                 let n = v.as_str()?;
-                if !Path::new(n).file_name().is_some_and(|f| f == n) || decode::load(&dir.join(n), RATE).is_err() { return None; }
+                if !Path::new(n).file_name().is_some_and(|f| f == n) || decode::probe(&dir.join(n), RATE).is_err() { return None; }
             }
         }
         let contour = contour_file(&rec, &dir)?;
@@ -371,18 +371,23 @@ impl Drop for JobDir {
 /// Decode `audio` to a 16-bit WAV of at most two channels at [`RATE`]; returns its duration and
 /// the rate of `audio`, which the kept stems get (PFS-43).
 fn write_wav(audio: &Path, out: &Path) -> Result<(f64, u32), &'static str> {
-    let (pcm, source_rate) = decode::load_with_source_rate(audio, RATE)?;
-    let ch = pcm.channels.max(1);
-    let keep = ch.min(2);
-    let frames = pcm.samples.len() / ch;
-    let mut samples = Vec::with_capacity(frames * keep);
-    for f in pcm.samples.chunks_exact(ch) {
-        for s in &f[..keep] {
-            samples.push((s.clamp(-1.0, 1.0) * 32767.0).round() as i16);
-        }
+    use std::io::{BufWriter, Seek, SeekFrom, Write};
+    // Streamed through a small buffer: the whole song as f32 and again as i16 is a burst of page
+    // faults and frees that the game's audio thread feels (TL-K5, #749).
+    let mut w = BufWriter::with_capacity(1 << 16, std::fs::File::create(out).map_err(|_| CRASH)?);
+    w.write_all(&[0u8; 44]).map_err(|_| CRASH)?;
+    let (mut bytes, mut failed, mut block) = (0u64, false, Vec::<u8>::new());
+    let (source_rate, ch) = decode::load_each(audio, RATE, &mut |pcm| {
+        block.clear();
+        block.extend(pcm.iter().flat_map(|s| ((s.clamp(-1.0, 1.0) * 32767.0).round() as i16).to_le_bytes()));
+        failed |= w.write_all(&block).is_err();
+        bytes += block.len() as u64;
+    })?;
+    let data_len = u32::try_from(bytes).map_err(|_| CRASH)?;
+    if failed || w.seek(SeekFrom::Start(0)).is_err() || w.write_all(&wav::header(RATE, ch as u16, data_len)).is_err() || w.flush().is_err() {
+        return Err(CRASH);
     }
-    std::fs::write(out, wav::encode(RATE, keep as u16, &samples)).map_err(|_| CRASH)?;
-    Ok((frames as f64 / f64::from(RATE), source_rate))
+    Ok((bytes as f64 / 2.0 / ch as f64 / f64::from(RATE), source_rate))
 }
 
 fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Shared, key: Option<String>) -> Msg {
@@ -524,7 +529,7 @@ fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
             {
                 return Msg::Failed(INCOMPLETE.into());
             }
-            if !decode::load(&out.join(name), RATE).is_ok_and(|p| p.channels > 0 && (p.samples.len() as f64 / p.channels as f64 / f64::from(RATE) - decoded_duration).abs() <= 0.05) {
+            if !decode::probe(&out.join(name), RATE).is_ok_and(|p| p.channels > 0 && (p.frames as f64 / f64::from(RATE) - decoded_duration).abs() <= 0.05) {
                 return Msg::Failed(INCOMPLETE.into());
             }
         } else if song.as_ref().is_some_and(|s| s.stems[index].is_some()) {
@@ -564,6 +569,21 @@ mod tests {
     fn tone(path: &Path) {
         let samples: Vec<i16> = (0..RATE / 2).map(|i| ((i as f64 * 0.06).sin() * 8000.0) as i16).collect();
         std::fs::write(path, wav::encode(RATE, 1, &samples)).unwrap();
+    }
+
+    #[test]
+    fn the_streamed_decode_writes_the_wav_of_the_whole_song_and_nothing_else() {
+        let d = tmp("wav");
+        let (src, out) = (d.join("in.wav"), d.join("out.wav"));
+        // longer than one decoder packet, with samples beyond [-1, 1) after the rate change
+        let samples: Vec<i16> = (0..RATE * 3).map(|i| ((i as f64 * 0.01).sin() * 32000.0) as i16).collect();
+        std::fs::write(&src, wav::encode(RATE, 1, &samples)).unwrap();
+        let (duration_s, rate) = write_wav(&src, &out).unwrap();
+        assert_eq!((duration_s, rate), (3.0, RATE));
+        assert_eq!(std::fs::read(&out).unwrap(), wav::encode(RATE, 1, &samples));
+        std::fs::write(d.join("bad.wav"), b"not audio").unwrap();
+        assert!(write_wav(&d.join("bad.wav"), &d.join("bad-out.wav")).is_err());
+        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]

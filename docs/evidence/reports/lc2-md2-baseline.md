@@ -39,7 +39,7 @@ Profile `rc-sim/0.2-uncalibrated` on all chunks. **The figures are uncalibrated*
 
 ## 3. Disturbances (LC-2/MD2 shows, LC-1 does not)
 
-1. **TL-K5 (critical for DR-EX14)**: with a queue preparing at `nice` 19, 46 events in 3.84 h against 0 in 8.73 h in LC-1; present in every preparation stage and at every point of the play window; clusters at stream start and from ~170 s on. Cause not established: the data separate neither CPU contention nor memory-bandwidth or I/O contention; `nice` does not stop the worker's FFmpeg/ONNX threads from competing for cores and caches with the audio threads. Issue: [#749](https://github.com/naturelle137/UltraStar-nova/issues/749).
+1. **TL-K5 (critical for DR-EX14)**: with a queue preparing at `nice` 19, 46 events in 3.84 h against 0 in 8.73 h in LC-1; present in every preparation stage and at every point of the play window; clusters at stream start and from ~170 s on. Cause not established: the data separate neither CPU contention nor memory-bandwidth or I/O contention; `nice` does not stop the worker's FFmpeg/ONNX threads from competing for cores and caches with the audio threads. Issue: [#749](https://github.com/naturelle137/UltraStar-nova/issues/749); where the events are and what does not move them: [lc2-md2-tlk5-749](lc2-md2-tlk5-749.md).
 2. **TL-K7 display on two songs**: incomplete passes with offsets far outside the Q window; LC-1 shows none. Issue: [#750](https://github.com/naturelle137/UltraStar-nova/issues/750).
 3. TL-K7 late events 15 against 9 on the same songs, all isolated; within the rate rule; no separate issue.
 
