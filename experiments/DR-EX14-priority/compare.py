@@ -72,6 +72,17 @@ def rtf_summary(chunks: list[dict]) -> dict:
     return {"n": len(rtfs), "p50": statistics.median(rtfs) if rtfs else None}
 
 
+def event_moments(chunks: list[dict]) -> dict:
+    """Counted TL-K5 events by time after play start: `start` (<= 1 s, the stream opens) or later."""
+    t = [
+        e["t_s"]
+        for c in chunks
+        if c.get("eligible_k5_lc2") and c.get("lc2")
+        for e in c["lc2"].get("tl_k5_events", [])
+    ]
+    return {"start": sum(1 for x in t if x <= 1.0), "later": sum(1 for x in t if x > 1.0)}
+
+
 def arm_cell(chunks: list[dict]) -> dict:
     k5 = k5_by_song(chunks)
     return {
@@ -82,6 +93,7 @@ def arm_cell(chunks: list[dict]) -> dict:
             "events": sum(v["events"] for v in k5.values()),
             "exposure_h": round(sum(v["exposure_h"] for v in k5.values()), 3),
         },
+        "event_moments": event_moments(chunks),
         "tl_k7": k7_summary(chunks),
         "sp_k8": rtf_summary(chunks),
         "worker_nice_observed": sorted(
