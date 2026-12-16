@@ -25,14 +25,15 @@ pub const FIXTURE_SONG: &str = "tone-440";
 
 /// Settings topics and their rows (items, in display order). A new topic or setting needs an
 /// entry here and its item id in the presentation catalogues; nothing else.
-pub const SETTINGS_TOPICS: [(&str, &[&str]); 4] = [
+pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("general", &["locale", "difficulty"]),
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-    ("audio", &["microphone", "output", "calibration", "song-vocals", "preview-volume", "voice-level", "voice-preset", "output-offset"]),
+    ("audio", &["microphone", "output", "output-offset", "calibration", "song-vocals", "preview-volume"]),
+    ("own-voice", &["voice-level", "voice-preset"]),
     ("display", &["render-scale", "glow"]),
 ];
 /// Focus list of the topic column: the topics, then the way back to the main menu.
-const SETTINGS_TOPIC_ITEMS: [&str; 5] = ["general", "songs", "audio", "display", "back"];
+const SETTINGS_TOPIC_ITEMS: [&str; 6] = ["general", "songs", "audio", "own-voice", "display", "back"];
 
 /// Rows that open something instead of carrying a value to step with left and right.
 fn opens_something(id: &str) -> bool {
@@ -1997,7 +1998,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 18, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action and the player voice and output offset rows");
+        assert_eq!(rows.len(), 18, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action, the output offset and the two player voice rows");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -2008,19 +2009,19 @@ mod tests {
         let mut a = at_menu();
         run(&mut a, &[nav(Dir::Down), Command::Select]);
         assert_eq!((a.screen, a.column, a.topic, a.focus), (Screen::Settings, false, 0, 0));
-        assert_eq!(a.items(), ["general", "songs", "audio", "display", "back"]);
+        assert_eq!(a.items(), ["general", "songs", "audio", "own-voice", "display", "back"]);
         // up and down move the topic focus and light the topic
         run(&mut a, &[nav(Dir::Down), nav(Dir::Down)]);
         assert_eq!((a.topic, a.focus), (2, 2));
         run(&mut a, &[nav(Dir::Up), nav(Dir::Up), nav(Dir::Up)]);
-        assert_eq!((a.topic, a.focus, a.items()[a.focus]), (3, 4, "back"), "wraps to back; the last topic stays shown");
+        assert_eq!((a.topic, a.focus, a.items()[a.focus]), (4, 5, "back"), "wraps to back; the last topic stays shown");
         // right on back does nothing, A leaves for the menu
         assert_eq!(a.dispatch(nav(Dir::Right)).0, Reply::Ok);
         assert!(!a.column);
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
         // right opens the column of the lit topic, A does too
         run(&mut a, &[nav(Dir::Down), Command::Select, nav(Dir::Down), nav(Dir::Down), nav(Dir::Right)]);
-        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 8, 0));
+        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 6, 0));
         // B leaves the column (topic still lit), B again goes to the menu
         assert_eq!(run(&mut a, &[nav(Dir::Down), Command::Abort]), vec![]);
         assert_eq!((a.column, a.topic, a.focus), (false, 2, 2));

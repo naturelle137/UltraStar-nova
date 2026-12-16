@@ -827,6 +827,9 @@ msgstr "Songs"
 msgid "SETTINGS_TOPIC_AUDIO"
 msgstr "Audio"
 
+msgid "SETTINGS_TOPIC_OWN_VOICE"
+msgstr "Own voice"
+
 msgid "SETTINGS_TOPIC_DISPLAY"
 msgstr "Display"
 
@@ -838,6 +841,9 @@ msgstr "Song folder, song files"
 
 msgid "SETTINGS_SUMMARY_AUDIO"
 msgstr "Microphone, sound, preview"
+
+msgid "SETTINGS_SUMMARY_OWN_VOICE"
+msgstr "Your voice through the speakers"
 
 msgid "SETTINGS_SUMMARY_DISPLAY"
 msgstr "Resolution, glow effects"

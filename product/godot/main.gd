@@ -9,11 +9,11 @@ extends Control
 
 const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
 const LIST_WIDTH := 640.0
-const TOPIC_KEYS := {"general": "SETTINGS_TOPIC_GENERAL", "songs": "SETTINGS_TOPIC_SONGS", "audio": "SETTINGS_TOPIC_AUDIO", "display": "SETTINGS_TOPIC_DISPLAY"}
-const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SETTINGS_SUMMARY_SONGS", "audio": "SETTINGS_SUMMARY_AUDIO", "display": "SETTINGS_SUMMARY_DISPLAY"}
+const TOPIC_KEYS := {"general": "SETTINGS_TOPIC_GENERAL", "songs": "SETTINGS_TOPIC_SONGS", "audio": "SETTINGS_TOPIC_AUDIO", "own-voice": "SETTINGS_TOPIC_OWN_VOICE", "display": "SETTINGS_TOPIC_DISPLAY"}
+const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SETTINGS_SUMMARY_SONGS", "audio": "SETTINGS_SUMMARY_AUDIO", "own-voice": "SETTINGS_SUMMARY_OWN_VOICE", "display": "SETTINGS_SUMMARY_DISPLAY"}
 const KEY_CALIBRATION_SUBTITLE := "ITEM_CALIBRATION_SUBTITLE"
 const ROWS_WITHOUT_STEPS := ["folder", "calibration", "usdb-account", "free-space"]  # open something; no "< value >"
-const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "display": "display", "back": "back"}
+const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "own-voice": "voice", "display": "display", "back": "back"}
 const MARGIN := 70.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "mic", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}

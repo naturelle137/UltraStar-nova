@@ -876,9 +876,15 @@ impl Howl {
                 (kp, mp) = (k, m);
             }
         }
+        if mp <= 0.0 {
+            // digital silence: no peak at all (and no neighbours to interpolate with)
+            self.cand_frames = 0;
+            self.cand_level = -200.0;
+            return;
+        }
         // energy in a narrow band (about +-3 %) around the peak against the whole band
         let half = ((kp as f32 * 0.03) as usize).max(2);
-        let band: f32 = self.mag[(kp - half).max(k0)..(kp + half + 1).min(k1)].iter().sum();
+        let band: f32 = self.mag[kp.saturating_sub(half).max(k0)..(kp + half + 1).min(k1)].iter().sum();
         let level = 10.0 * (band + 1e-12).log10();
         let peak_hz = kp as f32 * bin_hz;
         let howl_like = band > 0.6 * total && peak_hz >= 300.0 && level > -10.0;
@@ -1066,6 +1072,16 @@ mod tests {
             let steady = run(&|t| 0.3 * (tau * f0 * t).sin());
             assert!(steady >= 2, "{f0} Hz steady tone is a howl, hits {steady}");
         }
+    }
+
+    #[test]
+    fn digital_silence_is_no_howl_and_no_panic() {
+        let mut h = Howl::new(12_000.0);
+        let buf = vec![0.0f32; 1024];
+        for _ in 0..100 {
+            h.analyse(&buf, 0, 256.0 / 12_000.0);
+        }
+        assert_eq!((h.hits, h.notches.len()), (0, 0));
     }
 
     fn noise(n: usize, seed: u32) -> Vec<f32> {
