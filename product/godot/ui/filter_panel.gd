@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-# Filter choice of the song list (PFS-48, UID-S3, Komet UID-L2): first the facets (genre, edition,
-# tag, language, decade) and "clear all", then the values present in the index for one facet.
-# Confirm toggles a value, cancel steps back and closes. Presentation only: the active filter and
+# Filter choice of the song list (PFS-48, UID-S3, Komet UID-L2): first the grouping (WP-M5-04: confirm
+# takes the next one), the facets (artist, genre, edition, tag, language, decade) and "clear all",
+# then the values present in the index for one facet. Confirm toggles a value, cancel steps back and closes. Presentation only: the active filter and
 # the facet values come from the Rust core (state "filter" and "facets"); a change goes out as the
 # `changed` signal with the full new filter, which main.gd hands to the core command `filter`.
 # Operated by up/down, confirm and cancel only, so keyboard and controller work alike.
@@ -11,9 +11,13 @@ extends Control
 
 signal changed(filter: Dictionary)
 signal cleared  # "clear all" was chosen: the facets and the collection go
+signal group_cycled  # the grouping row was confirmed: the core takes the next grouping
 
-const FACETS := [["genre", "FILTER_GENRE"], ["edition", "FILTER_EDITION"], ["tag", "FILTER_TAG"],
+const FACETS := [["artist", "FILTER_ARTIST"], ["genre", "FILTER_GENRE"], ["edition", "FILTER_EDITION"], ["tag", "FILTER_TAG"],
 	["language", "FILTER_LANGUAGE"], ["decade", "FILTER_DECADE_FACET"]]
+const GROUP_KEYS := {"": "GROUP_NONE", "artist": "FILTER_ARTIST", "genre": "FILTER_GENRE", "language": "FILTER_LANGUAGE",
+	"decade": "FILTER_DECADE_FACET"}
+const KEY_GROUP := "GROUP_ROW"
 const KEY_TITLE := "FILTER_TITLE"
 const KEY_TITLE_FACET := "FILTER_TITLE_FACET"
 const KEY_CLEAR := "FILTER_CLEAR"
@@ -33,6 +37,7 @@ var list := FocusList.new()
 var title := Label.new()
 var glow := Komet.Glow.FULL
 var collection_shown := false  # a collection holds songs back too: "clear all" ends it
+var group := ""  # id of the grouping of the list, empty without one
 var _facets := {}  # facet id -> values present in the index
 var _filter := {}  # facet id -> wanted values
 var _level := -1  # -1: the facet list; else the index in FACETS
@@ -59,6 +64,15 @@ func _ready() -> void:
 	add_child(list)
 	custom_minimum_size = Vector2(WIDTH, TITLE_HEIGHT + ROWS * (ROW_HEIGHT + GAP))
 	size = custom_minimum_size
+
+
+# The top level lists the grouping first, then the facets, then "clear all".
+func _facet_at(i: int) -> int:
+	return i - 1
+
+
+func _clear_row() -> int:
+	return FACETS.size() + 1
 
 
 # Display form of a value: decades are numbers in the core.
@@ -89,7 +103,7 @@ func open_panel(on_clear := false) -> void:
 	open = true
 	visible = true
 	_level = -1
-	_cursor = FACETS.size() if on_clear else 0
+	_cursor = _clear_row() if on_clear else 0
 	_refresh()
 
 
@@ -98,15 +112,16 @@ func close_panel() -> void:
 	visible = false
 
 
-func show_state(facets: Dictionary, filter: Dictionary) -> void:
+func show_state(facets: Dictionary, filter: Dictionary, grouping := "") -> void:
 	_facets = facets
 	_filter = filter
+	group = grouping
 	if open:
 		_refresh()
 
 
 func _count() -> int:
-	return FACETS.size() + 1 if _level < 0 else _values(FACETS[_level][0]).size()
+	return FACETS.size() + 2 if _level < 0 else _values(FACETS[_level][0]).size()
 
 
 # up/down move, accept toggles or enters, cancel steps back; anything else is ignored.
@@ -121,7 +136,7 @@ func press(action: String) -> void:
 			_accept()
 		"cancel":
 			if _level >= 0:
-				_cursor = _level
+				_cursor = _level + 1
 				_level = -1
 			else:
 				close_panel()
@@ -131,13 +146,15 @@ func press(action: String) -> void:
 
 func _accept() -> void:
 	if _level < 0:
-		if _cursor == FACETS.size():
+		if _cursor == 0:
+			group_cycled.emit()
+		elif _cursor == _clear_row():
 			if not _filter.is_empty():
 				changed.emit({})
 			if collection_shown:
 				cleared.emit()
-		elif not _values(FACETS[_cursor][0]).is_empty():
-			_level = _cursor
+		elif not _values(FACETS[_facet_at(_cursor)][0]).is_empty():
+			_level = _facet_at(_cursor)
 			_cursor = 0
 		return
 	var facet: String = FACETS[_level][0]
@@ -166,16 +183,19 @@ func _refresh() -> void:
 	var blocked := PackedByteArray()
 	for i in range(from, mini(from + ROWS, n)):
 		if _level < 0:
-			if i == FACETS.size():
+			if i == 0:
+				texts.append("%s: %s" % [tr(KEY_GROUP), tr(GROUP_KEYS[group])])
+				blocked.append(0)
+			elif i == _clear_row():
 				texts.append(tr(KEY_CLEAR))
 				blocked.append(0 if not _filter.is_empty() or collection_shown else 1)
 			else:
-				var facet: String = FACETS[i][0]
+				var facet: String = FACETS[_facet_at(i)][0]
 				var picked := PackedStringArray()
 				for w in _wanted(facet):
 					picked.append(value_text(facet, w))
 				var shown: String = ", ".join(picked) if not picked.is_empty() else (tr(KEY_ANY) if not _values(facet).is_empty() else tr(KEY_NONE_FOUND))
-				texts.append("%s: %s" % [tr(FACETS[i][1]), shown])
+				texts.append("%s: %s" % [tr(FACETS[_facet_at(i)][1]), shown])
 				blocked.append(1 if _values(facet).is_empty() else 0)
 			suffixes.append("")
 		else:
