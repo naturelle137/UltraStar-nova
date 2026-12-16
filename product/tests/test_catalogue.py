@@ -108,10 +108,10 @@ def test_source_checks(tmp_path):
 # same in both languages (names, key caps, formats of arguments).
 WORD = re.compile(r"[A-Za-zÄÖÜäöüß]{3,}")
 SHARED_WORDS = {
-    "audio", "edition", "filter", "fsr", "gdext", "genre", "glibc", "highscore", "install", "libusn", "lrclib", "mic",
-    "models", "mono", "name", "normal", "note", "nova", "online", "open", "prep", "secret", "select", "service", "sing",
-    "song", "songs", "start", "status", "system", "tab", "tag", "tempo", "text", "ultra", "ultrastar", "usdb", "usn",
-    "version",
+    "audio", "budget", "edition", "export", "filter", "fsr", "gdext", "genre", "glibc", "hand", "highscore", "install",
+    "libusn", "lrclib", "mic", "models", "mono", "name", "normal", "note", "nova", "online", "open", "prep", "secret",
+    "select", "service", "sing", "song", "songs", "start", "status", "system", "tab", "tag", "tempo", "text", "trigger",
+    "txt", "ultra", "ultrastar", "usdb", "usn", "version",
 }
 IDENTICAL = {
     "APP_TITLE", "SONG_ROW", "SONG_PATH", "SCREEN_START", "SONGS_STATUS", "VOICE_P1", "VOICE_P2", "PREP_PROGRESS",
