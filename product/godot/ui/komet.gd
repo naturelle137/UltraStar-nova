@@ -181,6 +181,42 @@ static func fit_size(font: Font, text: String, width: float, maximum: int, minim
 	return maxi(s, minimum)
 
 
+# Wrap `text` into at most `max_lines` lines of `width`: the fewest lines, each at the largest size
+# <= `maximum` (never below `minimum`) at which the text fits. Returns {"size", "lines"}; a text that
+# does not fit even then keeps its rest on the last line, which the fit probe reports as clipped.
+static func fit_lines(font: Font, text: String, width: float, maximum: int, minimum: int, max_lines := 2) -> Dictionary:
+	for n in range(1, max_lines + 1):
+		var s := maximum
+		while true:
+			var lines := wrap_words(font, text, width, s)
+			if lines.size() <= n:
+				return {"size": s, "lines": lines}
+			if s <= minimum:
+				break
+			s = maxi(minimum, s - (2 if s > 40 else 1))
+	var all := wrap_words(font, text, width, minimum)
+	var kept := all.slice(0, max_lines - 1)
+	kept.append(" ".join(all.slice(max_lines - 1)))
+	return {"size": minimum, "lines": kept}
+
+
+# Greedy word wrap of `text` at `font_size` into lines no wider than `width` (a single longer word
+# stays whole on its line).
+static func wrap_words(font: Font, text: String, width: float, font_size: int) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line := ""
+	for word in text.split(" ", false):
+		var probe := word if line.is_empty() else line + " " + word
+		if line.is_empty() or font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= width:
+			line = probe
+		else:
+			lines.append(line)
+			line = word
+	if not line.is_empty():
+		lines.append(line)
+	return lines
+
+
 # Polyline with the neon recipe: wide faint glow, outline colour, white-hot lit core (UID-L3).
 static func neon_line(on: CanvasItem, pts: PackedVector2Array, color: Color, light: Color, width := 5.0,
 		glow := Glow.FULL) -> void:
