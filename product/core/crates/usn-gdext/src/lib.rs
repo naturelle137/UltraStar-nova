@@ -138,6 +138,15 @@ enum MicConfig {
     Chosen,
 }
 
+/// Push the samples the level gate still holds (an incomplete 10 ms block) before the capture
+/// stream breaks, so they keep their place on the pitch timeline.
+fn flush_gate(gate: &mut usn_core::capture::LevelGate, live: Option<&mut Live>, out: &mut Vec<Frame>) {
+    let rest = gate.flush();
+    if let Some(l) = live.filter(|_| !rest.is_empty()) {
+        out.extend_from_slice(l.push(&rest));
+    }
+}
+
 enum Input {
     Replay(Replay),
     #[cfg(feature = "device")]
@@ -791,6 +800,8 @@ impl UsnApp {
                 }
                 if std::mem::take(&mut c.takeover) && song_s < f64::MAX {
                     r.due(song_s); // the new microphone hears from now on
+                    flush_gate(&mut c.gates[0], c.live.as_mut(), &mut new);
+                    flush_gate(&mut c.gates[1], c.live2.as_mut(), &mut new2);
                     if c.live.as_mut().is_some_and(|l| l.switch(r.rate, song_s, lat).is_err()) {
                         godot_warn!("usn: microphone rate unsupported");
                     }
@@ -827,6 +838,8 @@ impl UsnApp {
                         let paused = self.clock.paused_ns();
                         let origin = (co as f64 - oo as f64 - paused as f64) / 1e9;
                         let stalled_at = (!start && self.clock.stalled()).then_some(song_s);
+                        flush_gate(&mut c.gates[0], c.live.as_mut(), &mut new);
+                        flush_gate(&mut c.gates[1], c.live2.as_mut(), &mut new2);
                         if c.live.as_mut().is_some_and(|l| l.take_over(input.shared.rate, origin, lat, stalled_at).is_err()) {
                             godot_warn!("usn: microphone rate unsupported");
                         }
@@ -855,10 +868,14 @@ impl UsnApp {
                 if let Some(l2) = c.live2.as_mut().filter(|_| c.live.is_some()) {
                     let mut buf = Vec::new();
                     let lost = input.shared.ring2.drain(tail2, &mut buf);
+                    let stalled = !start && self.clock.stalled();
+                    if lost > 0 || stalled || (!start && self.clock.paused_ns() > c.paused_ns) {
+                        flush_gate(&mut c.gates[1], Some(&mut *l2), &mut new2); // the stream breaks here
+                    }
                     if lost > 0 {
                         new2.extend_from_slice(l2.gap(lost));
                     }
-                    if !start && self.clock.stalled() {
+                    if stalled {
                         l2.discard(buf.len() as u64);
                     } else {
                         let paused = self.clock.paused_ns();
@@ -872,6 +889,10 @@ impl UsnApp {
                 if let Some(l) = c.live.as_mut() {
                     let mut buf = Vec::new();
                     let lost = input.shared.ring.drain(tail, &mut buf);
+                    let stalled = !start && self.clock.stalled();
+                    if lost > 0 || stalled || (!start && self.clock.paused_ns() > c.paused_ns) {
+                        flush_gate(&mut c.gates[0], Some(&mut *l), &mut new); // the stream breaks here
+                    }
                     if lost > 0 {
                         if let Some(rec) = self.recorder.as_mut() {
                             rec.flag("overrun");
@@ -882,7 +903,7 @@ impl UsnApp {
                     level = rms(&buf);
                     self.diag.samples += buf.len() as u64;
                     self.diag.lost += lost;
-                    if !start && self.clock.stalled() {
+                    if stalled {
                         l.discard(buf.len() as u64);
                         if let Some(rec) = self.recorder.as_mut() {
                             rec.flag("stalled");
