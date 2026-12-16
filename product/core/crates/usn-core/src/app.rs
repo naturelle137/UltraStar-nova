@@ -28,7 +28,7 @@ pub const FIXTURE_SONG: &str = "tone-440";
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("general", &["locale", "difficulty"]),
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-    ("audio", &["microphone", "output", "output-offset", "calibration", "song-vocals", "preview-volume"]),
+    ("audio", &["microphone", "output", "calibration", "song-vocals", "preview-volume", "output-offset"]),
     ("own-voice", &["voice-level", "voice-preset"]),
     ("display", &["render-scale", "glow"]),
 ];
