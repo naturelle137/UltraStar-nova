@@ -28,7 +28,7 @@ pub const FIXTURE_SONG: &str = "tone-440";
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 4] = [
     ("general", &["locale", "difficulty"]),
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-    ("audio", &["microphone", "mic-left", "mic-right", "output", "calibration", "song-vocals", "preview-volume"]),
+    ("audio", &["microphone", "mic-split", "output", "calibration", "song-vocals", "preview-volume"]),
     ("display", &["render-scale", "glow"]),
 ];
 /// Focus list of the topic column: the topics, then the way back to the main menu.
@@ -549,10 +549,11 @@ impl App {
                 };
                 fx.push(Effect::SetSongVocals(self.song_vocals));
             }
-            "mic-left" | "mic-right" => {
-                // player 1, player 2, unused, then player 1 again
-                let c = &mut self.mic_channels[usize::from(id == "mic-right")];
-                *c = if back { (*c + 2) % 3 } else { (*c + 1) % 3 };
+            "mic-split" => {
+                // stereo microphone (UltraStar Deluxe style): not split, left P1 + right P2, swapped
+                const SPLITS: [[u8; 2]; 3] = [crate::capture::UNSPLIT, [1, 2], [2, 1]];
+                let i = SPLITS.iter().position(|m| *m == self.mic_channels).map_or(0, |i| i + if back { 2 } else { 1 });
+                self.mic_channels = SPLITS[i % 3];
                 fx.push(Effect::SetMicChannels(self.mic_channels));
             }
             "preview-volume" => {
@@ -1931,10 +1932,10 @@ mod tests {
         run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
         let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select, Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Input)]);
-        // the channel rows: player 1, player 2, unused (UltraStar Deluxe style split)
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Navigate(Dir::Down), Command::Select]);
+        // the stereo split row: not split, left P1 + right P2, swapped (UltraStar Deluxe style)
+        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::SetMicChannels([1, 2])]);
-        assert_eq!(run(&mut a, &[Command::Select, Command::Navigate(Dir::Left)]), vec![Effect::SetMicChannels([1, 0]), Effect::SetMicChannels([1, 2])]);
+        assert_eq!(run(&mut a, &[Command::Select, Command::Navigate(Dir::Left)]), vec![Effect::SetMicChannels([2, 1]), Effect::SetMicChannels([1, 2])]);
         let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
         assert_eq!(a.devices.chosen(Kind::Input).unwrap().id, "m");
@@ -1957,7 +1958,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 17, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action and the two microphone channels");
+        assert_eq!(rows.len(), 16, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action and the stereo microphone split");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -1980,7 +1981,7 @@ mod tests {
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
         // right opens the column of the lit topic, A does too
         run(&mut a, &[nav(Dir::Down), Command::Select, nav(Dir::Down), nav(Dir::Down), nav(Dir::Right)]);
-        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 7, 0));
+        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 6, 0));
         // B leaves the column (topic still lit), B again goes to the menu
         assert_eq!(run(&mut a, &[nav(Dir::Down), Command::Abort]), vec![]);
         assert_eq!((a.column, a.topic, a.focus), (false, 2, 2));

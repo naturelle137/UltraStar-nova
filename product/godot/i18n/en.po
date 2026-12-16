@@ -728,14 +728,17 @@ msgstr "hard"
 msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song preview: %s"
 
-msgid "ITEM_MIC_LEFT"
-msgstr "Microphone left: %s"
+msgid "ITEM_MIC_SPLIT"
+msgstr "Stereo microphone: %s"
 
-msgid "ITEM_MIC_RIGHT"
-msgstr "Microphone right: %s"
+msgid "MIC_SPLIT_OFF"
+msgstr "not split"
 
-msgid "MIC_CHANNEL_PLAYER"
-msgstr "Player %d"
+msgid "MIC_SPLIT_LEFT_P1"
+msgstr "left player 1, right player 2"
+
+msgid "MIC_SPLIT_LEFT_P2"
+msgstr "left player 2, right player 1"
 
 msgid "ITEM_SONG_VOCALS"
 msgstr "Song vocals: %d %%"

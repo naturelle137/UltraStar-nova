@@ -15,7 +15,7 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 - Pre-releases: a tag such as `v0.1.0-rc.1` is published as a GitHub pre-release.
 - Player voice: your own voice through the speakers, pulled onto the song's notes and polished (noise gate, eight sound presets, feedback damping); Page Up/Down while singing fades the original vocals out and your voice in, Home/End switches the sound. Scoring still uses the unprocessed microphone.
 - Duet: with two players both sing at once, each with an own star, live points, result and highscore entry, and each with an own player voice through the speakers. Three or four players take turns in pairs.
-- Stereo microphones such as the SingStar USB adapter: Settings › Audio assigns the left and the right channel to player 1 or 2 (as in UltraStar Deluxe).
+- Stereo microphones such as the SingStar USB adapter: Settings › Audio › Stereo microphone gives the left and the right channel to player 1 and 2 or the other way round (as in UltraStar Deluxe).
 
 ### Changed
 - Shorter audio buffers (256 frames) and notes and lyrics shown when they are audible: the reported output latency is taken into account.

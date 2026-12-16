@@ -729,14 +729,17 @@ msgstr "schwer"
 msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song-Vorschau: %s"
 
-msgid "ITEM_MIC_LEFT"
-msgstr "Mikrofon links: %s"
+msgid "ITEM_MIC_SPLIT"
+msgstr "Stereo-Mikrofon: %s"
 
-msgid "ITEM_MIC_RIGHT"
-msgstr "Mikrofon rechts: %s"
+msgid "MIC_SPLIT_OFF"
+msgstr "nicht geteilt"
 
-msgid "MIC_CHANNEL_PLAYER"
-msgstr "Spieler %d"
+msgid "MIC_SPLIT_LEFT_P1"
+msgstr "links Spieler 1, rechts Spieler 2"
+
+msgid "MIC_SPLIT_LEFT_P2"
+msgstr "links Spieler 2, rechts Spieler 1"
 
 msgid "ITEM_SONG_VOCALS"
 msgstr "Gesang im Song: %d %%"

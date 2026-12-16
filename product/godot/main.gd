@@ -20,12 +20,12 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "m
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-left": "ITEM_MIC_LEFT", "mic-right": "ITEM_MIC_RIGHT", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
-const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-left": "mic", "mic-right": "mic", "output": "speaker", "calibration": "timer",
+const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-split": "mic", "output": "speaker", "calibration": "timer",
 	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
@@ -570,9 +570,11 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if b < 0 else StoragePanel.format_bytes(b))
 	if id == "song-vocals":
 		return tr(ITEM_KEYS[id]) % app.song_vocals()
-	if id == "mic-left" or id == "mic-right":  # the player of a microphone channel (stereo split)
-		var who: int = app.mic_channel(0 if id == "mic-left" else 1)
-		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if who == 0 else tr("MIC_CHANNEL_PLAYER") % who)
+	if id == "mic-split":  # which player sings into which channel of a stereo microphone
+		var left: int = app.mic_channel(0)
+		var right: int = app.mic_channel(1)
+		var split := "MIC_SPLIT_OFF" if left == right else ("MIC_SPLIT_LEFT_P1" if left == 1 else "MIC_SPLIT_LEFT_P2")
+		return tr(ITEM_KEYS[id]) % tr(split)
 	if id == "preview-volume":
 		var v: int = app.preview_volume()
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if v == 0 else "%d %%" % v)
