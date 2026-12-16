@@ -50,6 +50,7 @@ from usn import audio, dropouts, productrun, rcsim, syncrun
 from usn.paths import PathError, fail_json, resolve
 
 LC = "LC-2/MD2"
+CONTROL_ATTEMPTS = 1  # chunks per song of a control run without a queue (#749)
 BG_COUNT = 3  # the plan asks for >= 2 songs; the third keeps the queue busy over the longest song
 BG_MIN = 2
 COVERED_MIN = 0.95  # share of the play window in which the worker ran
@@ -68,7 +69,8 @@ WORKER_NICE_SHIPPED = 19  # platform/linux.rs: nice(19) between fork and exec
 
 
 def background_ids(ids: list[str], index: int, count: int = BG_COUNT) -> list[str]:
-    """The next `count` gate songs after `ids[index]`, in list order, wrapping (never itself)."""
+    """The next `count` gate songs after `ids[index]`, in list order, wrapping (never itself);
+    `count` 0 is the control without a queue."""
     n = len(ids)
     return [ids[(index + k) % n] for k in range(1, min(count, n - 1) + 1)]
 
@@ -391,12 +393,13 @@ def inner(spec: dict) -> dict:
                     focus(p, lab)
                     p.do(cmd="select")
                 deadline = time.monotonic() + 120
-                while not (s := songs_state(p)).get("preparation"):
+                # no background song (control chunk, #749): nothing to wait for, same settle time
+                while labels and not (s := songs_state(p)).get("preparation"):
                     if time.monotonic() > deadline:
                         raise productrun.RunError("the queue did not start working")
                     time.sleep(0.2)
                 t_work = time.monotonic()
-                samples.append(queue_sample(s, t_work))
+                samples.append(queue_sample(songs_state(p), t_work))
                 while time.monotonic() - t_work < spec["settle_s"]:  # the worker settles
                     time.sleep(POLL_S)
                     samples.append(queue_sample(songs_state(p), time.monotonic()))
@@ -429,7 +432,7 @@ def inner(spec: dict) -> dict:
                 while True:
                     final = queue_sample(songs_state(p), time.monotonic())
                     samples.append(final)
-                    done = labels[0] in final["prepared"]
+                    done = not labels or labels[0] in final["prepared"]
                     if done or time.monotonic() - t_end > TAIL_MAX_S:
                         break
                     time.sleep(POLL_S)
@@ -648,14 +651,15 @@ def run_main(a: argparse.Namespace) -> int:
     started = 0
     while time.monotonic() < deadline and (a.max_chunks is None or started < a.max_chunks):
         chunks = syncrun.load_chunks(rdir)
-        song_id = next_song(ids, chunks)
+        # a control chunk never has queue credit: its tries are the counted passes, not eligibility
+        song_id = next_song(ids, chunks, CONTROL_ATTEMPTS if a.background == 0 else ATTEMPTS)
         if song_id is None:
             print(json.dumps({"done": True, "chunks": len(chunks)}))
             return 0
         if not a.skip_quiet_check and a.min_quiet and not syncrun.quiet(cfg, a.min_quiet):
             print(json.dumps({"stopped": "host not quiet", "chunks": len(chunks)}))
             return 3
-        bg = background_ids(all_ids, all_ids.index(song_id))
+        bg = background_ids(all_ids, all_ids.index(song_id), a.background)
         spec = {
             "txt": str(root / rows[song_id]["txt"]),
             "bg_ids": [b[:8] for b in bg],
@@ -729,6 +733,12 @@ def main(argv: list[str] | None = None) -> int:
         "--min-quiet", type=float, default=10.0, help="s of host sampling before a chunk (0: off)"
     )
     r.add_argument("--skip-quiet-check", action="store_true")
+    r.add_argument(
+        "--background",
+        type=int,
+        default=BG_COUNT,
+        help="background songs per chunk; 0 = control chunk without a queue (TL-K5 cause, #749)",
+    )
     r.add_argument(
         "--keep-traces",
         action="store_true",
