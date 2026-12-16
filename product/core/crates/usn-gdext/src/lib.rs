@@ -988,6 +988,12 @@ impl UsnApp {
                     }
                     self.app.songs.set_online_lyrics(on);
                 }
+                Effect::SetStorageBudget(b) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_storage_budget(b);
+                    }
+                    self.app.songs.set_storage_budget(b);
+                }
                 Effect::SetSongVocals(v) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_song_vocals(v);
@@ -1168,6 +1174,8 @@ impl UsnApp {
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
             "online_lyrics": self.app.online_lyrics,
+            "storage_budget": self.app.storage_budget,
+            "storage": self.app.storage.as_ref().map(usn_core::app::Storage::json),
             "song_vocals": self.app.song_vocals,
             "preview_volume": self.app.preview_volume,
             "preview": self.preview.as_ref().map(|(p, d)| {
@@ -1310,6 +1318,8 @@ impl UsnApp {
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
         self.app.online_lyrics = prefs.online_lyrics();
+        self.app.storage_budget = prefs.storage_budget();
+        self.app.songs.set_storage_budget(prefs.storage_budget());
         self.app.song_vocals = prefs.song_vocals();
         self.app.preview_volume = prefs.preview_volume();
         self.app.songs.set_index_dir(dir.join("library-index"));
@@ -1695,6 +1705,19 @@ impl UsnApp {
     #[func]
     fn online_lyrics(&self) -> bool {
         self.app.online_lyrics
+    }
+
+    /// `library.storage_budget` in bytes; -1: no budget, nothing is evicted (DR-HW08).
+    #[func]
+    fn storage_budget(&self) -> i64 {
+        self.app.storage_budget.and_then(|b| i64::try_from(b).ok()).unwrap_or(-1)
+    }
+
+    /// The dialog of the `free-space` row as JSON (`budget`, `plan`, `names`, `error`, `done`), or
+    /// an empty string while it is closed.
+    #[func]
+    fn storage_json(&self) -> GString {
+        GString::from(self.app.storage.as_ref().map_or_else(String::new, |s| s.json().to_string()).as_str())
     }
 
     /// The USDB account in the OS secret store, asked of the worker: JSON `{"status", "user"}`
