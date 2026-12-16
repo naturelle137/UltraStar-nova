@@ -5,6 +5,7 @@
 //! Transport is stdin of the process, only when started with the explicit flag
 //! `--usn-control`; there is no network listener.
 
+use crate::collections::Cmd as ListCmd;
 use serde_json::Value;
 use usn_library::filter::Filter;
 
@@ -62,6 +63,8 @@ pub enum Command {
     Calibrate,
     Accept,
     Cancel,
+    /// Collections and singing-evening lists (ML-C8): answered on every screen.
+    List(ListCmd),
     /// State query.
     State,
 }
@@ -143,6 +146,31 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
         "accept" => Command::Accept,
         "cancel" => Command::Cancel,
         "state" => Command::State,
+        c if c == "lists" || c.starts_with("list-") || c.starts_with("catalogue-") => Command::List(list_command(c, &v)?),
+        _ => return Err(ParseError::Unknown),
+    })
+}
+
+/// Lists and the catalogue the store keeps. Arguments the command cannot use are not parse
+/// errors: the store refuses them with its reason (`no-such-list`, `bad-position`, ...).
+fn list_command(cmd: &str, v: &Value) -> Result<ListCmd, ParseError> {
+    let text = |k: &str| v.get(k).and_then(Value::as_str).map(String::from);
+    let int = |k: &str| v.get(k).and_then(Value::as_i64);
+    let list = text("list");
+    let name = text("name").unwrap_or_default();
+    let song = text("song").unwrap_or_else(|| "\u{0}".into());
+    Ok(match cmd {
+        "lists" => ListCmd::Lists,
+        "list-create" => ListCmd::Create { kind: text("kind"), name },
+        "list-rename" => ListCmd::Rename { list, name },
+        "list-delete" => ListCmd::Delete { list },
+        "list-add" => ListCmd::Add { list, song, pos: int("pos"), has_pos: !matches!(v.get("pos"), None | Some(Value::Null)) },
+        "list-remove" => ListCmd::Remove { list, song },
+        "list-remove-at" => ListCmd::RemoveAt { list, pos: int("pos") },
+        "list-reorder" => ListCmd::Reorder { list, src: int("src"), dst: int("dst") },
+        "list-members" => ListCmd::Members { list },
+        "catalogue-filter" => ListCmd::Filter(v.get("facets").cloned().unwrap_or(Value::Null)),
+        "catalogue-group" => ListCmd::Group(text("by").unwrap_or_default()),
         _ => return Err(ParseError::Unknown),
     })
 }
@@ -187,6 +215,29 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"accept"}"#), Ok(Command::Accept));
         assert_eq!(parse(r#"{"cmd":"cancel"}"#), Ok(Command::Cancel));
         assert_eq!(parse(r#"{"cmd":"state"}"#), Ok(Command::State));
+    }
+
+    #[test]
+    fn parses_the_list_commands() {
+        use ListCmd as L;
+        assert_eq!(parse(r#"{"cmd":"lists"}"#), Ok(Command::List(L::Lists)));
+        assert_eq!(
+            parse(r#"{"cmd":"list-create","kind":"evening","name":"Fri"}"#),
+            Ok(Command::List(L::Create { kind: Some("evening".into()), name: "Fri".into() }))
+        );
+        assert_eq!(
+            parse(r#"{"cmd":"list-add","list":"L0001","song":"a/b","pos":2}"#),
+            Ok(Command::List(L::Add { list: Some("L0001".into()), song: "a/b".into(), pos: Some(2), has_pos: true }))
+        );
+        // a position that is not an integer is present but unusable: the store says `bad-position`
+        assert_eq!(
+            parse(r#"{"cmd":"list-add","list":"L0001","song":"a","pos":"x"}"#),
+            Ok(Command::List(L::Add { list: Some("L0001".into()), song: "a".into(), pos: None, has_pos: true }))
+        );
+        assert_eq!(parse(r#"{"cmd":"list-reorder","list":"L1","src":0,"dst":3}"#), Ok(Command::List(L::Reorder { list: Some("L1".into()), src: Some(0), dst: Some(3) })));
+        assert_eq!(parse(r#"{"cmd":"list-members"}"#), Ok(Command::List(L::Members { list: None })));
+        assert_eq!(parse(r#"{"cmd":"catalogue-group","by":"artist"}"#), Ok(Command::List(L::Group("artist".into()))));
+        assert_eq!(parse(r#"{"cmd":"list-dance"}"#), Err(ParseError::Unknown));
     }
 
     #[test]

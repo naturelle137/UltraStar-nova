@@ -300,6 +300,8 @@ pub struct SongList {
     parsed: Option<usize>,
     /// The last scan could not save its index.
     unsaved: bool,
+    /// A scan finished since the lists last took it over ([`SongList::take_scanned`]).
+    scanned: bool,
     /// Scanned songs in path order (the input of the search).
     entries: Vec<Entry>,
     /// Path -> index into `entries`.
@@ -354,6 +356,7 @@ impl Default for SongList {
             watch_every: WATCH_EVERY,
             parsed: None,
             unsaved: false,
+            scanned: false,
             entries: Vec::new(),
             rows: HashMap::new(),
             looks: Vec::new(),
@@ -789,6 +792,7 @@ impl SongList {
             }
             Message::Scanned(Ok(r)) => {
                 let automatic = self.finish(r.took);
+                self.scanned = true;
                 if automatic && self.shows(&r) {
                     return None;
                 }
@@ -810,6 +814,17 @@ impl SongList {
                 Some("songs.failed")
             }
         }
+    }
+
+    /// True once after a scan finished (not for the cached index before it, not for a failed
+    /// scan): the list then holds what the song folder holds.
+    pub fn take_scanned(&mut self) -> bool {
+        std::mem::take(&mut self.scanned)
+    }
+
+    /// The scanned songs in path order.
+    pub fn entries(&self) -> &[Entry] {
+        &self.entries
     }
 
     /// The running scan has ended: schedule the next automatic one. True if this one was automatic.
@@ -1965,6 +1980,24 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
         assert_eq!(l.poll(), None);
         assert_eq!(l.status(), &Status::Idle);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_finished_scan_is_handed_over_once_a_failed_one_never() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-scanned", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        song(&dir, "s1", "A", "B", true);
+        let mut l = SongList::default();
+        assert!(!l.take_scanned());
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        assert!(l.take_scanned() && !l.take_scanned());
+        assert_eq!(l.entries().iter().map(|e| e.path.as_str()).collect::<Vec<_>>(), ["s1"]);
+        fs::remove_dir_all(&dir).unwrap();
+        l.rescan(Duration::ZERO).unwrap();
+        wait(&mut l);
+        assert_eq!(l.status(), &Status::Failed(ROOT_MISSING));
+        assert!(!l.take_scanned(), "a scan that could not read the folder says nothing about the songs");
     }
 
     #[test]

@@ -10,6 +10,7 @@ pub mod audio;
 pub mod calibration;
 pub mod capture;
 pub mod clock;
+pub mod collections;
 pub mod control;
 pub mod correction;
 pub mod cover;
