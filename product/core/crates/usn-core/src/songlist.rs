@@ -11,6 +11,8 @@
 //! (DR-IF15).
 
 use crate::control::{Dir, Search};
+use crate::correction;
+use crate::evict;
 use crate::folderwrite;
 use crate::prepare::{self, Prepared};
 use crate::queue::Queue;
@@ -148,6 +150,9 @@ struct Look {
     /// file, or for the `.txt` this game wrote into the song folder while its notes are still the
     /// stored ones. A classic song, or one the player edited, has none and is scored by its notes.
     contour: Option<PathBuf>,
+    /// The `.txt` of the folder is an export of a prepared song (WP-M4-08): a correction of its
+    /// prepared model, or a classic import of a file that does not match its export identity.
+    exported: Option<correction::Origin>,
 }
 
 /// A video file in a container the product cannot decode: listed, never prepared (PFS-30).
@@ -157,7 +162,8 @@ fn unsupported(e: &Entry) -> bool {
 
 /// Songs and audio files of a library with what the view needs from disk.
 fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option<&Path>) -> Vec<Found> {
-    library
+    let mut adopt: Vec<(String, PathBuf)> = Vec::new();
+    let found: Vec<Found> = library
         .songs
         .iter()
         .chain(&library.audio)
@@ -168,15 +174,23 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
                 .and_then(|p| p.into_os_string().into_string().ok());
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
             let (prepared, corrupt) = store.filter(|_| entry.audio_only).map_or((None, false), |s| prepare::inspect(s, &root.join(&entry.path)));
-            let (wordless, contour) = match &prepared {
-                Some(p) => (p.unrecognised, Some(p.contour.clone())),
-                None => store.filter(|_| !entry.audio_only).map_or((false, None), |s| folder_result(s, &root.join(&entry.path))),
+            let (wordless, contour, exported) = match &prepared {
+                Some(p) => (p.unrecognised, Some(p.contour.clone()), None),
+                None => store.filter(|_| !entry.audio_only).map_or((false, None, None), |s| folder_result(s, &root.join(&entry.path))),
             };
+            if let Some(s) = store {
+                let result = prepared.as_ref().map(|p| (p.txt.as_path(), root.join(&entry.path))).or_else(|| contour.as_deref().zip(generated(&root.join(&entry.path)).map(|(_, a)| a)));
+                adopt.extend(result.and_then(|(file, audio)| Some((evict::key_of(s, file)?, std::path::absolute(audio).ok()?))));
+            }
             let mut entry = entry.clone();
             let tagged = entry.audio_only && !unsupported(&entry) && { let file = root.join(&entry.path); identify(&mut entry, &file, prepared.as_ref()) };
-            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, tagged, contour }, entry }
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, tagged, contour, exported }, entry }
         })
-        .collect()
+        .collect();
+    if let Some(s) = store.filter(|_| !adopt.is_empty()) {
+        evict::adopt(s, &adopt);
+    }
+    found
 }
 
 /// Give a plain audio file the identity of a library item (WP-M4-07): title and artist from its
@@ -199,7 +213,7 @@ fn identify(entry: &mut Entry, file: &Path, prepared: Option<&Prepared>) -> bool
 }
 
 /// The `.txt` this game wrote into the song folder `dir`, and the audio file it was made from.
-fn generated(dir: &Path) -> Option<(Vec<u8>, PathBuf)> {
+pub(crate) fn generated(dir: &Path) -> Option<(Vec<u8>, PathBuf)> {
     let txt = std::fs::read(txt_in(dir)?).ok().filter(|t| folderwrite::ours(t))?;
     let name = folderwrite::header_value(&txt, "AUDIO").or_else(|| folderwrite::header_value(&txt, "MP3"))?;
     let audio = dir.join(Path::new(&name).file_name()?);
@@ -209,11 +223,15 @@ fn generated(dir: &Path) -> Option<(Vec<u8>, PathBuf)> {
 /// For a song folder holding a `.txt` this game wrote: whether its stored result has no words only
 /// because the model was missing, and the contour that still scores it (its notes are the stored
 /// ones; an edited song is a classic song, ADR-0034).
-fn folder_result(store: &Path, dir: &Path) -> (bool, Option<PathBuf>) {
-    let Some((txt, audio)) = generated(dir) else { return (false, None) };
-    let Some(p) = prepare::lookup(store, &audio) else { return (false, None) };
+fn folder_result(store: &Path, dir: &Path) -> (bool, Option<PathBuf>, Option<correction::Origin>) {
+    let Some((txt, audio)) = generated(dir) else {
+        // an exported song is a classic song (no contour), marked as a correction while it matches (WP-M4-08)
+        let exported = txt_in(dir).and_then(|t| std::fs::read(t).ok()).and_then(|t| correction::classify(&t, dir, store));
+        return (false, None, exported);
+    };
+    let Some(p) = prepare::lookup(store, &audio) else { return (false, None, None) };
     let same = std::fs::read(&p.txt).is_ok_and(|stored| same_notes(&txt, &stored));
-    (p.unrecognised, same.then_some(p.contour))
+    (p.unrecognised, same.then_some(p.contour), None)
 }
 
 /// Two song files hold the same voices (notes, lines, text): the header and file names may differ.
@@ -282,6 +300,8 @@ pub struct SongList {
     parsed: Option<usize>,
     /// The last scan could not save its index.
     unsaved: bool,
+    /// A scan finished since the lists last took it over ([`SongList::take_scanned`]).
+    scanned: bool,
     /// Scanned songs in path order (the input of the search).
     entries: Vec<Entry>,
     /// Path -> index into `entries`.
@@ -297,6 +317,9 @@ pub struct SongList {
     keyboard: Option<usize>,
     /// Path of the not-ready song the player just chose: its reason is on show.
     refused: Option<String>,
+    /// Result of the last export action (WP-M4-08): the written file name or the catalogue id of the
+    /// reason; on show until the next command.
+    export: Option<Result<String, &'static str>>,
     /// Number of scans started and lists taken: the view drops what it cached for an earlier one.
     scan: u64,
     /// Where prepared songs are stored; none: plain audio files cannot be prepared.
@@ -305,6 +328,10 @@ pub struct SongList {
     write_song_files: bool,
     /// `library.online_lyrics` (#612): the worker looks lyrics up at LRCLIB.
     online_lyrics: bool,
+    /// `library.storage_budget` (DR-HW08, ADR-0042): bytes the store may hold; none: no eviction.
+    storage_budget: Option<u64>,
+    /// Store key of the result stored last.
+    last_stored: Option<String>,
     /// Songs waiting for the worker, the running one and the failed ones.
     queue: Queue,
     /// The separation model file, and whether the last look found it missing.
@@ -329,6 +356,7 @@ impl Default for SongList {
             watch_every: WATCH_EVERY,
             parsed: None,
             unsaved: false,
+            scanned: false,
             entries: Vec::new(),
             rows: HashMap::new(),
             looks: Vec::new(),
@@ -338,10 +366,13 @@ impl Default for SongList {
             filter: Filter::default(),
             keyboard: None,
             refused: None,
+            export: None,
             scan: 0,
             store: None,
             write_song_files: true,
             online_lyrics: false,
+            storage_budget: None,
+            last_stored: None,
             queue: Queue::default(),
             model: None,
             model_missing: false,
@@ -378,7 +409,85 @@ impl SongList {
     pub fn set_preparation(&mut self, store: PathBuf, cmd: Option<Vec<String>>) {
         self.queue = Queue::open(store.clone(), cmd);
         self.queue.set_online_lyrics(self.online_lyrics);
+        evict::sweep(&store);
         self.store = Some(store);
+    }
+
+    /// `library.storage_budget` (DR-HW08): none means nothing is ever evicted.
+    pub fn set_storage_budget(&mut self, bytes: Option<u64>) {
+        self.storage_budget = bytes;
+    }
+
+    pub fn storage_budget(&self) -> Option<u64> {
+        self.storage_budget
+    }
+
+    /// The songs the store must not lose that the queue and the caller know: queued or preparing,
+    /// and in use (`busy`, store keys). Classic songs (a song folder holding the `.txt` the game
+    /// wrote keeps its contour in the store) and entries without a record are told by the store.
+    fn protection(&self, busy: &[String]) -> Result<evict::Context, &'static str> {
+        let mut owners = std::collections::HashMap::new();
+        for audio in self.queue.songs() {
+            if let (Some(key), Some(v)) = (prepare::key(audio), self.queue.view(audio)) {
+                owners.insert(key, if v.state == State::Preparing { evict::Owner::Preparing } else { evict::Owner::Queued });
+            }
+        }
+        for key in busy {
+            owners.insert(key.clone(), evict::Owner::Preparing);
+        }
+        Ok(evict::Context { owners })
+    }
+
+    /// Store key of the result a song of the list was chosen with (its contour lies in the entry).
+    pub fn store_key(&self, chosen: &Chosen) -> Option<String> {
+        let file = chosen.contour.as_deref().or(chosen.txt.as_deref())?;
+        evict::key_of(self.store.as_deref()?, file)
+    }
+
+    /// Store key of the result stored last (a preparation that just finished).
+    pub fn last_stored(&self) -> Option<String> {
+        self.last_stored.clone()
+    }
+
+    /// The names of the songs of `plan`: the audio file name of their usage record, else the key.
+    pub fn storage_names(&self, plan: &evict::Plan) -> Vec<String> {
+        let usage = self.store.as_deref().map(evict::Usage::load).unwrap_or_default();
+        plan.evict
+            .iter()
+            .map(|i| usage.get(&i.key).and_then(|r| r.audio.as_deref()).and_then(Path::file_stem).map_or_else(|| i.key.clone(), |n| n.to_string_lossy().into_owned()))
+            .collect()
+    }
+
+    /// What eviction down to `budget` would remove now, without removing it.
+    pub fn storage_plan(&self, budget: u64, busy: &[String]) -> Result<evict::Plan, &'static str> {
+        let store = self.store.as_deref().ok_or("no-store")?;
+        Ok(evict::plan_store(store, &self.protection(busy)?, budget))
+    }
+
+    /// Evict down to `budget` (a run that was interrupted is finished first). The list shows an
+    /// evicted song as not prepared at once.
+    pub fn storage_evict(&mut self, budget: u64, busy: &[String]) -> Result<(evict::Plan, Vec<evict::Applied>), &'static str> {
+        let store = self.store.clone().ok_or("no-store")?;
+        let ctx = self.protection(busy)?;
+        let (plan, applied) = evict::apply_store(&store, &ctx, budget);
+        let gone: Vec<&str> = applied.iter().filter(|a| matches!(a.status, "deleted" | "vanished")).map(|a| a.key.as_str()).collect();
+        for look in &mut self.looks {
+            if look.prepared.as_ref().and_then(|p| evict::key_of(&store, &p.txt)).is_some_and(|k| gone.contains(&k.as_str())) {
+                look.prepared = None;
+                look.contour = None;
+                look.wordless = false;
+            }
+        }
+        self.scan += 1;
+        Ok((plan, applied))
+    }
+
+    /// An evicted result may belong to a song of the list that shows it as prepared: nothing to do
+    /// for the entries the list holds, they are updated in [`SongList::storage_evict`].
+    fn note_use(&self, key: Option<String>, audio: Option<PathBuf>) {
+        if let (Some(store), Some(key)) = (self.store.as_deref(), key) {
+            evict::touch(store, &key, audio.as_deref());
+        }
     }
 
     /// `library.online_lyrics` (#612, PFS-53): from the next song on the worker may use LRCLIB.
@@ -476,8 +585,8 @@ impl SongList {
         let (model, model_missing) = (self.model.take(), self.model_missing);
         let (words_model, renewed) = (self.words_model.take(), std::mem::take(&mut self.renewed));
         let words_model_missing = self.words_model_missing;
-        let (write_song_files, online_lyrics) = (self.write_song_files, self.online_lyrics);
-        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, online_lyrics, ..Self::default() };
+        let (write_song_files, online_lyrics, storage_budget) = (self.write_song_files, self.online_lyrics, self.storage_budget);
+        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, online_lyrics, storage_budget, ..Self::default() };
     }
 
     /// The audio file of a listed path, as the queue knows it.
@@ -588,6 +697,32 @@ impl SongList {
         Ok(true)
     }
 
+    /// Export the focused prepared song as a classic `.txt` beside its audio file (ML-A7, WP-M4-08):
+    /// only on this explicit action, never over an existing file. The next scan lists the folder as the
+    /// classic song it is, in place of the auto entry. `Err` carries the command error code; the
+    /// catalogue id of the reason is shown by [`SongList::to_json`].
+    pub fn export(&mut self) -> Result<(), &'static str> {
+        let Some(e) = self.selected_entry() else { return Err("nothing-to-select") };
+        let (path, audio_only) = (e.path.clone(), e.audio_only);
+        let prepared = if audio_only { self.prepared(&path).cloned() } else { None };
+        let (Some(p), Some(root)) = (prepared, self.root.as_deref().and_then(|r| std::path::absolute(r).ok())) else {
+            self.export = Some(Err(correction::NOT_PREPARED));
+            return Err("not-exportable");
+        };
+        let Some(audio) = self.audio_file(&path) else { return Err("not-exportable") };
+        match correction::export(&root, &audio, &p) {
+            Ok(file) => {
+                self.export = Some(Ok(file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
+                self.due = Some(Instant::now());
+                Ok(())
+            }
+            Err(reason) => {
+                self.export = Some(Err(reason));
+                Err("export-refused")
+            }
+        }
+    }
+
     /// Write the prepared `.txt` into the song folder (PFS-45) and let the next scan list the folder
     /// as the classic song it now is. The event id of a name clash with a foreign file.
     fn write_folder(&mut self, audio: &Path, p: &Prepared) -> Option<&'static str> {
@@ -604,6 +739,8 @@ impl SongList {
     }
 
     fn store_result(&mut self, audio: &Path, p: Prepared) {
+        self.last_stored = self.store.as_deref().and_then(|s| evict::key_of(s, &p.txt));
+        self.note_use(self.last_stored.clone(), Some(audio.to_path_buf()));
         if let Some(i) = self.listed(audio).and_then(|e| self.rows.get(&e.path)).copied() {
             self.looks[i].wordless = p.unrecognised;
             // the filters find the new item at once, as after the next scan
@@ -655,6 +792,7 @@ impl SongList {
             }
             Message::Scanned(Ok(r)) => {
                 let automatic = self.finish(r.took);
+                self.scanned = true;
                 if automatic && self.shows(&r) {
                     return None;
                 }
@@ -676,6 +814,17 @@ impl SongList {
                 Some("songs.failed")
             }
         }
+    }
+
+    /// True once after a scan finished (not for the cached index before it, not for a failed
+    /// scan): the list then holds what the song folder holds.
+    pub fn take_scanned(&mut self) -> bool {
+        std::mem::take(&mut self.scanned)
+    }
+
+    /// The scanned songs in path order.
+    pub fn entries(&self) -> &[Entry] {
+        &self.entries
     }
 
     /// The running scan has ended: schedule the next automatic one. True if this one was automatic.
@@ -932,7 +1081,7 @@ impl SongList {
 
     /// Take the reason of a refused choice off the screen; false when none was shown.
     pub fn dismiss(&mut self) -> bool {
-        self.refused.take().is_some()
+        self.export.take().is_some() | self.refused.take().is_some()
     }
 
     /// Cancel one step: dismiss a shown reason, else close the keyboard, else clear the query. False
@@ -979,7 +1128,10 @@ impl SongList {
         // is written there (highscores)
         let id = song_id(self.own_folder(&path).unwrap_or(&path));
         let contour = self.contour(&path);
-        Ok(Chosen { id, path, txt, contour })
+        let chosen = Chosen { id, path, txt, contour };
+        let audio = if self.entry(&chosen.path).is_some_and(|e| e.audio_only) { self.audio_file(&chosen.path) } else { self.audio_file(&chosen.path).and_then(|d| generated(&d)).map(|(_, a)| a) };
+        self.note_use(self.store_key(&chosen), audio);
+        Ok(chosen)
     }
 
     /// The reference contour that scores the song at `path`, if the game prepared it (ADR-0034).
@@ -1057,6 +1209,9 @@ impl SongList {
                     "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                     "contour": is_ready(&v) && self.contour(&e.path).is_some(),
+                    "exportable": e.audio_only && self.prepared(&e.path).is_some(),
+                    "manual_intervention": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).and_then(|l| l.exported.as_ref()).is_some_and(correction::Origin::manual_intervention),
+                    "correction": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).and_then(|l| l.exported.as_ref()).map(correction_json),
                 }));
             }
         }
@@ -1098,10 +1253,26 @@ impl SongList {
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
             "readiness": focused, "refused": refused, "preparation": preparation,
+            "export": self.export.as_ref().map(|r| match r {
+                Ok(file) => json!({"ok": true, "file": file, "reason": null}),
+                Err(reason) => json!({"ok": false, "file": null, "reason": reason}),
+            }),
             "separation_model_missing": self.model_missing,
             "recognition_model_missing": self.words_model_missing,
             "chosen": chosen.and_then(|c| self.entry(&c.path).map(|e| json!({"id": c.id, "artist": e.artist, "title": e.title}))),
         })
+    }
+}
+
+/// A song folder that holds an export of a prepared song: whether it still is a correction of the
+/// prepared model (identity match, a manual intervention) or a classic import, and the change counts.
+fn correction_json(o: &correction::Origin) -> Value {
+    match o {
+        correction::Origin::Correction(c) => json!({
+            "identity": "match",
+            "changes": c.map(|c| json!({"notes": c.notes, "syllables": c.syllables, "timing": c.timing})),
+        }),
+        correction::Origin::Imported => json!({"identity": "mismatch", "changes": null}),
     }
 }
 
@@ -1812,6 +1983,24 @@ echo '{"event":"done","flags":[],"reason":null}'"#,
     }
 
     #[test]
+    fn a_finished_scan_is_handed_over_once_a_failed_one_never() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-scanned", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        song(&dir, "s1", "A", "B", true);
+        let mut l = SongList::default();
+        assert!(!l.take_scanned());
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        assert!(l.take_scanned() && !l.take_scanned());
+        assert_eq!(l.entries().iter().map(|e| e.path.as_str()).collect::<Vec<_>>(), ["s1"]);
+        fs::remove_dir_all(&dir).unwrap();
+        l.rescan(Duration::ZERO).unwrap();
+        wait(&mut l);
+        assert_eq!(l.status(), &Status::Failed(ROOT_MISSING));
+        assert!(!l.take_scanned(), "a scan that could not read the folder says nothing about the songs");
+    }
+
+    #[test]
     fn search_narrows_in_memory_and_sort_keeps_the_focused_song() {
         let dir = std::env::temp_dir().join(format!("usn-songlist-{}-e", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -2081,6 +2270,90 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
         assert_eq!((r["state"].as_str(), r["valid"].as_bool(), r["reason"].as_str()), (Some("failed"), Some(false), Some(prepare::UNAVAILABLE)));
         assert!(!r["offers"].as_array().unwrap().is_empty());
         assert_eq!(f.choose(), Err("song-invalid"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// WP-M5-06 (DR-HW08, ADR-0042): eviction over a real store with the product's own queue and list.
+    fn store_entries(dir: &Path) -> Vec<String> {
+        let mut v: Vec<String> = fs::read_dir(dir.join("store")).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.len() == 16).collect();
+        v.sort();
+        v
+    }
+
+    #[test]
+    fn an_evicted_song_is_not_prepared_offers_preparing_again_and_plays_as_before() {
+        let (dir, _root, mut l) = folder_env("ev-a");
+        l.set_write_song_files(false);
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let first = l.choose().unwrap();
+        let (txt, contour) = (first.txt.clone().unwrap(), first.contour.clone().unwrap());
+        let key = l.store_key(&first).unwrap();
+        // the last use and the audio file are recorded in the store
+        let rec = evict::Usage::load(&dir.join("store")).get(&key).cloned().unwrap();
+        assert!(rec.last_use > 1.0e9 && rec.audio.unwrap().ends_with("song/tune.wav"));
+        // no budget: nothing happens by itself; a budget of 0 would remove the one result
+        let plan = l.storage_plan(0, &[]).unwrap();
+        assert_eq!((plan.evict.iter().map(|i| i.key.as_str()).collect::<Vec<_>>(), plan.attainable), (vec![key.as_str()], true));
+        assert_eq!(l.storage_names(&plan), ["tune"]);
+        assert_eq!(store_entries(&dir).len(), 1);
+        let (_, applied) = l.storage_evict(0, &[]).unwrap();
+        assert_eq!(applied.iter().map(|a| a.status).collect::<Vec<_>>(), ["deleted"]);
+        assert!(store_entries(&dir).is_empty() && !txt.exists() && !contour.exists());
+        // the list shows it as not prepared, with the offer to prepare it again
+        let j = l.to_json(None);
+        assert_eq!(j["rows"][0]["readiness"]["state"].as_str().or(j["readiness"]["state"].as_str()), Some("not-prepared"));
+        assert_eq!(l.choose().unwrap_err(), "song-invalid");
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let again = l.choose().unwrap();
+        assert_eq!((again.txt.is_some(), again.contour.is_some()), (true, true));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_classic_song_a_queued_song_and_a_song_in_use_keep_their_results() {
+        let (dir, _root, mut l) = folder_env("ev-b");
+        // write-song-files on (default): the folder holds the game's .txt, the store entry is its contour
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        assert_eq!(l.rescan(Duration::ZERO), Ok(()));
+        wait(&mut l);
+        assert_eq!(l.to_json(None)["rows"][0]["audio_only"], false);
+        let plan = l.storage_plan(0, &[]).unwrap();
+        assert!(plan.evict.is_empty() && !plan.attainable && plan.missing_bytes > 0, "{plan:?}");
+        let (_, applied) = l.storage_evict(0, &[]).unwrap();
+        assert!(applied.is_empty());
+        assert_eq!(store_entries(&dir).len(), 1);
+        // the same entry named as in use is protected too, whatever else is known of it
+        let key = store_entries(&dir).remove(0);
+        assert!(l.storage_plan(0, &[key]).unwrap().evict.is_empty());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn entries_of_an_earlier_version_are_adopted_by_a_scan_and_stay_until_then() {
+        let (dir, _root, mut l) = folder_env("ev-c");
+        l.set_write_song_files(false);
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let store = dir.join("store");
+        // a store from before the record: the entry has none, whose it is is not known
+        fs::remove_file(store.join(evict::USAGE)).unwrap();
+        let plan = l.storage_plan(0, &[]).unwrap();
+        assert!(plan.evict.is_empty() && !plan.attainable);
+        // the next scan finds the result for its song and records it, with the age of the result
+        assert_eq!(l.rescan(Duration::ZERO), Ok(()));
+        wait(&mut l);
+        let key = store_entries(&dir).remove(0);
+        let rec = evict::Usage::load(&store).get(&key).cloned().unwrap();
+        assert!(rec.last_use > 1.0e9 && rec.audio.unwrap().ends_with("song/tune.wav"));
+        assert_eq!(l.storage_plan(0, &[]).unwrap().evict.len(), 1);
+        // no store, no plan
+        assert_eq!(SongList::default().storage_plan(0, &[]).unwrap_err(), "no-store");
+        assert_eq!(l.storage_budget(), None);
+        l.set_storage_budget(Some(7));
+        assert_eq!(l.storage_budget(), Some(7));
         fs::remove_dir_all(&dir).unwrap();
     }
 }

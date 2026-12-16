@@ -4,8 +4,8 @@
 title and artist from its tags, shows its readiness state, is found by search and filters like a
 classic song, keeps its stored result across restart and rescan (key and bytes unchanged, no second
 preparation), a reduced song can be started, a damaged entry offers instead of preparing silently.
-Synthetic tones tagged by ffmpeg at test time and a stub worker; no corpus, no lyrics, no scoring
-mode (WP-M4-06 owns it).
+Synthetic tones tagged by ffmpeg at test time and a stub worker; no corpus, no lyrics. The reduced
+song is started and scored in contour mode (WP-M4-06).
 """
 
 import hashlib
@@ -80,8 +80,8 @@ def row(p, path):
     return next(r for r in songs(p)["rows"] if r["path"] == path)
 
 
-def open_library(tmp_path, root):
-    p, _ = start(tmp_path)
+def open_library(tmp_path, root, *args):
+    p, _ = start(tmp_path, *args)
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     wait_ready(p)
@@ -102,7 +102,12 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
     root.mkdir()
     for name, (title, artist) in FILES.items():
         tone(root / name, title, artist)
-    p = open_library(tmp_path, root)
+    mic = tmp_path / "mic.wav"
+    subprocess.run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-f", "lavfi",
+        "-i", "sine=frequency=261.626:duration=1", str(mic),
+    ], check=True)
+    p = open_library(tmp_path, root, f"--usn-mic={mic}")
     blue, plain = row(p, "blue.flac"), row(p, "plain.flac")
     assert (blue["artist"], blue["title"], blue["tagged"], blue["state"]) == (
         "The Fixtures",
@@ -129,7 +134,7 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
     assert len(kept) == 2
 
     # restart: state, verdict and result stay; nothing is prepared or rewritten; search and filters find them
-    p = open_library(tmp_path, root)
+    p = open_library(tmp_path, root, f"--usn-mic={mic}")
     assert {
         r["path"]: (r["state"], r["valid"]) for r in songs(p)["rows"] if r["audio_only"]
     } == {
@@ -138,6 +143,9 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
         "blue.flac": ("playable-reduced", True),
     }
     assert row(p, "red.flac")["flags"] == ["lyrics-free", "SCORING_CONTOUR"]
+    # the reduced scoring mode (WP-M4-06) is part of the row, also for a plain file after restart
+    assert row(p, "red.flac")["contour"] and row(p, "blue.flac")["contour"]
+    assert not row(p, "plain.flac")["contour"]
     assert row(p, "blue.flac")["flags"] == ["SCORING_CONTOUR"]
     assert send(p, cmd="filter", language=["english"])["ok"]
     assert {r["path"] for r in songs(p)["rows"]} == {"blue.flac", "red.flac"}
@@ -150,6 +158,9 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
     assert send(p, cmd="search", query="red sun")["ok"]
     assert send(p, cmd="select")["ok"]
     wait_screen(p, "play")
+    result = wait_screen(p, "result")  # the 0.5 s tone ends on its own
+    assert result["score"]["mode"] == "contour"  # scored by contour, not by notes
+    assert result["score"]["points"] > 0
     assert send(p, cmd="abort")["ok"]
     wait_screen(p, "songs")
     quit_clean(p)

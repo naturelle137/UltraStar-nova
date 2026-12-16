@@ -8,12 +8,11 @@ mod foldtab;
 pub mod json;
 pub mod store;
 
-pub use store::{Kind, Reason, Store};
+pub use store::{facet_value, Key, Kind, Reason, Scan, Store};
 
 use json::Json;
 use std::collections::HashMap;
 use std::path::Path;
-use store::Key;
 
 /// Runs a `{"ops": [...]}` request on the store at `path`; returns the `{"results": [...]}`
 /// document. Err only for a request that is not a JSON object with an `ops` list. The alias

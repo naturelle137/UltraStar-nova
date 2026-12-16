@@ -5,6 +5,7 @@
 //! the translation catalogues (DR-IF15).
 
 use crate::calibration::Phase;
+use crate::collections::Collections;
 use crate::control::{Command, Dir};
 use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
@@ -12,6 +13,7 @@ use crate::players::{Outcome, Setup};
 use crate::prefs::Display;
 use crate::score::Score;
 use crate::songlist::{Chosen, SongList};
+use crate::evict;
 use std::time::Duration;
 use usn_session::{Command as Sing, State as SessionState};
 
@@ -24,7 +26,7 @@ pub const FIXTURE_SONG: &str = "tone-440";
 /// entry here and its item id in the presentation catalogues; nothing else.
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 4] = [
     ("general", &["locale", "difficulty"]),
-    ("songs", &["folder", "write-files", "online-lyrics", "usdb-account"]),
+    ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
     ("audio", &["microphone", "output", "calibration", "song-vocals", "preview-volume"]),
     ("display", &["render-scale", "glow"]),
 ];
@@ -33,7 +35,7 @@ const SETTINGS_TOPIC_ITEMS: [&str; 5] = ["general", "songs", "audio", "display",
 
 /// Rows that open something instead of carrying a value to step with left and right.
 fn opens_something(id: &str) -> bool {
-    matches!(id, "folder" | "calibration" | "usdb-account")
+    matches!(id, "folder" | "calibration" | "usdb-account" | "free-space")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,6 +80,46 @@ impl Screen {
     }
 }
 
+/// Budgets the Settings row steps through, in bytes (user choices, no recommendation: TL-K8).
+pub const STORAGE_STEPS: [u64; 6] = [1_000_000_000, 2_000_000_000, 5_000_000_000, 10_000_000_000, 20_000_000_000, 50_000_000_000];
+
+/// Next budget of the Settings row: off, then the steps, then off again.
+fn step_budget(now: Option<u64>, back: bool) -> Option<u64> {
+    match (now, back) {
+        (None, false) => Some(STORAGE_STEPS[0]),
+        (None, true) => STORAGE_STEPS.last().copied(),
+        (Some(b), false) => STORAGE_STEPS.iter().copied().find(|s| *s > b),
+        (Some(b), true) => STORAGE_STEPS.iter().rev().copied().find(|s| *s < b),
+    }
+}
+
+/// The dialog of the `free-space` row: what the budget removes, shown before it is removed;
+/// confirm removes it, cancel closes (ADR-0042).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Storage {
+    pub budget: Option<u64>,
+    /// What eviction removes now; none without a budget or when the plan could not be made.
+    pub plan: Option<evict::Plan>,
+    /// Names of the songs in the plan, in plan order (the file name of the audio, if known).
+    pub names: Vec<String>,
+    /// Catalogue id of why no plan could be made.
+    pub error: Option<&'static str>,
+    /// After confirm: entries removed, bytes freed, entries that could not be removed.
+    pub done: Option<(usize, u64, usize)>,
+}
+
+impl Storage {
+    pub fn json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "budget": self.budget,
+            "plan": self.plan.as_ref().map(evict::Plan::json),
+            "names": self.names,
+            "error": self.error,
+            "done": self.done.map(|(n, bytes, failed)| serde_json::json!({"removed": n, "freed_bytes": bytes, "failed": failed})),
+        })
+    }
+}
+
 /// Side effects the host (gdext/Godot) performs after a command.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
@@ -107,6 +149,8 @@ pub enum Effect {
     SetSongVocals(u8),
     /// Volume of the song preview in % (persisted by the host, applied at once; 0 is off).
     SetPreviewVolume(u8),
+    /// Byte budget of the prepared songs (persisted by the host; none: no eviction, DR-HW08).
+    SetStorageBudget(Option<u64>),
     /// The player setup changed (persisted by the host).
     SetPlayers,
     /// The folder changed to this valid path (persisted by the host).
@@ -133,6 +177,8 @@ pub enum Reply {
     Ok,
     Err(&'static str),
     State,
+    /// Answer of a list command (`result`).
+    Data(serde_json::Value),
 }
 
 #[derive(Debug)]
@@ -152,6 +198,10 @@ pub struct App {
     pub write_song_files: bool,
     /// `library.online_lyrics` (#612).
     pub online_lyrics: bool,
+    /// `library.storage_budget` (DR-HW08, ADR-0042): none means nothing is evicted.
+    pub storage_budget: Option<u64>,
+    /// The open dialog of the `free-space` row.
+    pub storage: Option<Storage>,
     /// `audio.song_vocals` (PFS-44), 0..=100 %.
     pub song_vocals: u8,
     /// `audio.preview_volume` (issue #613), 0..=100 %, 0 = off.
@@ -179,6 +229,8 @@ pub struct App {
     pub score: Option<Score>,
     /// Persistent highscores; none without a settings data directory.
     pub highscores: Option<Highscores>,
+    /// Collections and singing-evening lists; none without a settings data directory.
+    pub collections: Option<Collections>,
     /// Delay before a library scan starts (test hook for slow disks).
     pub scan_delay: Duration,
     /// Microphone and output: lists, choice, fallback.
@@ -201,6 +253,8 @@ impl Default for App {
             difficulty: DIFFICULTIES[1],
             write_song_files: true,
             online_lyrics: false,
+            storage_budget: None,
+            storage: None,
             song_vocals: 100,
             preview_volume: crate::preview::DEFAULT_VOLUME,
             folder: None,
@@ -216,6 +270,7 @@ impl Default for App {
             load_error: None,
             score: None,
             highscores: None,
+            collections: None,
             scan_delay: Duration::ZERO,
             devices: Devices::default(),
             display: Display::default(),
@@ -427,6 +482,12 @@ impl App {
                 self.online_lyrics = !self.online_lyrics;
                 fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
             }
+            "storage-budget" => {
+                self.storage_budget = step_budget(self.storage_budget, back);
+                self.songs.set_storage_budget(self.storage_budget);
+                fx.push(Effect::SetStorageBudget(self.storage_budget));
+            }
+            "free-space" => self.open_storage(),
             "song-vocals" => {
                 // steps of 10 %, after 100 % comes 0 %
                 self.song_vocals = match (back, self.song_vocals) {
@@ -608,7 +669,15 @@ impl App {
             self.songs.unwatch();
         }
         let prepared = self.songs.poll_preparation();
-        self.songs.poll().or(prepared)
+        if prepared == Some("songs.prepared") {
+            self.evict_after_preparation();
+        }
+        let polled = self.songs.poll();
+        // every finished scan tells the lists which songs are present (missing ones stay members)
+        if let (true, Some(c)) = (self.songs.take_scanned(), self.collections.as_mut()) {
+            c.rescan(self.songs.entries());
+        }
+        polled.or(prepared)
     }
 
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
@@ -633,6 +702,7 @@ impl App {
             Command::Page(Dir::Up) => self.songs.page_up(),
             Command::Sort => self.songs.toggle_sort(),
             Command::Rescan => return Some(self.songs.rescan(self.scan_delay).map_or_else(Reply::Err, |()| Reply::Ok)),
+            Command::Export => return Some(self.songs.export().map_or_else(Reply::Err, |()| Reply::Ok)),
             Command::Select => {
                 if self.loading {
                     return Some(Reply::Err("song-loading"));
@@ -695,6 +765,69 @@ impl App {
         })
     }
 
+    /// The store key of the song in use (loading, being sung or its result on show).
+    fn in_use(&self) -> Vec<String> {
+        let using = self.loading || matches!(self.screen, Screen::Voice | Screen::Play | Screen::Result);
+        self.chosen.as_ref().filter(|_| using).and_then(|c| self.songs.store_key(c)).into_iter().collect()
+    }
+
+    /// Open the dialog of `free-space`: the plan of the budget, nothing removed yet.
+    fn open_storage(&mut self) {
+        let budget = self.storage_budget;
+        let mut dialog = Storage { budget, plan: None, names: Vec::new(), error: None, done: None };
+        if let Some(b) = budget {
+            match self.songs.storage_plan(b, &self.in_use()) {
+                Ok(plan) => {
+                    dialog.names = self.songs.storage_names(&plan);
+                    dialog.plan = Some(plan);
+                }
+                Err(code) => dialog.error = Some(code),
+            }
+        }
+        self.storage = Some(dialog);
+    }
+
+    /// While the dialog of `free-space` is open: confirm removes what it shows, cancel closes it.
+    fn storage_command(&mut self, cmd: &Command) -> Option<Reply> {
+        let dialog = self.storage.as_ref()?;
+        match cmd {
+            Command::State => None,
+            Command::Select if dialog.done.is_none() && dialog.plan.as_ref().is_some_and(|p| !p.evict.is_empty()) => {
+                let budget = dialog.budget?;
+                let reply = match self.songs.storage_evict(budget, &self.in_use()) {
+                    Ok((plan, applied)) => {
+                        let ok = |a: &&evict::Applied| matches!(a.status, "deleted" | "vanished");
+                        let freed = plan.evict.iter().filter(|i| applied.iter().filter(ok).any(|a| a.key == i.key)).map(|i| i.size).sum();
+                        let removed = applied.iter().filter(ok).count();
+                        if let Some(d) = self.storage.as_mut() {
+                            d.done = Some((removed, freed, applied.len() - removed));
+                            d.plan = None;
+                            d.names.clear();
+                        }
+                        Reply::Ok
+                    }
+                    Err(code) => Reply::Err(code),
+                };
+                Some(reply)
+            }
+            Command::Select | Command::Abort | Command::Cancel => {
+                self.storage = None;
+                Some(Reply::Ok)
+            }
+            Command::Navigate(_) => Some(Reply::Ok),
+            _ => None,
+        }
+    }
+
+    /// A preparation finished: with a budget set, the oldest results go until it holds. The song
+    /// just prepared and the one in use stay.
+    fn evict_after_preparation(&mut self) {
+        let Some(budget) = self.storage_budget else { return };
+        let mut keep = self.in_use();
+        keep.extend(self.songs.last_stored());
+        let _ = self.songs.storage_evict(budget, &keep);
+    }
+
     /// While a name is entered, up/down turn the wheel, confirm applies and cancel skips.
     fn name_command(&mut self, cmd: &Command) -> Option<Reply> {
         if !self.entering_name() {
@@ -712,6 +845,13 @@ impl App {
 
     pub fn dispatch(&mut self, cmd: Command) -> (Reply, Vec<Effect>) {
         let mut fx = Vec::new();
+        if let Command::List(c) = &cmd {
+            let reply = match self.collections.as_mut() {
+                None => Reply::Err("collections-unavailable"),
+                Some(l) => l.run(c).map_or_else(Reply::Err, Reply::Data),
+            };
+            return (reply, fx);
+        }
         let items = self.items();
         if self.screen == Screen::Players {
             if let Some(reply) = self.players_command(&cmd, &mut fx) {
@@ -739,8 +879,12 @@ impl App {
         if let Some(reply) = self.name_command(&cmd) {
             return (reply, fx);
         }
+        if let Some(reply) = self.storage_command(&cmd) {
+            return (reply, fx);
+        }
         let reply = match cmd {
             Command::State => Reply::State,
+            Command::List(_) => unreachable!("answered before the screens"),
             Command::NextSinger => Reply::Err("no-other-singer"),
             Command::Players => Reply::Err("not-on-songs-screen"),
             Command::Voice(v) => match v.as_str() {
@@ -757,7 +901,7 @@ impl App {
                 self.leave_calibration(&mut fx);
                 Reply::Ok
             }
-            Command::Page(_) | Command::Sort | Command::Rescan | Command::Search(_) | Command::Filter(_) => Reply::Err("not-on-songs-screen"),
+            Command::Page(_) | Command::Sort | Command::Rescan | Command::Export | Command::Search(_) | Command::Filter(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")
@@ -922,6 +1066,21 @@ impl App {
                     "on" | "off" => {
                         self.online_lyrics = value == "on";
                         fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
+                ("storage-budget", _) => match (value.as_str(), value.parse::<u64>()) {
+                    ("off", _) | (_, Ok(0)) => {
+                        self.storage_budget = None;
+                        self.songs.set_storage_budget(None);
+                        fx.push(Effect::SetStorageBudget(None));
+                        Reply::Ok
+                    }
+                    (_, Ok(b)) if b <= usn_settings::MAX_BUDGET => {
+                        self.storage_budget = Some(b);
+                        self.songs.set_storage_budget(Some(b));
+                        fx.push(Effect::SetStorageBudget(Some(b)));
                         Reply::Ok
                     }
                     _ => Reply::Err("unsupported-value"),
@@ -1149,6 +1308,26 @@ mod tests {
     }
 
     #[test]
+    fn list_commands_answer_on_every_screen_and_a_scan_reaches_the_lists() {
+        use crate::control::parse;
+        let dir = std::env::temp_dir().join(format!("usn-app-lists-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut a = App::default();
+        let ask = |a: &mut App, line: &str| a.dispatch(parse(line).unwrap()).0;
+        assert_eq!(ask(&mut a, r#"{"cmd":"lists"}"#), Reply::Err("collections-unavailable"));
+        a.collections = Some(Collections::open(&dir));
+        for screen in [Screen::Start, Screen::Menu, Screen::Settings, Screen::Play] {
+            a.screen = screen;
+            assert_eq!(ask(&mut a, r#"{"cmd":"lists"}"#), Reply::Data(serde_json::json!([])), "{screen:?}");
+        }
+        assert_eq!(ask(&mut a, r#"{"cmd":"list-create","kind":"evening","name":"Fri"}"#), Reply::Data(serde_json::json!({"id": "L0001"})));
+        assert_eq!(ask(&mut a, r#"{"cmd":"list-add","list":"L0001","song":"x"}"#), Reply::Err("no-such-song"));
+        // the scan hand-over: only a finished scan reaches the store, once
+        assert!(!a.songs.take_scanned());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn a_finished_song_passes_the_turn_and_a_cancelled_one_does_not() {
         let dir = std::env::temp_dir().join(format!("usn-app-turns-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -1228,6 +1407,45 @@ mod tests {
     }
 
     #[test]
+    fn the_storage_budget_steps_from_off_and_is_set_by_command() {
+        let mut a = at_menu();
+        at_row(&mut a, "storage-budget");
+        assert_eq!(a.storage_budget, None);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetStorageBudget(Some(1_000_000_000))]);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetStorageBudget(Some(2_000_000_000))]);
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetStorageBudget(Some(1_000_000_000))]);
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetStorageBudget(None)]);
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetStorageBudget(Some(50_000_000_000))]);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetStorageBudget(None)]);
+        let set = |v: &str| Command::Setting { key: "storage-budget".into(), value: v.into() };
+        assert_eq!(a.dispatch(set("123456")), (Reply::Ok, vec![Effect::SetStorageBudget(Some(123_456))]));
+        // a value between the steps goes to the next step up, or the previous one down
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetStorageBudget(Some(1_000_000_000))]);
+        assert_eq!(a.dispatch(set("off")), (Reply::Ok, vec![Effect::SetStorageBudget(None)]));
+        assert_eq!(a.dispatch(set("-1")).0, Reply::Err("unsupported-value"));
+        assert_eq!(a.dispatch(set("9007199254740992")).0, Reply::Err("unsupported-value"));
+        assert_eq!(a.dispatch(set("5GB")).0, Reply::Err("unsupported-value"));
+    }
+
+    #[test]
+    fn free_space_shows_what_it_removes_and_asks_before_it_removes_anything() {
+        let mut a = at_menu();
+        at_row(&mut a, "free-space");
+        // no budget: the dialog says so and a confirm only closes it
+        assert_eq!(run(&mut a, &[Command::Select]), vec![]);
+        assert_eq!(a.storage.as_ref().map(|s| (s.budget, s.plan.is_some(), s.error)), Some((None, false, None)));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![]);
+        assert!(a.storage.is_none());
+        // a budget without a store cannot be planned: the code is shown, cancel closes
+        a.storage_budget = Some(1);
+        run(&mut a, &[Command::Select]);
+        assert_eq!(a.storage.as_ref().and_then(|s| s.error), Some("no-store"));
+        assert_eq!(a.storage.as_ref().unwrap().json()["error"], "no-store");
+        assert_eq!(a.dispatch(Command::Abort).0, Reply::Ok);
+        assert!(a.storage.is_none());
+    }
+
+    #[test]
     fn preview_volume_steps_like_upstream_wraps_to_off_and_is_set_by_command() {
         let mut a = at_menu();
         at_row(&mut a, "preview-volume");
@@ -1287,7 +1505,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 13, "the eleven settings of the former flat list, the online lyrics switch and the USDB account");
+        assert_eq!(rows.len(), 15, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget and the free-space action");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));

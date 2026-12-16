@@ -41,6 +41,11 @@ const KEY_AUTO_LYRICS_FREE := "SONG_AUTO_LYRICS_FREE"
 const KEY_AUTO_SIMPLE := "SONG_AUTO_SIMPLE"
 const KEY_AUTO_MONO := "SONG_AUTO_MONO"
 const KEY_AUTO_CONTOUR := "SONG_AUTO_CONTOUR"
+# Correction path (ML-A7): export of a prepared song as classic .txt, and the corrected song.
+const KEY_EXPORT_HINT := "SONGS_EXPORT_HINT"
+const KEY_EXPORTED := "SONGS_EXPORTED"
+const KEY_EXPORT_FAILED := "SONGS_EXPORT_FAILED"
+const KEY_CORRECTED := "SONG_CORRECTED"
 const KEY_ROW_QUEUED := "SONG_ROW_QUEUED"
 const KEY_WAITING := "SONGS_PREPARING_WAITING"
 const KEY_QUEUE_OFFER := "SONGS_QUEUE_OFFER"
@@ -274,6 +279,9 @@ func show_state(d: Dictionary, error := "") -> void:
 		elif r.get("contour", false):
 			# the `.txt` the game wrote into the song folder: still scored by the contour while unedited
 			suffix = (tr(KEY_ROW_NOTE) % [text, tr(KEY_AUTO_CONTOUR) % tr(KEY_AUTO)]).substr(text.length())
+		elif r.get("manual_intervention", false):
+			# an exported prepared song that was edited: a classic song, scored by its notes
+			suffix = (tr(KEY_ROW_NOTE) % [text, tr(KEY_CORRECTED)]).substr(text.length())
 		texts.append(text)
 		suffixes.append(suffix)
 		var plain: bool = (r["audio_only"] and not r.get("tagged", false)) or (r["artist"] == "" and r["title"] == "")
@@ -316,10 +324,19 @@ func show_state(d: Dictionary, error := "") -> void:
 				running = tr(KEY_WAITING) % [running, Fmt.integer(waiting)]
 			var name := _fit_name(running % ["", progress], tr(KEY_PATH) % prep["path"])
 			lines.append(running % [name, progress])
-	if error != "":
+	var export = d.get("export")
+	if export != null:
+		if export["ok"]:
+			var done: String = tr(KEY_EXPORTED)
+			lines.append(done % _fit_name(done % "", export["file"]))
+		else:
+			lines.append(tr(KEY_EXPORT_FAILED) % tr(export["reason"]))
+	elif error != "":
 		lines.append(error)
 	elif keyboard == null:
-		if QUEUE_STATES.has(focused_state):
+		if rows.any(func(r: Dictionary) -> bool: return r["focus"] and r.get("exportable", false)):
+			lines.append(tr(KEY_EXPORT_HINT))
+		elif QUEUE_STATES.has(focused_state):
 			lines.append(tr(KEY_DEQUEUE))
 		elif OFFER_STATES.has(focused_state):
 			lines.append(tr(KEY_PREPARE_OFFER if prep == null else KEY_QUEUE_OFFER))

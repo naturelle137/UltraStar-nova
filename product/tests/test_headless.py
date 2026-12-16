@@ -184,7 +184,8 @@ def test_ui_input_path_switches_locale_through_settings(tmp_path):
 # readiness reasons of plain audio files (songlist.rs, prepare.rs), shown through tr(reason)
 RUNTIME_REASONS = {"SONG_NOT_PREPARED", "SONG_PREPARING", "STAGE_CRASH", "INPUT_INVALID", "PREP_UNAVAILABLE",
                    "MISSING_LYRICS", "SONG_QUEUED", "TIMEOUT", "WORKER_OOM", "INTERRUPTED", "CACHE_CORRUPT", "DECODE",
-                   "INCOMPLETE", "LOW_CONFIDENCE"}
+                   "INCOMPLETE", "LOW_CONFIDENCE",
+                   "SONG_EXPORT_NOT_PREPARED", "SONG_EXPORT_READ_ONLY", "SONG_EXPORT_SHARED", "SONG_EXPORT_EXISTS", "SONG_EXPORT_FAILED"}
 
 
 def read_po(path: Path) -> list[dict]:
@@ -210,6 +211,8 @@ def test_catalogues_are_complete_and_scene_has_no_user_facing_literal():
     for f in sorted(PROJECT.rglob("*.gd")):
         src = f.read_text(encoding="utf-8")
         for lit in re.findall(r'(?<!get_environment\()"([A-Z][A-Z0-9_]+)"', src):  # environment names are no ids
+            if f.name == "storage_panel.gd" and lit in {"MB", "GB", "TB"}:
+                continue  # Standard byte-unit symbols, identical in both locales.
             strings.append({"kind": "user-facing", "id": lit, "where": f.name})
         for m in re.finditer(r'\b(?:text|tooltip_text|title|placeholder_text)\s*=\s*"([^"]*)"', src):
             strings.append({"kind": "user-facing", "literal": m.group(1), "where": f.name})
