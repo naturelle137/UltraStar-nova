@@ -33,6 +33,7 @@ pub mod playback;
 pub mod score;
 pub mod song;
 pub mod songlist;
+pub mod stems;
 pub mod tags;
 pub mod usdbaccount;
 pub mod voice;

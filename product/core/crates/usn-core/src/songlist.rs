@@ -522,6 +522,13 @@ impl SongList {
         self.write_song_files = on;
     }
 
+    /// The store and worker that separate the stems of a song with its own `.txt` before it
+    /// plays ([`crate::stems`]); none without a store or a worker.
+    pub fn separator(&self) -> Option<crate::stems::Separator> {
+        let cmd = self.queue.cmd()?.to_vec();
+        Some(crate::stems::Separator { store: self.store.clone()?, cmd, floor: prepare::TIMEOUT_FLOOR })
+    }
+
     /// Where the worker looks for its models: the list says when one is missing.
     pub fn set_model_dir(&mut self, dir: &Path) {
         self.model = Some(dir.join(SEPARATION_MODEL));
