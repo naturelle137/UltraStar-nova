@@ -65,6 +65,10 @@ pub enum Command {
     Cancel,
     /// Collections and singing-evening lists (ML-C8): answered on every screen.
     List(ListCmd),
+    /// Song list: sing the singing evening from entry `pos` (0-based), else from its first
+    /// playable entry (WP-M5-03). On the result screen of an evening song, `select` on the item
+    /// `evening-next` sings the next one.
+    EveningStart(Option<i64>),
     /// Show only the members of a collection in the song list; no id shows all songs again.
     ShowCollection(Option<String>),
     /// State query.
@@ -148,6 +152,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
         "accept" => Command::Accept,
         "cancel" => Command::Cancel,
         "state" => Command::State,
+        "evening-start" => Command::EveningStart(v.get("pos").and_then(Value::as_i64)),
         "show-collection" => Command::ShowCollection(v.get("list").and_then(Value::as_str).map(String::from)),
         c if c == "lists" || c.starts_with("list-") || c.starts_with("catalogue-") => Command::List(list_command(c, &v)?),
         _ => return Err(ParseError::Unknown),
@@ -243,6 +248,8 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"list-dance"}"#), Err(ParseError::Unknown));
         assert_eq!(parse(r#"{"cmd":"show-collection","list":"L0002"}"#), Ok(Command::ShowCollection(Some("L0002".into()))));
         assert_eq!(parse(r#"{"cmd":"show-collection"}"#), Ok(Command::ShowCollection(None)));
+        assert_eq!(parse(r#"{"cmd":"evening-start"}"#), Ok(Command::EveningStart(None)));
+        assert_eq!(parse(r#"{"cmd":"evening-start","pos":2}"#), Ok(Command::EveningStart(Some(2))));
     }
 
     #[test]

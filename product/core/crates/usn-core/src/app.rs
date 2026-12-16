@@ -121,6 +121,31 @@ impl Storage {
     }
 }
 
+/// An entry of the evening list that was passed over: `missing` (the song file is gone) or
+/// `unplayable` (not ready to sing, or it could not be loaded).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Skipped {
+    pub pos: usize,
+    pub reason: &'static str,
+}
+
+/// What the result screen of an evening song offers: the next playable entry (none at the end of
+/// the list) and the entries passed over to reach it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Offer {
+    pub next: Option<usize>,
+    pub skipped: Vec<Skipped>,
+}
+
+/// The singing evening in progress (ML-C8, FLD-36): the entry of the evening list being sung (0-based)
+/// and, once its result is on show, the offer of the next one. Only a song started from the
+/// evening list belongs to the evening; one chosen from the song list does not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EveningRun {
+    pub pos: usize,
+    pub offer: Option<Offer>,
+}
+
 /// Side effects the host (gdext/Godot) performs after a command.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
@@ -221,6 +246,8 @@ pub struct App {
     pub loading: bool,
     /// The song sung comes from the list: abort and leaving its result return there.
     pub from_list: bool,
+    /// The singing evening in progress (WP-M5-03); none when the song came from the song list.
+    pub evening: Option<EveningRun>,
     /// Which of `P1`, `P2` the loaded duet offers on the voice screen.
     pub voices: [bool; 2],
     /// Code why the chosen song could not be loaded or sung (the view shows its catalogue text;
@@ -267,6 +294,7 @@ impl Default for App {
             chosen: None,
             loading: false,
             from_list: false,
+            evening: None,
             voices: [true; 2],
             load_error: None,
             score: None,
@@ -363,6 +391,9 @@ impl App {
         if self.screen == Screen::Settings && self.column {
             return SETTINGS_TOPICS[self.topic].1;
         }
+        if self.screen == Screen::Result && self.evening.as_ref().and_then(|r| r.offer.as_ref()).is_some_and(|o| o.next.is_some()) {
+            return &["evening-next", "back"];
+        }
         match (self.screen, &self.calibration) {
             (Screen::Calibration, Phase::Idle) => &["calibrate", "cancel"],
             (Screen::Calibration, Phase::Running) => &["cancel"],
@@ -419,6 +450,14 @@ impl App {
         // a finished song: the next player is up (a cancelled one never reaches the result)
         if self.screen == Screen::Result && s != Screen::Result {
             self.setup.next_turn();
+            // the next song of the evening starts: the former score is gone
+            if matches!(s, Screen::Voice | Screen::Play) {
+                self.score = None;
+            }
+        }
+        // the evening ends where the song list, the menu or any other screen takes over
+        if !matches!(s, Screen::Voice | Screen::Play | Screen::Result) {
+            self.evening = None;
         }
         // settings and calibration show what is plugged in now
         if matches!(s, Screen::Settings | Screen::Calibration) {
@@ -623,8 +662,102 @@ impl App {
         if self.loading {
             self.loading = false;
             self.chosen = None;
+            // an entry of the evening that cannot be loaded is skipped: the next one is offered
+            if let (Screen::Result, Some(run)) = (self.screen, self.evening.clone()) {
+                let mut skipped = run.offer.map(|o| o.skipped).unwrap_or_default();
+                skipped.push(Skipped { pos: run.pos, reason: "unplayable" });
+                let offer = self.offer_after(Some(run.pos), skipped);
+                self.evening = Some(EveningRun { pos: run.pos, offer: Some(offer) });
+                self.focus = 0;
+                return;
+            }
             self.load_error = Some(code.to_string());
         }
+    }
+
+    /// The members of the evening list: `(song id, missing)`.
+    fn evening_members(&self) -> Vec<(String, bool)> {
+        self.collections.as_ref().and_then(Collections::evening).map(|v| v.members).unwrap_or_default()
+    }
+
+    /// Why the entry cannot be sung now; none when it can.
+    fn unplayable(&self, id: &str, missing: bool) -> Option<&'static str> {
+        if missing || self.songs.find(id).is_none() {
+            Some("missing")
+        } else if !self.songs.playable(id) {
+            Some("unplayable")
+        } else {
+            None
+        }
+    }
+
+    /// The first playable entry after `after` (the first entry of the list for `None`); the entries
+    /// before it are skipped (`skipped` holds the earlier ones).
+    fn offer_after(&self, after: Option<usize>, mut skipped: Vec<Skipped>) -> Offer {
+        for (pos, (id, missing)) in self.evening_members().iter().enumerate().skip(after.map_or(0, |a| a + 1)) {
+            match self.unplayable(id, *missing) {
+                None => return Offer { next: Some(pos), skipped },
+                Some(reason) => skipped.push(Skipped { pos, reason }),
+            }
+        }
+        Offer { next: None, skipped }
+    }
+
+    /// Song list: sing the evening from entry `pos` (0-based), else from its first playable entry.
+    fn evening_start(&mut self, pos: Option<i64>, fx: &mut Vec<Effect>) -> Reply {
+        let members = self.evening_members();
+        let at = match pos {
+            Some(p) => {
+                let Some((p, (id, missing))) = usize::try_from(p).ok().and_then(|p| members.get(p).map(|m| (p, m.clone()))) else {
+                    return Reply::Err("bad-position");
+                };
+                if self.unplayable(&id, missing).is_some() {
+                    return Reply::Err("entry-unplayable");
+                }
+                p
+            }
+            None => match self.offer_after(None, Vec::new()).next {
+                Some(p) => p,
+                None => return Reply::Err("nothing-to-sing"),
+            },
+        };
+        self.evening = None;
+        self.begin_evening_entry(at, fx)
+    }
+
+    /// The result screen: confirm on `evening-next`.
+    fn evening_next(&mut self, fx: &mut Vec<Effect>) -> Reply {
+        match self.evening.as_ref().and_then(|r| r.offer.as_ref()).and_then(|o| o.next) {
+            Some(pos) => self.begin_evening_entry(pos, fx),
+            None => Reply::Err("no-next-song"),
+        }
+    }
+
+    /// Choose entry `pos` of the evening list like a song chosen in the list (the host loads it).
+    fn begin_evening_entry(&mut self, pos: usize, fx: &mut Vec<Effect>) -> Reply {
+        if self.loading {
+            return Reply::Err("song-loading");
+        }
+        let Some((id, _)) = self.evening_members().into_iter().nth(pos) else { return Reply::Err("bad-position") };
+        match self.songs.choose_path(&id) {
+            Ok(c) => {
+                let offer = self.evening.take().and_then(|r| r.offer);
+                self.start_chosen(c, fx);
+                self.evening = Some(EveningRun { pos, offer });
+                Reply::Ok
+            }
+            Err(code) => Reply::Err(code),
+        }
+    }
+
+    /// A song is chosen: the host loads it off the frame loop.
+    fn start_chosen(&mut self, c: Chosen, fx: &mut Vec<Effect>) {
+        self.rep += 1;
+        self.loading = true;
+        self.load_error = None;
+        self.session = None;
+        fx.push(Effect::SongPicked { id: c.id.clone(), rep: self.rep });
+        self.chosen = Some(c);
     }
 
     /// The sung song is scored: show the result and, for a top-list score, ask for the name.
@@ -640,6 +773,10 @@ impl App {
             }
         }
         self.score = Some(score);
+        if let Some(pos) = self.evening.as_ref().map(|r| r.pos) {
+            let offer = self.offer_after(Some(pos), Vec::new());
+            self.evening = Some(EveningRun { pos, offer: Some(offer) });
+        }
         fx
     }
 
@@ -687,7 +824,7 @@ impl App {
     /// members with artist and title (empty for a member that is not in the library: `missing`).
     pub fn collections_view(&self) -> serde_json::Value {
         use serde_json::json;
-        let Some(c) = self.collections.as_ref() else { return json!({"status": "unavailable", "lists": []}) };
+        let Some(c) = self.collections.as_ref() else { return json!({"status": "unavailable", "lists": [], "evening": {"id": null, "members": []}}) };
         let focused = self.songs.focused_path();
         let lists: Vec<_> = c
             .collections()
@@ -707,7 +844,43 @@ impl App {
             })
             .collect();
         let status = if c.damaged() { "damaged" } else { "ok" };
-        json!({"status": status, "focused": focused, "shown": self.songs.collection_id(), "lists": lists})
+        let evening = c.evening().map_or(json!({"id": null, "members": []}), |v| {
+            let members: Vec<_> = v.members.iter().map(|(id, missing)| self.evening_entry(id, *missing)).collect();
+            json!({"id": v.id, "members": members})
+        });
+        json!({"status": status, "focused": focused, "shown": self.songs.collection_id(), "lists": lists, "evening": evening})
+    }
+
+    /// One entry of the evening list for the views: the song's names (empty for a song that is not
+    /// in the library) and why it cannot be sung now (`missing`, `unplayable`; null when it can).
+    fn evening_entry(&self, id: &str, missing: bool) -> serde_json::Value {
+        let e = self.songs.find(id);
+        serde_json::json!({"id": id, "missing": missing, "artist": e.map_or("", |e| e.artist.as_str()),
+            "title": e.map_or("", |e| e.title.as_str()), "audio_only": e.is_some_and(|e| e.audio_only),
+            "unplayable": self.unplayable(id, missing)})
+    }
+
+    /// The singing evening in progress and its offer, for the result screen and the state query:
+    /// `active`, `pos` (0-based) and `current` (the entry sung), `count`, `offer` {`next`, `skipped`: entries with
+    /// `pos` and `reason`} (null before the result is on show).
+    pub fn evening_json(&self) -> serde_json::Value {
+        use serde_json::json;
+        let members = self.evening_members();
+        let entry = |pos: usize| members.get(pos).map_or(json!(null), |(id, missing)| {
+            let mut v = self.evening_entry(id, *missing);
+            v["pos"] = json!(pos);
+            v
+        });
+        let run = self.evening.as_ref();
+        let offer = run.and_then(|r| r.offer.as_ref()).map(|o| {
+            let skipped: Vec<_> = o.skipped.iter().map(|k| {
+                let mut v = entry(k.pos);
+                v["reason"] = json!(k.reason);
+                v
+            }).collect();
+            json!({"next": o.next.map(&entry), "skipped": skipped})
+        });
+        json!({"active": run.is_some(), "pos": run.map(|r| r.pos), "current": run.map_or(json!(null), |r| entry(r.pos)), "count": members.len(), "offer": offer})
     }
 
     /// The song list follows the collections: its chips, and the collection it shows.
@@ -778,18 +951,15 @@ impl App {
                 }
                 return Some(match self.songs.choose() {
                     Ok(c) => {
-                        self.rep += 1;
-                        self.loading = true;
-                        self.load_error = None;
-                        self.session = None;
+                        self.evening = None;
                         self.score = None;
-                        fx.push(Effect::SongPicked { id: c.id.clone(), rep: self.rep });
-                        self.chosen = Some(c);
+                        self.start_chosen(c, fx);
                         Reply::Ok
                     }
                     Err(code) => Reply::Err(code),
                 });
             }
+            Command::EveningStart(pos) => return Some(self.evening_start(*pos, fx)),
             _ => return None,
         };
         Some(if moved { Reply::Ok } else { Reply::Err("no-focus") })
@@ -970,7 +1140,7 @@ impl App {
                 self.leave_calibration(&mut fx);
                 Reply::Ok
             }
-            Command::Page(_) | Command::Sort | Command::Rescan | Command::Export | Command::Search(_) | Command::Filter(_) => Reply::Err("not-on-songs-screen"),
+            Command::Page(_) | Command::Sort | Command::Rescan | Command::Export | Command::Search(_) | Command::Filter(_) | Command::EveningStart(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")
@@ -1040,6 +1210,7 @@ impl App {
                 (Screen::Play, Some("resume")) => self.sing(Sing::Resume, &mut fx),
                 (Screen::Play, Some("restart")) => self.sing(Sing::Restart, &mut fx),
                 (Screen::Play, Some("abort")) => return self.dispatch(Command::Abort),
+                (Screen::Result, Some("evening-next")) => self.evening_next(&mut fx),
                 (Screen::Result, Some("back")) if self.from_list => {
                     self.leave_song(&mut fx);
                     Reply::Ok
@@ -1444,6 +1615,110 @@ mod tests {
         assert_eq!(ask(&mut a, r#"{"cmd":"show-collection"}"#), Reply::Ok);
         assert_eq!(total(&a), 3);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// An app on the songs `a` (Alpha), `b`, `c` of a generated library and an evening list [c, a, b].
+    fn evening_app(tag: &str) -> (App, std::path::PathBuf) {
+        use crate::control::parse;
+        let dir = std::env::temp_dir().join(format!("usn-app-evening-{tag}-{}", std::process::id()));
+        let songs = dir.join("songs");
+        let _ = std::fs::remove_dir_all(&dir);
+        for (d, artist) in [("a", "Alpha"), ("b", "Beta"), ("c", "Gamma")] {
+            std::fs::create_dir_all(songs.join(d)).unwrap();
+            std::fs::write(songs.join(d).join("s.txt"), format!("#TITLE:T{d}\n#ARTIST:{artist}\n#MP3:s.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\nE\n")).unwrap();
+            std::fs::write(songs.join(d).join("s.wav"), [0u8; 8]).unwrap();
+        }
+        let mut a = App { highscores: Some(Highscores::open(&dir.join("cfg"))), screen: Screen::Songs, ..App::default() };
+        a.collections = Some(Collections::open(&dir.join("cfg")));
+        a.folder = songs.to_str().map(String::from);
+        a.songs.start(songs.to_str(), Duration::ZERO);
+        while a.poll_songs().is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let ask = |a: &mut App, line: &str| a.dispatch(parse(line).unwrap()).0;
+        assert_eq!(ask(&mut a, r#"{"cmd":"list-create","kind":"evening","name":"Evening"}"#), Reply::Data(serde_json::json!({"id": "L0001"})));
+        for song in ["a", "b", "c"] {
+            ask(&mut a, &format!(r#"{{"cmd":"list-add","list":"L0001","song":"{song}"}}"#));
+        }
+        assert_eq!(ask(&mut a, r#"{"cmd":"list-reorder","list":"L0001","src":2,"dst":0}"#), Reply::Data(serde_json::Value::Null));
+        (a, dir)
+    }
+
+    fn sing(a: &mut App) {
+        assert!(a.loading);
+        a.song_loaded();
+        assert_eq!((a.screen, a.playing()), (Screen::Play, true));
+        a.song_ended();
+        a.show_result(Score { points: 7, notes: 1, ..Score::default() }, None);
+        assert_eq!(a.screen, Screen::Result);
+    }
+
+    fn chosen_path(a: &App) -> String {
+        a.chosen.as_ref().map(|c| c.path.clone()).unwrap_or_default()
+    }
+
+    #[test]
+    fn the_evening_offers_the_next_song_skips_a_missing_one_and_ends_on_the_list() {
+        use serde_json::json;
+        let (mut a, dir) = evening_app("flow");
+        // nothing is offered for a song chosen in the list
+        assert_eq!(a.dispatch(Command::Select).0, Reply::Ok);
+        sing(&mut a);
+        assert_eq!((a.items(), a.evening_json()["offer"].clone()), (&["back"][..], json!(null)));
+        a.dispatch(Command::Select);
+        assert_eq!(a.screen, Screen::Songs);
+        // the evening: [c, a, b]; b's file is gone
+        let found: Vec<_> = a.songs.entries().iter().filter(|e| e.path != "b").cloned().collect();
+        a.collections.as_mut().unwrap().rescan(&found);
+        assert_eq!(a.dispatch(Command::EveningStart(Some(2))).0, Reply::Err("entry-unplayable"));
+        assert_eq!(a.dispatch(Command::EveningStart(Some(3))).0, Reply::Err("bad-position"));
+        assert_eq!(a.dispatch(Command::EveningStart(None)).0, Reply::Ok);
+        assert_eq!(chosen_path(&a), "c");
+        sing(&mut a);
+        let j = a.evening_json();
+        assert_eq!((j["pos"].clone(), j["offer"]["next"]["id"].clone(), j["offer"]["next"]["title"].clone()), (json!(0), json!("a"), json!("Ta")));
+        assert_eq!((a.items(), a.focus), (&["evening-next", "back"][..], 0));
+        // confirm sings the second; the singer's turn passes as after any song
+        assert_eq!(a.dispatch(Command::Select).0, Reply::Ok);
+        assert_eq!((chosen_path(&a), a.score.is_some()), ("a".into(), true), "the result stays until the song is loaded");
+        sing(&mut a);
+        // the third is missing: skipped with its reason, nothing more to offer
+        let j = a.evening_json();
+        assert_eq!(j["offer"]["next"], json!(null));
+        assert_eq!((j["offer"]["skipped"][0]["id"].clone(), j["offer"]["skipped"][0]["reason"].clone()), (json!("b"), json!("missing")));
+        assert_eq!(a.items(), &["back"]);
+        assert_eq!(a.dispatch(Command::Select).0, Reply::Ok);
+        assert_eq!((a.screen, a.evening.clone()), (Screen::Songs, None), "the end of the list returns to the song list");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn back_on_the_result_ends_the_evening_and_an_entry_that_cannot_be_loaded_is_skipped() {
+        let (mut a, dir) = evening_app("back");
+        assert_eq!(a.dispatch(Command::EveningStart(Some(0))).0, Reply::Ok);
+        sing(&mut a);
+        // the offered entry fails to load: the one after it is offered, the evening is not blocked
+        a.dispatch(Command::Select);
+        assert!(a.loading);
+        a.load_failed("audio-unreadable");
+        assert_eq!((a.screen, a.load_error.clone(), a.loading), (Screen::Result, None, false));
+        let j = a.evening_json();
+        assert_eq!((j["offer"]["next"]["id"].clone(), j["offer"]["skipped"][0]["reason"].clone()), ("b".into(), "unplayable".into()));
+        assert_eq!(a.items(), &["evening-next", "back"]);
+        // back returns to the list and ends the evening
+        assert_eq!(a.dispatch(Command::Abort).0, Reply::Ok);
+        assert_eq!((a.screen, a.evening.clone()), (Screen::Songs, None));
+        assert_eq!(a.dispatch(Command::Select).0, Reply::Ok, "the list works as before");
+        assert_eq!(a.evening, None);
+        // a song that fails right at the start of the evening is a message on the list, as always
+        a.load_failed("audio-unreadable");
+        assert_eq!((a.screen, a.load_error.as_deref()), (Screen::Songs, Some("audio-unreadable")));
+        // no evening list: nothing to sing; the command belongs to the list
+        std::fs::remove_dir_all(&dir).unwrap();
+        let mut b = App::default();
+        assert_eq!(b.dispatch(Command::EveningStart(None)).0, Reply::Err("not-on-songs-screen"));
+        b.screen = Screen::Songs;
+        assert_eq!(b.dispatch(Command::EveningStart(None)).0, Reply::Err("nothing-to-sing"));
     }
 
     #[test]

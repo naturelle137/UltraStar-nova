@@ -2,14 +2,16 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Collections of the song list (ML-C8, PFS-48, UID-S3, Komet UID-L2): next to the filter panel, the
 # panel lists the collections with their song count and offers new, show, add or remove the focused
-# song, the members, rename and delete. A name is entered with the character wheel of the player
+# song, the members, rename and delete. The last entry is the singing evening (FLD-36), the second
+# kind of list: the songs in the order they are sung, add the focused song, sing the evening, move
+# a song up or down, remove it, clear the list. A name is entered with the character wheel of the player
 # screen. Presentation only: the lists live in the Rust core (`UsnApp.collections_json`); every
 # change goes out as one control command (`UsnApp.collection_command`). Operated by the directions,
 # confirm and cancel only, so keyboard and controller work alike (KPI-08).
 class_name CollectionPanel
 extends Control
 
-enum Level { LISTS, ACTIONS, MEMBERS, NAME, DELETE }
+enum Level { LISTS, ACTIONS, MEMBERS, NAME, DELETE, EVENING, ENTRY, CLEAR }
 
 const KEY_TITLE := "COLLECTION_TITLE"
 const KEY_TITLE_POS := "COLLECTION_TITLE_POS"
@@ -32,11 +34,26 @@ const KEY_MISSING := "COLLECTION_MISSING"
 const KEY_NAME_EMPTY := "COLLECTION_NAME_EMPTY"
 const KEY_DAMAGED := "COLLECTION_DAMAGED"
 const KEY_ERROR := "COLLECTION_ERR_OTHER"
+const KEY_EVENING := "EVENING_ROW"
+const KEY_EVENING_TITLE := "EVENING_TITLE"
+const KEY_EVENING_ADD := "EVENING_ADD"
+const KEY_EVENING_SING := "EVENING_SING"
+const KEY_EVENING_CLEAR := "EVENING_CLEAR"
+const KEY_EVENING_CLEAR_TITLE := "EVENING_CLEAR_TITLE"
+const KEY_EVENING_EMPTY := "EVENING_EMPTY"
+const KEY_EVENING_ENTRY := "EVENING_ENTRY"
+const KEY_EVENING_UP := "EVENING_UP"
+const KEY_EVENING_DOWN := "EVENING_DOWN"
+const KEY_EVENING_FROM := "EVENING_SING_FROM"
+const KEY_EVENING_REMOVE := "EVENING_REMOVE"
+const KEY_UNPLAYABLE := "EVENING_UNPLAYABLE"
+const EVENING_ACTIONS := 3  # entries before the queue: add, sing, clear
 const KEY_SONG_ROW := "SONG_ROW"
 const KEY_SONG_PATH := "SONG_PATH"
 const ERRORS := {"name-taken": "COLLECTION_ERR_NAME_TAKEN", "name-empty": "COLLECTION_NAME_EMPTY",
 	"store-damaged": "COLLECTION_DAMAGED", "write-failed": "COLLECTION_ERR_WRITE",
-	"name-full": "COLLECTION_ERR_NAME_FULL"}
+	"name-full": "COLLECTION_ERR_NAME_FULL", "nothing-to-sing": "EVENING_ERR_NOTHING",
+	"entry-unplayable": "EVENING_ERR_UNPLAYABLE"}
 const WHEEL_IDS := {"del": "NAME_DEL", "done": "NAME_DONE", " ": "NAME_SPACE"}
 const NAME_MAX := 20  # characters of a collection name on the wheel
 const ROWS := 8  # entries shown at once
@@ -61,6 +78,7 @@ var list_id := ""  # the collection of the levels below the list
 var name_text := ""  # the name on the wheel
 var choice := 0  # the wheel position
 var renaming := false
+var entry_pos := 0  # the queue entry of the level ENTRY (0-based)
 var error := ""  # catalogue id of the last refusal; gone with the next key
 
 
@@ -141,6 +159,26 @@ func _shown() -> bool:
 	return view.get("shown") != null
 
 
+func _evening() -> Dictionary:
+	return view.get("evening", {"id": null, "members": []})
+
+
+func _queue() -> Array:
+	return _evening().get("members", [])
+
+
+# Index of the singing evening among the entries of the list level.
+func _evening_index() -> int:
+	return _lists().size() + (2 if _shown() else 1)
+
+
+# "Artist – Title" of a member; the path for a song without names (a plain audio file).
+func _song_text(m: Dictionary) -> String:
+	if m["artist"] == "" and m["title"] == "" or m["audio_only"]:
+		return tr(KEY_SONG_PATH) % m["id"]
+	return tr(KEY_SONG_ROW) % [m["artist"], m["title"]]
+
+
 # The entries of the level: [text, suffix, blocked].
 func _entries() -> Array:
 	var out := []
@@ -151,6 +189,7 @@ func _entries() -> Array:
 			out.append([tr(KEY_NEW), "", view.get("status") != "ok"])
 			if _shown():
 				out.append([tr(KEY_ALL), "", false])
+			out.append([tr(KEY_EVENING) % _queue().size(), "", false])
 		Level.ACTIONS:
 			var l := _current()
 			var has: bool = l.get("has_focused", false)
@@ -173,7 +212,32 @@ func _entries() -> Array:
 		Level.DELETE:
 			out.append([tr(KEY_DELETE), "", false])
 			out.append([tr(KEY_KEEP), "", false])
+		Level.EVENING:
+			var queue := _queue()
+			var playable := queue.filter(func(m: Dictionary) -> bool: return m["unplayable"] == null).size()
+			out.append([tr(KEY_EVENING_ADD), "", view.get("focused") == null or view.get("status") != "ok"])
+			out.append([tr(KEY_EVENING_SING), "", playable == 0])
+			out.append([tr(KEY_EVENING_CLEAR), "", queue.is_empty()])
+			for i in queue.size():
+				out.append([tr(KEY_EVENING_ENTRY) % [i + 1, _song_text(queue[i])], _unplayable_suffix(queue[i]), false])
+			if queue.is_empty():
+				out.append([tr(KEY_EVENING_EMPTY), "", true])
+		Level.ENTRY:
+			var queue := _queue()
+			out.append([tr(KEY_EVENING_UP), "", entry_pos <= 0])
+			out.append([tr(KEY_EVENING_DOWN), "", entry_pos >= queue.size() - 1])
+			out.append([tr(KEY_EVENING_FROM), "", entry_pos >= queue.size() or queue[entry_pos]["unplayable"] != null])
+			out.append([tr(KEY_EVENING_REMOVE), "", false])
+		Level.CLEAR:
+			out.append([tr(KEY_EVENING_CLEAR), "", false])
+			out.append([tr(KEY_KEEP), "", false])
 	return out
+
+
+func _unplayable_suffix(m: Dictionary) -> String:
+	if m["unplayable"] == null:
+		return ""
+	return " " + tr(KEY_MISSING if m["unplayable"] == "missing" else KEY_UNPLAYABLE)
 
 
 func _count() -> int:
@@ -221,6 +285,15 @@ func _back() -> void:
 		Level.NAME:
 			level = Level.ACTIONS if renaming else Level.LISTS
 			cursor = 3 if renaming else _lists().size()
+		Level.EVENING:
+			level = Level.LISTS
+			cursor = _evening_index()
+		Level.ENTRY:
+			level = Level.EVENING
+			cursor = EVENING_ACTIONS + entry_pos
+		Level.CLEAR:
+			level = Level.EVENING
+			cursor = 2
 
 
 func _index_of(id: String) -> int:
@@ -254,6 +327,9 @@ func _accept() -> void:
 				name_text = ""
 				choice = 0
 				level = Level.NAME
+			elif cursor == _evening_index():
+				level = Level.EVENING
+				cursor = 0
 			else:  # show all songs
 				_run({"cmd": "show-collection"})
 				close_panel()
@@ -271,6 +347,55 @@ func _accept() -> void:
 					cursor = 0
 			else:
 				_back()
+		Level.EVENING:
+			_accept_evening()
+		Level.ENTRY:
+			_accept_entry()
+		Level.CLEAR:
+			if cursor == 0:
+				if _run({"cmd": "list-delete", "list": _evening()["id"]}).get("ok", false):
+					level = Level.EVENING
+					cursor = 0
+			else:
+				_back()
+
+
+func _accept_evening() -> void:
+	match cursor:
+		0:  # add the focused song at the end; the first one makes the list
+			var id = _evening()["id"]
+			if id == null:
+				var made := _run({"cmd": "list-create", "kind": "evening", "name": "evening"})
+				if not made.get("ok", false):
+					return
+				id = made["result"]["id"]
+			_run({"cmd": "list-add", "list": id, "song": view["focused"]})
+		1:  # sing the evening from its first song that can be sung
+			if _run({"cmd": "evening-start"}).get("ok", false):
+				close_panel()
+		2:
+			level = Level.CLEAR
+			cursor = 1  # the safe entry
+		_:
+			entry_pos = cursor - EVENING_ACTIONS
+			level = Level.ENTRY
+			cursor = 0
+
+
+func _accept_entry() -> void:
+	var id: String = _evening()["id"]
+	match cursor:
+		0, 1:  # one place up or down; the cursor stays so that it can be repeated
+			var to := entry_pos + (-1 if cursor == 0 else 1)
+			if _run({"cmd": "list-reorder", "list": id, "src": entry_pos, "dst": to}).get("ok", false):
+				entry_pos = to
+		2:
+			if _run({"cmd": "evening-start", "pos": entry_pos}).get("ok", false):
+				close_panel()
+		3:
+			if _run({"cmd": "list-remove-at", "list": id, "pos": entry_pos}).get("ok", false):
+				level = Level.EVENING
+				cursor = EVENING_ACTIONS + mini(entry_pos, maxi(_queue().size() - 1, 0))
 
 
 func _accept_action() -> void:
@@ -335,6 +460,12 @@ func _refresh() -> void:
 		if _current().is_empty():  # deleted meanwhile
 			level = Level.LISTS
 			cursor = 0
+	if level == Level.ENTRY and entry_pos >= _queue().size():  # the queue changed meanwhile
+		level = Level.EVENING
+		cursor = 0
+	if level == Level.CLEAR and _evening()["id"] == null:
+		level = Level.EVENING
+		cursor = 0
 	var entries := _entries()
 	var n := entries.size()
 	cursor = clampi(cursor, 0, maxi(n - 1, 0))
@@ -362,6 +493,13 @@ func _refresh() -> void:
 			title.text = tr(KEY_TITLE_RENAME if renaming else KEY_TITLE_NEW)
 	if level == Level.DELETE:
 		title.text = tr(KEY_TITLE_DELETE) % str(_current().get("name", ""))
+	match level:
+		Level.EVENING:
+			title.text = tr(KEY_EVENING_TITLE) if n <= ROWS else tr(KEY_TITLE_POS) % [tr(KEY_EVENING_TITLE), cursor + 1, n]
+		Level.ENTRY:
+			title.text = tr(KEY_EVENING_ENTRY) % [entry_pos + 1, _song_text(_queue()[entry_pos])]
+		Level.CLEAR:
+			title.text = tr(KEY_EVENING_CLEAR_TITLE)
 	var damaged: bool = view.get("status") == "damaged"
 	notice.text = tr(error) if error != "" else (tr(KEY_DAMAGED) if damaged else "")
 	notice.visible = notice.text != ""

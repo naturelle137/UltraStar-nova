@@ -181,7 +181,7 @@ Written and read by the game only and sealed per entry (PFS-31): entries whose s
 
 ## 8. collections.json
 
-The player's collections and singing-evening lists (ML-C8, FLD-34, FLD-36). Written by the game on every successful list command and by a library scan that changes the song catalogue; hand edits are possible but checked strictly (CFG-34). The song index stays rebuildable and holds no list (ADR-0036).
+The player's collections and singing-evening lists (ML-C8, FLD-34, FLD-36). Written by the game on every successful list command and by a library scan that changes the song catalogue; hand edits are possible but checked strictly (CFG-34). The song index stays rebuildable and holds no list (ADR-0036). The game's singing evening (UID-S9) is the first `evening` list in creation order, created with the first song added and deleted by `Clear the evening`; further `evening` lists made through the control interface stay in the file and are not shown.
 
 | ID | Rule |
 |---|---|
