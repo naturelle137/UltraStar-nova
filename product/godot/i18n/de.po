@@ -926,3 +926,51 @@ msgstr "Die Spielbibliothek (libusn_gdext.so) konnte nicht geladen werden. Sie f
 
 msgid "BOOT_CLOSE_HINT"
 msgstr "Zum Schließen eine Taste drücken."
+
+msgid "ITEM_STORAGE_BUDGET"
+msgstr "Speicher für vorbereitete Songs: %s"
+
+msgid "ITEM_FREE_SPACE"
+msgstr "Speicher freigeben"
+
+msgid "STORAGE_TITLE"
+msgstr "Speicher freigeben"
+
+msgid "STORAGE_FREE"
+msgstr "Jetzt freigeben"
+
+msgid "STORAGE_CANCEL"
+msgstr "Abbrechen"
+
+msgid "STORAGE_CLOSE"
+msgstr "Schließen"
+
+msgid "STORAGE_NO_BUDGET"
+msgstr "Es ist kein Speicherbudget gesetzt, deshalb wird nichts entfernt. Stelle unter „Speicher für vorbereitete Songs“ ein Budget ein."
+
+msgid "STORAGE_WITHIN"
+msgstr "Die vorbereiteten Songs belegen %s und liegen im Budget von %s. Es wird nichts entfernt."
+
+msgid "STORAGE_PLAN"
+msgstr "Vorbereitete Songs, die entfernt werden: %d. Das gibt %s frei (Budget: %s). Die am längsten nicht gespielten gehen zuerst:"
+
+msgid "STORAGE_MORE"
+msgstr "… und %d weitere"
+
+msgid "STORAGE_AGAIN"
+msgstr "Entfernte Songs bleiben in der Liste und lassen sich jederzeit neu vorbereiten. Songdateien und Songordner werden nie angefasst."
+
+msgid "STORAGE_SHORT"
+msgstr "Das Budget wird trotzdem nicht erreicht: %s gehören zu wartenden, laufenden oder in den Songordner geschriebenen Songs und bleiben."
+
+msgid "STORAGE_NOTHING"
+msgstr "Die vorbereiteten Songs belegen %s, das Budget ist %s. Alles gehört zu wartenden, laufenden oder in den Songordner geschriebenen Songs und bleibt."
+
+msgid "STORAGE_DONE"
+msgstr "Entfernte Songs: %d, freigegeben: %s."
+
+msgid "STORAGE_FAILED"
+msgstr "Nicht entfernt werden konnten: %d. Beim nächsten Mal wird es erneut versucht."
+
+msgid "STORAGE_ERR_STORE"
+msgstr "Es gibt keinen Speicher für vorbereitete Songs."
