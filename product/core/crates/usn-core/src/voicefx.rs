@@ -747,7 +747,8 @@ impl Howl {
         let bin_hz = self.rate / HOWL_N as f32;
         let (k0, k1) = ((200.0 / bin_hz) as usize, ((5500.0 / bin_hz) as usize).min(HOWL_N / 2 - 9));
         let mut total = 0.0;
-        let (mut kp, mut mp) = (0, 0.0);
+        // the peak starts at the band's first bin: a silent window has no larger one (#765 panic)
+        let (mut kp, mut mp) = (k0, 0.0);
         for k in k0..k1 {
             let m = self.re[k] * self.re[k] + self.im[k] * self.im[k];
             self.mag[k] = m;
@@ -758,7 +759,7 @@ impl Howl {
         }
         // energy in a narrow band (about +-3 %) around the peak against the whole band
         let half = ((kp as f32 * 0.03) as usize).max(2);
-        let band: f32 = self.mag[(kp - half).max(k0)..(kp + half + 1).min(k1)].iter().sum();
+        let band: f32 = self.mag[kp.saturating_sub(half).max(k0)..(kp + half + 1).min(k1)].iter().sum();
         let level = 10.0 * (band + 1e-12).log10();
         let peak_hz = kp as f32 * bin_hz;
         let howl_like = band > 0.6 * total && peak_hz >= 300.0 && level > -10.0;
@@ -891,5 +892,9 @@ mod tests {
             &mut buf,
         );
         assert_eq!((v.hits, v.notches.len()), (0, 0));
+        // a silent microphone (all bins 0): no howl, no panic in the output callback
+        let mut q = Howl::new(rate);
+        run(&|_| 0.0, &mut q, &mut buf);
+        assert_eq!((q.hits, q.notches.len()), (0, 0));
     }
 }
