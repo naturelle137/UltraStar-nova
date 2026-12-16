@@ -65,6 +65,8 @@ pub enum Command {
     Cancel,
     /// Collections and singing-evening lists (ML-C8): answered on every screen.
     List(ListCmd),
+    /// Show only the members of a collection in the song list; no id shows all songs again.
+    ShowCollection(Option<String>),
     /// State query.
     State,
 }
@@ -146,6 +148,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
         "accept" => Command::Accept,
         "cancel" => Command::Cancel,
         "state" => Command::State,
+        "show-collection" => Command::ShowCollection(v.get("list").and_then(Value::as_str).map(String::from)),
         c if c == "lists" || c.starts_with("list-") || c.starts_with("catalogue-") => Command::List(list_command(c, &v)?),
         _ => return Err(ParseError::Unknown),
     })
@@ -238,6 +241,8 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"list-members"}"#), Ok(Command::List(L::Members { list: None })));
         assert_eq!(parse(r#"{"cmd":"catalogue-group","by":"artist"}"#), Ok(Command::List(L::Group("artist".into()))));
         assert_eq!(parse(r#"{"cmd":"list-dance"}"#), Err(ParseError::Unknown));
+        assert_eq!(parse(r#"{"cmd":"show-collection","list":"L0002"}"#), Ok(Command::ShowCollection(Some("L0002".into()))));
+        assert_eq!(parse(r#"{"cmd":"show-collection"}"#), Ok(Command::ShowCollection(None)));
     }
 
     #[test]

@@ -975,6 +975,102 @@ msgstr "Nicht entfernt werden konnten: %d. Beim nächsten Mal wird es erneut ver
 msgid "STORAGE_ERR_STORE"
 msgstr "Es gibt keinen Speicher für vorbereitete Songs."
 
+msgid "COLLECTION_TITLE"
+msgstr "Sammlungen"
+
+msgid "COLLECTION_TITLE_POS"
+msgstr "%s (%d/%d)"
+
+msgid "COLLECTION_TITLE_NEW"
+msgstr "Neue Sammlung"
+
+msgid "COLLECTION_TITLE_RENAME"
+msgstr "Sammlung umbenennen"
+
+msgid "COLLECTION_TITLE_DELETE"
+msgstr "„%s“ löschen?"
+
+msgid "COLLECTION_ROW"
+msgstr "%s (%d)"
+
+msgid "COLLECTION_SHOWN"
+msgstr "· angezeigt"
+
+msgid "COLLECTION_NEW"
+msgstr "Neue Sammlung …"
+
+msgid "COLLECTION_SHOW_ALL"
+msgstr "Alle Lieder zeigen"
+
+msgid "COLLECTION_SHOW"
+msgstr "Nur diese Sammlung zeigen"
+
+msgid "COLLECTION_ADD"
+msgstr "Markiertes Lied hinzufügen"
+
+msgid "COLLECTION_REMOVE"
+msgstr "Markiertes Lied entfernen"
+
+msgid "COLLECTION_MEMBERS"
+msgstr "Lieder darin (%d)"
+
+msgid "COLLECTION_RENAME"
+msgstr "Umbenennen"
+
+msgid "COLLECTION_DELETE"
+msgstr "Sammlung löschen"
+
+msgid "COLLECTION_KEEP"
+msgstr "Behalten"
+
+msgid "COLLECTION_NO_MEMBERS"
+msgstr "Noch keine Lieder darin"
+
+msgid "COLLECTION_MISSING"
+msgstr "(nicht verfügbar)"
+
+msgid "COLLECTION_NAME_EMPTY"
+msgstr "Erst einen Namen eingeben"
+
+msgid "COLLECTION_DAMAGED"
+msgstr "Die Sammlungsdatei ist beschädigt und bleibt unverändert"
+
+msgid "COLLECTION_ERR_OTHER"
+msgstr "Das hat nicht geklappt"
+
+msgid "COLLECTION_ERR_NAME_TAKEN"
+msgstr "Eine Sammlung mit diesem Namen gibt es schon"
+
+msgid "COLLECTION_ERR_WRITE"
+msgstr "Die Sammlungen konnten nicht gespeichert werden"
+
+msgid "COLLECTION_ERR_NAME_FULL"
+msgstr "Der Name kann nicht länger sein"
+
+msgid "COLLECTION_FACET"
+msgstr "Sammlung"
+
+msgid "COLLECTION_UNAVAILABLE"
+msgstr "%s (%d nicht verfügbar)"
+
+msgid "COLLECTION_CHIP"
+msgstr "Sammlung: %s"
+
+msgid "COLLECTION_CHIP_MORE"
+msgstr "+%d"
+
+msgid "HINTS_COLLECTIONS"
+msgstr "Sammlungen"
+
+msgid "HINTS_REMOVE"
+msgstr "Entfernen"
+
+msgid "KEYCAP_GUIDE"
+msgstr "Guide"
+
+msgid "KEYCAP_F8"
+msgstr "F8"
+
 msgid "SONGS_EXPORT_HINT"
 msgstr "Als klassische .txt zum Korrigieren exportieren: F7 / rechter Trigger"
 
