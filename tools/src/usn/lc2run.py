@@ -542,6 +542,7 @@ def one_chunk(
     spec_in: dict,
     cfg: dict,
     wait_lock: float,
+    keep_traces: bool = False,
 ) -> dict:
     chunk_id = f"{run}-{n:04d}-{int(time.time())}"
     unit = f"usn-rcsim-{chunk_id}"
@@ -571,6 +572,12 @@ def one_chunk(
     c["run_id"] = chunk_id
     c["samples"] = samples
     if lc2 is not None:  # lib copies and recordings are not kept; the logs of a failed chunk are
+        if keep_traces:  # timing records only (no lyrics, no audio): the display analysis can be redone
+            keep = cdir / "traces"
+            keep.mkdir()
+            for src in (cdir / "work" / "product-trace.jsonl", cdir / "work" / "product" / "events.jsonl"):
+                if src.exists():
+                    shutil.copy2(src, keep / src.name)
         shutil.rmtree(cdir / "work", ignore_errors=True)
     return c
 
@@ -655,7 +662,7 @@ def run_main(a: argparse.Namespace) -> int:
             "settle_s": a.settle_s,
         }
         try:
-            rec = one_chunk(work, rdir, a.run, len(chunks), song_id, spec, cfg, a.wait_lock)
+            rec = one_chunk(work, rdir, a.run, len(chunks), song_id, spec, cfg, a.wait_lock, a.keep_traces)
         except rcsim.LockTimeout as e:
             print(json.dumps({"stopped": str(e), "chunks": len(chunks)}))
             return 4
@@ -717,6 +724,11 @@ def main(argv: list[str] | None = None) -> int:
         "--min-quiet", type=float, default=10.0, help="s of host sampling before a chunk (0: off)"
     )
     r.add_argument("--skip-quiet-check", action="store_true")
+    r.add_argument(
+        "--keep-traces",
+        action="store_true",
+        help="keep product-trace.jsonl and events.jsonl of each chunk (TL-K7 display analysis, #750)",
+    )
     s = sub.add_parser("status")
     s.add_argument("--run", required=True)
     i = sub.add_parser("inner")
