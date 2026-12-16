@@ -49,17 +49,19 @@ def write_players(tmp_path, names, mode="players"):
     (tmp_path / "cfg" / "players.json").write_text(json.dumps({"version": 1, "mode": mode, "players": players}))
 
 
-def test_two_players_take_turns_with_controller_input_only(tmp_path, library):
+def test_two_players_sing_at_once_with_controller_input_only(tmp_path, library):
     out = probe(tmp_path, library)
     assert out["screen"] == "players" and out["start"]["mode"] == "players" and len(out["start"]["players"]) == 1
     want = [{"name": "AB", "colour": "violet", "avatar": "planet"}, {"name": "C", "colour": "yellow", "avatar": "moon"}]
     assert [{k: p[k] for k in ("name", "colour", "avatar")} for p in out["set"]["players"]] == want
     assert stored(tmp_path) == {"version": 1, "mode": "players", "players": want}
-    assert out["panel"] == {"visible": True, "singer": "AB"} and out["changed"] == 1
+    # two players sing each song together (duet): nobody waits for a turn
+    assert out["panel"]["visible"] is False and out["changed"] == 0
     assert out["reopened"] == "players"
-    assert out["turns"] == ["AB", "C"] and out["entering"] is False
-    assert out["on_screen"] == {"play": "AB", "result": "AB"}
-    assert [[e["name"] for e in top] for top in out["tops"]] == [["AB"], ["C"]]
+    assert out["turns"] == ["AB", "AB"] and out["entering"] is False
+    assert out["on_screen"] == {"play": "AB", "result": "AB", "play_partner": "C", "result_partner": "C"}
+    # the WAV microphone has one lane: both hear it, score alike and both enter the top list
+    assert [[e["name"] for e in top] for top in out["tops"]] == [["AB", "C"], ["AB", "C"]]
     assert out["after_two"] == 0
     assert out["cancelled"] == ["songs", 0], "a cancelled song does not pass the turn"
 
