@@ -575,12 +575,17 @@ mod tests {
     fn the_streamed_decode_writes_the_wav_of_the_whole_song_and_nothing_else() {
         let d = tmp("wav");
         let (src, out) = (d.join("in.wav"), d.join("out.wav"));
-        // longer than one decoder packet, with samples beyond [-1, 1) after the rate change
+        // three seconds: many decoder packets, so the header is patched after the data
         let samples: Vec<i16> = (0..RATE * 3).map(|i| ((i as f64 * 0.01).sin() * 32000.0) as i16).collect();
         std::fs::write(&src, wav::encode(RATE, 1, &samples)).unwrap();
         let (duration_s, rate) = write_wav(&src, &out).unwrap();
         assert_eq!((duration_s, rate), (3.0, RATE));
-        assert_eq!(std::fs::read(&out).unwrap(), wav::encode(RATE, 1, &samples));
+        let written = std::fs::read(&out).unwrap();
+        // the decoder scales by 32768, the file by 32767: one step at most
+        assert_eq!(written.len(), 44 + samples.len() * 2);
+        assert_eq!(written[..44], wav::header(RATE, 1, (samples.len() * 2) as u32));
+        let got: Vec<i16> = written[44..].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+        assert!(got.iter().zip(&samples).all(|(a, b)| (i32::from(*a) - i32::from(*b)).abs() <= 1));
         std::fs::write(d.join("bad.wav"), b"not audio").unwrap();
         assert!(write_wav(&d.join("bad.wav"), &d.join("bad-out.wav")).is_err());
         std::fs::remove_dir_all(d).unwrap();
