@@ -456,6 +456,37 @@ def flow_collections(game, lib):
     g.screen("menu")
 
 
+def flow_evening(game, lib):
+    """The singing evening (WP-M5-03): two songs added, the second moved to the front, sung one after the
+    other: the result offers the next song, confirm sings it, the end of the list returns to the song list."""
+    g = game("--usn-skip-start", f"--usn-mic={lib.mic}", folder=lib.root)
+    g.songs()
+    g.press("guide", "down", "a", "a", "b", "b")  # the panel, the evening, add the focused song, leave the panel
+    g.press("down", "guide", "down", "a", "a", "b", "b")  # the next song
+    evening = [l for l in json.loads((g.work / "cfg" / "collections.json").read_text())["lists"].values() if l["kind"] == "evening"]
+    check(len(evening) == 1 and len(evening[0]["items"]) == 2, f"two songs expected in the evening: {evening}")
+    first_in_list = evening[0]["items"]
+    # entry 2: move up (the entries follow the three actions), back out, then sing the evening
+    g.press("guide", "down", "a", "down", "down", "down", "down", "a", "a", "b")
+    g.shot("evening-reordered")
+    moved = [l for l in json.loads((g.work / "cfg" / "collections.json").read_text())["lists"].values() if l["kind"] == "evening"][0]["items"]
+    check(moved == first_in_list[::-1], f"the second song did not move to the front: {moved}")
+    g.press("up", "up", "a")  # the cursor is on the first entry: two up is "sing the evening"
+    st = g.wait(lambda s: s["screen"] == "play" and s["playing"], "the evening does not start", 30)
+    check(st["evening"]["current"]["id"] == moved[0], "the evening does not start with its first entry")
+    st = g.result()
+    check(st["evening"]["offer"]["next"]["id"] == moved[1] and st["focus"] == "evening-next", f"no offer of the second song: {st['evening']}")
+    g.shot("evening-next-offer")
+    first_song = st["song"]["id"]
+    g.press("a")  # the next song
+    st = g.wait(lambda s: s["screen"] == "result" and s["song"] is not None and s["song"]["id"] != first_song, "the second song has no result", 90)
+    check(st["evening"]["offer"]["next"] is None and st["focus"] == "back", f"the end of the evening is not shown: {st['evening']}")
+    g.press("a")
+    g.screen("songs", "the end of the evening does not return to the list")
+    g.press("b")
+    g.screen("menu")
+
+
 def flow_sing(game, lib):
     g = game("--usn-skip-start", f"--usn-mic={lib.mic}", folder=lib.root)
     g.songs()
