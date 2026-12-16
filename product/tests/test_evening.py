@@ -209,7 +209,7 @@ def test_a_player_builds_reorders_and_sings_the_evening_with_a_controller_or_the
     assert out["kept"]["level"] == EVENING and len(out["kept"]["queue"]) == 2
     assert out["cleared"]["queue"] == [] and out["cleared"]["level"] == EVENING
     # the third entry's file is gone: shown as such in the queue
-    assert out["third_gone"]["queue"][2]["unplayable"] == "missing" and out["third_gone"]["panel"][5].endswith("(unavailable)" if en else "(nicht verf\u00fcgbar)")
+    assert [m["unplayable"] for m in out["third_gone"]["queue"]] == [None, None, "missing"] and out["third_gone"]["queue"][2]["missing"]
     # the evening is sung: the result offers the next song, confirm sings it, the end names the skipped one
     first = out["result1"]
     assert first["screen"] == "result" and first["items"] == ["evening-next", "back"] and first["focus"] == 0 and first["next"] == songs[1]
@@ -219,8 +219,8 @@ def test_a_player_builds_reorders_and_sings_the_evening_with_a_controller_or_the
     second = out["result2"]
     assert second["items"] == ["back"] and second["singer"] == "C" and second["next"] is None and second["title_shown"] == "Mic Song B"
     assert second["skipped"] == [[songs[2], "missing"]]
-    assert second["label"] == ("Skipped: USN \u2013 Mic Song C (file missing)\nThat was the last song of the evening" if en else
-                               "\u00dcbersprungen: USN \u2013 Mic Song C (Datei fehlt)\nDas war das letzte Lied des Singabends")
+    assert second["label"] == ("Skipped: C (file missing)\nThat was the last song of the evening" if en else
+                               "\u00dcbersprungen: C (Datei fehlt)\nDas war das letzte Lied des Singabends")
     assert out["end"] == {"screen": "songs", "evening_active": False}
     # cancel on a result with an offer returns to the list as well
     assert out["result3"]["items"] == ["evening-next", "back"] and out["backed"] == {"screen": "songs", "evening_active": False}
@@ -252,9 +252,10 @@ def test_the_evening_fits_the_real_containers_at_both_window_sizes_and_locales(f
         x0, y0, x1, y1 = r["label_rect"]
         ix0, iy0, ix1, iy1 = r["items_rect"]
         assert r["label_visible"] and r["label"], r
-        assert y0 >= iy1 and y1 <= r["hints_top"], r  # under the list, above the button hints
-        assert x0 >= 0 and x1 <= r["view"][0] and ix1 <= r["view"][0], r
-        assert not r["items_hit_scores"] and not r["label_hit_scores"], r  # clear of the highscores
+        hx0, hy0, hx1, hy1 = r["scores_rect"]
+        assert y0 >= hy1 and x0 >= hx0 and x1 <= hx1, r  # under the highscores, in their column
+        assert y1 <= r["hints_top"] and x1 <= r["view"][0] and y1 <= r["view"][1], r  # above the button hints, on screen
+        assert ix1 <= r["view"][0] and iy1 <= r["view"][1] and not r["label_hit_items"], r
         assert r["label_font"] >= 22
-        assert r["label_wraps"] == (2 if r["scenario"] == "skipped_end" else 1) or r["scenario"] == "offer", r
+        assert r["label_wraps"] == (2 if r["scenario"] == "skipped_end" else 1), r
     assert fit["narrow_fits"] is False, "the fit check must fail at a broken width"

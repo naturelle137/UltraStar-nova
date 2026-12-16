@@ -828,8 +828,10 @@ func _layout(screen: String) -> void:
 			items_box.position = Vector2(MARGIN + 30.0, result_view.position.y + panel_h + 28.0)
 			if not result_view.visible:
 				items_box.position = Vector2((w - items_box.min_width) * 0.5, h - 260.0)
-			evening_label.size = Vector2(items_box.min_width, 0)
-			evening_label.position = Vector2(items_box.position.x, items_box.position.y + list_h + 12.0)
+			# the notice about the evening sits under the highscores, in the free right column
+			evening_label.size = Vector2(highscores.size.x, 0)
+			evening_label.size.y = evening_label.get_combined_minimum_size().y
+			evening_label.position = Vector2(highscores.position.x, minf(highscores.position.y + highscores.size.y + 24.0, h - 60.0 - evening_label.size.y))
 		"players":
 			items_box.position = Vector2.ZERO
 		"calibration":

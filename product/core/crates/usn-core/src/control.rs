@@ -248,6 +248,8 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"list-dance"}"#), Err(ParseError::Unknown));
         assert_eq!(parse(r#"{"cmd":"show-collection","list":"L0002"}"#), Ok(Command::ShowCollection(Some("L0002".into()))));
         assert_eq!(parse(r#"{"cmd":"show-collection"}"#), Ok(Command::ShowCollection(None)));
+        assert_eq!(parse(r#"{"cmd":"evening-start"}"#), Ok(Command::EveningStart(None)));
+        assert_eq!(parse(r#"{"cmd":"evening-start","pos":2}"#), Ok(Command::EveningStart(Some(2))));
     }
 
     #[test]

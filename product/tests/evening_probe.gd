@@ -278,7 +278,7 @@ func _measure_result(scenario: String) -> Array:
 				"hints_top": main.hints.global_position.y, "view": [main.column.size.x, main.column.size.y], "items": Array(items.entries),
 				"item_fits": item_fits, "item_font": item_font, "label_font": label.get_theme_font_size("font_size"),
 				"label_wraps": label.get_line_count(),
-				"items_hit_scores": i_rect.intersects(h_rect), "label_hit_scores": l_rect.intersects(h_rect)})
+				"scores_rect": [h_rect.position.x, h_rect.position.y, h_rect.end.x, h_rect.end.y], "label_hit_items": l_rect.intersects(i_rect)})
 	return res
 
 
