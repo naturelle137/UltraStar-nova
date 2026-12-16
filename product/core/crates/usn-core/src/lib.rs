@@ -35,4 +35,6 @@ pub mod song;
 pub mod songlist;
 pub mod tags;
 pub mod usdbaccount;
+pub mod voice;
+pub mod voicefx;
 pub mod wav;

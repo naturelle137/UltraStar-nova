@@ -44,6 +44,10 @@ unsafe impl ExtensionLibrary for UsnExt {}
 #[class(base=Node)]
 struct UsnApp {
     base: Base<Node>,
+    /// Prototype player voice (#760): slider state and microphone, shared with the output.
+    voice_ctl: Arc<usn_core::voice::VoiceCtl>,
+    /// Voice for the next song output (set by `start_audio`, taken by `output_on`).
+    voice_next: Option<usn_core::voice::Voice>,
     app: App,
     prefs: Option<Prefs>,
     clock: Arc<AudioClock>,
@@ -192,6 +196,8 @@ impl INode for UsnApp {
         let log = EventLog::new(Box::new(std::io::sink()), monotonic_ms());
         Self {
             base,
+            voice_ctl: Arc::default(),
+            voice_next: None,
             app: App::default(),
             prefs: None,
             clock: Arc::new(AudioClock::new(RATE)),
@@ -264,7 +270,13 @@ impl UsnApp {
     }
 
     fn start_audio(&mut self) {
+        self.voice_ctl.howl_hits.store(0, std::sync::atomic::Ordering::Relaxed);
         let mix = self.song_mix();
+        self.voice_next = self.song.as_ref().map(|l| {
+            let no_stems = l.audio.vocals.is_none();
+            let stem = l.audio.vocals.as_deref().unwrap_or(&l.audio.base);
+            usn_core::voice::Voice::new(Arc::clone(&self.voice_ctl), l.song.note_targets(), Some(stem), no_stems)
+        });
         if self.open_driver(mix) {
             if let Some(why) = self.song.as_ref().and_then(|l| l.stem_fallback) {
                 self.emit(Event::Readiness { state: why.into() });
@@ -413,14 +425,15 @@ impl UsnApp {
                 _ => Ok(audio::start_null(Arc::clone(clock))),
             }
         } else {
-            Self::start_device(clock, mix.clone(), &pick).or_else(|e| {
+            let voice = self.voice_next.take();
+            Self::start_device(clock, mix.clone(), &pick, voice.clone()).or_else(|e| {
                 if !matches!(pick, Pick::Id(_)) {
                     return Err(e);
                 }
                 godot_warn!("usn: chosen output failed ({e}); using the default");
                 self.app.devices.open_failed(Kind::Output);
                 pick = Pick::Default;
-                Self::start_device(clock, mix, &pick)
+                Self::start_device(clock, mix, &pick, voice)
             })
         };
         self.app.devices.set_unavailable(Kind::Output, opened.is_err());
@@ -685,6 +698,10 @@ impl UsnApp {
                 };
                 self.diag.rate = rate;
                 self.diag.sources.push(source);
+                #[cfg(feature = "device")]
+                if let Input::Device { input, .. } = &input {
+                    self.voice_ctl.set_mic(Some(Arc::clone(&input.shared)));
+                }
                 self.capture = Some(Capture {
                     input,
                     takeover: live.is_some(),
@@ -901,12 +918,12 @@ impl UsnApp {
     }
 
     #[cfg(feature = "device")]
-    fn start_device(clock: &Arc<AudioClock>, mix: Option<Mix>, pick: &Pick) -> Result<Driver, String> {
-        audio::start_device(Arc::clone(clock), mix, pick)
+    fn start_device(clock: &Arc<AudioClock>, mix: Option<Mix>, pick: &Pick, voice: Option<usn_core::voice::Voice>) -> Result<Driver, String> {
+        audio::start_device_voice(Arc::clone(clock), mix, pick, voice)
     }
 
     #[cfg(not(feature = "device"))]
-    fn start_device(_: &Arc<AudioClock>, _: Option<Mix>, _: &Pick) -> Result<Driver, String> {
+    fn start_device(_: &Arc<AudioClock>, _: Option<Mix>, _: &Pick, _: Option<usn_core::voice::Voice>) -> Result<Driver, String> {
         Err("built without feature device".into())
     }
 
@@ -1431,6 +1448,45 @@ impl UsnApp {
     }
 
     /// The user chose a song folder in the scene's dialog (same command as the control interface).
+    /// Prototype player voice (#760): move the live slider by `delta` steps (0..=10); returns
+    /// the new step.
+    #[func]
+    fn voice_step(&mut self, delta: i64) -> i64 {
+        i64::from(self.voice_ctl.nudge(delta.clamp(-10, 10) as i32))
+    }
+
+    /// Prototype (#760): switch the effect preset by `delta` (wraps); returns the new index.
+    #[func]
+    fn voice_preset(&mut self, delta: i64) -> i64 {
+        self.voice_ctl.cycle_preset(delta.clamp(-8, 8) as i32) as i64
+    }
+
+    /// Prototype (#760): howl (feedback) detections of the running song.
+    #[func]
+    fn voice_howl_hits(&self) -> i64 {
+        i64::from(self.voice_ctl.howl_hits.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    /// Player voice (#760) overlay data: slider step, original vocals level (null without stems),
+    /// own voice level in dB over the vocal stem (null when off), effect preset index and count.
+    #[func]
+    fn voice_info(&self) -> GString {
+        let step = self.voice_ctl.step();
+        let (orig, own) = usn_core::voice::mix_at(step);
+        let stems = self.song.as_ref().is_some_and(|l| l.audio.vocals.is_some());
+        json!({
+            "step": step,
+            "steps": usn_core::voice::STEPS,
+            "orig_pct": stems.then(|| (orig * 100.0).round() as i64),
+            "own_db": own.map(|d| (d * 10.0).round() / 10.0),
+            "preset": self.voice_ctl.preset(),
+            "presets": usn_core::voicefx::PRESETS.len(),
+        })
+        .to_string()
+        .as_str()
+        .into()
+    }
+
     #[func]
     fn choose_folder(&mut self, path: GString) {
         self.last_input_ms = Some(monotonic_ms());
@@ -1598,7 +1654,9 @@ impl UsnApp {
             pb.set_song_origin_ms(o as f64 / 1e6);
         }
         let now_ms = monotonic_ns().saturating_sub(self.clock.paused_ns()) as f64 / 1e6;
-        match pb.frame(r.interpolated_frames as f64 / f64::from(RATE), now_ms) {
+        // show what is audible, not what was handed to the device (#762)
+        let out_lat_s = usn_core::voice::OUTPUT_LATENCY_NS.load(std::sync::atomic::Ordering::Relaxed).min(200_000_000) as f64 / 1e9;
+        match pb.frame(r.interpolated_frames as f64 / f64::from(RATE) - out_lat_s, now_ms) {
             Ok(f) => f.as_str().into(),
             Err(e) => {
                 godot_error!("usn: timeline: {e}");

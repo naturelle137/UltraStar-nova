@@ -72,15 +72,22 @@ def quota_percent(cfg: dict) -> int:
     return round(cfg["scope"]["cores"] * cfg["scope"]["f_core"] * 100)
 
 
-def scope_argv(cfg: dict, unit: str, inner: list[str], ballast: bool = True) -> list[str]:
-    """With ballast: no CPUQuota (the ballast would consume it), a delegated cgroup subtree."""
+def scope_argv(
+    cfg: dict, unit: str, inner: list[str], ballast: bool = True, delegate: bool = False
+) -> list[str]:
+    """With ballast: no CPUQuota (the ballast would consume it), a delegated cgroup subtree.
+    `delegate` (a worker cgroup, DR-EX14 priority arm) adds the delegated subtree to a scope
+    that keeps its CPUQuota."""
     s = cfg["scope"]
-    cpu = (
-        ["-p", "Delegate=yes"]
-        if ballast and cfg["ballast"]["enabled"]
-        else ["-p", f"CPUQuota={quota_percent(cfg)}%",
-              "-p", f"CPUQuotaPeriodSec={s['quota_period']}"]
-    )  # fmt: skip
+    quota = [
+        "-p",
+        f"CPUQuota={quota_percent(cfg)}%",
+        "-p",
+        f"CPUQuotaPeriodSec={s['quota_period']}",
+    ]
+    cpu = ["-p", "Delegate=yes"] if ballast and cfg["ballast"]["enabled"] else quota
+    if delegate and cpu is quota:
+        cpu = ["-p", "Delegate=yes", *quota]
     return [
         "systemd-run", "--user", "--scope", "--quiet", f"--unit={unit}", *cpu,
         "-p", f"MemoryMax={s['memory_max']}",
@@ -291,15 +298,34 @@ def _enter(cgdir: Path) -> None:
     (cgdir / "cgroup.procs").write_text(str(os.getpid()))
 
 
-def start_ballast(cfg: dict, scope: Path) -> list[subprocess.Popen]:
-    """Split the delegated scope into `ctl` (this wrapper), `product` and `ballast` cgroups and
-    start one running spinner per product CPU in `ballast`."""
-    b = cfg["ballast"]
-    for name in ("ctl", "product", "ballast"):
+def split_scope(scope: Path, worker_weight: int | None = None, product_weight: int | None = None,
+                ballast: bool = False) -> None:  # fmt: skip
+    """Split the delegated scope into `ctl` (this wrapper), `product` and, as asked, `ballast` and
+    `worker` (a cgroup of the preparation worker with `cpu.weight` `worker_weight`; its path goes
+    to the product as `USN_EXPERIMENT_WORKER_CGROUP`, DR-EX14 priority arm) cgroups."""
+    names = [
+        "ctl",
+        "product",
+        *(["ballast"] if ballast else []),
+        *(["worker"] if worker_weight else []),
+    ]
+    for name in names:
         (scope / name).mkdir()
     _enter(scope / "ctl")  # controllers can only be enabled once the scope itself is empty
     (scope / "cgroup.subtree_control").write_text("+cpu")
-    (scope / "product/cpu.weight").write_text(str(b["product_weight"]))
+    if product_weight:
+        (scope / "product/cpu.weight").write_text(str(product_weight))
+    if worker_weight:
+        (scope / "worker/cpu.weight").write_text(str(worker_weight))
+
+
+def start_ballast(
+    cfg: dict, scope: Path, worker_weight: int | None = None
+) -> list[subprocess.Popen]:
+    """Split the delegated scope (`split_scope`) and start one running spinner per product CPU in
+    `ballast`."""
+    b = cfg["ballast"]
+    split_scope(scope, worker_weight, b["product_weight"], ballast=True)
     (scope / "ballast/cpu.weight").write_text(str(b["weight"]))
     argv = [sys.executable, "-c", SPIN, str(b["period_ms"] / 1000), str(1 - cfg["scope"]["f_core"]),
             str(b["slice_us"])]  # fmt: skip
@@ -325,6 +351,7 @@ def inner_main(argv: list[str]) -> int:
     ap.add_argument("--report", required=True)
     ap.add_argument("--config", required=True)
     ap.add_argument("--no-ballast", action="store_true")
+    ap.add_argument("--worker-weight", type=int, help="cpu.weight of the worker cgroup")
     i = argv.index("--")
     a, cmd = ap.parse_args(argv[:i]), argv[i + 1 :]
     cfg = load_config(Path(a.config))
@@ -335,8 +362,12 @@ def inner_main(argv: list[str]) -> int:
     gpu = igpu_env(nodes, cfg["gpu"]["vendor"])
     env = {**os.environ, **(gpu if cfg["gpu"]["apply_env"] else {})}
     with_ballast = cfg["ballast"]["enabled"] and not a.no_ballast
-    ballast = start_ballast(cfg, cg) if with_ballast else []
-    place = (lambda: _enter(cg / "product")) if ballast else None
+    ballast = start_ballast(cfg, cg, a.worker_weight) if with_ballast else []
+    if a.worker_weight:
+        if not with_ballast:
+            split_scope(cg, a.worker_weight)
+        env["USN_EXPERIMENT_WORKER_CGROUP"] = str(cg / "worker")
+    place = (lambda: _enter(cg / "product")) if (ballast or a.worker_weight) else None
     b0 = _cpu_s(cg / "ballast") if ballast else 0.0
     t0 = time.monotonic()
     try:
@@ -461,6 +492,7 @@ def run(
     *,
     run_id: str | None = None,
     ballast: bool = True,
+    worker_weight: int | None = None,
     capture: bool = False,
     proc_root: Path = Path("/proc"),
     wait_lock: float = WAIT_LOCK_S,
@@ -480,7 +512,10 @@ def run(
              "--config", str(used)]  # fmt: skip
     if not ballast:
         inner.append("--no-ballast")
-    argv = scope_argv(cfg, unit, [*inner, "--", *command], ballast)
+    if worker_weight:
+        inner += ["--worker-weight", str(worker_weight)]
+    extra = {"delegate": True} if worker_weight else {}
+    argv = scope_argv(cfg, unit, [*inner, "--", *command], ballast, **extra)
     os.sched_setaffinity(0, cfg["scope"]["harness_cpus"])  # harness outside the product CPUs
     hz = os.sysconf("SC_CLK_TCK")
     out = open(rdir / "stdout.txt", "w") if capture else None  # noqa: SIM115

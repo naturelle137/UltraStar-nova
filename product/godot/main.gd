@@ -136,6 +136,9 @@ var pause_menu := PauseScene.instantiate()
 var column := Control.new()
 var highscores := HighscoreView.new()
 var notice_label := Label.new()
+var voice_label := Label.new()  # player voice (#760): slider and preset overlay while singing
+var voice_label_until := 0
+var voice_howl_seen := 0
 var evening_label := Label.new()  # result screen: the entries of the evening passed over, or its end
 var evening := {}  # `UsnApp.evening_json`, read on the screens of a song
 var notice_since := 0
@@ -299,6 +302,16 @@ func _ready() -> void:
 	notice_label.offset_top = 24
 	notice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(notice_label)
+	voice_label.add_theme_stylebox_override("normal", Komet.notice_box())
+	voice_label.add_theme_font_size_override("font_size", 26)
+	voice_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
+	voice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	voice_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	voice_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	voice_label.offset_top = 110
+	voice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voice_label.visible = false
+	content.add_child(voice_label)
 	scaler = RenderScaler.new(self, content)
 	add_child(scaler)
 	scaler.apply(_render_scale())
@@ -402,6 +415,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.unicode >= 32 and event.unicode != 127:
 			app.input("type", String.chr(event.unicode))
 			return
+	# player voice (#760): while singing, page up/down (shoulder buttons) move the own-voice slider,
+	# Home/End switch the effect preset
+	if app.screen() == "play" and (app.playing() or app.paused()):
+		var moved := false
+		if event.is_action_pressed("ui_page_up") or event.is_action_pressed("ui_page_down"):
+			app.voice_step(1 if event.is_action_pressed("ui_page_up") else -1)
+			moved = true
+		elif event is InputEventKey and (event.keycode == KEY_HOME or event.keycode == KEY_END):
+			app.voice_preset(-1 if event.keycode == KEY_HOME else 1)
+			moved = true
+		if moved:
+			_show_voice(_voice_text())
+			return
 	# singing: cancel and the start button open the pause overlay; there they continue the song
 	if app.screen() == "play" and (app.playing() or app.paused()) \
 			and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("usn_pause")):
@@ -449,6 +475,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if voice_label.visible and (Time.get_ticks_msec() > voice_label_until or app.screen() != "play"):
+		voice_label.visible = false
+	if app.screen() == "play":
+		var hits: int = app.voice_howl_hits()
+		if hits > voice_howl_seen:
+			_show_voice(tr("VOICE_HOWL") % hits)
+		voice_howl_seen = hits
+	else:
+		voice_howl_seen = 0
 	var t0 := Time.get_ticks_usec()
 	var finished: bool = app.tick()
 	if frame_log != null:
@@ -894,3 +929,24 @@ func _show_notices(devices: Dictionary) -> void:
 func _on_pad_connection(_device: int, connected: bool) -> void:
 	if not connected and app.playing():
 		app.input("pause", "")
+
+
+# player voice (#760): preset names in switching order (usn_core::voicefx::PRESETS)
+const VOICE_PRESETS := ["VOICE_PRESET_NATURAL", "VOICE_PRESET_STUDIO_DRY", "VOICE_PRESET_STUDIO_SPACE", "VOICE_PRESET_TINA_MATCH",
+	"VOICE_PRESET_DENSE", "VOICE_PRESET_DOUBLER", "VOICE_PRESET_RADIO_LEAD", "VOICE_PRESET_LIVE_LEAN"]
+
+
+func _voice_text() -> String:
+	var v: Dictionary = JSON.parse_string(app.voice_info())
+	var orig: String = tr("VOICE_NOT_SEPARATED") if v["orig_pct"] == null else "%d %%" % int(v["orig_pct"])
+	var own: String = tr("VOICE_OFF") if v["own_db"] == null else "%+.1f dB" % float(v["own_db"])
+	var p: int = int(v["preset"])
+	return tr("VOICE_SLIDER") % [int(v["step"]), int(v["steps"]), orig, own] + "\n" \
+		+ tr("VOICE_PRESET") % [p + 1, int(v["presets"]), tr(VOICE_PRESETS[p])]
+
+
+# player voice (#760): overlay for 2.5 s
+func _show_voice(text: String) -> void:
+	voice_label.text = text
+	voice_label.visible = true
+	voice_label_until = Time.get_ticks_msec() + 2500
