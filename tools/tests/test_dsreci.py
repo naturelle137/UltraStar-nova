@@ -236,6 +236,7 @@ def test_session_consent_resume_and_reject(tmp_path, monkeypatch):
 
 def test_bleed_suspect_take_is_kept_and_flagged(tmp_path, monkeypatch):
     work, root, rows = make_work(tmp_path)
+    monkeypatch.setattr(dsreci.refscreen, "_decode_ffmpeg", lambda p, r: (song()[: R * 3], r))
     monkeypatch.setattr(dsreci, "check_take", lambda *a: ["RC-REC-BLEED"])
     dsreci.record_consent(work, "S1")
     ok, why = dsreci.record_one(work, root, "S1", rows[0], "normal", fake_capture())
