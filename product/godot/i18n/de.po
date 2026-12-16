@@ -926,3 +926,174 @@ msgstr "Die Spielbibliothek (libusn_gdext.so) konnte nicht geladen werden. Sie f
 
 msgid "BOOT_CLOSE_HINT"
 msgstr "Zum Schließen eine Taste drücken."
+
+msgid "ITEM_STORAGE_BUDGET"
+msgstr "Speicher für vorbereitete Songs: %s"
+
+msgid "ITEM_FREE_SPACE"
+msgstr "Speicher freigeben"
+
+msgid "STORAGE_TITLE"
+msgstr "Speicher freigeben"
+
+msgid "STORAGE_FREE"
+msgstr "Jetzt freigeben"
+
+msgid "STORAGE_CANCEL"
+msgstr "Abbrechen"
+
+msgid "STORAGE_CLOSE"
+msgstr "Schließen"
+
+msgid "STORAGE_NO_BUDGET"
+msgstr "Es ist kein Speicherbudget gesetzt, deshalb wird nichts entfernt. Stelle unter „Speicher für vorbereitete Songs“ ein Budget ein."
+
+msgid "STORAGE_WITHIN"
+msgstr "Die vorbereiteten Songs belegen %s und liegen im Budget von %s. Es wird nichts entfernt."
+
+msgid "STORAGE_PLAN"
+msgstr "Vorbereitete Songs, die entfernt werden: %d. Das gibt %s frei (Budget: %s). Die am längsten nicht gespielten gehen zuerst:"
+
+msgid "STORAGE_MORE"
+msgstr "… und %d weitere"
+
+msgid "STORAGE_AGAIN"
+msgstr "Entfernte Songs bleiben in der Liste und lassen sich jederzeit neu vorbereiten. Songdateien und Songordner werden nie angefasst."
+
+msgid "STORAGE_SHORT"
+msgstr "Das Budget wird trotzdem nicht erreicht: %s gehören zu wartenden, laufenden oder in den Songordner geschriebenen Songs und bleiben."
+
+msgid "STORAGE_NOTHING"
+msgstr "Die vorbereiteten Songs belegen %s, das Budget ist %s. Alles gehört zu wartenden, laufenden oder in den Songordner geschriebenen Songs und bleibt."
+
+msgid "STORAGE_DONE"
+msgstr "Entfernte Songs: %d, freigegeben: %s."
+
+msgid "STORAGE_FAILED"
+msgstr "Nicht entfernt werden konnten: %d. Beim nächsten Mal wird es erneut versucht."
+
+msgid "STORAGE_ERR_STORE"
+msgstr "Es gibt keinen Speicher für vorbereitete Songs."
+
+msgid "COLLECTION_TITLE"
+msgstr "Sammlungen"
+
+msgid "COLLECTION_TITLE_POS"
+msgstr "%s (%d/%d)"
+
+msgid "COLLECTION_TITLE_NEW"
+msgstr "Neue Sammlung"
+
+msgid "COLLECTION_TITLE_RENAME"
+msgstr "Sammlung umbenennen"
+
+msgid "COLLECTION_TITLE_DELETE"
+msgstr "„%s“ löschen?"
+
+msgid "COLLECTION_ROW"
+msgstr "%s (%d)"
+
+msgid "COLLECTION_SHOWN"
+msgstr "· angezeigt"
+
+msgid "COLLECTION_NEW"
+msgstr "Neue Sammlung …"
+
+msgid "COLLECTION_SHOW_ALL"
+msgstr "Alle Lieder zeigen"
+
+msgid "COLLECTION_SHOW"
+msgstr "Nur diese Sammlung zeigen"
+
+msgid "COLLECTION_ADD"
+msgstr "Markiertes Lied hinzufügen"
+
+msgid "COLLECTION_REMOVE"
+msgstr "Markiertes Lied entfernen"
+
+msgid "COLLECTION_MEMBERS"
+msgstr "Lieder darin (%d)"
+
+msgid "COLLECTION_RENAME"
+msgstr "Umbenennen"
+
+msgid "COLLECTION_DELETE"
+msgstr "Sammlung löschen"
+
+msgid "COLLECTION_KEEP"
+msgstr "Behalten"
+
+msgid "COLLECTION_NO_MEMBERS"
+msgstr "Noch keine Lieder darin"
+
+msgid "COLLECTION_MISSING"
+msgstr "(nicht verfügbar)"
+
+msgid "COLLECTION_NAME_EMPTY"
+msgstr "Erst einen Namen eingeben"
+
+msgid "COLLECTION_DAMAGED"
+msgstr "Die Sammlungsdatei ist beschädigt und bleibt unverändert"
+
+msgid "COLLECTION_ERR_OTHER"
+msgstr "Das hat nicht geklappt"
+
+msgid "COLLECTION_ERR_NAME_TAKEN"
+msgstr "Eine Sammlung mit diesem Namen gibt es schon"
+
+msgid "COLLECTION_ERR_WRITE"
+msgstr "Die Sammlungen konnten nicht gespeichert werden"
+
+msgid "COLLECTION_ERR_NAME_FULL"
+msgstr "Der Name kann nicht länger sein"
+
+msgid "COLLECTION_FACET"
+msgstr "Sammlung"
+
+msgid "COLLECTION_UNAVAILABLE"
+msgstr "%s (%d nicht verfügbar)"
+
+msgid "COLLECTION_CHIP"
+msgstr "Sammlung: %s"
+
+msgid "COLLECTION_CHIP_MORE"
+msgstr "+%d"
+
+msgid "HINTS_COLLECTIONS"
+msgstr "Sammlungen"
+
+msgid "HINTS_REMOVE"
+msgstr "Entfernen"
+
+msgid "KEYCAP_GUIDE"
+msgstr "Guide"
+
+msgid "KEYCAP_F8"
+msgstr "F8"
+
+msgid "SONGS_EXPORT_HINT"
+msgstr "Als klassische .txt zum Korrigieren exportieren: F7 / rechter Trigger"
+
+msgid "SONGS_EXPORTED"
+msgstr "Exportiert: %s – nach dem Bearbeiten wird das Lied klassisch gewertet"
+
+msgid "SONGS_EXPORT_FAILED"
+msgstr "Export nicht möglich: %s"
+
+msgid "SONG_CORRECTED"
+msgstr "von Hand korrigiert, klassische Wertung"
+
+msgid "SONG_EXPORT_NOT_PREPARED"
+msgstr "das Lied ist nicht aufbereitet"
+
+msgid "SONG_EXPORT_READ_ONLY"
+msgstr "der Ordner ist nicht beschreibbar"
+
+msgid "SONG_EXPORT_SHARED"
+msgstr "die Audiodatei liegt nicht allein in ihrem Ordner"
+
+msgid "SONG_EXPORT_EXISTS"
+msgstr "dort liegt schon eine .txt-Datei"
+
+msgid "SONG_EXPORT_FAILED"
+msgstr "die Datei konnte nicht geschrieben werden"

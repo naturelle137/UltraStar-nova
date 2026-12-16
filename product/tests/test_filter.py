@@ -73,6 +73,39 @@ def test_search_and_sort_work_inside_a_filter(tmp_path):
     quit_clean(p)
 
 
+def test_a_collection_is_one_more_filter_beside_the_facets_search_and_sort(tmp_path):
+    root, entries = lib(tmp_path, SIZE, SEED)
+    p, _ = open_library(tmp_path, root)
+    mine = [e for e in entries][:12]
+    lid = send(p, cmd="list-create", kind="collection", name="Mine")["result"]["id"]
+    for e in mine:
+        assert send(p, cmd="list-add", list=lid, song=e["id"])["ok"]
+    assert send(p, cmd="show-collection", list=lid)["ok"]
+    s = songs(p)
+    assert (s["total"], s["collection"], s["filter"]) == (12, {"id": lid, "name": "Mine", "missing": 0}, None)
+    assert set(paths(s, p)) == {e["id"] for e in mine}
+    # the facet filter works inside the collection: the songs in both
+    genre = mine[0]["genre"]
+    both = {e["id"] for e in mine if libscale.fold(e["genre"]) == libscale.fold(genre)}
+    assert send(p, cmd="filter", genre=[genre])["ok"]
+    assert set(paths(s, p)) == both and songs(p)["collection"]["id"] == lid
+    # search and sort work inside both
+    target = mine[0]
+    assert send(p, cmd="search", query=target["title"])["ok"]
+    assert target["id"] in set(paths(s, p)) <= both
+    assert send(p, cmd="sort")["ok"]
+    assert target["id"] in set(paths(s, p)) <= both
+    assert send(p, cmd="search", query="")["ok"]
+    # showing no collection keeps the facet filter; clearing it shows the whole library
+    assert send(p, cmd="show-collection")["ok"]
+    assert songs(p)["collection"] is None and songs(p)["total"] == len({e["id"] for e in entries if libscale.fold(e["genre"]) == libscale.fold(genre)})
+    assert send(p, cmd="filter")["ok"] and songs(p)["total"] == SIZE
+    # an unknown collection is refused and changes nothing
+    assert send(p, cmd="show-collection", list="L9999") == {"ok": False, "error": "no-such-list"}
+    assert songs(p)["total"] == SIZE
+    quit_clean(p)
+
+
 def probe(tmp_path, root, *extra, window=False):
     args = [godot(), "--path", str(PROJECT), "--script", str(PROBE), "--", "--usn-audio=null", "--usn-skip-start",
             f"--usn-event-log={tmp_path / 'events.jsonl'}", f"--usn-config-dir={tmp_path / 'cfg'}",

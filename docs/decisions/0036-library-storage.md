@@ -24,4 +24,5 @@ DR-TE14 (inside DR-N25 / DR-M15) is due at ML-C6 L3. The product already persist
 ## Consequences
 - Register: no third-party row (own code).
 - KPI-04 in RC-SIM LC-U: search and navigation in [ac-p2-search](../evidence/reports/ac-p2-search.md); the corpus import part is due with ML-C6 L4.
-- Revisit when KPI-04 misses at DS-LIB-SCALE 5,000 in RC-SIM, or when stored data is no longer rebuildable from the song folder (user collections, ML-C8).
+- User collections and singing-evening lists (ML-C8) are data the song folder cannot rebuild. They live in a second file, `collections.json` in the config directory ([config-files](../development/config-files.md) CFG-30..CFG-36), written only by the game; the song index stays rebuildable and is never the home of user data. The decision above stands.
+- Revisit when KPI-04 misses at DS-LIB-SCALE 5,000 in RC-SIM, or when the song index itself holds data the song folder cannot rebuild.

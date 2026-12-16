@@ -10,6 +10,7 @@ class_name FilterPanel
 extends Control
 
 signal changed(filter: Dictionary)
+signal cleared  # "clear all" was chosen: the facets and the collection go
 
 const FACETS := [["genre", "FILTER_GENRE"], ["edition", "FILTER_EDITION"], ["tag", "FILTER_TAG"],
 	["language", "FILTER_LANGUAGE"], ["decade", "FILTER_DECADE_FACET"]]
@@ -31,6 +32,7 @@ var open := false
 var list := FocusList.new()
 var title := Label.new()
 var glow := Komet.Glow.FULL
+var collection_shown := false  # a collection holds songs back too: "clear all" ends it
 var _facets := {}  # facet id -> values present in the index
 var _filter := {}  # facet id -> wanted values
 var _level := -1  # -1: the facet list; else the index in FACETS
@@ -132,6 +134,8 @@ func _accept() -> void:
 		if _cursor == FACETS.size():
 			if not _filter.is_empty():
 				changed.emit({})
+			if collection_shown:
+				cleared.emit()
 		elif not _values(FACETS[_cursor][0]).is_empty():
 			_level = _cursor
 			_cursor = 0
@@ -164,7 +168,7 @@ func _refresh() -> void:
 		if _level < 0:
 			if i == FACETS.size():
 				texts.append(tr(KEY_CLEAR))
-				blocked.append(0 if not _filter.is_empty() else 1)
+				blocked.append(0 if not _filter.is_empty() or collection_shown else 1)
 			else:
 				var facet: String = FACETS[i][0]
 				var picked := PackedStringArray()

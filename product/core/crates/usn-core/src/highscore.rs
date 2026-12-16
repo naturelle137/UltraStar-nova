@@ -48,11 +48,22 @@ pub const OPEN_MIC: &str = "Open Mic";
 pub struct Wheel {
     pub name: String,
     choice: usize,
+    max: usize,
 }
 
 impl Wheel {
     pub fn new(name: &str) -> Wheel {
-        Wheel { name: name.to_string(), choice: 0 }
+        Wheel { name: name.to_string(), choice: 0, max: NAME_MAX }
+    }
+
+    /// A wheel for names of up to `max` characters, at wheel position `choice` (the UI that keeps
+    /// the position hands it back; a position beyond the wheel wraps).
+    pub fn at(name: &str, choice: usize, max: usize) -> Wheel {
+        Wheel { name: name.to_string(), choice: choice % wheel_len(), max }
+    }
+
+    pub fn choice(&self) -> usize {
+        self.choice
     }
 
     pub fn turn(&mut self, forward: bool) {
@@ -66,7 +77,7 @@ impl Wheel {
             DELETE => self.name.pop().map(|_| false).ok_or("name-empty"),
             DONE => Ok(true),
             c => {
-                if self.name.chars().count() >= NAME_MAX {
+                if self.name.chars().count() >= self.max {
                     Err("name-full")
                 } else if c == " " && self.name.is_empty() {
                     Err("name-empty")
@@ -288,6 +299,19 @@ impl Highscores {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_wheel_at_a_position_has_its_own_length_limit_and_wraps() {
+        let mut w = Wheel::at("AB", 0, 3);
+        assert_eq!(w.confirm(), Ok(false)); // "ABA"
+        assert_eq!(w.confirm(), Err("name-full"));
+        assert_eq!(Wheel::at("", 0, NAME_MAX).max, NAME_MAX);
+        let n = wheel_len();
+        assert_eq!(Wheel::at("", n + 2, 3).choice(), 2);
+        let mut back = Wheel::at("", 0, 3);
+        back.turn(false);
+        assert_eq!(back.view()["choice"], DONE);
+    }
+
     use super::*;
 
     fn scratch(tag: &str) -> PathBuf {

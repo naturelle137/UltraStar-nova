@@ -21,6 +21,7 @@ use usn_core::clock::{AudioClock, Reading};
 use usn_core::control::{self, Command, Dir, Search};
 use usn_core::devices::{Devices, Kind, Pick, Source as DeviceSource};
 use usn_core::eventlog::{Event, EventLog, Source};
+use usn_core::collections::Collections;
 use usn_core::highscore::Highscores;
 use usn_core::score::LiveScore;
 use usn_core::measure::{Recorder, Sample};
@@ -865,6 +866,10 @@ impl UsnApp {
         Err("built without feature device".into())
     }
 
+    fn wheel_at(name: &str, choice: i64, max: i64) -> usn_core::highscore::Wheel {
+        usn_core::highscore::Wheel::at(name, usize::try_from(choice).unwrap_or(0), usize::try_from(max).unwrap_or(0))
+    }
+
     fn apply(&mut self, cmd: Command) -> Value {
         if let (Command::Start, Some(code)) = (&cmd, &self.song_error) {
             return json!({"ok": false, "error": code});
@@ -885,6 +890,7 @@ impl UsnApp {
             Reply::Ok => json!({"ok": true}),
             Reply::Err(code) => json!({"ok": false, "error": code}),
             Reply::State => json!({"ok": true, "state": self.state()}),
+            Reply::Data(result) => json!({"ok": true, "result": result}),
         }
     }
 
@@ -986,6 +992,12 @@ impl UsnApp {
                     }
                     self.app.songs.set_online_lyrics(on);
                 }
+                Effect::SetStorageBudget(b) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_storage_budget(b);
+                    }
+                    self.app.songs.set_storage_budget(b);
+                }
                 Effect::SetSongVocals(v) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_song_vocals(v);
@@ -1022,6 +1034,15 @@ impl UsnApp {
         }
         self.flush_prefs_events();
         self.flush_highscore_events();
+        self.flush_collection_events();
+    }
+
+    /// Collection store problems become readiness events (`collections.*`).
+    fn flush_collection_events(&mut self) {
+        let events = self.app.collections.as_mut().map(|c| std::mem::take(&mut c.events)).unwrap_or_default();
+        for state in events {
+            self.emit(Event::Readiness { state });
+        }
     }
 
     /// Highscore store problems become readiness events (`highscores.*`).
@@ -1157,6 +1178,8 @@ impl UsnApp {
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
             "online_lyrics": self.app.online_lyrics,
+            "storage_budget": self.app.storage_budget,
+            "storage": self.app.storage.as_ref().map(usn_core::app::Storage::json),
             "song_vocals": self.app.song_vocals,
             "preview_volume": self.app.preview_volume,
             "preview": self.preview.as_ref().map(|(p, d)| {
@@ -1179,6 +1202,7 @@ impl UsnApp {
             "score": self.score_value(),
             "live_points": self.live_score.points(),
             "highscores": self.highscores_value(),
+            "collections": self.app.collections.as_ref().map(Collections::view),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "devices": self.app.devices.to_json(),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
@@ -1298,6 +1322,8 @@ impl UsnApp {
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
         self.app.online_lyrics = prefs.online_lyrics();
+        self.app.storage_budget = prefs.storage_budget();
+        self.app.songs.set_storage_budget(prefs.storage_budget());
         self.app.song_vocals = prefs.song_vocals();
         self.app.preview_volume = prefs.preview_volume();
         self.app.songs.set_index_dir(dir.join("library-index"));
@@ -1345,8 +1371,10 @@ impl UsnApp {
         let key = self.selected_mic_key();
         self.use_mic_key(key);
         self.app.highscores = Some(Highscores::open(&dir));
+        self.app.collections = Some(Collections::open(&dir));
         self.flush_prefs_events();
         self.flush_highscore_events();
+        self.flush_collection_events();
         if args.iter().any(|a| a == "--usn-skip-start" || a.starts_with("--usn-measure=")) {
             self.app.skip_start();
         }
@@ -1375,6 +1403,47 @@ impl UsnApp {
         }
     }
 
+    /// A command on collections from the collection panel: the JSON of the control commands
+    /// `list-*` and `show-collection`; the reply is the control reply (`{"ok": ...}`) as JSON.
+    #[func]
+    fn collection_command(&mut self, json: GString) -> GString {
+        self.last_input_ms = Some(monotonic_ms());
+        let reply = match control::parse(&json.to_string()) {
+            Ok(c @ (Command::List(_) | Command::ShowCollection(_))) => self.apply(c),
+            _ => json!({"ok": false, "error": "invalid-command"}),
+        };
+        reply.to_string().as_str().into()
+    }
+
+    /// The collection panel as JSON (see `usn_core::app::App::collections_view`).
+    #[func]
+    fn collections_json(&self) -> GString {
+        self.app.collections_view().to_string().as_str().into()
+    }
+
+    /// The character wheel of a name of up to `max` characters at position `choice`:
+    /// `{name, choice, wheel}` as the wheel of the player screen.
+    #[func]
+    fn wheel_json(&self, name: GString, choice: i64, max: i64) -> GString {
+        Self::wheel_at(&name.to_string(), choice, max).view().to_string().as_str().into()
+    }
+
+    /// The wheel position after turning forward or back.
+    #[func]
+    fn wheel_turn(&self, name: GString, choice: i64, max: i64, forward: bool) -> i64 {
+        let mut w = Self::wheel_at(&name.to_string(), choice, max);
+        w.turn(forward);
+        w.choice() as i64
+    }
+
+    /// Confirm the chosen wheel position: `{name, done, error}`.
+    #[func]
+    fn wheel_confirm(&self, name: GString, choice: i64, max: i64) -> GString {
+        let mut w = Self::wheel_at(&name.to_string(), choice, max);
+        let r = w.confirm();
+        json!({"name": w.name, "done": r == Ok(true), "error": r.err()}).to_string().as_str().into()
+    }
+
     /// UI input (same commands as the control interface). `name`: navigate|page|sort|type|erase|
     /// keyboard|select|start|pause|resume|restart|abort|quit; `dir` is the direction, for `type` the typed character.
     #[func]
@@ -1390,6 +1459,7 @@ impl UsnApp {
             ("page", _) => Command::Page(Dir::Down),
             ("sort", _) => Command::Sort,
             ("rescan", _) => Command::Rescan,
+            ("export", _) => Command::Export,
             ("next-singer", _) => Command::NextSinger,
             ("players", _) => Command::Players,
             ("cancel", _) => Command::Cancel,
@@ -1430,6 +1500,7 @@ impl UsnApp {
         if let Some(state) = self.app.poll_songs() {
             self.emit(Event::Readiness { state: state.into() });
         }
+        self.flush_collection_events();
         let now = monotonic_ns();
         let r = self.clock.read(now);
         let song_s = match self.start_ns {
@@ -1680,6 +1751,19 @@ impl UsnApp {
     #[func]
     fn online_lyrics(&self) -> bool {
         self.app.online_lyrics
+    }
+
+    /// `library.storage_budget` in bytes; -1: no budget, nothing is evicted (DR-HW08).
+    #[func]
+    fn storage_budget(&self) -> i64 {
+        self.app.storage_budget.and_then(|b| i64::try_from(b).ok()).unwrap_or(-1)
+    }
+
+    /// The dialog of the `free-space` row as JSON (`budget`, `plan`, `names`, `error`, `done`), or
+    /// an empty string while it is closed.
+    #[func]
+    fn storage_json(&self) -> GString {
+        GString::from(self.app.storage.as_ref().map_or_else(String::new, |s| s.json().to_string()).as_str())
     }
 
     /// The USDB account in the OS secret store, asked of the worker: JSON `{"status", "user"}`

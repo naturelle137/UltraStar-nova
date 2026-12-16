@@ -925,3 +925,174 @@ msgstr "The game library (libusn_gdext.so) could not be loaded. It is missing or
 
 msgid "BOOT_CLOSE_HINT"
 msgstr "Press any key to close."
+
+msgid "ITEM_STORAGE_BUDGET"
+msgstr "Storage for prepared songs: %s"
+
+msgid "ITEM_FREE_SPACE"
+msgstr "Free up space"
+
+msgid "STORAGE_TITLE"
+msgstr "Free up space"
+
+msgid "STORAGE_FREE"
+msgstr "Free up now"
+
+msgid "STORAGE_CANCEL"
+msgstr "Cancel"
+
+msgid "STORAGE_CLOSE"
+msgstr "Close"
+
+msgid "STORAGE_NO_BUDGET"
+msgstr "No storage budget is set, so nothing is removed. Set a budget under “Storage for prepared songs”."
+
+msgid "STORAGE_WITHIN"
+msgstr "Prepared songs use %s, within the budget of %s. Nothing is removed."
+
+msgid "STORAGE_PLAN"
+msgstr "Prepared songs to remove: %d. This frees %s (budget: %s). The ones not played for the longest time go first:"
+
+msgid "STORAGE_MORE"
+msgstr "… and %d more"
+
+msgid "STORAGE_AGAIN"
+msgstr "Removed songs stay in the list and can be prepared again at any time. Song files and song folders are never touched."
+
+msgid "STORAGE_SHORT"
+msgstr "The budget is still not reached: %s belong to waiting, running or song-folder songs and stay."
+
+msgid "STORAGE_NOTHING"
+msgstr "Prepared songs use %s, the budget is %s. All of it belongs to waiting, running or song-folder songs and stays."
+
+msgid "STORAGE_DONE"
+msgstr "Songs removed: %d, freed: %s."
+
+msgid "STORAGE_FAILED"
+msgstr "Could not be removed: %d. The next run tries again."
+
+msgid "STORAGE_ERR_STORE"
+msgstr "There is no storage for prepared songs."
+
+msgid "COLLECTION_TITLE"
+msgstr "Collections"
+
+msgid "COLLECTION_TITLE_POS"
+msgstr "%s (%d/%d)"
+
+msgid "COLLECTION_TITLE_NEW"
+msgstr "New collection"
+
+msgid "COLLECTION_TITLE_RENAME"
+msgstr "Rename collection"
+
+msgid "COLLECTION_TITLE_DELETE"
+msgstr "Delete “%s”?"
+
+msgid "COLLECTION_ROW"
+msgstr "%s (%d)"
+
+msgid "COLLECTION_SHOWN"
+msgstr "· shown"
+
+msgid "COLLECTION_NEW"
+msgstr "New collection …"
+
+msgid "COLLECTION_SHOW_ALL"
+msgstr "Show all songs"
+
+msgid "COLLECTION_SHOW"
+msgstr "Show only this collection"
+
+msgid "COLLECTION_ADD"
+msgstr "Add the focused song"
+
+msgid "COLLECTION_REMOVE"
+msgstr "Remove the focused song"
+
+msgid "COLLECTION_MEMBERS"
+msgstr "Songs in it (%d)"
+
+msgid "COLLECTION_RENAME"
+msgstr "Rename"
+
+msgid "COLLECTION_DELETE"
+msgstr "Delete collection"
+
+msgid "COLLECTION_KEEP"
+msgstr "Keep it"
+
+msgid "COLLECTION_NO_MEMBERS"
+msgstr "No songs in it yet"
+
+msgid "COLLECTION_MISSING"
+msgstr "(unavailable)"
+
+msgid "COLLECTION_NAME_EMPTY"
+msgstr "Enter a name first"
+
+msgid "COLLECTION_DAMAGED"
+msgstr "The collections file is damaged and was left as it is"
+
+msgid "COLLECTION_ERR_OTHER"
+msgstr "That did not work"
+
+msgid "COLLECTION_ERR_NAME_TAKEN"
+msgstr "A collection with this name exists already"
+
+msgid "COLLECTION_ERR_WRITE"
+msgstr "The collections could not be saved"
+
+msgid "COLLECTION_ERR_NAME_FULL"
+msgstr "The name cannot be longer"
+
+msgid "COLLECTION_FACET"
+msgstr "Collection"
+
+msgid "COLLECTION_UNAVAILABLE"
+msgstr "%s (%d unavailable)"
+
+msgid "COLLECTION_CHIP"
+msgstr "Collection: %s"
+
+msgid "COLLECTION_CHIP_MORE"
+msgstr "+%d"
+
+msgid "HINTS_COLLECTIONS"
+msgstr "Collections"
+
+msgid "HINTS_REMOVE"
+msgstr "Remove"
+
+msgid "KEYCAP_GUIDE"
+msgstr "Guide"
+
+msgid "KEYCAP_F8"
+msgstr "F8"
+
+msgid "SONGS_EXPORT_HINT"
+msgstr "Export as classic .txt to correct it: F7 / right trigger"
+
+msgid "SONGS_EXPORTED"
+msgstr "Exported: %s – after editing, the song is scored as a classic song"
+
+msgid "SONGS_EXPORT_FAILED"
+msgstr "Export not possible: %s"
+
+msgid "SONG_CORRECTED"
+msgstr "corrected by hand, classic scoring"
+
+msgid "SONG_EXPORT_NOT_PREPARED"
+msgstr "this song is not prepared"
+
+msgid "SONG_EXPORT_READ_ONLY"
+msgstr "the folder cannot be written"
+
+msgid "SONG_EXPORT_SHARED"
+msgstr "the audio file is not alone in its folder"
+
+msgid "SONG_EXPORT_EXISTS"
+msgstr "a .txt file is already there"
+
+msgid "SONG_EXPORT_FAILED"
+msgstr "writing the file failed"

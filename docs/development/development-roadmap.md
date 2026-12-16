@@ -514,7 +514,7 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 | DR-HW05 | Sensitivity | RC-SIM-STRESS only when triggered (metrics.md §2.1); RC-SIM-iGPU only next to CPU-only results. | [SOURCE ADR-0018] |
 | DR-HW06 | Calibration | RC-SIM-CAL owner script prepared with the MVP gate package (DR-M14; earlier on request); profile version changes trigger KPI-G44 re-evidence. | [SOURCE metrics.md §2.3] |
 | DR-HW07 | Owner gates | RC-NUC checks only at release gates (OA list per gate); optional smoke with calibration (R-18). | [SOURCE ADR-0009, CEO-61] |
-| DR-HW08 | Storage | Artefact formats sized against TL-K8 storage (TH-X); cache eviction policy for user machines defined before ML-P4. | [PROPOSAL] |
+| DR-HW08 | Storage | Artefact formats sized against TL-K8 storage (TH-X); cache eviction policy for user machines defined before ML-P4: [ADR-0042](../decisions/0042-cache-eviction-policy.md), in the product (WP-M5-06), off by default; the recommended budget stays TH-X (M5-C03). | [PROPOSAL]; [DECISION ADR-0042] |
 
 ## 10. Releases
 
