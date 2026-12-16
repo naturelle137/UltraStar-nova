@@ -267,6 +267,8 @@ impl Job {
         let shared = Arc::new(Shared::default());
         let (s, a, attempt_key) = (shared.clone(), audio.clone(), key.clone());
         std::thread::spawn(move || {
+            // the decode runs in the game process: it must not compete with play (TL-K5, #749)
+            crate::platform::lower_thread_priority();
             let msg = match cmd.filter(|c| !c.is_empty()) {
                 None => Msg::Failed(UNAVAILABLE.into()),
                 Some(cmd) => run(&a, &store, &cmd, &tx, &s, attempt_key),
