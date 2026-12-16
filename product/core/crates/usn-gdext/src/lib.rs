@@ -1393,7 +1393,7 @@ impl UsnApp {
     }
 
     /// Filter of the song list from the filter panel: the JSON of the control command `filter`
-    /// (`{"genre": [...], "edition": [...], "tag": [...], "language": [...], "decade": [...]}`).
+    /// (`{"artist": [...], "genre": [...], "edition": [...], "tag": [...], "language": [...], "decade": [...]}`).
     #[func]
     fn set_filter(&mut self, json: GString) {
         self.last_input_ms = Some(monotonic_ms());
@@ -1452,7 +1452,7 @@ impl UsnApp {
         json!({"name": w.name, "done": r == Ok(true), "error": r.err()}).to_string().as_str().into()
     }
 
-    /// UI input (same commands as the control interface). `name`: navigate|page|sort|type|erase|
+    /// UI input (same commands as the control interface). `name`: navigate|page|sort|group|type|erase|
     /// keyboard|select|start|pause|resume|restart|abort|quit; `dir` is the direction, for `type` the typed character.
     #[func]
     fn input(&mut self, name: GString, dir: GString) {
@@ -1466,6 +1466,7 @@ impl UsnApp {
             ("page", "up") => Command::Page(Dir::Up),
             ("page", _) => Command::Page(Dir::Down),
             ("sort", _) => Command::Sort,
+            ("group", _) => Command::Group(None),
             ("rescan", _) => Command::Rescan,
             ("export", _) => Command::Export,
             ("next-singer", _) => Command::NextSinger,

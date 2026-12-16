@@ -58,21 +58,27 @@ func _run() -> void:
 				"width": list.size.x, "view": root.get_visible_rect().size.x, "font": list.fitted_font_size(3)})
 			# the filter: active-filter line and the choice, with long values, laid out by the real containers
 			var long_genre := "A very long synthetic genre name"
-			var filter := {"genre": [long_genre, "Pop"], "edition": [], "tag": ["a long synthetic tag", "another long synthetic tag"], "language": ["German"], "decade": [1980, 1990]}
-			var facets := {"genre": [long_genre, "Pop"], "edition": ["An edition"], "tag": ["a long synthetic tag", "another long synthetic tag"],
+			var filter := {"artist": ["A long synthetic artist"], "genre": [long_genre, "Pop"], "edition": [], "tag": ["a long synthetic tag", "another long synthetic tag"], "language": ["German"], "decade": [1980, 1990]}
+			var facets := {"artist": ["A long synthetic artist"], "genre": [long_genre, "Pop"], "edition": ["An edition"], "tag": ["a long synthetic tag", "another long synthetic tag"],
 				"language": ["German"], "decade": [1980, 1990]}
 			scene.show_state({"status": "ready", "rows": rows, "total": 10, "focus": 3, "sort": "artist", "query": "", "keyboard": null, "chosen": null,
-				"refused": null, "rescanning": false, "index_error": null, "filter": filter, "facets": facets})
+				"refused": null, "rescanning": false, "index_error": null, "filter": filter, "facets": facets,
+				"group": {"by": "genre", "groups": 12, "index": 3, "label": long_genre + " and a second very long synthetic name", "count": 123, "missing": false, "at": 2}})
 			scene.open_filter()
 			await process_frame
 			var panel: FilterPanel = scene.filter_panel
 			var label: Label = scene.filter_label
 			var label_font := label.get_theme_font_size("font_size")
 			var label_width := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_font).x
-			var panel_ok := panel.open and panel.list.entries.size() == 6
+			var panel_ok := panel.open and panel.list.entries.size() == 8  # grouping, six facets, clear all
 			for i in panel.list.entries.size():
 				panel_ok = panel_ok and panel.list.fits(i) and panel.list.fitted_font_size(i) >= 20
 			var in_view: bool = panel.position.x >= 0 and panel.position.x + panel.size.x <= root.get_visible_rect().size.x
+			var group_label: Label = scene.group_label
+			var group_font := group_label.get_theme_font_size("font_size")
+			var group_width := group_label.get_theme_font("font").get_string_size(group_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, group_font).x
+			var group_ok := group_label.visible and group_font >= 18 and group_width <= group_label.size.x \
+				and group_label.position.y >= label.position.y + label.size.y
 			# the same entries in a column that is too narrow must fail the check
 			var narrow := FocusList.new()
 			narrow.set_entries(panel.list.entries, 0)
@@ -82,7 +88,7 @@ func _run() -> void:
 			for i in narrow.entries.size():
 				narrow_fits = narrow_fits and narrow.fits(i) and narrow.fitted_font_size(i) >= 20
 			out.filter.append({"locale": loc, "res": "%dx%d" % [res.x, res.y], "panel_ok": panel_ok, "in_view": in_view,
-				"line_font": label_font, "line_fits": label_width <= label.size.x, "line_visible": label.visible,
+				"group_ok": group_ok, "group_font": group_font, "line_font": label_font, "line_fits": label_width <= label.size.x, "line_visible": label.visible,
 				"panel_font": panel.list.fitted_font_size(0), "narrow_fits": narrow_fits, "width": panel.list.size.x})
 			narrow.free()
 			scene.free()
