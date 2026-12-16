@@ -23,11 +23,11 @@ const ITEM_KEYS := {
 	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
-	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT",
+	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "output": "speaker", "calibration": "timer",
 	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
-	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic"}
+	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
 const HINT_KEYS := {"idle": "HINT_PLAY_IDLE", "playing": "HINT_PLAY_RUNNING"}
@@ -86,6 +86,11 @@ const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMA
 const KEY_ON := "SWITCH_ON"
 const KEY_OFF := "SWITCH_OFF"
 const KEY_SONG_TITLE := "PLAY_SONG_TITLE"
+const KEY_EVENING_SKIPPED := "EVENING_SKIPPED"
+const KEY_EVENING_SKIPPED_MORE := "EVENING_SKIPPED_MORE"
+const KEY_EVENING_END := "EVENING_END"
+const EVENING_REASON_KEYS := {"missing": "EVENING_REASON_MISSING", "unplayable": "EVENING_REASON_UNPLAYABLE"}
+const EVENING_ITEMS_WIDTH := 880.0  # the result list with the offer names the next song
 # button hints per screen: [action, catalogue id]
 const HINTS := {
 	"menu": [["accept", "HINTS_SELECT"]],
@@ -108,6 +113,7 @@ const HINTS := {
 	"play-idle": [["accept", "HINTS_START"], ["cancel", "HINTS_BACK"]],
 	"paused": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_RESUME"]],
 	"result": [["accept", "HINTS_CONTINUE"]],
+	"result-evening": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"name": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_SKIP"]],
 }
 
@@ -130,6 +136,8 @@ var pause_menu := PauseScene.instantiate()
 var column := Control.new()
 var highscores := HighscoreView.new()
 var notice_label := Label.new()
+var evening_label := Label.new()  # result screen: the entries of the evening passed over, or its end
+var evening := {}  # `UsnApp.evening_json`, read on the screens of a song
 var notice_since := 0
 var song_list := SongListScene.instantiate()
 var start_view := StartScene.instantiate()
@@ -240,6 +248,12 @@ func _ready() -> void:
 	hint_label.add_theme_color_override("font_color", Komet.TEXT_DIM)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	evening_label.add_theme_stylebox_override("normal", Komet.notice_box())
+	evening_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
+	evening_label.add_theme_font_size_override("font_size", 26)
+	evening_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	evening_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	evening_label.visible = false
 	clock_label.add_theme_font_override("font", Komet.title_font(800))
 	clock_label.add_theme_font_size_override("font_size", 40)
 	clock_label.add_theme_color_override("font_color", Komet.ACCENT_LIGHT)
@@ -247,7 +261,7 @@ func _ready() -> void:
 	for n in [start_view, menu_view, song_list]:
 		n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for n in [header, title_label, screen_label, start_view, menu_view, song_list, result_view, highscores,
-			items_box, settings_view, calibration_view, setup_view, singer_panel, players_hint, hint_label, clock_label]:
+			items_box, evening_label, settings_view, calibration_view, setup_view, singer_panel, players_hint, hint_label, clock_label]:
 		column.add_child(n)
 	song_list.filter_changed.connect(func(f: Dictionary) -> void: app.set_filter(JSON.stringify(f)))
 	song_list.collection_panel.app = app
@@ -483,6 +497,9 @@ func _song_frame() -> void:
 func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "locale":
 		return tr(ITEM_KEYS[id]) % tr(LOCALE_KEYS[app.locale()])
+	if id == "evening-next":
+		var next: Dictionary = evening["offer"]["next"]
+		return tr(ITEM_KEYS[id]) % [int(next["pos"]) + 1, int(evening["count"]), _entry_text(next)]
 	if id == "calibration":
 		var c: Dictionary = JSON.parse_string(app.calibration_json())
 		return tr(ITEM_KEYS[id]) % roundi(c["offset_ms"])
@@ -512,6 +529,32 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "glow":
 		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
 	return tr(ITEM_KEYS[id])
+
+
+# "Artist – Title" of an evening entry; the file name of a plain audio file or a song without names.
+func _entry_text(m: Dictionary) -> String:
+	if m["artist"] == "" and m["title"] == "" or m["audio_only"]:
+		return str(m["id"]).get_file()
+	return tr("SONG_ROW") % [m["artist"], m["title"]]
+
+
+# What the result screen says of the evening: the entries passed over to reach the next, or its end.
+func _evening_notice() -> String:
+	var offer = evening.get("offer")
+	if offer == null:
+		return ""
+	var lines := PackedStringArray()
+	var skipped: Array = offer["skipped"]
+	if not skipped.is_empty():
+		var first: Dictionary = skipped[0]
+		var reason := tr(EVENING_REASON_KEYS[first["reason"]])
+		if skipped.size() == 1:
+			lines.append(tr(KEY_EVENING_SKIPPED) % [_entry_text(first), reason])
+		else:
+			lines.append(tr(KEY_EVENING_SKIPPED_MORE) % [_entry_text(first), reason, skipped.size() - 1])
+	if offer["next"] == null:
+		lines.append(tr(KEY_EVENING_END))
+	return "\n".join(lines)
 
 
 func _settings_state() -> Dictionary:
@@ -561,6 +604,8 @@ func render_scale_text(p: int) -> String:
 
 func _refresh() -> void:
 	var screen: String = app.screen()
+	evening = JSON.parse_string(app.evening_json()) if screen in ["voice", "play", "result"] else {}
+	_show_evening(screen)
 	title_label.text = tr(SCREEN_KEYS[screen])
 	screen_label.text = tr(KEY_TITLE)
 	var items: PackedStringArray = app.items()
@@ -595,7 +640,7 @@ func _refresh() -> void:
 	if on_settings:
 		_show_settings(devices)
 		texts = PackedStringArray()  # the settings view draws its own topics and rows
-	items_box.min_width = LIST_WIDTH
+	items_box.min_width = EVENING_ITEMS_WIDTH if "evening-next" in items else LIST_WIDTH
 	items_box.icons = icons
 	items_box.set_entries(texts, app.focus())
 	var on_start := screen == "start"
@@ -659,6 +704,18 @@ func _refresh() -> void:
 	_layout(screen)
 
 
+# The song of the evening that is sung or whose result is on show gives the title; the evening label
+# says what was passed over.
+func _show_evening(screen: String) -> void:
+	var current = evening.get("current")
+	if current != null:
+		var title: String = current["title"] if current["title"] != "" else str(current["id"]).get_file()
+		_song = {"title": title, "artist": current["artist"], "cover": null}
+	var notice := _evening_notice() if screen == "result" else ""
+	evening_label.text = notice
+	evening_label.visible = notice != ""
+
+
 # Who sings: {label, colour, avatar}, empty in Open Mic.
 func _singer(players: Dictionary) -> Dictionary:
 	return {} if players["singer"] == null else players["singer"]
@@ -689,6 +746,8 @@ func _remember_song(sj: Dictionary) -> void:
 
 func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 	var key := "folder" if folder_picker.visible else screen
+	if screen == "result" and app.items().size() > 1:
+		key = "result-evening"
 
 	if screen == "players" and players["wheel"] != null:
 		key = "wheel"
@@ -769,6 +828,8 @@ func _layout(screen: String) -> void:
 			items_box.position = Vector2(MARGIN + 30.0, result_view.position.y + panel_h + 28.0)
 			if not result_view.visible:
 				items_box.position = Vector2((w - items_box.min_width) * 0.5, h - 260.0)
+			evening_label.size = Vector2(items_box.min_width, 0)
+			evening_label.position = Vector2(items_box.position.x, items_box.position.y + list_h + 12.0)
 		"players":
 			items_box.position = Vector2.ZERO
 		"calibration":

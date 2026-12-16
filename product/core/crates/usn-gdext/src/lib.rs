@@ -1405,12 +1405,12 @@ impl UsnApp {
     }
 
     /// A command on collections from the collection panel: the JSON of the control commands
-    /// `list-*` and `show-collection`; the reply is the control reply (`{"ok": ...}`) as JSON.
+    /// `list-*`, `show-collection` and `evening-start`; the reply is the control reply (`{"ok": ...}`) as JSON.
     #[func]
     fn collection_command(&mut self, json: GString) -> GString {
         self.last_input_ms = Some(monotonic_ms());
         let reply = match control::parse(&json.to_string()) {
-            Ok(c @ (Command::List(_) | Command::ShowCollection(_))) => self.apply(c),
+            Ok(c @ (Command::List(_) | Command::ShowCollection(_) | Command::EveningStart(_))) => self.apply(c),
             _ => json!({"ok": false, "error": "invalid-command"}),
         };
         reply.to_string().as_str().into()

@@ -861,7 +861,7 @@ impl App {
     }
 
     /// The singing evening in progress and its offer, for the result screen and the state query:
-    /// `active`, `pos` (0-based, the entry sung), `count`, `offer` {`next`, `skipped`: entries with
+    /// `active`, `pos` (0-based) and `current` (the entry sung), `count`, `offer` {`next`, `skipped`: entries with
     /// `pos` and `reason`} (null before the result is on show).
     pub fn evening_json(&self) -> serde_json::Value {
         use serde_json::json;
@@ -880,7 +880,7 @@ impl App {
             }).collect();
             json!({"next": o.next.map(&entry), "skipped": skipped})
         });
-        json!({"active": run.is_some(), "pos": run.map(|r| r.pos), "count": members.len(), "offer": offer})
+        json!({"active": run.is_some(), "pos": run.map(|r| r.pos), "current": run.map_or(json!(null), |r| entry(r.pos)), "count": members.len(), "offer": offer})
     }
 
     /// The song list follows the collections: its chips, and the collection it shows.
