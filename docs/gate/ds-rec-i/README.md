@@ -37,7 +37,7 @@ Alle Befehle laufen über den Wrapper, der die Datenordner setzt (`/var/home/cri
 2. **Pegel prüfen:** Kopfhörer aufsetzen, Mikrofon so einstellen, dass lautes Singen nicht übersteuert (Takes mit Übersteuerung werden sofort verworfen).
 3. **Aufnehmen:**
    `with-corpus uv run --project tools usn-dsreci session --singer S1`
-   Pro Take: Enter drücken, vier Klicks abwarten, zum Original singen. Das Tool prüft jeden Take sofort und sagt, wenn du ihn wiederholen musst. Am Ende kommen vier Takes, die du **absichtlich schlecht** singst (falsche Töne, schief, zu früh oder zu spät).
+   Pro Take: Enter drücken, vier Klicks abwarten, zum Original singen. Das Tool prüft jeden Take sofort und sagt, wenn du ihn wiederholen musst. Verworfene Takes bleiben zum Anhören in `takes/S1/verworfen/`. Ein Verdacht auf Mitschwingen des Songs verwirft den Take nicht mehr, er wird nur markiert und später genauer geprüft (die Prüfung schlägt auch bei sauberem, tonsicherem Singen an). Am Ende kommen vier Takes, die du **absichtlich schlecht** singst (falsche Töne, schief, zu früh oder zu spät).
 4. **Prüfen:** `with-corpus uv run --project tools usn-dsreci validate`
    Ergebnis `"ok": true` heißt: Format, Pegel, Einwilligung, Anzahl und kein Mitschwingen des Songs sind in Ordnung.
 

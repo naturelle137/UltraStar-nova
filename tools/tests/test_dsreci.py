@@ -166,8 +166,9 @@ def test_bleed_rejected_voice_alone_accepted(tmp_path):
     leak[shift : shift + n] += 0.3 * s[:n]
     add_take(work, "S1", rows[0], "normal", 3, leak)
     rep = dsreci.validate(work, root)
-    bleed = [p for p in rep["problems"] if p["code"] == "RC-REC-BLEED"]
+    bleed = [p for p in rep["warnings"] if p["code"] == "RC-REC-BLEED"]
     assert [p["file"] for p in bleed] == ["takes/S1/01-normal3.wav"]
+    assert rep["ok"]  # a suspicion only: kept and flagged, not a failure
 
 
 def test_bleed_unchecked_without_song_audio_fails_closed(tmp_path):
@@ -229,6 +230,18 @@ def test_session_consent_resume_and_reject(tmp_path, monkeypatch):
     assert not ok and "RC-REC-CLIPPING" in why
     assert {t["file"] for t in dsreci.load_takes(work)["takes"]} == before
     assert len(list((work / "takes/S1").glob("*.wav"))) == len(before)
+    # ... but kept for listening
+    assert len(list((work / "takes/S1" / dsreci.REJECTED_DIR).glob("02-normal*.wav"))) == 1
+
+
+def test_bleed_suspect_take_is_kept_and_flagged(tmp_path, monkeypatch):
+    work, root, rows = make_work(tmp_path)
+    monkeypatch.setattr(dsreci, "check_take", lambda *a: ["RC-REC-BLEED"])
+    dsreci.record_consent(work, "S1")
+    ok, why = dsreci.record_one(work, root, "S1", rows[0], "normal", fake_capture())
+    t = dsreci.load_takes(work)["takes"]
+    assert ok and why == ["RC-REC-BLEED"] and t[0]["bleed_suspect"] is True
+    assert (work / t[0]["file"]).is_file()
 
 
 def test_session_without_consent_records_nothing(tmp_path):

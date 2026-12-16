@@ -64,6 +64,11 @@ BLEED_RATE = 8000
 BLEED_NCC = 0.1  # normalised correlation of one block with the song at its best lag
 BLEED_SHARE = 0.25  # share of blocks over BLEED_NCC from which the take counts as bleed
 BLEED_BLOCKS = 12  # blocks examined per take, spread over the take
+# RC-REC-BLEED is only a suspicion: in-tune singing of tonal songs also passes BLEED_NCC
+# (owner take 2026-12-16).
+# Such takes are kept and flagged (bleed_suspect), reported as warnings, never deleted.
+SOFT_CODES = {"RC-REC-BLEED"}
+REJECTED_DIR = "verworfen"  # takes/<singer>/verworfen/: rejected takes stay for listening
 
 CONSENT_TEXT = (
     "Ich willige ein, dass meine Gesangsaufnahmen für das Projekt UltraStar nova ausschließlich "
@@ -382,6 +387,7 @@ def validate(work: Path, corpus_root: Path | None) -> dict:
     songs = load_songs(work)
     doc = load_takes(work)
     problems: list[dict] = []
+    warnings: list[dict] = []
 
     def bad(code: str, **kw) -> None:
         problems.append({"code": code, **kw})
@@ -405,7 +411,10 @@ def validate(work: Path, corpus_root: Path | None) -> dict:
         if t["song_id"] not in cache:
             cache[t["song_id"]] = song_audio(songs, corpus_root, t["song_id"])
         for code in check_take(path, cache[t["song_id"]], t["song_start_s"]):
-            bad(code, **where)
+            if code in SOFT_CODES:
+                warnings.append({"code": code, **where})
+            else:
+                bad(code, **where)
     normal = Counter((t["singer"], t["song_id"]) for t in doc["takes"] if t["kind"] == "normal")
     pairs = {(t["singer"], t["song_id"]) for t in doc["takes"]}
     for singer, song in sorted(pairs):
@@ -419,6 +428,7 @@ def validate(work: Path, corpus_root: Path | None) -> dict:
     return {
         "ok": not problems,
         "problems": problems,
+        "warnings": warnings,
         "takes": len(doc["takes"]),
         "singers": len({t["singer"] for t in doc["takes"]}),
         "songs": covered,
@@ -475,9 +485,13 @@ def record_one(
         reasons = check_take(out, ref, COUNT_IN_S + delay)
     finally:
         stream.unlink(missing_ok=True)
-    if reasons:
-        out.unlink(missing_ok=True)
-        return False, reasons
+    hard = [r for r in reasons if r not in SOFT_CODES]
+    if hard:
+        keep = out.parent / REJECTED_DIR
+        keep.mkdir(exist_ok=True)
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        out.rename(keep / f"{out.stem}-{stamp}.wav")
+        return False, hard
     doc["takes"].append(
         {
             "file": rel,
@@ -490,10 +504,11 @@ def record_one(
             "count_in_s": COUNT_IN_S,
             "song_start_s": round(COUNT_IN_S + delay, 3),
             "recorded_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            **({"bleed_suspect": True} if reasons else {}),
         }
     )
     _write_json(work / "takes.json", doc)
-    return True, []
+    return True, reasons
 
 
 def session(
@@ -526,7 +541,14 @@ def session(
         if reply.strip().lower() == "q":
             break
         ok, reasons = record_one(work, corpus_root, singer, song, kind, cap)
-        print("Take gespeichert." if ok else f"Take verworfen ({', '.join(reasons)}); nochmal.")
+        if ok:
+            note = " (Hinweis: Verdacht auf Mitschwingen des Songs, wird später geprüft)"
+            print("Take gespeichert." + (note if reasons else ""))
+        else:
+            print(
+                f"Take verworfen ({', '.join(reasons)}); nochmal. Zum Anhören: "
+                f"{work / 'takes' / singer / REJECTED_DIR}"
+            )
         done += ok
     return {
         "singer": singer,
