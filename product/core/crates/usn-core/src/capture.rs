@@ -171,7 +171,12 @@ const REPEAT_BUFFERS: u32 = 32;
 
 /// State shared between the capture callback and the render thread.
 pub struct Shared {
+    /// Samples of player 1 (the whole microphone when its channels are not split).
     pub ring: Ring,
+    /// Samples of player 2: the channels assigned to player 2, else a copy of `ring`.
+    pub ring2: Ring,
+    /// `ring2` holds other channels than `ring` (set once when the capture opens).
+    pub split: AtomicBool,
     pub stamps: Stamps,
     pub rate: u32,
     first_cb_ns: AtomicU64,
@@ -184,6 +189,8 @@ impl Shared {
     pub fn new(rate: u32) -> Self {
         Self {
             ring: Ring::new(RING_SAMPLES),
+            ring2: Ring::new(RING_SAMPLES),
+            split: AtomicBool::new(false),
             stamps: Stamps::new(RING_STAMPS),
             rate,
             first_cb_ns: AtomicU64::new(0),
@@ -193,13 +200,24 @@ impl Shared {
         }
     }
 
+    /// The ring of player `lane` (0 or 1).
+    pub fn lane(&self, lane: usize) -> &Ring {
+        if lane == 0 { &self.ring } else { &self.ring2 }
+    }
+
     /// Capture callback: `mono` samples were delivered in the audio cycle at monotonic `now_ns`.
     pub fn deliver(&self, mono: &[f32], now_ns: u64) {
+        self.deliver_lanes(mono, None, now_ns);
+    }
+
+    /// [`Shared::deliver`] with the samples of player 2 (same length); none copies `mono`.
+    pub fn deliver_lanes(&self, mono: &[f32], second: Option<&[f32]>, now_ns: u64) {
         if self.first_cb_ns.load(Ordering::Relaxed) == 0 {
             self.first_frames.store(mono.len() as u64, Ordering::Relaxed);
             self.first_cb_ns.store(now_ns.max(1), Ordering::Release);
         }
         self.ring.push(mono);
+        self.ring2.push(second.unwrap_or(mono));
     }
 
     /// [`Shared::deliver`] with the backend's capture timestamp of the buffer's first sample:
@@ -211,8 +229,13 @@ impl Shared {
     /// repeated buffer.
     /// `capture_ns == 0` (no timestamp) delivers unchanged.
     pub fn deliver_stamped(&self, sync: &mut Resync, mono: &[f32], now_ns: u64, capture_ns: u64) {
+        self.deliver_stamped_lanes(sync, mono, None, now_ns, capture_ns);
+    }
+
+    /// [`Shared::deliver_stamped`] with the samples of player 2 (same length as `mono`).
+    pub fn deliver_stamped_lanes(&self, sync: &mut Resync, mono: &[f32], second: Option<&[f32]>, now_ns: u64, capture_ns: u64) {
         if capture_ns == 0 {
-            return self.deliver(mono, now_ns);
+            return self.deliver_lanes(mono, second, now_ns);
         }
         let prev_ns = sync.prev_ns;
         sync.prev_ns = capture_ns;
@@ -232,7 +255,7 @@ impl Shared {
                 sync.anchor_pushed = sync.pushed;
             } else if sync.seen < STARTUP_BUFFERS {
                 sync.pushed += mono.len() as u64;
-                return self.deliver(mono, now_ns);
+                return self.deliver_lanes(mono, second, now_ns);
             }
             sync.anchored = true;
         }
@@ -244,22 +267,25 @@ impl Shared {
         let due = (elapsed * i128::from(self.rate) + 500_000_000).div_euclid(1_000_000_000) as i64;
         let drift = due + sync.anchor_pushed as i64 - sync.pushed as i64;
         let tolerance = (mono.len() * 3 / 4).max(1) as i64;
-        let mut keep = mono;
+        let (mut keep, mut keep2) = (mono, second);
         if sync.pushed > 0 && drift >= tolerance {
             let (mut left, zeros) = (drift.min(i64::from(self.rate)), [0.0; 512]);
             while left > 0 {
                 let n = left.min(512);
                 self.ring.push(&zeros[..n as usize]);
+                self.ring2.push(&zeros[..n as usize]);
                 left -= n;
             }
             sync.pushed += drift as u64;
             self.report_xrun();
         } else if sync.pushed > 0 && drift <= -tolerance {
-            keep = &mono[((-drift) as usize).min(mono.len())..];
+            let cut = ((-drift) as usize).min(mono.len());
+            keep = &mono[cut..];
+            keep2 = second.map(|s| &s[cut.min(s.len())..]);
             self.report_xrun();
         }
         sync.pushed += keep.len() as u64;
-        self.deliver(keep, now_ns);
+        self.deliver_lanes(keep, keep2, now_ns);
     }
 
     pub fn report_xrun(&self) {
@@ -422,6 +448,81 @@ pub fn downmix(data: &[f32], channels: usize, out: &mut Vec<f32>) {
     out.extend(data.chunks(ch).map(|f| f.iter().sum::<f32>() / ch as f32));
 }
 
+/// Which device channels each player hears (UltraStar Deluxe style): `map[c]` is the player
+/// (1 or 2) of channel `c` (0 = left, 1 = right), 0 = the channel is not used. A player with no
+/// channel hears all of them; the same channels for both players are not split.
+pub type ChannelMap = [u8; 2];
+
+/// The map that hears the whole microphone for both players (no split).
+pub const UNSPLIT: ChannelMap = [1, 1];
+
+/// Channel masks of the two players for a device with `channels` channels; none: no split.
+pub fn lane_masks(map: ChannelMap, channels: usize) -> Option<[u32; 2]> {
+    let all = if channels >= 32 { u32::MAX } else { (1u32 << channels.max(1)) - 1 };
+    let mask = |player: u8| {
+        let m = map.iter().enumerate().filter(|(c, p)| **p == player && *c < channels).fold(0u32, |m, (c, _)| m | 1 << c);
+        if m == 0 { all } else { m }
+    };
+    let masks = [mask(1), mask(2)];
+    (masks[0] != masks[1]).then_some(masks)
+}
+
+/// Average the channels of `mask` from interleaved `data` into `out`.
+pub fn downmix_mask(data: &[f32], channels: usize, mask: u32, out: &mut Vec<f32>) {
+    out.clear();
+    let ch = channels.max(1);
+    let n = (0..ch).filter(|c| *c < 32 && mask & (1 << c) != 0).count().max(1) as f32;
+    out.extend(data.chunks(ch).map(|f| f.iter().enumerate().filter(|(c, _)| *c < 32 && mask & (1 << c) != 0).map(|(_, x)| x).sum::<f32>() / n));
+}
+
+/// Microphone sensitivity steps (settings, live keys): 1 = least sensitive, 10 = most.
+pub const SENSITIVITY_MAX: u8 = 10;
+pub const SENSITIVITY_DEFAULT: u8 = 5;
+
+/// Level (dBFS, RMS of 10 ms) a sound must reach to be scored at sensitivity `level`:
+/// 10 = -50 dBFS (almost everything), 5 = -30 dBFS, 1 = -14 dBFS (only close, loud singing).
+pub fn sensitivity_db(level: u8) -> f32 {
+    -10.0 - 4.0 * f32::from(level.clamp(1, SENSITIVITY_MAX))
+}
+
+/// Level gate of the scoring path: 10 ms blocks below the sensitivity threshold become silence,
+/// so room sound, the speakers and the other singer's microphone score nothing. Opens on a loud
+/// block and holds 150 ms (consonants, note tails).
+#[derive(Debug, Clone)]
+pub struct LevelGate {
+    threshold: f32,
+    hold: u32,
+}
+
+impl Default for LevelGate {
+    fn default() -> Self {
+        Self { threshold: 10f32.powf(sensitivity_db(SENSITIVITY_DEFAULT) / 20.0), hold: 0 }
+    }
+}
+
+impl LevelGate {
+    const HOLD_BLOCKS: u32 = 15;
+
+    pub fn set_level(&mut self, level: u8) {
+        self.threshold = 10f32.powf(sensitivity_db(level) / 20.0);
+    }
+
+    /// Gate `buf` (mono, `rate` Hz) in place.
+    pub fn apply(&mut self, rate: u32, buf: &mut [f32]) {
+        let block = (rate / 100).max(1) as usize;
+        for b in buf.chunks_mut(block) {
+            let rms = (b.iter().map(|x| x * x).sum::<f32>() / b.len() as f32).sqrt();
+            if rms >= self.threshold {
+                self.hold = Self::HOLD_BLOCKS;
+            } else if self.hold > 0 {
+                self.hold -= 1;
+            } else {
+                b.fill(0.0);
+            }
+        }
+    }
+}
+
 /// What the capture of one song heard, for the product log of a song without points (#565).
 #[derive(Debug, Default)]
 pub struct Diag {
@@ -472,6 +573,8 @@ pub struct Input {
     pub device: String,
     pub channels: usize,
     pub format: String,
+    /// The channels go to two players (see [`ChannelMap`]).
+    pub split: bool,
     pub shared: Arc<Shared>,
     _stream: cpal::Stream,
 }
@@ -485,10 +588,10 @@ pub fn input_devices() -> Vec<crate::devices::Device> {
     all.filter(|d| !format!("{d:?}").contains("role: Sink")).filter_map(|d| crate::devices::system::listable(&d)).collect()
 }
 
-/// Open a capture device (feature `device`). Mono mix of the first device channels; the callback
-/// only copies into the ring.
+/// Open a capture device (feature `device`). Mono mix of the device channels per player (`map`);
+/// the callback only copies into the rings.
 #[cfg(feature = "device")]
-pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
+pub fn start_device(pick: &crate::devices::Pick, map: ChannelMap) -> Result<Input, String> {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
     let host = cpal::default_host();
     let all = || Ok(host.input_devices().map_err(|e| e.to_string())?.collect());
@@ -502,6 +605,9 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
     let shared = Arc::new(Shared::new(cfg.sample_rate()));
     let (cb, err) = (Arc::clone(&shared), Arc::clone(&shared));
     let mut mono = Vec::with_capacity(8192);
+    let mut mono2 = Vec::with_capacity(8192);
+    let masks = lane_masks(map, channels);
+    shared.split.store(masks.is_some(), Ordering::Relaxed);
     let mut last: Option<(u64, u64)> = None;
     let mut sync = Resync::default();
     let rate = u64::from(cfg.sample_rate());
@@ -513,7 +619,13 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
             config,
             move |data: &[f32], info: &cpal::InputCallbackInfo| {
                 let now = crate::platform::monotonic_ns();
-                downmix(data, channels, &mut mono);
+                match masks {
+                    Some([a, b]) => {
+                        downmix_mask(data, channels, a, &mut mono);
+                        downmix_mask(data, channels, b, &mut mono2);
+                    }
+                    None => downmix(data, channels, &mut mono),
+                }
                 let frames = mono.len() as u64;
                 // a callback gap of more than 2.5x the previous buffer is counted as a stall
                 if let Some((t, f)) = last {
@@ -525,7 +637,7 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
                 let capture_ns = info.timestamp().capture.as_nanos() as u64;
                 cb.stamps.push(Stamp { capture_ns, frames });
                 let cycle = crate::clock::cycle_ns(info.timestamp().callback.as_nanos(), now);
-                cb.deliver_stamped(&mut sync, &mono, cycle, capture_ns);
+                cb.deliver_stamped_lanes(&mut sync, &mono, masks.map(|_| mono2.as_slice()), cycle, capture_ns);
             },
             move |e: cpal::Error| match crate::audio::fault(&e) {
                 crate::audio::Fault::Lost => err.report_lost(),
@@ -536,7 +648,7 @@ pub fn start_device(pick: &crate::devices::Pick) -> Result<Input, String> {
         )
         .map_err(|e| e.to_string())?;
     stream.play().map_err(|e| e.to_string())?;
-    Ok(Input { device, channels, format: format!("{:?}", cfg.sample_format()), shared, _stream: stream })
+    Ok(Input { device, channels, format: format!("{:?}", cfg.sample_format()), split: masks.is_some(), shared, _stream: stream })
 }
 
 #[cfg(test)]
@@ -890,6 +1002,42 @@ mod tests {
         }
         let score = song.score(live.unwrap().frames()).unwrap();
         assert!(score.points > 8000 && score.pitch_percent > 85, "{score:?}");
+    }
+
+    #[test]
+    fn the_level_gate_silences_quiet_sound_and_holds_after_singing() {
+        let mut g = LevelGate::default(); // -30 dBFS
+        let mut quiet = vec![0.01f32; 1000]; // -40 dBFS
+        g.apply(1000, &mut quiet);
+        assert!(quiet.iter().all(|x| *x == 0.0));
+        let mut sung: Vec<f32> = [vec![0.2f32; 10], vec![0.01; 300]].concat();
+        g.apply(1000, &mut sung);
+        assert!(sung[..160].iter().all(|x| *x != 0.0) && sung[170..].iter().all(|x| *x == 0.0), "held 150 ms");
+        g.set_level(SENSITIVITY_MAX);
+        let mut quiet = vec![0.01f32; 100];
+        g.apply(1000, &mut quiet);
+        assert!(quiet.iter().all(|x| *x != 0.0), "most sensitive: -50 dBFS passes");
+        assert_eq!((sensitivity_db(1), sensitivity_db(10)), (-14.0, -50.0));
+    }
+
+    #[test]
+    fn a_stereo_microphone_splits_into_two_players() {
+        assert_eq!(lane_masks(UNSPLIT, 2), None);
+        assert_eq!(lane_masks([1, 2], 2), Some([0b01, 0b10]));
+        assert_eq!(lane_masks([2, 1], 2), Some([0b10, 0b01]));
+        // a mono microphone cannot be split; a player without channel hears all of them
+        assert_eq!(lane_masks([1, 2], 1), None);
+        assert_eq!(lane_masks([0, 2], 2), Some([0b11, 0b10]));
+        let mut out = Vec::new();
+        downmix_mask(&[1.0, 3.0, 5.0, 7.0], 2, 0b10, &mut out);
+        assert_eq!(out, [3.0, 7.0]);
+        let s = Shared::new(1000);
+        s.deliver_lanes(&[1.0, 1.0], Some(&[2.0, 2.0]), 1);
+        s.deliver(&[3.0], 2);
+        let (mut a, mut b) = (Vec::new(), Vec::new());
+        s.ring.drain(&mut 0, &mut a);
+        s.ring2.drain(&mut 0, &mut b);
+        assert_eq!((a, b), (vec![1.0, 1.0, 3.0], vec![2.0, 2.0, 3.0]));
     }
 
     #[test]
