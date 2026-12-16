@@ -5,6 +5,7 @@
 //! the translation catalogues (DR-IF15).
 
 use crate::calibration::Phase;
+use crate::collections::Collections;
 use crate::control::{Command, Dir};
 use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
@@ -176,6 +177,8 @@ pub enum Reply {
     Ok,
     Err(&'static str),
     State,
+    /// Answer of a list command (`result`).
+    Data(serde_json::Value),
 }
 
 #[derive(Debug)]
@@ -226,6 +229,8 @@ pub struct App {
     pub score: Option<Score>,
     /// Persistent highscores; none without a settings data directory.
     pub highscores: Option<Highscores>,
+    /// Collections and singing-evening lists; none without a settings data directory.
+    pub collections: Option<Collections>,
     /// Delay before a library scan starts (test hook for slow disks).
     pub scan_delay: Duration,
     /// Microphone and output: lists, choice, fallback.
@@ -265,6 +270,7 @@ impl Default for App {
             load_error: None,
             score: None,
             highscores: None,
+            collections: None,
             scan_delay: Duration::ZERO,
             devices: Devices::default(),
             display: Display::default(),
@@ -666,7 +672,12 @@ impl App {
         if prepared == Some("songs.prepared") {
             self.evict_after_preparation();
         }
-        self.songs.poll().or(prepared)
+        let polled = self.songs.poll();
+        // every finished scan tells the lists which songs are present (missing ones stay members)
+        if let (true, Some(c)) = (self.songs.take_scanned(), self.collections.as_mut()) {
+            c.rescan(self.songs.entries());
+        }
+        polled.or(prepared)
     }
 
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
@@ -833,6 +844,13 @@ impl App {
 
     pub fn dispatch(&mut self, cmd: Command) -> (Reply, Vec<Effect>) {
         let mut fx = Vec::new();
+        if let Command::List(c) = &cmd {
+            let reply = match self.collections.as_mut() {
+                None => Reply::Err("collections-unavailable"),
+                Some(l) => l.run(c).map_or_else(Reply::Err, Reply::Data),
+            };
+            return (reply, fx);
+        }
         let items = self.items();
         if self.screen == Screen::Players {
             if let Some(reply) = self.players_command(&cmd, &mut fx) {
@@ -865,6 +883,7 @@ impl App {
         }
         let reply = match cmd {
             Command::State => Reply::State,
+            Command::List(_) => unreachable!("answered before the screens"),
             Command::NextSinger => Reply::Err("no-other-singer"),
             Command::Players => Reply::Err("not-on-songs-screen"),
             Command::Voice(v) => match v.as_str() {
@@ -1284,6 +1303,26 @@ mod tests {
         assert_eq!(run(&mut a, &[Command::Abort]), vec![]);
         assert_eq!((a.screen, a.entering_name()), (Screen::Result, false));
         assert_eq!(run(&mut a, &[Command::Abort]), vec![Effect::ScreenChanged(Screen::Menu)]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn list_commands_answer_on_every_screen_and_a_scan_reaches_the_lists() {
+        use crate::control::parse;
+        let dir = std::env::temp_dir().join(format!("usn-app-lists-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut a = App::default();
+        let ask = |a: &mut App, line: &str| a.dispatch(parse(line).unwrap()).0;
+        assert_eq!(ask(&mut a, r#"{"cmd":"lists"}"#), Reply::Err("collections-unavailable"));
+        a.collections = Some(Collections::open(&dir));
+        for screen in [Screen::Start, Screen::Menu, Screen::Settings, Screen::Play] {
+            a.screen = screen;
+            assert_eq!(ask(&mut a, r#"{"cmd":"lists"}"#), Reply::Data(serde_json::json!([])), "{screen:?}");
+        }
+        assert_eq!(ask(&mut a, r#"{"cmd":"list-create","kind":"evening","name":"Fri"}"#), Reply::Data(serde_json::json!({"id": "L0001"})));
+        assert_eq!(ask(&mut a, r#"{"cmd":"list-add","list":"L0001","song":"x"}"#), Reply::Err("no-such-song"));
+        // the scan hand-over: only a finished scan reaches the store, once
+        assert!(!a.songs.take_scanned());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -207,6 +207,23 @@ def library(a, run: Path) -> tuple[Path, list[dict]]:
     return root, libscale.write_library(root, int(a.set), LIB_SEED)["songs"]
 
 
+def seed_lists(work: Path, entries: list[dict], n: int) -> None:
+    """WP-M5-01: a configuration that already holds `n` collections and evening lists of ten
+    songs each (the store file of the product, `collections.json`), so a run measures the
+    product with the lists loaded."""
+    if not n:
+        return
+    ids = sorted(e["id"] for e in entries)
+    text = lambda v: str(v).strip() or None  # noqa: E731
+    songs = {e["id"]: {"artist": text(e["artist"]), "decade": int(e["year"]) // 10 * 10, "genre": text(e["genre"]),
+                       "language": text(e["language"]), "missing": False} for e in entries}
+    lists = {f"L{i + 1:04}": {"items": [ids[(i * 97 + k * 13) % len(ids)] for k in range(10)],
+                               "kind": "evening" if i % 2 else "collection", "name": f"List {i:02}"} for i in range(n)}
+    (work / "cfg").mkdir(parents=True, exist_ok=True)
+    (work / "cfg" / "collections.json").write_text(json.dumps(
+        {"lists": lists, "next": n + 1, "schema": "usn.collections/0", "songs": songs}, ensure_ascii=False))
+
+
 def queries(entries: list[dict], per_class: int) -> list[dict]:
     return libscale.make_queries({"songs": entries, "size": len(entries), "seed": LIB_SEED}, per_class)["queries"]
 
@@ -225,6 +242,7 @@ def top_hits(app: App, query: str) -> tuple[dict, list[str]]:
 
 def kpi06(a, run: Path, root: Path, entries: list[dict]) -> dict:
     qs = queries(entries, a.per_class)
+    seed_lists(run / "kpi06", entries, a.lists)
     app = App(run / "kpi06", a.display if a.rcsim else "headless", a.rcsim)
     records = []
     try:
@@ -432,10 +450,11 @@ def pct(values: list[float], q: int) -> float | None:
     return stats.percentile(values, q)[0] if values else None
 
 
-def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int) -> dict:
+def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int, entries: list[dict] | None = None) -> dict:
     work = run / f"kpi04-r{rep}"
     shutil.rmtree(work, ignore_errors=True)  # a fresh configuration: the import is the initial one
     work.mkdir(parents=True)
+    seed_lists(work, entries or [], a.lists)
     # Inside an RC-SIM scope the ballast alone is above the quiet limit; the scope's own host
     # hygiene judges the run (metrics.md 2.2).
     scoped = rcsim.MARKER in os.environ
@@ -534,6 +553,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--samples", type=int, default=300, help="SRCH and NAV inputs per run")
     ap.add_argument("--bg", type=int, default=0, help="inputs wanted while a rescan runs (KPI-04.BG), per run")
+    ap.add_argument("--lists", type=int, default=0, help="collections and evening lists in the configuration (WP-M5-01)")
     ap.add_argument("--files", type=int, default=11, help="files added per run (the first one is watched)")
     ap.add_argument("--watch", type=float, default=LIST_WATCH_S)
     ap.add_argument("--wait-quiet", type=float, default=1800, help="longest wait for a quiet host per run, s")
@@ -556,7 +576,7 @@ def main(argv: list[str] | None = None) -> int:
                       capture_output=True, text=True).stdout.strip():
         commit += "-dirty"
     out = {"schema": "usn.measure-search/0", "set": a.set, "phase": a.phase, "commit": commit,
-           "date": time.strftime("%Y-%m-%d"), "rcsim": a.rcsim}
+           "date": time.strftime("%Y-%m-%d"), "rcsim": a.rcsim, "lists": a.lists}
     if a.phase == "kpi06":
         out["discarded"] = []
         with rcsim.host_lock() if a.rcsim else contextlib.nullcontext():  # no reply timeout while waiting
@@ -575,12 +595,12 @@ def main(argv: list[str] | None = None) -> int:
         logs, bg_logs = [], []
         for rep in range(1, a.reps + 1):
             if a.rcsim:
-                result, discarded = repetition(lambda rep=rep: kpi04_run(a, run, root, qs, rep),
+                result, discarded = repetition(lambda rep=rep: kpi04_run(a, run, root, qs, rep, entries),
                                                run / f"kpi04-r{rep}.json", commit, a.attempts)
                 out["runs"].append(result)
                 out["discarded"] += discarded
             else:
-                out["runs"].append(kpi04_run(a, run, root, qs, rep))
+                out["runs"].append(kpi04_run(a, run, root, qs, rep, entries))
             logs.append((run / f"kpi04-r{rep}" / "response.jsonl").read_text())
             bg_log = run / f"kpi04-r{rep}" / "response-bg.jsonl"
             if bg_log.exists():

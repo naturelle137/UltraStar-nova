@@ -1,9 +1,9 @@
 ---
 id: config-files
-title: Hand-editable config files (settings, song folder, audio devices, display, players)
+title: Hand-editable config files (settings, song folder, audio devices, display, players, collections)
 status: approved
 date: 2026-12-10
-traces: [PVR-40, PFS-17, PFS-18, PFS-31, PFS-47, DR-SUB09, DR-IF10, UID-F5]
+traces: [PVR-40, PFS-16, PFS-17, PFS-18, PFS-31, PFS-47, PFS-48, DR-SUB09, DR-IF10, DR-M23, ML-C8, UID-F5, ADR-0036]
 prefix: CFG-
 ---
 
@@ -14,7 +14,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 # Hand-editable config files
 
-Reference for a player who edits the game's config files by hand (PVR-40, PFS-47). Source of truth is the code: `product/core/crates/settings/src/{lib,json}.rs` (settings.json), `product/core/crates/usn-core/src/prefs.rs` (the other files). Tests: `product/tests/test_prefs.py`, `test_devices.py`, `test_settings.py`, `test_players.py`.
+Reference for a player who edits the game's config files by hand (PVR-40, PFS-47). Source of truth is the code: `product/core/crates/settings/src/{lib,json}.rs` (settings.json), `product/core/crates/usn-core/src/prefs.rs` (the other files), `product/core/crates/collections/src/store.rs` and `usn-core/src/collections.rs` (collections.json). Tests: `product/tests/test_prefs.py`, `test_devices.py`, `test_settings.py`, `test_players.py`, `test_collections.py`.
 
 ## 1. Common rules
 
@@ -178,3 +178,44 @@ An unusable file gives one unnamed player in mode `players` for the run and is k
 ## 7. highscores.json
 
 Written and read by the game only and sealed per entry (PFS-31): entries whose seal does not match are dropped, so hand edits do not survive. Not a config file; do not edit.
+
+## 8. collections.json
+
+The player's collections and singing-evening lists (ML-C8, FLD-34, FLD-36). Written by the game on every successful list command and by a library scan that changes the song catalogue; hand edits are possible but checked strictly (CFG-34). The song index stays rebuildable and holds no list (ADR-0036).
+
+| ID | Rule |
+|---|---|
+| CFG-30 | Format `usn.collections/0` (strict JSON, keys sorted). A list is `collection` (members are a set, listed by song key, no repeats) or `evening` (ordered, a song may repeat). A list has an id `L0001`.. that is never reused (`next`), and a name (trimmed, non-empty, unique ignoring case and accents). No file exists before the first list command or the first scan that finds songs. |
+| CFG-31 | Member key = library entry key: the path of the song folder relative to the song folder set in Settings, `/`-separated (a plain audio file: the path of the file). Title, artist and content are not part of the key. Effect: renaming a song folder or moving it makes the old key vanish; its list members stay, marked missing, and do not follow to the new folder; the song at the new path is a new song that is in no list. Putting the folder back under its old path makes the member live again. Choosing another song folder in Settings does the same to every song whose relative path does not exist in the new one. A missing member is removed with `list-remove`. |
+| CFG-32 | After every finished library scan the songs found are present and all others are marked `missing`; none is dropped from a list or from the catalogue. A scan that failed (song folder missing) or the cached index shown before the scan changes nothing. A scan that finds the same songs writes nothing. |
+| CFG-33 | The catalogue holds per song key: `artist`, `genre`, `language` (the first value of the header), `decade` and `missing`; no title, no absolute path, no lyrics. The file lies in the config directory (CFG-01) only. |
+| CFG-34 | Damaged or unusable file (not JSON, wrong `schema`, a wrong type, a name empty or taken, a member that is not in `songs`, a repeated member in a collection, an id not below `next`): the store is empty, the file is kept byte-identical and never replaced, no `.tmp` is written, event `collections.damaged`, state `collections.status` `damaged`; every list command fails with `store-damaged` and the song list works as before. Fix or delete the file and restart (unlike `highscores.json`, it is not moved aside). |
+| CFG-35 | A failed command (reason code in kebab case: `bad-kind`, `name-empty`, `name-taken`, `no-such-list`, `no-such-song`, `already-member`, `not-member`, `bad-position`, `kind-mismatch`, `bad-facet`, `store-damaged`, `write-failed`) changes neither memory nor file. A write that fails raises event `collections.write-failed`. |
+
+| Key | Type | Allowed |
+|---|---|---|
+| `schema` | string | `"usn.collections/0"` |
+| `next` | integer | number of the next list id, above every id in use |
+| `songs` | object | song key -> `{artist, genre, language}` (string, trimmed, non-empty, or `null`), `decade` (multiple of 10 or `null`), `missing` (boolean) |
+| `lists` | object | id -> `{kind, name, items}`; `items`: song keys that are in `songs` |
+
+```json
+{
+  "lists": {
+    "L0001": {"items": ["Abba - Waterloo", "Nena - 99 Luftballons"], "kind": "evening", "name": "Friday"}
+  },
+  "next": 2,
+  "schema": "usn.collections/0",
+  "songs": {
+    "Abba - Waterloo": {"artist": "ABBA", "decade": 1970, "genre": "Pop", "language": "English", "missing": false},
+    "Nena - 99 Luftballons": {"artist": "Nena", "decade": 1980, "genre": null, "language": "German", "missing": true}
+  }
+}
+```
+
+| Example line | Meaning |
+|---|---|
+| `L0001` | the evening list "Friday": two songs in singing order |
+| `Abba - Waterloo` | the key is the song folder name under the song folder |
+| `"missing": true` | the folder of this song was not found by the last scan; it stays in the list |
+| `next` | the next new list gets `L0002` |

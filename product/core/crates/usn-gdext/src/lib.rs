@@ -21,6 +21,7 @@ use usn_core::clock::{AudioClock, Reading};
 use usn_core::control::{self, Command, Dir, Search};
 use usn_core::devices::{Devices, Kind, Pick, Source as DeviceSource};
 use usn_core::eventlog::{Event, EventLog, Source};
+use usn_core::collections::Collections;
 use usn_core::highscore::Highscores;
 use usn_core::score::LiveScore;
 use usn_core::measure::{Recorder, Sample};
@@ -885,6 +886,7 @@ impl UsnApp {
             Reply::Ok => json!({"ok": true}),
             Reply::Err(code) => json!({"ok": false, "error": code}),
             Reply::State => json!({"ok": true, "state": self.state()}),
+            Reply::Data(result) => json!({"ok": true, "result": result}),
         }
     }
 
@@ -1028,6 +1030,15 @@ impl UsnApp {
         }
         self.flush_prefs_events();
         self.flush_highscore_events();
+        self.flush_collection_events();
+    }
+
+    /// Collection store problems become readiness events (`collections.*`).
+    fn flush_collection_events(&mut self) {
+        let events = self.app.collections.as_mut().map(|c| std::mem::take(&mut c.events)).unwrap_or_default();
+        for state in events {
+            self.emit(Event::Readiness { state });
+        }
     }
 
     /// Highscore store problems become readiness events (`highscores.*`).
@@ -1187,6 +1198,7 @@ impl UsnApp {
             "score": self.score_value(),
             "live_points": self.live_score.points(),
             "highscores": self.highscores_value(),
+            "collections": self.app.collections.as_ref().map(Collections::view),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "devices": self.app.devices.to_json(),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
@@ -1355,8 +1367,10 @@ impl UsnApp {
         let key = self.selected_mic_key();
         self.use_mic_key(key);
         self.app.highscores = Some(Highscores::open(&dir));
+        self.app.collections = Some(Collections::open(&dir));
         self.flush_prefs_events();
         self.flush_highscore_events();
+        self.flush_collection_events();
         if args.iter().any(|a| a == "--usn-skip-start" || a.starts_with("--usn-measure=")) {
             self.app.skip_start();
         }
@@ -1440,6 +1454,7 @@ impl UsnApp {
         if let Some(state) = self.app.poll_songs() {
             self.emit(Event::Readiness { state: state.into() });
         }
+        self.flush_collection_events();
         let now = monotonic_ns();
         let r = self.clock.read(now);
         let song_s = match self.start_ns {
