@@ -70,6 +70,10 @@ func _run() -> void:
 					for i in 30:
 						await process_frame
 					await _shot(main, "%s/settings-column-%s.png" % [shots, loc])
+				if not shots.is_empty() and t == 3 and res.x == 1920:
+					for i in 30:
+						await process_frame
+					await _shot(main, "%s/settings-own-voice-%s.png" % [shots, loc])
 				main.app.input("abort", "")
 				topics.append(st["topics"][t]["id"])
 			topics.append("back")
