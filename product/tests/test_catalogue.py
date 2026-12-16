@@ -67,7 +67,9 @@ def source_keys(paths=None):
                 found -= {"ALREADY_PAUSED", "NOT_PAUSED", "USN_AUDIO_DEVICE", "USN_MIC_DEVICE",
                           "PC-NOTE-MISSING", "SCORING_CONTOUR", "USNOVA-GENERATED", "USNOVA-EXPORT", "DEVICE_MISMATCH", "INVALID_CLASSIC",
                           "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME",
-                          "USN_EXPERIMENT_WORKER_POLICY", "USN_EXPERIMENT_WORKER_CGROUP", "SCHED_OTHER", "SCHED_BATCH"}
+                          "USN_EXPERIMENT_WORKER_POLICY", "USN_EXPERIMENT_WORKER_CGROUP", "SCHED_OTHER", "SCHED_BATCH",
+                          # environment of the manual player-voice runs (voice.rs, ignored tests)
+                          "USN_VOICE_WAV", "USN_VOICE_TXT", "USN_VOICE_OUT", "USN_VOICE_START", "USN_VOICE_PRESET", "USN_FB_GAIN", "USN_FB_HZ"}
                 keys.update(found)
             else:
                 keys.update(k for k in found if k.startswith(("LIB-", "RC-TXT-")))
