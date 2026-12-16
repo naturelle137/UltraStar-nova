@@ -172,7 +172,9 @@ def tl_k7(
     expected = [(origin + e["song_ms"]) / 1000 for e in notes]
     shown = [e["t_ms"] / 1000 for e in notes]
     period = head["frame_period_ms"]
-    res = syncdrop.timeline(expected, sorted(audio_onsets_s), shown, frame_hz=1000 / period)
+    res = syncdrop.timeline(
+        expected, sorted(audio_onsets_s), shown, frame_hz=1000 / period, paired=True
+    )
     res = syncdrop.judge_display(res, level)
     res["presentation_uncertainty_ms"] = round(period, 3)
     res["uncertainty"] = (

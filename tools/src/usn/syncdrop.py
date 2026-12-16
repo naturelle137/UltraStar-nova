@@ -20,6 +20,10 @@ Prototype assumptions (choices the blocks leave open, not decisions; see tools/R
   P-5 TL-K7: expected markers are matched to the nearest observed timestamp within `window_s`
       (0.4 s) on each timeline, one-to-one; a marker without a match on a timeline is `missing`
       and the verdict is `incomplete`. Offset = other - audio (+ = audio ahead of picture).
+      A timeline whose times are known per marker (`paired`, the presentation trace: note i is
+      shown at `other[i]`) is not matched by value: a late or early presentation is an offset
+      (and fails the window), never a missing marker, and it cannot take the time of a
+      neighbouring note.
   P-6 accumulated drift = |slope| x (last - first matched expected time); jitter = SD of the
       offsets after removing the linear trend (population SD).
 """
@@ -143,9 +147,16 @@ def timeline(
     other_t: list[float],
     window_s: float = WINDOW_S,
     frame_hz: float = 60.0,
+    paired: bool = False,
 ) -> dict:
-    """Offsets other - audio (ms, + = audio ahead), drift slope (ms/min), max |offset|, jitter."""
-    a, o = match(expected, audio_t, window_s), match(expected, other_t, window_s)
+    """Offsets other - audio (ms, + = audio ahead), drift slope (ms/min), max |offset|, jitter.
+
+    `paired`: `other_t[i]` is the time of marker i itself (P-5), not an anonymous timestamp list.
+    """
+    a = match(expected, audio_t, window_s)
+    if paired and len(other_t) != len(expected):
+        raise ValueError("paired timeline needs one time per marker")
+    o = list(other_t) if paired else match(expected, other_t, window_s)
     pairs = [
         (e, y - x)
         for e, x, y in zip(expected, a, o, strict=True)
