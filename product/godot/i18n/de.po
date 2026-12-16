@@ -1098,6 +1098,30 @@ msgstr "dort liegt schon eine .txt-Datei"
 msgid "SONG_EXPORT_FAILED"
 msgstr "die Datei konnte nicht geschrieben werden"
 
+msgid "FILTER_ARTIST"
+msgstr "Interpret"
+
+msgid "GROUP_ROW"
+msgstr "Gruppieren nach"
+
+msgid "GROUP_NONE"
+msgstr "nicht gruppiert"
+
+msgid "GROUP_LINE"
+msgstr "Gruppiert nach %s – %s (%d) · Gruppe %d von %d"
+
+msgid "GROUP_MISSING_ARTIST"
+msgstr "ohne Interpret"
+
+msgid "GROUP_MISSING_GENRE"
+msgstr "ohne Genre"
+
+msgid "GROUP_MISSING_LANGUAGE"
+msgstr "ohne Sprache"
+
+msgid "GROUP_MISSING_DECADE"
+msgstr "ohne Jahr"
+
 msgid "EVENING_ROW"
 msgstr "Singabend (%d)"
 

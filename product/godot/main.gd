@@ -188,6 +188,11 @@ func _ready() -> void:
 	var f6 := InputEventKey.new()
 	f6.keycode = KEY_F6
 	InputMap.action_add_event("usn_filter", f6)
+	# F4: the next grouping of the song list (on the controller: the grouping row of the filter, R3)
+	var f4 := InputEventKey.new()
+	f4.keycode = KEY_F4
+	InputMap.add_action("usn_group")
+	InputMap.action_add_event("usn_group", f4)
 	var del := InputEventKey.new()
 	del.keycode = KEY_DELETE
 	InputMap.action_add_event("usn_dequeue", del)
@@ -263,6 +268,7 @@ func _ready() -> void:
 	for n in [header, title_label, screen_label, start_view, menu_view, song_list, result_view, highscores,
 			items_box, evening_label, settings_view, calibration_view, setup_view, singer_panel, players_hint, hint_label, clock_label]:
 		column.add_child(n)
+	song_list.group_cycled.connect(func() -> void: app.input("group", ""))
 	song_list.filter_changed.connect(func(f: Dictionary) -> void: app.set_filter(JSON.stringify(f)))
 	song_list.collection_panel.app = app
 	song_list.collection_cleared.connect(func() -> void: app.collection_command(JSON.stringify({"cmd": "show-collection"})))
@@ -419,6 +425,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("page", "up")
 	elif event.is_action_pressed("ui_focus_next"):
 		app.input("sort", "")
+	elif app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_group"):
+		app.input("group", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_next_singer"):
 		app.input("next-singer", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_players"):

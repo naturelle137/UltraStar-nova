@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Filter of the song list by genre, edition, tag, language and decade (PFS-48, UID-S3): the facet
+"""Filter of the song list by artist, genre, edition, tag, language and decade (PFS-48, UID-S3): the facet
 values come from the index, the result equals the core filter on a generated library, search and
 sort work inside a filter, and the choice is operable with controller and keyboard. Libraries
 are generated synthetic fixtures; no corpus, media or real lyrics.
@@ -126,12 +126,12 @@ def test_controller_and_keyboard_operate_the_filter(tmp_path):
     assert (start["total"], start["filter"], start["line_visible"], start["open"]) == (SIZE, None, False, False)
     facets = start["facets"]
     # R3 opens the facets; the panel replaces the list
-    assert out["opened"]["open"] and not out["opened"]["rows_visible"] and len(out["opened"]["panel"]) == 6
-    assert out["opened"]["panel"][1].endswith(("none in the library", "keine in der Bibliothek"))  # no edition in it
+    assert out["opened"]["open"] and not out["opened"]["rows_visible"] and len(out["opened"]["panel"]) == 8
+    assert out["opened"]["panel"][3].endswith(("none in the library", "keine in der Bibliothek"))  # no edition in it
     genre = facets["genre"][0]
     assert out["genre_values"]["panel"] == facets["genre"][:8] and "(1 " in out["genre_values"]["title"]
     # confirm toggles the first genre; the list is the core filter result
-    assert out["genre"]["filter"] == {"genre": [genre], "edition": [], "tag": [], "language": [], "decade": []}
+    assert out["genre"]["filter"] == {"artist": [], "genre": [genre], "edition": [], "tag": [], "language": [], "decade": []}
     want = {e["id"] for e in entries if libscale.fold(e["genre"]) == libscale.fold(genre)}
     assert out["genre"]["total"] == len(want)
     dec = facets["decade"][0]
@@ -151,6 +151,6 @@ def test_controller_and_keyboard_operate_the_filter(tmp_path):
     # nothing left: the message names the filter, the panel opens on "clear all", confirm clears
     empty = out["empty"]
     assert (empty["total"], empty["message_visible"]) == (0, True) and empty["message"] != start["message"]
-    assert out["empty_open"]["open"] and out["empty_open"]["cursor"] == 5  # on "clear all"
+    assert out["empty_open"]["open"] and out["empty_open"]["cursor"] == 7  # on "clear all"
     assert (out["cleared"]["total"], out["cleared"]["filter"], out["cleared"]["line_visible"]) == (SIZE, None, False)
     assert out["end"]["open"] is False and out["end"]["screen"] == "songs" and out["fits"]

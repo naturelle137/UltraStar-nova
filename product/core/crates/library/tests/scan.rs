@@ -312,6 +312,14 @@ fn filters_fold_case_and_accents_and_accept_several_values() {
     assert_eq!(f(Filter { tag: strs(&["cafe"]), decade: vec![1990], ..Filter::default() }), ["B"]);
     assert_eq!(f(Filter { genre: strs(&["pop"]), language: strs(&["french"]), ..Filter::default() }), Vec::<String>::new());
     assert!(Filter::default().is_empty() && !Filter { tag: strs(&["x"]), ..Filter::default() }.is_empty());
+    // the artist: whole, folded, combined with the other facets; the facet lists each artist once
+    let artist = e[0].artist.clone();
+    assert!(!artist.is_empty());
+    let own = f(Filter { artist: strs(&[&artist.to_uppercase()]), ..Filter::default() });
+    assert!(own.contains(&e[0].path) && own.len() <= 3);
+    assert_eq!(f(Filter { artist: strs(&[&artist[..1]]), ..Filter::default() }), Vec::<String>::new());
+    assert_eq!(f(Filter { artist: strs(&[&artist]), genre: strs(&["rock"]), ..Filter::default() }), f(Filter { genre: strs(&["rock"]), artist: strs(&[&artist]), ..Filter::default() }));
+    assert!(usn_library::filter::Facets::of(&e).artist.contains(&artist));
     assert_eq!(usn_library::filter::decade(1989), 1980);
     assert_eq!(usn_library::filter::decade(2000), 2000);
 }
