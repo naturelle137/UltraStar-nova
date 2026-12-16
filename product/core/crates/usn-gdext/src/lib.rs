@@ -68,6 +68,10 @@ struct UsnApp {
     capture: Option<Capture>,
     pitch_log: Option<PathBuf>,
     capture_log: Option<PathBuf>,
+    /// `--usn-record-wav=PATH`: the dry microphone take of the song is written here (DS-REC-I).
+    record_wav: Option<PathBuf>,
+    /// The take being recorded (created once the song time of capture sample 0 is known).
+    recorder: Option<usn_core::record::Recorder>,
     /// Facts of the song's capture and where a song without points reports them (#565).
     diag: Diag,
     product_log: PathBuf,
@@ -211,6 +215,8 @@ impl INode for UsnApp {
             capture: None,
             pitch_log: None,
             capture_log: None,
+            record_wav: None,
+            recorder: None,
             diag: Diag::default(),
             product_log: PathBuf::new(),
             #[cfg(feature = "device")]
@@ -580,6 +586,9 @@ impl UsnApp {
         if let Some(Input::Device { stamps, stamps_lost, .. }) = self.capture.as_ref().map(|c| &c.input) {
             self.stamps_replaced += (stamps.len() as u64 + stamps_lost).max(1);
         }
+        if let Some(rec) = self.recorder.as_mut() {
+            rec.flag("mic-replaced");
+        }
         let old = self.capture.take().and_then(|c| c.live);
         self.start_capture_keeping(old);
     }
@@ -657,6 +666,7 @@ impl UsnApp {
             self.stamps_replaced = 0;
         }
         self.diag = Diag::default();
+        self.recorder = None;
         self.start_capture_keeping(None);
     }
 
@@ -712,6 +722,9 @@ impl UsnApp {
             Input::Replay(r) => {
                 if c.live.is_none() {
                     c.live = Live::new(r.rate, 0.0, lat).ok();
+                    if self.record_wav.is_some() && !start {
+                        self.recorder = Some(usn_core::record::Recorder::new(r.rate, 0.0));
+                    }
                 }
                 if std::mem::take(&mut c.takeover) && song_s < f64::MAX {
                     r.due(song_s); // the new microphone hears from now on
@@ -722,6 +735,9 @@ impl UsnApp {
                 if let Some(l) = c.live.as_mut() {
                     let due = r.due(song_s);
                     level = rms(due);
+                    if let Some(rec) = self.recorder.as_mut() {
+                        rec.push(due);
+                    }
                     self.diag.samples += due.len() as u64;
                     new.extend_from_slice(l.push(due));
                 }
@@ -749,12 +765,18 @@ impl UsnApp {
                     if let (Some(co), Some(oo)) = (input.shared.origin_ns(), oo) {
                         let origin = if start { 0.0 } else { (co as f64 - oo as f64) / 1e9 };
                         c.live = Live::new(input.shared.rate, origin, lat).ok();
+                        if self.record_wav.is_some() && !start {
+                            self.recorder = Some(usn_core::record::Recorder::new(input.shared.rate, origin));
+                        }
                     }
                 }
                 if let Some(l) = c.live.as_mut() {
                     let mut buf = Vec::new();
                     let lost = input.shared.ring.drain(tail, &mut buf);
                     if lost > 0 {
+                        if let Some(rec) = self.recorder.as_mut() {
+                            rec.flag("overrun");
+                        }
                         input.shared.report_xrun();
                         new.extend_from_slice(l.gap(lost));
                     }
@@ -763,12 +785,21 @@ impl UsnApp {
                     self.diag.lost += lost;
                     if !start && self.clock.stalled() {
                         l.discard(buf.len() as u64);
+                        if let Some(rec) = self.recorder.as_mut() {
+                            rec.flag("stalled");
+                        }
                         self.diag.discarded += buf.len() as u64;
                     } else {
                         let paused = self.clock.paused_ns();
                         if !start && paused > c.paused_ns {
+                            if let Some(rec) = self.recorder.as_mut() {
+                                rec.flag("paused");
+                            }
                             new.extend_from_slice(l.resume((paused - c.paused_ns) as f64 / 1e9));
                             c.paused_ns = paused;
+                        }
+                        if let Some(rec) = self.recorder.as_mut() {
+                            rec.push(&buf);
                         }
                         new.extend_from_slice(l.push(&buf));
                     }
@@ -835,6 +866,7 @@ impl UsnApp {
         let song_s = if replay { f64::MAX } else { self.song_s() };
         self.pump_capture(song_s);
         let Some(c) = self.capture.take() else { return };
+        self.write_take();
         #[cfg(feature = "device")]
         if let (Some(path), Input::Device { input, stamps, stamps_lost, .. }) = (self.capture_log.as_ref(), &c.input) {
             let text = usn_core::capture::capture_log(input.shared.rate, stamps, *stamps_lost + self.stamps_replaced);
@@ -844,6 +876,18 @@ impl UsnApp {
         }
         if let Some(l) = c.live {
             self.keep_frames(&l);
+        }
+    }
+
+    /// `--usn-record-wav`: the take of the capture that just ended, with its `.json` sidecar.
+    fn write_take(&mut self) {
+        let (Some(rec), Some(path)) = (self.recorder.take(), self.record_wav.as_ref()) else { return };
+        let (wav, doc) = rec.finish();
+        let side = PathBuf::from(format!("{}.json", path.display()));
+        // the sidecar goes last: its presence says the WAV is complete
+        let out = std::fs::write(path, wav).and_then(|()| std::fs::write(&side, format!("{doc}\n")));
+        if let Err(e) = out {
+            godot_error!("usn: cannot write take {}: {e}", path.display());
         }
     }
 
@@ -1250,7 +1294,7 @@ impl UsnApp {
     /// `--usn-measure=SECONDS`, `--usn-measure-out=PATH`,
     /// `--usn-song=TXT`, `--usn-song-audio=FILE`, `--usn-present-trace=PATH`,
     /// `--usn-mic=WAV|device|device:NAME|off`, `--usn-mic-latency-ms=MS`, `--usn-pitch-log=PATH`,
-    /// `--usn-capture-log=PATH`, `--usn-devices=FILE` (test hook: an injected device list instead of the audio system),
+    /// `--usn-capture-log=PATH`, `--usn-record-wav=PATH` (dry 48 kHz mono take of the song plus `PATH.json`, DS-REC-I), `--usn-devices=FILE` (test hook: an injected device list instead of the audio system),
     /// `--usn-skip-start` (begin at the menu), `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late),
     /// `--usn-data-dir=PATH` (prepared songs and models; default the config dir when given, else the per-user data dir),
     /// `--usn-prep-launcher=PATH` (set by the scene: the installed song preparation worker).
@@ -1276,6 +1320,7 @@ impl UsnApp {
         self.trace_path = arg(&args, "--usn-present-trace").map(PathBuf::from);
         self.pitch_log = arg(&args, "--usn-pitch-log").map(PathBuf::from);
         self.capture_log = arg(&args, "--usn-capture-log").map(PathBuf::from);
+        self.record_wav = arg(&args, "--usn-record-wav").map(PathBuf::from);
         self.mic_latency_s = arg(&args, "--usn-mic-latency-ms").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 1000.0;
         let mic_flag = arg(&args, "--usn-mic");
         match mic_flag {

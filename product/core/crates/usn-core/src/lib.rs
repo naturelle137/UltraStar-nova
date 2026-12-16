@@ -28,6 +28,7 @@ pub mod prepare;
 pub mod preview;
 pub mod preview_start;
 pub mod queue;
+pub mod record;
 pub mod playback;
 pub mod score;
 pub mod song;
