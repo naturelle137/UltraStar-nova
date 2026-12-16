@@ -35,9 +35,10 @@ Alle Befehle laufen über den Wrapper, der die Datenordner setzt (`/var/home/cri
    (`--languages`: nur Sprachen, in denen du singst.)
    Die Liste `songs.txt` (mindestens 20 Solo-Songs, gemischte Stimmlagen und Sprachen, DS-HO ja/nein) liegt in `$USN_WORK_DIR/ds-rec-i/`. Du kennst die Songs oder hörst sie vorher kurz an.
 2. **Pegel prüfen:** Kopfhörer aufsetzen, Mikrofon so einstellen, dass lautes Singen nicht übersteuert (Takes mit Übersteuerung werden sofort verworfen).
-3. **Aufnehmen:**
-   `with-corpus uv run --project tools usn-dsreci session --singer S1`
-   Pro Take: Enter drücken, vier Klicks abwarten, zum Original singen. Das Tool prüft jeden Take sofort und sagt, wenn du ihn wiederholen musst. Am Ende kommen vier Takes, die du **absichtlich schlecht** singst (falsche Töne, schief, zu früh oder zu spät).
+3. **Aufnehmen im Spiel** (empfohlen: Text und Notenbahnen sind zu sehen):
+   `with-corpus uv run --project tools usn-dsreci session --gui --singer S1`
+   Pro Take: Enter drücken, das Spiel öffnet sich mit dem Song (Text und Notenbahnen aus der klassischen `.txt`, das Original auf den Kopfhörern), nach etwa drei Sekunden startet der Song, du singst mit. Am Ende des Songs schließt sich das Spiel von selbst und das Tool prüft den Take sofort; es sagt, wenn du ihn wiederholen musst. Die Punkteanzeige im Spiel ist für den Take ohne Bedeutung. Das Spiel schreibt das trockene Mikrofonsignal mit; nicht pausieren, den Song nicht abbrechen und das Mikrofon nicht wechseln (solche Takes werden verworfen). Anderes Mikrofon: `--mic NAME`, mehr Vorlauf: `--lead SEKUNDEN`. Am Ende kommen vier Takes, die du **absichtlich schlecht** singst (falsche Töne, schief, zu früh oder zu spät).
+   Ohne Fenster (nur Terminal): `usn-dsreci session --singer S1` statt `--gui`; pro Take Enter drücken, vier Klicks abwarten, zum Original singen. Beide Wege schreiben in dieselbe Take-Liste und lassen sich mischen.
 4. **Prüfen:** `with-corpus uv run --project tools usn-dsreci validate`
    Ergebnis `"ok": true` heißt: Format, Pegel, Einwilligung, Anzahl und kein Mitschwingen des Songs sind in Ordnung.
 
@@ -45,4 +46,4 @@ Songs mit DS-HO „ja“ sind Prüfmaterial: Ihre Takes dienen nur der Messung (
 
 ## Wo die Dateien bleiben
 
-Alles liegt unter `$USN_WORK_DIR/ds-rec-i/` auf diesem Rechner: Takes (48 kHz, mono, trocken), `takes.json` (Einwilligung, Prüfsummen), Songliste. Nichts kommt ins Repository, nichts wird verschickt, nichts wird zum Training verwendet. Widerruf: Ordner `takes/<Kennung>/` löschen und dem Projekt Bescheid geben.
+Alles liegt unter `$USN_WORK_DIR/ds-rec-i/` auf diesem Rechner: Takes (48 kHz, mono, trocken), `takes.json` (Einwilligung, Prüfsummen), Songliste, `game-cfg/` (private Spiel-Einstellungen für die Aufnahme; deine eigenen Highscores und Einstellungen bleiben unberührt). Nichts kommt ins Repository, nichts wird verschickt, nichts wird zum Training verwendet. Widerruf: Ordner `takes/<Kennung>/` löschen und dem Projekt Bescheid geben.
