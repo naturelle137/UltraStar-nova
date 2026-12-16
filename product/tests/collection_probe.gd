@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Input probe for test_collection_panel.py: runs the real main scene on a generated library and
 # operates the collections of the song list with input events only: controller (D-pad, A, B, right
-# trigger) or keyboard (arrows, Enter, Esc, F7). Prints one "COLLECTIONS {json}" line.
+# trigger) or keyboard (arrows, Enter, Esc, F8). Prints one "COLLECTIONS {json}" line.
 # Stages share one config directory and are separate game runs (a restart between them):
 #   1 create "AB", add three songs, rename to "ABC", show it
 #   2 (restart) the list is as it was; remove one song; show it
@@ -56,11 +56,7 @@ func _press(name: String, times := 1) -> void:
 		if pad:
 			match name:
 				"open":
-					for value in [1.0, 0.0]:
-						var e := InputEventJoypadMotion.new()
-						e.axis = JOY_AXIS_TRIGGER_RIGHT
-						e.axis_value = value
-						await _feed(e)
+					await _button(JOY_BUTTON_GUIDE)
 				"up": await _button(JOY_BUTTON_DPAD_UP)
 				"down": await _button(JOY_BUTTON_DPAD_DOWN)
 				"left": await _button(JOY_BUTTON_DPAD_LEFT)
@@ -69,7 +65,7 @@ func _press(name: String, times := 1) -> void:
 				"cancel": await _button(JOY_BUTTON_B)
 		else:
 			match name:
-				"open": await _key(KEY_F7)
+				"open": await _key(KEY_F8)
 				"up": await _key(KEY_UP)
 				"down": await _key(KEY_DOWN)
 				"left": await _key(KEY_LEFT)

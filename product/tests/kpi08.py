@@ -423,7 +423,7 @@ def flow_collections(game, lib):
     g.songs()
     # new collection "A" from the name wheel (A takes the first character, left of it is "done")
     g.press("rt", "a", "a", "left", "a")
-    g.wait(lambda s: s["collections"]["lists"] == 1, "the right trigger, A and the wheel make no collection")
+    g.wait(lambda s: s["collections"]["lists"] == 1, "the Guide button, A and the wheel make no collection")
     g.shot("collections-actions")
     g.press("down", "a", "b", "b")  # add the focused song, leave the panel
     for _ in range(2):  # two more songs

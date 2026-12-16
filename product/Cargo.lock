@@ -1366,6 +1366,7 @@ dependencies = [
  "usn-browse",
  "usn-codec",
  "usn-collections",
+ "usn-corrections",
  "usn-highscores",
  "usn-latcal",
  "usn-library",

@@ -47,6 +47,8 @@ pub enum Command {
     Players,
     /// Scan the song folder again while the list stays on screen.
     Rescan,
+    /// Song list: export the focused prepared song as a classic `.txt` beside its audio file (ML-A7).
+    Export,
     Start,
     /// Sing session (ML-C4): pause, continue at the same song time, start again from 0.
     Pause,
@@ -109,6 +111,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
         },
         "sort" => Command::Sort,
         "rescan" => Command::Rescan,
+        "export" => Command::Export,
         "next-singer" => Command::NextSinger,
         "players" => Command::Players,
         "search" => Command::Search(match v.get("op").and_then(Value::as_str) {
@@ -197,6 +200,7 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"search","op":"keyboard"}"#), Ok(Command::Search(Search::Keyboard)));
         assert_eq!(parse(r#"{"cmd":"search"}"#), Err(ParseError::Missing("query")));
         assert_eq!(parse(r#"{"cmd":"rescan"}"#), Ok(Command::Rescan));
+        assert_eq!(parse(r#"{"cmd":"export"}"#), Ok(Command::Export));
         assert_eq!(parse(r#"{"cmd":"next-singer"}"#), Ok(Command::NextSinger));
         assert_eq!(parse(r#"{"cmd":"players"}"#), Ok(Command::Players));
         assert_eq!(parse(r#"{"cmd":"start"}"#), Ok(Command::Start));

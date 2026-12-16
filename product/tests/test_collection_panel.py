@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Collections in the song list (WP-M5-02, ML-C8, PFS-48, UID-S3): a player makes a collection, puts the
 focused song in it, renames it, shows only it, takes a song out and deletes it with a controller alone
-(D-pad, A, B, right trigger) or the keyboard alone, in German and English. The state after a restart is
+(D-pad, A, B, Guide button) or the keyboard alone, in German and English. The state after a restart is
 the state before it; a member whose song folder is gone is shown as unavailable. The panel fits at both
 window sizes in both locales. Libraries are generated synthetic fixtures; no corpus, media or real lyrics.
 """
