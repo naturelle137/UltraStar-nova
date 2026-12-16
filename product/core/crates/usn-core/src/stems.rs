@@ -25,7 +25,9 @@ pub const SCHEMA: &str = "usn.prep-stems/0";
 /// Stage the worker reports while separating.
 pub const STAGE: &str = "separate";
 /// The store entry of the audio file holds a prepared song: it is not replaced.
-pub const HELD: &str = "STEMS_HELD";
+pub const HELD: &str = "stems-held";
+/// The separation left a silent instrumental: nothing is stored, the song plays as before.
+pub const SILENT: &str = "stems-silent";
 /// The caller gave up waiting (another song was chosen, or the choice was left).
 pub const CANCELLED: &str = "CANCELLED";
 
@@ -196,6 +198,10 @@ fn publish(store: &Path, key: &str, out: &Path, duration: f64) -> Result<[PathBu
         covers.then(|| n.to_string()).ok_or(prepare::INCOMPLETE)
     };
     let (i, v) = (name("instrumental")?, name("vocals")?);
+    // a silent instrumental (the fallback separation of a mono source) cannot fade the vocals out
+    if decode::load(&out.join(&i), RATE).map_or(true, |p| p.samples.iter().all(|x| x.abs() <= 2.0 / 32768.0)) {
+        return Err(SILENT);
+    }
     let dest = store.join(key);
     if dest.join("song.txt").exists() {
         return Err(HELD);

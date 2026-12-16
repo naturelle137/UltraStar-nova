@@ -212,7 +212,7 @@ def run_separate_only(a: argparse.Namespace) -> dict:
 
 
 def run(a: argparse.Namespace) -> dict:
-    if a.separate_only:
+    if getattr(a, "separate_only", False):  # absent: the whole pipeline
         return run_separate_only(a)
     from usn import contour
 
