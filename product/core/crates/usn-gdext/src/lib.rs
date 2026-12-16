@@ -1597,6 +1597,7 @@ impl UsnApp {
         if let Some(o) = self.clock.origin_ns() {
             pb.set_song_origin_ms(o as f64 / 1e6);
         }
+        pb.set_output_latency_s(self.clock.output_latency_s());
         let now_ms = monotonic_ns().saturating_sub(self.clock.paused_ns()) as f64 / 1e6;
         match pb.frame(r.interpolated_frames as f64 / f64::from(RATE), now_ms) {
             Ok(f) => f.as_str().into(),

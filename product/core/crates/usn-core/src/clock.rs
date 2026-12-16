@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: EUPL-1.2
 //! Audio clock: the master timeline (DR-AP03). The audio callback only does wait-free atomic
 //! stores; readers (the render thread) never block it. Time is counted in frames handed to the
-//! output, so the clock does not include device output latency (not measured here).
+//! output, so the clock itself runs ahead of the audible song by the device output latency. The
+//! driver reports that latency ([`AudioClock::set_output_latency_ns`], [`output_latency_ns`]); the
+//! display time subtracts it ([`AudioClock::output_latency_s`], #762). Scoring stays on the clock.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
@@ -30,6 +32,13 @@ pub fn cycle_ns(stamp_ns: u128, now_ns: u64) -> u64 {
     u64::try_from(stamp_ns).ok().filter(|&t| t <= now_ns && now_ns - t < 1_000_000_000).unwrap_or(now_ns)
 }
 
+/// Output latency (ns) of a device callback: the time between the callback instant and the instant
+/// the first frame it delivers is audible (`playback` and `callback` stream instants in ns). Zero
+/// when the backend reports none, `playback` before `callback`, or a value of one second or more.
+pub fn output_latency_ns(callback_ns: u128, playback_ns: u128) -> u64 {
+    u64::try_from(playback_ns.saturating_sub(callback_ns)).ok().filter(|&l| l < 1_000_000_000).unwrap_or(0)
+}
+
 /// Single-writer (audio thread), multi-reader clock. Seqlock: the writer is wait-free.
 #[derive(Debug)]
 pub struct AudioClock {
@@ -46,6 +55,7 @@ pub struct AudioClock {
     /// The audio thread skipped at least one buffer since it last advanced.
     held: AtomicBool,
     paused_ns: AtomicU64,
+    output_latency_ns: AtomicU64,
 }
 
 impl AudioClock {
@@ -62,6 +72,7 @@ impl AudioClock {
             paused: AtomicBool::new(false),
             held: AtomicBool::new(false),
             paused_ns: AtomicU64::new(0),
+            output_latency_ns: AtomicU64::new(0),
         }
     }
 
@@ -77,6 +88,16 @@ impl AudioClock {
 
     pub fn paused(&self) -> bool {
         self.paused.load(Ordering::Acquire)
+    }
+
+    /// Audio thread: latest device output latency (callback instant to audible), wait-free.
+    pub fn set_output_latency_ns(&self, ns: u64) {
+        self.output_latency_ns.store(ns, Ordering::Relaxed);
+    }
+
+    /// Device output latency in seconds; zero when the backend reports none.
+    pub fn output_latency_s(&self) -> f64 {
+        self.output_latency_ns.load(Ordering::Relaxed) as f64 / 1e9
     }
 
     /// Audio thread: a buffer was skipped because of the pause.
@@ -277,6 +298,18 @@ mod tests {
         for stamp in [0, 3_000_000_000, 5_000_000_001, u128::MAX] {
             assert_eq!(cycle_ns(stamp, now), now, "{stamp}");
         }
+    }
+
+    #[test]
+    fn output_latency_is_playback_minus_callback_and_sane() {
+        assert_eq!(output_latency_ns(1_000_000_000, 1_030_000_000), 30_000_000);
+        assert_eq!(output_latency_ns(1_000_000_000, 1_000_000_000), 0);
+        assert_eq!(output_latency_ns(1_030_000_000, 1_000_000_000), 0, "playback before callback");
+        assert_eq!(output_latency_ns(0, 2_000_000_000), 0, "implausible");
+        let c = AudioClock::new(48_000);
+        assert_eq!(c.output_latency_s(), 0.0);
+        c.set_output_latency_ns(45_000_000);
+        assert!((c.output_latency_s() - 0.045).abs() < 1e-12);
     }
 
     #[test]

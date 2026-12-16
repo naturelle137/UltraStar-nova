@@ -301,6 +301,8 @@ pub fn start_device(
                     }
                 }
                 last = Some((now, frames));
+                let ts = info.timestamp();
+                c.set_output_latency_ns(crate::clock::output_latency_ns(ts.callback.as_nanos(), ts.playback.as_nanos()));
                 c.advance(frames, cycle);
             },
             move |e: cpal::Error| match fault(&e) {

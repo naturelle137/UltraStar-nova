@@ -10,7 +10,9 @@
 //!
 //! Song time of a frame is the audio clock at the read plus the typical read-to-present delay
 //! (median over the last frames): the frame shows what is audible when it appears, not what was
-//! audible when its drawing began (TL-K7 display offset, #648).
+//! audible when its drawing began (TL-K7 display offset, #648), minus the device output latency
+//! ([`Playback::set_output_latency_s`]): the clock counts frames handed to the output, which sound
+//! that much later (#762).
 //!
 //! Present time: the post-draw monotonic time of the frame, snapped to the display's nominal
 //! refresh grid. It carries no vblank provenance (the trace README states what a trace cannot
@@ -33,6 +35,7 @@ pub struct Playback {
     period_ms: f64,
     origin_ms: Option<f64>,
     song_origin_ms: f64,
+    output_latency_s: f64,
     last_ms: f64,
     pending_t: Option<f64>,
     pending: Vec<Event>,
@@ -66,6 +69,7 @@ impl Playback {
             period_ms: DEFAULT_PERIOD_MS,
             origin_ms: None,
             song_origin_ms: 0.0,
+            output_latency_s: 0.0,
             last_ms: 0.0,
             pending_t: None,
             pending: Vec::new(),
@@ -100,6 +104,11 @@ impl Playback {
         }
     }
 
+    /// Device output latency (s): frames handed to the output are audible this much later.
+    pub fn set_output_latency_s(&mut self, l: f64) {
+        self.output_latency_s = if l.is_finite() { l.clamp(0.0, 1.0) } else { 0.0 };
+    }
+
     /// Monotonic time (ms) of song time 0, from the audio clock origin.
     pub fn set_song_origin_ms(&mut self, o: f64) {
         self.song_origin_ms = o;
@@ -118,7 +127,7 @@ impl Playback {
     /// Timeline JSON for the scene at the audio clock time `clock_s`, read at monotonic `now_ms`
     /// (the song time shown is that of the expected presentation); queues the presentation events.
     pub fn frame(&mut self, clock_s: f64, now_ms: f64) -> Result<String, String> {
-        let t_s = clock_s + self.lookahead_s();
+        let t_s = clock_s + self.lookahead_s() - self.output_latency_s;
         self.read_ms = Some(now_ms);
         let f = self.song.frame(t_s, WINDOW_S)?;
         let v = json::parse(&f)?;
@@ -290,6 +299,28 @@ mod tests {
         p.presented(100.0 + 3.0 * DEFAULT_PERIOD_MS + 1.0);
         let tr = p.trace().unwrap();
         assert!(tr.contains(&float(100.0 + 3.0 * DEFAULT_PERIOD_MS)), "{tr}");
+    }
+
+    #[test]
+    fn a_note_is_shown_when_it_is_audible_not_when_it_is_handed_to_the_output() {
+        // 45 ms output latency: the audible song lags the clock, so the note appears 45 ms later
+        let first_note_ms = |latency: f64| {
+            let mut p = play();
+            p.set_song_origin_ms(1000.0);
+            p.set_output_latency_s(latency);
+            let mut t = 0.0;
+            while !p.ended() {
+                let appears = 1000.0 + t * 1000.0 + 12.0;
+                p.frame(t, appears - 12.0).unwrap();
+                p.presented(appears);
+                t += 1.0 / 240.0;
+            }
+            let tr = p.trace().unwrap();
+            let first = tr.lines().find(|l| l.contains("\"note_start\"")).unwrap().to_string();
+            first.split("\"t_ms\":").nth(1).unwrap().trim_end_matches('}').parse::<f64>().unwrap()
+        };
+        let d = first_note_ms(0.045) - first_note_ms(0.0);
+        assert!((d - 45.0).abs() <= 17.0, "{d}");
     }
 
     #[test]
