@@ -34,6 +34,22 @@ SCRIPTS = {
         + START
         + [("pause", "paused", "resume"), ("pause", "singing", "pause"), ("abort", "list", "song")],
     ),
+    "collections-create-add-show-delete": (
+        "valid",
+        [
+            ("collections", "collections", "new"),
+            ("confirm", "collection", "add"),
+            ("confirm", "collection", "show"),
+            ("confirm", "list", "song"),
+            ("collections", "collections", "new"),
+            ("up", "collections", "open"),
+            ("confirm", "collection", "add"),
+            ("down", "collection", "delete"),
+            ("confirm", "confirm", "keep"),
+            ("up", "confirm", "delete"),
+            ("confirm", "list", "song"),
+        ],
+    ),
     **{
         name: (name, SELECT + [("confirm", "error", "back"), ("confirm", "list", "song")])
         for name in ("missing_audio", "invalid_song", "unplugged_microphone")
@@ -60,8 +76,25 @@ CATALOGUE = frozenset(
         "unplugged_microphone",
         "focus-navigation",
         "disconnect-reconnect",
+        "collections-create-add-show-delete",
     }
 )
+# Collections of the song list (WP-M5-02) as logical buttons:
+# (screen, focus, button) -> (screen, focus).
+# `collections` is the right trigger; create, add the focused song, show it, then open it again and
+# delete it (the cursor starts on "keep it"). Product: product/tests/kpi08.py `flow_collections`.
+COLLECTIONS = {
+    ("list", "song", "collections"): ("collections", "new"),
+    ("collections", "new", "confirm"): ("collection", "add"),
+    ("collection", "add", "confirm"): ("collection", "show"),
+    ("collection", "show", "confirm"): ("list", "song"),
+    ("collections", "new", "up"): ("collections", "open"),
+    ("collections", "open", "confirm"): ("collection", "add"),
+    ("collection", "add", "down"): ("collection", "delete"),
+    ("collection", "delete", "confirm"): ("confirm", "keep"),
+    ("confirm", "keep", "up"): ("confirm", "delete"),
+    ("confirm", "delete", "confirm"): ("list", "song"),
+}
 
 
 def validate(index, responses, requests):
@@ -163,7 +196,12 @@ class Fake(flow.Fake):
         button = req.get("button")
         if self.fault == "loop":
             time.sleep(60)
-        if button in ("up", "down") and self.screen == "list":
+        if (self.screen, self.focus, button) in COLLECTIONS:
+            if self.fault == "dead_button" and button == "confirm":
+                pass
+            else:
+                self.screen, self.focus = COLLECTIONS[(self.screen, self.focus, button)]
+        elif button in ("up", "down") and self.screen == "list":
             if not (self.fault == "focus_trap" and button == "up") and not (
                 self.fault == "unreachable" and button == "down"
             ):

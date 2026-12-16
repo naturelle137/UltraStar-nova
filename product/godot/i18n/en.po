@@ -974,6 +974,102 @@ msgstr "Could not be removed: %d. The next run tries again."
 msgid "STORAGE_ERR_STORE"
 msgstr "There is no storage for prepared songs."
 
+msgid "COLLECTION_TITLE"
+msgstr "Collections"
+
+msgid "COLLECTION_TITLE_POS"
+msgstr "%s (%d/%d)"
+
+msgid "COLLECTION_TITLE_NEW"
+msgstr "New collection"
+
+msgid "COLLECTION_TITLE_RENAME"
+msgstr "Rename collection"
+
+msgid "COLLECTION_TITLE_DELETE"
+msgstr "Delete “%s”?"
+
+msgid "COLLECTION_ROW"
+msgstr "%s (%d)"
+
+msgid "COLLECTION_SHOWN"
+msgstr "· shown"
+
+msgid "COLLECTION_NEW"
+msgstr "New collection …"
+
+msgid "COLLECTION_SHOW_ALL"
+msgstr "Show all songs"
+
+msgid "COLLECTION_SHOW"
+msgstr "Show only this collection"
+
+msgid "COLLECTION_ADD"
+msgstr "Add the focused song"
+
+msgid "COLLECTION_REMOVE"
+msgstr "Remove the focused song"
+
+msgid "COLLECTION_MEMBERS"
+msgstr "Songs in it (%d)"
+
+msgid "COLLECTION_RENAME"
+msgstr "Rename"
+
+msgid "COLLECTION_DELETE"
+msgstr "Delete collection"
+
+msgid "COLLECTION_KEEP"
+msgstr "Keep it"
+
+msgid "COLLECTION_NO_MEMBERS"
+msgstr "No songs in it yet"
+
+msgid "COLLECTION_MISSING"
+msgstr "(unavailable)"
+
+msgid "COLLECTION_NAME_EMPTY"
+msgstr "Enter a name first"
+
+msgid "COLLECTION_DAMAGED"
+msgstr "The collections file is damaged and was left as it is"
+
+msgid "COLLECTION_ERR_OTHER"
+msgstr "That did not work"
+
+msgid "COLLECTION_ERR_NAME_TAKEN"
+msgstr "A collection with this name exists already"
+
+msgid "COLLECTION_ERR_WRITE"
+msgstr "The collections could not be saved"
+
+msgid "COLLECTION_ERR_NAME_FULL"
+msgstr "The name cannot be longer"
+
+msgid "COLLECTION_FACET"
+msgstr "Collection"
+
+msgid "COLLECTION_UNAVAILABLE"
+msgstr "%s (%d unavailable)"
+
+msgid "COLLECTION_CHIP"
+msgstr "Collection: %s"
+
+msgid "COLLECTION_CHIP_MORE"
+msgstr "+%d"
+
+msgid "HINTS_COLLECTIONS"
+msgstr "Collections"
+
+msgid "HINTS_REMOVE"
+msgstr "Remove"
+
+msgid "KEYCAP_GUIDE"
+msgstr "Guide"
+
+msgid "KEYCAP_F8"
+msgstr "F8"
+
 msgid "SONGS_EXPORT_HINT"
 msgstr "Export as classic .txt to correct it: F7 / right trigger"
 
@@ -1000,3 +1096,66 @@ msgstr "a .txt file is already there"
 
 msgid "SONG_EXPORT_FAILED"
 msgstr "writing the file failed"
+
+msgid "EVENING_ROW"
+msgstr "Singing evening (%d)"
+
+msgid "EVENING_TITLE"
+msgstr "Singing evening"
+
+msgid "EVENING_ADD"
+msgstr "Add the focused song"
+
+msgid "EVENING_SING"
+msgstr "Sing the evening"
+
+msgid "EVENING_CLEAR"
+msgstr "Clear the evening"
+
+msgid "EVENING_CLEAR_TITLE"
+msgstr "Clear the whole evening?"
+
+msgid "EVENING_EMPTY"
+msgstr "No songs in the evening yet"
+
+msgid "EVENING_ENTRY"
+msgstr "%d. %s"
+
+msgid "EVENING_UP"
+msgstr "Move up"
+
+msgid "EVENING_DOWN"
+msgstr "Move down"
+
+msgid "EVENING_SING_FROM"
+msgstr "Sing from here"
+
+msgid "EVENING_REMOVE"
+msgstr "Remove from the evening"
+
+msgid "EVENING_UNPLAYABLE"
+msgstr "(cannot be sung)"
+
+msgid "EVENING_ERR_NOTHING"
+msgstr "No song of the evening can be sung"
+
+msgid "EVENING_ERR_UNPLAYABLE"
+msgstr "This song cannot be sung now"
+
+msgid "ITEM_EVENING_NEXT"
+msgstr "Next song %d/%d: %s"
+
+msgid "EVENING_SKIPPED"
+msgstr "Skipped: %s (%s)"
+
+msgid "EVENING_SKIPPED_MORE"
+msgstr "Skipped: %s (%s) and %d more"
+
+msgid "EVENING_REASON_MISSING"
+msgstr "file missing"
+
+msgid "EVENING_REASON_UNPLAYABLE"
+msgstr "cannot be sung"
+
+msgid "EVENING_END"
+msgstr "That was the last song of the evening"

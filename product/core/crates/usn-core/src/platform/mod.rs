@@ -49,6 +49,13 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     imp::spawn_background(cmd)
 }
 
+/// Give the calling thread the lowest CPU priority: the in-process part of a background
+/// preparation (decode) must not compete with the audio and game threads (TL-K5, DR-HW04).
+/// On Linux the nice value is per thread; a helper process started from this thread inherits it.
+pub fn lower_thread_priority() {
+    imp::lower_thread_priority()
+}
+
 /// The system ended the process (on Linux: SIGKILL, as the out-of-memory killer sends it).
 pub fn killed(status: &std::process::ExitStatus) -> bool {
     imp::killed(status)

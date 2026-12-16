@@ -26,6 +26,8 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     cmd.spawn()
 }
 
+pub fn lower_thread_priority() {}
+
 pub fn killed(_status: &std::process::ExitStatus) -> bool {
     false
 }

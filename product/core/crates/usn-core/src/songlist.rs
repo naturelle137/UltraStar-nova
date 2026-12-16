@@ -284,6 +284,15 @@ fn added(dir: &Path) -> Option<i64> {
     i64::try_from(t.duration_since(UNIX_EPOCH).ok()?.as_nanos()).ok()
 }
 
+/// The collection the list shows: its present members, and how many members are not in the library.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shown {
+    pub id: String,
+    pub name: String,
+    pub members: HashSet<String>,
+    pub missing: usize,
+}
+
 pub struct SongList {
     status: Status,
     /// Where the index is kept, outside the song folder; none: every scan starts from nothing.
@@ -313,6 +322,10 @@ pub struct SongList {
     query: String,
     /// Genre, edition, tag, language and decade filter; combined with the query.
     filter: Filter,
+    /// The collection shown (WP-M5-02): only its members are listed, together with query and filter.
+    collection: Option<Shown>,
+    /// Song path -> names of the collections it is in, for the chips of a row.
+    memberships: HashMap<String, Vec<String>>,
     /// Cursor on the open on-screen keyboard.
     keyboard: Option<usize>,
     /// Path of the not-ready song the player just chose: its reason is on show.
@@ -364,6 +377,8 @@ impl Default for SongList {
             field: Field::Artist,
             query: String::new(),
             filter: Filter::default(),
+            collection: None,
+            memberships: HashMap::new(),
             keyboard: None,
             refused: None,
             export: None,
@@ -861,6 +876,8 @@ impl SongList {
         self.browse = None;
         self.query.clear();
         self.filter = Filter::default();
+        self.collection = None;
+        self.memberships.clear();
         self.keyboard = None;
         self.refused = None;
     }
@@ -899,7 +916,7 @@ impl SongList {
         if self.refused.as_deref().is_some_and(|p| self.entry(p).is_none_or(|e| is_ready(&self.view(e)))) {
             self.refused = None;
         }
-        if !self.query.trim().is_empty() || !self.filter.is_empty() {
+        if !self.query.trim().is_empty() || self.narrowed() {
             let hits = self.visible(&self.query);
             let field = self.field;
             self.with(|b| {
@@ -913,6 +930,16 @@ impl SongList {
 
     fn cover(&self, path: &str) -> Option<&str> {
         self.looks.get(*self.rows.get(path)?)?.cover.as_deref()
+    }
+
+    /// The scanned song at `path`.
+    pub fn find(&self, path: &str) -> Option<&Entry> {
+        self.entry(path)
+    }
+
+    /// Path of the focused song.
+    pub fn focused_path(&self) -> Option<&str> {
+        self.selected_entry().map(|e| e.path.as_str())
     }
 
     fn entry(&self, path: &str) -> Option<&Entry> {
@@ -1000,7 +1027,7 @@ impl SongList {
     /// Without a query the filtered list is shown in the chosen order, not as hits.
     fn unranked_without_query(&mut self) {
         let field = self.field;
-        if self.query.trim().is_empty() && !self.filter.is_empty() {
+        if self.query.trim().is_empty() && self.narrowed() {
             self.with(|b| b.sort(field, newest_first(field)));
         }
     }
@@ -1022,13 +1049,51 @@ impl SongList {
         &self.filter
     }
 
+    /// A filter or a collection holds songs back.
+    fn narrowed(&self) -> bool {
+        !self.filter.is_empty() || self.collection.is_some()
+    }
+
+    /// Id of the collection shown, if any.
+    pub fn collection_id(&self) -> Option<&str> {
+        self.collection.as_ref().map(|c| c.id.as_str())
+    }
+
+    /// The lists tell the song list which collection holds which songs (`memberships`) and which
+    /// one to show (`shown`; `None` shows all songs). The list is narrowed again only when the
+    /// set of songs it shows can have changed.
+    pub fn set_collections(&mut self, memberships: HashMap<String, Vec<String>>, shown: Option<Shown>) {
+        self.memberships = memberships;
+        if shown == self.collection {
+            return;
+        }
+        self.collection = shown;
+        if self.browse.is_some() {
+            let hits = self.visible(&self.query);
+            let field = self.field;
+            let ranked = self.browse.as_ref().is_some_and(Browse::ranked);
+            self.with(|b| {
+                b.narrow(hits);
+                if !ranked {
+                    b.sort(field, newest_first(field));
+                }
+            });
+            self.unranked_without_query();
+        }
+    }
+
     /// Paths to show for `q` and the filter: the ranked hits that pass it; `None` shows all.
     fn visible(&self, q: &str) -> Option<Vec<String>> {
         let hits = (!q.trim().is_empty()).then(|| self.hits(q));
-        if self.filter.is_empty() {
+        if !self.narrowed() {
             return hits;
         }
-        let pass: HashSet<String> = self.filter.apply(&self.entries).into_iter().collect();
+        let pass: HashSet<String> = self
+            .filter
+            .apply(&self.entries)
+            .into_iter()
+            .filter(|p| self.collection.as_ref().is_none_or(|c| c.members.contains(p)))
+            .collect();
         Some(match hits {
             Some(h) => h.into_iter().filter(|p| pass.contains(p)).collect(),
             None => self.entries.iter().filter(|e| pass.contains(&e.path)).map(|e| e.path.clone()).collect(),
@@ -1117,7 +1182,19 @@ impl SongList {
     /// Choose the focused song; `Err` carries the command error code. A song that is not ready is
     /// refused and its reason is shown until the next command.
     pub fn choose(&mut self) -> Result<Chosen, &'static str> {
-        let e = self.selected_entry().ok_or("nothing-to-select")?;
+        let path = self.selected_entry().ok_or("nothing-to-select")?.path.clone();
+        self.choose_path(&path)
+    }
+
+    /// The song at `path` can be sung now (a classic song that is valid, or a prepared one).
+    pub fn playable(&self, path: &str) -> bool {
+        self.entry(path).is_some_and(|e| is_ready(&self.view(e)))
+    }
+
+    /// Choose the song at `path`, wherever the focus is (the singing evening, WP-M5-03); same
+    /// refusals as [`SongList::choose`].
+    pub fn choose_path(&mut self, path: &str) -> Result<Chosen, &'static str> {
+        let e = self.entry(path).ok_or("nothing-to-select")?;
         let path = e.path.clone();
         if !is_ready(&self.view(e)) {
             self.refused = Some(path);
@@ -1209,6 +1286,7 @@ impl SongList {
                     "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                     "contour": is_ready(&v) && self.contour(&e.path).is_some(),
+                    "collections": self.memberships.get(&e.path).map_or(&[][..], Vec::as_slice),
                     "exportable": e.audio_only && self.prepared(&e.path).is_some(),
                     "manual_intervention": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).and_then(|l| l.exported.as_ref()).is_some_and(correction::Origin::manual_intervention),
                     "correction": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).and_then(|l| l.exported.as_ref()).map(correction_json),
@@ -1246,6 +1324,7 @@ impl SongList {
                 "genre": self.filter.genre, "edition": self.filter.edition, "tag": self.filter.tag,
                 "language": self.filter.language, "decade": self.filter.decade,
             })),
+            "collection": self.collection.as_ref().map(|c| json!({"id": c.id, "name": c.name, "missing": c.missing})),
             "facets": {
                 "genre": facets.genre, "edition": facets.edition, "tag": facets.tag,
                 "language": facets.language, "decade": facets.decade,
@@ -1341,6 +1420,48 @@ mod tests {
         l.toggle_sort(); // title order; selection stays on s3
         assert_eq!(paths(&l), ["s3", "s2", "s1"]);
         assert_eq!(l.to_json(None)["focus"], 0);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_collection_narrows_the_list_with_query_and_filter_and_rows_carry_their_collections() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-coll", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        song(&dir, "s1", "Alpha", "One", true);
+        song(&dir, "s2", "Beta", "Two", true);
+        song(&dir, "s3", "Gamma", "Three", true);
+        let mut l = SongList::default();
+        assert_eq!(l.collection_id(), None);
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        let shown = |members: &[&str], missing| Shown {
+            id: "L0001".into(),
+            name: "Mine".into(),
+            members: members.iter().map(|m| m.to_string()).collect(),
+            missing,
+        };
+        let chips: HashMap<String, Vec<String>> = [("s1".to_string(), vec!["Mine".to_string()]), ("s3".into(), vec!["Mine".into(), "Other".into()])].into();
+        l.set_collections(chips.clone(), Some(shown(&["s1", "s3"], 1)));
+        assert_eq!(paths(&l), ["s1", "s3"]);
+        let j = l.to_json(None);
+        assert_eq!(j["collection"], json!({"id": "L0001", "name": "Mine", "missing": 1}));
+        assert_eq!(j["filter"], Value::Null, "a collection is not a facet filter");
+        assert_eq!((j["rows"][0]["collections"].clone(), j["rows"][1]["collections"].clone()), (json!(["Mine"]), json!(["Mine", "Other"])));
+        // query, sort and the facet filter work inside the collection
+        l.search(&Search::Type('g'));
+        assert_eq!(paths(&l), ["s3"]);
+        l.search(&Search::Erase);
+        assert_eq!(l.to_json(None)["total"], 2);
+        l.toggle_sort(); // title order: One, Three
+        assert_eq!(paths(&l), ["s1", "s3"]);
+        assert!(l.filter(Filter { genre: vec!["none".into()], ..Filter::default() }));
+        assert_eq!(l.to_json(None)["total"], 0);
+        assert!(l.filter(Filter::default()));
+        // members that change keep the view in step; no collection shows everything again
+        l.set_collections(chips.clone(), Some(shown(&["s1", "s2", "s3"], 0)));
+        assert_eq!(l.to_json(None)["total"], 3);
+        l.set_collections(chips, None);
+        assert_eq!((l.to_json(None)["total"].clone(), l.to_json(None)["collection"].clone()), (json!(3), Value::Null));
         fs::remove_dir_all(&dir).unwrap();
     }
 

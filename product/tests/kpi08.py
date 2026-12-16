@@ -46,7 +46,7 @@ BUTTONS = {"a": 0x130, "b": 0x131, "x": 0x133, "y": 0x134, "lb": 0x136, "rb": 0x
 AXES = {0: (-32768, 32767), 1: (-32768, 32767), 2: (0, 255), 3: (-32768, 32767), 4: (-32768, 32767),
         5: (0, 255), 16: (-1, 1), 17: (-1, 1)}
 DPAD = {"up": (17, -1), "down": (17, 1), "left": (16, -1), "right": (16, 1)}
-LT = 2
+TRIGGERS = {"lt": 2, "rt": 5}
 
 
 class Pad:
@@ -73,8 +73,8 @@ class Pad:
         if name in DPAD:
             axis, value = DPAD[name]
             kind, code, on = EV_ABS, axis, value
-        elif name == "lt":
-            kind, code, on = EV_ABS, LT, 255
+        elif name in TRIGGERS:
+            kind, code, on = EV_ABS, TRIGGERS[name], 255
         else:
             kind, code, on = EV_KEY, BUTTONS[name], 1
         self._emit(kind, code, on)
@@ -409,6 +409,81 @@ def flow_filter(game, lib):
     g.press("a")
     g.wait(lambda s: s["songs"]["filter"] is None and s["songs"]["total"] == 13, "the filter cannot be removed")
     g.press("b", "b", "b")  # back to the facets, close the filter choice, leave the list
+    g.screen("menu")
+
+
+def stored_lists(g):
+    """The collections as the game stored them: name -> its members."""
+    data = json.loads((g.work / "cfg" / "collections.json").read_text())
+    return {l["name"]: l["items"] for l in data["lists"].values()}
+
+
+def flow_collections(game, lib):
+    g = game("--usn-skip-start", folder=lib.root)
+    g.songs()
+    # new collection "A" from the name wheel (A takes the first character, left of it is "done")
+    g.press("rt", "a", "a", "left", "a")
+    g.wait(lambda s: s["collections"]["lists"] == 1, "the Guide button, A and the wheel make no collection")
+    g.shot("collections-actions")
+    g.press("down", "a", "b", "b")  # add the focused song, leave the panel
+    for _ in range(2):  # two more songs
+        g.press("down", "rt", "a", "down", "a", "b", "b")
+    check(sorted(stored_lists(g)) == ["A"] and len(stored_lists(g)["A"]) == 3, f"three songs expected: {stored_lists(g)}")
+    # rename to "AA": third action, the wheel starts on the old name
+    g.press("rt", "a", "down", "down", "down", "a", "a", "left", "a")
+    check(sorted(stored_lists(g)) == ["AA"], f"rename failed: {stored_lists(g)}")
+    members = stored_lists(g)["AA"]
+    g.close()  # the state after a restart matches
+    g = game("--usn-skip-start", folder=lib.root)
+    g.songs()
+    check(stored_lists(g) == {"AA": members}, "the collection differs after the restart")
+    g.wait(lambda s: s["collections"]["lists"] == 1, "no collection after the restart")
+    # show only it
+    g.press("rt", "a", "a")
+    st = g.wait(lambda s: s["songs"]["collection"] is not None and s["songs"]["total"] == 3, "the collection is not shown")
+    check(st["songs"]["collection"]["name"] == "AA", "wrong collection shown")
+    g.shot("collection-shown")
+    # take one song out through the members, show again
+    g.press("rt", "a", "down", "down", "a", "a", "b", "up", "up", "a")
+    g.wait(lambda s: s["songs"]["collection"] is not None and s["songs"]["total"] == 2, "a member is not removed")
+    check(len(stored_lists(g)["AA"]) == 2, "the stored collection keeps the removed song")
+    # delete it: the cursor starts on "keep it"
+    g.press("rt", "a", "down", "down", "down", "down", "a", "up", "a")
+    g.wait(lambda s: s["collections"]["lists"] == 0 and s["songs"]["collection"] is None and s["songs"]["total"] == 13,
+           "the collection cannot be deleted")
+    check(stored_lists(g) == {}, "the stored collection stays after delete")
+    g.press("b", "b")  # close the panel, leave the list
+    g.screen("menu")
+
+
+def flow_evening(game, lib):
+    """The singing evening (WP-M5-03): two songs added, the second moved to the front, sung one after the
+    other: the result offers the next song, confirm sings it, the end of the list returns to the song list."""
+    g = game("--usn-skip-start", f"--usn-mic={lib.mic}", folder=lib.root)
+    g.songs()
+    g.press("guide", "down", "a", "a", "b", "b")  # the panel, the evening, add the focused song, leave the panel
+    g.press("down", "guide", "down", "a", "a", "b", "b")  # the next song
+    evening = [l for l in json.loads((g.work / "cfg" / "collections.json").read_text())["lists"].values() if l["kind"] == "evening"]
+    check(len(evening) == 1 and len(evening[0]["items"]) == 2, f"two songs expected in the evening: {evening}")
+    first_in_list = evening[0]["items"]
+    # entry 2: move up (the entries follow the three actions), back out, then sing the evening
+    g.press("guide", "down", "a", "down", "down", "down", "down", "a", "a", "b")
+    g.shot("evening-reordered")
+    moved = [l for l in json.loads((g.work / "cfg" / "collections.json").read_text())["lists"].values() if l["kind"] == "evening"][0]["items"]
+    check(moved == first_in_list[::-1], f"the second song did not move to the front: {moved}")
+    g.press("up", "up", "a")  # the cursor is on the first entry: two up is "sing the evening"
+    st = g.wait(lambda s: s["screen"] == "play" and s["playing"], "the evening does not start", 30)
+    check(st["evening"]["current"]["id"] == moved[0], "the evening does not start with its first entry")
+    st = g.result()
+    check(st["evening"]["offer"]["next"]["id"] == moved[1] and st["focus"] == "evening-next", f"no offer of the second song: {st['evening']}")
+    g.shot("evening-next-offer")
+    first_song = st["song"]["id"]
+    g.press("a")  # the next song
+    st = g.wait(lambda s: s["screen"] == "result" and s["song"] is not None and s["song"]["id"] != first_song, "the second song has no result", 90)
+    check(st["evening"]["offer"]["next"] is None and st["focus"] == "back", f"the end of the evening is not shown: {st['evening']}")
+    g.press("a")
+    g.screen("songs", "the end of the evening does not return to the list")
+    g.press("b")
     g.screen("menu")
 
 

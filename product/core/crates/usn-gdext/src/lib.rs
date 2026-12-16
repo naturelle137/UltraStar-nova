@@ -866,6 +866,10 @@ impl UsnApp {
         Err("built without feature device".into())
     }
 
+    fn wheel_at(name: &str, choice: i64, max: i64) -> usn_core::highscore::Wheel {
+        usn_core::highscore::Wheel::at(name, usize::try_from(choice).unwrap_or(0), usize::try_from(max).unwrap_or(0))
+    }
+
     fn apply(&mut self, cmd: Command) -> Value {
         if let (Command::Start, Some(code)) = (&cmd, &self.song_error) {
             return json!({"ok": false, "error": code});
@@ -1086,7 +1090,7 @@ impl UsnApp {
                 self.song = Some(l);
                 self.song_error = None;
                 let fx = self.app.song_loaded_with_voices(voices);
-                if self.app.load_error.is_some() {
+                if self.app.load_error.is_some() || self.app.screen == Screen::Result {
                     self.song = None;
                 }
                 self.run_effects(fx);
@@ -1199,6 +1203,7 @@ impl UsnApp {
             "live_points": self.live_score.points(),
             "highscores": self.highscores_value(),
             "collections": self.app.collections.as_ref().map(Collections::view),
+            "evening": self.app.evening_json(),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "devices": self.app.devices.to_json(),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
@@ -1397,6 +1402,54 @@ impl UsnApp {
         if let Ok(c) = control::parse(&Value::Object(v).to_string()) {
             self.apply(c);
         }
+    }
+
+    /// A command on collections from the collection panel: the JSON of the control commands
+    /// `list-*`, `show-collection` and `evening-start`; the reply is the control reply (`{"ok": ...}`) as JSON.
+    #[func]
+    fn collection_command(&mut self, json: GString) -> GString {
+        self.last_input_ms = Some(monotonic_ms());
+        let reply = match control::parse(&json.to_string()) {
+            Ok(c @ (Command::List(_) | Command::ShowCollection(_) | Command::EveningStart(_))) => self.apply(c),
+            _ => json!({"ok": false, "error": "invalid-command"}),
+        };
+        reply.to_string().as_str().into()
+    }
+
+    /// The collection panel as JSON (see `usn_core::app::App::collections_view`).
+    #[func]
+    fn collections_json(&self) -> GString {
+        self.app.collections_view().to_string().as_str().into()
+    }
+
+    /// The singing evening in progress and what its result screen offers (see
+    /// `usn_core::app::App::evening_json`).
+    #[func]
+    fn evening_json(&self) -> GString {
+        self.app.evening_json().to_string().as_str().into()
+    }
+
+    /// The character wheel of a name of up to `max` characters at position `choice`:
+    /// `{name, choice, wheel}` as the wheel of the player screen.
+    #[func]
+    fn wheel_json(&self, name: GString, choice: i64, max: i64) -> GString {
+        Self::wheel_at(&name.to_string(), choice, max).view().to_string().as_str().into()
+    }
+
+    /// The wheel position after turning forward or back.
+    #[func]
+    fn wheel_turn(&self, name: GString, choice: i64, max: i64, forward: bool) -> i64 {
+        let mut w = Self::wheel_at(&name.to_string(), choice, max);
+        w.turn(forward);
+        w.choice() as i64
+    }
+
+    /// Confirm the chosen wheel position: `{name, done, error}`.
+    #[func]
+    fn wheel_confirm(&self, name: GString, choice: i64, max: i64) -> GString {
+        let mut w = Self::wheel_at(&name.to_string(), choice, max);
+        let r = w.confirm();
+        json!({"name": w.name, "done": r == Ok(true), "error": r.err()}).to_string().as_str().into()
     }
 
     /// UI input (same commands as the control interface). `name`: navigate|page|sort|type|erase|
