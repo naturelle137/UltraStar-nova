@@ -172,7 +172,7 @@ def failures(chunks: list[dict]) -> list[dict]:
                             "sources": c["per_source"], **e})  # fmt: skip
         k7 = c.get("k7_q")
         if c["eligible"] and k7 and not (k7["display_ok"] and k7["drift_ok"]):
-            miss = {k: k7[k] for k in MISS_KEYS}
+            miss = {k: k7.get(k) for k in MISS_KEYS} | {"complete": k7.get("complete", True)}
             out.append(
                 {"kind": "TL-K7 miss", "song": c["song_id"][:8], "chunk": c["run_id"]} | miss
             )

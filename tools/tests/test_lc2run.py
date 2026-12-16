@@ -344,3 +344,13 @@ def test_the_report_of_a_run_with_no_counted_chunk_names_why():
 
 def test_the_judging_helpers_of_the_lc1_run_are_the_ones_used():
     assert lc2run.syncrun is syncrun and lc2report.syncrun is syncrun
+
+
+def test_an_incomplete_pass_without_late_counts_is_still_listed_as_a_tl_k7_miss():
+    c = {"eligible_k5_lc2": False, "lc2": None, "eligible": True, "song_id": "ab" * 32,
+         "run_id": "r-0", "k7_q": {"markers": 10, "matched": 9, "offset_ms": [-250.0, 380.0],
+                                   "scoring_drift_ms": 2.0, "late_index": [], "display_ok": False,
+                                   "drift_ok": True, "complete": False}}  # fmt: skip
+    (miss,) = lc2report.failures([c])
+    assert miss["kind"] == "TL-K7 miss" and miss["complete"] is False
+    assert miss["late_events"] is None and miss["offset_ms"] == [-250.0, 380.0]
