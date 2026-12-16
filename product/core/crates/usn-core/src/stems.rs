@@ -72,9 +72,19 @@ pub fn resolve(
         evict::touch(&sep.store, &prepare::key(audio).unwrap_or_default(), std::path::absolute(audio).ok().as_deref());
         return ([Some(i), Some(v)], None);
     }
+    // a separation that failed in this run is not tried again on every start (only a cancel is)
+    static FAILED: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+    if FAILED.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|p| p == audio) {
+        return (own, Some("failed-before"));
+    }
     match separate(audio, sep, progress, cancel) {
         Ok([i, v]) => ([Some(i), Some(v)], None),
-        Err(why) => (own, Some(why)),
+        Err(why) => {
+            if why != CANCELLED {
+                FAILED.lock().unwrap_or_else(|e| e.into_inner()).push(audio.to_path_buf());
+            }
+            (own, Some(why))
+        }
     }
 }
 
@@ -284,10 +294,14 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
             (&GOOD.replace("usn.prep-stems/0", "usn.prep/0"), prepare::INCOMPLETE),
         ] {
             let sep = worker(&d, body);
-            let own = [None, Some(d.join("v.wav"))];
-            assert_eq!(resolve(own.clone(), &audio, Some(&sep), &mut never, &AtomicBool::new(false)), (own, Some(why)), "{body}");
+            assert_eq!(separate(&audio, &sep, &mut never, &AtomicBool::new(false)).err(), Some(why), "{body}");
             assert_eq!(std::fs::read_dir(&sep.store).unwrap().count(), 0, "{body}");
         }
+        // the song keeps its own files, and a failed separation is not run again in this run
+        let sep = worker(&d, "exit 0");
+        let own = [None, Some(d.join("v.wav"))];
+        assert_eq!(resolve(own.clone(), &audio, Some(&sep), &mut never, &AtomicBool::new(false)), (own.clone(), Some(prepare::CRASH)));
+        assert_eq!(resolve(own.clone(), &audio, Some(&worker(&d, GOOD)), &mut never, &AtomicBool::new(false)), (own, Some("failed-before")));
         let sep = Separator { cmd: vec!["/nonexistent/usn-prep".into()], ..worker(&d, GOOD) };
         assert_eq!(separate(&audio, &sep, &mut never, &AtomicBool::new(false)), Err(prepare::UNAVAILABLE));
         std::fs::remove_dir_all(&d).unwrap();

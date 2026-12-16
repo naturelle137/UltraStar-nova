@@ -90,6 +90,8 @@ pub struct Setup {
     pub turn: usize,
     /// Localized fallback of an empty name, `%d` is the player number (set by the host).
     pub default_name: String,
+    /// The microphone channels are split between two players (settings): two can sing at once.
+    pub split: bool,
     row: usize,
     field: usize,
     wheel: Option<Wheel>,
@@ -97,7 +99,7 @@ pub struct Setup {
 
 impl Default for Setup {
     fn default() -> Self {
-        let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), row: 0, field: 0, wheel: None };
+        let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), split: false, row: 0, field: 0, wheel: None };
         s.open();
         s
     }
@@ -131,6 +133,7 @@ impl Setup {
         self.field = 0;
         self.row = self.rows().len() - 1;
         self.turn %= self.roster.count;
+        self.next_turn_if_stale();
     }
 
     pub fn editing_name(&self) -> bool {
@@ -152,9 +155,9 @@ impl Setup {
         (!self.roster.open_mic).then(|| self.display_name(self.turn))
     }
 
-    /// Two players sing at once.
+    /// Two players sing at once: there are two and the microphone channels are split.
     pub fn duet(&self) -> bool {
-        !self.roster.open_mic && self.roster.count > 1
+        !self.roster.open_mic && self.roster.count > 1 && self.split
     }
 
     /// Index of the second singer of a duet.
@@ -169,13 +172,23 @@ impl Setup {
 
     /// There is somebody else to choose: more players than sing at once.
     pub fn takes_turns(&self) -> bool {
-        !self.roster.open_mic && self.roster.count > 2
+        !self.roster.open_mic && self.roster.count > if self.duet() { 2 } else { 1 }
     }
 
-    /// The next pair sings.
+    /// Two in a duet are player 1 and 2 (a turn left over from a larger round is reset).
+    pub fn next_turn_if_stale(&mut self) {
+        if self.duet() && !self.takes_turns() {
+            self.turn = 0;
+        }
+    }
+
+    /// The next singer, or the next pair in a duet; two in a duet are always player 1 and 2.
     pub fn next_turn(&mut self) {
+        let step = if self.duet() { 2 } else { 1 };
         if self.takes_turns() {
-            self.turn = (self.turn + 2) % self.roster.count;
+            self.turn = (self.turn + step) % self.roster.count;
+        } else if self.duet() {
+            self.turn = 0;
         }
     }
 
@@ -353,9 +366,14 @@ mod tests {
         s.next_turn();
         assert_eq!((s.turn, s.singer_name().as_deref(), s.partner()), (0, Some("Spieler 1"), None));
         s.roster.count = 2;
-        assert_eq!((s.duet(), s.takes_turns(), s.partner_name().as_deref()), (true, false, Some("Spieler 2")));
+        // an unsplit microphone: two take turns
+        assert_eq!((s.duet(), s.takes_turns()), (false, true));
         s.next_turn();
-        assert_eq!(s.turn, 0);
+        assert_eq!(s.turn, 1);
+        s.split = true;
+        assert_eq!((s.duet(), s.takes_turns(), s.partner_name().as_deref()), (true, false, Some("Spieler 1")));
+        s.next_turn();
+        assert_eq!((s.turn, s.partner_name().as_deref()), (0, Some("Spieler 2")));
         s.roster.count = 3;
         s.next_turn();
         assert_eq!((s.turn, s.partner()), (2, Some(0)));

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Controller-only probe for test_players.py: runs the real main scene on a synthetic song folder
 # (--usn-lib=DIR) and feeds it joypad events only. Default: menu -> setup of two players with
-# name, colour and avatar -> two songs sung by both at once (duet) -> a cancelled song. With --usn-flow=fit it
+# name, colour and avatar -> two songs sung in turn -> a cancelled song. With --usn-flow=fit it
 # measures the setup screen of the stored players in the real containers (de/en, two window
 # sizes); with --usn-flow=open-mic it screenshots the Open Mic way to the name entry.
 # Prints one "PLAYERS {json}" line. With --usn-shots=DIR (a window is needed) it saves screenshots.
@@ -126,8 +126,7 @@ func _two_players() -> void:
 		await _sing("4-play" if i == 0 else "")
 		if i == 0:
 			out.entering = main.app.entering_name()
-			out.on_screen = {"play": main.highway.singer.get("label", ""), "result": main.result_view.singer.get("label", ""),
-				"play_partner": main.highway.partner.get("label", ""), "result_partner": main.result_view.partner.get("label", "")}
+			out.on_screen = {"play": main.highway.singer.get("label", ""), "result": main.result_view.singer.get("label", "")}
 			if not shots.is_empty():
 				await create_timer(1.5).timeout  # the points count up for 1.2 s
 			await _shot("5-result")

@@ -175,6 +175,8 @@ pub struct Shared {
     pub ring: Ring,
     /// Samples of player 2: the channels assigned to player 2, else a copy of `ring`.
     pub ring2: Ring,
+    /// `ring2` holds other channels than `ring` (set once when the capture opens).
+    pub split: AtomicBool,
     pub stamps: Stamps,
     pub rate: u32,
     first_cb_ns: AtomicU64,
@@ -188,6 +190,7 @@ impl Shared {
         Self {
             ring: Ring::new(RING_SAMPLES),
             ring2: Ring::new(RING_SAMPLES),
+            split: AtomicBool::new(false),
             stamps: Stamps::new(RING_STAMPS),
             rate,
             first_cb_ns: AtomicU64::new(0),
@@ -556,6 +559,7 @@ pub fn start_device(pick: &crate::devices::Pick, map: ChannelMap) -> Result<Inpu
     let mut mono = Vec::with_capacity(8192);
     let mut mono2 = Vec::with_capacity(8192);
     let masks = lane_masks(map, channels);
+    shared.split.store(masks.is_some(), Ordering::Relaxed);
     let mut last: Option<(u64, u64)> = None;
     let mut sync = Resync::default();
     let rate = u64::from(cfg.sample_rate());

@@ -337,6 +337,9 @@ impl Voice {
             self.tail = None;
             return;
         };
+        if self.lane > 0 && !mic.split.load(Ordering::Relaxed) {
+            return; // an unsplit microphone is one voice: the second would double it
+        }
         let ring = mic.lane(self.lane);
         let tail = self.tail.get_or_insert_with(|| ring.written());
         self.mic_rate = mic.rate as f32;

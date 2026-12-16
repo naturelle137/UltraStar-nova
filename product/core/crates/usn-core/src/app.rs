@@ -553,7 +553,7 @@ impl App {
                 // stereo microphone (UltraStar Deluxe style): not split, left P1 + right P2, swapped
                 const SPLITS: [[u8; 2]; 3] = [crate::capture::UNSPLIT, [1, 2], [2, 1]];
                 let i = SPLITS.iter().position(|m| *m == self.mic_channels).map_or(0, |i| i + if back { 2 } else { 1 });
-                self.mic_channels = SPLITS[i % 3];
+                self.set_mic_channels(SPLITS[i % 3]);
                 fx.push(Effect::SetMicChannels(self.mic_channels));
             }
             "preview-volume" => {
@@ -776,6 +776,13 @@ impl App {
         self.session = None;
         fx.push(Effect::SongPicked { id: c.id.clone(), rep: self.rep });
         self.chosen = Some(c);
+    }
+
+    /// Which player each microphone channel belongs to; split channels let two sing at once.
+    pub fn set_mic_channels(&mut self, map: [u8; 2]) {
+        self.mic_channels = map;
+        self.setup.split = map[0] != map[1];
+        self.setup.next_turn_if_stale();
     }
 
     /// The sung song is scored: show the result and, for a top-list score, ask for the name.
@@ -1378,7 +1385,9 @@ impl App {
                 },
                 ("mic-left" | "mic-right", _) => match value.parse::<u8>() {
                     Ok(v) if v <= 2 => {
-                        self.mic_channels[usize::from(key == "mic-right")] = v;
+                        let mut map = self.mic_channels;
+                        map[usize::from(key == "mic-right")] = v;
+                        self.set_mic_channels(map);
                         fx.push(Effect::SetMicChannels(self.mic_channels));
                         Reply::Ok
                     }
@@ -1779,6 +1788,7 @@ mod tests {
         let song = "a".repeat(64);
         let mut a = App { highscores: Some(Highscores::open(&dir)), screen: Screen::Songs, ..App::default() };
         assert_eq!(a.dispatch(Command::NextSinger).0, Reply::Err("no-other-singer"));
+        a.set_mic_channels([1, 2]);
         a.setup.roster.count = 2;
         assert_eq!(a.dispatch(Command::NextSinger).0, Reply::Err("no-other-singer"), "two players sing at once");
         a.setup.roster.count = 3;

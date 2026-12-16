@@ -731,6 +731,7 @@ impl UsnApp {
                 #[cfg(feature = "device")]
                 if let Input::Device { input, .. } = &input {
                     self.voice_ctl.set_mic(Some(Arc::clone(&input.shared)));
+                    self.duet &= input.split;
                 }
                 self.capture = Some(Capture {
                     input,
@@ -922,7 +923,7 @@ impl UsnApp {
     /// Live score: the rules over the frames captured so far, at most every `LIVE_SCORE_NS` while
     /// the song runs. The final score of the result screen is the same computation over all frames.
     fn update_live_points(&mut self, now_ns: u64) {
-        if let Err(e) = self.live_score.poll().and_then(|()| self.live_score2.poll()) {
+        for e in [self.live_score.poll(), self.live_score2.poll()].into_iter().filter_map(Result::err) {
             godot_error!("usn: live score: {e}");
         }
         if self.live_score.busy() || self.live_score2.busy()
@@ -1518,7 +1519,7 @@ impl UsnApp {
         self.app.storage_budget = prefs.storage_budget();
         self.app.songs.set_storage_budget(prefs.storage_budget());
         self.app.song_vocals = prefs.song_vocals();
-        self.app.mic_channels = prefs.mic_channels();
+        self.app.set_mic_channels(prefs.mic_channels());
         self.app.preview_volume = prefs.preview_volume();
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.app.songs.set_write_song_files(prefs.write_song_files());
