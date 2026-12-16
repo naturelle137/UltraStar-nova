@@ -1090,7 +1090,7 @@ impl UsnApp {
                 self.song = Some(l);
                 self.song_error = None;
                 let fx = self.app.song_loaded_with_voices(voices);
-                if self.app.load_error.is_some() {
+                if self.app.load_error.is_some() || self.app.screen == Screen::Result {
                     self.song = None;
                 }
                 self.run_effects(fx);
@@ -1203,6 +1203,7 @@ impl UsnApp {
             "live_points": self.live_score.points(),
             "highscores": self.highscores_value(),
             "collections": self.app.collections.as_ref().map(Collections::view),
+            "evening": self.app.evening_json(),
             "songs": self.app.songs.to_json(self.app.chosen.as_ref()),
             "devices": self.app.devices.to_json(),
             "selected_song": self.app.chosen.as_ref().map(|c| c.id.as_str()),
@@ -1419,6 +1420,13 @@ impl UsnApp {
     #[func]
     fn collections_json(&self) -> GString {
         self.app.collections_view().to_string().as_str().into()
+    }
+
+    /// The singing evening in progress and what its result screen offers (see
+    /// `usn_core::app::App::evening_json`).
+    #[func]
+    fn evening_json(&self) -> GString {
+        self.app.evening_json().to_string().as_str().into()
     }
 
     /// The character wheel of a name of up to `max` characters at position `choice`:
