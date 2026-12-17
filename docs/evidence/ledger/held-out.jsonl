@@ -2,3 +2,4 @@
 {"approval": null, "date": "2026-12-17", "id": "HO-0001", "kind": "entry", "kpi": "SP-K6", "method": "k6r@1", "metrics_md_version": "0.17", "milestone": "M4", "purpose": "pilot of SP-K6.R on DS-REC-I takes, harness proof, no tuning", "split_version": "split-v2", "strand": "F3"}
 {"entry": "HO-0001", "kind": "run", "run_id": "k6r-pilot-v1"}
 {"approval": null, "date": "2026-12-17", "id": "HO-0002", "kind": "entry", "kpi": "SP-K6", "method": "k6r@2", "metrics_md_version": "0.17", "milestone": "M4", "purpose": "pilot of SP-K6.R on DS-REC-I takes, harness proof, no tuning; rerun of HO-0001 (run aborted by a contour-format error in the false-positive step on the first song, no score read)", "split_version": "split-v2", "strand": "F3"}
+{"entry": "HO-0002", "kind": "run", "run_id": "k6r-pilot-v2"}

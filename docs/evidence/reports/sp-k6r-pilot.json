@@ -1,0 +1,129 @@
+{
+ "excluded": {
+  "count": 0,
+  "reasons": {}
+ },
+ "false_positives_mean": {
+  "contour_outside": 0.17318659936739875,
+  "gap": 0.0498464860039162,
+  "gap_inner": 0.0410095199227699,
+  "outside": 0.171534678652712
+ },
+ "false_positives_note": "mean over takes; per take outside the sung regions of that take",
+ "judged": {
+  "F": false,
+  "Q": false,
+  "reason": "pilot: n below 30 pairs (KPI-13)"
+ },
+ "modes": {
+  "contour": {
+   "delta_pct_of_max": [
+    2.8,
+    0.52,
+    0.29,
+    -3.3,
+    0.27,
+    0.37
+   ],
+   "sp_k6_r": {
+    "bias": 0.15833333333333321,
+    "bounds95_one_sided": {
+     "bias_hi": 1.191666666666667,
+     "bias_lo": -1.0350000000000001,
+     "rho_lo": -0.5,
+     "sd_hi": 2.618032976619406
+    },
+    "ci95_bias": [
+     -1.428333333333334,
+     1.5550000000000004
+    ],
+    "f_holds": null,
+    "n": 6,
+    "q_holds": null,
+    "rho": 0.6,
+    "sd": 1.9567260070502126,
+    "stamp": {
+     "kpi": "SP-K6",
+     "kpi_version": 2,
+     "metrics_md": "0.17",
+     "params": {
+      "part": "R",
+      "rho_take": null,
+      "sigma_take": null
+     }
+    }
+   }
+  },
+  "notes": {
+   "delta_pct_of_max": [
+    1.76,
+    0.84,
+    0.07,
+    -3.82,
+    -0.38,
+    -0.45
+   ],
+   "sp_k6_r": {
+    "bias": -0.33000000000000007,
+    "bounds95_one_sided": {
+     "bias_hi": 0.7166666666666673,
+     "bias_lo": -1.5400000000000007,
+     "rho_lo": -0.5,
+     "sd_hi": 2.5156768472917994
+    },
+    "ci95_bias": [
+     -1.7550000000000006,
+     0.8816666666666677
+    ],
+    "f_holds": null,
+    "n": 6,
+    "q_holds": null,
+    "rho": 0.6,
+    "sd": 1.9023143799067503,
+    "stamp": {
+     "kpi": "SP-K6",
+     "kpi_version": 2,
+     "metrics_md": "0.17",
+     "params": {
+      "part": "R",
+      "rho_take": null,
+      "sigma_take": null
+     }
+    }
+   }
+  }
+ },
+ "rules": "usn.scoring-rules/1",
+ "schema": "usn.k6r-pilot/0",
+ "sigma_rho_take": {
+  "per_song": {
+   "019e8ad7": {
+    "n": 1,
+    "rho_take": null,
+    "sigma_take": null
+   },
+   "05f593d2": {
+    "n": 1,
+    "rho_take": null,
+    "sigma_take": null
+   },
+   "2d5063bb": {
+    "n": 1,
+    "rho_take": null,
+    "sigma_take": null
+   }
+  },
+  "pooled": {
+   "n": 3,
+   "rho_take": 0.5,
+   "sigma_take": 4.037230899184903
+  }
+ },
+ "songs": [
+  "019e8ad7",
+  "05f593d2",
+  "2d5063bb"
+ ],
+ "takes_scored": 6,
+ "verdict": null
+}
