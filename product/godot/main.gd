@@ -555,7 +555,7 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % [int(next["pos"]) + 1, int(evening["count"]), _entry_text(next)]
 	if id == "calibration":
 		var c: Dictionary = JSON.parse_string(app.calibration_json())
-		return tr(ITEM_KEYS[id]) % roundi(c["offset_ms"])
+		return tr(ITEM_KEYS[id]) % Fmt.integer(roundi(c["offset_ms"]))
 	if id in DEVICE_KINDS:
 		return tr(ITEM_KEYS[id]) % _device_text(devices[DEVICE_KINDS[id]])
 	if id == "folder":
@@ -575,7 +575,7 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		var b: int = app.storage_budget()
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if b < 0 else StoragePanel.format_bytes(b))
 	if id == "song-vocals":
-		return tr(ITEM_KEYS[id]) % app.song_vocals()
+		return tr(ITEM_KEYS[id]) % Fmt.percent(app.song_vocals())
 	if id == "mic-sensitivity":
 		return tr(ITEM_KEYS[id]) % app.mic_sensitivity()
 	if id == "mic-split":  # which player sings into which channel of a stereo microphone
@@ -585,7 +585,7 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % tr(split)
 	if id == "preview-volume":
 		var v: int = app.preview_volume()
-		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if v == 0 else "%d %%" % v)
+		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if v == 0 else Fmt.percent(v))
 	if id == "voice-level":
 		var l: int = app.voice_level()
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if l == 0 else "%d / 10" % l)
@@ -665,8 +665,8 @@ func _settings_picked(in_column: bool, index: int) -> void:
 
 func render_scale_text(p: int) -> String:
 	if p == 100:
-		return tr(KEY_RENDER_NATIVE) % p
-	return tr(KEY_RENDER_FSR) % [p, tr(FSR_KEYS.get(p, "FSR_QUALITY"))]
+		return tr(KEY_RENDER_NATIVE) % Fmt.percent(p)
+	return tr(KEY_RENDER_FSR) % [Fmt.percent(p), tr(FSR_KEYS.get(p, "FSR_QUALITY"))]
 
 
 func _refresh() -> void:
@@ -749,7 +749,7 @@ func _refresh() -> void:
 		hint_label.text = tr(KEY_PLAYERS_HINT)
 	if app.entering_name():
 		hint_label.text = tr(KEY_NAME_HINT)
-	clock_label.text = tr(KEY_CLOCK) % app.clock_ms() if screen == "play" else ""
+	clock_label.text = tr(KEY_CLOCK) % Fmt.integer(app.clock_ms()) if screen == "play" else ""
 	var sc: String = app.score_json() if screen == "result" else ""
 	result_view.visible = not sc.is_empty()
 	if not sc.is_empty():

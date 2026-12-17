@@ -51,7 +51,7 @@ msgid "SCREEN_RESULT"
 msgstr "Result"
 
 msgid "CLOCK_LINE"
-msgstr "Audio clock: %d ms"
+msgstr "Audio clock: %s ms"
 
 msgid "FOLDER_NONE"
 msgstr "not set"
@@ -108,13 +108,13 @@ msgid "SONGS_HINT"
 msgstr "Up/down moves, confirm chooses the song, cancel goes back."
 
 msgid "SONGS_HINT_PAGING"
-msgstr "Page up/down or LB/RB pages, Tab or Y switches the sort order."
+msgstr "Page up/down or LB/RB scrolls by page, Tab or Y switches the sort order."
 
 msgid "SONGS_SCANNING"
 msgstr "Scanning the song folder …"
 
 msgid "SONGS_NO_FOLDER"
-msgstr "No song folder is chosen. Choose it in the settings."
+msgstr "No song folder has been chosen. Choose one in the settings."
 
 msgid "SONGS_EMPTY"
 msgstr "No song was found in the song folder."
@@ -126,7 +126,7 @@ msgid "SONGS_SORT_TITLE"
 msgstr "Sorted by title"
 
 msgid "SONGS_POSITION"
-msgstr "%d of %d"
+msgstr "%s of %s"
 
 msgid "SONGS_CHOSEN"
 msgstr "Chosen: %s"
@@ -255,7 +255,7 @@ msgid "SCREEN_CALIBRATION"
 msgstr "Microphone calibration"
 
 msgid "ITEM_CALIBRATION"
-msgstr "Microphone delay: %d ms"
+msgstr "Microphone delay: %s ms"
 
 msgid "ITEM_CALIBRATE"
 msgstr "Start calibration"
@@ -273,13 +273,13 @@ msgid "CAL_INSTRUCTIONS"
 msgstr "Ten beeps will play. Hold the microphone close to the speaker, or clap along with every beep."
 
 msgid "CAL_CURRENT"
-msgstr "Current delay: %d ms"
+msgstr "Current delay: %s ms"
 
 msgid "CAL_RUNNING"
 msgstr "Listening … please keep the microphone in place."
 
 msgid "CAL_PROPOSED"
-msgstr "Measured delay: %d ms (spread %d ms). Accept it to use it for scoring."
+msgstr "Measured delay: %s ms (spread %s ms). Accept it to use it for scoring."
 
 msgid "CAL_FAILED"
 msgstr "No clear result: %s"
@@ -342,7 +342,7 @@ msgid "NAME_HINT"
 msgstr "Left/right chooses, confirm applies, cancel skips."
 
 msgid "PLAY_SCORE"
-msgstr "Score: %d"
+msgstr "Score: %s"
 
 msgid "PLAY_SCORE_UNAVAILABLE"
 msgstr "Score: –"
@@ -366,7 +366,7 @@ msgid "SONGS_HINT_SEARCH"
 msgstr "Typing or X searches; cancel clears the search first. F5 or Select rescans."
 
 msgid "SONGS_HINT_KEYBOARD"
-msgstr "Directions choose a key, confirm presses it, cancel closes the keyboard."
+msgstr "Up/down/left/right chooses a key, confirm presses it, cancel closes the keyboard."
 
 msgid "SONGS_REFUSED"
 msgstr "%s cannot be played: %s"
@@ -438,7 +438,7 @@ msgid "SONGS_PREPARING"
 msgstr "Preparing %s: %s"
 
 msgid "PREP_PROGRESS"
-msgstr "%s %d %%"
+msgstr "%s %s"
 
 msgid "PREP_STAGE_DECODE"
 msgstr "reading audio"
@@ -495,10 +495,10 @@ msgid "SONG_QUEUED"
 msgstr "waiting for preparation"
 
 msgid "SONG_ROW_QUEUED"
-msgstr "%s (in queue: %d)"
+msgstr "%s (in queue: %s)"
 
 msgid "SONGS_PREPARING_WAITING"
-msgstr "%s · %d waiting"
+msgstr "%s · %s waiting"
 
 msgid "SONGS_QUEUE_OFFER"
 msgstr "Confirm: add to the preparation queue"
@@ -507,7 +507,7 @@ msgid "SONGS_DEQUEUE_HINT"
 msgstr "Goes on in the background · Start or Del removes this song"
 
 msgid "SONGS_WAITING"
-msgstr "%d waiting"
+msgstr "%s waiting"
 
 msgid "SONGS_MODEL_MISSING"
 msgstr "Separation model not installed: simpler vocal separation (usn-prep install-models)"
@@ -585,7 +585,7 @@ msgid "HINTS_SORT"
 msgstr "Sort"
 
 msgid "HINTS_TYPE"
-msgstr "Press key"
+msgstr "Press a key"
 
 msgid "HINTS_CLOSE"
 msgstr "Close"
@@ -606,10 +606,10 @@ msgid "ITEM_RENDER_SCALE"
 msgstr "Render resolution: %s"
 
 msgid "RENDER_NATIVE"
-msgstr "%d %% (native)"
+msgstr "%s (native)"
 
 msgid "RENDER_FSR"
-msgstr "%d %% · FSR 1.0 %s"
+msgstr "%s · FSR 1.0 %s"
 
 msgid "FSR_ULTRA"
 msgstr "Ultra Quality"
@@ -666,7 +666,7 @@ msgid "HINTS_FILTER"
 msgstr "Filter"
 
 msgid "HINTS_TOGGLE"
-msgstr "Select"
+msgstr "Toggle"
 
 msgid "SONGS_NO_MATCH_FILTER"
 msgstr "No song matches the filter. Open the filter to change it or to clear all."
@@ -756,7 +756,7 @@ msgid "ITEM_OUTPUT_OFFSET"
 msgstr "Output offset: %s"
 
 msgid "ITEM_SONG_VOCALS"
-msgstr "Song vocals: %d %%"
+msgstr "Song vocals: %s"
 
 msgid "ITEM_WRITE_FILES"
 msgstr "Write song files into the song folder: %s"

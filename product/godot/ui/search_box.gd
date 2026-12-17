@@ -46,7 +46,7 @@ func _draw() -> void:
 	Komet.box(self, field, Komet.ACCENT if keyboard != null else Color(Komet.ACCENT, 0.5), field.size.y * 0.5, 3.0, glow,
 		Color(Komet.FILL, 0.92), 18.0)
 	Komet.icon(self, "search", Vector2(40, field.size.y * 0.5), 30.0, Komet.ACCENT, 3.5)
-	draw_string(font, Vector2(72, field.size.y * 0.5 + 11.0), tr(KEY_SEARCH) % (query + cursor),
+	Komet.draw(self, font, Vector2(72, field.size.y * 0.5 + 11.0), tr(KEY_SEARCH) % (query + cursor),
 		HORIZONTAL_ALIGNMENT_LEFT, width - 100.0, 30, Komet.TEXT_FOCUS)
 	if keyboard == null:
 		return
@@ -59,5 +59,5 @@ func _draw() -> void:
 		_box(r, focused)
 		var text := key_text(keys[i])
 		var s := Komet.fit_size(font, text, KEY.x - 12.0, 30, 12)
-		draw_string(font, Vector2(r.position.x, r.position.y + KEY.y * 0.5 + s * 0.36), text,
+		Komet.draw(self, font, Vector2(r.position.x, r.position.y + KEY.y * 0.5 + s * 0.36), text,
 			HORIZONTAL_ALIGNMENT_CENTER, KEY.x, s, Komet.TEXT_FOCUS if focused else Komet.TEXT)

@@ -103,3 +103,55 @@ def test_source_checks(tmp_path):
         source_keys([path])
     path.write_text('label.text = tr("MISSING_KEY")', encoding="utf-8")
     assert "MISSING_KEY" in source_keys([path])
+
+
+# KPI-09, WP-M5-05: the English catalogue holds English text. The German words are generated from the
+# German values; the words below also belong to the English text (loanwords, names, technical terms)
+# and are the only German words an English value may contain. `IDENTICAL` are the keys whose value is the
+# same in both languages (names, key caps, formats of arguments).
+WORD = re.compile(r"[A-Za-zÄÖÜäöüß]{3,}")
+SHARED_WORDS = {
+    "audio", "budget", "edition", "export", "filter", "fsr", "gdext", "genre", "glibc", "hand", "highscore", "install",
+    "libusn", "lrclib", "mic", "models", "mono", "name", "normal", "note", "nova", "online", "open", "prep", "secret",
+    "select", "service", "sing", "song", "songs", "start", "status", "system", "tab", "tag", "tempo", "text", "trigger",
+    "txt", "ultra", "ultrastar", "usdb", "usn", "version", "guide", "delay", "stereo", "original", "studio", "doubler",
+    "radio", "lead", "live",
+}
+IDENTICAL = {
+    "APP_TITLE", "SONG_ROW", "SONG_PATH", "SCREEN_START", "SONGS_STATUS", "VOICE_P1", "VOICE_P2", "PREP_PROGRESS",
+    "SONG_ROW_NOTE", "RENDER_FSR", "PLAY_SONG_TITLE", "KEYCAP_F5", "KEYCAP_F6", "FILTER_ACTIVE", "FILTER_GENRE",
+    "FILTER_EDITION", "FILTER_TAG", "KEYCAP_R3", "DIFFICULTY_NORMAL", "MODE_OPEN_MIC", "KEYCAP_L3", "KEYCAP_LT",
+    "KEYCAP_F2", "KEYCAP_F3", "SETTINGS_TOPIC_SONGS", "SETTINGS_TOPIC_AUDIO", "KEYCAP_GUIDE", "KEYCAP_F8",
+    "COLLECTION_TITLE_POS", "COLLECTION_ROW", "COLLECTION_CHIP_MORE", "EVENING_ENTRY", "VOICE_PRESET_DOUBLER",
+}
+
+
+def german_words(de, en):
+    """The words of the German values, minus the shared ones."""
+    return {w.lower() for v in de.values() for w in WORD.findall(v)} - SHARED_WORDS
+
+
+def english_leftovers(de, en):
+    """(key, word) of every German word in an English value, and every key with the German value."""
+    german = german_words(de, en)
+    found = [(k, w) for k, v in en.items() for w in WORD.findall(v) if w.lower() in german]
+    found += [(k, "<same as German>") for k, v in en.items() if v == de[k] and k not in IDENTICAL]
+    found += [(k, "<umlaut>") for k, v in en.items() if re.search("[äöüÄÖÜß]", v)]
+    return found
+
+
+def test_english_catalogue_has_no_german_word_and_no_untranslated_key():
+    de, en = catalogue(GODOT / "i18n" / "de.po"), catalogue(GODOT / "i18n" / "en.po")
+    assert english_leftovers(de, en) == []
+    # the allowlists hold no stale entry: each shared word is used in an English value, each identical key is identical
+    used = {w.lower() for v in en.values() for w in WORD.findall(v)}
+    assert SHARED_WORDS <= used, sorted(SHARED_WORDS - used)
+    assert all(de[k] == en[k] for k in IDENTICAL), [k for k in IDENTICAL if de[k] != en[k]]
+
+
+def test_the_leftover_check_finds_a_german_word_and_an_untranslated_key():
+    de = {"A": "Zurück zum Hauptmenü", "B": "Auswählen", "C": "Start"}
+    en = {"A": "Back zum menu", "B": "Auswählen", "C": "Start"}
+    found = english_leftovers(de, en)
+    assert ("A", "zum") in found and ("B", "Auswählen") in found and ("B", "<same as German>") in found
+    assert ("B", "<umlaut>") in found and all(k != "C" or w == "<same as German>" for k, w in found)

@@ -67,13 +67,13 @@ func _draw() -> void:
 		var sw := text.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 34).x
 		var total := sw + 16.0 + 46.0
 		var x := (w - total) * 0.5
-		draw_string(text, Vector2(x, h * 0.84 + 62.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(Komet.TEXT, 0.85))
+		Komet.draw(self, text, Vector2(x, h * 0.84 + 62.0), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(Komet.TEXT, 0.85))
 		Komet.glyph(self, Vector2(x + sw + 16.0, h * 0.84 + 50.0), "A", 46.0)
 	var mic := tr(KEY_MIC_READY if listening else KEY_MIC_NONE)
 	var mf := Komet.text_font(700)
 	var mw := mf.get_string_size(mic, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
 	var col := Komet.ACCENT_SOFT if listening else Komet.TEXT_MUTED
-	draw_string(mf, Vector2(w - 60.0 - mw, h - 44.0), mic, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, col)
+	Komet.draw(self, mf, Vector2(w - 60.0 - mw, h - 44.0), mic, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, col)
 	Komet.icon(self, "mic", Vector2(w - 60.0 - mw - 26.0, h - 54.0), 30.0, col, 3.0)
 
 

@@ -22,12 +22,12 @@ const REASON_KEYS := {
 
 func show_state(d: Dictionary) -> void:
 	instructions.text = tr(KEY_INSTRUCTIONS)
-	current.text = tr(KEY_CURRENT) % roundi(d["offset_ms"])
+	current.text = tr(KEY_CURRENT) % Fmt.integer(roundi(d["offset_ms"]))
 	match d["phase"]:
 		"running":
 			status.text = tr(KEY_RUNNING)
 		"proposed":
-			status.text = tr(KEY_PROPOSED) % [roundi(d["proposed_ms"]), roundi(d["spread_ms"])]
+			status.text = tr(KEY_PROPOSED) % [Fmt.integer(roundi(d["proposed_ms"])), Fmt.integer(roundi(d["spread_ms"]))]
 		"failed":
 			status.text = tr(KEY_FAILED) % tr(REASON_KEYS[d["reason"]])
 		_:

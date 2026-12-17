@@ -133,7 +133,7 @@ static func glow_text(on: CanvasItem, font: Font, pos: Vector2, text: String, fo
 		for s in steps:
 			var size := maxi(2, int(font_size * s[0]))
 			on.draw_string_outline(font, pos, text, align, width, font_size, size, Color(glow_color, glow_color.a * s[1]))
-	on.draw_string(font, pos, text, align, width, font_size, color)
+	draw(on, font, pos, text, align, width, font_size, color)
 
 
 # Text with a dark drop shadow so it reads over any backdrop (UID-F3).
@@ -141,7 +141,36 @@ static func shadow_text(on: CanvasItem, font: Font, pos: Vector2, text: String, 
 		align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	on.draw_string_outline(font, pos + Vector2(0, font_size * 0.05), text, align, width, font_size,
 		maxi(2, int(font_size * 0.22)), Color(0, 0, 0, 0.35))
+	draw(on, font, pos, text, align, width, font_size, color)
+
+
+# Every text of the custom-drawn screens goes through here. `audit` is null in the game; a fit probe
+# (product/tests/screens_probe.gd) sets it to an Array and gets one record per drawn text: its size,
+# the width it needs, whether `width` cuts it off and whether it leaves the window (KPI-09).
+static var audit = null
+
+
+static func draw(on: CanvasItem, font: Font, pos: Vector2, text: String, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0,
+		font_size := 16, color := Color.WHITE) -> void:
+	if audit != null and not text.is_empty():
+		_record(on, font, pos, text, align, width, font_size)
 	on.draw_string(font, pos, text, align, width, font_size, color)
+
+
+static func _record(on: CanvasItem, font: Font, pos: Vector2, text: String, align: int, width: float, font_size: int) -> void:
+	var need := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var shown := need if width <= 0.0 else minf(need, width)
+	var left := pos.x
+	if width > 0.0 and align == HORIZONTAL_ALIGNMENT_CENTER:
+		left += (width - shown) * 0.5
+	elif width > 0.0 and align == HORIZONTAL_ALIGNMENT_RIGHT:
+		left += width - shown
+	var a: Vector2 = on.get_global_transform() * Vector2(left, pos.y - font_size)
+	var b: Vector2 = on.get_global_transform() * Vector2(left + shown, pos.y + font_size * 0.3)
+	var win := on.get_viewport_rect().size if on.is_inside_tree() else Vector2(1e9, 1e9)
+	audit.append({"owner": str(on.name), "text": text, "size": font_size, "need": need, "room": width,
+		"clipped": width > 0.0 and need > width + 0.5,
+		"outside": a.x < -0.5 or a.y < -0.5 or b.x > win.x + 0.5 or b.y > win.y + 0.5})
 
 
 # Largest size <= `maximum` at which `text` fits `width`; never below `minimum`.
@@ -150,6 +179,42 @@ static func fit_size(font: Font, text: String, width: float, maximum: int, minim
 	while s > minimum and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width:
 		s -= 2 if s > 40 else 1
 	return maxi(s, minimum)
+
+
+# Wrap `text` into at most `max_lines` lines of `width`: the fewest lines, each at the largest size
+# <= `maximum` (never below `minimum`) at which the text fits. Returns {"size", "lines"}; a text that
+# does not fit even then keeps its rest on the last line, which the fit probe reports as clipped.
+static func fit_lines(font: Font, text: String, width: float, maximum: int, minimum: int, max_lines := 2) -> Dictionary:
+	for n in range(1, max_lines + 1):
+		var s := maximum
+		while true:
+			var lines := wrap_words(font, text, width, s)
+			if lines.size() <= n:
+				return {"size": s, "lines": lines}
+			if s <= minimum:
+				break
+			s = maxi(minimum, s - (2 if s > 40 else 1))
+	var all := wrap_words(font, text, width, minimum)
+	var kept := all.slice(0, max_lines - 1)
+	kept.append(" ".join(all.slice(max_lines - 1)))
+	return {"size": minimum, "lines": kept}
+
+
+# Greedy word wrap of `text` at `font_size` into lines no wider than `width` (a single longer word
+# stays whole on its line).
+static func wrap_words(font: Font, text: String, width: float, font_size: int) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line := ""
+	for word in text.split(" ", false):
+		var probe := word if line.is_empty() else line + " " + word
+		if line.is_empty() or font.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= width:
+			line = probe
+		else:
+			lines.append(line)
+			line = word
+	if not line.is_empty():
+		lines.append(line)
+	return lines
 
 
 # Polyline with the neon recipe: wide faint glow, outline colour, white-hot lit core (UID-L3).
@@ -210,7 +275,7 @@ static func glyph(on: CanvasItem, center_left: Vector2, label: String, height: f
 	var w := maxf(height, tw + height * 0.6)
 	var r := Rect2(center_left.x, center_left.y - height * 0.5, w, height)
 	pill(on, r, Color.WHITE)
-	on.draw_string(font, Vector2(r.position.x, r.position.y + height * 0.5 + fs * 0.36), label,
+	draw(on, font, Vector2(r.position.x, r.position.y + height * 0.5 + fs * 0.36), label,
 		HORIZONTAL_ALIGNMENT_CENTER, w, fs, GLYPH_INK)
 	return w
 
@@ -346,6 +411,7 @@ static func singer(on: CanvasItem, s: Dictionary, r: Rect2, glow := Glow.FULL, c
 
 # The character wheel of every name entry: `texts` are the shown positions, the middle one chosen.
 const WHEEL_SLOT := Vector2(84, 66)
+const WHEEL_MIN_FONT := 22  # the minimum of the Settings probe; a longer word is cut by its slot and fails the fit probe
 
 
 static func wheel(on: CanvasItem, texts: PackedStringArray, center_x: float, y: float, glow := Glow.FULL) -> void:
@@ -358,6 +424,6 @@ static func wheel(on: CanvasItem, texts: PackedStringArray, center_x: float, y: 
 			box(on, r, ACCENT, 18.0, 3.0, glow, Color(FILL, 0.95), 18.0)
 		else:
 			box(on, r, Color(ACCENT, 0.25), 18.0, 1.5, Glow.REDUCED, Color(FILL, 0.6))
-		var s := fit_size(num, texts[i], WHEEL_SLOT.x - 10.0, 40 if chosen else 30, 10)
-		on.draw_string(num, Vector2(r.position.x, r.position.y + WHEEL_SLOT.y * 0.5 + s * 0.36), texts[i],
+		var s := fit_size(num, texts[i], WHEEL_SLOT.x - 10.0, 40 if chosen else 30, WHEEL_MIN_FONT)
+		draw(on, num, Vector2(r.position.x, r.position.y + WHEEL_SLOT.y * 0.5 + s * 0.36), texts[i],
 			HORIZONTAL_ALIGNMENT_CENTER, WHEEL_SLOT.x, s, TEXT_FOCUS if chosen else TEXT)
