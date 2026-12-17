@@ -70,7 +70,7 @@ WORKER_NICE_SHIPPED = 19  # platform/linux.rs: nice(19) between fork and exec
 POLICIES = ("nice19", "batch", "cgroup", "paused")  # paused: reference arm, upper bound
 # #749 arms between "no worker" (--background 0) and "worker present" (shipped): the worker
 # command (USN_PREP_CMD) is a stand-in, the queue and the in-process decode are the product's
-WORKER_ARMS = ("shipped", "late", "idle", "decode")
+WORKER_ARMS = ("shipped", "real", "late", "idle", "decode")
 WORKER_STUBS = {
     # queue filled, the real worker starts only when the song has ended (marker file)
     "late": 'while [ ! -e "{release}" ]; do sleep 0.2; done\nexec "{launcher}" "$@"\n',
@@ -439,13 +439,20 @@ def inner(spec: dict) -> dict:
         tones, productrun.with_tail(productrun.tone_bursts(count, productrun.SCORE_PERIOD_S))
     )
     os.environ.pop("USN_PREP_CMD", None)
+    os.environ.pop("USN_SEPARATE_READY", None)
     release = work / "worker-release"
     if (arm := spec.get("worker", "shipped")) != "shipped":
-        stub = work / "worker-stub.sh"
-        stub.write_text(
-            WORKER_STUBS[arm].format(release=release, launcher=productrun.PROJECT / "bin/usn-prep")
-        )
-        os.environ["USN_PREP_CMD"] = f"sh {stub}"
+        if arm in WORKER_STUBS:
+            stub = work / "worker-stub.sh"
+            stub.write_text(
+                WORKER_STUBS[arm].format(
+                    release=release, launcher=productrun.PROJECT / "bin/usn-prep"
+                )
+            )
+            os.environ["USN_PREP_CMD"] = f"sh {stub}"
+        # The gate song is not separated before it plays: a stand-in could not do it, and every
+        # arm of a comparison needs the same play (`real`: the shipped worker, no gate separation).
+        os.environ["USN_SEPARATE_READY"] = "off"
     os.environ.pop("USN_EXPERIMENT_WORKER_POLICY", None)
     if spec.get("policy", "nice19") != "nice19":
         os.environ["USN_EXPERIMENT_WORKER_POLICY"] = spec["policy"]
@@ -517,7 +524,7 @@ def inner(spec: dict) -> dict:
                     final = queue_sample(songs_state(p), time.monotonic())
                     samples.append(final)
                     # arms with a stand-in worker prepare nothing: no wait for a result
-                    done = not labels or arm != "shipped" or labels[0] in final["prepared"]
+                    done = not labels or arm in WORKER_STUBS or labels[0] in final["prepared"]
                     if done or time.monotonic() - t_end > TAIL_MAX_S:
                         break
                     time.sleep(POLL_S)
@@ -601,7 +608,9 @@ def credit(
     )
     base = syncrun.credit(song_id, "lc2", rec, report, samples, cfg)
     covered = lc2["queue"]["covered"] if lc2 else 0.0
-    stand_in = (arm or {}).get("worker", "shipped") != "shipped"  # no real worker to cover the play
+    stand_in = (arm or {}).get(
+        "worker", "shipped"
+    ) in WORKER_STUBS  # no real worker to cover the play
     queue_ok = bool(lc2) and (stand_in or covered >= COVERED_MIN) and lc2["bg_count"] >= BG_MIN
     eligible = bool(base["eligible_k7"]) and queue_ok
     nice = (lc2 or {}).get("scope_sampler", {}).get("worker_nice", [])
@@ -848,7 +857,8 @@ def main(argv: list[str] | None = None) -> int:
         choices=WORKER_ARMS,
         default="shipped",
         help="worker stand-in (#749): late = starts after the song, idle = does nothing, "
-        "decode = ends at once (only the in-process decode runs)",
+        "decode = ends at once (only the in-process decode runs); real = the shipped worker, "
+        "the gate song is not separated before play (the pair of the other arms)",
     )
     r.add_argument("--wait-lock", type=float, default=3600.0)
     r.add_argument(
