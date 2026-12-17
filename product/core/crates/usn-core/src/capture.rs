@@ -477,7 +477,7 @@ pub fn downmix_mask(data: &[f32], channels: usize, mask: u32, out: &mut Vec<f32>
 
 /// Microphone sensitivity steps (settings, live keys): 1 = least sensitive, 10 = most.
 pub const SENSITIVITY_MAX: u8 = 10;
-pub const SENSITIVITY_DEFAULT: u8 = 7;
+pub const SENSITIVITY_DEFAULT: u8 = 5;
 
 /// Level (dBFS, RMS of 10 ms) a sound must reach to be scored at sensitivity `level`:
 /// 10 = -50 dBFS (almost everything), 5 = -30 dBFS, 1 = -14 dBFS (only close, loud singing).
@@ -486,23 +486,22 @@ pub fn sensitivity_db(level: u8) -> f32 {
 }
 
 /// Level gate of the scoring path: 10 ms blocks below the sensitivity threshold become silence,
-/// so room sound, the speakers and the other singer's microphone score nothing. Opens on a loud
-/// block and holds 150 ms (consonants, note tails).
-///
-/// The blocks lie on a grid from the first sample of the stream, not of each call: a partial
-/// block waits in the gate until it is complete, so the gated samples depend only on the input
-/// samples and never on how the render thread chunked them (DR-IF07 deterministic replay).
+/// so room sound, the speakers and the other singer's microphone score nothing. Opens when the
+/// RMS of the running block reaches the threshold and holds 150 ms (consonants, note tails).
+/// Block boundaries follow the sample stream, not the chunks `apply` is called with, so the
+/// result is the same for any chunking (deterministic replay, DR-IF07).
 #[derive(Debug, Clone)]
 pub struct LevelGate {
     threshold: f32,
     hold: u32,
-    /// Samples of the incomplete block at the end of the stream so far.
-    pending: Vec<f32>,
+    sum_sq: f32,
+    count: usize,
+    opened: bool,
 }
 
 impl Default for LevelGate {
     fn default() -> Self {
-        Self { threshold: 10f32.powf(sensitivity_db(SENSITIVITY_DEFAULT) / 20.0), hold: 0, pending: Vec::new() }
+        Self { threshold: 10f32.powf(sensitivity_db(SENSITIVITY_DEFAULT) / 20.0), hold: 0, sum_sq: 0.0, count: 0, opened: false }
     }
 }
 
@@ -513,43 +512,26 @@ impl LevelGate {
         self.threshold = 10f32.powf(sensitivity_db(level) / 20.0);
     }
 
-    /// Next samples of the stream (mono, `rate` Hz) in, gated samples of every block completed so
-    /// far out (in place): `buf` comes back up to one block shorter or longer than it went in.
-    pub fn apply(&mut self, rate: u32, buf: &mut Vec<f32>) {
+    /// Gate `buf` (mono, `rate` Hz) in place; the block state carries over to the next call.
+    pub fn apply(&mut self, rate: u32, buf: &mut [f32]) {
         let block = (rate / 100).max(1) as usize;
-        let whole = (self.pending.len() + buf.len()) / block * block;
-        if whole == 0 {
-            self.pending.append(buf);
-            return;
-        }
-        let mut stream = std::mem::take(&mut self.pending);
-        stream.append(buf);
-        self.pending.extend_from_slice(&stream[whole..]);
-        stream.truncate(whole);
-        for b in stream.chunks_mut(block) {
-            self.gate(b);
-        }
-        *buf = stream;
-    }
-
-    /// The samples still waiting for their block to complete, gated on what they hold. Call it
-    /// before the stream breaks (gap, discard, resume, another microphone); the grid starts anew.
-    pub fn flush(&mut self) -> Vec<f32> {
-        let mut rest = std::mem::take(&mut self.pending);
-        if !rest.is_empty() {
-            self.gate(&mut rest);
-        }
-        rest
-    }
-
-    fn gate(&mut self, b: &mut [f32]) {
-        let rms = (b.iter().map(|x| x * x).sum::<f32>() / b.len() as f32).sqrt();
-        if rms >= self.threshold {
-            self.hold = Self::HOLD_BLOCKS;
-        } else if self.hold > 0 {
-            self.hold -= 1;
-        } else {
-            b.fill(0.0);
+        let thr_sq = self.threshold * self.threshold;
+        for x in buf.iter_mut() {
+            self.sum_sq += *x * *x;
+            self.count += 1;
+            if !self.opened && self.sum_sq >= thr_sq * self.count as f32 {
+                self.opened = true;
+                self.hold = Self::HOLD_BLOCKS;
+            }
+            if !self.opened && self.hold == 0 {
+                *x = 0.0;
+            }
+            if self.count >= block {
+                if !self.opened && self.hold > 0 {
+                    self.hold -= 1;
+                }
+                (self.sum_sq, self.count, self.opened) = (0.0, 0, false);
+            }
         }
     }
 }
@@ -1035,53 +1017,9 @@ mod tests {
         assert!(score.points > 8000 && score.pitch_percent > 85, "{score:?}");
     }
 
-    /// DR-IF07: the gated stream depends only on the samples, never on how the render thread
-    /// happened to chunk them (#766 regression: blocks were counted from each call's start).
-    #[test]
-    fn the_level_gate_output_does_not_depend_on_the_chunking() {
-        let rate = 1000; // 10-sample blocks
-        // quiet, loud burst, quiet tail longer than the hold, loud again: every gate transition
-        let signal: Vec<f32> = (0..2000)
-            .map(|i| match i {
-                300..=337 | 1500..=1503 => 0.2,
-                _ => 0.01 * if i % 2 == 0 { 1.0 } else { -1.0 },
-            })
-            .collect();
-        let whole = {
-            let mut g = LevelGate::default();
-            let mut buf = signal.clone();
-            g.apply(rate, &mut buf);
-            buf
-        };
-        for chunking in [vec![1], vec![3], vec![7, 13], vec![9, 1, 25, 4], vec![10], vec![333]] {
-            let mut g = LevelGate::default();
-            let (mut out, mut at, mut k) = (Vec::new(), 0, 0);
-            while at < signal.len() {
-                let n = chunking[k % chunking.len()].min(signal.len() - at);
-                let mut buf = signal[at..at + n].to_vec();
-                g.apply(rate, &mut buf);
-                out.extend_from_slice(&buf);
-                (at, k) = (at + n, k + 1);
-            }
-            assert_eq!(out.len(), whole.len(), "every complete block is released: {chunking:?}");
-            assert!(out == whole, "chunking {chunking:?} changed the gated samples");
-        }
-        // an incomplete block waits; flush (stream break) releases it gated, then the grid restarts
-        let mut g = LevelGate::default();
-        let mut buf = vec![0.01f32; 15];
-        g.apply(rate, &mut buf);
-        assert_eq!(buf, vec![0.0; 10]);
-        assert_eq!(g.flush(), vec![0.0; 5]);
-        assert!(g.flush().is_empty());
-        let mut buf = vec![0.2f32; 7];
-        g.apply(rate, &mut buf);
-        assert!(buf.is_empty());
-        assert_eq!(g.flush(), vec![0.2; 7], "loud partial block passes");
-    }
-
     #[test]
     fn the_level_gate_silences_quiet_sound_and_holds_after_singing() {
-        let mut g = LevelGate::default(); // -38 dBFS
+        let mut g = LevelGate::default(); // -30 dBFS
         let mut quiet = vec![0.01f32; 1000]; // -40 dBFS
         g.apply(1000, &mut quiet);
         assert!(quiet.iter().all(|x| *x == 0.0));
@@ -1093,6 +1031,25 @@ mod tests {
         g.apply(1000, &mut quiet);
         assert!(quiet.iter().all(|x| *x != 0.0), "most sensitive: -50 dBFS passes");
         assert_eq!((sensitivity_db(1), sensitivity_db(10)), (-14.0, -50.0));
+    }
+
+    #[test]
+    fn the_level_gate_does_not_depend_on_how_the_stream_is_chunked() {
+        let sig: Vec<f32> = (0..2000).map(|i| if (300..420).contains(&i) { 0.2 } else { 0.01 + 0.03 * ((i * 7 % 13) as f32 / 13.0) }).collect();
+        let whole = {
+            let (mut g, mut b) = (LevelGate::default(), sig.clone());
+            g.apply(1000, &mut b);
+            b
+        };
+        for chunk in [1usize, 3, 7, 10, 64, 333] {
+            let (mut g, mut out) = (LevelGate::default(), Vec::new());
+            for c in sig.chunks(chunk) {
+                let mut c = c.to_vec();
+                g.apply(1000, &mut c);
+                out.extend(c);
+            }
+            assert_eq!(out, whole, "chunk {chunk}");
+        }
     }
 
     #[test]

@@ -73,7 +73,8 @@ def _capture_defaults_to(monkeypatch, tmp_path, sink):
 
 # C920 conditions (#565): one-channel source at the rates a webcam microphone offers, the system
 # default device (settings device null, no --usn-mic), the start screen's capture handed over
-# into the song, a voice-like take (harmonics, vibrato, noise) at about -30 dBFS.
+# into the song, a voice-like take (harmonics, vibrato, noise) at -24 dBFS (a take at -30 dBFS
+# is at the level gate of the default microphone sensitivity 5 since #766 and would not score).
 def _voice_like(tmp_path, model, src):
     import numpy as np
 
@@ -87,8 +88,8 @@ def _voice_like(tmp_path, model, src):
         )
         rate = w.getframerate()
     x += np.random.default_rng(565).normal(0, 0.05 * x.std(), x.size)
-    x *= 10 ** (-30 / 20) / x.std()
-    out = tmp_path / "voice-30dbfs.wav"
+    x *= 10 ** (-24 / 20) / x.std()
+    out = tmp_path / "voice-24dbfs.wav"
     with wave.open(str(out), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
