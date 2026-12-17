@@ -31,7 +31,6 @@ EXTERNAL = {
 }
 LATE_RATE_MAX = 0.005  # rule 1: 95 % upper bound of the late rate (E41/#655)
 MIN_EVENTS_SHIPPED = 4  # rule 2
-MIN_PAIRS = 24  # rule 6: of 30
 RTF_RATIO_MAX = 2.0  # rule 3 (a)
 SONGS_RATIO_MIN = 0.5  # rule 3 (c), at phi 0.5
 PLAY_SHARES = (0.5, 0.8)
@@ -60,11 +59,21 @@ def first_per_song(chunks: list[dict], key: str) -> dict[str, dict]:
     return out
 
 
+def k5_chunks(chunks: list[dict]) -> list[dict]:
+    """Every TL-K5-counted chunk, repeats of a song included (rule 1)."""
+    return [c for c in chunks if c.get("eligible_k5_lc2")]
+
+
 def k5_by_song(chunks: list[dict]) -> dict[str, dict]:
-    return {
-        s: {"events": c["events"], "exposure_h": c["exposure_h"]}
-        for s, c in first_per_song(chunks, "eligible_k5_lc2").items()
-    }
+    out: dict[str, dict] = {}
+    for c in k5_chunks(chunks):
+        v = out.setdefault(
+            c["song_id"][:8], {"chunks": 0, "events": 0, "exposure_h": 0.0}
+        )
+        v["chunks"] += 1
+        v["events"] += c["events"]
+        v["exposure_h"] += c["exposure_h"]
+    return out
 
 
 def k7_summary(chunks: list[dict]) -> dict:
@@ -135,7 +144,7 @@ def songs_per_hour(rtf: dict, phi: float, paused: bool) -> float | None:
 def event_moments(chunks: list[dict]) -> dict:
     t = [
         e["t_s"]
-        for c in first_per_song(chunks, "eligible_k5_lc2").values()
+        for c in k5_chunks(chunks)
         if c.get("lc2")
         for e in c["lc2"].get("tl_k5_events", [])
     ]
@@ -165,6 +174,7 @@ def arm_cell(chunks: list[dict], arm: str) -> dict:
             for p in PLAY_SHARES
         },
         "per_song_events": {s: v["events"] for s, v in sorted(k5.items())},
+        "per_song_chunks": {s: v["chunks"] for s, v in sorted(k5.items())},
     }
 
 
@@ -181,12 +191,20 @@ def lc1_level(cell: dict) -> bool:
     )
 
 
-def paired(a: dict[str, int], b: dict[str, int]) -> dict:
+def per_chunk(cell: dict) -> dict[str, float]:
+    """Events per TL-K5-counted chunk of each song: pairs with unequal chunk counts (rule 2)."""
+    return {
+        s: n / cell["per_song_chunks"][s] for s, n in cell["per_song_events"].items()
+    }
+
+
+def paired(cell_a: dict, cell_b: dict) -> dict:
+    a, b = per_chunk(cell_a), per_chunk(cell_b)
     both = sorted(set(a) & set(b))
     return {
         "n": len(both),
-        "events_arm": sum(a[s] for s in both),
-        "events_shipped": sum(b[s] for s in both),
+        "events_arm": round(sum(a[s] for s in both), 6),
+        "events_shipped": round(sum(b[s] for s in both), 6),
         "event_songs_arm": sum(1 for s in both if a[s]),
         "event_songs_shipped": sum(1 for s in both if b[s]),
         "arm_fewer": sum(1 for s in both if a[s] < b[s]),
@@ -231,7 +249,7 @@ def build(root: Path, n_songs: int = 30) -> dict:
             if a == SHIPPED:
                 continue
             cell = cells[c][a]
-            p = paired(cell["per_song_events"], ship["per_song_events"])
+            p = paired(cell, ship)
             rtf_a, rtf_s, rtf_r = (
                 cell["sp_k8"]["p50"],
                 ship["sp_k8"]["p50"],
@@ -248,7 +266,7 @@ def build(root: Path, n_songs: int = 30) -> dict:
                 and (sph.get("0.5") or 0) >= SONGS_RATIO_MIN
             )
             out["pairs"][f"{a}/{c}"] = p | {
-                "coverage_ok": p["n"] >= MIN_PAIRS and p["n"] >= 0.8 * n_songs,
+                "coverage_ok": covered(p, cell, ship, n_songs),
                 "lc1_level": lc1_level(cell),
                 "effect": effect(p),
                 "rtf_ratio_to_shipped": ratio_a,
@@ -261,47 +279,53 @@ def build(root: Path, n_songs: int = 30) -> dict:
                 and cell["tl_k5"]["songs"] > 0,
             }
     for c in CONDS:  # the remaining pairing of #749
-        p = paired(
-            cells[c]["real"]["per_song_events"], cells[c][SHIPPED]["per_song_events"]
-        )
+        p = paired(cells[c]["real"], cells[c][SHIPPED])
         out["pairs"][f"real/{c}"] = p | {
+            "coverage_ok": covered(p, cells[c]["real"], cells[c][SHIPPED], n_songs),
             "rtf_ratio_to_shipped": ratio(
                 cells[c]["real"]["sp_k8"]["p50"], cells[c][SHIPPED]["sp_k8"]["p50"]
             )
         }
-    fresh, old = (
-        cells["bal"][SHIPPED]["per_song_events"],
-        check["capped_749"]["per_song_events"],
-    )
-    p = paired(fresh, old)
+    p = paired(cells["bal"][SHIPPED], check["capped_749"])
     out["repeat_check"] = p | {
         "event_diff": abs(p["events_arm"] - p["events_shipped"]),
         "songs_diff": abs(p["event_songs_arm"] - p["event_songs_shipped"]),
         "ok": abs(p["events_arm"] - p["events_shipped"]) <= CHECK_DIFF_MAX
         and abs(p["event_songs_arm"] - p["event_songs_shipped"]) <= CHECK_DIFF_MAX,
     }
-    out["verdict"]["stage_songs"] = n_songs
-    for tier in ("lc1_level", "effect"):
-        ok = [
-            a for a in CANDIDATES
-            if all(out["pairs"][f"{a}/{c}"][tier] and out["pairs"][f"{a}/{c}"]["coverage_ok"] and out["pairs"][f"{a}/{c}"]["affordable"] for c in CONDS_RUN(cells))
-        ]  # fmt: skip
-        ok.sort(
-            key=lambda a: max(
-                out["pairs"][f"{a}/{c}"]["rtf_ratio_to_shipped"] or 9
-                for c in CONDS_RUN(cells)
-            )
-        )
-        out["verdict"][tier] = ok
-    out["verdict"]["conditions"] = list(CONDS_RUN(cells))
+    out["verdict"] = verdict(out["pairs"], n_songs)
     return out
 
 
-def CONDS_RUN(cells: dict) -> tuple[str, ...]:
-    """Conditions with data for the candidates: stage 1 alone is the ballast condition."""
-    return tuple(
-        c for c in CONDS if any(cells[c][a]["tl_k5"]["songs"] for a in CANDIDATES)
-    ) or ("bal",)
+def covered(p: dict, cell: dict, ship: dict, n_songs: int) -> bool:
+    """Rule 6: every song paired and with an eligible chunk in both cells."""
+    return min(p["n"], cell["tl_k7"]["songs"], ship["tl_k7"]["songs"]) >= n_songs
+
+
+def verdict(pairs: dict, n_songs: int) -> dict:
+    """Rule 4: needs both conditions complete for all arms; else nothing is decided."""
+    complete = all(p["coverage_ok"] for p in pairs.values())
+    tiers: dict[str, list[str]] = {"lc1_level": [], "effect": []}
+    for a in CANDIDATES if complete else ():
+        rows = [pairs[f"{a}/{c}"] for c in CONDS]
+        if not all(r["affordable"] for r in rows):
+            continue
+        if all(r["lc1_level"] for r in rows):
+            tiers["lc1_level"].append(a)
+        # a condition where `capped` is at the floor can show no effect, only harm
+        resolved = [r for r in rows if r["events_shipped"] >= MIN_EVENTS_SHIPPED]
+        floor = [r for r in rows if r["events_shipped"] < MIN_EVENTS_SHIPPED]
+        if (
+            resolved
+            and all(r["effect"] for r in resolved)
+            and all(r["events_arm"] <= r["events_shipped"] for r in floor)
+        ):
+            tiers["effect"].append(a)
+    for names in tiers.values():
+        names.sort(
+            key=lambda a: max(pairs[f"{a}/{c}"]["rtf_ratio_to_shipped"] for c in CONDS)
+        )
+    return tiers | {"complete": complete, "songs": n_songs}
 
 
 def table(doc: dict) -> str:

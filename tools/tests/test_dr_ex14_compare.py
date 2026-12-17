@@ -60,13 +60,18 @@ def test_a_missing_run_is_an_empty_cell(tmp_path):
     assert not doc["pairs"]["batch/nobal"]["lc1_level"]
 
 
-def test_process_compare_rule(tmp_path):
+def load_process_compare():
     spec = importlib.util.spec_from_file_location(
         "dr_ex14_process",
         Path(__file__).resolve().parents[2] / "experiments/DR-EX14-process/compare.py",
     )
     pc = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pc)
+    return pc
+
+
+def test_process_compare_rule(tmp_path):
+    pc = load_process_compare()
 
     def prep(rtf, overlap):
         return {"finished": True, "rtf": rtf, "audio_s": 200.0, "overlap": overlap}
@@ -88,6 +93,14 @@ def test_process_compare_rule(tmp_path):
     put("lc2u-real", [mk(s, 1 if i < 17 else 0, rtf_in=0.9) for i, s in enumerate(songs)])
     put("lc2u-capped", [mk(s, 1 if i < 6 else 0) for i, s in enumerate(songs)])
     doc = pc.build(tmp_path, 30)
+    # ballast alone decides nothing (WP-M5-10: every arm with and without)
+    assert not doc["verdict"]["complete"] and doc["verdict"]["lc1_level"] == []
+    put("proc-real-nobal", [mk(s, 0) for s in songs])
+    put("proc-capped-nobal", [mk(s, 0) for s in songs])
+    put("proc-pause-in-product-nobal", [mk(s, 0, rtf_in=None, rtf_out=0.6) for s in songs])
+    put("proc-core-limit-nobal", [mk(s, 0) for s in songs])
+    doc = pc.build(tmp_path, 30)
+    assert doc["verdict"]["complete"]
     p = doc["pairs"]["pause-in-product/bal"]
     assert p["n"] == 30 and p["effect"] and p["lc1_level"] and p["coverage_ok"]
     assert p["rtf_ratio_to_shipped"] == 0.667 and p["affordable"]
@@ -99,3 +112,20 @@ def test_process_compare_rule(tmp_path):
     ]
     assert doc["pairs"]["real/bal"]["event_songs_arm"] == 17
     assert doc["repeat_check"]["ok"]
+
+
+def test_process_compare_counts_every_tl_k5_chunk_of_a_song(tmp_path):
+    pc = load_process_compare()
+    first = chunk("a", 0, ok=False)  # TL-K5 counted, host not eligible: the song is repeated
+    again = chunk("a", 5)
+    for c in (first, again):
+        c["lc2"]["tl_k5_events"] = [{"t_s": 3.0}] * c["events"]
+    write_run = tmp_path / "runs" / "proc-core-limit-bal"
+    write_run.mkdir(parents=True)
+    (write_run / "chunks.jsonl").write_text("\n".join(json.dumps(c) for c in (first, again)))
+    doc = pc.build(tmp_path, 1)
+    cell = doc["cells"]["bal"]["core-limit"]
+    assert cell["tl_k5"]["events"] == 5 and cell["tl_k5"]["event_songs"] == 1
+    assert cell["event_moments"] == {"start": 0, "later": 5}
+    assert not doc["pairs"]["core-limit/bal"]["lc1_level"]
+    assert pc.paired(cell, cell)["events_arm"] == 2.5  # per counted chunk (rule 2)

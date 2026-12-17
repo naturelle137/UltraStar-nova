@@ -5,6 +5,7 @@
 # Resumable: a cell with an eligible chunk for the song is skipped by this script. One chunk per
 # call of usn-lc2run; blocks on the host lock.
 # usage: run.sh STAGE(1|2) [MAX_CHUNKS]   (env: REPO = repo root, default: this checkout)
+# Both stages are mandatory before the verdict (README); order is free.
 #   stage 1: condition with ballast, arms capped, pause-in-product, core-limit
 #   stage 2: condition without ballast, arms real, capped, pause-in-product, core-limit
 set -uo pipefail
