@@ -156,3 +156,28 @@ def test_cli_writes_report_without_titles_or_paths(tmp_path, monkeypatch):
     text = (tmp_path / "rep.json").read_text()
     assert str(tmp_path) not in text and "0000000000000000000000000000000000" not in text
     assert json.loads(text)["songs"] == ["00000000", "01010101"]
+
+
+def test_candidate_identity_and_per_song_rows_aggregate(tmp_path):
+    assert (k6r.NAME, k6r.VERSION) == ("k6r", "1")  # ledger method k6r@1
+    songs, frames = _setup(tmp_path)
+    sid = sorted(songs)[0]
+    rows, _ = k6r.run(tmp_path, songs, {}, track_fn=lambda p: {"frames": frames[str(p)]}, only=sid)
+    assert {r["song"] for r in rows} == {sid}
+    rdir = k6r.rows_dir(tmp_path)
+    rdir.mkdir()
+    for s in songs:
+        part, _ = k6r.run(
+            tmp_path, songs, {}, track_fn=lambda p: {"frames": frames[str(p)]}, only=s
+        )
+        (rdir / f"{k6r.song_key(s)}.json").write_text(json.dumps(part))
+    rep = k6r.aggregate_dir(tmp_path)
+    assert rep["takes_scored"] == 4 and rep["verdict"] is None
+    (rdir / f"{k6r.song_key(sid)}.json").unlink()
+    with pytest.raises(k6r.K6rError, match="expected"):
+        k6r.aggregate_dir(tmp_path)
+
+
+def test_evaluate_skips_songs_without_takes(tmp_path):
+    songs, _ = _setup(tmp_path)
+    assert k6r.evaluate({"id": "ff" * 32}, {"work_dir": tmp_path}) is None
