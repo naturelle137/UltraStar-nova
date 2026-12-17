@@ -862,7 +862,8 @@ def main(argv: list[str] | None = None) -> int:
         choices=WORKER_ARMS,
         default="shipped",
         help="worker stand-in (#749): late = starts after the song, idle = does nothing, "
-        "decode = ends at once (only the in-process decode runs); threads1 = the shipped worker with --threads 1; real = the shipped worker, "
+        "decode = ends at once (only the in-process decode runs); "
+        "threads1 = the shipped worker with --threads 1; real = the shipped worker, "
         "the gate song is not separated before play (the pair of the other arms)",
     )
     r.add_argument("--wait-lock", type=float, default=3600.0)

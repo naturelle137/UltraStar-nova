@@ -403,7 +403,7 @@ def test_the_worker_stand_ins_do_what_the_arms_say(tmp_path):
         "decode",
         "threads1",
     }
-    assert lc2run.NO_WORK_ARMS == {"late", "idle", "decode"}
+    assert {"late", "idle", "decode"} == lc2run.NO_WORK_ARMS
     launcher = tmp_path / "launcher"
     launcher.write_text('#!/bin/sh\necho started "$@" > "$0.out"\n')
     launcher.chmod(0o755)
