@@ -437,20 +437,20 @@ work_packages:
 
     ### Files / areas
     - tools/src/usn/k6r.py (new) and tools/tests: reads `takes.json` (song time = take time minus count_in_s, song_start_s), scores each take with `usn.scoring` against the classic .txt (rules v1) and against the auto data of the product chain (contour mode as shipped, notes mode on the generated notes), feeds `usn.metrics.sp_k6_r` and the VM-09 sigma_take / rho_take from the two takes of a singer-song; tests on synthetic takes (DS-REC-R voice) of DS-DEV songs
-    - docs/evidence/ledger/held-out.jsonl (one `run` line before the auto side is run), docs/evidence/reports/sp-k6r-pilot.md and .json (new, aggregates only)
+    - docs/evidence/ledger/held-out.jsonl (one ledger entry added with `usn-eval ledger add` before the auto side is run), docs/evidence/reports/sp-k6r-pilot.md and .json (new, aggregates only)
     - docs/registers/open-questions.md OQ-16 row (state: pilot done, takes still missing), docs/gate/ds-rec-i/README.md only if the bleed check of #757 changes a step
 
     ### Size
     M (one HQ job, one PR)
 
     ### Traceability IDs
-    WP-M4-10 / DR-M20 (SP-K6 with DS-REC-I, pilot part of M4-C06), AC-P3 row 2 (harness) / SP-K6, SP-K6.R, VM-07, VM-09, ML-C15, ML-C3, AC-P3 row 2, OQ-16, DR-N31, ADR-0040, ADR-0034, ADR-0039, KPI-G40, KPI-G41, KPI-13, DS-REC-I, R-13, R-35
+    WP-M4-10 / DR-M20 (SP-K6 with DS-REC-I, pilot part of M4-C06), AC-P3 row 2 (harness) / SP-K6, SP-K6.R, VM-07, VM-09, ML-C15, ML-C3, AC-P3 row 2, OQ-16, DR-N31, ADR-0040, ADR-0034, ADR-0039, KPI-G40, KPI-G41, DS-REC-I, R-13, R-35
 
     ### Acceptance criteria
     - Precondition: the specific bleed check of #757 is merged; all 6 takes are re-judged with it and every take it rejects is excluded and listed (count, reason), not deleted. The runner and its tests on synthetic takes are committed before the first real take is scored
-    - Held-out discipline (all 3 recorded songs are DS-HO, M4-R4): the ledger line (date, KPI SP-K6, method version, purpose `pilot of SP-K6.R on DS-REC-I takes, harness proof, no tuning`, metrics.md version) is committed before the auto side runs; it is the first SP-K6 run of M4 against the cap of KPI-G41 (2 per strand and milestone, the second is M4-C09 or the full M4-C06 run); no chain, scoring or oracle parameter, threshold or code is changed on these figures
+    - Held-out discipline (all 3 recorded songs are DS-HO, M4-R4): the ledger entry (`usn-eval ledger add --kpi SP-K6 --strand F3 --milestone M4 --method k6r@VER --purpose "pilot of SP-K6.R on DS-REC-I takes, harness proof, no tuning" --split-version split-v2`) is committed before the auto side runs and the runner goes through `usn-eval run` so the entry is marked used; it is the first of the 2 SP-K6 runs per strand and milestone allowed by KPI-G41; the full M4-C06 run and the M4-C09 held-out run together need a third, which needs a cto note and reviewer approval (`--approval`), or are the same run; this WP only flags that; no chain, scoring or oracle parameter, threshold or code is changed on these figures
     - Classic side: sigma_take and rho_take per song and pooled from the take pairs under rules v1, with n stated. Auto side per take: delta = score_auto minus score_classic in % of max, in the contour mode as shipped and at note level (the confirm-or-revert reading of ADR-0040 item 3); bias, SD(delta), rho, bootstrap CI as `sp_k6_r` reports them. False positives next to recall: share of generated notes and contour ticks outside the sung regions of the take, on the instrumental sections of the 3 songs (lesson: false positives are measured too)
-    - No verdict: n is 6 or fewer performances of one singer on 3 songs, below the 30 pairs of KPI-13; F and Q of SP-K6.R are not judged, ADR-0040 is neither confirmed nor reverted, no L2 credit (ML-C15 L2, ML-C3 L2:auto), no threshold edited. The report states what the figures allow (harness works end to end, order of magnitude of delta against sigma_take, which songs or sections drive it) and what the full run needs (takes still missing per M4-C06)
+    - No verdict: n is 6 or fewer performances of one singer on 3 songs, below the n >= 40 of SP-K6 (metrics.md SP-K6 tolerance); F and Q of SP-K6.R are not judged, ADR-0040 is neither confirmed nor reverted, no L2 credit (ML-C15 L2, ML-C3 L2:auto), no threshold edited. The report states what the figures allow (harness works end to end, order of magnitude of delta against sigma_take, which songs or sections drive it) and what the full run needs (takes still missing per M4-C06)
 
     ### Test command
     scripts/check.sh

@@ -323,7 +323,7 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 |---|---|---|---|---|
 | M5-RP1 | WP-M5-07 and 08 merged. **Fired 2026-12-17** (#737, #738) | Done: M5-C01 cut in part as WP-M5-10 (process model and DR-AD11 ADR; the priority policies are decided "none"); the verdict and the implementation stay coarse | cto (GOV-DR15) | [DERIVED DR-EX14] |
 | M5-RP2 | WP-M5-09 merged | Credits proposal for ML-C8 and ML-C22; decision request for ML-V3 versus ML-P4 (GOV-ES3) and cut of M5-C04 | cto; CEO decides the release line | [DERIVED ML-V3] |
-| M5-RP3 | M4-C06 reverts or changes ADR-0040, or the chain changes otherwise | Repeat WP-M5-07 and 08 on the new chain before M5-C01; record in this plan | cto | [DERIVED ADR-0040] |
+| M5-RP3 | M4-C06 reverts or changes ADR-0040, or the chain changes otherwise | Repeat WP-M5-07, 08 and 10 on the new chain before M5-C01; record in this plan | cto | [DERIVED ADR-0040] |
 | M5-RP4 | M4 exit PR merged (PL-4) | The exit PR moves the "current milestone" pointer to M5 or to a newer plan; re-check §3 against the then-open issues | cto | [DERIVED PL-4] |
 | M5-RP5 | Fewer executable WPs than HQ `issue_buffer` and none can be cut. **Fired 2026-12-17** (one open WP, #739) | Done: WP-M5-10 cut; every other coarse row is gated by a CEO answer, by WP-M5-09 or by M4 (§5) | cto | [SOURCE PL-3] |
 | M5-RP6 | WP-M5-10 merged | Cut the implementation of the decided process model (implement WP) and the DR-EX14 verdict part of M5-C01 once the chain is the one that ships; M5-C02 stays behind OQ-10 | cto | [DERIVED DR-AD11] |
