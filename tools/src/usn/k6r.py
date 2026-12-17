@@ -10,7 +10,7 @@ run     Reads `$USN_WORK_DIR/ds-rec-i/takes.json`, tracks every take that surviv
         singer-song (VM-09), SP-K6.R from usn.metrics.sp_k6_r. False positives: share of generated
         notes and contour ticks outside the sung regions of the take. Per-take rows stay in
         USN_WORK_DIR; the report holds aggregates and song ids as the first 8 hex digits only.
-report  Print the aggregate report of a rows file.
+--aggregate OUT  Aggregate the per-song rows of the `usn-eval run --candidate usn.k6r` pass.
 
 The bleed check of #757 is an input, not part of this module: a take with `bleed_suspect` and no
 verdict stops the run. Rejected takes are listed with count and reason, never deleted. No threshold
@@ -144,6 +144,15 @@ def false_positives(
     }
 
 
+def contour_frames(raw: dict | None) -> list[dict]:
+    """Voiced frames of a persisted reference contour (`[t_s, f0_hz | null, null]` rows)."""
+    return [
+        {"t_s": t, "f0_hz": f0, "confidence": 1.0}
+        for t, f0, _ in (raw["frames"] if raw else [])
+        if f0 is not None
+    ]
+
+
 def score_take(classic: dict, auto: dict, contour: tuple | None, track: tuple) -> dict:
     """Score of one take in % of max: classic chart, auto notes mode, auto contour mode."""
     row = {"classic": pct(scoring.score(classic, track, rules=RULES))}
@@ -214,9 +223,12 @@ def aggregate(rows: list[dict], excluded: list[dict]) -> dict:
     }
 
 
-def run(work: Path, songs: dict[str, dict], verdicts: dict, track_fn=None) -> tuple[list, dict]:
-    """Score all takes under `work`/ds-rec-i. `songs`: song id -> {classic_txt, auto_txt,
-    auto_contour (optional)}; `track_fn(wav) -> usn.reftrack dict` (default usn.reftrack.track)."""
+def run(
+    work: Path, songs: dict[str, dict], verdicts: dict, track_fn=None, only: str | None = None
+) -> tuple[list, dict]:
+    """Score all takes under `work`/ds-rec-i (those of song `only` when given). `songs`: song id ->
+    {classic_txt, auto_txt, auto_contour (optional)}; `track_fn(wav) -> usn.reftrack dict`
+    (default usn.reftrack.track)."""
     if track_fn is None:
         from usn import reftrack
 
@@ -224,6 +236,9 @@ def run(work: Path, songs: dict[str, dict], verdicts: dict, track_fn=None) -> tu
     base = work / "ds-rec-i"
     doc = json.loads((base / "takes.json").read_text(encoding="utf-8"))
     kept, excluded = select_takes(doc, verdicts)
+    if only is not None:
+        kept = [t for t in kept if t["song_id"] == only]
+        excluded = [t for t in excluded if t["song_id"] == only]
     models: dict[str, tuple] = {}
     rows = []
     for t in kept:
@@ -239,7 +254,7 @@ def run(work: Path, songs: dict[str, dict], verdicts: dict, track_fn=None) -> tu
             raw = json.loads(Path(cpath).read_text("utf-8")) if cpath else None
             contour = scoring.load_track(raw, scoring.CONTOUR_SCHEMA) if raw else None
             notes = selfcheck.voices(gt.derive_file(Path(s["auto_txt"])))[0]
-            models[sid] = (classic, auto, contour, notes, raw["frames"] if raw else [])
+            models[sid] = (classic, auto, contour, notes, contour_frames(raw))
         classic, auto, contour, notes, cframes = models[sid]
         ref = track_fn(base / t["file"])
         track = song_track(ref["frames"], t["song_start_s"])
@@ -250,17 +265,81 @@ def run(work: Path, songs: dict[str, dict], verdicts: dict, track_fn=None) -> tu
     return rows, aggregate(rows, excluded)
 
 
+# --- usn-eval candidate (held-out ledger, KPI-G41) ------------------------------------------
+
+NAME = "k6r"
+VERSION = "2"
+MODELS = ["spleeter-2stems-onnx"]
+ARM = "gated"  # chaingen arm of the shipped worker steps (lead gate, clean-up), reference lyrics
+GEN_RUN = "k6r-pilot"  # generated song files hold the reference lyrics: USN_WORK_DIR only
+
+
+def rows_dir(wd: Path) -> Path:
+    return wd / "ds-rec-i" / "k6r-rows"
+
+
+def evaluate(song: dict, ctx: dict) -> list[float] | None:
+    """usn-eval candidate: for a manifest song that has takes, prepare it with the product chain
+    (known lyrics, contour as the worker persists it), score its takes, keep per-take rows in
+    USN_WORK_DIR and return the contour-mode deltas (auto - classic, % of max); others: None."""
+    wd = Path(ctx["work_dir"])
+    doc = json.loads((wd / "ds-rec-i" / "takes.json").read_text(encoding="utf-8"))
+    if song["id"] not in {t["song_id"] for t in doc["takes"]}:
+        return None
+    from usn_prep import chaingen
+
+    from usn import rcsim
+
+    out = wd / "runs" / GEN_RUN / "songs"
+    out.mkdir(parents=True, exist_ok=True)
+    with rcsim.host_lock(3600):
+        row = chaingen.one_song((song, GEN_RUN))
+    if row.get("arms", {}).get(ARM, {}).get("status") != "ok":
+        raise K6rError(f"song {song_key(song['id'])}: preparation failed ({row})")
+    root = resolve("USN_CORPUS_DIR")
+    paths = {
+        "classic_txt": str(root / song["txt"]),
+        "auto_txt": str(out / f"{song['id']}.{ARM}.txt"),
+        "auto_contour": str(out / f"{song['id']}.{ARM}.contour.json"),
+    }
+    rows, _ = run(wd, {song["id"]: paths}, {}, only=song["id"])
+    rdir = rows_dir(wd)
+    rdir.mkdir(parents=True, exist_ok=True)
+    (rdir / f"{song_key(song['id'])}.json").write_text(
+        json.dumps(rows, sort_keys=True, indent=1) + "\n", encoding="utf-8"
+    )
+    return [round(r["contour"] - r["classic"], 6) for r in rows]
+
+
+def aggregate_dir(wd: Path) -> dict:
+    """Aggregate report of the per-song row files written by `evaluate` (no verdict)."""
+    rows = [
+        r for f in sorted(rows_dir(wd).glob("*.json")) for r in json.loads(f.read_text("utf-8"))
+    ]
+    doc = json.loads((wd / "ds-rec-i" / "takes.json").read_text(encoding="utf-8"))
+    kept, excluded = select_takes(doc, {})
+    if len(rows) != len(kept):
+        raise K6rError(f"{len(rows)} scored takes, {len(kept)} expected")
+    return aggregate(rows, excluded)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--songs", type=Path, required=True, help="JSON: song id -> paths (work dir)")
-    ap.add_argument(
-        "--bleed-verdicts", type=Path, required=True, help="JSON: take file -> reason|null"
-    )
-    ap.add_argument("--rows-out", type=Path, required=True, help="per-take rows (work dir only)")
-    ap.add_argument("--report-out", type=Path, required=True)
+    ap.add_argument("--aggregate", type=Path, metavar="REPORT_OUT", help="aggregate row files")
+    ap.add_argument("--songs", type=Path, help="JSON: song id -> paths (work dir)")
+    ap.add_argument("--bleed-verdicts", type=Path, help="JSON: take file -> reason|null")
+    ap.add_argument("--rows-out", type=Path, help="per-take rows (work dir only)")
+    ap.add_argument("--report-out", type=Path)
     args = ap.parse_args(argv)
     try:
         work = resolve("USN_WORK_DIR")
+        if args.aggregate:
+            args.aggregate.write_text(
+                json.dumps(aggregate_dir(work), sort_keys=True, indent=1) + "\n", "utf-8"
+            )
+            return 0
+        if not (args.songs and args.bleed_verdicts and args.rows_out and args.report_out):
+            ap.error("--songs, --bleed-verdicts, --rows-out and --report-out are required")
         songs = json.loads(args.songs.read_text(encoding="utf-8"))
         verdicts = json.loads(args.bleed_verdicts.read_text(encoding="utf-8"))
         rows, rep = run(work, songs, verdicts)
