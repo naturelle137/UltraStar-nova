@@ -7,7 +7,7 @@ source: docs/planning/milestone-05-issues.yaml
 
 # Milestone 5 – WP → GitHub issue map
 
-All WP issues carry `work-package`, none `hq:hold` (M5-R2). Blocked-by links follow depends_on. WP-M5-01..09 created 2026-12-15, WP-M5-10 created 2026-12-17. Closed: WP-M5-01..08.
+All WP issues carry `work-package`, none `hq:hold` (M5-R2). Blocked-by links follow depends_on. WP-M5-01..09 created 2026-12-15, WP-M5-10 created 2026-12-17. Closed: WP-M5-01..09.
 
 | WP | Issue | REST id | Kind | Title | Blocked by |
 |---|---|---|---|---|---|
