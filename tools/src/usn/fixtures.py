@@ -641,6 +641,7 @@ def main(argv: list[str] | None = None) -> int:
     lf = sub.add_parser("library-fault", help="DS-LIB-FAULT library + oracle under USN_WORK_DIR")
     lf.add_argument("--seed", type=int, default=DEFAULT_SEED)
     lf.add_argument("--out", required=True, type=Path, help="empty dir inside USN_WORK_DIR")
+    lf.add_argument("--audio-only", action="store_true", help="the plain-audio tree (WP-M4-11)")
     y = sub.add_parser("synth", help="render a DS-SYN performance (WAV + truth JSON)")
     y.add_argument("--song", required=True, type=Path, help="classic .txt or song-model .json")
     y.add_argument("--family", required=True, choices=SYN_FAMILIES)
@@ -667,7 +668,7 @@ def main(argv: list[str] | None = None) -> int:
         from usn import libfault
 
         try:
-            res = libfault.generate(a.out, a.seed)
+            res = libfault.generate(a.out, a.seed, a.audio_only)
         except PathError as e:
             return fail_json(e)
         except OSError as e:

@@ -20,8 +20,9 @@ pub struct Tags {
     pub artist: Option<String>,
 }
 
+/// One line of text: a control character or a run of white space inside the tag becomes one space.
 fn text(s: &str) -> Option<String> {
-    let t = s.trim_matches(|c: char| c.is_whitespace() || c.is_control());
+    let t = s.split(|c: char| c.is_whitespace() || c.is_control()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ");
     (!t.is_empty()).then(|| t.chars().take(MAX_CHARS).collect())
 }
 
@@ -83,6 +84,13 @@ mod tests {
             assert_eq!(read(&f), Tags { title: Some("Blue Moon".into()), artist: Some("The Fixtures".into()) }, "{ext}");
             std::fs::remove_dir_all(d).unwrap();
         }
+    }
+
+    #[test]
+    fn control_characters_and_runs_of_white_space_inside_a_tag_become_one_space() {
+        assert_eq!(text("Tab\there\nline\u{7}bell  twice\u{a0}\u{3000}end").as_deref(), Some("Tab here line bell twice end"));
+        assert_eq!(text("\u{7}\n \t").as_deref(), None);
+        assert_eq!(text(&"L".repeat(500)).map(|t| t.chars().count()), Some(MAX_CHARS));
     }
 
     #[test]
