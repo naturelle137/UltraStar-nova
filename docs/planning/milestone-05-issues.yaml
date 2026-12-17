@@ -422,3 +422,48 @@ work_packages:
     GOV-RV2/RV3; ML-E4, ML-E5; scripts/check.sh. Carrier of exit condition M5-X1. Input check at the cut: DS-LIB-SCALE generator, measure_search.py, measure_import.py, ac-p2-search and kpi-06-04-product reports, the corpus wrapper exist; WP-M5-03..05 supply the operations and strings.
 
     The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M5-10
+  title: 'Compare process models for background preparation under LC-2/MD2 and decide DR-AD11 (preparation/playback decoupling)'
+  labels:
+  - work-package
+  hq_kind: research
+  priority: P1
+  critical: false
+  depends_on: ['WP-M5-08', '#749']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    The process model of background preparation next to play is decided from measurement: whether and how the product takes the worker off the CPU while a song plays (pause, core limit), at what cost in preparation time, and what is left of the TL-K5 events at the stream start.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-05.md §3.2 WP-M5-10.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018), never via distrobox enter (ADR-0021); the host lock queue applies; chunked runs; per-song outputs under USN_WORK_DIR; models only through USN_MODEL_DIR.
+
+    ### Files / areas
+    - experiments/DR-EX14-process/ (new, ADR-0022; README with the rules committed before the run: arms, songs, repetitions, decision rule), product/core/crates/usn-core queue and platform/linux.rs only as far as an arm needs it behind a switch for the experiment (default unchanged until the ADR decides; the decided model is implemented by a later WP, M5-RP6)
+    - docs/evidence/reports/dr-ex14-process.md and .json (new, aggregates only), docs/decisions/00NN-process-model.md (new ADR, next free number, authority cto per DR-AD11), docs/development/development-roadmap.md DR-AD11 row (pointer, state only)
+
+    ### Size
+    M (two milestone PRs listed in acceptance)
+
+    ### Traceability IDs
+    WP-M5-10 / DR-M22 (DR-AD11 process model, DR-EX14 input) / DR-AD11, DR-EX14, DR-HW04, DR-M22, ML-F11, ML-A5, ML-A6, SP-K8, SP-K9, TL-K5, TL-K7, TL-K8, KPI-G33, LC-1, LC-2, BZ-19, ADR-0013, ADR-0018, ADR-0021, ADR-0032, ADR-0040, dr-ex14-priority, lc2-md2-tlk5-749
+
+    ### Acceptance criteria
+    - Milestone PR 1: ADR-0013 fields in the PR: serves TL-P4 / BZ-19; hypothesis: preparation that is paused while a song plays, or a worker limited to cores the game does not use, keeps TL-K5 and TL-K7 at the LC-1 level (0 events in 8.73 h, [ac-p2-sync](https://github.com/naturelle137/UltraStar-nova/blob/main/docs/evidence/reports/ac-p2-sync.md)) where nice 19, SCHED_BATCH and cgroup weight do not ([dr-ex14-priority](https://github.com/naturelle137/UltraStar-nova/blob/main/docs/evidence/reports/dr-ex14-priority.md)); metric TL-K5 events and TL-K7 offsets (deciding), SP-K8 RTF and the share of preparation time lost to play (cost); minimum effect and decision rule fixed in the README before the run; timebox 2 jobs; fallback: the ADR records that no tested model reaches the LC-1 level, M5-C02 stays gated and the open events are carried by #749
+    - Arms (README): shipped (nice 19), `pause-in-product` (the queue holds new jobs and the product suspends the running worker and its in-process decode while a play session is active, resumes at the result screen), `core-limit` (worker confined to the cores that the RC-SIM profile leaves free of the game and audio threads); each under LC-2/MD2 with and without the ballast on the DS-GATE-C songs of WP-M5-08, equal repetitions, paired by song; the stream-start events of #749 are reported per arm as their own class (`event_moments`); harness and RC-SIM rules as WP-M5-07
+    - Milestone PR 2: the run, the report (figures per arm, pairs, preparation time cost, what each model means for the evening use case: songs prepared per hour of play) and the ADR: the process model with the reason per arm, the ADR-0013 verdict, and the follow-up WP for the product (named in the report; cut by M5-RP6); no thresholds edited, no L credit, no `passes` claim, no permanent redirect (KPI-G33 guard, ML-A5/ML-A6 unchanged unless the report shows that no model reaches the LC-1 level, which it then states for the cto)
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    research
+
+    ### Dependencies
+    WP-M5-08, #749 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1/RV2; ML-E4; scripts/check.sh. Input check at the cut: usn-lc2run with `--background`, `--worker` and `--keep-traces`, the `USN_EXPERIMENT_WORKER_POLICY` switch and its `paused` arm (SIGSTOP), compare.py of DR-EX14-priority, lc2-md2-baseline, dr-ex14-priority and lc2-md2-tlk5-749 exist. Blocked-by #749 (open): the cause of the start events and the fix in review there decide which stream-start class is left to measure; if #749 changes the chain or the worker, M5-RP3 applies. Takes the process-model part of M5-C01.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
