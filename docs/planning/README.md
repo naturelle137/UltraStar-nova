@@ -34,9 +34,9 @@ Closed: **M3** – [milestone-03.md](milestone-03.md), release candidate for ML-
 | [milestone-03-issue-map.md](milestone-03-issue-map.md) | M3 WP → issue mapping | created |
 | [owner-bundle-03.md](owner-bundle-03.md) | M3 owner items (sync point ML-P2 gate) | draft |
 | [milestone-04.md](milestone-04.md) | M4 – auto-prepared offline play on the dev PC (ML-P3); WP-M4- cut for rows whose inputs exist, rest coarse (current milestone) | approved (partial cut) |
-| `milestone-04-issues.yaml` | M4 issue-creation input (9 WPs) | consumed |
+| `milestone-04-issues.yaml` | M4 issue-creation input (12 WPs) | consumed |
 | [milestone-04-issue-map.md](milestone-04-issue-map.md) | M4 WP → issue mapping | created |
 | [owner-bundle-04.md](owner-bundle-04.md) | M4 owner items (sync point ML-P3; no owner gate) | draft |
 | [milestone-05.md](milestone-05.md) | M5 – organisation, English and background-preparation groundwork (ML-V3, ML-P4 prerequisites); WP-M5- cut for rows whose inputs exist, rest coarse (parallel to M4) | approved (partial cut) |
-| `milestone-05-issues.yaml` | M5 issue-creation input (9 WPs) | approved |
+| `milestone-05-issues.yaml` | M5 issue-creation input (10 WPs) | approved |
 | [milestone-05-issue-map.md](milestone-05-issue-map.md) | M5 WP → issue mapping | created |

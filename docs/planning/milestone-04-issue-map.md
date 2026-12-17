@@ -1,13 +1,13 @@
 ---
 id: milestone-04-issue-map
 status: living
-date: 2026-12-15
+date: 2026-12-17
 source: docs/planning/milestone-04-issues.yaml
 ---
 
 # Milestone 4 – WP → GitHub issue map
 
-All WP issues carry `work-package`, none `hq:hold` (M4-R2). Blocked-by links follow depends_on. WP-M4-01..05 created 2026-12-14, WP-M4-06..09 created 2026-12-15. Closed: WP-M4-01..06 and WP-M4-09.
+All WP issues carry `work-package`, none `hq:hold` (M4-R2). Blocked-by links follow depends_on. WP-M4-01..05 created 2026-12-14, WP-M4-06..09 created 2026-12-15, WP-M4-10..12 created 2026-12-17. Closed: WP-M4-01..09.
 
 | WP | Issue | REST id | Kind | Title | Blocked by |
 |---|---|---|---|---|---|
@@ -20,3 +20,6 @@ All WP issues carry `work-package`, none `hq:hold` (M4-R2). Blocked-by links fol
 | WP-M4-07 | [#723](https://github.com/naturelle137/UltraStar-nova/issues/723) | 7020302654 | implement | Auto-prepared songs as first-class library items: verdict and mode shown, result persisted and reused, flagged songs playable and scorable | #722 |
 | WP-M4-08 | [#724](https://github.com/naturelle137/UltraStar-nova/issues/724) | 7020303020 | implement | Correction path for auto songs: export the prepared song as classic .txt, re-import the edited file, score it as classic (ML-A7) | #723 |
 | WP-M4-09 | [#725](https://github.com/naturelle137/UltraStar-nova/issues/725) closed | 7020303750 | implement | Readiness contract v1, state-transition part (DR-AD09): decide the open points of RDY-41 on the evidence of WP-M4-03 | #722 |
+| WP-M4-10 | [#775](https://github.com/naturelle137/UltraStar-nova/issues/775) | 7071556542 | qa | SP-K6 pilot on the recorded DS-REC-I takes: sigma_take and SP-K6.R in both scoring modes on 3 songs, after the specific bleed check (#757) | #757 |
+| WP-M4-11 | [#776](https://github.com/naturelle137/UltraStar-nova/issues/776) | 7071557037 | qa | KPI-03 on plain audio entries: import robustness and rescan correctness of audio-only library entries on fault cases and the corpus (ML-C6 L2:auto) | — |
+| WP-M4-12 | [#777](https://github.com/naturelle137/UltraStar-nova/issues/777) | 7071557445 | qa | Scripted user flow with a freely licensed song (AC-P3 row 7): drop the audio, prepare, play, sing, result with the contour label; CI test and demo record | — |

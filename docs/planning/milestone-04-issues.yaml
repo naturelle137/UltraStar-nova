@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: CC-BY-SA-4.0
 # One-time creation input for the WP issues of docs/planning/milestone-04.md (authoritative plan; same IDs).
-# Consumed at creation (WP-M4-01..05 on 2026-12-14, WP-M4-06..09 on 2026-12-15); NOT maintained afterwards. Procedure as milestone-03-issues.yaml (GOV-HQ9, GOV-P2): label
+# Consumed at creation (WP-M4-01..05 on 2026-12-14, WP-M4-06..09 on 2026-12-15, WP-M4-10..12 on 2026-12-17); NOT maintained afterwards. Procedure as milestone-03-issues.yaml (GOV-HQ9, GOV-P2): label
 # work-package only, no hq:hold; GitHub blocked-by links for every depends_on. Backlog issue_kind: qa for qa WPs,
 # research for research WPs, none for implement.
 format: usn-wp-issues/2
@@ -416,5 +416,144 @@ work_packages:
 
     ### Validation method
     GOV-RV1/RV3; ML-E5; scripts/check.sh. Takes the state-transition part of M4-C07. Depends on WP-M4-06 only for the verdict and flag of the contour mode.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M4-10
+  title: 'SP-K6 pilot on the recorded DS-REC-I takes: sigma_take and SP-K6.R in both scoring modes on 3 songs, after the specific bleed check (#757)'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P1
+  critical: false
+  depends_on: ['#757']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    The first measured SP-K6 on independent singing exists and the whole runner (takes in, classic score, auto score in the shipped contour mode and at note level, deltas out) is proven on the real takes, so that the full run of M4-C06 is a repeat on more takes and never a first run; the pilot judges nothing.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-04.md §3.2 WP-M4-10.
+
+    Offline on RC-DEV (ADR-0012) through with-corpus (`USN_WORK_DIR/ds-rec-i`, original audio, product worker and models via USN_MODEL_DIR); no RC-SIM claim; takes never leave USN_WORK_DIR (consent scope: local evaluation only).
+
+    ### Files / areas
+    - tools/src/usn/k6r.py (new) and tools/tests: reads `takes.json` (song time = take time minus count_in_s, song_start_s), scores each take with `usn.scoring` against the classic .txt (rules v1) and against the auto data of the product chain (contour mode as shipped, notes mode on the generated notes), feeds `usn.metrics.sp_k6_r` and the VM-09 sigma_take / rho_take from the two takes of a singer-song; tests on synthetic takes (DS-REC-R voice) of DS-DEV songs
+    - docs/evidence/ledger/held-out.jsonl (one `run` line before the auto side is run), docs/evidence/reports/sp-k6r-pilot.md and .json (new, aggregates only)
+    - docs/registers/open-questions.md OQ-16 row (state: pilot done, takes still missing), docs/gate/ds-rec-i/README.md only if the bleed check of #757 changes a step
+
+    ### Size
+    M (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M4-10 / DR-M20 (SP-K6 with DS-REC-I, pilot part of M4-C06), AC-P3 row 2 (harness) / SP-K6, SP-K6.R, VM-07, VM-09, ML-C15, ML-C3, AC-P3 row 2, OQ-16, DR-N31, ADR-0040, ADR-0034, ADR-0039, KPI-G40, KPI-G41, KPI-13, DS-REC-I, R-13, R-35
+
+    ### Acceptance criteria
+    - Precondition: the specific bleed check of #757 is merged; all 6 takes are re-judged with it and every take it rejects is excluded and listed (count, reason), not deleted. The runner and its tests on synthetic takes are committed before the first real take is scored
+    - Held-out discipline (all 3 recorded songs are DS-HO, M4-R4): the ledger line (date, KPI SP-K6, method version, purpose `pilot of SP-K6.R on DS-REC-I takes, harness proof, no tuning`, metrics.md version) is committed before the auto side runs; it is the first SP-K6 run of M4 against the cap of KPI-G41 (2 per strand and milestone, the second is M4-C09 or the full M4-C06 run); no chain, scoring or oracle parameter, threshold or code is changed on these figures
+    - Classic side: sigma_take and rho_take per song and pooled from the take pairs under rules v1, with n stated. Auto side per take: delta = score_auto minus score_classic in % of max, in the contour mode as shipped and at note level (the confirm-or-revert reading of ADR-0040 item 3); bias, SD(delta), rho, bootstrap CI as `sp_k6_r` reports them. False positives next to recall: share of generated notes and contour ticks outside the sung regions of the take, on the instrumental sections of the 3 songs (lesson: false positives are measured too)
+    - No verdict: n is 6 or fewer performances of one singer on 3 songs, below the 30 pairs of KPI-13; F and Q of SP-K6.R are not judged, ADR-0040 is neither confirmed nor reverted, no L2 credit (ML-C15 L2, ML-C3 L2:auto), no threshold edited. The report states what the figures allow (harness works end to end, order of magnitude of delta against sigma_take, which songs or sections drive it) and what the full run needs (takes still missing per M4-C06)
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    #757 (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV1/RV2; ML-E2, ML-E3 (pilot, not credited); scripts/check.sh. Input check at the cut: takes.json (S1, consent, 6 takes of 3 songs, 2 flagged), usn.dsreci, usn.metrics.sp_k6_r, usn.chainscore, usn.contourscore, the product worker and the held-out declaration of 2026-12-14 exist; the specific bleed check is #757 (open, blocked-by). The recorded songs are DS-HO: no per-song row, title or path in the repo, song ids as first 8 hex digits only. Takes of further songs, a second singer and the 4 poor takes stay owner work (OB-04.1).
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M4-11
+  title: 'KPI-03 on plain audio entries: import robustness and rescan correctness of audio-only library entries on fault cases and the corpus (ML-C6 L2:auto)'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P1
+  critical: false
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    The auto side of ML-C6 L2 has evidence: plain audio files are imported and rescanned as library entries without a crash, duplicates and missing files are detected as in the manifest, and an add, remove, modify or rename sequence reaches the oracle library state.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-04.md §3.2 WP-M4-11.
+
+    Offline on RC-DEV (KPI-03 at L2: RC-DEV; LC-U in RC-SIM is the L4 run), corpus only through with-corpus; no RC-SIM claim.
+
+    ### Files / areas
+    - tools/src/usn/libfault.py and libindex.py (audio-only fault cases: unreadable or zero-byte audio, unsupported extension, audio beside a classic .txt of another name, same audio twice, tags with odd encodings, file renamed, modified and removed between scans; oracle states per the reference scanner), tools/tests
+    - product/tests/test_library_faults.py (the same cases through the product scan, restart and rescan; a prepared store entry survives an unchanged file and is reset to `not-prepared` when the file changes), product/tests/measure_import.py (step for the corpus part)
+    - docs/evidence/reports/kpi-03-audio-only.md and .json (new, aggregates only, no titles, no paths)
+
+    ### Size
+    M (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M4-11 / DR-M21 (ML-C6 L2:auto evidence) / ML-C6, ML-C9, KPI-03, KPI-02, DS-LIB-FAULT, DS-LIB-SCALE, PFS-16, ADR-0036, ADR-0032, RDY-20, RDY-35, ML-E2
+
+    ### Acceptance criteria
+    - Every audio-only fault case reaches the oracle verdict (entry listed or invalid with the reason code, readiness state `not-prepared` or the RDY row of the case) in the reference and the product; the add/remove/modify/rename + rescan sequences reach the oracle library state; 0 crashes; the cases are in scripts/check.sh without the corpus
+    - Corpus part through with-corpus: a folder of the corpus audio files without their .txt is built under USN_WORK_DIR by links (never copied, never inside the repo); the product import and a rescan list every file once, duplicates and missing files match the manifest per song, the rescan keeps the prepared state of unchanged files; failures catalogued by class; ids only in the report
+    - The report proposes the credit ML-C6 L2:auto (cto decides) and names what L3:auto still needs (ML-D11, ML-C9 L3:auto behind ML-C15 L2); no L credit, no threshold edited
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV2/RV3; ML-E2; scripts/check.sh. Input check at the cut: the reference scanner has the `audio_only` rows and the reset rule for a changed file (libindex.py), test_library_faults.py asserts SONG_NOT_PREPARED for audio-only rows, WP-M4-07 delivered the entry identity and the persistence, ac-p2-import holds the classic corpus figures. Takes the ML-C6 L2:auto part that M4-C08 listed; the L3:auto credit stays in M4-C08.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M4-12
+  title: 'Scripted user flow with a freely licensed song (AC-P3 row 7): drop the audio, prepare, play, sing, result with the contour label; CI test and demo record'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P1
+  critical: false
+  depends_on: []
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    The user flow of ML-P3 is demonstrated and guarded in CI on a real, freely licensed song: a player drops one audio file into the song folder, the game prepares it, the player plays and sings, and the result screen shows the contour label and a score.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-04.md §3.2 WP-M4-12.
+
+    Offline on RC-DEV after the one fetch; no RC-SIM claim; no corpus needed.
+
+    ### Files / areas
+    - tools/fixtures/free-songs.yaml and tools/src/usn/fetch.py (one pinned row that has a register row, FSS-02 or FSS-04: fetched by URL and SHA-256 into a cache at test time, media never committed), .github/workflows/ci.yml (cache key = SHA-256; no other change)
+    - product/tests (new flow test: temporary song folder with the fetched file, scan, prepare through the product queue, start, a synthetic take (DS-SYN voice rendered at test time) through the virtual microphone, result screen; CI with the stub worker of test_prepare.py, host run with the installed worker and models via USN_MODEL_DIR), skipped with a named reason only when the cache is empty and the network is off, never green by silent skip
+    - docs/evidence/reports/ac-p3-flow.md (new: steps, timings, states seen, verdict and flags, screenshots listed; no lyrics), docs/legal/third-party.md only if the register row of the chosen song needs the CI use added
+
+    ### Size
+    M (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M4-12 / DR-M21 (AC-P3 row 7) / AC-P3 row 7, ML-P3, ML-E1, ML-E5, DR-DX06, DR-DS02, FSS-02, FSS-04, ADR-0032, ADR-0040, KPI-07, KPI-08, KPI-16, ML-C3, ML-C6, ML-C9
+
+    ### Acceptance criteria
+    - The flow passes in CI with the stub worker and on the host with the installed worker on the same fetched file: readiness states in order (not prepared, preparing, prepared), the verdict and the flag `SCORING_CONTOUR` shown on the song, the result screen shows the contour label and a score above 0 for the in-tune synthetic take and 0 for silence; the same flow on a classic fixture shows no label; controller-operable steps run on the virtual pad of the KPI-08 suite
+    - Frontend: the app runs and the PR carries screenshots of the song list with the prepared entry, the song screen, the play screen and the result screen in German and English; the report states the real worker run time and that the generated data of a song without a hand-made chart is not judged against one
+    - The licence and attribution text of the chosen song is in the report; the fixture is fetched, never committed (DR-DX06 guard stays green); no threshold edited, no L credit; the report proposes AC-P3 row 7 evidence for the cto
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    none (GitHub blocked-by links)
+
+    ### Validation method
+    GOV-RV2/RV3; ML-E1, ML-E5; scripts/check.sh; frontend screenshots in the PR. Input check at the cut: pinned free songs with SHA-256 (free-songs-shortlist FSS-02, 04, 05, 06 have register rows), usn.fetch, the stub worker pattern of test_prepare.py, the synthetic voice (DS-SYN), WP-M4-06..08 flow tests on synthetic audio. This WP only adds the real-song, CI-guarded form; it changes no preparation step (a change to preparation would repeat the real-song check against a hand-made chart).
 
     The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
