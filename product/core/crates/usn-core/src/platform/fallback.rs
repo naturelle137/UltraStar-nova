@@ -34,6 +34,10 @@ pub fn set_cpus_of(_pid: u32, _cpus: &[usize]) -> bool {
     false
 }
 
+pub fn thread_cpus_of(_pid: u32) -> Vec<Vec<usize>> {
+    Vec::new()
+}
+
 pub fn lower_thread_priority() {}
 
 pub fn killed(_status: &std::process::ExitStatus) -> bool {

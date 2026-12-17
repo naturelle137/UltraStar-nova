@@ -139,6 +139,15 @@ pub fn set_cpus_of(pid: u32, cpus: &[usize]) -> bool {
     all
 }
 
+/// CPUs each thread of a process may run on (tests of the worker limit).
+pub fn thread_cpus_of(pid: u32) -> Vec<Vec<usize>> {
+    let Ok(dir) = std::fs::read_dir(format!("/proc/{pid}/task")) else { return Vec::new() };
+    dir.flatten()
+        .filter_map(|e| e.file_name().to_str()?.parse::<u32>().ok())
+        .filter_map(cpus_of)
+        .collect()
+}
+
 pub fn lower_thread_priority() {
     // SAFETY: plain syscalls; PRIO_PROCESS with a thread id addresses that thread only.
     unsafe {

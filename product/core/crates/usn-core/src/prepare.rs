@@ -632,28 +632,12 @@ mod tests {
         assert!(worker_cpus(&[], true).is_empty());
     }
 
-    /// The CPUs of every thread of a process as the kernel reports them.
-    #[cfg(target_os = "linux")]
     fn thread_cpus(pid: u32) -> Vec<Vec<usize>> {
-        std::fs::read_dir(format!("/proc/{pid}/task"))
-            .unwrap()
-            .flatten()
-            .map(|t| {
-                let st = std::fs::read_to_string(t.path().join("status")).unwrap();
-                let list = st.lines().find_map(|l| l.strip_prefix("Cpus_allowed_list:")).unwrap().trim().to_string();
-                list.split(',')
-                    .flat_map(|r| match r.split_once('-') {
-                        Some((a, b)) => a.parse::<usize>().unwrap()..=b.parse::<usize>().unwrap(),
-                        None => r.parse::<usize>().unwrap()..=r.parse::<usize>().unwrap(),
-                    })
-                    .collect()
-            })
-            .collect()
+        crate::platform::thread_cpus_of(pid)
     }
 
     /// A real child with several threads: play start limits all of them to one CPU, play end
     /// gives back what the worker had, and a worker started during play is limited at once.
-    #[cfg(target_os = "linux")]
     #[test]
     fn play_limits_every_thread_of_a_worker_to_one_cpu() {
         let spawn = || {

@@ -60,6 +60,11 @@ pub fn set_cpus_of(pid: u32, cpus: &[usize]) -> bool {
     imp::set_cpus_of(pid, cpus)
 }
 
+/// CPUs each thread of a process may run on (tests of the worker limit).
+pub fn thread_cpus_of(pid: u32) -> Vec<Vec<usize>> {
+    imp::thread_cpus_of(pid)
+}
+
 /// Give the calling thread the lowest CPU priority: the in-process part of a background
 /// preparation (decode) must not compete with the audio and game threads (TL-K5, DR-HW04).
 /// On Linux the nice value is per thread; a helper process started from this thread inherits it.
