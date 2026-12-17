@@ -293,7 +293,18 @@ impl UsnApp {
         self.clock.read(monotonic_ns()).interpolated_frames as f64 / f64::from(RATE)
     }
 
+    /// The live slider and preset of the player voice are what the next song starts with (#767).
+    fn save_voice(&mut self, level: u8, preset: u8) {
+        self.app.voice_level = level;
+        self.app.voice_preset = preset;
+        if let Some(p) = self.prefs.as_mut() {
+            p.set_voice_level(level);
+            p.set_voice_preset(preset);
+        }
+    }
+
     fn start_audio(&mut self) {
+        self.voice_ctl.set_start(self.app.voice_level, self.app.voice_preset);
         self.voice_ctl.howl_hits.store(0, std::sync::atomic::Ordering::Relaxed);
         let mix = self.song_mix();
         let lanes = if self.app.setup.duet() { 2 } else { 1 };
@@ -768,7 +779,9 @@ impl UsnApp {
             return self.pump_calibration(song_s);
         }
         let Some(c) = self.capture.as_mut() else { return };
-        let lat = self.mic_latency_s;
+        // sound heard late (Bluetooth codec delay, #767) is sung late: the manual output offset
+        // shifts scoring time like it shifts the display
+        let lat = self.mic_latency_s + f64::from(self.app.output_offset_ms) / 1000.0;
         let duet = self.duet;
         for g in &mut c.gates {
             g.set_level(self.app.mic_sensitivity);
@@ -1168,6 +1181,21 @@ impl UsnApp {
                         p.set_mic_channels(map);
                     }
                 }
+                Effect::SetVoiceLevel(v) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_voice_level(v);
+                    }
+                }
+                Effect::SetVoicePreset(v) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_voice_preset(v);
+                    }
+                }
+                Effect::SetOutputOffset(v) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_output_offset_ms(v);
+                    }
+                }
                 Effect::SetPreviewVolume(v) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_preview_volume(v);
@@ -1392,6 +1420,9 @@ impl UsnApp {
             "mic_channels": self.app.mic_channels,
             "mic_sensitivity": self.app.mic_sensitivity,
             "preview_volume": self.app.preview_volume,
+            "voice_level": self.app.voice_level,
+            "voice_preset": self.app.voice_preset,
+            "output_offset_ms": self.app.output_offset_ms,
             "preview": self.preview.as_ref().map(|(p, d)| {
                 let mut v = p.to_json();
                 v["backend"] = json!(d.backend);
@@ -1541,6 +1572,9 @@ impl UsnApp {
         self.app.set_mic_channels(prefs.mic_channels());
         self.app.mic_sensitivity = prefs.mic_sensitivity();
         self.app.preview_volume = prefs.preview_volume();
+        self.app.voice_level = prefs.voice_level();
+        self.app.voice_preset = prefs.voice_preset();
+        self.app.output_offset_ms = prefs.output_offset_ms();
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.app.songs.set_write_song_files(prefs.write_song_files());
         self.app.songs.set_online_lyrics(prefs.online_lyrics());
@@ -1604,13 +1638,17 @@ impl UsnApp {
     /// the new step.
     #[func]
     fn voice_step(&mut self, delta: i64) -> i64 {
-        i64::from(self.voice_ctl.nudge(delta.clamp(-10, 10) as i32))
+        let step = self.voice_ctl.nudge(delta.clamp(-10, 10) as i32);
+        self.save_voice(step as u8, self.voice_ctl.preset() as u8);
+        i64::from(step)
     }
 
     /// Prototype (#760): switch the effect preset by `delta` (wraps); returns the new index.
     #[func]
     fn voice_preset(&mut self, delta: i64) -> i64 {
-        self.voice_ctl.cycle_preset(delta.clamp(-8, 8) as i32) as i64
+        let p = self.voice_ctl.cycle_preset(delta.clamp(-8, 8) as i32);
+        self.save_voice(self.voice_ctl.step() as u8, p as u8);
+        p as i64
     }
 
     /// Prototype (#760): howl (feedback) detections of the running song.
@@ -1807,7 +1845,8 @@ impl UsnApp {
         }
         let now_ms = monotonic_ns().saturating_sub(self.clock.paused_ns()) as f64 / 1e6;
         // show what is audible, not what was handed to the device (#762)
-        let out_lat_s = usn_core::voice::OUTPUT_LATENCY_NS.load(std::sync::atomic::Ordering::Relaxed).min(200_000_000) as f64 / 1e9;
+        let out_lat_s = usn_core::voice::OUTPUT_LATENCY_NS.load(std::sync::atomic::Ordering::Relaxed).min(200_000_000) as f64 / 1e9
+            + f64::from(self.app.output_offset_ms) / 1000.0;
         match pb.frame(r.interpolated_frames as f64 / f64::from(RATE) - out_lat_s, now_ms) {
             Ok(f) => f.as_str().into(),
             Err(e) => {
@@ -1833,7 +1872,7 @@ impl UsnApp {
             }
             // a microphone delivers the sound of a song time only its latency later
             let tail_ms = match self.capture {
-                Some(_) => self.mic_latency_s * 1000.0 + CAPTURE_TAIL_MS,
+                Some(_) => self.mic_latency_s * 1000.0 + f64::from(self.app.output_offset_ms) + CAPTURE_TAIL_MS,
                 None => 0.0,
             };
             if pb.drained(now_ms, tail_ms) && self.app.playing() {
@@ -2136,6 +2175,24 @@ impl UsnApp {
     #[func]
     fn mic_channel(&self, index: i64) -> i64 {
         i64::from(self.app.mic_channels[usize::from(index == 1)])
+    }
+
+    /// `audio.voice_level` (#767): player voice slider step at song start, 0..=10.
+    #[func]
+    fn voice_level(&self) -> i64 {
+        i64::from(self.app.voice_level)
+    }
+
+    /// `audio.voice_preset` (#767): player voice effect preset index.
+    #[func]
+    fn voice_preset_saved(&self) -> i64 {
+        i64::from(self.app.voice_preset)
+    }
+
+    /// `audio.output_offset_ms` (#767): manual output offset in ms.
+    #[func]
+    fn output_offset_ms(&self) -> i64 {
+        i64::from(self.app.output_offset_ms)
     }
 
     /// `audio.song_vocals`: level of the vocals stem in %.

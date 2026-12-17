@@ -486,17 +486,22 @@ pub fn sensitivity_db(level: u8) -> f32 {
 }
 
 /// Level gate of the scoring path: 10 ms blocks below the sensitivity threshold become silence,
-/// so room sound, the speakers and the other singer's microphone score nothing. Opens on a loud
-/// block and holds 150 ms (consonants, note tails).
+/// so room sound, the speakers and the other singer's microphone score nothing. Opens when the
+/// RMS of the running block reaches the threshold and holds 150 ms (consonants, note tails).
+/// Block boundaries follow the sample stream, not the chunks `apply` is called with, so the
+/// result is the same for any chunking (deterministic replay, DR-IF07).
 #[derive(Debug, Clone)]
 pub struct LevelGate {
     threshold: f32,
     hold: u32,
+    sum_sq: f32,
+    count: usize,
+    opened: bool,
 }
 
 impl Default for LevelGate {
     fn default() -> Self {
-        Self { threshold: 10f32.powf(sensitivity_db(SENSITIVITY_DEFAULT) / 20.0), hold: 0 }
+        Self { threshold: 10f32.powf(sensitivity_db(SENSITIVITY_DEFAULT) / 20.0), hold: 0, sum_sq: 0.0, count: 0, opened: false }
     }
 }
 
@@ -507,17 +512,25 @@ impl LevelGate {
         self.threshold = 10f32.powf(sensitivity_db(level) / 20.0);
     }
 
-    /// Gate `buf` (mono, `rate` Hz) in place.
+    /// Gate `buf` (mono, `rate` Hz) in place; the block state carries over to the next call.
     pub fn apply(&mut self, rate: u32, buf: &mut [f32]) {
         let block = (rate / 100).max(1) as usize;
-        for b in buf.chunks_mut(block) {
-            let rms = (b.iter().map(|x| x * x).sum::<f32>() / b.len() as f32).sqrt();
-            if rms >= self.threshold {
+        let thr_sq = self.threshold * self.threshold;
+        for x in buf.iter_mut() {
+            self.sum_sq += *x * *x;
+            self.count += 1;
+            if !self.opened && self.sum_sq >= thr_sq * self.count as f32 {
+                self.opened = true;
                 self.hold = Self::HOLD_BLOCKS;
-            } else if self.hold > 0 {
-                self.hold -= 1;
-            } else {
-                b.fill(0.0);
+            }
+            if !self.opened && self.hold == 0 {
+                *x = 0.0;
+            }
+            if self.count >= block {
+                if !self.opened && self.hold > 0 {
+                    self.hold -= 1;
+                }
+                (self.sum_sq, self.count, self.opened) = (0.0, 0, false);
             }
         }
     }
@@ -1018,6 +1031,25 @@ mod tests {
         g.apply(1000, &mut quiet);
         assert!(quiet.iter().all(|x| *x != 0.0), "most sensitive: -50 dBFS passes");
         assert_eq!((sensitivity_db(1), sensitivity_db(10)), (-14.0, -50.0));
+    }
+
+    #[test]
+    fn the_level_gate_does_not_depend_on_how_the_stream_is_chunked() {
+        let sig: Vec<f32> = (0..2000).map(|i| if (300..420).contains(&i) { 0.2 } else { 0.01 + 0.03 * ((i * 7 % 13) as f32 / 13.0) }).collect();
+        let whole = {
+            let (mut g, mut b) = (LevelGate::default(), sig.clone());
+            g.apply(1000, &mut b);
+            b
+        };
+        for chunk in [1usize, 3, 7, 10, 64, 333] {
+            let (mut g, mut out) = (LevelGate::default(), Vec::new());
+            for c in sig.chunks(chunk) {
+                let mut c = c.to_vec();
+                g.apply(1000, &mut c);
+                out.extend(c);
+            }
+            assert_eq!(out, whole, "chunk {chunk}");
+        }
     }
 
     #[test]

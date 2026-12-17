@@ -19,6 +19,9 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 - Microphone sensitivity (Settings › Audio, and Insert/Delete while singing): sound below the level, such as the speakers, the room or the other singer's microphone, no longer scores.
 - Songs with their own UltraStar `.txt` and no stems are separated into instrumental and vocals when started (progress shown in the song list), so the player voice can fade the original vocals out; the stems are kept in the game's store, never in the song folder, and a song still plays from its audio file when separation is unavailable or fails.
 
+- Settings: "Own voice" and "Voice sound" (what a song starts with; the live slider and Home/End now save them) and "Output offset" (0–500 ms for a Bluetooth speaker or headphone that plays late: notes and scoring move with it).
+- Player voice: the presence level and the "Tina match" sound follow the song's own vocal stem; a held high female vowel no longer counts as feedback.
+
 ### Changed
 - Shorter audio buffers (256 frames) and notes and lyrics shown when they are audible: the reported output latency is taken into account.
 

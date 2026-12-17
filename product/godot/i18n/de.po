@@ -747,6 +747,15 @@ msgstr "links Spieler 1, rechts Spieler 2"
 msgid "MIC_SPLIT_LEFT_P2"
 msgstr "links Spieler 2, rechts Spieler 1"
 
+msgid "ITEM_VOICE_LEVEL"
+msgstr "Eigene Stimme: %s"
+
+msgid "ITEM_VOICE_PRESET"
+msgstr "Stimm-Klang: %s"
+
+msgid "ITEM_OUTPUT_OFFSET"
+msgstr "Ausgabe-Versatz: %s"
+
 msgid "ITEM_SONG_VOCALS"
 msgstr "Gesang im Song: %d %%"
 
@@ -838,7 +847,7 @@ msgid "SETTINGS_TOPIC_PLAYBACK"
 msgstr "Wiedergabe"
 
 msgid "SETTINGS_SUMMARY_PLAYBACK"
-msgstr "Gesang im Song, Vorschau"
+msgstr "Gesang im Song, eigene Stimme, Vorschau"
 
 msgid "SETTINGS_TOPIC_AUDIO"
 msgstr "Audio"

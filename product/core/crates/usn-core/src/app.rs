@@ -28,8 +28,8 @@ pub const FIXTURE_SONG: &str = "tone-440";
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("general", &["locale", "difficulty"]),
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-    ("audio", &["microphone", "output", "calibration", "mic-split", "mic-sensitivity"]),
-    ("playback", &["song-vocals", "preview-volume"]),
+    ("audio", &["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]),
+    ("playback", &["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
     ("display", &["render-scale", "glow"]),
 ];
 /// Focus list of the topic column: the topics, then the way back to the main menu.
@@ -84,6 +84,20 @@ impl Screen {
 
 /// Budgets the Settings row steps through, in bytes (user choices, no recommendation: TL-K8).
 pub const STORAGE_STEPS: [u64; 6] = [1_000_000_000, 2_000_000_000, 5_000_000_000, 10_000_000_000, 20_000_000_000, 50_000_000_000];
+
+/// Manual output offset (#767): Settings row steps and upper limit in ms.
+const OUTPUT_OFFSET_STEP: u32 = 10;
+const OUTPUT_OFFSET_MAX: u32 = 500;
+
+/// Next value of a stepped Settings row in `0..=max`: `step` apart, past the end wraps to 0.
+fn wrap_step(now: u32, step: u32, max: u32, back: bool) -> u32 {
+    match (back, now) {
+        (false, v) if v >= max => 0,
+        (false, v) => (v + step).min(max),
+        (true, 0) => max,
+        (true, v) => v.saturating_sub(step),
+    }
+}
 
 /// Next budget of the Settings row: off, then the steps, then off again.
 fn step_budget(now: Option<u64>, back: bool) -> Option<u64> {
@@ -181,6 +195,12 @@ pub enum Effect {
     SetMicSensitivity(u8),
     /// Volume of the song preview in % (persisted by the host, applied at once; 0 is off).
     SetPreviewVolume(u8),
+    /// Player voice (#767): slider step at song start, 0..=10 (persisted by the host).
+    SetVoiceLevel(u8),
+    /// Player voice (#767): effect preset index, 0..=7 (persisted by the host).
+    SetVoicePreset(u8),
+    /// Manual output offset in ms (#767), 0..=500 (persisted by the host, applied at once).
+    SetOutputOffset(u16),
     /// Byte budget of the prepared songs (persisted by the host; none: no eviction, DR-HW08).
     SetStorageBudget(Option<u64>),
     /// The player setup changed (persisted by the host).
@@ -242,6 +262,12 @@ pub struct App {
     pub mic_sensitivity: u8,
     /// `audio.preview_volume` (issue #613), 0..=100 %, 0 = off.
     pub preview_volume: u8,
+    /// `audio.voice_level` (#767), 0..=10: player voice slider step at song start (0 = off).
+    pub voice_level: u8,
+    /// `audio.voice_preset` (#767), 0..=7: player voice effect preset.
+    pub voice_preset: u8,
+    /// `audio.output_offset_ms` (#767), 0..=500: added to the reported output latency.
+    pub output_offset_ms: u16,
     pub folder: Option<String>,
     /// Applied microphone latency offset in ms (accepted calibration or stored).
     pub offset_ms: f64,
@@ -299,6 +325,9 @@ impl Default for App {
             mic_channels: crate::capture::UNSPLIT,
             mic_sensitivity: crate::capture::SENSITIVITY_DEFAULT,
             preview_volume: crate::preview::DEFAULT_VOLUME,
+            voice_level: 0,
+            voice_preset: 0,
+            output_offset_ms: 0,
             folder: None,
             offset_ms: 0.0,
             calibration: Phase::Idle,
@@ -572,6 +601,18 @@ impl App {
                 // the upstream steps: Off, 3, 5, 10, 20 .. 100 %, then Off again
                 self.preview_volume = if back { crate::preview::prev_volume(self.preview_volume) } else { crate::preview::next_volume(self.preview_volume) };
                 fx.push(Effect::SetPreviewVolume(self.preview_volume));
+            }
+            "voice-level" => {
+                self.voice_level = wrap_step(u32::from(self.voice_level), 1, crate::voice::STEPS, back) as u8;
+                fx.push(Effect::SetVoiceLevel(self.voice_level));
+            }
+            "voice-preset" => {
+                self.voice_preset = wrap_step(u32::from(self.voice_preset), 1, crate::voicefx::PRESETS.len() as u32 - 1, back) as u8;
+                fx.push(Effect::SetVoicePreset(self.voice_preset));
+            }
+            "output-offset" => {
+                self.output_offset_ms = wrap_step(u32::from(self.output_offset_ms), OUTPUT_OFFSET_STEP, OUTPUT_OFFSET_MAX, back) as u16;
+                fx.push(Effect::SetOutputOffset(self.output_offset_ms));
             }
             "render-scale" => {
                 self.display.render_scale = if back { self.display.prev_scale() } else { self.display.next_scale() };
@@ -1423,6 +1464,30 @@ impl App {
                     }
                     _ => Reply::Err("unsupported-value"),
                 },
+                ("voice-level", _) => match value.parse::<u8>() {
+                    Ok(v) if u32::from(v) <= crate::voice::STEPS => {
+                        self.voice_level = v;
+                        fx.push(Effect::SetVoiceLevel(v));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
+                ("voice-preset", _) => match value.parse::<u8>() {
+                    Ok(v) if usize::from(v) < crate::voicefx::PRESETS.len() => {
+                        self.voice_preset = v;
+                        fx.push(Effect::SetVoicePreset(v));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
+                ("output-offset", _) => match value.parse::<u16>() {
+                    Ok(v) if u32::from(v) <= OUTPUT_OFFSET_MAX => {
+                        self.output_offset_ms = v;
+                        fx.push(Effect::SetOutputOffset(v));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
                 ("preview-volume", _) => match value.parse::<u8>() {
                     Ok(v) if v <= 100 => {
                         self.preview_volume = v;
@@ -1933,6 +1998,28 @@ mod tests {
     }
 
     #[test]
+    fn player_voice_rows_step_wrap_and_are_set_by_command() {
+        let mut a = at_menu();
+        let set = |k: &str, v: &str| Command::Setting { key: k.into(), value: v.into() };
+        at_row(&mut a, "voice-level");
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetVoiceLevel(1)]);
+        assert_eq!(a.dispatch(set("voice-level", "10")), (Reply::Ok, vec![Effect::SetVoiceLevel(10)]));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetVoiceLevel(0)]);
+        assert_eq!(a.dispatch(set("voice-level", "11")).0, Reply::Err("unsupported-value"));
+        at_row(&mut a, "voice-preset");
+        assert_eq!(a.dispatch(set("voice-preset", "7")), (Reply::Ok, vec![Effect::SetVoicePreset(7)]));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetVoicePreset(0)]);
+        assert_eq!(a.dispatch(set("voice-preset", "8")).0, Reply::Err("unsupported-value"));
+        at_row(&mut a, "output-offset");
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetOutputOffset(10)]);
+        assert_eq!(a.dispatch(set("output-offset", "500")), (Reply::Ok, vec![Effect::SetOutputOffset(500)]));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetOutputOffset(0)]);
+        assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetOutputOffset(500)]);
+        assert_eq!(a.dispatch(set("output-offset", "501")).0, Reply::Err("unsupported-value"));
+        assert_eq!(a.dispatch(set("output-offset", "-1")).0, Reply::Err("unsupported-value"));
+    }
+
+    #[test]
     fn preview_volume_steps_like_upstream_wraps_to_off_and_is_set_by_command() {
         let mut a = at_menu();
         at_row(&mut a, "preview-volume");
@@ -2002,7 +2089,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 17, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split and the microphone sensitivity");
+        assert_eq!(rows.len(), 20, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -2025,7 +2112,7 @@ mod tests {
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
         // right opens the column of the lit topic, A does too
         run(&mut a, &[nav(Dir::Down), Command::Select, nav(Dir::Down), nav(Dir::Down), nav(Dir::Right)]);
-        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 5, 0));
+        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 6, 0));
         // B leaves the column (topic still lit), B again goes to the menu
         assert_eq!(run(&mut a, &[nav(Dir::Down), Command::Abort]), vec![]);
         assert_eq!((a.column, a.topic, a.focus), (false, 2, 2));

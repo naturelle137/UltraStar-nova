@@ -504,11 +504,126 @@ impl Multiband {
 /// own chain (voice.rs); 1..=7 are the reference variants 20..=26.
 pub const PRESETS: [&str; 8] = ["natural", "studio-dry", "studio-space", "tina-match", "dense", "doubler", "radio-lead", "live-lean"];
 
+/// Centres of the six match bands (the peaking filters of the "tina-match" preset).
+const MATCH_HZ: [f32; 6] = [250.0, 400.0, 630.0, 1000.0, 1600.0, 2500.0];
+/// Gains (dB) of the reference match curve: the fixed curve that is used until a song's vocal
+/// stem gives a profile and while the player's voice has not been heard long enough.
+const MATCH_FIXED_DB: [f32; 6] = [-2.8, -4.2, -4.2, 4.2, 1.3, -0.9];
+const MATCH_Q: f32 = 1.4;
+/// Largest correction of one band.
+const MATCH_MAX_DB: f32 = 6.0;
+
+/// Indices of the 100 ms blocks (of `channels` interleaved samples) that carry a stem's active
+/// part: the loudest half, at most 300 of them spread over the song (bounded work on the game
+/// thread). `None` for a short or silent stem.
+pub(crate) fn active_blocks(samples: &[f32], channels: usize) -> Option<Vec<usize>> {
+    let block = 4800 * channels.max(1);
+    let rms = |b: &[f32]| (b.iter().map(|x| x * x).sum::<f32>() / b.len().max(1) as f32).sqrt();
+    let mut blocks: Vec<(f32, usize)> = samples.chunks_exact(block).enumerate().map(|(i, b)| (rms(b), i)).collect();
+    if blocks.len() < 10 {
+        return None;
+    }
+    blocks.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let active = &blocks[blocks.len() / 2..];
+    if active[0].0 < 1e-4 {
+        return None;
+    }
+    let stride = active.len().div_ceil(300);
+    Some(active.iter().step_by(stride).map(|b| b.1).collect())
+}
+
+/// Band levels (dB, mean over the six bands removed) of the active part of `samples`
+/// (interleaved, 48 kHz): the long-term spectrum shape of a song's vocal stem, the target of the
+/// "tina-match" preset (#767). `None` for a silent or short stem.
+pub fn band_profile(samples: &[f32], channels: usize) -> Option<[f32; 6]> {
+    let ch = channels.max(1);
+    let block = 4800 * ch;
+    let mut e = [0f64; 6];
+    for i in active_blocks(samples, ch)? {
+        let mut bp = MATCH_HZ.map(|f| Biquad::new(Kind::Bp, f, MATCH_Q, 0.0));
+        for frame in samples[i * block..(i + 1) * block].chunks(ch) {
+            let x = frame.iter().sum::<f32>() / ch as f32;
+            for (b, e) in bp.iter_mut().zip(e.iter_mut()) {
+                let y = b.run(x);
+                *e += f64::from(y * y);
+            }
+        }
+    }
+    centred_db(e.map(|v| v as f32))
+}
+
+fn centred_db(e: [f32; 6]) -> Option<[f32; 6]> {
+    if e.iter().any(|v| !v.is_finite() || *v <= 1e-12) {
+        return None;
+    }
+    let d = e.map(|v| 10.0 * v.log10());
+    let mean = d.iter().sum::<f32>() / 6.0;
+    Some(d.map(|v| v - mean))
+}
+
+/// The match EQ of the "tina-match" preset: the six peaks follow the difference between the
+/// song's vocal-stem profile and what the player's voice shows (long-term, while singing).
+#[derive(Clone)]
+struct MatchEq {
+    an: [Biquad; 6],
+    peaks: Chain,
+    e: [f32; 6],
+    env: f32,
+    gain: [f32; 6],
+    target: Option<[f32; 6]>,
+    k: u32,
+}
+
+impl MatchEq {
+    fn new() -> Self {
+        let mut m = Self {
+            an: MATCH_HZ.map(|f| Biquad::new(Kind::Bp, f, MATCH_Q, 0.0)),
+            peaks: Chain(Vec::new()),
+            e: [1e-9; 6],
+            env: 0.0,
+            gain: MATCH_FIXED_DB,
+            target: None,
+            k: 0,
+        };
+        m.rebuild();
+        m
+    }
+
+    fn rebuild(&mut self) {
+        let specs: Vec<_> = MATCH_HZ.iter().zip(self.gain).map(|(f, g)| (Kind::Peak, *f, MATCH_Q, g)).collect();
+        self.peaks = Chain::new(&specs);
+    }
+
+    #[inline]
+    fn run(&mut self, x: f32) -> f32 {
+        self.env += (x.abs() - self.env) * 0.001;
+        let singing = self.env > 0.003;
+        for (b, e) in self.an.iter_mut().zip(self.e.iter_mut()) {
+            let y = b.run(x);
+            if singing {
+                *e += (y * y - *e) * 0.00007;
+            }
+        }
+        self.k += 1;
+        if self.k % 512 == 0 {
+            if let (Some(t), Some(p)) = (self.target, centred_db(self.e)) {
+                for i in 0..6 {
+                    let want = (0.8 * (t[i] - p[i])).clamp(-MATCH_MAX_DB, MATCH_MAX_DB);
+                    self.gain[i] += (want - self.gain[i]) * 0.02;
+                }
+                self.rebuild();
+            }
+        }
+        self.peaks.run(x)
+    }
+}
+
 /// One studio chain (presets 1..=7): mono in, stereo out.
 #[derive(Clone)]
 pub struct Studio {
     front: Option<Chain>,
     expander: Option<Expander>,
+    match_eq: Option<MatchEq>,
     eq: Option<Chain>,
     dyn_eqs: Vec<DynBand>,
     eq2: Option<Chain>,
@@ -537,22 +652,12 @@ impl Studio {
                 (Kind::HighShelf, 10_000.0, 0.7, 3.0),
             ])
         };
-        // the match FIR of the reference as six peaking filters with its measured curve
-        let tina = || {
-            Chain::new(&[
-                (Kind::Peak, 250.0, 1.4, -2.8),
-                (Kind::Peak, 400.0, 1.4, -4.2),
-                (Kind::Peak, 630.0, 1.4, -4.2),
-                (Kind::Peak, 1000.0, 1.4, 4.2),
-                (Kind::Peak, 1600.0, 1.4, 1.3),
-                (Kind::Peak, 2500.0, 1.4, -0.9),
-            ])
-        };
         let comp = || Comp::new(-24.0, 3.0, 6.0, 12.0, 130.0, 5.0);
         let q8 = 60.0 / 103.6 / 2.0; // eighth note of the test song
         let blank = Studio {
             front: Some(hpf()),
             expander: Some(exp()),
+            match_eq: None,
             eq: None,
             dyn_eqs: Vec::new(),
             eq2: None,
@@ -586,7 +691,7 @@ impl Studio {
             2 => space(Studio { eq: Some(static_eq()), comp: Some(comp()), ..blank }, 1.3, 0.14, 0.06),
             3 => space(
                 Studio {
-                    eq: Some(tina()),
+                    match_eq: Some(MatchEq::new()),
                     dyn_eqs: vec![DynBand::eq(1740.0, 4.0, -15.0, 5.0), DynBand::eq(330.0, 1.5, -6.0, 4.0)],
                     eq2: Some(Chain::new(&[(Kind::Peak, 3600.0, 0.9, 2.5), (Kind::HighShelf, 10_000.0, 0.7, 2.5)])),
                     comp: Some(comp()),
@@ -605,7 +710,7 @@ impl Studio {
             6 => {
                 let mut s = space(
                     Studio {
-                        eq: Some(tina()),
+                        match_eq: Some(MatchEq::new()),
                         dyn_eqs: vec![DynBand::eq(1740.0, 4.0, -15.0, 5.0), DynBand::eq(330.0, 1.5, -6.0, 4.0)],
                         comp: Some(Comp::new(-22.0, 2.5, 6.0, 12.0, 130.0, 3.0)),
                         par: Some(Comp::new(-38.0, 8.0, 3.0, 3.0, 80.0, 14.0)),
@@ -634,6 +739,13 @@ impl Studio {
         })
     }
 
+    /// Target profile of the match EQ (a song's [`band_profile`]); other presets ignore it.
+    pub fn set_match_target(&mut self, target: Option<[f32; 6]>) {
+        if let Some(m) = self.match_eq.as_mut() {
+            m.target = target;
+        }
+    }
+
     #[inline]
     pub fn run(&mut self, x: f32) -> (f32, f32) {
         let mut v = x;
@@ -642,6 +754,9 @@ impl Studio {
         }
         if let Some(e) = self.expander.as_mut() {
             v = e.run(v);
+        }
+        if let Some(m) = self.match_eq.as_mut() {
+            v = m.run(v);
         }
         if let Some(f) = self.eq.as_mut() {
             v = f.run(v);
@@ -705,6 +820,8 @@ pub struct Howl {
     cand_bin: usize,
     cand_frames: u32,
     cand_level: f32,
+    /// Range of the interpolated peak frequency over the candidate's frames.
+    cand_hz: (f32, f32),
     last_hit: Option<(usize, u64)>,
     frame: u64,
     pub(crate) notches: Vec<(f32, Biquad)>,
@@ -714,6 +831,8 @@ pub struct Howl {
 }
 
 const HOWL_N: usize = 1024;
+/// Largest spread of a howl's frequency over its half second (fraction of the frequency, #767).
+const HOWL_STEADY: f32 = 0.003;
 
 impl Howl {
     /// `rate`: sample rate of the analysed signal (the 12 kHz pitch decimation).
@@ -726,6 +845,7 @@ impl Howl {
             cand_bin: 0,
             cand_frames: 0,
             cand_level: 0.0,
+            cand_hz: (0.0, 0.0),
             last_hit: None,
             frame: 0,
             notches: Vec::with_capacity(6),
@@ -756,18 +876,39 @@ impl Howl {
                 (kp, mp) = (k, m);
             }
         }
+        if mp <= 0.0 {
+            // digital silence: no peak at all (and no neighbours to interpolate with)
+            self.cand_frames = 0;
+            self.cand_level = -200.0;
+            return;
+        }
         // energy in a narrow band (about +-3 %) around the peak against the whole band
         let half = ((kp as f32 * 0.03) as usize).max(2);
-        let band: f32 = self.mag[(kp - half).max(k0)..(kp + half + 1).min(k1)].iter().sum();
+        let band: f32 = self.mag[kp.saturating_sub(half).max(k0)..(kp + half + 1).min(k1)].iter().sum();
         let level = 10.0 * (band + 1e-12).log10();
         let peak_hz = kp as f32 * bin_hz;
         let howl_like = band > 0.6 * total && peak_hz >= 300.0 && level > -10.0;
         let near = |b: usize| (b as f32 - kp as f32).abs() <= (kp as f32 * 0.04).max(1.0);
+        // frequency of the peak between the bins (parabola through the log magnitudes)
+        let pf = {
+            let l = |k: usize| (self.mag[k] + 1e-20).ln();
+            let (a, b, c) = (l(kp - 1), l(kp), l(kp + 1));
+            let den = a - 2.0 * b + c;
+            (kp as f32 + if den.abs() > 1e-9 { (0.5 * (a - c) / den).clamp(-1.0, 1.0) } else { 0.0 }) * bin_hz
+        };
         if howl_like && near(self.cand_bin) && level >= self.cand_level - 6.0 {
             self.cand_frames += 1;
+            self.cand_hz = (self.cand_hz.0.min(pf), self.cand_hz.1.max(pf));
+            // feedback holds its frequency to a fraction of a percent; a voice, even a held pure
+            // vowel (soprano), wanders more: it is not a howl, count again from here
+            if self.cand_hz.1 - self.cand_hz.0 > HOWL_STEADY * pf {
+                self.cand_frames = 1;
+                self.cand_hz = (pf, pf);
+            }
         } else if howl_like {
             self.cand_bin = kp;
             self.cand_frames = 1;
+            self.cand_hz = (pf, pf);
         } else {
             self.cand_frames = 0;
         }
@@ -891,5 +1032,99 @@ mod tests {
             &mut buf,
         );
         assert_eq!((v.hits, v.notches.len()), (0, 0));
+    }
+
+    /// Female voices (#767): a high sustained pure vowel (strong fundamental, harmonics 25-40 dB
+    /// down) with the small, slow wander of a held note, with and without vibrato, is no howl;
+    /// a perfectly steady tone at the same pitch still is.
+    #[test]
+    fn a_high_sustained_female_vowel_is_no_howl_but_a_steady_tone_at_that_pitch_is() {
+        let rate = 12_000.0;
+        let tau = std::f32::consts::TAU;
+        let run = |sig: &dyn Fn(f32) -> f32| {
+            let mut h = Howl::new(rate);
+            let mut buf = vec![0.0f32; 1024];
+            let mut n = 0usize;
+            for _ in 0..(6.0 * rate / 256.0) as usize {
+                for _ in 0..256 {
+                    buf[n % 1024] = sig(n as f32 / rate);
+                    n += 1;
+                }
+                h.analyse(&buf, n % 1024, 256.0 / rate);
+            }
+            h.hits
+        };
+        for f0 in [698.0f32, 880.0, 1047.0, 1175.0] {
+            for (vib_hz, vib_depth) in [(0.0f32, 0.0f32), (5.5, 0.006), (6.0, 0.012)] {
+                // the held note wanders by about 1 % over a second (drift and jitter); the phase is
+                // the integral of the frequency f0 * (1 + a sin(2 pi g t) ...)
+                let hits = run(&|t| {
+                    let integral = |depth: f32, hz: f32, ph: f32| depth * ((tau * hz * 0.0 + ph).cos() - (tau * hz * t + ph).cos()) / (tau * hz);
+                    let mut phase = t + integral(0.006, 0.7, 0.0) + integral(0.002, 3.1, 1.0);
+                    if vib_hz > 0.0 {
+                        phase += integral(vib_depth, vib_hz, 0.0);
+                    }
+                    let th = tau * f0 * phase;
+                    0.3 * th.sin() + 0.02 * (2.0 * th).sin() + 0.008 * (3.0 * th).sin()
+                });
+                assert_eq!(hits, 0, "{f0} Hz, vibrato {vib_hz} Hz x {vib_depth}");
+            }
+            let steady = run(&|t| 0.3 * (tau * f0 * t).sin());
+            assert!(steady >= 2, "{f0} Hz steady tone is a howl, hits {steady}");
+        }
+    }
+
+    #[test]
+    fn digital_silence_is_no_howl_and_no_panic() {
+        let mut h = Howl::new(12_000.0);
+        let buf = vec![0.0f32; 1024];
+        for _ in 0..100 {
+            h.analyse(&buf, 0, 256.0 / 12_000.0);
+        }
+        assert_eq!((h.hits, h.notches.len()), (0, 0));
+    }
+
+    fn noise(n: usize, seed: u32) -> Vec<f32> {
+        let mut x = seed;
+        (0..n)
+            .map(|_| {
+                x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (x >> 8) as f32 / (1u32 << 24) as f32 * 2.0 - 1.0
+            })
+            .collect()
+    }
+
+    #[test]
+    fn band_profile_finds_the_band_a_stem_is_loud_in() {
+        let tone = |hz: f32| (0..48_000 * 6).map(|i| 0.3 * (std::f32::consts::TAU * hz * i as f32 / SR).sin()).collect::<Vec<_>>();
+        let top = |hz: f32| {
+            let p = band_profile(&tone(hz), 1).unwrap();
+            p.iter().position(|v| *v == p.iter().cloned().fold(f32::MIN, f32::max)).unwrap()
+        };
+        assert_eq!((top(250.0), top(1000.0), top(2500.0)), (0, 3, 5));
+        let mean: f32 = band_profile(&tone(630.0), 1).unwrap().iter().sum::<f32>() / 6.0;
+        assert!(mean.abs() < 1e-3, "centred");
+        assert!(band_profile(&vec![0.0; 48_000 * 6], 1).is_none(), "silence");
+        assert!(band_profile(&tone(1000.0)[..20_000], 1).is_none(), "too short");
+    }
+
+    #[test]
+    fn the_match_eq_pulls_a_voice_towards_the_stem_profile_of_each_song() {
+        // white noise (flat profile) as the voice; the stems ask for a dark and a bright voice
+        let voice: Vec<f32> = noise(48_000 * 12, 7).iter().map(|v| 0.2 * v).collect();
+        let dark = [4.0, 3.0, 1.0, -1.0, -3.0, -4.0];
+        let bright = dark.map(|v| -v);
+        let run = |target: Option<[f32; 6]>| {
+            let mut st = Studio::new(3).unwrap();
+            st.set_match_target(target);
+            let out: Vec<f32> = voice.iter().map(|v| st.run(*v).0).collect();
+            band_profile(&out[48_000 * 6..], 1).unwrap()
+        };
+        let err = |p: [f32; 6], t: [f32; 6]| p.iter().zip(t).map(|(a, b)| (a - b).abs()).sum::<f32>() / 6.0;
+        let fixed = run(None);
+        let (d, b) = (run(Some(dark)), run(Some(bright)));
+        assert!(err(d, dark) < err(fixed, dark), "dark: {d:?} vs fixed {fixed:?}");
+        assert!(err(b, bright) < err(fixed, bright), "bright: {b:?} vs fixed {fixed:?}");
+        assert!(d[0] - d[5] > b[0] - b[5] + 4.0, "the two songs give different voices");
     }
 }
