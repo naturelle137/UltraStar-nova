@@ -21,6 +21,14 @@ Layout of `<dir>`: `library/` (scan root), `staging/` (sources of add/modify ste
 - `add`: copy dir `from` to `to`. `remove`: delete dir `path`. `modify`: replace file `path` with file `from`. `rename`: rename dir `from` → `to`.
 Reference implementation: `usn.libfault.apply_step`.
 
+## Audio-only tree (plain audio files, WP-M4-11)
+`usn-fixtures library-fault --audio-only --seed <n> --out <dir>`: same layout (`library/`, `staging/`, `mutations.json`, `oracle.json`, format `usn-lib-fault-audio/1`), no song folder except the case `audio-beside-txt`. A plain audio file is a library entry by itself (PFS-16); the oracle states, per scan state, `songs` (`{path, verdict, reasons}` as above) and `audio_only` (the listed files, NFC paths, sorted).
+- Listed: a regular file, or a link that resolves to one, with extension `.mp3 .wav .flac .m4a` (any case), in a folder without a `.txt`. Every file is one entry; the same bytes twice are two entries, never merged and never `LIB-DUPLICATE`. An empty or unreadable file is listed (the scan reads no audio); choosing it fails with readiness `failed` / `DECODE` (`entries[].prepare`, RDY-14). Not listed: another extension (`.ogg .opus .aac .wma .mp3.bak`), a dangling, looping or folder link, any audio in a song folder (a folder holding a `.txt` is that song's; `.txt` added beside plain audio takes the folder, removing it gives the entries back).
+- Names: the product lists the on-disk spelling (it must open the file); equality with the oracle is by NFC.
+- Readiness: every entry starts `not-prepared`. A prepared state belongs to the file (path, size, change time): kept across rescans, restarts and a stay outside the library, reset when the bytes change (`steps[].changed`), new under another path (`steps[].renamed`).
+- Tags: title and artist come from ID3 (v2.3 UTF-16, v2.4 UTF-8), Vorbis comment or MP4 atoms, one line, at most 200 characters; none, damaged or unreadable tags leave the file name (RIFF INFO tags of a WAV file are not read). Checked in the product only (`product/tests/test_library_faults.py`); the reference reads no tags.
+- Mutation ops are those above plus `add-file` (copy file `from` to `to`); `remove` takes a file or a folder.
+
 ## Library-level reason codes
 | Code | Severity | Case |
 |---|---|---|

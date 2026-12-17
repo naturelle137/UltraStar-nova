@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
 //! `usn-library`: reads one JSON request on stdin, writes one JSON response on stdout (adapter
-//! contract of tests/conformance/library/README.md). Ops: `scan` (rebuilds the persisted index of
+//! contract of tests/conformance/library/README.md; `audio_only` lists the plain audio files, WP-M4-11). Ops: `scan` (rebuilds the persisted index of
 //! `root`), `rescan` (updates it) and `search`. The index lives in `$USN_INDEX_DIR`, else
 //! `$USN_WORK_DIR/usn-library-index`. Exit 0 on success, 2 on a bad request or I/O failure.
 
@@ -32,6 +32,7 @@ fn run() -> Result<String, String> {
             let previous = (op == "rescan").then(|| index::load(&dir, &root)).flatten();
             let (library, _) = rescan(&root, previous.as_ref())?;
             index::save(&dir, &root, &library)?;
+            let audio: Vec<String> = library.audio.iter().map(|e| format!("{{\"path\":{}}}", quote(&e.path))).collect();
             let entries = library.songs;
             let rows: Vec<String> = entries
                 .iter()
@@ -45,7 +46,7 @@ fn run() -> Result<String, String> {
                     )
                 })
                 .collect();
-            Ok(format!("{{\"entries\":[{}]}}", rows.join(",")))
+            Ok(format!("{{\"entries\":[{}],\"audio_only\":[{}]}}", rows.join(","), audio.join(",")))
         }
         "search" => {
             let entries = match index::load(&dir, &root) {

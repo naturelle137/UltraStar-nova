@@ -9,19 +9,22 @@ not part of check.sh (the name keeps pytest from collecting it).
 Every step runs in `usn-rcsim run --lc LC-U` (rcsim.run) and counts only if that run is valid; an
 invalid one is discarded whole and repeated (ADR-0018). Steps: `library` (initial import with cold
 page cache, restart, rescan; product in a nested headless Gamescope), `smoke-N` (KPI-02 playback in
-chunks, headless), `kpi04-*` (measure_search.py), `kpi03` (library fault suite). A run continues
+chunks, headless), `kpi04-*` (measure_search.py), `kpi03` (library fault suite). `--step audio-only` (WP-M4-11, RC-DEV,
+no scope) runs the plain-audio part of KPI-03 on links to the corpus audio files. A run continues
 with the same --run-id; `--max-runs N` bounds one call to N RC-SIM runs, so a long measurement
 fits into short calls. Per-song data stays under USN_WORK_DIR/runs/ID; summary.json holds counts,
 ids, reason codes and numbers only (M1-R1).
 """
 
 import argparse
+import collections
 import json
 import os
 import subprocess
 import sys
 import threading
 import time
+import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -29,7 +32,7 @@ sys.path.insert(0, str(HERE))
 
 import corpus_smoke  # noqa: E402
 import measure_search  # noqa: E402
-from usn import rcsim  # noqa: E402
+from usn import libindex, rcsim  # noqa: E402
 from usn.corpus import load_manifest  # noqa: E402
 from usn.paths import REPO_ROOT, resolve  # noqa: E402
 
@@ -115,6 +118,218 @@ def smoke_step(root: Path, run: Path, recs: list[dict], chunk: Path, batch: int,
     (chunk / "events.json").write_text(json.dumps(events))
     if len(jsonl(results)) != len(todo):
         raise RuntimeError(f"{len(jsonl(results))} of {len(todo)} songs have a record")
+
+
+# ---------- plain audio entries of the corpus (WP-M4-11, KPI-03 corpus part at ML-C6 L2:auto) ----------
+# Offline on RC-DEV, outside the RC-SIM scope: `--step audio-only` builds a folder of links to the
+# corpus audio files without their .txt, imports it with the product, rescans, restarts and checks
+# every file against the manifest. Nothing is copied; the folder lies under USN_WORK_DIR. The product
+# does not write song files here (`library.write_song_files` off): a prepared file alone in its folder
+# would otherwise be listed as the classic song folder it generated (PFS-45, WP-M4-08).
+
+AUDIO_EXT = (".mp3", ".wav", ".flac", ".m4a")  # what the product lists as an audio file (PFS-16)
+PREPARED = 3  # entries prepared by a stub worker to see the state survive rescan and restart
+STUB_WORKER = """import json, sys, wave
+from pathlib import Path
+a = sys.argv
+wav, out = a[a.index("--wav") + 1], Path(a[a.index("--out") + 1])
+with wave.open(wav) as w:
+    duration = round(w.getnframes() / w.getframerate(), 3)  # the stored result must match the decoded audio
+beats = max(4, int(duration / 0.05) - 2)  # one note over the whole song: the notes reach the audio's end
+out.mkdir(parents=True, exist_ok=True)
+with open({runs!r}, "a") as f:
+    f.write("run\\n")
+(out / "song.txt").write_text(f"#TITLE:t\\n#ARTIST:a\\n#AUDIO:x.flac\\n#BPM:300\\n#GAP:0\\n: 0 {{beats}} 0 la \\nE\\n")
+(out / "contour.json").write_text('{{"schema":"usn.contour-ref/0","frames":[[0.0,261.626,null],[0.2,null,null]]}}')
+(out / "prep.json").write_text(json.dumps({{"pipeline": "usn-prep/8-contour", "contour": {{"file": "contour.json"}},
+    "duration_s": duration, "note_coverage": [[0, beats]], "flags": [], "reason": None}}))
+print('{{"event":"done"}}')
+"""
+
+
+def nfc(path: str) -> str:
+    return unicodedata.normalize("NFC", path)
+
+
+def build_links(root: Path, lib: Path, recs: list[dict]) -> dict:
+    """One folder per manifest song with a link to its audio file under the corpus. Nothing is
+    copied. Returns the expectation per song id, derived from the manifest and the file name only."""
+    work = resolve("USN_WORK_DIR").resolve()
+    lib = lib.resolve()
+    if not lib.is_relative_to(work) or lib.is_relative_to(REPO_ROOT.resolve()) or lib.is_relative_to(root.resolve()):
+        raise SystemExit("the link folder must lie under USN_WORK_DIR, outside the repository and the corpus")
+    expected = {}
+    for r in recs:
+        audio = r.get("audio")
+        if not audio:
+            expected[r["id"]] = {"listed": False, "cause": "manifest-audio-missing"}
+            continue
+        source = root / audio
+        if not source.is_file():
+            expected[r["id"]] = {"listed": False, "cause": "file-absent"}
+            continue
+        folder = lib / r["id"][:16]
+        folder.mkdir(parents=True)
+        (folder / source.name).symlink_to(source.resolve())
+        listed = source.suffix.lower() in AUDIO_EXT
+        expected[r["id"]] = {"listed": listed, "path": f"{r['id'][:16]}/{source.name}", "cause": None if listed else "extension"}
+    return expected
+
+
+def audio_rows(app) -> list[dict]:
+    return [r for r in app.rows() if r["audio_only"]]
+
+
+def classify(expected: dict, rows: list[dict]) -> dict:
+    """Failures of a product row set against the expectation, by class, as song ids (a row of no
+    manifest song: its folder name)."""
+    by_path = collections.defaultdict(list)
+    for r in rows:
+        by_path[nfc(r["path"])].append(r)
+    want = {nfc(e["path"]): i for i, e in expected.items() if e["listed"]}
+    unexpected = {i[:16]: i for i, e in expected.items() if not e["listed"]}
+    classes = {
+        "missing-row": sorted(i for p, i in want.items() if p not in by_path),
+        "listed-twice": sorted(want[p] for p, v in by_path.items() if len(v) > 1 and p in want),
+        "row-without-listed-file": sorted(unexpected.get(p.split("/")[0], p.split("/")[0]) for p in by_path if p not in want),
+        "audio-row-with-reason": sorted(want[p] for p, v in by_path.items() if p in want and v[0]["reasons"]),
+    }
+    return {k: v for k, v in classes.items() if v}
+
+
+def wait_prepared(app, timeout: float = 300.0) -> dict:
+    deadline = time.monotonic() + timeout
+    while (r := app.state()["songs"]["readiness"])["state"] in ("preparing", "queued"):
+        if time.monotonic() > deadline:
+            raise corpus_smoke.Dead(f"preparation did not finish: {r['state']}")
+        time.sleep(0.2)
+    return r
+
+
+def states(rows: list[dict]) -> dict:
+    return {nfc(r["path"]): r["state"] for r in rows}
+
+
+def changed(folders: dict, a: dict, b: dict) -> list[str]:
+    return sorted(folders.get(p.split("/")[0], "?") for p in set(a) | set(b) if a.get(p) != b.get(p))
+
+
+def change_detail(folders: dict, a: dict, b: dict) -> dict:
+    """Song id -> [state before, state after] of the entries whose readiness state differs."""
+    return {folders.get(p.split("/")[0], "?"): [a.get(p), b.get(p)] for p in sorted(set(a) | set(b)) if a.get(p) != b.get(p)}
+
+
+def audio_only_step(root: Path, run: Path, recs: list[dict], manifest_sha: str) -> dict:
+    work = run / "audio-only"
+    if work.exists():
+        raise SystemExit(f"{work} exists: use a new --run-id")
+    lib = work / "library"
+    lib.mkdir(parents=True)
+    expected = build_links(root, lib, recs)
+    folders = {r["id"][:16]: r["id"] for r in recs}
+    listed_ids = sorted(i for i, e in expected.items() if e["listed"])
+    runs_file = work / "worker-runs"
+    runs_file.write_text("")
+    script = work / "worker.py"
+    script.write_text(STUB_WORKER.format(runs=str(runs_file)))
+    os.environ["USN_PREP_CMD"] = f"{sys.executable} -I {script}"
+    os.environ.pop("USN_MODEL_DIR", None)  # the stub worker needs no model
+    links = [p for p in lib.rglob("*") if p.is_file() or p.is_symlink()]
+    out: dict = {
+        "manifest_songs": len(recs), "manifest_sha256": manifest_sha, "links": len(links),
+        "links_are_symlinks": all(p.is_symlink() for p in links),
+        "bytes_copied": sum(p.lstat().st_size for p in links if not p.is_symlink()),
+        "expected_listed": len(listed_ids),
+        "not_listed_by_cause": dict(collections.Counter(e["cause"] for e in expected.values() if not e["listed"])),
+        "not_listed_ids": sorted(i for i, e in expected.items() if not e["listed"]),
+        "extensions": dict(collections.Counter(Path(e["path"]).suffix.lower() for e in expected.values() if e["listed"])),
+    }
+    by_sha = collections.defaultdict(list)
+    for r in recs:
+        if r.get("audio_sha256") and expected[r["id"]]["listed"]:
+            by_sha[r["audio_sha256"]].append(r["id"])
+    out["manifest_duplicate_audio_groups"] = sorted(sorted(v) for v in by_sha.values() if len(v) > 1)
+
+    ref = libindex.scan(lib, False)  # the reference scanner on the same folder
+    ref_paths = collections.Counter(nfc(r["path"]) for r in ref["audio_only"])
+    want_paths = {nfc(e["path"]) for e in expected.values() if e["listed"]}
+    out["reference"] = {
+        "entries": len(ref["audio_only"]), "song_entries": len(ref["entries"]), "errors": len(ref["errors"]),
+        "differences": sorted(folders.get(p.split("/")[0], "?") for p in set(ref_paths) ^ want_paths),
+        "listed_twice": sorted(folders[p.split("/")[0]] for p, n in ref_paths.items() if n > 1),
+    }
+
+    steps: dict = {}
+    exit_codes = []
+    # a prepared file alone in its folder would become the classic song folder the product writes
+    # (PFS-45); this step watches the plain entries, so the product writes nothing into the links
+    app = measure_search.App(work / "product", "headless")
+    try:
+        app.ok(cmd="setting", key="write-song-files", value="off")  # kept in the configuration for the restart
+        t0 = time.monotonic()
+        state = app.open_songs(lib)
+        rows = audio_rows(app)
+        steps["import"] = {
+            "s": round(time.monotonic() - t0, 3), "songs": state["total"], "rows": len(rows), "index_error": state["index_error"],
+            "failures": classify(expected, rows), "states": dict(collections.Counter(r["state"] for r in rows)),
+            "named_by_tag": sum(r["tagged"] for r in rows), "named_by_file": sum(not r["tagged"] for r in rows),
+        }
+        # prepare the shortest listed songs with a stub worker (the product decodes the audio itself)
+        order = sorted(listed_ids, key=lambda i: next(r["audio_duration_s"] or 1e9 for r in recs if r["id"] == i))
+        done = []
+        for i in order[:PREPARED]:
+            paths = [r["path"] for r in app.rows()]
+            app.focus(next(n for n, q in enumerate(paths) if nfc(q) == expected[i]["path"]))
+            app.ok(cmd="select")
+            r = wait_prepared(app)
+            done.append(r["state"] if not r["reason"] else f"{r['state']}:{r['reason']}")
+            app.ok(cmd="search", query="")
+        steps["prepared"] = {"requested": PREPARED, "states": sorted(done), "worker_runs": len(runs_file.read_text().splitlines())}
+        before = states(audio_rows(app))
+        asked = measure_search.now_ms()
+        app.ok(cmd="rescan")
+        state = app.wait_scan()
+        rows = audio_rows(app)
+        after = states(rows)
+        steps["rescan"] = {
+            "s": round((measure_search.now_ms() - asked) / 1000, 3), "rows": len(rows), "failures": classify(expected, rows),
+            "state_changes": changed(folders, before, after), "index_error": state["index_error"],
+        }
+    finally:
+        exit_codes.append(app.close())
+    app = measure_search.App(work / "product", "headless")
+    try:
+        t0 = time.monotonic()
+        state = app.open_songs(lib)
+        rows = audio_rows(app)
+        again = states(rows)
+        steps["restart"] = {
+            "s": round(time.monotonic() - t0, 3), "rows": len(rows), "failures": classify(expected, rows),
+            "state_changes": changed(folders, after, again), "index_error": state["index_error"],
+            "prepared_rows": sum(s in ("playable", "playable-reduced") for s in again.values()),
+        }
+        app.ok(cmd="rescan")
+        app.wait_scan()
+        rows = audio_rows(app)
+        steps["restart"]["rescan_failures"] = classify(expected, rows)
+        steps["restart"]["rescan_state_changes"] = changed(folders, again, states(rows))
+        steps["restart"]["rescan_state_change_detail"] = change_detail(folders, again, states(rows))
+    finally:
+        exit_codes.append(app.close())
+    steps["worker_runs_after"] = len(runs_file.read_text().splitlines())
+    out["product"] = steps
+    out["exit_codes"] = exit_codes
+    out["crashes"] = sum(c not in (0, None) for c in exit_codes)
+    out["corpus_files_changed"] = corpus_smoke.corpus_changed(root, recs)
+    classes = ("missing-row", "listed-twice", "row-without-listed-file", "audio-row-with-reason")
+    out["failures_by_class"] = {
+        k: sorted({i for blk in (steps["import"]["failures"], steps["rescan"]["failures"], steps["restart"]["failures"], steps["restart"]["rescan_failures"]) for i in blk.get(k, [])})
+        for k in classes
+    }
+    out["state_losses"] = sorted({*steps["rescan"]["state_changes"], *steps["restart"]["state_changes"], *steps["restart"]["rescan_state_changes"]})
+    out["failures"] = sum(len(v) for v in out["failures_by_class"].values()) + len(out["state_losses"]) + len(out["reference"]["differences"]) + out["crashes"]
+    (run / "audio-only.json").write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+    return out
 
 
 # ---------- outside the scope ----------
@@ -218,7 +433,7 @@ def main() -> int:
     ap.add_argument("--display", choices=("gamescope", "headless"), default="gamescope",
                     help="library step; headless is for the harness test only")
     ap.add_argument("--max-runs", type=int, help="stop with exit 5 after this many RC-SIM runs")
-    ap.add_argument("--step", choices=("library", "smoke"), help=argparse.SUPPRESS)  # inside the scope
+    ap.add_argument("--step", choices=("library", "smoke", "audio-only"), help=argparse.SUPPRESS)  # in the scope; audio-only on RC-DEV
     ap.add_argument("--chunk", type=Path, help=argparse.SUPPRESS)
     a = ap.parse_args()
     Budget.left = a.max_runs or Budget.left
@@ -232,6 +447,10 @@ def main() -> int:
         return 0
     if a.step == "smoke":
         smoke_step(root, run, recs, a.chunk, a.batch, a.workers)
+        return 0
+    if a.step == "audio-only":
+        out = audio_only_step(root, run, recs, manifest_sha)
+        print(json.dumps({k: out[k] for k in ("expected_listed", "failures", "crashes", "failures_by_class")}))
         return 0
     commit = subprocess.run(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
                             capture_output=True, text=True, check=True).stdout.strip()
