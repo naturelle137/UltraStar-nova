@@ -149,7 +149,8 @@ def test_a_silent_microphone_take_is_rejected_and_not_registered(tmp_path):
     )
     assert not ok and "RC-REC-SILENT" in why
     assert dsreci.load_takes(work)["takes"] == []
-    assert not list((work / "takes").rglob("*.wav"))
+    assert not list((work / "takes/S1").glob("*.wav"))  # rejected takes stay in verworfen/
+    assert len(list((work / "takes/S1" / dsreci.REJECTED_DIR).glob("*.wav"))) == 1
 
 
 def test_a_song_that_cannot_be_shown_fails_instead_of_hanging(tmp_path):
