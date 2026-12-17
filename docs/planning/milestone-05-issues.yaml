@@ -429,7 +429,7 @@ work_packages:
   hq_kind: research
   priority: P1
   critical: false
-  depends_on: ['WP-M5-08', '#749']
+  depends_on: ['WP-M5-08']
   delivery: issue-puller
   body: |
     ### Goal / outcome
@@ -461,7 +461,7 @@ work_packages:
     research
 
     ### Dependencies
-    WP-M5-08, #749 (GitHub blocked-by links)
+    WP-M5-08 (GitHub blocked-by link)
 
     ### Validation method
     GOV-RV1/RV2; ML-E4; scripts/check.sh. Input check at the cut: usn-lc2run with `--background`, `--worker` and `--keep-traces`, the `USN_EXPERIMENT_WORKER_POLICY` switch and its `paused` arm (SIGSTOP), compare.py of DR-EX14-priority, lc2-md2-baseline, dr-ex14-priority and lc2-md2-tlk5-749 exist. Blocked-by #749 (open): the cause of the start events and the fix in review there decide which stream-start class is left to measure; if #749 changes the chain or the worker, M5-RP3 applies. Takes the process-model part of M5-C01.
