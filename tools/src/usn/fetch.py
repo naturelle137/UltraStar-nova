@@ -25,6 +25,10 @@ class FetchError(Exception):
     """Manifest, transport or hash failure; the offending file is not left on disk."""
 
 
+class NetworkError(FetchError):
+    """The download itself failed (no network, HTTP error); nothing was received to verify."""
+
+
 def parse_yaml(text: str) -> dict:
     """Restricted YAML: top-level `key: value`, and `key:` followed by `  - k: v` flat mappings."""
     out: dict = {}
@@ -91,7 +95,7 @@ def fetch_file(url: str, sha256: str, dest: Path, opener=urllib.request.urlopen)
             raise FetchError(f"sha256 mismatch for {url}: expected {sha256}, got {h.hexdigest()}")
         part.replace(dest)
     except OSError as e:
-        raise FetchError(f"download failed for {url}: {e}") from e
+        raise NetworkError(f"download failed for {url}: {e}") from e
     finally:
         part.unlink(missing_ok=True)
     return {"path": str(dest), "cached": False, "sha256": sha256}

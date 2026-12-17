@@ -33,6 +33,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import free_song  # noqa: E402
 from test_calibration import delayed_beeps  # noqa: E402
 from test_devices import mics, plug  # noqa: E402
 from test_gameflow import make_library  # noqa: E402
@@ -277,6 +278,8 @@ class Library:
     """Three short songs with two genres, a duet, and copies enough for two pages."""
 
     def __init__(self, root):
+        self.base = root
+        self._free = None
         self.root, self.mic = make_library(root)
         for letter, genre in zip("ABC", ("Pop", "Pop", "Rock")):
             txt = self.root / letter / "song.txt"
@@ -291,6 +294,19 @@ class Library:
         shutil.copy(root / "sync-song.wav", song / "sync-song.wav")
         (song / "song.txt").write_text("#VERSION:1.0.0\n#TITLE:Duet\n#ARTIST:USN\n#AUDIO:sync-song.wav\n#BPM:240\n#GAP:0\n"
                                        "P1\n: 0 4 0 ba\nP2\n: 8 8 7 du\nE\n")
+
+
+    def free(self):
+        """(song folder with the dropped free song, source file) of the free-song flow; fetched once."""
+        if self._free is None:
+            try:
+                source = free_song.fetch_song(self.base / "work")
+            except free_song.Unavailable as e:
+                raise Failure(str(e)) from e
+            folder = self.base / "free-song"
+            free_song.drop_song(folder, source)
+            self._free = (folder, source)
+        return self._free
 
 
 def settings(folder):
@@ -507,6 +523,54 @@ def flow_sing(game, lib):
     g.screen("voice")
     g.press("down", "a")
     g.wait(lambda s: s["screen"] == "play" and s["voice"] == "P2", "the second voice cannot be chosen")
+
+
+def flow_free_song(game, lib):
+    """AC-P3 row 7 (WP-M4-12) by controller: a freely licensed song dropped into the folder is prepared,
+    sung silently (0 points) and sung in tune (points), both scored by contour. Worker: the stub of
+    free_song.py, or the installed one with USN_FLOW_WORKER=installed (and USN_MODEL_DIR)."""
+    folder, source = lib.free()
+    if os.environ.get("USN_FLOW_WORKER") != "installed":
+        os.environ["USN_PREP_CMD"] = free_song.stub_worker(lib.base, next(folder.iterdir()))
+    silence = free_song.render_take({"frames": []}, lib.base / "silence.wav", "silence")
+    g = game("--usn-skip-start", f"--usn-mic={silence}", folder=folder)
+    st = g.songs()
+    check(st["songs"]["readiness"]["state"] == "not-prepared", f"first state {st['songs']['readiness']['state']}")
+    g.shot("free-song-list")
+    seen = ["not-prepared"]
+    g.press("a")  # confirm the offer
+    deadline = time.monotonic() + 600
+    while seen[-1] != "playable-reduced":
+        now = g.state()["songs"]["readiness"]["state"]
+        if now != seen[-1]:
+            seen.append(now)
+            if now == "preparing":
+                g.shot("free-song-preparing")
+        check(now in ("not-prepared", "preparing", "playable-reduced"), f"preparation ends in {now}")
+        check(time.monotonic() < deadline, f"not prepared after 600 s: {seen}")
+        time.sleep(0.2)
+    check(seen == ["not-prepared", "preparing", "playable-reduced"], f"states {seen}")
+    row = g.state()["songs"]["rows"][0]
+    check("SCORING_CONTOUR" in row["flags"] and row["contour"], f"the song shows no contour flag: {row}")
+    g.shot("free-song-prepared")
+    g.sing()
+    g.shot("free-song-play")
+    score = g.result()["score"]
+    check((score["mode"], score["points"]) == ("contour", 0), f"silence scored {score}")
+    g.shot("free-song-result-silence")
+    g.press("a")
+    g.screen("songs", "the result screen is not left")
+    g.close()
+    take = free_song.render_take(free_song.prepared_contour(g.work / "cfg"), lib.base / "in-tune.wav", "in-tune")
+    g = game("--usn-skip-start", f"--usn-mic={take}", folder=folder)
+    st = g.songs()
+    check(st["songs"]["readiness"]["state"] == "playable-reduced", "the stored result is not found after a restart")
+    g.sing()
+    score = g.result()["score"]
+    check(score["mode"] == "contour" and score["points"] > 0, f"the in-tune take scored {score}")
+    g.shot("free-song-result")
+    g.press("a")
+    g.screen("songs", "the result screen is not left")
 
 
 def flow_pause(game, lib):

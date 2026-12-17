@@ -108,9 +108,13 @@ def test_fetch_transport_error_fails_closed(tmp_path):
     def boom(req, timeout=0):
         raise OSError("offline")
 
-    with pytest.raises(fetch.FetchError, match="download failed"):
+    with pytest.raises(fetch.NetworkError, match="download failed"):
         fetch.fetch_file(URL, sha(b"x"), tmp_path / "s.ogg", boom)
     assert list(tmp_path.iterdir()) == []
+    # a wrong file is a hash failure, never a network one (the flow test must not skip on it)
+    with pytest.raises(fetch.FetchError, match="sha256 mismatch") as e:
+        fetch.fetch_file(URL, sha(b"x"), tmp_path / "s.ogg", opener_for(b"other"))
+    assert not isinstance(e.value, fetch.NetworkError)
 
 
 def test_fetch_cli_unknown_id_and_unset_dir(monkeypatch, capsys):
