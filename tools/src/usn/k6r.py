@@ -144,6 +144,15 @@ def false_positives(
     }
 
 
+def contour_frames(raw: dict | None) -> list[dict]:
+    """Voiced frames of a persisted reference contour (`[t_s, f0_hz | null, null]` rows)."""
+    return [
+        {"t_s": t, "f0_hz": f0, "confidence": 1.0}
+        for t, f0, _ in (raw["frames"] if raw else [])
+        if f0 is not None
+    ]
+
+
 def score_take(classic: dict, auto: dict, contour: tuple | None, track: tuple) -> dict:
     """Score of one take in % of max: classic chart, auto notes mode, auto contour mode."""
     row = {"classic": pct(scoring.score(classic, track, rules=RULES))}
@@ -245,7 +254,7 @@ def run(
             raw = json.loads(Path(cpath).read_text("utf-8")) if cpath else None
             contour = scoring.load_track(raw, scoring.CONTOUR_SCHEMA) if raw else None
             notes = selfcheck.voices(gt.derive_file(Path(s["auto_txt"])))[0]
-            models[sid] = (classic, auto, contour, notes, raw["frames"] if raw else [])
+            models[sid] = (classic, auto, contour, notes, contour_frames(raw))
         classic, auto, contour, notes, cframes = models[sid]
         ref = track_fn(base / t["file"])
         track = song_track(ref["frames"], t["song_start_s"])
@@ -259,7 +268,7 @@ def run(
 # --- usn-eval candidate (held-out ledger, KPI-G41) ------------------------------------------
 
 NAME = "k6r"
-VERSION = "1"
+VERSION = "2"
 MODELS = ["spleeter-2stems-onnx"]
 ARM = "gated"  # chaingen arm of the shipped worker steps (lead gate, clean-up), reference lyrics
 GEN_RUN = "k6r-pilot"  # generated song files hold the reference lyrics: USN_WORK_DIR only
