@@ -11,7 +11,7 @@ prefix: WP-M5-
 
 # Operational plan M5
 
-SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut in parallel to M3 (PL-3): the "current milestone" pointer stays at M4 until the M4 exit PR (PL-4). Format, field meanings, rules M1-R1..R6 and gating follow [milestone-01.md](milestone-01.md) (PL-1, ADR-0026) and are not restated; cut rule M2-R1 / M3-R1 / M4-R1 and WP size per GOV-P5. Version 0.2 (PL-5, GOV-FB6): WP-M5-01..08 are closed, WP-M5-09 is open; M5-RP1 and M5-RP5 fired and WP-M5-10 is cut from M5-C01; the rest of M5-C01 and the other coarse rows stay gated (§5). `milestone-05-issues.yaml` = one-time issue-creation input; GitHub issues are the operational copy; [milestone-05-issue-map.md](milestone-05-issue-map.md) = WP → issue mapping.
+SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut in parallel to M3 (PL-3): the "current milestone" pointer stays at M4 until the M4 exit PR (PL-4). Format, field meanings, rules M1-R1..R6 and gating follow [milestone-01.md](milestone-01.md) (PL-1, ADR-0026) and are not restated; cut rule M2-R1 / M3-R1 / M4-R1 and WP size per GOV-P5. Version 0.2 (PL-5, GOV-FB6): WP-M5-01..09 are closed, WP-M5-10 is open; M5-RP1, M5-RP2 and M5-RP5 fired and WP-M5-10 is cut from M5-C01; the rest of M5-C01 and the other coarse rows stay gated (§5). `milestone-05-issues.yaml` = one-time issue-creation input; GitHub issues are the operational copy; [milestone-05-issue-map.md](milestone-05-issue-map.md) = WP → issue mapping.
 
 ## 0. Frame and cut rules
 
@@ -32,7 +32,7 @@ SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut i
 |---|---|---|---|
 | M5-D1 | Name / target | M5 – organisation, English and background-preparation groundwork: the evidence and product parts of ML-V3 (ML-P2 + English + organisation, AC-V3) and the measurable prerequisites of ML-P4 that exist before ML-P3 is exited. Not a release and not a product milestone ML-Pn. | [DERIVED ML-V3, ML-P4] |
 | M5-D2 | Scope (DR rows) | DR-M23 (ML-C8 organisation and collections, ML-C22 en): WP-M5-01..05, 09. DR-HW08 (cache eviction policy): WP-M5-06. DR-M22 prerequisites (DR-EX14 measurement, DR-HW04 priority policy as DR-AD11 input): WP-M5-07, 08; DR-AD11 process model: WP-M5-10. Coarse: §5. | [DERIVED DR §13] |
-| M5-D3 | Critical path | WP-M5-01 → 02 → 03 and 02 → 04, with WP-M5-05 in parallel, → WP-M5-09 (AC-V3 rows 2 and 3 evidence). Off the path: WP-M5-06 (independent), WP-M5-07 → 08 → 10 (WP-M5-10 also behind #749). | [DERIVED AC-V3] |
+| M5-D3 | Critical path | WP-M5-01 → 02 → 03 and 02 → 04, with WP-M5-05 in parallel, → WP-M5-09 (AC-V3 rows 2 and 3 evidence, done). Now: WP-M5-10 behind #749; M5-C04 behind the release-line decision (M5-RP2). Off the path: WP-M5-06 (independent), WP-M5-07 → 08 → 10 (WP-M5-10 also behind #749). | [DERIVED AC-V3] |
 | M5-D4 | Owner inputs | None blocks an agent (GOV-HQ4). The owner acceptance of the organisation UX and of the English UI (OA-16, OA-11) belongs to the release gate of ML-V3 or ML-P4 (M5-C04); no owner bundle is drafted before that gate is decided. | [DERIVED GOV-OB1, OA-11, OA-16] |
 | M5-D5 | Player-visible increments | WP-M5-01: none (core). WP-M5-02: collections. WP-M5-03: singing-evening lists with next-song offer. WP-M5-04: grouping by artist, genre, language and decade, artist filter. WP-M5-05: the English UI complete and legible on every screen. WP-M5-06: storage budget and free-space action for prepared songs. WP-M5-07..10: none (evidence and decision). | [DERIVED ML-P4, VIS-24] |
 
@@ -322,7 +322,9 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 | ID | Trigger (detectable) | Action | Authority | Marker |
 |---|---|---|---|---|
 | M5-RP1 | WP-M5-07 and 08 merged. **Fired 2026-12-17** (#737, #738) | Done: M5-C01 cut in part as WP-M5-10 (process model and DR-AD11 ADR; the priority policies are decided "none"); the verdict and the implementation stay coarse | cto (GOV-DR15) | [DERIVED DR-EX14] |
-| M5-RP2 | WP-M5-09 merged | Credits proposal for ML-C8 and ML-C22; decision request for ML-V3 versus ML-P4 (GOV-ES3) and cut of M5-C04 | cto; CEO decides the release line | [DERIVED ML-V3] |
+| M5-RP2 | WP-M5-09 merged. **Fired 2026-12-17** (#739) | Done: credits proposal below; the decision request ML-V3 versus ML-P4 (GOV-ES3) is open with the CEO, cto proposes ML-V3 first; M5-C04 stays coarse until it is answered (no cut, no owner bundle) | cto; CEO decides the release line | [DERIVED ML-V3] |
+
+M5-RP2 credits proposal (cto decides; basis [ac-v3-organisation](../evidence/reports/ac-v3-organisation.md) §6, ML-E4/ML-E5): ML-C8 L4 (scope: library operations, no playback) and ML-C22 L3:en. No L5 is claimed: ML-C8 L5 and ML-C22 L5:en need the owner acceptance OA-16 and OA-11 (ML-E6, M5-C04). [PROPOSAL]
 | M5-RP3 | M4-C06 reverts or changes ADR-0040, or the chain changes otherwise | Repeat WP-M5-07, 08 and 10 on the new chain before M5-C01; record in this plan | cto | [DERIVED ADR-0040] |
 | M5-RP4 | M4 exit PR merged (PL-4) | The exit PR moves the "current milestone" pointer to M5 or to a newer plan; re-check §3 against the then-open issues | cto | [DERIVED PL-4] |
 | M5-RP5 | Fewer executable WPs than HQ `issue_buffer` and none can be cut. **Fired 2026-12-17** (one open WP, #739) | Done: WP-M5-10 cut; every other coarse row is gated by a CEO answer, by WP-M5-09 or by M4 (§5) | cto | [SOURCE PL-3] |

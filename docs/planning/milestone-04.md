@@ -32,7 +32,7 @@ SSOT for M4 scope and cut. Current milestone since the M3 exit PR moved the poin
 |---|---|---|---|
 | M4-D1 | Name / target | M4 – auto-prepared offline play on the dev PC: ML-P3 (internal milestone, never a release: maturity-levels.md ML-P3). The classic track (ML-P1, ML-P2) and the F3 evidence track join here (ADR-0015). | [DERIVED ML-P3, ADR-0015] |
 | M4-D2 | Scope (DR rows) | DR-M20: DR-EX12, DR-AD07/AD08, SP-K6 with DS-REC-I, readiness v1 (DR-EX13, DR-AD09), runtime ADR (DR-AD06). DR-M21: MD1 integration, auto entries, scoring `:auto`, correction path (DR-INT09). Cut: §3. Coarse: §5. | [DERIVED DR §13] |
-| M4-D3 | Critical path | Done: SP-K6.S baseline (WP-M4-04), composition and representation (WP-M4-05, ADR-0039), redirect (ADR-0040), contour scoring `:auto`, auto entries, correction path (WP-M4-06..08), readiness contract v1 (WP-M4-09). Now: SP-K6 pilot on the recorded takes (WP-M4-10, after #757), ML-C6 L2:auto evidence (WP-M4-11), AC-P3 row 7 flow (WP-M4-12). Then, behind the remaining owner takes: SP-K6.R on DS-REC-I (M4-C06, confirms or reverts the redirect) → L3@MD1 credits (M4-C08) → AC-P3 held-out run (M4-C09). | [DERIVED ADR-0040, SR-SY-P3] |
+| M4-D3 | Critical path | Done: SP-K6.S baseline (WP-M4-04), composition and representation (WP-M4-05, ADR-0039), redirect (ADR-0040), contour scoring `:auto`, auto entries, correction path (WP-M4-06..08), readiness contract v1 (WP-M4-09). Now: SP-K6 pilot on the recorded takes (WP-M4-10, unblocked: #757 closed), ML-C6 L2:auto evidence (WP-M4-11), AC-P3 row 7 flow (WP-M4-12). Then, behind the remaining owner takes: SP-K6.R on DS-REC-I (M4-C06, confirms or reverts the redirect) → L3@MD1 credits (M4-C08) → AC-P3 held-out run (M4-C09). | [DERIVED ADR-0040, SR-SY-P3] |
 | M4-D4 | Owner inputs | [owner-bundle-04.md](owner-bundle-04.md): nothing blocks an agent. ML-P3 has no owner gate (ML-R7, GOV-RG3). | [DERIVED GOV-OB1, GOV-HQ4] |
 | M4-D5 | Player-visible increments | WP-M4-01..05: none (the product already prepares a plain audio file on demand, ADR-0032, WP-M2-34 MS1/MS4). WP-M4-06..08: the three increments of ML-P3: auto songs are scored in the named contour mode, auto songs are library items with readiness and verdict, a prepared song can be corrected as classic .txt. WP-M4-10..12: none (evidence). | [DERIVED ML-P3, ADR-0040] |
 
@@ -299,7 +299,7 @@ acceptance:
 - 'No verdict: n is 6 or fewer performances of one singer on 3 songs, below the n >= 40 of SP-K6 (metrics.md SP-K6 tolerance); F and Q of SP-K6.R are not judged, ADR-0040 is neither confirmed nor reverted, no L2 credit (ML-C15 L2, ML-C3 L2:auto), no threshold edited. The report states what the figures allow (harness works end to end, order of magnitude of delta against sigma_take, which songs or sections drive it) and what the full run needs (takes still missing per M4-C06)'
 validation: 'GOV-RV1/RV2; ML-E2, ML-E3 (pilot, not credited); scripts/check.sh.'
 host_execution: 'Offline on RC-DEV (ADR-0012) through with-corpus (`USN_WORK_DIR/ds-rec-i`, original audio, product worker and models via USN_MODEL_DIR); no RC-SIM claim; takes never leave USN_WORK_DIR (consent scope: local evaluation only).'
-notes: 'Input check at the cut: takes.json (S1, consent, 6 takes of 3 songs, 2 flagged), usn.dsreci, usn.metrics.sp_k6_r, usn.chainscore, usn.contourscore, the product worker and the held-out declaration of 2026-12-14 exist; the specific bleed check is #757 (open, blocked-by). The recorded songs are DS-HO: no per-song row, title or path in the repo, song ids as first 8 hex digits only. Takes of further songs, a second singer and the 4 poor takes stay owner work (OB-04.1).'
+notes: 'Input check at the cut: takes.json (S1, consent, 6 takes of 3 songs, 2 flagged), usn.dsreci, usn.metrics.sp_k6_r, usn.chainscore, usn.contourscore, the product worker and the held-out declaration of 2026-12-14 exist; the specific bleed check is #757 (closed). The recorded songs are DS-HO: no per-song row, title or path in the repo, song ids as first 8 hex digits only. Takes of further songs, a second singer and the 4 poor takes stay owner work (OB-04.1).'
 ```
 
 #### WP-M4-11 KPI-03 on plain audio entries: import robustness and rescan correctness of audio-only library entries on fault cases and the corpus (ML-C6 L2:auto)
@@ -348,7 +348,7 @@ notes: 'Input check at the cut: pinned free songs with SHA-256 (free-songs-short
 
 ## 4. Dependency graph
 
-`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links. Closed: 01..09. Open: WP-M4-10 (blocked-by the open issue #757), WP-M4-11 and WP-M4-12 (no dependency); the three are independent of each other. Evidence tracks outside them: the rest of M4-C06 (remaining owner takes) confirms or reverts ADR-0040; M4-C02 is superseded as a gate by the redirect (§5).
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links. Closed: 01..09. Open: WP-M4-10 (#757 is closed, so it is unblocked), WP-M4-11 and WP-M4-12 (no dependency); the three are independent of each other. Evidence tracks outside them: the rest of M4-C06 (remaining owner takes) confirms or reverts ADR-0040; M4-C02 is superseded as a gate by the redirect (§5).
 
 ## 5. Coarse rows
 

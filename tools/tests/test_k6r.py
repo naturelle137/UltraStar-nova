@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from usn import codec, degrade, fixtures, k6r, scoring_suite
+from usn import codec, degrade, fixtures, k6r, scoring, scoring_suite
 
 SEED = fixtures.DEFAULT_SEED
 START = 2.3
@@ -156,3 +156,45 @@ def test_cli_writes_report_without_titles_or_paths(tmp_path, monkeypatch):
     text = (tmp_path / "rep.json").read_text()
     assert str(tmp_path) not in text and "0000000000000000000000000000000000" not in text
     assert json.loads(text)["songs"] == ["00000000", "01010101"]
+
+
+def test_candidate_identity_and_per_song_rows_aggregate(tmp_path):
+    assert (k6r.NAME, k6r.VERSION) == ("k6r", "2")  # ledger method k6r@2
+    songs, frames = _setup(tmp_path)
+    sid = sorted(songs)[0]
+    rows, _ = k6r.run(tmp_path, songs, {}, track_fn=lambda p: {"frames": frames[str(p)]}, only=sid)
+    assert {r["song"] for r in rows} == {sid}
+    rdir = k6r.rows_dir(tmp_path)
+    rdir.mkdir()
+    for s in songs:
+        part, _ = k6r.run(
+            tmp_path, songs, {}, track_fn=lambda p: {"frames": frames[str(p)]}, only=s
+        )
+        (rdir / f"{k6r.song_key(s)}.json").write_text(json.dumps(part))
+    rep = k6r.aggregate_dir(tmp_path)
+    assert rep["takes_scored"] == 4 and rep["verdict"] is None
+    (rdir / f"{k6r.song_key(sid)}.json").unlink()
+    with pytest.raises(k6r.K6rError, match="expected"):
+        k6r.aggregate_dir(tmp_path)
+
+
+def test_evaluate_skips_songs_without_takes(tmp_path):
+    songs, _ = _setup(tmp_path)
+    assert k6r.evaluate({"id": "ff" * 32}, {"work_dir": tmp_path}) is None
+
+
+def test_contour_mode_reads_the_persisted_contour_format(tmp_path):
+    songs, frames = _setup(tmp_path)
+    for i, s in enumerate(v for _, v in sorted(songs.items())):
+        m = fixtures.load_model(tmp_path / f"a{i}.txt")
+        _, truth = fixtures.synth(m, "perfect", audio=False)
+        trk = scoring_suite.render_track(truth, frame_s=0.01)
+        rows = [[round(t, 4), f, None] for t, f, _ in trk["frames"] if f is not None]
+        (tmp_path / f"k{i}.json").write_text(
+            json.dumps({"schema": scoring.CONTOUR_SCHEMA, "frames": rows})
+        )
+        s["auto_contour"] = str(tmp_path / f"k{i}.json")
+    rows, rep = _run(tmp_path, songs, frames)
+    assert all("contour" in r for r in rows)
+    assert all(r["fp"]["contour_outside"] is not None for r in rows)
+    assert len(rep["modes"]["contour"]["delta_pct_of_max"]) == 4
