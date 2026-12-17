@@ -365,6 +365,114 @@ def organise(app: App, entries: list[dict], per_class: int) -> dict:
     return out
 
 
+# ---------- KPI-05 (WP-M5-09): metadata through the product index ----------
+
+FIELDS05 = ("title", "artist", "language", "decade", "genre")
+FACETS05 = ("artist", "language", "decade", "genre")  # the product shows these as filter facets; title as the row text
+
+
+def source_tags(root: Path) -> dict[str, dict]:
+    """Per song folder the five fields as the `.txt` header carries them (reference codec; raw header where
+    the codec rejects the file). Empty is absent; the decade is the year's."""
+    out = {}
+    for e in libindex.scan(root, False)["entries"]:
+        folder = root / e["path"]
+        txt = sorted(n for n in os.listdir(folder) if n.lower().endswith(".txt"))[0]
+        data = (folder / txt).read_bytes()
+        res = codec.parse(data)
+        meta = (res.model or {}).get("metadata") or {}
+        raw = libindex._header(data) if res.status == "fatal" else {}
+        text = lambda k, h: str(meta.get(k) or raw.get(h) or "").strip() or None  # noqa: E731
+        year = meta.get("year")
+        if year is None and str(raw.get("YEAR", "")).strip().isdigit():
+            year = int(raw["YEAR"])
+        out[unicodedata.normalize("NFC", e["path"])] = {
+            "title": text("title", "TITLE"), "artist": text("artist", "ARTIST"), "genre": text("genre", "GENRE"),
+            "language": text("language", "LANGUAGE"), "decade": year // 10 * 10 if year else None}
+    return out
+
+
+def walk_rows(app: App) -> list[dict]:
+    """Like `walk`, with the rows (path, artist, title) instead of the paths."""
+    total = app.state()["songs"]["total"]
+    for _ in range(total - app.state()["songs"]["focus"] if total else 0):
+        app.ok(cmd="navigate", dir="down")
+    out: list[dict] = []
+    while len(out) < total:
+        rows = app.state()["songs"]["rows"]
+        out += rows
+        for _ in rows:
+            app.ok(cmd="navigate", dir="down")
+    return out
+
+
+def items(v) -> list:
+    """The product's reading of a tag: genre and language are comma lists (`a, b ,,c` -> a, b, c)."""
+    return [x for x in (t.strip() for t in str(v).split(",")) if x] if v is not None else []
+
+
+def miss_class(want: str, got: set) -> str | None:
+    """None when the source item is among the surfaced values; else why not (never the values themselves)."""
+    if want in got:
+        return None
+    if any(libscale.fold(g) == libscale.fold(want) for g in got):
+        return "case-or-diacritics"  # listed, under another spelling of the same value
+    return "absent" if not got else "other"
+
+
+def kpi05(a, run: Path, root: Path) -> dict:
+    """KPI-05 through the product index: every field the source tags carry is surfaced as the source says
+    (F); per-field coverage (source-available, surfaced, derived). A field is surfaced when the song's row
+    text (title, artist) or the filter facet values it is listed under (artist, language, decade, genre)
+    show it; genre and language are comma lists, a song lists under each item. Aggregates and miss classes
+    only: no title, path or tag value leaves the run directory."""
+    src = source_tags(root)
+    app = App(run / "kpi05", "headless")
+    shown: dict[str, dict[str, set]] = {}
+    try:
+        listed = app.open_songs(root)["total"]
+        for r in walk_rows(app):
+            shown.setdefault(unicodedata.normalize("NFC", r["path"]), {}).update(
+                title={r["title"]} if r["title"] else set(), row_artist={r["artist"]} if r["artist"] else set())
+        facets = app.state()["songs"]["facets"]
+        for field in FACETS05:
+            for value in facets[field]:
+                app.ok(cmd="filter", **{field: [value]})
+                for path in walk(app):
+                    shown.setdefault(path, {}).setdefault(field, set()).add(value)
+            app.ok(cmd="filter")
+        exit_code = app.close()
+    except BaseException:
+        app.close()
+        raise
+    fields = {}
+    for f in FIELDS05:
+        want = {p: items(t[f]) if f in ("genre", "language") else [t[f]] if t[f] is not None else [] for p, t in src.items()}
+        got = {p: shown.get(p, {}).get(f, set()) for p in src}
+        avail = [p for p in src if want[p]]
+        surfaced = [p for p in src if got[p]]
+        exact, folded, classes = 0, 0, {}
+        for p in avail:
+            cs = [miss_class(w, got[p]) for w in want[p]]
+            exact += all(c is None for c in cs)
+            folded += all(c in (None, "case-or-diacritics") for c in cs)
+            for c in cs:
+                if c:
+                    classes[c] = classes.get(c, 0) + 1
+        extra = [p for p in surfaced if not want[p]]  # surfaced without a source value: derived by the product
+        # a surfaced value that no source item gives (a facet value of another song) is a wrong value
+        wrong = sum(1 for p in surfaced if want[p] and any(g not in want[p] and not any(libscale.fold(g) == libscale.fold(w) for w in want[p]) for g in got[p]))
+        fields[f] = {"source_available": len(avail), "surfaced": len(surfaced), "derived": len(extra),
+                     "preserved_exact": exact, "preserved_folded": folded, "surplus_values": wrong,
+                     "miss_classes_items": dict(sorted(classes.items())),
+                     "coverage": round(len(surfaced) / len(src), 4),
+                     "preservation": round(exact / len(avail), 4) if avail else None}
+    unknown = sorted(set(shown) - set(src))
+    return {"songs": len(src), "listed": listed, "not_in_product_list": len(set(src) - set(shown)), "unknown_to_source": len(unknown),
+            "fields": fields, "preservation_ok": all(v["preserved_exact"] == v["source_available"] and not v["surplus_values"] for v in fields.values()),
+            "exit_code": exit_code}
+
+
 # ---------- KPI-04 ----------
 
 
@@ -405,7 +513,7 @@ class Session:
     def act(self, kind: str, **cmd) -> dict:
         time.sleep(self.rng.uniform(0.03, 0.08))  # inputs arrive at any phase of a frame
         self.app.ok(**cmd)
-        c = {"id": f"c{len(self.commands)}", "kind": kind,
+        c = {"id": f"c{len(self.commands)}", "kind": kind, "op": cmd["cmd"],
              "sent_ms": self.app.sent[0], "reply_ms": self.app.sent[1]}
         self.commands.append(c)
         return c
@@ -454,12 +562,24 @@ def srch(s: Session, qs: list[dict], n: int) -> None:
     assert s.app.state()["songs"]["query"] == ""
 
 
-def nav(s: Session, n: int) -> None:
-    """KPI-04.NAV: moves, and in every ten inputs a change of grouping (set, then removed) and a change of
-    the artist filter (set, then cleared; WP-M5-04). A change of either always changes the list on show."""
+def collection_ids(lists: int) -> list[str]:
+    """Ids of the collections (not the evening lists) `seed_lists` stores."""
+    return [f"L{i + 1:04}" for i in range(0, lists, 2)]
+
+
+def nav(s: Session, n: int, colls: list[str] = ()) -> None:
+    """KPI-04.NAV: moves, and in every ten inputs a change of collection shown (set, then cleared; WP-M5-03,
+    WP-M5-09), a change of grouping (set, then removed) and a change of the artist filter (set, then cleared;
+    WP-M5-04). A change of any of these always changes the list on show."""
     moves = [("navigate", "down")] * 3 + [("navigate", "up"), ("page", "down"), ("page", "down"), ("page", "up")]
     artists = s.app.state()["songs"]["facets"]["artist"]
     for i in range(n):
+        if i % 10 == 2 and colls:
+            s.act("NAV", cmd="show-collection", list=colls[(i // 10) % len(colls)])
+            continue
+        if i % 10 == 3 and colls:
+            s.act("NAV", cmd="show-collection")
+            continue
         if i % 10 == 4 and artists:
             s.act("NAV", cmd="group", by=GROUPS[(i // 10) % len(GROUPS)])
             continue
@@ -481,8 +601,30 @@ def nav(s: Session, n: int) -> None:
         elif focus == total - 1:
             d = "up"
         s.act("NAV", cmd=cmd, dir=d)
-    s.app.ok(cmd="group", by="none")  # whatever the last input left
+    s.app.ok(cmd="show-collection")  # whatever the last input left
+    s.app.ok(cmd="group", by="none")
     s.app.ok(cmd="filter")
+
+
+def nav_ops(shown: list[dict]) -> dict:
+    """Input to presentation (ms) per kind of NAV input, so that a group change, a collection switch and
+    a filter change are each seen on their own; counts and percentiles only."""
+    out: dict[str, list[float]] = {}
+    for c in shown:
+        if c["kind"] == "NAV":
+            out.setdefault({"group": "group", "show-collection": "collection", "filter": "filter"}.get(c["op"], "move"),
+                           []).append(c["shown_ms"] - c["input_ms"])
+    return {k: {"n": len(v), "median": statistics.median(v), "p95": pct(v, 95), "max": max(v)} for k, v in sorted(out.items())}
+
+
+def lists_kept(app: App, n: int) -> dict:
+    """After the rescans: every list is still there, with its members (a collection shows its ten songs)."""
+    got = app.send(cmd="lists")["result"]
+    colls = [x for x in got if x["kind"] == "collection"]
+    app.ok(cmd="show-collection", list=colls[0]["id"]) if colls else None
+    total = app.state()["songs"]["total"] if colls else None
+    app.ok(cmd="show-collection")
+    return {"lists": len(got), "expected": n, "first_collection_songs": total, "ok": len(got) == n and total == 10}
 
 
 def new_song(staging: Path, n: int) -> tuple[Path, str]:
@@ -585,7 +727,7 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int, entries: list[
                 igpu_renderer(app.banner)
             s = Session(app, LIB_SEED + rep)
             srch(s, qs, a.samples)
-            nav(s, a.samples)
+            nav(s, a.samples, collection_ids(a.lists))
             files = listing(s, root, run, a.files, a.watch) if a.set != "corpus" and a.files else None
             time.sleep(0.5)
             shown = presentations(app.events(), s.commands)
@@ -596,6 +738,7 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int, entries: list[
                 intervals = bg(during_rescan, size, a.bg, touch=touch)
                 time.sleep(0.5)
                 behind = (intervals, presentations(app.events(), during_rescan.commands))
+            kept = lists_kept(app, a.lists) if a.lists else None
         finally:
             exit_code = app.close()
         wall = time.monotonic() - t0
@@ -623,6 +766,8 @@ def kpi04_run(a, run: Path, root: Path, qs: list[dict], rep: int, entries: list[
         "response": report,
         "max_ms": {k: max((c["shown_ms"] - c["input_ms"] for c in shown if c["kind"] == k), default=None)
                    for k in ("SRCH", "NAV")},
+        "nav_ops_ms": nav_ops(shown),
+        "lists_kept": kept,
         "send_to_presented_ms": {k: {"median": statistics.median(v), "p95": pct(v, 95)} for k, v in queued.items() if v},
         "list_watch": files["watch"] if files else None,
         "renderer": [x for x in app.banner if "Using Device" in x or x.startswith("Godot Engine")],
@@ -652,7 +797,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--set", required=True, help="DS-LIB-SCALE size or 'corpus'")
-    ap.add_argument("--phase", choices=("kpi06", "kpi04"), required=True)
+    ap.add_argument("--phase", choices=("kpi06", "kpi04", "kpi05"), required=True)
     ap.add_argument("--per-class", type=int, default=100, help="DS-Q queries per class")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--samples", type=int, default=300, help="SRCH and NAV inputs per run")
@@ -681,7 +826,11 @@ def main(argv: list[str] | None = None) -> int:
         commit += "-dirty"
     out = {"schema": "usn.measure-search/0", "set": a.set, "phase": a.phase, "commit": commit,
            "date": time.strftime("%Y-%m-%d"), "rcsim": a.rcsim, "lists": a.lists}
-    if a.phase == "kpi06":
+    if a.phase == "kpi05":
+        if a.set != "corpus":
+            raise SystemExit("kpi05 reads the corpus: --set corpus")
+        out["kpi05"] = kpi05(a, run, root)
+    elif a.phase == "kpi06":
         out["discarded"] = []
         with rcsim.host_lock() if a.rcsim else contextlib.nullcontext():  # no reply timeout while waiting
             for _ in range(a.attempts if a.rcsim else 1):
