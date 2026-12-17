@@ -37,7 +37,7 @@ STOPS = [
     "start", "menu", "settings", "settings-general", "settings-songs", "folder-picker", "usdb-account", "storage-free-space", "settings-audio", "calibration",
     "calibration-running", "calibration-proposed", "calibration-failed-too_few", "calibration-failed-ambiguous_period",
     "calibration-failed-clock_jump", "calibration-failed-too_scattered", "calibration-failed-no-microphone", "calibration-failed-no-audio",
-    "calibration-failed-out-of-range", "settings-display", "players", "songs", "row-preparing", "row-queued", "row-invalid",
+    "calibration-failed-out-of-range", "settings-playback", "settings-display", "players", "songs", "row-preparing", "row-queued", "row-invalid",
     "row-invalid-long", "row-auto", "row-auto-reduced", "row-auto-wordless", "sweep-row-reasons", "sweep-notices", "sweep-list-states",
     "filter-facets", "filter-values", "filter-value-on", "songs-filtered", "songs-no-match-filter", "songs-no-match-search", "play",
     "pause", "result", "players-open-mic", "result-name-entry", "result-name-typed",
@@ -177,7 +177,7 @@ def test_scores_and_percentages_on_the_screens_equal_the_reference_in_both_langu
             live = next(x for x in strings(run, "play") if re.fullmatch(r"[^:]+: [\d.,]+", x))
             number = int(re.sub(r"\D", "", live.split(": ")[1]))
             assert live.split(": ")[1] == whole(loc, number), (loc, live)
-            audio = strings(run, "settings-audio")
+            audio = strings(run, "settings-playback")
             assert percent(loc, 100) in audio and percent(loc, 30) in audio, (loc, audio)  # song vocals, preview volume
             native = [x for x in strings(run, "settings-display") if "(nativ" in x or "(native" in x]
             assert native and native[0].startswith(percent(loc, 100)), (loc, native)

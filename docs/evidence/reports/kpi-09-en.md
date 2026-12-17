@@ -39,6 +39,7 @@ Offline on RC-DEV; no RC-SIM claim. ML-C22 L5:en is not credited (owner acceptan
 | calibration-failed-no-microphone | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
 | calibration-failed-no-audio | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
 | calibration-failed-out-of-range | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
+| settings-playback | fits 22 px | fits 22 px | fits 22 px | fits 22 px |
 | settings-display | fits 22 px | fits 22 px | fits 22 px | fits 22 px |
 | players | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
 | songs | fits 23 px | fits 23 px | fits 23 px | fits 23 px |

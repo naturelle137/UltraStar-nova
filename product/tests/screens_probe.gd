@@ -210,7 +210,7 @@ func _settings() -> void:
 	await _button(JOY_BUTTON_A)  # menu: settings
 	await _stop("settings")
 	var st: Dictionary = main._settings_state()
-	var names := ["general", "songs", "audio", "display"]
+	var names := ["general", "songs", "audio", "playback", "display"]
 	for t in st["topics"].size():
 		while main.app.focus() != t:
 			await _button(JOY_BUTTON_DPAD_DOWN)
@@ -266,6 +266,7 @@ func _songlist() -> void:
 	main._refresh()
 	await _button(JOY_BUTTON_RIGHT_STICK)  # R3 opens the filter choice
 	await _stop("filter-facets")
+	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # past the grouping row and the artist: genre
 	await _button(JOY_BUTTON_A)
 	await _stop("filter-values")
 	await _button(JOY_BUTTON_A)  # one value on
