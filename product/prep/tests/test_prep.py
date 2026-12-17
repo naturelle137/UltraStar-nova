@@ -318,6 +318,21 @@ def test_worker_keeps_both_stems_stereo_at_source_rate(tmp_path, source_rate):
         assert np.abs(soundfile.read(out / name)[0]).max() > 0.01
 
 
+def test_separate_only_writes_the_stems_and_their_record_and_nothing_else(tmp_path):
+    code, events, out = run_worker(tmp_path, "Nobody - Test.mp3", None, None, "--separate-only")
+    assert code == 0, events
+    assert events[-1]["event"] == "done"
+    progress = [e["progress"] for e in events if e["event"] == "progress"]
+    assert {e["stage"] for e in events if e["event"] == "progress"} == {"separate"}
+    assert progress == sorted(progress) and progress[0] == 0.0
+    rec = json.loads((out / "prep.json").read_text())
+    assert (rec["schema"], rec["pipeline"]) == ("usn.prep-stems/0", worker.PIPELINE)
+    assert rec["duration_s"] == 6.0
+    names = {rec["stems"]["instrumental"], rec["stems"]["vocals"]}
+    assert names == {"Nobody - Test [INSTR].flac", "Nobody - Test [VOC].flac"}
+    assert {p.name for p in out.iterdir()} == names | {"prep.json"}
+
+
 def tone(duration: float, notes: list[tuple[float, float, int, float]]) -> np.ndarray:
     """Mono sum of (start s, end s, MIDI pitch, amplitude) tones."""
     t = np.arange(int(duration * RATE)) / RATE

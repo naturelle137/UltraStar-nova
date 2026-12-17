@@ -248,6 +248,7 @@ def kpi06(a, run: Path, root: Path, entries: list[dict]) -> dict:
     try:
         listed = app.open_songs(root)["total"]
         renderer = igpu_renderer(app.banner) if a.rcsim and a.display != "headless" else None
+        organised = organise(app, entries, a.per_class) if a.set != "corpus" else None  # the corpus has no facets
         for q in qs:
             s, hits = top_hits(app, q["query"])
             oracle = {unicodedata.normalize("NFC", x) for x in q["oracle"]}
@@ -269,13 +270,99 @@ def kpi06(a, run: Path, root: Path, entries: list[dict]) -> dict:
             "over_query_max": sum(r["cut"] for r in rs),
             "missed": [r["id"] for r in rs if not r["pass"]][:20],
         }
-    judged = [c for c in classes.values() if c["judged"]]
+    judged = [c for c in classes.values() if c["judged"]] + list((organised or {}).values())
     return {
         "listed": listed, "entries": len(entries), "per_class": a.per_class, "seed": LIB_SEED,
-        "classes": classes, "exit_code": exit_code,
+        "classes": classes, "organise": organised, "exit_code": exit_code,
         "green": all(c["n"] and c["pass"] == c["n"] for c in judged),
         "display": a.display if a.rcsim else "headless", "renderer": renderer, "rcsim": app.record,
     }
+
+
+# ---------- WP-M5-04: grouping and the artist filter ----------
+
+GROUPS = ("artist", "genre", "language", "decade")
+
+
+def group_key(e: dict, by: str):
+    """Group of a generated entry: folded text, the decade, or None for the missing value."""
+    if by == "decade":
+        return None if e["year"] in (None, "") else int(e["year"]) // 10 * 10
+    v = str(e[by]).strip()
+    return libscale.fold(v) if v else None
+
+
+def group_oracle(entries: list[dict], by: str) -> list[str]:
+    """Every song once: ascending group key, the missing value last, then the artist, title and id order."""
+    def order(e):
+        k = group_key(e, by)
+        return (k is None, k if k is not None else "", libscale.fold(e["artist"]), libscale.fold(e["title"]), e["id"])
+    return [unicodedata.normalize("NFC", e["id"]) for e in sorted(entries, key=order)]
+
+
+def walk(app: App) -> list[str]:
+    """All rows of the shown list in order, ten per page; the focus ends where the walk began."""
+    total = app.state()["songs"]["total"]
+    for _ in range(total - app.state()["songs"]["focus"] if total else 0):
+        app.ok(cmd="navigate", dir="down")  # wraps to the first song
+    out: list[str] = []
+    while len(out) < total:
+        rows = app.state()["songs"]["rows"]
+        out += [unicodedata.normalize("NFC", r["path"]) for r in rows]
+        for _ in rows:
+            app.ok(cmd="navigate", dir="down")
+    return out
+
+
+def organise(app: App, entries: list[dict], per_class: int) -> dict:
+    """Grouping (every song once, in the order of the group operation: ascending folded key, the missing
+    value last, sizes and positions of the groups as reported) and the artist filter (its songs, with a
+    query and with a genre facet equal to the intersection) on the library the product lists."""
+    out: dict[str, dict] = {}
+    for by in GROUPS:
+        app.ok(cmd="group", by=by)
+        want = group_oracle(entries, by)
+        got = walk(app)
+        sizes: dict = {}
+        for e in entries:
+            sizes[group_key(e, by)] = sizes.get(group_key(e, by), 0) + 1
+        g = app.state()["songs"]["group"]
+        out[f"group-{by}"] = {"n": 1, "pass": int(got == want and g["by"] == by and g["groups"] == len(sizes)),
+                              "songs": len(got), "groups": g["groups"]}
+        # the jump visits every group start once, in order
+        starts = []
+        for _ in range(g["groups"]):
+            app.ok(cmd="page", dir="down")
+            sg = app.state()["songs"]["group"]
+            starts.append((sg["index"], sg["at"], sg["count"]))
+        ok = [i for i, _, _ in starts] == [(k + 1) % g["groups"] for k in range(g["groups"])] and all(a == 0 for _, a, _ in starts)
+        ok = ok and sum(c for _, _, c in starts) == len(entries)
+        out[f"group-jump-{by}"] = {"n": 1, "pass": int(ok), "groups": g["groups"]}
+    app.ok(cmd="group", by="none")
+    rng = random.Random(LIB_SEED)
+    artists = sorted({e["artist"] for e in entries if str(e["artist"]).strip()}, key=libscale.fold)
+    picked = rng.sample(artists, min(per_class, len(artists)))
+    res = {"artist": [], "artist+query": [], "artist+genre": []}
+    ids = lambda es: {unicodedata.normalize("NFC", e["id"]) for e in es}  # noqa: E731
+    for name in picked:
+        mine = [e for e in entries if libscale.fold(e["artist"]) == libscale.fold(name)]
+        app.ok(cmd="filter", artist=[name.upper()])  # folded
+        res["artist"].append(set(walk(app)) == ids(mine))
+        word = mine[0]["title"].split()[0]
+        app.ok(cmd="filter")
+        app.ok(cmd="search", query=word)
+        hits = set(walk(app))
+        app.ok(cmd="filter", artist=[name])
+        res["artist+query"].append(set(walk(app)) == hits & ids(mine))
+        app.ok(cmd="search", query="")
+        genre = mine[0]["genre"]
+        app.ok(cmd="filter", artist=[name], genre=[genre])
+        res["artist+genre"].append(set(walk(app)) == ids(e for e in mine if libscale.fold(e["genre"]) == libscale.fold(genre)))
+        app.ok(cmd="filter")
+    for k, v in res.items():
+        out[f"artist-filter {k}"] = {"n": len(v), "pass": sum(v)}
+    assert app.state()["songs"]["total"] == len(entries)
+    return out
 
 
 # ---------- KPI-04 ----------
@@ -368,10 +455,25 @@ def srch(s: Session, qs: list[dict], n: int) -> None:
 
 
 def nav(s: Session, n: int) -> None:
+    """KPI-04.NAV: moves, and in every ten inputs a change of grouping (set, then removed) and a change of
+    the artist filter (set, then cleared; WP-M5-04). A change of either always changes the list on show."""
     moves = [("navigate", "down")] * 3 + [("navigate", "up"), ("page", "down"), ("page", "down"), ("page", "up")]
-    total = s.app.state()["songs"]["total"]
-    for _ in range(n):
-        focus = s.app.state()["songs"]["focus"]
+    artists = s.app.state()["songs"]["facets"]["artist"]
+    for i in range(n):
+        if i % 10 == 4 and artists:
+            s.act("NAV", cmd="group", by=GROUPS[(i // 10) % len(GROUPS)])
+            continue
+        if i % 10 == 5 and artists:
+            s.act("NAV", cmd="group", by="none")
+            continue
+        if i % 10 == 8 and len(artists) > 1:
+            s.act("NAV", cmd="filter", artist=[s.rng.choice(artists)])
+            continue
+        if i % 10 == 9 and len(artists) > 1:
+            s.act("NAV", cmd="filter")
+            continue
+        songs = s.app.state()["songs"]
+        focus, total = songs["focus"], songs["total"]
         cmd, d = s.rng.choice(moves)
         # a move against the end of the list changes nothing visible: turn round
         if focus == 0:
@@ -379,6 +481,8 @@ def nav(s: Session, n: int) -> None:
         elif focus == total - 1:
             d = "up"
         s.act("NAV", cmd=cmd, dir=d)
+    s.app.ok(cmd="group", by="none")  # whatever the last input left
+    s.app.ok(cmd="filter")
 
 
 def new_song(staging: Path, n: int) -> tuple[Path, str]:

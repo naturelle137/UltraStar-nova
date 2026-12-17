@@ -64,7 +64,10 @@ func _run() -> void:
 						and m["value_x"] >= m["label_x"] + label_w and m["value_end"] <= r.end.x
 					all_rows.append({"id": ids[i], "text": row["label"] + " " + row["value"] + " " + row["subtitle"], "fits": m["label_fits"],
 						"min_font": m["font_size"], "value": row["value"], "shown": m["value"]})
-				if not shots.is_empty() and t == 2 and res.x == 1920:
+				if not shots.is_empty() and t == 3 and res.x == 1920:
+					for i in 30:
+						await process_frame
+					await _shot(main, "%s/settings-own-voice-%s.png" % [shots, loc])
 					while main.app.items()[main.app.focus()] != "preview-volume":
 						main.app.input("navigate", "down")
 					for i in 30:

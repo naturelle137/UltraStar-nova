@@ -36,6 +36,12 @@ def test_every_query_is_judged_and_the_fuzzy_class_is_kept_apart(tmp_path):
     assert set(out["classes"]) == set(libscale.CLASSES)
     for name, c in out["classes"].items():
         assert c["n"] == c["pass"] == 3 and c["judged"] == (name != "fuzzy"), (name, c)
+    # WP-M5-04: every grouping lists every song once in the order of the group operation, the jump visits
+    # every group, the artist filter equals its oracle alone, with a query and with a facet
+    assert set(out["organise"]) == {f"{k}-{by}" for k in ("group", "group-jump") for by in ("artist", "genre", "language", "decade")} | {
+        "artist-filter artist", "artist-filter artist+query", "artist-filter artist+genre"}
+    for name, c in out["organise"].items():
+        assert c["n"] == c["pass"] >= 1, (name, c)
 
 
 def test_inputs_imports_and_added_files_reach_the_response_report(tmp_path):

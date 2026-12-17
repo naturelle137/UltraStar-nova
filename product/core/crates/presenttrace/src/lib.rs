@@ -180,7 +180,8 @@ fn round3(v: f64) -> f64 {
     (v * 1000.0).round() / 1000.0
 }
 
-/// TL-K7 over a trace; audio onsets in s on the trace clock; `level` "F" or "Q".
+/// TL-K7 over a trace; each note is shown at its own logged time (never matched by value, so a late
+/// presentation is an offset, not a missing note); audio onsets in s on the trace clock; `level` "F" or "Q".
 pub fn tl_k7(text: &str, audio_onsets_s: &[f64], level: &str, tolerance_ms: f64) -> Result<Tlk7, String> {
     let (lo, hi) = match level {
         "F" => (-185.0, 90.0),
@@ -206,7 +207,7 @@ pub fn tl_k7(text: &str, audio_onsets_s: &[f64], level: &str, tolerance_ms: f64)
     let shown: Vec<f64> = notes.iter().map(|n| n.2 / 1000.0).collect();
     let mut audio = audio_onsets_s.to_vec();
     audio.sort_by(f64::total_cmp);
-    let (a, o) = (matched(&expected, &audio), matched(&expected, &shown));
+    let (a, o) = (matched(&expected, &audio), shown.iter().map(|y| Some(*y)).collect::<Vec<_>>());
     let (mut ts, mut offsets_ms, mut missing) = (Vec::new(), Vec::new(), Vec::new());
     for (i, ((e, x), y)) in expected.iter().zip(&a).zip(&o).enumerate() {
         match (x, y) {

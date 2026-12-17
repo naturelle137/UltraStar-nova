@@ -1,0 +1,3349 @@
+{
+ "background_songs_per_chunk": [
+  3
+ ],
+ "calibration": "uncalibrated",
+ "chunks": 64,
+ "chunks_counted": 30,
+ "commits": [
+  "v0.1.0-rc.1-15-g7af559eb0220",
+  "v0.1.0-rc.1-15-g7af559eb0220-dirty"
+ ],
+ "failures": [
+  {
+   "chunk": "lc2-main-0002-1797380892",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.280755,
+   "song": "0563b2a8",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 0
+   },
+   "stage": "separate",
+   "t_s": -0.08
+  },
+  {
+   "chunk": "lc2-main-0003-1797381202",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.9715,
+   "song": "0727de9f",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "assemble",
+   "t_s": 185.57
+  },
+  {
+   "chunk": "lc2-main-0005-1797381839",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "0800ebc9",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 203.16
+  },
+  {
+   "chunk": "lc2-main-0006-1797382310",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "0800ebc9",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 195.06
+  },
+  {
+   "chunk": "lc2-main-0010-1797384678",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "18dbff98",
+   "sources": {
+    "backend_xruns": 0,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "pitch",
+   "t_s": 16.79
+  },
+  {
+   "chunk": "lc2-main-0011-1797384941",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "1b96c440",
+   "sources": {
+    "backend_xruns": 3,
+    "capture_timestamps": 2,
+    "captured_output": 0
+   },
+   "stage": "pitch",
+   "t_s": 13.06
+  },
+  {
+   "chunk": "lc2-main-0013-1797385869",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "1b96c440",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 0
+   },
+   "stage": "separate",
+   "t_s": -0.05
+  },
+  {
+   "chunk": "lc2-main-0015-1797386983",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "1d30cb6e",
+   "sources": {
+    "backend_xruns": 4,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "separate",
+   "t_s": -0.08
+  },
+  {
+   "chunk": "lc2-main-0015-1797386983",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.9715,
+   "song": "1d30cb6e",
+   "sources": {
+    "backend_xruns": 4,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "assemble",
+   "t_s": 214.02
+  },
+  {
+   "chunk": "lc2-main-0017-1797388155",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "1d30cb6e",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 222.17
+  },
+  {
+   "chunk": "lc2-main-0018-1797388421",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.20675,
+   "song": "2408c96f",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 1,
+    "captured_output": 0
+   },
+   "stage": "separate",
+   "t_s": 0.01
+  },
+  {
+   "chunk": "lc2-main-0019-1797388724",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.9715,
+   "song": "2408c96f",
+   "sources": {
+    "backend_xruns": 3,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "assemble",
+   "t_s": 216.82
+  },
+  {
+   "chunk": "lc2-main-0020-1797388984",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "361afc07",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 217.55
+  },
+  {
+   "chunk": "lc2-main-0022-1797389533",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "514d487f",
+   "sources": {
+    "backend_xruns": 4,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "separate",
+   "t_s": -0.03
+  },
+  {
+   "chunk": "lc2-main-0022-1797389533",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "514d487f",
+   "sources": {
+    "backend_xruns": 4,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 237.13
+  },
+  {
+   "chunk": "lc2-main-0024-1797390254",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "514d487f",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 238.34
+  },
+  {
+   "chunk": "lc2-main-0025-1797390627",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "749516b4",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "pitch",
+   "t_s": -0.04
+  },
+  {
+   "chunk": "lc2-main-0025-1797390627",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.9715,
+   "song": "749516b4",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "assemble",
+   "t_s": 185.75
+  },
+  {
+   "chunk": "lc2-main-0026-1797390921",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "749516b4",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 224.33
+  },
+  {
+   "chunk": "lc2-main-0027-1797391215",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.9715,
+   "song": "749516b4",
+   "sources": {
+    "backend_xruns": 3,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "assemble",
+   "t_s": 198.35
+  },
+  {
+   "chunk": "lc2-main-0029-1797391756",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "8ae83319",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 0
+   },
+   "stage": "separate",
+   "t_s": -0.06
+  },
+  {
+   "chunk": "lc2-main-0031-1797392899",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.9715,
+   "song": "9725fec8",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "assemble",
+   "t_s": 193.69
+  },
+  {
+   "chunk": "lc2-main-0031-1797392899",
+   "complete": false,
+   "early_events": null,
+   "kind": "TL-K7 miss",
+   "late_events": null,
+   "late_index": [],
+   "late_non_isolated": null,
+   "offset_ms": [
+    -252.991,
+    385.028
+   ],
+   "scoring_drift_ms": 2.41409,
+   "song": "9725fec8"
+  },
+  {
+   "chunk": "lc2-main-0032-1797393149",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "99534494",
+   "sources": {
+    "backend_xruns": 5,
+    "capture_timestamps": 2,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 186.32
+  },
+  {
+   "chunk": "lc2-main-0032-1797393149",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "99534494",
+   "sources": {
+    "backend_xruns": 5,
+    "capture_timestamps": 2,
+    "captured_output": 1
+   },
+   "stage": "pitch",
+   "t_s": 223.79
+  },
+  {
+   "chunk": "lc2-main-0033-1797393416",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.27799999999999997,
+   "song": "9994ce5d",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 0
+   },
+   "stage": "separate",
+   "t_s": -0.07
+  },
+  {
+   "chunk": "lc2-main-0034-1797393836",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "9994ce5d",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 1,
+    "captured_output": 0
+   },
+   "stage": "pitch",
+   "t_s": 17.85
+  },
+  {
+   "chunk": "lc2-main-0035-1797394211",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "a25f2519",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 226.69
+  },
+  {
+   "chunk": "lc2-main-0036-1797394535",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "b2a156cc",
+   "sources": {
+    "backend_xruns": 3,
+    "capture_timestamps": 1,
+    "captured_output": 0
+   },
+   "stage": "separate",
+   "t_s": -0.05
+  },
+  {
+   "chunk": "lc2-main-0036-1797394535",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "b2a156cc",
+   "sources": {
+    "backend_xruns": 3,
+    "capture_timestamps": 1,
+    "captured_output": 0
+   },
+   "stage": "decode",
+   "t_s": 209.76
+  },
+  {
+   "chunk": "lc2-main-0037-1797394852",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "b4bd5b07",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 213.43
+  },
+  {
+   "chunk": "lc2-main-0038-1797395186",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "b759d0c7",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 0
+   },
+   "stage": "pitch",
+   "t_s": -0.05
+  },
+  {
+   "chunk": "lc2-main-0039-1797395480",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "b97c48d0",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 0
+   },
+   "stage": "separate",
+   "t_s": -0.06
+  },
+  {
+   "chunk": "lc2-main-0040-1797395807",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "c515ac08",
+   "sources": {
+    "backend_xruns": 4,
+    "capture_timestamps": 1,
+    "captured_output": 2
+   },
+   "stage": "separate",
+   "t_s": -0.06
+  },
+  {
+   "chunk": "lc2-main-0040-1797395807",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "c515ac08",
+   "sources": {
+    "backend_xruns": 4,
+    "capture_timestamps": 1,
+    "captured_output": 2
+   },
+   "stage": "decode",
+   "t_s": 208.63
+  },
+  {
+   "chunk": "lc2-main-0040-1797395807",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.05,
+   "song": "c515ac08",
+   "sources": {
+    "backend_xruns": 4,
+    "capture_timestamps": 1,
+    "captured_output": 2
+   },
+   "stage": "separate",
+   "t_s": 211.0
+  },
+  {
+   "chunk": "lc2-main-0041-1797396066",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "c515ac08",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 197.7
+  },
+  {
+   "chunk": "lc2-main-0044-1797397468",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "cf6c9c69",
+   "sources": {
+    "backend_xruns": 2,
+    "capture_timestamps": 1,
+    "captured_output": 0
+   },
+   "stage": "pitch",
+   "t_s": 40.02
+  },
+  {
+   "chunk": "lc2-main-0048-1797398996",
+   "complete": false,
+   "early_events": null,
+   "kind": "TL-K7 miss",
+   "late_events": null,
+   "late_index": [],
+   "late_non_isolated": null,
+   "offset_ms": [
+    -29.418,
+    57.597
+   ],
+   "scoring_drift_ms": 5.246217,
+   "song": "d5720ad9"
+  },
+  {
+   "chunk": "lc2-main-0050-1797399516",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "d8dc1037",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 0
+   },
+   "stage": "separate",
+   "t_s": -0.08
+  },
+  {
+   "chunk": "lc2-main-0052-1797400348",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.31020499999999995,
+   "song": "f18f03fd",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 0
+   },
+   "stage": "separate",
+   "t_s": -0.06
+  },
+  {
+   "chunk": "lc2-main-0056-1797402000",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "f43e4769",
+   "sources": {
+    "backend_xruns": 3,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 190.46
+  },
+  {
+   "chunk": "lc2-main-0057-1797402281",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "f43e4769",
+   "sources": {
+    "backend_xruns": 3,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 172.69
+  },
+  {
+   "chunk": "lc2-main-0058-1797402675",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "f43e4769",
+   "sources": {
+    "backend_xruns": 4,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "separate",
+   "t_s": -0.05
+  },
+  {
+   "chunk": "lc2-main-0058-1797402675",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "f43e4769",
+   "sources": {
+    "backend_xruns": 4,
+    "capture_timestamps": 1,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 181.38
+  },
+  {
+   "chunk": "lc2-main-0059-1797402969",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "f5ea9e88",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 1,
+    "captured_output": 0
+   },
+   "stage": "pitch",
+   "t_s": 18.9
+  },
+  {
+   "chunk": "lc2-retry-0001-1797404536",
+   "job": "bg-1",
+   "kind": "TL-K5 event",
+   "progress": 0.33499999999999996,
+   "song": "c515ac08",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "separate",
+   "t_s": -0.07
+  },
+  {
+   "chunk": "lc2-retry-0001-1797404536",
+   "job": "bg-2",
+   "kind": "TL-K5 event",
+   "progress": 0.0,
+   "song": "c515ac08",
+   "sources": {
+    "backend_xruns": 1,
+    "capture_timestamps": 0,
+    "captured_output": 1
+   },
+   "stage": "decode",
+   "t_s": 169.74
+  }
+ ],
+ "gate_songs": 30,
+ "lc": "LC-2/MD2",
+ "not_counted": [
+  {
+   "chunk": "lc2-main-0000-1797380186",
+   "k5_counted": false,
+   "reasons": [
+    "chunk failed before the result"
+   ],
+   "song": "018d13ad"
+  },
+  {
+   "chunk": "lc2-main-0004-1797381495",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "0800ebc9"
+  },
+  {
+   "chunk": "lc2-main-0005-1797381839",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "0800ebc9"
+  },
+  {
+   "chunk": "lc2-main-0007-1797382756",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "18dbff98"
+  },
+  {
+   "chunk": "lc2-main-0008-1797383095",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "18dbff98"
+  },
+  {
+   "chunk": "lc2-main-0009-1797384392",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "18dbff98"
+  },
+  {
+   "chunk": "lc2-main-0011-1797384941",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "1b96c440"
+  },
+  {
+   "chunk": "lc2-main-0012-1797385398",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "1b96c440"
+  },
+  {
+   "chunk": "lc2-main-0013-1797385869",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "1b96c440"
+  },
+  {
+   "chunk": "lc2-main-0014-1797386389",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "1b96c440"
+  },
+  {
+   "chunk": "lc2-main-0015-1797386983",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "1d30cb6e"
+  },
+  {
+   "chunk": "lc2-main-0016-1797387836",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "1d30cb6e"
+  },
+  {
+   "chunk": "lc2-main-0018-1797388421",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "2408c96f"
+  },
+  {
+   "chunk": "lc2-main-0022-1797389533",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "514d487f"
+  },
+  {
+   "chunk": "lc2-main-0023-1797389876",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "514d487f"
+  },
+  {
+   "chunk": "lc2-main-0025-1797390627",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "749516b4"
+  },
+  {
+   "chunk": "lc2-main-0026-1797390921",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "749516b4"
+  },
+  {
+   "chunk": "lc2-main-0029-1797391756",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "8ae83319"
+  },
+  {
+   "chunk": "lc2-main-0033-1797393416",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "9994ce5d"
+  },
+  {
+   "chunk": "lc2-main-0040-1797395807",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "c515ac08"
+  },
+  {
+   "chunk": "lc2-main-0041-1797396066",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "c515ac08"
+  },
+  {
+   "chunk": "lc2-main-0042-1797396355",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "c515ac08"
+  },
+  {
+   "chunk": "lc2-main-0043-1797397196",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "c515ac08"
+  },
+  {
+   "chunk": "lc2-main-0044-1797397468",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "cf6c9c69"
+  },
+  {
+   "chunk": "lc2-main-0045-1797397922",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "cf6c9c69"
+  },
+  {
+   "chunk": "lc2-main-0047-1797398596",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "d5720ad9"
+  },
+  {
+   "chunk": "lc2-main-0049-1797399238",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "d8dc1037"
+  },
+  {
+   "chunk": "lc2-main-0050-1797399516",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "d8dc1037"
+  },
+  {
+   "chunk": "lc2-main-0052-1797400348",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "f18f03fd"
+  },
+  {
+   "chunk": "lc2-main-0053-1797400721",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "f18f03fd"
+  },
+  {
+   "chunk": "lc2-main-0054-1797401023",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "f18f03fd"
+  },
+  {
+   "chunk": "lc2-main-0055-1797401352",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "f18f03fd"
+  },
+  {
+   "chunk": "lc2-main-0056-1797402000",
+   "k5_counted": true,
+   "reasons": [
+    "TL-K7 not credited"
+   ],
+   "song": "f43e4769"
+  },
+  {
+   "chunk": "lc2-main-0057-1797402281",
+   "k5_counted": true,
+   "reasons": [
+    "RC-SIM record invalid (host busy)"
+   ],
+   "song": "f43e4769"
+  }
+ ],
+ "per_song": [
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     -2.121,
+     6.039
+    ],
+    "scoring_drift_ms": 0.811
+   },
+   "disturbance": [],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.3431152488425926
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 456,
+     "matched": 456,
+     "offset_ms": [
+      -25.929,
+      13.961
+     ],
+     "scoring_drift_ms": 0.987576
+    }
+   },
+   "lc2": {
+    "bg": [
+     "0563b2a8",
+     "0727de9f",
+     "0800ebc9"
+    ],
+    "chunk": "lc2-main-0001-1797380583",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.06602929976851851,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 456,
+     "matched": 456,
+     "offset_ms": [
+      -28.05,
+      20.0
+     ],
+     "scoring_drift_ms": 1.798813
+    },
+    "play_s": 238.42,
+    "queue_covered": 1.0
+   },
+   "song": "018d13ad"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 1,
+    "offset_ms": [
+     -14.962,
+     42.921
+    ],
+    "scoring_drift_ms": 0.579
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.2642527199074074
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 426,
+     "matched": 426,
+     "offset_ms": [
+      -11.896,
+      26.117
+     ],
+     "scoring_drift_ms": 0.011833
+    }
+   },
+   "lc2": {
+    "bg": [
+     "0727de9f",
+     "0800ebc9",
+     "18dbff98"
+    ],
+    "chunk": "lc2-main-0002-1797380892",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.05025679398148148,
+     "per_source": {
+      "backend_xruns": 1,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 426,
+     "matched": 426,
+     "offset_ms": [
+      -26.858,
+      69.038
+     ],
+     "scoring_drift_ms": 0.590968
+    },
+    "play_s": 181.85,
+    "queue_covered": 1.0
+   },
+   "song": "0563b2a8"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 1,
+    "offset_ms": [
+     -14.148,
+     19.562
+    ],
+    "scoring_drift_ms": -0.04
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.3231610532407408
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 550,
+     "matched": 550,
+     "offset_ms": [
+      -12.334,
+      27.407
+     ],
+     "scoring_drift_ms": 4.569763
+    }
+   },
+   "lc2": {
+    "bg": [
+     "0800ebc9",
+     "18dbff98",
+     "1b96c440"
+    ],
+    "chunk": "lc2-main-0003-1797381202",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.06203846064814815,
+     "per_source": {
+      "backend_xruns": 2,
+      "capture_timestamps": 0,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 550,
+     "matched": 550,
+     "offset_ms": [
+      -26.482,
+      46.969
+     ],
+     "scoring_drift_ms": 4.529985
+    },
+    "play_s": 223.53,
+    "queue_covered": 1.0
+   },
+   "song": "0727de9f"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 0,
+    "offset_ms": [
+     -17.986,
+     -12.245
+    ],
+    "scoring_drift_ms": -1.467
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.3093440972222222
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 629,
+     "matched": 629,
+     "offset_ms": [
+      -7.144,
+      34.481
+     ],
+     "scoring_drift_ms": 2.491593
+    }
+   },
+   "lc2": {
+    "bg": [
+     "18dbff98",
+     "1b96c440",
+     "1d30cb6e"
+    ],
+    "chunk": "lc2-main-0006-1797382310",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.059275069444444446,
+     "per_source": {
+      "backend_xruns": 2,
+      "capture_timestamps": 0,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 629,
+     "matched": 629,
+     "offset_ms": [
+      -25.13,
+      22.236
+     ],
+     "scoring_drift_ms": 1.024202
+    },
+    "play_s": 214.08,
+    "queue_covered": 1.0
+   },
+   "song": "0800ebc9"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 0,
+    "offset_ms": [
+     -14.372,
+     -9.319
+    ],
+    "scoring_drift_ms": -4.784
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.27909971064814815
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 393,
+     "matched": 393,
+     "offset_ms": [
+      -8.354,
+      23.763
+     ],
+     "scoring_drift_ms": 4.933583
+    }
+   },
+   "lc2": {
+    "bg": [
+     "1b96c440",
+     "1d30cb6e",
+     "2408c96f"
+    ],
+    "chunk": "lc2-main-0010-1797384678",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.05322619212962963,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 393,
+     "matched": 393,
+     "offset_ms": [
+      -22.726,
+      14.444
+     ],
+     "scoring_drift_ms": 0.1499
+    },
+    "play_s": 191.88,
+    "queue_covered": 1.0
+   },
+   "song": "18dbff98"
+  },
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     -20.416,
+     -18.722
+    ],
+    "scoring_drift_ms": -2.412
+   },
+   "disturbance": [],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.38000347222222225
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 453,
+     "matched": 453,
+     "offset_ms": [
+      -7.413,
+      39.467
+     ],
+     "scoring_drift_ms": 4.901453
+    }
+   },
+   "lc2": {
+    "bg": [
+     "1d30cb6e",
+     "2408c96f",
+     "361afc07"
+    ],
+    "chunk": "lc2-retry-0000-1797404097",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.07340694444444444,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 453,
+     "matched": 453,
+     "offset_ms": [
+      -27.829,
+      20.745
+     ],
+     "scoring_drift_ms": 2.489456
+    },
+    "play_s": 264.87,
+    "queue_covered": 1.0
+   },
+   "song": "1b96c440"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 0,
+    "offset_ms": [
+     -21.759,
+     -20.611
+    ],
+    "scoring_drift_ms": -3.386
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.3254096643518518
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 658,
+     "matched": 658,
+     "offset_ms": [
+      -7.305,
+      32.024
+     ],
+     "scoring_drift_ms": 4.359367
+    }
+   },
+   "lc2": {
+    "bg": [
+     "2408c96f",
+     "361afc07",
+     "4ad31562"
+    ],
+    "chunk": "lc2-main-0017-1797388155",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.06248818287037037,
+     "per_source": {
+      "backend_xruns": 1,
+      "capture_timestamps": 1,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 658,
+     "matched": 658,
+     "offset_ms": [
+      -29.064,
+      11.413
+     ],
+     "scoring_drift_ms": 0.973746
+    },
+    "play_s": 226.05,
+    "queue_covered": 1.0
+   },
+   "song": "1d30cb6e"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 1,
+    "offset_ms": [
+     -26.201,
+     18.732
+    ],
+    "scoring_drift_ms": -4.203
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.3157886863425926
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 356,
+     "matched": 356,
+     "offset_ms": [
+      -6.287,
+      28.376
+     ],
+     "scoring_drift_ms": 4.915207
+    }
+   },
+   "lc2": {
+    "bg": [
+     "361afc07",
+     "4ad31562",
+     "514d487f"
+    ],
+    "chunk": "lc2-main-0019-1797388724",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.06056398726851851,
+     "per_source": {
+      "backend_xruns": 3,
+      "capture_timestamps": 1,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 356,
+     "matched": 356,
+     "offset_ms": [
+      -32.488,
+      47.108
+     ],
+     "scoring_drift_ms": 0.712129
+    },
+    "play_s": 218.34,
+    "queue_covered": 1.0
+   },
+   "song": "2408c96f"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 0,
+    "offset_ms": [
+     -25.107,
+     -19.391
+    ],
+    "scoring_drift_ms": 2.594
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.32486261574074077
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 451,
+     "matched": 451,
+     "offset_ms": [
+      -8.572,
+      31.107
+     ],
+     "scoring_drift_ms": 0.813491
+    }
+   },
+   "lc2": {
+    "bg": [
+     "4ad31562",
+     "514d487f",
+     "749516b4"
+    ],
+    "chunk": "lc2-main-0020-1797388984",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.062378773148148145,
+     "per_source": {
+      "backend_xruns": 2,
+      "capture_timestamps": 0,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 451,
+     "matched": 451,
+     "offset_ms": [
+      -33.679,
+      11.716
+     ],
+     "scoring_drift_ms": 3.40745
+    },
+    "play_s": 225.34,
+    "queue_covered": 1.0
+   },
+   "song": "361afc07"
+  },
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     -1.835,
+     20.551
+    ],
+    "scoring_drift_ms": -4.481
+   },
+   "disturbance": [],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.1844392361111111
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 478,
+     "matched": 478,
+     "offset_ms": [
+      -22.374,
+      47.581
+     ],
+     "scoring_drift_ms": 5.504271
+    }
+   },
+   "lc2": {
+    "bg": [
+     "514d487f",
+     "749516b4",
+     "84b4016a"
+    ],
+    "chunk": "lc2-main-0021-1797389248",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.03429409722222222,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 478,
+     "matched": 478,
+     "offset_ms": [
+      -24.209,
+      68.132
+     ],
+     "scoring_drift_ms": 1.023122
+    },
+    "play_s": 123.81,
+    "queue_covered": 1.0
+   },
+   "song": "4ad31562"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 0,
+    "offset_ms": [
+     6.228,
+     2.866
+    ],
+    "scoring_drift_ms": -3.462
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.4329834201388889
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 420,
+     "matched": 420,
+     "offset_ms": [
+      -28.972,
+      10.933
+     ],
+     "scoring_drift_ms": 4.405844
+    }
+   },
+   "lc2": {
+    "bg": [
+     "749516b4",
+     "84b4016a",
+     "8ae83319"
+    ],
+    "chunk": "lc2-main-0024-1797390254",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.08400293402777778,
+     "per_source": {
+      "backend_xruns": 2,
+      "capture_timestamps": 0,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 420,
+     "matched": 420,
+     "offset_ms": [
+      -22.744,
+      13.799
+     ],
+     "scoring_drift_ms": 0.944252
+    },
+    "play_s": 302.77,
+    "queue_covered": 1.0
+   },
+   "song": "514d487f"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 1,
+    "offset_ms": [
+     -18.773,
+     42.503
+    ],
+    "scoring_drift_ms": 3.273
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.3666516782407408
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 402,
+     "matched": 402,
+     "offset_ms": [
+      -7.888,
+      29.267
+     ],
+     "scoring_drift_ms": 5.286766
+    }
+   },
+   "lc2": {
+    "bg": [
+     "84b4016a",
+     "8ae83319",
+     "9725fec8"
+    ],
+    "chunk": "lc2-main-0027-1797391215",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.07073658564814815,
+     "per_source": {
+      "backend_xruns": 3,
+      "capture_timestamps": 1,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 402,
+     "matched": 402,
+     "offset_ms": [
+      -26.661,
+      71.77
+     ],
+     "scoring_drift_ms": 8.55982
+    },
+    "play_s": 255.65,
+    "queue_covered": 1.0
+   },
+   "song": "749516b4"
+  },
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     -18.49,
+     -13.332
+    ],
+    "scoring_drift_ms": -0.217
+   },
+   "disturbance": [],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.260676099537037
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 280,
+     "matched": 280,
+     "offset_ms": [
+      -7.439,
+      26.996
+     ],
+     "scoring_drift_ms": 2.024169
+    }
+   },
+   "lc2": {
+    "bg": [
+     "8ae83319",
+     "9725fec8",
+     "99534494"
+    ],
+    "chunk": "lc2-main-0028-1797391510",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.049541469907407404,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 280,
+     "matched": 280,
+     "offset_ms": [
+      -25.929,
+      13.664
+     ],
+     "scoring_drift_ms": 1.806919
+    },
+    "play_s": 178.67,
+    "queue_covered": 1.0
+   },
+   "song": "84b4016a"
+  },
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     -20.709,
+     -10.346
+    ],
+    "scoring_drift_ms": 2.076
+   },
+   "disturbance": [],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.3559865451388889
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 365,
+     "matched": 365,
+     "offset_ms": [
+      -6.752,
+      29.506
+     ],
+     "scoring_drift_ms": 0.010357
+    }
+   },
+   "lc2": {
+    "bg": [
+     "9725fec8",
+     "99534494",
+     "9994ce5d"
+    ],
+    "chunk": "lc2-main-0030-1797392568",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.06860355902777777,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 365,
+     "matched": 365,
+     "offset_ms": [
+      -27.461,
+      19.16
+     ],
+     "scoring_drift_ms": 2.086103
+    },
+    "play_s": 247.55,
+    "queue_covered": 1.0
+   },
+   "song": "8ae83319"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": -4,
+    "offset_ms": [
+     -225.695,
+     268.144
+    ],
+    "scoring_drift_ms": 1.14
+   },
+   "disturbance": [
+    "TL-K5 event",
+    "TL-K7 display (Q window)"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.3022404224537037
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 4,
+     "late_non_isolated": 0,
+     "markers": 600,
+     "matched": 600,
+     "offset_ms": [
+      -27.296,
+      116.884
+     ],
+     "scoring_drift_ms": 1.273669
+    }
+   },
+   "lc2": {
+    "bg": [
+     "99534494",
+     "9994ce5d",
+     "a25f2519"
+    ],
+    "chunk": "lc2-main-0031-1797392899",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.05785433449074074,
+     "per_source": {
+      "backend_xruns": 1,
+      "capture_timestamps": 0,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": false,
+     "drift_ok": true,
+     "early_events": null,
+     "late_events": null,
+     "late_non_isolated": null,
+     "markers": 600,
+     "matched": 599,
+     "offset_ms": [
+      -252.991,
+      385.028
+     ],
+     "scoring_drift_ms": 2.41409
+    },
+    "play_s": 209.1,
+    "queue_covered": 1.0
+   },
+   "song": "9725fec8"
+  },
+  {
+   "diff": {
+    "k5_events": 2,
+    "late_events": 0,
+    "offset_ms": [
+     -18.545,
+     -15.231
+    ],
+    "scoring_drift_ms": -2.219
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.32684782986111116
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 248,
+     "matched": 248,
+     "offset_ms": [
+      -11.489,
+      27.919
+     ],
+     "scoring_drift_ms": 3.240375
+    }
+   },
+   "lc2": {
+    "bg": [
+     "9994ce5d",
+     "a25f2519",
+     "b2a156cc"
+    ],
+    "chunk": "lc2-main-0032-1797393149",
+    "k5": {
+     "events": 2,
+     "exposure_h": 0.06277581597222223,
+     "per_source": {
+      "backend_xruns": 5,
+      "capture_timestamps": 2,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 248,
+     "matched": 248,
+     "offset_ms": [
+      -30.034,
+      12.688
+     ],
+     "scoring_drift_ms": 1.021486
+    },
+    "play_s": 226.35,
+    "queue_covered": 1.0
+   },
+   "song": "99534494"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 0,
+    "offset_ms": [
+     -0.962,
+     -15.775
+    ],
+    "scoring_drift_ms": 2.532
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 5,
+     "events": 0,
+     "exposure_h": 0.30494846643518514
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 422,
+     "matched": 422,
+     "offset_ms": [
+      -26.683,
+      64.65
+     ],
+     "scoring_drift_ms": 0.026127
+    }
+   },
+   "lc2": {
+    "bg": [
+     "a25f2519",
+     "b2a156cc",
+     "b4bd5b07"
+    ],
+    "chunk": "lc2-main-0034-1797393836",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.05839594328703703,
+     "per_source": {
+      "backend_xruns": 2,
+      "capture_timestamps": 1,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 422,
+     "matched": 422,
+     "offset_ms": [
+      -27.645,
+      48.875
+     ],
+     "scoring_drift_ms": 2.558553
+    },
+    "play_s": 211.13,
+    "queue_covered": 1.0
+   },
+   "song": "9994ce5d"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 0,
+    "offset_ms": [
+     -3.575,
+     -0.555
+    ],
+    "scoring_drift_ms": -1.621
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.3251321064814815
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 595,
+     "matched": 595,
+     "offset_ms": [
+      -25.22,
+      14.76
+     ],
+     "scoring_drift_ms": 3.4549
+    }
+   },
+   "lc2": {
+    "bg": [
+     "b2a156cc",
+     "b4bd5b07",
+     "b759d0c7"
+    ],
+    "chunk": "lc2-main-0035-1797394211",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.07868927662037037,
+     "per_source": {
+      "backend_xruns": 2,
+      "capture_timestamps": 0,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 595,
+     "matched": 595,
+     "offset_ms": [
+      -28.795,
+      14.205
+     ],
+     "scoring_drift_ms": 1.833932
+    },
+    "play_s": 284.16,
+    "queue_covered": 1.0
+   },
+   "song": "a25f2519"
+  },
+  {
+   "diff": {
+    "k5_events": 2,
+    "late_events": 0,
+    "offset_ms": [
+     1.203,
+     5.715
+    ],
+    "scoring_drift_ms": -1.099
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.31850833333333334
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 743,
+     "matched": 743,
+     "offset_ms": [
+      -25.742,
+      55.061
+     ],
+     "scoring_drift_ms": 1.614923
+    }
+   },
+   "lc2": {
+    "bg": [
+     "b4bd5b07",
+     "b759d0c7",
+     "b97c48d0"
+    ],
+    "chunk": "lc2-main-0036-1797394535",
+    "k5": {
+     "events": 2,
+     "exposure_h": 0.07703333333333333,
+     "per_source": {
+      "backend_xruns": 3,
+      "capture_timestamps": 1,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 743,
+     "matched": 743,
+     "offset_ms": [
+      -24.539,
+      60.776
+     ],
+     "scoring_drift_ms": 0.51556
+    },
+    "play_s": 278.0,
+    "queue_covered": 1.0
+   },
+   "song": "b2a156cc"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 0,
+    "offset_ms": [
+     -2.926,
+     -2.008
+    ],
+    "scoring_drift_ms": -2.884
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.321577962962963
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 452,
+     "matched": 452,
+     "offset_ms": [
+      -25.456,
+      71.966
+     ],
+     "scoring_drift_ms": 3.737834
+    }
+   },
+   "lc2": {
+    "bg": [
+     "b759d0c7",
+     "b97c48d0",
+     "c515ac08"
+    ],
+    "chunk": "lc2-main-0037-1797394852",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.07780074074074074,
+     "per_source": {
+      "backend_xruns": 2,
+      "capture_timestamps": 0,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 452,
+     "matched": 452,
+     "offset_ms": [
+      -28.382,
+      69.958
+     ],
+     "scoring_drift_ms": 0.853862
+    },
+    "play_s": 281.0,
+    "queue_covered": 1.0
+   },
+   "song": "b4bd5b07"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 2,
+    "offset_ms": [
+     -5.844,
+     50.005
+    ],
+    "scoring_drift_ms": -2.877
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.2887249074074074
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 338,
+     "matched": 338,
+     "offset_ms": [
+      -24.166,
+      13.785
+     ],
+     "scoring_drift_ms": 2.938087
+    }
+   },
+   "lc2": {
+    "bg": [
+     "b97c48d0",
+     "c515ac08",
+     "cf6c9c69"
+    ],
+    "chunk": "lc2-main-0038-1797395186",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.06958747685185185,
+     "per_source": {
+      "backend_xruns": 1,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 2,
+     "late_non_isolated": 0,
+     "markers": 338,
+     "matched": 338,
+     "offset_ms": [
+      -30.01,
+      63.79
+     ],
+     "scoring_drift_ms": 0.061391
+    },
+    "play_s": 251.67,
+    "queue_covered": 1.0
+   },
+   "song": "b759d0c7"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 1,
+    "offset_ms": [
+     -4.659,
+     16.997
+    ],
+    "scoring_drift_ms": -0.543
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.22503185185185184
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 390,
+     "matched": 390,
+     "offset_ms": [
+      -25.666,
+      31.412
+     ],
+     "scoring_drift_ms": 1.696129
+    }
+   },
+   "lc2": {
+    "bg": [
+     "c515ac08",
+     "cf6c9c69",
+     "d5720ad9"
+    ],
+    "chunk": "lc2-main-0039-1797395480",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.05366421296296296,
+     "per_source": {
+      "backend_xruns": 1,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 390,
+     "matched": 390,
+     "offset_ms": [
+      -30.325,
+      48.409
+     ],
+     "scoring_drift_ms": 1.153595
+    },
+    "play_s": 194.0,
+    "queue_covered": 1.0
+   },
+   "song": "b97c48d0"
+  },
+  {
+   "diff": {
+    "k5_events": 2,
+    "late_events": 0,
+    "offset_ms": [
+     1.274,
+     2.795
+    ],
+    "scoring_drift_ms": 0.902
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.24764592592592594
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 491,
+     "matched": 491,
+     "offset_ms": [
+      -29.507,
+      29.159
+     ],
+     "scoring_drift_ms": 1.82089
+    }
+   },
+   "lc2": {
+    "bg": [
+     "cf6c9c69",
+     "d5720ad9",
+     "d8dc1037"
+    ],
+    "chunk": "lc2-retry-0001-1797404536",
+    "k5": {
+     "events": 2,
+     "exposure_h": 0.059317731481481485,
+     "per_source": {
+      "backend_xruns": 1,
+      "capture_timestamps": 0,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 491,
+     "matched": 491,
+     "offset_ms": [
+      -28.233,
+      31.954
+     ],
+     "scoring_drift_ms": 2.722556
+    },
+    "play_s": 214.18,
+    "queue_covered": 1.0
+   },
+   "song": "c515ac08"
+  },
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     1.316,
+     2.57
+    ],
+    "scoring_drift_ms": -7.568
+   },
+   "disturbance": [],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.20608988425925925
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 221,
+     "matched": 221,
+     "offset_ms": [
+      -26.777,
+      9.029
+     ],
+     "scoring_drift_ms": 7.973628
+    }
+   },
+   "lc2": {
+    "bg": [
+     "d5720ad9",
+     "d8dc1037",
+     "f18f03fd"
+    ],
+    "chunk": "lc2-main-0046-1797398184",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.048928721064814815,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 221,
+     "matched": 221,
+     "offset_ms": [
+      -25.461,
+      11.599
+     ],
+     "scoring_drift_ms": 0.405342
+    },
+    "play_s": 176.62,
+    "queue_covered": 1.0
+   },
+   "song": "cf6c9c69"
+  },
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     -1.745,
+     46.641
+    ],
+    "scoring_drift_ms": 0.756
+   },
+   "disturbance": [
+    "TL-K7 display (Q window)"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.2251492361111111
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 292,
+     "matched": 292,
+     "offset_ms": [
+      -27.673,
+      10.956
+     ],
+     "scoring_drift_ms": 4.489855
+    }
+   },
+   "lc2": {
+    "bg": [
+     "d8dc1037",
+     "f18f03fd",
+     "f43e4769"
+    ],
+    "chunk": "lc2-main-0048-1797398996",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.053693559027777775,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": false,
+     "drift_ok": true,
+     "early_events": null,
+     "late_events": null,
+     "late_non_isolated": null,
+     "markers": 292,
+     "matched": 291,
+     "offset_ms": [
+      -29.418,
+      57.597
+     ],
+     "scoring_drift_ms": 5.246217
+    },
+    "play_s": 194.16,
+    "queue_covered": 1.0
+   },
+   "song": "d5720ad9"
+  },
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     -0.897,
+     4.964
+    ],
+    "scoring_drift_ms": 0.838
+   },
+   "disturbance": [],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.1748864814814815
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 185,
+     "matched": 185,
+     "offset_ms": [
+      -24.03,
+      20.082
+     ],
+     "scoring_drift_ms": 0.065938
+    }
+   },
+   "lc2": {
+    "bg": [
+     "f18f03fd",
+     "f43e4769",
+     "f5ea9e88"
+    ],
+    "chunk": "lc2-main-0051-1797399870",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.04112787037037038,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 185,
+     "matched": 185,
+     "offset_ms": [
+      -24.927,
+      25.046
+     ],
+     "scoring_drift_ms": 0.903724
+    },
+    "play_s": 149.03,
+    "queue_covered": 1.0
+   },
+   "song": "d8dc1037"
+  },
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     2.463,
+     21.308
+    ],
+    "scoring_drift_ms": -7.199
+   },
+   "disturbance": [],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.22875671296296296
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 334,
+     "matched": 334,
+     "offset_ms": [
+      -27.793,
+      13.149
+     ],
+     "scoring_drift_ms": 7.686892
+    }
+   },
+   "lc2": {
+    "bg": [
+     "f43e4769",
+     "f5ea9e88",
+     "fdb1d23f"
+    ],
+    "chunk": "lc2-retry-0002-1797404790",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.05459542824074074,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 334,
+     "matched": 334,
+     "offset_ms": [
+      -25.33,
+      34.457
+     ],
+     "scoring_drift_ms": 0.488169
+    },
+    "play_s": 197.01,
+    "queue_covered": 1.0
+   },
+   "song": "f18f03fd"
+  },
+  {
+   "diff": {
+    "k5_events": 2,
+    "late_events": 0,
+    "offset_ms": [
+     -3.27,
+     3.74
+    ],
+    "scoring_drift_ms": 3.691
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.2569174074074074
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 253,
+     "matched": 253,
+     "offset_ms": [
+      -25.469,
+      18.51
+     ],
+     "scoring_drift_ms": 1.671011
+    }
+   },
+   "lc2": {
+    "bg": [
+     "f5ea9e88",
+     "fdb1d23f",
+     "018d13ad"
+    ],
+    "chunk": "lc2-main-0058-1797402675",
+    "k5": {
+     "events": 2,
+     "exposure_h": 0.06163560185185186,
+     "per_source": {
+      "backend_xruns": 4,
+      "capture_timestamps": 1,
+      "captured_output": 1
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 253,
+     "matched": 253,
+     "offset_ms": [
+      -28.739,
+      22.25
+     ],
+     "scoring_drift_ms": 5.362196
+    },
+    "play_s": 222.25,
+    "queue_covered": 1.0
+   },
+   "song": "f43e4769"
+  },
+  {
+   "diff": {
+    "k5_events": 1,
+    "late_events": 3,
+    "offset_ms": [
+     0.036,
+     218.053
+    ],
+    "scoring_drift_ms": -3.541
+   },
+   "disturbance": [
+    "TL-K5 event"
+   ],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.2037773611111111
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "markers": 231,
+     "matched": 231,
+     "offset_ms": [
+      -26.886,
+      10.172
+     ],
+     "scoring_drift_ms": 5.206283
+    }
+   },
+   "lc2": {
+    "bg": [
+     "fdb1d23f",
+     "018d13ad",
+     "0563b2a8"
+    ],
+    "chunk": "lc2-main-0059-1797402969",
+    "k5": {
+     "events": 1,
+     "exposure_h": 0.04835059027777778,
+     "per_source": {
+      "backend_xruns": 1,
+      "capture_timestamps": 1,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 3,
+     "late_non_isolated": 0,
+     "markers": 231,
+     "matched": 231,
+     "offset_ms": [
+      -26.85,
+      228.225
+     ],
+     "scoring_drift_ms": 1.665149
+    },
+    "play_s": 174.67,
+    "queue_covered": 1.0
+   },
+   "song": "f5ea9e88"
+  },
+  {
+   "diff": {
+    "k5_events": 0,
+    "late_events": 0,
+    "offset_ms": [
+     1.729,
+     88.62
+    ],
+    "scoring_drift_ms": -0.836
+   },
+   "disturbance": [],
+   "lc1": {
+    "k5": {
+     "chunks": 4,
+     "events": 0,
+     "exposure_h": 0.30369363425925927
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 553,
+     "matched": 553,
+     "offset_ms": [
+      -26.962,
+      71.587
+     ],
+     "scoring_drift_ms": 3.964927
+    }
+   },
+   "lc2": {
+    "bg": [
+     "018d13ad",
+     "0563b2a8",
+     "0727de9f"
+    ],
+    "chunk": "lc2-main-0060-1797403506",
+    "k5": {
+     "events": 0,
+     "exposure_h": 0.07332965856481481,
+     "per_source": {
+      "backend_xruns": 0,
+      "capture_timestamps": 0,
+      "captured_output": 0
+     }
+    },
+    "k7": {
+     "display_ok": true,
+     "drift_ok": true,
+     "early_events": 0,
+     "late_events": 1,
+     "late_non_isolated": 0,
+     "markers": 553,
+     "matched": 553,
+     "offset_ms": [
+      -25.233,
+      160.207
+     ],
+     "scoring_drift_ms": 3.129356
+    },
+    "play_s": 264.75,
+    "queue_covered": 1.0
+   },
+   "song": "fdb1d23f"
+  }
+ ],
+ "profile": [
+  "rc-sim/0.2-uncalibrated"
+ ],
+ "queue_covered_min": 1.0,
+ "schema": "usn.lc2-baseline/0",
+ "songs_measured": 30,
+ "sp_k8": {
+  "all": {
+   "max": 1.937,
+   "min": 0.791,
+   "n": 30,
+   "p50": 1.017,
+   "p90": 1.556,
+   "p90_is_max": false
+  },
+  "during_play": {
+   "max": 1.566,
+   "min": 0.791,
+   "n": 13,
+   "p50": 0.962,
+   "p90": 1.566,
+   "p90_is_max": true
+  },
+  "preparations_finished": 30,
+  "preparations_in_flight": 30,
+  "rows": [
+   {
+    "audio_s": 183.136,
+    "bg": "0563b2a8",
+    "overlap": 0.821,
+    "rtf": 1.586,
+    "song": "018d13ad",
+    "wall_s": 290.5
+   },
+   {
+    "audio_s": 247.722,
+    "bg": "0727de9f",
+    "overlap": 0.621,
+    "rtf": 1.182,
+    "song": "0563b2a8",
+    "wall_s": 292.8
+   },
+   {
+    "audio_s": 226.766,
+    "bg": "0800ebc9",
+    "overlap": 0.9,
+    "rtf": 0.911,
+    "song": "0727de9f",
+    "wall_s": 206.6
+   },
+   {
+    "audio_s": 194.862,
+    "bg": "18dbff98",
+    "overlap": 0.904,
+    "rtf": 1.105,
+    "song": "0800ebc9",
+    "wall_s": 215.4
+   },
+   {
+    "audio_s": 277.989,
+    "bg": "1b96c440",
+    "overlap": 0.783,
+    "rtf": 0.881,
+    "song": "18dbff98",
+    "wall_s": 244.9
+   },
+   {
+    "audio_s": 240.373,
+    "bg": "2408c96f",
+    "overlap": 0.915,
+    "rtf": 1.01,
+    "song": "1d30cb6e",
+    "wall_s": 242.7
+   },
+   {
+    "audio_s": 233.895,
+    "bg": "361afc07",
+    "overlap": 0.913,
+    "rtf": 1.017,
+    "song": "2408c96f",
+    "wall_s": 237.9
+   },
+   {
+    "audio_s": 151.882,
+    "bg": "4ad31562",
+    "overlap": 0.913,
+    "rtf": 1.566,
+    "song": "361afc07",
+    "wall_s": 237.8
+   },
+   {
+    "audio_s": 317.881,
+    "bg": "514d487f",
+    "overlap": 0.462,
+    "rtf": 0.844,
+    "song": "4ad31562",
+    "wall_s": 268.2
+   },
+   {
+    "audio_s": 268.492,
+    "bg": "749516b4",
+    "overlap": 0.92,
+    "rtf": 0.962,
+    "song": "514d487f",
+    "wall_s": 258.4
+   },
+   {
+    "audio_s": 185.481,
+    "bg": "84b4016a",
+    "overlap": 0.906,
+    "rtf": 1.183,
+    "song": "749516b4",
+    "wall_s": 219.4
+   },
+   {
+    "audio_s": 262.571,
+    "bg": "8ae83319",
+    "overlap": 0.781,
+    "rtf": 0.871,
+    "song": "84b4016a",
+    "wall_s": 228.7
+   },
+   {
+    "audio_s": 222.354,
+    "bg": "9725fec8",
+    "overlap": 0.804,
+    "rtf": 1.384,
+    "song": "8ae83319",
+    "wall_s": 307.8
+   },
+   {
+    "audio_s": 233.244,
+    "bg": "99534494",
+    "overlap": 0.904,
+    "rtf": 0.92,
+    "song": "9725fec8",
+    "wall_s": 214.5
+   },
+   {
+    "audio_s": 221.681,
+    "bg": "9994ce5d",
+    "overlap": 0.9,
+    "rtf": 0.931,
+    "song": "99534494",
+    "wall_s": 206.4
+   },
+   {
+    "audio_s": 285.954,
+    "bg": "a25f2519",
+    "overlap": 0.592,
+    "rtf": 1.247,
+    "song": "9994ce5d",
+    "wall_s": 356.6
+   },
+   {
+    "audio_s": 283.887,
+    "bg": "b2a156cc",
+    "overlap": 0.917,
+    "rtf": 0.87,
+    "song": "a25f2519",
+    "wall_s": 246.9
+   },
+   {
+    "audio_s": 289.088,
+    "bg": "b4bd5b07",
+    "overlap": 0.91,
+    "rtf": 0.791,
+    "song": "b2a156cc",
+    "wall_s": 228.6
+   },
+   {
+    "audio_s": 272.881,
+    "bg": "b759d0c7",
+    "overlap": 0.912,
+    "rtf": 0.856,
+    "song": "b4bd5b07",
+    "wall_s": 233.7
+   },
+   {
+    "audio_s": 205.311,
+    "bg": "b97c48d0",
+    "overlap": 0.914,
+    "rtf": 1.341,
+    "song": "b759d0c7",
+    "wall_s": 275.3
+   },
+   {
+    "audio_s": 234.986,
+    "bg": "c515ac08",
+    "overlap": 0.697,
+    "rtf": 1.185,
+    "song": "b97c48d0",
+    "wall_s": 278.5
+   },
+   {
+    "audio_s": 204.777,
+    "bg": "d5720ad9",
+    "overlap": 0.749,
+    "rtf": 1.151,
+    "song": "cf6c9c69",
+    "wall_s": 235.8
+   },
+   {
+    "audio_s": 202.896,
+    "bg": "d8dc1037",
+    "overlap": 0.879,
+    "rtf": 1.089,
+    "song": "d5720ad9",
+    "wall_s": 220.9
+   },
+   {
+    "audio_s": 223.144,
+    "bg": "f18f03fd",
+    "overlap": 0.699,
+    "rtf": 0.956,
+    "song": "d8dc1037",
+    "wall_s": 213.3
+   },
+   {
+    "audio_s": 185.992,
+    "bg": "f5ea9e88",
+    "overlap": 0.897,
+    "rtf": 1.082,
+    "song": "f43e4769",
+    "wall_s": 201.3
+   },
+   {
+    "audio_s": 267.006,
+    "bg": "fdb1d23f",
+    "overlap": 0.338,
+    "rtf": 1.937,
+    "song": "f5ea9e88",
+    "wall_s": 517.1
+   },
+   {
+    "audio_s": 247.548,
+    "bg": "018d13ad",
+    "overlap": 0.817,
+    "rtf": 1.309,
+    "song": "fdb1d23f",
+    "wall_s": 324.0
+   },
+   {
+    "audio_s": 225.907,
+    "bg": "1d30cb6e",
+    "overlap": 0.754,
+    "rtf": 1.556,
+    "song": "1b96c440",
+    "wall_s": 351.4
+   },
+   {
+    "audio_s": 197.254,
+    "bg": "cf6c9c69",
+    "overlap": 0.891,
+    "rtf": 0.959,
+    "song": "c515ac08",
+    "wall_s": 189.2
+   },
+   {
+    "audio_s": 267.61,
+    "bg": "f43e4769",
+    "overlap": 0.897,
+    "rtf": 0.821,
+    "song": "f18f03fd",
+    "wall_s": 219.7
+   }
+  ]
+ },
+ "sp_k9": {
+  "chunks": 30,
+  "cpu_percent_of_one_cpu": {
+   "game_max": 26.953100507868832,
+   "game_mean": 22.144304819083676,
+   "worker_max": 83.98475046298674,
+   "worker_mean": 70.13384148423418
+  },
+  "memory_max_sampled_bytes_max": 4502454272,
+  "memory_with_worker_bytes_max": 4502454272,
+  "oom_kills": 0,
+  "resfit": {
+   "lc": "LC-2/MD2",
+   "memory_peak_bytes": 4508221440,
+   "memory_peak_share": 0.349884033203125,
+   "oom_kills": 0,
+   "profile": "rc-sim/0.2-uncalibrated",
+   "runs": 30,
+   "sp_k9": {
+    "f": null,
+    "ram_q": true
+   },
+   "tl_k8": {
+    "ram_f": true,
+    "ram_q": true,
+    "storage_q": null
+   }
+  },
+  "rss_peak_kib_max": {
+   "game": 629440,
+   "worker": 2918344
+  },
+  "scope_memory_peak_bytes_max": 4508221440,
+  "scope_memory_peak_share_max": 0.349884033203125,
+  "worker_nice_observed": [
+   19
+  ]
+ },
+ "tl_k5": {
+  "lc1_same_songs": {
+   "chunks": 137,
+   "events": 0,
+   "exposure_h": 8.725702771990742
+  },
+  "lc2": {
+   "chunks": 63,
+   "events": 46,
+   "exposure_h": 3.8402286168981483,
+   "per_source": {
+    "backend_xruns": 75,
+    "capture_timestamps": 18,
+    "captured_output": 24
+   }
+  }
+ },
+ "tl_k7": {
+  "lc2_late_events": 15,
+  "lc2_markers": 12665,
+  "lc2_rate_upper_bound_95": 0.0018231145652490136,
+  "lc2_songs_display_ok": 28,
+  "lc2_songs_drift_ok": 30
+ }
+}

@@ -422,6 +422,11 @@ def test_host_clean_run_record_and_ballast_stops(tmp_path):
 
 
 @needs_host
+@pytest.mark.skipif(
+    os.environ.get("USN_RCSIM_OOM_TEST") != "1",
+    reason="opt-in (USN_RCSIM_OOM_TEST=1): a real kernel OOM kill raises a desktop "
+    "'memory shortage' notification on every suite run",
+)
 def test_host_oom_kill_unseen_by_polls(tmp_path, monkeypatch):
     """Real scope with a small cap; the live `oom_kill` readout is blanked."""
     cfg = rcsim.load_config()
@@ -539,3 +544,21 @@ def test_load_config_reads_the_effective_json_config(tmp_path):
     p = tmp_path / "config.json"
     p.write_text(json.dumps(cfg))
     assert rcsim.load_config(p)["scope"]["f_core"] == 0.4
+
+
+def test_a_worker_cgroup_delegates_the_scope_and_keeps_the_quota():
+    a = rcsim.scope_argv(CFG, UNIT, ["x"], ballast=False, delegate=True)
+    assert "Delegate=yes" in a and any(x.startswith("CPUQuota=") for x in a)
+    b = rcsim.scope_argv(CFG, UNIT, ["x"], ballast=False)
+    assert "Delegate=yes" not in b
+
+
+def test_split_scope_makes_ctl_product_and_worker_with_the_weight(tmp_path, monkeypatch):
+    entered = []
+    monkeypatch.setattr(rcsim, "_enter", lambda d: entered.append(d.name))
+    rcsim.split_scope(tmp_path, worker_weight=10)
+    assert sorted(p.name for p in tmp_path.iterdir() if p.is_dir()) == ["ctl", "product", "worker"]
+    assert (tmp_path / "worker/cpu.weight").read_text() == "10"
+    assert (tmp_path / "cgroup.subtree_control").read_text() == "+cpu"
+    assert entered == ["ctl"]
+    assert not (tmp_path / "product/cpu.weight").exists()

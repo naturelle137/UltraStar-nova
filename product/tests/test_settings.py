@@ -21,7 +21,7 @@ PREVIEW = "audio.preview_volume"
 
 
 TOPICS = [("general", ["locale", "difficulty"]), ("songs", ["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-          ("audio", ["microphone", "output", "calibration", "song-vocals", "preview-volume"]), ("display", ["render-scale", "glow"])]
+          ("audio", ["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]), ("playback", ["song-vocals", "voice-level", "voice-preset", "preview-volume"]), ("display", ["render-scale", "glow"])]
 
 
 def to_item(item):
@@ -132,6 +132,27 @@ def test_preview_volume_is_stepped_by_ui_input_written_and_shown_after_a_restart
     assert [r["error"] for r in replies] == ["unsupported-value"] and st["preview_volume"] == 0
 
 
+@pytest.mark.parametrize("row,key,state,top,step", [("voice-level", "audio.voice_level", "voice_level", 10, 1),
+                                                   ("voice-preset", "audio.voice_preset", "voice_preset", 7, 1),
+                                                   ("output-offset", "audio.output_offset_ms", "output_offset_ms", 500, 10)])
+def test_player_voice_and_output_offset_rows_step_wrap_persist_and_reject_out_of_range(tmp_path, row, key, state, top, step):
+    """#767: default 0, one step per select, past the top back to 0, written at once and shown after a restart."""
+    replies, st, _ = run(tmp_path, *in_settings(*to_item(row), {"cmd": "select"}, {"cmd": "select"}))
+    assert all(r["ok"] for r in replies)
+    assert st[state] == 2 * step and settings(tmp_path)[key] == 2 * step
+    _, st, _ = run(tmp_path)
+    assert st[state] == 2 * step
+    run(tmp_path, {"cmd": "setting", "key": row, "value": str(top)})
+    assert settings(tmp_path)[key] == top
+    replies, st, _ = run(tmp_path, *in_settings(*to_item(row), {"cmd": "select"}))
+    assert st[state] == 0 and settings(tmp_path)[key] == 0  # wraps past the top
+    replies, st, _ = run(tmp_path, {"cmd": "setting", "key": row, "value": str(top + 1)})
+    assert [r["error"] for r in replies] == ["unsupported-value"] and st[state] == 0
+    (tmp_path / "cfg" / "settings.json").write_text(json.dumps({**settings(tmp_path), key: -1}))
+    _, st, _ = run(tmp_path)
+    assert st[state] == 0  # a damaged value shows the default
+
+
 @pytest.mark.parametrize("bad", [101, -10, 50.5, "50", None])
 def test_invalid_song_vocals_hand_edit_shows_the_default_and_keeps_the_file(tmp_path, bad):
     cfg = tmp_path / "cfg"
@@ -179,7 +200,7 @@ def probe(tmp_path_factory):
 def test_settings_fit_the_real_containers_at_both_window_sizes_and_locales(probe):
     assert {(p["locale"], p["res"]) for p in probe} == {(l, r) for l in ("de", "en") for r in ("1280x800", "1920x1080")}
     for p in probe:
-        assert p["topics"] == ["general", "songs", "audio", "display", "back"], p
+        assert p["topics"] == ["general", "songs", "audio", "playback", "display", "back"], p
         assert [r["id"] for r in p["all_rows"]] == [i for _, rows in TOPICS for i in rows], p  # every setting, none twice
         for r in p["all_rows"]:
             assert r["fits"] and r["min_font"] >= 22, (r, p["locale"])  # minimum font size, longest values

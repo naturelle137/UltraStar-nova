@@ -29,19 +29,33 @@ var singer := {}:  # {label, colour, avatar} of the player singing; empty: no pl
 			score.add_theme_color_override("font_color", look[0] if not v.is_empty() else Komet.TEXT_FOCUS)
 		queue_redraw()
 var singers: Array = []
+var partner := {}:  # the second singer of a duet (own star, own points); empty: no duet
+	set(v):
+		if v == partner:
+			return
+		partner = v
+		pitch2 = {}
+		_trail2.clear()
+		score2.visible = not v.is_empty()
+		if not v.is_empty():
+			score2.add_theme_color_override("font_color", Komet.player(str(v.get("colour", "red")))[0])
+		queue_redraw()
 var song_title := ""  # "Title · Artist" of the sung song, empty without one
 
 var frame := {}
 var pitch := {}
+var pitch2 := {}  # live pitch of the duet partner
 var current := Label.new()
 var current_fill := Label.new()
 var fill_clip := Control.new()
 var next_line := Label.new()
 var score := Label.new()
+var score2 := Label.new()
 var row_mid := 0.0
 var _trail: Array = []  # [time_s, y] of the recent pitch marker positions
+var _trail2: Array = []  # the same for the duet partner
 var _row_mid_anim := 0.0
-var _octave := 0.0  # semitones the live pitch is shifted down for display
+var _octaves := [0.0, 0.0]  # semitones each live pitch is shifted down for display
 
 
 func _ready() -> void:
@@ -70,6 +84,10 @@ func _ready() -> void:
 	score.add_theme_font_override("font", Komet.title_font(850))
 	score.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
 	add_child(score)
+	score2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	score2.add_theme_font_override("font", Komet.title_font(850))
+	score2.visible = false
+	add_child(score2)
 	resized.connect(_layout)
 	_layout()
 
@@ -113,11 +131,18 @@ func show_pitch(p: Dictionary) -> void:
 	queue_redraw()
 
 
+func show_pitch2(p: Dictionary) -> void:
+	pitch2 = p
+	queue_redraw()
+
+
 func clear() -> void:
 	frame = {}
 	pitch = {}
+	pitch2 = {}
 	_trail.clear()
-	_octave = 0.0
+	_trail2.clear()
+	_octaves = [0.0, 0.0]
 	current.text = String()
 	current_fill.text = String()
 	next_line.text = String()
@@ -129,6 +154,11 @@ func show_points(points: int) -> void:
 	score.text = tr("PLAY_SCORE") % Fmt.integer(points) if points >= 0 else tr("PLAY_SCORE_UNAVAILABLE")
 
 
+# Points of the duet partner so far; shown under the first singer's points.
+func show_points2(points: int) -> void:
+	score2.text = tr("PLAY_SCORE") % points if points >= 0 else tr("PLAY_SCORE_UNAVAILABLE")
+
+
 func _layout() -> void:
 	var h := size.y
 	var big := _big()
@@ -136,6 +166,9 @@ func _layout() -> void:
 	score.add_theme_font_size_override("font_size", int(clampf(h * 0.062, 16.0, 70.0)))
 	score.position = Vector2(size.x * 0.5, h * 0.03)
 	score.size = Vector2(size.x * 0.5 - size.x * 0.031, h * 0.08)
+	score2.add_theme_font_size_override("font_size", int(clampf(h * 0.04, 12.0, 46.0)))
+	score2.position = Vector2(size.x * 0.5, h * 0.09)
+	score2.size = Vector2(size.x * 0.5 - size.x * 0.031, h * 0.05)
 	for l in [current, current_fill]:
 		l.add_theme_font_size_override("font_size", big)
 		l.position = Vector2.ZERO
@@ -251,7 +284,10 @@ func _draw() -> void:
 		_tube(r, c, light, bool(n["active"]) or sung_part, kind == "freestyle")
 		if kind == "golden" or kind == "rap-golden":
 			Komet.spark(self, Vector2(r.end.x - r.size.y * 0.5, r.get_center().y), r.size.y * 0.55, c, Color.WHITE, glow)
-	_draw_pitch(sing_x, lane, row_h, notes, col, mark["light"], shape)
+	if not partner.is_empty():  # the partner's star first: the first singer's stays on top
+		var look: Array = Komet.player(str(partner.get("colour", "red")))
+		_draw_pitch(sing_x, lane, row_h, notes, look[0], look[1], look[2], pitch2, _trail2, 1)
+	_draw_pitch(sing_x, lane, row_h, notes, col, mark["light"], shape, pitch, _trail, 0)
 
 
 # Centre line of a note row, kept inside the lane; notes and live pitch share it.
@@ -285,37 +321,38 @@ func _target_row(notes: Array) -> float:
 	return float(target["row"])
 
 
-func _draw_pitch(sing_x: float, lane: Rect2, row_h: float, notes: Array, col: Color, light: Color, shape: String) -> void:
+func _draw_pitch(sing_x: float, lane: Rect2, row_h: float, notes: Array, col: Color, light: Color, shape: String,
+		p: Dictionary, trail: Array, who: int) -> void:
 	var t := float(frame.get("time_s", 0.0))
-	while not _trail.is_empty() and (t - _trail[0][0] > TRAIL_S or _trail[0][0] > t):
-		_trail.pop_front()
-	var voiced: bool = not pitch.is_empty() and pitch.get("voiced", false) and pitch.get("midi") != null
+	while not trail.is_empty() and (t - trail[0][0] > TRAIL_S or trail[0][0] > t):
+		trail.pop_front()
+	var voiced: bool = not p.is_empty() and p.get("voiced", false) and p.get("midi") != null
 	if voiced:
-		var row := float(pitch["midi"]) - 60.0
+		var row := float(p["midi"]) - 60.0
 		if not notes.is_empty():
 			var off := row - _target_row(notes)
-			if absf(off - _octave) > OCTAVE_HOLD:
-				_octave = 12.0 * roundf(off / 12.0)
-			row -= _octave
+			if absf(off - _octaves[who]) > OCTAVE_HOLD:
+				_octaves[who] = 12.0 * roundf(off / 12.0)
+			row -= _octaves[who]
 		var y := _row_y(lane, row_h, row)
-		if _trail.is_empty() or _trail[-1][0] < t:
-			_trail.append([t, y])
-	elif not _trail.is_empty() and t - _trail[-1][0] > 0.12:
-		_trail.clear()
-	if _trail.size() >= 2 and glow == Komet.Glow.FULL:
+		if trail.is_empty() or trail[-1][0] < t:
+			trail.append([t, y])
+	elif not trail.is_empty() and t - trail[-1][0] > 0.12:
+		trail.clear()
+	if trail.size() >= 2 and glow == Komet.Glow.FULL:
 		var span := lane.size.x * 0.12
-		for i in range(1, _trail.size()):
-			var a: Array = _trail[i - 1]
-			var b: Array = _trail[i]
+		for i in range(1, trail.size()):
+			var a: Array = trail[i - 1]
+			var b: Array = trail[i]
 			var fa: float = 1.0 - (t - float(a[0])) / TRAIL_S
 			var p0 := Vector2(sing_x - (t - a[0]) / TRAIL_S * span, a[1])
 			var p1 := Vector2(sing_x - (t - b[0]) / TRAIL_S * span, b[1])
 			draw_line(p0, p1, Color(col, 0.18 * fa), row_h * 1.1 * fa + 2.0, true)
 			draw_line(p0, p1, Color(light, 0.8 * fa), 2.0 + 3.0 * fa, true)
-	if not voiced or _trail.is_empty():
+	if not voiced or trail.is_empty():
 		return
-	var radius := row_h * (0.75 + 0.5 * float(pitch.get("confidence", 0.0)))
-	var center := Vector2(sing_x, _trail[-1][1])
+	var radius := row_h * (0.75 + 0.5 * float(p.get("confidence", 0.0)))
+	var center := Vector2(sing_x, trail[-1][1])
 	Komet.halo(self, center, radius * 2.6, col, glow)
 	Komet.player_shape(self, shape, center, maxf(radius, 6.0), col, Color.WHITE)
 

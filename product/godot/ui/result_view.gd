@@ -20,10 +20,12 @@ var artist := ""
 var cover: Texture2D
 var glow := Komet.Glow.FULL
 var singer := {}  # {label, colour, avatar}; empty without a player (Open Mic)
+var partner := {}  # the second singer of a duet; empty without one
+var partner_score := {}  # the duet partner's score; empty without one
 var _shown := 0.0  # counts the points up when the screen opens
 
 
-func show_state(s: Dictionary, song_title: String, song_artist: String, t: Texture2D, level: int, who := {}) -> void:
+func show_state(s: Dictionary, song_title: String, song_artist: String, t: Texture2D, level: int, who := {}, who2 := {}, s2 := {}) -> void:
 	if s != score:
 		_shown = 0.0
 	score = s
@@ -32,6 +34,8 @@ func show_state(s: Dictionary, song_title: String, song_artist: String, t: Textu
 	cover = t
 	glow = level
 	singer = who
+	partner = who2 if not s2.is_empty() else {}
+	partner_score = s2 if not who2.is_empty() else {}
 	queue_redraw()
 
 
@@ -143,5 +147,11 @@ func _draw() -> void:
 		var room_m := mr.size.x - 40.0
 		Komet.draw(self, mf, Vector2(mr.position.x + 20, mr.position.y + mr.size.y * 0.5 + 8.0), tr(KEY_MODE), HORIZONTAL_ALIGNMENT_CENTER,
 			room_m, mode_font_size(), Komet.ACCENT_LIGHT)
-	if not singer.is_empty():
+	if not singer.is_empty() and not partner.is_empty():  # duet: both singers with their points
+		var half: Rect2 = at.singer
+		half.size.x = half.size.x * 0.5 - 12.0
+		Komet.singer(self, singer, half, glow, tr("PLAY_SCORE") % int(score.get("points", 0)))
+		half.position.x += half.size.x + 24.0
+		Komet.singer(self, partner, half, glow, tr("PLAY_SCORE") % int(partner_score.get("points", 0)))
+	elif not singer.is_empty():
 		Komet.singer(self, singer, at.singer, glow)

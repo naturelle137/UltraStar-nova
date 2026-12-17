@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
 //! Player setup before the song selection (UID-S5): mode (Players or Open Mic), 1..4 players with
-//! name, colour and avatar, whose turn it is, and the cursor of the setup screen. One microphone:
-//! several players take turns (ADR-0015). Usable with the directions, confirm and cancel only.
+//! name, colour and avatar, whose turn it is, and the cursor of the setup screen. With two or more
+//! players two sing at once (a duet: one microphone channel or device lane each); more than two
+//! take turns pair by pair. Usable with the directions, confirm and cancel only.
 //! No user-facing text: only ids and player names; the fallback name comes from the host.
 
 use crate::control::Dir;
@@ -89,6 +90,8 @@ pub struct Setup {
     pub turn: usize,
     /// Localized fallback of an empty name, `%d` is the player number (set by the host).
     pub default_name: String,
+    /// The microphone channels are split between two players (settings): two can sing at once.
+    pub split: bool,
     row: usize,
     field: usize,
     wheel: Option<Wheel>,
@@ -96,7 +99,7 @@ pub struct Setup {
 
 impl Default for Setup {
     fn default() -> Self {
-        let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), row: 0, field: 0, wheel: None };
+        let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), split: false, row: 0, field: 0, wheel: None };
         s.open();
         s
     }
@@ -130,6 +133,7 @@ impl Setup {
         self.field = 0;
         self.row = self.rows().len() - 1;
         self.turn %= self.roster.count;
+        self.next_turn_if_stale();
     }
 
     pub fn editing_name(&self) -> bool {
@@ -151,14 +155,40 @@ impl Setup {
         (!self.roster.open_mic).then(|| self.display_name(self.turn))
     }
 
-    /// There is somebody else to choose.
-    pub fn takes_turns(&self) -> bool {
-        !self.roster.open_mic && self.roster.count > 1
+    /// Two players sing at once: there are two and the microphone channels are split.
+    pub fn duet(&self) -> bool {
+        !self.roster.open_mic && self.roster.count > 1 && self.split
     }
 
+    /// Index of the second singer of a duet.
+    pub fn partner(&self) -> Option<usize> {
+        self.duet().then(|| (self.turn + 1) % self.roster.count)
+    }
+
+    /// The name of the second singer of a duet.
+    pub fn partner_name(&self) -> Option<String> {
+        self.partner().map(|i| self.display_name(i))
+    }
+
+    /// There is somebody else to choose: more players than sing at once.
+    pub fn takes_turns(&self) -> bool {
+        !self.roster.open_mic && self.roster.count > if self.duet() { 2 } else { 1 }
+    }
+
+    /// Two in a duet are player 1 and 2 (a turn left over from a larger round is reset).
+    pub fn next_turn_if_stale(&mut self) {
+        if self.duet() && !self.takes_turns() {
+            self.turn = 0;
+        }
+    }
+
+    /// The next singer, or the next pair in a duet; two in a duet are always player 1 and 2.
     pub fn next_turn(&mut self) {
+        let step = if self.duet() { 2 } else { 1 };
         if self.takes_turns() {
-            self.turn = (self.turn + 1) % self.roster.count;
+            self.turn = (self.turn + step) % self.roster.count;
+        } else if self.duet() {
+            self.turn = 0;
         }
     }
 
@@ -262,6 +292,7 @@ impl Setup {
             "players": (0..self.roster.count).map(|i| self.player_json(i)).collect::<Vec<_>>(),
             "turn": self.turn,
             "singer": (!self.roster.open_mic).then(|| self.player_json(self.turn)),
+            "partner": self.partner().map(|i| self.player_json(i)),
             "takes_turns": self.takes_turns(),
             "row": row,
             "index": index,
@@ -330,17 +361,26 @@ mod tests {
     }
 
     #[test]
-    fn turns_wrap_and_one_player_or_open_mic_has_none() {
+    fn two_sing_at_once_pairs_take_turns_and_open_mic_has_none() {
         let mut s = Setup { default_name: "Spieler %d".into(), ..Setup::default() };
         s.next_turn();
-        assert_eq!((s.turn, s.singer_name().as_deref()), (0, Some("Spieler 1")));
+        assert_eq!((s.turn, s.singer_name().as_deref(), s.partner()), (0, Some("Spieler 1"), None));
         s.roster.count = 2;
+        // an unsplit microphone: two take turns
+        assert_eq!((s.duet(), s.takes_turns()), (false, true));
         s.next_turn();
-        assert_eq!(s.singer_name().as_deref(), Some("Spieler 2"));
+        assert_eq!(s.turn, 1);
+        s.split = true;
+        assert_eq!((s.duet(), s.takes_turns(), s.partner_name().as_deref()), (true, false, Some("Spieler 1")));
         s.next_turn();
-        assert_eq!(s.turn, 0);
+        assert_eq!((s.turn, s.partner_name().as_deref()), (0, Some("Spieler 2")));
+        s.roster.count = 3;
+        s.next_turn();
+        assert_eq!((s.turn, s.partner()), (2, Some(0)));
+        s.next_turn();
+        assert_eq!((s.turn, s.partner()), (1, Some(2)));
         s.roster.open_mic = true;
-        assert_eq!((s.takes_turns(), s.singer_name()), (false, None));
+        assert_eq!((s.takes_turns(), s.singer_name(), s.partner()), (false, None, None));
     }
 
     #[test]

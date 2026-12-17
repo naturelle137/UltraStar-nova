@@ -15,7 +15,7 @@ Language-neutral cases for two operations on a presentation timing trace v0: **v
 | `tolerance_ms`, `audio_onsets_s`, `level` | optional request fields (frame tolerance, `tl_k7` audio onsets in s, `F`/`Q`) |
 | `expect` | expected answer, hand-derived from `source`, never copied from reference output |
 
-Coverage: every PC code (`PC-JSON`, `PC-KIND`, `PC-CLOCK`, `PC-NOTE-MISSING`, `PC-NOTE-DUP`, `PC-END`, `PC-FRAME`) with accepting and rejecting cases; frame tolerance 0.5 ms accepted at ±0.499 and rejected at ±0.501, plus custom `tolerance_ms`; TL-K7 zero, constant late and early offset, both edges of the F (+90/-185 ms) and Q (+45/-125 ms) windows, positive and negative drift, missing marker, no audio, invalid trace. Traces at 60 Hz (frame origin 5.0 ms, song origin 1005.02 ms) and 50 Hz (7.0 ms, 507.0 ms).
+Coverage: every PC code (`PC-JSON`, `PC-KIND`, `PC-CLOCK`, `PC-NOTE-MISSING`, `PC-NOTE-DUP`, `PC-END`, `PC-FRAME`) with accepting and rejecting cases; frame tolerance 0.5 ms accepted at ±0.499 and rejected at ±0.501, plus custom `tolerance_ms`; TL-K7 zero, constant late and early offset, both edges of the F (+90/-185 ms) and Q (+45/-125 ms) windows, positive and negative drift, missing marker, no audio, a note shown 460 ms late (offset, not missing), invalid trace. Traces at 60 Hz (frame origin 5.0 ms, song origin 1005.02 ms) and 50 Hz (7.0 ms, 507.0 ms).
 
 ## CLI contract
 

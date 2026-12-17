@@ -82,6 +82,46 @@ fn code(e: &Error) -> &'static str {
 }
 
 fn decode(path: &Path, rate: u32, max_s: u64) -> Result<(Pcm, u32), &'static str> {
+    let mut samples = Vec::new();
+    let (src, channels) = decode_with(path, rate, max_s, &mut |out| samples.extend_from_slice(out))?;
+    samples.shrink_to_fit();
+    Ok((Pcm { rate, channels, samples }, src))
+}
+
+/// [`load`] that hands the output on piece by piece (interleaved, in order, never empty) instead
+/// of keeping it; returns the rate of the file and its channel count.
+pub fn load_each(path: &Path, rate: u32, emit: &mut dyn FnMut(&[f32])) -> Result<(u32, usize), &'static str> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| decode_with(path, rate, MAX_SECONDS, emit))).unwrap_or(Err(TRUNCATED))
+}
+
+/// What [`probe`] reports of a decodable file.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Probe {
+    pub channels: usize,
+    pub source_rate: u32,
+    /// Frames at the requested rate.
+    pub frames: u64,
+}
+
+/// Decode `path` to the end like [`load`] and report its shape, keeping no samples: for a check
+/// during play, a whole song held in memory is a burst of page faults the audio thread feels.
+pub fn probe(path: &Path, rate: u32) -> Result<Probe, &'static str> {
+    let mut samples = 0u64;
+    let (source_rate, channels) = load_each(path, rate, &mut |out| samples += out.len() as u64)?;
+    Ok(Probe { channels, source_rate, frames: samples / channels.max(1) as u64 })
+}
+
+fn drain(r: &mut Resampler, emit: &mut dyn FnMut(&[f32]), emitted: &mut u64) {
+    let out = r.take();
+    if !out.is_empty() {
+        *emitted += out.len() as u64;
+        emit(&out);
+    }
+}
+
+/// Decode `path`, resample it to `rate` and hand the interleaved output to `emit` piece by piece
+/// (every piece non-empty, in order). Returns the rate of the file and its channel count.
+fn decode_with(path: &Path, rate: u32, max_s: u64, emit: &mut dyn FnMut(&[f32])) -> Result<(u32, usize), &'static str> {
     let mut file = File::open(path).map_err(|_| UNREADABLE)?;
     if !file.metadata().is_ok_and(|m| m.is_file()) {
         return Err(UNREADABLE);
@@ -120,7 +160,8 @@ fn decode(path: &Path, rate: u32, max_s: u64) -> Result<(Pcm, u32), &'static str
     let declared = declared.filter(|_| !mp3 || delay.is_some());
 
     let mut sink: Option<Sink> = None;
-    let (mut chunk, mut decoded) = (Vec::<f32>::new(), 0u64);
+    let (mut chunk, mut decoded, mut emitted) = (Vec::<f32>::new(), 0u64, 0u64);
+
     let mut lead = 0u64; // frames of bad packets before the first good one
     loop {
         let packet = match format.next_packet() {
@@ -151,6 +192,7 @@ fn decode(path: &Path, rate: u32, max_s: u64) -> Result<(Pcm, u32), &'static str
                         }
                         let s = sink.insert(Sink::new(src, rate, ch, gap, max_s));
                         s.silence(lead.min(u64::from(src)))?;
+                        drain(&mut s.resampler, emit, &mut emitted);
                         s
                     }
                 };
@@ -159,11 +201,15 @@ fn decode(path: &Path, rate: u32, max_s: u64) -> Result<(Pcm, u32), &'static str
                 }
                 decoded += (chunk.len() / ch) as u64;
                 s.push(&chunk)?;
+                drain(&mut s.resampler, emit, &mut emitted);
             }
             // A bad packet becomes silence of its length, so everything after it stays in place.
             Err(Error::DecodeError(_)) => {
                 match &mut sink {
-                    Some(s) => s.silence(packet.dur.get().min(u64::from(s.resampler.src)))?,
+                    Some(s) => {
+                        s.silence(packet.dur.get().min(u64::from(s.resampler.src)))?;
+                        drain(&mut s.resampler, emit, &mut emitted);
+                    }
                     None => lead = lead.saturating_add(packet.dur.get()),
                 }
             }
@@ -176,11 +222,15 @@ fn decode(path: &Path, rate: u32, max_s: u64) -> Result<(Pcm, u32), &'static str
         return Err(TRUNCATED);
     }
     let (channels, src) = (s.resampler.channels, s.resampler.src);
-    let samples = s.resampler.finish();
-    if samples.is_empty() {
+    let rest = s.resampler.finish();
+    if !rest.is_empty() {
+        emitted += rest.len() as u64;
+        emit(&rest);
+    }
+    if emitted == 0 {
         return Err(TRUNCATED);
     }
-    Ok((Pcm { rate, channels, samples }, src))
+    Ok((src, channels))
 }
 
 /// Cuts the encoder delay and padding of an M4A from the decoded stream and feeds the resampler.
@@ -552,6 +602,19 @@ mod tests {
         let pcm = load(&p, 44_100).unwrap();
         assert_eq!((pcm.channels, pcm.frames()), (2, 2 * 44_100));
         assert!(pcm.samples.iter().any(|s| s.abs() > 0.2));
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn probe_reports_what_load_keeps_without_keeping_it() {
+        let d = dir("probe");
+        for (name, rate, ch, args) in [("a.flac", 44_100, 2, &["-c:a", "flac"][..]), ("b.flac", 48_000, 1, &["-c:a", "flac"][..])] {
+            let p = fixture(&d, name, rate, ch, 2, args);
+            let (pcm, src) = load_with_source_rate(&p, OUT).unwrap();
+            let got = probe(&p, OUT).unwrap();
+            assert_eq!((got.channels, got.source_rate, got.frames), (pcm.channels, src, pcm.frames() as u64));
+        }
+        assert_eq!(probe(&d.join("missing.flac"), OUT), Err(UNREADABLE));
         std::fs::remove_dir_all(d).unwrap();
     }
 

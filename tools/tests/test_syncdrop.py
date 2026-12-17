@@ -103,6 +103,21 @@ def test_constant_offset_sign():
     assert syncdrop.judge_display(early, "Q")["verdict"] == "fail"  # below -125 ms
 
 
+def test_paired_late_display_is_offset_not_missing():
+    # a presentation 450 ms late (outside the 400 ms match window) must not vanish as `missing`,
+    # nor take the time of a neighbouring marker (#750)
+    a = [e + 0.1 for e in EXP]
+    d = list(a)
+    d[4] += 0.45
+    res = syncdrop.timeline(EXP, a, d, paired=True)
+    assert res["missing"] == [] and res["matched"] == len(EXP)
+    assert res["offsets_ms"][4] == pytest.approx(450.0)
+    assert [v for i, v in enumerate(res["offsets_ms"]) if i != 4] == pytest.approx([0.0] * 9)
+    assert syncdrop.judge_display(res, "F")["verdict"] == "fail"
+    with pytest.raises(ValueError):
+        syncdrop.timeline(EXP, a, d[:-1], paired=True)
+
+
 def test_linear_drift():
     a = [e + 0.1 for e in EXP]
     d = [x + 0.001 * (e - EXP[0]) / 2 for e, x in zip(EXP, a, strict=True)]  # 0.5 ms per s

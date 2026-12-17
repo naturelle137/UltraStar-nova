@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Filters of the song list by genre, edition, tag, language and decade (PFS-32). Values are
+//! Filters of the song list by artist, genre, edition, tag, language and decade (PFS-32, WP-M5-04). Values are
 //! compared case- and accent-folded and whole (not as parts). A song has several genres,
 //! tags and languages; a filter lists several wanted values per facet. Within a facet one
 //! match is enough, a song must pass every facet that lists values. No filter keeps all songs.
@@ -12,6 +12,7 @@ use crate::Entry;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Filter {
+    pub artist: Vec<String>,
     pub genre: Vec<String>,
     pub edition: Vec<String>,
     pub tag: Vec<String>,
@@ -36,6 +37,7 @@ pub fn decade(year: i32) -> i32 {
 /// spelling found, de-duplicated by folding, sorted by folded value; decades ascending.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facets {
+    pub artist: Vec<String>,
     pub genre: Vec<String>,
     pub edition: Vec<String>,
     pub tag: Vec<String>,
@@ -51,18 +53,19 @@ impl Facets {
                 map.entry(fold(v)).or_insert_with(|| v.to_string());
             }
         }
-        let mut maps: [BTreeMap<String, String>; 4] = Default::default();
+        let mut maps: [BTreeMap<String, String>; 5] = Default::default();
         let mut decades = BTreeSet::new();
         for e in entries {
             let m = &e.meta;
+            add(&mut maps[4], &e.artist);
             m.genre.iter().for_each(|v| add(&mut maps[0], v));
             add(&mut maps[1], &m.edition);
             m.tags.iter().for_each(|v| add(&mut maps[2], v));
             m.language.iter().for_each(|v| add(&mut maps[3], v));
             decades.extend(m.year.map(decade));
         }
-        let [genre, edition, tag, language] = maps.map(|m| m.into_values().collect());
-        Facets { genre, edition, tag, language, decade: decades.into_iter().collect() }
+        let [genre, edition, tag, language, artist] = maps.map(|m| m.into_values().collect());
+        Facets { artist, genre, edition, tag, language, decade: decades.into_iter().collect() }
     }
 }
 
@@ -73,7 +76,8 @@ impl Filter {
 
     pub fn matches(&self, e: &Entry) -> bool {
         let m = &e.meta;
-        any(&self.genre, &m.genre)
+        any(&self.artist, std::slice::from_ref(&e.artist))
+            && any(&self.genre, &m.genre)
             && any(&self.edition, std::slice::from_ref(&m.edition))
             && any(&self.tag, &m.tags)
             && any(&self.language, &m.language)

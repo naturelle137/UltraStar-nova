@@ -9,6 +9,7 @@
 extends Control
 
 signal filter_changed(filter: Dictionary)  # the full new filter, for the core command `filter`
+signal group_cycled  # the grouping row of the filter panel: the core takes the next grouping
 signal collection_cleared  # "clear all" of the filter panel also shows all collections' songs
 
 const STATUS_KEYS := {
@@ -17,6 +18,10 @@ const STATUS_KEYS := {
 const SORT_KEYS := {"artist": "SONGS_SORT_ARTIST", "title": "SONGS_SORT_TITLE", "recent": "SONGS_SORT_RECENT",
 	"relevance": "SONGS_SORT_RELEVANCE"}
 const KEYBOARD_ROWS := 5  # list rows that stay beside the open on-screen keyboard
+# Grouping (WP-M5-04): the header line names the group of the focused song, its size and position.
+const KEY_GROUP_LINE := "GROUP_LINE"
+const GROUP_MISSING := {"artist": "GROUP_MISSING_ARTIST", "genre": "GROUP_MISSING_GENRE",
+	"language": "GROUP_MISSING_LANGUAGE", "decade": "GROUP_MISSING_DECADE"}
 const KEY_NO_MATCH := "SONGS_NO_MATCH"
 const KEY_NO_MATCH_FILTER := "SONGS_NO_MATCH_FILTER"
 const KEY_FILTER_ACTIVE := "FILTER_ACTIVE"
@@ -92,6 +97,7 @@ var focused_cover: Texture2D  # for the backdrop
 var filter_panel := FilterPanel.new()
 var collection_panel := CollectionPanel.new()
 var filter_label := Label.new()
+var group_label := Label.new()
 var _listed := false  # a list is on show: the filter can be opened
 var _empty := false  # the filter leaves no song
 
@@ -119,9 +125,16 @@ func _ready() -> void:
 	filter_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	filter_label.clip_text = true
 	filter_label.visible = false
+	group_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
+	group_label.add_theme_font_override("font", Komet.text_font(800))
+	group_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	group_label.clip_text = true
+	group_label.visible = false
 	add_child(filter_label)
+	add_child(group_label)
 	add_child(filter_panel)
 	add_child(collection_panel)
+	filter_panel.group_cycled.connect(func() -> void: group_cycled.emit())
 	filter_panel.changed.connect(func(f: Dictionary) -> void: filter_changed.emit(f))
 	filter_panel.cleared.connect(func() -> void: collection_cleared.emit())
 	visibility_changed.connect(func() -> void:
@@ -169,6 +182,11 @@ func _layout() -> void:
 	var dy := FILTER_LINE if filter_label.visible else 0.0
 	filter_label.position = Vector2(70.0, TOP - 44.0)
 	filter_label.size = Vector2(w - 140.0, FILTER_LINE)
+	# the group line sits right under the filter line, whatever height its font gives that line
+	group_label.position = Vector2(70.0, TOP - 44.0 + (filter_label.size.y if filter_label.visible else 0.0))
+	group_label.size = Vector2(w - 140.0, FILTER_LINE)
+	if group_label.visible:
+		dy += FILTER_LINE
 	search_box.position = Vector2((w - SearchBox.WIDTH) * 0.5, TOP - 30.0 + dy)
 	search_box.size = search_box.custom_minimum_size
 	var top := TOP + dy
@@ -241,7 +259,12 @@ func show_state(d: Dictionary, error := "") -> void:
 		filter_label.text, w_filter(), 28, 18))
 	filter_panel.glow = glow
 	filter_panel.collection_shown = collection != null
-	filter_panel.show_state(d.get("facets", {}), active if active != null else {})
+	var group = d.get("group")  # the grouping of the list, null without one
+	filter_panel.show_state(d.get("facets", {}), active if active != null else {}, group["by"] if group != null else "")
+	group_label.text = _group_line(group) if group != null and d["total"] > 0 else ""
+	group_label.visible = group_label.text != ""
+	group_label.add_theme_font_size_override("font_size", Komet.fit_size(group_label.get_theme_font("font"),
+		group_label.text, w_filter(), 28, 18))
 	collection_panel.glow = glow
 	if not _listed:
 		filter_panel.close_panel()
@@ -414,6 +437,16 @@ func _fit_name(rest: String, name: String) -> String:
 
 func w_filter() -> float:
 	return size.x - 140.0
+
+
+# "Grouped by Genre – Pop (12) · group 2 of 14" for the group of the focused song.
+func _group_line(g: Dictionary) -> String:
+	if g["index"] == null:
+		return ""
+	var by: String = g["by"]
+	var label = g["label"]
+	var shown: String = tr(GROUP_MISSING[by]) if label == null else (FilterPanel.value_text(by, int(label)) if by == "decade" else str(label))
+	return tr(KEY_GROUP_LINE) % [tr(FilterPanel.GROUP_KEYS[by]), shown, int(g["count"]), int(g["index"]) + 1, int(g["groups"])]
 
 
 # "Filter: Collection: Favourites (1 unavailable) · Genre: Pop, Rock · Decade: 1990s" for the active filter.
