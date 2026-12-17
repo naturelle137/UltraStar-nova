@@ -490,3 +490,53 @@ def test_lyrics_text_paragraphs_at_long_pauses():
     )
     assert paras[1].endswith("End")
     assert dsreci.lyrics_text({"voices": []}) == ""
+
+
+def tonal(seconds=26.0, seed=0, jitter_s=0.0, notes_seed=5, gain=0.3):
+    """Harmonic tones on a note sequence (a tonal song, or a singer following its pitches)."""
+    rng = np.random.default_rng(notes_seed)
+    pitches = 150 * 2 ** (rng.integers(0, 12, int(seconds / 0.4) + 1) / 12)
+    jr = np.random.default_rng(seed)
+    x = np.zeros(round(seconds * R), np.float32)
+    for i, f in enumerate(pitches):
+        a = round((i * 0.4 + (jr.uniform(-jitter_s, jitter_s) if jitter_s else 0)) * R)
+        a, b = max(a, 0), min(a + round(0.4 * R), x.size)
+        t = np.arange(b - a) / R
+        ph = jr.uniform(0, 2 * np.pi) if jitter_s else 0.0
+        env = np.sin(np.pi * np.arange(b - a) / max(b - a, 1))
+        x[a:b] += gain * env * sum(np.sin(2 * np.pi * k * f * t + ph * k) / k for k in range(1, 6))
+    return x
+
+
+@pytest.mark.parametrize("notes", [5, 6])
+@pytest.mark.parametrize("seed", range(5))
+def test_in_tune_singer_of_tonal_song_is_not_bleed_but_leakage_is(notes, seed):
+    s = tonal(seconds=60, notes_seed=notes)
+    singer = tonal(seconds=60, notes_seed=notes, seed=seed, jitter_s=0.04)
+    assert not dsreci.is_bleed(singer, s, 0.0)
+    leak = singer.copy()
+    shift = round(0.12 * R)  # one fixed device delay
+    leak[shift:] += 0.3 * s[: s.size - shift]
+    assert dsreci.is_bleed(leak, s, 0.0)
+
+
+def test_rejudge_clears_false_bleed_flag_and_keeps_leakage(tmp_path):
+    work, root, rows = make_work(tmp_path)
+    full_set(work, rows)
+    s = song()
+    leak = voice(seed=3).copy()
+    shift = round((2.0 + 0.12) * R)
+    n = min(leak.size - shift, s.size)
+    leak[shift : shift + n] += 0.3 * s[:n]
+    add_take(work, "S1", rows[0], "normal", 3, leak)
+    add_take(work, "S1", rows[0], "normal", 4, voice(seed=8))
+    doc = dsreci.load_takes(work)
+    for t in doc["takes"][-2:]:
+        t["bleed_suspect"] = True
+    dsreci._write_json(work / "takes.json", doc)
+    rep = dsreci.rejudge(work, root)
+    assert rep["still_suspect"] == ["takes/S1/01-normal3.wav"]
+    assert rep["cleared"] == ["takes/S1/01-normal4.wav"]
+    flags = {t["file"]: t.get("bleed_suspect") for t in dsreci.load_takes(work)["takes"]}
+    assert flags["takes/S1/01-normal3.wav"] is True and not flags["takes/S1/01-normal4.wav"]
+    assert dsreci.rejudge(work, None)["unchecked"] == ["takes/S1/01-normal3.wav"]

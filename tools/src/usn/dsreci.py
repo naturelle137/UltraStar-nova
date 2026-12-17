@@ -64,12 +64,14 @@ MIN_PEAK = 0.02  # a take whose peak stays below is silent (microphone muted or 
 BLEED_BLOCK_S = 2.0
 BLEED_LAG_S = 0.75
 BLEED_RATE = 8000
-BLEED_NCC = 0.1  # normalised correlation of one block with the song at its best lag
-BLEED_SHARE = 0.25  # share of blocks over BLEED_NCC from which the take counts as bleed
-BLEED_BLOCKS = 12  # blocks examined per take, spread over the take
-# RC-REC-BLEED is only a suspicion: in-tune singing of tonal songs also passes BLEED_NCC
-# (owner take 2026-12-16).
-# Such takes are kept and flagged (bleed_suspect), reported as warnings, never deleted.
+BLEED_BLOCKS = 40  # blocks examined per take, spread over the take
+BLEED_PEAK = 0.1  # the lag-wise mean of the block correlations must peak at least this high ...
+BLEED_RATIO = 25.0  # ... and this many times above its median (a peak, not a plateau)
+# Waveform correlation of single blocks is not specific: in-tune singing of tonal songs passes
+# any per-block threshold (owner take 2026-12-16). A singer's phase is random per block, so the
+# signed correlations of many blocks cancel at every lag; leakage keeps one delay, so they add
+# up at that lag. The thresholds are [PROPOSAL], tuned on synthetic takes only.
+# RC-REC-BLEED stays a suspicion: kept and flagged (bleed_suspect), warning, never deleted.
 SOFT_CODES = {"RC-REC-BLEED"}
 REJECTED_DIR = "verworfen"  # takes/<singer>/verworfen/: rejected takes stay for listening
 
@@ -384,10 +386,12 @@ def _to_bleed_rate(x: np.ndarray, rate: int) -> np.ndarray:
     return resample_poly(x, BLEED_RATE // g, rate // g).astype(np.float32)
 
 
-def bleed_share(take: np.ndarray, song: np.ndarray, song_start_s: float) -> float:
-    """Share of take blocks that correlate with the song waveform at the best lag within +-0.75 s.
+def bleed_peak(take: np.ndarray, song: np.ndarray, song_start_s: float) -> tuple[float, float]:
+    """(peak, peak / median) of the block-averaged signed correlation of take and song over lag.
 
-    A singer never reproduces the waveform of the recording; leakage from the headphones does.
+    Per 2 s block: normalised cross-correlation with the song at every lag within +-0.75 s,
+    signed; the mean over up to BLEED_BLOCKS blocks. Leakage has one fixed delay and adds up
+    there; singing, even in tune with the song, has a random phase per block and cancels.
     Both at 48 kHz mono; `song_start_s` = where song time 0 lies in the take.
     """
     t, s = _to_bleed_rate(take, RATE), _to_bleed_rate(song, RATE)
@@ -402,7 +406,8 @@ def bleed_share(take: np.ndarray, song: np.ndarray, song_start_s: float) -> floa
         starts = [
             starts[round(i * (len(starts) - 1) / (BLEED_BLOCKS - 1))] for i in range(BLEED_BLOCKS)
         ]
-    hits = judged = 0
+    acc = np.zeros(2 * lag + 1)
+    judged = 0
     for a in starts:
         seg = t[a : a + blk] - t[a : a + blk].mean()
         ref = s[a - off - lag : a - off + blk + lag]
@@ -412,13 +417,17 @@ def bleed_share(take: np.ndarray, song: np.ndarray, song_start_s: float) -> floa
         csum = np.concatenate([[0.0], np.cumsum(ref.astype(np.float64) ** 2)])
         e_ref = csum[blk:] - csum[:-blk]  # energy of each ref window, 2*lag+1 of them
         corr = fftconvolve(ref, seg[::-1], mode="valid")
-        ok = e_ref > 1e-6
-        if not ok.any():
-            continue
-        ncc = np.abs(corr[ok]) / np.sqrt(e_seg * e_ref[ok])
+        acc += np.where(e_ref > 1e-6, corr / np.sqrt(e_seg * np.maximum(e_ref, 1e-12)), 0.0)
         judged += 1
-        hits += bool(ncc.max() >= BLEED_NCC)
-    return hits / judged if judged else 0.0
+    if not judged:
+        return 0.0, 0.0
+    m = np.abs(acc / judged)
+    return float(m.max()), float(m.max() / max(float(np.median(m)), 1e-9))
+
+
+def is_bleed(take: np.ndarray, song: np.ndarray, song_start_s: float) -> bool:
+    peak, ratio = bleed_peak(take, song, song_start_s)
+    return peak >= BLEED_PEAK and ratio >= BLEED_RATIO
 
 
 def song_audio(songs: dict, corpus_root: Path | None, song_id: str) -> np.ndarray | None:
@@ -445,7 +454,7 @@ def check_take(path: Path, song: np.ndarray | None, song_start_s: float) -> list
         return reasons
     if song is None:
         reasons.append("RC-REC-BLEED-UNCHECKED")
-    elif bleed_share(x, song, song_start_s) > BLEED_SHARE:
+    elif is_bleed(x, song, song_start_s):
         reasons.append("RC-REC-BLEED")
     return reasons
 
@@ -506,6 +515,30 @@ def validate(work: Path, corpus_root: Path | None) -> dict:
         "poor_takes": poor,
         "target_songs_met": covered >= MIN_SONGS,
     }
+
+
+def rejudge(work: Path, corpus_root: Path | None) -> dict:
+    """Re-check every take flagged `bleed_suspect` with the current bleed check; update the flag."""
+    songs, doc = load_songs(work), load_takes(work)
+    cache: dict[str, np.ndarray | None] = {}
+    cleared, kept, unchecked = [], [], []
+    for t in doc["takes"]:
+        if not t.get("bleed_suspect"):
+            continue
+        path = work / t["file"]
+        if t["song_id"] not in cache:
+            cache[t["song_id"]] = song_audio(songs, corpus_root, t["song_id"])
+        if not path.is_file() or cache[t["song_id"]] is None:
+            unchecked.append(t["file"])
+            continue
+        if "RC-REC-BLEED" in check_take(path, cache[t["song_id"]], t["song_start_s"]):
+            kept.append(t["file"])
+        else:
+            del t["bleed_suspect"]
+            cleared.append(t["file"])
+    if cleared:
+        _write_json(work / "takes.json", doc)
+    return {"ok": True, "cleared": cleared, "still_suspect": kept, "unchecked": unchecked}
 
 
 # --- game window (lyrics and note lanes shown, issue #758) --------------------------------------
@@ -881,6 +914,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument(
         "--lead", type=float, default=3.0, help="with --gui: seconds between window and song start"
     )
+    sub.add_parser("rejudge", help="re-check the takes flagged bleed_suspect, clear false flags")
     sub.add_parser("validate", help="check all takes against VM-07")
     sub.add_parser("lyrics", help="write the lyrics of all listed songs to texte.txt")
     a = ap.parse_args(argv)
@@ -920,6 +954,8 @@ def main(argv: list[str] | None = None) -> int:
             out = session(work, root, a.singer, a.poor, a.songs, play=play, txt_of=txt_of)
         elif a.cmd == "lyrics":
             out = cmd_lyrics(work, resolve("USN_CORPUS_DIR"))
+        elif a.cmd == "rejudge":
+            out = rejudge(work, resolve("USN_CORPUS_DIR"))
         else:
             out = validate(work, resolve("USN_CORPUS_DIR"))
     except PathError as e:
