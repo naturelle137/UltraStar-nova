@@ -369,3 +369,65 @@ def test_the_pauser_stops_only_worker_processes(tmp_path, monkeypatch):
     monkeypatch.setattr(lc2run.ScopeSampler, "role", staticmethod(lambda pid: roles.get(pid)))
     p = lc2run.Pauser(tmp_path)
     assert p.workers() == [11]
+
+
+def test_a_stand_in_worker_arm_needs_no_worker_coverage_of_the_play(tmp_path):
+    shipped = lc2run.credit(
+        IDS[0], ["a"], rcsim_record(), inner_result(covered=0.0), QUIET, CFG, {"worker": "shipped"}
+    )
+    assert not shipped["queue_ok"]
+    for arm in ("late", "idle", "decode"):
+        c = lc2run.credit(
+            IDS[0], ["a", "b", "c"], rcsim_record(), inner_result(covered=0.0), QUIET, CFG,
+            {"worker": arm},
+        )  # fmt: skip
+        assert c["queue_ok"] and c["worker"] == arm
+    two = lc2run.credit(
+        IDS[0],
+        ["a"],
+        rcsim_record(),
+        inner_result(bg=1, covered=0.0),
+        QUIET,
+        CFG,
+        {"worker": "idle"},
+    )
+    assert not two["queue_ok"]  # the queue still needs its two songs
+
+
+def test_the_worker_stand_ins_do_what_the_arms_say(tmp_path):
+    import subprocess
+
+    assert lc2run.WORKER_ARMS[0] == "shipped" and set(lc2run.WORKER_STUBS) == {
+        "late",
+        "idle",
+        "decode",
+    }
+    launcher = tmp_path / "launcher"
+    launcher.write_text('#!/bin/sh\necho started "$@" > "$0.out"\n')
+    launcher.chmod(0o755)
+    release = tmp_path / "release"
+    stub = tmp_path / "late.sh"
+    stub.write_text(lc2run.WORKER_STUBS["late"].format(release=release, launcher=launcher))
+    p = subprocess.Popen(["sh", str(stub), "--job", "x"])
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            p.wait(timeout=1)  # waits for the song to end
+        assert not (tmp_path / "launcher.out").exists()
+        release.touch()
+        assert p.wait(timeout=10) == 0
+    finally:
+        p.kill()
+    assert (
+        tmp_path / "launcher.out"
+    ).read_text() == "started --job x\n"  # the real worker, args kept
+    dec = tmp_path / "decode.sh"
+    dec.write_text(lc2run.WORKER_STUBS["decode"])
+    assert subprocess.run(["sh", str(dec)], check=False).returncode != 0
+    idle = tmp_path / "idle.sh"
+    idle.write_text(lc2run.WORKER_STUBS["idle"].replace("86400", "30"))
+    q = subprocess.Popen(["sh", str(idle)])
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            q.wait(timeout=1)  # present, does nothing
+    finally:
+        q.kill()
