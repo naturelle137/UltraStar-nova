@@ -477,7 +477,7 @@ pub fn downmix_mask(data: &[f32], channels: usize, mask: u32, out: &mut Vec<f32>
 
 /// Microphone sensitivity steps (settings, live keys): 1 = least sensitive, 10 = most.
 pub const SENSITIVITY_MAX: u8 = 10;
-pub const SENSITIVITY_DEFAULT: u8 = 5;
+pub const SENSITIVITY_DEFAULT: u8 = 7;
 
 /// Level (dBFS, RMS of 10 ms) a sound must reach to be scored at sensitivity `level`:
 /// 10 = -50 dBFS (almost everything), 5 = -30 dBFS, 1 = -14 dBFS (only close, loud singing).
@@ -1081,7 +1081,7 @@ mod tests {
 
     #[test]
     fn the_level_gate_silences_quiet_sound_and_holds_after_singing() {
-        let mut g = LevelGate::default(); // -30 dBFS
+        let mut g = LevelGate::default(); // -38 dBFS
         let mut quiet = vec![0.01f32; 1000]; // -40 dBFS
         g.apply(1000, &mut quiet);
         assert!(quiet.iter().all(|x| *x == 0.0));

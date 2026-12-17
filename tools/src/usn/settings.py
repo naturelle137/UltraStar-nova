@@ -59,7 +59,7 @@ DEFAULTS = {
     STORAGE_BUDGET: None,
     MIC_LEFT: 1,
     MIC_RIGHT: 1,
-    MIC_SENSITIVITY: 5,
+    MIC_SENSITIVITY: 7,
 }
 
 

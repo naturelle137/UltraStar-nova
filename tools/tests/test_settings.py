@@ -87,7 +87,7 @@ def test_partial_and_newer_preserved_with_valid_values(tmp_path):
         "library.storage_budget": None,
         "audio.mic_left": 1,
         "audio.mic_right": 1,
-        "audio.mic_sensitivity": 5,
+        "audio.mic_sensitivity": 7,
     }
     assert store.reasons == {
         "version": "UNSUPPORTED_VERSION",

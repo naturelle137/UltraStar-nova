@@ -48,7 +48,7 @@ fn default(key: &str) -> Json {
         SONG_VOCALS => Json::Int("100".into()),
         PREVIEW_VOLUME => Json::Int("30".into()),
         MIC_LEFT | MIC_RIGHT => Json::Int("1".into()),
-        MIC_SENSITIVITY => Json::Int("5".into()),
+        MIC_SENSITIVITY => Json::Int("7".into()),
         _ => Json::Null,
     }
 }
@@ -297,7 +297,7 @@ mod tests {
         let p = d.join("sub").join("settings.json");
         assert_eq!(
             req("load", &p, "null"),
-            r#"{"reasons": {}, "values": {"audio.mic_left": 1, "audio.mic_right": 1, "audio.mic_sensitivity": 5, "audio.preview_volume": 30, "audio.song_vocals": 100, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.online_lyrics": false, "library.storage_budget": null, "library.write_song_files": true}}"#
+            r#"{"reasons": {}, "values": {"audio.mic_left": 1, "audio.mic_right": 1, "audio.mic_sensitivity": 7, "audio.preview_volume": 30, "audio.song_vocals": 100, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.online_lyrics": false, "library.storage_budget": null, "library.write_song_files": true}}"#
         );
         assert!(req("save", &p, r#"{"language":"en","device":"mic","calibration":{"device":"mic","offset_ms":23}}"#)
             .starts_with(r#"{"code": "OK""#));

@@ -1979,7 +1979,7 @@ mod tests {
         assert_eq!(fx, vec![Effect::SetMicChannels([1, 2])]);
         assert_eq!(run(&mut a, &[Command::Select, Command::Navigate(Dir::Left)]), vec![Effect::SetMicChannels([2, 1]), Effect::SetMicChannels([1, 2])]);
         let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Left), Command::Navigate(Dir::Left)]);
-        assert_eq!(fx, vec![Effect::SetMicSensitivity(6), Effect::SetMicSensitivity(5), Effect::SetMicSensitivity(4)]);
+        assert_eq!(fx, vec![Effect::SetMicSensitivity(8), Effect::SetMicSensitivity(7), Effect::SetMicSensitivity(6)]);
         assert_eq!(a.nudge_mic_sensitivity(-9), vec![Effect::SetMicSensitivity(1)]);
         assert_eq!(a.nudge_mic_sensitivity(-1), vec![]);
         assert_eq!(a.devices.chosen(Kind::Input).unwrap().id, "m");
