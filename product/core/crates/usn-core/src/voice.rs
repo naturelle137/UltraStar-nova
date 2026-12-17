@@ -748,6 +748,65 @@ mod tests {
         assert!((own.pres_ref_db - bright).abs() < 1e-3 && none.pres_ref_db == PRESENCE_REF_DB);
     }
 
+    /// Output RMS of voices `lanes` fed over the shared microphone (`lane_tones`: Hz per lane, 0 = silence).
+    fn duet_rms(split: bool, lane_tones: [f32; 2]) -> [f32; 2] {
+        let ctl = Arc::new(VoiceCtl::default());
+        let shared = Arc::new(Shared::new(48_000));
+        shared.split.store(split, Ordering::Relaxed);
+        ctl.set_mic(Some(Arc::clone(&shared)));
+        ctl.nudge(10);
+        let base = Voice::new(Arc::clone(&ctl), vec![(0.0, 10.0, 55.0)], None, false);
+        let mut voices = [base.clone().for_lane(0), base.for_lane(1)];
+        let mut phase = [0.0f32; 2];
+        let mut acc = [0.0f64; 2];
+        let mut n = 0usize;
+        let mut outs = [vec![0.0f32; 512], vec![0.0f32; 512]];
+        for b in 0..300 {
+            let mut tone = |lane: usize| -> Vec<f32> {
+                (0..512)
+                    .map(|_| {
+                        phase[lane] = (phase[lane] + lane_tones[lane] / 48_000.0).fract();
+                        if lane_tones[lane] > 0.0 { 0.3 * (phase[lane] * std::f32::consts::TAU).sin() } else { 0.0 }
+                    })
+                    .collect()
+            };
+            let (t1, t2) = (tone(0), tone(1));
+            shared.ring.push(&t1);
+            shared.ring2.push(&t2);
+            for (lane, v) in voices.iter_mut().enumerate() {
+                outs[lane].iter_mut().for_each(|o| *o = 0.0);
+                v.process(0.5 + b as f64 * 512.0 / 48_000.0, &mut outs[lane], 1);
+                if b > 100 {
+                    acc[lane] += outs[lane].iter().map(|x| f64::from(x * x)).sum::<f64>();
+                }
+            }
+            if b > 100 {
+                n += 512;
+            }
+        }
+        [(acc[0] / n as f64).sqrt() as f32, (acc[1] / n as f64).sqrt() as f32]
+    }
+
+    #[test]
+    fn a_duet_gives_each_player_an_own_voice_from_the_own_microphone_channel() {
+        // both channels sing: both voices sound
+        let both = duet_rms(true, [200.0, 300.0]);
+        assert!(both[0] > 0.01 && both[1] > 0.01, "{both:?}");
+        // only player 2 sings: player 1's voice stays quiet, player 2's does not
+        let second = duet_rms(true, [0.0, 300.0]);
+        assert!(second[0] < both[0] * 0.1 && second[1] > 0.01, "{second:?} {both:?}");
+        // only player 1 sings
+        let first = duet_rms(true, [200.0, 0.0]);
+        assert!(first[1] < both[1] * 0.1 && first[0] > 0.01, "{first:?}");
+    }
+
+    #[test]
+    fn without_a_split_microphone_the_second_voice_stays_silent() {
+        // one microphone is one voice: the second would double it
+        let out = duet_rms(false, [200.0, 200.0]);
+        assert!(out[0] > 0.01 && out[1] == 0.0, "{out:?}");
+    }
+
     #[test]
     fn the_slider_points_are_the_owners() {
         assert_eq!(mix_at(0), (1.0, None));
