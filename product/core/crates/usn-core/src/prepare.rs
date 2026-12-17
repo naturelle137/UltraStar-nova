@@ -40,13 +40,13 @@ pub const TIMEOUT: &str = "TIMEOUT";
 /// Catalogue id: the system ended the worker, or it ran out of memory.
 pub const OOM: &str = "WORKER_OOM";
 /// A worker may take this many times the song's duration (SP-K8 F: RTF 15) ...
-const TIMEOUT_RTF: f64 = 15.0;
+pub(crate) const TIMEOUT_RTF: f64 = 15.0;
 /// ... and at least this long.
 pub const TIMEOUT_FLOOR: Duration = Duration::from_secs(600);
 /// Stage reported before the worker runs.
 pub const DECODE_STAGE: &str = "decode";
 /// Share of the overall progress taken by decoding.
-const DECODE_SHARE: f64 = 0.05;
+pub(crate) const DECODE_SHARE: f64 = 0.05;
 
 /// Flag of every song prepared from plain audio: it is scored in contour mode (ADR-0034, RDY-10).
 pub const SCORING_CONTOUR: &str = "SCORING_CONTOUR";
@@ -108,7 +108,8 @@ pub fn inspect(store: &Path, audio: &Path) -> (Option<Prepared>, bool) {
     let read = || -> Option<Option<Prepared>> {
         let rec: Value = serde_json::from_slice(&std::fs::read(dir.join("prep.json")).ok()?).ok()?;
         let pipeline = rec["pipeline"].as_str()?;
-        if pipeline != PIPELINE { return Some(None); }
+        // stems of a song with its own `.txt` ([`crate::stems`]): no prepared song
+        if pipeline != PIPELINE || rec["schema"] == crate::stems::SCHEMA { return Some(None); }
         let (a, duration_s) = artefacts(&rec)?;
         if !duration_s.is_finite() || duration_s <= 0.0 { return None; }
         let txt = dir.join("song.txt");
@@ -344,9 +345,9 @@ impl Drop for Job {
 }
 
 /// Removes the job directory however the job ends.
-struct JobDir(PathBuf);
+pub(crate) struct JobDir(pub(crate) PathBuf);
 
-fn active_dirs() -> &'static Mutex<HashSet<PathBuf>> {
+pub(crate) fn active_dirs() -> &'static Mutex<HashSet<PathBuf>> {
     static ACTIVE: OnceLock<Mutex<HashSet<PathBuf>>> = OnceLock::new();
     ACTIVE.get_or_init(|| Mutex::new(HashSet::new()))
 }
@@ -370,7 +371,7 @@ impl Drop for JobDir {
 
 /// Decode `audio` to a 16-bit WAV of at most two channels at [`RATE`]; returns its duration and
 /// the rate of `audio`, which the kept stems get (PFS-43).
-fn write_wav(audio: &Path, out: &Path) -> Result<(f64, u32), &'static str> {
+pub(crate) fn write_wav(audio: &Path, out: &Path) -> Result<(f64, u32), &'static str> {
     use std::io::{BufWriter, Seek, SeekFrom, Write};
     // Streamed through a small buffer: the whole song as f32 and again as i16 is a burst of page
     // faults and frees that the game's audio thread feels (TL-K5, #749).

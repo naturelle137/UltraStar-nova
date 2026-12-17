@@ -163,6 +163,11 @@ impl Queue {
         }
     }
 
+    /// The worker command (with its model folder); none: nothing can be prepared.
+    pub fn cmd(&self) -> Option<&[String]> {
+        self.cmd.as_deref().filter(|c| !c.is_empty())
+    }
+
     /// Opt-in (#612): the next worker is started with `--online-lyrics`.
     pub fn set_online_lyrics(&mut self, on: bool) {
         self.online_lyrics = on;

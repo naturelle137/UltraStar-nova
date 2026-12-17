@@ -17,6 +17,7 @@ def test_background_songs_are_the_next_gate_songs_wrapping_and_never_the_song_it
     assert lc2run.background_ids(IDS, 0) == [IDS[1], IDS[2], IDS[3]]
     assert lc2run.background_ids(IDS, 4) == [IDS[5], IDS[0], IDS[1]]
     assert IDS[2] not in lc2run.background_ids(IDS, 2)
+    assert lc2run.background_ids(IDS, 3, 0) == []  # control chunk without a queue (#749)
     assert len(lc2run.background_ids(IDS[:3], 0)) == 2  # fewer songs than the count
     assert lc2run.BG_COUNT >= lc2run.BG_MIN >= 2  # the plan: a queue of at least two songs
 
@@ -354,3 +355,17 @@ def test_an_incomplete_pass_without_late_counts_is_still_listed_as_a_tl_k7_miss(
     (miss,) = lc2report.failures([c])
     assert miss["kind"] == "TL-K7 miss" and miss["complete"] is False
     assert miss["late_events"] is None and miss["offset_ms"] == [-250.0, 380.0]
+
+
+def test_the_arms_of_the_priority_experiment_are_named_and_the_default_is_the_shipped_one():
+    assert lc2run.POLICIES[0] == "nice19" and "paused" in lc2run.POLICIES
+    assert lc2run.WORKER_WEIGHT < 100  # lighter than the product cgroup (default weight 100)
+
+
+def test_the_pauser_stops_only_worker_processes(tmp_path, monkeypatch):
+    (tmp_path / "product").mkdir()
+    (tmp_path / "product/cgroup.procs").write_text("11\n12\n")
+    roles = {11: ("worker", []), 12: ("game", [])}
+    monkeypatch.setattr(lc2run.ScopeSampler, "role", staticmethod(lambda pid: roles.get(pid)))
+    p = lc2run.Pauser(tmp_path)
+    assert p.workers() == [11]

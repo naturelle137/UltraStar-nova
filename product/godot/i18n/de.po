@@ -729,6 +729,33 @@ msgstr "schwer"
 msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song-Vorschau: %s"
 
+msgid "ITEM_MIC_SENSITIVITY"
+msgstr "Mikrofon-Empfindlichkeit: %d / 10"
+
+msgid "MIC_SENSITIVITY_LIVE"
+msgstr "Mikrofon-Empfindlichkeit %d / 10 (zählt ab %d dB)  ·  Einfg mehr, Entf weniger"
+
+msgid "ITEM_MIC_SPLIT"
+msgstr "Stereo-Mikrofon: %s"
+
+msgid "MIC_SPLIT_OFF"
+msgstr "nicht geteilt"
+
+msgid "MIC_SPLIT_LEFT_P1"
+msgstr "links Spieler 1, rechts Spieler 2"
+
+msgid "MIC_SPLIT_LEFT_P2"
+msgstr "links Spieler 2, rechts Spieler 1"
+
+msgid "ITEM_VOICE_LEVEL"
+msgstr "Eigene Stimme: %s"
+
+msgid "ITEM_VOICE_PRESET"
+msgstr "Stimm-Klang: %s"
+
+msgid "ITEM_OUTPUT_OFFSET"
+msgstr "Ausgabe-Versatz: %s"
+
 msgid "ITEM_SONG_VOCALS"
 msgstr "Gesang im Song: %d %%"
 
@@ -816,6 +843,12 @@ msgstr "Allgemein"
 msgid "SETTINGS_TOPIC_SONGS"
 msgstr "Songs"
 
+msgid "SETTINGS_TOPIC_PLAYBACK"
+msgstr "Wiedergabe"
+
+msgid "SETTINGS_SUMMARY_PLAYBACK"
+msgstr "Gesang im Song, eigene Stimme, Vorschau"
+
 msgid "SETTINGS_TOPIC_AUDIO"
 msgstr "Audio"
 
@@ -829,7 +862,7 @@ msgid "SETTINGS_SUMMARY_SONGS"
 msgstr "Songordner, Songdateien"
 
 msgid "SETTINGS_SUMMARY_AUDIO"
-msgstr "Mikrofon, Ton, Vorschau"
+msgstr "Mikrofon, Ausgabe, Empfindlichkeit"
 
 msgid "SETTINGS_SUMMARY_DISPLAY"
 msgstr "Auflösung, Leuchteffekte"
@@ -1184,3 +1217,42 @@ msgstr "nicht singbar"
 
 msgid "EVENING_END"
 msgstr "Das war das letzte Lied des Singabends"
+
+msgid "VOICE_SLIDER"
+msgstr "Eigene Stimme %d/%d · Original-Gesang %s · eigene Stimme %s"
+
+msgid "VOICE_PRESET"
+msgstr "Klang %d/%d: %s (Pos1/Ende)"
+
+msgid "VOICE_NOT_SEPARATED"
+msgstr "nicht getrennt"
+
+msgid "VOICE_OFF"
+msgstr "aus"
+
+msgid "VOICE_HOWL"
+msgstr "Rückkopplung erkannt und gedämpft (%d)"
+
+msgid "VOICE_PRESET_NATURAL"
+msgstr "Natürlich"
+
+msgid "VOICE_PRESET_STUDIO_DRY"
+msgstr "Studio trocken"
+
+msgid "VOICE_PRESET_STUDIO_SPACE"
+msgstr "Studio mit Hall und Delay"
+
+msgid "VOICE_PRESET_TINA_MATCH"
+msgstr "Präsente Mitten"
+
+msgid "VOICE_PRESET_DENSE"
+msgstr "Dicht mit Sättigung"
+
+msgid "VOICE_PRESET_DOUBLER"
+msgstr "Doubler"
+
+msgid "VOICE_PRESET_RADIO_LEAD"
+msgstr "Radio-Lead"
+
+msgid "VOICE_PRESET_LIVE_LEAN"
+msgstr "Live sparsam"

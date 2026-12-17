@@ -194,10 +194,11 @@ pub fn output_devices() -> Vec<crate::devices::Device> {
 /// 1024 frames (21 ms) gives each wakeup four times the scheduling margin. Clamped into the
 /// supported range; the server default when the range is unknown.
 #[cfg(feature = "device")]
-const WANTED_BUFFER: u32 = 1024;
+// 256 frames (5.3 ms): short path for the player voice (#760); the NUC margin is not measured yet.
+const WANTED_BUFFER: u32 = 256;
 
 #[cfg(feature = "device")]
-fn wanted_buffer(range: &cpal::SupportedBufferSize) -> cpal::BufferSize {
+pub(crate) fn wanted_buffer(range: &cpal::SupportedBufferSize) -> cpal::BufferSize {
     match *range {
         cpal::SupportedBufferSize::Range { min, max } if min <= max => cpal::BufferSize::Fixed(WANTED_BUFFER.clamp(min, max)),
         _ => cpal::BufferSize::Default,
@@ -251,7 +252,20 @@ pub fn start_device(
     song: Option<crate::wav::Mix>,
     pick: &crate::devices::Pick,
 ) -> Result<Driver, String> {
+    start_device_voice(clock, song, pick, Vec::new())
+}
+
+/// [`start_device`] with the player voices (#760, one per singing player) mixed into the song output.
+#[cfg(feature = "device")]
+pub fn start_device_voice(
+    clock: Arc<AudioClock>,
+    song: Option<crate::wav::Mix>,
+    pick: &crate::devices::Pick,
+    mut voices: Vec<crate::voice::Voice>,
+) -> Result<Driver, String> {
     use cpal::traits::{DeviceTrait, StreamTrait};
+    let mut song = song;
+    let base_vocals = song.as_ref().map_or(0.0, |m| m.vocals_gain);
     let (dev, device, cfg, channels) = open_output(pick)?;
     let rate = cfg.sample_rate();
     let clock_rate = clock.rate();
@@ -289,9 +303,18 @@ pub fn start_device(
                     c.hold();
                     return;
                 }
+                // output latency (callback -> audible) for the display offset (#762)
+                let p = info.timestamp().playback.duration_since(info.timestamp().callback);
+                crate::voice::OUTPUT_LATENCY_NS.store(p.as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+                if let (Some(mix), Some(v)) = (song.as_mut(), voices.first()) {
+                    mix.vocals_gain = base_vocals * v.orig_gain();
+                }
                 match &song {
                     Some(mix) => mix.fill(pos, out, channels),
                     None => tone.fill(out, channels),
+                }
+                for v in &mut voices {
+                    v.process(pos as f64 / f64::from(rate), out, channels);
                 }
                 pos += frames;
                 // A callback gap of more than 2.5x the previous buffer is counted as a stall.

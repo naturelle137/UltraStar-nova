@@ -9,23 +9,24 @@ extends Control
 
 const NOTICE_ON_PLAY_MS := 8000  # then the highway is free again
 const LIST_WIDTH := 640.0
-const TOPIC_KEYS := {"general": "SETTINGS_TOPIC_GENERAL", "songs": "SETTINGS_TOPIC_SONGS", "audio": "SETTINGS_TOPIC_AUDIO", "display": "SETTINGS_TOPIC_DISPLAY"}
-const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SETTINGS_SUMMARY_SONGS", "audio": "SETTINGS_SUMMARY_AUDIO", "display": "SETTINGS_SUMMARY_DISPLAY"}
+const TOPIC_KEYS := {"general": "SETTINGS_TOPIC_GENERAL", "songs": "SETTINGS_TOPIC_SONGS", "audio": "SETTINGS_TOPIC_AUDIO", "playback": "SETTINGS_TOPIC_PLAYBACK", "display": "SETTINGS_TOPIC_DISPLAY"}
+const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SETTINGS_SUMMARY_SONGS", "audio": "SETTINGS_SUMMARY_AUDIO", "playback": "SETTINGS_SUMMARY_PLAYBACK", "display": "SETTINGS_SUMMARY_DISPLAY"}
 const KEY_CALIBRATION_SUBTITLE := "ITEM_CALIBRATION_SUBTITLE"
 const ROWS_WITHOUT_STEPS := ["folder", "calibration", "usdb-account", "free-space"]  # open something; no "< value >"
-const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "display": "display", "back": "back"}
+const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "playback": "tone", "display": "display", "back": "back"}
 const MARGIN := 70.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "mic", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"voice-level": "ITEM_VOICE_LEVEL", "voice-preset": "ITEM_VOICE_PRESET", "output-offset": "ITEM_OUTPUT_OFFSET",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
-const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "output": "speaker", "calibration": "timer",
+const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-split": "mic", "mic-sensitivity": "mic", "output": "speaker", "calibration": "timer",
 	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
@@ -136,6 +137,9 @@ var pause_menu := PauseScene.instantiate()
 var column := Control.new()
 var highscores := HighscoreView.new()
 var notice_label := Label.new()
+var voice_label := Label.new()  # player voice (#760): slider and preset overlay while singing
+var voice_label_until := 0
+var voice_howl_seen := 0
 var evening_label := Label.new()  # result screen: the entries of the evening passed over, or its end
 var evening := {}  # `UsnApp.evening_json`, read on the screens of a song
 var notice_since := 0
@@ -299,6 +303,16 @@ func _ready() -> void:
 	notice_label.offset_top = 24
 	notice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(notice_label)
+	voice_label.add_theme_stylebox_override("normal", Komet.notice_box())
+	voice_label.add_theme_font_size_override("font_size", 26)
+	voice_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
+	voice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	voice_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	voice_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	voice_label.offset_top = 110
+	voice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	voice_label.visible = false
+	content.add_child(voice_label)
 	scaler = RenderScaler.new(self, content)
 	add_child(scaler)
 	scaler.apply(_render_scale())
@@ -402,6 +416,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.unicode >= 32 and event.unicode != 127:
 			app.input("type", String.chr(event.unicode))
 			return
+	# player voice (#760): while singing, page up/down (shoulder buttons) move the own-voice slider,
+	# Home/End switch the effect preset
+	if app.screen() == "play" and (app.playing() or app.paused()):
+		var moved := false
+		if event.is_action_pressed("ui_page_up") or event.is_action_pressed("ui_page_down"):
+			app.voice_step(1 if event.is_action_pressed("ui_page_up") else -1)
+			moved = true
+		elif event is InputEventKey and (event.keycode == KEY_HOME or event.keycode == KEY_END):
+			app.voice_preset(-1 if event.keycode == KEY_HOME else 1)
+			moved = true
+		elif event is InputEventKey and event.pressed and (event.keycode == KEY_INSERT or event.keycode == KEY_DELETE):
+			# microphone sensitivity: Insert more, Delete less (the block beside Home/End, no numpad needed)
+			app.mic_sensitivity_step(1 if event.keycode == KEY_INSERT else -1)
+			_show_voice(tr("MIC_SENSITIVITY_LIVE") % [app.mic_sensitivity(), roundi(app.mic_sensitivity_db())])
+			return
+		if moved:
+			_show_voice(_voice_text())
+			return
 	# singing: cancel and the start button open the pause overlay; there they continue the song
 	if app.screen() == "play" and (app.playing() or app.paused()) \
 			and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("usn_pause")):
@@ -449,6 +481,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if voice_label.visible and (Time.get_ticks_msec() > voice_label_until or app.screen() != "play"):
+		voice_label.visible = false
+	if app.screen() == "play":
+		var hits: int = app.voice_howl_hits()
+		if hits > voice_howl_seen:
+			_show_voice(tr("VOICE_HOWL") % hits)
+		voice_howl_seen = hits
+	else:
+		voice_howl_seen = 0
 	var t0 := Time.get_ticks_usec()
 	var finished: bool = app.tick()
 	if frame_log != null:
@@ -491,9 +532,13 @@ func _preview_video() -> void:
 
 func _song_frame() -> void:
 	highway.show_points(app.live_points())
+	highway.show_points2(app.live_points2())
 	var pj: String = app.pitch_json()
 	if not pj.is_empty():
 		highway.show_pitch(JSON.parse_string(pj))
+	var pj2: String = app.pitch2_json()
+	if not pj2.is_empty():
+		highway.show_pitch2(JSON.parse_string(pj2))
 	var f: String = app.frame_json()
 	if f.is_empty():
 		if not (app.song_loaded() and app.screen() == "play"):
@@ -531,9 +576,23 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if b < 0 else StoragePanel.format_bytes(b))
 	if id == "song-vocals":
 		return tr(ITEM_KEYS[id]) % app.song_vocals()
+	if id == "mic-sensitivity":
+		return tr(ITEM_KEYS[id]) % app.mic_sensitivity()
+	if id == "mic-split":  # which player sings into which channel of a stereo microphone
+		var left: int = app.mic_channel(0)
+		var right: int = app.mic_channel(1)
+		var split := "MIC_SPLIT_OFF" if left == right else ("MIC_SPLIT_LEFT_P1" if left == 1 else "MIC_SPLIT_LEFT_P2")
+		return tr(ITEM_KEYS[id]) % tr(split)
 	if id == "preview-volume":
 		var v: int = app.preview_volume()
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if v == 0 else "%d %%" % v)
+	if id == "voice-level":
+		var l: int = app.voice_level()
+		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if l == 0 else "%d / 10" % l)
+	if id == "voice-preset":
+		return tr(ITEM_KEYS[id]) % tr(VOICE_PRESETS[app.voice_preset_saved()])
+	if id == "output-offset":
+		return tr(ITEM_KEYS[id]) % ("%d ms" % app.output_offset_ms())
 	if id == "glow":
 		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
 	return tr(ITEM_KEYS[id])
@@ -696,7 +755,10 @@ func _refresh() -> void:
 	if not sc.is_empty():
 		var r: Dictionary = JSON.parse_string(sc)
 		result_view.glow = items_box.glow
-		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow, _singer(players))
+		var s2: String = app.score2_json()
+		var partner: Dictionary = {} if players.get("partner") == null else players["partner"]
+		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow, _singer(players),
+			partner, {} if s2.is_empty() else JSON.parse_string(s2))
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	highway.song_title = tr(KEY_SONG_TITLE) % [_song["title"], _song["artist"]] if _song["title"] != "" else ""
@@ -733,6 +795,7 @@ func _singer(players: Dictionary) -> Dictionary:
 func _show_singer(screen: String, players: Dictionary) -> void:
 	var singer := _singer(players)
 	highway.singer = singer
+	highway.partner = players["partner"] if app.duet() and players.get("partner") != null else {}
 	var turns: bool = screen == "songs" and players["takes_turns"] and not app.keyboard_open()
 	singer_panel.visible = turns
 	if turns:
@@ -894,3 +957,24 @@ func _show_notices(devices: Dictionary) -> void:
 func _on_pad_connection(_device: int, connected: bool) -> void:
 	if not connected and app.playing():
 		app.input("pause", "")
+
+
+# player voice (#760): preset names in switching order (usn_core::voicefx::PRESETS)
+const VOICE_PRESETS := ["VOICE_PRESET_NATURAL", "VOICE_PRESET_STUDIO_DRY", "VOICE_PRESET_STUDIO_SPACE", "VOICE_PRESET_TINA_MATCH",
+	"VOICE_PRESET_DENSE", "VOICE_PRESET_DOUBLER", "VOICE_PRESET_RADIO_LEAD", "VOICE_PRESET_LIVE_LEAN"]
+
+
+func _voice_text() -> String:
+	var v: Dictionary = JSON.parse_string(app.voice_info())
+	var orig: String = tr("VOICE_NOT_SEPARATED") if v["orig_pct"] == null else "%d %%" % int(v["orig_pct"])
+	var own: String = tr("VOICE_OFF") if v["own_db"] == null else "%+.1f dB" % float(v["own_db"])
+	var p: int = int(v["preset"])
+	return tr("VOICE_SLIDER") % [int(v["step"]), int(v["steps"]), orig, own] + "\n" \
+		+ tr("VOICE_PRESET") % [p + 1, int(v["presets"]), tr(VOICE_PRESETS[p])]
+
+
+# player voice (#760): overlay for 2.5 s
+func _show_voice(text: String) -> void:
+	voice_label.text = text
+	voice_label.visible = true
+	voice_label_until = Time.get_ticks_msec() + 2500

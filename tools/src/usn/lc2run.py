@@ -36,10 +36,12 @@ TL-K8, LC-2, ADR-0018, ADR-0021, ADR-0040.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -50,6 +52,7 @@ from usn import audio, dropouts, productrun, rcsim, syncrun
 from usn.paths import PathError, fail_json, resolve
 
 LC = "LC-2/MD2"
+CONTROL_ATTEMPTS = 1  # chunks per song of a control run without a queue (#749)
 BG_COUNT = 3  # the plan asks for >= 2 songs; the third keeps the queue busy over the longest song
 BG_MIN = 2
 COVERED_MIN = 0.95  # share of the play window in which the worker ran
@@ -62,13 +65,18 @@ REF_NAME = "lc2-ref.wav"
 SCHEMA = "usn.lc2run/0"
 CHUNKS = syncrun.CHUNKS
 WORKER_NICE_SHIPPED = 19  # platform/linux.rs: nice(19) between fork and exec
+# DR-EX14-priority arms (WP-M5-08): product env switch of platform/linux.rs; `cgroup` also needs
+# the worker cgroup of the scope (rcsim `--worker-weight`)
+POLICIES = ("nice19", "batch", "cgroup", "paused")  # paused: reference arm, upper bound
+WORKER_WEIGHT = 10  # cpu.weight of the worker cgroup (default 100: ~9 % of a contended CPU)
 
 
 # ---------- plan ----------
 
 
 def background_ids(ids: list[str], index: int, count: int = BG_COUNT) -> list[str]:
-    """The next `count` gate songs after `ids[index]`, in list order, wrapping (never itself)."""
+    """The next `count` gate songs after `ids[index]`, in list order, wrapping (never itself);
+    `count` 0 is the control without a queue."""
     n = len(ids)
     return [ids[(index + k) % n] for k in range(1, min(count, n - 1) + 1)]
 
@@ -180,6 +188,9 @@ class ScopeSampler(threading.Thread):
         self.ticks: dict[int, tuple[str, int]] = {}  # pid -> (role, cumulative ticks)
         self.rss_peak = {"game": 0, "worker": 0}
         self.nice: set[int] = set()
+        self.cgroups: set[str] = (
+            set()
+        )  # cgroups (below the scope) the worker processes were seen in
         self.worker_seen = False
         self._next_proc = 0.0
 
@@ -218,7 +229,14 @@ class ScopeSampler(threading.Thread):
     worker_seen_now = False
 
     def _procs(self) -> None:
-        pids = [int(p) for p in (self.scope / "product/cgroup.procs").read_text().split()]
+        pids, where = [], {}
+        for name in ("product", "worker", "."):  # the worker cgroup only in the cgroup arm
+            try:
+                got = [int(p) for p in (self.scope / name / "cgroup.procs").read_text().split()]
+            except OSError:
+                continue
+            pids += got
+            where |= dict.fromkeys(got, name)
         sums = {"game": 0, "worker": 0}
         for pid in pids:
             got = self.role(pid)
@@ -237,6 +255,7 @@ class ScopeSampler(threading.Thread):
             sums[role] += rss
             if role == "worker":
                 self.nice.add(int(f[16]))
+                self.cgroups.add(where[pid])
         self.worker_seen_now = sums["worker"] > 0
         self.worker_seen = self.worker_seen or self.worker_seen_now
         for k, v in sums.items():
@@ -252,7 +271,46 @@ class ScopeSampler(threading.Thread):
             "cpu_s": {k: round(v, 2) for k, v in cpu.items()},
             "rss_peak_kib": dict(self.rss_peak),
             "worker_nice": sorted(self.nice),
+            "worker_cgroups": sorted(self.cgroups),
         }
+
+
+class Pauser(threading.Thread):
+    """Reference arm `paused`: every preparation worker process of the scope is stopped (SIGSTOP)
+    while the song plays, also one that starts in between, and continued at the end (the upper
+    bound of what any priority can achieve)."""
+
+    def __init__(self, scope: Path):
+        super().__init__(daemon=True)
+        self.scope, self.halt, self.stopped = scope, threading.Event(), set()
+
+    def workers(self) -> list[int]:
+        out = []
+        for name in ("product", "worker", "."):
+            try:
+                pids = [int(p) for p in (self.scope / name / "cgroup.procs").read_text().split()]
+            except OSError:
+                continue
+            out += [p for p in pids if (ScopeSampler.role(p) or ("",))[0] == "worker"]
+        return out
+
+    def run(self) -> None:
+        while not self.halt.is_set():
+            for pid in self.workers():
+                if pid not in self.stopped:
+                    try:
+                        os.kill(pid, signal.SIGSTOP)
+                        self.stopped.add(pid)
+                    except OSError:
+                        pass
+            self.halt.wait(0.2)
+
+    def release(self) -> None:
+        self.halt.set()
+        self.join(2)
+        for pid in self.stopped:
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGCONT)
 
 
 def scope_path(unit: str) -> Path:
@@ -370,12 +428,16 @@ def inner(spec: dict) -> dict:
         tones, productrun.with_tail(productrun.tone_bursts(count, productrun.SCORE_PERIOD_S))
     )
     os.environ.pop("USN_PREP_CMD", None)
+    os.environ.pop("USN_EXPERIMENT_WORKER_POLICY", None)
+    if spec.get("policy", "nice19") != "nice19":
+        os.environ["USN_EXPERIMENT_WORKER_POLICY"] = spec["policy"]
     os.environ["USN_MODEL_DIR"] = spec["model_dir"]
     scope = scope_path(spec["unit"])
     sampler = ScopeSampler(scope)
     samples: list[dict] = []
     rec_out = rec_mic = injector = None
     t_play = t_end = None
+    pauser: Pauser | None = None
     with productrun.NullSink("out") as out, productrun.NullSink("mic") as mic:
         try:
             rec_out, rec_mic = productrun.Recorder(out.name), productrun.Recorder(mic.name)
@@ -391,12 +453,13 @@ def inner(spec: dict) -> dict:
                     focus(p, lab)
                     p.do(cmd="select")
                 deadline = time.monotonic() + 120
-                while not (s := songs_state(p)).get("preparation"):
+                # no background song (control chunk, #749): nothing to wait for, same settle time
+                while labels and not songs_state(p).get("preparation"):
                     if time.monotonic() > deadline:
                         raise productrun.RunError("the queue did not start working")
                     time.sleep(0.2)
                 t_work = time.monotonic()
-                samples.append(queue_sample(s, t_work))
+                samples.append(queue_sample(songs_state(p), t_work))
                 while time.monotonic() - t_work < spec["settle_s"]:  # the worker settles
                     time.sleep(POLL_S)
                     samples.append(queue_sample(songs_state(p), time.monotonic()))
@@ -412,11 +475,16 @@ def inner(spec: dict) -> dict:
                         p.do(cmd="select")
                     if st["playing"] and t_play is None:
                         t_play = now
+                        if spec.get("policy") == "paused":
+                            pauser = Pauser(scope)
+                            pauser.start()
                         injector = audio.inject(tones, mic.name)
                     if t_play is not None:
                         samples.append(queue_sample(st["songs"], now))
                     if t_play is not None and not st["playing"]:
                         t_end = now
+                        if pauser is not None:
+                            pauser.release()
                         break
                     if now - t_sel > duration + 120:
                         raise productrun.RunError("the song did not end")
@@ -429,12 +497,14 @@ def inner(spec: dict) -> dict:
                 while True:
                     final = queue_sample(songs_state(p), time.monotonic())
                     samples.append(final)
-                    done = labels[0] in final["prepared"]
+                    done = not labels or labels[0] in final["prepared"]
                     if done or time.monotonic() - t_end > TAIL_MAX_S:
                         break
                     time.sleep(POLL_S)
                 prepared = prepared_records(work / "product" / "cfg" / "prepared")
         finally:
+            if pauser is not None:
+                pauser.release()  # never leave a stopped worker behind
             sampler.halt.set()
             if injector is not None and injector.poll() is None:
                 injector.kill()
@@ -464,6 +534,7 @@ def inner(spec: dict) -> dict:
         "scope_sampler": sampler.result(),
         "bg_count": len(labels),
         "worker_nice_shipped": WORKER_NICE_SHIPPED,
+        "policy": spec.get("policy", "nice19"),
         "settle_s": spec["settle_s"],
     }
 
@@ -493,7 +564,13 @@ def command(spec_path: Path) -> list[str]:
 
 
 def credit(
-    song_id: str, bg_ids: list[str], rec: dict, lc2: dict | None, samples: list[dict], cfg: dict
+    song_id: str,
+    bg_ids: list[str],
+    rec: dict,
+    lc2: dict | None,
+    samples: list[dict],
+    cfg: dict,
+    arm: dict | None = None,
 ) -> dict:
     """Chunk record from the RC-SIM record, the inner result and the host samples."""
     report = (
@@ -506,31 +583,36 @@ def credit(
     queue_ok = bool(lc2) and covered >= COVERED_MIN and lc2["bg_count"] >= BG_MIN
     eligible = bool(base["eligible_k7"]) and queue_ok
     nice = (lc2 or {}).get("scope_sampler", {}).get("worker_nice", [])
-    return base | {
-        "schema": SCHEMA,
-        "lc": LC,
-        "profile": rec["profile"],
-        "bg_ids": bg_ids,
-        "k7_q": syncrun.k7_q_pass(lc2["pass"]) if lc2 and "tl_k7" in lc2["pass"] else None,
-        "queue_ok": queue_ok,
-        "eligible": eligible,
-        "eligible_k5_lc2": bool(base["eligible_k5"]) and queue_ok,
-        "worker_nice_observed": nice,
-        "record": str(Path(rec["run_dir"]) / "rcsim.json"),
-        "scope": {
-            k: (rec.get("scope") or {}).get(k)
-            for k in (
-                "memory_peak",
-                "oom_kill",
-                "cpu_usage_s",
-                "ballast_cpu_s",
-                "nr_throttled",
-                "product_wall_s",
-            )
-        },
-        "lc2": lc2 and {k: v for k, v in lc2.items() if k != "pass"},
-        "pass_summary": lc2 and {k: lc2["pass"].get(k) for k in ("completed", "recorder_realtime")},
-    }
+    return (
+        base
+        | (arm or {})
+        | {
+            "schema": SCHEMA,
+            "lc": LC,
+            "profile": rec["profile"],
+            "bg_ids": bg_ids,
+            "k7_q": syncrun.k7_q_pass(lc2["pass"]) if lc2 and "tl_k7" in lc2["pass"] else None,
+            "queue_ok": queue_ok,
+            "eligible": eligible,
+            "eligible_k5_lc2": bool(base["eligible_k5"]) and queue_ok,
+            "worker_nice_observed": nice,
+            "record": str(Path(rec["run_dir"]) / "rcsim.json"),
+            "scope": {
+                k: (rec.get("scope") or {}).get(k)
+                for k in (
+                    "memory_peak",
+                    "oom_kill",
+                    "cpu_usage_s",
+                    "ballast_cpu_s",
+                    "nr_throttled",
+                    "product_wall_s",
+                )
+            },
+            "lc2": lc2 and {k: v for k, v in lc2.items() if k != "pass"},
+            "pass_summary": lc2
+            and {k: lc2["pass"].get(k) for k in ("completed", "recorder_realtime")},
+        }
+    )
 
 
 def one_chunk(
@@ -543,12 +625,14 @@ def one_chunk(
     cfg: dict,
     wait_lock: float,
     keep_traces: bool = False,
+    arm: dict | None = None,
 ) -> dict:
+    arm = arm or {"policy": "nice19", "ballast": True}
     chunk_id = f"{run}-{n:04d}-{int(time.time())}"
     unit = f"usn-rcsim-{chunk_id}"
     cdir = rdir / chunk_id
     cdir.mkdir()
-    spec = spec_in | {"work": str(cdir / "work"), "unit": unit}
+    spec = spec_in | {"work": str(cdir / "work"), "unit": unit, "policy": arm["policy"]}
     spec_path = cdir / "spec.json"
     spec_path.write_text(json.dumps(spec))
     with rcsim.host_lock(wait_lock):
@@ -562,13 +646,15 @@ def one_chunk(
                 work,
                 run_id=chunk_id,
                 capture=True,
+                ballast=arm["ballast"],
+                worker_weight=WORKER_WEIGHT if arm["policy"] == "cgroup" else None,
                 wait_lock=wait_lock,
             )
         finally:
             samples = sampler.finish()
     out = Path(rec["run_dir"]) / "stdout.txt"
     lc2 = parse_inner(out)
-    c = credit(song_id, spec_in["bg_ids"], rec, lc2, samples, cfg)
+    c = credit(song_id, spec_in["bg_ids"], rec, lc2, samples, cfg, arm)
     c["run_id"] = chunk_id
     c["samples"] = samples
     if lc2 is not None:  # lib copies and recordings are not kept; the logs of a failed chunk are
@@ -648,14 +734,15 @@ def run_main(a: argparse.Namespace) -> int:
     started = 0
     while time.monotonic() < deadline and (a.max_chunks is None or started < a.max_chunks):
         chunks = syncrun.load_chunks(rdir)
-        song_id = next_song(ids, chunks)
+        # a control chunk never has queue credit: its tries are the counted passes, not eligibility
+        song_id = next_song(ids, chunks, CONTROL_ATTEMPTS if a.background == 0 else ATTEMPTS)
         if song_id is None:
             print(json.dumps({"done": True, "chunks": len(chunks)}))
             return 0
         if not a.skip_quiet_check and a.min_quiet and not syncrun.quiet(cfg, a.min_quiet):
             print(json.dumps({"stopped": "host not quiet", "chunks": len(chunks)}))
             return 3
-        bg = background_ids(all_ids, all_ids.index(song_id))
+        bg = background_ids(all_ids, all_ids.index(song_id), a.background)
         spec = {
             "txt": str(root / rows[song_id]["txt"]),
             "bg_ids": [b[:8] for b in bg],
@@ -665,8 +752,9 @@ def run_main(a: argparse.Namespace) -> int:
             "settle_s": a.settle_s,
         }
         try:
+            arm = {"policy": a.policy, "ballast": a.ballast}
             rec = one_chunk(
-                work, rdir, a.run, len(chunks), song_id, spec, cfg, a.wait_lock, a.keep_traces
+                work, rdir, a.run, len(chunks), song_id, spec, cfg, a.wait_lock, a.keep_traces, arm
             )
         except rcsim.LockTimeout as e:
             print(json.dumps({"stopped": str(e), "chunks": len(chunks)}))
@@ -724,11 +812,21 @@ def main(argv: list[str] | None = None) -> int:
         default=SETTLE_S,
         help="s the worker runs before the song is chosen",
     )
+    r.add_argument("--policy", choices=POLICIES, default="nice19", help="worker priority arm")
+    r.add_argument(
+        "--ballast", action=argparse.BooleanOptionalAction, default=True, help="RC-SIM ballast"
+    )
     r.add_argument("--wait-lock", type=float, default=3600.0)
     r.add_argument(
         "--min-quiet", type=float, default=10.0, help="s of host sampling before a chunk (0: off)"
     )
     r.add_argument("--skip-quiet-check", action="store_true")
+    r.add_argument(
+        "--background",
+        type=int,
+        default=BG_COUNT,
+        help="background songs per chunk; 0 = control chunk without a queue (TL-K5 cause, #749)",
+    )
     r.add_argument(
         "--keep-traces",
         action="store_true",
