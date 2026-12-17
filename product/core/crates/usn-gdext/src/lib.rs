@@ -1795,6 +1795,7 @@ impl UsnApp {
         }
         self.frames += 1;
         self.watch_devices();
+        usn_core::prepare::set_play_active(self.app.playing());
         self.poll_loading();
         self.pump_preview();
         if let Some(state) = self.app.poll_songs() {

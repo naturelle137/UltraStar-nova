@@ -449,3 +449,11 @@ def test_the_threads1_arm_runs_the_real_worker_with_one_thread(tmp_path):
         IDS[0], ["a"], rcsim_record(), inner_result(covered=0.0), QUIET, CFG, {"worker": "threads1"}
     )
     assert not c["queue_ok"]  # a real worker: it has to cover the play
+
+
+def test_the_capped_arm_is_the_shipped_worker_and_real_is_its_uncapped_pair():
+    # #749: `capped` keeps the product's one-CPU limit during play;
+    # `real` and `threads1` run without it
+    assert "capped" in lc2run.WORKER_ARMS and "capped" not in lc2run.WORKER_STUBS
+    assert {"real", "threads1"} == lc2run.UNCAPPED_ARMS
+    assert "capped" not in lc2run.NO_WORK_ARMS

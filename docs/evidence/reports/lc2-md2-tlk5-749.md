@@ -4,7 +4,7 @@ evidence: ML-E4 (TL-K5 in RC-SIM LC-2/MD2: events against the in-process decode 
 wp: WP-M5-07
 traces: DR-EX14, DR-AD11, DR-HW04, TL-K5, LC-1, LC-2, ADR-0018, ADR-0021
 date: 2026-12-16
-commit: main 310a466f (§1-§4); main 4cfc5249 plus `usn-lc2run --worker` (§5, release build of the extension); main 097a9e1c plus `--worker threads1` (§6)
+commit: main 310a466f (§1-§4); main 4cfc5249 plus `usn-lc2run --worker` (§5, release build of the extension); main 097a9e1c plus `--worker threads1` (§6); main a95ff7aa plus the CPU limit during play (§7)
 ---
 
 # TL-K5 under LC-2/MD2: what #751 changed, what it did not, where the events are
@@ -86,8 +86,23 @@ Not a TL-K5 figure: with the gate song separated before play (the shipped path s
 
 Within this sample a worker limited to one thread has fewer events than the worker at the default thread count (1 against 5, 1 of 4 chunks against 4 of 4), and none on three of the four songs; it does not reach the control of §4 (`c515` still shows one captured-output event). The lever is therefore the worker's parallel compute (CPU share or memory bandwidth of its threads), not its presence (§5). One chunk per song and arm, 4 of the 30 gate songs: a direction, not a rate. The cost is preparation time (one thread against `cpu/2`) and was not measured here.
 
-## 7. Cause and limits
+## 7. Worker on one CPU while a song plays
 
-- Cause not established. What the data exclude within the sample: the harness and the RC-SIM profile (§4), the priority of the in-process decode (#751), the worker's scheduling class (SCHED_BATCH), the buffer size of the decode, the priority of the scan thread, the in-process decode itself, the queue state and the worker's presence (§5). What the data point to: the worker's parallel computation during play (§5, §6: one thread removes most events), at the moments of its largest memory changes (model load and first inference at the start of `separate`; release of up to 2.9 GB of resident set when a worker ends, followed by the next decode and worker start; §2). Not yet separated: memory-bandwidth contention against CPU share, page zeroing and freeing, the first-touch cost of the stream's own buffers at the opening. No trace of the audio thread was taken.
-- Open for the fix of #749 (then WP-M5-08, [#738](https://github.com/naturelle137/UltraStar-nova/issues/738)): the arms of §5 and §6 over the 30 gate songs (here 4 to 5 songs, one chunk each); a limit that applies while a song plays (the worker's thread count is fixed when it starts; the product has no switch for it) and its cost in RTF (SP-K8); a comparison on the shipped play path once the output comparison handles stems (§5). No fix is claimed.
+Product change (`usn-core` `prepare::set_play_active`, `platform::set_cpus_of`): while the game's session is playing, every thread of a background worker is restricted to one CPU (the last of the CPUs it was given); at the end of play it gets them back, a worker started during play is limited at once, and its threads started later are limited again at each progress event. The worker's own thread count is unchanged (fixed at its start). `USN_WORKER_PLAY_CPUS=all` switches the limit off. The unit test starts a real multi-threaded child and reads the CPU mask of each of its threads.
+
+`usn-lc2run run --worker capped` is the shipped worker with the limit (the product default); `--worker real` runs it with `USN_WORKER_PLAY_CPUS=all` (the pair). Release build of main a95ff7aa plus this change, runs `lc2v-real` and `lc2v-capped`, the first 12 gate songs of the pre-registered order that both arms completed with an eligible chunk (non-scope host load <= 10 %, queue covered), one chunk per song and arm, `USN_SEPARATE_READY=off` as in §5. The arms alternated in rounds of two chunks on the shared host (other jobs ran at the same time within the limit).
+
+| Arm | Songs | Exposure | TL-K5 events | Songs with events | Sources (backend xruns / capture timestamps / captured output) |
+|---|---|---|---|---|---|
+| `real` (no limit) | 12 | 0.74 h | **8** | 7 | 14 / 2 / 7 |
+| `capped` (one CPU during play) | 12 | 0.74 h | **3** | 3 (`018d`, `18db`, `2408`) | 4 / 3 / 1 |
+
+The limit has fewer events than the unlimited worker (3 against 8, 3 of 12 songs against 7 of 12; the `real` arm repeats the rate of §1 and §5). It does not reach the control of §4: `018d` and `18db` show events with the limit and none without it. `real` had 0 events on 5 songs that `capped` also had none on. One chunk per song and arm, 12 of the 30 gate songs: a direction, not a rate; no test of significance.
+
+Cost (SP-K8): the finished preparations of the eligible chunks have an RTF (wall time of the worker per second of audio, bg songs prepared while the gate song plays) of 1.09 mean / 1.05 median without the limit (15 preparations) and 1.33 mean / 1.25 median with it (12 preparations): +22 % mean. The shares of each preparation that overlapped the play differ (0.83 and 0.76), so the figure is not a clean per-CPU cost. The preparations are of other songs than those compared between the arms in part; the audio lengths differ.
+
+## 8. Cause and limits
+
+- Cause not established. What the data exclude within the sample: the harness and the RC-SIM profile (§4), the priority of the in-process decode (#751), the worker's scheduling class (SCHED_BATCH), the buffer size of the decode, the priority of the scan thread, the in-process decode itself, the queue state and the worker's presence (§5). What the data point to: the worker's parallel computation during play (§5, §6, §7: one thread or one CPU removes most events), at the moments of its largest memory changes (model load and first inference at the start of `separate`; release of up to 2.9 GB of resident set when a worker ends, followed by the next decode and worker start; §2). Not yet separated: memory-bandwidth contention against CPU share, page zeroing and freeing, the first-touch cost of the stream's own buffers at the opening. No trace of the audio thread was taken.
+- Done for #749: the one-CPU limit during play (§7). Open: the pair over the remaining 18 gate songs (here 12, one chunk each); the events that remain with the limit (3 of 12 songs) against the LC-1 level (0 in 8.73 h); the comparison on the shipped play path (gate song separated before play, stems) once the output comparison handles stems (§5); WP-M5-08 ([#738](https://github.com/naturelle137/UltraStar-nova/issues/738)) and WP-M5-10 decide whether a process model or a pause replaces the limit. No threshold is edited, no level is credited.
 - One chunk per song and arm; uncalibrated profile; the host was shared (other jobs stopped the harness several times and made some chunks invalid); LC-1 figures come from other days and builds.

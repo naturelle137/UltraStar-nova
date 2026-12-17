@@ -105,6 +105,49 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     cmd.spawn()
 }
 
+/// CPUs a process may run on (`sched_getaffinity` of its main thread).
+pub fn cpus_of(pid: u32) -> Option<Vec<usize>> {
+    // SAFETY: cpu_set_t is plain data; the kernel fills at most its size.
+    unsafe {
+        let mut set: libc::cpu_set_t = std::mem::zeroed();
+        if libc::sched_getaffinity(pid as libc::pid_t, std::mem::size_of_val(&set), &mut set) != 0 {
+            return None;
+        }
+        let cpus: Vec<usize> = (0..libc::CPU_SETSIZE as usize).filter(|&c| libc::CPU_ISSET(c, &set)).collect();
+        (!cpus.is_empty()).then_some(cpus)
+    }
+}
+
+/// Restrict every thread of a process to `cpus`. Threads the process starts later inherit the
+/// mask of their creator; returns whether every existing thread took it.
+pub fn set_cpus_of(pid: u32, cpus: &[usize]) -> bool {
+    // SAFETY: cpu_set_t is plain data; CPU_SET stays inside the set (indices below CPU_SETSIZE).
+    let set = unsafe {
+        let mut set: libc::cpu_set_t = std::mem::zeroed();
+        for &c in cpus.iter().filter(|&&c| c < libc::CPU_SETSIZE as usize) {
+            libc::CPU_SET(c, &mut set);
+        }
+        set
+    };
+    let Ok(dir) = std::fs::read_dir(format!("/proc/{pid}/task")) else { return false };
+    let mut all = true;
+    for tid in dir.flatten().filter_map(|e| e.file_name().to_str()?.parse::<libc::pid_t>().ok()) {
+        // SAFETY: plain syscall on a thread id; a thread that ended meanwhile gives ESRCH.
+        let ok = unsafe { libc::sched_setaffinity(tid, std::mem::size_of_val(&set), &set) } == 0;
+        all &= ok || !std::path::Path::new(&format!("/proc/{pid}/task/{tid}")).exists();
+    }
+    all
+}
+
+/// CPUs each thread of a process may run on (tests of the worker limit).
+pub fn thread_cpus_of(pid: u32) -> Vec<Vec<usize>> {
+    let Ok(dir) = std::fs::read_dir(format!("/proc/{pid}/task")) else { return Vec::new() };
+    dir.flatten()
+        .filter_map(|e| e.file_name().to_str()?.parse::<u32>().ok())
+        .filter_map(cpus_of)
+        .collect()
+}
+
 pub fn lower_thread_priority() {
     // SAFETY: plain syscalls; PRIO_PROCESS with a thread id addresses that thread only.
     unsafe {

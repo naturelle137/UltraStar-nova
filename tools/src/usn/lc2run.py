@@ -70,7 +70,7 @@ WORKER_NICE_SHIPPED = 19  # platform/linux.rs: nice(19) between fork and exec
 POLICIES = ("nice19", "batch", "cgroup", "paused")  # paused: reference arm, upper bound
 # #749 arms between "no worker" (--background 0) and "worker present" (shipped): the worker
 # command (USN_PREP_CMD) is a stand-in, the queue and the in-process decode are the product's
-WORKER_ARMS = ("shipped", "real", "late", "idle", "decode", "threads1")
+WORKER_ARMS = ("shipped", "real", "late", "idle", "decode", "threads1", "capped")
 WORKER_STUBS = {
     # queue filled, the real worker starts only when the song has ended (marker file)
     "late": 'while [ ! -e "{release}" ]; do sleep 0.2; done\nexec "{launcher}" "$@"\n',
@@ -83,6 +83,9 @@ WORKER_STUBS = {
 }
 # stub arms in which no worker computes the queue's songs: the queue has no result to wait for
 # and the worker covers no part of the play
+# arms run without the product's one-CPU limit of the worker during play (#749); `capped` is the
+# shipped worker with it (the product default) and the pair of `real`
+UNCAPPED_ARMS = frozenset({"real", "threads1"})
 NO_WORK_ARMS = frozenset(WORKER_STUBS) - {"threads1"}
 WORKER_WEIGHT = 10  # cpu.weight of the worker cgroup (default 100: ~9 % of a contended CPU)
 
@@ -445,6 +448,7 @@ def inner(spec: dict) -> dict:
     )
     os.environ.pop("USN_PREP_CMD", None)
     os.environ.pop("USN_SEPARATE_READY", None)
+    os.environ.pop("USN_WORKER_PLAY_CPUS", None)
     release = work / "worker-release"
     if (arm := spec.get("worker", "shipped")) != "shipped":
         if arm in WORKER_STUBS:
@@ -458,6 +462,8 @@ def inner(spec: dict) -> dict:
         # The gate song is not separated before it plays: a stand-in could not do it, and every
         # arm of a comparison needs the same play (`real`: the shipped worker, no gate separation).
         os.environ["USN_SEPARATE_READY"] = "off"
+        if arm in UNCAPPED_ARMS:
+            os.environ["USN_WORKER_PLAY_CPUS"] = "all"
     os.environ.pop("USN_EXPERIMENT_WORKER_POLICY", None)
     if spec.get("policy", "nice19") != "nice19":
         os.environ["USN_EXPERIMENT_WORKER_POLICY"] = spec["policy"]
@@ -863,7 +869,8 @@ def main(argv: list[str] | None = None) -> int:
         default="shipped",
         help="worker stand-in (#749): late = starts after the song, idle = does nothing, "
         "decode = ends at once (only the in-process decode runs); "
-        "threads1 = the shipped worker with --threads 1; real = the shipped worker, "
+        "threads1 = the shipped worker with --threads 1; capped = the shipped worker with the "
+        "one-CPU limit during play (the product default), real = the shipped worker, "
         "the gate song is not separated before play (the pair of the other arms)",
     )
     r.add_argument("--wait-lock", type=float, default=3600.0)

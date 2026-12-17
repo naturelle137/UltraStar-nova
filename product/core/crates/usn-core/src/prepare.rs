@@ -231,6 +231,70 @@ impl Shared {
     }
 }
 
+/// TL-K5 (#749): while a song plays, the worker of a background preparation runs on one CPU.
+/// The thread count of its inference is fixed when it starts, so the limit is the CPU mask of
+/// its threads, set when the play starts and ended and for a worker that starts during play.
+/// `USN_WORKER_PLAY_CPUS=all` switches it off (the comparison arm of the measurement).
+static PLAY_ACTIVE: AtomicBool = AtomicBool::new(false);
+/// Running workers and the CPUs each was allowed at its start.
+static WORKERS: Mutex<Vec<(u32, Vec<usize>)>> = Mutex::new(Vec::new());
+
+fn play_cpus_enabled() -> bool {
+    std::env::var("USN_WORKER_PLAY_CPUS").map_or(true, |v| v != "all")
+}
+
+/// The CPUs a worker may use now: one (the last of its allowed set; low CPUs carry the
+/// interrupts and the game's own threads first) while a song plays, else all it was given.
+fn worker_cpus(allowed: &[usize], playing: bool) -> Vec<usize> {
+    match (playing && play_cpus_enabled(), allowed.last()) {
+        (true, Some(&last)) => vec![last],
+        _ => allowed.to_vec(),
+    }
+}
+
+fn apply_worker_cpus(pid: u32, allowed: &[usize]) {
+    let _ = crate::platform::set_cpus_of(pid, &worker_cpus(allowed, PLAY_ACTIVE.load(Ordering::SeqCst)));
+}
+
+/// The game tells whether a song is playing (call every frame; acts on a change only).
+pub fn set_play_active(on: bool) {
+    if PLAY_ACTIVE.swap(on, Ordering::SeqCst) == on {
+        return;
+    }
+    for (pid, allowed) in WORKERS.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+        apply_worker_cpus(*pid, allowed);
+    }
+}
+
+/// Registers a started worker; ends the registration when dropped.
+struct WorkerReg(u32);
+
+impl WorkerReg {
+    fn new(pid: u32) -> Self {
+        if let Some(allowed) = crate::platform::cpus_of(pid) {
+            apply_worker_cpus(pid, &allowed);
+            WORKERS.lock().unwrap_or_else(|e| e.into_inner()).push((pid, allowed));
+        }
+        Self(pid)
+    }
+
+    /// Threads the worker started since (model load) inherit their creator's mask; set it again.
+    fn refresh(&self) {
+        if PLAY_ACTIVE.load(Ordering::SeqCst) {
+            let w = WORKERS.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some((pid, allowed)) = w.iter().find(|(p, _)| *p == self.0) {
+                apply_worker_cpus(*pid, allowed);
+            }
+        }
+    }
+}
+
+impl Drop for WorkerReg {
+    fn drop(&mut self) {
+        WORKERS.lock().unwrap_or_else(|e| e.into_inner()).retain(|(p, _)| *p != self.0);
+    }
+}
+
 /// The running preparation of one song.
 pub struct Job {
     /// The audio file (absolute).
@@ -442,14 +506,17 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
             Err(_) => return Msg::Failed(UNAVAILABLE.into()),
         };
         let stdout = spawned.stdout.take();
+        let reg = WorkerReg::new(spawned.id());
         *slot = Some(spawned);
-        stdout
+        (stdout, reg)
     };
+    let (stdout, reg) = stdout;
     let mut verdict: Option<Value> = None;
     for line in stdout.map(|s| BufReader::new(s).lines()).into_iter().flatten().map_while(Result::ok) {
         let Ok(ev) = serde_json::from_str::<Value>(&line) else { continue };
         match ev["event"].as_str() {
             Some("progress") => {
+                reg.refresh();
                 let p = ev["progress"].as_f64().unwrap_or(0.0).clamp(0.0, 1.0);
                 let stage = ev["stage"].as_str().unwrap_or_default().to_string();
                 let _ = tx.send(Msg::Progress { stage, progress: DECODE_SHARE + (1.0 - DECODE_SHARE) * p });
@@ -458,6 +525,7 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
             _ => {}
         }
     }
+    drop(reg); // before the wait reaps the pid
     let status = child.lock().ok().and_then(|mut c| c.take()).and_then(|mut c| c.wait().ok());
     if cancelled.load(Ordering::SeqCst) {
         return Msg::Failed(CRASH.into());
@@ -556,6 +624,51 @@ fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn worker_cpus_is_one_cpu_while_playing() {
+        assert_eq!(worker_cpus(&[0, 1, 2, 3], true), vec![3]);
+        assert_eq!(worker_cpus(&[0, 1, 2, 3], false), vec![0, 1, 2, 3]);
+        assert!(worker_cpus(&[], true).is_empty());
+    }
+
+    fn thread_cpus(pid: u32) -> Vec<Vec<usize>> {
+        crate::platform::thread_cpus_of(pid)
+    }
+
+    /// A real child with several threads: play start limits all of them to one CPU, play end
+    /// gives back what the worker had, and a worker started during play is limited at once.
+    #[test]
+    fn play_limits_every_thread_of_a_worker_to_one_cpu() {
+        let spawn = || {
+            let mut c = Command::new("python3");
+            c.args(["-c", "import threading,time\nfor _ in range(3): threading.Thread(target=time.sleep,args=(30,),daemon=True).start()\nprint(1,flush=True)\ntime.sleep(30)"])
+                .stdout(Stdio::piped());
+            let mut child = c.spawn().unwrap();
+            let mut line = String::new();
+            BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap(); // threads exist
+            child
+        };
+        let Some(allowed) = crate::platform::cpus_of(std::process::id()).filter(|c| c.len() > 1) else { return };
+        set_play_active(false);
+        let mut a = spawn();
+        let reg = WorkerReg::new(a.id());
+        assert!(thread_cpus(a.id()).len() >= 4);
+        assert!(thread_cpus(a.id()).iter().all(|c| *c == allowed));
+        set_play_active(true);
+        assert!(thread_cpus(a.id()).iter().all(|c| c.len() == 1), "{:?}", thread_cpus(a.id()));
+        let mut b = spawn(); // starts during play
+        let reg_b = WorkerReg::new(b.id());
+        assert!(thread_cpus(b.id()).iter().all(|c| c.len() == 1));
+        set_play_active(false);
+        assert!(thread_cpus(a.id()).iter().all(|c| *c == allowed));
+        assert!(thread_cpus(b.id()).iter().all(|c| *c == allowed));
+        drop((reg, reg_b));
+        set_play_active(true); // an ended registration is left alone
+        assert!(thread_cpus(a.id()).iter().all(|c| *c == allowed));
+        set_play_active(false);
+        let _ = (a.kill(), b.kill(), a.wait(), b.wait());
+    }
 
     /// A reference contour the stand-in workers write (`usn.contour-ref/0`).
     const CONTOUR: &str = r#"{"schema":"usn.contour-ref/0","frames":[[0.0,261.626,null],[0.2,null,null]]}"#;

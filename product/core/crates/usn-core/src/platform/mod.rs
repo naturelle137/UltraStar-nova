@@ -49,6 +49,22 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     imp::spawn_background(cmd)
 }
 
+/// CPUs a process may run on; `None` where the platform has no such mask.
+pub fn cpus_of(pid: u32) -> Option<Vec<usize>> {
+    imp::cpus_of(pid)
+}
+
+/// Restrict all threads of a process to the given CPUs (TL-K5: one core for the worker while a
+/// song plays); false when the platform cannot or a thread refused.
+pub fn set_cpus_of(pid: u32, cpus: &[usize]) -> bool {
+    imp::set_cpus_of(pid, cpus)
+}
+
+/// CPUs each thread of a process may run on (tests of the worker limit).
+pub fn thread_cpus_of(pid: u32) -> Vec<Vec<usize>> {
+    imp::thread_cpus_of(pid)
+}
+
 /// Give the calling thread the lowest CPU priority: the in-process part of a background
 /// preparation (decode) must not compete with the audio and game threads (TL-K5, DR-HW04).
 /// On Linux the nice value is per thread; a helper process started from this thread inherits it.
