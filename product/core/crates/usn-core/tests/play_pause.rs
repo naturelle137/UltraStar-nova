@@ -19,8 +19,8 @@ fn wait(what: &str, mut ok: impl FnMut() -> bool) {
 }
 
 fn state_of(pid: u32) -> char {
-    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
-    stat.rsplit(')').next().and_then(|r| r.trim().chars().next()).unwrap_or('?')
+    let out = std::process::Command::new("ps").args(["-o", "stat=", "-p", &pid.to_string()]).output().unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().chars().next().unwrap_or('?')
 }
 
 fn write_worker(dir: &Path) -> PathBuf {
