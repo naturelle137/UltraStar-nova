@@ -59,6 +59,26 @@ def test_inputs_imports_and_added_files_reach_the_response_report(tmp_path):
     assert pooled["NAV"]["n"] == 40 and pooled["LIST"]["n"] == 4 and len(pooled["IMP"]["runs"]) == 2
 
 
+def test_lists_loaded_collection_switches_are_timed_and_the_lists_survive_the_rescans(tmp_path):
+    """WP-M5-09: 6 stored lists (3 collections); NAV holds collection switches beside group and filter
+    changes, each reported on its own, and the lists are all there afterwards."""
+    out = harness(tmp_path, "--phase", "kpi04", "--display", "headless", "--per-class", "3", "--reps", "1",
+                  "--samples", "40", "--files", "0", "--lists", "6", "--wait-quiet", "0", "--quiet-window", "0.2")
+    run = out["runs"][0]
+    assert out["lists"] == 6 and run["lists_kept"] == {"lists": 6, "expected": 6, "first_collection_songs": 10, "ok": True}
+    ops = run["nav_ops_ms"]
+    assert set(ops) == {"collection", "filter", "group", "move"} and ops["collection"]["n"] == 8  # i % 10 in (2, 3), 40 inputs
+    assert measure_search.collection_ids(6) == ["L0001", "L0003", "L0005"]
+
+
+def test_kpi05_reads_lists_and_classes_without_values():
+    assert measure_search.items(" a, b ,,c ") == ["a", "b", "c"] and measure_search.items(None) == []
+    assert measure_search.miss_class("Pop", {"Pop"}) is None
+    assert measure_search.miss_class("Pop", {"pop"}) == "case-or-diacritics"
+    assert measure_search.miss_class("Pop", set()) == "absent"
+    assert measure_search.miss_class("Pop", {"Rock"}) == "other"
+
+
 class Rescanning:
     """A product whose rescan ends 3 commands after it was asked for (the real one takes under a
     frame on a library small enough for a test, so no input would fall into it)."""
