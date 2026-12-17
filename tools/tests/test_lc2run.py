@@ -452,7 +452,8 @@ def test_the_threads1_arm_runs_the_real_worker_with_one_thread(tmp_path):
 
 
 def test_the_capped_arm_is_the_shipped_worker_and_real_is_its_uncapped_pair():
-    # #749: `capped` keeps the product's one-CPU limit during play, `real` and `threads1` run without it
+    # #749: `capped` keeps the product's one-CPU limit during play;
+    # `real` and `threads1` run without it
     assert "capped" in lc2run.WORKER_ARMS and "capped" not in lc2run.WORKER_STUBS
-    assert lc2run.UNCAPPED_ARMS == {"real", "threads1"}
+    assert {"real", "threads1"} == lc2run.UNCAPPED_ARMS
     assert "capped" not in lc2run.NO_WORK_ARMS
