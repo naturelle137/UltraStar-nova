@@ -68,6 +68,17 @@ WORKER_NICE_SHIPPED = 19  # platform/linux.rs: nice(19) between fork and exec
 # DR-EX14-priority arms (WP-M5-08): product env switch of platform/linux.rs; `cgroup` also needs
 # the worker cgroup of the scope (rcsim `--worker-weight`)
 POLICIES = ("nice19", "batch", "cgroup", "paused")  # paused: reference arm, upper bound
+# #749 arms between "no worker" (--background 0) and "worker present" (shipped): the worker
+# command (USN_PREP_CMD) is a stand-in, the queue and the in-process decode are the product's
+WORKER_ARMS = ("shipped", "real", "late", "idle", "decode")
+WORKER_STUBS = {
+    # queue filled, the real worker starts only when the song has ended (marker file)
+    "late": 'while [ ! -e "{release}" ]; do sleep 0.2; done\nexec "{launcher}" "$@"\n',
+    # a worker process that exists and does nothing (no model, no inference, no events)
+    "idle": "exec sleep 86400\n",
+    # the worker ends at once: only the in-process decode of each queued song runs
+    "decode": "exit 1\n",
+}
 WORKER_WEIGHT = 10  # cpu.weight of the worker cgroup (default 100: ~9 % of a contended CPU)
 
 
@@ -428,6 +439,20 @@ def inner(spec: dict) -> dict:
         tones, productrun.with_tail(productrun.tone_bursts(count, productrun.SCORE_PERIOD_S))
     )
     os.environ.pop("USN_PREP_CMD", None)
+    os.environ.pop("USN_SEPARATE_READY", None)
+    release = work / "worker-release"
+    if (arm := spec.get("worker", "shipped")) != "shipped":
+        if arm in WORKER_STUBS:
+            stub = work / "worker-stub.sh"
+            stub.write_text(
+                WORKER_STUBS[arm].format(
+                    release=release, launcher=productrun.PROJECT / "bin/usn-prep"
+                )
+            )
+            os.environ["USN_PREP_CMD"] = f"sh {stub}"
+        # The gate song is not separated before it plays: a stand-in could not do it, and every
+        # arm of a comparison needs the same play (`real`: the shipped worker, no gate separation).
+        os.environ["USN_SEPARATE_READY"] = "off"
     os.environ.pop("USN_EXPERIMENT_WORKER_POLICY", None)
     if spec.get("policy", "nice19") != "nice19":
         os.environ["USN_EXPERIMENT_WORKER_POLICY"] = spec["policy"]
@@ -454,7 +479,7 @@ def inner(spec: dict) -> dict:
                     p.do(cmd="select")
                 deadline = time.monotonic() + 120
                 # no background song (control chunk, #749): nothing to wait for, same settle time
-                while labels and not songs_state(p).get("preparation"):
+                while labels and arm != "decode" and not songs_state(p).get("preparation"):
                     if time.monotonic() > deadline:
                         raise productrun.RunError("the queue did not start working")
                     time.sleep(0.2)
@@ -485,6 +510,7 @@ def inner(spec: dict) -> dict:
                         t_end = now
                         if pauser is not None:
                             pauser.release()
+                        release.touch()  # arm `late`: the worker may start now
                         break
                     if now - t_sel > duration + 120:
                         raise productrun.RunError("the song did not end")
@@ -497,7 +523,8 @@ def inner(spec: dict) -> dict:
                 while True:
                     final = queue_sample(songs_state(p), time.monotonic())
                     samples.append(final)
-                    done = not labels or labels[0] in final["prepared"]
+                    # arms with a stand-in worker prepare nothing: no wait for a result
+                    done = not labels or arm in WORKER_STUBS or labels[0] in final["prepared"]
                     if done or time.monotonic() - t_end > TAIL_MAX_S:
                         break
                     time.sleep(POLL_S)
@@ -535,6 +562,7 @@ def inner(spec: dict) -> dict:
         "bg_count": len(labels),
         "worker_nice_shipped": WORKER_NICE_SHIPPED,
         "policy": spec.get("policy", "nice19"),
+        "worker": arm,
         "settle_s": spec["settle_s"],
     }
 
@@ -580,7 +608,10 @@ def credit(
     )
     base = syncrun.credit(song_id, "lc2", rec, report, samples, cfg)
     covered = lc2["queue"]["covered"] if lc2 else 0.0
-    queue_ok = bool(lc2) and covered >= COVERED_MIN and lc2["bg_count"] >= BG_MIN
+    stand_in = (arm or {}).get(
+        "worker", "shipped"
+    ) in WORKER_STUBS  # no real worker to cover the play
+    queue_ok = bool(lc2) and (stand_in or covered >= COVERED_MIN) and lc2["bg_count"] >= BG_MIN
     eligible = bool(base["eligible_k7"]) and queue_ok
     nice = (lc2 or {}).get("scope_sampler", {}).get("worker_nice", [])
     return (
@@ -632,7 +663,12 @@ def one_chunk(
     unit = f"usn-rcsim-{chunk_id}"
     cdir = rdir / chunk_id
     cdir.mkdir()
-    spec = spec_in | {"work": str(cdir / "work"), "unit": unit, "policy": arm["policy"]}
+    spec = spec_in | {
+        "work": str(cdir / "work"),
+        "unit": unit,
+        "policy": arm["policy"],
+        "worker": arm.get("worker", "shipped"),
+    }
     spec_path = cdir / "spec.json"
     spec_path.write_text(json.dumps(spec))
     with rcsim.host_lock(wait_lock):
@@ -752,7 +788,7 @@ def run_main(a: argparse.Namespace) -> int:
             "settle_s": a.settle_s,
         }
         try:
-            arm = {"policy": a.policy, "ballast": a.ballast}
+            arm = {"policy": a.policy, "ballast": a.ballast, "worker": a.worker}
             rec = one_chunk(
                 work, rdir, a.run, len(chunks), song_id, spec, cfg, a.wait_lock, a.keep_traces, arm
             )
@@ -815,6 +851,14 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--policy", choices=POLICIES, default="nice19", help="worker priority arm")
     r.add_argument(
         "--ballast", action=argparse.BooleanOptionalAction, default=True, help="RC-SIM ballast"
+    )
+    r.add_argument(
+        "--worker",
+        choices=WORKER_ARMS,
+        default="shipped",
+        help="worker stand-in (#749): late = starts after the song, idle = does nothing, "
+        "decode = ends at once (only the in-process decode runs); real = the shipped worker, "
+        "the gate song is not separated before play (the pair of the other arms)",
     )
     r.add_argument("--wait-lock", type=float, default=3600.0)
     r.add_argument(
