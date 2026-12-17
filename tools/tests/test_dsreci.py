@@ -167,8 +167,9 @@ def test_bleed_rejected_voice_alone_accepted(tmp_path):
     leak[shift : shift + n] += 0.3 * s[:n]
     add_take(work, "S1", rows[0], "normal", 3, leak)
     rep = dsreci.validate(work, root)
-    bleed = [p for p in rep["problems"] if p["code"] == "RC-REC-BLEED"]
+    bleed = [p for p in rep["warnings"] if p["code"] == "RC-REC-BLEED"]
     assert [p["file"] for p in bleed] == ["takes/S1/01-normal3.wav"]
+    assert rep["ok"]  # a suspicion only: kept and flagged, not a failure
 
 
 def test_bleed_unchecked_without_song_audio_fails_closed(tmp_path):
@@ -230,6 +231,19 @@ def test_session_consent_resume_and_reject(tmp_path, monkeypatch):
     assert not ok and "RC-REC-CLIPPING" in why
     assert {t["file"] for t in dsreci.load_takes(work)["takes"]} == before
     assert len(list((work / "takes/S1").glob("*.wav"))) == len(before)
+    # ... but kept for listening
+    assert len(list((work / "takes/S1" / dsreci.REJECTED_DIR).glob("02-normal*.wav"))) == 1
+
+
+def test_bleed_suspect_take_is_kept_and_flagged(tmp_path, monkeypatch):
+    work, root, rows = make_work(tmp_path)
+    monkeypatch.setattr(dsreci.refscreen, "_decode_ffmpeg", lambda p, r: (song()[: R * 3], r))
+    monkeypatch.setattr(dsreci, "check_take", lambda *a: ["RC-REC-BLEED"])
+    dsreci.record_consent(work, "S1")
+    ok, why = dsreci.record_one(work, root, "S1", rows[0], "normal", fake_capture())
+    t = dsreci.load_takes(work)["takes"]
+    assert ok and why == ["RC-REC-BLEED"] and t[0]["bleed_suspect"] is True
+    assert (work / t[0]["file"]).is_file()
 
 
 def fake_game(start=0.42, clean=True, issues=(), x=None, abort=False):
@@ -302,10 +316,13 @@ def test_gui_take_that_is_not_one_clean_take_is_dropped(tmp_path, kw, code):
     ok, why = dsreci.record_one_gui(work, root, "S1", rows[0], "normal", fake_game(**kw))
     assert not ok and code in why
     assert dsreci.load_takes(work)["takes"] == []
-    assert not list((work / "takes").rglob("*.wav")) and not (work / "gui-tmp").exists()
+    assert not list((work / "takes/S1").glob("*.wav")) and not (work / "gui-tmp").exists()
+    # a take the game wrote but the check rejected stays for listening
+    kept = list((work / "takes/S1" / dsreci.REJECTED_DIR).glob("01-normal1-*.wav"))
+    assert len(kept) == (1 if code in {"RC-REC-CLIPPING", "RC-REC-SILENT"} else 0)
 
 
-def test_gui_take_with_the_song_in_the_microphone_is_rejected(tmp_path):
+def test_gui_take_with_the_song_in_the_microphone_is_kept_and_flagged(tmp_path):
     work, root, rows = make_work(tmp_path)
     dsreci.record_consent(work, "S1")
     rows[0]["txt"] = "1.txt"
@@ -317,7 +334,9 @@ def test_gui_take_with_the_song_in_the_microphone_is_rejected(tmp_path):
         "normal",
         fake_game(start=1.0, x=np.concatenate([np.zeros(R), song()])),
     )
-    assert not ok and "RC-REC-BLEED" in why
+    (t,) = dsreci.load_takes(work)["takes"]
+    assert ok and "RC-REC-BLEED" in why and t["bleed_suspect"] is True
+    assert (work / t["file"]).is_file()
 
 
 def test_session_gui_asks_per_take_and_resumes(tmp_path):
@@ -452,3 +471,22 @@ def test_german_page_carries_the_consent_text_and_facts():
         "USN_WORK_DIR",
     ):
         assert needle in page
+
+
+def test_lyrics_text_paragraphs_at_long_pauses():
+    def line(start, *words):
+        return {
+            "notes": [
+                {"start_s": start + i, "duration_s": 0.5, "text": w} for i, w in enumerate(words)
+            ]
+        }
+
+    starts = [10, 13, 16, 19, 22, 25, 60, 63, 66, 69, 72, 75]
+    lines = [line(s, "La ", "~", "la") for s in starts[:-1]] + [line(75, "End")]
+    text = dsreci.lyrics_text({"voices": [{"lines": lines}]})
+    paras = text.split("\n\n")
+    assert (
+        len(paras) == 2 and paras[0].startswith("[0:10]\nLa la") and paras[1].startswith("[1:00]")
+    )
+    assert paras[1].endswith("End")
+    assert dsreci.lyrics_text({"voices": []}) == ""

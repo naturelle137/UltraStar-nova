@@ -67,6 +67,11 @@ BLEED_RATE = 8000
 BLEED_NCC = 0.1  # normalised correlation of one block with the song at its best lag
 BLEED_SHARE = 0.25  # share of blocks over BLEED_NCC from which the take counts as bleed
 BLEED_BLOCKS = 12  # blocks examined per take, spread over the take
+# RC-REC-BLEED is only a suspicion: in-tune singing of tonal songs also passes BLEED_NCC
+# (owner take 2026-12-16).
+# Such takes are kept and flagged (bleed_suspect), reported as warnings, never deleted.
+SOFT_CODES = {"RC-REC-BLEED"}
+REJECTED_DIR = "verworfen"  # takes/<singer>/verworfen/: rejected takes stay for listening
 
 CONSENT_TEXT = (
     "Ich willige ein, dass meine Gesangsaufnahmen für das Projekt UltraStar nova ausschließlich "
@@ -198,6 +203,72 @@ def load_songs(work: Path) -> dict:
     if not p.is_file():
         raise DsreciError(f"{p} missing; run `usn-dsreci songs` first")
     return json.loads(p.read_text(encoding="utf-8"))
+
+
+# --- lyrics sheet ----------------------------------------------------------------------------
+
+PARAGRAPH_LINES = 6  # aim: about this many lyric lines per paragraph
+PARAGRAPH_GAP_S = 5.0  # a pause at least this long always starts a new paragraph
+
+
+def song_txt(corpus_root: Path, song: dict) -> Path | None:
+    """The classic .txt next to the song audio (same stem, else the only .txt in the folder)."""
+    audio = corpus_root / song["audio"]
+    same = audio.with_suffix(".txt")
+    if same.is_file():
+        return same
+    txts = sorted(audio.parent.glob("*.txt"))
+    return txts[0] if len(txts) == 1 else None
+
+
+def lyrics_text(model: dict) -> str:
+    """Lyrics of the first voice as plain text: one row per line, paragraphs at the longest pauses.
+
+    Breaks go to the round(lines / PARAGRAPH_LINES) - 1 longest pauses between lines, plus every
+    pause >= PARAGRAPH_GAP_S. Each paragraph starts with its song time [m:ss] (without count-in).
+    """
+    voices = model.get("voices") or []
+    lines = [ln["notes"] for ln in (voices[0]["lines"] if voices else []) if ln.get("notes")]
+    if not lines:
+        return ""
+    gaps = [
+        b[0]["start_s"] - (a[-1]["start_s"] + a[-1]["duration_s"])
+        for a, b in zip(lines, lines[1:], strict=False)
+    ]
+    k = max(round(len(lines) / PARAGRAPH_LINES) - 1, 0)
+    breaks = set(sorted(range(len(gaps)), key=lambda i: -gaps[i])[:k])
+    breaks |= {i for i, g in enumerate(gaps) if g >= PARAGRAPH_GAP_S}
+    out: list[str] = []
+    for i, notes in enumerate(lines):
+        if i == 0 or i - 1 in breaks:
+            if out:
+                out.append("")
+            s = notes[0]["start_s"]
+            out.append(f"[{int(s // 60)}:{int(s % 60):02d}]")
+        text = " ".join("".join(n["text"] for n in notes).replace("~", "").split())
+        if text:
+            out.append(text)
+    return "\n".join(out)
+
+
+def song_lyrics(corpus_root: Path, song: dict) -> str:
+    txt = song_txt(corpus_root, song)
+    if txt is None:
+        return "(kein Text gefunden)"
+    res = codec.parse(txt.read_bytes())
+    return lyrics_text(res.model or {}) or "(kein Text gefunden)"
+
+
+def cmd_lyrics(work: Path, corpus_root: Path) -> dict:
+    """All lyrics of the song list in one readable file, $USN_WORK_DIR/ds-rec-i/texte.txt."""
+    songs = load_songs(work)["songs"]
+    parts = []
+    for s in songs:
+        head = f"{s['no']:>2}. {s['artist']} - {s['title']}"
+        parts.append(f"{head}\n{'=' * len(head)}\n\n{song_lyrics(corpus_root, s)}\n")
+    out = work / "texte.txt"
+    out.write_text("\n\n".join(parts), encoding="utf-8")
+    return {"songs": len(songs), "file": str(out)}
 
 
 # --- take manifest ----------------------------------------------------------------------------
@@ -386,6 +457,7 @@ def validate(work: Path, corpus_root: Path | None) -> dict:
     songs = load_songs(work)
     doc = load_takes(work)
     problems: list[dict] = []
+    warnings: list[dict] = []
 
     def bad(code: str, **kw) -> None:
         problems.append({"code": code, **kw})
@@ -409,7 +481,10 @@ def validate(work: Path, corpus_root: Path | None) -> dict:
         if t["song_id"] not in cache:
             cache[t["song_id"]] = song_audio(songs, corpus_root, t["song_id"])
         for code in check_take(path, cache[t["song_id"]], t["song_start_s"]):
-            bad(code, **where)
+            if code in SOFT_CODES:
+                warnings.append({"code": code, **where})
+            else:
+                bad(code, **where)
     normal = Counter((t["singer"], t["song_id"]) for t in doc["takes"] if t["kind"] == "normal")
     pairs = {(t["singer"], t["song_id"]) for t in doc["takes"]}
     for singer, song in sorted(pairs):
@@ -423,6 +498,7 @@ def validate(work: Path, corpus_root: Path | None) -> dict:
     return {
         "ok": not problems,
         "problems": problems,
+        "warnings": warnings,
         "takes": len(doc["takes"]),
         "singers": len({t["singer"] for t in doc["takes"]}),
         "songs": covered,
@@ -614,9 +690,13 @@ def _register(
     out = work / rel
     ref = song_audio({"songs": [song]}, corpus_root, song["id"])
     reasons = check_take(out, ref, song_start_s)
-    if reasons:
-        out.unlink(missing_ok=True)
-        return False, reasons
+    hard = [r for r in reasons if r not in SOFT_CODES]
+    if hard:
+        keep = out.parent / REJECTED_DIR
+        keep.mkdir(exist_ok=True)
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        out.rename(keep / f"{out.stem}-{stamp}.wav")
+        return False, hard
     doc["takes"].append(
         {
             "file": rel,
@@ -628,11 +708,12 @@ def _register(
             "rate": RATE,
             "song_start_s": round(song_start_s, 3),
             "recorded_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            **({"bleed_suspect": True} if reasons else {}),
         }
         | extra
     )
     _write_json(work / "takes.json", doc)
-    return True, []
+    return True, reasons
 
 
 def _take_slot(work: Path, singer: str, song: dict, kind: str) -> tuple[dict, int, str, Path]:
@@ -712,6 +793,7 @@ def session(
     count: int | None,
     ask: Callable[[str], str] = input,
     cap: Callable[[Path, Path], float] = capture,
+    show_lyrics: bool = True,
     play: Callable[[Path, Path, Path, float], dict | None] | None = None,
     txt_of: dict[str, str] | None = None,
 ) -> dict:
@@ -723,12 +805,17 @@ def session(
         record_consent(work, singer)
     todo = plan(load_takes(work), singer, songs[: count or len(songs)], poor)
     done = 0
+    shown = None
     for i, (song, kind) in enumerate(todo, 1):
         what = (
             "ABSICHTLICH SCHLECHT (falsche Töne, schief)"
             if kind == "poor"
             else "normal, so gut du kannst"
         )
+        if show_lyrics and not play and song["id"] != shown:
+            head = f"{song['no']}. {song['artist']} - {song['title']}"
+            print(f"\n{'=' * 72}\n{head}\n{'-' * len(head)}\n{song_lyrics(corpus_root, song)}\n")
+            shown = song["id"]
         go = (
             "Enter = Spiel öffnen, Song startet nach wenigen Sekunden"
             if play
@@ -744,7 +831,14 @@ def session(
             ok, reasons = record_one_gui(work, corpus_root, singer, song, kind, play, txt_of)
         else:
             ok, reasons = record_one(work, corpus_root, singer, song, kind, cap)
-        print("Take gespeichert." if ok else f"Take verworfen ({', '.join(reasons)}); nochmal.")
+        if ok:
+            note = " (Hinweis: Verdacht auf Mitschwingen des Songs, wird später geprüft)"
+            print("Take gespeichert." + (note if reasons else ""))
+        else:
+            print(
+                f"Take verworfen ({', '.join(reasons)}); nochmal. Zum Anhören: "
+                f"{work / 'takes' / singer / REJECTED_DIR}"
+            )
         done += ok
     return {
         "singer": singer,
@@ -788,6 +882,7 @@ def main(argv: list[str] | None = None) -> int:
         "--lead", type=float, default=3.0, help="with --gui: seconds between window and song start"
     )
     sub.add_parser("validate", help="check all takes against VM-07")
+    sub.add_parser("lyrics", help="write the lyrics of all listed songs to texte.txt")
     a = ap.parse_args(argv)
     try:
         work = _work()
@@ -823,6 +918,8 @@ def main(argv: list[str] | None = None) -> int:
                     man = resolve("USN_WORK_DIR") / MANIFEST
                     txt_of = {r["id"]: r["txt"] for r in corpus.load_manifest(man)[0]}
             out = session(work, root, a.singer, a.poor, a.songs, play=play, txt_of=txt_of)
+        elif a.cmd == "lyrics":
+            out = cmd_lyrics(work, resolve("USN_CORPUS_DIR"))
         else:
             out = validate(work, resolve("USN_CORPUS_DIR"))
     except PathError as e:

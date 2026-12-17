@@ -33,12 +33,13 @@ Alle Befehle laufen über den Wrapper, der die Datenordner setzt (`/var/home/cri
 1. **Songliste erzeugen** (einmal):
    `with-corpus uv run --project tools usn-dsreci songs --languages german,english,italian`
    (`--languages`: nur Sprachen, in denen du singst.)
-   Die Liste `songs.txt` (mindestens 20 Solo-Songs, gemischte Stimmlagen und Sprachen, DS-HO ja/nein) liegt in `$USN_WORK_DIR/ds-rec-i/`. Du kennst die Songs oder hörst sie vorher kurz an.
+   Die Liste `songs.txt` (mindestens 20 Solo-Songs, gemischte Stimmlagen und Sprachen, DS-HO ja/nein) liegt in `$USN_WORK_DIR/ds-rec-i/`. Du kennst die Songs oder hörst sie vorher kurz an. Alle Texte in Absätzen zum Lesen oder Ausdrucken: `with-corpus uv run --project tools usn-dsreci lyrics` schreibt `texte.txt` in denselben Ordner. Während der Aufnahme zeigt das Tool den Text des jeweiligen Songs vor jedem Take an; die Zeitangabe [m:ss] vor jedem Absatz ist die Songzeit.
 2. **Pegel prüfen:** Kopfhörer aufsetzen, Mikrofon so einstellen, dass lautes Singen nicht übersteuert (Takes mit Übersteuerung werden sofort verworfen).
 3. **Aufnehmen im Spiel** (empfohlen: Text und Notenbahnen sind zu sehen):
    `with-corpus uv run --project tools usn-dsreci session --gui --singer S1`
    Pro Take: Enter drücken, das Spiel öffnet sich mit dem Song (Text und Notenbahnen aus der klassischen `.txt`, das Original auf den Kopfhörern), nach etwa drei Sekunden startet der Song, du singst mit. Am Ende des Songs schließt sich das Spiel von selbst und das Tool prüft den Take sofort; es sagt, wenn du ihn wiederholen musst. Die Punkteanzeige im Spiel ist für den Take ohne Bedeutung. Das Spiel schreibt das trockene Mikrofonsignal mit; nicht pausieren, den Song nicht abbrechen und das Mikrofon nicht wechseln (solche Takes werden verworfen). Anderes Mikrofon: `--mic NAME`, mehr Vorlauf: `--lead SEKUNDEN`. Am Ende kommen vier Takes, die du **absichtlich schlecht** singst (falsche Töne, schief, zu früh oder zu spät).
-   Ohne Fenster (nur Terminal): `usn-dsreci session --singer S1` statt `--gui`; pro Take Enter drücken, vier Klicks abwarten, zum Original singen. Beide Wege schreiben in dieselbe Take-Liste und lassen sich mischen.
+   Ohne Fenster (nur Terminal): `usn-dsreci session --singer S1` statt `--gui`; pro Take Enter drücken, vier Klicks abwarten, zum Original singen. Das Terminal zeigt vor jedem Song dessen Text (Absätze mit Songzeit [m:ss]); alle Texte zum Lesen oder Ausdrucken: `usn-dsreci lyrics` schreibt `texte.txt`. Beide Wege schreiben in dieselbe Take-Liste und lassen sich mischen.
+   Verworfene Takes (beide Wege) bleiben zum Anhören in `takes/S1/verworfen/`. Ein Verdacht auf Mitschwingen des Songs verwirft den Take nicht, er wird nur markiert und später genauer geprüft (die Prüfung schlägt auch bei sauberem, tonsicherem Singen an).
 4. **Prüfen:** `with-corpus uv run --project tools usn-dsreci validate`
    Ergebnis `"ok": true` heißt: Format, Pegel, Einwilligung, Anzahl und kein Mitschwingen des Songs sind in Ordnung.
 
