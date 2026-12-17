@@ -1,0 +1,122 @@
+{
+ "corpus": {
+  "bytes_copied": 0,
+  "corpus_files_changed_since_manifest": [
+   "d0c772d3"
+  ],
+  "crashes": 0,
+  "exit_codes": [
+   0,
+   0
+  ],
+  "expected_listed": 523,
+  "extensions": {
+   ".flac": 232,
+   ".m4a": 7,
+   ".mp3": 284
+  },
+  "failures_by_class": {
+   "audio-row-with-reason": 0,
+   "listed-twice": 0,
+   "missing-row": 0,
+   "row-without-listed-file": 0
+  },
+  "links": 523,
+  "links_are_symlinks": true,
+  "manifest_duplicate_audio_groups": [
+   [
+    "4219ea10",
+    "c9051023"
+   ],
+   [
+    "49f39a32",
+    "ccf19beb"
+   ],
+   [
+    "749516b4",
+    "9ce3b304"
+   ],
+   [
+    "9b0d267e",
+    "ccb71130"
+   ]
+  ],
+  "not_listed": {
+   "cause": {
+    "manifest-audio-missing": 2
+   },
+   "count": 2,
+   "ids": [
+    "0ea9edfd",
+    "592d0378"
+   ]
+  },
+  "product": {
+   "import": {
+    "listed_twice": 0,
+    "named_by_file_name": 0,
+    "named_by_tag": 523,
+    "rows": 523,
+    "s": 1.618,
+    "states": {
+     "not-prepared": 523
+    }
+   },
+   "prepared": {
+    "requested": 3,
+    "states": [
+     "playable-reduced",
+     "playable-reduced",
+     "playable-reduced"
+    ]
+   },
+   "rescan": {
+    "rows": 523,
+    "s": 1.72,
+    "state_changes": 0
+   },
+   "restart": {
+    "prepared_rows": 3,
+    "rescan_state_changes": 0,
+    "rows": 523,
+    "s": 1.562,
+    "state_changes": 0
+   },
+   "worker_runs": {
+    "after_rescan_and_restart": 3,
+    "preparation": 3
+   }
+  },
+  "reference": {
+   "differences": 0,
+   "entries": 523,
+   "errors": 0
+  },
+  "state_losses": 0
+ },
+ "evidence": "ML-E2 (KPI-03 on plain audio entries, ML-C6 L2:auto, RC-DEV)",
+ "fault_suite": {
+  "cases": 12,
+  "catalogue_items": 16,
+  "crashes": 0,
+  "files": 40,
+  "listed_initial": 26,
+  "prepare_cases": 6,
+  "products": [
+   "usn.libindex (reference)",
+   "usn-library (Rust adapter)",
+   "product through the control interface (scan, rescan on request, restart on the index)"
+  ],
+  "seed": 3,
+  "song_folders_initial": 1,
+  "steps": 11
+ },
+ "manifest": {
+  "name": "corpus-v2",
+  "sha256": "2e906d39e336cb9b6867ac07df9d1c9f8075b927f3bebe198e85407cffbb4caa",
+  "songs": 525
+ },
+ "product_commit": "b233f36e",
+ "schema": "usn.kpi03-audio-only/0",
+ "wp": "WP-M4-11"
+}
