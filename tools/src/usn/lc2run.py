@@ -70,7 +70,7 @@ WORKER_NICE_SHIPPED = 19  # platform/linux.rs: nice(19) between fork and exec
 POLICIES = ("nice19", "batch", "cgroup", "paused")  # paused: reference arm, upper bound
 # #749 arms between "no worker" (--background 0) and "worker present" (shipped): the worker
 # command (USN_PREP_CMD) is a stand-in, the queue and the in-process decode are the product's
-WORKER_ARMS = ("shipped", "real", "late", "idle", "decode")
+WORKER_ARMS = ("shipped", "real", "late", "idle", "decode", "threads1")
 WORKER_STUBS = {
     # queue filled, the real worker starts only when the song has ended (marker file)
     "late": 'while [ ! -e "{release}" ]; do sleep 0.2; done\nexec "{launcher}" "$@"\n',
@@ -78,7 +78,12 @@ WORKER_STUBS = {
     "idle": "exec sleep 86400\n",
     # the worker ends at once: only the in-process decode of each queued song runs
     "decode": "exit 1\n",
+    # the shipped worker limited to one thread (its last --threads wins), the play as in `real`
+    "threads1": 'exec "{launcher}" "$@" --threads 1\n',
 }
+# stub arms in which no worker computes the queue's songs: the queue has no result to wait for
+# and the worker covers no part of the play
+NO_WORK_ARMS = frozenset(WORKER_STUBS) - {"threads1"}
 WORKER_WEIGHT = 10  # cpu.weight of the worker cgroup (default 100: ~9 % of a contended CPU)
 
 
@@ -524,7 +529,7 @@ def inner(spec: dict) -> dict:
                     final = queue_sample(songs_state(p), time.monotonic())
                     samples.append(final)
                     # arms with a stand-in worker prepare nothing: no wait for a result
-                    done = not labels or arm in WORKER_STUBS or labels[0] in final["prepared"]
+                    done = not labels or arm in NO_WORK_ARMS or labels[0] in final["prepared"]
                     if done or time.monotonic() - t_end > TAIL_MAX_S:
                         break
                     time.sleep(POLL_S)
@@ -610,7 +615,7 @@ def credit(
     covered = lc2["queue"]["covered"] if lc2 else 0.0
     stand_in = (arm or {}).get(
         "worker", "shipped"
-    ) in WORKER_STUBS  # no real worker to cover the play
+    ) in NO_WORK_ARMS  # no real worker to cover the play
     queue_ok = bool(lc2) and (stand_in or covered >= COVERED_MIN) and lc2["bg_count"] >= BG_MIN
     eligible = bool(base["eligible_k7"]) and queue_ok
     nice = (lc2 or {}).get("scope_sampler", {}).get("worker_nice", [])
@@ -857,7 +862,7 @@ def main(argv: list[str] | None = None) -> int:
         choices=WORKER_ARMS,
         default="shipped",
         help="worker stand-in (#749): late = starts after the song, idle = does nothing, "
-        "decode = ends at once (only the in-process decode runs); real = the shipped worker, "
+        "decode = ends at once (only the in-process decode runs); threads1 = the shipped worker with --threads 1; real = the shipped worker, "
         "the gate song is not separated before play (the pair of the other arms)",
     )
     r.add_argument("--wait-lock", type=float, default=3600.0)

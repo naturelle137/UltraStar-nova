@@ -401,7 +401,9 @@ def test_the_worker_stand_ins_do_what_the_arms_say(tmp_path):
         "late",
         "idle",
         "decode",
+        "threads1",
     }
+    assert lc2run.NO_WORK_ARMS == {"late", "idle", "decode"}
     launcher = tmp_path / "launcher"
     launcher.write_text('#!/bin/sh\necho started "$@" > "$0.out"\n')
     launcher.chmod(0o755)
@@ -431,3 +433,19 @@ def test_the_worker_stand_ins_do_what_the_arms_say(tmp_path):
             q.wait(timeout=1)  # present, does nothing
     finally:
         q.kill()
+
+
+def test_the_threads1_arm_runs_the_real_worker_with_one_thread(tmp_path):
+    import subprocess
+
+    launcher = tmp_path / "launcher"
+    launcher.write_text('#!/bin/sh\necho "$@" > "$0.out"\n')
+    launcher.chmod(0o755)
+    stub = tmp_path / "t1.sh"
+    stub.write_text(lc2run.WORKER_STUBS["threads1"].format(release="x", launcher=launcher))
+    assert subprocess.run(["sh", str(stub), "--job", "x", "--threads", "4"]).returncode == 0
+    assert (tmp_path / "launcher.out").read_text() == "--job x --threads 4 --threads 1\n"
+    c = lc2run.credit(
+        IDS[0], ["a"], rcsim_record(), inner_result(covered=0.0), QUIET, CFG, {"worker": "threads1"}
+    )
+    assert not c["queue_ok"]  # a real worker: it has to cover the play
