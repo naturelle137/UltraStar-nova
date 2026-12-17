@@ -1,0 +1,2260 @@
+{
+ "schema": "usn.ac-v3-organisation-evidence/0",
+ "runs": {
+  "j9558-k05b/kpi05": {
+   "schema": "usn.measure-search/0",
+   "set": "corpus",
+   "phase": "kpi05",
+   "commit": "3032207d",
+   "date": "2026-12-17",
+   "rcsim": false,
+   "lists": 0,
+   "kpi05": {
+    "songs": 525,
+    "listed": 525,
+    "not_in_product_list": 0,
+    "unknown_to_source": 0,
+    "fields": {
+     "title": {
+      "source_available": 525,
+      "surfaced": 525,
+      "derived": 0,
+      "preserved_exact": 525,
+      "preserved_folded": 525,
+      "surplus_values": 0,
+      "miss_classes_items": {},
+      "coverage": 1.0,
+      "preservation": 1.0
+     },
+     "artist": {
+      "source_available": 525,
+      "surfaced": 525,
+      "derived": 0,
+      "preserved_exact": 525,
+      "preserved_folded": 525,
+      "surplus_values": 0,
+      "miss_classes_items": {},
+      "coverage": 1.0,
+      "preservation": 1.0
+     },
+     "language": {
+      "source_available": 525,
+      "surfaced": 525,
+      "derived": 0,
+      "preserved_exact": 525,
+      "preserved_folded": 525,
+      "surplus_values": 0,
+      "miss_classes_items": {},
+      "coverage": 1.0,
+      "preservation": 1.0
+     },
+     "decade": {
+      "source_available": 525,
+      "surfaced": 525,
+      "derived": 0,
+      "preserved_exact": 525,
+      "preserved_folded": 525,
+      "surplus_values": 0,
+      "miss_classes_items": {},
+      "coverage": 1.0,
+      "preservation": 1.0
+     },
+     "genre": {
+      "source_available": 323,
+      "surfaced": 323,
+      "derived": 0,
+      "preserved_exact": 323,
+      "preserved_folded": 323,
+      "surplus_values": 0,
+      "miss_classes_items": {},
+      "coverage": 0.6152,
+      "preservation": 1.0
+     }
+    },
+    "preservation_ok": true,
+    "exit_code": 0
+   }
+  },
+  "j9558-n-sim-500/kpi04": {
+   "schema": "usn.measure-search/0",
+   "set": "500",
+   "phase": "kpi04",
+   "commit": "3032207d",
+   "date": "2026-12-17",
+   "rcsim": true,
+   "lists": 50,
+   "runs": [
+    {
+     "rep": 1,
+     "size": 500,
+     "fps": 60.0,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": {
+      "run_id": "rcsim-20261217T061731Z-2303954",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": true,
+      "host_nonscope_pct": 0.42,
+      "group_nonscope_pct": 0.12,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 514355200,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 1.0,
+      "during_incl_product": 13.1,
+      "after": 0.9,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 0.164,
+         "songs": 500,
+         "songs_per_min": 182926.82926829267,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.132,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 322,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "BG.SRCH": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "BG.NAV": {
+       "n": 0,
+       "p95": null,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "bg_rescan_s": [
+       0.136,
+       0.119,
+       0.114,
+       0.13,
+       0.112,
+       0.116,
+       0.131,
+       0.112,
+       0.119,
+       0.129,
+       0.136,
+       0.132,
+       0.119,
+       0.116,
+       0.112,
+       0.119,
+       0.112,
+       0.119,
+       0.129,
+       0.116,
+       0.136,
+       0.119,
+       0.136,
+       0.129,
+       0.116,
+       0.119,
+       0.112,
+       0.129,
+       0.129,
+       0.116,
+       0.129,
+       0.119,
+       0.113,
+       0.112,
+       0.129,
+       0.111,
+       0.114,
+       0.112,
+       0.116,
+       0.116,
+       0.132,
+       0.116,
+       0.132,
+       0.117,
+       0.129,
+       0.119,
+       0.132,
+       0.132,
+       0.119,
+       0.114,
+       0.129,
+       0.116,
+       0.119,
+       0.129,
+       0.112,
+       0.136,
+       0.119,
+       0.112,
+       0.116,
+       0.129,
+       0.132,
+       0.116,
+       0.128,
+       0.132,
+       0.112,
+       0.115,
+       0.113,
+       0.116,
+       0.116,
+       0.134,
+       0.118,
+       0.112,
+       0.116,
+       0.115,
+       0.116,
+       0.131,
+       0.116,
+       0.129,
+       0.132,
+       0.128,
+       0.135,
+       0.118,
+       0.119,
+       0.111,
+       0.114,
+       0.114,
+       0.136,
+       0.127,
+       0.131,
+       0.134,
+       0.128,
+       0.115,
+       0.118,
+       0.119,
+       0.118,
+       0.115,
+       0.111,
+       0.118,
+       0.115,
+       0.131,
+       0.118,
+       0.118,
+       0.111,
+       0.115,
+       0.115,
+       0.111,
+       0.111,
+       0.131,
+       0.115,
+       0.127,
+       0.117,
+       0.118,
+       0.118,
+       0.117,
+       0.115,
+       0.135,
+       0.111,
+       0.119,
+       0.116,
+       0.128,
+       0.118,
+       0.13,
+       0.118,
+       0.131,
+       0.128,
+       0.111,
+       0.119,
+       0.117,
+       0.135,
+       0.118,
+       0.118,
+       0.135,
+       0.128,
+       0.128,
+       0.118,
+       0.11,
+       0.114,
+       0.115,
+       0.128,
+       0.111,
+       0.118,
+       0.115,
+       0.111,
+       0.128,
+       0.111,
+       0.11,
+       0.118,
+       0.117,
+       0.132,
+       0.128,
+       0.118,
+       0.118,
+       0.118,
+       0.11,
+       0.128,
+       0.128,
+       0.115,
+       0.131,
+       0.131,
+       0.128,
+       0.131,
+       0.128,
+       0.115,
+       0.111,
+       0.115,
+       0.128,
+       0.118,
+       0.118,
+       0.13,
+       0.11,
+       0.128,
+       0.128,
+       0.114,
+       0.111,
+       0.131,
+       0.116,
+       0.128,
+       0.128,
+       0.11,
+       0.118,
+       0.115,
+       0.118,
+       0.11,
+       0.118,
+       0.128,
+       0.115,
+       0.135,
+       0.134,
+       0.128,
+       0.118,
+       0.115,
+       0.115,
+       0.116,
+       0.117,
+       0.114,
+       0.127,
+       0.115,
+       0.148,
+       0.117,
+       0.111,
+       0.118,
+       0.129,
+       0.117,
+       0.131,
+       0.127,
+       0.114,
+       0.109,
+       0.136,
+       0.13,
+       0.115,
+       0.134,
+       0.114,
+       0.13,
+       0.128,
+       0.111,
+       0.116,
+       0.114,
+       0.11,
+       0.127,
+       0.11,
+       0.117,
+       0.128,
+       0.135,
+       0.111,
+       0.109,
+       0.126,
+       0.117,
+       0.134,
+       0.114,
+       0.117,
+       0.117,
+       0.116,
+       0.117,
+       0.117,
+       0.134
+      ]
+     },
+     "max_ms": {
+      "SRCH": 23,
+      "NAV": 33
+     },
+     "nav_ops_ms": {
+      "collection": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 20,
+       "max": 20
+      },
+      "filter": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 20,
+       "max": 20
+      },
+      "group": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 20,
+       "max": 23
+      },
+      "move": {
+       "n": 120,
+       "median": 17.0,
+       "p95": 20,
+       "max": 33
+      }
+     },
+     "lists_kept": {
+      "lists": 50,
+      "expected": 50,
+      "first_collection_songs": 10,
+      "ok": true
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 25.0,
+       "p95": 34
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 35
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true,
+      "listed_after_s": 3.9
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 0,
+     "commit": "3032207d"
+    },
+    {
+     "rep": 2,
+     "size": 500,
+     "fps": 60.0,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": {
+      "run_id": "rcsim-20261217T061957Z-2306808",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": true,
+      "host_nonscope_pct": 0.46,
+      "group_nonscope_pct": 0.21,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 524529664,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 0.7,
+      "during_incl_product": 13.2,
+      "after": 0.6,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 0.168,
+         "songs": 500,
+         "songs_per_min": 178571.42857142858,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.148,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 318,
+       "p95": 19.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 19.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "BG.SRCH": {
+       "n": 300,
+       "p95": 19.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "BG.NAV": {
+       "n": 0,
+       "p95": null,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "bg_rescan_s": [
+       0.149,
+       0.127,
+       0.13,
+       0.13,
+       0.13,
+       0.12,
+       0.128,
+       0.118,
+       0.118,
+       0.118,
+       0.135,
+       0.137,
+       0.137,
+       0.134,
+       0.116,
+       0.13,
+       0.13,
+       0.13,
+       0.13,
+       0.13,
+       0.116,
+       0.135,
+       0.13,
+       0.134,
+       0.118,
+       0.134,
+       0.134,
+       0.135,
+       0.13,
+       0.13,
+       0.137,
+       0.129,
+       0.135,
+       0.13,
+       0.116,
+       0.13,
+       0.134,
+       0.13,
+       0.13,
+       0.118,
+       0.137,
+       0.116,
+       0.136,
+       0.13,
+       0.13,
+       0.13,
+       0.13,
+       0.116,
+       0.116,
+       0.135,
+       0.129,
+       0.13,
+       0.136,
+       0.115,
+       0.134,
+       0.137,
+       0.115,
+       0.149,
+       0.117,
+       0.118,
+       0.13,
+       0.13,
+       0.118,
+       0.118,
+       0.13,
+       0.134,
+       0.134,
+       0.136,
+       0.115,
+       0.117,
+       0.116,
+       0.13,
+       0.136,
+       0.134,
+       0.135,
+       0.118,
+       0.118,
+       0.149,
+       0.118,
+       0.13,
+       0.136,
+       0.135,
+       0.115,
+       0.136,
+       0.13,
+       0.129,
+       0.129,
+       0.136,
+       0.116,
+       0.129,
+       0.136,
+       0.117,
+       0.115,
+       0.117,
+       0.136,
+       0.117,
+       0.136,
+       0.134,
+       0.115,
+       0.115,
+       0.134,
+       0.129,
+       0.13,
+       0.129,
+       0.117,
+       0.136,
+       0.117,
+       0.133,
+       0.129,
+       0.129,
+       0.136,
+       0.116,
+       0.136,
+       0.117,
+       0.115,
+       0.133,
+       0.129,
+       0.129,
+       0.136,
+       0.136,
+       0.133,
+       0.134,
+       0.136,
+       0.115,
+       0.129,
+       0.128,
+       0.117,
+       0.136,
+       0.136,
+       0.135,
+       0.117,
+       0.129,
+       0.117,
+       0.116,
+       0.115,
+       0.129,
+       0.133,
+       0.135,
+       0.136,
+       0.129,
+       0.129,
+       0.117,
+       0.136,
+       0.129,
+       0.117,
+       0.134,
+       0.136,
+       0.115,
+       0.129,
+       0.136,
+       0.136,
+       0.136,
+       0.133,
+       0.136,
+       0.117,
+       0.136,
+       0.133,
+       0.135,
+       0.117,
+       0.129,
+       0.134,
+       0.136,
+       0.117,
+       0.129,
+       0.129,
+       0.113,
+       0.129,
+       0.129,
+       0.129,
+       0.116,
+       0.114,
+       0.133,
+       0.129,
+       0.116,
+       0.128,
+       0.117,
+       0.132,
+       0.116,
+       0.118,
+       0.128,
+       0.116,
+       0.135,
+       0.133,
+       0.133,
+       0.116,
+       0.128,
+       0.116,
+       0.117,
+       0.116,
+       0.114,
+       0.116,
+       0.117,
+       0.114,
+       0.116,
+       0.129,
+       0.132,
+       0.135,
+       0.128,
+       0.128,
+       0.114,
+       0.128,
+       0.128,
+       0.116,
+       0.127,
+       0.135,
+       0.133,
+       0.135,
+       0.114,
+       0.116,
+       0.117,
+       0.116,
+       0.116,
+       0.128,
+       0.114,
+       0.116,
+       0.135,
+       0.135,
+       0.116,
+       0.116
+      ]
+     },
+     "max_ms": {
+      "SRCH": 21,
+      "NAV": 32
+     },
+     "nav_ops_ms": {
+      "collection": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 19,
+       "max": 21
+      },
+      "filter": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 19,
+       "max": 19
+      },
+      "group": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 19,
+       "max": 19
+      },
+      "move": {
+       "n": 120,
+       "median": 17.0,
+       "p95": 19,
+       "max": 32
+      }
+     },
+     "lists_kept": {
+      "lists": 50,
+      "expected": 50,
+      "first_collection_songs": 10,
+      "ok": true
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 26.0,
+       "p95": 34
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 34
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true,
+      "listed_after_s": 4.3
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 0,
+     "commit": "3032207d"
+    },
+    {
+     "rep": 3,
+     "size": 500,
+     "fps": 60.1,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": {
+      "run_id": "rcsim-20261217T062217Z-2309223",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": true,
+      "host_nonscope_pct": 0.5,
+      "group_nonscope_pct": 0.13,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 525250560,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 0.7,
+      "during_incl_product": 13.2,
+      "after": 1.1,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 0.17,
+         "songs": 500,
+         "songs_per_min": 176470.58823529413,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.132,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "BG.SRCH": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "BG.NAV": {
+       "n": 0,
+       "p95": null,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "n/a",
+       "Q": "n/a"
+      },
+      "bg_rescan_s": [
+       0.129,
+       0.137,
+       0.131,
+       0.136,
+       0.137,
+       0.128,
+       0.127,
+       0.129,
+       0.129,
+       0.131,
+       0.137,
+       0.129,
+       0.137,
+       0.149,
+       0.131,
+       0.129,
+       0.139,
+       0.128,
+       0.137,
+       0.131,
+       0.137,
+       0.131,
+       0.131,
+       0.138,
+       0.137,
+       0.136,
+       0.137,
+       0.137,
+       0.131,
+       0.137,
+       0.118,
+       0.129,
+       0.137,
+       0.137,
+       0.131,
+       0.117,
+       0.117,
+       0.128,
+       0.131,
+       0.129,
+       0.131,
+       0.117,
+       0.129,
+       0.131,
+       0.137,
+       0.129,
+       0.131,
+       0.131,
+       0.137,
+       0.131,
+       0.137,
+       0.137,
+       0.129,
+       0.131,
+       0.119,
+       0.136,
+       0.129,
+       0.128,
+       0.129,
+       0.126,
+       0.129,
+       0.13,
+       0.137,
+       0.119,
+       0.131,
+       0.137,
+       0.129,
+       0.137,
+       0.128,
+       0.13,
+       0.129,
+       0.136,
+       0.137,
+       0.129,
+       0.116,
+       0.129,
+       0.136,
+       0.131,
+       0.127,
+       0.131,
+       0.13,
+       0.129,
+       0.135,
+       0.129,
+       0.111,
+       0.116,
+       0.121,
+       0.111,
+       0.119,
+       0.13,
+       0.115,
+       0.116,
+       0.13,
+       0.116,
+       0.116,
+       0.118,
+       0.136,
+       0.122,
+       0.11,
+       0.116,
+       0.128,
+       0.118,
+       0.119,
+       0.13,
+       0.116,
+       0.12,
+       0.13,
+       0.13,
+       0.128,
+       0.118,
+       0.13,
+       0.136,
+       0.128,
+       0.128,
+       0.128,
+       0.136,
+       0.121,
+       0.118,
+       0.13,
+       0.128,
+       0.13,
+       0.11,
+       0.128,
+       0.118,
+       0.13,
+       0.116,
+       0.128,
+       0.13,
+       0.116,
+       0.128,
+       0.118,
+       0.13,
+       0.118,
+       0.128,
+       0.136,
+       0.116,
+       0.127,
+       0.136,
+       0.119,
+       0.117,
+       0.13,
+       0.128,
+       0.13,
+       0.13,
+       0.11,
+       0.128,
+       0.13,
+       0.13,
+       0.11,
+       0.12,
+       0.116,
+       0.128,
+       0.118,
+       0.11,
+       0.137,
+       0.13,
+       0.128,
+       0.135,
+       0.127,
+       0.13,
+       0.136,
+       0.13,
+       0.12,
+       0.127,
+       0.129,
+       0.128,
+       0.135,
+       0.128,
+       0.109,
+       0.118,
+       0.11,
+       0.115,
+       0.115,
+       0.129,
+       0.135,
+       0.129,
+       0.127,
+       0.129,
+       0.129,
+       0.13,
+       0.127,
+       0.13,
+       0.11,
+       0.127,
+       0.115,
+       0.118,
+       0.118,
+       0.127,
+       0.135,
+       0.12,
+       0.117,
+       0.147,
+       0.115,
+       0.117,
+       0.129,
+       0.115,
+       0.129,
+       0.135,
+       0.127,
+       0.127,
+       0.129,
+       0.135,
+       0.127,
+       0.129,
+       0.127,
+       0.135,
+       0.134,
+       0.127,
+       0.127,
+       0.115,
+       0.126,
+       0.147,
+       0.129,
+       0.119,
+       0.126,
+       0.129,
+       0.129,
+       0.126,
+       0.129,
+       0.129
+      ]
+     },
+     "max_ms": {
+      "SRCH": 26,
+      "NAV": 33
+     },
+     "nav_ops_ms": {
+      "collection": {
+       "n": 60,
+       "median": 18.0,
+       "p95": 20,
+       "max": 23
+      },
+      "filter": {
+       "n": 60,
+       "median": 18.0,
+       "p95": 20,
+       "max": 21
+      },
+      "group": {
+       "n": 60,
+       "median": 18.0,
+       "p95": 20,
+       "max": 21
+      },
+      "move": {
+       "n": 120,
+       "median": 18.0,
+       "p95": 20,
+       "max": 33
+      }
+     },
+     "lists_kept": {
+      "lists": 50,
+      "expected": 50,
+      "first_collection_songs": 10,
+      "ok": true
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 26.0,
+       "p95": 36
+      },
+      "NAV": {
+       "median": 24.0,
+       "p95": 36
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true,
+      "listed_after_s": 5.0
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 0,
+     "commit": "3032207d"
+    }
+   ],
+   "discarded": [],
+   "pooled": {
+    "500": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 0.164,
+        "songs": 500,
+        "songs_per_min": 182926.82926829267,
+        "success": true
+       },
+       {
+        "duration_s": 0.168,
+        "songs": 500,
+        "songs_per_min": 178571.42857142858,
+        "success": true
+       },
+       {
+        "duration_s": 0.17,
+        "songs": 500,
+        "songs_per_min": 176470.58823529413,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 30,
+      "p90": 0.132,
+      "unit": "s",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "pass"
+     },
+     "SRCH": {
+      "n": 940,
+      "p95": 20.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "NAV": {
+      "n": 900,
+      "p95": 20.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.SRCH": {
+      "n": 900,
+      "p95": 20.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     },
+     "BG.NAV": {
+      "n": 0,
+      "p95": null,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "n/a"
+     }
+    }
+   }
+  },
+  "j9558-n-sim-5000/kpi04": {
+   "schema": "usn.measure-search/0",
+   "set": "5000",
+   "phase": "kpi04",
+   "commit": "3032207d",
+   "date": "2026-12-17",
+   "rcsim": true,
+   "lists": 50,
+   "runs": [
+    {
+     "rep": 1,
+     "size": 5000,
+     "fps": 60.0,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": {
+      "run_id": "rcsim-20261217T060840Z-2295751",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": true,
+      "host_nonscope_pct": 0.4,
+      "group_nonscope_pct": 0.0,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 970858496,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 1.0,
+      "during_incl_product": 14.4,
+      "after": 1.2,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 1.58,
+         "songs": 5000,
+         "songs_per_min": 189873.41772151898,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 1.068,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 316,
+       "p95": 27.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 19.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.SRCH": {
+       "n": 150,
+       "p95": 28.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.NAV": {
+       "n": 150,
+       "p95": 19.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "bg_rescan_s": [
+       1.091,
+       1.07,
+       1.093,
+       1.088,
+       1.071,
+       1.072,
+       1.059,
+       1.058,
+       1.071,
+       1.052,
+       1.051,
+       1.069,
+       1.07,
+       1.07,
+       1.057,
+       1.054,
+       1.057,
+       1.088,
+       1.084,
+       1.068,
+       1.032,
+       1.049,
+       1.056,
+       1.051,
+       1.068,
+       1.071,
+       1.036,
+       1.031,
+       1.037,
+       1.032,
+       1.02,
+       1.055,
+       1.068,
+       1.057,
+       1.07,
+       1.056,
+       1.05,
+       1.042,
+       1.07,
+       1.058,
+       1.052,
+       1.069,
+       1.071,
+       1.088,
+       1.073,
+       1.069,
+       1.069,
+       1.089,
+       1.078,
+       1.07,
+       1.052,
+       1.063,
+       1.05,
+       1.05,
+       1.071,
+       1.076,
+       1.069,
+       1.055,
+       1.072,
+       1.056,
+       1.054,
+       1.069,
+       1.054,
+       1.069,
+       1.069,
+       1.069,
+       1.069,
+       1.068,
+       1.052,
+       1.055,
+       1.049,
+       1.053,
+       1.064,
+       1.048,
+       1.064
+      ]
+     },
+     "max_ms": {
+      "SRCH": 47,
+      "NAV": 35
+     },
+     "nav_ops_ms": {
+      "collection": {
+       "n": 60,
+       "median": 18.0,
+       "p95": 19,
+       "max": 35
+      },
+      "filter": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 19,
+       "max": 24
+      },
+      "group": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 19,
+       "max": 19
+      },
+      "move": {
+       "n": 120,
+       "median": 17.0,
+       "p95": 19,
+       "max": 23
+      }
+     },
+     "lists_kept": {
+      "lists": 50,
+      "expected": 50,
+      "first_collection_songs": 10,
+      "ok": true
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 31.0,
+       "p95": 39
+      },
+      "NAV": {
+       "median": 26.0,
+       "p95": 34
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true,
+      "listed_after_s": 2.6
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 0,
+     "commit": "3032207d"
+    },
+    {
+     "rep": 2,
+     "size": 5000,
+     "fps": 60.1,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": {
+      "run_id": "rcsim-20261217T061138Z-2298484",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": true,
+      "host_nonscope_pct": 0.41,
+      "group_nonscope_pct": 0.0,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 645926912,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 1.0,
+      "during_incl_product": 14.5,
+      "after": 1.1,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 1.504,
+         "songs": 5000,
+         "songs_per_min": 199468.085106383,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 1.043,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 304,
+       "p95": 23.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.SRCH": {
+       "n": 150,
+       "p95": 27.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.NAV": {
+       "n": 150,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "bg_rescan_s": [
+       1.095,
+       1.07,
+       1.079,
+       1.055,
+       1.072,
+       1.07,
+       1.05,
+       1.069,
+       1.051,
+       1.057,
+       1.083,
+       1.071,
+       1.077,
+       1.068,
+       1.069,
+       1.059,
+       1.056,
+       1.069,
+       1.038,
+       1.038,
+       1.05,
+       1.069,
+       1.069,
+       1.07,
+       1.057,
+       1.05,
+       1.057,
+       1.057,
+       1.073,
+       1.051,
+       1.088,
+       1.097,
+       1.055,
+       1.077,
+       1.049,
+       1.05,
+       1.072,
+       1.06,
+       1.037,
+       1.05,
+       1.068,
+       1.069,
+       1.051,
+       1.058,
+       1.049,
+       1.049,
+       1.05,
+       1.058,
+       1.03,
+       1.05,
+       1.06,
+       1.077,
+       1.088,
+       1.071,
+       1.067,
+       1.063,
+       1.067,
+       1.048,
+       1.069,
+       1.034,
+       1.077,
+       1.048,
+       1.056,
+       1.051,
+       1.068,
+       1.05,
+       1.069,
+       1.076,
+       1.05,
+       1.049,
+       1.046,
+       1.048,
+       1.065,
+       1.051,
+       1.048
+      ]
+     },
+     "max_ms": {
+      "SRCH": 44,
+      "NAV": 22
+     },
+     "nav_ops_ms": {
+      "collection": {
+       "n": 60,
+       "median": 18.0,
+       "p95": 20,
+       "max": 20
+      },
+      "filter": {
+       "n": 60,
+       "median": 18.0,
+       "p95": 20,
+       "max": 21
+      },
+      "group": {
+       "n": 60,
+       "median": 18.0,
+       "p95": 20,
+       "max": 20
+      },
+      "move": {
+       "n": 120,
+       "median": 18.0,
+       "p95": 20,
+       "max": 22
+      }
+     },
+     "lists_kept": {
+      "lists": 50,
+      "expected": 50,
+      "first_collection_songs": 10,
+      "ok": true
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 29.0,
+       "p95": 40
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 36
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true,
+      "listed_after_s": 2.2
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 0,
+     "commit": "3032207d"
+    },
+    {
+     "rep": 3,
+     "size": 5000,
+     "fps": 60.0,
+     "display": "gamescope",
+     "quiet": true,
+     "rcsim": {
+      "run_id": "rcsim-20261217T061433Z-2301150",
+      "profile": "rc-sim/0.2-uncalibrated",
+      "lc": "LC-U",
+      "valid": true,
+      "host_nonscope_pct": 0.41,
+      "group_nonscope_pct": 0.05,
+      "violations": 0,
+      "ballast_ok": true,
+      "memory_peak": 630353920,
+      "oom_kill": 0
+     },
+     "host_busy_pct": {
+      "before": 0.4,
+      "during_incl_product": 14.5,
+      "after": 1.3,
+      "waited_s": 10
+     },
+     "gpu_busy_pct": {
+      "before": {
+       "card2": 0
+      },
+      "after": {
+       "card2": 0
+      }
+     },
+     "response": {
+      "IMP": {
+       "runs": [
+        {
+         "duration_s": 1.541,
+         "songs": 5000,
+         "songs_per_min": 194678.7800129786,
+         "success": true
+        }
+       ],
+       "F": "n/a",
+       "Q": "unresolved"
+      },
+      "LIST": {
+       "n": 10,
+       "p90": 0.969,
+       "unit": "s",
+       "percentile_is_max": true,
+       "F": "n/a",
+       "Q": "pass"
+      },
+      "SRCH": {
+       "n": 300,
+       "p95": 27.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "NAV": {
+       "n": 300,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.SRCH": {
+       "n": 150,
+       "p95": 28.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "BG.NAV": {
+       "n": 150,
+       "p95": 20.0,
+       "unit": "ms",
+       "percentile_is_max": false,
+       "F": "pass",
+       "Q": "pass"
+      },
+      "bg_rescan_s": [
+       1.105,
+       1.078,
+       1.078,
+       1.24,
+       1.05,
+       1.075,
+       1.071,
+       1.053,
+       1.089,
+       1.071,
+       1.078,
+       1.069,
+       1.071,
+       1.226,
+       1.046,
+       1.071,
+       1.071,
+       1.089,
+       1.069,
+       1.07,
+       1.087,
+       1.078,
+       1.089,
+       1.088,
+       1.056,
+       1.072,
+       1.056,
+       1.076,
+       1.068,
+       1.071,
+       1.088,
+       1.039,
+       1.077,
+       1.068,
+       1.088,
+       1.037,
+       1.071,
+       1.049,
+       1.048,
+       1.056,
+       1.07,
+       1.052,
+       1.05,
+       1.067,
+       1.088,
+       1.093,
+       1.071,
+       1.049,
+       1.056,
+       1.07,
+       1.051,
+       1.089,
+       1.068,
+       1.069,
+       1.068,
+       1.055,
+       1.056,
+       1.036,
+       1.067,
+       1.066,
+       1.069,
+       1.077,
+       1.067,
+       1.069,
+       1.055,
+       1.07,
+       1.049,
+       1.068,
+       1.047,
+       1.066,
+       1.067,
+       1.065,
+       1.235,
+       1.068,
+       1.049
+      ]
+     },
+     "max_ms": {
+      "SRCH": 41,
+      "NAV": 25
+     },
+     "nav_ops_ms": {
+      "collection": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 20,
+       "max": 20
+      },
+      "filter": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 20,
+       "max": 20
+      },
+      "group": {
+       "n": 60,
+       "median": 17.0,
+       "p95": 20,
+       "max": 22
+      },
+      "move": {
+       "n": 120,
+       "median": 17.0,
+       "p95": 20,
+       "max": 25
+      }
+     },
+     "lists_kept": {
+      "lists": 50,
+      "expected": 50,
+      "first_collection_songs": 10,
+      "ok": true
+     },
+     "send_to_presented_ms": {
+      "SRCH": {
+       "median": 31.0,
+       "p95": 40
+      },
+      "NAV": {
+       "median": 25.0,
+       "p95": 35
+      }
+     },
+     "list_watch": {
+      "seconds": 60.0,
+      "listed_without_rescan": true,
+      "listed_after_s": 2.2
+     },
+     "renderer": [
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+      "OpenGL API 4.6 (Core Profile) Mesa 26.3.1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CML GT2)"
+     ],
+     "exit_code": 0,
+     "commit": "3032207d"
+    }
+   ],
+   "discarded": [],
+   "pooled": {
+    "5000": {
+     "IMP": {
+      "runs": [
+       {
+        "duration_s": 1.58,
+        "songs": 5000,
+        "songs_per_min": 189873.41772151898,
+        "success": true
+       },
+       {
+        "duration_s": 1.504,
+        "songs": 5000,
+        "songs_per_min": 199468.085106383,
+        "success": true
+       },
+       {
+        "duration_s": 1.541,
+        "songs": 5000,
+        "songs_per_min": 194678.7800129786,
+        "success": true
+       }
+      ],
+      "F": "n/a",
+      "Q": "unresolved"
+     },
+     "LIST": {
+      "n": 30,
+      "p90": 0.968,
+      "unit": "s",
+      "percentile_is_max": false,
+      "F": "n/a",
+      "Q": "pass"
+     },
+     "SRCH": {
+      "n": 920,
+      "p95": 27.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     },
+     "NAV": {
+      "n": 900,
+      "p95": 20.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     },
+     "BG.SRCH": {
+      "n": 450,
+      "p95": 28.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     },
+     "BG.NAV": {
+      "n": 450,
+      "p95": 20.0,
+      "unit": "ms",
+      "percentile_is_max": false,
+      "F": "pass",
+      "Q": "pass"
+     }
+    }
+   }
+  },
+  "j9558-p-dev-500/kpi06": {
+   "schema": "usn.measure-search/0",
+   "set": "500",
+   "phase": "kpi06",
+   "commit": "3032207d",
+   "date": "2026-12-17",
+   "rcsim": false,
+   "lists": 50,
+   "discarded": [],
+   "kpi06": {
+    "listed": 500,
+    "entries": 500,
+    "per_class": 100,
+    "seed": 7,
+    "classes": {
+     "exact-title": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "exact-artist": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "prefix": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "fold": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "multi-word": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "fuzzy": {
+      "n": 100,
+      "pass": 100,
+      "judged": false,
+      "over_query_max": 0,
+      "missed": []
+     }
+    },
+    "organise": {
+     "group-artist": {
+      "n": 1,
+      "pass": 1,
+      "songs": 500,
+      "groups": 273
+     },
+     "group-jump-artist": {
+      "n": 1,
+      "pass": 1,
+      "groups": 273
+     },
+     "group-genre": {
+      "n": 1,
+      "pass": 1,
+      "songs": 500,
+      "groups": 9
+     },
+     "group-jump-genre": {
+      "n": 1,
+      "pass": 1,
+      "groups": 9
+     },
+     "group-language": {
+      "n": 1,
+      "pass": 1,
+      "songs": 500,
+      "groups": 7
+     },
+     "group-jump-language": {
+      "n": 1,
+      "pass": 1,
+      "groups": 7
+     },
+     "group-decade": {
+      "n": 1,
+      "pass": 1,
+      "songs": 500,
+      "groups": 7
+     },
+     "group-jump-decade": {
+      "n": 1,
+      "pass": 1,
+      "groups": 7
+     },
+     "artist-filter artist": {
+      "n": 100,
+      "pass": 100
+     },
+     "artist-filter artist+query": {
+      "n": 100,
+      "pass": 100
+     },
+     "artist-filter artist+genre": {
+      "n": 100,
+      "pass": 100
+     }
+    },
+    "exit_code": 0,
+    "green": true,
+    "display": "headless",
+    "renderer": null,
+    "rcsim": null
+   }
+  },
+  "j9558-p-dev-5000b/kpi06": {
+   "schema": "usn.measure-search/0",
+   "set": "5000",
+   "phase": "kpi06",
+   "commit": "3032207d",
+   "date": "2026-12-17",
+   "rcsim": false,
+   "lists": 50,
+   "discarded": [],
+   "kpi06": {
+    "listed": 5000,
+    "entries": 5000,
+    "per_class": 100,
+    "seed": 7,
+    "classes": {
+     "exact-title": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "exact-artist": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "prefix": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "fold": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "multi-word": {
+      "n": 100,
+      "pass": 100,
+      "judged": true,
+      "over_query_max": 0,
+      "missed": []
+     },
+     "fuzzy": {
+      "n": 100,
+      "pass": 100,
+      "judged": false,
+      "over_query_max": 0,
+      "missed": []
+     }
+    },
+    "organise": {
+     "group-artist": {
+      "n": 1,
+      "pass": 1,
+      "songs": 5000,
+      "groups": 1392
+     },
+     "group-jump-artist": {
+      "n": 1,
+      "pass": 1,
+      "groups": 1392
+     },
+     "group-genre": {
+      "n": 1,
+      "pass": 1,
+      "songs": 5000,
+      "groups": 9
+     },
+     "group-jump-genre": {
+      "n": 1,
+      "pass": 1,
+      "groups": 9
+     },
+     "group-language": {
+      "n": 1,
+      "pass": 1,
+      "songs": 5000,
+      "groups": 7
+     },
+     "group-jump-language": {
+      "n": 1,
+      "pass": 1,
+      "groups": 7
+     },
+     "group-decade": {
+      "n": 1,
+      "pass": 1,
+      "songs": 5000,
+      "groups": 7
+     },
+     "group-jump-decade": {
+      "n": 1,
+      "pass": 1,
+      "groups": 7
+     },
+     "artist-filter artist": {
+      "n": 100,
+      "pass": 100
+     },
+     "artist-filter artist+query": {
+      "n": 100,
+      "pass": 100
+     },
+     "artist-filter artist+genre": {
+      "n": 100,
+      "pass": 100
+     }
+    },
+    "exit_code": 0,
+    "green": true,
+    "display": "headless",
+    "renderer": null,
+    "rcsim": null
+   }
+  }
+ }
+}
