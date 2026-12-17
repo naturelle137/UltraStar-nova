@@ -3,6 +3,7 @@
 # Freely licensed songs for DS-FIX / B-CAL (DR-DS02, DR-DX06): URL + SHA-256, media never committed.
 # Fetched by `usn-fixtures fetch` into $USN_WORK_DIR/cache/<sha256>/<file>; a hash mismatch fails closed.
 # Register rows: docs/legal/third-party.md. Restricted YAML subset (usn.fetch.parse_yaml): scalars and one list of flat mappings.
+# FSS-02 is also the song of the AC-P3 user-flow test (product/tests/test_free_song_flow.py; CI cache key = its SHA-256).
 # Admitted: CC BY-SA 4.0 items only (FSS-02, 04, 05, 06). FSS-01/03/07 (CC BY 3.0 / BY-SA 3.0) wait for the GOV-DR4 licence-version decision.
 version: 1
 songs:

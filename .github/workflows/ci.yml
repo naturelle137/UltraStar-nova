@@ -57,8 +57,15 @@ jobs:
         with:
           path: ~/.cache/usn-godot-templates
           key: usn-godot-templates-${{ env.GODOT_VERSION }}
+      - name: Free song of the AC-P3 flow test (WP-M4-12; FSS-02 by URL + SHA-256, key = its SHA-256, never committed)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/usn-work/cache
+          key: usn-free-song-5cf7301baa2a8d3e313955def8a74f822cdb3feddf6aa9f8cfe014863b1259ca
       - run: uv sync --project tools --locked
       - run: scripts/product-check.sh
+        env:
+          USN_WORK_DIR: ${{ runner.temp }}/usn-work
 
   ci-ok:
     name: ci-ok

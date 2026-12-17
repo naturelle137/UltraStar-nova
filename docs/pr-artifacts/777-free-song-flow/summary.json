@@ -1,0 +1,143 @@
+{
+ "worker": "installed",
+ "resolution": "1440x900",
+ "excerpt_s": 24.0,
+ "excerpt_start_s": 30.0,
+ "song": "FSS-02",
+ "runs": {
+  "de": {
+   "silence": {
+    "states": [
+     "not-prepared",
+     "preparing",
+     "playable-reduced"
+    ],
+    "prepare_s": 24.534,
+    "sung_s": 24.698,
+    "score": {
+     "line_bonus": 0.0,
+     "mode": "contour",
+     "note_points": 0.0,
+     "notes": 51.0,
+     "pitch_percent": 0.0,
+     "points": 0.0,
+     "rule": "1-contour",
+     "rules": "usn.scoring-rules/1"
+    },
+    "row": {
+     "audio_only": true,
+     "contour": true,
+     "flags": [
+      "SCORING_CONTOUR"
+     ],
+     "state": "playable-reduced",
+     "title": "Aaja Yo Andhyarole (female version)",
+     "valid": true
+    },
+    "card": {
+     "contour_label": true,
+     "mode_font": 22
+    }
+   },
+   "silence_wall_s": 55.6,
+   "in-tune": {
+    "states": [
+     "playable-reduced"
+    ],
+    "sung_s": 24.611,
+    "score": {
+     "line_bonus": 979.0,
+     "mode": "contour",
+     "note_points": 8809.0,
+     "notes": 51.0,
+     "pitch_percent": 98.0,
+     "points": 9788.0,
+     "rule": "1-contour",
+     "rules": "usn.scoring-rules/1"
+    },
+    "row": {
+     "audio_only": true,
+     "contour": true,
+     "flags": [
+      "SCORING_CONTOUR"
+     ],
+     "state": "playable-reduced",
+     "title": "Aaja Yo Andhyarole (female version)",
+     "valid": true
+    },
+    "card": {
+     "contour_label": true,
+     "mode_font": 22
+    }
+   },
+   "in-tune_wall_s": 39.5
+  },
+  "en": {
+   "silence": {
+    "states": [
+     "not-prepared",
+     "preparing",
+     "playable-reduced"
+    ],
+    "prepare_s": 41.384,
+    "sung_s": 24.167,
+    "score": {
+     "line_bonus": 0.0,
+     "mode": "contour",
+     "note_points": 0.0,
+     "notes": 51.0,
+     "pitch_percent": 0.0,
+     "points": 0.0,
+     "rule": "1-contour",
+     "rules": "usn.scoring-rules/1"
+    },
+    "row": {
+     "audio_only": true,
+     "contour": true,
+     "flags": [
+      "SCORING_CONTOUR"
+     ],
+     "state": "playable-reduced",
+     "title": "Aaja Yo Andhyarole (female version)",
+     "valid": true
+    },
+    "card": {
+     "contour_label": true,
+     "mode_font": 22
+    }
+   },
+   "silence_wall_s": 74.8,
+   "in-tune": {
+    "states": [
+     "playable-reduced"
+    ],
+    "sung_s": 24.167,
+    "score": {
+     "line_bonus": 979.0,
+     "mode": "contour",
+     "note_points": 8809.0,
+     "notes": 51.0,
+     "pitch_percent": 98.0,
+     "points": 9788.0,
+     "rule": "1-contour",
+     "rules": "usn.scoring-rules/1"
+    },
+    "row": {
+     "audio_only": true,
+     "contour": true,
+     "flags": [
+      "SCORING_CONTOUR"
+     ],
+     "state": "playable-reduced",
+     "title": "Aaja Yo Andhyarole (female version)",
+     "valid": true
+    },
+    "card": {
+     "contour_label": true,
+     "mode_font": 22
+    }
+   },
+   "in-tune_wall_s": 32.8
+  }
+ }
+}
