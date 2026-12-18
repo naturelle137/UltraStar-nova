@@ -6,7 +6,8 @@
 //! ring without allocation) are resampled to the output rate, restored (`usn-restore` monitor
 //! front: declipper, plosive/thump and proximity low-band guard; 3 ms look-ahead), pitch-detected (YIN on a 12 kHz
 //! decimation), pulled onto the chart note sung at that time (score-aware autotune, TD-PSOLA
-//! with ~26 ms delay; shorter for higher voices on request, #798), polished (gate, EQ with de-nasal cut and warmth, adaptive presence for
+//! with ~26 ms delay including the restoration look-ahead; shorter for higher voices on
+//! request, #798), polished (gate, EQ with de-nasal cut and warmth, adaptive presence for
 //! weak voices, compressor, small reverb), levelled to the song's vocal stem and added.
 //! Scoring never sees this signal: it keeps reading the raw capture ring.
 //!
@@ -23,7 +24,8 @@ pub const STEPS: u32 = 10;
 /// Output latency of the song stream (callback to audible), written by the output callback.
 pub static OUTPUT_LATENCY_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 const SR: f32 = 48_000.0;
-/// PSOLA delay (samples): two periods at the lowest pitch (80 Hz) plus a margin (~26 ms).
+/// Delay (samples) of look-ahead plus PSOLA: two periods at the lowest pitch (80 Hz) plus a
+/// margin (~26 ms).
 const DELAY: i64 = 1240;
 /// Short PSOLA delay (#798, ~5 ms): only a floor. A grain never reads ahead of the input, so the
 /// delay of a voiced sound follows the period sung: about two periods, below [`DELAY`] for every
@@ -301,6 +303,8 @@ impl Voice {
             Biquad::rbj(3, 3500.0, 0.9, 2.0), // presence
             Biquad::rbj(4, 9000.0, 0.7, 2.5), // air
         ];
+        let front = usn_restore::MonitorFront::new(SR as u32);
+        let front_delay = front.delay() as i64;
         Self {
             ctl,
             notes: Arc::new(notes),
@@ -328,12 +332,14 @@ impl Voice {
             x: vec![0.0; BUF],
             y: vec![0.0; BUF],
             w: vec![0.0; BUF],
-            delay: DELAY,
+            // the restoration front's look-ahead runs inside the PSOLA delay (#798): PSOLA never
+            // reads ahead, so only pitches near 80 Hz still get it on top
+            delay: DELAY - front_delay,
             t_unvoiced: T_UNVOICED,
             n_in: 0,
             next_ts: 0,
             ta: 0,
-            front: usn_restore::MonitorFront::new(SR as u32),
+            front,
             hf: Biquad::rbj(0, 4000.0, 0.707, 0.0),
             e_hf: 0.0,
             e_all: 1e-9,
@@ -388,7 +394,8 @@ impl Voice {
 
     /// Short PSOLA delay for higher voices (#798), off by default: see [`short_delay_wanted`].
     pub fn short_delay(mut self, on: bool) -> Self {
-        (self.delay, self.t_unvoiced) = if on { (SHORT_DELAY, SHORT_T_UNVOICED) } else { (DELAY, T_UNVOICED) };
+        let (floor, t_unvoiced) = if on { (SHORT_DELAY, SHORT_T_UNVOICED) } else { (DELAY, T_UNVOICED) };
+        (self.delay, self.t_unvoiced) = (floor - self.front.delay() as i64, t_unvoiced);
         self
     }
 
@@ -881,7 +888,11 @@ mod tests {
         (v.voiced, v.period) = (true, period as f32);
         let start = 9_600;
         let tone = |i: usize| if i < start { 0.0 } else { (std::f32::consts::TAU * (i - start) as f32 / period as f32).cos() };
-        let at = (0..24_000).map(|i| v.psola(tone(i))).position(|y| y.abs() > 0.2);
+        let at = (0..24_000).map(|i| {
+            let x = v.front.run(tone(i));
+            v.psola(x)
+        });
+        let at = at.collect::<Vec<_>>().iter().position(|y| y.abs() > 0.2);
         at.expect("the tone comes out") - start
     }
 
@@ -916,8 +927,20 @@ mod tests {
             let y: Vec<f32> = x.iter().map(|s| v.psola(*s)).collect();
             let error = |lag: usize| (9_600..24_000).map(|i| (y[i] - x[i - lag]).abs()).fold(0.0f32, f32::max);
             let lag = (0..2_500).find(|lag| error(*lag) < 1e-3).expect("a pure delay");
-            assert!(lag as i64 <= lag_max && lag as i64 >= v.delay - 1, "{short}: {lag}");
+            // the restoration's look-ahead comes on top of this and stays within the floor
+            let chain = (lag + v.front.delay()) as i64;
+            assert!(lag as i64 >= v.delay - 1 && chain <= lag_max, "{short}: {lag}");
         }
+    }
+
+    #[test]
+    fn the_restoration_look_ahead_runs_inside_the_psola_delay() {
+        let ahead = usn_restore::MonitorFront::new(48_000).delay() as i64;
+        assert_eq!(ahead, 144);
+        for (short, floor) in [(false, DELAY), (true, SHORT_DELAY)] {
+            assert_eq!(voice(short).delay + ahead, floor);
+        }
+        assert_eq!(voice(true).short_delay(false).delay + ahead, DELAY);
     }
 
     /// Output of `process` for a steady sung tone against a chart note, blocks of 256.
@@ -1083,6 +1106,30 @@ mod tests {
         }
     }
 
+    /// CPU of the restoration fronts alone (VIN-P05), one lane, run in RC-SIM (manual).
+    #[test]
+    #[ignore]
+    fn cpu_restoration() {
+        // 30 s of a loud tone, clipped, so the declipper has work
+        let x: Vec<f32> = (0..48_000 * 30)
+            .map(|i| (0.8 * (std::f32::consts::TAU * 180.0 * i as f32 / 48_000.0).sin()).clamp(-0.5, 0.5))
+            .collect();
+        let mut monitor = usn_restore::MonitorFront::new(48_000);
+        let mut score = usn_restore::ScoreFront::new(48_000);
+        for (name, run) in [
+            ("monitor", &mut (|b: &mut [f32]| b.iter_mut().for_each(|s| *s = monitor.run(*s))) as &mut dyn FnMut(&mut [f32])),
+            ("score", &mut |b: &mut [f32]| score.process(b)),
+        ] {
+            let mut y = x.clone();
+            let (wall, cpu) = (std::time::Instant::now(), crate::platform::thread_cpu_ns());
+            y.chunks_mut(256).for_each(&mut *run);
+            let cpu = (crate::platform::thread_cpu_ns() - cpu) as f64 / 1e9;
+            let wall = wall.elapsed().as_secs_f64();
+            std::hint::black_box(&y);
+            eprintln!("cpu restoration {name}: wall {:.2} %, CPU {:.2} % of a core", 100.0 * wall / 30.0, 100.0 * cpu / 30.0);
+        }
+    }
+
     /// Delay and reconstruction of both PSOLA delays over a real take, unshifted (manual, like
     /// `offline_take`; with USN_VOICE_OUT also writes the pitch-corrected A/B files).
     #[test]
@@ -1095,7 +1142,8 @@ mod tests {
             let mut v = voice(short);
             v.identity = true;
             let mut hp = Biquad::rbj(0, 80.0, 0.707, 0.0);
-            let inp: Vec<f32> = pcm.samples.iter().map(|x| hp.run(*x)).collect();
+            let mut front = usn_restore::MonitorFront::new(48_000);
+            let inp: Vec<f32> = pcm.samples.iter().map(|x| hp.run(front.run(*x))).collect();
             let out: Vec<f32> = pcm.samples.iter().map(|x| v.sample(*x, 0.0, None).0).collect();
             // per 10 ms block of sound: SNR against the input at the best constant lag
             let mut snr: Vec<f64> = (4_800..out.len().saturating_sub(480))
@@ -1114,7 +1162,8 @@ mod tests {
                 })
                 .collect();
             snr.sort_by(f64::total_cmp);
-            let mut d = std::mem::take(&mut v.grain_delays);
+            let ahead = v.front.delay() as i64;
+            let mut d: Vec<i64> = std::mem::take(&mut v.grain_delays).into_iter().map(|d| d + ahead).collect();
             d.sort_unstable();
             let ms = |q: usize| d[(d.len() - 1) * q / 100] as f64 / 48.0;
             eprintln!(

@@ -29,5 +29,5 @@ The owner's SingStar takes (DS-REC-I, 6 takes, wired USB adapter) clip hard in t
 
 ## Consequences
 
-- Player-voice latency +3 ms (look-ahead); scoring frames arrive 3 ms later in real time.
+- The monitor look-ahead runs inside the PSOLA delay: player-voice latency unchanged above about 90 Hz (+3 ms with the opt-in short delay, [player-voice-latency](../evidence/reports/player-voice-latency.md)); scoring frames arrive 3 ms later in real time.
 - Thresholds are first values from the takes and synthetic tests, not from a measurement of both microphone types; `usn-miclab` prepares that series.
