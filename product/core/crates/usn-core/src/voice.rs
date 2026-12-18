@@ -1110,14 +1110,6 @@ mod tests {
         }
     }
 
-    /// CPU time of this thread (us): preemption (the RC-SIM ballast) is not counted.
-    fn thread_cpu_us() -> f64 {
-        let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-        // SAFETY: `t` is a valid, writable timespec.
-        unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut t) };
-        t.tv_sec as f64 * 1e6 + t.tv_nsec as f64 / 1e3
-    }
-
     /// CPU of the vocal chain for two players (manual, run in RC-SIM): wall time of one output
     /// buffer (both voices) per preset and buffer size, against the buffer's duration; wall time
     /// for the mean (RC-SIM's slower core), thread CPU time for the tail.
@@ -1153,12 +1145,12 @@ mod tests {
                         shared.ring.push(a);
                         shared.ring2.push(b);
                         out.fill(0.0);
-                        let (t, c) = (std::time::Instant::now(), thread_cpu_us());
+                        let (t, c) = (std::time::Instant::now(), crate::platform::thread_cpu_ns());
                         for v in &mut voices {
                             v.process((n * frames) as f64 / 48_000.0, &mut out, 2);
                         }
                         wall += t.elapsed().as_secs_f64() * 1e6;
-                        thread_cpu_us() - c
+                        (crate::platform::thread_cpu_ns() - c) as f64 / 1e3
                     })
                     .collect();
                 let mean = wall / us.len() as f64;
