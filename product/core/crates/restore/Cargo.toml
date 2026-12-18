@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
+# SPDX-License-Identifier: EUPL-1.2
+[package]
+name = "usn-restore"
+version = "0.1.0"
+edition = "2021"
+description = "Microphone input restoration for the UltraStar nova core (declipper, low-band guard, scoring front); std only, real-time safe"
+license = "EUPL-1.2"
+publish = false
+
+[lib]
+name = "usn_restore"
+path = "src/lib.rs"
+
+[[bin]]
+name = "usn-restore"
+path = "src/main.rs"
+
+[dependencies]
+usn-pitch = { path = "../pitch" }

@@ -21,6 +21,8 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 
 - Settings: "Own voice" and "Voice sound" (what a song starts with; the live slider and Home/End now save them) and "Output offset" (0–500 ms for a Bluetooth speaker or headphone that plays late: notes and scoring move with it).
 - Player voice: the presence level and the "Tina match" sound follow the song's own vocal stem; a held high female vowel no longer counts as feedback.
+- Microphone restoration: the harsh crackle of a microphone that overloads when you sing loud or close (such as the SingStar microphones) is repaired before your voice reaches the speakers; "p"/"b" pops and handling thumps are cut, the boomy bass of singing right at the microphone is reduced and breaths are turned down. Scoring gets the same overload repair and ignores rumble below the singing range; it still measures only what you sing.
+- Microphone test kit (`usn-miclab`): a live tuner that shows whether you hit and hold a note, a guided recording series for comparing microphones (distance, loudness, pops, breath, handling, latency) and a report.
 
 ### Changed
 - Shorter audio buffers (256 frames) and notes and lyrics shown when they are audible: the reported output latency is taken into account.
