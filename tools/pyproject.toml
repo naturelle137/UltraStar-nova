@@ -13,6 +13,7 @@ dependencies = [
 [project.scripts]
 usn-dsrecr = "usn.dsrecr:main"
 usn-dsreci = "usn.dsreci:main"
+usn-miclab = "usn.miclab:main"
 usn-k6r = "usn.k6r:main"
 usn-scorebase = "usn.scorebase:main"
 usn-reftrack = "usn.reftrack:main"

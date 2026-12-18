@@ -1374,6 +1374,7 @@ dependencies = [
  "usn-pitch",
  "usn-presenttrace",
  "usn-readiness",
+ "usn-restore",
  "usn-scoring",
  "usn-session",
  "usn-settings",
@@ -1450,6 +1451,13 @@ dependencies = [
 [[package]]
 name = "usn-readiness"
 version = "0.1.0"
+
+[[package]]
+name = "usn-restore"
+version = "0.1.0"
+dependencies = [
+ "usn-pitch",
+]
 
 [[package]]
 name = "usn-scoring"

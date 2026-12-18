@@ -47,6 +47,7 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 | CEO brief, language, licensing, principles | sources/src-00-ceo-brief.md | source |
 | CEO product-vision refinement (songs from plain files, artifacts, index, settings, highscores) | sources/src-08-ceo-product-vision-refinement.md (PVR-) | source |
 | Plain-file songs: target, state, now and later (src-08 mapping) | development/plain-file-songs.md (PFS-) | approved |
+| Vocal input: microphone restoration for scoring and player voice; functional, non-functional, performance requirements | development/vocal-input.md (VIN-) | approved |
 | Hand-editable config files: keys, values, defaults, error behaviour, one example per file | development/config-files.md (CFG-) | approved |
 | Install, update, remove and gaming-mode start of the artefact | development/install.md (INS-) | approved |
 | Gate package for the owner session ML-P2 (German: README, checklist; builder `scripts/gate-package.sh`) | gate/ml-p2/README.md (GPK-), gate/ml-p2/checklist.md (GCL-) | draft |
@@ -84,6 +85,7 @@ Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV-, PVR- (see sources/README
 | RDY- | development/research/readiness-semantics.md |
 | UID- | development/ui-direction.md |
 | PFS- | development/plain-file-songs.md |
+| VIN- | development/vocal-input.md |
 | CFG- | development/config-files.md |
 | INS- | development/install.md |
 | GPK-, GCL- | gate/ml-p2/README.md, gate/ml-p2/checklist.md |
