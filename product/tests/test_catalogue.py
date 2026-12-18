@@ -64,7 +64,7 @@ def source_keys(paths=None):
         for path in (CORE / crate / "src").rglob("*.rs"):
             found = set(KEY.findall(path.read_text(encoding="utf-8")))
             if crate == "usn-core":
-                found -= {"ALREADY_PAUSED", "NOT_PAUSED", "USN_AUDIO_DEVICE", "USN_MIC_DEVICE",
+                found -= {"ALREADY_PAUSED", "NOT_PAUSED", "USN_AUDIO_DEVICE", "USN_MIC_DEVICE", "USN_AUDIO_BUFFER", "USN_VOICE_LATENCY",
                           "PC-NOTE-MISSING", "SCORING_CONTOUR", "USNOVA-GENERATED", "USNOVA-EXPORT", "DEVICE_MISMATCH", "INVALID_CLASSIC",
                           "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME",
                           "USN_EXPERIMENT_WORKER_POLICY", "USN_EXPERIMENT_WORKER_CGROUP", "USN_SEPARATE_READY", "USN_WORKER_PLAY_CPUS", "USN_EXPERIMENT_PLAY_PAUSE", "SCHED_OTHER", "SCHED_BATCH",

@@ -13,6 +13,7 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 - DS-REC-I: owner takes can be recorded in the game window (`usn-dsreci session --gui`) with lyrics and note lanes shown; the game writes the dry microphone take (`--usn-record-wav`).
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.
 - Pre-releases: a tag such as `v0.1.0-rc.1` is published as a GitHub pre-release.
+- Player voice: two opt-in settings for less delay, as environment variables: `USN_VOICE_LATENCY=short` (about 15 ms less for higher voices) and `USN_AUDIO_BUFFER=128`.
 - Player voice: your own voice through the speakers, pulled onto the song's notes and polished (noise gate, eight sound presets, feedback damping); Page Up/Down while singing fades the original vocals out and your voice in, Home/End switches the sound. Scoring still uses the unprocessed microphone.
 - Duet: with two players and a split stereo microphone both sing at once, each with an own star, live points, result and highscore entry, and each with an own player voice through the speakers. Three or four players take turns in pairs; without a split players take turns as before.
 - Stereo microphones such as the SingStar USB adapter: Settings › Audio › Stereo microphone gives the left and the right channel to player 1 and 2 or the other way round (as in UltraStar Deluxe).
