@@ -21,7 +21,7 @@ scripts/product-check.sh          # build, cargo test, headless tests (part of s
 product/build.sh [--release]      # cargo build + install to godot/bin + Godot import
 ```
 `build.sh` also installs the song preparation worker as the launcher `godot/bin/usn-prep`: the locked environment of the checkout (`uv sync --project product/prep --locked`), or with `--release` the bundle of §Packaging (needs `uv` on PATH, so not inside a container without it); `prep/tests` run in `scripts/check.sh` step (f).
-Toolchain: `cargo` (dev PC: inside distrobox `usn-dev`, the script does this itself; ADR-0021). Godot 4.7.x: `USN_GODOT` or `~/.local/share/usn-godot/Godot_v*_linux.x86_64` (official binary, runs on the host). Build output (`target/`, `godot/bin/`, `godot/.godot/`) is gitignored. `build.sh` lists `usn.gdextension` in `godot/.godot/extension_list.cfg` before the import (Godot 4.7.2 aborts when a cold `--import` first loads a GDExtension during its file scan) and fails on a non-zero exit or any `ERROR:` line of the import.
+Toolchain: `cargo` (dev PC: inside distrobox `usn-dev`, the script does this itself; ADR-0021). Godot 4.7.x: `USN_GODOT` or `~/.local/share/usn-godot/Godot_v*_linux.x86_64` (official binary, runs on the host). Build output (`target/`, `godot/bin/`, `godot/.godot/`) is gitignored. `build.sh` lists `usn.gdextension` in `godot/.godot/extension_list.cfg` before the import (Godot 4.7.2 aborts when a cold `--import` first loads a GDExtension during its file scan) and fails on a non-zero exit or any `ERROR:` line of the import. A crashed import or one running longer than `USN_IMPORT_TIMEOUT` seconds (default 90) is tried up to 3 times.
 
 ## Controller operation (KPI-08)
 
