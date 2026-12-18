@@ -176,7 +176,7 @@ impl Queue {
     /// Give the worker the next song when it is free.
     fn claim(&mut self) -> bool {
         let Some(store) = self.store.clone() else { return false };
-        if self.job.is_some() || self.waiting.is_empty() {
+        if self.job.is_some() || self.waiting.is_empty() || prepare::queue_held() {
             return false;
         }
         let (audio, m) = self.waiting.remove(0);

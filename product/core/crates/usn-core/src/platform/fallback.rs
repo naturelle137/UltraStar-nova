@@ -26,6 +26,10 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     cmd.spawn()
 }
 
+pub fn signal_process(_pid: u32, _stop: bool) -> bool {
+    false
+}
+
 pub fn cpus_of(_pid: u32) -> Option<Vec<usize>> {
     None
 }

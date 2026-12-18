@@ -457,3 +457,22 @@ def test_the_capped_arm_is_the_shipped_worker_and_real_is_its_uncapped_pair():
     assert "capped" in lc2run.WORKER_ARMS and "capped" not in lc2run.WORKER_STUBS
     assert {"real", "threads1"} == lc2run.UNCAPPED_ARMS
     assert "capped" not in lc2run.NO_WORK_ARMS
+
+
+def test_process_model_arms_of_dr_ex14_process():
+    # WP-M5-10: both arms run the shipped worker (no stand-in) behind a product switch
+    for arm in ("pause-in-product", "core-limit"):
+        assert arm in lc2run.WORKER_ARMS and arm not in lc2run.WORKER_STUBS
+        assert arm not in lc2run.UNCAPPED_ARMS and arm not in lc2run.NO_WORK_ARMS
+    assert {"pause-in-product"} == lc2run.PAUSE_ARMS and lc2run.CORE_LIMIT_CPUS == 2
+    # the paused worker covers no part of the play by design; a core-limited one has to
+    paused = lc2run.credit(
+        IDS[0], ["a"], rcsim_record(), inner_result(covered=0.0), QUIET, CFG,
+        {"worker": "pause-in-product"},
+    )  # fmt: skip
+    assert paused["queue_ok"]
+    limited = lc2run.credit(
+        IDS[0], ["a"], rcsim_record(), inner_result(covered=0.0), QUIET, CFG,
+        {"worker": "core-limit"},
+    )  # fmt: skip
+    assert not limited["queue_ok"]

@@ -234,20 +234,42 @@ impl Shared {
 /// TL-K5 (#749): while a song plays, the worker of a background preparation runs on one CPU.
 /// The thread count of its inference is fixed when it starts, so the limit is the CPU mask of
 /// its threads, set when the play starts and ended and for a worker that starts during play.
-/// `USN_WORKER_PLAY_CPUS=all` switches it off (the comparison arm of the measurement).
+/// Experiment switches (DR-EX14-process, WP-M5-10; unset means shipped): `USN_WORKER_PLAY_CPUS`
+/// = `all` switches the limit off (arm `real`), a number n keeps n CPUs (arm `core-limit`);
+/// `USN_EXPERIMENT_PLAY_PAUSE=1` holds the queue and stops the worker and the in-process decode
+/// while a song plays (arm `pause-in-product`).
 static PLAY_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// Running workers and the CPUs each was allowed at its start.
 static WORKERS: Mutex<Vec<(u32, Vec<usize>)>> = Mutex::new(Vec::new());
+/// Arm `pause-in-product`: set while a song plays and the switch is on.
+static PAUSED: AtomicBool = AtomicBool::new(false);
+/// Since when the pause lasts, and the length of the ended ones: a worker's time budget does not
+/// run while it is stopped.
+static PAUSE_CLOCK: Mutex<(Option<Instant>, Duration)> = Mutex::new((None, Duration::ZERO));
 
-fn play_cpus_enabled() -> bool {
-    std::env::var("USN_WORKER_PLAY_CPUS").map_or(true, |v| v != "all")
+/// CPUs a worker keeps during play: `None` = all (switch `all`), default one.
+fn play_cpu_count() -> Option<usize> {
+    match std::env::var("USN_WORKER_PLAY_CPUS").ok().as_deref() {
+        Some("all") => None,
+        Some(n) => Some(n.parse().ok().filter(|&n| n >= 1).unwrap_or(1)),
+        None => Some(1),
+    }
 }
 
-/// The CPUs a worker may use now: one (the last of its allowed set; low CPUs carry the
-/// interrupts and the game's own threads first) while a song plays, else all it was given.
+fn pause_enabled() -> bool {
+    std::env::var("USN_EXPERIMENT_PLAY_PAUSE").is_ok_and(|v| v == "1")
+}
+
+/// The CPUs a worker may use now: the last one (or the last n of the switch; low CPUs carry the
+/// interrupts and the game's own threads first) of its allowed set while a song plays, else all
+/// it was given.
 fn worker_cpus(allowed: &[usize], playing: bool) -> Vec<usize> {
-    match (playing && play_cpus_enabled(), allowed.last()) {
-        (true, Some(&last)) => vec![last],
+    limited_cpus(allowed, playing, play_cpu_count())
+}
+
+fn limited_cpus(allowed: &[usize], playing: bool, keep: Option<usize>) -> Vec<usize> {
+    match (playing, keep) {
+        (true, Some(n)) => allowed[allowed.len().saturating_sub(n)..].to_vec(),
         _ => allowed.to_vec(),
     }
 }
@@ -256,10 +278,45 @@ fn apply_worker_cpus(pid: u32, allowed: &[usize]) {
     let _ = crate::platform::set_cpus_of(pid, &worker_cpus(allowed, PLAY_ACTIVE.load(Ordering::SeqCst)));
 }
 
+fn paused_total() -> Duration {
+    let c = PAUSE_CLOCK.lock().unwrap_or_else(|e| e.into_inner());
+    c.1 + c.0.map_or(Duration::ZERO, |t| t.elapsed())
+}
+
+fn set_paused(on: bool) {
+    {
+        let mut c = PAUSE_CLOCK.lock().unwrap_or_else(|e| e.into_inner());
+        if on {
+            c.0.get_or_insert_with(Instant::now);
+        } else if let Some(t) = c.0.take() {
+            c.1 += t.elapsed();
+        }
+    }
+    PAUSED.store(on, Ordering::SeqCst);
+    for (pid, _) in WORKERS.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+        crate::platform::signal_process(*pid, on);
+    }
+}
+
+/// Arm `pause-in-product`: the queue starts no job while a song plays.
+pub(crate) fn queue_held() -> bool {
+    PAUSED.load(Ordering::SeqCst)
+}
+
+/// Arm `pause-in-product`: the in-process decode waits here while a song plays.
+fn wait_while_paused() {
+    while PAUSED.load(Ordering::SeqCst) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 /// The game tells whether a song is playing (call every frame; acts on a change only).
 pub fn set_play_active(on: bool) {
     if PLAY_ACTIVE.swap(on, Ordering::SeqCst) == on {
         return;
+    }
+    if pause_enabled() {
+        set_paused(on);
     }
     for (pid, allowed) in WORKERS.lock().unwrap_or_else(|e| e.into_inner()).iter() {
         apply_worker_cpus(*pid, allowed);
@@ -273,7 +330,11 @@ impl WorkerReg {
     fn new(pid: u32) -> Self {
         if let Some(allowed) = crate::platform::cpus_of(pid) {
             apply_worker_cpus(pid, &allowed);
-            WORKERS.lock().unwrap_or_else(|e| e.into_inner()).push((pid, allowed));
+            let mut workers = WORKERS.lock().unwrap_or_else(|e| e.into_inner());
+            workers.push((pid, allowed));
+            if PAUSED.load(Ordering::SeqCst) {
+                crate::platform::signal_process(pid, true); // started between the pause and its check
+            }
         }
         Self(pid)
     }
@@ -307,6 +368,8 @@ pub struct Job {
     started: Instant,
     floor: Duration,
     budget: Duration,
+    /// `paused_total` at the start: the budget does not run during a pause.
+    paused0: Duration,
     /// The stored result once the job succeeded.
     pub prepared: Option<Prepared>,
 }
@@ -340,7 +403,7 @@ impl Job {
             };
             let _ = tx.send(msg);
         });
-        Some(Job { audio, key, machine, ticket, rx, shared, started: Instant::now(), floor, budget: floor, prepared: None })
+        Some(Job { audio, key, machine, ticket, rx, shared, started: Instant::now(), floor, budget: floor, paused0: paused_total(), prepared: None })
     }
 
     pub fn view(&self) -> &View {
@@ -381,7 +444,7 @@ impl Job {
                 Msg::Failed(reason) => self.machine.fail(self.ticket, &reason, Some(&[])),
             };
         }
-        if !self.finished() && self.started.elapsed() > self.budget && !self.shared.published.lock().is_ok_and(|p| *p) {
+        if !self.finished() && self.started.elapsed().saturating_sub(paused_total().saturating_sub(self.paused0)) > self.budget && !self.shared.published.lock().is_ok_and(|p| *p) {
             self.shared.stop();
             changed |= self.machine.fail(self.ticket, TIMEOUT, Some(&[]));
         }
@@ -443,6 +506,7 @@ pub(crate) fn write_wav(audio: &Path, out: &Path) -> Result<(f64, u32), &'static
     w.write_all(&[0u8; 44]).map_err(|_| CRASH)?;
     let (mut bytes, mut failed, mut block) = (0u64, false, Vec::<u8>::new());
     let (source_rate, ch) = decode::load_each(audio, RATE, &mut |pcm| {
+        wait_while_paused();
         block.clear();
         block.extend(pcm.iter().flat_map(|s| ((s.clamp(-1.0, 1.0) * 32767.0).round() as i16).to_le_bytes()));
         failed |= w.write_all(&block).is_err();
@@ -495,6 +559,7 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(log.map_or_else(Stdio::null, Stdio::from));
+    wait_while_paused();
     // spawned under the lock `stop` takes: once `stop` returns, no worker is left to run
     let stdout = {
         let mut slot = child.lock().unwrap_or_else(|e| e.into_inner());
@@ -630,6 +695,11 @@ mod tests {
         assert_eq!(worker_cpus(&[0, 1, 2, 3], true), vec![3]);
         assert_eq!(worker_cpus(&[0, 1, 2, 3], false), vec![0, 1, 2, 3]);
         assert!(worker_cpus(&[], true).is_empty());
+        // experiment arms: `core-limit` keeps the last n CPUs, `real` (all) none is taken away
+        assert_eq!(limited_cpus(&[2, 3, 4, 5], true, Some(2)), vec![4, 5]);
+        assert_eq!(limited_cpus(&[2, 3], true, Some(4)), vec![2, 3]);
+        assert_eq!(limited_cpus(&[2, 3, 4, 5], true, None), vec![2, 3, 4, 5]);
+        assert_eq!(limited_cpus(&[2, 3, 4, 5], false, Some(2)), vec![2, 3, 4, 5]);
     }
 
     fn thread_cpus(pid: u32) -> Vec<Vec<usize>> {

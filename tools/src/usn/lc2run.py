@@ -70,7 +70,15 @@ WORKER_NICE_SHIPPED = 19  # platform/linux.rs: nice(19) between fork and exec
 POLICIES = ("nice19", "batch", "cgroup", "paused")  # paused: reference arm, upper bound
 # #749 arms between "no worker" (--background 0) and "worker present" (shipped): the worker
 # command (USN_PREP_CMD) is a stand-in, the queue and the in-process decode are the product's
-WORKER_ARMS = ("shipped", "real", "late", "idle", "decode", "threads1", "capped")
+# DR-EX14-process arms (WP-M5-10): `pause-in-product` = the product holds the queue and stops the
+# worker while a song plays (USN_EXPERIMENT_PLAY_PAUSE=1), `core-limit` = the worker keeps the
+# last CORE_LIMIT_CPUS CPUs while a song plays (USN_WORKER_PLAY_CPUS=n); no stand-in worker
+WORKER_ARMS = (
+    "shipped", "real", "late", "idle", "decode", "threads1", "capped",
+    "pause-in-product", "core-limit",
+)  # fmt: skip
+PAUSE_ARMS = frozenset({"pause-in-product"})  # no job runs during play by design: no coverage rule
+CORE_LIMIT_CPUS = 2  # of the 4 product CPUs of the RC-SIM profile
 WORKER_STUBS = {
     # queue filled, the real worker starts only when the song has ended (marker file)
     "late": 'while [ ! -e "{release}" ]; do sleep 0.2; done\nexec "{launcher}" "$@"\n',
@@ -449,6 +457,7 @@ def inner(spec: dict) -> dict:
     os.environ.pop("USN_PREP_CMD", None)
     os.environ.pop("USN_SEPARATE_READY", None)
     os.environ.pop("USN_WORKER_PLAY_CPUS", None)
+    os.environ.pop("USN_EXPERIMENT_PLAY_PAUSE", None)
     release = work / "worker-release"
     if (arm := spec.get("worker", "shipped")) != "shipped":
         if arm in WORKER_STUBS:
@@ -464,6 +473,10 @@ def inner(spec: dict) -> dict:
         os.environ["USN_SEPARATE_READY"] = "off"
         if arm in UNCAPPED_ARMS:
             os.environ["USN_WORKER_PLAY_CPUS"] = "all"
+        if arm == "core-limit":
+            os.environ["USN_WORKER_PLAY_CPUS"] = str(CORE_LIMIT_CPUS)
+        if arm in PAUSE_ARMS:
+            os.environ["USN_EXPERIMENT_PLAY_PAUSE"] = "1"
     os.environ.pop("USN_EXPERIMENT_WORKER_POLICY", None)
     if spec.get("policy", "nice19") != "nice19":
         os.environ["USN_EXPERIMENT_WORKER_POLICY"] = spec["policy"]
@@ -619,9 +632,8 @@ def credit(
     )
     base = syncrun.credit(song_id, "lc2", rec, report, samples, cfg)
     covered = lc2["queue"]["covered"] if lc2 else 0.0
-    stand_in = (arm or {}).get(
-        "worker", "shipped"
-    ) in NO_WORK_ARMS  # no real worker to cover the play
+    worker = (arm or {}).get("worker", "shipped")
+    stand_in = worker in NO_WORK_ARMS | PAUSE_ARMS  # no worker covers the play (by design)
     queue_ok = bool(lc2) and (stand_in or covered >= COVERED_MIN) and lc2["bg_count"] >= BG_MIN
     eligible = bool(base["eligible_k7"]) and queue_ok
     nice = (lc2 or {}).get("scope_sampler", {}).get("worker_nice", [])
@@ -871,7 +883,8 @@ def main(argv: list[str] | None = None) -> int:
         "decode = ends at once (only the in-process decode runs); "
         "threads1 = the shipped worker with --threads 1; capped = the shipped worker with the "
         "one-CPU limit during play (the product default), real = the shipped worker, "
-        "the gate song is not separated before play (the pair of the other arms)",
+        "the gate song is not separated before play (the pair of the other arms); "
+        "pause-in-product / core-limit: arms of DR-EX14-process (WP-M5-10)",
     )
     r.add_argument("--wait-lock", type=float, default=3600.0)
     r.add_argument(

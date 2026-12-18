@@ -105,6 +105,14 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     cmd.spawn()
 }
 
+/// Stop (`stop`) or continue a process (SIGSTOP / SIGCONT); arm `pause-in-product` of
+/// DR-EX14-process. False when the signal could not be sent.
+pub fn signal_process(pid: u32, stop: bool) -> bool {
+    let sig = if stop { libc::SIGSTOP } else { libc::SIGCONT };
+    // SAFETY: plain syscall; a pid that ended meanwhile gives ESRCH.
+    unsafe { libc::kill(pid as libc::pid_t, sig) == 0 }
+}
+
 /// CPUs a process may run on (`sched_getaffinity` of its main thread).
 pub fn cpus_of(pid: u32) -> Option<Vec<usize>> {
     // SAFETY: cpu_set_t is plain data; the kernel fills at most its size.
