@@ -59,7 +59,7 @@ def build(
     )
 
 
-RETRY = re.compile(r"build\.sh: Godot import crashed \(exit 1(34|39)\), retrying")
+RETRY = re.compile(r"build\.sh: Godot import (crashed \(exit 1(34|39)|hung \(exit 1(24|37))\), retrying")
 
 
 def test_cold_and_warm_import_succeed(tmp_path):
@@ -114,6 +114,27 @@ def test_import_crash_is_retried_but_real_failures_are_not(tmp_path):
     parse = script(tmp_path / "parse", f"echo x >>{count}; echo 'SCRIPT ERROR: Parse Error: x'")
     assert build(tmp_path, str(parse)).returncode != 0
     assert count.read_text().count("x") == 1
+
+
+@pytest.mark.parametrize(
+    ("hang", "rc"), [("exec sleep 60", 124), ("trap '' TERM; exec sleep 60", 137)]
+)
+def test_hung_import_is_ended_and_retried(tmp_path, hang, rc):
+    """An import that does not return is ended after USN_IMPORT_TIMEOUT and retried (bounded),
+    also when it ignores SIGTERM. The limit leaves the returning stub attempt room on a loaded
+    runner."""
+    count = tmp_path / "count"
+    retry = f"build.sh: Godot import hung (exit {rc}), retrying"
+    twice = script(tmp_path / "twice", f'echo x >>{count}; [ "$(wc -l <{count})" -ge 3 ] || {{ {hang}; }}')
+    p = build(tmp_path, str(twice), USN_IMPORT_TIMEOUT="5")
+    assert p.returncode == 0, p.stderr
+    assert count.read_text().count("x") == 3 and "build.sh: OK" in p.stdout
+    assert p.stderr.splitlines().count(retry) == 2
+    count.unlink()
+    always = script(tmp_path / "always", f"echo x >>{count}; {hang}")
+    p = build(tmp_path, str(always), USN_IMPORT_TIMEOUT="5")
+    assert p.returncode != 0 and f"Godot import failed (exit {rc})" in p.stderr
+    assert count.read_text().count("x") == 3 and "build.sh: OK" not in p.stdout
 
 
 def test_default_engine_is_newest_usn_godot_not_path(tmp_path):

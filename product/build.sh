@@ -5,6 +5,7 @@
 # launcher (bin/usn-prep, ADR-0032); import the project so Godot registers the extension.
 # Usage: product/build.sh [--release]
 # Env: USN_GODOT=/path/to/godot (default: newest in ~/.local/share/usn-godot/).
+#      USN_IMPORT_TIMEOUT=whole seconds per Godot import attempt (default 90).
 set -euo pipefail
 cd "$(dirname "$0")"
 profile=debug; flag=()
@@ -76,13 +77,24 @@ grep -qxF res://usn.gdextension godot/.godot/extension_list.cfg 2>/dev/null \
 #
 # Godot 4.7.2 crashes sporadically (about 1 cold import in 10: SIGABRT "double free or corruption"
 # or SIGSEGV) while reimporting the variable TTFs in godot/fonts; the same tree passes on the next
-# run (#553 CI). Only a crash (exit 134/139) is retried, at most 3 attempts in total; an exit 0 with
-# error lines or any other exit code fails at once.
+# run (#553 CI). It can also hang: a CI import did not end within 300 s and nothing was retried,
+# where a cold import takes about 8 s on 4 loaded CPUs. So each attempt is time-limited. Only a
+# crash (exit 134/139) or a hang is retried, at most 3 attempts in total (3 x 95 s stays below the
+# 300 s of tests/test_build.py); an exit 0 with error lines or any other exit code fails at once.
+limit=${USN_IMPORT_TIMEOUT:-90}
 for attempt in 1 2 3; do
-  rc=0
-  log=$("$godot" --headless --path godot --import 2>&1) || rc=$?
-  { [ "$rc" -eq 134 ] || [ "$rc" -eq 139 ]; } && [ "$attempt" -lt 3 ] || break
-  echo "build.sh: Godot import crashed (exit $rc), retrying" >&2
+  rc=0; start=$SECONDS
+  log=$(timeout --foreground -k 5 "$limit" "$godot" --headless --path godot --import 2>&1) || rc=$?
+  # 124: ended by the limit. 137: ignored it and was killed (before the limit: someone else did).
+  if [ "$rc" -eq 124 ] || { [ "$rc" -eq 137 ] && [ $((SECONDS - start)) -ge "$limit" ]; }; then
+    why=hung
+  elif [ "$rc" -eq 134 ] || [ "$rc" -eq 139 ]; then
+    why=crashed
+  else
+    break
+  fi
+  [ "$attempt" -lt 3 ] || break
+  echo "build.sh: Godot import $why (exit $rc), retrying" >&2
 done
 if [ "$rc" -ne 0 ] || sed 's/\x1b\[[0-9;]*m//g' <<<"$log" | grep -E '^(USER )?(SCRIPT |SHADER )?ERROR:' >/dev/null; then
   printf '%s\n' "$log" >&2
