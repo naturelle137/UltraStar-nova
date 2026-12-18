@@ -90,7 +90,7 @@ def test_partial_and_newer_preserved_with_valid_values(tmp_path):
         "audio.output_offset_ms": 0,
         "audio.mic_left": 1,
         "audio.mic_right": 1,
-        "audio.mic_sensitivity": 5,
+        "audio.mic_sensitivity": 0,
     }
     assert store.reasons == {
         "version": "UNSUPPORTED_VERSION",

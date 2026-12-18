@@ -56,3 +56,4 @@ Rules:
 | [0040](0040-partial-redirect-contour-scoring.md) | SR-DP03 partial redirect ML-A4: auto-prepared songs are scored by contour scoring (SP-F5) as the reversible default | accepted | cto | high |
 | [0041](0041-readiness-contract-v1.md) | Readiness contract v1, state-transition part (DR-AD09): the states, reasons, flags and offers the product supports; the points of RDY-41 decided | accepted | cto | high |
 | [0042](0042-cache-eviction-policy.md) | Cache eviction policy DR-HW08: last use recorded, byte budget as a setting (off by default), oldest prepared results first, queued, preparing, in-use and classic songs protected | accepted | cto | high |
+| [0044](0044-speaker-bleed-and-automatic-sensitivity.md) | Scoring honesty: speaker sound, recognised by a linear echo canceller against the played song, scores nothing; microphone sensitivity automatic by default from the noise floor | accepted | cto | high |
