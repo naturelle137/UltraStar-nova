@@ -2,8 +2,8 @@
 id: milestone-05
 title: Operational plan M5 – organisation, English and background-preparation groundwork (toward ML-V3 and ML-P4); partial cut, parallel to M4; re-cut after M5-RP1/RP5
 status: approved
-version: 0.3
-date: 2026-12-17
+version: 0.4
+date: 2026-12-18
 depends_on: [milestone-04, maturity-levels, metrics, development-roadmap, strategic-roadmap, governance, process, ADR-0002, ADR-0013, ADR-0018, ADR-0021, ADR-0026, ADR-0028, ADR-0029, ADR-0036, ADR-0040, ADR-0041]
 traces: [ML-V3, ML-P4, AC-V3, AC-P4, SR-H2, SR-SY-P4, DR-M22, DR-M23, DR-HW08, DR-EX14, DR-AD11, GOV-P2, GOV-P5, GOV-HQ9, GOV-RG3, GOV-OB1, GOV-DOR1..5]
 prefix: WP-M5-
@@ -32,7 +32,7 @@ SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut i
 |---|---|---|---|
 | M5-D1 | Name / target | M5 – organisation, English and background-preparation groundwork: the evidence and product parts of ML-V3 (ML-P2 + English + organisation, AC-V3) and the measurable prerequisites of ML-P4 that exist before ML-P3 is exited. Not a release and not a product milestone ML-Pn. | [DERIVED ML-V3, ML-P4] |
 | M5-D2 | Scope (DR rows) | DR-M23 (ML-C8 organisation and collections, ML-C22 en): WP-M5-01..05, 09. DR-HW08 (cache eviction policy): WP-M5-06. DR-M22 prerequisites (DR-EX14 measurement, DR-HW04 priority policy as DR-AD11 input): WP-M5-07, 08; DR-AD11 process model: WP-M5-10. Coarse: §5. | [DERIVED DR §13] |
-| M5-D3 | Critical path | WP-M5-01 → 02 → 03 and 02 → 04, with WP-M5-05 in parallel, → WP-M5-09 (AC-V3 rows 2 and 3 evidence, done). Now: WP-M5-10 (executable; it also carries the remaining pairing of #749); M5-C04 behind the release-line decision (M5-RP2). Off the path: WP-M5-06 (independent), WP-M5-07 → 08 → 10 → #749 remainder. | [DERIVED AC-V3] |
+| M5-D3 | Critical path | WP-M5-01 → 02 → 03 and 02 → 04, with WP-M5-05 in parallel, → WP-M5-09 (AC-V3 rows 2 and 3 evidence, done). Now, side by side: WP-M5-10 (executable) and the open part of #749 (executable, §4); M5-C04 behind the release-line decision (M5-RP2). Off the path: WP-M5-06 (independent), WP-M5-07 → 08 → 10. | [DERIVED AC-V3] |
 | M5-D4 | Owner inputs | None blocks an agent (GOV-HQ4). The owner acceptance of the organisation UX and of the English UI (OA-16, OA-11) belongs to the release gate of ML-V3 or ML-P4 (M5-C04); no owner bundle is drafted before that gate is decided. | [DERIVED GOV-OB1, OA-11, OA-16] |
 | M5-D5 | Player-visible increments | WP-M5-01: none (core). WP-M5-02: collections. WP-M5-03: singing-evening lists with next-song offer. WP-M5-04: grouping by artist, genre, language and decade, artist filter. WP-M5-05: the English UI complete and legible on every screen. WP-M5-06: storage budget and free-space action for prepared songs. WP-M5-07..10: none (evidence and decision). | [DERIVED ML-P4, VIS-24] |
 
@@ -66,7 +66,7 @@ SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut i
 
 ### 3.1 Summary (authoritative for ID, kind, priority, strand and dependencies)
 
-WP-M5-NN = this plan. Issues: [milestone-05-issue-map.md](milestone-05-issue-map.md). WP-M5-01..08 are closed. WP-M5-10 is cut (M5-R1: its inputs exist); version 0.3 removes its blocked-by #749 because the #749 fix slice is merged (PR #789: worker limited to one CPU while a song plays, `capped`/`real` arms in usn-lc2run), and the rest of #749 waits for WP-M5-10. Sizes per GOV-P5: all ten are M; WP-M5-07 and 10 list two milestone PRs, the others are one job and one PR.
+WP-M5-NN = this plan. Issues: [milestone-05-issue-map.md](milestone-05-issue-map.md). WP-M5-01..08 are closed. WP-M5-10 is cut (M5-R1: its inputs exist); it has no link to #749 in either direction: the #749 fix slice is merged (PR #789: worker limited to one CPU while a song plays, `capped`/`real` arms in usn-lc2run), and the open part of #749 needs no result of WP-M5-10 (§4). Sizes per GOV-P5: all ten are M; WP-M5-07 and 10 list two milestone PRs, the others are one job and one PR.
 
 | WP | Title | Size | Kind | Prio | Crit | Strand | DR row | Depends on |
 |---|---|---|---|---|---|---|---|---|
@@ -303,7 +303,7 @@ notes: 'Input check at the cut: usn-lc2run with `--background`, `--worker` and `
 
 ## 4. Dependency graph
 
-`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links. Chains: 01 → 02 → 03; 02 → 04; 03 + 04 + 05 → 09; 07 → 08 → 10 → #749 remainder (open issue, deferred behind WP-M5-10). Closed: 01..08. WP-M5-05 and 06 stand alone. WP-M5-02..04 have no link to the open M4 issues (#723, #724); the rebase rule is M5-R4.
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links. Chains: 01 → 02 → 03; 02 → 04; 03 + 04 + 05 → 09; 07 → 08 → 10. Open part of #749 (defect, no WP, no blocked-by): (a) the captured-output comparison made valid for the shipped play path with stems, (b) the cause of the start events that remain with the CPU limit, from a trace of the audio thread, and the fix on the game or audio side. The worker side (limit, pause, queue) belongs to WP-M5-10 and is not changed under #749; a WP-M5-10 run in progress stays on the build it started with. Closed: 01..08. WP-M5-05 and 06 stand alone. WP-M5-02..04 have no link to the open M4 issues (#723, #724); the rebase rule is M5-R4.
 
 ## 5. Coarse rows
 
