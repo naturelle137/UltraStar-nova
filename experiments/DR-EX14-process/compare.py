@@ -141,6 +141,18 @@ def songs_per_hour(rtf: dict, phi: float, paused: bool) -> float | None:
     return round(3600 * ((1 - phi) / (out["rtf"] * length) + phi * rate_in), 2)
 
 
+def rtf_outside_play(paused: list[dict]) -> dict:
+    """RTF_out of rule 3 (c), one value per condition for every arm: the time of the
+    `pause-in-product` preparations outside the play window over their audio length. The worker
+    is stopped in play, and outside play every arm runs the same worker."""
+    ps = [p for p in preps(paused) if p.get("overlap") is not None and p["overlap"] < 1]
+    return {
+        "n": len(ps),
+        "rtf": med([p["rtf"] * (1 - p["overlap"]) for p in ps]),
+        "audio_s": med([p["audio_s"] for p in ps if p.get("audio_s")]),
+    }
+
+
 def event_moments(chunks: list[dict]) -> dict:
     t = [
         e["t_s"]
@@ -154,9 +166,9 @@ def event_moments(chunks: list[dict]) -> dict:
     }
 
 
-def arm_cell(chunks: list[dict], arm: str) -> dict:
+def arm_cell(chunks: list[dict], arm: str, outside: dict | None = None) -> dict:
     k5 = k5_by_song(chunks)
-    rtf = rtf_summary(chunks)
+    rtf = rtf_summary(chunks) | ({"after_play": outside} if outside else {})
     return {
         "chunks": len(chunks),
         "builds": sorted({str(c.get("commit")) for c in chunks}),
@@ -226,8 +238,12 @@ def ratio(a: float | None, b: float | None) -> float | None:
 
 
 def build(root: Path, n_songs: int = 30) -> dict:
+    outside = {
+        c: rtf_outside_play(load_runs(root, cell_runs("pause-in-product", c)))
+        for c in CONDS
+    }
     cells = {
-        c: {a: arm_cell(load_runs(root, cell_runs(a, c)), a) for a in ARMS}
+        c: {a: arm_cell(load_runs(root, cell_runs(a, c)), a, outside[c]) for a in ARMS}
         for c in CONDS
     }
     check = {
