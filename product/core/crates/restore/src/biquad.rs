@@ -51,8 +51,8 @@ impl Biquad {
     #[inline]
     pub fn run(&mut self, x: f32) -> f32 {
         let y = self.b[0] * x + self.z[0];
-        self.z[0] = self.b[1] * x - self.a[0] * y + self.z[1];
-        self.z[1] = self.b[2] * x - self.a[1] * y;
+        self.z[0] = crate::flush(self.b[1] * x - self.a[0] * y + self.z[1]);
+        self.z[1] = crate::flush(self.b[2] * x - self.a[1] * y);
         y
     }
 }

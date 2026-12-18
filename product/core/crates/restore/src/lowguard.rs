@@ -91,7 +91,7 @@ impl LowGuard {
     #[inline]
     fn env(e: f32, p: f32, att: f32, rel: f32) -> f32 {
         let c = if p > e { att } else { rel };
-        c * e + (1.0 - c) * p
+        crate::flush(c * e + (1.0 - c) * p)
     }
 
     #[inline]
@@ -129,9 +129,9 @@ impl LowGuard {
             self.base_db += (r - self.base_db) * k;
         }
         let prox_tgt = (0.7 * (self.base_db - PROX_REF_DB)).clamp(0.0, PROX_MAX_DB);
-        self.prox_db += (prox_tgt - self.prox_db) * self.prox_k;
+        self.prox_db = crate::flush(self.prox_db + (prox_tgt - self.prox_db) * self.prox_k);
         let c = if burst_tgt > self.burst_db { self.b_att } else { self.b_rel };
-        self.burst_db = c * self.burst_db + (1.0 - c) * burst_tgt;
+        self.burst_db = crate::flush(c * self.burst_db + (1.0 - c) * burst_tgt);
         let cut = self.prox_db + self.burst_db;
         self.k += 1;
         if self.k >= 16 {

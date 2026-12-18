@@ -36,7 +36,7 @@ impl DcBlock {
     }
     #[inline]
     pub fn run(&mut self, x: f32) -> f32 {
-        let y = x - self.x1 + self.r * self.y1;
+        let y = flush(x - self.x1 + self.r * self.y1);
         self.x1 = x;
         self.y1 = y;
         y
@@ -67,7 +67,7 @@ impl ScoreFront {
     /// Restore `buf` in place (output delayed by [`ScoreFront::delay`] samples).
     pub fn process(&mut self, buf: &mut [f32]) {
         for x in buf.iter_mut() {
-            let v = if x.is_finite() { *x } else { 0.0 };
+            let v = sanitize(*x);
             *x = self.hp.run(self.dc.run(self.declip.run(v)));
         }
     }
@@ -80,25 +80,52 @@ impl ScoreFront {
 #[derive(Clone, Debug)]
 pub struct MonitorFront {
     dc: DcBlock,
+    dc_ahead: DcBlock,
     declip: Declipper,
     pub low: LowGuard,
 }
 
 impl MonitorFront {
     pub fn new(rate: u32) -> Self {
-        Self { dc: DcBlock::new(rate as f32), declip: Declipper::new(rate), low: LowGuard::new(rate) }
+        Self { dc: DcBlock::new(rate as f32), dc_ahead: DcBlock::new(rate as f32), declip: Declipper::new(rate), low: LowGuard::new(rate) }
     }
     pub fn delay(&self) -> usize {
         self.declip.delay()
     }
     #[inline]
     pub fn run(&mut self, x: f32) -> f32 {
-        let v = if x.is_finite() { x } else { 0.0 };
+        let v = sanitize(x);
         let y = self.dc.run(self.declip.run(v));
-        self.low.run_ahead(v, y)
+        // the detector sees the undelayed input without offset (DC would read as bass)
+        let a = self.dc_ahead.run(v);
+        self.low.run_ahead(a, y)
     }
     pub fn declip_stats(&self) -> DeclipStats {
         self.declip.stats()
+    }
+}
+
+/// Largest input magnitude the fronts accept (+24 dBFS): a corrupt buffer cannot overflow the
+/// energy trackers.
+pub const MAX_INPUT: f32 = 16.0;
+
+#[inline]
+pub(crate) fn sanitize(x: f32) -> f32 {
+    if x.is_finite() {
+        x.clamp(-MAX_INPUT, MAX_INPUT)
+    } else {
+        0.0
+    }
+}
+
+/// Recursive state below this is set to zero: a decaying filter must not end in subnormal floats
+/// (each costs ~100 cycles on x86 without FTZ, inside the audio callback).
+#[inline]
+pub(crate) fn flush(v: f32) -> f32 {
+    if v.abs() < 1e-20 {
+        0.0
+    } else {
+        v
     }
 }
 
@@ -183,5 +210,33 @@ mod tests {
         assert!(level(20.0) < 0.15, "rumble {}", level(20.0));
         assert!(level(82.0) > 0.7, "low E {}", level(82.0)); // lowest bass note still clearly there
         assert!(level(220.0) > 0.97);
+    }
+
+    #[test]
+    fn silence_after_sound_ends_in_exact_zeros_and_corrupt_input_is_harmless() {
+        let mut x = testsig::voice(48_000.0, 1.0, 200.0, 0.5, 30.0);
+        x.extend(vec![0.0; 48_000 * 4]); // the 5 Hz DC blocker needs ~1.4 s to fall below 1e-20
+        let mut s = ScoreFront::new(48_000);
+        let mut y = x.clone();
+        s.process(&mut y);
+        assert_eq!(y[y.len() - 1000..].iter().filter(|v| **v != 0.0).count(), 0);
+        let mut m = MonitorFront::new(48_000);
+        let out: Vec<f32> = x.iter().map(|v| m.run(*v)).collect();
+        assert_eq!(out[out.len() - 1000..].iter().filter(|v| **v != 0.0).count(), 0);
+        let mut m = MonitorFront::new(48_000);
+        for v in [1e20, f32::NAN, -1e30, f32::INFINITY].iter().cycle().take(4800) {
+            m.run(*v);
+        }
+        let after: Vec<f32> = testsig::voice(48_000.0, 2.0, 200.0, 0.3, 30.0).iter().map(|v| m.run(*v)).collect();
+        assert!(after.iter().all(|v| v.is_finite()) && m.low.stats.prox_db.is_finite());
+    }
+
+    #[test]
+    fn an_offset_is_no_bass() {
+        let mut m = MonitorFront::new(48_000);
+        for v in testsig::voice(48_000.0, 4.0, 220.0, 0.01, 30.0) {
+            m.run(v + 0.01);
+        }
+        assert!(m.low.stats.prox_db < 0.5, "{:?}", m.low.stats);
     }
 }

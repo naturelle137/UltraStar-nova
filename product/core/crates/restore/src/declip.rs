@@ -23,6 +23,7 @@ const BINS_PER_DB: f32 = 4.0;
 const FLOOR_DB: f32 = -40.0;
 const NB: usize = 184; // -40 .. +6 dBFS
 const HIST_TAU_S: f32 = 4.0;
+/// Count thresholds at 48 kHz; scaled with the rate (the histogram holds ~4 s of samples).
 const MIN_TOP: f32 = 3.0;
 const MIN_PILE: f32 = 150.0;
 const RATIO_ON: f32 = 4.0;
@@ -54,6 +55,8 @@ pub struct Declipper {
     decay: f32,
     block: usize,
     k: usize,
+    /// `rate / 48 kHz`: scales MIN_TOP / MIN_PILE.
+    scale: f32,
     /// Repair threshold per polarity while clipping is detected (0 = off).
     thr: [f32; 2],
     ceil: [f32; 2],
@@ -79,6 +82,7 @@ impl Declipper {
             decay: coef(HIST_TAU_S * 1000.0, r).powi(block as i32),
             block,
             k: 0,
+            scale: r / 48_000.0,
             thr: [0.0; 2],
             ceil: [0.0; 2],
             open: None,
@@ -166,7 +170,7 @@ impl Declipper {
         for p in 0..2 {
             let h = &mut self.hist[p];
             h.iter_mut().for_each(|v| *v *= self.decay);
-            let Some(top) = (14..NB).rev().find(|&b| h[b] >= MIN_TOP) else {
+            let Some(top) = (14..NB).rev().find(|&b| h[b] >= MIN_TOP * self.scale) else {
                 self.thr[p] = 0.0;
                 continue;
             };
@@ -175,7 +179,7 @@ impl Declipper {
             let (pk, pile) = (top - 5..=top).map(|b| (b, h[b] + h[b - 1])).fold((top, 0.0), |m, c| if c.1 > m.1 { c } else { m });
             let below = h[pk - 8..=pk - 3].iter().sum::<f32>() / 3.0;
             let was = self.thr[p] > 0.0;
-            let on = if was { pile >= MIN_PILE * 0.5 && pile >= RATIO_OFF * below } else { pile >= MIN_PILE && pile >= RATIO_ON * below };
+            let on = if was { pile >= MIN_PILE * 0.5 * self.scale && pile >= RATIO_OFF * below } else { pile >= MIN_PILE * self.scale && pile >= RATIO_ON * below };
             if on {
                 // repair from the lower edge of the pile-up on
                 self.ceil[p] = 10f32.powf(((pk + 1) as f32 / BINS_PER_DB + FLOOR_DB) / 20.0);

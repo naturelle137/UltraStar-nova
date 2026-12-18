@@ -400,6 +400,13 @@ class Capture:
         return False
 
 
+def _stop(p: subprocess.Popen) -> None:
+    """End a helper process that may still run (no orphaned pw-cat)."""
+    if p.poll() is None:
+        p.kill()
+        p.wait(timeout=5)
+
+
 def play_raw(x: np.ndarray, target: str | None = None) -> subprocess.Popen:
     """Play mono float samples on the default (or target) output via pw-cat stdin (non-blocking)."""
     cmd = (
@@ -1020,8 +1027,11 @@ def record_latency(take: dict, target: str | None) -> tuple[np.ndarray, dict]:
         with Capture(name, channels=2, monitor=True) as cap:
             cap.read(RATE // 2)
             player = play_raw(ref, sink)
-            x = cap.read(round((sec + 1.0) * RATE))
-            player.wait(timeout=30)
+            try:
+                x = cap.read(round((sec + 1.0) * RATE))
+                player.wait(timeout=30)
+            finally:
+                _stop(player)
     finally:
         _run(["pactl", "unload-module", mid])
     res = click_latency(x[:, 0], x[:, 1])
@@ -1104,11 +1114,17 @@ def session(
             if k == "t" and tk["note"]:
                 f = midi_hz(parse_note(tk["note"]))
                 tt = np.arange(round(1.5 * RATE)) / RATE
-                play_raw(
+                tone = play_raw(
                     (0.3 * np.sin(2 * np.pi * f * tt) * np.minimum(1, (1.5 - tt) * 8)).astype(
                         np.float32
                     )
-                ).wait(timeout=10)
+                )
+                try:
+                    tone.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    pass
+                finally:
+                    _stop(tone)
                 continue
             t0 = _utc()
             if tk["latency"]:

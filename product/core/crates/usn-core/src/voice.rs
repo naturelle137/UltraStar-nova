@@ -39,6 +39,9 @@ const KEEP_VIBRATO: f32 = 0.5;
 const BREATH_GAIN: f32 = 0.35;
 /// Share of energy above 4 kHz from which unvoiced sound counts as a sibilant ("s", "z", "sch").
 const SIBILANT_SHARE: f32 = 0.35;
+/// Loud unvoiced sound shorter than this (samples, 60 ms) is never dipped: it may be a note onset
+/// the pitch tracker has not reported yet.
+const BREATH_HOLDOFF: u32 = 2880;
 /// Presence reference (dB, band 1.8-5 kHz over < 800 Hz) calibrated on the S1/03 test: used for
 /// a song without a usable vocal stem; with one the reference comes from the stem (#767).
 const PRESENCE_REF_DB: f32 = -13.5;
@@ -229,6 +232,7 @@ pub struct Voice {
     hf: Biquad,
     e_hf: f32,
     e_all: f32,
+    unvoiced_loud: u32,
     // polish
     hpf: Biquad,
     eq: [Biquad; 5],
@@ -313,6 +317,7 @@ impl Voice {
             hf: Biquad::rbj(0, 4000.0, 0.707, 0.0),
             e_hf: 0.0,
             e_all: 1e-9,
+            unvoiced_loud: 0,
             hpf: Biquad::rbj(0, 80.0, 0.707, 0.0),
             eq,
             pres: Biquad::rbj(3, 3200.0, 0.6, 0.0),
@@ -460,10 +465,13 @@ impl Voice {
             self.voiced_hold = self.voiced_hold.saturating_sub(1);
         }
         let loud = self.blk_rms > (self.nf * 10.0).max(0.0005);
+        // the pitch tracker reports a vowel 20-40 ms after it starts: loud unvoiced sound is only
+        // dipped once it has lasted longer than that, so note attacks keep their level
+        self.unvoiced_loud = if self.voiced_hold == 0 && loud { self.unvoiced_loud.saturating_add(1) } else { 0 };
         let g_target = if self.voiced_hold > 0 {
             1.0
         } else if loud {
-            if self.e_hf > SIBILANT_SHARE * self.e_all { 1.0 } else { BREATH_GAIN }
+            if self.unvoiced_loud < BREATH_HOLDOFF || self.e_hf > SIBILANT_SHARE * self.e_all { 1.0 } else { BREATH_GAIN }
         } else {
             0.03
         };

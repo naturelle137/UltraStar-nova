@@ -5,7 +5,7 @@ status: accepted
 date: 2026-12-18
 authority: cto
 reversibility: high
-traces: [DR-IF07, DR-AP03, ADR-0031]
+traces: [VIN-01..VIN-04, VIN-F01..VIN-F12, VIN-N01..VIN-N07, VIN-P01..VIN-P09, DR-IF07, DR-AP03, ADR-0031]
 ---
 
 ## Context
@@ -17,12 +17,12 @@ The owner's SingStar takes (DS-REC-I, 6 takes, wired USB adapter) clip hard in t
 1. **One crate** `usn-restore` (product/core/crates/restore): causal, sample by sample, no allocation after construction, chunking-independent. Offline tool `usn-restore score|monitor IN.wav OUT.wav` for evaluation and A/B files.
 2. **Declipper.** Detection per polarity by a leaky amplitude histogram (0.25 dB bins, ~4 s): the densest 0.5 dB in the top 1.5 dB must hold >= 4x (on) / 2.5x (off) the density of the 1.5 dB below it. While detected, runs above 93 % of the ceiling are replaced by a cubic Hermite curve between the intact neighbours (never below the measured value, cap +9.5 dB). Look-ahead 3 ms; longer runs stay as they are.
 3. **Score front** (in `capture::Live`, before the MPM detector): declipper, DC blocker, 2nd-order high-pass 60 Hz (below `F0_MIN_HZ` 70 Hz). It never reads the chart. The look-ahead delays frame delivery by 3 ms; time stamps are unchanged (the priming samples are dropped).
-4. **Monitor front** (in `voice::Voice`, before pitch correction): declipper, DC blocker, low-band guard (low shelf 200 Hz: plosive/thump cut up to 24 dB for at most 150 ms per burst, detected on the undelayed input = 3 ms ahead; proximity cut of 70 % of the low/voice baseline above -8 dB, max 12 dB). The voice gate dips loud unvoiced sound without sibilant energy (< 35 % above 4 kHz; breath, rubbing) by 9 dB instead of passing it.
-5. **Not now** (issues): acoustic echo cancellation, mouth-click repair, neural denoising, thresholds calibrated on the microphone measurement series (`usn-miclab`).
+4. **Monitor front** (in `voice::Voice`, before pitch correction): declipper, DC blocker, low-band guard (low shelf 200 Hz: plosive/thump cut up to 24 dB for at most 150 ms per burst, detected on the undelayed input = 3 ms ahead; proximity cut of 70 % of the low/voice baseline above -8 dB, max 12 dB). The voice gate dips loud unvoiced sound without sibilant energy (< 35 % above 4 kHz; breath, rubbing) by 9 dB instead of passing it, once it has lasted 60 ms (a note onset is reported voiced 20-40 ms late).
+5. **Not now:** thresholds calibrated on the microphone measurement series (`usn-miclab`, #795); mouth clicks, long clip runs, neural denoising (#796); speaker bleed and level-dependent sensitivity in scoring (#797, AEC also #767); target-system latency (#798).
 
 ## Evidence
 
-- Score front on the 6 takes (product MPM, `usn.scoring` product rules, classic chart): score change +0.00..+0.16 points of 100, frames voiced +0.1..+0.3 %, f0 of frames voiced in both arms: median |diff| 0.03-0.08 cents, > 50 cents in <= 0.06 % of frames. Scoring was already robust to the clipping; the front does not inflate it.
+- Score front on the 6 takes (product MPM, `usn.scoring` product rules, classic chart; declipper active in all 6): score change +0.07..+0.31 points of 100, frames voiced +0.1..+0.4 %, f0 of frames voiced in both arms: median |diff| 0.04-0.72 cents, > 50 cents in 0.05-0.40 % of frames. MPM was already largely robust to the clipping; the front recovers a few frames and does not inflate the score beyond that.
 - No detection on 4 clean produced vocal stems; declipper detection in 6 of 6 takes after settling.
 - Monitor front on the loudest 30 s of two takes: flat-top share of loud samples 57 % -> 10 % and 27 % -> 0.8 %; energy 3-8 kHz over 0.1-3 kHz -6.3 dB and -2.1 dB (fewer clipping harmonics, despite the low cut).
 - Unit tests: natural singing (110-440 Hz, vibrato) untouched by the declipper (< 1 % error), hard clipping at 30-40 % repaired to < 75 % of the clipped error, drooping sub-full-scale ceiling found; a 45 Hz plosive cut to < 35 % below 100 Hz with the voice after it unchanged; a bass-heavy voice gets > 5 dB proximity cut.
