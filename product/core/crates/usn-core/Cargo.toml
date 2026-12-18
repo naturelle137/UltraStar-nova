@@ -22,6 +22,7 @@ usn-settings = { path = "../settings" }
 usn-codec = { path = "../codec" }
 usn-corrections = { path = "../corrections" }
 usn-pitch = { path = "../pitch" }
+usn-restore = { path = "../restore" }
 usn-library = { path = "../library" }
 usn-browse = { path = "../browse" }
 usn-highscores = { path = "../highscores" }
