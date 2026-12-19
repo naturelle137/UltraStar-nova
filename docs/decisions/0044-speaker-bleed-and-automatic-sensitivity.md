@@ -5,7 +5,7 @@ status: accepted
 date: 2026-12-19
 authority: cto
 reversibility: high
-traces: [PFS-44, PFS-47, DR-IF07, DR-IF08, DR-AP03, ADR-0031, ADR-0034]
+traces: [VIN-F08, VIN-F09, ADR-0043, PFS-44, PFS-47, DR-IF07, DR-IF08, DR-AP03, ADR-0031, ADR-0034]
 ---
 
 ## Context
@@ -14,7 +14,7 @@ With loudspeakers, the original vocals reach the microphone and score although n
 
 ## Decision
 
-1. **Reference** = the song as played (instrumental plus vocals at the current level), read at song time (`usn-core` `bleed.rs`). The player's own voice on the speakers is not part of it: it is a delayed copy of the singer, and cancelling it cancels the singing.
+1. **Reference** = the song as played (instrumental plus vocals at the current level), read at song time (`usn-core` `bleed.rs`). The canceller hears the raw capture, ahead of the level gate and the ADR-0043 score front. The player's own voice on the speakers is not part of it: it is a delayed copy of the singer, and cancelling it cancels the singing.
 2. **Linear canceller as a judge.** Partitioned-block NLMS (16 kHz, 256 ms filter, foreground and background filter). A block is speaker sound when the predicted echo holds 1.5 times the energy of the rest (62 Hz – 2 kHz) **and** the block is no more than 6 dB above the learned speaker coupling (25th percentile of microphone over reference energy in the blocks the canceller explains, both held over the reverberation). Frames of speaker sound are unvoiced for the score and the frame log. The detector still reads the unchanged microphone signal: no nonlinear processing, no damage to a singer.
 3. **Latency and drift.** A PHAT cross-correlation per 2 s window finds the echo delay (-0.3 s .. +0.7 s against the calibrated latency); the filter follows drift and moves when a new delay is confirmed.
 4. **No echo, no judgement.** The canceller judges only after two windows show a correlation peak 18 times above the rest at the same delay. Headphones do not (singing in time with the original stays below it). Until then blocks count as sung; once the delay is found, the song is judged again from the start, so its first seconds do not stay in the score.
@@ -24,7 +24,7 @@ With loudspeakers, the original vocals reach the microphone and score although n
 ## Evidence
 
 - `product/core/crates/usn-core/tests/speaker_bleed.rs` (simulated room: delay, 0.3 s tail, soft clipping, drift; product capture path and score): original vocals at full level and nobody singing score 0 at sensitivity auto, 5 and 10, also when the song starts with vocals, at delays -80..+520 ms, drift ±150 ppm, 16..48 kHz; a singer in unison keeps >= 97 % on headphones and >= 90 % with the speakers about 12 dB below the voice.
-- Real songs (9 from a fixed sample of the owner corpus, simulated room, `examples/bleed_eval.rs`): 0..13 of 10000 with nobody singing (33..1252 without the judgement) ([speaker-bleed](../evidence/reports/speaker-bleed.md)).
+- Real songs (9 from a fixed sample of the owner corpus, simulated room, `examples/bleed_eval.rs`): 0..13 of 10000 with nobody singing (49..1315 without the judgement) ([speaker-bleed](../evidence/reports/speaker-bleed.md)).
 
 ## Alternatives considered
 

@@ -21,9 +21,9 @@ Aggregates and anonymous rows only; no song text, ids or audio.
 
 | Speakers at the mic | singer above speakers | nobody sings, not judged | nobody sings, judged | player + speakers, judged (median) | player + speakers, not judged (median) | judged / not judged: median (range) |
 |---|---|---|---|---|---|---|
-| -30 dBFS | 16 dB | 33–1252 | 0–13 | 9992 | 10000 | 1.00 (1.00–1.00) |
-| -22 dBFS | 8 dB | 33–1252 | 0–13 | 7943 | 8847 | 0.90 (0.69–0.98) |
-| -16 dBFS | 2 dB | 33–1252 | 0–13 | 2448 | 3108 | 0.67 (0.45–0.87) |
+| -30 dBFS | 16 dB | 49–1315 | 0–13 | 10000 | 10000 | 1.00 (1.00–1.00) |
+| -22 dBFS | 8 dB | 49–1315 | 0–13 | 8138 | 9241 | 0.88 (0.66–0.98) |
+| -16 dBFS | 2 dB | 49–1315 | 0–13 | 2666 | 3169 | 0.68 (0.45–0.87) |
 
 - Player alone and player on headphones: 10000 on every song at every level; delay found: 137 ms on every run.
 - "Not judged" includes points the speakers earn for the player (the original vocals on the same notes), so the ratio overstates the player's loss.
@@ -34,12 +34,12 @@ Aggregates and anonymous rows only; no song text, ids or audio.
 
 | Song | nobody, not judged | nobody, judged | speakers: not judged | speakers: judged |
 |---|---|---|---|---|
-| 1 | 747 | 9 | 8871 | 7943 |
-| 2 | 1093 | 0 | 8682 | 7772 |
-| 3 | 343 | 0 | 9478 | 8948 |
-| 4 | 566 | 0 | 8798 | 7624 |
-| 5 | 947 | 0 | 8972 | 6223 |
-| 6 | 485 | 13 | 8433 | 8268 |
-| 7 | 55 | 0 | 9261 | 8142 |
-| 8 | 33 | 0 | 8847 | 8402 |
-| 9 | 1252 | 0 | 8453 | 7236 |
+| 1 | 763 | 9 | 8993 | 8030 |
+| 2 | 1105 | 0 | 9241 | 8138 |
+| 3 | 375 | 0 | 9548 | 8987 |
+| 4 | 536 | 0 | 9575 | 8087 |
+| 5 | 1099 | 0 | 9682 | 6373 |
+| 6 | 564 | 13 | 8587 | 8401 |
+| 7 | 78 | 0 | 9692 | 8521 |
+| 8 | 49 | 0 | 9067 | 8544 |
+| 9 | 1315 | 0 | 8726 | 7438 |

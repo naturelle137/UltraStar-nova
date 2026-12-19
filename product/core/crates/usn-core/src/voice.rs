@@ -3,7 +3,8 @@
 //! Player voice (#760): the player's voice through the speakers, polished.
 //!
 //! Runs inside the output callback after the song mix: microphone samples (read from the capture
-//! ring without allocation) are resampled to the output rate, pitch-detected (YIN on a 12 kHz
+//! ring without allocation) are resampled to the output rate, restored (`usn-restore` monitor
+//! front: declipper, plosive/thump and proximity low-band guard; 3 ms look-ahead), pitch-detected (YIN on a 12 kHz
 //! decimation), pulled onto the chart note sung at that time (score-aware autotune, TD-PSOLA
 //! with ~26 ms delay), polished (gate, EQ with de-nasal cut and warmth, adaptive presence for
 //! weak voices, compressor, small reverb), levelled to the song's vocal stem and added.
@@ -34,6 +35,13 @@ const HOP: usize = 64; // decimated samples per pitch frame (5.3 ms)
 /// Song time between what the output plays now and the singing that reaches us now.
 const SING_LAG_S: f64 = 0.2;
 const KEEP_VIBRATO: f32 = 0.5;
+/// Gate gain for loud unvoiced sound that is no sibilant (breath, rubbing): -9 dB, not muted.
+const BREATH_GAIN: f32 = 0.35;
+/// Share of energy above 4 kHz from which unvoiced sound counts as a sibilant ("s", "z", "sch").
+const SIBILANT_SHARE: f32 = 0.35;
+/// Loud unvoiced sound shorter than this (samples, 60 ms) is never dipped: it may be a note onset
+/// the pitch tracker has not reported yet.
+const BREATH_HOLDOFF: u32 = 2880;
 /// Presence reference (dB, band 1.8-5 kHz over < 800 Hz) calibrated on the S1/03 test: used for
 /// a song without a usable vocal stem; with one the reference comes from the stem (#767).
 const PRESENCE_REF_DB: f32 = -13.5;
@@ -219,6 +227,12 @@ pub struct Voice {
     n_in: i64,
     next_ts: i64,
     ta: i64,
+    // restoration and breath detection
+    front: usn_restore::MonitorFront,
+    hf: Biquad,
+    e_hf: f32,
+    e_all: f32,
+    unvoiced_loud: u32,
     // polish
     hpf: Biquad,
     eq: [Biquad; 5],
@@ -299,6 +313,11 @@ impl Voice {
             n_in: 0,
             next_ts: 0,
             ta: 0,
+            front: usn_restore::MonitorFront::new(SR as u32),
+            hf: Biquad::rbj(0, 4000.0, 0.707, 0.0),
+            e_hf: 0.0,
+            e_all: 1e-9,
+            unvoiced_loud: 0,
             hpf: Biquad::rbj(0, 80.0, 0.707, 0.0),
             eq,
             pres: Biquad::rbj(3, 3200.0, 0.6, 0.0),
@@ -424,8 +443,12 @@ impl Voice {
     #[inline]
     fn sample(&mut self, raw: f32, song_s: f64, target_db: Option<f32>) -> (f32, f32) {
         // gate: open while singing (pitch found, plus a hold for the consonants after it) or for
-        // a sound clearly above the room noise; the noise floor is tracked per 10 ms block
-        let h = self.hpf.run(raw);
+        // a sibilant clearly above the room noise; other loud unvoiced sound (breath, rubbing) is
+        // dipped by 9 dB; the noise floor is tracked per 10 ms block
+        let h = self.hpf.run(self.front.run(raw));
+        let hf = self.hf.run(h);
+        self.e_hf += (hf * hf - self.e_hf) * 0.004; // ~5 ms
+        self.e_all += (h * h - self.e_all) * 0.004;
         self.blk_acc += h * h;
         self.blk_n += 1;
         if self.blk_n == 480 {
@@ -442,7 +465,16 @@ impl Voice {
             self.voiced_hold = self.voiced_hold.saturating_sub(1);
         }
         let loud = self.blk_rms > (self.nf * 10.0).max(0.0005);
-        let g_target = if self.voiced_hold > 0 || loud { 1.0 } else { 0.03 };
+        // the pitch tracker reports a vowel 20-40 ms after it starts: loud unvoiced sound is only
+        // dipped once it has lasted longer than that, so note attacks keep their level
+        self.unvoiced_loud = if self.voiced_hold == 0 && loud { self.unvoiced_loud.saturating_add(1) } else { 0 };
+        let g_target = if self.voiced_hold > 0 {
+            1.0
+        } else if loud {
+            if self.unvoiced_loud < BREATH_HOLDOFF || self.e_hf > SIBILANT_SHARE * self.e_all { 1.0 } else { BREATH_GAIN }
+        } else {
+            0.03
+        };
         self.gate_gain += (g_target - self.gate_gain) * if g_target > self.gate_gain { 0.01 } else { 0.0003 };
         let x = h * self.gate_gain;
         // pitch detection input

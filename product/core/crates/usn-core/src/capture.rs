@@ -6,9 +6,12 @@
 //!   fixed ring and counters; no lock, no allocation, no disk, no inference (DR-AP03). The render
 //!   thread drains the ring; an overrun is counted as a capture xrun and becomes silence of the
 //!   same length, so song time stays aligned.
-//! - [`Live`]: the replaceable method seam. It feeds mono samples to the pitch detector (`usn-pitch`,
-//!   plain YIN) and stamps the DR-IF07 frames in song time: detector time + the song time of
-//!   capture sample 0 - the configured input latency. Frames depend only on the samples.
+//! - [`Live`]: the replaceable method seam. It restores the mono samples (`usn-restore` score front:
+//!   declipper, DC blocker, 60 Hz high-pass; its 3 ms look-ahead delays the frames, not their
+//!   time stamps), feeds them to
+//!   the pitch detector (`usn-pitch`, MPM) and stamps the DR-IF07 frames in song time: detector
+//!   time + the song time of capture sample 0 - the configured input latency. Frames depend only
+//!   on the samples.
 //! - [`Replay`]: a WAV as the microphone (AT-02 injection without a device, deterministic replay).
 //!
 //! The device input stream (feature `device`) is [`start_device`].
@@ -317,6 +320,10 @@ impl Shared {
 /// Live pitch pipeline: samples in, DR-IF07 frames in song time out.
 pub struct Live {
     det: Detector,
+    front: usn_restore::ScoreFront,
+    /// Front output samples still to drop (its look-ahead priming).
+    lead: usize,
+    scratch: Vec<f32>,
     rate: u32,
     shift_s: f64,
     frames: Vec<Frame>,
@@ -338,11 +345,14 @@ impl Live {
     /// singing differently (#625).
     pub fn new(rate: u32, origin_song_s: f64, latency_s: f64) -> Result<Self, String> {
         let period = 1.0 / f64::from(usn_pitch::mpm::RATE_HZ);
+        let det = Detector::new(rate)?;
+        let front = usn_restore::ScoreFront::new(rate);
         let shift = origin_song_s - latency_s;
         // the tolerance keeps an origin that is on the grid from moving one frame on rounding
         let grid = (shift / period - 1e-6).ceil() * period;
         let skip = ((grid - shift) * f64::from(rate)).round().max(0.0) as u64;
-        Ok(Self { det: Detector::new(rate)?, rate, shift_s: grid, frames: Vec::new(), pushed: 0, bleed: None, discarded: 0, skip })
+        let lead = front.delay();
+        Ok(Self { det, front, lead, scratch: Vec::new(), rate, shift_s: grid, frames: Vec::new(), pushed: 0, bleed: None, discarded: 0, skip })
     }
 
     /// Another capture takes over (the microphone was replaced during the song): its sample 0
@@ -350,6 +360,7 @@ impl Live {
     /// the time without a microphone is unvoiced.
     pub fn switch(&mut self, rate: u32, origin_song_s: f64, latency_s: f64) -> Result<(), String> {
         let det = Detector::new(rate)?;
+        let front = usn_restore::ScoreFront::new(rate);
         let period = 1.0 / f64::from(usn_pitch::mpm::RATE_HZ);
         let first = self.frames.first().map_or(self.shift_s + period - usn_pitch::mpm::DELAY_S, |f| f.t_s);
         let grid0 = first - (period - usn_pitch::mpm::DELAY_S);
@@ -360,7 +371,8 @@ impl Live {
             self.frames.push(Frame { t_s: first + i as f64 * period, voiced: false, f0_hz: None, confidence: 0.0, onset: false });
         }
         let grid = grid0 + index as f64 * period;
-        (self.det, self.rate, self.shift_s, self.discarded) = (det, rate, grid, 0);
+        self.lead = front.delay();
+        (self.det, self.front, self.rate, self.shift_s, self.discarded) = (det, front, rate, grid, 0);
         let off = ((shift - grid).clamp(-MAX_GAP_S, MAX_GAP_S) * f64::from(rate)).round();
         self.skip = (-off).max(0.0) as u64;
         self.det.push(&vec![0.0; off.max(0.0) as usize]);
@@ -429,7 +441,14 @@ impl Live {
         let n = self.skip.min(samples.len() as u64);
         self.skip -= n;
         self.pushed += samples.len() as u64 - n;
-        self.det.push(&samples[n as usize..]);
+        self.scratch.clear();
+        self.scratch.extend_from_slice(&samples[n as usize..]);
+        self.front.process(&mut self.scratch);
+        // the front's first `delay` output samples are its priming, not signal: dropping them
+        // keeps detector sample k = capture sample k (the frames just arrive 3 ms later)
+        let lead = self.lead.min(self.scratch.len());
+        self.lead -= lead;
+        self.det.push(&self.scratch[lead..]);
         while let Some(mut f) = self.det.pull() {
             f.t_s += self.shift_s;
             self.frames.push(f);
@@ -816,6 +835,20 @@ mod tests {
         assert!(lines.len() == 2 && lines[0].ends_with(" one") && lines[1].ends_with(" two"), "{text}");
     }
 
+    /// Look-ahead of the score front at 48 kHz.
+    const LEAD: u64 = 144;
+
+    /// What `Live` hands the detector for capture `x` (48 kHz): the score front's output without
+    /// its priming.
+    fn restored(x: &[f32]) -> Vec<f32> {
+        let mut f = usn_restore::ScoreFront::new(48_000);
+        let mut y = x.to_vec();
+        f.process(&mut y);
+        assert_eq!(f.delay() as u64, LEAD);
+        y.drain(..f.delay());
+        y
+    }
+
     #[test]
     fn frames_do_not_depend_on_where_the_capture_started() {
         // one signal on the song clock, heard by captures that start 0, 1 and 5 audio cycles in
@@ -831,7 +864,9 @@ mod tests {
             // skip the frames whose window reaches back before the later start
             for f in late.iter().skip(10) {
                 let same = first.iter().find(|g| (g.t_s - f.t_s).abs() < 1e-9).unwrap_or_else(|| panic!("{cycles}: no frame at {}", f.t_s));
-                assert_eq!((same.voiced, same.f0_hz), (f.voiced, f.f0_hz), "{cycles} cycles, t {}", f.t_s);
+                // the score front's filters start from rest: the same pitch to well below a cent
+                assert_eq!(same.voiced, f.voiced, "{cycles} cycles, t {}", f.t_s);
+                assert!((same.f0_hz.unwrap_or(0.0) - f.f0_hz.unwrap_or(0.0)).abs() < 0.05, "{cycles} cycles, t {}", f.t_s);
             }
         }
     }
@@ -992,7 +1027,7 @@ mod tests {
     #[test]
     fn replay_frames_equal_offline_analysis_whatever_the_chunking() {
         let x = sine(48_000, 220.0, 1.0);
-        let offline = usn_pitch::mpm::analyze(&x, 48_000).unwrap();
+        let offline = usn_pitch::mpm::analyze(&restored(&x), 48_000).unwrap();
         let (mut a, mut b) = (Live::new(48_000, 0.0, 0.0).unwrap(), Live::new(48_000, 0.0, 0.0).unwrap());
         a.push(&x);
         for c in x.chunks(441) {
@@ -1021,7 +1056,7 @@ mod tests {
     #[test]
     fn a_gap_keeps_alignment_and_is_clamped() {
         let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
-        assert_eq!(l.gap(24_000).len(), 50); // 0.5 s of silence
+        assert_eq!(l.gap(24_000 + LEAD).len(), 50); // 0.5 s of silence (+ the front's look-ahead)
         assert!(l.frames().iter().all(|f| !f.voiced));
         assert!(l.gap(u64::MAX).len() <= 100);
     }
@@ -1029,7 +1064,7 @@ mod tests {
     #[test]
     fn a_pause_leaves_exactly_its_length_out_of_the_capture() {
         let x = sine(48_000, 220.0, 1.0);
-        let offline = usn_pitch::mpm::analyze(&x, 48_000).unwrap();
+        let offline = usn_pitch::mpm::analyze(&restored(&x), 48_000).unwrap();
         // 0.25 s pause in the middle; the render thread discarded less, then more, than that
         for discarded in [9_000usize, 15_000] {
             let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
@@ -1055,7 +1090,7 @@ mod tests {
         l.push(&x);
         // unplugged at 0.5 s; a 44.1 kHz microphone starts at song time 1.0 s
         l.switch(44_100, 1.0, 0.0).unwrap();
-        l.push(&sine(44_100, 330.0, 0.5));
+        l.push(&sine(44_100, 330.0, 0.505)); // + the front's look-ahead
         let f = l.frames();
         assert_eq!(f.len(), 150);
         assert!(f.windows(2).all(|w| (w[1].t_s - w[0].t_s - 0.01).abs() < 1e-9));
