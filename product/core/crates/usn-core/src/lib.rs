@@ -10,6 +10,7 @@ pub mod audio;
 pub mod bleed;
 pub mod calibration;
 pub mod capture;
+pub mod cbtrace;
 pub mod clock;
 pub mod collections;
 pub mod control;

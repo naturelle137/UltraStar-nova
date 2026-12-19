@@ -3,13 +3,13 @@ id: lc2-md2-tlk5-749
 evidence: ML-E4 (TL-K5 in RC-SIM LC-2/MD2: events against the in-process decode at nice 19, the worker policy and the decode and scan code paths)
 wp: WP-M5-07
 traces: DR-EX14, DR-AD11, DR-HW04, TL-K5, LC-1, LC-2, ADR-0018, ADR-0021
-date: 2026-12-17
-commit: main 310a466f (§1-§4); main 4cfc5249 plus `usn-lc2run --worker` (§5, release build of the extension); main 097a9e1c plus `--worker threads1` (§6); main a95ff7aa plus the CPU limit during play (§7, first 12 songs); main 89dfe96a (§7, other 18 songs)
+date: 2026-12-19
+commit: main 310a466f (§1-§4); main 4cfc5249 plus `usn-lc2run --worker` (§5, release build of the extension); main 097a9e1c plus `--worker threads1` (§6); main a95ff7aa plus the CPU limit during play (§7, first 12 songs); main 89dfe96a (§7, other 18 songs); branch of #749 at 24a06e90 (§8, §9 before) and a38135e9 (§8, §9 after)
 ---
 
 # TL-K5 under LC-2/MD2: what #751 changed, what it did not, where the events are
 
-Issue [#749](https://github.com/naturelle137/UltraStar-nova/issues/749). Aggregates and song ids (first 4 hex digits of [gate-c-v1](../splits/gate-c-v1.json)) only; no title, artist, lyric or path. Same harness, profile (`rc-sim/0.2-uncalibrated`), chunk rules and song order as [lc2-md2-baseline](lc2-md2-baseline.md) (`usn-lc2run`, 3 background songs per chunk). Raw runs: `$USN_WORK_DIR/runs/lc2-nice19`, `lc2x-batch`, `lc2x-stream`, `lc2x-scan`, `lc2x-ctl`, `lc2y-*`, `lc2z-*`, `lc2v-*`, `lc2u-*`, `lc2t*` (`chunks.jsonl`). The report states figures. No threshold is edited, no level is credited, no `passes` is claimed.
+Issue [#749](https://github.com/naturelle137/UltraStar-nova/issues/749). Aggregates and song ids (first 4 hex digits of [gate-c-v1](../splits/gate-c-v1.json)) only; no title, artist, lyric or path. Same harness, profile (`rc-sim/0.2-uncalibrated`), chunk rules and song order as [lc2-md2-baseline](lc2-md2-baseline.md) (`usn-lc2run`, 3 background songs per chunk). Raw runs: `$USN_WORK_DIR/runs/j9603-ship`, `j9603-after`, `lc2-nice19`, `lc2x-batch`, `lc2x-stream`, `lc2x-scan`, `lc2x-ctl`, `lc2y-*`, `lc2z-*`, `lc2v-*`, `lc2u-*`, `lc2t*` (`chunks.jsonl`). The report states figures. No threshold is edited, no level is credited, no `passes` is claimed.
 
 ## 1. Result
 
@@ -73,7 +73,7 @@ The events need the queue: with the same profile, ballast, songs and harness and
 
 What the arms say within this sample: the in-process decode of queued songs, a queue that is full but not served, and a worker process that exists and idles produce no events; events appear when the worker computes during the play (`real`). The stand-ins match §4's control (`ctl`: 0). Together with §3 (a scheduling class, niceness, buffer size do not separate the baseline) the trigger is the worker's computation itself (separation inference, model load, its release of memory), not its presence, the queue or the decode. The sample cannot tell CPU from memory bandwidth, and `idle` has one event in 3 chunks (one source, a backend xrun).
 
-Not a TL-K5 figure: with the gate song separated before play (the shipped path since #766, `USN_SEPARATE_READY` unset) every chunk shows 117 to 306 captured-output events, with the queue (`lc2y-shipped`: 4 of 4 chunks, 117, 307, 161, 142 events, 563 .. 681 s wall) and without it (`lc2z-ctlship`: `0563` 117, `0727` 306, backend xruns 0). The first events are 2 s apart, the backend xrun counts stay at 0 to 4: this looks like the comparison of the captured output with the reference not holding for the shipped play path (stems, player voice through the speakers), not like a stall. Not verified. TL-K5 figures with the shipped play path need that comparison reworked first (not done here).
+The arms of §5 to §7 do not separate the gate song before it plays; the shipped play path, which does, is §8.
 
 ## 6. Worker limited to one thread
 
@@ -104,8 +104,40 @@ Songs `018d`, `18db`, `2408` (events in the first 12 songs with the limit): 6 fu
 
 Cost (SP-K8): the finished preparations of the counted chunks have an RTF (wall time of the worker per second of audio; background songs prepared while the gate song plays and after) of 1.06 mean / 0.94 median without the limit (30 preparations) and 1.32 mean / 1.24 median with it (30 preparations): +25 % mean, +32 % median. The share of each preparation that overlapped the play differs between the arms (the table of the report JSON: `overlap`), the audio lengths differ, so the figure is not a clean per-CPU cost.
 
-## 8. Cause and limits
+## 8. The shipped play path (gate song separated before play, stems)
 
-- Cause not established. What the data exclude within the sample: the harness and the RC-SIM profile (§4), the priority of the in-process decode (#751), the worker's scheduling class (SCHED_BATCH), the buffer size of the decode, the priority of the scan thread, the in-process decode itself, the queue state and the worker's presence (§5). What the data point to: the worker's parallel computation during play (§5, §6, §7: one thread or one CPU removes most events), at the moments of its largest memory changes (model load and first inference at the start of `separate`; release of up to 2.9 GB of resident set when a worker ends, followed by the next decode and worker start; §2). Not yet separated: memory-bandwidth contention against CPU share, page zeroing and freeing, the first-touch cost of the stream's own buffers at the opening. No trace of the audio thread was taken.
-- Done for #749: the one-CPU limit during play (§7): 65 % fewer events over the 30 gate songs. Open (not done here): the 7 events that remain with the limit against the LC-1 level (6 of 7 at the opening of the stream, cause not traced); the comparison on the shipped play path (gate song separated before play, stems): the comparison of the captured output with the reference does not hold for it (§5), so its TL-K5 figure needs that comparison reworked first; Neither a pause nor a two-CPU limit replaces the limit ([ADR-0045](../../decisions/0045-preparation-process-model.md), [dr-ex14-process](dr-ex14-process.md)). No threshold is edited, no level is credited.
-- One chunk per song and arm; uncalibrated profile; the host was shared (other jobs stopped the harness several times and made some chunks invalid); LC-1 figures come from other days and builds.
+The shipped product separates a song that has its own `.txt` before it plays it and renders instrumental plus vocals stem (PFS-44). The harness compares the captured output with exactly that mix: the two stem files the product wrote for the chunk, vocals at the song-vocals level (default 100 %), clipped as the sink clips, channel 0 (`usn.productrun.stem_reference`). The stems are at 48 kHz, so the product does not resample them and the reference is sample-exact. A play with the player's own voice on has no reference and is refused. TL-K7 keeps the marked song audio for its markers.
+
+Arm `shipped` (nice 19, one CPU during play, queue of three songs, gate song separated before play), all 30 gate songs, same profile and chunk rules as §7, release build. Counted: the first eligible chunk per song.
+
+| Pass | Songs with an eligible chunk | Exposure | TL-K5 events | Songs with events | Sources (backend xruns / capture timestamps / captured output) | Events <= 12 s / 12-150 s / after 150 s |
+|---|---|---|---|---|---|---|
+| Before §9 (`j9603-ship`, commit 24a06e90: main 9818531f plus the reference of §8 and the trace) | 28 (`1d30`, `361a`: none) | 1.71 h | **15** | 11 | 29 / 9 / 11 | 3 / 4 / 8 |
+| After §9 (`j9603-after`, commit a38135e9: main de4f93c9 plus the fix) | 30 | 1.83 h | **9** | 8 | 21 / 7 / 9 | **0** / 1 / 8 |
+
+All counted chunks, busy or not (metrics.md 2.2 (a)): before 19 events in 2.52 h (41 chunks); after 9 events in 1.83 h (30 chunks). Against LC-1 (0 events in 8.73 h) the shipped play path under LC-2/MD2 fails TL-K5 in both passes. The capture now agrees with the reference: the 117 to 307 captured-output events per song of the old comparison are gone.
+
+## 9. Start events: cause and fix
+
+`USN_AUDIO_TRACE` (product, off by default) records every song output callback and every capture callback with its monotonic time and scheduling policy, and every gap, stamp fault and server xrun.
+
+Trace of the before pass:
+- The output callback thread is not the cause. It ran realtime from its second or third buffer (within about 12 ms of the first, inside the 40 ms silent lead-in). No chunk has a playback xrun within 1 s of `t_play` (0 of 41).
+- The **capture stream** is. 16 of 41 chunks have a capture xrun within 1 s of `t_play`. The microphone stream is opened right after the output stream, and its first buffers come irregularly (on `0800`: 16 ms, then 0 ms between buffer stamps, against 5.3 ms nominal) while PipeWire links it. The product counts that as an xrun. Whether it fell before or after `t_play`, the end of the 40 ms lead-in, was chance: 4 of the 16 counted.
+
+Fix: the silent start now lasts until the capture stream has delivered 8 callbacks in a row in time (between half and one and a half buffers apart), at least the 40 ms lead-in and at most 500 ms; with no capture device, or a replayed take, nothing waits. The disturbance of the opening then happens before the song. The audio disturbance itself is not removed: it now falls in the silence, where nothing is played or scored.
+
+After the fix (all 30 songs, 30 chunks): **0** start events. 12 of 30 chunks still have a capture xrun within 1 s of `t_play`, every one of them before it; no chunk has a playback xrun there. A product test reads the trace and fails without the fix (`product/tests/test_live_score.py`: 6 capture callbacks before the song instead of more than 8). The wait lengthens the silent start: 69 ms against 40 ms in the chunk inspected.
+
+The fix is for the start events only. The difference in the other events between the passes (12 before, 9 after) is within one chunk per song and is not credited to it.
+
+### 9.1 The events during the play (not fixed)
+
+8 of the 9 events after the fix come 186 to 267 s into the song, at the hand-over between two preparations (queue stage `decode`, `separate` or `assemble`), and one at 138 s (`lyrics`). In the traces of 7 of the 8 songs with events, the output and the capture callback thread are both late in the same cycle (a gap on each stream within 1 ms) while both are realtime (`SCHED_RR`); the eighth (`d572`) shows no gap in either. The game has no other PipeWire loop thread than these two. So raising or earlier setting the priority of the game's audio threads cannot remove them; where the cycle is lost (PipeWire graph, or a stall of the whole process) is not diagnosed: no graph trace was taken.
+
+## 10. Cause and limits
+
+- Start events: cause named and fixed (§9).
+- Open: the events during the play on the shipped path (§9.1), 9 in 1.83 h against 0 at LC-1; next step: a trace of the PipeWire graph over a hand-over. The worker limit, the pause and the queue are decided in [ADR-0045](../../decisions/0045-preparation-process-model.md) and are not changed here.
+- Earlier arms (§1 to §7): what the data exclude within the sample: the harness and the RC-SIM profile (§4), the priority of the in-process decode (#751), the worker's scheduling class (SCHED_BATCH), the buffer size of the decode, the priority of the scan thread, the in-process decode itself, the queue state and the worker's presence (§5). The trigger of the events during play is the worker's parallel computation (§5 to §7). Not yet separated: memory-bandwidth contention against CPU share, page zeroing and freeing.
+- One chunk per song and pass; uncalibrated profile; the host was shared (other jobs made some chunks invalid); LC-1 figures come from other days and builds; the NUC is not measured; no threshold is edited, no level is credited.

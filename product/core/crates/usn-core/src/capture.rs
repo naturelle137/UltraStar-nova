@@ -16,6 +16,8 @@
 //!
 //! The device input stream (feature `device`) is [`start_device`].
 
+#[cfg(feature = "device")]
+use crate::cbtrace::{Kind, Record, Trace};
 use crate::bleed::Judge;
 use crate::wav::Pcm;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -187,7 +189,11 @@ pub struct Shared {
     first_frames: AtomicU64,
     xruns: AtomicU64,
     lost: AtomicBool,
+    settled: AtomicBool,
 }
+
+/// Capture callbacks in a row, each in time, after which a new stream counts as settled.
+pub const SETTLED_BUFFERS: u32 = 8;
 
 impl Shared {
     pub fn new(rate: u32) -> Self {
@@ -201,6 +207,7 @@ impl Shared {
             first_frames: AtomicU64::new(0),
             xruns: AtomicU64::new(0),
             lost: AtomicBool::new(false),
+            settled: AtomicBool::new(false),
         }
     }
 
@@ -290,6 +297,19 @@ impl Shared {
         }
         sync.pushed += keep.len() as u64;
         self.deliver_lanes(keep, keep2, now_ns);
+    }
+
+    /// The stream is past its opening: [`SETTLED_BUFFERS`] callbacks in a row came in time.
+    pub fn settled(&self) -> bool {
+        self.settled.load(Ordering::Acquire)
+    }
+
+    /// Capture callback: count the callbacks in a row that came `in_time` in `run`.
+    pub fn note_callback(&self, run: &mut u32, in_time: bool) {
+        *run = if in_time { run.saturating_add(1) } else { 0 };
+        if *run >= SETTLED_BUFFERS {
+            self.settled.store(true, Ordering::Release);
+        }
     }
 
     pub fn report_xrun(&self) {
@@ -760,6 +780,9 @@ pub fn start_device(pick: &crate::devices::Pick, map: ChannelMap) -> Result<Inpu
     shared.split.store(masks.is_some(), Ordering::Relaxed);
     let mut last: Option<(u64, u64)> = None;
     let mut sync = Resync::default();
+    let mut in_time = 0;
+    let trace = Trace::from_env();
+    let (tr, tr_err) = (trace.clone(), trace);
     let rate = u64::from(cfg.sample_rate());
     crate::platform::tolerate_realtime_budget();
     let mut config = cfg.config();
@@ -778,20 +801,39 @@ pub fn start_device(pick: &crate::devices::Pick, map: ChannelMap) -> Result<Inpu
                 }
                 let frames = mono.len() as u64;
                 // a callback gap of more than 2.5x the previous buffer is counted as a stall
-                if let Some((t, f)) = last {
-                    if now - t > f * 1_000_000_000 * 5 / (2 * rate) {
-                        cb.report_xrun();
-                    }
+                let gap = last.is_some_and(|(t, f)| now - t > f * 1_000_000_000 * 5 / (2 * rate));
+                // settled: neither a burst (under half a buffer apart) nor late (over 1.5)
+                let steady = last.is_some_and(|(t, f)| {
+                    let buffer = f * 1_000_000_000 / rate;
+                    (buffer / 2..=buffer * 3 / 2).contains(&(now - t))
+                });
+                let before = cb.xruns();
+                if gap {
+                    cb.report_xrun();
                 }
                 last = Some((now, frames));
                 let capture_ns = info.timestamp().capture.as_nanos() as u64;
                 cb.stamps.push(Stamp { capture_ns, frames });
                 let cycle = crate::clock::cycle_ns(info.timestamp().callback.as_nanos(), now);
                 cb.deliver_stamped_lanes(&mut sync, &mono, masks.map(|_| mono2.as_slice()), cycle, capture_ns);
+                cb.note_callback(&mut in_time, steady);
+                if let Some(t) = &tr {
+                    let kind = match (gap, cb.xruns() - before) {
+                        (true, _) => Kind::Gap,
+                        (false, 0) => Kind::Callback,
+                        _ => Kind::Stamp,
+                    };
+                    t.push(Record { input: true, ..Record::now(kind, now, frames as u32, false) });
+                }
             },
             move |e: cpal::Error| match crate::audio::fault(&e) {
                 crate::audio::Fault::Lost => err.report_lost(),
-                crate::audio::Fault::Xrun => err.report_xrun(),
+                crate::audio::Fault::Xrun => {
+                    err.report_xrun();
+                    if let Some(t) = &tr_err {
+                        t.push(Record { input: true, ..Record::now(Kind::Server, crate::platform::monotonic_ns(), 0, false) });
+                    }
+                }
                 crate::audio::Fault::NoRealtime => {}
             },
             None,
@@ -804,6 +846,23 @@ pub fn start_device(pick: &crate::devices::Pick, map: ChannelMap) -> Result<Inpu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stream_is_settled_after_a_run_of_callbacks_in_time() {
+        let (s, mut run) = (Shared::new(48_000), 0);
+        for _ in 0..SETTLED_BUFFERS - 1 {
+            s.note_callback(&mut run, true);
+        }
+        s.note_callback(&mut run, false); // the run starts again
+        for _ in 0..SETTLED_BUFFERS - 1 {
+            s.note_callback(&mut run, true);
+            assert!(!s.settled());
+        }
+        s.note_callback(&mut run, true);
+        assert!(s.settled());
+        s.note_callback(&mut run, false);
+        assert!(s.settled(), "a later stall does not take it back");
+    }
 
     fn sine(rate: u32, hz: f64, secs: f64) -> Vec<f32> {
         (0..(f64::from(rate) * secs) as usize).map(|i| (0.3 * (std::f64::consts::TAU * hz * i as f64 / f64::from(rate)).sin()) as f32).collect()

@@ -70,15 +70,9 @@ WORKER_NICE_SHIPPED = 19  # platform/linux.rs: nice(19) between fork and exec
 POLICIES = ("nice19", "batch", "cgroup", "paused")  # paused: reference arm, upper bound
 # #749 arms between "no worker" (--background 0) and "worker present" (shipped): the worker
 # command (USN_PREP_CMD) is a stand-in, the queue and the in-process decode are the product's
-# DR-EX14-process arms (WP-M5-10): `pause-in-product` = the product holds the queue and stops the
-# worker while a song plays (USN_EXPERIMENT_PLAY_PAUSE=1), `core-limit` = the worker keeps the
-# last CORE_LIMIT_CPUS CPUs while a song plays (USN_WORKER_PLAY_CPUS=n); no stand-in worker
 WORKER_ARMS = (
     "shipped", "real", "late", "idle", "decode", "threads1", "capped",
-    "pause-in-product", "core-limit",
 )  # fmt: skip
-PAUSE_ARMS = frozenset({"pause-in-product"})  # no job runs during play by design: no coverage rule
-CORE_LIMIT_CPUS = 2  # of the 4 product CPUs of the RC-SIM profile
 WORKER_STUBS = {
     # queue filled, the real worker starts only when the song has ended (marker file)
     "late": 'while [ ! -e "{release}" ]; do sleep 0.2; done\nexec "{launcher}" "$@"\n',
@@ -457,7 +451,6 @@ def inner(spec: dict) -> dict:
     os.environ.pop("USN_PREP_CMD", None)
     os.environ.pop("USN_SEPARATE_READY", None)
     os.environ.pop("USN_WORKER_PLAY_CPUS", None)
-    os.environ.pop("USN_EXPERIMENT_PLAY_PAUSE", None)
     release = work / "worker-release"
     if (arm := spec.get("worker", "shipped")) != "shipped":
         if arm in WORKER_STUBS:
@@ -473,14 +466,12 @@ def inner(spec: dict) -> dict:
         os.environ["USN_SEPARATE_READY"] = "off"
         if arm in UNCAPPED_ARMS:
             os.environ["USN_WORKER_PLAY_CPUS"] = "all"
-        if arm == "core-limit":
-            os.environ["USN_WORKER_PLAY_CPUS"] = str(CORE_LIMIT_CPUS)
-        if arm in PAUSE_ARMS:
-            os.environ["USN_EXPERIMENT_PLAY_PAUSE"] = "1"
     os.environ.pop("USN_EXPERIMENT_WORKER_POLICY", None)
     if spec.get("policy", "nice19") != "nice19":
         os.environ["USN_EXPERIMENT_WORKER_POLICY"] = spec["policy"]
     os.environ["USN_MODEL_DIR"] = spec["model_dir"]
+    os.environ["USN_AUDIO_TRACE"] = str(work / "audio-trace.jsonl")
+    play_state = None
     scope = scope_path(spec["unit"])
     sampler = ScopeSampler(scope)
     samples: list[dict] = []
@@ -524,6 +515,11 @@ def inner(spec: dict) -> dict:
                         p.do(cmd="select")
                     if st["playing"] and t_play is None:
                         t_play = now
+                        play_state = {
+                            "stems": bool(st["song"] and st["song"]["stems"]),
+                            "song_vocals": st["song_vocals"],
+                            "voice_level": st["voice_level"],
+                        }
                         if spec.get("policy") == "paused":
                             pauser = Pauser(scope)
                             pauser.start()
@@ -565,11 +561,21 @@ def inner(spec: dict) -> dict:
                     r.halt()
     got_out, got_mic = rec_out.result(), rec_mic.result()
     capture = work / "capture.jsonl"
+    played_ref = None
+    if play_state["stems"]:
+        played_ref = productrun.stem_reference(
+            work / "product" / "cfg" / "prepared",
+            play_state["song_vocals"],
+            play_state["voice_level"],
+        )
+    elif os.environ.get("USN_SEPARATE_READY") != "off":
+        raise productrun.RunError("the shipped play path did not play from stems")
     res = productrun.analyse_song(
         ref, notes, *got_out, *got_mic,
         (work / "product" / "events.jsonl").read_text(),
         (work / "product-trace.jsonl").read_text(),
         capture.read_text() if capture.exists() else None,
+        played_ref=played_ref,
     )  # fmt: skip
     res |= {"sync_song": False, "recorder_realtime": rec_out.realtime and rec_mic.realtime}
     summary = queue_summary(samples, t_play, t_end)
@@ -586,6 +592,7 @@ def inner(spec: dict) -> dict:
         "bg_count": len(labels),
         "worker_nice_shipped": WORKER_NICE_SHIPPED,
         "policy": spec.get("policy", "nice19"),
+        "play_path": "stems" if play_state["stems"] else "file",
         "worker": arm,
         "settle_s": spec["settle_s"],
     }
@@ -633,7 +640,7 @@ def credit(
     base = syncrun.credit(song_id, "lc2", rec, report, samples, cfg)
     covered = lc2["queue"]["covered"] if lc2 else 0.0
     worker = (arm or {}).get("worker", "shipped")
-    stand_in = worker in NO_WORK_ARMS | PAUSE_ARMS  # no worker covers the play (by design)
+    stand_in = worker in NO_WORK_ARMS  # no worker covers the play (by design)
     queue_ok = bool(lc2) and (stand_in or covered >= COVERED_MIN) and lc2["bg_count"] >= BG_MIN
     eligible = bool(base["eligible_k7"]) and queue_ok
     nice = (lc2 or {}).get("scope_sampler", {}).get("worker_nice", [])
@@ -723,6 +730,8 @@ def one_chunk(
             for src in (
                 cdir / "work" / "product-trace.jsonl",
                 cdir / "work" / "product" / "events.jsonl",
+                cdir / "work" / "audio-trace.jsonl",
+                cdir / "work" / "capture.jsonl",
             ):
                 if src.exists():
                     shutil.copy2(src, keep / src.name)
@@ -883,8 +892,7 @@ def main(argv: list[str] | None = None) -> int:
         "decode = ends at once (only the in-process decode runs); "
         "threads1 = the shipped worker with --threads 1; capped = the shipped worker with the "
         "one-CPU limit during play (the product default), real = the shipped worker, "
-        "the gate song is not separated before play (the pair of the other arms); "
-        "pause-in-product / core-limit: arms of DR-EX14-process (WP-M5-10)",
+        "the gate song is not separated before play (the pair of the other arms)",
     )
     r.add_argument("--wait-lock", type=float, default=3600.0)
     r.add_argument(
