@@ -7,6 +7,7 @@
 
 pub mod app;
 pub mod audio;
+pub mod bleed;
 pub mod calibration;
 pub mod capture;
 pub mod clock;

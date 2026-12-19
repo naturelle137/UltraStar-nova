@@ -429,7 +429,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event is InputEventKey and event.pressed and (event.keycode == KEY_INSERT or event.keycode == KEY_DELETE):
 			# microphone sensitivity: Insert more, Delete less (the block beside Home/End, no numpad needed)
 			app.mic_sensitivity_step(1 if event.keycode == KEY_INSERT else -1)
-			_show_voice(tr("MIC_SENSITIVITY_LIVE") % [app.mic_sensitivity(), roundi(app.mic_sensitivity_db())])
+			_show_voice(tr("MIC_SENSITIVITY_LIVE") % [app.mic_sensitivity(), roundi(app.mic_sensitivity_db())])  # never automatic: the keys leave it
 			return
 		if moved:
 			_show_voice(_voice_text())
@@ -577,7 +577,8 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "song-vocals":
 		return tr(ITEM_KEYS[id]) % Fmt.percent(app.song_vocals())
 	if id == "mic-sensitivity":
-		return tr(ITEM_KEYS[id]) % app.mic_sensitivity()
+		var step: int = app.mic_sensitivity()
+		return tr(ITEM_KEYS[id]) % (tr("MIC_SENSITIVITY_AUTO") if step == 0 else "%d / 10" % step)
 	if id == "mic-split":  # which player sings into which channel of a stereo microphone
 		var left: int = app.mic_channel(0)
 		var right: int = app.mic_channel(1)

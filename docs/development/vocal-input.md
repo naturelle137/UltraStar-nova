@@ -2,7 +2,7 @@
 id: vocal-input
 status: approved
 date: 2026-12-18
-traces: [ADR-0043, ADR-0031, DR-IF07, DR-AP03, ADR-0018]
+traces: [ADR-0043, ADR-0044, ADR-0031, DR-IF07, DR-AP03, ADR-0018]
 prefix: VIN-
 ---
 
@@ -16,7 +16,7 @@ Paths: **S** = scoring (`capture::Live` → MPM → scoring). **M** = player voi
 
 | ID | Principle | Marker |
 |---|---|---|
-| VIN-01 | S measures what was sung. Restoration on S never reads the chart, the target notes or the song audio; it only removes what is not the voice and undoes damage done by the microphone hardware. | [DECISION] ADR-0043 |
+| VIN-01 | S measures what was sung. Restoration on S never reads the chart, the target notes or the song audio; it only removes what is not the voice and undoes damage done by the microphone hardware. The speaker-bleed judgement (ADR-0044) is not restoration: it reads the song audio, changes no sample and only decides which moments count. | [DECISION] ADR-0043 |
 | VIN-02 | A worse microphone (clipping, rumble, handling) must not cost points; a worse singer must. | [SOURCE] owner 2026-12-18 |
 | VIN-03 | M aims at studio/live quality, dry by default (reverb only by preset), with minimal latency. Dev PC first; target system after the owner accepts the concept there. | [SOURCE] owner 2026-12-18 |
 | VIN-04 | The raw capture stays available for diagnosis (`--usn-record-wav` records before gate and restoration). | [DERIVED] |
@@ -32,8 +32,8 @@ Paths: **S** = scoring (`capture::Live` → MPM → scoring). **M** = player voi
 | VIN-F05 | M | Loud unvoiced sound without sibilant energy (breath, rubbing) dipped by 9 dB, not muted, after 60 ms (note onsets before the pitch tracker reports them keep their level); sibilants (≥ 35 % energy > 4 kHz) and the 150 ms after voicing pass | code review (`voice.rs` gate) | done; no unit test, calibrate on miclab S5/S6 (#795) |
 | VIN-F06 | M | Mouth clicks / lip smacks repaired | — | open #796 |
 | VIN-F07 | M | Clip runs longer than the look-ahead repaired | — | open #796 |
-| VIN-F08 | S | Speaker bleed (original vocals, player voice) does not score when nobody sings | test "song at full level, silent singer → 0 points" | open #797 (today: level gate only) |
-| VIN-F09 | S | Level gate threshold follows microphone and distance (noise floor or calibration) | — | open #797 |
+| VIN-F08 | S | Speaker bleed (original vocals, player voice) does not score when nobody sings | `the_original_vocals_on_the_speakers_score_nothing`, `the_song_itself_in_the_microphone_scores_nothing` (ADR-0044) | done in simulation; owner check on real speakers (PFS-44) |
+| VIN-F09 | S | Level gate threshold follows microphone and distance (noise floor or calibration) | `the_automatic_gate_follows_the_noise_floor_within_its_bounds` (ADR-0044: noise floor) | done; bounds to check against the level-versus-distance data (#795) |
 | VIN-F10 | T | `usn-restore score\|monitor IN OUT`: offline run of either front, aligned output, stats as JSON | used for the ADR-0043 evidence | done |
 | VIN-F11 | T | `usn-miclab tuner`: live note, cents, bar ±200 c, green ±50 c, yellow ±100 c, hold timer, CLIP warning, `--any-octave` | `tools/tests/test_miclab.py` (pure functions); not yet with a real mic | done |
 | VIN-F12 | T | `usn-miclab session/analyze/devices/guide`: guided series S0–S9 + L1 (distance, loudness, plosives, sibilants, breath, handling, clicks, singing, loopback latency), report per mic and compared | `test_miclab.py`; virtual devices only | done; owner run #795 |

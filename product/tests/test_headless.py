@@ -412,3 +412,18 @@ def test_live_points_rise_while_singing_and_the_result_keeps_them(tmp_path):
     assert shown == sorted(shown), f"live points never fall: {shown}"
     assert max(shown, default=0) > 0 and max(shown) <= result, (shown, result)
     assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
+
+
+def test_the_song_itself_in_the_microphone_scores_nothing(tmp_path):
+    """#797, ADR-0044: the microphone holds nothing but the song with its original vocals."""
+    from test_live_score import _bleed_song
+
+    txt, wav = _bleed_song(tmp_path)
+    p, _ = start(tmp_path, f"--usn-song={txt}", f"--usn-mic={wav}")
+    assert send(p, cmd="select")["ok"] and send(p, cmd="start")["ok"]
+    deadline = time.time() + 60
+    while (st := send(p, cmd="state")["state"])["playing"]:
+        assert time.time() < deadline, "song did not end"
+        time.sleep(0.2)
+    assert st["score"]["points"] == 0, st["score"]
+    assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0

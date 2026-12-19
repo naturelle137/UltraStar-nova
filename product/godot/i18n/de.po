@@ -730,7 +730,10 @@ msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song-Vorschau: %s"
 
 msgid "ITEM_MIC_SENSITIVITY"
-msgstr "Mikrofon-Empfindlichkeit: %d / 10"
+msgstr "Mikrofon-Empfindlichkeit: %s"
+
+msgid "MIC_SENSITIVITY_AUTO"
+msgstr "Automatisch"
 
 msgid "MIC_SENSITIVITY_LIVE"
 msgstr "Mikrofon-Empfindlichkeit %d / 10 (zählt ab %d dB)  ·  Einfg mehr, Entf weniger"

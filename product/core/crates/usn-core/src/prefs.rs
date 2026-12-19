@@ -304,10 +304,10 @@ impl Prefs {
         code
     }
 
-    /// `audio.mic_sensitivity`: 1..=10, see [`crate::capture::sensitivity_db`].
+    /// `audio.mic_sensitivity`: 0 (automatic) or 1..=10, see [`crate::capture::sensitivity_db`].
     pub fn mic_sensitivity(&self) -> u8 {
         match self.store.values.iter().find(|(k, _)| k == usn_settings::MIC_SENSITIVITY) {
-            Some((_, Json::Int(v))) => v.parse().ok().filter(|v| (1..=10).contains(v)).unwrap_or(crate::capture::SENSITIVITY_DEFAULT),
+            Some((_, Json::Int(v))) => v.parse().ok().filter(|v| *v <= crate::capture::SENSITIVITY_MAX).unwrap_or(crate::capture::SENSITIVITY_DEFAULT),
             _ => crate::capture::SENSITIVITY_DEFAULT,
         }
     }

@@ -36,11 +36,11 @@ def hermetic(monkeypatch):
     assert (PROJECT / "bin" / "usn-prep").is_file(), "build.sh installs the worker launcher"
 
 
-def tune_wav(path, rate=RATE):
+def tune_wav(path, rate=RATE, octave=0):
     t = np.arange(int(7.5 * rate)) / rate
     x = np.zeros_like(t)
     for a, b, p in TUNE:
-        f = 440.0 * 2 ** ((p - 69) / 12)
+        f = 440.0 * 2 ** ((p - 69) / 12 + octave)
         m = (t >= a) & (t < b)
         x[m] = 0.3 * np.sin(2 * np.pi * f * t[m]) + 0.08 * np.sin(4 * np.pi * f * t[m])
     pcm = np.repeat(np.rint(x * 32767).astype("<i2"), 2)
@@ -49,6 +49,14 @@ def tune_wav(path, rate=RATE):
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(pcm.tobytes())
+
+
+def sung_take(tmp_path):
+    """The microphone: the tune sung an octave higher, which scores alike. The song file itself
+    would be speaker sound and score nothing (ADR-0044)."""
+    path = tmp_path / "take.wav"
+    tune_wav(path, octave=1)
+    return path
 
 
 def library(tmp_path):
@@ -80,7 +88,7 @@ def jobs(cfg):
 
 def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
     root = library(tmp_path)
-    p, log = start(tmp_path, f"--usn-mic={root / 'Testers - Plain Tune.wav'}")
+    p, log = start(tmp_path, f"--usn-mic={sung_take(tmp_path)}")
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     s = wait_ready(p)
@@ -372,7 +380,7 @@ def test_controller_only(tmp_path, locale):
         [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROBE), "--",
          "--usn-audio=null", "--usn-skip-start", f"--usn-event-log={tmp_path / 'events.jsonl'}",
          f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={root}", f"--usn-locale={locale}",
-         f"--usn-mic={root / 'Testers - Plain Tune.wav'}"],
+         f"--usn-mic={sung_take(tmp_path)}"],
         capture_output=True, text=True, timeout=400, check=False,
     )  # fmt: skip
     line = next((x for x in r.stdout.splitlines() if x.startswith("PREP ")), None)
