@@ -90,3 +90,4 @@ Also recorded (eligible chunks): scope memory peak median 3.0 .. 3.7 GiB, maximu
 - Shared host: other agent jobs ran at times; without ballast many chunks were ineligible (their TL-K5 counts, their TL-K7 and RTF do not) and were repeated.
 - The gate song is not separated before play (`USN_SEPARATE_READY=off` in every arm, `capped` included): the shipped play path with stems is not measured.
 - One eligible chunk per song and cell, uncalibrated profile, one host; the NUC is not measured.
+- Measured on main b76b9c1d; the player-voice and microphone changes merged afterwards (#799, #800, #801) are not in these figures.
