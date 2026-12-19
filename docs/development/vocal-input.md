@@ -54,11 +54,11 @@ Paths: **S** = scoring (`capture::Live` → MPM → scoring). **M** = player voi
 
 | ID | Requirement | Threshold | Measured | State |
 |---|---|---|---|---|
-| VIN-P01 | Latency added to M by restoration | ≤ 3 ms | 3.0 ms (fixed look-ahead, 144 samples at 48 kHz) | met |
+| VIN-P01 | Latency added to M by restoration | ≤ 3 ms | 3.0 ms fixed look-ahead (144 samples at 48 kHz), inside the PSOLA delay above about 90 Hz; on top of it with the short delay ([player-voice-latency](../evidence/reports/player-voice-latency.md) §2) | met |
 | VIN-P02 | Monitoring latency end to end, dev PC | no increase beyond VIN-P01 over the state the owner accepted (#765) | not measured acoustically; `usn-miclab session --only L1` | [OPEN] #795 |
 | VIN-P03 | Monitoring latency, target system (NUC → HDMI → TV → ARC → amp) | owner acceptance [OPEN] | — | [OPEN] #798 |
 | VIN-P04 | Delivery delay of S frames added by restoration | ≤ 5 ms, time stamps unchanged | 3 ms; stamps unchanged (`Live` drops the priming) | met |
-| VIN-P05 | CPU of restoration | M ≤ 2 % and S ≤ 0.5 % of one N250 core per lane | dev PC i9-10900K, offline incl. WAV I/O: M 0.24 %, S 0.07 % of one core (266 s take); RC-SIM not run | [HYPOTHESIS] met on N250; verify in RC-SIM (#798) |
+| VIN-P05 | CPU of restoration | M ≤ 2 % and S ≤ 0.5 % of one N250 core per lane | dev PC i9-10900K, offline incl. WAV I/O: M 0.24 %, S 0.07 % of one core (266 s take); RC-SIM (indicative, run invalid for host load): M 0.60 %, S 0.19 % of a simulated core ([player-voice-latency](../evidence/reports/player-voice-latency.md) §6) | [HYPOTHESIS] met on N250; valid RC-SIM run open (#798) |
 | VIN-P06 | Declip coverage | ≥ 99 % of clip runs within the look-ahead on loud takes | 99.83 % (01-normal1: 159 too long of 92 843) | met |
 | VIN-P07 | Declip effect | flat-top share of loud samples reduced ≥ 70 % on the loudest 30 s | −82 %, −97 % (two takes) | met |
 | VIN-P08 | Plosive suppression | thump below 100 Hz ≥ 9 dB down, voice 0.5 s later within 5 % RMS | unit test (< 0.35 ⇒ ≥ 9.1 dB) | met |

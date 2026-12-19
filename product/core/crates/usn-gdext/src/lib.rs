@@ -311,7 +311,8 @@ impl UsnApp {
         self.voice_next = self.song.as_ref().map_or_else(Vec::new, |l| {
             let no_stems = l.audio.vocals.is_none();
             let stem = l.audio.vocals.as_deref().unwrap_or(&l.audio.base);
-            let voice = usn_core::voice::Voice::new(Arc::clone(&self.voice_ctl), l.song.note_targets(), Some(stem), no_stems);
+            let voice = usn_core::voice::Voice::new(Arc::clone(&self.voice_ctl), l.song.note_targets(), Some(stem), no_stems)
+                .short_delay(usn_core::voice::short_delay_wanted());
             (0..lanes).map(|lane| voice.clone().for_lane(lane)).collect()
         });
         if self.open_driver(mix) {

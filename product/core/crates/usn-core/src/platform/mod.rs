@@ -23,6 +23,13 @@ pub fn monotonic_ns() -> u64 {
     imp::monotonic_ns()
 }
 
+/// CPU time of the calling thread (ns): time it was preempted is not counted. For benchmarks; 0
+/// on targets without such a clock.
+#[cfg(test)]
+pub(crate) fn thread_cpu_ns() -> u64 {
+    imp::thread_cpu_ns()
+}
+
 /// Monotonic milliseconds, the `t_ms` of the event log.
 pub fn monotonic_ms() -> u64 {
     monotonic_ns() / 1_000_000
