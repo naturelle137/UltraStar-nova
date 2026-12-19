@@ -24,12 +24,12 @@ Keep the shipped process model for MD2: the queue lives in the game process, one
 | Worker on two CPUs during play | 19 against 13 / 20 against 17 | No effect; with the ballast the events at the hand-over between preparations return (14 against 2). Costs less preparation time than one CPU (6 % against 22 % lost to play), which does not pay for more events. |
 | Worker without a limit during play | 21 against 13 / 12.7 against 12.4 per chunk | Not a candidate (cost reference of the report). |
 
-The two-CPU arm reads "the cores the game does not use" as a narrower CPU set for the worker, because the RC-SIM profile leaves no CPU free of the game. A static partition of the game's own threads was not tested. Reading to be confirmed by the cto (M5-RP6); the arm fails with the ballast under either reading of the cost.
+The two-CPU arm reads "the cores the game does not use" as a narrower CPU set for the worker, because the RC-SIM profile leaves no CPU free of the game. A static partition of the game's own threads was not tested. Reading confirmed by the cto (M5-RP6); the arm fails with the ballast under either reading of the cost.
 
 ## Consequences
 
 - DR-AD11 row of the development roadmap points here. No code change; the experiment switches stay unset in the product.
 - M5-C02 stays gated: "pause under play" there cannot mean stopping a running worker on this evidence.
-- The remaining TL-K5 events stay open in #749. Follow-up WP (cut at M5-RP6): find the missed audio cycle (dr-ex14-process §6).
+- The remaining TL-K5 events stay open in #749. It also carries the follow-up: find the missed audio cycle (dr-ex14-process §6).
 - ML-A5/ML-A6 are unchanged; no model reaches the LC-1 level on the uncalibrated profile, and no permanent redirect follows (KPI-G33).
 - Revisit when the dropout cause is found, the chain changes (M5-RP3), RC-SIM is calibrated, or the shipped play path with stems is measured.
