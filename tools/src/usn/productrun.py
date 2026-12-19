@@ -169,15 +169,18 @@ def analyse_song(
     trace: str,
     capture_log: str | None,
     rate: int = RATE,
+    played_ref: np.ndarray | None = None,
 ) -> dict:
-    """TL-K5 and TL-K7 of one song pass. `ref`: the audio the product rendered; `notes_s`:
-    (start, end) of the sung voice; `*_t0`: clock time of sample 0 of each recording."""
+    """TL-K5 and TL-K7 of one song pass. `ref`: the song audio with the markers; `notes_s`:
+    (start, end) of the sung voice; `*_t0`: clock time of sample 0 of each recording.
+    `played_ref`: the audio the product rendered where that is not `ref` (a song played from its
+    stems, `stem_reference`); TL-K5 compares the capture with it."""
     events, errors = eventlog.read(event_log)
     if errors:
         raise RunError(f"invalid event log: {errors[0]}")
     song_id = next((e["song"] for e in events if e["kind"] == "t_sel"), None)
     until = max(end for _, end in notes_s) - SONG_CUT_S
-    played = ref[: round(until * rate)]
+    played = (ref if played_ref is None else played_ref)[: round(until * rate)]
     k5 = dropouts.analyse(played, out_cap, rate, out_t0, event_log, capture_log)
     return {
         "song_id": song_id,
@@ -597,6 +600,49 @@ def song_music(path: Path) -> np.ndarray:
     if got is None:
         raise RunError("song audio cannot be decoded (host ffmpeg)")
     return got[0]
+
+
+STEMS_SCHEMA = "usn.prep-stems/0"  # usn-core stems.rs: the entry of a song with its own `.txt`
+
+
+def channel0(path: Path, rate: int = RATE) -> np.ndarray:
+    """Channel 0 (the one the recorder keeps) of a file that already has `rate`, via host ffmpeg.
+    Never resampled: the product's resampler would give other samples."""
+    base = ["-v", "error"]
+    probe = ["ffprobe", *base, "-select_streams", "a:0", "-show_entries", "stream=sample_rate"]
+    try:
+        got = subprocess.run(
+            [*probe, "-of", "csv=p=0", str(path)], capture_output=True, timeout=60, check=True
+        )
+        if got.stdout.strip() != str(rate).encode():
+            raise RunError(f"a stem is not at {rate} Hz")
+        cmd = ["ffmpeg", *base, "-nostdin", "-i", str(path), "-af", "pan=mono|c0=c0"]
+        pcm = subprocess.run(
+            [*cmd, "-f", "s16le", "-"], capture_output=True, timeout=600, check=True
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        raise RunError("a stem cannot be decoded (host ffmpeg)") from None
+    return np.frombuffer(pcm[: len(pcm) // 2 * 2], dtype="<i2").astype(np.float64) / 32768
+
+
+def stem_reference(prepared: Path, song_vocals: int, voice_level: int) -> np.ndarray:
+    """What the product renders for a song it separated itself (PFS-44): instrumental plus vocals
+    at the song-vocals level, clipped as a 16-bit sink clips. `prepared`: the product's store.
+    Only with the player's own voice off: its output is not known to the harness."""
+    if voice_level:
+        raise RunError("the player voice is on: the captured output has no reference")
+    found = []
+    for f in sorted(prepared.glob("*/prep.json")):
+        rec = json.loads(f.read_text(encoding="utf-8"))
+        if rec.get("schema") == STEMS_SCHEMA:
+            found.append((f.parent, rec["stems"]))
+    if len(found) != 1:
+        raise RunError(f"{len(found)} stem entries in the product store, expected 1")
+    folder, stems = found[0]
+    mix = channel0(folder / stems["instrumental"]).copy()
+    vocals = channel0(folder / stems["vocals"])[: len(mix)]
+    mix[: len(vocals)] += song_vocals / 100 * vocals
+    return np.clip(mix, -1.0, 32767 / 32768)
 
 
 def song_pass(work: Path, tag: str, display: str, out, mic, txt: Path, wav: Path | None) -> dict:

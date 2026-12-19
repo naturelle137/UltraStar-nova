@@ -23,11 +23,33 @@ pub fn monotonic_ns() -> u64 {
     imp::monotonic_ns()
 }
 
-/// CPU time of the calling thread (ns): time it was preempted is not counted. For benchmarks; 0
-/// on targets without such a clock.
-#[cfg(test)]
+/// CPU time of the calling thread (ns): time it was preempted is not counted. For benchmarks and
+/// the audio trace; 0 on targets without such a clock.
 pub(crate) fn thread_cpu_ns() -> u64 {
     imp::thread_cpu_ns()
+}
+
+/// Scheduling state of the calling thread, for the audio trace. Zeros where the platform has none.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ThreadSched {
+    pub tid: u64,
+    /// Scheduling policy (Linux: 0 other, 1 FIFO, 2 round robin), without flags.
+    pub policy: i32,
+    pub minor_faults: u64,
+    pub major_faults: u64,
+    pub preemptions: u64,
+}
+
+impl ThreadSched {
+    /// A realtime policy: the thread is not held back by ordinary load.
+    pub fn realtime(&self) -> bool {
+        matches!(self.policy, 1 | 2)
+    }
+}
+
+/// Cheap system calls only: callable from the audio callback.
+pub fn thread_sched() -> ThreadSched {
+    imp::thread_sched()
 }
 
 /// Monotonic milliseconds, the `t_ms` of the event log.

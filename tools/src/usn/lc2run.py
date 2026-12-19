@@ -481,6 +481,8 @@ def inner(spec: dict) -> dict:
     if spec.get("policy", "nice19") != "nice19":
         os.environ["USN_EXPERIMENT_WORKER_POLICY"] = spec["policy"]
     os.environ["USN_MODEL_DIR"] = spec["model_dir"]
+    os.environ["USN_AUDIO_TRACE"] = str(work / "audio-trace.jsonl")
+    play_state = None
     scope = scope_path(spec["unit"])
     sampler = ScopeSampler(scope)
     samples: list[dict] = []
@@ -524,6 +526,11 @@ def inner(spec: dict) -> dict:
                         p.do(cmd="select")
                     if st["playing"] and t_play is None:
                         t_play = now
+                        play_state = {
+                            "stems": bool(st["song"] and st["song"]["stems"]),
+                            "song_vocals": st["song_vocals"],
+                            "voice_level": st["voice_level"],
+                        }
                         if spec.get("policy") == "paused":
                             pauser = Pauser(scope)
                             pauser.start()
@@ -565,11 +572,21 @@ def inner(spec: dict) -> dict:
                     r.halt()
     got_out, got_mic = rec_out.result(), rec_mic.result()
     capture = work / "capture.jsonl"
+    played_ref = None
+    if play_state["stems"]:
+        played_ref = productrun.stem_reference(
+            work / "product" / "cfg" / "prepared",
+            play_state["song_vocals"],
+            play_state["voice_level"],
+        )
+    elif os.environ.get("USN_SEPARATE_READY") != "off":
+        raise productrun.RunError("the shipped play path did not play from stems")
     res = productrun.analyse_song(
         ref, notes, *got_out, *got_mic,
         (work / "product" / "events.jsonl").read_text(),
         (work / "product-trace.jsonl").read_text(),
         capture.read_text() if capture.exists() else None,
+        played_ref=played_ref,
     )  # fmt: skip
     res |= {"sync_song": False, "recorder_realtime": rec_out.realtime and rec_mic.realtime}
     summary = queue_summary(samples, t_play, t_end)
@@ -586,6 +603,7 @@ def inner(spec: dict) -> dict:
         "bg_count": len(labels),
         "worker_nice_shipped": WORKER_NICE_SHIPPED,
         "policy": spec.get("policy", "nice19"),
+        "play_path": "stems" if play_state["stems"] else "file",
         "worker": arm,
         "settle_s": spec["settle_s"],
     }
@@ -723,6 +741,8 @@ def one_chunk(
             for src in (
                 cdir / "work" / "product-trace.jsonl",
                 cdir / "work" / "product" / "events.jsonl",
+                cdir / "work" / "audio-trace.jsonl",
+                cdir / "work" / "capture.jsonl",
             ):
                 if src.exists():
                     shutil.copy2(src, keep / src.name)

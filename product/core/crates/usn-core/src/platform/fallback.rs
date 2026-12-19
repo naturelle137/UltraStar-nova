@@ -10,7 +10,6 @@ pub fn monotonic_ns() -> u64 {
 
 pub fn tolerate_realtime_budget() {}
 
-#[cfg(test)]
 pub fn thread_cpu_ns() -> u64 {
     0
 }
@@ -55,4 +54,8 @@ pub fn killed(_status: &std::process::ExitStatus) -> bool {
 
 pub fn process_stats() -> Option<ProcessStats> {
     None
+}
+
+pub fn thread_sched() -> super::ThreadSched {
+    super::ThreadSched::default()
 }

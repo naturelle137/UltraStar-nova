@@ -5,6 +5,8 @@
 //! feature `device`, a cpal output stream (the real device). The backend name is part of the
 //! state query so a measurement can never silently use the wrong one.
 
+#[cfg(feature = "device")]
+use crate::cbtrace::{Kind, Record, Trace};
 use crate::clock::AudioClock;
 use crate::platform::monotonic_ns;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -305,6 +307,9 @@ pub fn start_device_voice(
     if let Some(mix) = &song {
         mix.warm(pos, crate::wav::Mix::WARM_FRAMES);
     }
+    let trace = Trace::from_env();
+    let (tr, tr_err) = (trace.clone(), trace.clone());
+    let opening = monotonic_ns();
     let stream = dev
         .build_output_stream(
             config,
@@ -312,11 +317,18 @@ pub fn start_device_voice(
                 let now = monotonic_ns();
                 let cycle = crate::clock::cycle_ns(info.timestamp().callback.as_nanos(), now);
                 let frames = (out.len() / channels) as u64;
-                if in_lead(&mut lead, frames) || c.paused() {
+                let silent = in_lead(&mut lead, frames);
+                let done = |kind| {
+                    if let Some(t) = &tr {
+                        t.push(Record::now(kind, now, frames as u32, silent));
+                    }
+                };
+                if silent || c.paused() {
                     // silence; neither the source position nor the clock moves
                     out.fill(0.0);
                     last = Some((now, frames));
                     c.hold();
+                    done(Kind::Callback);
                     return;
                 }
                 // output latency (callback -> audible) for the display offset (#762)
@@ -337,20 +349,30 @@ pub fn start_device_voice(
                 if let Some((t, f)) = last {
                     if now - t > f * 1_000_000_000 * 5 / (2 * u64::from(rate)) {
                         c.report_xrun();
+                        done(Kind::Gap);
                     }
                 }
                 last = Some((now, frames));
                 c.advance(frames, cycle);
+                done(Kind::Callback);
             },
             move |e: cpal::Error| match fault(&e) {
                 Fault::Lost => gone.store(true, Ordering::Relaxed),
-                Fault::Xrun => cx.report_xrun(),
+                Fault::Xrun => {
+                    cx.report_xrun();
+                    if let Some(t) = &tr_err {
+                        t.push(Record::now(Kind::Server, monotonic_ns(), 0, false));
+                    }
+                }
                 Fault::NoRealtime => {}
             },
             None,
         )
         .map_err(|e| e.to_string())?;
     stream.play().map_err(|e| e.to_string())?;
+    if let Some(t) = &trace {
+        t.push(Record::now(Kind::Open, opening, 0, false));
+    }
     Ok(Driver { backend: "cpal", device, stop: Arc::default(), lost, thread: None, _stream: Some(stream) })
 }
 
