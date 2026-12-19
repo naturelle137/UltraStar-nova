@@ -6,13 +6,17 @@
 //!   fixed ring and counters; no lock, no allocation, no disk, no inference (DR-AP03). The render
 //!   thread drains the ring; an overrun is counted as a capture xrun and becomes silence of the
 //!   same length, so song time stays aligned.
-//! - [`Live`]: the replaceable method seam. It feeds mono samples to the pitch detector (`usn-pitch`,
-//!   plain YIN) and stamps the DR-IF07 frames in song time: detector time + the song time of
-//!   capture sample 0 - the configured input latency. Frames depend only on the samples.
+//! - [`Live`]: the replaceable method seam. It restores the mono samples (`usn-restore` score front:
+//!   declipper, DC blocker, 60 Hz high-pass; its 3 ms look-ahead delays the frames, not their
+//!   time stamps), feeds them to
+//!   the pitch detector (`usn-pitch`, MPM) and stamps the DR-IF07 frames in song time: detector
+//!   time + the song time of capture sample 0 - the configured input latency. Frames depend only
+//!   on the samples.
 //! - [`Replay`]: a WAV as the microphone (AT-02 injection without a device, deterministic replay).
 //!
 //! The device input stream (feature `device`) is [`start_device`].
 
+use crate::bleed::Judge;
 use crate::wav::Pcm;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 #[cfg(feature = "device")]
@@ -316,9 +320,17 @@ impl Shared {
 /// Live pitch pipeline: samples in, DR-IF07 frames in song time out.
 pub struct Live {
     det: Detector,
+    front: usn_restore::ScoreFront,
+    /// Front output samples still to drop (its look-ahead priming).
+    lead: usize,
+    scratch: Vec<f32>,
     rate: u32,
     shift_s: f64,
     frames: Vec<Frame>,
+    /// Samples the detector has taken since `shift_s`.
+    pushed: u64,
+    /// Speaker bleed judgement against the song being played (ADR-0044); none without a song.
+    bleed: Option<Judge>,
     /// Samples discarded during the running pause, and samples still to skip after it.
     discarded: u64,
     skip: u64,
@@ -333,11 +345,14 @@ impl Live {
     /// singing differently (#625).
     pub fn new(rate: u32, origin_song_s: f64, latency_s: f64) -> Result<Self, String> {
         let period = 1.0 / f64::from(usn_pitch::mpm::RATE_HZ);
+        let det = Detector::new(rate)?;
+        let front = usn_restore::ScoreFront::new(rate);
         let shift = origin_song_s - latency_s;
         // the tolerance keeps an origin that is on the grid from moving one frame on rounding
         let grid = (shift / period - 1e-6).ceil() * period;
         let skip = ((grid - shift) * f64::from(rate)).round().max(0.0) as u64;
-        Ok(Self { det: Detector::new(rate)?, rate, shift_s: grid, frames: Vec::new(), discarded: 0, skip })
+        let lead = front.delay();
+        Ok(Self { det, front, lead, scratch: Vec::new(), rate, shift_s: grid, frames: Vec::new(), pushed: 0, bleed: None, discarded: 0, skip })
     }
 
     /// Another capture takes over (the microphone was replaced during the song): its sample 0
@@ -345,6 +360,7 @@ impl Live {
     /// the time without a microphone is unvoiced.
     pub fn switch(&mut self, rate: u32, origin_song_s: f64, latency_s: f64) -> Result<(), String> {
         let det = Detector::new(rate)?;
+        let front = usn_restore::ScoreFront::new(rate);
         let period = 1.0 / f64::from(usn_pitch::mpm::RATE_HZ);
         let first = self.frames.first().map_or(self.shift_s + period - usn_pitch::mpm::DELAY_S, |f| f.t_s);
         let grid0 = first - (period - usn_pitch::mpm::DELAY_S);
@@ -355,10 +371,12 @@ impl Live {
             self.frames.push(Frame { t_s: first + i as f64 * period, voiced: false, f0_hz: None, confidence: 0.0, onset: false });
         }
         let grid = grid0 + index as f64 * period;
-        (self.det, self.rate, self.shift_s, self.discarded) = (det, rate, grid, 0);
+        self.lead = front.delay();
+        (self.det, self.front, self.rate, self.shift_s, self.discarded) = (det, front, rate, grid, 0);
         let off = ((shift - grid).clamp(-MAX_GAP_S, MAX_GAP_S) * f64::from(rate)).round();
         self.skip = (-off).max(0.0) as u64;
         self.det.push(&vec![0.0; off.max(0.0) as usize]);
+        self.pushed = off.max(0.0) as u64;
         Ok(())
     }
 
@@ -373,12 +391,64 @@ impl Live {
         Ok(())
     }
 
+    /// Judge speaker bleed against `reference`, the song as it is played.
+    pub fn against(&mut self, reference: Option<Judge>) {
+        self.bleed = reference;
+    }
+
+    /// The microphone samples before any gate, ahead of [`Live::push`] of the same samples.
+    /// `vocals_gain`: the level the song's vocals are played with right now.
+    pub fn hear(&mut self, samples: &[f32], vocals_gain: f32) {
+        let t_s = self.shift_s + (self.pushed as f64 - self.skip as f64) / f64::from(self.rate);
+        if let Some(b) = self.bleed.as_mut() {
+            b.set_vocals_gain(vocals_gain);
+            b.push(t_s, self.rate, samples);
+        }
+    }
+
+    /// The frames that count: speaker sound, and what is not judged yet, is unvoiced.
+    pub fn scored(&self) -> Vec<Frame> {
+        let mut out = self.frames.clone();
+        if let Some(b) = &self.bleed {
+            for f in out.iter_mut().filter(|f| b.is_bleed(f.t_s) != Some(false)) {
+                (f.voiced, f.f0_hz, f.onset) = (false, None, false);
+            }
+        }
+        out
+    }
+
+    /// [`Live::scored`] after the song: everything heard is judged first.
+    pub fn finish(&mut self) -> Vec<Frame> {
+        if let Some(b) = self.bleed.as_mut() {
+            b.finish();
+        }
+        self.scored()
+    }
+
+    /// This frame is known to be speaker sound.
+    pub fn is_bleed(&self, f: &Frame) -> bool {
+        self.bleed.as_ref().is_some_and(|b| b.is_bleed(f.t_s) == Some(true))
+    }
+
+    /// Delay of the song in the microphone, once found (diagnostics).
+    pub fn bleed_delay_ms(&self) -> Option<f64> {
+        self.bleed.as_ref().and_then(Judge::delay_ms)
+    }
+
     /// Feed mono samples; returns the new frames (also kept for the log).
     pub fn push(&mut self, samples: &[f32]) -> &[Frame] {
         let from = self.frames.len();
         let n = self.skip.min(samples.len() as u64);
         self.skip -= n;
-        self.det.push(&samples[n as usize..]);
+        self.pushed += samples.len() as u64 - n;
+        self.scratch.clear();
+        self.scratch.extend_from_slice(&samples[n as usize..]);
+        self.front.process(&mut self.scratch);
+        // the front's first `delay` output samples are its priming, not signal: dropping them
+        // keeps detector sample k = capture sample k (the frames just arrive 3 ms later)
+        let lead = self.lead.min(self.scratch.len());
+        self.lead -= lead;
+        self.det.push(&self.scratch[lead..]);
         while let Some(mut f) = self.det.pull() {
             f.t_s += self.shift_s;
             self.frames.push(f);
@@ -409,6 +479,11 @@ impl Live {
         let discarded = std::mem::take(&mut self.discarded);
         self.skip += paused.saturating_sub(discarded); // on top of what a switch still skips
         self.gap(discarded.saturating_sub(paused))
+    }
+
+    /// The frame log of the frames that count ([`Live::scored`]).
+    pub fn scored_log_json(&self) -> String {
+        usn_pitch::stream::with_timing(&self.scored(), usn_pitch::mpm::RATE_HZ, usn_pitch::mpm::DELAY_S)
     }
 
     /// The frame log: DR-IF07 stream JSON (`usn.pitch-frames/0`) of every frame so far. With song
@@ -477,12 +552,25 @@ pub fn downmix_mask(data: &[f32], channels: usize, mask: u32, out: &mut Vec<f32>
 
 /// Microphone sensitivity steps (settings, live keys): 1 = least sensitive, 10 = most.
 pub const SENSITIVITY_MAX: u8 = 10;
-pub const SENSITIVITY_DEFAULT: u8 = 5;
+/// Sensitivity derived from the room: the gate stands above the measured noise floor.
+pub const SENSITIVITY_AUTO: u8 = 0;
+pub const SENSITIVITY_DEFAULT: u8 = SENSITIVITY_AUTO;
+/// The automatic gate lies this far above the noise floor (quietest 10 ms of the last seconds),
+/// never above the fixed step 5 and never far below it.
+const AUTO_MARGIN_DB: f32 = 18.0;
+const AUTO_RANGE_DB: (f32, f32) = (-44.0, -30.0);
+/// Blocks per part of the noise floor window (1 s) and parts kept (5 s).
+const FLOOR_PART: u32 = 100;
+const FLOOR_PARTS: usize = 5;
 
 /// Level (dBFS, RMS of 10 ms) a sound must reach to be scored at sensitivity `level`:
 /// 10 = -50 dBFS (almost everything), 5 = -30 dBFS, 1 = -14 dBFS (only close, loud singing).
+/// [`SENSITIVITY_AUTO`]: the threshold before the room is measured (-30 dBFS).
 pub fn sensitivity_db(level: u8) -> f32 {
-    -10.0 - 4.0 * f32::from(level.clamp(1, SENSITIVITY_MAX))
+    if level == SENSITIVITY_AUTO {
+        return AUTO_RANGE_DB.1;
+    }
+    -10.0 - 4.0 * f32::from(level.min(SENSITIVITY_MAX))
 }
 
 /// Level gate of the scoring path: 10 ms blocks below the sensitivity threshold become silence,
@@ -497,11 +585,28 @@ pub struct LevelGate {
     sum_sq: f32,
     count: usize,
     opened: bool,
+    /// The threshold follows the noise floor ([`SENSITIVITY_AUTO`]).
+    auto: bool,
+    /// Quietest block (mean square) of the last parts of a second, the running one, its length.
+    floors: [f32; FLOOR_PARTS],
+    floor: f32,
+    part: u32,
 }
 
 impl Default for LevelGate {
     fn default() -> Self {
-        Self { threshold: 10f32.powf(sensitivity_db(SENSITIVITY_DEFAULT) / 20.0), hold: 0, sum_sq: 0.0, count: 0, opened: false }
+        let threshold = 10f32.powf(sensitivity_db(SENSITIVITY_DEFAULT) / 20.0);
+        Self {
+            threshold,
+            hold: 0,
+            sum_sq: 0.0,
+            count: 0,
+            opened: false,
+            auto: SENSITIVITY_DEFAULT == SENSITIVITY_AUTO,
+            floors: [f32::MAX; FLOOR_PARTS],
+            floor: f32::MAX,
+            part: 0,
+        }
     }
 }
 
@@ -509,14 +614,45 @@ impl LevelGate {
     const HOLD_BLOCKS: u32 = 15;
 
     pub fn set_level(&mut self, level: u8) {
-        self.threshold = 10f32.powf(sensitivity_db(level) / 20.0);
+        self.auto = level == SENSITIVITY_AUTO;
+        if !self.auto {
+            self.threshold = 10f32.powf(sensitivity_db(level) / 20.0);
+        } else {
+            self.threshold = self.auto_threshold();
+        }
+    }
+
+    /// Threshold (dBFS) the gate applies right now.
+    pub fn threshold_db(&self) -> f32 {
+        20.0 * self.threshold.log10()
+    }
+
+    fn auto_threshold(&self) -> f32 {
+        let floor = self.floors.iter().copied().fold(f32::MAX, f32::min);
+        // nothing measured yet: the fixed step 5
+        let db = if floor == f32::MAX { AUTO_RANGE_DB.1 } else { 10.0 * floor.max(1e-12).log10() + AUTO_MARGIN_DB };
+        10f32.powf(db.clamp(AUTO_RANGE_DB.0, AUTO_RANGE_DB.1) / 20.0)
+    }
+
+    /// One finished block of mean square `energy` for the noise floor.
+    fn hear_floor(&mut self, energy: f32) {
+        self.floor = self.floor.min(energy);
+        self.part += 1;
+        if self.part == FLOOR_PART {
+            self.floors.rotate_right(1);
+            self.floors[0] = self.floor;
+            (self.floor, self.part) = (f32::MAX, 0);
+            if self.auto {
+                self.threshold = self.auto_threshold();
+            }
+        }
     }
 
     /// Gate `buf` (mono, `rate` Hz) in place; the block state carries over to the next call.
     pub fn apply(&mut self, rate: u32, buf: &mut [f32]) {
         let block = (rate / 100).max(1) as usize;
-        let thr_sq = self.threshold * self.threshold;
         for x in buf.iter_mut() {
+            let thr_sq = self.threshold * self.threshold;
             self.sum_sq += *x * *x;
             self.count += 1;
             if !self.opened && self.sum_sq >= thr_sq * self.count as f32 {
@@ -530,6 +666,7 @@ impl LevelGate {
                 if !self.opened && self.hold > 0 {
                     self.hold -= 1;
                 }
+                self.hear_floor(self.sum_sq / self.count as f32);
                 (self.sum_sq, self.count, self.opened) = (0.0, 0, false);
             }
         }
@@ -698,6 +835,20 @@ mod tests {
         assert!(lines.len() == 2 && lines[0].ends_with(" one") && lines[1].ends_with(" two"), "{text}");
     }
 
+    /// Look-ahead of the score front at 48 kHz.
+    const LEAD: u64 = 144;
+
+    /// What `Live` hands the detector for capture `x` (48 kHz): the score front's output without
+    /// its priming.
+    fn restored(x: &[f32]) -> Vec<f32> {
+        let mut f = usn_restore::ScoreFront::new(48_000);
+        let mut y = x.to_vec();
+        f.process(&mut y);
+        assert_eq!(f.delay() as u64, LEAD);
+        y.drain(..f.delay());
+        y
+    }
+
     #[test]
     fn frames_do_not_depend_on_where_the_capture_started() {
         // one signal on the song clock, heard by captures that start 0, 1 and 5 audio cycles in
@@ -713,7 +864,9 @@ mod tests {
             // skip the frames whose window reaches back before the later start
             for f in late.iter().skip(10) {
                 let same = first.iter().find(|g| (g.t_s - f.t_s).abs() < 1e-9).unwrap_or_else(|| panic!("{cycles}: no frame at {}", f.t_s));
-                assert_eq!((same.voiced, same.f0_hz), (f.voiced, f.f0_hz), "{cycles} cycles, t {}", f.t_s);
+                // the score front's filters start from rest: the same pitch to well below a cent
+                assert_eq!(same.voiced, f.voiced, "{cycles} cycles, t {}", f.t_s);
+                assert!((same.f0_hz.unwrap_or(0.0) - f.f0_hz.unwrap_or(0.0)).abs() < 0.05, "{cycles} cycles, t {}", f.t_s);
             }
         }
     }
@@ -874,7 +1027,7 @@ mod tests {
     #[test]
     fn replay_frames_equal_offline_analysis_whatever_the_chunking() {
         let x = sine(48_000, 220.0, 1.0);
-        let offline = usn_pitch::mpm::analyze(&x, 48_000).unwrap();
+        let offline = usn_pitch::mpm::analyze(&restored(&x), 48_000).unwrap();
         let (mut a, mut b) = (Live::new(48_000, 0.0, 0.0).unwrap(), Live::new(48_000, 0.0, 0.0).unwrap());
         a.push(&x);
         for c in x.chunks(441) {
@@ -903,7 +1056,7 @@ mod tests {
     #[test]
     fn a_gap_keeps_alignment_and_is_clamped() {
         let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
-        assert_eq!(l.gap(24_000).len(), 50); // 0.5 s of silence
+        assert_eq!(l.gap(24_000 + LEAD).len(), 50); // 0.5 s of silence (+ the front's look-ahead)
         assert!(l.frames().iter().all(|f| !f.voiced));
         assert!(l.gap(u64::MAX).len() <= 100);
     }
@@ -911,7 +1064,7 @@ mod tests {
     #[test]
     fn a_pause_leaves_exactly_its_length_out_of_the_capture() {
         let x = sine(48_000, 220.0, 1.0);
-        let offline = usn_pitch::mpm::analyze(&x, 48_000).unwrap();
+        let offline = usn_pitch::mpm::analyze(&restored(&x), 48_000).unwrap();
         // 0.25 s pause in the middle; the render thread discarded less, then more, than that
         for discarded in [9_000usize, 15_000] {
             let mut l = Live::new(48_000, 0.0, 0.0).unwrap();
@@ -937,7 +1090,7 @@ mod tests {
         l.push(&x);
         // unplugged at 0.5 s; a 44.1 kHz microphone starts at song time 1.0 s
         l.switch(44_100, 1.0, 0.0).unwrap();
-        l.push(&sine(44_100, 330.0, 0.5));
+        l.push(&sine(44_100, 330.0, 0.505)); // + the front's look-ahead
         let f = l.frames();
         assert_eq!(f.len(), 150);
         assert!(f.windows(2).all(|w| (w[1].t_s - w[0].t_s - 0.01).abs() < 1e-9));
@@ -1031,6 +1184,7 @@ mod tests {
         g.apply(1000, &mut quiet);
         assert!(quiet.iter().all(|x| *x != 0.0), "most sensitive: -50 dBFS passes");
         assert_eq!((sensitivity_db(1), sensitivity_db(10)), (-14.0, -50.0));
+        assert_eq!(sensitivity_db(SENSITIVITY_AUTO), -30.0);
     }
 
     #[test]
@@ -1086,5 +1240,32 @@ mod tests {
         let j = l.log_json();
         assert!(j.starts_with("{\"schema\":\"usn.pitch-frames/0\",\"frame_rate_hz\":100,"), "{j}");
         assert!(j.contains("\"voiced\":true"));
+    }
+
+    /// Seconds of room noise, then a tone, both as amplitudes in dBFS RMS: does the tone pass?
+    fn gated(level: u8, floor_db: f32, tone_db: f32, chunk: usize) -> (bool, f32) {
+        let amp = |db: f32| 10f32.powf(db / 20.0);
+        let mut buf: Vec<f32> = (0..48_000 * 2).map(|i| if i % 2 == 0 { amp(floor_db) } else { -amp(floor_db) }).collect();
+        buf.extend((0..4_800).map(|i| amp(tone_db) * std::f32::consts::SQRT_2 * (i as f32 * 0.0288).sin()));
+        let mut gate = LevelGate::default();
+        gate.set_level(level);
+        for part in buf.chunks_mut(chunk) {
+            gate.apply(48_000, part);
+        }
+        (buf[96_000 + 960..].iter().any(|x| *x != 0.0), gate.threshold_db())
+    }
+
+    #[test]
+    fn the_automatic_gate_follows_the_noise_floor_within_its_bounds() {
+        // a quiet room: a singer far from the microphone at -38 dBFS counts, at step 5 it did not
+        let (passes, threshold) = gated(SENSITIVITY_AUTO, -60.0, -38.0, 1024);
+        assert!(passes && (threshold + 42.0).abs() < 0.1, "{threshold}");
+        assert!(!gated(5, -60.0, -38.0, 1024).0);
+        // a silent input does not open the gate further than the bound, a loud room not above step 5
+        assert!((gated(SENSITIVITY_AUTO, -200.0, -20.0, 1024).1 + 44.0).abs() < 0.1);
+        assert!((gated(SENSITIVITY_AUTO, -35.0, -20.0, 1024).1 + 30.0).abs() < 0.1);
+        // the room itself stays shut, and chunking does not matter
+        assert!(!gated(SENSITIVITY_AUTO, -50.0, -40.0, 1024).0);
+        assert_eq!(gated(SENSITIVITY_AUTO, -60.0, -38.0, 1), gated(SENSITIVITY_AUTO, -60.0, -38.0, 777));
     }
 }

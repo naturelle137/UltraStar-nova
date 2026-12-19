@@ -10,6 +10,11 @@ pub fn monotonic_ns() -> u64 {
 
 pub fn tolerate_realtime_budget() {}
 
+#[cfg(test)]
+pub fn thread_cpu_ns() -> u64 {
+    0
+}
+
 pub fn state_dir() -> PathBuf {
     std::env::temp_dir().join("usn")
 }

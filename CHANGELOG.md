@@ -13,14 +13,18 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 - DS-REC-I: owner takes can be recorded in the game window (`usn-dsreci session --gui`) with lyrics and note lanes shown; the game writes the dry microphone take (`--usn-record-wav`).
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.
 - Pre-releases: a tag such as `v0.1.0-rc.1` is published as a GitHub pre-release.
+- Player voice: two opt-in settings for less delay, as environment variables: `USN_VOICE_LATENCY=short` (about 10 ms less for higher voices) and `USN_AUDIO_BUFFER=128`.
 - Player voice: your own voice through the speakers, pulled onto the song's notes and polished (noise gate, eight sound presets, feedback damping); Page Up/Down while singing fades the original vocals out and your voice in, Home/End switches the sound. Scoring still uses the unprocessed microphone.
 - Duet: with two players and a split stereo microphone both sing at once, each with an own star, live points, result and highscore entry, and each with an own player voice through the speakers. Three or four players take turns in pairs; without a split players take turns as before.
 - Stereo microphones such as the SingStar USB adapter: Settings › Audio › Stereo microphone gives the left and the right channel to player 1 and 2 or the other way round (as in UltraStar Deluxe).
-- Microphone sensitivity (Settings › Audio, and Insert/Delete while singing): sound below the level, such as the speakers, the room or the other singer's microphone, no longer scores.
+- Microphone sensitivity (Settings › Audio, and Insert/Delete while singing): sound below the level, such as the room or the other singer's microphone, no longer scores. New default "Automatic": the level follows the noise in the room, so a singer farther from the microphone still counts.
+- Singing with loudspeakers: the song that comes out of the speakers, including the original vocals, no longer scores.
 - Songs with their own UltraStar `.txt` and no stems are separated into instrumental and vocals when started (progress shown in the song list), so the player voice can fade the original vocals out; the stems are kept in the game's store, never in the song folder, and a song still plays from its audio file when separation is unavailable or fails.
 
 - Settings: "Own voice" and "Voice sound" (what a song starts with; the live slider and Home/End now save them) and "Output offset" (0–500 ms for a Bluetooth speaker or headphone that plays late: notes and scoring move with it).
 - Player voice: the presence level and the "Tina match" sound follow the song's own vocal stem; a held high female vowel no longer counts as feedback.
+- Microphone restoration: the harsh crackle of a microphone that overloads when you sing loud or close (such as the SingStar microphones) is repaired before your voice reaches the speakers; "p"/"b" pops and handling thumps are cut, the boomy bass of singing right at the microphone is reduced and breaths are turned down. Scoring gets the same overload repair and ignores rumble below the singing range; it still measures only what you sing.
+- Microphone test kit (`usn-miclab`): a live tuner that shows whether you hit and hold a note, a guided recording series for comparing microphones (distance, loudness, pops, breath, handling, latency) and a report.
 
 ### Changed
 - Shorter audio buffers (256 frames) and notes and lyrics shown when they are audible: the reported output latency is taken into account.

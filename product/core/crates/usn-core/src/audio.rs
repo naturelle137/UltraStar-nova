@@ -193,14 +193,30 @@ pub fn output_devices() -> Vec<crate::devices::Device> {
 /// 5.3 ms) leaves so little slack that a small amount of other host load slips a buffer (#470);
 /// 1024 frames (21 ms) gives each wakeup four times the scheduling margin. Clamped into the
 /// supported range; the server default when the range is unknown.
-#[cfg(feature = "device")]
 // 256 frames (5.3 ms): short path for the player voice (#760); the NUC margin is not measured yet.
+#[cfg(any(feature = "device", test))]
 const WANTED_BUFFER: u32 = 256;
+
+/// The buffer asked for: `USN_AUDIO_BUFFER` (64..=2048 frames, #798: 128 for the latency check on
+/// the target system) else [`WANTED_BUFFER`]; a value outside the range is reported and ignored.
+#[cfg(any(feature = "device", test))]
+fn buffer_frames(setting: Option<&str>) -> u32 {
+    let Some(text) = setting.filter(|t| !t.is_empty()) else { return WANTED_BUFFER };
+    match text.parse() {
+        Ok(frames @ 64..=2048) => frames,
+        _ => {
+            eprintln!("usn: USN_AUDIO_BUFFER={text} is not 64..=2048, using {WANTED_BUFFER}");
+            WANTED_BUFFER
+        }
+    }
+}
 
 #[cfg(feature = "device")]
 pub(crate) fn wanted_buffer(range: &cpal::SupportedBufferSize) -> cpal::BufferSize {
     match *range {
-        cpal::SupportedBufferSize::Range { min, max } if min <= max => cpal::BufferSize::Fixed(WANTED_BUFFER.clamp(min, max)),
+        cpal::SupportedBufferSize::Range { min, max } if min <= max => {
+            cpal::BufferSize::Fixed(buffer_frames(std::env::var("USN_AUDIO_BUFFER").ok().as_deref()).clamp(min, max))
+        }
         _ => cpal::BufferSize::Default,
     }
 }
@@ -351,6 +367,16 @@ mod tests {
         assert_eq!(x, y);
         assert!(x.iter().all(|s| s.abs() <= TONE_GAIN + 1e-6));
         assert_eq!(x[0], x[1]); // channels carry the same sample
+    }
+
+    #[test]
+    fn the_buffer_setting_takes_frames_in_range_only() {
+        assert_eq!(buffer_frames(None), WANTED_BUFFER);
+        assert_eq!(buffer_frames(Some("")), WANTED_BUFFER);
+        assert_eq!(buffer_frames(Some("128")), 128);
+        for bad in ["63", "4096", "-128", "128 frames"] {
+            assert_eq!(buffer_frames(Some(bad)), WANTED_BUFFER, "{bad}");
+        }
     }
 
     #[cfg(feature = "device")]

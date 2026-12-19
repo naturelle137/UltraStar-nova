@@ -1,5 +1,5 @@
 ---
-id: ADR-0043
+id: ADR-0045
 title: "Process model of background preparation next to play (DR-AD11): worker process on one CPU while a song plays; no pause, no two-CPU limit"
 status: accepted
 date: 2026-12-19

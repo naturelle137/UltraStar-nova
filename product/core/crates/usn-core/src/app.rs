@@ -585,9 +585,9 @@ impl App {
                 fx.push(Effect::SetSongVocals(self.song_vocals));
             }
             "mic-sensitivity" => {
-                let n = crate::capture::SENSITIVITY_MAX;
-                // 1..=10, after 10 comes 1
-                self.mic_sensitivity = if back { (self.mic_sensitivity + n - 2) % n + 1 } else { self.mic_sensitivity % n + 1 };
+                let n = crate::capture::SENSITIVITY_MAX + 1;
+                // automatic (0), 1..=10, after 10 comes automatic
+                self.mic_sensitivity = (self.mic_sensitivity + if back { n - 1 } else { 1 }) % n;
                 fx.push(Effect::SetMicSensitivity(self.mic_sensitivity));
             }
             "mic-split" => {
@@ -832,8 +832,10 @@ impl App {
     }
 
     /// Step the microphone sensitivity by `delta` (live keys while singing); returns the new level.
+    /// From automatic the keys start at step 5, whose threshold it has before the room is heard.
     pub fn nudge_mic_sensitivity(&mut self, delta: i32) -> Vec<Effect> {
-        let v = (i32::from(self.mic_sensitivity) + delta).clamp(1, i32::from(crate::capture::SENSITIVITY_MAX)) as u8;
+        let from = if self.mic_sensitivity == crate::capture::SENSITIVITY_AUTO { 5 } else { self.mic_sensitivity };
+        let v = (i32::from(from) + delta).clamp(1, i32::from(crate::capture::SENSITIVITY_MAX)) as u8;
         if v == self.mic_sensitivity {
             return Vec::new();
         }
@@ -1447,7 +1449,7 @@ impl App {
                     _ => Reply::Err("unsupported-value"),
                 },
                 ("mic-sensitivity", _) => match value.parse::<u8>() {
-                    Ok(v) if (1..=crate::capture::SENSITIVITY_MAX).contains(&v) => {
+                    Ok(v) if v <= crate::capture::SENSITIVITY_MAX => {
                         self.mic_sensitivity = v;
                         fx.push(Effect::SetMicSensitivity(v));
                         Reply::Ok
@@ -2066,7 +2068,10 @@ mod tests {
         assert_eq!(fx, vec![Effect::SetMicChannels([1, 2])]);
         assert_eq!(run(&mut a, &[Command::Select, Command::Navigate(Dir::Left)]), vec![Effect::SetMicChannels([2, 1]), Effect::SetMicChannels([1, 2])]);
         let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Left), Command::Navigate(Dir::Left)]);
-        assert_eq!(fx, vec![Effect::SetMicSensitivity(6), Effect::SetMicSensitivity(5), Effect::SetMicSensitivity(4)]);
+        // from automatic: forward to 1, back to automatic, back again to 10
+        assert_eq!(fx, vec![Effect::SetMicSensitivity(1), Effect::SetMicSensitivity(0), Effect::SetMicSensitivity(10)]);
+        a.mic_sensitivity = 0;
+        assert_eq!(a.nudge_mic_sensitivity(-1), vec![Effect::SetMicSensitivity(4)]);
         assert_eq!(a.nudge_mic_sensitivity(-9), vec![Effect::SetMicSensitivity(1)]);
         assert_eq!(a.nudge_mic_sensitivity(-1), vec![]);
         assert_eq!(a.devices.chosen(Kind::Input).unwrap().id, "m");

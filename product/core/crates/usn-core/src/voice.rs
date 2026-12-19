@@ -3,9 +3,11 @@
 //! Player voice (#760): the player's voice through the speakers, polished.
 //!
 //! Runs inside the output callback after the song mix: microphone samples (read from the capture
-//! ring without allocation) are resampled to the output rate, pitch-detected (YIN on a 12 kHz
+//! ring without allocation) are resampled to the output rate, restored (`usn-restore` monitor
+//! front: declipper, plosive/thump and proximity low-band guard; 3 ms look-ahead), pitch-detected (YIN on a 12 kHz
 //! decimation), pulled onto the chart note sung at that time (score-aware autotune, TD-PSOLA
-//! with ~26 ms delay), polished (gate, EQ with de-nasal cut and warmth, adaptive presence for
+//! with ~26 ms delay including the restoration look-ahead; shorter for higher voices on
+//! request, #798), polished (gate, EQ with de-nasal cut and warmth, adaptive presence for
 //! weak voices, compressor, small reverb), levelled to the song's vocal stem and added.
 //! Scoring never sees this signal: it keeps reading the raw capture ring.
 //!
@@ -22,8 +24,17 @@ pub const STEPS: u32 = 10;
 /// Output latency of the song stream (callback to audible), written by the output callback.
 pub static OUTPUT_LATENCY_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 const SR: f32 = 48_000.0;
-/// PSOLA delay (samples): two periods at the lowest pitch (80 Hz) plus a margin (~26 ms).
+/// Delay (samples) of look-ahead plus PSOLA: two periods at the lowest pitch (80 Hz) plus a
+/// margin (~26 ms).
 const DELAY: i64 = 1240;
+/// Short PSOLA delay (#798, ~5 ms): only a floor. A grain never reads ahead of the input, so the
+/// delay of a voiced sound follows the period sung: about two periods, below [`DELAY`] for every
+/// pitch above 80 Hz.
+const SHORT_DELAY: i64 = 256;
+/// Grain half width (samples) without a pitch. Unshifted grains rebuild the input exactly at any
+/// width; the short path needs a small one so consonants are not held back as long as a low note.
+const T_UNVOICED: i64 = 480;
+const SHORT_T_UNVOICED: i64 = 128;
 const T_MAX: f32 = 600.0;
 const BUF: usize = 8192;
 const DEC: usize = 4; // 48 kHz -> 12 kHz for pitch detection
@@ -34,6 +45,13 @@ const HOP: usize = 64; // decimated samples per pitch frame (5.3 ms)
 /// Song time between what the output plays now and the singing that reaches us now.
 const SING_LAG_S: f64 = 0.2;
 const KEEP_VIBRATO: f32 = 0.5;
+/// Gate gain for loud unvoiced sound that is no sibilant (breath, rubbing): -9 dB, not muted.
+const BREATH_GAIN: f32 = 0.35;
+/// Share of energy above 4 kHz from which unvoiced sound counts as a sibilant ("s", "z", "sch").
+const SIBILANT_SHARE: f32 = 0.35;
+/// Loud unvoiced sound shorter than this (samples, 60 ms) is never dipped: it may be a note onset
+/// the pitch tracker has not reported yet.
+const BREATH_HOLDOFF: u32 = 2880;
 /// Presence reference (dB, band 1.8-5 kHz over < 800 Hz) calibrated on the S1/03 test: used for
 /// a song without a usable vocal stem; with one the reference comes from the stem (#767).
 const PRESENCE_REF_DB: f32 = -13.5;
@@ -86,6 +104,11 @@ impl VoiceCtl {
         // never blocks the callback: a busy slot is the same as no microphone for this buffer
         self.mic.try_lock().ok().and_then(|m| m.clone())
     }
+}
+
+/// `USN_VOICE_LATENCY=short` asks for the short PSOLA delay (#798); anything else keeps the long one.
+pub fn short_delay_wanted() -> bool {
+    std::env::var("USN_VOICE_LATENCY").is_ok_and(|v| v == "short")
 }
 
 /// Gains of the slider: (original vocals 0..1, own voice level in dB over the stem, None = off).
@@ -216,9 +239,17 @@ pub struct Voice {
     x: Vec<f32>,
     y: Vec<f32>,
     w: Vec<f32>,
+    delay: i64,
+    t_unvoiced: i64,
     n_in: i64,
     next_ts: i64,
     ta: i64,
+    // restoration and breath detection
+    front: usn_restore::MonitorFront,
+    hf: Biquad,
+    e_hf: f32,
+    e_all: f32,
+    unvoiced_loud: u32,
     // polish
     hpf: Biquad,
     eq: [Biquad; 5],
@@ -250,6 +281,9 @@ pub struct Voice {
     no_howl: bool,
     #[cfg(test)]
     pub dbg: Vec<(f64, f32, f32, f32)>,
+    /// Per voiced grain: how many samples old its source is when it is heard.
+    #[cfg(test)]
+    grain_delays: Vec<i64>,
     #[cfg(test)]
     identity: bool,
 }
@@ -269,6 +303,8 @@ impl Voice {
             Biquad::rbj(3, 3500.0, 0.9, 2.0), // presence
             Biquad::rbj(4, 9000.0, 0.7, 2.5), // air
         ];
+        let front = usn_restore::MonitorFront::new(SR as u32);
+        let front_delay = front.delay() as i64;
         Self {
             ctl,
             notes: Arc::new(notes),
@@ -296,9 +332,18 @@ impl Voice {
             x: vec![0.0; BUF],
             y: vec![0.0; BUF],
             w: vec![0.0; BUF],
+            // the restoration front's look-ahead runs inside the PSOLA delay (#798): PSOLA never
+            // reads ahead, so only pitches near 80 Hz still get it on top
+            delay: DELAY - front_delay,
+            t_unvoiced: T_UNVOICED,
             n_in: 0,
             next_ts: 0,
             ta: 0,
+            front,
+            hf: Biquad::rbj(0, 4000.0, 0.707, 0.0),
+            e_hf: 0.0,
+            e_all: 1e-9,
+            unvoiced_loud: 0,
             hpf: Biquad::rbj(0, 80.0, 0.707, 0.0),
             eq,
             pres: Biquad::rbj(3, 3200.0, 0.6, 0.0),
@@ -335,6 +380,8 @@ impl Voice {
             #[cfg(test)]
             dbg: Vec::new(),
             #[cfg(test)]
+            grain_delays: Vec::new(),
+            #[cfg(test)]
             identity: false,
         }
     }
@@ -342,6 +389,13 @@ impl Voice {
     /// This voice sings the capture lane of player `lane + 1` (duet, two players at once).
     pub fn for_lane(mut self, lane: usize) -> Self {
         self.lane = lane.min(1);
+        self
+    }
+
+    /// Short PSOLA delay for higher voices (#798), off by default: see [`short_delay_wanted`].
+    pub fn short_delay(mut self, on: bool) -> Self {
+        let (floor, t_unvoiced) = if on { (SHORT_DELAY, SHORT_T_UNVOICED) } else { (DELAY, T_UNVOICED) };
+        (self.delay, self.t_unvoiced) = (floor - self.front.delay() as i64, t_unvoiced);
         self
     }
 
@@ -424,8 +478,12 @@ impl Voice {
     #[inline]
     fn sample(&mut self, raw: f32, song_s: f64, target_db: Option<f32>) -> (f32, f32) {
         // gate: open while singing (pitch found, plus a hold for the consonants after it) or for
-        // a sound clearly above the room noise; the noise floor is tracked per 10 ms block
-        let h = self.hpf.run(raw);
+        // a sibilant clearly above the room noise; other loud unvoiced sound (breath, rubbing) is
+        // dipped by 9 dB; the noise floor is tracked per 10 ms block
+        let h = self.hpf.run(self.front.run(raw));
+        let hf = self.hf.run(h);
+        self.e_hf += (hf * hf - self.e_hf) * 0.004; // ~5 ms
+        self.e_all += (h * h - self.e_all) * 0.004;
         self.blk_acc += h * h;
         self.blk_n += 1;
         if self.blk_n == 480 {
@@ -442,7 +500,16 @@ impl Voice {
             self.voiced_hold = self.voiced_hold.saturating_sub(1);
         }
         let loud = self.blk_rms > (self.nf * 10.0).max(0.0005);
-        let g_target = if self.voiced_hold > 0 || loud { 1.0 } else { 0.03 };
+        // the pitch tracker reports a vowel 20-40 ms after it starts: loud unvoiced sound is only
+        // dipped once it has lasted longer than that, so note attacks keep their level
+        self.unvoiced_loud = if self.voiced_hold == 0 && loud { self.unvoiced_loud.saturating_add(1) } else { 0 };
+        let g_target = if self.voiced_hold > 0 {
+            1.0
+        } else if loud {
+            if self.unvoiced_loud < BREATH_HOLDOFF || self.e_hf > SIBILANT_SHARE * self.e_all { 1.0 } else { BREATH_GAIN }
+        } else {
+            0.03
+        };
         self.gate_gain += (g_target - self.gate_gain) * if g_target > self.gate_gain { 0.01 } else { 0.0003 };
         let x = h * self.gate_gain;
         // pitch detection input
@@ -579,12 +646,12 @@ impl Voice {
         let m = BUF as i64;
         self.x[(self.n_in.rem_euclid(m)) as usize] = x;
         self.n_in += 1;
-        let n_out = self.n_in - DELAY;
+        let n_out = self.n_in - self.delay;
         let (t_in, t_out) = if self.voiced {
             let ti = self.period.round().max(32.0) as i64;
             (ti, ((self.period / 2f32.powf(self.shift_st / 12.0)).round() as i64).clamp(32, 800))
         } else {
-            (480, 480)
+            (self.t_unvoiced, self.t_unvoiced)
         };
         // just in time: a grain is laid when its first sample is next but one to be emitted; its
         // analysis mark lags the synthesis mark by less than one period, so the source is there
@@ -600,6 +667,10 @@ impl Voice {
             }
             while self.ta > ts || self.ta + t_in >= self.n_in {
                 self.ta -= t_in;
+            }
+            #[cfg(test)]
+            if self.voiced {
+                self.grain_delays.push(self.delay + ts - self.ta);
             }
             if ts - t_in > n_out {
                 let tf = t_in as f32;
@@ -807,6 +878,121 @@ mod tests {
         assert!(out[0] > 0.01 && out[1] == 0.0, "{out:?}");
     }
 
+    fn voice(short: bool) -> Voice {
+        Voice::new(Arc::new(VoiceCtl::default()), vec![], None, false).short_delay(short)
+    }
+
+    /// Delay (samples) of a tone's onset through unshifted PSOLA at its own period.
+    fn onset_delay(short: bool, period: usize) -> usize {
+        let mut v = voice(short);
+        (v.voiced, v.period) = (true, period as f32);
+        let start = 9_600;
+        let tone = |i: usize| if i < start { 0.0 } else { (std::f32::consts::TAU * (i - start) as f32 / period as f32).cos() };
+        let at = (0..24_000).map(|i| {
+            let x = v.front.run(tone(i));
+            v.psola(x)
+        });
+        let at = at.collect::<Vec<_>>().iter().position(|y| y.abs() > 0.2);
+        at.expect("the tone comes out") - start
+    }
+
+    #[test]
+    fn the_short_delay_follows_the_period_sung() {
+        // 600 Hz, 480 Hz, 200 Hz, 100 Hz, 80 Hz
+        for period in [80, 100, 240, 480, 600] {
+            let (short, long) = (onset_delay(true, period), onset_delay(false, period));
+            let floor = (2 * period + 33).max(SHORT_DELAY as usize);
+            // half a grain fade on either side of the bound
+            assert!(short + period >= floor && short <= floor + 2 * period, "{period}: {short}");
+            assert!(long + period >= DELAY as usize, "{period}: {long}");
+            // at 80 Hz both sit at two periods and only the grain phase differs
+            assert!(short <= long + period, "{period}: {short} {long}");
+        }
+        // from 200 Hz up the short path saves at least 10 ms
+        assert!(onset_delay(false, 240) - onset_delay(true, 240) >= 480);
+        assert!(onset_delay(false, 100) - onset_delay(true, 100) >= 480);
+    }
+
+    #[test]
+    fn without_a_pitch_the_output_is_the_input_delayed_by_the_delay() {
+        for (short, lag_max) in [(true, 2 * SHORT_T_UNVOICED + 33 + SHORT_DELAY), (false, DELAY + T_UNVOICED)] {
+            let mut v = voice(short);
+            let mut seed = 1u32;
+            let x: Vec<f32> = (0..24_000)
+                .map(|_| {
+                    seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                    (seed >> 16) as f32 / 32_768.0 - 1.0
+                })
+                .collect();
+            let y: Vec<f32> = x.iter().map(|s| v.psola(*s)).collect();
+            let error = |lag: usize| (9_600..24_000).map(|i| (y[i] - x[i - lag]).abs()).fold(0.0f32, f32::max);
+            let lag = (0..2_500).find(|lag| error(*lag) < 1e-3).expect("a pure delay");
+            // the restoration's look-ahead comes on top of this and stays within the floor
+            let chain = (lag + v.front.delay()) as i64;
+            assert!(lag as i64 >= v.delay - 1 && chain <= lag_max, "{short}: {lag}");
+        }
+    }
+
+    #[test]
+    fn the_restoration_look_ahead_runs_inside_the_psola_delay() {
+        let ahead = usn_restore::MonitorFront::new(48_000).delay() as i64;
+        assert_eq!(ahead, 144);
+        for (short, floor) in [(false, DELAY), (true, SHORT_DELAY)] {
+            assert_eq!(voice(short).delay + ahead, floor);
+        }
+        assert_eq!(voice(true).short_delay(false).delay + ahead, DELAY);
+    }
+
+    /// Output of `process` for a steady sung tone against a chart note, blocks of 256.
+    fn sung(short: bool, hz: f32, note: f64) -> Vec<f32> {
+        let ctl = Arc::new(VoiceCtl::default());
+        let shared = Arc::new(Shared::new(48_000));
+        ctl.set_mic(Some(Arc::clone(&shared)));
+        ctl.nudge(10);
+        let mut v = Voice::new(Arc::clone(&ctl), vec![(0.0, 10.0, note)], None, false).short_delay(short);
+        let (mut phase, mut all) = (0.0f32, Vec::new());
+        for b in 0..600 {
+            let tone: Vec<f32> = (0..256)
+                .map(|_| {
+                    phase = (phase + hz / 48_000.0).fract();
+                    0.3 * (phase * std::f32::consts::TAU).sin()
+                })
+                .collect();
+            shared.ring.push(&tone);
+            let mut out = vec![0.0f32; 256];
+            v.process(0.5 + b as f64 * 256.0 / 48_000.0, &mut out, 1);
+            all.extend_from_slice(&out);
+        }
+        all.split_off(96_000)
+    }
+
+    /// Fundamental (Hz): the shortest lag (70..700 Hz) that correlates nearly as well as the best.
+    fn fundamental_hz(x: &[f32]) -> f32 {
+        let x = &x[..24_000];
+        let r: Vec<f32> = (68..=686).map(|lag| (0..x.len() - 686).map(|i| x[i] * x[i + lag]).sum()).collect();
+        let best = r.iter().fold(0.0f32, |m, v| m.max(*v));
+        let first = r.iter().position(|v| *v > 0.9 * best).expect("periodic");
+        let peak = (first..r.len() - 1).find(|&i| r[i] >= r[i + 1]).expect("a peak");
+        48_000.0 / (68 + peak) as f32
+    }
+
+    #[test]
+    fn a_corrected_tone_sounds_the_same_with_the_short_delay() {
+        // (sung Hz, chart note, expected Hz): slightly flat/sharp singing from low to high
+        for (hz, note, want) in [(108.0, 45.0, 110.0), (200.0, 55.0, 196.0), (320.0, 64.0, 329.6), (540.0, 72.0, 523.3)] {
+            // quietest over loudest 20 ms block: holes would pull it down
+            let even = [false, true].map(|short| {
+                let y = sung(short, hz, note);
+                let got = fundamental_hz(&y);
+                assert!((got / want - 1.0).abs() < 0.02, "{short} {hz}: {got}");
+                let rms: Vec<f32> = y.chunks_exact(960).map(|c| (c.iter().map(|s| s * s).sum::<f32>() / 960.0).sqrt()).collect();
+                let (low, high) = rms.iter().fold((f32::MAX, 0.0f32), |(l, h), r| (l.min(*r), h.max(*r)));
+                low / high
+            });
+            assert!(even[1] > 0.5 && even[1] > even[0] - 0.1, "{hz}: {even:?}");
+        }
+    }
+
     #[test]
     fn the_slider_points_are_the_owners() {
         assert_eq!(mix_at(0), (1.0, None));
@@ -858,7 +1044,7 @@ mod tests {
         ctl.nudge(10);
         let preset: i32 = std::env::var("USN_VOICE_PRESET").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
         ctl.cycle_preset(preset);
-        let mut v = Voice::new(Arc::clone(&ctl), song.note_targets(), None, false);
+        let mut v = Voice::new(Arc::clone(&ctl), song.note_targets(), None, false).short_delay(short_delay_wanted());
         let mut res = Vec::with_capacity(pcm.len());
         let mut out = vec![0.0f32; 512];
         let t0 = std::time::Instant::now();
@@ -917,6 +1103,145 @@ mod tests {
         }
         if let Ok(o) = std::env::var("USN_VOICE_OUT") {
             std::fs::write(o, f).unwrap();
+        }
+    }
+
+    /// CPU of the restoration fronts alone (VIN-P05), one lane, run in RC-SIM (manual).
+    #[test]
+    #[ignore]
+    fn cpu_restoration() {
+        // 30 s of a loud tone, clipped, so the declipper has work
+        let x: Vec<f32> = (0..48_000 * 30)
+            .map(|i| (0.8 * (std::f32::consts::TAU * 180.0 * i as f32 / 48_000.0).sin()).clamp(-0.5, 0.5))
+            .collect();
+        let mut monitor = usn_restore::MonitorFront::new(48_000);
+        let mut score = usn_restore::ScoreFront::new(48_000);
+        for (name, run) in [
+            ("monitor", &mut (|b: &mut [f32]| b.iter_mut().for_each(|s| *s = monitor.run(*s))) as &mut dyn FnMut(&mut [f32])),
+            ("score", &mut |b: &mut [f32]| score.process(b)),
+        ] {
+            let mut y = x.clone();
+            let (wall, cpu) = (std::time::Instant::now(), crate::platform::thread_cpu_ns());
+            y.chunks_mut(256).for_each(&mut *run);
+            let cpu = (crate::platform::thread_cpu_ns() - cpu) as f64 / 1e9;
+            let wall = wall.elapsed().as_secs_f64();
+            std::hint::black_box(&y);
+            eprintln!("cpu restoration {name}: wall {:.2} %, CPU {:.2} % of a core", 100.0 * wall / 30.0, 100.0 * cpu / 30.0);
+        }
+    }
+
+    /// Delay and reconstruction of both PSOLA delays over a real take, unshifted (manual, like
+    /// `offline_take`; with USN_VOICE_OUT also writes the pitch-corrected A/B files).
+    #[test]
+    #[ignore]
+    fn delay_on_a_take() {
+        let Ok(w) = std::env::var("USN_VOICE_WAV") else { return };
+        let pcm = crate::wav::Pcm::parse(&std::fs::read(&w).unwrap()).unwrap();
+        assert_eq!((pcm.rate, pcm.channels), (48_000, 1));
+        for short in [false, true] {
+            let mut v = voice(short);
+            v.identity = true;
+            let mut hp = Biquad::rbj(0, 80.0, 0.707, 0.0);
+            let mut front = usn_restore::MonitorFront::new(48_000);
+            let inp: Vec<f32> = pcm.samples.iter().map(|x| hp.run(front.run(*x))).collect();
+            let out: Vec<f32> = pcm.samples.iter().map(|x| v.sample(*x, 0.0, None).0).collect();
+            // per 10 ms block of sound: SNR against the input at the best constant lag
+            let mut snr: Vec<f64> = (4_800..out.len().saturating_sub(480))
+                .step_by(480)
+                .filter(|&a| inp[a..a + 480].iter().map(|x| x * x).sum::<f32>() > 480.0 * 1e-4)
+                .map(|a| {
+                    (0..2_400).fold(f64::MIN, |best, lag| {
+                        let (mut s, mut e) = (0f64, 0f64);
+                        for i in a..a + 480 {
+                            let x = f64::from(inp[i - lag]);
+                            s += x * x;
+                            e += (f64::from(out[i]) - x).powi(2);
+                        }
+                        best.max(10.0 * (s / e.max(1e-12)).log10())
+                    })
+                })
+                .collect();
+            snr.sort_by(f64::total_cmp);
+            let ahead = v.front.delay() as i64;
+            let mut d: Vec<i64> = std::mem::take(&mut v.grain_delays).into_iter().map(|d| d + ahead).collect();
+            d.sort_unstable();
+            let ms = |q: usize| d[(d.len() - 1) * q / 100] as f64 / 48.0;
+            eprintln!(
+                "{}: voiced delay ms p10 {:.1} p50 {:.1} p90 {:.1}; block SNR dB p10 {:.1} p50 {:.1} ({} blocks)",
+                if short { "short" } else { "long " }, ms(10), ms(50), ms(90), snr[snr.len() / 10], snr[snr.len() / 2], snr.len()
+            );
+            if let Ok(dir) = std::env::var("USN_VOICE_OUT") {
+                let ctl = Arc::new(VoiceCtl::default());
+                let shared = Arc::new(Shared::new(48_000));
+                ctl.set_mic(Some(Arc::clone(&shared)));
+                ctl.nudge(10);
+                let mut v = Voice::new(ctl, vec![], None, false).short_delay(short);
+                let mut res = Vec::new();
+                for (b, chunk) in pcm.samples.chunks(256).enumerate() {
+                    shared.ring.push(chunk);
+                    let mut out = vec![0.0f32; chunk.len()];
+                    v.process(b as f64 * 256.0 / 48_000.0, &mut out, 1);
+                    res.extend_from_slice(&out);
+                }
+                let mut f = crate::wav::header(48_000, 1, (res.len() * 2) as u32).to_vec();
+                res.iter().for_each(|s| f.extend_from_slice(&((s.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()));
+                let name = std::path::Path::new(&w).file_stem().unwrap().to_string_lossy().into_owned();
+                std::fs::write(format!("{dir}/{name}.{}.wav", if short { "short" } else { "long" }), f).unwrap();
+            }
+        }
+    }
+
+    /// CPU of the vocal chain for two players (manual, run in RC-SIM): wall time of one output
+    /// buffer (both voices) per preset and buffer size, against the buffer's duration; wall time
+    /// for the mean (RC-SIM's slower core), thread CPU time for the tail.
+    #[test]
+    #[ignore]
+    fn cpu_two_lanes() {
+        // two sung tones with harmonics and a slow vibrato
+        let tone = |hz: f32| -> Vec<f32> {
+            let mut phase = 0.0f32;
+            (0..48_000 * 4)
+                .map(|i| {
+                    let vibrato = 1.0 + 0.01 * (std::f32::consts::TAU * 5.0 * i as f32 / 48_000.0).sin();
+                    phase = (phase + hz * vibrato / 48_000.0).fract();
+                    (1..8).map(|k| (std::f32::consts::TAU * k as f32 * phase).sin() / k as f32).sum::<f32>() * 0.15
+                })
+                .collect()
+        };
+        let (a, b) = (tone(131.0), tone(247.0));
+        for frames in [256, 128] {
+            for preset in 0..crate::voicefx::PRESETS.len() {
+                let ctl = Arc::new(VoiceCtl::default());
+                let shared = Arc::new(Shared::new(48_000));
+                shared.split.store(true, Ordering::Relaxed);
+                ctl.set_mic(Some(Arc::clone(&shared)));
+                ctl.nudge(10);
+                ctl.cycle_preset(preset as i32);
+                let base = Voice::new(Arc::clone(&ctl), vec![(0.0, 60.0, 50.0)], None, false);
+                let mut voices = [base.clone().for_lane(0), base.for_lane(1)];
+                let mut out = vec![0.0f32; frames * 2];
+                let mut wall = 0.0;
+                let mut us: Vec<f64> = (a.chunks_exact(frames).zip(b.chunks_exact(frames)).enumerate())
+                    .map(|(n, (a, b))| {
+                        shared.ring.push(a);
+                        shared.ring2.push(b);
+                        out.fill(0.0);
+                        let (t, c) = (std::time::Instant::now(), crate::platform::thread_cpu_ns());
+                        for v in &mut voices {
+                            v.process((n * frames) as f64 / 48_000.0, &mut out, 2);
+                        }
+                        wall += t.elapsed().as_secs_f64() * 1e6;
+                        (crate::platform::thread_cpu_ns() - c) as f64 / 1e3
+                    })
+                    .collect();
+                let mean = wall / us.len() as f64;
+                us.sort_by(f64::total_cmp);
+                let period = frames as f64 / 0.048;
+                eprintln!(
+                    "cpu frames {frames} preset {preset}: wall mean {:.1} % of a core, CPU p99 {:.0} us, max {:.0} us of {period:.0} us",
+                    100.0 * mean / period, us[us.len() * 99 / 100], us[us.len() - 1]
+                );
+            }
         }
     }
 

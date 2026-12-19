@@ -13,7 +13,7 @@ import subprocess
 import pytest
 
 from test_headless import send, start
-from test_prepare import hermetic, jobs, tune_wav, wait_verdict  # noqa: F401 (hermetic is autouse)
+from test_prepare import hermetic, jobs, sung_take, tune_wav, wait_verdict  # noqa: F401 (hermetic is autouse)
 from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
 
 NAME = "Testers - Video Tune"
@@ -48,7 +48,7 @@ def row(p, title):
 
 def test_mp4_video_is_listed_prepared_and_played_live_and_avi_shows_its_reason(tmp_path, library):
     root, wav = library
-    p, log = start(tmp_path, f"--usn-mic={wav}")
+    p, log = start(tmp_path, f"--usn-mic={sung_take(tmp_path)}")
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     wait_ready(p)

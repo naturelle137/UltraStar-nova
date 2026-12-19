@@ -14,7 +14,7 @@ import tempfile
 import pytest
 
 from test_headless import PROJECT, godot, send, start
-from test_prepare import hermetic, library, tune_wav, wait_verdict  # noqa: F401 (hermetic is autouse)
+from test_prepare import hermetic, library, sung_take, tune_wav, wait_verdict  # noqa: F401 (hermetic is autouse)
 from test_settings import TOPICS, settings
 from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
 
@@ -106,7 +106,7 @@ def test_free_space_shows_the_plan_asks_then_removes_and_the_song_is_prepared_ag
     root = library(tmp_path)
     wav = root / "Testers - Plain Tune.wav"
     before = wav.read_bytes()
-    p, _ = start(tmp_path, f"--usn-mic={wav}")
+    p, _ = start(tmp_path, f"--usn-mic={sung_take(tmp_path)}")
     prepare_one(p, root)
     (key,) = entries(tmp_path)
     size = sum(f.stat().st_size for f in (prepared_store(tmp_path) / key).rglob("*") if f.is_file())

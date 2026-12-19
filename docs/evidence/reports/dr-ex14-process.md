@@ -2,14 +2,14 @@
 id: dr-ex14-process
 evidence: ML-E4 (TL-K5, TL-K7, SP-K8 in RC-SIM LC-2/MD2 for three process models of background preparation and the unlimited worker, with and without the ballast, 30 DS-GATE-C songs)
 wp: WP-M5-10
-traces: DR-EX14, DR-AD11, DR-HW04, DR-M22, ML-F11, ML-A5, ML-A6, SP-K8, SP-K9, TL-P4, TL-K5, TL-K7, TL-K8, KPI-G33, LC-1, LC-2, BZ-19, ADR-0013, ADR-0018, ADR-0021, ADR-0043
+traces: DR-EX14, DR-AD11, DR-HW04, DR-M22, ML-F11, ML-A5, ML-A6, SP-K8, SP-K9, TL-P4, TL-K5, TL-K7, TL-K8, KPI-G33, LC-1, LC-2, BZ-19, ADR-0013, ADR-0018, ADR-0021, ADR-0045
 date: 2026-12-19
 commit: fresh arms one release build of main b76b9c1d (`v0.1.0-rc.1-48-gb76b9c1d6e67`); `real` with ballast from the runs of #749 §7 (builds a95ff7aa-dirty, b1284d43, 89dfe96a, some records without stamp)
 ---
 
 # Process models for background preparation next to play under LC-2/MD2
 
-Rules: [experiments/DR-EX14-process/README.md](../../../experiments/DR-EX14-process/README.md). Aggregates and song ids (first 8 hex digits of [gate-c-v1](../splits/gate-c-v1.json)) only: [dr-ex14-process.json](dr-ex14-process.json) (`compare.py`). Raw runs: `$USN_WORK_DIR/runs/proc-<arm>-<bal|nobal>[-r2]/chunks.jsonl`, `lc2u-*`, `lc2v-*`. Profile `rc-sim/0.2-uncalibrated`. No threshold is edited, no level is credited, no `passes` is claimed. Decision: [ADR-0043](../../decisions/0043-preparation-process-model.md).
+Rules: [experiments/DR-EX14-process/README.md](../../../experiments/DR-EX14-process/README.md). Aggregates and song ids (first 8 hex digits of [gate-c-v1](../splits/gate-c-v1.json)) only: [dr-ex14-process.json](dr-ex14-process.json) (`compare.py`). Raw runs: `$USN_WORK_DIR/runs/proc-<arm>-<bal|nobal>[-r2]/chunks.jsonl`, `lc2u-*`, `lc2v-*`. Profile `rc-sim/0.2-uncalibrated`. No threshold is edited, no level is credited, no `passes` is claimed. Decision: [ADR-0045](../../decisions/0045-preparation-process-model.md).
 
 ## 1. Result
 

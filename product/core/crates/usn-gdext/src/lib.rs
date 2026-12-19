@@ -311,7 +311,8 @@ impl UsnApp {
         self.voice_next = self.song.as_ref().map_or_else(Vec::new, |l| {
             let no_stems = l.audio.vocals.is_none();
             let stem = l.audio.vocals.as_deref().unwrap_or(&l.audio.base);
-            let voice = usn_core::voice::Voice::new(Arc::clone(&self.voice_ctl), l.song.note_targets(), Some(stem), no_stems);
+            let voice = usn_core::voice::Voice::new(Arc::clone(&self.voice_ctl), l.song.note_targets(), Some(stem), no_stems)
+                .short_delay(usn_core::voice::short_delay_wanted());
             (0..lanes).map(|lane| voice.clone().for_lane(lane)).collect()
         });
         if self.open_driver(mix) {
@@ -760,11 +761,11 @@ impl UsnApp {
             }
             Err(e) => {
                 // what was sung before the microphone vanished still counts
-                if let Some(l) = live {
-                    self.keep_frames(&l);
+                if let Some(mut l) = live {
+                    self.keep_frames(&mut l);
                 }
-                if let Some(l) = live2 {
-                    self.performance2 = l.frames().to_vec();
+                if let Some(mut l) = live2 {
+                    self.performance2 = l.finish();
                 }
                 self.diag.sources.push(format!("failed to open: {e}"));
                 godot_warn!("usn: microphone start failed: {e}")
@@ -783,8 +784,21 @@ impl UsnApp {
         // shifts scoring time like it shifts the display
         let lat = self.mic_latency_s + f64::from(self.app.output_offset_ms) / 1000.0;
         let duet = self.duet;
+        // the song as the speakers play it now: what of it reaches the microphone scores nothing
+        let vocals_gain = f32::from(self.app.song_vocals) / 100.0 * usn_core::voice::mix_at(self.voice_ctl.step()).0;
+        let song = self.song.as_ref().filter(|_| self.start_ns.is_none()).map(|l| Mix { vocals_gain, ..l.audio.clone() });
+        let judge = |live: Option<&mut Live>| {
+            if let (Some(l), Some(mix)) = (live, song.as_ref()) {
+                l.against(Some(usn_core::bleed::Judge::new(mix.clone())));
+            }
+        };
+        // two singers: the automatic gate would let in the other one's voice, so it stays at step 5
+        let level_step = match self.app.mic_sensitivity {
+            usn_core::capture::SENSITIVITY_AUTO if duet => 5,
+            step => step,
+        };
         for g in &mut c.gates {
-            g.set_level(self.app.mic_sensitivity);
+            g.set_level(level_step);
         }
         let mut new: Vec<Frame> = Vec::new();
         let mut new2: Vec<Frame> = Vec::new();
@@ -795,8 +809,10 @@ impl UsnApp {
             Input::Replay(r) => {
                 if c.live.is_none() {
                     c.live = Live::new(r.rate, 0.0, lat).ok();
+                    judge(c.live.as_mut());
                     if duet {
                         c.live2 = Live::new(r.rate, 0.0, lat).ok();
+                        judge(c.live2.as_mut());
                     }
                     if self.record_wav.is_some() && !start {
                         self.recorder = Some(usn_core::record::Recorder::new(r.rate, 0.0));
@@ -820,11 +836,13 @@ impl UsnApp {
                     }
                     self.diag.samples += due.len() as u64;
                     let mut gated = due.to_vec();
+                    l.hear(due, vocals_gain);
                     c.gates[0].apply(rate, &mut gated);
                     new.extend_from_slice(l.push(&gated));
                     // a WAV microphone has one lane: the second singer hears the same
                     if let Some(l2) = c.live2.as_mut() {
                         let mut gated = due.to_vec();
+                        l2.hear(due, vocals_gain);
                         c.gates[1].apply(rate, &mut gated);
                         new2.extend_from_slice(l2.push(&gated));
                     }
@@ -856,8 +874,10 @@ impl UsnApp {
                     if let (Some(co), Some(oo)) = (input.shared.origin_ns(), oo) {
                         let origin = if start { 0.0 } else { (co as f64 - oo as f64) / 1e9 };
                         c.live = Live::new(input.shared.rate, origin, lat).ok();
+                        judge(c.live.as_mut());
                         if duet {
                             c.live2 = Live::new(input.shared.rate, origin, lat).ok();
+                            judge(c.live2.as_mut());
                         }
                         if self.record_wav.is_some() && !start {
                             self.recorder = Some(usn_core::record::Recorder::new(input.shared.rate, origin));
@@ -878,6 +898,7 @@ impl UsnApp {
                         if !start && paused > c.paused_ns {
                             new2.extend_from_slice(l2.resume((paused - c.paused_ns) as f64 / 1e9));
                         }
+                        l2.hear(&buf, vocals_gain);
                         c.gates[1].apply(input.shared.rate, &mut buf);
                         new2.extend_from_slice(l2.push(&buf));
                     }
@@ -913,6 +934,7 @@ impl UsnApp {
                         if let Some(rec) = self.recorder.as_mut() {
                             rec.push(&buf);
                         }
+                        l.hear(&buf, vocals_gain);
                         c.gates[0].apply(input.shared.rate, &mut buf);
                         new.extend_from_slice(l.push(&buf));
                     }
@@ -920,6 +942,13 @@ impl UsnApp {
                 xruns = input.shared.xruns();
             }
         }
+        // shown pitch: what is already known to be speaker sound is not drawn either
+        let shown = |live: Option<&Live>, f: &Frame| match live.is_some_and(|l| l.is_bleed(f)) {
+            true => Frame { voiced: false, f0_hz: None, onset: false, ..*f },
+            false => *f,
+        };
+        let latest = new.last().map(|f| shown(c.live.as_ref(), f));
+        let latest2 = new2.last().map(|f| shown(c.live2.as_ref(), f));
         let pending = xruns.saturating_sub(c.xruns_logged);
         self.diag.xruns += pending;
         self.diag.peak = self.diag.peak.max(level);
@@ -934,11 +963,11 @@ impl UsnApp {
             }
         }
         self.level = level;
-        if let Some(f) = new.last() {
-            self.latest_pitch = Some(*f);
+        if let Some(f) = latest {
+            self.latest_pitch = Some(f);
         }
-        if let Some(f) = new2.last() {
-            self.latest_pitch2 = Some(*f);
+        if let Some(f) = latest2 {
+            self.latest_pitch2 = Some(f);
         }
         if start && new.iter().any(|f| f.voiced) {
             let fx = self.app.voiced();
@@ -958,9 +987,9 @@ impl UsnApp {
         }
         let (Some(song), Some(live)) = (self.song.as_ref(), self.capture.as_ref().and_then(|c| c.live.as_ref())) else { return };
         self.live_points_ns = now_ns;
-        song.song.score_live(&mut self.live_score, live.frames());
+        song.song.score_live(&mut self.live_score, &live.scored());
         if let Some(live2) = self.capture.as_ref().and_then(|c| c.live2.as_ref()) {
-            song.song.score_live(&mut self.live_score2, live2.frames());
+            song.song.score_live(&mut self.live_score2, &live2.scored());
         }
     }
 
@@ -993,11 +1022,11 @@ impl UsnApp {
                 godot_error!("usn: cannot write capture log {}: {e}", path.display());
             }
         }
-        if let Some(l) = c.live {
-            self.keep_frames(&l);
+        if let Some(mut l) = c.live {
+            self.keep_frames(&mut l);
         }
-        if let Some(l) = c.live2 {
-            self.performance2 = l.frames().to_vec();
+        if let Some(mut l) = c.live2 {
+            self.performance2 = l.finish();
         }
     }
 
@@ -1014,10 +1043,10 @@ impl UsnApp {
     }
 
     /// The frames of an ended capture: the performance to score and the frame log.
-    fn keep_frames(&mut self, live: &Live) {
-        self.performance = live.frames().to_vec();
+    fn keep_frames(&mut self, live: &mut Live) {
+        self.performance = live.finish();
         let Some(path) = self.pitch_log.as_ref() else { return };
-        if let Err(e) = std::fs::write(path, format!("{}\n", live.log_json())) {
+        if let Err(e) = std::fs::write(path, format!("{}\n", live.scored_log_json())) {
             godot_error!("usn: cannot write pitch log {}: {e}", path.display());
         }
     }

@@ -729,7 +729,10 @@ msgid "ITEM_PREVIEW_VOLUME"
 msgstr "Song preview: %s"
 
 msgid "ITEM_MIC_SENSITIVITY"
-msgstr "Microphone sensitivity: %d / 10"
+msgstr "Microphone sensitivity: %s"
+
+msgid "MIC_SENSITIVITY_AUTO"
+msgstr "Automatic"
 
 msgid "MIC_SENSITIVITY_LIVE"
 msgstr "Microphone sensitivity %d / 10 (scores from %d dB)  ·  Insert more, Delete less"

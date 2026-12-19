@@ -131,6 +131,7 @@ Flags after `--` (no flag, no extra behaviour; nothing listens on a socket):
 | `--usn-data-dir=PATH` | prepared songs (`<dir>/prepared/`) and models (`<dir>/models/`); default the `--usn-config-dir` when given, else `$XDG_DATA_HOME/usn` |
 | `--usn-scan-delay-ms=N` | test hook: the song list scan starts N ms late (shows that the frame loop runs during a scan and that the persisted index is listed before it) |
 | `--usn-measure=SEC --usn-measure-out=PATH` | walk the user flow, sample the clock per frame, write the summary and quit |
+| `USN_VOICE_LATENCY=short`, `USN_AUDIO_BUFFER=N` (environment) | player voice delay (#798), both off by default: short PSOLA delay that follows the sung pitch; `N` frames per audio callback, output and capture (64..2048, default 256; anything else is reported and ignored). Figures and the target-chain procedure: [player-voice-latency](../docs/evidence/reports/player-voice-latency.md) |
 
 Product log: a song that ends with 0 points appends one line (frames, voiced frames, song end, voice, microphone name, rate, channels, sample format, samples, discarded, lost, xruns, peak level, takeover, latency) to `$XDG_STATE_HOME/usn/product.log` (with `--usn-config-dir`: `<dir>/product.log`); the engine log gets the same line.
 
