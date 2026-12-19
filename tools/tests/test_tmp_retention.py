@@ -97,3 +97,11 @@ def test_the_wrapper_keeps_a_failed_run_until_the_next_one(tmp_path):
     running.mkdir()
     assert wrapped(home, "btrfs", "true", job).returncode == 0
     assert list(job.iterdir()) == [running]
+
+
+def test_the_wrapper_sees_through_a_symlinked_home(tmp_path):
+    (tmp_path / "real").mkdir()
+    (tmp_path / "home").symlink_to(tmp_path / "real")
+    p = wrapped(tmp_path / "home", "btrfs", WRITE, tmp_path / "real" / "job-tmp")
+    assert p.returncode == 0, p.stderr
+    assert Path(p.stdout.strip()).parent == tmp_path / "real" / "job-tmp"

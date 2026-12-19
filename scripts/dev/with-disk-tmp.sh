@@ -9,7 +9,8 @@
 set -euo pipefail
 
 base="$HOME/.cache/usn-check"
-if [[ "${TMPDIR:-}" == "$HOME"/* ]]; then
+# compared as resolved paths: HOME may be a symlink (/home -> /var/home)
+if [ -n "${TMPDIR:-}" ] && [[ "$(realpath -m "$TMPDIR")" == "$(realpath -m "$HOME")"/* ]]; then
   case "$(stat -f -c %T "$TMPDIR")" in
     tmpfs | ramfs) ;;
     *) base=$TMPDIR ;;
