@@ -58,3 +58,4 @@ Rules:
 | [0042](0042-cache-eviction-policy.md) | Cache eviction policy DR-HW08: last use recorded, byte budget as a setting (off by default), oldest prepared results first, queued, preparing, in-use and classic songs protected | accepted | cto | high |
 | [0043](0043-microphone-input-restoration.md) | Microphone input restoration: chart-blind score front (declipper, DC blocker, 60 Hz high-pass), monitor front (declipper, low-band guard, breath dip) | accepted | cto | high |
 | [0044](0044-speaker-bleed-and-automatic-sensitivity.md) | Scoring honesty: speaker sound, recognised by a linear echo canceller against the played song, scores nothing; microphone sensitivity automatic by default from the noise floor | accepted | cto | high |
+| [0045](0045-preparation-process-model.md) | Process model of background preparation next to play (DR-AD11): worker process on one CPU while a song plays; no pause, no two-CPU limit | accepted | cto | high |

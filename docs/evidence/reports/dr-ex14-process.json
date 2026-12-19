@@ -1,0 +1,990 @@
+{
+ "cells": {
+  "bal": {
+   "capped": {
+    "builds": [
+     "v0.1.0-rc.1-48-gb76b9c1d6e67"
+    ],
+    "chunks": 30,
+    "event_moments": {
+     "later": 6,
+     "start": 7
+    },
+    "per_song_chunks": {
+     "018d13ad": 1,
+     "0563b2a8": 1,
+     "0727de9f": 1,
+     "0800ebc9": 1,
+     "18dbff98": 1,
+     "1b96c440": 1,
+     "1d30cb6e": 1,
+     "2408c96f": 1,
+     "361afc07": 1,
+     "4ad31562": 1,
+     "514d487f": 1,
+     "749516b4": 1,
+     "84b4016a": 1,
+     "8ae83319": 1,
+     "9725fec8": 1,
+     "99534494": 1,
+     "9994ce5d": 1,
+     "a25f2519": 1,
+     "b2a156cc": 1,
+     "b4bd5b07": 1,
+     "b759d0c7": 1,
+     "b97c48d0": 1,
+     "c515ac08": 1,
+     "cf6c9c69": 1,
+     "d5720ad9": 1,
+     "d8dc1037": 1,
+     "f18f03fd": 1,
+     "f43e4769": 1,
+     "f5ea9e88": 1,
+     "fdb1d23f": 1
+    },
+    "per_song_events": {
+     "018d13ad": 1,
+     "0563b2a8": 0,
+     "0727de9f": 1,
+     "0800ebc9": 0,
+     "18dbff98": 0,
+     "1b96c440": 1,
+     "1d30cb6e": 0,
+     "2408c96f": 2,
+     "361afc07": 1,
+     "4ad31562": 1,
+     "514d487f": 0,
+     "749516b4": 1,
+     "84b4016a": 1,
+     "8ae83319": 0,
+     "9725fec8": 0,
+     "99534494": 1,
+     "9994ce5d": 0,
+     "a25f2519": 0,
+     "b2a156cc": 0,
+     "b4bd5b07": 1,
+     "b759d0c7": 0,
+     "b97c48d0": 0,
+     "c515ac08": 2,
+     "cf6c9c69": 0,
+     "d5720ad9": 0,
+     "d8dc1037": 0,
+     "f18f03fd": 0,
+     "f43e4769": 0,
+     "f5ea9e88": 0,
+     "fdb1d23f": 0
+    },
+    "songs_per_play_hour": {
+     "0.5": 15.09,
+     "0.8": 13.68
+    },
+    "sp_k8": {
+     "after_play": {
+      "audio_s": 233.244,
+      "n": 29,
+      "rtf": 0.88485
+     },
+     "in_play": {
+      "audio_s": 230.005,
+      "n": 28,
+      "rtf": 1.2109999999999999
+     },
+     "n": 30,
+     "p50": 1.2109999999999999
+    },
+    "tl_k5": {
+     "event_songs": 11,
+     "events": 13,
+     "exposure_h": 1.834,
+     "songs": 30
+    },
+    "tl_k7": {
+     "display_ok": 30,
+     "drift_ok": 30,
+     "late_events": 3,
+     "late_non_isolated": 0,
+     "late_rate_upper_95": 0.0006120964480612972,
+     "markers": 12665,
+     "songs": 30
+    }
+   },
+   "core-limit": {
+    "builds": [
+     "v0.1.0-rc.1-48-gb76b9c1d6e67"
+    ],
+    "chunks": 30,
+    "event_moments": {
+     "later": 16,
+     "start": 3
+    },
+    "per_song_chunks": {
+     "018d13ad": 1,
+     "0563b2a8": 1,
+     "0727de9f": 1,
+     "0800ebc9": 1,
+     "18dbff98": 1,
+     "1b96c440": 1,
+     "1d30cb6e": 1,
+     "2408c96f": 1,
+     "361afc07": 1,
+     "4ad31562": 1,
+     "514d487f": 1,
+     "749516b4": 1,
+     "84b4016a": 1,
+     "8ae83319": 1,
+     "9725fec8": 1,
+     "99534494": 1,
+     "9994ce5d": 1,
+     "a25f2519": 1,
+     "b2a156cc": 1,
+     "b4bd5b07": 1,
+     "b759d0c7": 1,
+     "b97c48d0": 1,
+     "c515ac08": 1,
+     "cf6c9c69": 1,
+     "d5720ad9": 1,
+     "d8dc1037": 1,
+     "f18f03fd": 1,
+     "f43e4769": 1,
+     "f5ea9e88": 1,
+     "fdb1d23f": 1
+    },
+    "per_song_events": {
+     "018d13ad": 1,
+     "0563b2a8": 0,
+     "0727de9f": 2,
+     "0800ebc9": 1,
+     "18dbff98": 0,
+     "1b96c440": 0,
+     "1d30cb6e": 1,
+     "2408c96f": 0,
+     "361afc07": 0,
+     "4ad31562": 0,
+     "514d487f": 1,
+     "749516b4": 1,
+     "84b4016a": 0,
+     "8ae83319": 0,
+     "9725fec8": 1,
+     "99534494": 1,
+     "9994ce5d": 1,
+     "a25f2519": 1,
+     "b2a156cc": 1,
+     "b4bd5b07": 1,
+     "b759d0c7": 0,
+     "b97c48d0": 0,
+     "c515ac08": 2,
+     "cf6c9c69": 0,
+     "d5720ad9": 1,
+     "d8dc1037": 0,
+     "f18f03fd": 2,
+     "f43e4769": 1,
+     "f5ea9e88": 0,
+     "fdb1d23f": 0
+    },
+    "songs_per_play_hour": {
+     "0.5": 16.42,
+     "0.8": 15.8
+    },
+    "sp_k8": {
+     "after_play": {
+      "audio_s": 233.244,
+      "n": 29,
+      "rtf": 0.88485
+     },
+     "in_play": {
+      "audio_s": 230.005,
+      "n": 28,
+      "rtf": 1.003
+     },
+     "n": 30,
+     "p50": 1.003
+    },
+    "tl_k5": {
+     "event_songs": 16,
+     "events": 19,
+     "exposure_h": 1.834,
+     "songs": 30
+    },
+    "tl_k7": {
+     "display_ok": 30,
+     "drift_ok": 28,
+     "late_events": 5,
+     "late_non_isolated": 0,
+     "late_rate_upper_95": 0.0008299050056521123,
+     "markers": 12665,
+     "songs": 30
+    }
+   },
+   "pause-in-product": {
+    "builds": [
+     "v0.1.0-rc.1-48-gb76b9c1d6e67"
+    ],
+    "chunks": 30,
+    "event_moments": {
+     "later": 2,
+     "start": 3
+    },
+    "per_song_chunks": {
+     "018d13ad": 1,
+     "0563b2a8": 1,
+     "0727de9f": 1,
+     "0800ebc9": 1,
+     "18dbff98": 1,
+     "1b96c440": 1,
+     "1d30cb6e": 1,
+     "2408c96f": 1,
+     "361afc07": 1,
+     "4ad31562": 1,
+     "514d487f": 1,
+     "749516b4": 1,
+     "84b4016a": 1,
+     "8ae83319": 1,
+     "9725fec8": 1,
+     "99534494": 1,
+     "9994ce5d": 1,
+     "a25f2519": 1,
+     "b2a156cc": 1,
+     "b4bd5b07": 1,
+     "b759d0c7": 1,
+     "b97c48d0": 1,
+     "c515ac08": 1,
+     "cf6c9c69": 1,
+     "d5720ad9": 1,
+     "d8dc1037": 1,
+     "f18f03fd": 1,
+     "f43e4769": 1,
+     "f5ea9e88": 1,
+     "fdb1d23f": 1
+    },
+    "per_song_events": {
+     "018d13ad": 0,
+     "0563b2a8": 0,
+     "0727de9f": 0,
+     "0800ebc9": 0,
+     "18dbff98": 0,
+     "1b96c440": 0,
+     "1d30cb6e": 0,
+     "2408c96f": 0,
+     "361afc07": 0,
+     "4ad31562": 0,
+     "514d487f": 0,
+     "749516b4": 1,
+     "84b4016a": 0,
+     "8ae83319": 0,
+     "9725fec8": 1,
+     "99534494": 0,
+     "9994ce5d": 0,
+     "a25f2519": 0,
+     "b2a156cc": 0,
+     "b4bd5b07": 0,
+     "b759d0c7": 0,
+     "b97c48d0": 1,
+     "c515ac08": 0,
+     "cf6c9c69": 0,
+     "d5720ad9": 0,
+     "d8dc1037": 1,
+     "f18f03fd": 0,
+     "f43e4769": 1,
+     "f5ea9e88": 0,
+     "fdb1d23f": 0
+    },
+    "songs_per_play_hour": {
+     "0.5": 8.72,
+     "0.8": 3.49
+    },
+    "sp_k8": {
+     "after_play": {
+      "audio_s": 233.244,
+      "n": 29,
+      "rtf": 0.88485
+     },
+     "in_play": {
+      "audio_s": 233.244,
+      "n": 15,
+      "rtf": 1.829
+     },
+     "n": 29,
+     "p50": 1.851
+    },
+    "tl_k5": {
+     "event_songs": 5,
+     "events": 5,
+     "exposure_h": 1.834,
+     "songs": 30
+    },
+    "tl_k7": {
+     "display_ok": 30,
+     "drift_ok": 30,
+     "late_events": 5,
+     "late_non_isolated": 0,
+     "late_rate_upper_95": 0.0008299050056521123,
+     "markers": 12665,
+     "songs": 30
+    }
+   },
+   "real": {
+    "builds": [
+     "None",
+     "v0.1.0-rc.1-42-ga95ff7aab45a-dirty",
+     "v0.1.0-rc.1-43-gb1284d433725",
+     "v0.1.0-rc.1-45-g89dfe96a4236"
+    ],
+    "chunks": 39,
+    "event_moments": {
+     "later": 21,
+     "start": 3
+    },
+    "per_song_chunks": {
+     "018d13ad": 1,
+     "0563b2a8": 1,
+     "0727de9f": 2,
+     "0800ebc9": 1,
+     "18dbff98": 1,
+     "1b96c440": 1,
+     "1d30cb6e": 1,
+     "2408c96f": 1,
+     "361afc07": 1,
+     "4ad31562": 1,
+     "514d487f": 1,
+     "749516b4": 1,
+     "84b4016a": 2,
+     "8ae83319": 2,
+     "9725fec8": 2,
+     "99534494": 1,
+     "9994ce5d": 1,
+     "a25f2519": 1,
+     "b2a156cc": 1,
+     "b4bd5b07": 1,
+     "b759d0c7": 1,
+     "b97c48d0": 1,
+     "c515ac08": 1,
+     "cf6c9c69": 1,
+     "d5720ad9": 1,
+     "d8dc1037": 1,
+     "f18f03fd": 1,
+     "f43e4769": 1,
+     "f5ea9e88": 1,
+     "fdb1d23f": 1
+    },
+    "per_song_events": {
+     "018d13ad": 0,
+     "0563b2a8": 0,
+     "0727de9f": 2,
+     "0800ebc9": 1,
+     "18dbff98": 0,
+     "1b96c440": 0,
+     "1d30cb6e": 1,
+     "2408c96f": 1,
+     "361afc07": 1,
+     "4ad31562": 0,
+     "514d487f": 1,
+     "749516b4": 2,
+     "84b4016a": 1,
+     "8ae83319": 0,
+     "9725fec8": 3,
+     "99534494": 2,
+     "9994ce5d": 1,
+     "a25f2519": 1,
+     "b2a156cc": 1,
+     "b4bd5b07": 1,
+     "b759d0c7": 0,
+     "b97c48d0": 0,
+     "c515ac08": 1,
+     "cf6c9c69": 0,
+     "d5720ad9": 1,
+     "d8dc1037": 0,
+     "f18f03fd": 1,
+     "f43e4769": 2,
+     "f5ea9e88": 0,
+     "fdb1d23f": 0
+    },
+    "songs_per_play_hour": {
+     "0.5": 16.94,
+     "0.8": 16.64
+    },
+    "sp_k8": {
+     "after_play": {
+      "audio_s": 233.244,
+      "n": 29,
+      "rtf": 0.88485
+     },
+     "in_play": {
+      "audio_s": 230.005,
+      "n": 28,
+      "rtf": 0.9390000000000001
+     },
+     "n": 30,
+     "p50": 0.9390000000000001
+    },
+    "tl_k5": {
+     "event_songs": 18,
+     "events": 24,
+     "exposure_h": 2.072,
+     "songs": 30
+    },
+    "tl_k7": {
+     "display_ok": 29,
+     "drift_ok": 28,
+     "late_events": 6,
+     "late_non_isolated": 0,
+     "late_rate_upper_95": 0.0009348333456530719,
+     "markers": 12665,
+     "songs": 30
+    }
+   }
+  },
+  "nobal": {
+   "capped": {
+    "builds": [
+     "v0.1.0-rc.1-48-gb76b9c1d6e67"
+    ],
+    "chunks": 43,
+    "event_moments": {
+     "later": 13,
+     "start": 4
+    },
+    "per_song_chunks": {
+     "018d13ad": 1,
+     "0563b2a8": 1,
+     "0727de9f": 1,
+     "0800ebc9": 1,
+     "18dbff98": 1,
+     "1b96c440": 1,
+     "1d30cb6e": 1,
+     "2408c96f": 1,
+     "361afc07": 2,
+     "4ad31562": 1,
+     "514d487f": 3,
+     "749516b4": 1,
+     "84b4016a": 1,
+     "8ae83319": 5,
+     "9725fec8": 1,
+     "99534494": 1,
+     "9994ce5d": 3,
+     "a25f2519": 1,
+     "b2a156cc": 2,
+     "b4bd5b07": 1,
+     "b759d0c7": 1,
+     "b97c48d0": 2,
+     "c515ac08": 2,
+     "cf6c9c69": 1,
+     "d5720ad9": 1,
+     "d8dc1037": 1,
+     "f18f03fd": 1,
+     "f43e4769": 1,
+     "f5ea9e88": 2,
+     "fdb1d23f": 1
+    },
+    "per_song_events": {
+     "018d13ad": 0,
+     "0563b2a8": 0,
+     "0727de9f": 0,
+     "0800ebc9": 1,
+     "18dbff98": 1,
+     "1b96c440": 1,
+     "1d30cb6e": 0,
+     "2408c96f": 2,
+     "361afc07": 0,
+     "4ad31562": 0,
+     "514d487f": 2,
+     "749516b4": 0,
+     "84b4016a": 1,
+     "8ae83319": 2,
+     "9725fec8": 0,
+     "99534494": 0,
+     "9994ce5d": 1,
+     "a25f2519": 1,
+     "b2a156cc": 1,
+     "b4bd5b07": 0,
+     "b759d0c7": 1,
+     "b97c48d0": 0,
+     "c515ac08": 1,
+     "cf6c9c69": 1,
+     "d5720ad9": 0,
+     "d8dc1037": 0,
+     "f18f03fd": 0,
+     "f43e4769": 1,
+     "f5ea9e88": 0,
+     "fdb1d23f": 0
+    },
+    "songs_per_play_hour": {
+     "0.5": 26.26,
+     "0.8": 24.98
+    },
+    "sp_k8": {
+     "after_play": {
+      "audio_s": 233.5695,
+      "n": 30,
+      "rtf": 0.542835
+     },
+     "in_play": {
+      "audio_s": 233.5695,
+      "n": 32,
+      "rtf": 0.639
+     },
+     "n": 32,
+     "p50": 0.639
+    },
+    "tl_k5": {
+     "event_songs": 14,
+     "events": 17,
+     "exposure_h": 2.694,
+     "songs": 30
+    },
+    "tl_k7": {
+     "display_ok": 30,
+     "drift_ok": 30,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "late_rate_upper_95": 0.0002365083301831297,
+     "markers": 12665,
+     "songs": 30
+    }
+   },
+   "core-limit": {
+    "builds": [
+     "v0.1.0-rc.1-48-gb76b9c1d6e67"
+    ],
+    "chunks": 51,
+    "event_moments": {
+     "later": 18,
+     "start": 2
+    },
+    "per_song_chunks": {
+     "018d13ad": 1,
+     "0563b2a8": 1,
+     "0727de9f": 2,
+     "0800ebc9": 1,
+     "18dbff98": 1,
+     "1b96c440": 1,
+     "1d30cb6e": 1,
+     "2408c96f": 1,
+     "361afc07": 1,
+     "4ad31562": 1,
+     "514d487f": 3,
+     "749516b4": 2,
+     "84b4016a": 1,
+     "8ae83319": 2,
+     "9725fec8": 1,
+     "99534494": 1,
+     "9994ce5d": 1,
+     "a25f2519": 1,
+     "b2a156cc": 4,
+     "b4bd5b07": 3,
+     "b759d0c7": 1,
+     "b97c48d0": 1,
+     "c515ac08": 3,
+     "cf6c9c69": 5,
+     "d5720ad9": 3,
+     "d8dc1037": 2,
+     "f18f03fd": 3,
+     "f43e4769": 1,
+     "f5ea9e88": 1,
+     "fdb1d23f": 1
+    },
+    "per_song_events": {
+     "018d13ad": 1,
+     "0563b2a8": 0,
+     "0727de9f": 1,
+     "0800ebc9": 0,
+     "18dbff98": 0,
+     "1b96c440": 0,
+     "1d30cb6e": 1,
+     "2408c96f": 0,
+     "361afc07": 0,
+     "4ad31562": 1,
+     "514d487f": 0,
+     "749516b4": 0,
+     "84b4016a": 0,
+     "8ae83319": 1,
+     "9725fec8": 0,
+     "99534494": 0,
+     "9994ce5d": 0,
+     "a25f2519": 1,
+     "b2a156cc": 2,
+     "b4bd5b07": 4,
+     "b759d0c7": 0,
+     "b97c48d0": 0,
+     "c515ac08": 0,
+     "cf6c9c69": 1,
+     "d5720ad9": 6,
+     "d8dc1037": 0,
+     "f18f03fd": 1,
+     "f43e4769": 0,
+     "f5ea9e88": 0,
+     "fdb1d23f": 0
+    },
+    "songs_per_play_hour": {
+     "0.5": 28.31,
+     "0.8": 28.26
+    },
+    "sp_k8": {
+     "after_play": {
+      "audio_s": 233.5695,
+      "n": 30,
+      "rtf": 0.542835
+     },
+     "in_play": {
+      "audio_s": 233.244,
+      "n": 35,
+      "rtf": 0.546
+     },
+     "n": 35,
+     "p50": 0.546
+    },
+    "tl_k5": {
+     "event_songs": 11,
+     "events": 20,
+     "exposure_h": 3.162,
+     "songs": 30
+    },
+    "tl_k7": {
+     "display_ok": 30,
+     "drift_ok": 29,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "late_rate_upper_95": 0.0002365083301831297,
+     "markers": 12665,
+     "songs": 30
+    }
+   },
+   "pause-in-product": {
+    "builds": [
+     "v0.1.0-rc.1-48-gb76b9c1d6e67"
+    ],
+    "chunks": 52,
+    "event_moments": {
+     "later": 742,
+     "start": 3
+    },
+    "per_song_chunks": {
+     "018d13ad": 1,
+     "0563b2a8": 1,
+     "0727de9f": 2,
+     "0800ebc9": 1,
+     "18dbff98": 1,
+     "1b96c440": 2,
+     "1d30cb6e": 1,
+     "2408c96f": 1,
+     "361afc07": 1,
+     "4ad31562": 5,
+     "514d487f": 1,
+     "749516b4": 1,
+     "84b4016a": 1,
+     "8ae83319": 2,
+     "9725fec8": 1,
+     "99534494": 1,
+     "9994ce5d": 3,
+     "a25f2519": 4,
+     "b2a156cc": 3,
+     "b4bd5b07": 1,
+     "b759d0c7": 4,
+     "b97c48d0": 1,
+     "c515ac08": 2,
+     "cf6c9c69": 3,
+     "d5720ad9": 1,
+     "d8dc1037": 1,
+     "f18f03fd": 2,
+     "f43e4769": 1,
+     "f5ea9e88": 2,
+     "fdb1d23f": 1
+    },
+    "per_song_events": {
+     "018d13ad": 63,
+     "0563b2a8": 2,
+     "0727de9f": 1,
+     "0800ebc9": 55,
+     "18dbff98": 86,
+     "1b96c440": 108,
+     "1d30cb6e": 77,
+     "2408c96f": 2,
+     "361afc07": 20,
+     "4ad31562": 17,
+     "514d487f": 25,
+     "749516b4": 26,
+     "84b4016a": 20,
+     "8ae83319": 0,
+     "9725fec8": 0,
+     "99534494": 1,
+     "9994ce5d": 3,
+     "a25f2519": 5,
+     "b2a156cc": 7,
+     "b4bd5b07": 10,
+     "b759d0c7": 63,
+     "b97c48d0": 78,
+     "c515ac08": 2,
+     "cf6c9c69": 0,
+     "d5720ad9": 3,
+     "d8dc1037": 1,
+     "f18f03fd": 7,
+     "f43e4769": 0,
+     "f5ea9e88": 45,
+     "fdb1d23f": 18
+    },
+    "songs_per_play_hour": {
+     "0.5": 14.2,
+     "0.8": 5.68
+    },
+    "sp_k8": {
+     "after_play": {
+      "audio_s": 233.5695,
+      "n": 30,
+      "rtf": 0.542835
+     },
+     "in_play": {
+      "audio_s": 230.005,
+      "n": 28,
+      "rtf": 1.5165
+     },
+     "n": 30,
+     "p50": 1.5165
+    },
+    "tl_k5": {
+     "event_songs": 26,
+     "events": 745,
+     "exposure_h": 3.151,
+     "songs": 30
+    },
+    "tl_k7": {
+     "display_ok": 24,
+     "drift_ok": 19,
+     "late_events": 0,
+     "late_non_isolated": 0,
+     "late_rate_upper_95": 0.0002365083301831297,
+     "markers": 12665,
+     "songs": 30
+    }
+   },
+   "real": {
+    "builds": [
+     "v0.1.0-rc.1-48-gb76b9c1d6e67"
+    ],
+    "chunks": 58,
+    "event_moments": {
+     "later": 21,
+     "start": 8
+    },
+    "per_song_chunks": {
+     "018d13ad": 1,
+     "0563b2a8": 2,
+     "0727de9f": 2,
+     "0800ebc9": 1,
+     "18dbff98": 1,
+     "1b96c440": 1,
+     "1d30cb6e": 2,
+     "2408c96f": 1,
+     "361afc07": 1,
+     "4ad31562": 1,
+     "514d487f": 2,
+     "749516b4": 2,
+     "84b4016a": 1,
+     "8ae83319": 1,
+     "9725fec8": 1,
+     "99534494": 4,
+     "9994ce5d": 1,
+     "a25f2519": 2,
+     "b2a156cc": 4,
+     "b4bd5b07": 2,
+     "b759d0c7": 2,
+     "b97c48d0": 3,
+     "c515ac08": 2,
+     "cf6c9c69": 5,
+     "d5720ad9": 3,
+     "d8dc1037": 2,
+     "f18f03fd": 1,
+     "f43e4769": 2,
+     "f5ea9e88": 3,
+     "fdb1d23f": 2
+    },
+    "per_song_events": {
+     "018d13ad": 0,
+     "0563b2a8": 0,
+     "0727de9f": 1,
+     "0800ebc9": 0,
+     "18dbff98": 0,
+     "1b96c440": 0,
+     "1d30cb6e": 0,
+     "2408c96f": 0,
+     "361afc07": 0,
+     "4ad31562": 1,
+     "514d487f": 3,
+     "749516b4": 2,
+     "84b4016a": 1,
+     "8ae83319": 0,
+     "9725fec8": 0,
+     "99534494": 4,
+     "9994ce5d": 0,
+     "a25f2519": 2,
+     "b2a156cc": 2,
+     "b4bd5b07": 2,
+     "b759d0c7": 0,
+     "b97c48d0": 1,
+     "c515ac08": 2,
+     "cf6c9c69": 2,
+     "d5720ad9": 3,
+     "d8dc1037": 0,
+     "f18f03fd": 0,
+     "f43e4769": 1,
+     "f5ea9e88": 0,
+     "fdb1d23f": 2
+    },
+    "songs_per_play_hour": {
+     "0.5": 28.49,
+     "0.8": 28.56
+    },
+    "sp_k8": {
+     "after_play": {
+      "audio_s": 233.5695,
+      "n": 30,
+      "rtf": 0.542835
+     },
+     "in_play": {
+      "audio_s": 233.895,
+      "n": 39,
+      "rtf": 0.539
+     },
+     "n": 39,
+     "p50": 0.539
+    },
+    "tl_k5": {
+     "event_songs": 15,
+     "events": 29,
+     "exposure_h": 3.551,
+     "songs": 30
+    },
+    "tl_k7": {
+     "display_ok": 30,
+     "drift_ok": 30,
+     "late_events": 11,
+     "late_non_isolated": 0,
+     "late_rate_upper_95": 0.0014372154254295164,
+     "markers": 12665,
+     "songs": 30
+    }
+   }
+  }
+ },
+ "pairs": {
+  "core-limit/bal": {
+   "affordable": true,
+   "arm_fewer": 5,
+   "arm_more": 11,
+   "coverage_ok": true,
+   "effect": false,
+   "event_songs_arm": 16,
+   "event_songs_shipped": 11,
+   "events_arm": 19.0,
+   "events_shipped": 13.0,
+   "later_events_zero": false,
+   "lc1_level": false,
+   "n": 30,
+   "preparation_time_lost_to_play": 0.064,
+   "rtf_ratio_to_shipped": 0.828,
+   "songs_per_play_hour_ratio_to_shipped": {
+    "0.5": 1.088,
+    "0.8": 1.155
+   }
+  },
+  "core-limit/nobal": {
+   "affordable": true,
+   "arm_fewer": 11,
+   "arm_more": 8,
+   "coverage_ok": true,
+   "effect": false,
+   "event_songs_arm": 11,
+   "event_songs_shipped": 14,
+   "events_arm": 9.366667,
+   "events_shipped": 12.4,
+   "later_events_zero": false,
+   "lc1_level": false,
+   "n": 30,
+   "preparation_time_lost_to_play": 0.013,
+   "rtf_ratio_to_shipped": 0.854,
+   "songs_per_play_hour_ratio_to_shipped": {
+    "0.5": 1.078,
+    "0.8": 1.131
+   }
+  },
+  "pause-in-product/bal": {
+   "affordable": true,
+   "arm_fewer": 10,
+   "arm_more": 4,
+   "coverage_ok": true,
+   "effect": true,
+   "event_songs_arm": 5,
+   "event_songs_shipped": 11,
+   "events_arm": 5.0,
+   "events_shipped": 13.0,
+   "later_events_zero": false,
+   "lc1_level": false,
+   "n": 30,
+   "preparation_time_lost_to_play": 0.493,
+   "rtf_ratio_to_shipped": 1.528,
+   "songs_per_play_hour_ratio_to_shipped": {
+    "0.5": 0.578,
+    "0.8": 0.255
+   }
+  },
+  "pause-in-product/nobal": {
+   "affordable": false,
+   "arm_fewer": 3,
+   "arm_more": 25,
+   "coverage_ok": true,
+   "effect": false,
+   "event_songs_arm": 26,
+   "event_songs_shipped": 14,
+   "events_arm": 592.233333,
+   "events_shipped": 12.4,
+   "later_events_zero": false,
+   "lc1_level": false,
+   "n": 30,
+   "preparation_time_lost_to_play": 0.645,
+   "rtf_ratio_to_shipped": 2.373,
+   "songs_per_play_hour_ratio_to_shipped": {
+    "0.5": 0.541,
+    "0.8": 0.227
+   }
+  },
+  "real/bal": {
+   "arm_fewer": 6,
+   "arm_more": 12,
+   "coverage_ok": true,
+   "event_songs_arm": 18,
+   "event_songs_shipped": 11,
+   "events_arm": 21.0,
+   "events_shipped": 13.0,
+   "n": 30,
+   "rtf_ratio_to_shipped": 0.775
+  },
+  "real/nobal": {
+   "arm_fewer": 9,
+   "arm_more": 10,
+   "coverage_ok": true,
+   "event_songs_arm": 15,
+   "event_songs_shipped": 14,
+   "events_arm": 12.733333,
+   "events_shipped": 12.4,
+   "n": 30,
+   "rtf_ratio_to_shipped": 0.844
+  }
+ },
+ "repeat_check": {
+  "arm_fewer": 3,
+  "arm_more": 8,
+  "event_diff": 6.0,
+  "event_songs_arm": 11,
+  "event_songs_shipped": 6,
+  "events_arm": 13.0,
+  "events_shipped": 7.0,
+  "n": 30,
+  "ok": false,
+  "songs_diff": 5
+ },
+ "schema": "usn.dr-ex14-process/0",
+ "verdict": {
+  "complete": true,
+  "effect": [],
+  "lc1_level": [],
+  "songs": 30
+ }
+}

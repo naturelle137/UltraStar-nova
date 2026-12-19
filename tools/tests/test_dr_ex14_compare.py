@@ -76,9 +76,14 @@ def test_process_compare_rule(tmp_path):
     def prep(rtf, overlap):
         return {"finished": True, "rtf": rtf, "audio_s": 200.0, "overlap": overlap}
 
-    def mk(song, events, rtf_in=1.3, rtf_out=0.5):
+    def mk(song, events, rtf=1.3):
         c = chunk(song, events)
-        c["lc2"]["preparations"] = ([prep(rtf_in, 0.8)] if rtf_in else []) + [prep(rtf_out, 0.0)]
+        c["lc2"]["preparations"] = [prep(rtf, 0.8)]
+        return c
+
+    def paused(song):  # half of its wall time is outside the play window: RTF_out 0.6
+        c = chunk(song, 0)
+        c["lc2"]["preparations"] = [prep(1.2, 0.5)]
         return c
 
     def put(run, chunks):
@@ -88,24 +93,24 @@ def test_process_compare_rule(tmp_path):
 
     songs = [f"{i:02x}" for i in range(30)]
     put("proc-capped-bal", [mk(s, 1 if i < 7 else 0) for i, s in enumerate(songs)])
-    put("proc-pause-in-product-bal", [mk(s, 0, rtf_in=None, rtf_out=0.6) for s in songs])
+    put("proc-pause-in-product-bal", [paused(s) for s in songs])
     put("proc-core-limit-bal", [mk(s, 1 if i < 5 else 0) for i, s in enumerate(songs)])
-    put("lc2u-real", [mk(s, 1 if i < 17 else 0, rtf_in=0.9) for i, s in enumerate(songs)])
+    put("lc2u-real", [mk(s, 1 if i < 17 else 0, rtf=0.9) for i, s in enumerate(songs)])
     put("lc2u-capped", [mk(s, 1 if i < 6 else 0) for i, s in enumerate(songs)])
     doc = pc.build(tmp_path, 30)
     # ballast alone decides nothing (WP-M5-10: every arm with and without)
     assert not doc["verdict"]["complete"] and doc["verdict"]["lc1_level"] == []
     put("proc-real-nobal", [mk(s, 0) for s in songs])
     put("proc-capped-nobal", [mk(s, 0) for s in songs])
-    put("proc-pause-in-product-nobal", [mk(s, 0, rtf_in=None, rtf_out=0.6) for s in songs])
+    put("proc-pause-in-product-nobal", [paused(s) for s in songs])
     put("proc-core-limit-nobal", [mk(s, 0) for s in songs])
     doc = pc.build(tmp_path, 30)
     assert doc["verdict"]["complete"]
     p = doc["pairs"]["pause-in-product/bal"]
     assert p["n"] == 30 and p["effect"] and p["lc1_level"] and p["coverage_ok"]
-    assert p["rtf_ratio_to_shipped"] == 0.667 and p["affordable"]
-    # a paused model prepares nothing in play: 0.5/0.6 against 0.5/0.5 + 0.5/1.3 at phi 0.5
-    assert p["songs_per_play_hour_ratio_to_shipped"]["0.5"] == 0.602
+    assert p["rtf_ratio_to_shipped"] == 0.923 and p["affordable"]
+    # a paused model prepares nothing in play: 0.5/0.6 against 0.5/0.6 + 0.5/1.3 at phi 0.5
+    assert p["songs_per_play_hour_ratio_to_shipped"]["0.5"] == 0.684
     assert not doc["pairs"]["core-limit/bal"]["effect"]  # 7 -> 5 events is no halving
     assert doc["verdict"]["lc1_level"] == ["pause-in-product"] and doc["verdict"]["effect"] == [
         "pause-in-product"

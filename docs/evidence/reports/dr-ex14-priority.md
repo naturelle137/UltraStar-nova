@@ -55,4 +55,4 @@ Events per exposure hour: with ballast shipped 17.7, `batch` 17.6, `cgroup` 12.7
 
 ## 5. Next
 
-No further run of this experiment is needed for the DR-HW04 question. Input to the DR-AD11 decision (M5-C01): the process-model options that take the worker off the CPU while a song plays or limit its cores, measured with the same harness; and the stream-start events of #749. Stage 2 stays unused unless the DR-AD11 design needs the other 20 songs.
+No further run of this experiment is needed for the DR-HW04 question. The process models that take the worker off the CPU or limit its cores are measured in [dr-ex14-process](dr-ex14-process.md).
