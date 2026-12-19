@@ -44,3 +44,6 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# /tmp is RAM (#802): a passing run leaves nothing, a failing one only its own session.
+tmp_path_retention_policy = "failed"
+tmp_path_retention_count = 1
