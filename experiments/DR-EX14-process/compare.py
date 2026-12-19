@@ -47,7 +47,8 @@ def load_runs(root: Path, runs: tuple[str, ...]) -> list[dict]:
 
 
 def cell_runs(arm: str, cond: str) -> tuple[str, ...]:
-    return (*EXTERNAL.get((arm, cond), ()), f"proc-{arm}-{cond}")
+    # `-r2`: second round for cells whose tries of the first were used up on a busy host
+    return (*EXTERNAL.get((arm, cond), ()), f"proc-{arm}-{cond}", f"proc-{arm}-{cond}-r2")
 
 
 def first_per_song(chunks: list[dict], key: str) -> dict[str, dict]:
