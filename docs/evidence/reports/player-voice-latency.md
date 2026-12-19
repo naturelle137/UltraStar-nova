@@ -16,6 +16,8 @@ Development PC only. **Not measured: the target chain** (NUC → HDMI → TV →
 | `USN_VOICE_LATENCY=short` | PSOLA delay floor 1240 → 256 samples; the delay of a voiced sound then follows the sung period (about two periods). Unpitched sound uses 128-sample grains (480 by default) |
 | `USN_AUDIO_BUFFER=128` | 128 frames per audio callback, output and capture (64..2048; default 256) |
 
+Checked on the dev PC in the built game (`pw-dump`): output and capture stream request 256/48000 by default, 128/48000 with `USN_AUDIO_BUFFER=128`.
+
 Off by default because the sound of the short delay and the dropout margin of 128 frames are not accepted: owner listening (§4) and the target system decide.
 
 ## 2. Delay budget at 48 kHz
