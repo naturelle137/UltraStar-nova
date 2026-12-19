@@ -80,7 +80,7 @@ Also recorded (eligible chunks): scope memory peak median 3.0 .. 3.7 GiB, maximu
 
 ## 6. Follow-up WP (cut at M5-RP6)
 
-"Audio dropouts next to background preparation: find the missed cycle": trace the audio thread and the PipeWire graph (quantum misses) for the start events of the shipped model and for the paused-arm dropouts without ballast; compare on the shipped play path with stems (needs the output comparison of #749 §5 reworked); remove the experiment switches `USN_EXPERIMENT_PLAY_PAUSE` and the numeric `USN_WORKER_PLAY_CPUS` from the product when the diagnosis no longer needs them. It does not change the process model before new evidence.
+"Audio dropouts next to background preparation: find the missed cycle": trace the audio thread and the PipeWire graph (quantum misses) for the start events of the shipped model and for the paused-arm dropouts without ballast; compare on the shipped play path with stems (output comparison: [lc2-md2-tlk5-749](lc2-md2-tlk5-749.md) §8); remove the experiment switches `USN_EXPERIMENT_PLAY_PAUSE` and the numeric `USN_WORKER_PLAY_CPUS` from the product when the diagnosis no longer needs them. It does not change the process model before new evidence.
 
 ## 7. Deviations and limits
 

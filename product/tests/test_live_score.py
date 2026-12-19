@@ -3,6 +3,7 @@
 """#565: a sung take heard through the real cpal capture path (PipeWire source, not a WAV
 injection) earns points live and on the result. Needs the host's PipeWire; skipped without (CI)."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -56,6 +57,29 @@ def test_a_take_through_the_device_capture_scores(tmp_path):
                 take.terminate()
             assert shown > 0, "no live points while the take was sung"
             assert st["score"]["points"] >= shown > 3000, st["score"]
+
+
+def test_the_song_starts_after_the_microphone_stream_has_settled(tmp_path, monkeypatch):
+    """#749: opening the capture stream disturbs the audio graph, so it happens in the silent
+    start; the output callback trace shows the order of the two streams."""
+    fixtures.write_audio_set(tmp_path)
+    txt = tmp_path / "mic-song.txt"
+    txt.write_text(SONG)
+    trace = tmp_path / "audio-trace.jsonl"
+    monkeypatch.setenv("USN_AUDIO_TRACE", str(trace))
+    with productrun.NullSink("mic") as sink:
+        flags = [f"--usn-song={txt}", f"--usn-mic=device:{sink.name}"]
+        with productrun.Product(tmp_path / "run", "headless", sink.name, flags) as p:
+            p.do(cmd="select")
+            p.do(cmd="start")
+            p.wait(lambda s: not s["playing"], 60)
+    rows = [json.loads(line) for line in trace.read_text().splitlines()]
+    calls = [r for r in rows if r["kind"] != "end" and r["kind"] != "open"]
+    start = min(r["t_ns"] for r in calls if not r["input"] and r["kind"] == "callback" and not r["lead"])
+    heard = [r for r in calls if r["input"] and r["t_ns"] < start]
+    assert len(heard) > 8, "the song began before the capture stream had settled"
+    opened = min(r["t_ns"] for r in calls if not r["input"])
+    assert (start - opened) / 1e9 < 1.0, "the silent start is bounded"
 
 
 def _capture_defaults_to(monkeypatch, tmp_path, sink):
