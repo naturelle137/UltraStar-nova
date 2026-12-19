@@ -78,12 +78,6 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
     imp::spawn_background(cmd)
 }
 
-/// Stop or continue a process (arm `pause-in-product` of DR-EX14-process); false when the
-/// platform cannot or the signal failed.
-pub fn signal_process(pid: u32, stop: bool) -> bool {
-    imp::signal_process(pid, stop)
-}
-
 /// CPUs a process may run on; `None` where the platform has no such mask.
 pub fn cpus_of(pid: u32) -> Option<Vec<usize>> {
     imp::cpus_of(pid)
