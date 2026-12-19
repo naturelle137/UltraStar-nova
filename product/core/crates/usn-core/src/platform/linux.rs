@@ -10,7 +10,23 @@ pub fn monotonic_ns() -> u64 {
     ts.tv_sec as u64 * 1_000_000_000 + ts.tv_nsec as u64
 }
 
-#[cfg(test)]
+pub fn thread_sched() -> super::ThreadSched {
+    // SAFETY: an all-zero rusage is a valid value of the plain struct.
+    let mut u: libc::rusage = unsafe { std::mem::zeroed() };
+    // SAFETY: `u` is valid and writable; the two other calls take no pointers.
+    let (policy, tid) = unsafe {
+        libc::getrusage(libc::RUSAGE_THREAD, &mut u);
+        (libc::sched_getscheduler(0), libc::syscall(libc::SYS_gettid))
+    };
+    super::ThreadSched {
+        tid: tid as u64,
+        policy: policy & !libc::SCHED_RESET_ON_FORK,
+        minor_faults: u.ru_minflt as u64,
+        major_faults: u.ru_majflt as u64,
+        preemptions: u.ru_nivcsw as u64,
+    }
+}
+
 pub fn thread_cpu_ns() -> u64 {
     let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
     // SAFETY: `ts` is a valid, writable timespec; CLOCK_THREAD_CPUTIME_ID always exists on Linux.
@@ -111,14 +127,6 @@ pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std:
         });
     }
     cmd.spawn()
-}
-
-/// Stop (`stop`) or continue a process (SIGSTOP / SIGCONT); arm `pause-in-product` of
-/// DR-EX14-process. False when the signal could not be sent.
-pub fn signal_process(pid: u32, stop: bool) -> bool {
-    let sig = if stop { libc::SIGSTOP } else { libc::SIGCONT };
-    // SAFETY: plain syscall; a pid that ended meanwhile gives ESRCH.
-    unsafe { libc::kill(pid as libc::pid_t, sig) == 0 }
 }
 
 /// CPUs a process may run on (`sched_getaffinity` of its main thread).

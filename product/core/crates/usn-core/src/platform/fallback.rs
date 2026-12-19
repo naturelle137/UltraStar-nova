@@ -10,7 +10,6 @@ pub fn monotonic_ns() -> u64 {
 
 pub fn tolerate_realtime_budget() {}
 
-#[cfg(test)]
 pub fn thread_cpu_ns() -> u64 {
     0
 }
@@ -29,10 +28,6 @@ pub fn data_dir() -> PathBuf {
 
 pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std::process::Child> {
     cmd.spawn()
-}
-
-pub fn signal_process(_pid: u32, _stop: bool) -> bool {
-    false
 }
 
 pub fn cpus_of(_pid: u32) -> Option<Vec<usize>> {
@@ -55,4 +50,8 @@ pub fn killed(_status: &std::process::ExitStatus) -> bool {
 
 pub fn process_stats() -> Option<ProcessStats> {
     None
+}
+
+pub fn thread_sched() -> super::ThreadSched {
+    super::ThreadSched::default()
 }

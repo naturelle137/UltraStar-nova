@@ -28,7 +28,7 @@ The two-CPU arm reads "the cores the game does not use" as a narrower CPU set fo
 
 ## Consequences
 
-- DR-AD11 row of the development roadmap points here. No code change; the experiment switches stay unset in the product.
+- DR-AD11 row of the development roadmap points here. No product change; the pause and core-limit switches of the experiment are not part of the product.
 - M5-C02 stays gated: "pause under play" there cannot mean stopping a running worker on this evidence.
 - The remaining TL-K5 events stay open in #749. It also carries the follow-up: find the missed audio cycle (dr-ex14-process §6).
 - ML-A5/ML-A6 are unchanged; no model reaches the LC-1 level on the uncalibrated profile, and no permanent redirect follows (KPI-G33).

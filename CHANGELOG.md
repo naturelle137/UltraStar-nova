@@ -29,6 +29,10 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 ### Changed
 - Shorter audio buffers (256 frames) and notes and lyrics shown when they are audible: the reported output latency is taken into account.
 
+### Fixed
+
+- A song sung into a microphone starts once the microphone stream runs steadily (at most half a second of silence before it): opening it could disturb the audio in the first moment of the song.
+
 ## [0.1.0-rc.1] - 2026-12-14
 
 Pre-release: release candidate of the classic-play MVP (milestone M3), published before the owner acceptance on the reference NUC. Not v0.1.0; it is measured on the development PC in the NUC simulation profile only, not on real NUC hardware, with no real microphone and no device latency.

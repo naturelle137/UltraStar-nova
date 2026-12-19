@@ -245,3 +245,67 @@ def test_sweep_stale_sinks_unloads_only_dead_usn_pr_owners(monkeypatch):
     monkeypatch.setattr(productrun.audio, "_run", fake_run)
     assert productrun.sweep_stale_sinks() == ["11"]
     assert [c for c in calls if c[1] == "unload-module"] == [["pactl", "unload-module", "11"]]
+
+
+def stem(path, left, right, rate=RATE):
+    pcm = np.round(np.clip(np.stack((left, right), 1), -1, 1) * 32767).astype("<i2").tobytes()
+    cmd = ["ffmpeg", "-v", "error", "-f", "s16le", "-ar", str(rate), "-ac", "2", "-i", "-"]
+    subprocess.run([*cmd, str(path)], input=pcm, check=True)
+
+
+def stem_store(root, inst, vocals, rate=RATE):
+    entry = root / "key"
+    entry.mkdir(parents=True)
+    names = {"instrumental": "a [INSTR].flac", "vocals": "a [VOC].flac"}
+    stem(entry / names["instrumental"], inst, -inst, rate)  # channel 0 counts, not a downmix
+    stem(entry / names["vocals"], vocals, vocals, rate)
+    rec = {"schema": productrun.STEMS_SCHEMA, "stems": names}
+    (entry / "prep.json").write_text(json.dumps(rec))
+    # a prepared background song of the same store is not the gate song's stems
+    other = root / "background"
+    other.mkdir()
+    (other / "prep.json").write_text(json.dumps({"schema": "usn.prep/0", "stems": names}))
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="no host ffmpeg")
+def test_the_reference_of_a_stem_play_is_what_the_product_mixes(tmp_path):
+    t = np.arange(RATE) / RATE
+    inst, voc = 0.4 * np.sin(2 * np.pi * 220 * t), 0.8 * np.sin(2 * np.pi * 330 * t)
+    stem_store(tmp_path, inst, voc[: RATE // 2])  # shorter vocals: silence after their end
+    full = productrun.stem_reference(tmp_path, 100, 0)
+    assert len(full) == RATE
+    mix = np.clip(inst + np.where(t < 0.5, voc, 0), -1, 32767 / 32768)
+    assert np.abs(full - mix).max() < 3 / 32768
+    half = productrun.stem_reference(tmp_path, 50, 0)
+    assert np.abs(half - inst - np.where(t < 0.5, voc / 2, 0)).max() < 3 / 32768
+    assert np.abs(productrun.stem_reference(tmp_path, 0, 0) - inst).max() < 2 / 32768
+    with pytest.raises(productrun.RunError, match="player voice"):
+        productrun.stem_reference(tmp_path, 100, 3)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="no host ffmpeg")
+def test_a_stem_reference_that_cannot_be_exact_is_refused(tmp_path):
+    with pytest.raises(productrun.RunError, match="0 stem entries"):
+        productrun.stem_reference(tmp_path, 100, 0)
+    x = np.zeros(4410)
+    stem_store(tmp_path, x, x, rate=44100)  # the product would resample: no exact reference
+    with pytest.raises(productrun.RunError, match="not at 48000 Hz") as e:
+        productrun.stem_reference(tmp_path, 100, 0)
+    assert str(tmp_path) not in str(e.value)
+
+
+def test_tl_k5_compares_the_capture_with_the_played_reference(sync):
+    ref, notes = sync
+    # a separated song: the product renders something else than the song audio
+    hum = 0.05 * np.sin(2 * np.pi * 97 * np.arange(len(ref)) / RATE)
+    length = len(ref) / RATE
+    out = recording(ref + hum, SONG_ORIGIN - OUT_T0 + OUTPUT_DELAY, length + 3)
+    mic = np.zeros(round((length + 3) * RATE))
+    rows = [
+        {"t_ms": 0, "kind": "log_start", "schema": "usn.eventlog/0"},
+        {"t_ms": 5001000, "kind": "t_play"},
+    ]
+    args = (ref, notes, out, OUT_T0, mic, MIC_T0, lines(rows), trace_of(notes), None)
+    assert productrun.analyse_song(*args)["tl_k5"]["events"] > 0
+    k5 = productrun.analyse_song(*args, played_ref=ref + hum)["tl_k5"]
+    assert k5["events"] == 0 and "captured_output" not in k5["missing_sources"]

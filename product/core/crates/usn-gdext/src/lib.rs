@@ -144,6 +144,26 @@ enum Input {
     Device { input: usn_core::capture::Input, tail: u64, tail2: u64, stamp_tail: u64, stamps: Vec<usn_core::capture::Stamp>, stamps_lost: u64 },
 }
 
+impl Capture {
+    /// A device stream that will report itself settled; a replayed file never will.
+    fn settles(&self) -> bool {
+        #[cfg(feature = "device")]
+        if matches!(self.input, Input::Device { .. }) {
+            return true;
+        }
+        false
+    }
+
+    /// The device stream is past its opening.
+    fn settled(&self) -> bool {
+        #[cfg(feature = "device")]
+        if let Input::Device { input, .. } = &self.input {
+            return input.shared.settled();
+        }
+        false
+    }
+}
+
 /// Play goes on this long after the song end, beyond the microphone latency: half an analysis
 /// window and the capture buffering (see [`Playback::drained`]).
 const CAPTURE_TAIL_MS: f64 = 100.0;
@@ -315,7 +335,8 @@ impl UsnApp {
                 .short_delay(usn_core::voice::short_delay_wanted());
             (0..lanes).map(|lane| voice.clone().for_lane(lane)).collect()
         });
-        if self.open_driver(mix) {
+        let hears = self.mic.is_some(); // the song starts once the microphone stream has settled
+        if self.open_driver(mix, hears) {
             if let Some(why) = self.song.as_ref().and_then(|l| l.stem_fallback) {
                 self.emit(Event::Readiness { state: why.into() });
             }
@@ -326,6 +347,10 @@ impl UsnApp {
                 p
             });
             self.start_capture();
+            // only a device stream settles; without one there is nothing to wait for
+            if !self.capture.as_ref().is_some_and(|c| c.settles()) {
+                self.clock.input_ready();
+            }
             // a song from the list is not sung into a microphone that cannot be opened
             if self.mic.is_some() && self.capture.is_none() {
                 let fx = self.app.sing_failed("mic-unavailable");
@@ -426,11 +451,14 @@ impl UsnApp {
     }
 
     /// Start the output (song audio or cue track) on a fresh clock; false when it failed.
-    fn open_driver(&mut self, mix: Option<Mix>) -> bool {
+    fn open_driver(&mut self, mix: Option<Mix>, await_input: bool) -> bool {
         // the song or cue track starts: the preview and its video stop at once
         self.preview = None;
         self.video = None;
         let clock = Arc::new(AudioClock::new(RATE));
+        if await_input {
+            clock.await_input();
+        }
         match self.output_on(&clock, mix) {
             Ok(d) => {
                 self.clock = clock;
@@ -648,7 +676,7 @@ impl UsnApp {
     fn start_calibration(&mut self) {
         let fail = if self.mic.is_none() {
             Some("no-microphone")
-        } else if !self.open_driver(Some(Arc::new(calibration::cue_track()).into())) {
+        } else if !self.open_driver(Some(Arc::new(calibration::cue_track()).into()), false) {
             Some("no-audio")
         } else {
             self.start_capture();
@@ -953,9 +981,14 @@ impl UsnApp {
         self.diag.xruns += pending;
         self.diag.peak = self.diag.peak.max(level);
         c.xruns_logged = xruns;
+        let settled = c.settled();
         self.flush_t_play();
         for _ in 0..pending {
             self.log.emit(monotonic_ms(), &Event::Xrun { source: Source::Capture });
+        }
+        // after the xruns of its opening are logged, so that they stay before `t_play`
+        if settled && self.clock.awaits_input() {
+            self.clock.input_ready();
         }
         for f in &new {
             if f.onset {
