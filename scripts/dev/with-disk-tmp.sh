@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-# Run a command with its own TMPDIR on disk (#802): one gate run needs about 4 GB, and /tmp is RAM.
+# Run a command with its own TMPDIR on disk (#802): one gate run needs up to about 3 GB, and /tmp is RAM.
 # The directory is removed after a passing run and kept after a failed one, until the next run
 # from the same checkout. TMPDIR is used as the parent if it is on disk under HOME; only HOME is
 # sure to be the same directory inside the usn-dev toolbox.
