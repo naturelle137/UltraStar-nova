@@ -56,13 +56,15 @@ Reading: the median delay falls by 10..12 ms; unshifted reconstruction is at mos
 
 ## 6. CPU, two lanes, RC-SIM
 
-Tests `voice::tests::cpu_two_lanes` (whole vocal chain with restoration; two sung tones, one split microphone, both voices per callback, 4 s per preset and buffer) and `voice::tests::cpu_restoration` (one front alone, 30 s of a clipped tone), `usn-rcsim run --lc LC-1`, profile `rc-sim/0.2-uncalibrated`. Run `voice-cpu-798-8`: **invalid for host hygiene** (35 % non-scope CPU, limit 10 %; the four runs before it also failed it), so indicative only. Wall mean includes the slower core of RC-SIM; thread CPU time excludes the ballast, so on the simulated core allow about twice that.
+Tests `voice::tests::cpu_two_lanes` (whole vocal chain with restoration; two sung tones, one split microphone, both voices per callback, 4 s per preset and buffer) and `voice::tests::cpu_restoration` (one front alone, 30 s of a clipped tone), release build of commit `de4f93c9`, `usn-rcsim run --lc LC-1`, profile `rc-sim/0.2-uncalibrated`. Runs `voice-cpu-798-9`..`13`, all valid (non-scope CPU ≤ 0.9 % of the host and ≤ 1.4 % of the group, limit 10 %; ballast filled). Ranges over the five runs. Wall mean includes the slower core of RC-SIM; thread CPU time excludes the ballast, so on the simulated core allow about twice that.
 
 | Item | Wall mean | Thread CPU |
 |---|---|---|
-| Two lanes, 256 frames (5.33 ms), presets 0..7 | 12..30 % of the buffer period | p99 ≤ 1.15, max ≤ 1.18 ms per buffer |
-| Two lanes, 128 frames (2.67 ms), presets 0..7 | 13..18 % | p99 ≤ 0.89, max ≤ 0.96 ms |
-| Restoration, monitor front, one lane | 0.60 % of a core | 0.31 % |
-| Restoration, score front, one lane | 0.19 % of a core | 0.09 % |
+| Two lanes, 256 frames (5.33 ms), presets 0..7 | 11..23 % of the buffer period | p99 ≤ 1.01, max ≤ 1.34 ms per buffer |
+| Two lanes, 128 frames (2.67 ms), presets 0..7 | 11..19 % | p99 ≤ 0.69, max ≤ 1.07 ms |
+| Restoration, monitor front, one lane | 0.46..0.55 % of a core | 0.25..0.28 % |
+| Restoration, score front, one lane | 0.13..0.16 % of a core | 0.08 % |
+
+Reading: VIN-P05 (M ≤ 2 %, S ≤ 0.5 % of a core per lane) is met on the simulated core [HYPOTHESIS until RC-SIM-CAL]. With 128 frames the slowest buffer would take about 2.1 of 2.67 ms (twice the maximum): less margin than with 256 frames.
 
 Measured with the default PSOLA delay. Not included: song mix, capture callback, pitch for scoring, the game itself. Dropouts with 128 frames are not measured (TL-K5 was measured with other buffer sizes).
