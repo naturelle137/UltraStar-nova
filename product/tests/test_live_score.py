@@ -217,3 +217,51 @@ def test_a_silent_default_microphone_is_named_in_the_product_log(tmp_path):
     assert f'"{mic.name}" ' in line and " 1 ch F32; " in line, line
     assert "peak silent, takeover pending no" in line, line
     assert "song ended without points" in (tmp_path / "run" / "stderr.log").read_text()
+
+
+def _bleed_song(tmp_path):
+    """A 12 s song whose audio sings the chart's own notes over drum noise: whatever of it the
+    microphone hears would score, though nobody sings (#797)."""
+    import numpy as np
+
+    rate, pitches = 48000, [0, 4, 7, -5, 2]
+    rng = np.random.default_rng(797)
+    x = np.zeros(rate * 12)
+    lines = ["#VERSION:1.0.0", "#TITLE:Bleed", "#ARTIST:USN", "#AUDIO:song.wav", "#BPM:240", "#GAP:0"]
+    for n in range(23):
+        semi = pitches[n % len(pitches)]
+        lines.append(f": {n * 8} 6 {semi} la")
+        a, length = n * rate // 2, rate * 3 // 8
+        t = np.arange(length) / rate
+        phase = 2 * np.pi * 261.625565 * 2 ** (semi / 12) * t
+        x[a : a + length] += 0.15 * sum(np.sin(h * phase) / h for h in range(1, 7))
+        x[a : a + rate // 10] += 0.2 * rng.standard_normal(rate // 10) * np.exp(-t[: rate // 10] * 40)
+    x += 0.005 * rng.standard_normal(x.size)
+    txt = tmp_path / "bleed.txt"
+    txt.write_text("\n".join([*lines, "E"]) + "\n")
+    wav = tmp_path / "song.wav"
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+    return txt, wav
+
+
+def _nobody_sings(p):
+    p.do(cmd="select")
+    p.do(cmd="start")
+    st = p.state()
+    while st["playing"]:
+        time.sleep(0.2)
+        st = p.state()
+    assert st["score"]["points"] == 0, st["score"]
+
+
+def test_the_song_on_the_speakers_scores_nothing(tmp_path):
+    """The default output's monitor as the microphone: the original vocals arrive at full level."""
+    txt, _ = _bleed_song(tmp_path)
+    with productrun.NullSink("mic") as sink:
+        flags = [f"--usn-song={txt}", f"--usn-mic=device:{sink.name}"]
+        with productrun.Product(tmp_path / "run", "headless", sink.name, flags) as p:
+            _nobody_sings(p)

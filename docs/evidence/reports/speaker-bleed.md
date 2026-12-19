@@ -21,25 +21,25 @@ Aggregates and anonymous rows only; no song text, ids or audio.
 
 | Speakers at the mic | singer above speakers | nobody sings, not judged | nobody sings, judged | player + speakers, judged (median) | player + speakers, not judged (median) | judged / not judged: median (range) |
 |---|---|---|---|---|---|---|
-| -30 dBFS | 16 dB | 33–1252 | 0–13 | 9898 | 10000 | 0.99 (0.94–1.00) |
-| -22 dBFS | 8 dB | 33–1252 | 0–13 | 7406 | 8847 | 0.83 (0.65–0.96) |
-| -16 dBFS | 2 dB | 33–1252 | 0–13 | 2377 | 3108 | 0.64 (0.42–0.85) |
+| -30 dBFS | 16 dB | 33–1252 | 0–13 | 9992 | 10000 | 1.00 (1.00–1.00) |
+| -22 dBFS | 8 dB | 33–1252 | 0–13 | 7943 | 8847 | 0.90 (0.69–0.98) |
+| -16 dBFS | 2 dB | 33–1252 | 0–13 | 2448 | 3108 | 0.67 (0.45–0.87) |
 
 - Player alone and player on headphones: 10000 on every song at every level; delay found: 137 ms on every run.
 - "Not judged" includes points the speakers earn for the player (the original vocals on the same notes), so the ratio overstates the player's loss.
-- Cost when the singer is close to the speaker level: blocks where the speakers dominate are dropped. From 16 dB above the speakers the loss is at most 6 %.
-- Song 1 and song 9 keep 9 and 13 points with nobody singing (under 0.2 %); the synthetic acceptance test holds exactly 0.
+- Cost when the singer is close to the speaker level: blocks where the speakers dominate are dropped. With the singer 16 dB above the speakers the loss is under 1 %.
+- Points left with nobody singing: song 1: 9, song 6: 13 (at most 0.15 %); the synthetic acceptance tests hold exactly 0.
 
 ## Per song, speakers at -22 dBFS
 
 | Song | nobody, not judged | nobody, judged | speakers: not judged | speakers: judged |
 |---|---|---|---|---|
-| 1 | 747 | 9 | 8871 | 7406 |
-| 2 | 1093 | 0 | 8682 | 7604 |
-| 3 | 343 | 0 | 9478 | 8608 |
-| 4 | 566 | 0 | 8798 | 7163 |
-| 5 | 947 | 0 | 8972 | 5803 |
-| 6 | 485 | 13 | 8433 | 8132 |
-| 7 | 55 | 0 | 9261 | 6786 |
-| 8 | 33 | 0 | 8847 | 8062 |
-| 9 | 1252 | 0 | 8453 | 6796 |
+| 1 | 747 | 9 | 8871 | 7943 |
+| 2 | 1093 | 0 | 8682 | 7772 |
+| 3 | 343 | 0 | 9478 | 8948 |
+| 4 | 566 | 0 | 8798 | 7624 |
+| 5 | 947 | 0 | 8972 | 6223 |
+| 6 | 485 | 13 | 8433 | 8268 |
+| 7 | 55 | 0 | 9261 | 8142 |
+| 8 | 33 | 0 | 8847 | 8402 |
+| 9 | 1252 | 0 | 8453 | 7236 |

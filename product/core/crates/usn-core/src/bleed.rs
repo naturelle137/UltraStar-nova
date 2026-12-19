@@ -13,8 +13,8 @@
 //! Output latency: a cross-correlation (PHAT) finds the delay of the echo against the reference
 //! and places the filter there. Clock drift between the output and the capture device moves the
 //! echo by a few samples per second; the filter follows it, and a delay that leaves the filter is
-//! found again. Blocks are judged after the fact where needed: nothing is judged before the delay
-//! is known, then everything from the start of the song is.
+//! found again. Before an echo path is proven everything counts as sung (headphones never prove
+//! one, so the live score is not held back); once it is, the song is judged again from its start.
 //!
 //! The player's own voice on the speakers is not part of the reference: it is a delayed copy of
 //! the singer, and cancelling it would cancel the singing.
@@ -49,16 +49,13 @@ const LAG: i64 = 11_200;
 const AHEAD: usize = LEAD as usize + FFT;
 /// An echo path is proven by two windows whose correlation peak stands this far above the rest
 /// and lies at the same delay (32 ms apart at most). Singing along on headphones does not do this.
-const CLEAR_PEAK: f32 = 10.0;
-/// Windows with a sounding reference and no echo path after which the blocks count as the
-/// singer's own (headphones). An echo found later judges them again.
-const GIVE_UP: u32 = 4;
-/// A block this much above the speaker coupling (6 dB would be twice the amplitude) is louder
-/// than the speakers can make it: somebody sings into the microphone.
-const LOUDER: f32 = 8.0;
-/// Share of the blocks whose microphone to reference ratio lies below the speaker coupling: the
-/// blocks nobody sings in are the quietest.
-const COUPLING_QUANTILE: f32 = 0.1;
+const CLEAR_PEAK: f32 = 18.0;
+/// A block this much above the speaker coupling (6 dB, twice the amplitude) is louder than the
+/// speakers can make it: somebody sings into the microphone.
+const LOUDER: f32 = 4.0;
+/// The speaker coupling is this quantile of microphone to reference energy over the blocks the
+/// canceller explains: the lower ones, which a singer has not added to.
+const COUPLING_QUANTILE: f32 = 0.25;
 /// Blocks on each side that vote on a moment (96 ms).
 const VOTE: usize = 6;
 /// Bins (31 Hz each) the judgement compares: 62 Hz to 2 kHz, where the pitch is. Above, clock
@@ -284,13 +281,9 @@ struct Bleed {
     delay: Option<i64>,
     /// Delays of the clear correlation peaks seen so far.
     peaks: Vec<i64>,
-    /// Active windows searched without finding an echo path.
-    fruitless: u32,
     searched: usize,
-    /// The reference has made a sound: blocks wait for the delay from here on.
-    heard: bool,
     filter: Canceller,
-    /// Per judged block: the canceller explains it, microphone and reference energy.
+    /// Per judged block: the canceller explains it, microphone and reference energy (both held).
     blocks: Vec<(bool, f32, f32)>,
     /// Microphone energy per reference energy when only the speakers are heard.
     coupling: f32,
@@ -307,9 +300,7 @@ impl Bleed {
             bin: Bin::default(),
             delay: None,
             peaks: Vec::new(),
-            fruitless: 0,
             searched: 0,
-            heard: false,
             filter: Canceller::new(),
             blocks: Vec::new(),
             coupling: f32::MAX,
@@ -384,26 +375,16 @@ impl Bleed {
         }
     }
 
-    /// Judge the blocks that end by sample `end`, as far as the echo path allows.
+    /// Judge the blocks that end by sample `end`. Without an echo path they count as sung.
     fn judge_to(&mut self, end: usize) {
         while (self.verdict.len() + 1) * BLOCK <= end {
-            let j = self.verdict.len();
             let v = match self.delay {
                 Some(delay) => {
-                    let block = self.judge(j, delay);
+                    let block = self.judge(self.verdict.len(), delay);
                     self.blocks.push(block);
                     self.speakers(block)
                 }
-                None => {
-                    // while the song has not made a sound, nothing can come from the speakers
-                    let from = (j * BLOCK).min(self.refr.len());
-                    let block = &self.refr[from..((j + 1) * BLOCK + LEAD as usize).min(self.refr.len())];
-                    self.heard |= block.iter().map(|x| x * x).sum::<f32>() >= REF_ACTIVE * block.len() as f32;
-                    if self.heard && self.fruitless < GIVE_UP {
-                        return;
-                    }
-                    false
-                }
+                None => false,
             };
             self.verdict.push(v);
         }
@@ -416,7 +397,7 @@ impl Bleed {
 
     fn learn_coupling(&mut self) {
         let mut ratio: Vec<f32> =
-            self.blocks.iter().filter(|b| b.2 > REF_ACTIVE * BLOCK as f32).map(|b| b.1 / b.2).collect();
+            self.blocks.iter().filter(|b| b.0 && b.2 > REF_ACTIVE * BLOCK as f32).map(|b| b.1 / b.2).collect();
         if !ratio.is_empty() {
             let k = ((ratio.len() - 1) as f32 * COUPLING_QUANTILE) as usize;
             self.coupling = *ratio.select_nth_unstable_by(k, f32::total_cmp).1;
@@ -464,9 +445,6 @@ impl Bleed {
         if clear {
             self.peaks.push(best);
         }
-        if self.delay.is_none() && !confirmed {
-            self.fruitless += 1;
-        }
         // a delay that still fits the filter stays
         if !confirmed || self.delay.is_some_and(|d| (best - d).abs() <= PRE * 3 / 4) {
             return;
@@ -498,26 +476,28 @@ impl Bleed {
         });
         let d: [f32; BLOCK] = std::array::from_fn(|i| self.mic[j * BLOCK + i]);
         let (echo, rest) = self.filter.step(&x, &d);
-        let mut reference = 0.0f32;
-        for back in 0..8 {
-            let from = start - back * BLOCK as i64 - delay;
-            let e: f32 = (from..from + BLOCK as i64)
-                .filter_map(|k| usize::try_from(k).ok().and_then(|k| self.refr.get(k)))
-                .map(|x| x * x)
-                .sum();
-            reference = reference.max(e * 0.8f32.powi(back as i32));
-        }
+        // both held over the reverberation alike, so that pauses do not skew their ratio
+        let held = |v: &[f32], from: i64| {
+            (0..8).fold(0.0f32, |max, back| {
+                let at = from - back * BLOCK as i64;
+                let e: f32 = (at..at + BLOCK as i64)
+                    .filter_map(|k| usize::try_from(k).ok().and_then(|k| v.get(k)))
+                    .map(|x| x * x)
+                    .sum();
+                max.max(e * 0.8f32.powi(back as i32))
+            })
+        };
+        let (mic, reference) = (held(&self.mic, start), held(&self.refr, start - delay));
         let explained = echo > EXPLAINS * rest && echo > 1e-8 * BLOCK as f32;
-        (explained, d.iter().map(|x| x * x).sum(), reference)
+        (explained, mic, reference)
     }
 
     /// The song is over (or its score is wanted): judge everything that was heard.
     fn finish(&mut self) {
         self.flush();
         self.advance();
-        if self.delay.is_none() {
-            self.verdict.resize(self.mic.len() / BLOCK, false);
-        } else {
+        self.judge_to(self.mic.len());
+        if self.delay.is_some() {
             // with the coupling of the whole song
             self.learn_coupling();
             let done = self.verdict.len() - self.blocks.len();
