@@ -5,6 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# All test files of the gate go to one directory on disk (#802).
+if [ -z "${USN_CHECK_TMP:-}" ]; then
+  exec scripts/dev/with-disk-tmp.sh scripts/check.sh "$@"
+fi
+
 fail=0
 
 echo "== (a) REUSE licence lint"
