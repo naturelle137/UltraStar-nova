@@ -72,8 +72,8 @@ pub fn data_dir() -> PathBuf {
     imp::data_dir()
 }
 
-/// Start a background helper process (song preparation, ADR-0032): lowest CPU priority, and on
-/// Linux it is killed when the thread that started it ends, so it never outlives the game.
+/// Start a background helper process (song preparation, ADR-0032): lowest CPU priority. On Linux
+/// it is started without `fork` (#749), and the worker (`usn-prep`) ends itself with the game.
 pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std::process::Child> {
     imp::spawn_background(cmd)
 }
