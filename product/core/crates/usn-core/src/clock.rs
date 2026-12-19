@@ -46,6 +46,8 @@ pub struct AudioClock {
     /// The audio thread skipped at least one buffer since it last advanced.
     held: AtomicBool,
     paused_ns: AtomicU64,
+    /// The song waits for the capture stream to settle (written by the control side).
+    input_pending: AtomicBool,
 }
 
 impl AudioClock {
@@ -62,6 +64,7 @@ impl AudioClock {
             paused: AtomicBool::new(false),
             held: AtomicBool::new(false),
             paused_ns: AtomicU64::new(0),
+            input_pending: AtomicBool::new(false),
         }
     }
 
@@ -130,6 +133,20 @@ impl AudioClock {
     /// the backend timestamp of the event `t_play`, independent of when a reader looks.
     pub fn first_buffer_ns(&self) -> Option<u64> {
         Some(self.first_ns.load(Ordering::Acquire)).filter(|t| *t != 0)
+    }
+
+    /// Keep the song silent at its start until [`AudioClock::input_ready`]: a capture stream that
+    /// is opening disturbs the audio graph, and that must happen before the song (#749).
+    pub fn await_input(&self) {
+        self.input_pending.store(true, Ordering::Release);
+    }
+
+    pub fn input_ready(&self) {
+        self.input_pending.store(false, Ordering::Release);
+    }
+
+    pub fn awaits_input(&self) -> bool {
+        self.input_pending.load(Ordering::Acquire)
     }
 
     /// Audio thread: an underrun/stall was observed.

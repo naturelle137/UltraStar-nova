@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Opt-in trace of the song's output callback (`USN_AUDIO_TRACE=PATH`, diagnosis of TL-K5,
+//! Opt-in trace of the song's output and capture callbacks (`USN_AUDIO_TRACE=PATH`, diagnosis of TL-K5,
 //! #749): one record per callback and per xrun or stream error, with the scheduling state of the
 //! audio thread. The callback only writes into memory reserved before the stream starts and never
 //! waits; the records are appended to `PATH` (JSON lines) when the stream is gone. Numbers only.
@@ -11,8 +11,11 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
-/// Records kept: 87 s of 256-frame buffers, the opening of the stream and what follows it.
+/// Records kept: 85 s of 256-frame buffers, the opening of the stream and what follows it.
 pub const CAPACITY: usize = 1 << 14;
+/// Places of [`CAPACITY`] that plain callbacks leave free, so that xruns and errors of the whole
+/// song are kept.
+pub const RESERVED: usize = 1 << 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -22,6 +25,8 @@ pub enum Kind {
     Callback,
     /// The callback came later than the stall limit (counted as an xrun).
     Gap,
+    /// Capture: the buffer stamps showed lost or repeated samples (counted as an xrun).
+    Stamp,
     /// The audio server or the backend reported an xrun.
     Server,
 }
@@ -36,13 +41,15 @@ pub struct Record {
     pub frames: u32,
     /// Silent buffer before the song.
     pub lead: bool,
+    /// Of the capture stream, not the song output.
+    pub input: bool,
     pub sched: ThreadSched,
 }
 
 impl Record {
     /// A record of the calling thread, `t_ns` being when its work began.
     pub fn now(kind: Kind, t_ns: u64, frames: u32, lead: bool) -> Self {
-        Self { kind, t_ns, end_ns: platform::monotonic_ns(), cpu_ns: platform::thread_cpu_ns(), frames, lead, sched: platform::thread_sched() }
+        Self { kind, t_ns, end_ns: platform::monotonic_ns(), cpu_ns: platform::thread_cpu_ns(), frames, lead, input: false, sched: platform::thread_sched() }
     }
 
     fn line(&self) -> String {
@@ -50,12 +57,13 @@ impl Record {
             Kind::Open => "open",
             Kind::Callback => "callback",
             Kind::Gap => "gap",
+            Kind::Stamp => "stamp",
             Kind::Server => "server",
         };
         let s = self.sched;
         format!(
-            r#"{{"kind":"{kind}","t_ns":{},"end_ns":{},"cpu_ns":{},"frames":{},"lead":{},"tid":{},"policy":{},"minflt":{},"majflt":{},"nivcsw":{}}}"#,
-            self.t_ns, self.end_ns, self.cpu_ns, self.frames, self.lead, s.tid, s.policy, s.minor_faults, s.major_faults, s.preemptions
+            r#"{{"kind":"{kind}","t_ns":{},"end_ns":{},"cpu_ns":{},"frames":{},"lead":{},"input":{},"tid":{},"policy":{},"minflt":{},"majflt":{},"nivcsw":{}}}"#,
+            self.t_ns, self.end_ns, self.cpu_ns, self.frames, self.lead, self.input, s.tid, s.policy, s.minor_faults, s.major_faults, s.preemptions
         )
     }
 }
@@ -80,8 +88,9 @@ impl Trace {
 
     /// Keep `record`. No allocation, no waiting: safe in the audio callback.
     pub fn push(&self, record: Record) {
+        let limit = if record.kind == Kind::Callback { CAPACITY - RESERVED } else { CAPACITY };
         match self.records.try_lock() {
-            Ok(mut r) if r.len() < CAPACITY => r.push(record),
+            Ok(mut r) if r.len() < limit => r.push(record),
             _ => {
                 self.dropped.fetch_add(1, Ordering::Relaxed);
             }
@@ -131,12 +140,17 @@ mod tests {
     fn a_full_store_counts_what_it_drops_and_never_grows() {
         let t = Trace::new(std::env::temp_dir().join("usn-cbtrace-unused"));
         let r = Record::now(Kind::Callback, 0, 1, false);
-        for _ in 0..CAPACITY + 3 {
+        for _ in 0..CAPACITY - RESERVED + 3 {
             t.push(r);
         }
+        assert_eq!(t.records.lock().unwrap().len(), CAPACITY - RESERVED);
+        for _ in 0..RESERVED {
+            t.push(Record { kind: Kind::Gap, ..r }); // still kept when callbacks no longer are
+        }
+        t.push(Record { kind: Kind::Server, ..r });
         assert_eq!(t.records.lock().unwrap().len(), CAPACITY);
         assert_eq!(t.records.lock().unwrap().capacity(), CAPACITY);
-        assert_eq!(t.dropped.load(Ordering::Relaxed), 3);
+        assert_eq!(t.dropped.load(Ordering::Relaxed), 4);
         std::mem::forget(t); // nothing to write
     }
 }

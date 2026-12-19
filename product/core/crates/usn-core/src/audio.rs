@@ -237,6 +237,20 @@ fn in_lead(left: &mut u64, frames: u64) -> bool {
     silent
 }
 
+/// Longest the silent start waits for the capture stream, past [`LEAD_FRAMES`] included: 500 ms,
+/// so a microphone that never settles cannot hold the song back.
+#[cfg(feature = "device")]
+const INPUT_WAIT_FRAMES: u64 = RATE as u64 / 2;
+
+/// True while the buffer of `frames` still waits for the capture stream; `left` counts the bound
+/// down and is used up once the wait is over, so a running song is never held again.
+#[cfg(feature = "device")]
+fn holds_for_input(pending: bool, left: &mut u64, frames: u64) -> bool {
+    let hold = pending && *left > 0;
+    *left = if hold { left.saturating_sub(frames) } else { 0 };
+    hold
+}
+
 /// What a stream error of the audio system means for the product.
 #[cfg(feature = "device")]
 #[derive(Debug, PartialEq)]
@@ -297,6 +311,7 @@ pub fn start_device_voice(
     let mut pos = clock.read(monotonic_ns()).frames; // source frame, owned by the callback
     let mut last: Option<(u64, u64)> = None; // (callback ns, frames)
     let mut lead = LEAD_FRAMES;
+    let mut input_wait = INPUT_WAIT_FRAMES;
     let c = Arc::clone(&clock);
     let cx = Arc::clone(&clock);
     let lost = Arc::new(AtomicBool::new(false));
@@ -317,7 +332,9 @@ pub fn start_device_voice(
                 let now = monotonic_ns();
                 let cycle = crate::clock::cycle_ns(info.timestamp().callback.as_nanos(), now);
                 let frames = (out.len() / channels) as u64;
-                let silent = in_lead(&mut lead, frames);
+                // both count down side by side: the wait is at least the lead-in
+                let early = in_lead(&mut lead, frames);
+                let silent = holds_for_input(c.awaits_input(), &mut input_wait, frames) || early;
                 let done = |kind| {
                     if let Some(t) = &tr {
                         t.push(Record::now(kind, now, frames as u32, silent));
@@ -419,6 +436,22 @@ mod tests {
         assert_eq!(silent, [true, true, false, false, false]);
         let mut none = 0;
         assert!(!in_lead(&mut none, 256));
+    }
+
+    #[cfg(feature = "device")]
+    #[test]
+    fn the_start_waits_for_the_capture_stream_but_not_for_ever() {
+        // settled after three buffers: held for three, never again afterwards
+        let mut left = INPUT_WAIT_FRAMES;
+        let held: Vec<bool> = [true, true, true, false, true].iter().map(|p| holds_for_input(*p, &mut left, 256)).collect();
+        assert_eq!(held, [true, true, true, false, false]);
+        // never settles: bounded
+        let mut left = INPUT_WAIT_FRAMES;
+        let buffers = (0..1000).take_while(|_| holds_for_input(true, &mut left, 256)).count() as u64;
+        assert_eq!(buffers, INPUT_WAIT_FRAMES.div_ceil(256));
+        // nothing to wait for
+        let mut left = INPUT_WAIT_FRAMES;
+        assert!(!holds_for_input(false, &mut left, 256));
     }
 
     #[test]
