@@ -102,6 +102,12 @@ def test_events_get_time_after_play_start_and_the_job_running_then():
     assert ev[1]["job"] == "bg-2" and ev[1]["t_s"] == 125.0
 
 
+def test_compaction_counts_are_read_from_vmstat_and_a_kernel_without_them_gives_none():
+    text = "nr_free_pages 5\ncompact_stall 7\ncompact_fail 1\npgmigrate_success 4096\n"
+    assert lc2run.compaction_counts(text) == {"compact_stall": 7, "pgmigrate_success": 4096}
+    assert lc2run.compaction_counts("nr_free_pages 5\n") == {}
+
+
 def test_queue_labels_name_only_background_entries():
     assert lc2run.queue_label("bg-2.mp3") == "bg-2"
     assert lc2run.queue_label("sub/bg-10.flac") == "bg-10"

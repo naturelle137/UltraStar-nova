@@ -77,3 +77,31 @@ def test_the_entry_point_ties_itself_before_it_loads_the_worker():
         check=False,
     )
     assert (got.returncode, got.stdout) == (1, b"")
+
+
+def test_the_worker_and_what_it_starts_get_no_transparent_huge_pages():
+    # a compaction for a huge page moves pages of the game while its audio thread needs them (#749)
+    report = (
+        "from pathlib import Path\n"
+        "print(Path('/proc/self/status').read_text().split('THP_enabled:')[1].split()[0])\n"
+    )
+    code = (
+        "import subprocess, sys\n"
+        "from usn_prep.parent import tie_to_parent\n"
+        f"{report}"
+        "tie_to_parent()\n"
+        f"{report}"
+        "sys.stdout.flush()\n"
+        f"subprocess.run([sys.executable, '-c', {report!r}], check=True)\n"
+    )
+    got = subprocess.run(
+        [sys.executable, "-c", code],
+        env=ENV | {"USN_PARENT_PID": str(os.getpid())},
+        capture_output=True,
+        timeout=30,
+        check=True,
+    )
+    before, after, child = got.stdout.split()
+    if before == b"0":
+        pytest.skip("this kernel gives the test process no transparent huge pages")
+    assert (after, child) == (b"0", b"0")

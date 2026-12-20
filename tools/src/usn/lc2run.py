@@ -334,6 +334,18 @@ class Pauser(threading.Thread):
                 os.kill(pid, signal.SIGCONT)
 
 
+def compaction_counts(vmstat: str) -> dict[str, int]:
+    """The host's counters of `/proc/vmstat` text that show memory compaction: stalls of a thread
+    that compacted for its own allocation, and pages moved. Empty where the kernel has none."""
+    rows = dict(line.split() for line in vmstat.splitlines())
+    keys = ("compact_stall", "pgmigrate_success")
+    return {k: int(rows[k]) for k in keys if k in rows}
+
+
+def read_compaction(vmstat: Path = Path("/proc/vmstat")) -> dict[str, int]:
+    return compaction_counts(vmstat.read_text()) if vmstat.exists() else {}
+
+
 def scope_path(unit: str) -> Path:
     cmd = ["systemctl", "--user", "show", f"{unit}.scope", "-p", "ControlGroup", "--value"]
     got = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip()
@@ -709,6 +721,7 @@ def one_chunk(
         # the profiler runs outside the scope (it is not part of the product); the host samples
         # end before its trace is reduced
         with graph:
+            before = read_compaction()
             try:
                 rec = rcsim.run(
                     cfg,
@@ -723,11 +736,14 @@ def one_chunk(
                 )
             finally:
                 samples = sampler.finish()
+                after = read_compaction()
     out = Path(rec["run_dir"]) / "stdout.txt"
     lc2 = parse_inner(out)
     c = credit(song_id, spec_in["bg_ids"], rec, lc2, samples, cfg, arm)
     c["run_id"] = chunk_id
     c["samples"] = samples
+    # host-wide over the chunk: a compaction moves the game's pages whoever asks for it (#749)
+    c["compaction"] = {k: after[k] - before[k] for k in before if k in after}
     if lc2 is not None:  # lib copies and recordings are not kept; the logs of a failed chunk are
         if keep_traces:  # timing records only (no lyrics, no audio); display analysis can be redone
             keep = cdir / "traces"
