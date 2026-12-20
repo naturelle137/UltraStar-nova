@@ -10,8 +10,10 @@ from usn import lc0run, lc2run
 IDS = [f"{i:02d}" + "a" * 62 for i in range(7)]
 
 
-def chunk(k, eligible):
-    return {"chunk_index": k, "eligible": eligible}
+def chunk(k, eligible, complete=None, hygiene_ok=None):
+    return {"chunk_index": k, "eligible": eligible,
+            "complete": eligible if complete is None else complete,
+            "hygiene_ok": eligible if hygiene_ok is None else hygiene_ok}  # fmt: skip
 
 
 def test_chunks_take_the_gate_songs_in_order_and_cover_all_of_them_once():
@@ -28,6 +30,14 @@ def test_order_repeats_chunks_that_did_not_count_until_the_attempts_are_used():
     assert lc0run.next_chunk(IDS, [chunk(0, False)]) == 0
     assert lc0run.next_chunk(IDS, [chunk(0, False)] * lc0run.ATTEMPTS) == 1
     assert lc0run.next_chunk(IDS, [chunk(k, True) for k in range(3)]) is None
+
+
+def test_a_song_that_stays_unprepared_on_a_valid_host_is_a_finding_not_a_retry_loop():
+    bad = chunk(0, False, complete=False, hygiene_ok=True)
+    assert lc0run.next_chunk(IDS, [bad]) == 0
+    assert lc0run.next_chunk(IDS, [bad] * lc0run.INCOMPLETE_MAX) == 1
+    busy = chunk(0, False, complete=False, hygiene_ok=False)  # a busy host is retried
+    assert lc0run.next_chunk(IDS, [busy] * lc0run.INCOMPLETE_MAX) == 0
 
 
 def test_final_rows_name_the_state_of_each_background_song_only():

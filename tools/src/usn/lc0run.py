@@ -43,6 +43,7 @@ LC = "LC-0"
 SCHEMA = "usn.lc0run/0"
 PER_CHUNK = 3  # songs per chunk (the background count of the LC-2 chunks)
 ATTEMPTS = 4
+INCOMPLETE_MAX = 2  # valid-host chunks in which a song did not get prepared: a failure, not a retry
 MAX_S = 3600.0  # per chunk: the queue is given this long after it started
 POLL_S = 1.0
 
@@ -57,10 +58,14 @@ def n_chunks(ids: list[str], per: int = PER_CHUNK) -> int:
 
 
 def next_chunk(ids: list[str], chunks: list[dict], attempts: int = ATTEMPTS) -> int | None:
-    """First chunk index without an eligible chunk and with attempts left; None when done."""
+    """First chunk index without an eligible chunk and with attempts left; None when done. A chunk
+    that ended incomplete on a valid host `INCOMPLETE_MAX` times is a finding and not run again."""
     for k in range(n_chunks(ids)):
         mine = [c for c in chunks if c["chunk_index"] == k]
-        if not any(c["eligible"] for c in mine) and len(mine) < attempts:
+        failed = [c for c in mine if c["hygiene_ok"] and not c["complete"]]
+        if not any(c["eligible"] for c in mine) and len(mine) < attempts and (
+            len(failed) < INCOMPLETE_MAX
+        ):  # fmt: skip
             return k
     return None
 
