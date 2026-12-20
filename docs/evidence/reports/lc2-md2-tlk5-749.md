@@ -3,13 +3,13 @@ id: lc2-md2-tlk5-749
 evidence: ML-E4 (TL-K5 in RC-SIM LC-2/MD2: events against the in-process decode at nice 19, the worker policy and the decode and scan code paths)
 wp: WP-M5-07
 traces: DR-EX14, DR-AD11, DR-HW04, TL-K5, LC-1, LC-2, ADR-0018, ADR-0021
-date: 2026-12-19
-commit: main 310a466f (§1-§4); main 4cfc5249 plus `usn-lc2run --worker` (§5, release build of the extension); main 097a9e1c plus `--worker threads1` (§6); main a95ff7aa plus the CPU limit during play (§7, first 12 songs); main 89dfe96a (§7, other 18 songs); branch of #749 at 24a06e90 (§8, §9 before) and a38135e9 (§8, §9 after); branch of #749 at 6ceca0b7 (§9.1 diagnosis) and eda29439 (§9.2)
+date: 2026-12-20
+commit: main 310a466f (§1-§4); main 4cfc5249 plus `usn-lc2run --worker` (§5, release build of the extension); main 097a9e1c plus `--worker threads1` (§6); main a95ff7aa plus the CPU limit during play (§7, first 12 songs); main 89dfe96a (§7, other 18 songs); branch of #749 at 24a06e90 (§8, §9 before) and a38135e9 (§8, §9 after); branch of #749 at 6ceca0b7 (§9.1 diagnosis), eda29439 (§9.2) and bcabedcd (§9.3)
 ---
 
 # TL-K5 under LC-2/MD2: what #751 changed, what it did not, where the events are
 
-Issue [#749](https://github.com/naturelle137/UltraStar-nova/issues/749). Aggregates and song ids (first 4 hex digits of [gate-c-v1](../splits/gate-c-v1.json)) only; no title, artist, lyric or path. Same harness, profile (`rc-sim/0.2-uncalibrated`), chunk rules and song order as [lc2-md2-baseline](lc2-md2-baseline.md) (`usn-lc2run`, 3 background songs per chunk). Raw runs: `$USN_WORK_DIR/runs/j9603-ship`, `j9603-after`, `j9783-graph`, `j9783-after`, `lc2-nice19`, `lc2x-batch`, `lc2x-stream`, `lc2x-scan`, `lc2x-ctl`, `lc2y-*`, `lc2z-*`, `lc2v-*`, `lc2u-*`, `lc2t*` (`chunks.jsonl`). The report states figures. No threshold is edited, no level is credited, no `passes` is claimed.
+Issue [#749](https://github.com/naturelle137/UltraStar-nova/issues/749). Aggregates and song ids (first 4 hex digits of [gate-c-v1](../splits/gate-c-v1.json)) only; no title, artist, lyric or path. Same harness, profile (`rc-sim/0.2-uncalibrated`), chunk rules and song order as [lc2-md2-baseline](lc2-md2-baseline.md) (`usn-lc2run`, 3 background songs per chunk). Raw runs: `$USN_WORK_DIR/runs/j9603-ship`, `j9603-after`, `j9783-graph`, `j9783-after`, `j9826-churn`, `j9826-abA`, `j9826-abB`, `j9826-after`, `lc2-nice19`, `lc2x-batch`, `lc2x-stream`, `lc2x-scan`, `lc2x-ctl`, `lc2y-*`, `lc2z-*`, `lc2v-*`, `lc2u-*`, `lc2t*` (`chunks.jsonl`). The report states figures. No threshold is edited, no level is credited, no `passes` is claimed.
 
 ## 1. Result
 
@@ -18,6 +18,7 @@ Issue [#749](https://github.com/naturelle137/UltraStar-nova/issues/749). Aggrega
 | Baseline ([lc2-md2-baseline](lc2-md2-baseline.md), before #751: decode in the game process at default priority) | 46 events in 3.84 h, 63 counted chunks |
 | Rerun on main 310a466f (#751: the in-process decode of a background preparation at nice 19), first 4 gate songs of the pre-registered order (`lc2-nice19`) | **3 events in 0.24 h**, 4 eligible chunks, 3 of 4 songs (`0563`, `0727`, `0800`, one event each); the baseline has events on the same 3 songs |
 | Shipped play path with the worker started without `fork` (§9.2), 29 of the 30 gate songs | **2 events in 1.77 h** (all completed chunks: 4 in 2.82 h); TL-K5 not met |
+| Same path with huge pages off in the worker (§9.3), 29 of the 30 gate songs | **1 event in 1.76 h** (all completed chunks: 3 in 2.79 h); TL-K5 not met |
 | LC-1 reference | 0 events in 8.73 h |
 
 #751 does not remove TL-K5 events: 3 of the first 4 gate songs still show one. The rerun covers 4 of 30 gate songs (the shared host did not stay quiet long enough for more, see §4); it shows that events remain, not their rate.
@@ -152,12 +153,48 @@ Same 30 gate songs, shipped arm, profile and chunk rules as §8 (`j9783-after`, 
 | Pass | Chunks | Songs | Exposure | TL-K5 events | Songs with events | Sources (backend xruns / capture timestamps / captured output) | Events <= 12 s / 12-150 s / after 150 s |
 |---|---|---|---|---|---|---|---|
 | Before, first eligible chunk per song | 30 | 30 | 1.84 h | **9** | 8 | 21 / 7 / 9 | 0 / 1 / 8 |
-| After, first eligible chunk per song | 29 | 29 (`fdb1`: none, busy host) | 1.77 h | **2** | 1 (`0800`) | 4 / 1 / 2 | 0 / 0 / 2 |
+| After, first eligible chunk per song | 29 | 29 (`7495`: none, busy host) | 1.77 h | **2** | 1 (`0800`) | 4 / 1 / 2 | 0 / 0 / 2 |
 | After, all completed chunks (metrics.md 2.2 (a)) | 44 | 30 | 2.82 h | **4** | 3 | 4 / 1 / 4 | 0 / 1 / 3 |
 
 The events after the fix:
-- 2 in one chunk (`0800`, 211.4 and 211.5 s), about 1 s after the new worker began to separate. One or both game threads ran 3 to 9 ms late, the daemon was on time. The same hand-over, a shorter stall; what holds the threads there is **not named** (between the two, the output thread had one page fault and no involuntary switch).
+- 2 in one chunk (`0800`, 211.4 and 211.5 s), about 1 s after the new worker began to separate. One or both game threads ran 3 to 9 ms late, the daemon was on time. The same hand-over, a shorter stall; what holds the threads there: §9.3.
 - 2 single events in the middle of a song (`514d` 154 s, `7495` 58 s), captured output only: no gap, no xrun, no hand-over, both in chunks on a busy host.
+
+TL-K5 (0 events) is **not met**.
+
+### 9.3 The events left after §9.2: page migration
+
+The two events on `0800` (§9.2) came 0.3 s after the next worker began to separate. Their graph trace (`j9783-after`) differs from §9.1: both game nodes were signalled and did **not wake** for about 8 ms while every other node ran on time. Over the 44 + 5 graph traces of §9, late wake-ups of the game's nodes come in groups only at such hand-overs.
+
+A hand-over happens once per chunk, so a reproducer made more of them (scratch harness, not in the repository): gate song `0800`, 8 background songs, each worker killed 30 s after its start, about 6 hand-overs per chunk, same profile and shipped play path. A sampler outside the scope read state, wait channel and run-queue delay of the game's realtime threads about every millisecond. In the first chunk (`j9826-churn`, 2 events) an audio thread sat in uninterruptible sleep in `softleaf_entry_wait_on_locked` (run-queue delay unchanged) up to about 9 ms: it had touched a page that the kernel was moving (page migration).
+
+The host compacts memory for a huge page only where a program asks for one (`transparent_hugepage/enabled` and `defrag`: `madvise`), and NumPy asks for large arrays. The allocating thread then moves pages of any process itself. The worker does this at nice 19 on one CPU and can be preempted while pages are unmapped; a realtime thread that needs one waits for it (no priority inheritance).
+
+Fix: the worker switches transparent huge pages off for itself (`PR_SET_THP_DISABLE`, inherited by what it starts, `usn_prep.parent`); a unit test reads `THP_enabled` of the worker and of its child. Worker limit, pause and queue are unchanged.
+
+A/B on the reproducer (alternating, 3 chunks per arm, runs `j9826-abA`, `j9826-abB`; all valid; counters of `/proc/vmstat` over the chunk, host-wide):
+
+| Per chunk | A: worker as in §9.2 | B: huge pages off in the worker |
+|---|---|---|
+| `compact_stall` | 7710, 7679, 9153 | **0, 0, 0** |
+| `pgmigrate_success` (pages) | 22.6 M, 19.7 M, 19.8 M | 0, 0.17 M, 0 |
+| Waits of a realtime thread on a migrating page | 1, 0, 8 | **0, 0, 0** |
+| TL-K5 events | 0, 0, 1 | 0, 0, 0 |
+
+The effect on preparation: one DS-DEV song, both ways, at nice 19 outside RC-SIM gives byte-identical `song.txt`, `contour.json` and stems; 96 s with huge pages, 82 s without (one run each, no compaction stall in either: the cost under fragmented memory is not measured by this).
+
+Same 30 gate songs, shipped arm, profile and chunk rules as §9.2, with the fix (`j9826-after`, commit bcabedcd, with `--graph-trace`; the harness now records the two `/proc/vmstat` counters per chunk):
+
+| Pass | Chunks | Songs | Exposure | TL-K5 events | Songs with events | Sources (backend xruns / capture timestamps / captured output) | Events <= 12 s / 12-150 s / after 150 s |
+|---|---|---|---|---|---|---|---|
+| First eligible chunk per song | 29 | 29 (`7495`: none, busy host) | 1.76 h | **1** | 1 (`cf6c`) | 2 / 1 / 0 | 1 / 0 / 0 |
+| All completed chunks (metrics.md 2.2 (a)) | 45 | 30 | 2.79 h | **3** | 2 | 4 / 2 / 1 | 3 / 0 / 0 |
+
+- The counted event is at 0.29 s after play start (`cf6c`): the capture thread alone woke about 5 ms late once, one page fault in the callback before; the output thread was on time. Its cause is **not established** (no kernel-side sample of that chunk).
+- The other 2 are in one chunk on a busy host (`018d`, 1.7 and 2.1 s, host load 26 % outside the scope).
+- No event later than 12 s into a song, and none seen in the captured output only. This pass is a weaker test of the hand-over than §9.2: 6 chunks had one during the song (14 in §9.2). The separation before play is faster without huge pages, so the song starts sooner after the first background preparation began, which then more often ends after the song.
+- The host compacted during every chunk (`compact_stall` 152 to 4405 per chunk, median 701) although the worker no longer does: other jobs shared the host. Their compaction moves the game's pages too.
+- Preparation: over the background songs prepared in both passes on a quiet host, the median RTF is unchanged (1.27 before, 1.29 after); the stage `separate` takes 0.32 of its former time, `pitch` 1.28, `lyrics` 1.00 (medians of per-song ratios; different runs on a shared host).
 
 TL-K5 (0 events) is **not met**.
 
@@ -165,6 +202,7 @@ TL-K5 (0 events) is **not met**.
 
 - Start events: cause named and fixed (§9).
 - Hand-over events: the `fork` of the worker start, fixed (§9.1, §9.2).
-- Open: 4 events in 2.82 h (§9.2) against 0 in 8.73 h at LC-1. Worker limit, pause and queue are decided in [ADR-0045](../../decisions/0045-preparation-process-model.md) and are not changed here.
-- Earlier arms (§1 to §7): what the data exclude within the sample: the harness and the RC-SIM profile (§4), the priority of the in-process decode (#751), the worker's scheduling class (SCHED_BATCH), the buffer size of the decode, the priority of the scan thread, the in-process decode itself, the queue state and the worker's presence (§5). The trigger of the events during play is the worker's parallel computation (§5 to §7). Not yet separated for the events left: memory-bandwidth contention against CPU share, page zeroing and freeing.
+- Waits on pages under migration: compaction for huge pages by the worker, fixed (§9.3).
+- Open: 3 events in 2.79 h, 1 of them on a valid host (§9.3), against 0 in 8.73 h at LC-1. Compaction by programs outside the product is not under its control. Worker limit, pause and queue are decided in [ADR-0045](../../decisions/0045-preparation-process-model.md) and are not changed here.
+- Earlier arms (§1 to §7): what the data exclude within the sample: the harness and the RC-SIM profile (§4), the priority of the in-process decode (#751), the worker's scheduling class (SCHED_BATCH), the buffer size of the decode, the priority of the scan thread, the in-process decode itself, the queue state and the worker's presence (§5). The trigger of the events during play is the worker's computation (§5 to §7); how it reaches the game's audio threads is in §9.1 and §9.3.
 - One chunk per song and pass; uncalibrated profile; the host was shared (other jobs made some chunks invalid); LC-1 figures come from other days and builds; the NUC is not measured; no threshold is edited, no level is credited.
