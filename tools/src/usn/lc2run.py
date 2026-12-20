@@ -48,7 +48,7 @@ import threading
 import time
 from pathlib import Path
 
-from usn import audio, dropouts, productrun, rcsim, syncrun
+from usn import audio, dropouts, graphtrace, productrun, rcsim, syncrun
 from usn.paths import PathError, fail_json, resolve
 
 LC = "LC-2/MD2"
@@ -687,6 +687,7 @@ def one_chunk(
     wait_lock: float,
     keep_traces: bool = False,
     arm: dict | None = None,
+    graph_trace: bool = False,
 ) -> dict:
     arm = arm or {"policy": "nice19", "ballast": True}
     chunk_id = f"{run}-{n:04d}-{int(time.time())}"
@@ -704,20 +705,24 @@ def one_chunk(
     with rcsim.host_lock(wait_lock):
         sampler = syncrun.Sampler(cfg["hygiene"]["group_cpus"], syncrun.scope_cpu_reader(unit))
         sampler.start()
-        try:
-            rec = rcsim.run(
-                cfg,
-                LC,
-                command(spec_path),
-                work,
-                run_id=chunk_id,
-                capture=True,
-                ballast=arm["ballast"],
-                worker_weight=WORKER_WEIGHT if arm["policy"] == "cgroup" else None,
-                wait_lock=wait_lock,
-            )
-        finally:
-            samples = sampler.finish()
+        graph = graphtrace.record(cdir) if graph_trace else contextlib.nullcontext()
+        # the profiler runs outside the scope (it is not part of the product); the host samples
+        # end before its trace is reduced
+        with graph:
+            try:
+                rec = rcsim.run(
+                    cfg,
+                    LC,
+                    command(spec_path),
+                    work,
+                    run_id=chunk_id,
+                    capture=True,
+                    ballast=arm["ballast"],
+                    worker_weight=WORKER_WEIGHT if arm["policy"] == "cgroup" else None,
+                    wait_lock=wait_lock,
+                )
+            finally:
+                samples = sampler.finish()
     out = Path(rec["run_dir"]) / "stdout.txt"
     lc2 = parse_inner(out)
     c = credit(song_id, spec_in["bg_ids"], rec, lc2, samples, cfg, arm)
@@ -732,9 +737,11 @@ def one_chunk(
                 cdir / "work" / "product" / "events.jsonl",
                 cdir / "work" / "audio-trace.jsonl",
                 cdir / "work" / "capture.jsonl",
+                cdir / graphtrace.NAME,
             ):
                 if src.exists():
                     shutil.copy2(src, keep / src.name)
+        (cdir / graphtrace.NAME).unlink(missing_ok=True)  # the copy in traces/ is the kept one
         shutil.rmtree(cdir / "work", ignore_errors=True)
     return c
 
@@ -796,6 +803,9 @@ def run_main(a: argparse.Namespace) -> int:
     all_ids = syncrun.gate_ids()
     ids = syncrun.select_ids(all_ids, a.songs)
     rows = load_manifest_rows(work / "manifests" / "corpus-v2.jsonl", all_ids)
+    if a.graph_trace and not (a.keep_traces and graphtrace.available()):
+        print(json.dumps({"stopped": "--graph-trace needs --keep-traces and pw-profiler"}))
+        return 2
     cfg = rcsim.load_config()
     models = model_dir(rdir)
     deadline = time.monotonic() + a.budget_min * 60
@@ -822,7 +832,17 @@ def run_main(a: argparse.Namespace) -> int:
         try:
             arm = {"policy": a.policy, "ballast": a.ballast, "worker": a.worker}
             rec = one_chunk(
-                work, rdir, a.run, len(chunks), song_id, spec, cfg, a.wait_lock, a.keep_traces, arm
+                work,
+                rdir,
+                a.run,
+                len(chunks),
+                song_id,
+                spec,
+                cfg,
+                a.wait_lock,
+                a.keep_traces,
+                arm,
+                a.graph_trace,
             )
         except rcsim.LockTimeout as e:
             print(json.dumps({"stopped": str(e), "chunks": len(chunks)}))
@@ -893,6 +913,12 @@ def main(argv: list[str] | None = None) -> int:
         "threads1 = the shipped worker with --threads 1; capped = the shipped worker with the "
         "one-CPU limit during play (the product default), real = the shipped worker, "
         "the gate song is not separated before play (the pair of the other arms)",
+    )
+    r.add_argument(
+        "--graph-trace",
+        action="store_true",
+        help="record the PipeWire graph of each chunk (pw-profiler, outside the scope; #749) "
+        "as traces/graph.jsonl; needs --keep-traces",
     )
     r.add_argument("--wait-lock", type=float, default=3600.0)
     r.add_argument(

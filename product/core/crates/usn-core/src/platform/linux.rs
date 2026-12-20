@@ -78,55 +78,43 @@ pub fn data_dir() -> PathBuf {
 enum WorkerPolicy {
     Nice19,
     Batch,
-    Cgroup(std::ffi::CString),
+    Cgroup(PathBuf),
 }
 
 fn worker_policy(policy: Option<&str>, cgroup: Option<&str>) -> WorkerPolicy {
     match (policy, cgroup) {
         (Some("batch"), _) => WorkerPolicy::Batch,
-        (Some("cgroup"), Some(dir)) => std::ffi::CString::new(format!("{dir}/cgroup.procs"))
-            .map_or(WorkerPolicy::Nice19, WorkerPolicy::Cgroup),
+        (Some("cgroup"), Some(dir)) => WorkerPolicy::Cgroup(PathBuf::from(dir).join("cgroup.procs")),
         _ => WorkerPolicy::Nice19,
     }
 }
 
+/// Start a helper process of a background preparation without `fork` (#749). std uses
+/// `posix_spawn` only while `cmd` has no `pre_exec`; a `fork` write-locks the game's whole address
+/// space and marks it copy-on-write, and both audio threads wait for that in the middle of a song.
+/// So nothing runs between fork and exec here: the priority is set on the child from outside, and
+/// the worker ties its life to the game itself (`USN_PARENT_PID`, `usn_prep.parent`).
 pub fn spawn_background(cmd: &mut std::process::Command) -> std::io::Result<std::process::Child> {
-    use std::os::unix::process::CommandExt;
-    // read before the fork: the closure below may only make async-signal-safe calls
     let policy = worker_policy(
         std::env::var("USN_EXPERIMENT_WORKER_POLICY").ok().as_deref(),
         std::env::var("USN_EXPERIMENT_WORKER_CGROUP").ok().as_deref(),
     );
-    // SAFETY: only async-signal-safe calls between fork and exec (nice, sched_setscheduler,
-    // open, write, close, prctl); nothing allocates.
+    let child = cmd.env("USN_PARENT_PID", std::process::id().to_string()).spawn()?;
+    let pid = child.id();
+    // SAFETY: plain syscalls on the id of a child that is not reaped yet; the parameter is valid.
     unsafe {
-        cmd.pre_exec(move || {
-            match &policy {
-                WorkerPolicy::Nice19 => {
-                    libc::nice(19);
-                }
-                WorkerPolicy::Batch => {
-                    let param = libc::sched_param { sched_priority: 0 };
-                    libc::sched_setscheduler(0, libc::SCHED_BATCH, &param);
-                    libc::nice(19);
-                }
-                WorkerPolicy::Cgroup(procs) => {
-                    // "0" moves the writing process itself; a failure leaves the worker in the
-                    // product's cgroup, which the experiment records (`worker_cgroups`)
-                    let fd = libc::open(procs.as_ptr(), libc::O_WRONLY);
-                    if fd >= 0 {
-                        libc::write(fd, b"0".as_ptr().cast(), 1);
-                        libc::close(fd);
-                    }
-                }
-            }
-            if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL as libc::c_ulong, 0, 0, 0) != 0 {
-                return Err(std::io::Error::last_os_error());
-            }
-            Ok(())
-        });
+        libc::setpriority(libc::PRIO_PROCESS, pid as libc::id_t, 19);
+        if policy == WorkerPolicy::Batch {
+            let param = libc::sched_param { sched_priority: 0 };
+            libc::sched_setscheduler(pid as libc::pid_t, libc::SCHED_BATCH, &param);
+        }
     }
-    cmd.spawn()
+    if let WorkerPolicy::Cgroup(procs) = policy {
+        // a failure leaves the worker in the product's cgroup, which the experiment records
+        // (`worker_cgroups`)
+        let _ = std::fs::write(procs, pid.to_string());
+    }
+    Ok(child)
 }
 
 /// CPUs a process may run on (`sched_getaffinity` of its main thread).
@@ -247,7 +235,7 @@ mod tests {
         assert_eq!(worker_policy(Some("batch"), None), WorkerPolicy::Batch);
         assert_eq!(
             worker_policy(Some("cgroup"), Some("/c")),
-            WorkerPolicy::Cgroup(std::ffi::CString::new("/c/cgroup.procs").unwrap())
+            WorkerPolicy::Cgroup("/c/cgroup.procs".into())
         );
     }
 
@@ -257,7 +245,7 @@ mod tests {
         let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         std::env::set_var("USN_EXPERIMENT_WORKER_POLICY", policy);
         let mut cmd = std::process::Command::new("sh");
-        cmd.args(["-c", "cut -d' ' -f19 /proc/$$/stat; chrt -p $$ | head -1"]);
+        cmd.args(["-c", "sleep 0.2; cut -d' ' -f19 /proc/$$/stat; chrt -p $$ | head -1"]);
         cmd.stdout(std::process::Stdio::piped());
         let child = super::spawn_background(&mut cmd).unwrap();
         std::env::remove_var("USN_EXPERIMENT_WORKER_POLICY");
@@ -275,6 +263,22 @@ mod tests {
         let (nice, policy) = spawned_with("batch");
         assert_eq!(nice, "19");
         assert!(policy.contains("SCHED_BATCH"), "{policy}");
+    }
+
+    #[test]
+    fn a_worker_is_started_without_fork_and_told_who_started_it() {
+        std::thread_local!(static FORKS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) });
+        extern "C" fn count() {
+            FORKS.with(|f| f.set(f.get() + 1));
+        }
+        // SAFETY: the handler only touches a thread-local of the forking thread; `fork` runs it,
+        // `posix_spawn` does not.
+        unsafe { libc::pthread_atfork(Some(count), None, None) };
+        let mut cmd = std::process::Command::new("sh");
+        cmd.args(["-c", "echo $USN_PARENT_PID"]).stdout(std::process::Stdio::piped());
+        let out = super::spawn_background(&mut cmd).unwrap().wait_with_output().unwrap();
+        assert_eq!(FORKS.with(std::cell::Cell::get), 0, "the worker was started with fork");
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), std::process::id().to_string());
     }
 
     #[test]
