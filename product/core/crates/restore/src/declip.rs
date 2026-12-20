@@ -13,7 +13,14 @@
 //! the run, with the slopes found there (the short-gap case of Laguna & Lerch 2016; a voice peak
 //! is close to a parabola over the 1-3 ms a run lasts). The curve never goes below the measured
 //! value (the true signal was at least that large) and is capped at +9.5 dB over the ceiling.
-//! Runs longer than the look-ahead stay as they are.
+//!
+//! Runs longer than the look-ahead (default latency unchanged) are extrapolated: when a run
+//! reaches the look-ahead, a linear predictor (autocorrelation LPC, order 24, ~5 ms of the
+//! signal before the run) continues the signal sample by sample, so no sample leaves with the
+//! plateau. When the run ends, the gap between the prediction and the first good sample is
+//! blended out over the last samples of the run that have not left the buffer yet (raised
+//! cosine); the same floor (measured value) and cap apply. Runs longer than `MAX_RUN_S` stay as
+//! they are.
 
 use crate::coef;
 
@@ -31,18 +38,46 @@ const RATIO_OFF: f32 = 2.5;
 const THRESHOLD: f32 = 0.93;
 const CAP: f32 = 3.0;
 const RING: usize = 1024;
+/// Longest run that is extrapolated (the ring must still hold the history before it).
+const MAX_RUN_S: f32 = 0.010;
+const LPC_ORDER: usize = 24;
+const LPC_WIN: usize = 256;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct DeclipStats {
-    /// Clip runs replaced.
+    /// Clip runs replaced by the cubic curve (within the look-ahead).
     pub repaired: u64,
-    /// Clip runs longer than the look-ahead, left as they were.
+    /// Clip runs longer than the look-ahead, replaced by the extrapolation.
+    pub extrapolated: u64,
+    /// Clip runs left as they were (longer than the extrapolation limit, or no usable history).
     pub too_long: u64,
     /// Samples replaced.
     pub samples: u64,
     /// Samples processed while clipping was detected.
     pub active_samples: u64,
     pub total_samples: u64,
+}
+
+/// Dot product with eight independent sums (vectorises without fast-math; fixed order, so the
+/// result is the same for every call pattern).
+#[inline]
+fn dot(a: &[f32], b: &[f32]) -> f32 {
+    let mut acc = [0f32; 8];
+    let (ca, cb) = (a.chunks_exact(8), b.chunks_exact(8));
+    let tail: f32 = ca.remainder().iter().zip(cb.remainder()).map(|(x, y)| x * y).sum();
+    for (x, y) in ca.zip(cb) {
+        for k in 0..8 {
+            acc[k] += x[k] * y[k];
+        }
+    }
+    acc.iter().sum::<f32>() + tail
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Long {
+    a: u64,
+    p: usize,
+    coef: [f32; LPC_ORDER],
 }
 
 #[derive(Clone, Debug)]
@@ -66,6 +101,11 @@ pub struct Declipper {
     pending: Option<(u64, u64, usize)>,
     /// An over-long run is being skipped until the signal falls below the threshold.
     skipping: bool,
+    /// A run longer than the look-ahead is being extrapolated.
+    long: Option<Long>,
+    /// Measured samples of the extrapolated run (same slots as `buf`).
+    orig: Box<[f32; RING]>,
+    max_run: usize,
     stats: DeclipStats,
 }
 
@@ -88,6 +128,9 @@ impl Declipper {
             open: None,
             pending: None,
             skipping: false,
+            long: None,
+            orig: Box::new([0.0; RING]),
+            max_run: ((r * MAX_RUN_S).round() as usize).clamp(16, RING / 2 - 64),
             stats: DeclipStats::default(),
         }
     }
@@ -128,13 +171,29 @@ impl Declipper {
         }
         let p = usize::from(x < 0.0);
         let above = self.thr[p] > 0.0 && x.abs() >= self.thr[p];
+        if let Some(l) = self.long {
+            if l.p == p && above {
+                self.orig[(i as usize) & (RING - 1)] = x;
+                if ((i - l.a) as usize) < self.max_run {
+                    let v = self.predict(&l, i, x);
+                    self.buf[(i as usize) & (RING - 1)] = v;
+                } else {
+                    self.abandon(&l, i);
+                }
+            } else {
+                self.finish_long(&l, i);
+            }
+            return if i < self.delay as u64 { 0.0 } else { self.at(i - self.delay as u64) };
+        }
         match self.open {
             Some((a, q)) => {
                 if q == p && above {
                     if (i - a) as usize + 3 > self.delay {
                         self.open = None;
-                        self.skipping = true;
-                        self.stats.too_long += 1;
+                        if !self.start_long(a, i, p) {
+                            self.skipping = true;
+                            self.stats.too_long += 1;
+                        }
                     }
                 } else {
                     self.open = None;
@@ -153,6 +212,118 @@ impl Declipper {
             0.0
         } else {
             self.at(i - self.delay as u64)
+        }
+    }
+
+    /// Start extrapolating the run a..=i (polarity p); false when there is no usable history.
+    fn start_long(&mut self, a: u64, i: u64, p: usize) -> bool {
+        if a < (LPC_WIN + LPC_ORDER) as u64 || self.n - a > 600 {
+            return false;
+        }
+        let Some(coef) = self.lpc(a) else { return false };
+        let l = Long { a, p, coef };
+        for j in a..=i {
+            let obs = self.at(j);
+            self.orig[(j as usize) & (RING - 1)] = obs;
+            let v = self.predict(&l, j, obs);
+            self.buf[(j as usize) & (RING - 1)] = v;
+        }
+        self.long = Some(l);
+        true
+    }
+
+    /// Prediction for sample `j` of the run from the samples before it (ring: history, then the
+    /// extrapolated run), floored at the measured value `obs` and capped.
+    fn predict(&self, l: &Long, j: u64, obs: f32) -> f32 {
+        let y = self.guess(l, j);
+        let cap = CAP * self.ceil[l.p].max(1e-3);
+        if l.p == 0 {
+            y.max(obs).min(cap)
+        } else {
+            y.min(obs).max(-cap)
+        }
+    }
+
+    #[inline]
+    fn guess(&self, l: &Long, j: u64) -> f32 {
+        let at = |k: usize| self.buf[((j - 1 - k as u64) as usize) & (RING - 1)];
+        let mut acc = [0f32; 4];
+        for k in 0..LPC_ORDER {
+            acc[k & 3] += l.coef[k] * at(k);
+        }
+        (acc[0] + acc[1]) + (acc[2] + acc[3])
+    }
+
+    /// Linear-prediction coefficients from the window before sample `a` (autocorrelation method,
+    /// Hann window, Levinson-Durbin); `None` for a silent or degenerate history.
+    fn lpc(&self, a: u64) -> Option<[f32; LPC_ORDER]> {
+        let mut w = [0f32; LPC_WIN];
+        for (k, v) in w.iter_mut().enumerate() {
+            let h = 0.5 - 0.5 * (std::f32::consts::TAU * (k as f32 + 0.5) / LPC_WIN as f32).cos();
+            *v = h * self.at(a - LPC_WIN as u64 + k as u64);
+        }
+        let mut r = [0f64; LPC_ORDER + 1];
+        for (lag, rv) in r.iter_mut().enumerate() {
+            *rv = f64::from(dot(&w[lag..], &w[..LPC_WIN - lag]));
+        }
+        if r[0] < 1e-6 {
+            return None;
+        }
+        r[0] *= 1.0 + 1e-5;
+        let mut c = [0f64; LPC_ORDER];
+        let mut err = r[0];
+        for m in 0..LPC_ORDER {
+            let acc: f64 = r[m + 1] - (0..m).map(|k| c[k] * r[m - k]).sum::<f64>();
+            let kk = acc / err;
+            if !kk.is_finite() || kk.abs() >= 1.0 {
+                return None;
+            }
+            let prev = c;
+            c[m] = kk;
+            for k in 0..m {
+                c[k] = prev[k] - kk * prev[m - 1 - k];
+            }
+            err *= 1.0 - kk * kk;
+            if err <= 0.0 {
+                return None;
+            }
+        }
+        let mut out = [0f32; LPC_ORDER];
+        for (o, v) in out.iter_mut().zip(c) {
+            *o = v as f32;
+        }
+        Some(out)
+    }
+
+    /// The run a..i ended at sample `i` (first good one): blend the prediction into it.
+    fn finish_long(&mut self, l: &Long, i: u64) {
+        self.long = None;
+        let a = l.a;
+        let guess = self.guess(l, i);
+        let d = self.at(i) - guess;
+        let len = (i - a) as usize;
+        let span = len.min(self.delay.saturating_sub(2));
+        let cap = CAP * self.ceil[l.p].max(1e-3);
+        for t in 0..span {
+            let j = i - span as u64 + t as u64;
+            let wgt = 0.5 - 0.5 * (std::f32::consts::PI * (t + 1) as f32 / (span + 1) as f32).cos();
+            let slot = (j as usize) & (RING - 1);
+            let (e, obs) = (self.buf[slot], self.orig[slot]);
+            let v = e + wgt * d;
+            self.buf[slot] = if l.p == 0 { v.max(obs).min(cap) } else { v.min(obs).max(-cap) };
+        }
+        self.stats.extrapolated += 1;
+        self.stats.samples += len as u64;
+    }
+
+    /// The run is longer than the extrapolation limit: give the unplayed part back as measured.
+    fn abandon(&mut self, l: &Long, i: u64) {
+        self.long = None;
+        self.skipping = true;
+        self.stats.too_long += 1;
+        for j in l.a.max(i.saturating_sub(self.delay as u64))..=i {
+            let slot = (j as usize) & (RING - 1);
+            self.buf[slot] = self.orig[slot];
         }
     }
 
@@ -271,5 +442,74 @@ mod tests {
             .collect();
         let (_, d) = run(&x);
         assert!(d.stats().repaired > 200, "{:?}", d.stats());
+    }
+
+    /// Longest clip run (samples) of `x` clipped at `level` (both polarities).
+    fn longest_run(x: &[f32], level: f32) -> usize {
+        let (mut best, mut cur) = (0, 0);
+        for v in x {
+            cur = if v.abs() >= level * 0.999 { cur + 1 } else { 0 };
+            best = best.max(cur);
+        }
+        best
+    }
+
+    #[test]
+    fn runs_longer_than_the_lookahead_are_extrapolated_and_closer_to_the_original() {
+        // plateaus of 3-5 ms: only voices up to about 150 Hz have a half period that long
+        for (f0, level, vib) in [(110.0, 0.2, 40.0), (110.0, 0.12, 40.0), (150.0, 0.12, 50.0)] {
+            let clean = voice(48_000.0, 10.0, f0, 0.9, vib);
+            let clipped = hard_clip(&clean, level);
+            let (y, d) = run(&clipped);
+            let s = d.stats();
+            assert!(longest_run(&clipped, level) > 144, "{f0}: test signal has no long run");
+            assert!(s.extrapolated > 50, "{f0}: {s:?}");
+            assert!(s.too_long * 20 < s.extrapolated + s.repaired, "{f0}: {s:?}");
+            let r = 48_000 * 5..y.len();
+            let err = |v: &[f32]| rms(&v[r.clone()].iter().zip(&clean[r.clone()]).map(|(a, b)| a - b).collect::<Vec<_>>());
+            let (e_clip, e_rep) = (err(&clipped), err(&y));
+            assert!(e_rep < 0.75 * e_clip, "{f0}: repaired {e_rep} clipped {e_clip} {s:?}");
+        }
+    }
+
+    #[test]
+    fn shorter_runs_of_higher_voices_stay_within_the_cubic_repair() {
+        for (f0, level) in [(220.0, 0.1), (330.0, 0.1), (440.0, 0.1)] {
+            let clean = voice(48_000.0, 8.0, f0, 0.9, 40.0);
+            let clipped = hard_clip(&clean, level);
+            let (y, d) = run(&clipped);
+            let r = 48_000 * 4..y.len();
+            let err = |v: &[f32]| rms(&v[r.clone()].iter().zip(&clean[r.clone()]).map(|(a, b)| a - b).collect::<Vec<_>>());
+            assert!(err(&y) < 0.75 * err(&clipped), "{f0}: {:?}", d.stats());
+            assert_eq!(d.stats().extrapolated + d.stats().too_long, 0, "{f0}");
+        }
+    }
+
+    #[test]
+    fn long_runs_are_chunking_independent() {
+        let x = hard_clip(&voice(48_000.0, 6.0, 130.0, 0.9, 40.0), 0.12);
+        let (whole, d) = run(&x);
+        assert!(d.stats().extrapolated > 100);
+        for chunk in [1usize, 3, 7, 317] {
+            let mut d = Declipper::new(48_000);
+            let mut y = Vec::new();
+            for c in x.chunks(chunk) {
+                y.extend(c.iter().map(|v| d.run(*v)));
+            }
+            y.drain(..d.delay());
+            assert_eq!(whole, y, "chunk {chunk}");
+        }
+    }
+
+    #[test]
+    fn a_run_beyond_the_extrapolation_limit_is_left_as_measured() {
+        let mut x = hard_clip(&voice(48_000.0, 6.0, 130.0, 0.9, 40.0), 0.12);
+        // a 40 ms plateau at the ceiling in the settled part
+        for v in x[48_000 * 4..48_000 * 4 + 1920].iter_mut() {
+            *v = 0.12;
+        }
+        let (y, d) = run(&x);
+        assert!(d.stats().too_long >= 1, "{:?}", d.stats());
+        assert!(y.iter().all(|v| v.is_finite() && v.abs() <= 0.4));
     }
 }

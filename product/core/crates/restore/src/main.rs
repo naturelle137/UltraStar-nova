@@ -29,7 +29,7 @@ fn main() -> ExitCode {
             x.extend(std::iter::repeat_n(0.0, d));
             f.process(&mut x);
             let s = f.stats();
-            (d, format!("\"repaired\":{},\"too_long\":{},\"samples\":{},\"active_share\":{:.4}", s.repaired, s.too_long, s.samples, s.active_samples as f64 / s.total_samples.max(1) as f64))
+            (d, format!("\"repaired\":{},\"extrapolated\":{},\"too_long\":{},\"samples\":{},\"active_share\":{:.4}", s.repaired, s.extrapolated, s.too_long, s.samples, s.active_samples as f64 / s.total_samples.max(1) as f64))
         }
         "monitor" => {
             let mut f = usn_restore::MonitorFront::new(rate);
@@ -40,8 +40,9 @@ fn main() -> ExitCode {
             (
                 d,
                 format!(
-                    "\"repaired\":{},\"too_long\":{},\"samples\":{},\"active_share\":{:.4},\"burst_share\":{:.4},\"prox_db_end\":{:.2}",
+                    "\"repaired\":{},\"extrapolated\":{},\"too_long\":{},\"samples\":{},\"active_share\":{:.4},\"burst_share\":{:.4},\"prox_db_end\":{:.2}",
                     s.repaired,
+                    s.extrapolated,
                     s.too_long,
                     s.samples,
                     s.active_samples as f64 / s.total_samples.max(1) as f64,
