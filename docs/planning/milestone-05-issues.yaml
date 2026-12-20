@@ -464,6 +464,6 @@ work_packages:
     WP-M5-08 (GitHub blocked-by link)
 
     ### Validation method
-    GOV-RV1/RV2; ML-E4; scripts/check.sh. Input check at the cut: usn-lc2run with `--background`, `--worker` and `--keep-traces`, the `USN_EXPERIMENT_WORKER_POLICY` switch and its `paused` arm (SIGSTOP), compare.py of DR-EX14-priority, lc2-md2-baseline, dr-ex14-priority and lc2-md2-tlk5-749 exist. Blocked-by #749 (open): the cause of the start events and the fix in review there decide which stream-start class is left to measure; if #749 changes the chain or the worker, M5-RP3 applies. Takes the process-model part of M5-C01.
+    GOV-RV1/RV2; ML-E4; scripts/check.sh. Input check at the cut: usn-lc2run with `--background`, `--worker` and `--keep-traces`, the `USN_EXPERIMENT_WORKER_POLICY` switch and its `paused` arm (SIGSTOP), compare.py of DR-EX14-priority, lc2-md2-baseline, dr-ex14-priority and lc2-md2-tlk5-749 exist. #749 (closed) carried the diagnosis of the start events; it changed neither the chain nor the worker, so M5-RP3 did not fire. Takes the process-model part of M5-C01.
 
     The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).

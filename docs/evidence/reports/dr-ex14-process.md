@@ -78,9 +78,9 @@ Also recorded (eligible chunks): scope memory peak median 3.0 .. 3.7 GiB, maximu
 - **Reading of `core-limit` (assumption, to be confirmed by the cto)**: no CPU of the profile is free of the game, so the arm is the worker on two of the four product CPUs. A static partition of the game's own threads was not tested.
 - **Remaining pairing of #749**: `real` against `capped` over 30 songs, per counted chunk: with ballast 21 against 13 events, without 12.7 against 12.4. The with-ballast pair of #749 §7 (20 against 7) is not reproduced in size by the fresh `capped`; without ballast the limit changes nothing.
 
-## 6. Follow-up WP (cut at M5-RP6)
+## 6. Follow-up
 
-"Audio dropouts next to background preparation: find the missed cycle": trace the audio thread and the PipeWire graph (quantum misses) for the start events of the shipped model and for the paused-arm dropouts without ballast; compare on the shipped play path with stems (output comparison: [lc2-md2-tlk5-749](lc2-md2-tlk5-749.md) §8); remove the experiment switches `USN_EXPERIMENT_PLAY_PAUSE` and the numeric `USN_WORKER_PLAY_CPUS` from the product when the diagnosis no longer needs them. It does not change the process model before new evidence.
+The follow-up ran under #749, not as a WP: output comparison on the shipped play path with stems, trace of the audio threads and the PipeWire graph, causes and fixes ([lc2-md2-tlk5-749](lc2-md2-tlk5-749.md) §8, §9). The experiment switches `USN_EXPERIMENT_PLAY_PAUSE` and the numeric `USN_WORKER_PLAY_CPUS` are not in the product. It does not change the process model before new evidence.
 
 ## 7. Deviations and limits
 
