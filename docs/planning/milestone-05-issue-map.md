@@ -1,13 +1,13 @@
 ---
 id: milestone-05-issue-map
 status: living
-date: 2026-12-19
+date: 2026-12-20
 source: docs/planning/milestone-05-issues.yaml
 ---
 
 # Milestone 5 – WP → GitHub issue map
 
-All WP issues carry `work-package`, none `hq:hold` (M5-R2). Blocked-by links follow depends_on. WP-M5-01..09 created 2026-12-15, WP-M5-10 created 2026-12-17. Closed: WP-M5-01..10.
+All WP issues carry `work-package`, none `hq:hold` (M5-R2). Blocked-by links follow depends_on. WP-M5-01..09 created 2026-12-15, WP-M5-10 created 2026-12-17, WP-M5-11 created 2026-12-20. Closed: WP-M5-01..10.
 
 | WP | Issue | REST id | Kind | Title | Blocked by |
 |---|---|---|---|---|---|
@@ -21,3 +21,4 @@ All WP issues carry `work-package`, none `hq:hold` (M5-R2). Blocked-by links fol
 | WP-M5-08 | [#738](https://github.com/naturelle137/UltraStar-nova/issues/738) | 7028889782 | research | Compare worker priority policies under LC-2/MD2 (DR-HW04): nice, SCHED_BATCH and cgroup weight, with and without the RC-SIM ballast | #737 |
 | WP-M5-09 | [#739](https://github.com/naturelle137/UltraStar-nova/issues/739) | 7028890903 | qa | Measure organisation and English at scale (AC-V3 rows 2 and 3): KPI-05 on the corpus, KPI-04 at DS-LIB-SCALE 5,000 in RC-SIM LC-U with collections and grouping | #733, #734, #735 |
 | WP-M5-10 | [#778](https://github.com/naturelle137/UltraStar-nova/issues/778) | 7071558041 | research | Compare process models for background preparation under LC-2/MD2 and decide DR-AD11 (preparation/playback decoupling) | #738 |
+| WP-M5-11 | [#812](https://github.com/naturelle137/UltraStar-nova/issues/812) | 7142723653 | qa | DR-EX14 verdict on the shipped chain: the full preparation pipeline at MD2 fits RC-SIM standalone and alongside play (AC-P4 rows 5 and 6 inputs) | #778 |

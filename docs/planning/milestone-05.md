@@ -1,8 +1,8 @@
 ---
 id: milestone-05
-title: Operational plan M5 – organisation, English and background-preparation groundwork (toward ML-V3 and ML-P4); partial cut, parallel to M4; re-cut after M5-RP1/RP5/RP6
+title: Operational plan M5 – organisation, English and background-preparation groundwork (toward ML-V3 and ML-P4); partial cut, parallel to M4; re-cut after M5-RP1/RP5/RP6/RP7
 status: approved
-version: 0.5
+version: 0.6
 date: 2026-12-20
 depends_on: [milestone-04, maturity-levels, metrics, development-roadmap, strategic-roadmap, governance, process, ADR-0002, ADR-0013, ADR-0018, ADR-0021, ADR-0026, ADR-0028, ADR-0029, ADR-0036, ADR-0040, ADR-0041]
 traces: [ML-V3, ML-P4, AC-V3, AC-P4, SR-H2, SR-SY-P4, DR-M22, DR-M23, DR-HW08, DR-EX14, DR-AD11, GOV-P2, GOV-P5, GOV-HQ9, GOV-RG3, GOV-OB1, GOV-DOR1..5]
@@ -11,7 +11,7 @@ prefix: WP-M5-
 
 # Operational plan M5
 
-SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut in parallel to M3 (PL-3): the "current milestone" pointer stays at M4 until the M4 exit PR (PL-4). Format, field meanings, rules M1-R1..R6 and gating follow [milestone-01.md](milestone-01.md) (PL-1, ADR-0026) and are not restated; cut rule M2-R1 / M3-R1 / M4-R1 and WP size per GOV-P5. Version 0.5 (PL-5, GOV-FB6): WP-M5-01..10 are closed; M5-RP1, M5-RP2, M5-RP5 and M5-RP6 fired; #749 is closed (TL-K5 on the shipped play path: 0 events in 1.83 h on 30 valid chunks, [lc2-md2-tlk5-749 §9.4](../evidence/reports/lc2-md2-tlk5-749.md)); the rest of M5-C01 and the other coarse rows stay gated (§5). `milestone-05-issues.yaml` = one-time issue-creation input; GitHub issues are the operational copy; [milestone-05-issue-map.md](milestone-05-issue-map.md) = WP → issue mapping.
+SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut in parallel to M3 (PL-3): the "current milestone" pointer stays at M4 until the M4 exit PR (PL-4). Format, field meanings, rules M1-R1..R6 and gating follow [milestone-01.md](milestone-01.md) (PL-1, ADR-0026) and are not restated; cut rule M2-R1 / M3-R1 / M4-R1 and WP size per GOV-P5. Version 0.6 (PL-5, GOV-FB6): WP-M5-01..10 are closed; M5-RP1, M5-RP2, M5-RP5, M5-RP6 and M5-RP7 fired; #749 is closed (TL-K5 on the shipped play path: 0 events in 1.83 h on 30 valid chunks, [lc2-md2-tlk5-749 §9.4](../evidence/reports/lc2-md2-tlk5-749.md)); WP-M5-11 is cut (§3); the other coarse rows stay gated (§5). `milestone-05-issues.yaml` = one-time issue-creation input; GitHub issues are the operational copy; [milestone-05-issue-map.md](milestone-05-issue-map.md) = WP → issue mapping.
 
 ## 0. Frame and cut rules
 
@@ -31,10 +31,10 @@ SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut i
 | ID | Item | Content | Marker |
 |---|---|---|---|
 | M5-D1 | Name / target | M5 – organisation, English and background-preparation groundwork: the evidence and product parts of ML-V3 (ML-P2 + English + organisation, AC-V3) and the measurable prerequisites of ML-P4 that exist before ML-P3 is exited. Not a release and not a product milestone ML-Pn. | [DERIVED ML-V3, ML-P4] |
-| M5-D2 | Scope (DR rows) | DR-M23 (ML-C8 organisation and collections, ML-C22 en): WP-M5-01..05, 09. DR-HW08 (cache eviction policy): WP-M5-06. DR-M22 prerequisites (DR-EX14 measurement, DR-HW04 priority policy as DR-AD11 input): WP-M5-07, 08; DR-AD11 process model: WP-M5-10. Coarse: §5. | [DERIVED DR §13] |
-| M5-D3 | Critical path | WP-M5-01 → 02 → 03 and 02 → 04, with WP-M5-05 in parallel, → WP-M5-09 (AC-V3 rows 2 and 3 evidence, done). Now: M5-C04 behind the release-line decision (M5-RP2). Off the path: WP-M5-06 (independent), WP-M5-07 → 08 → 10. | [DERIVED AC-V3] |
+| M5-D2 | Scope (DR rows) | DR-M23 (ML-C8 organisation and collections, ML-C22 en): WP-M5-01..05, 09. DR-HW08 (cache eviction policy): WP-M5-06. DR-M22 prerequisites (DR-EX14 measurement, DR-HW04 priority policy as DR-AD11 input): WP-M5-07, 08; DR-AD11 process model: WP-M5-10; DR-EX14 verdict on the shipped chain: WP-M5-11. Coarse: §5. | [DERIVED DR §13] |
+| M5-D3 | Critical path | WP-M5-01 → 02 → 03 and 02 → 04, with WP-M5-05 in parallel, → WP-M5-09 (AC-V3 rows 2 and 3 evidence, done). Now: WP-M5-11; M5-C04 behind the release-line decision (M5-RP2). Off the path: WP-M5-06 (independent), WP-M5-07 → 08 → 10 → 11. | [DERIVED AC-V3] |
 | M5-D4 | Owner inputs | None blocks an agent (GOV-HQ4). The owner acceptance of the organisation UX and of the English UI (OA-16, OA-11) belongs to the release gate of ML-V3 or ML-P4 (M5-C04); no owner bundle is drafted before that gate is decided. | [DERIVED GOV-OB1, OA-11, OA-16] |
-| M5-D5 | Player-visible increments | WP-M5-01: none (core). WP-M5-02: collections. WP-M5-03: singing-evening lists with next-song offer. WP-M5-04: grouping by artist, genre, language and decade, artist filter. WP-M5-05: the English UI complete and legible on every screen. WP-M5-06: storage budget and free-space action for prepared songs. WP-M5-07..10: none (evidence and decision). | [DERIVED ML-P4, VIS-24] |
+| M5-D5 | Player-visible increments | WP-M5-01: none (core). WP-M5-02: collections. WP-M5-03: singing-evening lists with next-song offer. WP-M5-04: grouping by artist, genre, language and decade, artist filter. WP-M5-05: the English UI complete and legible on every screen. WP-M5-06: storage budget and free-space action for prepared songs. WP-M5-07..11: none (evidence and decision). | [DERIVED ML-P4, VIS-24] |
 
 ### 1.2 Inputs checked before planning (M5-R1)
 
@@ -43,13 +43,13 @@ SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut i
 | M5-S0 | ML-C8 is at L0 in the product, but its parts exist: the filter UI for genre, edition, tag, language and decade (WP-M2-44, PFS-48), the `usn-collections` crate with the conformance suite `tests/conformance/collections`, the browse contract, DS-LIB-SCALE and the KPI-04 / KPI-06 measurements (kpi-06-04-product). The crate is not a dependency of usn-core; artist as a filter facet and grouping are missing. | WP-M5-01 wires the store, WP-M5-02..04 deliver what ML-C8 `In` lists; no new requirement beyond ML-C8, FLD-33/34/36, VIS-24. | [DERIVED ML-C8, PFS-16, PFS-48] |
 | M5-S1 | ML-C22 en: both catalogues hold 308 keys with equal key sets (test_catalogue.py), the Settings fit probe runs both locales at both window sizes, the i18n-format suite exists. What is missing is the same check on every other screen, a wording review and the L5:en acceptance (OA-11). | WP-M5-05 is a completion and review WP, not a translation WP. | [DERIVED ML-C22, KPI-09] |
 | M5-S2 | DR-HW08 has two tooling references (`usn.cachepolicy` dry run, `usn.cachereal` on the real store, issues #159 and #221) and the product has a background queue (`queue.json`, MD2 per ADR-0032) but no eviction and no last-use record. The byte budget is TH-X (TL-K8 storage). | WP-M5-06 brings the policy into the product with eviction off by default; the budget value stays M5-C03. | [DERIVED DR-HW08, TL-K8] |
-| M5-S3 | DR-EX14 needs the chain at MD2 under LC-2/MD2. The harness and the baseline exist ([lc2-md2-baseline](../evidence/reports/lc2-md2-baseline.md): 46 TL-K5 events in 3.84 h against 0 in 8.73 h at LC-1), the priority comparison is done ([dr-ex14-priority](../evidence/reports/dr-ex14-priority.md): no priority policy separates from nice 19; only a paused worker removes the later events) and #749 holds the open events during play ([lc2-md2-tlk5-749](../evidence/reports/lc2-md2-tlk5-749.md): the worker's computation is the trigger, not its presence). The chain may still change (M4-C06 can revert ADR-0040). | WP-M5-10 measures the process models that take the worker off the CPU and decides DR-AD11; the DR-EX14 verdict on the chain that ships stays coarse (M5-C01). | [DERIVED DR-EX14, DR-HW04] |
+| M5-S3 | DR-EX14 needs the chain at MD2 under LC-2/MD2. The harness and the baseline exist ([lc2-md2-baseline](../evidence/reports/lc2-md2-baseline.md): 46 TL-K5 events in 3.84 h against 0 in 8.73 h at LC-1), the priority comparison is done ([dr-ex14-priority](../evidence/reports/dr-ex14-priority.md): no priority policy separates from nice 19; only a paused worker removes the later events) and #749 holds the open events during play ([lc2-md2-tlk5-749](../evidence/reports/lc2-md2-tlk5-749.md): the worker's computation is the trigger, not its presence). The chain may still change (M4-C06 can revert ADR-0040). | WP-M5-10 measures the process models that take the worker off the CPU and decides DR-AD11; the DR-EX14 verdict on the chain that ships is WP-M5-11. | [DERIVED DR-EX14, DR-HW04] |
 
 ### 1.3 Shortfall (named, not filled)
 
 | ID | Statement | Marker |
 |---|---|---|
-| M5-S4 | M5 does not reach ML-V3 or ML-P4: L5 credits of ML-C8 and ML-C22:en need the owner acceptance on the NUC (M5-C04), ML-P4 needs ML-P3 (M4), a decided DR-AD11 and the L5[P4] re-evidence (M5-C01, C02, C05). | [DERIVED ML-V3, ML-P4] |
+| M5-S4 | M5 does not reach ML-V3 or ML-P4: L5 credits of ML-C8 and ML-C22:en need the owner acceptance on the NUC (M5-C04), ML-P4 needs ML-P3 (M4), a decided DR-AD11 and the L5[P4] re-evidence (WP-M5-11, M5-C02, C05). | [DERIVED ML-V3, ML-P4] |
 | M5-S5 | The storage budget (TL-K8 storage) and the acceptable background preparation time (OQ-10, SP-K8) are TH-X values the CEO sets. WP-M5-06 and 07 measure and mechanise; they set no value. | [DERIVED TL-K8, OQ-10] |
 
 ## 2. Exit conditions
@@ -59,14 +59,14 @@ SSOT for M5 scope and cut. Next milestone, cut in parallel to M4 as M4 was cut i
 | M5-X1 | Evidence for AC-V3 rows 2 and 3 exists in RC-SIM LC-U: KPI-09 suite green in en, KPI-05 measured on the owner collection, KPI-04 and KPI-06 at DS-LIB-SCALE 5,000 with collections and grouping; the cto proposes the credits it supports (no L5 without ML-E6). | WP-M5-01..05, 09 | [SOURCE AC-V3] |
 | M5-X2 | ML-C8 `In` complete in the product: filter and group by artist, genre, language and decade, user collections, singing-evening lists. | WP-M5-01..04 | [SOURCE ML-C8] |
 | M5-X3 | DR-HW08 decided by ADR and implemented in the product, eviction off by default. | WP-M5-06 | [DERIVED DR-HW08] |
-| M5-X4 | The DR-EX14 prerequisites are measured: the LC-2/MD2 baseline of the chain as shipped, the worker priority comparison and the process-model comparison with the DR-AD11 decision. | WP-M5-07, 08, 10 | [DERIVED DR-EX14] |
+| M5-X4 | The DR-EX14 prerequisites are measured: the LC-2/MD2 baseline of the chain as shipped, the worker priority comparison and the process-model comparison with the DR-AD11 decision; the DR-EX14 verdict on the shipped chain follows (AC-P4 rows 5 and 6 inputs). | WP-M5-07, 08, 10, 11 | [DERIVED DR-EX14] |
 | M5-X5 | All P0 WPs merged or superseded by a recorded re-plan; open P1/P2 WPs carried over with reason; coarse rows cut, carried by M6 or dropped by plan PR; registers, TD rows and ADR triggers reviewed (GOV-RK1, GOV-TD3, GOV-AD2). Exit PR (GOV-V3, GOV-RV3) with `docs/evidence/reports/exit-M5.md`; no owner gate (GOV-RG3). | all | [DERIVED PL-4, GOV-AC4] |
 
 ## 3. Work packages
 
 ### 3.1 Summary (authoritative for ID, kind, priority, strand and dependencies)
 
-WP-M5-NN = this plan. Issues: [milestone-05-issue-map.md](milestone-05-issue-map.md). WP-M5-01..10 are closed. Sizes per GOV-P5: all ten are M; WP-M5-07 and 10 list two milestone PRs, the others are one job and one PR.
+WP-M5-NN = this plan. Issues: [milestone-05-issue-map.md](milestone-05-issue-map.md). WP-M5-01..10 are closed. Sizes per GOV-P5: all eleven are M; WP-M5-07 and 10 list two milestone PRs, the others are one job and one PR.
 
 | WP | Title | Size | Kind | Prio | Crit | Strand | DR row | Depends on |
 |---|---|---|---|---|---|---|---|---|
@@ -80,6 +80,7 @@ WP-M5-NN = this plan. Issues: [milestone-05-issue-map.md](milestone-05-issue-map
 | WP-M5-08 | Compare worker priority policies under LC-2/MD2 (DR-HW04): nice, SCHED_BATCH and cgroup weight, with and without the RC-SIM ballast | M | research | P1 | no | F3×F4 | DR-M22 (DR-EX14 prerequisite: worker priority settings, DR-AD11 input) | WP-M5-07 |
 | WP-M5-09 | Measure organisation and English at scale (AC-V3 rows 2 and 3): KPI-05 on the corpus, KPI-04 at DS-LIB-SCALE 5,000 in RC-SIM LC-U with collections and grouping | M | qa | P0 | yes | F2 | DR-M23 (AC-V3 rows 2 and 3, AC-P4 row 7: evidence part) | WP-M5-03, WP-M5-04, WP-M5-05 |
 | WP-M5-10 | Compare process models for background preparation under LC-2/MD2 (pause during play, core limit) and decide DR-AD11 | M | research | P1 | no | F3×F4 | DR-M22 (DR-AD11 process model, DR-EX14 input) | WP-M5-08 |
+| WP-M5-11 | DR-EX14 verdict on the shipped chain: the full preparation pipeline at MD2 fits RC-SIM standalone and alongside play (AC-P4 rows 5 and 6 inputs) | M | qa | P1 | no | F3×F4 | DR-M22 (DR-EX14 verdict, AC-P4 rows 5 and 6 inputs) | WP-M5-10 |
 
 ### 3.2 WP details
 
@@ -255,7 +256,7 @@ acceptance:
 - 'The report names the policy that keeps play at the LC-1 level at the smallest preparation-time cost, or states that none does and what that means for DR-AD11 and ML-A5/ML-A6 (SR-DP09 path, KPI-G33 guard: no permanent redirect from this report); no thresholds edited, no L credit'
 validation: 'GOV-RV1/RV2; ML-E4; scripts/check.sh.'
 host_execution: 'Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018), never via distrobox enter (ADR-0021); the host lock queue applies; per-song outputs under USN_WORK_DIR.'
-notes: 'Research WP: the result is a decision input for the DR-AD11 ADR (M5-C01), not the ADR.'
+notes: 'Research WP: the result is a decision input for the DR-AD11 ADR (WP-M5-10), not the ADR.'
 ```
 
 #### WP-M5-09 Measure organisation and English at scale (AC-V3 rows 2 and 3): KPI-05 on the corpus, KPI-04 at DS-LIB-SCALE 5,000 in RC-SIM LC-U with collections and grouping
@@ -298,12 +299,33 @@ acceptance:
 - 'Milestone PR 2: the run, the report (figures per arm, pairs, preparation time cost, what each model means for the evening use case: songs prepared per hour of play) and the ADR: the process model with the reason per arm, the ADR-0013 verdict, and the follow-up WP for the product (named in the report; cut by M5-RP6); no thresholds edited, no L credit, no `passes` claim, no permanent redirect (KPI-G33 guard, ML-A5/ML-A6 unchanged unless the report shows that no model reaches the LC-1 level, which it then states for the cto)'
 validation: 'GOV-RV1/RV2; ML-E4; scripts/check.sh.'
 host_execution: 'Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018), never via distrobox enter (ADR-0021); the host lock queue applies; chunked runs; per-song outputs under USN_WORK_DIR; models only through USN_MODEL_DIR.'
-notes: 'Input check at the cut: usn-lc2run with `--background`, `--worker` and `--keep-traces`, the `USN_EXPERIMENT_WORKER_POLICY` switch and its `paused` arm (SIGSTOP), compare.py of DR-EX14-priority, lc2-md2-baseline, dr-ex14-priority and lc2-md2-tlk5-749 exist. The #749 fix slice (PR #789) is merged; it changes only the worker CPU affinity during play, not the chain, and `real` reproduces the WP-M5-07/08 worker, so M5-RP3 does not fire and 07/08 are not repeated. The follow-up diagnosis and fixes ran under #749 (closed). Takes the process-model part of M5-C01.'
+notes: 'Input check at the cut: usn-lc2run with `--background`, `--worker` and `--keep-traces`, the `USN_EXPERIMENT_WORKER_POLICY` switch and its `paused` arm (SIGSTOP), compare.py of DR-EX14-priority, lc2-md2-baseline, dr-ex14-priority and lc2-md2-tlk5-749 exist. The #749 fix slice (PR #789) is merged; it changes only the worker CPU affinity during play, not the chain, and `real` reproduces the WP-M5-07/08 worker, so M5-RP3 does not fire and 07/08 are not repeated. The follow-up diagnosis and fixes ran under #749 (closed).'
+```
+
+#### WP-M5-11 DR-EX14 verdict on the shipped chain: the full preparation pipeline at MD2 fits RC-SIM standalone and alongside play (AC-P4 rows 5 and 6 inputs)
+
+```yaml
+id: WP-M5-11
+size: M
+kind: qa
+priority: P1
+traces: DR-EX14, DR-M22, DR-AD11, AC-P4, SP-K8, SP-K9, TL-K5, TL-K7, TL-K8, LC-1, LC-2, ADR-0018, ADR-0021, ADR-0040, ADR-0045, lc2-md2-baseline, dr-ex14-priority, lc2-md2-tlk5-749
+goal: 'The DR-EX14 question has its verdict on the chain that ships: the full preparation pipeline at MD2 fits RC-SIM standalone and alongside play, as measured inputs for AC-P4 rows 5 and 6.'
+files:
+- 'experiments/DR-EX14-verdict/ (new, ADR-0022; README with the rules committed before the run: scopes, songs, repetitions, verdict rule per AC-P4 row), reuse of usn-lc2run and the harness of WP-M5-07 and 10; product code unchanged'
+- 'docs/evidence/reports/dr-ex14-verdict.md and .json (new, aggregates only, no titles or lyrics)'
+acceptance:
+- 'The report gives the verdict per AC-P4 row 5 (full pipeline at MD2 standalone) and row 6 (alongside play) on the shipped chain (ADR-0045 process model, nice 19, core-limit), with TL-K5, TL-K7, TL-K8 and SP-K8, SP-K9 beside it; failures catalogued with song, time and cause'
+- 'Measured on the host inside RC-SIM under the host lock, in short chunks, corpus only through with-corpus, no DS-HO song (M5-R5); the record names calibration status and profile version'
+- 'No TH-X value is set (OQ-10 stays with the CEO), no threshold edited, no L credit, no `passes` claim'
+validation: 'GOV-RV2/RV3; ML-E4; scripts/check.sh.'
+host_execution: 'Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018), never via distrobox enter (ADR-0021); the host lock queue applies; short chunks; corpus only through with-corpus; per-song outputs under USN_WORK_DIR; models only through USN_MODEL_DIR.'
+notes: 'Input check at the cut (M5-R1): lc2-md2-baseline, dr-ex14-priority, lc2-md2-tlk5-749 and ADR-0045 exist. Chain decision (cto, M5-RP7): the chain on main under ADR-0040 is the chain that ships. If M4-C06 reverts or changes ADR-0040, M5-RP3 repeats the measurement.'
 ```
 
 ## 4. Dependency graph
 
-`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links. Chains: 01 → 02 → 03; 02 → 04; 03 + 04 + 05 → 09; 07 → 08 → 10. Closed: 01..10. #749 (defect, no WP, no blocked-by) is closed: TL-K5 on the shipped play path has 0 events in 1.83 h on 30 valid chunks ([lc2-md2-tlk5-749 §9.4](../evidence/reports/lc2-md2-tlk5-749.md)). The worker side (limit, pause, queue) is decided in [ADR-0045](../decisions/0045-preparation-process-model.md) and is not changed under #749. The dropouts of the paused arm without ballast concern a model that does not ship: they are examined only if M5-C02 takes up a pause again. WP-M5-05 and 06 stand alone. WP-M5-02..04 have no link to the open M4 issues (#723, #724); the rebase rule is M5-R4.
+`Depends on` of §3.1 is authoritative; edges are GitHub blocked-by links. Chains: 01 → 02 → 03; 02 → 04; 03 + 04 + 05 → 09; 07 → 08 → 10 → 11. Closed: 01..10. #749 (defect, no WP, no blocked-by) is closed: TL-K5 on the shipped play path has 0 events in 1.83 h on 30 valid chunks ([lc2-md2-tlk5-749 §9.4](../evidence/reports/lc2-md2-tlk5-749.md)). The worker side (limit, pause, queue) is decided in [ADR-0045](../decisions/0045-preparation-process-model.md) and is not changed under #749. The dropouts of the paused arm without ballast concern a model that does not ship: they are examined only if M5-C02 takes up a pause again. WP-M5-05 and 06 stand alone. WP-M5-02..04 have no link to the open M4 issues (#723, #724); the rebase rule is M5-R4.
 
 ## 5. Coarse rows
 
@@ -311,30 +333,30 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 
 | ID | DR row: content | Gate |
 |---|---|---|
-| M5-C01 | DR-M22 remainder after WP-M5-10: the DR-EX14 verdict (full pipeline at MD2 fits RC-SIM standalone and alongside play) on the chain that ships; AC-P4 rows 5 and 6 inputs | The chain is the one that ships (M4-C06 remainder result or its absence stated at the M4-C09 freeze, M5-RP3) |
-| M5-C02 | DR-M22: MD2 background scheduling of the whole song folder (automatic queue, budget ledger, pause under play), ML-C9 and ML-C16 L4@MD2 | M5-C01 (DR-AD11 is decided, ADR-0045: a running worker is not stopped under play); OQ-10 (acceptable background preparation time) answered by the CEO |
+| M5-C02 | DR-M22: MD2 background scheduling of the whole song folder (automatic queue, budget ledger, pause under play), ML-C9 and ML-C16 L4@MD2 | WP-M5-11 merged (DR-AD11 is decided, ADR-0045: a running worker is not stopped under play); OQ-10 (acceptable background preparation time) answered by the CEO |
 | M5-C03 | DR-HW08 remainder: the recommended storage budget and its default | NUC storage capacity known (RC-SIM-CAL step 1, OA-19) and TL-K8 storage TH-X set by the CEO |
 | M5-C04 | DR-M23 L5 credits: ML-C8 L5 and ML-C22 L5:en by the owner acceptance OA-16 and OA-11 (AC-V3 row 4); owner bundle | WP-M5-09 merged; the decision between ML-V3 and ML-P4 as the first regular release (maturity-levels.md §11; cto proposes, CEO decides) |
-| M5-C05 | DR-M24: L5[P4] re-evidence under LC-2/MD2, RSS-U run (KPI-G18), AC-P4 gate | ML-P3 exit (M4-C09) and M5-C01, M5-C02 merged |
+| M5-C05 | DR-M24: L5[P4] re-evidence under LC-2/MD2, RSS-U run (KPI-G18), AC-P4 gate | ML-P3 exit (M4-C09), WP-M5-11 and M5-C02 merged |
 
 ## 6. Re-planning triggers
 
 | ID | Trigger (detectable) | Action | Authority | Marker |
 |---|---|---|---|---|
-| M5-RP1 | WP-M5-07 and 08 merged. **Fired 2026-12-17** (#737, #738) | Done: M5-C01 cut in part as WP-M5-10 (process model and DR-AD11 ADR; the priority policies are decided "none"); the verdict and the implementation stay coarse | cto (GOV-DR15) | [DERIVED DR-EX14] |
+| M5-RP1 | WP-M5-07 and 08 merged. **Fired 2026-12-17** (#737, #738) | Done: M5-C01 cut in part as WP-M5-10 (process model and DR-AD11 ADR; the priority policies are decided "none"); the verdict was cut by M5-RP7 | cto (GOV-DR15) | [DERIVED DR-EX14] |
 | M5-RP2 | WP-M5-09 merged. **Fired 2026-12-17** (#739) | Done: credits proposal below; the decision request ML-V3 versus ML-P4 (GOV-ES3) is open with the CEO, cto proposes ML-V3 first; M5-C04 stays coarse until it is answered (no cut, no owner bundle) | cto; CEO decides the release line | [DERIVED ML-V3] |
 
 M5-RP2 credits proposal (cto decides; basis [ac-v3-organisation](../evidence/reports/ac-v3-organisation.md) §6, ML-E4/ML-E5): ML-C8 L4 (scope: library operations, no playback) and ML-C22 L3:en. No L5 is claimed: ML-C8 L5 and ML-C22 L5:en need the owner acceptance OA-16 and OA-11 (ML-E6, M5-C04). [PROPOSAL]
-| M5-RP3 | M4-C06 reverts or changes ADR-0040, or the chain changes otherwise | Repeat WP-M5-07, 08 and 10 on the new chain before M5-C01; record in this plan | cto | [DERIVED ADR-0040] |
+| M5-RP3 | M4-C06 reverts or changes ADR-0040, or the chain changes otherwise | Repeat WP-M5-07, 08 and 10 on the new chain before WP-M5-11 is credited; record in this plan | cto | [DERIVED ADR-0040] |
 | M5-RP4 | M4 exit PR merged (PL-4) | The exit PR moves the "current milestone" pointer to M5 or to a newer plan; re-check §3 against the then-open issues | cto | [DERIVED PL-4] |
 | M5-RP5 | Fewer executable WPs than HQ `issue_buffer` and none can be cut. **Fired 2026-12-17** (one open WP, #739) | Done: WP-M5-10 cut; every other coarse row is gated by a CEO answer, by WP-M5-09 or by M4 (§5) | cto | [SOURCE PL-3] |
-| M5-RP6 | WP-M5-10 merged. **Fired 2026-12-19** (#778) | Done: no implement WP, because ADR-0045 keeps the shipped process model; its reading of `core-limit` (worker on two of the four product CPUs) is confirmed; the follow-up diagnosis ran under #749, not a second WP. The DR-EX14 verdict stays coarse (M5-C01), M5-C02 stays behind OQ-10 | cto | [DERIVED DR-AD11] |
+| M5-RP6 | WP-M5-10 merged. **Fired 2026-12-19** (#778) | Done: no implement WP, because ADR-0045 keeps the shipped process model; its reading of `core-limit` (worker on two of the four product CPUs) is confirmed; the follow-up diagnosis ran under #749, not a second WP. The DR-EX14 verdict was cut by M5-RP7, M5-C02 stays behind OQ-10 | cto | [DERIVED DR-AD11] |
+| M5-RP7 | M5-C01 gate review at v0.6. **Fired 2026-12-20** | Done: M5-C01 cut as WP-M5-11 (DR-EX14 verdict on the shipped chain). Decision (cto, GOV-DR15): the gate "the chain is the one that ships" is met by the chain on main under ADR-0040, because the reversible default ships now; if M4-C06 later reverts or changes ADR-0040, M5-RP3 repeats the measurement and that is no reason to keep M5-C01 coarse. The gate "#749 closed" is met (#749 closed 2026-12-20, TL-K5 0 events in 1.83 h on 30 valid chunks, [lc2-md2-tlk5-749 §9.4](../evidence/reports/lc2-md2-tlk5-749.md)) | cto | [DERIVED DR-EX14, ADR-0040] |
 
 ## 7. Registers touched
 
 | Item | Reference |
 |---|---|
-| Decisions | DR-HW08 ADR (WP-M5-06); DR-HW04 priority policy (WP-M5-08 input); DR-AD11 (decided by WP-M5-10, ADR-0045; nothing to implement); ADR-0036 trigger `user collections` reviewed (WP-M5-01) |
+| Decisions | DR-HW08 ADR (WP-M5-06); DR-HW04 priority policy (WP-M5-08 input); DR-AD11 (decided by WP-M5-10, ADR-0045; nothing to implement); DR-EX14 verdict (WP-M5-11); ADR-0036 trigger `user collections` reviewed (WP-M5-01) |
 | Open questions | OQ-10 (M5-C02, M5-S5); none added |
 | Risks | R-19 (simulation versus device, WP-M5-07..09); none added |
 | Technical debt | none new |

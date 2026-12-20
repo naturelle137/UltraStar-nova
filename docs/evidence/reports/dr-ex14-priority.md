@@ -42,7 +42,7 @@ Events per exposure hour: with ballast shipped 17.7, `batch` 17.6, `cgroup` 12.7
 
 ## 3. For DR-AD11 and ML-A5/ML-A6
 
-- **DR-AD11 (M5-C01)**: worker priority (nice, SCHED_BATCH, cgroup weight) is not the lever and is not a way to LC-1 level at MD2 on this profile. The candidates are what takes the worker off the CPU during play (preparation paused or limited while a song plays; fewer cores for preparation) and what #749 names for the stream start (memory changes, hand-over between preparations, the decode thread). The `paused` result with ballast (1 event against 13 in 0.85 h) shows what pausing is worth in the LC-2/MD2 condition; it costs preparation time (RTF ratio 1.9 to 2.8 while a song plays, by construction) and is a design input, not a measured policy.
+- **DR-AD11 (WP-M5-10)**: worker priority (nice, SCHED_BATCH, cgroup weight) is not the lever and is not a way to LC-1 level at MD2 on this profile. The candidates are what takes the worker off the CPU during play (preparation paused or limited while a song plays; fewer cores for preparation) and what #749 names for the stream start (memory changes, hand-over between preparations, the decode thread). The `paused` result with ballast (1 event against 13 in 0.85 h) shows what pausing is worth in the LC-2/MD2 condition; it costs preparation time (RTF ratio 1.9 to 2.8 while a song plays, by construction) and is a design input, not a measured policy.
 - **ML-A5/ML-A6, SR-DP09**: no change; this experiment gives no ground to move the permanent decision. KPI-G33 guard unchanged. DR-HW04 (never SCHED_IDLE) stands as the roadmap row says; no state pointer is added because no policy is decided.
 
 ## 4. Experiment design and limits
