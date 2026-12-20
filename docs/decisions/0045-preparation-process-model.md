@@ -30,6 +30,6 @@ The two-CPU arm reads "the cores the game does not use" as a narrower CPU set fo
 
 - DR-AD11 row of the development roadmap points here. No product change; the pause and core-limit switches of the experiment are not part of the product.
 - M5-C02 stays gated: "pause under play" there cannot mean stopping a running worker on this evidence.
-- The remaining TL-K5 events stay open in #749. The main cause at the hand-over between two preparations, a `fork` of the game at the worker start, was present in every measured arm and is fixed without changing the process model ([lc2-md2-tlk5-749 §9](../evidence/reports/lc2-md2-tlk5-749.md)).
+- TL-K5 events on the shipped play path had causes outside the process model: a `fork` of the game at the worker start (hand-over between two preparations) and memory compaction for huge pages by the worker; both are fixed without changing the model. The shipped path has 0 events in 1.83 h on 30 valid chunks ([lc2-md2-tlk5-749 §9](../evidence/reports/lc2-md2-tlk5-749.md)).
 - ML-A5/ML-A6 are unchanged; no model reaches the LC-1 level on the uncalibrated profile, and no permanent redirect follows (KPI-G33).
-- Revisit when the dropout cause is found, the chain changes (M5-RP3), RC-SIM is calibrated, or the shipped play path with stems is measured.
+- Revisit when the chain changes (M5-RP3) or RC-SIM is calibrated.
