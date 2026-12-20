@@ -1110,23 +1110,26 @@ mod tests {
     #[test]
     #[ignore]
     fn cpu_restoration() {
-        // 30 s of a loud tone, clipped, so the declipper has work
-        let x: Vec<f32> = (0..48_000 * 30)
-            .map(|i| (0.8 * (std::f32::consts::TAU * 180.0 * i as f32 / 48_000.0).sin()).clamp(-0.5, 0.5))
-            .collect();
-        let mut monitor = usn_restore::MonitorFront::new(48_000);
-        let mut score = usn_restore::ScoreFront::new(48_000);
-        for (name, run) in [
-            ("monitor", &mut (|b: &mut [f32]| b.iter_mut().for_each(|s| *s = monitor.run(*s))) as &mut dyn FnMut(&mut [f32])),
-            ("score", &mut |b: &mut [f32]| score.process(b)),
-        ] {
-            let mut y = x.clone();
-            let (wall, cpu) = (std::time::Instant::now(), crate::platform::thread_cpu_ns());
-            y.chunks_mut(256).for_each(&mut *run);
-            let cpu = (crate::platform::thread_cpu_ns() - cpu) as f64 / 1e9;
-            let wall = wall.elapsed().as_secs_f64();
-            std::hint::black_box(&y);
-            eprintln!("cpu restoration {name}: wall {:.2} %, CPU {:.2} % of a core", 100.0 * wall / 30.0, 100.0 * cpu / 30.0);
+        // 30 s of a loud tone, clipped, so the declipper has work: at 0.5 the runs stay within the
+        // look-ahead, at 0.15 most are longer (extrapolated, the costly path)
+        for (label, ceiling) in [("short runs", 0.5f32), ("long runs", 0.15)] {
+            let x: Vec<f32> = (0..48_000 * 30)
+                .map(|i| (0.8 * (std::f32::consts::TAU * 130.0 * i as f32 / 48_000.0).sin()).clamp(-ceiling, ceiling))
+                .collect();
+            let mut monitor = usn_restore::MonitorFront::new(48_000);
+            let mut score = usn_restore::ScoreFront::new(48_000);
+            for (name, run) in [
+                ("monitor", &mut (|b: &mut [f32]| b.iter_mut().for_each(|s| *s = monitor.run(*s))) as &mut dyn FnMut(&mut [f32])),
+                ("score", &mut |b: &mut [f32]| score.process(b)),
+            ] {
+                let mut y = x.clone();
+                let (wall, cpu) = (std::time::Instant::now(), crate::platform::thread_cpu_ns());
+                y.chunks_mut(256).for_each(&mut *run);
+                let cpu = (crate::platform::thread_cpu_ns() - cpu) as f64 / 1e9;
+                let wall = wall.elapsed().as_secs_f64();
+                std::hint::black_box(&y);
+                eprintln!("cpu restoration {label} {name}: wall {:.2} %, CPU {:.2} % of a core", 100.0 * wall / 30.0, 100.0 * cpu / 30.0);
+            }
         }
     }
 
