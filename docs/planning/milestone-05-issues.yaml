@@ -464,6 +464,51 @@ work_packages:
     WP-M5-08 (GitHub blocked-by link)
 
     ### Validation method
-    GOV-RV1/RV2; ML-E4; scripts/check.sh. Input check at the cut: usn-lc2run with `--background`, `--worker` and `--keep-traces`, the `USN_EXPERIMENT_WORKER_POLICY` switch and its `paused` arm (SIGSTOP), compare.py of DR-EX14-priority, lc2-md2-baseline, dr-ex14-priority and lc2-md2-tlk5-749 exist. #749 (closed) carried the diagnosis of the start events; it changed neither the chain nor the worker, so M5-RP3 did not fire. Takes the process-model part of M5-C01.
+    GOV-RV1/RV2; ML-E4; scripts/check.sh. Input check at the cut: usn-lc2run with `--background`, `--worker` and `--keep-traces`, the `USN_EXPERIMENT_WORKER_POLICY` switch and its `paused` arm (SIGSTOP), compare.py of DR-EX14-priority, lc2-md2-baseline, dr-ex14-priority and lc2-md2-tlk5-749 exist. #749 (closed) carried the diagnosis of the start events; it changed neither the chain nor the worker, so M5-RP3 did not fire.
+
+    The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
+- id: WP-M5-11
+  title: 'DR-EX14 verdict on the shipped chain: the full preparation pipeline at MD2 fits RC-SIM standalone and alongside play (AC-P4 rows 5 and 6 inputs)'
+  labels:
+  - work-package
+  hq_kind: qa
+  priority: P1
+  critical: false
+  depends_on: ['WP-M5-10']
+  delivery: issue-puller
+  body: |
+    ### Goal / outcome
+    The DR-EX14 question has its verdict on the chain that ships: the full preparation pipeline at MD2 fits RC-SIM standalone and alongside play (ADR-0045 process model, nice 19, core-limit), as measured inputs for AC-P4 rows 5 and 6.
+
+    Plan (authoritative): https://github.com/naturelle137/UltraStar-nova/blob/main/docs/planning/milestone-05.md §3.2 WP-M5-11.
+
+    Measured runs on the host inside the RC-SIM scope wrapper (ADR-0018), never via distrobox enter (ADR-0021); the host lock queue applies; short chunks; corpus only through with-corpus; no DS-HO song is read (M5-R5).
+
+    ### Files / areas
+    - experiments/DR-EX14-verdict/ (new, ADR-0022; README with the rules committed before the run: scopes, songs, repetitions, verdict rule per AC-P4 row), reuse of usn-lc2run and the harness of WP-M5-07 and 10; product code unchanged
+    - docs/evidence/reports/dr-ex14-verdict.md and .json (new, aggregates only, no titles or lyrics)
+
+    ### Size
+    M (one HQ job, one PR)
+
+    ### Traceability IDs
+    WP-M5-11 / DR-M22 (DR-EX14 verdict, AC-P4 rows 5 and 6 inputs) / DR-EX14, DR-M22, DR-AD11, AC-P4, SP-K8, SP-K9, TL-K5, TL-K7, TL-K8, LC-1, LC-2, ADR-0018, ADR-0021, ADR-0040, ADR-0045, lc2-md2-baseline, dr-ex14-priority, lc2-md2-tlk5-749
+
+    ### Acceptance criteria
+    - The report under docs/evidence/reports/ gives the verdict per AC-P4 row 5 (full pipeline at MD2 standalone) and row 6 (alongside play) on the shipped chain (ADR-0045 process model, nice 19, core-limit), with TL-K5, TL-K7, TL-K8 and SP-K8, SP-K9 beside it; failures catalogued with song, time and cause
+    - Measured on the host inside RC-SIM under the host lock, in short chunks, corpus only through with-corpus, no DS-HO song (M5-R5); the record names calibration status and profile version
+    - No TH-X value is set (OQ-10 stays with the CEO), no threshold edited, no L credit, no `passes` claim
+
+    ### Test command
+    scripts/check.sh
+
+    ### HQ job kind
+    qa
+
+    ### Dependencies
+    WP-M5-10 (closed; GitHub blocked-by link #778)
+
+    ### Validation method
+    GOV-RV2/RV3; ML-E4; scripts/check.sh. Input check at the cut (M5-R1): lc2-md2-baseline, dr-ex14-priority, lc2-md2-tlk5-749 and ADR-0045 exist. The chain on main under ADR-0040 is the chain that ships; if M4-C06 reverts or changes ADR-0040, M5-RP3 repeats the measurement.
 
     The PR uses Closes #<this issue> when the last milestone is delivered (GOV-HQ9).
