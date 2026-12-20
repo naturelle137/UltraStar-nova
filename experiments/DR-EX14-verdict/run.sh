@@ -24,6 +24,9 @@ while [ "$n" -lt "$max" ]; do
   rc=$?
   echo "$out"
   case "$out" in *'"done": true'*) exit 0;; esac
-  [ "$rc" -eq 0 ] || sleep 60  # host not quiet, lock timeout or a failed chunk: back off
-  n=$((n + 1))
+  case "$out" in
+    *'"host not quiet"'*) sleep 15 ;;  # poll the shared host until it is quiet (10 s sampling)
+    *) [ "$rc" -eq 0 ] || sleep 60 ;;  # lock timeout or a failed chunk: back off
+  esac
+  case "$out" in *'"host not quiet"'*) ;; *) n=$((n + 1)) ;; esac
 done
