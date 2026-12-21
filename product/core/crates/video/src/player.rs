@@ -549,30 +549,38 @@ mod tests {
 
     #[test]
     fn a_clock_the_decoder_cannot_follow_steps_the_decode_down_and_a_steady_one_never() {
-        // 1280x720 at 30 fps of noise; the clock of the first player runs at 8x (240 frames a second)
+        // 1280x720 at 30 fps of noise; the clock of the first player runs fast (8x is 240 frames a second;
+        // a host that decodes faster than that gets a faster clock until the decoder cannot follow)
         let path = fixture("ladder", 30, 12, "scale=1280:720,noise=alls=40:allf=t");
-        let mut fast = Player::open_laddered(path.clone(), 1280, 720);
-        let warm = std::time::Instant::now();
-        while fast.current().is_none() && warm.elapsed().as_secs() < 20 {
-            fast.set_time(0.0);
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        assert!(fast.current().is_some(), "first frame: {:?}", fast.state());
-        let (start, mut at, mut speed, mut small) = (std::time::Instant::now(), 0.0, 8.0, false);
-        let mut last = start;
-        while !small && start.elapsed().as_secs() < 20 {
-            // the clock runs fast until the first step, then at the speed of the song
-            let now = std::time::Instant::now();
-            at += now.duration_since(last).as_secs_f64() * speed;
-            last = now;
-            fast.set_time(at);
-            if speed > 1.0 && !fast.decode(1280, 720).1.is_empty() {
-                speed = 1.0;
-                at = 0.5;
+        let (mut fast_player, mut small) = (None, false);
+        for factor in [8.0, 12.0, 16.0, 24.0] {
+            let fast = fast_player.insert(Player::open_laddered(path.clone(), 1280, 720));
+            let warm = std::time::Instant::now();
+            while fast.current().is_none() && warm.elapsed().as_secs() < 20 {
+                fast.set_time(0.0);
+                std::thread::sleep(Duration::from_millis(5));
             }
-            small |= fast.take_new().is_some_and(|f| f.width < 1280);
-            std::thread::sleep(Duration::from_millis(2));
+            assert!(fast.current().is_some(), "first frame: {:?}", fast.state());
+            let (start, mut at, mut speed) = (std::time::Instant::now(), 0.0, factor);
+            let mut last = start;
+            while !small && start.elapsed().as_secs() < 8 {
+                // the clock runs fast until the first step, then at the speed of the song
+                let now = std::time::Instant::now();
+                at += now.duration_since(last).as_secs_f64() * speed;
+                last = now;
+                fast.set_time(at);
+                if speed > 1.0 && !fast.decode(1280, 720).1.is_empty() {
+                    speed = 1.0;
+                    at = 0.5;
+                }
+                small |= fast.take_new().is_some_and(|f| f.width < 1280);
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            if small {
+                break;
+            }
         }
+        let fast = fast_player.expect("a player");
         let (label, steps) = fast.decode(1280, 720);
         assert!(!steps.is_empty(), "no step taken; label {label}");
         assert!(steps[0].contains("1280x720@1/1 -> 960x540@1/1"), "size first: {steps:?}");
