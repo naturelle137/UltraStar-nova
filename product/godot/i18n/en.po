@@ -1270,3 +1270,36 @@ msgstr "Radio lead"
 
 msgid "VOICE_PRESET_LIVE_LEAN"
 msgstr "Live lean"
+
+msgid "SONG_AUTO_SOURCE"
+msgstr "%s, words: %s"
+
+msgid "SONG_SRC_TAG"
+msgstr "tag"
+
+msgid "SONG_SRC_LRC"
+msgstr ".lrc"
+
+msgid "SONG_SRC_ONLINE"
+msgstr "online"
+
+msgid "SONG_SRC_ASR"
+msgstr "recognised"
+
+msgid "LYRICS_QUESTION"
+msgstr "Look up lyrics online (lrclib.net, no account)?"
+
+msgid "LYRICS_QUESTION_INFO"
+msgstr "Only artist and title of a song go to lrclib.net. Without a yes everything stays offline."
+
+msgid "LYRICS_YES"
+msgstr "Yes, look them up online"
+
+msgid "LYRICS_NO"
+msgstr "No, stay offline"
+
+msgid "LYRICS_LATER"
+msgstr "Decide later"
+
+msgid "LYRICS_NOT_ASKED"
+msgstr "not asked yet"

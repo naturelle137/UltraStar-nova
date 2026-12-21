@@ -22,7 +22,7 @@ pub const WRITE_SONG_FILES: &str = "library.write_song_files";
 pub const SONG_VOCALS: &str = "audio.song_vocals";
 /// Volume of the song preview in the song selection (issue #613), integer 0..=100, 0 = off. Optional.
 pub const PREVIEW_VOLUME: &str = "audio.preview_volume";
-/// Opt-in of the preparation (#612, PFS-53): the worker looks lyrics up at LRCLIB. Default false. Optional.
+/// Answer to the one-time question (PFS-53): the worker looks lyrics up at LRCLIB. `null` (default) = not asked yet, never on. Optional.
 /// Player of the left / right microphone channel (UltraStar Deluxe style channel split), integer
 /// 0..=2, 0 = unused. Default 1 (both channels: player 1, no split). Optional.
 pub const MIC_LEFT: &str = "audio.mic_left";
@@ -52,8 +52,7 @@ fn default(key: &str) -> Json {
         "language" => Json::Str("de".into()),
         "difficulty" => Json::Str("normal".into()),
         WRITE_SONG_FILES => Json::Bool(true),
-        ONLINE_LYRICS => Json::Bool(false),
-        SONG_VOCALS => Json::Int("100".into()),
+                SONG_VOCALS => Json::Int("100".into()),
         PREVIEW_VOLUME => Json::Int("30".into()),
         MIC_LEFT | MIC_RIGHT => Json::Int("1".into()),
         MIC_SENSITIVITY => Json::Int("0".into()),
@@ -86,7 +85,8 @@ fn valid(key: &str, v: &Json) -> bool {
             _ => false,
         },
         "language" => matches!(v, Json::Str(s) if s == "de" || s == "en"),
-        WRITE_SONG_FILES | ONLINE_LYRICS => matches!(v, Json::Bool(_)),
+        WRITE_SONG_FILES => matches!(v, Json::Bool(_)),
+        ONLINE_LYRICS => matches!(v, Json::Null | Json::Bool(_)),
         SONG_VOCALS | PREVIEW_VOLUME => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 100)),
         MIC_LEFT | MIC_RIGHT => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 2)),
         MIC_SENSITIVITY => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 10)),
@@ -309,7 +309,7 @@ mod tests {
         let p = d.join("sub").join("settings.json");
         assert_eq!(
             req("load", &p, "null"),
-            r#"{"reasons": {}, "values": {"audio.mic_left": 1, "audio.mic_right": 1, "audio.mic_sensitivity": 0, "audio.output_offset_ms": 0, "audio.preview_volume": 30, "audio.song_vocals": 100, "audio.voice_level": 0, "audio.voice_preset": 0, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.online_lyrics": false, "library.storage_budget": null, "library.write_song_files": true}}"#
+            r#"{"reasons": {}, "values": {"audio.mic_left": 1, "audio.mic_right": 1, "audio.mic_sensitivity": 0, "audio.output_offset_ms": 0, "audio.preview_volume": 30, "audio.song_vocals": 100, "audio.voice_level": 0, "audio.voice_preset": 0, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.online_lyrics": null, "library.storage_budget": null, "library.write_song_files": true}}"#
         );
         assert!(req("save", &p, r#"{"language":"en","device":"mic","calibration":{"device":"mic","offset_ms":23}}"#)
             .starts_with(r#"{"code": "OK""#));

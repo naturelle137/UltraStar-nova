@@ -39,7 +39,7 @@ Keys: `version`, `device`, `calibration`, `language`, `difficulty`, `library.wri
 | `language` | string | `"de"`, `"en"` | `"de"` | `INVALID_VALUE`, default used, file preserved |
 | `difficulty` | string | `"easy"`, `"normal"`, `"hard"` | `"normal"` | `INVALID_VALUE`, default used, file preserved |
 | `library.write_song_files` | boolean | `true`, `false` | `true` | absent: default, file not flagged; any other value: `INVALID_VALUE`, default used, file preserved |
-| `library.online_lyrics` | boolean | `true`, `false` | `false` | as `library.write_song_files`; `true` starts the preparation worker with `--online-lyrics` (PFS-53): one request to `lrclib.net` per prepared song without tag or `.lrc`, with artist and title |
+| `library.online_lyrics` | boolean or `null` | `true`, `false`, `null` | `null` (not asked yet, counts as off) | as `library.write_song_files`; the game asks once when the song folder is set and writes the answer; `true` starts the preparation worker with `--online-lyrics` (PFS-53): one request to `lrclib.net` per prepared song without tag or `.lrc`, with artist and title |
 | `library.storage_budget` | integer or `null` | `null` = no budget; else bytes `0`..`2^53 - 1` the prepared songs in the store may use together (ADR-0042) | `null`: nothing is evicted, ever | as `library.write_song_files` |
 | `audio.song_vocals` | integer | `0`..`100` (% level of the vocals stem of a song with `#INSTRUMENTAL` and `#VOCALS`; `0` = instrumental only) | `100` (one default for every song: it sounds as with the vocals) | as `library.write_song_files` |
 | `audio.preview_volume` | integer | `0`..`100` (% volume of the song preview in the song selection; `0` = off) | `30` (UltraStar Deluxe default) | as `library.write_song_files` |
