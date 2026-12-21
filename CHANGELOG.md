@@ -10,6 +10,7 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 ## [Unreleased]
 
 ### Added
+- A song that is not prepared yet can be sung at once: the song list offers "Jetzt singen (ohne Wertung)" or "Aufbereiten". Singing starts with the original audio and the lyrics line by line when the file has line times (embedded `SYLT` tag or a sidecar `.lrc`), otherwise with the hint that the text follows; there are no notes and no score. The song is prepared when it has ended, so the next play is scored.
 - DS-REC-I: owner takes can be recorded in the game window (`usn-dsreci session --gui`) with lyrics and note lanes shown; the game writes the dry microphone take (`--usn-record-wav`).
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.
 - Pre-releases: a tag such as `v0.1.0-rc.1` is published as a GitHub pre-release.

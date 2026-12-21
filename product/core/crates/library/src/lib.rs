@@ -11,6 +11,7 @@ mod foldtab;
 pub mod index;
 pub mod json;
 mod legacy;
+pub mod lyrics;
 pub mod search;
 pub mod txt;
 

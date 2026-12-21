@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE))
 from test_auto_library import tone  # noqa: E402
 from test_headless import send, start  # noqa: E402
 from test_prepare import wait_verdict  # noqa: E402
-from test_songlist import open_songs, quit_clean, songs, wait_ready  # noqa: E402
+from test_songlist import open_songs, prepare_focused, quit_clean, songs, wait_ready  # noqa: E402
 
 # song title -> `stages.lyrics.source` the stub worker records
 SOURCES = {"Tag Tune": "tag", "Lrc Tune": "lrc", "Online Tune": "online:lrclib", "Asr Tune": "asr", "Free Tune": "none"}
@@ -43,7 +43,7 @@ def test_the_row_of_a_prepared_song_names_its_lyrics_source(tmp_path, monkeypatc
     assert all(r["lyrics_source"] is None for r in songs(p)["rows"])
     for title in SOURCES:
         assert send(p, cmd="search", query=title)["ok"]
-        assert send(p, cmd="select")["ok"]
+        prepare_focused(p)
         wait_verdict(p)
     assert send(p, cmd="search", query="")["ok"]
     rows = {r["title"]: r["lyrics_source"] for r in wait_ready(p)["rows"]}

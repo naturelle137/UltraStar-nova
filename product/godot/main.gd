@@ -111,6 +111,7 @@ const HINTS := {
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
 	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
 	"filter": [["accept", "HINTS_TOGGLE"], ["cancel", "HINTS_BACK"]],
+	"choice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"collections": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"collections-members": [["accept", "HINTS_REMOVE"], ["cancel", "HINTS_BACK"]],
 	"collections-name": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_BACK"]],
@@ -789,6 +790,8 @@ func _refresh() -> void:
 		var partner: Dictionary = {} if players.get("partner") == null else players["partner"]
 		result_view.show_state(r, _song["title"], _song["artist"], _song["cover"], items_box.glow, _singer(players),
 			partner, {} if s2.is_empty() else JSON.parse_string(s2))
+	var sing_along: String = app.sing_along_json() if screen == "play" else ""
+	highway.sing_along = JSON.parse_string(sing_along) if not sing_along.is_empty() else {}
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	highway.song_title = tr(KEY_SONG_TITLE) % [_song["title"], _song["artist"]] if _song["title"] != "" else ""
@@ -856,6 +859,8 @@ func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 		key = "paused"
 	elif screen == "songs" and app.keyboard_open():
 		key = "keyboard"
+	elif screen == "songs" and song_list.choice_open():
+		key = "choice"
 	elif screen == "songs" and song_list.filter_open():
 		key = "filter"
 	elif screen == "songs" and song_list.collections_open():
