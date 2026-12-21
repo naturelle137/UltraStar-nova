@@ -50,8 +50,12 @@ def all_rows(p):
 
 def assert_state(p, want, where):
     rows = all_rows(p)
-    # the fault tree holds no plain audio outside song folders: such a row would conflict with the oracle
-    assert [r["path"] for r in rows if r["audio_only"]] == [], where
+    # a chart beside the one plain file that is its audio is listed by that file (#826, PFS-56); the oracle
+    # names the folder as a song with a missing audio file
+    rows = [
+        {"path": str(Path(r["path"]).parent), "valid": False, "reasons": ["LIB-AUDIO-MISSING"]} if r["audio_only"] else r
+        for r in rows
+    ]
     got = sorted((r["path"], "valid" if r["valid"] else "invalid", sorted(r["reasons"])) for r in rows)
     assert got == sorted((e["path"], e["verdict"], sorted(e["reasons"])) for e in want), where
 

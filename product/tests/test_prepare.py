@@ -225,6 +225,74 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
     quit_clean(p)
 
 
+def chart_tune(path, octave=0):
+    """A 27 s tune of 24 notes; (note starts, pitches) are those the chart beside it names."""
+    starts = [1.0 + 1.0 * i + (1.0 if i >= 12 else 0.0) for i in range(24)]
+    pitches = [60 + int(v) for v in np.random.default_rng(7).integers(-7, 8, 24)]  # no repeating phrase
+    t = np.arange(int(27 * RATE)) / RATE
+    x = np.zeros_like(t)
+    for a, p in zip(starts, pitches, strict=True):
+        f = 440.0 * 2 ** ((p - 69) / 12 + octave)
+        m = (t >= a) & (t < a + 0.8)
+        x[m] = 0.3 * np.sin(2 * np.pi * f * t[m]) + 0.08 * np.sin(4 * np.pi * f * t[m])
+    pcm = np.repeat(np.rint(x * 32767).astype("<i2"), 2)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(pcm.tobytes())
+    return starts, pitches
+
+
+def test_a_chart_beside_a_plain_file_is_fitted_listed_by_its_label_and_scored_by_its_notes(tmp_path):
+    """#826: the player's own chart, made on another file (it names an mp3 that is not here, its
+    times are 0.8 s early), is checked against the file's audio when the file is prepared: it
+    fits, so it is the song: playable, no reduced mode, scored by its notes."""
+    folder = tmp_path / "songs" / "Testers - Chart Tune"
+    folder.mkdir(parents=True)
+    audio = folder / "Testers - Chart Tune.wav"
+    starts, pitches = chart_tune(audio)
+    # 300 BPM: one beat is 50 ms; #GAP 200 puts the first note at 1.0 - 0.8 s
+    body = [f": {round((a - 0.8 - 0.2) / 0.05)} 16 {p - 60} la{i} " for i, (a, p) in enumerate(zip(starts, pitches, strict=True))]
+    chart = "\n".join(["#VERSION:1.0.0", "#TITLE:Chart Tune", "#ARTIST:Testers", "#MP3:Original Release.mp3",
+                       "#BPM:300", "#GAP:200", "#PROVIDEDBY:https://usdb.animux.de/", *body, "E", ""])
+    (folder / "Testers - Chart Tune.txt").write_text(chart, encoding="utf-8")
+    take = tmp_path / "take.wav"
+    chart_tune(take, octave=1)
+    p, _log = start(tmp_path, f"--usn-mic={take}")
+    assert send(p, cmd="folder", path=str(tmp_path / "songs"))["ok"]
+    open_songs(p)
+    s = wait_ready(p)
+    # the plain file is the song; the folder is not a song with a missing audio file
+    assert [(r["path"], r["audio_only"], r["hand_made"]) for r in s["rows"]] == [
+        ("Testers - Chart Tune/Testers - Chart Tune.wav", True, False)
+    ]
+    assert send(p, cmd="select")["ok"]
+    assert send(p, cmd="navigate", dir="down")["ok"] and send(p, cmd="select")["ok"]  # the choice (#828): "prepare"
+    r, _stages = wait_verdict(p)
+    assert (r["state"], r["flags"]) == ("playable", []), r
+    row = send(p, cmd="state")["state"]["songs"]["rows"][0]
+    assert (row["hand_made"], row["contour"], row["prepared"]) == (True, False, True), row
+    assert send(p, cmd="select")["ok"]
+    wait_screen(p, "play")
+    st = wait_screen(p, "result")
+    assert st["score"]["points"] > 0, st["score"]
+    assert (st["score"]["mode"], st["score"]["rule"]) == ("notes", "1"), st["score"]
+    assert send(p, cmd="abort")["ok"]
+    quit_clean(p)
+    entry, = (tmp_path / "cfg" / "prepared").glob("*/prep.json")
+    rec = json.loads(entry.read_text())
+    assert rec["chart"]["file"] == "Testers - Chart Tune.txt" and "contour" not in rec
+    stored = (entry.parent / "song.txt").read_text(encoding="utf-8")
+    assert "#PROVIDEDBY:https://usdb.animux.de/" in stored and "#AUDIO:Testers - Chart Tune.wav" in stored
+    gap = float(next(x for x in stored.splitlines() if x.startswith("#GAP:")).split(":")[1])
+    assert abs(gap - 1000) <= 80, gap  # 200 ms in the chart + 800 ms of offset found (a sine through the separator starts late)
+    # the folder keeps the player's chart and gets nothing of ours
+    assert sorted(f.name for f in folder.iterdir()) == ["Testers - Chart Tune.txt", audio.name]
+    assert (folder / "Testers - Chart Tune.txt").read_text(encoding="utf-8") == chart
+    assert jobs(tmp_path / "cfg") == []
+
+
 def test_cancel_ends_the_preparation_and_leaves_nothing(tmp_path):
     root = library(tmp_path)
     p, _log = start(tmp_path)

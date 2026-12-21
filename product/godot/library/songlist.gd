@@ -54,6 +54,7 @@ const KEY_AUTO_MONO := "SONG_AUTO_MONO"
 const KEY_AUTO_SOURCE := "SONG_AUTO_SOURCE"  # "%s, words: %s" (PFS-53)
 const LYRICS_SOURCE_KEYS := {"tag": "SONG_SRC_TAG", "lrc": "SONG_SRC_LRC", "online": "SONG_SRC_ONLINE", "asr": "SONG_SRC_ASR"}
 const KEY_AUTO_CONTOUR := "SONG_AUTO_CONTOUR"
+const KEY_HAND_MADE := "SONG_HAND_MADE"
 # Correction path (ML-A7): export of a prepared song as classic .txt, and the corrected song.
 const KEY_EXPORT_HINT := "SONGS_EXPORT_HINT"
 const KEY_EXPORTED := "SONGS_EXPORTED"
@@ -328,6 +329,9 @@ func show_state(d: Dictionary, error := "") -> void:
 			if r.get("contour", false):
 				note = tr(KEY_AUTO_CONTOUR) % note
 			suffix = (tr(KEY_ROW_NOTE) % [text, note]).substr(text.length())
+		elif r.get("hand_made", false):
+			# the player's own chart, fitted to the file's audio: a classic song, scored by its notes
+			suffix = (tr(KEY_ROW_NOTE) % [text, tr(KEY_HAND_MADE)]).substr(text.length())
 		elif r.get("prepared", false):
 			var auto: String = tr(KEY_AUTO_LYRICS_FREE if r.get("flags", []).has("lyrics-free") else KEY_AUTO)
 			if LYRICS_SOURCE_KEYS.has(r.get("lyrics_source", "")):
