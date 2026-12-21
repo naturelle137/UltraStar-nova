@@ -37,7 +37,8 @@ pub fn resolve(path: &Path, artist: Option<&str>, title: Option<&str>) -> (Strin
     let title_tag = title.map(str::trim).filter(|s| !s.is_empty());
     let artist_tag = artist.map(str::trim).filter(|s| !s.is_empty());
     let dirty_title = title_tag.is_some_and(|s| clean_title(s) != s || split(s).is_some());
-    let dirty_artist = artist_tag.is_none_or(junk_artist);
+    let corroborated = title_tag.and_then(split).zip(fallback).is_some_and(|((p, _), (a, _))| p.eq_ignore_ascii_case(a));
+    let dirty_artist = artist_tag.is_none_or(junk_artist) || (corroborated && title_tag.and_then(split).is_some_and(|(p, _)| artist_tag.is_some_and(|x| !x.eq_ignore_ascii_case(p))));
     let (a, t) = if let Some((a, t)) = fallback.filter(|_| dirty_artist || dirty_title || title_tag.is_none()) {
         (if dirty_artist { a } else { artist_tag.unwrap_or(a) }, t)
     } else {
@@ -59,6 +60,8 @@ mod tests {
         assert_eq!(resolve(Path::new("Artist - Title.mp3"), None, None), ("Artist".into(), "Title".into()));
         assert_eq!(resolve(Path::new("folder/file.mp3"), Some("Artist"), Some("Title [HD]")), ("Artist".into(), "Title".into()));
         assert_eq!(resolve(Path::new("Other - Name/file.mp3"), Some("Artist"), Some("Title (Live)")), ("Artist".into(), "Title (Live)".into()));
+        assert_eq!(resolve(Path::new("Fixture Artist - Fixture Song.flac"), Some("Uploader Channel"), Some("Fixture Artist - Fixture Song (Official Video)")), ("Fixture Artist".into(), "Fixture Song".into()));
+        assert_eq!(resolve(Path::new("Fixture Artist - Fixture Song.flac"), Some("Fixture Artist"), Some("Fixture Song")), ("Fixture Artist".into(), "Fixture Song".into()));
     }
     #[test]
     #[ignore = "requires the owner corpus through with-corpus"]
