@@ -31,7 +31,8 @@ VERSION = 1
 WRITE_SONG_FILES = "library.write_song_files"  # optional: absent means the default, no reason code
 SONG_VOCALS = "audio.song_vocals"  # optional like WRITE_SONG_FILES, integer 0..100
 PREVIEW_VOLUME = "audio.preview_volume"  # optional, integer 0..100 (0 = off), song preview
-ONLINE_LYRICS = "library.online_lyrics"  # optional bool or null: LRCLIB lookup (#612); null = not asked yet, never on (PFS-53)
+# optional bool or null: LRCLIB lookup (#612); null = not asked yet, never on (PFS-53)
+ONLINE_LYRICS = "library.online_lyrics"
 STORAGE_BUDGET = "library.storage_budget"  # optional, null (no budget) or integer bytes (DR-HW08)
 VOICE_LEVEL = "audio.voice_level"  # optional, integer 0..10: player voice slider step (#767)
 VOICE_PRESET = "audio.voice_preset"  # optional, integer 0..7: player voice effect preset (#767)
