@@ -18,7 +18,7 @@ import pytest
 from test_headless import MIC_SONG, godot, send
 from test_prepare import jobs, library, wait_verdict
 from test_scoring import performance
-from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
+from test_songlist import open_songs, prepare_focused, quit_clean, wait_ready, wait_screen
 
 from usn import fixtures  # noqa: F401  (performance() writes the DS-FIX audio set)
 
@@ -77,7 +77,7 @@ def test_the_artefact_prepares_a_plain_audio_file_with_its_own_worker(tmp_path, 
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     wait_ready(p)
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     r, _stages = wait_verdict(p)
     assert r["state"] == "playable-reduced", r  # no weights are shipped: the fallback separation
     quit_clean(p)

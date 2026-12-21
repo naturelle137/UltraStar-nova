@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from test_headless import PROJECT, ROOT, start, send
 from test_prepare import jobs, library, wait_verdict
-from test_songlist import open_songs, quit_clean, wait_ready
+from test_songlist import open_songs, prepare_focused, quit_clean, wait_ready
 
 BUNDLE = ROOT / "product" / "bundle-prep.sh"
 BARE_PATH = "/usr/bin:/bin"  # no uv, no checkout tools
@@ -71,7 +71,7 @@ def test_moved_bundle_prepares_in_the_game_and_the_row_reports_the_fallback(tmp_
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     wait_ready(p)
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     r, _stages = wait_verdict(p)
     assert r["state"] == "playable-reduced", r
     s = send(p, cmd="state")["state"]["songs"]

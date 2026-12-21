@@ -20,7 +20,7 @@ import pytest
 from usn import eventlog
 
 from test_headless import PROJECT, godot, send, start
-from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
+from test_songlist import open_songs, prepare_focused, quit_clean, wait_ready, wait_screen
 
 PROBE = PROJECT.parent / "tests" / "prepare_probe.gd"
 RATE = 44100
@@ -94,7 +94,7 @@ def test_plain_audio_is_prepared_sung_scored_and_kept(tmp_path):
     s = wait_ready(p)
     assert s["rows"][0]["audio_only"] and s["rows"][0]["reason"] == "SONG_NOT_PREPARED"
     assert s["readiness"]["state"] == "not-prepared"
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     st = send(p, cmd="state")["state"]
     assert st["screen"] == "songs" and st["songs"]["preparation"]["path"] == "Testers - Plain Tune.wav"
     assert send(p, cmd="select") == {"ok": False, "error": "song-preparing"}
@@ -141,7 +141,7 @@ echo '{"event":"done"}'
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     wait_ready(p)
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     assert wait_verdict(p)[0]["state"] == "playable-reduced"
     quit_clean(p)
     entry, = (tmp_path / "cfg" / "prepared").glob("*/prep.json")
@@ -166,7 +166,7 @@ echo '{"event":"done"}'
         ), (damage, r)
         assert not wait_ready(p)["rows"][0]["valid"]
         if damage == "empty":
-            assert send(p, cmd="select")["ok"]
+            prepare_focused(p)
             assert wait_verdict(p)[0]["state"] == "playable-reduced"
         quit_clean(p)
 
@@ -180,7 +180,7 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     wait_ready(p)
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     r, _stages = wait_verdict(p)
     assert r["state"] in ("playable-reduced", "classic-valid"), r
     written = root / "plain" / "Testers - Plain Tune.txt"
@@ -219,7 +219,7 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
     assert send(p, cmd="folder", path=str(again))["ok"]
     open_songs(p)
     wait_ready(p)
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     r, _stages = wait_verdict(p)
     assert r["state"] == "playable-reduced", r
     quit_clean(p)
@@ -298,7 +298,7 @@ def test_cancel_ends_the_preparation_and_leaves_nothing(tmp_path):
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     wait_ready(p)
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     assert readiness(p)["state"] == "preparing"
     assert send(p, cmd="cancel")["ok"]
     r = readiness(p)
@@ -373,7 +373,7 @@ def queue_all(p, root):
     for i in range(len(SONGS)):
         if i:
             assert send(p, cmd="navigate", dir="down")["ok"]
-        assert send(p, cmd="select")["ok"]
+        prepare_focused(p)
     assert send(p, cmd="select") == {"ok": False, "error": "song-preparing"}
 
 
@@ -550,7 +550,7 @@ def test_incomplete_worker_output_is_not_playable(tmp_path, monkeypatch, fault):
         assert send(p, cmd="folder", path=str(root))["ok"]
         open_songs(p)
         wait_ready(p)
-        assert send(p, cmd="select")["ok"]
+        prepare_focused(p)
         verdict, _ = wait_verdict(p)
         assert (verdict["state"], verdict["reason"], verdict["offers"]) == (
             "failed", "INCOMPLETE", ["CLASSIC", "RETRY"]

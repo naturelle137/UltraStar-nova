@@ -41,6 +41,16 @@ var partner := {}:  # the second singer of a duet (own star, own points); empty:
 			score2.add_theme_color_override("font_color", Komet.player(str(v.get("colour", "red")))[0])
 		queue_redraw()
 var song_title := ""  # "Title · Artist" of the sung song, empty without one
+# An unprepared song sung along (no notes, no score): {lines, source, synced}, empty for a normal song.
+# The lane stays as the stage of the lyric line; there is no note track, no pitch star and no points.
+var sing_along := {}:
+	set(v):
+		if v == sing_along:
+			return
+		sing_along = v
+		show_points(-1)
+		_layout()
+		queue_redraw()
 
 var frame := {}
 var pitch := {}
@@ -100,14 +110,22 @@ func _small() -> int:
 	return int(clampf(size.y * 0.042, 12.0, 46.0))
 
 
+# Without line times (Open Mic) the line says when the text comes instead of a placeholder lyric.
+func _no_text() -> bool:
+	return not sing_along.is_empty() and int(sing_along.get("lines", 0)) == 0
+
+
 func show_frame(f: Dictionary) -> void:
 	frame = f
 	var line = f.get("line")
 	var nxt = f.get("next_line")
-	current.text = line["text"] if line else String()
+	if _no_text():
+		line = null
+		nxt = null
+	current.text = line["text"] if line else (tr("SING_ALONG_NO_TEXT") if _no_text() else String())
 	_fit(current, _big())
 	current_fill.text = current.text
-	next_line.text = nxt["text"] if nxt else String()
+	next_line.text = nxt["text"] if nxt else (tr("SING_ALONG_AFTER") if _no_text() else String())
 	_fit(next_line, _small())
 	current_fill.add_theme_font_size_override("font_size", current.get_theme_font_size("font_size"))
 	var syllable = f.get("syllable")
@@ -151,6 +169,9 @@ func clear() -> void:
 
 # Points earned so far (live score); negative = not known.
 func show_points(points: int) -> void:
+	if not sing_along.is_empty():
+		score.text = tr("PLAY_NO_SCORE")
+		return
 	score.text = tr("PLAY_SCORE") % Fmt.integer(points) if points >= 0 else tr("PLAY_SCORE_UNAVAILABLE")
 
 
@@ -174,6 +195,8 @@ func _layout() -> void:
 		l.position = Vector2.ZERO
 		l.size = Vector2(size.x, big * 1.45)
 	var lyrics_top := h * (LANE_TOP + LANE_HEIGHT) + h * 0.05
+	if not sing_along.is_empty():  # the lyric line sits in the middle of the empty lane
+		lyrics_top = h * (LANE_TOP + LANE_HEIGHT * 0.5) - big * 0.9
 	current.position = Vector2(0, lyrics_top)
 	fill_clip.position = current.position
 	fill_clip.size = Vector2(fill_clip.size.x, big * 1.45)
@@ -231,6 +254,8 @@ func _draw() -> void:
 			y += lh
 	var lane := _lane()
 	Komet.box(self, lane, Color(col, 0.95), minf(34.0, lane.size.y * 0.08), 3.0, glow, Color(0.016, 0.055, 0.078, 0.62), 26.0)
+	if not sing_along.is_empty():
+		return  # no notes, no pitch, no singer badge: the lyric lines are the whole song
 	var row_h := lane.size.y / ROWS
 	for k in range(2, ROWS, 3):
 		var y := lane.position.y + k * row_h

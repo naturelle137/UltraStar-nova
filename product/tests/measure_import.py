@@ -281,6 +281,8 @@ def audio_only_step(root: Path, run: Path, recs: list[dict], manifest_sha: str) 
             paths = [r["path"] for r in app.rows()]
             app.focus(next(n for n, q in enumerate(paths) if nfc(q) == expected[i]["path"]))
             app.ok(cmd="select")
+            app.ok(cmd="navigate", dir="down")  # the choice (#828): "prepare"
+            app.ok(cmd="select")
             r = wait_prepared(app)
             done.append(r["state"] if not r["reason"] else f"{r['state']}:{r['reason']}")
             app.ok(cmd="search", query="")

@@ -665,6 +665,32 @@ impl App {
         self.sing(Sing::Abort, fx);
     }
 
+    /// The song on the play screen is sung without preparation: no notes, no score (lyric lines only).
+    pub fn sing_along(&self) -> bool {
+        self.chosen.as_ref().is_some_and(|c| c.sing_along)
+    }
+
+    /// An unprepared song that was sung along with is prepared now that nothing plays (never during
+    /// the song, TL-K5/#749); the list shows its progress.
+    fn prepare_after_sing_along(&mut self) {
+        if let Some(path) = self.chosen.as_ref().filter(|c| c.sing_along).map(|c| c.path.clone()) {
+            let _ = self.songs.prepare_path(&path);
+        }
+    }
+
+    /// A sing-along song reached its end: the audio stops, there is no result, the list is shown and
+    /// the song's preparation is queued. The host calls this in place of [`App::song_ended`].
+    pub fn sing_along_ended(&mut self) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        if !self.sing_along() || self.session != Some(SessionState::Playing) {
+            return fx;
+        }
+        self.sing(Sing::Finish, &mut fx);
+        self.prepare_after_sing_along();
+        self.leave_song(&mut fx);
+        fx
+    }
+
     /// Back from the play or result screen to the song list, focus kept.
     fn leave_song(&mut self, fx: &mut Vec<Effect>) {
         self.from_list = false;
@@ -1035,6 +1061,29 @@ impl App {
         if !matches!(cmd, Command::State | Command::Abort) {
             self.songs.dismiss();
         }
+        if self.songs.choosing() {
+            // the choice between singing now and preparing takes the cursor, confirm and cancel
+            return match cmd {
+                Command::State => None,
+                Command::Navigate(d) => Some(if self.songs.choice_move(*d) { Reply::Ok } else { Reply::Err("no-focus") }),
+                Command::Abort => {
+                    self.songs.close_choice();
+                    Some(Reply::Ok)
+                }
+                Command::Select => Some(match self.songs.take_choice() {
+                    Ok(Some(c)) => {
+                        self.evening = None;
+                        self.score = None;
+                        self.score2 = None;
+                        self.start_chosen(c, fx);
+                        Reply::Ok
+                    }
+                    Ok(None) => Reply::Ok,
+                    Err(code) => Reply::Err(code),
+                }),
+                _ => Some(Reply::Err("choice-open")),
+            };
+        }
         let moved = match cmd {
             Command::Abort if self.load_error.is_some() => self.load_error.take().is_some(),
             Command::Navigate(d) if self.songs.keyboard_open() => self.songs.keyboard_move(*d),
@@ -1068,7 +1117,11 @@ impl App {
                 if self.loading {
                     return Some(Reply::Err("song-loading"));
                 }
-                // a plain audio file that cannot be sung yet is prepared (ADR-0032)
+                // a plain audio file that is not prepared: sing it now or prepare it first
+                if self.songs.open_choice() {
+                    return Some(Reply::Ok);
+                }
+                // an outdated prepared song is prepared again (ADR-0032)
                 match self.songs.prepare() {
                     Ok(true) => return Some(Reply::Ok),
                     Err(code) => return Some(Reply::Err(code)),
@@ -1223,7 +1276,7 @@ impl App {
                 return (reply, fx);
             }
         }
-        if self.screen == Screen::Songs && !self.loading {
+        if self.screen == Screen::Songs && !self.loading && !self.songs.choosing() {
             match cmd {
                 Command::Players => {
                     self.open_players(&mut fx);
@@ -1367,6 +1420,9 @@ impl App {
                 self.stop(&mut fx);
                 self.loading = false;
                 if self.from_list {
+                    if self.screen == Screen::Play {
+                        self.prepare_after_sing_along();
+                    }
                     self.leave_song(&mut fx);
                     return (Reply::Ok, fx);
                 }
@@ -2264,6 +2320,73 @@ mod tests {
         assert_eq!(a.folder.as_deref(), Some("/new"));
         let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Down), Command::Select, Command::Select]);
         assert_eq!(fx, vec![Effect::ScreenChanged(Screen::Settings), Effect::PickFolder]);
+    }
+
+    #[test]
+    fn an_unprepared_plain_file_is_sung_at_once_and_its_preparation_is_queued_after_the_song() {
+        let dir = std::env::temp_dir().join(format!("usn-app-singalong-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (songs, store) = (dir.join("songs"), dir.join("store"));
+        std::fs::create_dir_all(&songs).unwrap();
+        std::fs::write(songs.join("tune.wav"), [0u8; 8]).unwrap();
+        // a worker that never finishes within the test: the queue shows the running job
+        let cmd = Some(vec!["sleep".to_string(), "30".to_string()]);
+        let mut a = App { screen: Screen::Songs, ..App::default() };
+        a.songs.set_preparation(store, cmd);
+        a.folder = songs.to_str().map(String::from);
+        a.songs.start(songs.to_str(), Duration::ZERO);
+        while a.poll_songs().is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        // select opens the choice, "sing now" is the default; cancel closes it and queues nothing
+        assert_eq!(run(&mut a, &[Command::Select]), vec![]);
+        assert!(a.songs.choosing() && a.chosen.is_none() && !a.loading);
+        let j = a.songs.to_json(None);
+        assert_eq!((j["choice"]["focus"].as_u64(), j["choice"]["options"].clone()), (Some(0), serde_json::json!(["sing-now", "prepare"])));
+        assert_eq!(a.dispatch(Command::Search(Search::Keyboard)).0, Reply::Err("choice-open"));
+        assert_eq!(a.dispatch(Command::Abort).0, Reply::Ok);
+        assert!(!a.songs.choosing() && a.songs.to_json(None)["preparation"].is_null());
+        // the default option starts the song: no result, nothing queued while it plays
+        run(&mut a, &[Command::Select]);
+        let fx = run(&mut a, &[Command::Select]);
+        assert!(matches!(fx.as_slice(), [Effect::SongPicked { .. }]));
+        assert!(a.loading && a.sing_along());
+        assert_eq!(a.song_loaded(), vec![Effect::ScreenChanged(Screen::Play), Effect::StartAudio]);
+        assert!(a.playing() && a.sing_along() && a.songs.to_json(None)["preparation"].is_null());
+        // song end: straight back to the list, the song's preparation runs now
+        assert_eq!(a.sing_along_ended(), vec![Effect::StopAudio, Effect::SongLeft, Effect::ScreenChanged(Screen::Songs)]);
+        assert!(a.score.is_none() && !a.playing());
+        let j = a.songs.to_json(None);
+        assert_eq!(j["rows"][0]["state"], "preparing");
+        assert_eq!(j["preparation"]["path"], "tune.wav");
+        a.songs.cancel();
+        // aborting the song also queues it; the other option queues it without singing
+        let mut b = App { screen: Screen::Songs, ..App::default() };
+        b.songs.set_preparation(dir.join("store2"), Some(vec!["sleep".to_string(), "30".to_string()]));
+        b.folder = songs.to_str().map(String::from);
+        b.songs.start(songs.to_str(), Duration::ZERO);
+        while b.poll_songs().is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        run(&mut b, &[Command::Select, Command::Select]);
+        b.song_loaded();
+        assert_eq!(run(&mut b, &[Command::Abort]), vec![Effect::StopAudio, Effect::SongLeft, Effect::ScreenChanged(Screen::Songs)]);
+        assert_eq!(b.songs.to_json(None)["rows"][0]["state"], "preparing");
+        b.songs.cancel();
+        let mut c = App { screen: Screen::Songs, ..App::default() };
+        c.songs.set_preparation(dir.join("store3"), Some(vec!["sleep".to_string(), "30".to_string()]));
+        c.folder = songs.to_str().map(String::from);
+        c.songs.start(songs.to_str(), Duration::ZERO);
+        while c.poll_songs().is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        run(&mut c, &[Command::Select, Command::Navigate(Dir::Down)]);
+        assert_eq!(c.songs.to_json(None)["choice"]["focus"], 1);
+        assert_eq!(run(&mut c, &[Command::Select]), vec![]);
+        assert!(!c.songs.choosing() && c.chosen.is_none() && !c.loading);
+        assert_eq!(c.songs.to_json(None)["rows"][0]["state"], "preparing");
+        c.songs.cancel();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -2,14 +2,14 @@
 id: chart-fit
 evidence: KPI-G40 (thresholds of the chart fit check set on DS-DEV before any held-out song is read); offline acceptance of issue #826
 wp: none (issue 826, part of 815)
-traces: PFS-53, PFS-55, ADR-0032, KPI-G40
+traces: PFS-53, PFS-56, ADR-0032, KPI-G40
 date: 2026-12-21
 commit: branch of issue 826 (`usn_prep.chartfit`, `usn_prep.chartfit_eval`)
 ---
 
 # Fit check of a hand-made chart against our own audio (#826)
 
-Rules: [PFS-55](../../development/plain-file-songs.md) and the module text of `product/prep/src/usn_prep/chartfit.py` (F-1..F-5). Aggregates and song ids (first 8 hex digits of the [split-v2](../splits/split-v2.json) id) only; no title, artist, lyric or path: [chart-fit.json](chart-fit.json). Development PC only; no maturity credit, no KPI verdict.
+Rules: [PFS-56](../../development/plain-file-songs.md) and the module text of `product/prep/src/usn_prep/chartfit.py` (F-1..F-5). Aggregates and song ids (first 8 hex digits of the [split-v2](../splits/split-v2.json) id) only; no title, artist, lyric or path: [chart-fit.json](chart-fit.json). Development PC only; no maturity credit, no KPI verdict.
 
 ## 1. Data and rule (KPI-G40)
 
@@ -56,7 +56,7 @@ Per case numbers: [chart-fit.json](chart-fit.json).
 ## 4. What this does not show
 
 - No held-out song was read; the thresholds are fitted to seven songs (KPI-G40 asks for their check on DS-HO, not done here).
-- The "other version" cases are synthetic (a shifted or stretched copy of the same chart), not real live recordings or radio edits. One of 28 is accepted: with a second part shifted by 2 s, a song whose parts repeat (`82482d87`) keeps 0.897 of its sung time in passing sections. A chart that is accepted wrongly plays with a second part 2 s off; such a pairing needs a different measure (see PFS-55) if it shows up in practice.
+- The "other version" cases are synthetic (a shifted or stretched copy of the same chart), not real live recordings or radio edits. One of 28 is accepted: with a second part shifted by 2 s, a song whose parts repeat (`82482d87`) keeps 0.897 of its sung time in passing sections. A chart that is accepted wrongly plays with a second part 2 s off; such a pairing needs a different measure (see PFS-56) if it shows up in practice.
 - The pitch tracks hold a vocal stem and stay under `$USN_WORK_DIR/chartfit/`; the USDB lookup and download are not part of this work and not checked (no account).
 - Timing: a fit takes about 5..10 s per song on the development PC while other jobs run (grid over offset and tempo).
 

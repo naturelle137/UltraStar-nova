@@ -19,7 +19,7 @@ import pytest
 from usn import libfault
 
 from test_headless import PROJECT, read_po, send, start
-from test_songlist import open_songs, quit_clean, songs, wait_ready
+from test_songlist import open_songs, prepare_focused, quit_clean, songs, wait_ready
 
 SEED = 5
 
@@ -50,7 +50,7 @@ def all_rows(p):
 
 def assert_state(p, want, where):
     rows = all_rows(p)
-    # a chart beside the one plain file that is its audio is listed by that file (#826, PFS-55); the oracle
+    # a chart beside the one plain file that is its audio is listed by that file (#826, PFS-56); the oracle
     # names the folder as a song with a missing audio file
     rows = [
         {"path": str(Path(r["path"]).parent), "valid": False, "reasons": ["LIB-AUDIO-MISSING"]} if r["audio_only"] else r
@@ -148,7 +148,7 @@ def test_plain_audio_is_listed_as_not_prepared_and_undecodable_fails_to_prepare(
     r = s["readiness"]
     assert (r["state"], r["reason"], r["offers"]) == ("not-prepared", None, [])
     # choosing it prepares it (test_prepare.py); these files are not audio, so it fails
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     deadline = time.time() + 60
     while (r := songs(p)["readiness"])["state"] == "preparing":
         assert time.time() < deadline, r
@@ -183,7 +183,7 @@ def test_worker_failure_reason_reaches_the_running_product(tmp_path, monkeypatch
         assert send(p, cmd="folder", path=str(root))["ok"]
         open_songs(p)
         wait_ready(p)
-        assert send(p, cmd="select")["ok"]
+        prepare_focused(p)
         deadline = time.time() + 60
         while (r := songs(p)["readiness"])["state"] == "preparing":
             assert time.time() < deadline, r
@@ -323,7 +323,7 @@ def test_audio_only_restart_shows_the_index_first_and_reaches_the_oracle(tmp_pat
 
 
 def choose(p, path):
-    """Choose the row `path` (search by its stem, move to the row, select)."""
+    """Take "prepare" for the row `path` (search by its stem, move to the row, select, the choice)."""
     stem = Path(path).stem
     assert send(p, cmd="search", query=stem)["ok"]
     for _ in range(40):
@@ -333,7 +333,7 @@ def choose(p, path):
         assert send(p, cmd="navigate", dir="down")["ok"]
     else:
         raise AssertionError(f"cannot reach {path}: {s['rows']}")
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
 
 
 def test_unpreparable_audio_fails_with_the_oracle_reason_and_the_list_stays_intact(tmp_path, audio_fault):

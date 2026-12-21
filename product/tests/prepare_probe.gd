@@ -67,7 +67,7 @@ func _run() -> void:
 	out.before = _state()
 	out.offer = main.song_list.notice_label.visible and main.song_list.notice_label.text.begins_with(TranslationServer.translate("SONGS_PREPARE_OFFER"))
 	await _shot("1-offer")
-	await _button(JOY_BUTTON_A)
+	await _prepare_focused()
 	out.stages = []
 	var shot_taken := false
 	while _state() == "preparing" and Time.get_ticks_msec() < deadline:
