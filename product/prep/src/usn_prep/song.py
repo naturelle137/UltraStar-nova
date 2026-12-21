@@ -28,6 +28,10 @@ class SongError(Exception):
         self.reason, self.detail = reason, detail
 
 
+# Video containers the product decodes (`usn_library::is_video`).
+VIDEO_SUFFIXES = (".mp4", ".m4v", ".mov")
+
+
 def split_name(stem: str) -> tuple[str | None, str]:
     """`Artist - Title` -> (artist, title); otherwise (None, stem)."""
     if " - " in stem:
@@ -62,6 +66,10 @@ def build(
     if res.model is None:
         raise SongError("ASSEMBLY_FAILED", res.reasons[0].code)
     model = copy.deepcopy(res.model)
+    if audio_name.lower().endswith(VIDEO_SUFFIXES):
+        # a video container is its own picture: #VIDEO names it, #VIDEOGAP 0 (PFS-30)
+        model["media"]["video"] = audio_name
+        model["timing"]["video_gap_s"] = 0
     if stems:
         model["media"]["accompaniment"] = stems["instrumental"]
         model["media"]["vocals"] = stems["vocals"]
