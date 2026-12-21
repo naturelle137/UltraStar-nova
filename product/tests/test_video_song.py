@@ -17,6 +17,8 @@ from test_prepare import hermetic, jobs, sung_take, tune_wav, wait_verdict  # no
 from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
 
 NAME = "Testers - Video Tune"
+ROW = "Video Tune"  # the list shows the cleaned title (#824)
+CLIP = "Testers - Old Clip"  # an unsupported container is not identified, it keeps its file name
 
 
 def video(src_wav, out, *args):
@@ -52,16 +54,16 @@ def test_mp4_video_is_listed_prepared_and_played_live_and_avi_shows_its_reason(t
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     wait_ready(p)
-    mp4, avi = row(p, NAME), row(p, "Testers - Old Clip")
+    mp4, avi = row(p, ROW), row(p, CLIP)
     assert (mp4["audio_only"], mp4["valid"], mp4["reason"]) == (True, False, "SONG_NOT_PREPARED")
     assert (avi["audio_only"], avi["valid"], avi["reason"]) == (True, False, "LIB-VIDEO-UNSUPPORTED")
     # the AVI is refused with its reason: not prepared, not chosen
-    while send(p, cmd="state")["state"]["songs"]["rows"][0]["title"] != "Testers - Old Clip" or not row(p, "Testers - Old Clip")["focus"]:
+    while send(p, cmd="state")["state"]["songs"]["rows"][0]["title"] != CLIP or not row(p, CLIP)["focus"]:
         assert send(p, cmd="navigate", dir="down")["ok"]
     assert send(p, cmd="select") == {"ok": False, "error": "song-invalid"}
     assert send(p, cmd="state")["state"]["songs"]["refused"]["reason"] == "LIB-VIDEO-UNSUPPORTED"
     # the MP4 is prepared from its audio track and sung
-    while not row(p, NAME)["focus"]:
+    while not row(p, ROW)["focus"]:
         assert send(p, cmd="navigate", dir="up")["ok"]
     assert send(p, cmd="select")["ok"]
     r, _stages = wait_verdict(p)

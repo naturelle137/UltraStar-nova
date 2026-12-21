@@ -69,7 +69,7 @@ def source_keys(paths=None):
                           "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME",
                           "USN_EXPERIMENT_WORKER_POLICY", "USN_EXPERIMENT_WORKER_CGROUP", "USN_SEPARATE_READY", "USN_WORKER_PLAY_CPUS", "SCHED_OTHER", "SCHED_BATCH",
                           # environment of the manual player-voice runs (voice.rs, ignored tests)
-                          "USN_VOICE_WAV", "USN_VOICE_TXT", "USN_VOICE_OUT", "USN_VOICE_START", "USN_VOICE_PRESET", "USN_FB_GAIN", "USN_FB_HZ"}
+                          "USN_VOICE_WAV", "USN_VOICE_TXT", "USN_VOICE_OUT", "USN_VOICE_START", "USN_VOICE_PRESET", "USN_FB_GAIN", "USN_FB_HZ", "USN_LOOKUP_ARTIST", "USN_LOOKUP_TITLE"}
                 keys.update(found)
             else:
                 keys.update(k for k in found if k.startswith(("LIB-", "RC-TXT-")))
