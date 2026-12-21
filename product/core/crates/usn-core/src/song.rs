@@ -119,6 +119,8 @@ impl Song {
         });
         let video = match parsed.get("media").and_then(|m| m.get("video")) {
             Some(Json::Str(s)) if !s.is_empty() => Some(s.clone()),
+            // a song prepared from a bare video before `#VIDEO` was written: the file is its own picture
+            _ if usn_library::is_video(&audio) => Some(audio.clone()),
             _ => None,
         };
         let video_gap_s = match parsed.get("timing").and_then(|t| t.get("video_gap_s")) {
@@ -210,6 +212,17 @@ mod tests {
     use super::*;
 
     const TXT: &str = "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:500\n: 0 4 0 ba\n: 8 4 2 ko\n- 16\n: 20 4 -2 mi\nE\n";
+
+    #[test]
+    fn a_song_of_a_bare_video_without_the_tag_shows_that_video_and_a_tag_wins() {
+        let bare = TXT.replace("x.wav", "x.mp4");
+        let s = Song::from_txt(bare.as_bytes()).unwrap();
+        assert_eq!((s.video.as_deref(), s.video_gap_s), (Some("x.mp4"), 0.0));
+        let tagged = bare.replace("#BPM", "#VIDEO:clip.mp4\n#VIDEOGAP:2\n#BPM");
+        let t = Song::from_txt(tagged.as_bytes()).unwrap();
+        assert_eq!((t.video.as_deref(), t.video_gap_s), (Some("clip.mp4"), 2.0));
+        assert_eq!(Song::from_txt(TXT.as_bytes()).unwrap().video, None);
+    }
 
     #[test]
     fn reads_notes_through_the_model_and_frames_from_it() {
