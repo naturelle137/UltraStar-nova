@@ -762,13 +762,13 @@ def one_chunk(
     return c
 
 
-def parse_inner(path: Path) -> dict | None:
+def parse_inner(path: Path, schema: str = "usn.lc2run-inner/0") -> dict | None:
     """The result line of the inner process in the scope's stdout; None without one or on error."""
     try:
         for line in reversed(path.read_text(encoding="utf-8").splitlines()):
             if line.startswith("{"):
                 r = json.loads(line)
-                if r.get("schema") == "usn.lc2run-inner/0":
+                if r.get("schema") == schema:
                     return r.get("result")
     except (OSError, ValueError):
         pass
