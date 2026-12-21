@@ -26,7 +26,7 @@ from test_prepare import wait_verdict  # noqa: E402
 
 # artist order is the list order
 FILES = {
-    "fresh.flac": ("Fresh Start", "Aurora Fixtures"),
+    "Aurora Fixtures - Fresh Start.flac": ("Aurora Fixtures - Fresh Start (Official Video)", "Uploader | Label"),
     "prepared.flac": ("Prepared Tune", "Blue Band"),
     "reduced.flac": ("Without Words", "Cobalt Trio"),
     "broken.flac": ("Damaged Store", "Delta Group"),

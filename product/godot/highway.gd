@@ -104,21 +104,21 @@ func show_frame(f: Dictionary) -> void:
 	frame = f
 	var line = f.get("line")
 	var nxt = f.get("next_line")
-	current.text = line["text"] if line else String()
+	current.text = str(line["text"]).replace("~", "") if line else String()
 	_fit(current, _big())
 	current_fill.text = current.text
-	next_line.text = nxt["text"] if nxt else String()
+	next_line.text = str(nxt["text"]).replace("~", "") if nxt else String()
 	_fit(next_line, _small())
 	current_fill.add_theme_font_size_override("font_size", current.get_theme_font_size("font_size"))
 	var syllable = f.get("syllable")
 	var font := current.get_theme_font("font")
 	var font_size := current.get_theme_font_size("font_size")
 	var total := font.get_string_size(current.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var filled := font.get_string_size(str(f.get("sung_prefix", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var filled := font.get_string_size(str(f.get("sung_prefix", "")).replace("~", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	if syllable:
-		var prefix: String = syllable.get("prefix", "")
+		var prefix: String = str(syllable.get("prefix", "")).replace("~", "")
 		filled = font.get_string_size(prefix, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		filled += font.get_string_size(syllable["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * float(f.get("sung_fraction", 0.0))
+		filled += font.get_string_size(str(syllable["text"]).replace("~", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * float(f.get("sung_fraction", 0.0))
 	fill_clip.size.x = clampf((size.x - total) / 2.0 + filled, 0.0, size.x) if line else 0.0
 	queue_redraw()
 

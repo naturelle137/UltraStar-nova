@@ -209,3 +209,18 @@ def test_same_length_candidate_passes_with_a_lower_sung_share_a_different_length
     assert ok and 0.4 <= facts["sung_share"] < online.MIN_SUNG_SHARE
     none, facts = online.align(rec, 130.0, words + noise)
     assert none is None and facts["rejected"] == "text_differs"
+
+
+def test_worker_uses_passed_identity_for_both_online_sources(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setenv("USN_LOOKUP_ARTIST", "Fixture Artist")
+    monkeypatch.setenv("USN_LOOKUP_TITLE", "Fixture Song")
+    monkeypatch.setattr(worker.secrets, "load", lambda: (None, None))
+    monkeypatch.setattr(worker.usdb, "find", lambda artist, title, *_: (seen.append((artist, title)) or None, {}))
+
+    def fetch(artist, title, _duration):
+        seen.append((artist, title))
+        return []
+
+    run(tmp_path, monkeypatch, fetch)
+    assert seen == [("Fixture Artist", "Fixture Song"), ("Fixture Artist", "Fixture Song")]
