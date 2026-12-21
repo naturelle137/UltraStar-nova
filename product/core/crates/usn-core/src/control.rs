@@ -68,6 +68,9 @@ pub enum Command {
     Quit,
     /// Folder injection: a song folder path.
     Folder(String),
+    /// Answer of the one-time online-lyrics question (PFS-53): `Some(on)` saves it, `None` closes the
+    /// question without an answer (it is asked again at the next folder choice).
+    LyricsAnswer(Option<bool>),
     Setting { key: String, value: String },
     /// Calibration screen: start (or repeat) a run, accept its proposal, leave without changing.
     Calibrate,

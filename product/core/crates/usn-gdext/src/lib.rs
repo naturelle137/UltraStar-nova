@@ -1476,6 +1476,8 @@ impl UsnApp {
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
             "online_lyrics": self.app.online_lyrics,
+            "online_lyrics_asked": self.app.online_lyrics_asked,
+            "lyrics_question": self.app.lyrics_question,
             "storage_budget": self.app.storage_budget,
             "storage": self.app.storage.as_ref().map(usn_core::app::Storage::json),
             "song_vocals": self.app.song_vocals,
@@ -1628,6 +1630,7 @@ impl UsnApp {
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
         self.app.online_lyrics = prefs.online_lyrics();
+        self.app.online_lyrics_asked = prefs.online_lyrics_asked();
         self.app.storage_budget = prefs.storage_budget();
         self.app.songs.set_storage_budget(prefs.storage_budget());
         self.app.song_vocals = prefs.song_vocals();
@@ -2145,6 +2148,25 @@ impl UsnApp {
     #[func]
     fn online_lyrics(&self) -> bool {
         self.app.online_lyrics
+    }
+
+    /// The one-time question about the online lyrics lookup is on show (PFS-53).
+    #[func]
+    fn lyrics_question(&self) -> bool {
+        self.app.lyrics_question
+    }
+
+    /// `library.online_lyrics` holds an answer.
+    #[func]
+    fn online_lyrics_asked(&self) -> bool {
+        self.app.online_lyrics_asked
+    }
+
+    /// Answer the question: 1 yes, 0 no, -1 close it without an answer.
+    #[func]
+    fn answer_lyrics_question(&mut self, answer: i64) {
+        self.last_input_ms = Some(monotonic_ms());
+        self.apply(Command::LyricsAnswer(match answer { 1 => Some(true), 0 => Some(false), _ => None }));
     }
 
     /// `library.storage_budget` in bytes; -1: no budget, nothing is evicted (DR-HW08).

@@ -64,6 +64,8 @@ FILES = {
     "write_off": j(**{"library.write_song_files": False}),
     "write_invalid": j(**{"library.write_song_files": "yes"}),
     "online_on": j(**{"library.online_lyrics": True}),
+    "online_null": j(**{"library.online_lyrics": None}),
+    "online_off": j(**{"library.online_lyrics": False}),
     "online_invalid": j(**{"library.online_lyrics": 1}),
     "vocals_zero": j(**{"audio.song_vocals": 0}),
     "vocals_over": j(**{"audio.song_vocals": 101}),

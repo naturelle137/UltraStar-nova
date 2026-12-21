@@ -36,4 +36,5 @@ def test_a_second_controller_chooses_the_folder_sings_and_survives_a_disconnect(
     assert out["cancelled"] == [False, "settings", ""]
     assert (out["inside"], out["up"]) == ("~/Music/Karaoke", ["~/Music", 2])
     assert out["chosen"] == [False, str(music)]
+    assert (out["asked"], out["asked_closed"]) == (True, True)
     assert out["keyboard"] and out["start_pauses"] and out["disconnect_pauses"] and out["resumed"], out
