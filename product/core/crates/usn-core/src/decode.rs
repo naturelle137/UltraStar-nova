@@ -356,7 +356,7 @@ impl Resampler {
     }
 
     fn emit(&mut self, end: u64) {
-        let (ch, taps) = (self.channels, 2 * self.half);
+        let taps = 2 * self.half;
         let available = self.base + self.window[0].len() as i64;
         while self.next < end {
             let at = self.next * self.down;

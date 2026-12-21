@@ -1380,8 +1380,12 @@ impl UsnApp {
                 if let Ok(mut s) = shown.lock() { *s = Some((stage.to_string(), p)); }
             };
             let sep = separator.as_ref().map(|s| (s, &mut progress as &mut dyn FnMut(&str, f64), cancel.as_ref()));
-            if let Some((audio, title, artist)) = sing_along {
-                let loaded = usn_core::singalong::load(&audio, &title, &artist, RATE).map(|(song, audio, stem_fallback)| Loaded { id, song, audio, stem_fallback });
+            if let Some((audio_path, title, artist)) = sing_along {
+                let loaded = usn_core::singalong::load(&audio_path, &title, &artist, RATE).map(|(song, audio, stem_fallback)| {
+                    // a video of the file, or beside it, plays behind the lyrics as for any song (#821)
+                    let video = usn_core::preview::video_of(audio_path.parent(), None, &audio_path);
+                    Loaded { id, song, audio, stem_fallback, video }
+                });
                 let _ = tx.send(loaded);
                 return;
             }
