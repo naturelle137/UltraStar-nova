@@ -20,14 +20,14 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "m
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"voice-level": "ITEM_VOICE_LEVEL", "voice-preset": "ITEM_VOICE_PRESET", "output-offset": "ITEM_OUTPUT_OFFSET",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-split": "mic", "mic-sensitivity": "mic", "output": "speaker", "calibration": "timer",
-	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"render-scale": "display", "glow": "glow", "video": "display", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
@@ -54,6 +54,7 @@ const PauseScene := preload("res://play/pause_menu.tscn")
 const HighscoreView := preload("res://ui/highscores.gd")
 const FolderPicker := preload("res://ui/folder_picker.gd")
 const UsdbAccount := preload("res://ui/usdb_account.gd")
+const LyricsQuestion := preload("res://ui/lyrics_question.gd")
 const StoragePanel := preload("res://ui/storage_panel.gd")
 const USDB_VALUE_KEYS := {"stored": "USDB_VALUE_STORED", "session": "USDB_VALUE_SESSION", "not-stored": "USDB_VALUE_NOT_STORED",
 	"no-secret-service": "USDB_VALUE_NO_SERVICE", "unavailable": "USDB_VALUE_UNAVAILABLE"}
@@ -83,9 +84,11 @@ const KEY_RENDER_NATIVE := "RENDER_NATIVE"
 const KEY_RENDER_FSR := "RENDER_FSR"
 const KEY_GLOW_FULL := "GLOW_FULL"
 const KEY_GLOW_REDUCED := "GLOW_REDUCED"
+const VIDEO_KEYS := {"full": "VIDEO_FULL", "frame": "VIDEO_FRAME", "off": "VIDEO_OFF"}
 const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
 const KEY_ON := "SWITCH_ON"
 const KEY_OFF := "SWITCH_OFF"
+const KEY_NOT_ASKED := "LYRICS_NOT_ASKED"
 const KEY_SONG_TITLE := "PLAY_SONG_TITLE"
 const KEY_EVENING_SKIPPED := "EVENING_SKIPPED"
 const KEY_EVENING_SKIPPED_MORE := "EVENING_SKIPPED_MORE"
@@ -103,6 +106,7 @@ const HINTS := {
 	"usdb": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"usdb-entry": [["accept", "HINTS_DONE"]],
 	"storage": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"lyrics-question": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
 	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
@@ -156,6 +160,7 @@ var scale_flag := 0  # --usn-render-scale=PERCENT wins over the stored render sc
 var calibration_view := CalibrationScene.instantiate()
 var folder_picker := FolderPicker.new()
 var usdb_account := UsdbAccount.new()
+var lyrics_question := LyricsQuestion.new()
 var storage_panel := StoragePanel.new()
 var _logo: Texture2D
 var _song := {"title": "", "artist": "", "cover": null}  # the song chosen on the list, for play and result
@@ -285,6 +290,8 @@ func _ready() -> void:
 	folder_picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	folder_picker.chosen.connect(app.choose_folder)
 	content.add_child(folder_picker)
+	lyrics_question.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.add_child(lyrics_question)
 	usdb_account.app = app
 	usdb_account.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content.add_child(usdb_account)
@@ -358,6 +365,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
 			or Input.is_action_just_pressed("usn_players") or Input.is_action_just_pressed("usn_export")
 			or Input.is_action_just_pressed("usn_collections")):
+		return
+	# the one-time question about the online lyrics takes the directions, confirm and cancel
+	if lyrics_question.visible:
+		for pair in [["ui_up", "up"], ["ui_down", "down"], ["ui_accept", "accept"], ["ui_cancel", "cancel"]]:
+			if event.is_action_pressed(pair[0]):
+				lyrics_question.press(app, pair[1])
+				break
 		return
 	# the dialog of "Free space" takes the directions, confirm and cancel while it is open
 	if storage_panel.visible:
@@ -513,6 +527,7 @@ func _process(delta: float) -> void:
 		start_view.show_state(app.level(), app.listening(), delta)
 	_song_frame()
 	_preview_video()
+	_play_video()
 	backdrop.eq_level = lerpf(backdrop.eq_level, clampf(sqrt(app.level()) * 1.8, 0.0, 1.0), 0.3)
 	if DisplayServer.get_name() == "headless":
 		app.presented()  # nothing is drawn headless; the refreshed state counts as presented
@@ -529,6 +544,15 @@ func _preview_video() -> void:
 		var size: Vector2i = app.preview_video_size()
 		backdrop.set_video_frame(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGB8, data))
 	backdrop.set_video_alpha(app.preview_video_alpha() if app.screen() == "songs" else 0.0)
+
+
+# The song's video behind the play screen (issue #821): a new frame, its opacity and placement.
+func _play_video() -> void:
+	var data: PackedByteArray = app.play_video_frame()
+	if not data.is_empty():
+		var size: Vector2i = app.play_video_size()
+		backdrop.set_stage_frame(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGB8, data))
+	backdrop.set_stage(app.play_video_alpha() if app.screen() == "play" else 0.0, app.video_placement())
 
 
 func _song_frame() -> void:
@@ -569,6 +593,8 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "write-files":
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.write_song_files() else KEY_OFF)
 	if id == "online-lyrics":
+		if not app.online_lyrics_asked():
+			return tr(ITEM_KEYS[id]) % tr(KEY_NOT_ASKED)
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.online_lyrics() else KEY_OFF)
 	if id == "usdb-account":
 		return tr(ITEM_KEYS[id]) % tr(USDB_VALUE_KEYS[usdb_account.current()["status"]])
@@ -595,6 +621,8 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % tr(VOICE_PRESETS[app.voice_preset_saved()])
 	if id == "output-offset":
 		return tr(ITEM_KEYS[id]) % ("%d ms" % app.output_offset_ms())
+	if id == "video":
+		return tr(ITEM_KEYS[id]) % tr(VIDEO_KEYS[app.video_placement()])
 	if id == "glow":
 		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
 	return tr(ITEM_KEYS[id])
@@ -698,7 +726,8 @@ func _refresh() -> void:
 		folder_picker.show_state(items_box.glow)
 	if usdb_account.visible:
 		usdb_account.show_state(items_box.glow)
-	column.visible = not paused and not folder_picker.visible and not usdb_account.visible and not storage_panel.visible
+	lyrics_question.show_state(app.lyrics_question() and screen == "settings" and not folder_picker.visible, items_box.glow)
+	column.visible = not paused and not folder_picker.visible and not usdb_account.visible and not storage_panel.visible and not lyrics_question.visible
 	var on_menu := screen == "menu"
 	menu_view.visible = on_menu
 	if on_menu:
@@ -846,6 +875,8 @@ func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 		key = "usdb-entry" if usdb_account.is_editing() else "usdb"
 	if storage_panel.visible:
 		key = "storage"
+	if lyrics_question.visible:
+		key = "lyrics-question"
 	hints.show_hints(HINTS.get(key, []))
 
 

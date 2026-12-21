@@ -134,6 +134,18 @@ fn classic(valid: bool) -> View {
     m.view().expect("discovery from nothing is an allowed transition").clone()
 }
 
+/// The lyrics source of a prepared song as the list shows it (PFS-53): `tag`, `lrc`, `online`, `asr`;
+/// none for a song without words.
+pub(crate) fn lyrics_source_label(s: &str) -> &'static str {
+    match s {
+        "tag" => "tag",
+        "lrc" => "lrc",
+        "asr" => "asr",
+        s if s.starts_with("online") => "online",
+        _ => "none",
+    }
+}
+
 fn is_ready(v: &View) -> bool {
     v.state == State::ClassicValid || v.state.is_playable()
 }
@@ -1423,6 +1435,7 @@ impl SongList {
                     "state": v.state.as_str(), "offers": v.offers,
                     "prepared": e.audio_only && is_ready(&v), "flags": v.flags, "preparation": self.progress(e),
                     "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
+                    "lyrics_source": if e.audio_only { self.prepared(&e.path).and_then(|p| p.lyrics_source.as_deref().map(lyrics_source_label)) } else { None },
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                     "contour": is_ready(&v) && self.contour(&e.path).is_some(),
                     "group_start": b.section_at(i).map(|s| &b.sections()[s]).filter(|s| s.start == i).map(|s| json!({"label": s.label, "count": s.count})),

@@ -51,6 +51,8 @@ const KEY_AUTO := "SONG_AUTO"
 const KEY_AUTO_LYRICS_FREE := "SONG_AUTO_LYRICS_FREE"
 const KEY_AUTO_SIMPLE := "SONG_AUTO_SIMPLE"
 const KEY_AUTO_MONO := "SONG_AUTO_MONO"
+const KEY_AUTO_SOURCE := "SONG_AUTO_SOURCE"  # "%s, words: %s" (PFS-53)
+const LYRICS_SOURCE_KEYS := {"tag": "SONG_SRC_TAG", "lrc": "SONG_SRC_LRC", "online": "SONG_SRC_ONLINE", "asr": "SONG_SRC_ASR"}
 const KEY_AUTO_CONTOUR := "SONG_AUTO_CONTOUR"
 # Correction path (ML-A7): export of a prepared song as classic .txt, and the corrected song.
 const KEY_EXPORT_HINT := "SONGS_EXPORT_HINT"
@@ -328,6 +330,8 @@ func show_state(d: Dictionary, error := "") -> void:
 			suffix = (tr(KEY_ROW_NOTE) % [text, note]).substr(text.length())
 		elif r.get("prepared", false):
 			var auto: String = tr(KEY_AUTO_LYRICS_FREE if r.get("flags", []).has("lyrics-free") else KEY_AUTO)
+			if LYRICS_SOURCE_KEYS.has(r.get("lyrics_source", "")):
+				auto = tr(KEY_AUTO_SOURCE) % [auto, tr(LYRICS_SOURCE_KEYS[r["lyrics_source"]])]
 			if r.get("simple_separation", false):
 				auto = tr(KEY_AUTO_SIMPLE) % auto
 			if r.get("mono_source", false):

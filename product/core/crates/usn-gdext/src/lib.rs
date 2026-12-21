@@ -33,7 +33,7 @@ use usn_core::preview::{Mixer, Preview};
 use usn_core::score;
 use usn_core::song::Song;
 use usn_core::wav::{Mix, Pcm};
-use usn_video::Background;
+use usn_video::{Background, Stage};
 
 
 struct UsnExt;
@@ -121,6 +121,8 @@ struct UsnApp {
     /// last update (ms); none elsewhere.
     video: Option<(Background, u64)>,
     video_size: Vector2i,
+    /// The song's video behind the play screen (issue #821) and the time of its last update (ms).
+    stage: Option<(Stage, u64)>,
 }
 
 /// A running calibration: the response onsets heard so far (song time, no latency correction),
@@ -203,6 +205,8 @@ struct Loaded {
     audio: Mix,
     /// Why the song does not play from its stems (event id, PFS-44).
     stem_fallback: Option<&'static str>,
+    /// The song's video file and `#VIDEOGAP` (s), when it has one.
+    video: Option<(PathBuf, f64)>,
 }
 
 struct Measure {
@@ -288,6 +292,7 @@ impl INode for UsnApp {
             preview: None,
             video: None,
             video_size: Vector2i::ZERO,
+            stage: None,
         }
     }
 }
@@ -341,6 +346,7 @@ impl UsnApp {
                 self.emit(Event::Readiness { state: why.into() });
             }
             self.t_play_pending.set(true);
+            self.open_stage();
             self.playback = self.song.as_ref().map(|l| {
                 let mut p = Playback::new(l.song.clone());
                 p.set_period_ms(self.period_ms);
@@ -414,6 +420,30 @@ impl UsnApp {
         self.pump_video(clock);
     }
 
+    /// The song's video behind the play screen (issue #821), unless the player turned it off.
+    /// A file that cannot be opened leaves the picture away: the song plays on.
+    fn open_stage(&mut self) {
+        self.stage = None;
+        if self.app.display.video == usn_core::prefs::VideoPlacement::Off {
+            return;
+        }
+        let Some((path, gap)) = self.song.as_ref().and_then(|l| l.video.clone()) else { return };
+        self.stage = Some((Stage::open(path, gap), monotonic_ms()));
+    }
+
+    /// Per frame: the play video follows the song clock (UID-F4: it never drives it).
+    fn pump_stage(&mut self, song_s: f64) {
+        let on = self.app.screen == Screen::Play;
+        let now = monotonic_ms();
+        if let Some((st, last)) = self.stage.as_mut() {
+            st.update(now.saturating_sub(*last) as f64 / 1000.0, song_s);
+            *last = now;
+        }
+        if !on {
+            self.stage = None;
+        }
+    }
+
     /// Per frame: the video background follows the audible preview; it fades out with it and
     /// closes once invisible off the song selection.
     fn pump_video(&mut self, clock: Option<usn_video::Clock>) {
@@ -465,6 +495,7 @@ impl UsnApp {
         // the song or cue track starts: the preview and its video stop at once
         self.preview = None;
         self.video = None;
+        self.stage = None;
         let clock = Arc::new(AudioClock::new(RATE));
         if await_input {
             clock.await_input();
@@ -1439,7 +1470,8 @@ impl UsnApp {
         let (audio, stem_fallback) = decode::load_song(&audio_path, stems.each_ref().map(Option::as_deref), RATE)?;
         // path-independent id without title or file name (event log carries no free text)
         let h = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3));
-        Ok(Loaded { id: format!("song-{h:016x}"), song, audio, stem_fallback })
+        let video = usn_core::preview::video_of(std::path::Path::new(txt).parent(), Some(&song), &audio_path);
+        Ok(Loaded { id: format!("song-{h:016x}"), song, audio, stem_fallback, video })
     }
 
     /// Worker command of song preparation: `USN_PREP_CMD` (split at spaces), else the launcher
@@ -1505,6 +1537,8 @@ impl UsnApp {
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
             "online_lyrics": self.app.online_lyrics,
+            "online_lyrics_asked": self.app.online_lyrics_asked,
+            "lyrics_question": self.app.lyrics_question,
             "storage_budget": self.app.storage_budget,
             "storage": self.app.storage.as_ref().map(usn_core::app::Storage::json),
             "song_vocals": self.app.song_vocals,
@@ -1520,6 +1554,8 @@ impl UsnApp {
                 v
             }),
             "preview_video": self.video.as_ref().map(|(b, _)| b.to_json()),
+            "play_video": self.stage.as_ref().map(|(s, _)| s.to_json()),
+            "video_placement": self.app.display.video.id(),
             "folder": self.app.folder,
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
@@ -1658,6 +1694,7 @@ impl UsnApp {
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
         self.app.online_lyrics = prefs.online_lyrics();
+        self.app.online_lyrics_asked = prefs.online_lyrics_asked();
         self.app.storage_budget = prefs.storage_budget();
         self.app.songs.set_storage_budget(prefs.storage_budget());
         self.app.song_vocals = prefs.song_vocals();
@@ -1890,6 +1927,8 @@ impl UsnApp {
         usn_core::prepare::set_play_active(self.app.playing());
         self.poll_loading();
         self.pump_preview();
+        let play_s = self.song_s();
+        self.pump_stage(play_s);
         if let Some(state) = self.app.poll_songs() {
             self.emit(Event::Readiness { state: state.into() });
         }
@@ -2182,6 +2221,25 @@ impl UsnApp {
         self.app.online_lyrics
     }
 
+    /// The one-time question about the online lyrics lookup is on show (PFS-53).
+    #[func]
+    fn lyrics_question(&self) -> bool {
+        self.app.lyrics_question
+    }
+
+    /// `library.online_lyrics` holds an answer.
+    #[func]
+    fn online_lyrics_asked(&self) -> bool {
+        self.app.online_lyrics_asked
+    }
+
+    /// Answer the question: 1 yes, 0 no, -1 close it without an answer.
+    #[func]
+    fn answer_lyrics_question(&mut self, answer: i64) {
+        self.last_input_ms = Some(monotonic_ms());
+        self.apply(Command::LyricsAnswer(match answer { 1 => Some(true), 0 => Some(false), _ => None }));
+    }
+
     /// `library.storage_budget` in bytes; -1: no budget, nothing is evicted (DR-HW08).
     #[func]
     fn storage_budget(&self) -> i64 {
@@ -2223,6 +2281,39 @@ impl UsnApp {
         let Some(f) = self.video.as_mut().and_then(|(bg, _)| bg.take_new()) else { return PackedByteArray::new() };
         self.video_size = Vector2i::new(f.width as i32, f.height as i32);
         PackedByteArray::from(f.rgb.as_slice())
+    }
+
+    /// The play screen's video (issue #821): the RGB8 bytes of a frame that became due since the
+    /// last call (empty: none; its size: `play_video_size`).
+    #[func]
+    fn play_video_frame(&mut self) -> PackedByteArray {
+        let Some(f) = self.stage.as_mut().and_then(|(s, _)| s.take_new()) else { return PackedByteArray::new() };
+        self.video_size = Vector2i::new(f.width as i32, f.height as i32);
+        PackedByteArray::from(f.rgb.as_slice())
+    }
+
+    /// Size of the frame `play_video_frame` returned last.
+    #[func]
+    fn play_video_size(&self) -> Vector2i {
+        self.video_size
+    }
+
+    /// Opacity of the play screen's video: 0 without one, before its first frame, or when it failed.
+    #[func]
+    fn play_video_alpha(&self) -> f64 {
+        self.stage.as_ref().map_or(0.0, |(s, _)| s.alpha())
+    }
+
+    /// Placement of the video on the play screen (UID-V1): `full`, `frame` or `off`.
+    #[func]
+    fn video_placement(&self) -> GString {
+        self.app.display.video.id().into()
+    }
+
+    /// The play screen's video state as JSON (`state.play_video` of the control interface).
+    #[func]
+    fn play_video_json(&self) -> GString {
+        self.stage.as_ref().map_or(Value::Null, |(s, _)| s.to_json()).to_string().as_str().into()
     }
 
     /// Size of the frame `preview_video_frame` returned last.
@@ -2366,6 +2457,7 @@ impl UsnApp {
         self.stop_capture();
         self.preview = None;
         self.video = None;
+        self.stage = None;
         self.driver = None;
     }
 }
