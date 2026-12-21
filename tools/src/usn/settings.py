@@ -28,6 +28,7 @@ from usn.libcollect import _write_atomic
 from usn.paths import resolve
 
 VERSION = 1
+SONG_WISHES = "general.song_wishes"  # optional bool, default false: LAN helper for song wishes (#833)
 WRITE_SONG_FILES = "library.write_song_files"  # optional: absent means the default, no reason code
 SONG_VOCALS = "audio.song_vocals"  # optional like WRITE_SONG_FILES, integer 0..100
 PREVIEW_VOLUME = "audio.preview_volume"  # optional, integer 0..100 (0 = off), song preview
@@ -42,6 +43,7 @@ MIC_RIGHT = "audio.mic_right"  # optional, integer 0..2: player of the right mic
 MIC_SENSITIVITY = "audio.mic_sensitivity"  # optional, integer 0..10 (0 = auto): scoring level gate
 MAX_BUDGET = (1 << 53) - 1
 OPTIONAL = (
+    SONG_WISHES,
     WRITE_SONG_FILES,
     SONG_VOCALS,
     PREVIEW_VOLUME,
@@ -59,6 +61,7 @@ DEFAULTS = {
     "calibration": None,
     "language": "de",
     "difficulty": "normal",
+    SONG_WISHES: False,
     WRITE_SONG_FILES: True,
     SONG_VOCALS: 100,
     PREVIEW_VOLUME: 30,
@@ -93,7 +96,7 @@ def _valid(key, value):
         return type(offset) in (int, float) and -1000 <= offset <= 1000 and math.isfinite(offset)
     if key == "language":
         return isinstance(value, str) and value in ("de", "en")
-    if key == WRITE_SONG_FILES:
+    if key in (WRITE_SONG_FILES, SONG_WISHES):
         return type(value) is bool
     if key == ONLINE_LYRICS:
         return value is None or type(value) is bool

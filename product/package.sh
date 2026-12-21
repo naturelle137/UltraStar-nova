@@ -74,6 +74,8 @@ for f in usn-nova.x86_64 usn-nova.pck libusn_gdext.so; do
 done
 # Song preparation worker beside the executable (the game looks there first), the notices at the top.
 cp -a "$here/godot/bin/usn-prep" "$here/godot/bin/usn-prep-env" "$root/game/"
+# LAN helper of the song wishes (#833), beside the executable like the worker.
+cp -a "$here/godot/bin/usn-wishd" "$root/game/"
 cp -a "$here/godot/bin/notices" "$root/NOTICES"
 rm -f "$root/NOTICES/.gdignore" "$root/game/usn-prep-env/.gdignore"
 # FFmpeg and dav1d (LGPL-2.1-or-later, BSD-2-Clause; ADR-0038 §Consequences): the four shared libraries beside

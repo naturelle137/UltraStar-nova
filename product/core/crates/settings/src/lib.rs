@@ -40,9 +40,12 @@ pub const VOICE_PRESET: &str = "audio.voice_preset";
 /// Manual output offset in ms (#767): added to the output latency the backend reports (Bluetooth
 /// codec delay), integer 0..=500. Optional.
 pub const OUTPUT_OFFSET: &str = "audio.output_offset_ms";
+/// Song wishes from phones over the LAN (issue #833): the game starts the helper `usn-wishd`.
+/// Boolean, default false: off means no open port. Optional.
+pub const SONG_WISHES: &str = "general.song_wishes";
 
-const OPTIONAL: [&str; 11] = [WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT, MIC_SENSITIVITY, VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET];
-const KEYS: [&str; 15] = ["device", "calibration", "language", "difficulty", WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT, MIC_SENSITIVITY, VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET];
+const OPTIONAL: [&str; 12] = [SONG_WISHES, WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT, MIC_SENSITIVITY, VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET];
+const KEYS: [&str; 16] = ["device", "calibration", "language", "difficulty", SONG_WISHES, WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT, MIC_SENSITIVITY, VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET];
 
 /// Largest budget: 2^53 - 1 bytes, so that every reader of the file holds it exactly.
 pub const MAX_BUDGET: u64 = (1 << 53) - 1;
@@ -52,6 +55,7 @@ fn default(key: &str) -> Json {
         "language" => Json::Str("de".into()),
         "difficulty" => Json::Str("normal".into()),
         WRITE_SONG_FILES => Json::Bool(true),
+        SONG_WISHES => Json::Bool(false),
                 SONG_VOCALS => Json::Int("100".into()),
         PREVIEW_VOLUME => Json::Int("30".into()),
         MIC_LEFT | MIC_RIGHT => Json::Int("1".into()),
@@ -85,7 +89,7 @@ fn valid(key: &str, v: &Json) -> bool {
             _ => false,
         },
         "language" => matches!(v, Json::Str(s) if s == "de" || s == "en"),
-        WRITE_SONG_FILES => matches!(v, Json::Bool(_)),
+        WRITE_SONG_FILES | SONG_WISHES => matches!(v, Json::Bool(_)),
         ONLINE_LYRICS => matches!(v, Json::Null | Json::Bool(_)),
         SONG_VOCALS | PREVIEW_VOLUME => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 100)),
         MIC_LEFT | MIC_RIGHT => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 2)),
@@ -309,7 +313,7 @@ mod tests {
         let p = d.join("sub").join("settings.json");
         assert_eq!(
             req("load", &p, "null"),
-            r#"{"reasons": {}, "values": {"audio.mic_left": 1, "audio.mic_right": 1, "audio.mic_sensitivity": 0, "audio.output_offset_ms": 0, "audio.preview_volume": 30, "audio.song_vocals": 100, "audio.voice_level": 0, "audio.voice_preset": 0, "calibration": null, "device": null, "difficulty": "normal", "language": "de", "library.online_lyrics": null, "library.storage_budget": null, "library.write_song_files": true}}"#
+            r#"{"reasons": {}, "values": {"audio.mic_left": 1, "audio.mic_right": 1, "audio.mic_sensitivity": 0, "audio.output_offset_ms": 0, "audio.preview_volume": 30, "audio.song_vocals": 100, "audio.voice_level": 0, "audio.voice_preset": 0, "calibration": null, "device": null, "difficulty": "normal", "general.song_wishes": false, "language": "de", "library.online_lyrics": null, "library.storage_budget": null, "library.write_song_files": true}}"#
         );
         assert!(req("save", &p, r#"{"language":"en","device":"mic","calibration":{"device":"mic","offset_ms":23}}"#)
             .starts_with(r#"{"code": "OK""#));

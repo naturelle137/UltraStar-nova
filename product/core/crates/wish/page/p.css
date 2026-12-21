@@ -1,0 +1,22 @@
+/* SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors */
+/* SPDX-License-Identifier: EUPL-1.2 */
+:root { color-scheme: dark; --bg: #0f1020; --card: #1a1c34; --text: #f2f3ff; --dim: #9ea3c8; --accent: #5ce1e6; --ok: #7ee787; --bad: #ff8a8a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.4rem; margin: 4px 0 16px; }
+.field { display: block; color: var(--dim); font-size: .85rem; margin-bottom: 12px; }
+input { display: block; width: 100%; margin-top: 4px; padding: 12px; font: inherit; font-size: 1rem; color: var(--text); background: var(--card); border: 2px solid #2c2f55; border-radius: 12px; }
+input:focus { outline: none; border-color: var(--accent); }
+#status { min-height: 1.4em; color: var(--dim); margin: 4px 0 8px; }
+#status.ok { color: var(--ok); }
+#status.bad { color: var(--bad); }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: flex; align-items: center; gap: 12px; padding: 8px; margin-bottom: 8px; background: var(--card); border-radius: 12px; }
+.cover { flex: none; width: 56px; height: 56px; border-radius: 8px; background: #2c2f55 center / cover no-repeat; }
+.text { flex: 1; min-width: 0; }
+.title, .artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title { font-weight: 600; }
+.artist { color: var(--dim); font-size: .9rem; }
+button { flex: none; min-height: 44px; padding: 0 14px; font: inherit; font-weight: 600; color: #08121a; background: var(--accent); border: 0; border-radius: 10px; }
+button:disabled { background: #2c2f55; color: var(--dim); }

@@ -10,9 +10,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 profile=debug; flag=()
 if [ "${1:-}" = "--release" ]; then profile=release; flag=(--release); fi
-cargo build "${flag[@]}" -p usn-gdext
+cargo build "${flag[@]}" -p usn-gdext -p usn-wish
 mkdir -p godot/bin
 cp "target/$profile/libusn_gdext.so" godot/bin/libusn_gdext.so
+# LAN helper of the song wishes (issue #833, PFS-57): a process of its own, started by the game only
+# while Settings > General > Song wishes is on; std only, no library beside it.
+cp "target/$profile/usn-wishd" godot/bin/usn-wishd
 # Video decoder (ADR-0038): the FFmpeg LGPL libraries the extension links, beside it under their
 # sonames (its runpath is $ORIGIN); build-ffmpeg.sh reuses the build cargo just used.
 ffmpeg=$(video/build-ffmpeg.sh)
