@@ -22,6 +22,7 @@ func _run() -> void:
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	main.app.choose_folder("/home/synthetic/a/very/long/path/to/the/synthetic/song/collection/folder/of/the/player")
+	main.app.answer_lyrics_question(-1)  # the folder choice asks about the online lyrics (#823): later
 	main.app.input("navigate", "down")
 	main.app.input("select", "")  # menu: play, settings
 	var view: SettingsView = main.settings_view
