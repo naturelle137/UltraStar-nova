@@ -163,10 +163,11 @@ fn unsupported(e: &Entry) -> bool {
 /// Songs and audio files of a library with what the view needs from disk.
 fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option<&Path>) -> Vec<Found> {
     let mut adopt: Vec<(String, PathBuf)> = Vec::new();
-    let found: Vec<Found> = library
-        .songs
+    // a chart the player saved beside a plain file is no song of its own: the plain file is listed,
+    // and its preparation fits the chart to its audio (issue #826)
+    let listed: Vec<Entry> = library.songs.iter().map(|e| usn_library::chart_beside(root, e).unwrap_or_else(|| e.clone())).chain(library.audio.iter().cloned()).collect();
+    let found: Vec<Found> = listed
         .iter()
-        .chain(&library.audio)
         .map(|entry| {
             // cover rungs: #COVER, folder files, then the picture embedded in the media file (PFS-33)
             let cover = usn_library::cover_file(root, entry)
@@ -175,7 +176,7 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
             let (prepared, corrupt) = store.filter(|_| entry.audio_only).map_or((None, false), |s| prepare::inspect(s, &root.join(&entry.path)));
             let (wordless, contour, exported) = match &prepared {
-                Some(p) => (p.unrecognised, Some(p.contour.clone()), None),
+                Some(p) => (p.unrecognised, p.contour.clone(), None),
                 None => store.filter(|_| !entry.audio_only).map_or((false, None, None), |s| folder_result(s, &root.join(&entry.path))),
             };
             if let Some(s) = store {
@@ -231,7 +232,7 @@ fn folder_result(store: &Path, dir: &Path) -> (bool, Option<PathBuf>, Option<cor
     };
     let Some(p) = prepare::lookup(store, &audio) else { return (false, None, None) };
     let same = std::fs::read(&p.txt).is_ok_and(|stored| same_notes(&txt, &stored));
-    (p.unrecognised, same.then_some(p.contour), None)
+    (p.unrecognised, p.contour.filter(|_| same), None)
 }
 
 /// Two song files hold the same voices (notes, lines, text): the header and file names may differ.
@@ -758,6 +759,11 @@ impl SongList {
     /// Write the prepared `.txt` into the song folder (PFS-45) and let the next scan list the folder
     /// as the classic song it now is. The event id of a name clash with a foreign file.
     fn write_folder(&mut self, audio: &Path, p: &Prepared) -> Option<&'static str> {
+        // the folder already holds the player's own chart: a second `.txt` would hide it, and the
+        // game never replaces a file it did not write
+        if p.hand_made {
+            return None;
+        }
         let root = std::path::absolute(self.root.as_deref()?).ok().filter(|_| self.write_song_files)?;
         let txt = std::fs::read(&p.txt).ok()?;
         match folderwrite::write(&root, audio, &txt, prepare::PIPELINE, &p.stems) {
@@ -779,7 +785,7 @@ impl SongList {
             if let Some(bytes) = std::fs::read(&p.txt).ok().filter(|_| self.entries[i].audio_only) {
                 self.entries[i].meta = usn_library::txt::check(&bytes).meta;
             }
-            self.looks[i].contour = Some(p.contour.clone());
+            self.looks[i].contour = p.contour.clone();
             self.looks[i].prepared = Some(p);
         }
         self.scan += 1;
@@ -1352,6 +1358,7 @@ impl SongList {
                     "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                     "contour": is_ready(&v) && self.contour(&e.path).is_some(),
+                    "hand_made": e.audio_only && is_ready(&v) && self.prepared(&e.path).is_some_and(|p| p.hand_made),
                     "group_start": b.section_at(i).map(|s| &b.sections()[s]).filter(|s| s.start == i).map(|s| json!({"label": s.label, "count": s.count})),
                     "collections": self.memberships.get(&e.path).map_or(&[][..], Vec::as_slice),
                     "exportable": e.audio_only && self.prepared(&e.path).is_some(),
@@ -1922,6 +1929,68 @@ mod tests {
             assert!(t.elapsed() < Duration::from_secs(20), "preparation did not finish");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn a_chart_beside_a_plain_file_lists_the_file_and_a_fitted_chart_plays_in_notes_mode() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-chart", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let (root, store) = (dir.join("songs"), dir.join("store"));
+        let folder = root.join("Artist - Tune");
+        fs::create_dir_all(&folder).unwrap();
+        let samples: Vec<i16> = (0..22_050).map(|i| ((f64::from(i) * 0.06).sin() * 8000.0) as i16).collect();
+        fs::write(folder.join("mine.wav"), crate::wav::encode(44_100, 1, &samples)).unwrap();
+        // a USDB chart: it names the audio file it was made on, not the player's file
+        let chart = "#TITLE:Tune\n#ARTIST:Artist\n#MP3:Artist - Tune.mp3\n#BPM:300\n#GAP:0\n#PROVIDEDBY:https://usdb.animux.de/\n: 0 4 0 la \nE\n";
+        fs::write(folder.join("Artist - Tune.txt"), chart).unwrap();
+        let script = dir.join("worker.sh");
+        fs::write(
+            &script,
+            r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
+mkdir -p "$out"; printf '#TITLE:Tune\n#ARTIST:Artist\n#AUDIO:mine.wav\n#BPM:300\n#GAP:0\n#PROVIDEDBY:https://usdb.animux.de/\n: 0 4 0 la \nE\n' > "$out/song.txt"
+echo '{"pipeline":"usn-prep/8-contour","chart":{"file":"Artist - Tune.txt"},"duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"event":"done","flags":[],"reason":null}'"#,
+        )
+        .unwrap();
+        let cmd = Some(vec!["sh".to_string(), script.to_string_lossy().into_owned()]);
+        let mut l = SongList::default();
+        l.set_preparation(store.clone(), cmd);
+        l.start(root.to_str(), Duration::ZERO);
+        wait(&mut l);
+        // the plain file is the song, not the folder with the missing audio
+        let j = l.to_json(None);
+        assert_eq!((j["total"].as_i64(), j["rows"][0]["path"].as_str(), j["rows"][0]["audio_only"].as_bool()), (Some(1), Some("Artist - Tune/mine.wav"), Some(true)));
+        assert_eq!(j["rows"][0]["hand_made"], false);
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let j = l.to_json(None);
+        assert_eq!(j["readiness"]["state"], "playable");
+        assert_eq!(j["readiness"]["flags"], json!([]));
+        assert_eq!((j["rows"][0]["hand_made"].as_bool(), j["rows"][0]["contour"].as_bool()), (Some(true), Some(false)));
+        // the folder keeps the player's chart as it was: no second `.txt`, no event of a clash
+        assert_eq!(fs::read_to_string(folder.join("Artist - Tune.txt")).unwrap(), chart);
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 2);
+        let c = l.choose().unwrap();
+        assert!(c.txt.is_some() && c.contour.is_none());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_chart_with_other_media_beside_it_stays_a_song_with_missing_audio() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-chart2", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let folder = dir.join("album");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("a.wav"), b"x").unwrap();
+        fs::write(folder.join("b.wav"), b"x").unwrap();
+        fs::write(folder.join("c.txt"), "#TITLE:t\n#ARTIST:a\n#MP3:gone.mp3\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n").unwrap();
+        let mut l = SongList::default();
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        let j = l.to_json(None);
+        assert_eq!((j["rows"][0]["path"].as_str(), j["rows"][0]["audio_only"].as_bool()), (Some("album"), Some(false)));
+        assert_eq!(j["rows"][0]["reasons"], json!(["LIB-AUDIO-MISSING"]));
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

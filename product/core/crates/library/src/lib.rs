@@ -236,6 +236,27 @@ pub fn media_file(root: &Path, e: &Entry) -> Option<PathBuf> {
     names.first().map(|n| base.join(n))
 }
 
+/// A chart beside a plain file (issue #826): a song folder whose only fault is that its `.txt` names
+/// no existing audio file, and that holds exactly one plain audio or video file. The player saved a
+/// chart (for example from USDB) next to a file of their own; the preparation fits the chart to that
+/// file's audio (the worker decides, PFS-53), and without a fitting chart the file is generated as
+/// any plain file. Returns the entry of the plain file. [`scan`] itself keeps reporting the folder
+/// as the song with the missing audio (the library verdicts of ML-C5).
+pub fn chart_beside(root: &Path, e: &Entry) -> Option<Entry> {
+    let fatal: Vec<&String> = e.reasons.iter().filter(|r| is_fatal(r)).collect();
+    if e.audio_only || e.path.is_empty() || fatal.len() != 1 || fatal[0] != "LIB-AUDIO-MISSING" {
+        return None;
+    }
+    let dir = root.join(&e.path);
+    let mut media = fs::read_dir(&dir).ok()?.flatten().filter_map(|f| {
+        let name = f.file_name().into_string().ok()?;
+        (is_media(&name) && fs::metadata(f.path()).ok()?.is_file()).then_some(name)
+    });
+    let (file, rest) = (media.next()?, media.next());
+    // a second media file would make the pairing a guess; unsupported containers are never prepared
+    (rest.is_none() && !is_unsupported_video(&file)).then(|| Entry::audio(format!("{}/{file}", e.path)))
+}
+
 /// Reason for a referenced file that must exist (`audio`) or may be absent.
 enum Probe {
     Ok,

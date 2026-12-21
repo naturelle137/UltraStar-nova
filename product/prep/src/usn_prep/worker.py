@@ -44,6 +44,7 @@ import soundfile
 from usn_prep import (
     PIPELINE,
     asr,
+    chartfit,
     clean,
     lead,
     lyrics,
@@ -211,6 +212,31 @@ def run_separate_only(a: argparse.Namespace) -> dict:
     return record
 
 
+def finish_chart(a, txt, model, chart_stamp, sep, duration, stems, stem_rate, t0) -> dict:
+    """The result of a song whose chart fits: its text, no generated notes, no contour (the song is
+    scored by its notes)."""
+    (a.out / "song.txt").write_bytes(txt)
+    syllables = sum(len(line["notes"]) for line in model["voices"][0]["lines"])
+    record = {
+        "schema": "usn.prep/0",
+        "pipeline": PIPELINE,
+        "source": {"name": a.source.name, "sha256": hashlib.sha256(a.source.read_bytes()).hexdigest()},
+        "duration_s": round(duration, 3),
+        "note_coverage": chartfit.coverage(model),
+        "stems": {**stems, "rate": stem_rate, "channels": 2},
+        "chart": chart_stamp["chart"],
+        "stages": {"separate": sep,
+                   "lyrics": {"source": "chart", "language": model["metadata"]["language"],
+                              "syllables": syllables},
+                   "chart": chart_stamp},
+        "flags": [],
+        "reason": None,
+        "seconds": round(time.monotonic() - t0, 1),
+    }  # fmt: skip
+    (a.out / "prep.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    return record
+
+
 def run(a: argparse.Namespace) -> dict:
     if getattr(a, "separate_only", False):  # absent: the whole pipeline
         return run_separate_only(a)
@@ -225,6 +251,18 @@ def run(a: argparse.Namespace) -> dict:
     write_mono(stem, vocals.mean(axis=1), rate)
     progress("pitch")
     result = contour.contour(stem)
+    # a hand-made chart beside the file that fits our vocal stem is the song (issue #826, PFS-53)
+    chart_stamp: dict = {}
+    if chartfit.candidates(a.source):
+        env, env_hop = chartfit.onset_envelope(vocals.mean(axis=1), rate)
+        track = chartfit.Track.from_frames(
+            [f["t_s"] for f in result["frames"]], [f["f0_hz"] for f in result["frames"]],
+            duration, env, env_hop)  # fmt: skip
+        txt, model, chart_stamp = chartfit.use(a.source, track, stems)
+        if txt is not None:
+            stem.unlink(missing_ok=True)
+            work.rmdir()
+            return finish_chart(a, txt, model, chart_stamp, sep, duration, stems, stem_rate, t0)
     ft = lead.stem_features(result, vocals, instrumental, rate)
     del vocals, instrumental
     notes, gated = lead.select(result["notes"], ft)
@@ -289,7 +327,7 @@ def run(a: argparse.Namespace) -> dict:
                    "pitch": {"method": "usn.contour/1+lead+clean", **gated, **lead_stamp},
                    "lyrics": {"source": lyr.source, "language": lyr.language,
                               "syllables": syllables, **asr_stamp},
-                   "pair": facts},
+                   "pair": facts, **({"chart": chart_stamp} if chart_stamp else {})},
         "flags": ["lyrics-free"] if free else [],
         "reason": "MISSING_LYRICS" if free else None,
         "seconds": round(time.monotonic() - t0, 1),

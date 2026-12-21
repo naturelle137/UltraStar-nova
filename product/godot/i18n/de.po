@@ -1119,6 +1119,9 @@ msgstr "Export nicht möglich: %s"
 msgid "SONG_CORRECTED"
 msgstr "von Hand korrigiert, klassische Wertung"
 
+msgid "SONG_HAND_MADE"
+msgstr "Handgemachter Chart"
+
 msgid "SONG_EXPORT_NOT_PREPARED"
 msgstr "das Lied ist nicht aufbereitet"
 

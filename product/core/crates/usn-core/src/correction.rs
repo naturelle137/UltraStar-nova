@@ -216,7 +216,7 @@ mod tests {
             mono_source: false,
             unrecognised: false,
             stems: vec![],
-            contour: d.join("store/contour.json"),
+            contour: Some(d.join("store/contour.json")), hand_made: false,
         };
         (d, p)
     }
