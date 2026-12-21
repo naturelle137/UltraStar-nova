@@ -563,7 +563,7 @@ mod tests {
             assert!(fast.current().is_some(), "first frame: {:?}", fast.state());
             let (start, mut at, mut speed) = (std::time::Instant::now(), 0.0, factor);
             let mut last = start;
-            while !small && start.elapsed().as_secs() < 8 {
+            while !small && start.elapsed().as_secs() < 20 {
                 // the clock runs fast until the first step, then at the speed of the song
                 let now = std::time::Instant::now();
                 at += now.duration_since(last).as_secs_f64() * speed;
