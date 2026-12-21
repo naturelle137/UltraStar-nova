@@ -209,3 +209,89 @@ def test_same_length_candidate_passes_with_a_lower_sung_share_a_different_length
     assert ok and 0.4 <= facts["sung_share"] < online.MIN_SUNG_SHARE
     none, facts = online.align(rec, 130.0, words + noise)
     assert none is None and facts["rejected"] == "text_differs"
+
+
+SYNCED = "[00:01.00] first line\n[00:05.50] second line\n[00:09.00] third line\n"
+
+
+def test_light_lookup_takes_the_closest_synced_candidate_and_gives_line_starts_in_ms():
+    recs = [
+        {"duration": 300, "syncedLyrics": SYNCED},
+        {"duration": 211, "plainLyrics": "no stamps"},
+        {"duration": 212, "syncedLyrics": SYNCED},
+    ]
+    lines, stamp = online.lookup_synced("A", "T", 210.0, fetcher=lambda *_: recs)
+    assert [(x["start_ms"], x["text"]) for x in lines] == [
+        (1000, "first line"),
+        (5500, "second line"),
+        (9000, "third line"),
+    ]
+    assert stamp["source"] == "online:lrclib"
+
+
+def test_light_lookup_without_a_fitting_candidate_or_network_gives_no_lines():
+    far = [{"duration": 300, "syncedLyrics": SYNCED}]
+    assert online.lookup_synced("A", "T", 210.0, fetcher=lambda *_: far)[0] == []
+    assert online.lookup_synced("A", "T", 210.0, fetcher=lambda *_: [])[1] == {
+        "fallback": "not_found"
+    }
+    assert online.lookup_synced("", "T", 210.0, fetcher=no_network)[1] == {"fallback": "no_artist"}
+
+    def down(*_):
+        raise TimeoutError
+
+    assert online.lookup_synced("A", "T", 210.0, fetcher=down) == (
+        [],
+        {"fallback": "unreachable", "detail": "TimeoutError"},
+    )
+
+
+def test_light_lookup_splits_its_budget_between_the_two_requests(monkeypatch):
+    seen = []
+    monkeypatch.setattr(online, "_get", lambda url, opener, timeout=0: seen.append(timeout) or [])
+    online.lookup_synced("A", "T", 210.0, timeout=4.0)
+    assert seen and set(seen) == {2.0}
+
+
+def test_lyrics_lookup_command_prints_one_json_object(monkeypatch, capsys):
+    from usn_prep import worker
+
+    monkeypatch.setattr(online, "lookup_synced", lambda *a: ([{"start_ms": 1, "text": "x"}], {}))
+    assert worker.main(["lyrics-lookup", "--artist", "A", "--title", "T", "--duration", "3"]) == 0
+    assert json.loads(capsys.readouterr().out)["lines"] == [{"start_ms": 1, "text": "x"}]
+
+
+def test_clean_identity_drops_version_suffixes_feat_and_typographic_quotes():
+    assert online.clean_identity("Robbie Williams", "She’s The One (Album Version)") == (
+        "Robbie Williams",
+        "She's The One",
+    )
+    assert online.clean_identity("A feat. B", "Song (Live) [Remastered 2011]") == ("A", "Song")
+    assert online.clean_identity("A", "(Everything I Do) I Do It For You") == (
+        "A",
+        "(Everything I Do) I Do It For You",
+    )
+
+
+def test_fetch_also_searches_when_the_exact_hit_has_no_synced_text():
+    urls = []
+
+    def opener(req, timeout):
+        urls.append(req.full_url)
+
+        class R:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+            def read(self):
+                if "/get?" in req.full_url:
+                    return json.dumps({"duration": 210, "plainLyrics": "plain only"}).encode()
+                return json.dumps([{"duration": 210, "syncedLyrics": SYNCED}]).encode()
+
+        return R()
+
+    got = online.fetch("A", "T", 210.0, opener)
+    assert len(urls) == 2 and any(r.get("syncedLyrics") for r in got)

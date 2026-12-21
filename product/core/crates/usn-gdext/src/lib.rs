@@ -1384,6 +1384,8 @@ impl UsnApp {
             let e = self.app.songs.find(&c.path);
             (dir.clone(), e.map(|e| e.title.clone()).unwrap_or_default(), e.map(|e| e.artist.clone()).unwrap_or_default())
         });
+        // online lyrics allowed (answered yes): the light lookup runs while the player confirms (#829)
+        let lookup = Some(self.worker.clone()).filter(|w| self.app.online_lyrics && self.app.online_lyrics_asked && !w.is_empty());
         // a song with its own `.txt` and no stems is separated first (player voice, #760)
         let separator = self.app.songs.separator().filter(|_| prepared.is_none() && !c.sing_along);
         if let Some((_, cancel)) = self.separating.take() {
@@ -1399,7 +1401,7 @@ impl UsnApp {
             };
             let sep = separator.as_ref().map(|s| (s, &mut progress as &mut dyn FnMut(&str, f64), cancel.as_ref()));
             if let Some((audio_path, title, artist)) = sing_along {
-                let loaded = usn_core::singalong::load(&audio_path, &title, &artist, RATE).map(|(song, audio, stem_fallback)| {
+                let loaded = usn_core::singalong::load(&audio_path, &title, &artist, RATE, lookup.as_deref()).map(|(song, audio, stem_fallback)| {
                     // a video of the file, or beside it, plays behind the lyrics as for any song (#821)
                     let video = usn_core::preview::video_of(audio_path.parent(), None, &audio_path);
                     Loaded { id, song, audio, stem_fallback, video }

@@ -25,6 +25,8 @@ pub enum Source {
     Tag,
     /// Sidecar `.lrc`.
     Lrc,
+    /// LRCLIB `syncedLyrics`, fetched by the worker for the song's identity (#829).
+    Online,
 }
 
 impl Source {
@@ -32,6 +34,7 @@ impl Source {
         match self {
             Source::Tag => "tag",
             Source::Lrc => "lrc",
+            Source::Online => "online",
         }
     }
 }
