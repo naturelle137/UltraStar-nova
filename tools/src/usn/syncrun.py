@@ -35,6 +35,7 @@ import argparse
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -256,6 +257,38 @@ def command(txt: Path) -> list[str]:
     ]  # fmt: skip
 
 
+def stage_video(rdir: Path, song_id: str, txt: Path) -> Path:
+    """Private copy of a gate song (classic .txt and its audio) with a plain 1080p30 H.264 video
+    beside it and `#VIDEO`/`#VIDEOGAP:0` in the text, as the preparation writes them for a video
+    file (#822). The video is synthetic (test pattern with temporal noise), as long as the audio."""
+    from usn import fixtures
+
+    dst = rdir / "video-lib" / song_id[:8]
+    dst.mkdir(parents=True, exist_ok=True)
+    audio = txt.parent / fixtures.load_model(txt)["media"]["audio"]
+    shutil.copy(audio, dst / audio.name)
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+         str(audio)],
+        capture_output=True, text=True, check=True,
+    )  # fmt: skip
+    secs = float(probe.stdout.strip()) + 5.0
+    video = dst / "video.mp4"
+    if not video.exists():
+        src = "testsrc2=size=1920x1080:rate=30,noise=alls=12:allf=t,format=yuv420p"
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-nostdin", "-y", "-f", "lavfi", "-i", src,
+             "-t", f"{secs:.1f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+             "-g", "60", str(video)],
+            check=True,
+        )  # fmt: skip
+    keep = [ln for ln in txt.read_bytes().decode("utf-8", "replace").splitlines(keepends=True)
+            if not ln.upper().startswith(("#VIDEO:", "#VIDEOGAP:"))]  # fmt: skip
+    out = dst / txt.name
+    out.write_text("#VIDEO:video.mp4\n#VIDEOGAP:0\n" + "".join(keep), encoding="utf-8")
+    return out
+
+
 def credit(song_id: str, phase: str, rec: dict, report: dict | None, samples: list[dict],
            cfg: dict) -> dict:  # fmt: skip
     """Chunk record from the RC-SIM record, the product report and the host samples."""
@@ -305,6 +338,7 @@ def credit(song_id: str, phase: str, rec: dict, report: dict | None, samples: li
             for p in passes
             if "tl_k7" in p
         },
+        "video": {p["song_id"]: p["video"] for p in passes if p.get("video")},
         "display": display_state(),
         "exit_code": rec["exit_code"],
         "violations": len(rec["violations"]),
@@ -370,7 +404,8 @@ def run_main(a: argparse.Namespace) -> int:
             print(json.dumps({"stopped": "host not quiet", **totals(chunks)}))
             return 3
         try:
-            rec = one_chunk(work, rdir, a.run, len(chunks), song_id, phase, paths[song_id], cfg,
+            txt = stage_video(rdir, song_id, paths[song_id]) if a.video else paths[song_id]
+            rec = one_chunk(work, rdir, a.run, len(chunks), song_id, phase, txt, cfg,
                             a.wait_lock)  # fmt: skip
         except rcsim.LockTimeout as e:
             print(json.dumps({"stopped": str(e), **totals(chunks)}))
@@ -547,6 +582,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="only these gate songs (comma-separated id prefixes), e.g. to re-measure "
                         "failed ones after a fix; use a new --run")  # fmt: skip
     r.add_argument("--skip-quiet-check", action="store_true")
+    r.add_argument("--video", action="store_true",
+                   help="play each gate song with a synthetic 1080p30 video beside it (#822); "
+                        "the chunk record lists the decode rung and every step down")  # fmt: skip
     r.add_argument("--stress", action="store_true",
                    help="RC-SIM-STRESS: f_core x 0.8 (metrics.md 2.1)")  # fmt: skip
     for n in ("status", "report"):

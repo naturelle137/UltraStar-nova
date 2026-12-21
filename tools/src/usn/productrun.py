@@ -539,6 +539,7 @@ def play_with_tones(
     tone_wav = work / f"{run_dir.name}-tones.wav"
     write_wav(tone_wav, with_tail(tones))
     rec_out, rec_mic, player = Recorder(out.name), None, None
+    video: dict = {}
     try:
         rec_mic = Recorder(mic.name)
         flags = [f"--usn-song={txt}", f"--usn-song-audio={ref}", f"--usn-mic=device:{mic.name}"]
@@ -556,7 +557,14 @@ def play_with_tones(
             if st["audio_backend"] != "cpal" or st["mic"] is None:
                 raise RunError("the product has no device output and device microphone")
             player = audio.inject(tone_wav, mic.name)
-            p.wait(lambda s: not s["playing"], duration_s + 60)
+
+            def done(s: dict) -> bool:
+                if s.get("play_video"):  # the song's video: its last state before the song ends
+                    video.clear()
+                    video.update(s["play_video"])
+                return not s["playing"]
+
+            p.wait(done, duration_s + 60)
             time.sleep(0.5)
     finally:
         if player is not None and player.poll() is None:
@@ -582,7 +590,33 @@ def play_with_tones(
         "events": text("events.jsonl"),
         "trace": trace,
         "capture_log": text("capture.jsonl"),
+        "video": video_summary(video, text("stderr.log")),
     }
+
+
+VIDEO_KEYS = (
+    "state",
+    "decode",
+    "decode_steps",
+    "decoded",
+    "dropped",
+    "shown",
+    "seeks",
+    "width",
+    "height",
+)
+
+
+def video_summary(video: dict, stderr: str | None) -> dict | None:
+    """The play screen's video as the control state last showed it (#822): the decode rung and
+    every step down with its log line; None for a song without a video."""
+    if not video:
+        return None
+    out = {k: video.get(k) for k in VIDEO_KEYS}
+    out["logged_steps"] = [
+        ln for ln in (stderr or "").splitlines() if "usn-video: decode step" in ln
+    ]
+    return out
 
 
 def song_notes(txt: Path) -> list[tuple[float, float]]:
@@ -663,6 +697,8 @@ def song_pass(work: Path, tag: str, display: str, out, mic, txt: Path, wav: Path
         ref, notes, *got["out"], *got["mic"], got["events"], got["trace"], capture_log
     )
     res["recorder_realtime"] = got["recorder_realtime"]
+    if got["video"]:
+        res["video"] = got["video"]
     if capture_log:
         stamps = dropouts.read_capture_log(capture_log)[0]
         if stamps:
