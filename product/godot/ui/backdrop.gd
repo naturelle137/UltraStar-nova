@@ -14,6 +14,11 @@ const EQ_COLUMNS := 48
 const FADE_S := 0.35
 const BLUR_SIDE := 20  # the cover is shrunk to this many pixels and smoothly enlarged again
 const VIDEO_BRIGHTNESS := 0.34  # the preview video under the scrim: list, chips and hints stay legible (UID-F3)
+const STAGE_BRIGHTNESS := 0.46  # the play video full screen under the scrim: notes and lyrics stay legible (UID-F3)
+const STAGE_FRAME_BRIGHTNESS := 0.7  # in its own frame the video needs less dimming
+const STAGE_LYRICS_SCRIM := 0.5  # extra darkening from the lane's lower edge down, where the lyrics are
+const STAGE_HEADER_SCRIM := 0.4  # darkening of the title and score strip above the lane
+const STAGE_FRAME_WIDTH := 0.5  # width of the video's own frame (share of the screen), 16:9
 const PRESETS := {  # light pool centre (uv), size, strength; second pool; cover strength; scrim
 	"start": [Vector2(0.5, 0.42), Vector2(0.48, 0.5), 0.26, Vector2(0.2, 1.1), Vector2(0.62, 0.38), 0.16, 0.0],
 	"menu": [Vector2(0.18, 0.3), Vector2(0.42, 0.6), 0.16, Vector2(0.8, 0.5), Vector2(0.5, 0.7), 0.12, 0.0],
@@ -63,6 +68,9 @@ var _cover_strength := 0.0
 var _scrim := 0.0
 var _video := ImageTexture.new()
 var _video_alpha := 0.0
+var _stage := ImageTexture.new()  # the play screen's video (issue #821)
+var _stage_alpha := 0.0
+var _stage_mode := "full"
 var _time := 0.0
 var _seeds: Array[Vector3] = []
 var _eq := PackedFloat32Array()
@@ -133,6 +141,24 @@ func set_video_alpha(a: float) -> void:
 	queue_redraw()
 
 
+# A new frame of the play screen's video (RGB8); the texture is reused while the size stays.
+func set_stage_frame(img: Image) -> void:
+	if _stage.get_width() == img.get_width() and _stage.get_height() == img.get_height():
+		_stage.update(img)
+	else:
+		_stage.set_image(img)
+	queue_redraw()
+
+
+# Opacity and placement ("full" behind everything, "frame" in its own frame) of the play video.
+func set_stage(a: float, mode: String) -> void:
+	if is_equal_approx(a, _stage_alpha) and mode == _stage_mode:
+		return
+	_stage_alpha = a
+	_stage_mode = mode
+	queue_redraw()
+
+
 func _blurred(t: Texture2D) -> Texture2D:
 	var img := t.get_image()
 	if img == null or img.is_empty():
@@ -177,8 +203,42 @@ func _draw() -> void:
 		_paint_cover(r, _cover, _fade * _scrim)
 		if _video_alpha > 0.01 and _video.get_width() > 0:
 			_paint_cover(r, _video, _video_alpha, VIDEO_BRIGHTNESS)
+	if preset == "play" and _stage_alpha > 0.01 and _stage.get_width() > 0:
+		_draw_stage(r)
 	if show_eq and glow == Komet.Glow.FULL:
 		_draw_eq()
+
+
+# The play video: full screen (cropped to keep its aspect) with a scrim that darkens the video and,
+# stronger, the strip under the lane where the lyrics stand; or in a rounded frame of its own.
+func _draw_stage(r: Rect2) -> void:
+	if _stage_mode == "frame":
+		var w := r.size.x * STAGE_FRAME_WIDTH
+		var box := Rect2(Vector2((r.size.x - w) * 0.5, r.size.y * 0.135), Vector2(w, w * 9.0 / 16.0))
+		var s := _stage.get_size()
+		var k := maxf(box.size.x / s.x, box.size.y / s.y)
+		var fit := s * k
+		var at := box.position + (box.size - fit) * 0.5
+		var vis := box.intersection(Rect2(at, fit))
+		var src := Rect2((vis.position - at) / k, vis.size / k)
+		draw_texture_rect_region(_stage, vis, src, Color(STAGE_FRAME_BRIGHTNESS, STAGE_FRAME_BRIGHTNESS, STAGE_FRAME_BRIGHTNESS, _stage_alpha))
+		draw_rect(box, Color(Komet.ACCENT, 0.55 * _stage_alpha), false, 2.0)
+		return
+	_paint_cover(r, _stage, _stage_alpha, STAGE_BRIGHTNESS)
+	_band(r, r.size.y * 0.6, r.size.y * 0.72, r.size.y, STAGE_LYRICS_SCRIM * _stage_alpha, false)
+	_band(r, 0.0, 0.0, r.size.y * 0.14, STAGE_HEADER_SCRIM * _stage_alpha, true)
+
+
+# A black band that fades in from `from_y` to full strength at `full_y` (or, `fade_out`, is full at
+# `from_y` and gone at `to_y`), so the scrim has no visible edge.
+func _band(r: Rect2, from_y: float, full_y: float, to_y: float, a: float, fade_out: bool) -> void:
+	var clear := Color(0, 0, 0, 0)
+	var dark := Color(0, 0, 0, a)
+	if fade_out:
+		draw_polygon(PackedVector2Array([Vector2(0, from_y), Vector2(r.size.x, from_y), Vector2(r.size.x, to_y), Vector2(0, to_y)]), PackedColorArray([dark, dark, clear, clear]))
+	else:
+		draw_polygon(PackedVector2Array([Vector2(0, from_y), Vector2(r.size.x, from_y), Vector2(r.size.x, full_y), Vector2(0, full_y)]), PackedColorArray([clear, clear, dark, dark]))
+		draw_rect(Rect2(0, full_y, r.size.x, to_y - full_y), dark)
 
 
 # The blurred cover (or the video) fills the screen (cropped to keep its aspect), dimmed.

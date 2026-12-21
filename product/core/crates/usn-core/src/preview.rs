@@ -361,7 +361,7 @@ impl Preview {
 /// The video of a song (issue #614), with `#VIDEOGAP` (0 without): `#VIDEO` beside the `.txt`;
 /// else the audio file itself when it is a video container (PFS-30); else a video beside the
 /// audio file: the one with its stem, or the folder's only video next to its only audio file.
-fn video_of(dir: Option<&std::path::Path>, song: Option<&crate::song::Song>, audio: &std::path::Path) -> Option<(PathBuf, f64)> {
+pub fn video_of(dir: Option<&std::path::Path>, song: Option<&crate::song::Song>, audio: &std::path::Path) -> Option<(PathBuf, f64)> {
     let gap = song.map_or(0.0, |s| s.video_gap_s);
     if let (Some(dir), Some(v)) = (dir, song.and_then(|s| s.video.as_ref())) {
         return Some((dir.join(v), gap));
