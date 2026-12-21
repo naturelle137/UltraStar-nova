@@ -65,10 +65,10 @@ func _run() -> void:
 	var deadline := Time.get_ticks_msec() + 60000
 	while _songs().status == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame
-	await _button(JOY_BUTTON_A)  # first song: prepared at once
+	await _prepare_focused()  # first song: prepared at once
 	for i in 2:
 		await _button(JOY_BUTTON_DPAD_DOWN)
-		await _button(JOY_BUTTON_A)  # queued
+		await _prepare_focused()  # queued
 	while _songs().preparation.stage != "separate" and Time.get_ticks_msec() < deadline:
 		await process_frame
 	out.queued = await _layout()

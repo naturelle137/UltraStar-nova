@@ -72,6 +72,34 @@ pub fn stamp(txt: &[u8], pipeline: &str) -> Vec<u8> {
     out
 }
 
+/// `txt` with `#VIDEO` naming `audio_name` and `#VIDEOGAP:0` when that file is a video container
+/// and the header has neither: a bare video is its own picture (PFS-30). Tags present are kept.
+pub fn with_video(txt: &[u8], audio_name: &str) -> Vec<u8> {
+    if !usn_library::is_video(audio_name) {
+        return txt.to_vec();
+    }
+    let eol: &[u8] = if txt.windows(2).any(|w| w == b"\r\n") { b"\r\n" } else { b"\n" };
+    let head: Vec<&[u8]> = txt.split(|b| *b == b'\n').take_while(|l| l.starts_with(b"#")).collect();
+    let has = |tag: &str| head.iter().any(|l| l.starts_with(format!("#{tag}:").as_bytes()));
+    let mut add = Vec::new();
+    if !has("VIDEO") {
+        add.extend_from_slice(format!("#VIDEO:{audio_name}").as_bytes());
+        add.extend_from_slice(eol);
+    }
+    if !has("VIDEOGAP") {
+        add.extend_from_slice(b"#VIDEOGAP:0");
+        add.extend_from_slice(eol);
+    }
+    let at: usize = head.iter().map(|l| l.len() + 1).sum::<usize>().min(txt.len());
+    let mut out = txt[..at].to_vec();
+    if at > 0 && !out.ends_with(b"\n") {
+        out.extend_from_slice(eol);
+    }
+    out.extend_from_slice(&add);
+    out.extend_from_slice(&txt[at..]);
+    out
+}
+
 pub(crate) fn header_value(txt: &[u8], tag: &str) -> Option<String> {
     let key = format!("#{tag}:");
     let line = txt.split(|b| *b == b'\n').take_while(|l| l.starts_with(b"#")).find(|l| l.starts_with(key.as_bytes()))?;
@@ -133,7 +161,7 @@ pub fn write(root: &Path, audio: &Path, txt: &[u8], pipeline: &str, stems: &[Pat
     if dir.canonicalize().ok() == root.canonicalize().ok() {
         return Outcome::Shared;
     }
-    let mut text = stamp(txt, pipeline);
+    let mut text = with_video(&stamp(txt, pipeline), audio_name);
     let name = file_name(&text);
     let Ok(listing) = fs::read_dir(dir) else { return Outcome::ReadOnly };
     let mut replace = false;
@@ -224,6 +252,24 @@ mod tests {
         fs::create_dir_all(d.join("lib/song")).unwrap();
         fs::write(d.join("lib/song/tune.wav"), b"RIFF").unwrap();
         d
+    }
+
+    #[test]
+    fn a_video_container_gets_video_and_videogap_after_the_header_and_other_audio_none() {
+        let t = b"#VERSION:1.1.0\n#TITLE:T\n#AUDIO:a.mp4\n#BPM:300\n: 0 4 0 la\nE\n";
+        let out = with_video(t, "a.mp4");
+        assert_eq!(out, b"#VERSION:1.1.0\n#TITLE:T\n#AUDIO:a.mp4\n#BPM:300\n#VIDEO:a.mp4\n#VIDEOGAP:0\n: 0 4 0 la\nE\n");
+        assert_eq!(with_video(&out, "a.mp4"), out, "idempotent");
+        assert_eq!(with_video(t, "a.wav"), t);
+        let own = b"#TITLE:T\n#VIDEO:other.mp4\n#VIDEOGAP:3\n: 0 4 0 la\nE\n";
+        assert_eq!(with_video(own, "a.mp4"), own, "tags of the song are kept");
+        let d = scratch("video");
+        let (root, dir) = (d.join("lib"), d.join("lib/song"));
+        fs::rename(dir.join("tune.wav"), dir.join("tune.mp4")).unwrap();
+        let Outcome::Written(path) = write(&root, &dir.join("tune.mp4"), TXT, "p", &[]) else { panic!() };
+        let text = String::from_utf8(fs::read(path).unwrap()).unwrap();
+        assert!(text.contains("#VIDEO:tune.mp4\n#VIDEOGAP:0\n"), "{text}");
+        fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

@@ -10,6 +10,8 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 ## [Unreleased]
 
 ### Added
+- An unprepared song without its own line times gets synced lyrics from LRCLIB while you confirm (only with online lyrics allowed): a short lookup, 4 s at most, then the song starts with the lines or without text; heavy preparation still waits until the song ends.
+- A song that is not prepared yet can be sung at once: the song list offers "Jetzt singen (ohne Wertung)" or "Aufbereiten". Singing starts with the original audio and the lyrics line by line when the file has line times (embedded `SYLT` tag or a sidecar `.lrc`), otherwise with the hint that the text follows; there are no notes and no score. The song is prepared when it has ended, so the next play is scored.
 - DS-REC-I: owner takes can be recorded in the game window (`usn-dsreci session --gui`) with lyrics and note lanes shown; the game writes the dry microphone take (`--usn-record-wav`).
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.
 - Pre-releases: a tag such as `v0.1.0-rc.1` is published as a GitHub pre-release.
@@ -19,6 +21,7 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 - Stereo microphones such as the SingStar USB adapter: Settings › Audio › Stereo microphone gives the left and the right channel to player 1 and 2 or the other way round (as in UltraStar Deluxe).
 - Microphone sensitivity (Settings › Audio, and Insert/Delete while singing): sound below the level, such as the room or the other singer's microphone, no longer scores. New default "Automatic": the level follows the noise in the room, so a singer farther from the microphone still counts.
 - Singing with loudspeakers: the song that comes out of the speakers, including the original vocals, no longer scores.
+- A hand-made chart saved beside a plain audio or video file (for example a USDB `.txt`) is checked against the file's own audio when the file is prepared: a chart that fits is refitted to it (offset and tempo) and played as a classic song labelled "Handgemachter Chart", scored in full note mode; a chart of another song or version is ignored and the song is generated as before.
 - Songs with their own UltraStar `.txt` and no stems are separated into instrumental and vocals when started (progress shown in the song list), so the player voice can fade the original vocals out; the stems are kept in the game's store, never in the song folder, and a song still plays from its audio file when separation is unavailable or fails.
 
 - Settings: "Own voice" and "Voice sound" (what a song starts with; the live slider and Home/End now save them) and "Output offset" (0–500 ms for a Bluetooth speaker or headphone that plays late: notes and scoring move with it).

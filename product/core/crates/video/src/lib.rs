@@ -10,6 +10,8 @@
 
 mod ffi;
 
+pub mod ladder;
+
 pub mod background;
 pub mod player;
 pub mod stage;

@@ -28,7 +28,7 @@ func _run() -> void:
 	while songs.status == "scanning" and Time.get_ticks_msec() < deadline:
 		await process_frame
 		songs = JSON.parse_string(main.app.songs_json())
-	await _button(JOY_BUTTON_A)
+	await _prepare_focused()
 	while Time.get_ticks_msec() < deadline:
 		await process_frame
 		songs = JSON.parse_string(main.app.songs_json())

@@ -16,8 +16,12 @@ the product reads. Stages: separate -> pitch -> lyrics -> pair -> assemble (ADR-
 `--separate-only` (a song that has its own `.txt` and no stems): only the separate stage runs; DIR
 then holds the two stems and `prep.json` (schema `usn.prep-stems/0`: pipeline, duration_s, stems,
 stages.separate), and the progress of the separate stage is the overall progress.
-Lyrics: tag, `.lrc`, with `--online-lyrics` LRCLIB, then USDB when the user stored an
-account (both aligned to our audio, else rejected), recognised words, else none.
+A hand-made chart beside SONG.mp3 (a `.txt` that names no existing file or SONG.mp3, for example
+a USDB file the player saved) that fits our vocal stem (`usn_prep.chartfit`) is the song: its
+notes and text, `#GAP`/`#BPM` refitted, no lyrics stage, no `contour.json` (scored by its notes);
+`prep.json` `chart` names it, `stages.chart.candidates` lists every candidate with its verdict.
+Otherwise the song is generated. Lyrics: tag, `.lrc`, with `--online-lyrics` LRCLIB, then USDB when
+the user stored an account (both aligned to our audio, else rejected), recognised words, else none.
 
 Events (`usn.prep-event/0`, one JSON object per line, flushed):
   {"event": "progress", "stage": S, "progress": 0..1}       overall progress, S = current stage
@@ -44,6 +48,7 @@ import soundfile
 from usn_prep import (
     PIPELINE,
     asr,
+    chartfit,
     clean,
     lead,
     lyrics,
@@ -211,6 +216,32 @@ def run_separate_only(a: argparse.Namespace) -> dict:
     return record
 
 
+def finish_chart(a, txt, model, chart_stamp, sep, duration, stems, stem_rate, t0) -> dict:
+    """The result of a song whose chart fits: its text, no generated notes, no contour (the song is
+    scored by its notes)."""
+    (a.out / "song.txt").write_bytes(txt)
+    syllables = sum(len(line["notes"]) for line in model["voices"][0]["lines"])
+    record = {
+        "schema": "usn.prep/0",
+        "pipeline": PIPELINE,
+        "source": {"name": a.source.name,
+                   "sha256": hashlib.sha256(a.source.read_bytes()).hexdigest()},
+        "duration_s": round(duration, 3),
+        "note_coverage": chartfit.coverage(model),
+        "stems": {**stems, "rate": stem_rate, "channels": 2},
+        "chart": chart_stamp["chart"],
+        "stages": {"separate": sep,
+                   "lyrics": {"source": "chart", "language": model["metadata"]["language"],
+                              "syllables": syllables},
+                   "chart": chart_stamp},
+        "flags": [],
+        "reason": None,
+        "seconds": round(time.monotonic() - t0, 1),
+    }  # fmt: skip
+    (a.out / "prep.json").write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    return record
+
+
 def run(a: argparse.Namespace) -> dict:
     if getattr(a, "separate_only", False):  # absent: the whole pipeline
         return run_separate_only(a)
@@ -225,6 +256,18 @@ def run(a: argparse.Namespace) -> dict:
     write_mono(stem, vocals.mean(axis=1), rate)
     progress("pitch")
     result = contour.contour(stem)
+    # a hand-made chart beside the file that fits our vocal stem is the song (issue #826, PFS-53)
+    chart_stamp: dict = {}
+    if chartfit.candidates(a.source):
+        env, env_hop = chartfit.onset_envelope(vocals.mean(axis=1), rate)
+        track = chartfit.Track.from_frames(
+            [f["t_s"] for f in result["frames"]], [f["f0_hz"] for f in result["frames"]],
+            duration, env, env_hop)  # fmt: skip
+        txt, model, chart_stamp = chartfit.use(a.source, track, stems)
+        if txt is not None:
+            stem.unlink(missing_ok=True)
+            work.rmdir()
+            return finish_chart(a, txt, model, chart_stamp, sep, duration, stems, stem_rate, t0)
     ft = lead.stem_features(result, vocals, instrumental, rate)
     del vocals, instrumental
     notes, gated = lead.select(result["notes"], ft)
@@ -291,7 +334,7 @@ def run(a: argparse.Namespace) -> dict:
                    "pitch": {"method": "usn.contour/1+lead+clean", **gated, **lead_stamp},
                    "lyrics": {"source": lyr.source, "language": lyr.language,
                               "syllables": syllables, **asr_stamp},
-                   "pair": facts},
+                   "pair": facts, **({"chart": chart_stamp} if chart_stamp else {})},
         "flags": ["lyrics-free"] if free else [],
         "reason": "MISSING_LYRICS" if free else None,
         "seconds": round(time.monotonic() - t0, 1),
@@ -300,12 +343,29 @@ def run(a: argparse.Namespace) -> dict:
     return record
 
 
+def lookup_main(argv: list[str]) -> int:
+    """`lyrics-lookup`: LRCLIB synced lines for an unprepared song, JSON on stdout (#829).
+
+    Light: no audio, no models, no separation. Always exits 0 with `lines` (possibly empty)."""
+    ap = argparse.ArgumentParser(prog="usn-prep lyrics-lookup")
+    ap.add_argument("--artist", default="")
+    ap.add_argument("--title", required=True)
+    ap.add_argument("--duration", type=float, required=True)
+    ap.add_argument("--timeout", type=float, default=online.SYNCED_TIMEOUT_S)
+    a = ap.parse_args(argv)
+    lines, stamp = online.lookup_synced(a.artist, a.title, a.duration, a.timeout)
+    print(json.dumps({"lines": lines, "stamp": stamp}, ensure_ascii=False), flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["install-models"]:
         return models.main(argv[1:])
     if argv[:1] == ["usdb-account"]:
         return secrets.main(argv[1:])
+    if argv[:1] == ["lyrics-lookup"]:
+        return lookup_main(argv[1:])
     ap = argparse.ArgumentParser(prog="usn-prep", description=__doc__.splitlines()[0])
     ap.add_argument("--wav", type=Path, required=True)
     ap.add_argument("--source", type=Path, required=True)

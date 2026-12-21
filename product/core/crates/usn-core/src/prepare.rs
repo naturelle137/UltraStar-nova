@@ -69,8 +69,12 @@ pub struct Prepared {
     /// The kept stems (`[INSTR]`, `[VOC]` FLAC files) in the store, those the worker wrote (PFS-43).
     pub stems: Vec<PathBuf>,
     /// The reference contour of the scoring (`contour.json`, `usn.contour-ref/0`): the song is
-    /// scored in contour mode against it, never against its note pitches (ADR-0034).
-    pub contour: PathBuf,
+    /// scored in contour mode against it, never against its note pitches (ADR-0034). None for a
+    /// hand-made chart (`hand_made`): that song is scored by its notes.
+    pub contour: Option<PathBuf>,
+    /// The song is a hand-made chart the player saved beside the file, fitted to its audio by the
+    /// worker (issue #826, PFS-53): a classic song of the player's own file, scored in notes mode.
+    pub hand_made: bool,
 }
 
 /// Store key of an audio file: its absolute path, size and change time (a changed or replaced
@@ -89,8 +93,15 @@ fn artefacts(rec: &Value) -> Option<(Artefacts, f64)> {
     let flags = rec["flags"].as_array()?.iter().map(|f| f.as_str().map(String::from)).collect::<Option<Vec<_>>>()?;
     let reason = rec["reason"].as_str().map(String::from);
     let mut flags = flags;
-    flags.push(SCORING_CONTOUR.to_string()); // every result of this pipeline carries its contour
+    if !hand_made(rec) {
+        flags.push(SCORING_CONTOUR.to_string()); // every generated result of this pipeline carries its contour
+    }
     Some((Artefacts { duration_s, covered_s: duration_s, accompaniment_decodable: true, flags, reason }, duration_s))
+}
+
+/// The worker took a hand-made chart (`prep.json` `chart`, `usn_prep.chartfit`) instead of generating notes.
+fn hand_made(rec: &Value) -> bool {
+    rec["chart"].is_object()
 }
 
 /// The reference contour `rec` names in `dir`: a plain file name, a readable `usn.contour-ref/0`.
@@ -124,8 +135,9 @@ pub fn inspect(store: &Path, audio: &Path) -> (Option<Prepared>, bool) {
                 if !Path::new(n).file_name().is_some_and(|f| f == n) || decode::probe(&dir.join(n), RATE).is_err() { return None; }
             }
         }
-        let contour = contour_file(&rec, &dir)?;
-        Some(Some(Prepared { contour, stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation: used_fallback(&rec), mono_source: is_mono_source(&rec), unrecognised: unrecognised(&rec), lyrics_source: lyrics_source(&rec) }))
+        let hand = hand_made(&rec);
+        let contour = if hand { None } else { Some(contour_file(&rec, &dir)?) };
+        Some(Some(Prepared { contour, hand_made: hand, stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation: used_fallback(&rec), mono_source: is_mono_source(&rec), unrecognised: unrecognised(&rec), lyrics_source: lyrics_source(&rec) }))
     };
     match read() {
         Some(Some(p)) => (Some(p), false),
@@ -593,7 +605,7 @@ fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
         artefacts(&rec).map(|(a, d)| (a, d, used_fallback(&rec), rec))
     };
     let Some((art, duration_s, fallback_separation, rec)) = read() else { return Msg::Failed(INCOMPLETE.into()) };
-    if contour_file(&rec, out).is_none() {
+    if !hand_made(&rec) && contour_file(&rec, out).is_none() {
         return Msg::Failed(INCOMPLETE.into());
     }
     // The worker rounds its duration to milliseconds; generated notes have a 50 ms grid.
@@ -630,7 +642,9 @@ fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
     }
     let unrecognised = unrecognised(&rec);
     let mono_source = is_mono_source(&rec);
-    let prepared = Prepared { contour: dest.join(rec["contour"]["file"].as_str().unwrap_or_default()), stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation, mono_source, unrecognised, lyrics_source: lyrics_source(&rec) };
+    let hand = hand_made(&rec);
+    let contour = (!hand).then(|| dest.join(rec["contour"]["file"].as_str().unwrap_or_default()));
+    let prepared = Prepared { contour, hand_made: hand, stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation, mono_source, unrecognised, lyrics_source: lyrics_source(&rec) };
     Msg::Done { art, prepared }
 }
 
@@ -940,6 +954,35 @@ echo '{"event":"done"}'"#;
         tone(&audio);
         std::fs::write(&audio, [std::fs::read(&audio).unwrap(), vec![0, 0]].concat()).unwrap();
         assert!(lookup(&store, &audio).is_none());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// A worker whose chart beside the file fitted (`usn_prep.chartfit`): the chart is the song, no
+    /// contour is written.
+    const CHART: &str = r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
+echo '{"event":"progress","stage":"pitch","progress":0.0}'
+mkdir -p "$out"; printf '#TITLE:t\n#ARTIST:a\n#AUDIO:x.wav\n#BPM:300\n#GAP:0\n#PROVIDEDBY:https://usdb.animux.de/\n: 0 4 0 la \nE\n' > "$out/song.txt"
+echo '{"pipeline":"usn-prep/8-contour","chart":{"file":"c.txt","accepted":true},"duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"event":"done","flags":[],"reason":null}'"#;
+
+    #[test]
+    fn a_hand_made_chart_is_a_classic_song_without_contour() {
+        let d = tmp("chart");
+        let audio = d.join("tune.wav");
+        tone(&audio);
+        let store = d.join("store");
+        let mut job = Job::start(audio.clone(), store.clone(), Some(fake_worker(&d, CHART)), machine(None), TIMEOUT_FLOOR).unwrap();
+        wait(&mut job);
+        // full note scoring: no contour flag, the song is playable
+        assert_eq!((job.view().state, job.view().flags.clone()), (State::Playable, Vec::<String>::new()));
+        let found = lookup(&store, &audio).expect("stored");
+        assert!(found.hand_made && found.contour.is_none(), "{found:?}");
+        assert_eq!(stored_contour(&found.txt), None);
+        assert_eq!(view(Some(&found)).state, State::Playable);
+        // a stored result of the generating worker without its contour is still damage
+        let rec = store.join(key(&audio).unwrap()).join("prep.json");
+        std::fs::write(&rec, std::fs::read_to_string(&rec).unwrap().replace(r#""chart":{"file":"c.txt","accepted":true},"#, "")).unwrap();
+        assert_eq!(inspect(&store, &audio), (None, true));
         std::fs::remove_dir_all(&d).unwrap();
     }
 

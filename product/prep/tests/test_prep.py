@@ -456,3 +456,13 @@ def test_reference_contour_follows_the_sung_notes_and_marks_the_end_of_each_run(
     assert stamp["sha256"] == hashlib.sha256(text.encode()).hexdigest()
     assert stamp["voiced_frames"] == len(voiced)
     assert refcontour.build(frames, []) == {"schema": refcontour.SCHEMA, "frames": []}
+
+
+def test_a_video_container_is_its_own_video_in_the_generated_song():
+    lines = [[{"beat": 0, "len": 4, "pitch": 0, "text": "la"}]]
+    model, txt = song.build(lines, "Nobody - Clip.mp4", "Clip", "Nobody", None)
+    assert model["media"]["video"] == "Nobody - Clip.mp4" and model["timing"]["video_gap_s"] == 0
+    head = txt.decode().split("\n: ", 1)[0].splitlines()
+    assert "#VIDEO:Nobody - Clip.mp4" in head and "#VIDEOGAP:0" in head
+    _, plain = song.build(lines, "Nobody - Clip.mp3", "Clip", "Nobody", None)
+    assert b"#VIDEO" not in plain

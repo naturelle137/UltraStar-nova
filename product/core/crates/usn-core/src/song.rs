@@ -35,7 +35,25 @@ pub struct Song {
     pub lines: Vec<Vec<f64>>,
     /// Reference contour of a song prepared from plain audio: scored in contour mode (ADR-0034).
     contour: Option<score::Contour>,
+    /// A song sung without preparation: lyric lines only, no notes, never scored ([`Song::sing_along`]).
+    pub sing_along: Option<SingAlong>,
 }
+
+/// What a sing-along song has to show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SingAlong {
+    /// Lines with start times; 0: only a placeholder runs across the song (Open Mic).
+    pub lines: usize,
+    /// Where the times come from.
+    pub source: Option<usn_library::lyrics::Source>,
+}
+
+/// Time of one beat of a sing-along song's model: 10 ms (`#BPM` 1500), the resolution of an `.lrc`.
+const SING_ALONG_BPM: u32 = 1500;
+const SING_ALONG_BEAT_S: f64 = 15.0 / SING_ALONG_BPM as f64;
+/// A line stays on show at most this long after its start; a longer gap to the next line is an
+/// instrumental part.
+const SING_ALONG_LINE_MAX_S: f64 = 8.0;
 
 fn arr(v: Option<&Json>) -> &[Json] {
     match v {
@@ -48,6 +66,51 @@ impl Song {
     /// `Err` carries a catalogued code (codec reason code, `model-invalid`).
     pub fn from_txt(bytes: &[u8]) -> Result<Song, String> {
         Self::from_txt_voice(bytes, 0)
+    }
+
+    /// The lyrics-only model of a plain audio file of `duration_s` seconds: each synced line is one
+    /// freestyle note that spans the line (the sweep across it), so the play screen and the timeline
+    /// work as for any song; there is no pitch, so nothing can be scored. Without line times a single
+    /// placeholder note runs across the whole song (Open Mic). Lines that start after the audio ends
+    /// are dropped. `Err` carries a catalogued code.
+    pub fn sing_along(title: &str, artist: &str, audio: &str, synced: Option<&usn_library::lyrics::Synced>, duration_s: f64) -> Result<Song, String> {
+        if !(duration_s.is_finite() && duration_s > 0.0) {
+            return Err("audio-unreadable".into());
+        }
+        let header = |v: &str| v.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>().trim().to_string();
+        let end_beat = (duration_s / SING_ALONG_BEAT_S).floor() as i64;
+        let mut starts: Vec<(i64, &str)> = Vec::new();
+        for l in synced.map_or(&[][..], |s| &s.lines) {
+            let b = (l.start_ms as f64 / 1000.0 / SING_ALONG_BEAT_S).round() as i64;
+            // two lines never start on the same beat; a line past the end of the audio is another release's
+            let b = starts.last().map_or(b, |(p, _)| b.max(p + 2));
+            if b + 2 <= end_beat {
+                starts.push((b, l.text.as_str()));
+            }
+        }
+        let mut body = String::new();
+        let max_beats = (SING_ALONG_LINE_MAX_S / SING_ALONG_BEAT_S) as i64;
+        if starts.is_empty() {
+            body.push_str(&format!("F 0 {} 0 ♪\n", (end_beat - 1).max(1)));
+        }
+        for (i, (b, text)) in starts.iter().enumerate() {
+            let next = starts.get(i + 1).map_or(end_beat, |(n, _)| *n);
+            let len = (next - 1 - b).min(max_beats).max(1);
+            if i > 0 {
+                body.push_str(&format!("- {}\n", b - 1));
+            }
+            body.push_str(&format!("F {b} {len} 0 {text}\n"));
+        }
+        let txt = format!(
+            "#VERSION:1.0.0\n#TITLE:{}\n#ARTIST:{}\n#AUDIO:{}\n#BPM:{SING_ALONG_BPM}\n#GAP:0\n#END:{}\n{body}E\n",
+            header(title),
+            header(artist),
+            header(audio),
+            (duration_s * 1000.0).floor() as i64
+        );
+        let mut song = Self::from_txt(txt.as_bytes())?;
+        song.sing_along = Some(SingAlong { lines: starts.len(), source: synced.filter(|_| !starts.is_empty()).map(|s| s.source) });
+        Ok(song)
     }
 
     /// Select a voice without changing the song identity or its source bytes.
@@ -119,6 +182,8 @@ impl Song {
         });
         let video = match parsed.get("media").and_then(|m| m.get("video")) {
             Some(Json::Str(s)) if !s.is_empty() => Some(s.clone()),
+            // a song prepared from a bare video before `#VIDEO` was written: the file is its own picture
+            _ if usn_library::is_video(&audio) => Some(audio.clone()),
             _ => None,
         };
         let video_gap_s = match parsed.get("timing").and_then(|t| t.get("video_gap_s")) {
@@ -155,7 +220,7 @@ impl Song {
             .filter_map(|n| { let start = num(n, "start_s")?; Some((start, start + num(n, "duration_s")?)) })
             .collect();
         let end_s = note_spans.iter().map(|(_, end)| *end).fold(0.0, f64::max);
-        Ok(Song { model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, note_spans, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines, contour: None })
+        Ok(Song { sing_along: None, model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, note_spans, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines, contour: None })
     }
 
     /// Rules v1 score of the selected voice for the sung `frames` (song time, DR-IF07); in contour
@@ -210,6 +275,17 @@ mod tests {
     use super::*;
 
     const TXT: &str = "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:500\n: 0 4 0 ba\n: 8 4 2 ko\n- 16\n: 20 4 -2 mi\nE\n";
+
+    #[test]
+    fn a_song_of_a_bare_video_without_the_tag_shows_that_video_and_a_tag_wins() {
+        let bare = TXT.replace("x.wav", "x.mp4");
+        let s = Song::from_txt(bare.as_bytes()).unwrap();
+        assert_eq!((s.video.as_deref(), s.video_gap_s), (Some("x.mp4"), 0.0));
+        let tagged = bare.replace("#BPM", "#VIDEO:clip.mp4\n#VIDEOGAP:2\n#BPM");
+        let t = Song::from_txt(tagged.as_bytes()).unwrap();
+        assert_eq!((t.video.as_deref(), t.video_gap_s), (Some("clip.mp4"), 2.0));
+        assert_eq!(Song::from_txt(TXT.as_bytes()).unwrap().video, None);
+    }
 
     #[test]
     fn reads_notes_through_the_model_and_frames_from_it() {
@@ -302,6 +378,39 @@ mod tests {
         let report = s.frame_report(&[fr(0.5, false), fr(9.0, true), fr(9.5, true)]);
         assert!(report.starts_with("3 frames, 2 voiced (first 9.00 s, last 9.50 s), frames 0.50..9.50 s, song ends "), "{report}");
         assert!(s.frame_report(&[]).starts_with("0 frames, 0 voiced (first - s, last - s), frames -..- s"));
+    }
+
+    #[test]
+    fn a_sing_along_song_has_one_sweeping_line_per_synced_line_and_no_notes_to_score() {
+        use usn_library::lyrics::{Line, Source, Synced};
+        let l = |ms, t: &str| Line { start_ms: ms, text: t.into() };
+        let synced = Synced { source: Source::Lrc, lines: vec![l(1000, "First line"), l(4000, "Second line"), l(4000, "Same time"), l(40_000, "Past the end"), l(20_000, "Late")] };
+        let mut synced2 = synced.clone();
+        synced2.lines.sort_by_key(|x| x.start_ms);
+        let song = Song::sing_along("T", "A\nB", "a song.mp3", Some(&synced2), 30.0).unwrap();
+        assert_eq!(song.sing_along, Some(SingAlong { lines: 4, source: Some(Source::Lrc) }));
+        assert!(song.note_targets().is_empty(), "no pitch to sing or score");
+        let f: usn_codec::json::Json = usn_codec::json::parse(&song.frame(2.0, 4.0).unwrap()).unwrap();
+        let text = |k: &str| match f.get(k).and_then(|l| l.get("text")) { Some(Json::Str(s)) => s.clone(), _ => String::new() };
+        assert_eq!((text("line").as_str(), text("next_line").as_str()), ("First line", "Second line"));
+        let frac = |t: f64| match usn_codec::json::parse(&song.frame(t, 4.0).unwrap()).unwrap().get("sung_fraction") { Some(Json::Num(v, _)) => *v, _ => -1.0 };
+        assert!((frac(2.4) - 1.4 / 2.99).abs() < 0.02, "sweeps across the line up to the next one: {}", frac(2.4));
+        // the line ends before the next one, at most 8 s after its start; the song runs to the end of the audio
+        let g: usn_codec::json::Json = usn_codec::json::parse(&song.frame(13.0, 4.0).unwrap()).unwrap();
+        assert!(matches!(g.get("line"), Some(Json::Null)), "an instrumental gap shows no line");
+        let end = |t: f64| matches!(usn_codec::json::parse(&song.frame(t, 4.0).unwrap()).unwrap().get("song_end"), Some(Json::Bool(true)));
+        assert!(!end(29.9) && end(30.0));
+        assert_eq!(song.score(&[]).map(|s| s.points).unwrap_or(0), 0);
+    }
+
+    #[test]
+    fn a_sing_along_song_without_line_times_runs_a_placeholder_across_the_audio() {
+        let song = Song::sing_along("T", "A", "x.flac", None, 61.5).unwrap();
+        assert_eq!(song.sing_along, Some(SingAlong { lines: 0, source: None }));
+        assert_eq!(song.note_count(), 1);
+        let f = usn_codec::json::parse(&song.frame(30.0, 4.0).unwrap()).unwrap();
+        assert!(matches!(f.get("song_duration_s"), Some(Json::Num(d, _)) if (*d - 61.5).abs() < 0.01));
+        assert!(Song::sing_along("T", "A", "x.flac", None, 0.0).is_err());
     }
 
     #[test]

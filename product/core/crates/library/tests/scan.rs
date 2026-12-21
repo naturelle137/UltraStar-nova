@@ -453,3 +453,43 @@ fn cover_rungs_in_order_for_songs_and_bare_media() {
     touch("noimg/notes.txt.png.bak", b"x");
     assert_eq!(cover("noimg/clip.mp4"), None);
 }
+
+#[test]
+fn a_chart_beside_a_plain_file_is_found_only_where_the_pairing_is_clear() {
+    use usn_library::chart_beside;
+    let root = scratch("chart-beside");
+    let by_path = |d: &str| scan(&root).unwrap().into_iter().find(|e| e.path == d).unwrap();
+    // the player's chart names the file it was made on; one plain file of their own beside it
+    let chart = SONG.replace("a.wav", "Original Release.mp3");
+    song(&root, "one", &chart, None);
+    fs::write(root.join("one/mine.flac"), "x").unwrap();
+    let beside = chart_beside(&root, &by_path("one")).expect("the plain file");
+    assert_eq!((beside.path.as_str(), beside.audio_only, beside.title.as_str()), ("one/mine.flac", true, "mine"));
+    // the scan itself keeps the verdict of the folder
+    assert_eq!(reasons(&root, "one"), (false, vec!["LIB-AUDIO-MISSING".to_string()]));
+    // a video with a demuxer is a plain file too
+    song(&root, "video", &chart, None);
+    fs::write(root.join("video/mine.mp4"), "x").unwrap();
+    assert_eq!(chart_beside(&root, &by_path("video")).unwrap().path, "video/mine.mp4");
+    // two media files, a container without a demuxer, no media: nothing to pair
+    song(&root, "two", &chart, None);
+    fs::write(root.join("two/a.mp3"), "x").unwrap();
+    fs::write(root.join("two/b.mp3"), "x").unwrap();
+    song(&root, "avi", &chart, None);
+    fs::write(root.join("avi/mine.avi"), "x").unwrap();
+    song(&root, "none", &chart, None);
+    for d in ["two", "avi", "none"] {
+        assert!(chart_beside(&root, &by_path(d)).is_none(), "{d}");
+    }
+    // a chart that names an existing file is that file's song; a defective chart stays a defect
+    song(&root, "named", &chart.replace("Original Release.mp3", "mine.flac"), None);
+    fs::write(root.join("named/mine.flac"), "x").unwrap();
+    song(&root, "broken", &chart.replace("#BPM:120\n", ""), None);
+    fs::write(root.join("broken/mine.flac"), "x").unwrap();
+    for d in ["named", "broken"] {
+        assert!(chart_beside(&root, &by_path(d)).is_none(), "{d}");
+    }
+    // a plain entry is not a folder song
+    let plain = chart_beside(&root, &beside);
+    assert!(plain.is_none());
+}

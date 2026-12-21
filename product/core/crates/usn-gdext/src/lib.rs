@@ -352,13 +352,23 @@ impl UsnApp {
                 p.set_period_ms(self.period_ms);
                 p
             });
-            self.start_capture();
+            let sing_along = self.song.as_ref().is_some_and(|l| l.song.sing_along.is_some());
+            if sing_along {
+                // no notes, no score: nothing listens to the microphone
+                self.capture = None;
+                self.latest_pitch = None;
+                self.performance.clear();
+                self.live_score = LiveScore::default();
+                self.duet = false;
+            } else {
+                self.start_capture();
+            }
             // only a device stream settles; without one there is nothing to wait for
             if !self.capture.as_ref().is_some_and(|c| c.settles()) {
                 self.clock.input_ready();
             }
             // a song from the list is not sung into a microphone that cannot be opened
-            if self.mic.is_some() && self.capture.is_none() {
+            if self.mic.is_some() && self.capture.is_none() && !sing_along {
                 let fx = self.app.sing_failed("mic-unavailable");
                 if !fx.is_empty() {
                     // the rejected song never played, even if its first buffer is already out
@@ -1351,8 +1361,15 @@ impl UsnApp {
         let dir = std::path::Path::new(root).join(&c.path);
         let prepared = c.txt.clone();
         let contour = c.contour.clone();
+        // an unprepared song sung along: its own audio and the lyric lines it has, no notes
+        let sing_along = c.sing_along.then(|| {
+            let e = self.app.songs.find(&c.path);
+            (dir.clone(), e.map(|e| e.title.clone()).unwrap_or_default(), e.map(|e| e.artist.clone()).unwrap_or_default())
+        });
+        // online lyrics allowed (answered yes): the light lookup runs while the player confirms (#829)
+        let lookup = Some(self.worker.clone()).filter(|w| self.app.online_lyrics && self.app.online_lyrics_asked && !w.is_empty());
         // a song with its own `.txt` and no stems is separated first (player voice, #760)
-        let separator = self.app.songs.separator().filter(|_| prepared.is_none());
+        let separator = self.app.songs.separator().filter(|_| prepared.is_none() && !c.sing_along);
         if let Some((_, cancel)) = self.separating.take() {
             cancel.store(true, std::sync::atomic::Ordering::SeqCst);
         }
@@ -1365,6 +1382,15 @@ impl UsnApp {
                 if let Ok(mut s) = shown.lock() { *s = Some((stage.to_string(), p)); }
             };
             let sep = separator.as_ref().map(|s| (s, &mut progress as &mut dyn FnMut(&str, f64), cancel.as_ref()));
+            if let Some((audio_path, title, artist)) = sing_along {
+                let loaded = usn_core::singalong::load(&audio_path, &title, &artist, RATE, lookup.as_deref()).map(|(song, audio, stem_fallback)| {
+                    // a video of the file, or beside it, plays behind the lyrics as for any song (#821)
+                    let video = usn_core::preview::video_of(audio_path.parent(), None, &audio_path);
+                    Loaded { id, song, audio, stem_fallback, video }
+                });
+                let _ = tx.send(loaded);
+                return;
+            }
             // a prepared song: its .txt from the store, the audio file from the library (ADR-0032)
             let loaded = match prepared {
                 Some(txt) => Self::load_song(&txt.to_string_lossy(), Some(&dir.to_string_lossy()), contour.as_deref(), None),
@@ -1485,6 +1511,15 @@ impl UsnApp {
         v
     }
 
+    /// The song on the play screen is sung without preparation: how many lyric lines it has and
+    /// where their times come from; null for a normal song.
+    fn sing_along_value(&self) -> Value {
+        match self.song.as_ref().and_then(|l| l.song.sing_along) {
+            Some(s) => json!({"lines": s.lines, "source": s.source.map(|s| s.id()), "synced": s.lines > 0}),
+            None => Value::Null,
+        }
+    }
+
     fn score_value(&self) -> Option<Value> {
         Self::score_of(self.app.score.as_ref())
     }
@@ -1535,6 +1570,7 @@ impl UsnApp {
                 "audio_bytes": std::iter::once(&l.audio.base).chain(&l.audio.vocals).map(|p| std::mem::size_of_val(p.samples.as_slice())).sum::<usize>(),
                 "stems": l.audio.vocals.is_some()})),
             "voice": self.song.as_ref().map(|l| l.song.player.as_str()),
+            "sing_along": self.sing_along_value(),
             "song_error": self.song_error,
             "load_error": self.app.load_error,
             "playing_song": self.song.as_ref().filter(|_| self.app.playing()).map(|l| l.id.as_str()),
@@ -1977,7 +2013,12 @@ impl UsnApp {
                 Some(_) => self.mic_latency_s * 1000.0 + f64::from(self.app.output_offset_ms) + CAPTURE_TAIL_MS,
                 None => 0.0,
             };
-            if pb.drained(now_ms, tail_ms) && self.app.playing() {
+            if pb.drained(now_ms, tail_ms) && self.app.playing() && self.app.sing_along() {
+                // sung along without notes: no score and no result, back to the list
+                self.emit(Event::Readiness { state: "song.end".into() });
+                let fx = self.app.sing_along_ended();
+                self.run_effects(fx);
+            } else if pb.drained(now_ms, tail_ms) && self.app.playing() {
                 self.emit(Event::Readiness { state: "song.end".into() });
                 let fx = self.app.song_ended();
                 self.run_effects(fx);
@@ -2375,6 +2416,15 @@ impl UsnApp {
     #[func]
     fn clock_ms(&self) -> i64 {
         Reading::ms(self.clock.read(monotonic_ns()).interpolated_frames, RATE) as i64
+    }
+
+    /// `{lines, source, synced}` when the song on the play screen is sung without preparation, else empty.
+    #[func]
+    fn sing_along_json(&self) -> GString {
+        match self.sing_along_value() {
+            Value::Null => GString::new(),
+            v => v.to_string().as_str().into(),
+        }
     }
 
     #[func]

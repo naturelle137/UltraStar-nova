@@ -41,7 +41,7 @@ pub const QUEUED: &str = "SONG_QUEUED";
 /// The separation model's file below the model directory (`usn_prep/models.toml`).
 pub const SEPARATION_MODEL: &str = "spleeter-2stems-onnx/spleeter-2stems.onnx";
 /// The lyrics recognition model's file below the model directory (same manifest).
-pub const WORDS_MODEL: &str = "whisper-small-ct2/536b0662742c02347bc0e980a01041f333bce120/model.bin";
+pub const WORDS_MODEL: &str = "whisper-medium-ct2/08e178d48790749d25932bbc082711ddcfdfbc4f/model.bin";
 /// Longest search query in characters.
 pub const QUERY_MAX: usize = 40;
 /// Pause between the end of a scan and the next automatic one. Together with the scan itself it
@@ -93,7 +93,21 @@ pub struct Chosen {
     pub txt: Option<PathBuf>,
     /// The reference contour of a song the game prepared: it is scored in contour mode (ADR-0034).
     pub contour: Option<PathBuf>,
+    /// The plain audio file is sung at once, unprepared: its own audio, lyric lines when there are
+    /// line times, no notes and no score (the preparation is queued after the song).
+    pub sing_along: bool,
 }
+
+/// The choice offered for a plain audio file that is not prepared: sing it now or prepare it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Choice {
+    path: String,
+    /// 0: sing now, 1: prepare.
+    focus: usize,
+}
+
+/// Options of the choice, in their order: catalogue ids.
+pub const CHOICE_OPTIONS: [&str; 2] = ["sing-now", "prepare"];
 
 /// The `.txt` of a song folder: the first by name, as the library scan picks it.
 pub fn txt_in(dir: &Path) -> Option<std::path::PathBuf> {
@@ -175,10 +189,11 @@ fn unsupported(e: &Entry) -> bool {
 /// Songs and audio files of a library with what the view needs from disk.
 fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option<&Path>) -> Vec<Found> {
     let mut adopt: Vec<(String, PathBuf)> = Vec::new();
-    let found: Vec<Found> = library
-        .songs
+    // a chart the player saved beside a plain file is no song of its own: the plain file is listed,
+    // and its preparation fits the chart to its audio (issue #826)
+    let listed: Vec<Entry> = library.songs.iter().map(|e| usn_library::chart_beside(root, e).unwrap_or_else(|| e.clone())).chain(library.audio.iter().cloned()).collect();
+    let found: Vec<Found> = listed
         .iter()
-        .chain(&library.audio)
         .map(|entry| {
             // cover rungs: #COVER, folder files, then the picture embedded in the media file (PFS-33)
             let cover = usn_library::cover_file(root, entry)
@@ -187,7 +202,7 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
             let cover_state = cover.as_ref().and_then(|p| std::fs::metadata(p).ok()).map(|m| (m.len(), m.modified().ok()));
             let (prepared, corrupt) = store.filter(|_| entry.audio_only).map_or((None, false), |s| prepare::inspect(s, &root.join(&entry.path)));
             let (wordless, contour, exported) = match &prepared {
-                Some(p) => (p.unrecognised, Some(p.contour.clone()), None),
+                Some(p) => (p.unrecognised, p.contour.clone(), None),
                 None => store.filter(|_| !entry.audio_only).map_or((false, None, None), |s| folder_result(s, &root.join(&entry.path))),
             };
             if let Some(s) = store {
@@ -238,7 +253,7 @@ fn folder_result(store: &Path, dir: &Path) -> (bool, Option<PathBuf>, Option<cor
     };
     let Some(p) = prepare::lookup(store, &audio) else { return (false, None, None) };
     let same = std::fs::read(&p.txt).is_ok_and(|stored| same_notes(&txt, &stored));
-    (p.unrecognised, same.then_some(p.contour), None)
+    (p.unrecognised, p.contour.filter(|_| same), None)
 }
 
 /// Two song files hold the same voices (notes, lines, text): the header and file names may differ.
@@ -341,6 +356,8 @@ pub struct SongList {
     keyboard: Option<usize>,
     /// Path of the not-ready song the player just chose: its reason is on show.
     refused: Option<String>,
+    /// The sing-now-or-prepare choice for the unprepared song that was chosen.
+    choice: Option<Choice>,
     /// Result of the last export action (WP-M4-08): the written file name or the catalogue id of the
     /// reason; on show until the next command.
     export: Option<Result<String, &'static str>>,
@@ -394,6 +411,7 @@ impl Default for SongList {
             memberships: HashMap::new(),
             keyboard: None,
             refused: None,
+            choice: None,
             export: None,
             scan: 0,
             store: None,
@@ -696,7 +714,13 @@ impl SongList {
     /// starts at once when the worker is free. `Ok(false)`: the focused song needs none; `Err`
     /// carries the command error code.
     pub fn prepare(&mut self) -> Result<bool, &'static str> {
-        let Some(e) = self.selected_entry() else { return Ok(false) };
+        let Some(path) = self.selected_entry().map(|e| e.path.clone()) else { return Ok(false) };
+        self.prepare_path(&path)
+    }
+
+    /// [`SongList::prepare`] for the song at `path`, wherever the focus is.
+    pub fn prepare_path(&mut self, path: &str) -> Result<bool, &'static str> {
+        let Some(e) = self.entry(path) else { return Ok(false) };
         if self.working(e).is_some() {
             return Err("song-preparing");
         }
@@ -765,6 +789,11 @@ impl SongList {
     /// Write the prepared `.txt` into the song folder (PFS-45) and let the next scan list the folder
     /// as the classic song it now is. The event id of a name clash with a foreign file.
     fn write_folder(&mut self, audio: &Path, p: &Prepared) -> Option<&'static str> {
+        // the folder already holds the player's own chart: a second `.txt` would hide it, and the
+        // game never replaces a file it did not write
+        if p.hand_made {
+            return None;
+        }
         let root = std::path::absolute(self.root.as_deref()?).ok().filter(|_| self.write_song_files)?;
         let txt = std::fs::read(&p.txt).ok()?;
         match folderwrite::write(&root, audio, &txt, prepare::PIPELINE, &p.stems) {
@@ -786,7 +815,7 @@ impl SongList {
             if let Some(bytes) = std::fs::read(&p.txt).ok().filter(|_| self.entries[i].audio_only) {
                 self.entries[i].meta = usn_library::txt::check(&bytes).meta;
             }
-            self.looks[i].contour = Some(p.contour.clone());
+            self.looks[i].contour = p.contour.clone();
             self.looks[i].prepared = Some(p);
         }
         self.scan += 1;
@@ -1211,7 +1240,7 @@ impl SongList {
     /// Cancel one step: dismiss a shown reason, else close the keyboard, else clear the query. False
     /// when none was open, so the caller leaves the list (the preparation queue goes on).
     pub fn back(&mut self) -> bool {
-        if self.dismiss() || self.keyboard.take().is_some() {
+        if self.close_choice() || self.dismiss() || self.keyboard.take().is_some() {
             return true;
         }
         if self.query.is_empty() {
@@ -1236,6 +1265,56 @@ impl SongList {
             crate::preview::Media::Folder(at)
         };
         Some((e.path.clone(), media))
+    }
+
+    /// The focused song is a plain audio file that is not prepared and not being prepared: it can
+    /// be sung at once or prepared. Opens the choice; false when the focused song is another kind.
+    pub fn open_choice(&mut self) -> bool {
+        let Some(e) = self.selected_entry() else { return false };
+        let v = self.view(e);
+        let offered = matches!(v.state, State::NotPrepared | State::Failed | State::FallbackOffered);
+        if !e.audio_only || !offered || unsupported(e) || self.working(e).is_some() || self.audio_file(&e.path).is_none() {
+            return false;
+        }
+        self.choice = Some(Choice { path: e.path.clone(), focus: 0 });
+        self.refused = None;
+        true
+    }
+
+    /// The choice is on show.
+    pub fn choosing(&self) -> bool {
+        self.choice.is_some()
+    }
+
+    /// Move the cursor of the choice; false when it did not move (or there is no choice).
+    pub fn choice_move(&mut self, d: Dir) -> bool {
+        let Some(c) = self.choice.as_mut() else { return false };
+        let to = match d {
+            Dir::Up | Dir::Left => 0,
+            Dir::Down | Dir::Right => CHOICE_OPTIONS.len() - 1,
+        };
+        std::mem::replace(&mut c.focus, to) != to
+    }
+
+    /// Close the choice without taking an option; false when none was open.
+    pub fn close_choice(&mut self) -> bool {
+        self.choice.take().is_some()
+    }
+
+    /// Take the option under the cursor and close the choice: the song to sing along with, or
+    /// `None` after the preparation was queued. `Err` carries the command error code.
+    pub fn take_choice(&mut self) -> Result<Option<Chosen>, &'static str> {
+        let c = self.choice.take().ok_or("nothing-to-select")?;
+        let Some(e) = self.entry(&c.path).filter(|e| e.audio_only) else { return Err("nothing-to-select") };
+        let path = e.path.clone();
+        if c.focus != 0 {
+            return self.prepare_path(&path).map(|_| None);
+        }
+        if self.audio_file(&path).is_none() {
+            return Err("no-store");
+        }
+        let id = song_id(self.own_folder(&path).unwrap_or(&path));
+        Ok(Some(Chosen { id, path, txt: None, contour: None, sing_along: true }))
     }
 
     /// Choose the focused song; `Err` carries the command error code. A song that is not ready is
@@ -1264,7 +1343,7 @@ impl SongList {
         // is written there (highscores)
         let id = song_id(self.own_folder(&path).unwrap_or(&path));
         let contour = self.contour(&path);
-        let chosen = Chosen { id, path, txt, contour };
+        let chosen = Chosen { id, path, txt, contour, sing_along: false };
         let audio = if self.entry(&chosen.path).is_some_and(|e| e.audio_only) { self.audio_file(&chosen.path) } else { self.audio_file(&chosen.path).and_then(|d| generated(&d)).map(|(_, a)| a) };
         self.note_use(self.store_key(&chosen), audio);
         Ok(chosen)
@@ -1360,6 +1439,7 @@ impl SongList {
                     "lyrics_source": if e.audio_only { self.prepared(&e.path).and_then(|p| p.lyrics_source.as_deref().map(lyrics_source_label)) } else { None },
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                     "contour": is_ready(&v) && self.contour(&e.path).is_some(),
+                    "hand_made": e.audio_only && is_ready(&v) && self.prepared(&e.path).is_some_and(|p| p.hand_made),
                     "group_start": b.section_at(i).map(|s| &b.sections()[s]).filter(|s| s.start == i).map(|s| json!({"label": s.label, "count": s.count})),
                     "collections": self.memberships.get(&e.path).map_or(&[][..], Vec::as_slice),
                     "exportable": e.audio_only && self.prepared(&e.path).is_some(),
@@ -1386,7 +1466,11 @@ impl SongList {
                    "waiting": self.queue.waiting()})
         });
         let facets = &self.facets;
+        let choice = self.choice.as_ref().and_then(|c| self.entry(&c.path).map(|e| (c, e)));
         json!({
+            "choice": choice.map(|(c, e)| json!({"path": e.path, "artist": e.artist, "title": e.title, "audio_only": e.audio_only,
+                "tagged": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.tagged),
+                "options": CHOICE_OPTIONS, "focus": c.focus})),
             "status": self.status.id(),
             "scan": self.scan,
             "rescanning": self.rx.is_some() && !self.automatic && self.status != Status::Scanning,
@@ -1916,6 +2000,7 @@ mod tests {
         assert_eq!(wait(&mut l), "songs.ready");
         assert_eq!(l.to_json(None)["rows"][0]["reason"], "LIB-VIDEO-UNSUPPORTED");
         assert_eq!(l.prepare(), Err("song-invalid"));
+        assert!(!l.open_choice(), "a video without demuxer cannot be sung along either");
         assert_eq!(l.choose(), Err("song-invalid"));
         assert_eq!(l.to_json(None)["refused"]["reason"], "LIB-VIDEO-UNSUPPORTED");
         fs::remove_dir_all(&dir).unwrap();
@@ -1930,6 +2015,105 @@ mod tests {
             assert!(t.elapsed() < Duration::from_secs(20), "preparation did not finish");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn the_choice_is_offered_for_unprepared_plain_audio_only_and_names_two_options() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-choice", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("folder")).unwrap();
+        fs::write(dir.join("a.flac"), b"x").unwrap();
+        song(&dir, "folder", "Artist", "Title", false);
+        let mut l = SongList::default();
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        let mut offered = Vec::new();
+        for _ in 0..l.entries().len() {
+            let focused = l.focused_path().map(String::from).unwrap();
+            offered.push((focused, l.open_choice()));
+            l.close_choice();
+            l.down();
+        }
+        offered.sort();
+        // a song folder has no choice
+        assert_eq!(offered, vec![("a.flac".to_string(), true), ("folder".to_string(), false)]);
+        while l.focused_path() != Some("a.flac") {
+            l.down();
+        }
+        assert!(l.open_choice() && l.choosing());
+        assert_eq!(l.to_json(None)["choice"]["focus"], 0);
+        assert!(l.choice_move(Dir::Down) && !l.choice_move(Dir::Right) && l.choice_move(Dir::Up));
+        let c = l.take_choice().unwrap().unwrap();
+        assert_eq!((c.path.as_str(), c.sing_along, c.txt.is_none(), c.contour.is_none()), ("a.flac", true, true, true));
+        assert!(!l.choosing() && l.to_json(None)["choice"].is_null() && l.to_json(None)["preparation"].is_null());
+        // preparing without a store fails with its code, and the choice is gone
+        assert!(l.open_choice());
+        l.choice_move(Dir::Down);
+        assert_eq!(l.take_choice(), Err("no-store"));
+        assert!(!l.choosing());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_chart_beside_a_plain_file_lists_the_file_and_a_fitted_chart_plays_in_notes_mode() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-chart", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let (root, store) = (dir.join("songs"), dir.join("store"));
+        let folder = root.join("Artist - Tune");
+        fs::create_dir_all(&folder).unwrap();
+        let samples: Vec<i16> = (0..22_050).map(|i| ((f64::from(i) * 0.06).sin() * 8000.0) as i16).collect();
+        fs::write(folder.join("mine.wav"), crate::wav::encode(44_100, 1, &samples)).unwrap();
+        // a USDB chart: it names the audio file it was made on, not the player's file
+        let chart = "#TITLE:Tune\n#ARTIST:Artist\n#MP3:Artist - Tune.mp3\n#BPM:300\n#GAP:0\n#PROVIDEDBY:https://usdb.animux.de/\n: 0 4 0 la \nE\n";
+        fs::write(folder.join("Artist - Tune.txt"), chart).unwrap();
+        let script = dir.join("worker.sh");
+        fs::write(
+            &script,
+            r#"while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; esac; shift; done
+mkdir -p "$out"; printf '#TITLE:Tune\n#ARTIST:Artist\n#AUDIO:mine.wav\n#BPM:300\n#GAP:0\n#PROVIDEDBY:https://usdb.animux.de/\n: 0 4 0 la \nE\n' > "$out/song.txt"
+echo '{"pipeline":"usn-prep/8-contour","chart":{"file":"Artist - Tune.txt"},"duration_s":0.5,"note_coverage":[[0,4]],"flags":[],"reason":null}' > "$out/prep.json"
+echo '{"event":"done","flags":[],"reason":null}'"#,
+        )
+        .unwrap();
+        let cmd = Some(vec!["sh".to_string(), script.to_string_lossy().into_owned()]);
+        let mut l = SongList::default();
+        l.set_preparation(store.clone(), cmd);
+        l.start(root.to_str(), Duration::ZERO);
+        wait(&mut l);
+        // the plain file is the song, not the folder with the missing audio
+        let j = l.to_json(None);
+        assert_eq!((j["total"].as_i64(), j["rows"][0]["path"].as_str(), j["rows"][0]["audio_only"].as_bool()), (Some(1), Some("Artist - Tune/mine.wav"), Some(true)));
+        assert_eq!(j["rows"][0]["hand_made"], false);
+        assert_eq!(l.prepare(), Ok(true));
+        assert_eq!(wait_prepared(&mut l), "songs.prepared");
+        let j = l.to_json(None);
+        assert_eq!(j["readiness"]["state"], "playable");
+        assert_eq!(j["readiness"]["flags"], json!([]));
+        assert_eq!((j["rows"][0]["hand_made"].as_bool(), j["rows"][0]["contour"].as_bool()), (Some(true), Some(false)));
+        // the folder keeps the player's chart as it was: no second `.txt`, no event of a clash
+        assert_eq!(fs::read_to_string(folder.join("Artist - Tune.txt")).unwrap(), chart);
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 2);
+        let c = l.choose().unwrap();
+        assert!(c.txt.is_some() && c.contour.is_none());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_chart_with_other_media_beside_it_stays_a_song_with_missing_audio() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-chart2", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let folder = dir.join("album");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("a.wav"), b"x").unwrap();
+        fs::write(folder.join("b.wav"), b"x").unwrap();
+        fs::write(folder.join("c.txt"), "#TITLE:t\n#ARTIST:a\n#MP3:gone.mp3\n#BPM:300\n#GAP:0\n: 0 4 0 la \nE\n").unwrap();
+        let mut l = SongList::default();
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        let j = l.to_json(None);
+        assert_eq!((j["rows"][0]["path"].as_str(), j["rows"][0]["audio_only"].as_bool()), (Some("album"), Some(false)));
+        assert_eq!(j["rows"][0]["reasons"], json!(["LIB-AUDIO-MISSING"]));
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

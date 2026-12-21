@@ -15,7 +15,7 @@ import time
 import pytest
 from test_headless import send, start
 from test_prepare import wait_verdict
-from test_songlist import open_songs, quit_clean, songs, wait_ready, wait_screen
+from test_songlist import open_songs, prepare_focused, quit_clean, songs, wait_ready, wait_screen
 
 FILES = {
     "blue.flac": ("Blue Moon", "The Fixtures"),
@@ -120,13 +120,13 @@ def test_auto_entries_are_library_items_that_keep_their_result(tmp_path, monkeyp
     # prepared: one normal, one reduced
     assert send(p, cmd="search", query="fixtures moon")["ok"]
     assert [r["path"] for r in songs(p)["rows"]] == ["blue.flac"]
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     assert (
         wait_verdict(p)[0]["state"] == "playable-reduced"
     )  # every contour-scored result is reduced
     (tmp_path / "flags").write_text('["lyrics-free"]')
     assert send(p, cmd="search", query="red sun")["ok"]
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     assert wait_verdict(p)[0]["state"] == "playable-reduced"
     assert runs(tmp_path) == 2
     quit_clean(p)

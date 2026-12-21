@@ -58,7 +58,7 @@ func _run() -> void:
 	out.first = _note()
 	await _shot("1-list")
 	if out.first == "not-prepared":
-		await _button(JOY_BUTTON_A)  # confirm the offer: the song is prepared
+		await _prepare_focused()  # confirm the offer: the song is prepared
 		var prep_t0 := Time.get_ticks_msec()
 		var shot_taken := false
 		while _note() == "preparing" and Time.get_ticks_msec() < deadline:

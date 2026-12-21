@@ -54,6 +54,7 @@ const KEY_AUTO_MONO := "SONG_AUTO_MONO"
 const KEY_AUTO_SOURCE := "SONG_AUTO_SOURCE"  # "%s, words: %s" (PFS-53)
 const LYRICS_SOURCE_KEYS := {"tag": "SONG_SRC_TAG", "lrc": "SONG_SRC_LRC", "online": "SONG_SRC_ONLINE", "asr": "SONG_SRC_ASR"}
 const KEY_AUTO_CONTOUR := "SONG_AUTO_CONTOUR"
+const KEY_HAND_MADE := "SONG_HAND_MADE"
 # Correction path (ML-A7): export of a prepared song as classic .txt, and the corrected song.
 const KEY_EXPORT_HINT := "SONGS_EXPORT_HINT"
 const KEY_EXPORTED := "SONGS_EXPORTED"
@@ -96,6 +97,8 @@ var _scan := -1  # scan the cached covers belong to
 
 
 var focused_cover: Texture2D  # for the backdrop
+const SingChoice := preload("res://ui/sing_choice.gd")
+var sing_choice := SingChoice.new()
 var filter_panel := FilterPanel.new()
 var collection_panel := CollectionPanel.new()
 var filter_label := Label.new()
@@ -136,6 +139,7 @@ func _ready() -> void:
 	add_child(group_label)
 	add_child(filter_panel)
 	add_child(collection_panel)
+	add_child(sing_choice)
 	filter_panel.group_cycled.connect(func() -> void: group_cycled.emit())
 	filter_panel.changed.connect(func(f: Dictionary) -> void: filter_changed.emit(f))
 	filter_panel.cleared.connect(func() -> void: collection_cleared.emit())
@@ -153,6 +157,11 @@ func filter_open() -> bool:
 
 func collections_open() -> bool:
 	return collection_panel.open
+
+
+# The choice between singing an unprepared song now and preparing it is on show.
+func choice_open() -> bool:
+	return sing_choice.visible
 
 
 # False while there is no list.
@@ -320,6 +329,9 @@ func show_state(d: Dictionary, error := "") -> void:
 			if r.get("contour", false):
 				note = tr(KEY_AUTO_CONTOUR) % note
 			suffix = (tr(KEY_ROW_NOTE) % [text, note]).substr(text.length())
+		elif r.get("hand_made", false):
+			# the player's own chart, fitted to the file's audio: a classic song, scored by its notes
+			suffix = (tr(KEY_ROW_NOTE) % [text, tr(KEY_HAND_MADE)]).substr(text.length())
 		elif r.get("prepared", false):
 			var auto: String = tr(KEY_AUTO_LYRICS_FREE if r.get("flags", []).has("lyrics-free") else KEY_AUTO)
 			if LYRICS_SOURCE_KEYS.has(r.get("lyrics_source", "")):
@@ -416,7 +428,8 @@ func show_state(d: Dictionary, error := "") -> void:
 	if prep != null:
 		chosen_label.visible = false  # the preparation notice takes its place
 	# the filter choice takes the place of the list
-	var choosing := filter_panel.open or collection_panel.open
+	sing_choice.show_state(d.get("choice"), glow)
+	var choosing := filter_panel.open or collection_panel.open or sing_choice.visible
 	rows_box.visible = not choosing
 	preview.visible = preview.visible and not choosing
 	message.visible = message.visible and not choosing
