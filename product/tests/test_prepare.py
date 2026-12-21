@@ -268,6 +268,7 @@ def test_a_chart_beside_a_plain_file_is_fitted_listed_by_its_label_and_scored_by
         ("Testers - Chart Tune/Testers - Chart Tune.wav", True, False)
     ]
     assert send(p, cmd="select")["ok"]
+    assert send(p, cmd="navigate", dir="down")["ok"] and send(p, cmd="select")["ok"]  # the choice (#828): "prepare"
     r, _stages = wait_verdict(p)
     assert (r["state"], r["flags"]) == ("playable", []), r
     row = send(p, cmd="state")["state"]["songs"]["rows"][0]
