@@ -5,12 +5,15 @@
 //!
 //! - [`player::Player`]: one file played against an external clock on its own thread; reusable
 //!   for the play screen's background video (PFS-42).
+//! - [`stage::Stage`]: the song's video behind the play screen (issue #821).
 //! - [`background::Background`]: the song selection's video preview (issue #614).
 
 mod ffi;
 
 pub mod background;
 pub mod player;
+pub mod stage;
 
 pub use background::{Background, Clock};
+pub use stage::Stage;
 pub use player::{live_decoders, Frame, Player, State, Stats};

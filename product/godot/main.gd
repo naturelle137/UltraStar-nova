@@ -20,14 +20,14 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "m
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"voice-level": "ITEM_VOICE_LEVEL", "voice-preset": "ITEM_VOICE_PRESET", "output-offset": "ITEM_OUTPUT_OFFSET",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-split": "mic", "mic-sensitivity": "mic", "output": "speaker", "calibration": "timer",
-	"render-scale": "display", "glow": "glow", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"render-scale": "display", "glow": "glow", "video": "display", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
@@ -84,6 +84,7 @@ const KEY_RENDER_NATIVE := "RENDER_NATIVE"
 const KEY_RENDER_FSR := "RENDER_FSR"
 const KEY_GLOW_FULL := "GLOW_FULL"
 const KEY_GLOW_REDUCED := "GLOW_REDUCED"
+const VIDEO_KEYS := {"full": "VIDEO_FULL", "frame": "VIDEO_FRAME", "off": "VIDEO_OFF"}
 const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
 const KEY_ON := "SWITCH_ON"
 const KEY_OFF := "SWITCH_OFF"
@@ -525,6 +526,7 @@ func _process(delta: float) -> void:
 		start_view.show_state(app.level(), app.listening(), delta)
 	_song_frame()
 	_preview_video()
+	_play_video()
 	backdrop.eq_level = lerpf(backdrop.eq_level, clampf(sqrt(app.level()) * 1.8, 0.0, 1.0), 0.3)
 	if DisplayServer.get_name() == "headless":
 		app.presented()  # nothing is drawn headless; the refreshed state counts as presented
@@ -541,6 +543,15 @@ func _preview_video() -> void:
 		var size: Vector2i = app.preview_video_size()
 		backdrop.set_video_frame(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGB8, data))
 	backdrop.set_video_alpha(app.preview_video_alpha() if app.screen() == "songs" else 0.0)
+
+
+# The song's video behind the play screen (issue #821): a new frame, its opacity and placement.
+func _play_video() -> void:
+	var data: PackedByteArray = app.play_video_frame()
+	if not data.is_empty():
+		var size: Vector2i = app.play_video_size()
+		backdrop.set_stage_frame(Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGB8, data))
+	backdrop.set_stage(app.play_video_alpha() if app.screen() == "play" else 0.0, app.video_placement())
 
 
 func _song_frame() -> void:
@@ -609,6 +620,8 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % tr(VOICE_PRESETS[app.voice_preset_saved()])
 	if id == "output-offset":
 		return tr(ITEM_KEYS[id]) % ("%d ms" % app.output_offset_ms())
+	if id == "video":
+		return tr(ITEM_KEYS[id]) % tr(VIDEO_KEYS[app.video_placement()])
 	if id == "glow":
 		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
 	return tr(ITEM_KEYS[id])

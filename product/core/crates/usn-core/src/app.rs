@@ -30,7 +30,7 @@ pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
     ("audio", &["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]),
     ("playback", &["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
-    ("display", &["render-scale", "glow"]),
+    ("display", &["render-scale", "glow", "video"]),
 ];
 /// Focus list of the topic column: the topics, then the way back to the main menu.
 const SETTINGS_TOPIC_ITEMS: [&str; 6] = ["general", "songs", "audio", "playback", "display", "back"];
@@ -628,6 +628,10 @@ impl App {
             }
             "glow" => {
                 self.display.glow_reduced = !self.display.glow_reduced;
+                fx.push(Effect::SetDisplay(self.display));
+            }
+            "video" => {
+                self.display.video = self.display.video.step(back);
                 fx.push(Effect::SetDisplay(self.display));
             }
             "folder" => fx.push(Effect::PickFolder),
@@ -2122,7 +2126,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 20, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
+        assert_eq!(rows.len(), 21, "the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -2183,6 +2187,13 @@ mod tests {
         a.preview_volume = 3;
         assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetPreviewVolume(0)]);
         assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetPreviewVolume(100)]);
+        at_row(&mut a, "video");
+        assert_eq!(a.display.video, crate::prefs::VideoPlacement::Full);
+        let fx = run(&mut a, &[nav(Dir::Right)]);
+        assert_eq!(a.display.video, crate::prefs::VideoPlacement::Frame);
+        assert_eq!(fx, vec![Effect::SetDisplay(a.display)]);
+        run(&mut a, &[nav(Dir::Left), nav(Dir::Left)]);
+        assert_eq!(a.display.video, crate::prefs::VideoPlacement::Off);
         at_row(&mut a, "render-scale");
         let up = run(&mut a, &[nav(Dir::Right)]);
         assert_eq!(run(&mut a, &[nav(Dir::Left)]).len(), 1);
