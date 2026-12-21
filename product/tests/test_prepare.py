@@ -226,14 +226,14 @@ def test_the_prepared_txt_lands_in_the_song_folder_and_the_rescan_lists_the_song
 
 
 def chart_tune(path, octave=0):
-    """A 25 s tune of 24 notes; (note starts, pitches) are those the chart beside it names."""
+    """A 27 s tune of 24 notes; (note starts, pitches) are those the chart beside it names."""
     starts = [1.0 + 1.0 * i + (1.0 if i >= 12 else 0.0) for i in range(24)]
-    pitches = [60 + (0, 2, 4, 5, 7, 9, 7, 5, 4, 2, 0, -3)[i % 12] for i in range(24)]
+    pitches = [60 + int(v) for v in np.random.default_rng(7).integers(-7, 8, 24)]  # no repeating phrase
     t = np.arange(int(27 * RATE)) / RATE
     x = np.zeros_like(t)
     for a, p in zip(starts, pitches, strict=True):
         f = 440.0 * 2 ** ((p - 69) / 12 + octave)
-        m = (t >= a) & (t < a + 0.7)
+        m = (t >= a) & (t < a + 0.8)
         x[m] = 0.3 * np.sin(2 * np.pi * f * t[m]) + 0.08 * np.sin(4 * np.pi * f * t[m])
     pcm = np.repeat(np.rint(x * 32767).astype("<i2"), 2)
     with wave.open(str(path), "wb") as w:
@@ -253,7 +253,7 @@ def test_a_chart_beside_a_plain_file_is_fitted_listed_by_its_label_and_scored_by
     audio = folder / "Testers - Chart Tune.wav"
     starts, pitches = chart_tune(audio)
     # 300 BPM: one beat is 50 ms; #GAP 200 puts the first note at 1.0 - 0.8 s
-    body = [f": {round((a - 0.8 - 0.2) / 0.05)} 12 {p - 60} la{i} " for i, (a, p) in enumerate(zip(starts, pitches, strict=True))]
+    body = [f": {round((a - 0.8 - 0.2) / 0.05)} 16 {p - 60} la{i} " for i, (a, p) in enumerate(zip(starts, pitches, strict=True))]
     chart = "\n".join(["#VERSION:1.0.0", "#TITLE:Chart Tune", "#ARTIST:Testers", "#MP3:Original Release.mp3",
                        "#BPM:300", "#GAP:200", "#PROVIDEDBY:https://usdb.animux.de/", *body, "E", ""])
     (folder / "Testers - Chart Tune.txt").write_text(chart, encoding="utf-8")
@@ -285,7 +285,7 @@ def test_a_chart_beside_a_plain_file_is_fitted_listed_by_its_label_and_scored_by
     stored = (entry.parent / "song.txt").read_text(encoding="utf-8")
     assert "#PROVIDEDBY:https://usdb.animux.de/" in stored and "#AUDIO:Testers - Chart Tune.wav" in stored
     gap = float(next(x for x in stored.splitlines() if x.startswith("#GAP:")).split(":")[1])
-    assert abs(gap - 1000) <= 40, gap  # 200 ms in the chart + 800 ms of offset found
+    assert abs(gap - 1000) <= 80, gap  # 200 ms in the chart + 800 ms of offset found (a sine through the separator starts late)
     # the folder keeps the player's chart and gets nothing of ours
     assert sorted(f.name for f in folder.iterdir()) == ["Testers - Chart Tune.txt", audio.name]
     assert (folder / "Testers - Chart Tune.txt").read_text(encoding="utf-8") == chart

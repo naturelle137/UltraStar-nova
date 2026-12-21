@@ -202,8 +202,11 @@ def search(track: Track, chart: Chart) -> dict:
             for s in _grid(cur[2], half_s, step_s):
                 for m in _grid(cur[1], half_m, step_m):
                     a = _agreement(track, tau, pitch, m, s, pivot)
-                    if a > cur[0] + 1e-9:
-                        cur = (a, m, s)
+                    # equal agreement (a plateau): the tempo nearest to the chart's own wins
+                    if a > cur[0] + 1e-9 or (
+                        a > cur[0] - 1e-9 and abs(s - 1.0) < abs(cur[2] - 1.0) - 1e-12
+                    ):
+                        cur = (max(a, cur[0]), m, s)
         best = max(best, cur)
     a, m, s = best
     if abs(s - 1.0) < 2e-4:  # no tempo change worth a rewritten #BPM
