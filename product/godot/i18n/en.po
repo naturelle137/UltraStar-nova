@@ -629,6 +629,18 @@ msgstr "Glow effects: %s"
 msgid "GLOW_FULL"
 msgstr "full"
 
+msgid "ITEM_VIDEO"
+msgstr "Video: %s"
+
+msgid "VIDEO_FULL"
+msgstr "full screen"
+
+msgid "VIDEO_FRAME"
+msgstr "in frame"
+
+msgid "VIDEO_OFF"
+msgstr "off"
+
 msgid "GLOW_REDUCED"
 msgstr "reduced"
 

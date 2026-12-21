@@ -153,7 +153,7 @@ impl Background {
 }
 
 /// Mean brightness (0..=255) of the frame's centre pixel (tests read the picture's time code).
-fn luma(f: &Frame) -> u32 {
+pub(crate) fn luma(f: &Frame) -> u32 {
     let at = ((f.height as usize / 2) * f.width as usize + f.width as usize / 2) * 3;
     f.rgb.get(at..at + 3).map_or(0, |p| p.iter().map(|v| u32::from(*v)).sum::<u32>() / 3)
 }
