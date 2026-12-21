@@ -215,6 +215,7 @@ mod tests {
             fallback_separation: false,
             mono_source: false,
             unrecognised: false,
+            lyrics_source: None,
             stems: vec![],
             contour: Some(d.join("store/contour.json")), hand_made: false,
         };

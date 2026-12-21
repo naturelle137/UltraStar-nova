@@ -64,6 +64,8 @@ pub struct Prepared {
     pub mono_source: bool,
     /// No lyrics text and no usable recognition model: the notes carry `la`.
     pub unrecognised: bool,
+    /// `stages.lyrics.source` of the stored record (PFS-53): `tag`, `lrc`, `online:<name>`, `asr`, `none`.
+    pub lyrics_source: Option<String>,
     /// The kept stems (`[INSTR]`, `[VOC]` FLAC files) in the store, those the worker wrote (PFS-43).
     pub stems: Vec<PathBuf>,
     /// The reference contour of the scoring (`contour.json`, `usn.contour-ref/0`): the song is
@@ -135,7 +137,7 @@ pub fn inspect(store: &Path, audio: &Path) -> (Option<Prepared>, bool) {
         }
         let hand = hand_made(&rec);
         let contour = if hand { None } else { Some(contour_file(&rec, &dir)?) };
-        Some(Some(Prepared { contour, hand_made: hand, stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation: used_fallback(&rec), mono_source: is_mono_source(&rec), unrecognised: unrecognised(&rec) }))
+        Some(Some(Prepared { contour, hand_made: hand, stems: stems(&rec, &dir), txt, flags: a.flags, reason: a.reason, duration_s, fallback_separation: used_fallback(&rec), mono_source: is_mono_source(&rec), unrecognised: unrecognised(&rec), lyrics_source: lyrics_source(&rec) }))
     };
     match read() {
         Some(Some(p)) => (Some(p), false),
@@ -184,6 +186,10 @@ fn used_fallback(rec: &Value) -> bool {
 
 fn is_mono_source(rec: &Value) -> bool {
     rec["stages"]["separate"]["mono_source"].as_bool() == Some(true)
+}
+
+fn lyrics_source(rec: &Value) -> Option<String> {
+    rec["stages"]["lyrics"]["source"].as_str().map(String::from)
 }
 
 fn unrecognised(rec: &Value) -> bool {
@@ -635,7 +641,7 @@ fn publish(store: &Path, key: &str, out: &Path, decoded_duration: f64) -> Msg {
     let mono_source = is_mono_source(&rec);
     let hand = hand_made(&rec);
     let contour = (!hand).then(|| dest.join(rec["contour"]["file"].as_str().unwrap_or_default()));
-    let prepared = Prepared { contour, hand_made: hand, stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation, mono_source, unrecognised };
+    let prepared = Prepared { contour, hand_made: hand, stems: stems(&rec, &dest), txt: dest.join("song.txt"), flags: art.flags.clone(), reason: art.reason.clone(), duration_s, fallback_separation, mono_source, unrecognised, lyrics_source: lyrics_source(&rec) };
     Msg::Done { art, prepared }
 }
 
@@ -888,6 +894,16 @@ echo '{"event":"done"}'"#;
         assert!(lookup(&store, &audio).is_some());
         std::fs::write(entry.join("prep.json"), r#"{"pipeline":"older"}"#).unwrap();
         assert_eq!(inspect(&store, &audio), (None, false));
+    }
+
+    #[test]
+    fn the_lyrics_source_is_read_from_the_lyrics_stamp_and_labelled_for_the_list() {
+        let rec = |v: &str| serde_json::from_str::<Value>(v).unwrap();
+        assert_eq!(lyrics_source(&rec(r#"{"stages":{"lyrics":{"source":"online:lrclib"}}}"#)).as_deref(), Some("online:lrclib"));
+        assert_eq!(lyrics_source(&rec(r#"{}"#)), None);
+        for (stamp, label) in [("tag", "tag"), ("lrc", "lrc"), ("online:lrclib", "online"), ("online:usdb", "online"), ("asr", "asr"), ("none", "none")] {
+            assert_eq!(crate::songlist::lyrics_source_label(stamp), label);
+        }
     }
 
     #[test]

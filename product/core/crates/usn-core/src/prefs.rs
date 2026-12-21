@@ -41,18 +41,55 @@ pub fn valid_folder(p: &str) -> bool {
 /// then the FSR 1.0 modes (ultra quality, quality, balanced, performance) for weak GPUs.
 pub const RENDER_SCALES: [u16; 5] = [100, 77, 67, 59, 50];
 
-/// Display options of the scene (UID-F2, UID-F5).
+/// Where a song's video plays on the play screen (UID-V1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum VideoPlacement {
+    /// Full screen behind notes and lyrics.
+    #[default]
+    Full,
+    /// In a frame beside the highway.
+    Frame,
+    /// No video.
+    Off,
+}
+
+impl VideoPlacement {
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Full => "full",
+            Self::Frame => "frame",
+            Self::Off => "off",
+        }
+    }
+
+    fn from_id(s: &str) -> Option<Self> {
+        [Self::Full, Self::Frame, Self::Off].into_iter().find(|p| p.id() == s)
+    }
+
+    /// The next placement in the settings cycle (full, frame, off); `back` goes the other way.
+    pub fn step(self, back: bool) -> Self {
+        match (self, back) {
+            (Self::Full, false) | (Self::Off, true) => Self::Frame,
+            (Self::Frame, false) | (Self::Full, true) => Self::Off,
+            (Self::Off, false) | (Self::Frame, true) => Self::Full,
+        }
+    }
+}
+
+/// Display options of the scene (UID-F2, UID-F5, UID-V1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Display {
     /// Share of the window resolution the UI is rendered at, in % (one of [`RENDER_SCALES`]).
     pub render_scale: u16,
     /// Reduced glow (UID-F2) instead of the full one.
     pub glow_reduced: bool,
+    /// Placement of the song video on the play screen (UID-V1).
+    pub video: VideoPlacement,
 }
 
 impl Default for Display {
     fn default() -> Self {
-        Self { render_scale: 100, glow_reduced: false }
+        Self { render_scale: 100, glow_reduced: false, video: VideoPlacement::Full }
     }
 }
 
@@ -70,7 +107,7 @@ impl Display {
     }
 }
 
-/// `{"version":1,"render_scale":100,"glow":"full"|"reduced"}`; none when anything is off.
+/// `{"version":1,"render_scale":100,"glow":"full"|"reduced","video":"full"|"frame"|"off"}` (`video` may be absent); none when anything is off.
 fn parse_display(text: &str) -> Option<Display> {
     let rec = json::parse(text).ok()?;
     if !matches!(rec.get("version"), Some(Json::Int(v)) if v == DISPLAY_VERSION) {
@@ -85,7 +122,13 @@ fn parse_display(text: &str) -> Option<Display> {
         Some(Json::Str(g)) if g == "reduced" => true,
         _ => return None,
     };
-    Some(Display { render_scale: scale, glow_reduced })
+    // absent in files written before the setting existed: the default
+    let video = match rec.get("video") {
+        None => VideoPlacement::Full,
+        Some(Json::Str(v)) => VideoPlacement::from_id(v)?,
+        _ => return None,
+    };
+    Some(Display { render_scale: scale, glow_reduced, video })
 }
 
 fn valid_text(s: &str) -> bool {
@@ -246,9 +289,15 @@ impl Prefs {
         !matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::WRITE_SONG_FILES), Some((_, Json::Bool(false))))
     }
 
-    /// `library.online_lyrics`: the worker may look lyrics up at LRCLIB (#612); off by default.
+    /// `library.online_lyrics`: the worker may look lyrics up at LRCLIB (#612); only after the
+    /// player said yes (PFS-53).
     pub fn online_lyrics(&self) -> bool {
         matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::ONLINE_LYRICS), Some((_, Json::Bool(true))))
+    }
+
+    /// `library.online_lyrics` holds an answer (`true`/`false`); `null` or absent: not asked yet.
+    pub fn online_lyrics_asked(&self) -> bool {
+        matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::ONLINE_LYRICS), Some((_, Json::Bool(_))))
     }
 
     /// `library.storage_budget` (DR-HW08): bytes the prepared songs may use; none (default) means no
@@ -418,7 +467,7 @@ impl Prefs {
 
     /// Persist `library.online_lyrics` if it differs from the stored one.
     pub fn set_online_lyrics(&mut self, on: bool) -> SaveCode {
-        if self.online_lyrics() == on && self.store.reasons.is_empty() {
+        if self.online_lyrics_asked() && self.online_lyrics() == on && self.store.reasons.is_empty() {
             return SaveCode::Ok;
         }
         self.set_key(usn_settings::ONLINE_LYRICS, Json::Bool(on), "online-lyrics")
@@ -523,6 +572,7 @@ impl Prefs {
             ("version".into(), Json::Int(DISPLAY_VERSION.into())),
             ("render_scale".into(), Json::Int(d.render_scale.to_string())),
             ("glow".into(), Json::Str(if d.glow_reduced { "reduced" } else { "full" }.into())),
+            ("video".into(), Json::Str(d.video.id().into())),
         ]);
         if commit(&self.dir.join(DISPLAY_FILE), &json::dump(&rec)).is_err() {
             self.events.push("prefs.display-write-failed".into());
@@ -692,10 +742,12 @@ mod tests {
     }
 
     #[test]
-    fn online_lyrics_is_off_by_default_persists_and_rejects_a_damaged_value() {
+    fn online_lyrics_is_not_asked_by_default_persists_and_rejects_a_damaged_value() {
         let d = scratch("online");
         let mut p = Prefs::open(&d);
-        assert!(!p.online_lyrics());
+        assert!(!p.online_lyrics() && !p.online_lyrics_asked());
+        assert_eq!(p.set_online_lyrics(false), SaveCode::Ok);
+        assert!(Prefs::open(&d).online_lyrics_asked() && !Prefs::open(&d).online_lyrics(), "an answer of no is an answer");
         assert_eq!(p.set_online_lyrics(true), SaveCode::Ok);
         assert!(Prefs::open(&d).online_lyrics());
         let text = r#"{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal","library.online_lyrics":"yes"}"#;
@@ -788,8 +840,8 @@ mod tests {
         let d = scratch("display");
         let mut p = Prefs::open(&d);
         assert_eq!(p.display(), Display::default());
-        assert!(!p.set_display(Display { render_scale: 90, glow_reduced: false }));
-        let want = Display { render_scale: 67, glow_reduced: true };
+        assert!(!p.set_display(Display { render_scale: 90, ..Display::default() }));
+        let want = Display { render_scale: 67, glow_reduced: true, video: VideoPlacement::Frame };
         assert!(p.set_display(want));
         assert_eq!(Prefs::open(&d).display(), want);
         fs::write(d.join(DISPLAY_FILE), "{\"version\":1,\"render_scale\":300,\"glow\":\"full\"}").unwrap();
@@ -798,6 +850,22 @@ mod tests {
         assert!(!p.set_display(want));
         assert_eq!(p.display(), want);
         assert!(fs::read_to_string(d.join(DISPLAY_FILE)).unwrap().contains("300"));
+    }
+
+    #[test]
+    fn video_placement_is_optional_in_old_files_and_an_unknown_one_damages_the_file() {
+        let d = scratch("display-video");
+        fs::write(d.join(DISPLAY_FILE), "{\"version\":1,\"render_scale\":67,\"glow\":\"reduced\"}").unwrap();
+        let p = Prefs::open(&d);
+        assert_eq!(p.display(), Display { render_scale: 67, glow_reduced: true, video: VideoPlacement::Full });
+        assert!(p.events.is_empty());
+        fs::write(d.join(DISPLAY_FILE), "{\"version\":1,\"render_scale\":67,\"glow\":\"full\",\"video\":\"wall\"}").unwrap();
+        assert_eq!(Prefs::open(&d).events, ["prefs.display-damaged"]);
+        // the cycle visits every placement in both directions
+        let mut v = VideoPlacement::Full;
+        let fwd: Vec<_> = (0..3).map(|_| { v = v.step(false); v }).collect();
+        assert_eq!(fwd, [VideoPlacement::Frame, VideoPlacement::Off, VideoPlacement::Full]);
+        assert_eq!(VideoPlacement::Full.step(true), VideoPlacement::Off);
     }
 
     #[test]

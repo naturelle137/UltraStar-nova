@@ -630,6 +630,18 @@ msgstr "Leuchteffekte: %s"
 msgid "GLOW_FULL"
 msgstr "voll"
 
+msgid "ITEM_VIDEO"
+msgstr "Video: %s"
+
+msgid "VIDEO_FULL"
+msgstr "Vollbild"
+
+msgid "VIDEO_FRAME"
+msgstr "im Rahmen"
+
+msgid "VIDEO_OFF"
+msgstr "aus"
+
 msgid "GLOW_REDUCED"
 msgstr "reduziert"
 
@@ -1262,3 +1274,36 @@ msgstr "Radio-Lead"
 
 msgid "VOICE_PRESET_LIVE_LEAN"
 msgstr "Live sparsam"
+
+msgid "SONG_AUTO_SOURCE"
+msgstr "%s, Text: %s"
+
+msgid "SONG_SRC_TAG"
+msgstr "Tag"
+
+msgid "SONG_SRC_LRC"
+msgstr ".lrc"
+
+msgid "SONG_SRC_ONLINE"
+msgstr "online"
+
+msgid "SONG_SRC_ASR"
+msgstr "erkannt"
+
+msgid "LYRICS_QUESTION"
+msgstr "Liedtexte online suchen (lrclib.net, ohne Konto)?"
+
+msgid "LYRICS_QUESTION_INFO"
+msgstr "Pro Lied geht nur Interpret und Titel an lrclib.net. Ohne Ja geht nichts ins Internet."
+
+msgid "LYRICS_YES"
+msgstr "Ja, online suchen"
+
+msgid "LYRICS_NO"
+msgstr "Nein, nichts online suchen"
+
+msgid "LYRICS_LATER"
+msgstr "Später entscheiden"
+
+msgid "LYRICS_NOT_ASKED"
+msgstr "noch nicht gefragt"

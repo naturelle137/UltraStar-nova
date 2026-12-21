@@ -39,7 +39,7 @@ Keys: `version`, `device`, `calibration`, `language`, `difficulty`, `library.wri
 | `language` | string | `"de"`, `"en"` | `"de"` | `INVALID_VALUE`, default used, file preserved |
 | `difficulty` | string | `"easy"`, `"normal"`, `"hard"` | `"normal"` | `INVALID_VALUE`, default used, file preserved |
 | `library.write_song_files` | boolean | `true`, `false` | `true` | absent: default, file not flagged; any other value: `INVALID_VALUE`, default used, file preserved |
-| `library.online_lyrics` | boolean | `true`, `false` | `false` | as `library.write_song_files`; `true` starts the preparation worker with `--online-lyrics` (PFS-53): one request to `lrclib.net` per prepared song without tag or `.lrc`, with artist and title |
+| `library.online_lyrics` | boolean or `null` | `true`, `false`, `null` | `null` (not asked yet, counts as off) | as `library.write_song_files`; the game asks once when the song folder is set and writes the answer; `true` starts the preparation worker with `--online-lyrics` (PFS-53): one request to `lrclib.net` per prepared song without tag or `.lrc`, with artist and title |
 | `library.storage_budget` | integer or `null` | `null` = no budget; else bytes `0`..`2^53 - 1` the prepared songs in the store may use together (ADR-0042) | `null`: nothing is evicted, ever | as `library.write_song_files` |
 | `audio.song_vocals` | integer | `0`..`100` (% level of the vocals stem of a song with `#INSTRUMENTAL` and `#VOCALS`; `0` = instrumental only) | `100` (one default for every song: it sounds as with the vocals) | as `library.write_song_files` |
 | `audio.preview_volume` | integer | `0`..`100` (% volume of the song preview in the song selection; `0` = off) | `30` (UltraStar Deluxe default) | as `library.write_song_files` |
@@ -52,7 +52,7 @@ Keys: `version`, `device`, `calibration`, `language`, `difficulty`, `library.wri
 - A key that is absent counts as `MISSING`: its default is used and the file is preserved like for an invalid value (CFG-04). Write `device`, `calibration`, `language` and `difficulty`; `library.write_song_files`, `library.online_lyrics`, `audio.song_vocals`, `audio.preview_volume`, `audio.mic_left`, `audio.mic_right`, `audio.mic_sensitivity`, `audio.voice_level`, `audio.voice_preset`, `audio.output_offset_ms` and `library.storage_budget` may be left out.
 - The output offset shifts what the singing screen shows (notes and lyrics when they are audible) and the scoring time by the same amount, on top of the reported output latency; set it until the notes line up with what is heard. A microphone calibration measured over the same Bluetooth output already contains the delay: then leave the offset at `0`.
 - `calibration.device` must equal `device`. If not, the calibration is ignored (`DEVICE_MISMATCH`); this does not block saving, and the next calibration of the active microphone replaces it.
-- `offset_ms` accepts integers and decimals. The Settings screen (UID-S7) groups its items by topic (General: locale, difficulty; Songs: song folder, song-file writes, online lyrics, USDB account, storage budget, free space; Audio: devices, input delay, stereo microphone split (not split / left player 1, right player 2 / swapped), microphone sensitivity, output offset; Playback: song vocals, own voice, voice sound, song preview; Display: render scale, glow) and offers locale, song folder, the item "Write song files into the song folder" (`library.write_song_files`), the item "Look up lyrics online (LRCLIB)" (`library.online_lyrics`, off by default; applies from the next prepared song), the item "Difficulty" (`difficulty`), the item "Song vocals" (`audio.song_vocals`, steps of 10, after 100 comes 0), the items "Own voice" (`audio.voice_level`, 0..10), "Voice sound" (`audio.voice_preset`) and "Output offset" (`audio.output_offset_ms`, steps of 10 ms up to 500, then 0), the item "Song preview" (`audio.preview_volume`, steps Off, 3, 5, 10, 20 … 100 %, then Off; applies at once), the item "Storage for prepared songs" (`library.storage_budget`, steps Off, 1, 2, 5, 10, 20, 50 GB; Off is the default and evicts nothing) and the action "Free space" (shows the songs and bytes that the budget removes and asks first; ADR-0042), devices, display and calibration; these items cycle with the select action or right/left (keyboard, controller) and save at once. Editing the file stays possible.
+- `offset_ms` accepts integers and decimals. The Settings screen (UID-S7) groups its items by topic (General: locale, difficulty; Songs: song folder, song-file writes, online lyrics, USDB account, storage budget, free space; Audio: devices, input delay, stereo microphone split (not split / left player 1, right player 2 / swapped), microphone sensitivity, output offset; Playback: song vocals, own voice, voice sound, song preview; Display: render scale, glow, video) and offers locale, song folder, the item "Write song files into the song folder" (`library.write_song_files`), the item "Look up lyrics online (LRCLIB)" (`library.online_lyrics`, off by default; applies from the next prepared song), the item "Difficulty" (`difficulty`), the item "Song vocals" (`audio.song_vocals`, steps of 10, after 100 comes 0), the items "Own voice" (`audio.voice_level`, 0..10), "Voice sound" (`audio.voice_preset`) and "Output offset" (`audio.output_offset_ms`, steps of 10 ms up to 500, then 0), the item "Song preview" (`audio.preview_volume`, steps Off, 3, 5, 10, 20 … 100 %, then Off; applies at once), the item "Storage for prepared songs" (`library.storage_budget`, steps Off, 1, 2, 5, 10, 20, 50 GB; Off is the default and evicts nothing) and the action "Free space" (shows the songs and bytes that the budget removes and asks first; ADR-0042), devices, display and calibration; these items cycle with the select action or right/left (keyboard, controller) and save at once. Editing the file stays possible.
 - A song with its own `.txt` and without both stems gets them from a separation when it is started (stored in `<data dir>/prepared/`, [plain-file-songs](plain-file-songs.md) PFS-13).
 - Song vocals has an effect only when both stem files of the song can be read and the instrumental is not silent (mono source prepared without the separation model). Otherwise the song plays from its `#AUDIO` file and the event log names the reason (`audio.stems-none`, `-no-instrumental`, `-no-vocals`, `-unreadable`, `-silent-instrumental`). The new level applies from the next song start.
 
@@ -126,21 +126,23 @@ Keys `version`, `input` (microphone), `output` (playback). Both device keys are 
 
 ## 5. display.json
 
-Render scale and glow level (UID-F5, UID-F2). Flags `--usn-render-scale=50..100` and `--usn-glow=full|reduced` win over the file.
+Render scale, glow level and video placement (UID-F5, UID-F2, UID-V1). Flags `--usn-render-scale=50..100` and `--usn-glow=full|reduced` win over the file.
 
 | Key | Type | Allowed | Default (no file) | Invalid or missing |
 |---|---|---|---|---|
 | `version` | integer | `1` | - | file unusable (CFG-04), `prefs.display-damaged` |
 | `render_scale` | integer | `100`, `77`, `67`, `59`, `50` (% of window resolution) | `100` | file unusable |
 | `glow` | string | `"full"`, `"reduced"` | `"full"` | file unusable |
+| `video` | string | `"full"`, `"frame"`, `"off"` (placement of the song video on the play screen) | `"full"` | absent: default, file kept; any other value: file unusable |
 
-An unusable file gives `100` / `"full"` for the run and is kept.
+An unusable file gives `100` / `"full"` / `"full"` for the run and is kept.
 
 ```json
 {
   "glow": "reduced",
   "render_scale": 67,
-  "version": 1
+  "version": 1,
+  "video": "frame"
 }
 ```
 

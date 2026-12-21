@@ -115,14 +115,14 @@ SHARED_WORDS = {
     "libusn", "lrclib", "mic", "models", "mono", "name", "normal", "note", "nova", "online", "open", "prep", "secret",
     "select", "service", "sing", "song", "songs", "start", "status", "system", "tab", "tag", "tempo", "text", "trigger",
     "txt", "ultra", "ultrastar", "usdb", "usn", "version", "guide", "delay", "stereo", "original", "studio", "doubler",
-    "radio", "lead", "live",
+    "radio", "lead", "live", "video", "net", "lrc",
 }
 IDENTICAL = {
     "APP_TITLE", "SONG_ROW", "SONG_PATH", "SCREEN_START", "SONGS_STATUS", "VOICE_P1", "VOICE_P2", "PREP_PROGRESS",
     "SONG_ROW_NOTE", "RENDER_FSR", "PLAY_SONG_TITLE", "KEYCAP_F5", "KEYCAP_F6", "FILTER_ACTIVE", "FILTER_GENRE",
     "FILTER_EDITION", "FILTER_TAG", "KEYCAP_R3", "DIFFICULTY_NORMAL", "MODE_OPEN_MIC", "KEYCAP_L3", "KEYCAP_LT",
     "KEYCAP_F2", "KEYCAP_F3", "SETTINGS_TOPIC_SONGS", "SETTINGS_TOPIC_AUDIO", "KEYCAP_GUIDE", "KEYCAP_F8",
-    "COLLECTION_TITLE_POS", "COLLECTION_ROW", "COLLECTION_CHIP_MORE", "EVENING_ENTRY", "VOICE_PRESET_DOUBLER",
+    "ITEM_VIDEO", "SONG_SRC_LRC", "SONG_SRC_ONLINE", "COLLECTION_TITLE_POS", "COLLECTION_ROW", "COLLECTION_CHIP_MORE", "EVENING_ENTRY", "VOICE_PRESET_DOUBLER",
 }
 
 

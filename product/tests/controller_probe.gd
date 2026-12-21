@@ -64,6 +64,9 @@ func _run() -> void:
 	await _button(JOY_BUTTON_A)  # into it again
 	await _button(JOY_BUTTON_A)  # use this folder
 	out.chosen = [picker.visible, main.app.folder()]
+	out.asked = main.lyrics_question.visible  # the folder choice asks about the online lyrics (#823)
+	await _button(JOY_BUTTON_B)  # decide later
+	out.asked_closed = not main.lyrics_question.visible
 	await _button(JOY_BUTTON_B)  # the topics
 	await _button(JOY_BUTTON_B)  # menu
 	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # songs
