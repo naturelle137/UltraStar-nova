@@ -10,6 +10,7 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 ## [Unreleased]
 
 ### Added
+- An unprepared song without its own line times gets synced lyrics from LRCLIB while you confirm (only with online lyrics allowed): a short lookup, 4 s at most, then the song starts with the lines or without text; heavy preparation still waits until the song ends.
 - A song that is not prepared yet can be sung at once: the song list offers "Jetzt singen (ohne Wertung)" or "Aufbereiten". Singing starts with the original audio and the lyrics line by line when the file has line times (embedded `SYLT` tag or a sidecar `.lrc`), otherwise with the hint that the text follows; there are no notes and no score. The song is prepared when it has ended, so the next play is scored.
 - DS-REC-I: owner takes can be recorded in the game window (`usn-dsreci session --gui`) with lyrics and note lanes shown; the game writes the dry microphone take (`--usn-record-wav`).
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.

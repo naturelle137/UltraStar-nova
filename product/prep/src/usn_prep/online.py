@@ -57,24 +57,30 @@ class Match:
     stamp: dict
 
 
-def _get(url: str, opener) -> object:
+def _get(url: str, opener, timeout: float = TIMEOUT_S) -> object:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with opener(req, timeout=TIMEOUT_S) as r:
+    with opener(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
-def fetch(artist: str, title: str, duration: float, opener=urllib.request.urlopen) -> list[dict]:
+def fetch(
+    artist: str,
+    title: str,
+    duration: float,
+    opener=urllib.request.urlopen,
+    timeout: float = TIMEOUT_S,
+) -> list[dict]:
     """O-1: LRCLIB records {plainLyrics, syncedLyrics, duration}; raises OSError/ValueError."""
     q = urllib.parse.urlencode({"artist_name": artist, "track_name": title})
     found: list[dict] = []
     try:
-        rec = _get(f"{API}/get?{q}&duration={round(duration)}", opener)
+        rec = _get(f"{API}/get?{q}&duration={round(duration)}", opener, timeout)
         found.append(rec)
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
-    if not found:
-        found = list(_get(f"{API}/search?{q}", opener))
+    if not any(r.get("syncedLyrics") for r in found if isinstance(r, dict)):
+        found += list(_get(f"{API}/search?{q}", opener, timeout))
     found = [r for r in found if isinstance(r, dict) and not r.get("instrumental")]
     found = [r for r in found if r.get("syncedLyrics") or r.get("plainLyrics")]
     found.sort(
@@ -200,3 +206,59 @@ def find(artist: str | None, title: str, duration: float, asr: list[tuple], fetc
             {k: facts[k] for k in ("duration_s", "sung_share", "text_share") if k in facts}
         )
     return None, {"fallback": "rejected", "reasons": rejected, "candidates": shares}
+
+
+_BRACKETS = re.compile(r"\s*[(\[][^()\[\]]*[)\]]\s*$")
+_FEAT = re.compile(r"\s+(?:feat\.?|ft\.?|featuring)\s.*$", re.IGNORECASE)
+
+
+def clean_identity(artist: str, title: str) -> tuple[str, str]:
+    """Names as LRCLIB lists them: typographic quotes plain, no trailing "(Album Version)" /
+    "[Remastered]" groups on the title, no "feat. X" on title or artist."""
+
+    def plain(x: str) -> str:
+        for fancy, ascii_ in (("\u2019", "'"), ("\u2018", "'"), ("\u201c", '"'), ("\u201d", '"')):
+            x = x.replace(fancy, ascii_)
+        return " ".join(x.split())
+
+    title = plain(title)
+    while (t := _BRACKETS.sub("", title)) and t != title:
+        title = t
+    return _FEAT.sub("", plain(artist)), _FEAT.sub("", title)
+
+
+SYNCED_TIMEOUT_S = 4.0  # whole budget of the light lookup while the player confirms (#829)
+
+
+def lookup_synced(
+    artist: str | None, title: str, duration: float, timeout: float = SYNCED_TIMEOUT_S, fetcher=None
+):
+    """Light lookup for an unprepared song (#829): LRCLIB `syncedLyrics` as line starts.
+
+    Nothing of our audio is available to check the text against (no separation, no recognition), so
+    O-4 applies: a candidate is taken only when its duration is within DURATION_TOL_S of ours.
+    Returns (lines [{start_ms, text}], stamp); lines is empty when nothing fits or the host is
+    unreachable; the song then starts without text."""
+    if not artist or not title:
+        return [], {"fallback": "no_artist"}
+    artist, title = clean_identity(artist, title)
+    try:
+        # two requests at most (`/get`, `/search`): each gets half the budget
+        get = fetcher or (lambda a, t, d: fetch(a, t, d, timeout=timeout / 2))
+        records = get(artist, title, duration)
+    except (OSError, ValueError) as e:
+        return [], {"fallback": "unreachable", "detail": type(e).__name__}
+    for rec in records:
+        if not rec.get("syncedLyrics"):
+            continue
+        if abs((rec.get("duration") or 1e9) - duration) > DURATION_TOL_S:
+            continue
+        lines, starts = _text({"syncedLyrics": rec["syncedLyrics"]})
+        stamped = zip(lines, starts, strict=True)
+        kept = [(t, s) for t, s in stamped if s is not None and s <= duration]
+        if len(kept) >= 2:
+            return (
+                [{"start_ms": round(s * 1000), "text": t} for t, s in kept],
+                {"source": "online:lrclib", "duration_s": rec.get("duration")},
+            )
+    return [], {"fallback": "not_found" if not records else "rejected"}
