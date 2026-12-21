@@ -65,6 +65,10 @@ Offline on RC-DEV; no RC-SIM claim. ML-C22 L5:en is not credited (owner acceptan
 | players-open-mic | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
 | result-name-entry | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
 | result-name-typed | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
+| party-setup | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
+| party-next | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
+| party-standings | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
+| party-podium | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
 
 ## Defects found and fixed
 

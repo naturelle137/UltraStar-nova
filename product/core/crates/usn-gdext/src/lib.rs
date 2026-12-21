@@ -73,6 +73,8 @@ struct UsnApp {
     trace_path: Option<PathBuf>,
     period_ms: f64,
     mic: Option<MicConfig>,
+    /// Test hook `--usn-mic2`: the WAV the second singer of a duet hears (else the first one's).
+    mic2: Option<Arc<Pcm>>,
     capture: Option<Capture>,
     pitch_log: Option<PathBuf>,
     capture_log: Option<PathBuf>,
@@ -186,6 +188,8 @@ struct Capture {
     live: Option<Live>,
     /// The pitch pipeline of the second singer (duet), on capture lane 2.
     live2: Option<Live>,
+    /// The WAV of the second singer, when a test gives one.
+    replay2: Option<Replay>,
     /// Level gates (microphone sensitivity) of the scoring path, per lane.
     gates: [usn_core::capture::LevelGate; 2],
     /// The injected device this capture reads (unplug watch).
@@ -262,6 +266,7 @@ impl INode for UsnApp {
             trace_path: None,
             period_ms: usn_core::playback::DEFAULT_PERIOD_MS,
             mic: None,
+            mic2: None,
             capture: None,
             pitch_log: None,
             capture_log: None,
@@ -816,7 +821,9 @@ impl UsnApp {
                     self.voice_ctl.set_mic(Some(Arc::clone(&input.shared)));
                     self.duet &= input.split;
                 }
+                let replay2 = self.mic2.as_ref().filter(|_| self.duet && matches!(input, Input::Replay(_))).map(|p| Replay::new(p));
                 self.capture = Some(Capture {
+                    replay2,
                     input,
                     takeover: live.is_some(),
                     live,
@@ -908,10 +915,15 @@ impl UsnApp {
                     l.hear(due, vocals_gain);
                     c.gates[0].apply(rate, &mut gated);
                     new.extend_from_slice(l.push(&gated));
-                    // a WAV microphone has one lane: the second singer hears the same
+                    // a WAV microphone has one lane: the second singer hears the same, unless a
+                    // test gives the second singer a WAV of their own
                     if let Some(l2) = c.live2.as_mut() {
-                        let mut gated = due.to_vec();
-                        l2.hear(due, vocals_gain);
+                        let due2 = match c.replay2.as_mut() {
+                            Some(r2) => r2.due(song_s).to_vec(),
+                            None => due.to_vec(),
+                        };
+                        let mut gated = due2.clone();
+                        l2.hear(&due2, vocals_gain);
                         c.gates[1].apply(rate, &mut gated);
                         new2.extend_from_slice(l2.push(&gated));
                     }
@@ -1179,6 +1191,12 @@ impl UsnApp {
                 Effect::SetPlayers => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_players(&self.app.setup.roster);
+                        p.set_party(&self.app.party_store());
+                    }
+                }
+                Effect::SetParty => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_party(&self.app.party_store());
                     }
                 }
                 Effect::SetDevice(kind) => {
@@ -1524,7 +1542,7 @@ impl UsnApp {
 
     fn score_of(score: Option<&score::Score>) -> Option<Value> {
         score.map(|s| {
-            json!({"rules": score::RULES_ID, "rule": s.rule(), "mode": s.mode(), "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
+            json!({"rules": score::RULES_ID, "rule": s.rule(), "mode": s.mode(), "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes, "best_line": s.best_line, "streak": s.streak})
         })
     }
 
@@ -1537,7 +1555,8 @@ impl UsnApp {
             "settings": self.app.settings_json(),
             "calibration": self.app.calibration_json(),
             "locale": self.app.locale,
-            "players": self.app.setup.view(),
+            "players": self.app.players_view(),
+            "party": self.app.party_view(),
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
             "online_lyrics": self.app.online_lyrics,
@@ -1662,6 +1681,12 @@ impl UsnApp {
                 Err(code) => godot_error!("usn: microphone wav {code}"),
             },
         }
+        if let Some(wav) = arg(&args, "--usn-mic2") {
+            match std::fs::read(wav).map_err(|_| "audio-unreadable").and_then(|b| Pcm::parse(&b)) {
+                Ok(p) => self.mic2 = Some(Arc::new(p)),
+                Err(code) => godot_error!("usn: second microphone wav {code}"),
+            }
+        }
         if let Some(a) = arg(&args, "--usn-audio") {
             self.audio_pref = a.to_string();
         }
@@ -1695,6 +1720,9 @@ impl UsnApp {
         self.app = App::with_prefs(prefs.locale(), prefs.folder());
         self.app.display = prefs.display();
         self.app.setup.load(prefs.players().clone());
+        if let Some(text) = prefs.party() {
+            self.app.load_party(text);
+        }
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
         self.app.online_lyrics = prefs.online_lyrics();
@@ -2123,7 +2151,20 @@ impl UsnApp {
     /// Player setup, turn and screen cursor as JSON (see `usn_core::players`).
     #[func]
     fn players_json(&self) -> GString {
-        self.app.setup.view().to_string().as_str().into()
+        self.app.players_view().to_string().as_str().into()
+    }
+
+    /// The party evening (phase, pairing, table, podium) as JSON; empty without one.
+    #[func]
+    fn party_json(&self) -> GString {
+        let v = self.app.party_view();
+        if v.is_null() { GString::new() } else { v.to_string().as_str().into() }
+    }
+
+    /// Localized name of a team without one; `%d` is the team number.
+    #[func]
+    fn set_default_team_name(&mut self, template: GString) {
+        self.app.setup.default_team_name = template.to_string();
     }
 
     /// Localized name of a player without one; `%d` is the player number.

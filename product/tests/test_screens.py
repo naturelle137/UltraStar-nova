@@ -40,7 +40,8 @@ STOPS = [
     "calibration-failed-out-of-range", "settings-playback", "settings-display", "players", "songs", "row-preparing", "row-queued", "row-invalid",
     "row-invalid-long", "row-auto", "row-auto-reduced", "row-auto-wordless", "sweep-row-reasons", "sweep-notices", "sweep-list-states",
     "filter-facets", "filter-values", "filter-value-on", "songs-filtered", "songs-no-match-filter", "songs-no-match-search", "play",
-    "pause", "result", "players-open-mic", "result-name-entry", "result-name-typed",
+    "pause", "result", "players-open-mic", "result-name-entry", "result-name-typed", "party-setup", "party-next", "party-standings",
+    "party-podium",
 ]
 # Screens no script reaches: the owner check OA-11 looks at them (docs/evidence/reports/kpi-09-en.md).
 

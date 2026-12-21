@@ -15,8 +15,8 @@ const KEY_CALIBRATION_SUBTITLE := "ITEM_CALIBRATION_SUBTITLE"
 const ROWS_WITHOUT_STEPS := ["folder", "calibration", "usdb-account", "free-space"]  # open something; no "< value >"
 const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "playback": "tone", "display": "display", "back": "back"}
 const MARGIN := 70.0
-const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
-const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "mic", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}
+const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "party": "SCREEN_PARTY", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
+const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "mic", "party": "trophy", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
@@ -40,6 +40,7 @@ const MainMenu := preload("res://menu/main_menu.gd")
 const SettingsView := preload("res://ui/settings_view.gd")
 const ResultView := preload("res://ui/result_view.gd")
 const SetupView := preload("res://ui/setup_view.gd")
+const PartyView := preload("res://ui/party_view.gd")
 const SingerPanel := preload("res://ui/singer_panel.gd")
 const LOGO_COMPACT := "res://start/logo-horizontal-compact-dark.png"
 const LOAD_ERROR_KEYS := {
@@ -73,6 +74,7 @@ const NONE_KEYS := {"input": "NOTICE_MIC_NONE", "output": "NOTICE_OUTPUT_NONE"}
 const KEY_NAME_HINT := "NAME_HINT"
 const KEY_PLAYERS_HINT := "PLAYERS_HINT"
 const KEY_DEFAULT_NAME := "PLAYER_DEFAULT_NAME"
+const KEY_DEFAULT_TEAM_NAME := "PLAYER_DEFAULT_TEAM_NAME"
 const KEY_TITLE := "APP_TITLE"
 const KEY_FOLDER_NONE := "FOLDER_NONE"
 const KEY_CLOCK := "CLOCK_LINE"
@@ -108,6 +110,7 @@ const HINTS := {
 	"storage": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"lyrics-question": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"party": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
 	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
 	"filter": [["accept", "HINTS_TOGGLE"], ["cancel", "HINTS_BACK"]],
@@ -134,6 +137,7 @@ var hint_label := Label.new()
 var clock_label := Label.new()
 var result_view := ResultView.new()
 var setup_view := SetupView.new()
+var party_view := PartyView.new()
 var singer_panel := SingerPanel.new()
 var players_hint := ControllerHints.new()  # song list: back to the player setup
 var highway := Highway.new()
@@ -276,7 +280,7 @@ func _ready() -> void:
 	for n in [start_view, menu_view, song_list]:
 		n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for n in [header, title_label, screen_label, start_view, menu_view, song_list, result_view, highscores,
-			items_box, evening_label, settings_view, calibration_view, setup_view, singer_panel, players_hint, hint_label, clock_label]:
+			items_box, evening_label, settings_view, calibration_view, setup_view, party_view, singer_panel, players_hint, hint_label, clock_label]:
 		column.add_child(n)
 	song_list.group_cycled.connect(func() -> void: app.input("group", ""))
 	song_list.filter_changed.connect(func(f: Dictionary) -> void: app.set_filter(JSON.stringify(f)))
@@ -343,6 +347,7 @@ func _ready() -> void:
 func _set_locale(locale: String) -> void:
 	TranslationServer.set_locale(locale)
 	app.set_default_name(tr(KEY_DEFAULT_NAME))
+	app.set_default_team_name(tr(KEY_DEFAULT_TEAM_NAME))
 
 
 func _apply_glow() -> void:
@@ -710,7 +715,7 @@ func _refresh() -> void:
 	var icons := PackedStringArray()
 	var devices: Dictionary = JSON.parse_string(app.devices_json())
 	_show_notices(devices)
-	for id in items if screen != "settings" else PackedStringArray():  # the settings view builds its own
+	for id in items if screen != "settings" and screen != "party" else PackedStringArray():  # these views build their own
 		texts.append(_item_text(id, devices))
 		icons.append(ITEM_ICONS.get(id, ""))
 	var paused: bool = app.paused()
@@ -753,6 +758,10 @@ func _refresh() -> void:
 	if setup_view.visible:
 		setup_view.show_state(players, items_box.glow)
 	_show_singer(screen, players)
+	var party_text: String = app.party_json() if screen == "party" else ""
+	party_view.visible = not party_text.is_empty()
+	if party_view.visible:
+		party_view.show_state(JSON.parse_string(party_text), items, app.focus(), items_box.glow)
 	var on_songs := screen == "songs"
 	song_list.visible = on_songs
 	if on_songs:
@@ -912,6 +921,8 @@ func _layout(screen: String) -> void:
 	hints.size = Vector2(w * 0.7 - 60.0, 50)
 	setup_view.position = Vector2.ZERO
 	setup_view.size = view
+	party_view.position = Vector2.ZERO
+	party_view.size = view
 	singer_panel.position = Vector2(w * 0.5 - 350.0, 34.0)
 	singer_panel.size = Vector2(700.0, 76.0)
 	players_hint.position = Vector2(MARGIN, h - 92.0)
@@ -940,7 +951,7 @@ func _layout(screen: String) -> void:
 			evening_label.size = Vector2(highscores.size.x, 0)
 			evening_label.size.y = evening_label.get_combined_minimum_size().y
 			evening_label.position = Vector2(highscores.position.x, minf(highscores.position.y + highscores.size.y + 24.0, h - 60.0 - evening_label.size.y))
-		"players":
+		"players", "party":
 			items_box.position = Vector2.ZERO
 		"calibration":
 			calibration_view.position = Vector2((w - 1180.0) * 0.5, 200.0)

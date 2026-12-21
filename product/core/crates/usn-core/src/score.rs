@@ -30,6 +30,10 @@ pub struct Score {
     pub notes: u32,
     /// Scored in contour mode (a song prepared from plain audio); else against the note pitches.
     pub contour: bool,
+    /// Best line of the song, whole percent of the line's weight (party mode).
+    pub best_line: u32,
+    /// Longest run of scored notes in a row of which at least half the ticks were hit (party mode).
+    pub streak: u32,
 }
 
 impl Score {
@@ -57,6 +61,22 @@ pub fn score(model: &str, voice: &str, frames: &[Frame], contour: Option<&Contou
         _ => return Err("score result without notes".into()),
     };
     let (earned, max) = (num("earned_weight")?, num("max_weight")?);
+    let best_line = match out.get("lines") {
+        Some(Json::Arr(l)) => l.iter().filter_map(|l| match l.get("ratio") { Some(Json::Num(r, _)) => Some((r * 100.0).round() as u32), _ => None }).max().unwrap_or(0),
+        _ => 0,
+    };
+    let streak = match out.get("notes") {
+        Some(Json::Arr(n)) => n
+            .iter()
+            .filter(|n| matches!(n.get("status"), Some(Json::Str(s)) if s == "scored"))
+            .fold((0u32, 0u32), |(run, best), n| {
+                let g = |k: &str| match n.get(k) { Some(Json::Num(v, _)) => *v, _ => 0.0 };
+                let run = if g("hits") * 2.0 >= g("ticks") && g("ticks") > 0.0 { run + 1 } else { 0 };
+                (run, best.max(run))
+            })
+            .1,
+        _ => 0,
+    };
     Ok(Score {
         points: num("total")? as u32,
         note_points: num("note_points")? as u32,
@@ -64,6 +84,8 @@ pub fn score(model: &str, voice: &str, frames: &[Frame], contour: Option<&Contou
         pitch_percent: if max > 0.0 { (100.0 * earned / max).round() as u32 } else { 0 },
         notes: notes as u32,
         contour: contour.is_some(),
+        best_line,
+        streak,
     })
 }
 

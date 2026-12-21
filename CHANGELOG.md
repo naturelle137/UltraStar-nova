@@ -10,6 +10,7 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 ## [Unreleased]
 
 ### Added
+- Party mode: "Wer singt?" offers Party next to Players and Open Mic. A group sets up 2–4 teams or players and 3, 5 or 7 rounds; every round is a Duell in which two sing the same song at once on the split microphone (a silent or missing channel scores nothing) and the higher score wins. The songs come from the singing evening list, at random from a collection or picked in the song list. After every round a points table shows the round winner, at the end a podium with the evening's best line and longest note streak. The evening survives a restart and stays apart from the highscores.
 - A song that is not prepared yet can be sung at once: the song list offers "Jetzt singen (ohne Wertung)" or "Aufbereiten". Singing starts with the original audio and the lyrics line by line when the file has line times (embedded `SYLT` tag or a sidecar `.lrc`), otherwise with the hint that the text follows; there are no notes and no score. The song is prepared when it has ended, so the next play is scored.
 - DS-REC-I: owner takes can be recorded in the game window (`usn-dsreci session --gui`) with lyrics and note lanes shown; the game writes the dry microphone take (`--usn-record-wav`).
 - GitHub releases: a `v*` tag publishes the installable artefact with these notes.

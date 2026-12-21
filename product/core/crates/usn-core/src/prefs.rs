@@ -196,6 +196,9 @@ pub struct Prefs {
     display_preserved: bool,
     players: Roster,
     players_preserved: bool,
+    /// The party evening and its setup (`party.json`, [`crate::party`]); none when never stored.
+    party: Option<String>,
+    party_preserved: bool,
     /// Event ids (`prefs.*`) raised while loading or saving, drained by the host.
     pub events: Vec<String>,
 }
@@ -261,6 +264,17 @@ impl Prefs {
         if players_preserved {
             events.push("prefs.players-damaged".to_string());
         }
+        let (party, party_preserved) = match fs::read(dir.join(crate::party::FILE)) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (None, false),
+            Err(_) => (None, true),
+            Ok(b) => match String::from_utf8(b).ok().filter(|t| crate::party::load(t).is_some()) {
+                Some(t) => (Some(t), false),
+                None => (None, true),
+            },
+        };
+        if party_preserved {
+            events.push("prefs.party-damaged".to_string());
+        }
         Prefs {
             dir: dir.to_path_buf(),
             store,
@@ -272,8 +286,33 @@ impl Prefs {
             display_preserved,
             players,
             players_preserved,
+            party,
+            party_preserved,
             events,
         }
+    }
+
+    /// The stored party evening and setup; none when nothing valid is stored.
+    pub fn party(&self) -> Option<&str> {
+        self.party.as_deref()
+    }
+
+    /// Persist the party evening and setup if it differs. Returns false when the stored file is
+    /// damaged (kept) or the write failed; the app keeps using it in memory.
+    pub fn set_party(&mut self, text: &str) -> bool {
+        if self.party.as_deref() == Some(text) {
+            return true;
+        }
+        if self.party_preserved {
+            self.events.push("prefs.party-source-preserved".into());
+            return false;
+        }
+        if commit(&self.dir.join(crate::party::FILE), text).is_err() {
+            self.events.push("prefs.party-write-failed".into());
+            return false;
+        }
+        self.party = Some(text.to_string());
+        true
     }
 
     /// Stored locale; the default when nothing valid is stored.
@@ -886,6 +925,21 @@ mod tests {
             assert!(!p.set_players(&want));
             assert_eq!(fs::read_to_string(d.join(PLAYERS_FILE)).unwrap(), bad);
         }
+    }
+
+    #[test]
+    fn the_party_evening_survives_reopen_and_a_damaged_file_is_kept() {
+        let d = scratch("party");
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.party(), None);
+        let text = crate::party::store(&crate::party::Config { selected: true, ..Default::default() }, None);
+        assert!(p.set_party(&text));
+        assert_eq!(Prefs::open(&d).party(), Some(text.as_str()));
+        fs::write(d.join(crate::party::FILE), "{").unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.party(), p.events.as_slice()), (None, &["prefs.party-damaged".to_string()][..]));
+        assert!(!p.set_party(&text));
+        assert_eq!(fs::read_to_string(d.join(crate::party::FILE)).unwrap(), "{");
     }
 
     #[test]
