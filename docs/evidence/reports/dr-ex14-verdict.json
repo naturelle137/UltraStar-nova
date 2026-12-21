@@ -1,0 +1,191 @@
+{
+ "row5": {
+  "chunk_records": [
+   {
+    "chunk_index": 0,
+    "complete": true,
+    "eligible": false,
+    "host_mean_pct": 16.332398253435144,
+    "hygiene_ok": false,
+    "memory_peak_bytes": 3381407744,
+    "run_id": "ver-lc0-0000-1797807567",
+    "songs": [
+     "018d13ad",
+     "0563b2a8",
+     "0727de9f"
+    ],
+    "wall_s": 512.28
+   },
+   {
+    "chunk_index": 0,
+    "complete": true,
+    "eligible": false,
+    "host_mean_pct": 37.0929283661536,
+    "hygiene_ok": false,
+    "memory_peak_bytes": 4096761856,
+    "run_id": "ver-lc0-0001-1797808446",
+    "songs": [
+     "018d13ad",
+     "0563b2a8",
+     "0727de9f"
+    ],
+    "wall_s": 679.557
+   },
+   {
+    "chunk_index": 0,
+    "complete": true,
+    "eligible": true,
+    "host_mean_pct": 6.403445339009731,
+    "hygiene_ok": true,
+    "memory_peak_bytes": 3355353088,
+    "run_id": "ver-lc0-0002-1797809138",
+    "songs": [
+     "018d13ad",
+     "0563b2a8",
+     "0727de9f"
+    ],
+    "wall_s": 469.111
+   },
+   {
+    "chunk_index": 1,
+    "complete": true,
+    "eligible": false,
+    "host_mean_pct": 13.88109539423957,
+    "hygiene_ok": false,
+    "memory_peak_bytes": 3283361792,
+    "run_id": "ver-lc0-0003-1797809618",
+    "songs": [
+     "0800ebc9",
+     "18dbff98",
+     "1b96c440"
+    ],
+    "wall_s": 377.265
+   },
+   {
+    "chunk_index": 1,
+    "complete": true,
+    "eligible": false,
+    "host_mean_pct": 26.839755288059123,
+    "hygiene_ok": false,
+    "memory_peak_bytes": 4213612544,
+    "run_id": "ver-lc0-0004-1797840507",
+    "songs": [
+     "0800ebc9",
+     "18dbff98",
+     "1b96c440"
+    ],
+    "wall_s": 425.687
+   }
+  ],
+  "chunks_counted": 1,
+  "commits": [
+   "v0.1.0-rc.1-63-ge1700f8e7207-dirty"
+  ],
+  "complete": false,
+  "coverage": {
+   "chunks": 5,
+   "tries_per_unit": {
+    "0": 3,
+    "1": 2
+   },
+   "valid_host": 1
+  },
+  "failures": [],
+  "profile": [
+   "rc-sim/0.2-uncalibrated"
+  ],
+  "ram": {
+   "chunks": 1,
+   "f_met": true,
+   "oom_kills": 0,
+   "peak_bytes_max": 3355353088,
+   "peak_gib_max": 3.125,
+   "peak_share_max": 0.2604,
+   "q_met": true
+  },
+  "songs_prepared": 3,
+  "sp_k8": {
+   "f_met": false,
+   "max": 0.776,
+   "min": 0.635,
+   "n": 3,
+   "p50": 0.673,
+   "p90": 0.776,
+   "p90_is_max": true,
+   "p90_max": 15.0,
+   "songs_per_hour_of_preparation": 23.17
+  },
+  "sp_k9": {
+   "cpu_s_game_worker": [
+    105.43,
+    661.26
+   ],
+   "rss_peak_kib_max": {
+    "game": 341904,
+    "worker": 2216744
+   },
+   "worker_nice_observed": [
+    19
+   ]
+  },
+  "verdict": "not decided"
+ },
+ "row6": {
+  "commits": [],
+  "complete": false,
+  "coverage": {
+   "chunks": 0,
+   "tries_per_unit": {},
+   "valid_host": 0
+  },
+  "failures": [],
+  "not_counted": [],
+  "profile": [],
+  "ram": {
+   "chunks": 0,
+   "f_met": false,
+   "oom_kills": 0,
+   "peak_bytes_max": null,
+   "peak_gib_max": null,
+   "peak_share_max": null,
+   "q_met": false
+  },
+  "songs_eligible": 0,
+  "sp_k8": {
+   "f_met": false,
+   "n": 0,
+   "p90_max": 15.0
+  },
+  "tl_k5": {
+   "all_completed": {
+    "bounds": null,
+    "chunks": 0,
+    "events": 0,
+    "exposure_h": 0,
+    "rate_per_h": null
+   },
+   "eligible": {
+    "bounds": null,
+    "chunks": 0,
+    "events": 0,
+    "exposure_h": 0
+   },
+   "f_met": false,
+   "q_met": false,
+   "q_note": "0 events over >= 10 h; not credited by this run"
+  },
+  "tl_k7": {
+   "f_met": false,
+   "passes": 0,
+   "q_info": {
+    "display_ok_q": 0,
+    "drift_ok_q": 0,
+    "late_events": 0,
+    "passes": 0
+   },
+   "rows": []
+  },
+  "verdict": "not decided"
+ },
+ "schema": "usn.dr-ex14-verdict/0"
+}
