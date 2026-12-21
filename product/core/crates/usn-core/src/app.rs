@@ -30,7 +30,7 @@ pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
     ("audio", &["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]),
     ("playback", &["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
-    ("display", &["render-scale", "glow"]),
+    ("display", &["render-scale", "glow", "video"]),
 ];
 /// Focus list of the topic column: the topics, then the way back to the main menu.
 const SETTINGS_TOPIC_ITEMS: [&str; 6] = ["general", "songs", "audio", "playback", "display", "back"];
@@ -250,6 +250,11 @@ pub struct App {
     pub write_song_files: bool,
     /// `library.online_lyrics` (#612).
     pub online_lyrics: bool,
+    /// `library.online_lyrics` holds an answer (PFS-53); without one the lookup is never on.
+    pub online_lyrics_asked: bool,
+    /// The one-time question "look lyrics up online?" is on show (after the folder choice or from
+    /// the Settings row while it is not answered).
+    pub lyrics_question: bool,
     /// `library.storage_budget` (DR-HW08, ADR-0042): none means nothing is evicted.
     pub storage_budget: Option<u64>,
     /// The open dialog of the `free-space` row.
@@ -319,6 +324,8 @@ impl Default for App {
             difficulty: DIFFICULTIES[1],
             write_song_files: true,
             online_lyrics: false,
+            online_lyrics_asked: false,
+            lyrics_question: false,
             storage_budget: None,
             storage: None,
             song_vocals: 100,
@@ -564,6 +571,7 @@ impl App {
                 self.write_song_files = !self.write_song_files;
                 fx.push(Effect::SetWriteSongFiles(self.write_song_files));
             }
+            "online-lyrics" if !self.online_lyrics_asked => self.lyrics_question = true,
             "online-lyrics" => {
                 self.online_lyrics = !self.online_lyrics;
                 fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
@@ -620,6 +628,10 @@ impl App {
             }
             "glow" => {
                 self.display.glow_reduced = !self.display.glow_reduced;
+                fx.push(Effect::SetDisplay(self.display));
+            }
+            "video" => {
+                self.display.video = self.display.video.step(back);
                 fx.push(Effect::SetDisplay(self.display));
             }
             "folder" => fx.push(Effect::PickFolder),
@@ -1387,6 +1399,18 @@ impl App {
             Command::Folder(p) => {
                 self.folder = Some(p.clone());
                 fx.push(Effect::SetFolder(p));
+                self.lyrics_question = !self.online_lyrics_asked;
+                Reply::Ok
+            }
+            Command::LyricsAnswer(None) => {
+                self.lyrics_question = false;
+                Reply::Ok
+            }
+            Command::LyricsAnswer(Some(on)) => {
+                self.online_lyrics = on;
+                self.online_lyrics_asked = true;
+                self.lyrics_question = false;
+                fx.push(Effect::SetOnlineLyrics(on));
                 Reply::Ok
             }
             Command::Setting { key, value } if key == "microphone" || key == "output" => {
@@ -1420,6 +1444,8 @@ impl App {
                 ("online-lyrics", _) => match value.as_str() {
                     "on" | "off" => {
                         self.online_lyrics = value == "on";
+                        self.online_lyrics_asked = true;
+                        self.lyrics_question = false;
                         fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
                         Reply::Ok
                     }
@@ -1940,6 +1966,12 @@ mod tests {
         assert_eq!(a.dispatch(set("write-song-files", "on")), (Reply::Ok, vec![Effect::SetWriteSongFiles(true)]));
         assert_eq!(a.dispatch(set("write-song-files", "x")).0, Reply::Err("unsupported-value"));
         at(&mut a, "online-lyrics");
+        // not answered yet: the row asks the question instead of switching, never silently on
+        assert_eq!(run(&mut a, &[Command::Select]), vec![]);
+        assert!(a.lyrics_question && !a.online_lyrics);
+        assert_eq!(a.dispatch(Command::LyricsAnswer(Some(true))), (Reply::Ok, vec![Effect::SetOnlineLyrics(true)]));
+        assert!(!a.lyrics_question && a.online_lyrics && a.online_lyrics_asked);
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetOnlineLyrics(false)], "answered: the row switches");
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetOnlineLyrics(true)]);
         assert_eq!(a.dispatch(set("online-lyrics", "off")), (Reply::Ok, vec![Effect::SetOnlineLyrics(false)]));
         assert_eq!(a.dispatch(set("online-lyrics", "x")).0, Reply::Err("unsupported-value"));
@@ -2094,7 +2126,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 20, "the eleven settings of the former flat list, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
+        assert_eq!(rows.len(), 21, "the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -2155,6 +2187,13 @@ mod tests {
         a.preview_volume = 3;
         assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetPreviewVolume(0)]);
         assert_eq!(run(&mut a, &[nav(Dir::Left)]), vec![Effect::SetPreviewVolume(100)]);
+        at_row(&mut a, "video");
+        assert_eq!(a.display.video, crate::prefs::VideoPlacement::Full);
+        let fx = run(&mut a, &[nav(Dir::Right)]);
+        assert_eq!(a.display.video, crate::prefs::VideoPlacement::Frame);
+        assert_eq!(fx, vec![Effect::SetDisplay(a.display)]);
+        run(&mut a, &[nav(Dir::Left), nav(Dir::Left)]);
+        assert_eq!(a.display.video, crate::prefs::VideoPlacement::Off);
         at_row(&mut a, "render-scale");
         let up = run(&mut a, &[nav(Dir::Right)]);
         assert_eq!(run(&mut a, &[nav(Dir::Left)]).len(), 1);
@@ -2189,6 +2228,27 @@ mod tests {
         assert_eq!(a.dispatch(Command::Navigate(Dir::Down)).0, Reply::Err("no-focus"));
         run(&mut a, &[Command::Start]);
         assert_eq!(a.dispatch(Command::Start).0, Reply::Err("already-playing"));
+    }
+
+    #[test]
+    fn the_folder_choice_asks_the_lyrics_question_once() {
+        let mut a = App::default();
+        assert!(!a.lyrics_question);
+        assert_eq!(a.dispatch(Command::Folder("/songs".into())).1, vec![Effect::SetFolder("/songs".into())]);
+        assert!(a.lyrics_question && !a.online_lyrics, "asked, and not on without an answer");
+        // later: closes without an answer, the next folder choice asks again
+        assert_eq!(a.dispatch(Command::LyricsAnswer(None)), (Reply::Ok, vec![]));
+        assert!(!a.lyrics_question && !a.online_lyrics_asked);
+        a.dispatch(Command::Folder("/more".into()));
+        assert!(a.lyrics_question);
+        assert_eq!(a.dispatch(Command::LyricsAnswer(Some(false))), (Reply::Ok, vec![Effect::SetOnlineLyrics(false)]));
+        assert!(a.online_lyrics_asked && !a.online_lyrics);
+        a.dispatch(Command::Folder("/third".into()));
+        assert!(!a.lyrics_question, "answered once: not asked again");
+        // an invalid folder asks nothing
+        let mut b = App::default();
+        assert_eq!(b.dispatch(Command::Folder("rel".into())).0, Reply::Err("invalid-folder"));
+        assert!(!b.lyrics_question);
     }
 
     #[test]

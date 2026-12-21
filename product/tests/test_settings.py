@@ -21,7 +21,7 @@ PREVIEW = "audio.preview_volume"
 
 
 TOPICS = [("general", ["locale", "difficulty"]), ("songs", ["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
-          ("audio", ["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]), ("playback", ["song-vocals", "voice-level", "voice-preset", "preview-volume"]), ("display", ["render-scale", "glow"])]
+          ("audio", ["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]), ("playback", ["song-vocals", "voice-level", "voice-preset", "preview-volume"]), ("display", ["render-scale", "glow", "video"])]
 
 
 def to_item(item):
