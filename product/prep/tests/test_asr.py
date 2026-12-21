@@ -12,7 +12,7 @@ import json
 import numpy as np
 
 from test_prep import melody, write_wav
-from usn_prep import asr, clean, models, pair, song, worker
+from usn_prep import asr, asreval, clean, models, pair, song, worker
 
 
 def note(a, b, p=0):
@@ -123,6 +123,36 @@ def test_worker_sings_recognised_words(tmp_path, monkeypatch):
     assert "".join(body).replace("~", "").split() == ["one", "two", "three"]
 
 
+def test_hints_name_the_song_and_drop_video_junk():
+    assert asr.hints("Alice Merton", "Hit The Ground Running") == {
+        "initial_prompt": "Alice Merton - Hit The Ground Running",
+        "hotwords": "Hit The Ground Running",
+    }
+    got = asr.hints("Maroon 5", "Memories (Official Video) [HD]")
+    assert got == {"initial_prompt": "Maroon 5 - Memories", "hotwords": "Memories"}
+    assert asr.hints(None, "Denkmal") == {"initial_prompt": "Denkmal", "hotwords": "Denkmal"}
+    assert asr.hints("Someone", None) == {} and asr.hints("A", "(Live)") == {}
+
+
+def test_wer_counts_substitutions_deletions_and_insertions():
+    ref = asreval.tokens("Hit the ground running, I'm ’bout to go")
+    assert ref == ["hit", "the", "ground", "running", "i'm", "bout", "to", "go"]
+    hyp = asreval.tokens("hit the girl running running to go")
+    # ground -> girl, i'm -> running, bout deleted
+    assert asreval.wer(ref, hyp) == {"errors": 3, "ref_words": 8, "hyp_words": 7, "wer": 0.375}
+    assert asreval.count_phrase(hyp, ["running", "running"]) == 1
+
+
+def test_lead_lines_are_the_chart_lines_a_lead_note_touches():
+    lines = [{"words": ["a", "b"], "start_s": 0.0, "end_s": 2.0},
+             {"words": ["c"], "start_s": 10.0, "end_s": 11.0}]  # fmt: skip
+    notes = [note(0.5, 1.0)]
+    words = [(0.5, 0.9, "a", 0), (1.0, 1.5, "b", 0), (10.2, 10.8, "c", 1)]
+    row = asreval.score(lines, words, notes, ["a", "b"])
+    assert row["all"]["wer"] == 0 and row["lead"]["ref_words"] == 2 and row["lead"]["wer"] == 0
+    assert row["title_phrase"] == {"chart": 1, "recognised": 1}
+
+
 def test_worker_keeps_la_when_recognition_fails(tmp_path, monkeypatch):
     def transcribe(*_a):
         raise RuntimeError("no such luck")
@@ -145,12 +175,12 @@ def test_install_models_takes_every_file_of_a_model(tmp_path):
     import hashlib
 
     sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
-    model = {**models.MANIFEST["whisper-small"], "path": "w/model.bin", "sha256": sha(b"m"),
+    model = {**models.MANIFEST["whisper-medium"], "path": "w/model.bin", "sha256": sha(b"m"),
              "files": {"config.json": sha(b"c")}}  # fmt: skip
     (tmp_path / "src" / "w").mkdir(parents=True)
     (tmp_path / "src" / "w" / "model.bin").write_bytes(b"m")
     (tmp_path / "src" / "w" / "config.json").write_bytes(b"c")
     for source in (tmp_path / "src", tmp_path / "src"):
-        models.install("whisper-small", model, source, tmp_path / "models")
+        models.install("whisper-medium", model, source, tmp_path / "models")
     assert (tmp_path / "models" / "w" / "config.json").read_bytes() == b"c"
     assert (tmp_path / "models" / "w" / "NOTICE").is_file()

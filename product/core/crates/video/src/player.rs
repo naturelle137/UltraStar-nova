@@ -12,6 +12,7 @@
 //! - Dropping the player stops its worker within one frame; the decoder closes on that thread.
 
 use crate::ffi::{Decoder, Next};
+use crate::ladder::{Ladder, Verdict, RUNGS};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, AtomicUsize, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TryRecvError, TrySendError};
@@ -102,6 +103,9 @@ struct Shared {
     /// Raised when the clock goes back: older frames are stale and the worker seeks.
     epoch: AtomicU64,
     error: std::sync::OnceLock<String>,
+    /// The decode rung in use ([`crate::ladder`]) and the steps taken, as logged.
+    rung: AtomicUsize,
+    steps: std::sync::Mutex<Vec<String>>,
 }
 
 impl Shared {
@@ -132,10 +136,20 @@ pub struct Player {
 impl Player {
     /// Open `path` on a worker thread; frames are scaled to fit `max_w` x `max_h`.
     pub fn open(path: PathBuf, max_w: u32, max_h: u32) -> Player {
+        Player::spawn(path, max_w, max_h, false)
+    }
+
+    /// Like [`Player::open`], with the decode fallback of [`crate::ladder`]: a video the machine
+    /// cannot decode in time is decoded smaller, then at a lower frame rate.
+    pub fn open_laddered(path: PathBuf, max_w: u32, max_h: u32) -> Player {
+        Player::spawn(path, max_w, max_h, true)
+    }
+
+    fn spawn(path: PathBuf, max_w: u32, max_h: u32, laddered: bool) -> Player {
         let (player, tx, recycled) = Player::parts();
         let shared = Arc::clone(&player.shared);
         let spawned = std::thread::Builder::new().name("usn-video".into()).spawn(move || {
-            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&path, max_w, max_h, &shared, &tx, &recycled)));
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&path, max_w, max_h, laddered, &shared, &tx, &recycled)));
             if let Err(e) = r.unwrap_or_else(|_| Err("video-panic".into())) {
                 let _ = shared.error.set(e);
                 shared.set_state(State::Failed);
@@ -157,6 +171,8 @@ impl Player {
             seeks: AtomicU64::new(0),
             epoch: AtomicU64::new(0),
             error: std::sync::OnceLock::new(),
+            rung: AtomicUsize::new(0),
+            steps: std::sync::Mutex::new(Vec::new()),
         });
         let (tx, rx) = sync_channel(AHEAD);
         let (recycle, recycled) = sync_channel(AHEAD + 2);
@@ -232,6 +248,12 @@ impl Player {
         }
     }
 
+    /// The decode rung in use (`1280x720@1/1`) and the steps taken so far, oldest first.
+    pub fn decode(&self, max_w: u32, max_h: u32) -> (String, Vec<String>) {
+        let steps = self.shared.steps.lock().map(|s| s.clone()).unwrap_or_default();
+        (RUNGS[self.shared.rung.load(Ordering::Relaxed).min(RUNGS.len() - 1)].label(max_w, max_h), steps)
+    }
+
     pub fn error(&self) -> Option<&str> {
         self.shared.error.get().map(String::as_str)
     }
@@ -268,11 +290,15 @@ impl Drop for Live {
     }
 }
 
-fn work(path: &std::path::Path, max_w: u32, max_h: u32, shared: &Shared, tx: &SyncSender<(u64, Frame)>, recycled: &Receiver<Vec<u8>>) -> Result<(), String> {
+fn work(path: &std::path::Path, max_w: u32, max_h: u32, laddered: bool, shared: &Shared, tx: &SyncSender<(u64, Frame)>, recycled: &Receiver<Vec<u8>>) -> Result<(), String> {
     if shared.stop.load(Ordering::Relaxed) {
         return Ok(());
     }
+    let mut ladder = Ladder::default();
     let mut dec = Live::new(Decoder::open(path, max_w, max_h, THREADS)?);
+    // every `stride`-th decoded frame is converted and shown (the frame-rate rungs)
+    let mut stride = 1;
+    let mut index: u64 = 0;
     shared.set_state(State::Playing);
     let step = 1.0 / dec.0.fps;
     // the stream time of the last decoded frame; None right after a seek and at the start
@@ -329,8 +355,39 @@ fn work(path: &std::path::Path, max_w: u32, max_h: u32, shared: &Shared, tx: &Sy
             Next::Frame(p) => p.unwrap_or_else(|| last.map_or(0.0, |l| l + step)),
         };
         last = Some(pts);
-        // late: its successor is already due. Skipped without converting it.
-        if pts + step <= t {
+        index += 1;
+        if stride > 1 && index % u64::from(stride) != 0 {
+            continue; // not on this rung's frame rate: decoded for the references only
+        }
+        // late: its successor (on this rung's frame rate) is already due. Skipped without converting it.
+        let late = pts + step * f64::from(stride) <= t;
+        if laddered && !catching_up {
+            if let Verdict::StepTo(r) = ladder.frame(late) {
+                let from = RUNGS[r - 1].label(max_w, max_h);
+                let to = RUNGS[r].label(max_w, max_h);
+                let line = format!("decode step {from} -> {to} (late frames {} of {} due)", crate::ladder::LATE_PER_WINDOW, crate::ladder::WINDOW);
+                eprintln!("usn-video: {line}: {}", path.display());
+                if let Ok(mut s) = shared.steps.lock() {
+                    s.push(line);
+                }
+                shared.rung.store(r, Ordering::Relaxed);
+                let (w, h) = RUNGS[r].size(max_w, max_h);
+                stride = RUNGS[r].stride;
+                if (w, h) != RUNGS[r - 1].size(max_w, max_h) {
+                    dec = Live::new(Decoder::open(path, w, h, THREADS)?);
+                }
+                // the new decoder starts at the clock; a changed frame rate keeps the decode head
+                if (w, h) != RUNGS[r - 1].size(max_w, max_h) {
+                    last = None;
+                    started = false;
+                    catching_up = true;
+                    ended = false;
+                    index = 0;
+                }
+                continue;
+            }
+        }
+        if late {
             if !catching_up {
                 shared.dropped.fetch_add(1, Ordering::Relaxed);
             }
@@ -488,5 +545,43 @@ mod tests {
             drop(p);
             let _ = std::fs::remove_file(path);
         }
+    }
+
+    #[test]
+    fn a_clock_the_decoder_cannot_follow_steps_the_decode_down_and_a_steady_one_never() {
+        // 1280x720 at 30 fps of noise; the clock of the first player runs at 8x (240 frames a second)
+        let path = fixture("ladder", 30, 12, "scale=1280:720,noise=alls=40:allf=t");
+        let mut fast = Player::open_laddered(path.clone(), 1280, 720);
+        let warm = std::time::Instant::now();
+        while fast.current().is_none() && warm.elapsed().as_secs() < 20 {
+            fast.set_time(0.0);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(fast.current().is_some(), "first frame: {:?}", fast.state());
+        let (start, mut at, mut speed, mut small) = (std::time::Instant::now(), 0.0, 8.0, false);
+        let mut last = start;
+        while !small && start.elapsed().as_secs() < 20 {
+            // the clock runs fast until the first step, then at the speed of the song
+            let now = std::time::Instant::now();
+            at += now.duration_since(last).as_secs_f64() * speed;
+            last = now;
+            fast.set_time(at);
+            if speed > 1.0 && !fast.decode(1280, 720).1.is_empty() {
+                speed = 1.0;
+                at = 0.5;
+            }
+            small |= fast.take_new().is_some_and(|f| f.width < 1280);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        let (label, steps) = fast.decode(1280, 720);
+        assert!(!steps.is_empty(), "no step taken; label {label}");
+        assert!(steps[0].contains("1280x720@1/1 -> 960x540@1/1"), "size first: {steps:?}");
+        assert!(small, "frames of the smaller size arrive after the step: {label}");
+        drop(fast);
+        let mut steady = Player::open_laddered(path.clone(), 1280, 720);
+        run_clock(&mut steady, 0.0, 3.0);
+        assert_eq!(steady.decode(1280, 720), ("1280x720@1/1".to_string(), vec![]), "real time: no step");
+        drop(steady);
+        let _ = std::fs::remove_file(path);
     }
 }

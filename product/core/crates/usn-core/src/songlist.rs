@@ -41,7 +41,7 @@ pub const QUEUED: &str = "SONG_QUEUED";
 /// The separation model's file below the model directory (`usn_prep/models.toml`).
 pub const SEPARATION_MODEL: &str = "spleeter-2stems-onnx/spleeter-2stems.onnx";
 /// The lyrics recognition model's file below the model directory (same manifest).
-pub const WORDS_MODEL: &str = "whisper-small-ct2/536b0662742c02347bc0e980a01041f333bce120/model.bin";
+pub const WORDS_MODEL: &str = "whisper-medium-ct2/08e178d48790749d25932bbc082711ddcfdfbc4f/model.bin";
 /// Longest search query in characters.
 pub const QUERY_MAX: usize = 40;
 /// Pause between the end of a scan and the next automatic one. Together with the scan itself it

@@ -54,12 +54,17 @@ impl Origin {
 
 /// The prepared model of `audio` as the bytes the identity binds to: the stored song with the
 /// preparation stamp and the real audio file name.
-fn base(p: &Prepared, audio: &Path) -> Option<Vec<u8>> {
+fn base(p: &Prepared, audio: &Path, video: bool) -> Option<Vec<u8>> {
     let name = audio.file_name()?.to_str()?;
     let stored = fs::read(&p.txt).ok()?;
     let mut model: Value = serde_json::from_str(&usn_codec::parse(&stored).model_json?).ok()?;
     model["provenance"]["stamp"] = json!(prepare::PIPELINE);
     model["media"]["audio"] = json!(name);
+    if video && usn_library::is_video(name) {
+        // a video container is its own picture: exported with `#VIDEO` and `#VIDEOGAP:0`
+        model["media"]["video"] = json!(name);
+        model["timing"]["video_gap_s"] = json!(0);
+    }
     serde_json::to_vec(&model).ok()
 }
 
@@ -103,7 +108,7 @@ pub fn export(root: &Path, audio: &Path, p: &Prepared) -> Result<PathBuf, &'stat
         }
     }
     let song = fs::read(audio).map_err(|_| FAILED)?;
-    let base = base(p, audio).ok_or(NOT_PREPARED)?;
+    let base = base(p, audio, true).ok_or(NOT_PREPARED)?;
     let tag = usn_corrections::identity_tag(&base, &song).map_err(|_| NOT_PREPARED)?;
     let mut text = tagged(&usn_corrections::export(&base, &song).map_err(|_| FAILED)?, &tag);
     // the stems the text references go beside it; one that cannot be kept strips every reference
@@ -180,7 +185,8 @@ pub fn classify(txt: &[u8], dir: &Path, store: &Path) -> Option<Origin> {
         return Some(hit);
     }
     let origin = (|| {
-        let base = base(&p, &audio)?;
+        // an export of before `#VIDEO` was written is bound to the model without it
+        let base = base(&p, &audio, header_value(txt, "VIDEO").is_some())?;
         let song = fs::read(&audio).ok()?;
         (usn_corrections::identity_tag(&base, &song).ok()? == tag).then(|| {
             Origin::Correction(usn_corrections::create(&base, &song, "import", None, Some(txt)).ok().and_then(|c| c.changes))
@@ -243,6 +249,23 @@ mod tests {
         fs::write(d.join("lib/song/other.txt"), b"x").unwrap();
         assert_eq!(export(&root, &audio, &p), Err(EXISTS));
         fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn export_of_a_bare_video_names_the_video_and_is_still_a_correction_of_the_stored_song() {
+        let (d, p) = scratch("video");
+        let (root, audio) = (d.join("lib"), d.join("lib/song/tune.mp4"));
+        fs::rename(d.join("lib/song/tune.wav"), &audio).unwrap();
+        let file = export(&root, &audio, &p).unwrap();
+        let text = fs::read(&file).unwrap();
+        assert_eq!(header_value(&text, "VIDEO").as_deref(), Some("tune.mp4"));
+        assert_eq!(header_value(&text, "VIDEOGAP").as_deref(), Some("0"));
+        // the identity is what `classify` binds: with the video tags exactly when the text has them
+        let base_v = base(&p, &audio, true).unwrap();
+        let base_n = base(&p, &audio, false).unwrap();
+        assert_ne!(base_v, base_n);
+        let song = fs::read(&audio).unwrap();
+        assert_eq!(usn_corrections::identity_tag(&base_v, &song).unwrap(), header_value(&text, HEADER).unwrap());
     }
 
     #[test]
