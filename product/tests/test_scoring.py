@@ -39,7 +39,14 @@ def reference(txt, log, voice=None):
     frames = [[f["t_s"], f["f0_hz"], f["confidence"]] for f in log["frames"]]
     track = scoring.load_track({"schema": scoring.PITCH_TRACK_SCHEMA, "frames": frames})
     r = scoring.score(fixtures.load_model(txt), track, voice, rules="1")
+    streak = best = 0
+    for n in r["notes"]:
+        scored = n["status"] == "scored" and n["ticks"] > 0 and n["hits"] * 2 >= n["ticks"]
+        streak = streak + 1 if scored else 0
+        best = max(best, streak)
     return {
+        "best_line": max((int(100 * l["ratio"] + 0.5) for l in r["lines"]), default=0),
+        "streak": best,
         "rules": r["rules"]["id"],
         "rule": r["rules"]["version"],
         "mode": r.get("mode", "notes"),
