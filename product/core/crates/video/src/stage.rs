@@ -30,7 +30,7 @@ pub struct Stage {
 impl Stage {
     /// Open `path` on its worker thread; `gap_s` is `#VIDEOGAP`.
     pub fn open(path: PathBuf, gap_s: f64) -> Stage {
-        Stage { player: Player::open(path, MAX_W, MAX_H), gap: gap_s, video_s: f64::NAN, alpha: 0.0 }
+        Stage { player: Player::open_laddered(path, MAX_W, MAX_H), gap: gap_s, video_s: f64::NAN, alpha: 0.0 }
     }
 
     /// Per frame: `dt_s` since the last call and the song time `song_s` of the audio clock.
@@ -66,7 +66,10 @@ impl Stage {
     pub fn to_json(&self) -> Value {
         let f = self.player.current();
         let st = self.player.stats();
+        let (decode, steps) = self.player.decode(MAX_W, MAX_H);
         json!({
+            "decode": decode,
+            "decode_steps": steps,
             "state": self.player.state().id(),
             "gap_ms": (self.gap * 1000.0).round() as i64,
             "video_ms": self.video_s.is_finite().then(|| (self.video_s * 1000.0).round() as i64),
