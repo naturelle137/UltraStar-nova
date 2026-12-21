@@ -433,7 +433,7 @@ msgid "SONG_PREPARING"
 msgstr "wird aufbereitet"
 
 msgid "SONGS_PREPARE_OFFER"
-msgstr "Bestätigen: automatisch aufbereiten – Gesang trennen, Noten und Text erkennen"
+msgstr "Bestätigen: jetzt singen (ohne Wertung) oder automatisch aufbereiten"
 
 msgid "SONGS_PREPARING"
 msgstr "Wird aufbereitet: %s – %s"
@@ -502,7 +502,7 @@ msgid "SONGS_PREPARING_WAITING"
 msgstr "%s · in der Warteschlange: %s"
 
 msgid "SONGS_QUEUE_OFFER"
-msgstr "Bestätigen: in die Warteschlange stellen"
+msgstr "Bestätigen: jetzt singen (ohne Wertung) oder in die Warteschlange stellen"
 
 msgid "SONGS_DEQUEUE_HINT"
 msgstr "Läuft im Hintergrund weiter · Start oder Entf nimmt dieses Lied heraus"
@@ -1271,6 +1271,27 @@ msgstr "Radio-Lead"
 
 msgid "VOICE_PRESET_LIVE_LEAN"
 msgstr "Live sparsam"
+
+msgid "SING_CHOICE_TITLE"
+msgstr "Dieses Lied ist noch nicht aufbereitet"
+
+msgid "SING_CHOICE_BODY"
+msgstr "Jetzt singen: das Originallied läuft, der Text Zeile für Zeile, wenn Zeilenzeiten vorhanden sind. Keine Noten, keine Wertung. Danach wird das Lied automatisch aufbereitet – beim nächsten Mal zählt es."
+
+msgid "SING_CHOICE_NOW"
+msgstr "Jetzt singen (ohne Wertung)"
+
+msgid "SING_CHOICE_PREPARE"
+msgstr "Aufbereiten"
+
+msgid "PLAY_NO_SCORE"
+msgstr "Ohne Wertung"
+
+msgid "SING_ALONG_NO_TEXT"
+msgstr "Text folgt nach dem Aufbereiten"
+
+msgid "SING_ALONG_AFTER"
+msgstr "Danach wird das Lied aufbereitet, dann zählt es"
 
 msgid "SONG_AUTO_SOURCE"
 msgstr "%s, Text: %s"

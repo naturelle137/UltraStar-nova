@@ -23,7 +23,7 @@ from test_auto_library import tone  # noqa: E402
 from test_headless import PROJECT, godot, send, start  # noqa: E402
 from test_lyrics_source import SOURCES, STUB  # noqa: E402
 from test_prepare import wait_verdict  # noqa: E402
-from test_songlist import open_songs, quit_clean, wait_ready  # noqa: E402
+from test_songlist import open_songs, prepare_focused, quit_clean, wait_ready  # noqa: E402
 
 
 def main() -> int:
@@ -46,7 +46,7 @@ def main() -> int:
         wait_ready(p)
         for title in SOURCES:
             assert send(p, cmd="search", query=title)["ok"]
-            assert send(p, cmd="select")["ok"]
+            prepare_focused(p)
             wait_verdict(p)
         quit_clean(p)
         for locale in ("de", "en"):

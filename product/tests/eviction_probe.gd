@@ -73,7 +73,7 @@ func _run() -> void:
 	out.after = _songs().rows.map(func(r): return r.state)
 	await _shot("4-list-evicted")
 	# the first one is chosen: prepared again
-	await _button(JOY_BUTTON_A)
+	await _prepare_focused()
 	while _songs().readiness.state != "playable-reduced" and Time.get_ticks_msec() < deadline:
 		await process_frame
 	await _frames(5)

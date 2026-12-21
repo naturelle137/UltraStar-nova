@@ -19,7 +19,7 @@ import time
 import pytest
 from test_headless import PROJECT, send, start
 from test_prepare import jobs, library, queue_file, readiness, tune_wav
-from test_songlist import open_songs, quit_clean, wait_ready
+from test_songlist import open_songs, prepare_focused, quit_clean, wait_ready
 from usn import paths
 
 CASES = paths.REPO_ROOT / "tests" / "conformance" / "readiness" / "cases"
@@ -102,7 +102,7 @@ def settle(p, timeout=60):
 
 
 def prepare(p):
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     return settle(p)
 
 
@@ -183,7 +183,7 @@ def s_cancel_preparing(tmp_path, monkeypatch):  # RDY-33: a late completion afte
     # the worker would publish a complete song a moment after the cancel (it is ended first)
     use_worker(monkeypatch, tmp_path, PROGRESS + "sleep 2\n" + f"touch '{marker}'\n" + done())
     p, _ = boot(tmp_path, library(tmp_path))
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     while (readiness(p)["preparation"] or {}).get("stage") != "separate":
         time.sleep(0.05)
     assert send(p, cmd="cancel")["ok"]
@@ -202,8 +202,9 @@ def s_cancel_queued(tmp_path, monkeypatch):  # RDY-33: the second song waits beh
     for n in ("Testers - One.wav", "Testers - Two.wav"):
         tune_wav(root / n)
     p, _ = boot(tmp_path, root)
-    assert send(p, cmd="select")["ok"]
-    assert send(p, cmd="navigate", dir="down")["ok"] and send(p, cmd="select")["ok"]
+    prepare_focused(p)
+    assert send(p, cmd="navigate", dir="down")["ok"]
+    prepare_focused(p)
     assert readiness(p)["state"] == "queued"
     assert send(p, cmd="cancel")["ok"]
     out = view(p)
@@ -218,7 +219,7 @@ def s_restart(which):  # RDY-34: killed during preparation, the worker then succ
         hold = gated(tmp_path, monkeypatch, done(flags="", reason="null"))
         root = library(tmp_path)
         p, _ = boot(tmp_path, root)
-        assert send(p, cmd="select")["ok"]
+        prepare_focused(p)
         assert readiness(p)["state"] == "preparing"
         p.kill()
         p.wait(timeout=10)
@@ -265,7 +266,7 @@ def s_pipeline_change(tmp_path, monkeypatch):  # RDY-37: the pipeline version di
     hold = gated(tmp_path, monkeypatch, done(flags="", reason="null"))
     root = library(tmp_path)
     p, _ = boot(tmp_path, root)
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     p.kill()
     p.wait(timeout=10)
     q = store(tmp_path) / "queue.json"

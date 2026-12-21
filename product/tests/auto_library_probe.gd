@@ -46,7 +46,7 @@ func _run() -> void:
 		if i < out.rows.size() - 1:
 			await _button(JOY_BUTTON_DPAD_DOWN)
 	# the last song is confirmed and the held worker keeps it preparing
-	await _button(JOY_BUTTON_A)
+	await _prepare_focused()
 	while _songs().readiness.state != "preparing" and Time.get_ticks_msec() < deadline:
 		await process_frame
 	await _frames(5)

@@ -68,6 +68,8 @@ def inner(run: Path) -> int:
     while send(p, cmd="state")["state"]["songs"]["status"] == "scanning":
         time.sleep(0.1)
     t0 = time.monotonic()
+    send(p, cmd="select")  # the choice (#828)
+    send(p, cmd="navigate", dir="down")
     reply = send(p, cmd="select")
     if not reply["ok"]:
         raise SystemExit(f"select refused: {reply}")
