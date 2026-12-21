@@ -15,17 +15,17 @@ copyright = "Copyright (c) 2019-present, Deezer SA."
 origin = "Spleeter 2stems v1.4.0 checkpoint (https://github.com/deezer/spleeter), exported to ONNX by product/prep/export/spleeter_onnx.py, not retrained"
 training_data = "not itemised by the publisher; use admitted by ADR-0033"
 
-[whisper-small]
-path = "whisper-small-ct2/536b0662742c02347bc0e980a01041f333bce120/model.bin"
-sha256 = "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+[whisper-medium]
+path = "whisper-medium-ct2/08e178d48790749d25932bbc082711ddcfdfbc4f/model.bin"
+sha256 = "9b45e1009dcc4ab601eff815b61d80e60ce3fd8c74c1a14f4a282258286b51ae"
 licence = "MIT"
 # REUSE-IgnoreStart
 copyright = "Copyright (c) 2022 OpenAI; CTranslate2 conversion by SYSTRAN."
 # REUSE-IgnoreEnd
-origin = "Systran/faster-whisper-small, revision 536b0662742c02347bc0e980a01041f333bce120 (https://huggingface.co/Systran/faster-whisper-small), not retrained"
+origin = "Systran/faster-whisper-medium, revision 08e178d48790749d25932bbc082711ddcfdfbc4f (https://huggingface.co/Systran/faster-whisper-medium), not retrained"
 training_data = "not itemised by the publisher; use admitted by ADR-0033"
 
-[whisper-small.files]
-"config.json" = "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"
+[whisper-medium.files]
+"config.json" = "3622a2ddc41ec0e0fd4e68c13c6830f03b90c38d89aaad184de02c8c642cf807"
 "tokenizer.json" = "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
 "vocabulary.txt" = "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
