@@ -1443,3 +1443,5 @@ msgstr "Das Lied ist nicht spielbereit."
 msgid "PARTY_ERR_OTHER"
 msgstr "Das Lied konnte nicht geladen werden."
 
+msgid "PARTY_NO_SPLIT"
+msgstr "Das Mikrofon ist nicht geteilt (Einstellungen › Audio): Nur Kanal 1 wird gewertet, die zweite Seite jedes Duells bekommt keine Punkte."

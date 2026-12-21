@@ -371,7 +371,7 @@ impl Setup {
         };
         json!({
             "mode": if self.party.selected { "party" } else if self.roster.open_mic { "open-mic" } else { "players" },
-            "party": {"kind": self.party.kind.id(), "rounds": self.party.round_count(), "source": self.party.source.id(),
+            "party": {"split": self.split, "kind": self.party.kind.id(), "rounds": self.party.round_count(), "source": self.party.source.id(),
                 "collection": match &self.party.source { Source::Collection(c) => Some(c.as_str()), _ => None }, "resumable": self.resumable},
             "players": (0..self.count()).map(|i| self.player_json(i)).collect::<Vec<_>>(),
             "turn": self.turn,

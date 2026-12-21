@@ -1442,3 +1442,5 @@ msgstr "The song is not ready to sing."
 msgid "PARTY_ERR_OTHER"
 msgstr "The song could not be loaded."
 
+msgid "PARTY_NO_SPLIT"
+msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every Duel gets no points."

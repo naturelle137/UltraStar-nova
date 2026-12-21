@@ -28,6 +28,7 @@ const KEY_PARTY_SONGS := "PARTY_SONGS"
 const KEY_PARTY_SOURCES := {"evening": "PARTY_SOURCE_EVENING", "collection": "PARTY_SOURCE_COLLECTION", "pick": "PARTY_SOURCE_PICK"}
 const KEY_PARTY_RESUME := "PARTY_RESUME"
 const KEY_PARTY_START := "PARTY_START"
+const KEY_PARTY_NO_SPLIT := "PARTY_NO_SPLIT"
 const COLLECTION_NAME_MAX := 14
 # Party: the evening's rows stand in a column on the left, the entrants in one on the right.
 const P_COLOUR := 130.0
@@ -180,6 +181,15 @@ func _draw() -> void:
 		var text := tr(KEY_OPEN_MIC_TEXT)
 		Komet.draw(self, tf, Vector2(70.0, 170.0 + ROW + GAP + 40.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 140.0,
 			Komet.fit_size(tf, text, size.x - 140.0, 32, 18), Komet.TEXT_DIM)
+	if state.get("mode") == "party" and not state["party"]["split"] and state.get("wheel") == null:
+		# one microphone channel for both: the second side of every Duell scores nothing
+		var nf := Komet.text_font(700)
+		var left_w := minf(PANEL_WIDTH + 160.0, size.x - 100.0) * 0.42
+		var lines := Komet.fit_lines(nf, tr(KEY_PARTY_NO_SPLIT), left_w, 30, 24, 4)
+		var ny := P_Y + (cells().filter(func(c: Dictionary) -> bool: return c["field"] == "").size()) * (ROW + GAP) + 20.0
+		for k in lines["lines"].size():
+			Komet.draw(self, nf, Vector2((size.x - minf(PANEL_WIDTH + 160.0, size.x - 100.0)) * 0.5, ny + 30.0 + k * lines["size"] * 1.35), lines["lines"][k],
+				HORIZONTAL_ALIGNMENT_LEFT, left_w, lines["size"], Komet.TEXT_DIM)
 	if state.get("wheel") != null:
 		_draw_wheel(state["wheel"])
 

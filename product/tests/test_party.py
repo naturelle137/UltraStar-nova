@@ -77,7 +77,7 @@ def test_setup_to_three_duell_rounds_and_the_podium(tmp_path, library):
 
     to_party_setup(p)
     st = state(p)
-    assert st["players"]["party"] == {"kind": "players", "rounds": 3, "source": "evening", "collection": None, "resumable": False}
+    assert st["players"]["party"] == {"split": False, "kind": "players", "rounds": 3, "source": "evening", "collection": None, "resumable": False}
     assert len(st["players"]["players"]) == 2, "an evening has two to four entrants"
     nav(p, "down", "right")  # the kind: teams
     assert state(p)["players"]["party"]["kind"] == "teams"
