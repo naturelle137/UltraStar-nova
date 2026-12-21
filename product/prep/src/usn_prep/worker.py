@@ -298,12 +298,29 @@ def run(a: argparse.Namespace) -> dict:
     return record
 
 
+def lookup_main(argv: list[str]) -> int:
+    """`lyrics-lookup`: LRCLIB synced lines for an unprepared song, JSON on stdout (#829).
+
+    Light: no audio, no models, no separation. Always exits 0 with `lines` (possibly empty)."""
+    ap = argparse.ArgumentParser(prog="usn-prep lyrics-lookup")
+    ap.add_argument("--artist", default="")
+    ap.add_argument("--title", required=True)
+    ap.add_argument("--duration", type=float, required=True)
+    ap.add_argument("--timeout", type=float, default=online.SYNCED_TIMEOUT_S)
+    a = ap.parse_args(argv)
+    lines, stamp = online.lookup_synced(a.artist, a.title, a.duration, a.timeout)
+    print(json.dumps({"lines": lines, "stamp": stamp}, ensure_ascii=False), flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["install-models"]:
         return models.main(argv[1:])
     if argv[:1] == ["usdb-account"]:
         return secrets.main(argv[1:])
+    if argv[:1] == ["lyrics-lookup"]:
+        return lookup_main(argv[1:])
     ap = argparse.ArgumentParser(prog="usn-prep", description=__doc__.splitlines()[0])
     ap.add_argument("--wav", type=Path, required=True)
     ap.add_argument("--source", type=Path, required=True)
