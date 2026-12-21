@@ -65,6 +65,17 @@ Tests `voice::tests::cpu_two_lanes` (whole vocal chain with restoration; two sun
 | Restoration, monitor front, one lane | 0.46..0.55 % of a core | 0.25..0.28 % |
 | Restoration, score front, one lane | 0.13..0.16 % of a core | 0.08 % |
 
+Long clip runs (#811, extrapolation in the declipper): `cpu_restoration` now runs two 130 Hz tones, clipped at 0.5 (all runs within the look-ahead) and at 0.15 (almost every run longer: the worst case of the extrapolation path). Same test code before (main `0ef53f0c`) and after, release build, `usn-rcsim run --lc LC-1`, runs `declip-811-v4`..`v10`, valid ones only (the host was loaded by another job in `v1`..`v3`; discarded). Thread CPU, three valid runs before, four after, identical within 0.01 point inside each arm:
+
+| Item | Before | After |
+|---|---|---|
+| Monitor front, runs within the look-ahead | 0.25 % | 0.25..0.27 % |
+| Score front, runs within the look-ahead | 0.08 % | 0.08 % |
+| Monitor front, every run longer | 0.25 % (plateau left as is) | 0.39 % |
+| Score front, every run longer | 0.07..0.08 % | 0.21..0.22 % |
+
+The extrapolation (LPC from the ~5 ms before the run, once per long run) costs at most 0.15 point of a simulated core per lane in this worst case; real takes have 0.17 % of such runs. Inside the VIN-P05 budget (M ≤ 2 %, S ≤ 0.5 %). The first LPC variant (order 32, 384 samples, double precision) took M 1.07 % and S 0.80 % and was replaced.
+
 Reading: VIN-P05 (M ≤ 2 %, S ≤ 0.5 % of a core per lane) is met on the simulated core [HYPOTHESIS until RC-SIM-CAL]. With 128 frames the slowest buffer would take about 2.1 of 2.67 ms (twice the maximum): less margin than with 256 frames.
 
 Measured with the default PSOLA delay. Not included: song mix, capture callback, pitch for scoring, the game itself. Dropouts with 128 frames are not measured (TL-K5 was measured with other buffer sizes).

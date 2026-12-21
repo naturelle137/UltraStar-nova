@@ -199,6 +199,29 @@ mod tests {
     }
 
     #[test]
+    fn both_fronts_extrapolate_long_clip_runs_without_more_delay() {
+        let x = testsig::hard_clip(&testsig::voice(48_000.0, 4.0, 120.0, 0.9, 40.0), 0.12);
+        let mut whole = x.clone();
+        let mut s = ScoreFront::new(48_000);
+        s.process(&mut whole);
+        assert!(s.stats().extrapolated > 50 && s.stats().too_long == 0, "{:?}", s.stats());
+        assert_eq!(s.delay(), (48_000.0 * LOOKAHEAD_S).round() as usize);
+        let mut f = ScoreFront::new(48_000);
+        let mut parts = Vec::new();
+        for c in x.chunks(3) {
+            let mut c = c.to_vec();
+            f.process(&mut c);
+            parts.extend(c);
+        }
+        assert_eq!(whole, parts);
+        let mut m = MonitorFront::new(48_000);
+        let out: Vec<f32> = x.iter().map(|v| m.run(*v)).collect();
+        assert!(m.declip_stats().extrapolated > 50 && m.declip_stats().too_long == 0);
+        assert_eq!(m.delay(), s.delay());
+        assert!(out.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
     fn the_score_front_removes_offset_and_rumble_but_keeps_the_singing_range() {
         let rate = 48_000.0;
         let tone = |f: f32| -> Vec<f32> { (0..48_000 * 2).map(|i| 0.2 * (std::f32::consts::TAU * f * i as f32 / rate).sin() + 0.1).collect() };
