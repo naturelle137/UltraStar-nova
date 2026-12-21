@@ -28,7 +28,7 @@ from usn.libcollect import _write_atomic
 from usn.paths import resolve
 
 VERSION = 1
-SONG_WISHES = "general.song_wishes"  # optional bool, default false: LAN helper for song wishes (#833)
+SONG_WISHES = "general.song_wishes"  # optional bool, default false: song wishes LAN helper (#833)
 WRITE_SONG_FILES = "library.write_song_files"  # optional: absent means the default, no reason code
 SONG_VOCALS = "audio.song_vocals"  # optional like WRITE_SONG_FILES, integer 0..100
 PREVIEW_VOLUME = "audio.preview_volume"  # optional, integer 0..100 (0 = off), song preview
