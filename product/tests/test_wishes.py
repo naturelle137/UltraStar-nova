@@ -171,6 +171,21 @@ def test_the_setting_is_kept_and_a_new_evening_has_a_new_token(tmp_path, library
     assert json.loads((tmp_path / "cfg" / "settings.json").read_text())["general.song_wishes"] is True
 
 
+def test_the_helper_ends_with_the_game_even_when_the_game_is_killed(tmp_path, library):
+    p, _ = start(tmp_path)
+    assert send(p, cmd="setting", key="song-wishes", value="on")["ok"]
+    base = re.match(r"http://[^/]+", wishes(p)["url"]).group(0)
+    (helper,) = children(p.pid)
+    p.kill()
+    p.wait(timeout=10)
+    deadline = time.time() + 5
+    while Path(f"/proc/{helper}").exists() and time.time() < deadline:
+        time.sleep(0.05)
+    assert not Path(f"/proc/{helper}").exists(), "no helper left behind"
+    with pytest.raises(urllib.error.URLError):
+        http(base + "/")
+
+
 def test_a_helper_that_cannot_run_is_said_in_the_state_and_the_game_goes_on(tmp_path, monkeypatch):
     monkeypatch.setenv("USN_WISH_CMD", "/nonexistent/usn-wishd")
     p, _ = start(tmp_path)
