@@ -299,7 +299,8 @@ mod tests {
         let pid = w.child.as_ref().unwrap().id();
         w.stop();
         assert_eq!((w.status(), w.running()), (&Status::Off, false));
-        assert!(!std::path::Path::new(&format!("/proc/{pid}")).exists(), "the helper is gone, its port with it");
+        let alive = Command::new("kill").args(["-0", &pid.to_string()]).stderr(Stdio::null()).status().unwrap().success();
+        assert!(!alive, "the helper is gone, its port with it");
         std::fs::remove_dir_all(d).unwrap();
     }
 
