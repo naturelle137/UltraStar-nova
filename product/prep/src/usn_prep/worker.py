@@ -16,8 +16,12 @@ the product reads. Stages: separate -> pitch -> lyrics -> pair -> assemble (ADR-
 `--separate-only` (a song that has its own `.txt` and no stems): only the separate stage runs; DIR
 then holds the two stems and `prep.json` (schema `usn.prep-stems/0`: pipeline, duration_s, stems,
 stages.separate), and the progress of the separate stage is the overall progress.
-Lyrics: tag, `.lrc`, with `--online-lyrics` LRCLIB, then USDB when the user stored an
-account (both aligned to our audio, else rejected), recognised words, else none.
+A hand-made chart beside SONG.mp3 (a `.txt` that names no existing file or SONG.mp3, for example
+a USDB file the player saved) that fits our vocal stem (`usn_prep.chartfit`) is the song: its
+notes and text, `#GAP`/`#BPM` refitted, no lyrics stage, no `contour.json` (scored by its notes);
+`prep.json` `chart` names it, `stages.chart.candidates` lists every candidate with its verdict.
+Otherwise the song is generated. Lyrics: tag, `.lrc`, with `--online-lyrics` LRCLIB, then USDB when
+the user stored an account (both aligned to our audio, else rejected), recognised words, else none.
 
 Events (`usn.prep-event/0`, one JSON object per line, flushed):
   {"event": "progress", "stage": S, "progress": 0..1}       overall progress, S = current stage
@@ -220,7 +224,8 @@ def finish_chart(a, txt, model, chart_stamp, sep, duration, stems, stem_rate, t0
     record = {
         "schema": "usn.prep/0",
         "pipeline": PIPELINE,
-        "source": {"name": a.source.name, "sha256": hashlib.sha256(a.source.read_bytes()).hexdigest()},
+        "source": {"name": a.source.name,
+                   "sha256": hashlib.sha256(a.source.read_bytes()).hexdigest()},
         "duration_s": round(duration, 3),
         "note_coverage": chartfit.coverage(model),
         "stems": {**stems, "rate": stem_rate, "channels": 2},

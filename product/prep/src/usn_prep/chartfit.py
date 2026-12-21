@@ -57,7 +57,8 @@ ONSET_TOL_S = 0.06
 ONSET_MIN_RISE = 0.5  # dB per ENV_HOP_S that counts as a rise of the vocal stem
 ENV_SMOOTH = 5  # frames of the loudness-rise envelope
 REFINE_OFFSET_S = 0.1
-REFINE_TEMPO = 0.002
+REFINE_STEP_S = 0.005
+REFINE_SMOOTH_S = 0.03
 ONSET_BIAS_S = 0.010  # a chart's note starts this long after the rise of the sung syllable
 SECTION_S = 15.0
 SECTION_SHIFT_S = 0.3
@@ -218,16 +219,17 @@ def _env_at(track: Track, t: np.ndarray) -> np.ndarray:
 
 def refine(track: Track, chart: Chart, fit: dict) -> dict:
     """F-2b: the loudness rise of our stem places the chart more exactly than its pitch (a note
-    start is a syllable start): offset and tempo within a small range of the pitch fit, at the
-    note starts of the chart, then the bias of how a chart's note starts follow the rise."""
-    best, (m0, s0, pivot) = None, (fit["m"], fit["s"], fit["pivot"])
-    for s in _grid(s0, REFINE_TEMPO, 0.0005):
-        for m in _grid(m0, REFINE_OFFSET_S, 0.005):
-            v = float(_env_at(track, m + s * (chart.start - pivot)).mean())
-            if best is None or v > best[0]:
-                best = (v, m, s)
-    _v, m, s = best
-    return {**fit, "m": m + ONSET_BIAS_S, "s": s}
+    start is a syllable start): the offset at the note starts of the chart, over a small range
+    around the pitch fit (the tempo of the pitch fit stays: it is the more exact one). The score of
+    an offset is smoothed over REFINE_SMOOTH_S, so a plateau of equally good offsets gives its
+    middle, not a random edge. Then the bias of how a chart's note starts follow the rise."""
+    m0, s, pivot = fit["m"], fit["s"], fit["pivot"]
+    ms = _grid(m0, REFINE_OFFSET_S, REFINE_STEP_S)
+    kernel = np.hanning(2 * round(REFINE_SMOOTH_S / REFINE_STEP_S) + 3)[1:-1]
+    kernel /= kernel.sum()
+    raw = np.array([_env_at(track, m + s * (chart.start - pivot)).mean() for m in ms])
+    smooth = np.convolve(np.pad(raw, len(kernel) // 2, mode="edge"), kernel, mode="valid")
+    return {**fit, "m": float(ms[int(np.argmax(smooth))]) + ONSET_BIAS_S}
 
 
 def onset_agreement(track: Track, chart: Chart, fit: dict) -> float:
@@ -287,7 +289,9 @@ def section_check(track: Track, chart: Chart, fit: dict) -> dict:
 def check(track: Track, chart: Chart) -> dict:
     """F-2, F-3, F-4: the fit and its verdict; `accepted` or `reason`."""
     fit = refine(track, chart, search(track, chart))
-    fit["pitch_agreement"] = float(_agreement(track, *chart.samples(), fit["m"], fit["s"], fit["pivot"]))
+    fit["pitch_agreement"] = float(
+        _agreement(track, *chart.samples(), fit["m"], fit["s"], fit["pivot"])
+    )
     onset = onset_agreement(track, chart, fit)
     sec = section_check(track, chart, fit)
     end = float(fit["m"] + fit["s"] * (chart.end.max() - fit["pivot"]))
@@ -364,16 +368,37 @@ def refit(model: dict, fit: dict, source: Path, stems: dict | None, duration: fl
     return m
 
 
+# the game's own files: what it generated, and what the player exported from it for correction
+OWN_HEADERS = (b"#USNOVA-GENERATED:", b"#USNOVA-EXPORT:")
+
+
+def _ours(data: bytes) -> bool:
+    """A song file this game wrote or exported: never a hand-made chart."""
+    head = []
+    for line in data.split(b"\n"):
+        if not line.startswith((b"#", b"\xef\xbb\xbf#")):
+            break
+        head.append(line.removeprefix(b"\xef\xbb\xbf"))
+    return any(line.startswith(OWN_HEADERS) for line in head)
+
+
 def candidates(source: Path) -> list[Path]:
     """F-1: the `.txt` files beside `source` that are no song of another audio file."""
     out = []
-    for p in sorted(source.parent.iterdir(), key=lambda p: p.name):
+    try:
+        names = sorted(source.parent.iterdir(), key=lambda p: p.name)
+    except OSError:
+        return out
+    for p in names:
         if p.suffix.lower() != ".txt" or not p.is_file():
             continue
         try:
-            res = codec.parse(p.read_bytes())
+            data = p.read_bytes()
         except OSError:
             continue
+        if _ours(data):
+            continue
+        res = codec.parse(data)
         name = res.model["media"]["audio"] if res.model else ""
         if res.model is None or not name:
             continue
@@ -421,6 +446,11 @@ def use(source: Path, track: Track, stems: dict | None) -> tuple[bytes | None, d
                 raise Rejected("reimport_failed")
         except Rejected as e:
             row["rejected"] = e.reason
+            continue
+        except MemoryError:
+            raise
+        except Exception as e:  # noqa: BLE001 - a chart that breaks the fit is a chart that is not taken
+            row["rejected"] = f"error:{type(e).__name__}"
             continue
         row["accepted"] = True
         stamp["chart"] = row

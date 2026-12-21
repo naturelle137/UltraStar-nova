@@ -82,7 +82,9 @@ def prepare() -> None:
         fr = res["frames"]
         env, env_hop = chartfit.onset_envelope(voc.mean(axis=1), rate)
         np.savez(
-            f, env=env, env_hop=env_hop,
+            f,
+            env=env,
+            env_hop=env_hop,
             t=np.array([q["t_s"] for q in fr]),
             f0=np.array([np.nan if q["f0_hz"] is None else q["f0_hz"] for q in fr]),
             duration=x.shape[0] / rate,
@@ -95,8 +97,11 @@ def load_tracks():
     tracks, models = [], []
     for r in recs:
         z = np.load(wd / "chartfit" / f"{r['id'][:12]}.npz")
-        tracks.append(chartfit.Track.from_frames(
-            z["t"], z["f0"], float(z["duration"]), z["env"], float(z["env_hop"])))
+        tracks.append(
+            chartfit.Track.from_frames(
+                z["t"], z["f0"], float(z["duration"]), z["env"], float(z["env_hop"])
+            )
+        )
         models.append(codec.parse((root / r["txt"]).read_bytes()).model)
     return tracks, models
 
@@ -150,7 +155,7 @@ def timing_error_s(ref: dict, fitted: dict) -> float:
     return err
 
 
-def evaluate() -> dict:
+def evaluate(only_fit: bool = False) -> dict:
     tracks, models = load_tracks()
     rep: dict = {"thresholds": {k: getattr(chartfit, k) for k in dir(chartfit)
                                 if k.startswith(("MIN_", "PITCH_", "ONSET_", "SECTION_"))},
@@ -186,6 +191,9 @@ def evaluate() -> dict:
         rep["songs"].append(row)
         print(json.dumps(row), flush=True)
     rep["mismatch"] = []
+    rep["versions"] = []
+    if only_fit:
+        return rep
     for i, tr in enumerate(tracks, 1):
         for j, md in enumerate(models, 1):
             if i == j:
@@ -195,7 +203,6 @@ def evaluate() -> dict:
                 "audio": i, "chart": j, "accepted": v["accepted"], "reason": v.get("reason"),
                 "pitch": round(v["pitch_agreement"], 3), "onset": round(v["onset_agreement"], 3),
                 "section": round(v["section_share"], 3)})  # fmt: skip
-    rep["versions"] = []
     for i, (tr, md) in enumerate(zip(tracks, models, strict=True), 1):
         end = md["voices"][0]["lines"][-1]["notes"][-1]["start_s"]
         cases = {
@@ -219,7 +226,11 @@ def summary(rep: dict) -> dict:
     def cases(s):
         return s["offsets"] + s["tempo"]
 
-    ok = [s for s in songs if all(c["accepted"] and abs(c["gap_err_s"]) <= GAP_TOL_S for c in cases(s))]
+    ok = [
+        s
+        for s in songs
+        if all(c["accepted"] and abs(c["gap_err_s"]) <= GAP_TOL_S for c in cases(s))
+    ]
     worst = [max(abs(c["gap_err_s"]) for c in cases(s) if c["accepted"]) for s in songs]
     return {
         "songs_accepted_in_every_case_with_gap_within_30ms": f"{len(ok)} of {len(songs)}",
@@ -242,7 +253,7 @@ def main(argv: list[str] | None = None) -> None:
     if argv[:1] == ["prepare"]:
         prepare()
     elif argv[:1] == ["eval"]:
-        rep = evaluate()
+        rep = evaluate(only_fit="--only-fit" in argv)
         out = resolve("USN_WORK_DIR") / "chartfit" / "report.json"
         out.write_text(json.dumps(rep, indent=1) + "\n")
         print(json.dumps(summary(rep), indent=1))

@@ -25,8 +25,7 @@ BEAT_S = 15.0 / BPM
 
 
 def make_chart(seed: int = 1, phrases: int = 16, extra_header: str = "", lead: int = 0) -> bytes:
-    """A chart of `phrases` phrases of 5..8 notes (0.2..0.6 s, one pitch each), 2 s apart: 16 of them
-    are about 80 s."""
+    """`phrases` phrases of 5..8 notes (0.2..0.6 s, one pitch each), 2 s apart: 16 make 80 s."""
     rnd = random.Random(seed)
     lines = [
         "#VERSION:1.0.0", "#TITLE:Synthetic Tune", "#ARTIST:Nobody", "#LANGUAGE:English",
@@ -80,7 +79,7 @@ def fit(model: dict, track: Track) -> dict:
 
 
 def refitted_gap_error(model: dict, verdict: dict, offset: float, scale: float) -> float:
-    """Largest error of any note time of the refitted chart against the audio the track was made on."""
+    """Largest error of a note time of the refitted chart against the audio of the track."""
     m = chartfit.refit(model, verdict, Path("/x/y.mp3"), None, 1e6)
     old = [n["start_s"] for ln in model["voices"][0]["lines"] for n in ln["notes"]]
     new = [n["start_s"] for ln in m["voices"][0]["lines"] for n in ln["notes"]]
@@ -159,7 +158,8 @@ def test_a_tempo_far_outside_the_search_is_rejected():
 
 def test_a_chart_that_ends_beyond_the_audio_is_rejected():
     tr = track_of(MODEL, 0.0)
-    cut = dataclasses.replace(tr, duration=100.0)
+    end = fit(MODEL, tr)["end_s"]
+    cut = dataclasses.replace(tr, duration=end - 5.0)  # the file stops 5 s before the chart does
     assert fit(MODEL, cut)["reason"] == "outside_audio"
 
 
@@ -244,15 +244,22 @@ def test_use_takes_the_first_chart_that_fits_and_lists_every_candidate(tmp_path)
     assert none_stamp["candidates"][0]["rejected"]
 
 
-def test_a_chart_that_cannot_be_read_is_a_rejected_candidate(tmp_path):
+def test_a_chart_that_cannot_be_read_is_no_candidate_and_the_games_own_files_are_none(tmp_path):
     src = tmp_path / "mine.mp3"
     src.write_bytes(b"x")
     (tmp_path / "bpm-change.txt").write_bytes(
         b"#TITLE:t\n#MP3:x.mp3\n#BPM:300\n#GAP:0\nB 8 200\n: 0 4 0 a\nE\n"
     )
+    # what the game wrote (PFS-45) or exported for correction (PFS-54) is no hand-made chart, even
+    # though it names the plain file and fits its audio perfectly
+    own = make_chart().replace(b"#MP3:Nobody - Synthetic Tune.mp3", b"#MP3:mine.mp3")
+    (tmp_path / "generated.txt").write_bytes(b"#USNOVA-GENERATED:usn-prep/8\n" + own)
+    (tmp_path / "exported.txt").write_bytes(b"\xef\xbb\xbf#USNOVA-EXPORT:abc\n" + own)
+    assert chartfit.candidates(src) == []
     txt, _model, stamp = chartfit.use(src, track_of(MODEL), None)
-    assert txt is None
-    assert stamp["candidates"][0]["rejected"] in {"unreadable", "too_few_notes"}
+    assert txt is None and stamp == {"candidates": []}
+    (tmp_path / "hand-made.txt").write_bytes(own)  # the same text without the game's header
+    assert [p.name for p in chartfit.candidates(src)] == ["hand-made.txt"]
 
 
 # the worker end to end: a long synthetic melody sung by a sine, the chart beside the file
@@ -266,7 +273,7 @@ def long_melody(model: dict, offset: float, rate: int = 44100):
     for n in notes:
         a = offset + n["start_s"]
         b = a + n["duration_s"] * 0.9
-        f = 440.0 * 2 ** ((n["pitch"] + 60 - 69) / 12)
+        f = 440.0 * 2 ** ((n["pitch"] - 69) / 12)
         m = (t >= a) & (t < b)
         x[m] = 0.3 * np.sin(2 * np.pi * f * t[m]) + 0.1 * np.sin(4 * np.pi * f * t[m])
     return x
