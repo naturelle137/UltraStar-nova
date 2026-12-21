@@ -2,11 +2,13 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Lyrics recognition on the vocal stem for songs without a lyrics text (ADR-0032, ADR-0033).
 
-Whisper small (CTranslate2, int8, CPU) through faster-whisper, as measured in ST3-R. The model
-loads only from the model directory, SHA-256 checked; nothing is downloaded.
+Whisper medium (CTranslate2, int8, CPU) through faster-whisper; why medium and no prompt:
+docs/evidence/reports/asr-offline-wer.md. The model loads only from the model directory, SHA-256
+checked; nothing is downloaded.
 """
 
 import os
+import re
 import sys
 import types
 from pathlib import Path
@@ -17,7 +19,7 @@ from usn_prep import models, song
 
 RATE = 16000
 BEAM = 5
-MODEL = models.MANIFEST["whisper-small"]
+MODEL = models.MANIFEST["whisper-medium"]
 WINDOW_S = 30  # one Whisper language detection window
 WINDOWS = 4
 
@@ -54,17 +56,39 @@ def pick_language(detections: list[list[tuple[str, float]]], known) -> str:
     return max(total, key=total.get)
 
 
+_NOISE = re.compile(r"[(\[{][^)\]}]*[)\]}]")  # "(Official Video)", "[HD]"
+
+
+def hints(artist: str | None, title: str | None) -> dict:
+    """faster-whisper options that tell the model what is sung: the prompt "Artist - Title" (the
+    model continues in the spelling of a text it has just read) and the title as hot words (its
+    words get a head start at every window). Brackets of a video title are dropped; no title,
+    no hint."""
+    name = [_NOISE.sub(" ", x or "").strip(" -–|") for x in (artist, title)]
+    name = [" ".join(x.split()) for x in name]
+    if not name[1]:
+        return {}
+    prompt = " - ".join(x for x in name if x)
+    return {"initial_prompt": prompt, "hotwords": name[1]}
+
+
 def transcribe(
     vocals: np.ndarray,
     model_dir: Path,
     threads: int,
     sung: list[tuple[float, float]],
     progress=lambda f: None,
+    artist: str | None = None,
+    title: str | None = None,
+    use: tuple[str, ...] = (),
+    weights: dict = MODEL,
 ):
     """Mono 16 kHz float32 and the (start_s, end_s) of its notes ->
     (language, [(start_s, end_s, word, segment index)]). The language comes from the sung
     stretches only (a quiet or hummed intro misleads the detection) and is a common song
-    language."""
+    language. `artist`, `title` and `use` prompt the recognition (`hints`); the product does not
+    (`use=()`): they did not lower the WER on DS-DEV (docs/evidence/reports/asr-offline-wer.md).
+    `weights` is another model of the manifest shape {"path": ...} (usn_prep.asreval only)."""
     os.environ["HF_HUB_OFFLINE"] = "1"
     # PyAV is not installed (pyproject.toml): faster-whisper imports it only to decode files
     sys.modules.setdefault("av", types.ModuleType("av"))
@@ -74,7 +98,7 @@ def transcribe(
     ctranslate2.set_random_seed(0)  # the temperature fallback samples: same song, same words
 
     model = WhisperModel(
-        str((model_dir / MODEL["path"]).parent),
+        str((model_dir / weights["path"]).parent),
         device="cpu",
         compute_type="int8",
         cpu_threads=threads,
@@ -92,6 +116,7 @@ def transcribe(
         beam_size=BEAM,
         condition_on_previous_text=False,
         word_timestamps=True,
+        **{k: v for k, v in hints(artist, title).items() if k in use},
     )
     words, duration = [], len(vocals) / RATE
     for i, seg in enumerate(segments):
