@@ -432,7 +432,7 @@ msgid "SONG_PREPARING"
 msgstr "being prepared"
 
 msgid "SONGS_PREPARE_OFFER"
-msgstr "Confirm: prepare automatically – separate the vocals, detect notes and lyrics"
+msgstr "Confirm: sing now (no score) or prepare automatically"
 
 msgid "SONGS_PREPARING"
 msgstr "Preparing %s: %s"
@@ -501,7 +501,7 @@ msgid "SONGS_PREPARING_WAITING"
 msgstr "%s · %s waiting"
 
 msgid "SONGS_QUEUE_OFFER"
-msgstr "Confirm: add to the preparation queue"
+msgstr "Confirm: sing now (no score) or add to the preparation queue"
 
 msgid "SONGS_DEQUEUE_HINT"
 msgstr "Goes on in the background · Start or Del removes this song"
@@ -1258,3 +1258,24 @@ msgstr "Radio lead"
 
 msgid "VOICE_PRESET_LIVE_LEAN"
 msgstr "Live lean"
+
+msgid "SING_CHOICE_TITLE"
+msgstr "This song is not prepared yet"
+
+msgid "SING_CHOICE_BODY"
+msgstr "Sing now: the original song plays with its lyrics line by line when line times exist. No notes, no score. The song is prepared automatically afterwards, so the next play is scored."
+
+msgid "SING_CHOICE_NOW"
+msgstr "Sing now (no score)"
+
+msgid "SING_CHOICE_PREPARE"
+msgstr "Prepare"
+
+msgid "PLAY_NO_SCORE"
+msgstr "No score"
+
+msgid "SING_ALONG_NO_TEXT"
+msgstr "Lyrics follow after preparation"
+
+msgid "SING_ALONG_AFTER"
+msgstr "The song is prepared afterwards, then it counts"

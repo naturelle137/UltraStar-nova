@@ -272,6 +272,20 @@ impl Sink {
     }
 }
 
+/// Dot product of equally long slices in eight independent sums, which the compiler runs as vector
+/// operations (the order of the sums is fixed, so the result never depends on how the input was cut).
+fn dot(w: &[f32], x: &[f32]) -> f32 {
+    let (wc, xc) = (w.chunks_exact(8), x.chunks_exact(8));
+    let tail: f32 = wc.remainder().iter().zip(xc.remainder()).map(|(a, b)| a * b).sum();
+    let mut acc = [0.0f32; 8];
+    for (a, b) in wc.zip(xc) {
+        for i in 0..8 {
+            acc[i] += a[i] * b[i];
+        }
+    }
+    acc.iter().sum::<f32>() + tail
+}
+
 /// Streaming rational resampler: windowed-sinc polyphase filter (Blackman window, 16 zero
 /// crossings per side, cut-off at 0.95 of the lower Nyquist). Output frame `n` is the source at
 /// time `n / dst`: no delay is added.
@@ -285,8 +299,9 @@ pub struct Resampler {
     half: usize,
     /// `up` phases of `2 * half` taps; empty when the rates are equal.
     table: Vec<f32>,
-    /// Source window, interleaved; its first frame is source frame `base`.
-    window: Vec<f32>,
+    /// Source window per channel (contiguous, so the filter taps run as vector operations); its first
+    /// frame is source frame `base`.
+    window: Vec<Vec<f32>>,
     base: i64,
     received: u64,
     next: u64,
@@ -322,7 +337,7 @@ impl Resampler {
             }
             table[start..].iter_mut().for_each(|v| *v /= sum as f32); // unit gain at DC
         }
-        let window = vec![0.0; half * channels];
+        let window = vec![vec![0.0; half]; channels];
         Self { src, channels, down, up, half, table, window, base: -(half as i64), received: 0, next: 0, out: Vec::new() }
     }
 
@@ -332,13 +347,17 @@ impl Resampler {
             self.out.extend_from_slice(interleaved);
             return;
         }
-        self.window.extend_from_slice(interleaved);
+        for frame in interleaved.chunks_exact(self.channels) {
+            for (w, s) in self.window.iter_mut().zip(frame) {
+                w.push(*s);
+            }
+        }
         self.emit(u64::MAX);
     }
 
     fn emit(&mut self, end: u64) {
         let (ch, taps) = (self.channels, 2 * self.half);
-        let available = self.base + (self.window.len() / ch) as i64;
+        let available = self.base + self.window[0].len() as i64;
         while self.next < end {
             let at = self.next * self.down;
             let (i, phase) = ((at / self.up) as i64, (at % self.up) as usize);
@@ -346,17 +365,18 @@ impl Resampler {
             if first + taps as i64 > available {
                 break;
             }
-            let from = (first - self.base) as usize * ch;
+            let from = (first - self.base) as usize;
             let weights = &self.table[phase * taps..(phase + 1) * taps];
-            for c in 0..ch {
-                let v = weights.iter().zip(self.window[from + c..].iter().step_by(ch)).map(|(w, s)| w * s).sum::<f32>();
-                self.out.push(v);
+            for w in &self.window {
+                self.out.push(dot(weights, &w[from..from + taps]));
             }
             self.next += 1;
         }
         let needed = (self.next * self.down / self.up) as i64 - self.half as i64 + 1;
         let drop = (needed.min(available) - self.base).max(0);
-        self.window.drain(..drop as usize * ch);
+        self.window.iter_mut().for_each(|w| {
+            w.drain(..drop as usize);
+        });
         self.base += drop;
     }
 
@@ -370,7 +390,7 @@ impl Resampler {
     pub fn finish(mut self) -> Vec<f32> {
         if self.half != 0 {
             let end = (self.received * self.up).div_ceil(self.down);
-            self.window.resize(self.window.len() + (self.half + 1) * self.channels, 0.0);
+            self.window.iter_mut().for_each(|w| w.resize(w.len() + self.half + 1, 0.0));
             self.emit(end);
         }
         self.out.shrink_to_fit();

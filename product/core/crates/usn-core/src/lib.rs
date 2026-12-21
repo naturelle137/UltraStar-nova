@@ -33,6 +33,7 @@ pub mod queue;
 pub mod record;
 pub mod playback;
 pub mod score;
+pub mod singalong;
 pub mod song;
 pub mod songlist;
 pub mod stems;

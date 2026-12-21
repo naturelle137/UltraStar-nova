@@ -34,6 +34,13 @@ func _button(index: JoyButton, times := 1) -> void:
 			await _feed(e)
 
 
+# Confirm the focused song that is not prepared and take "prepare" in the choice (the default sings at once).
+func _prepare_focused() -> void:
+	await _button(JOY_BUTTON_A)  # the choice opens
+	await _button(JOY_BUTTON_DPAD_DOWN)
+	await _button(JOY_BUTTON_A)
+
+
 func _stick(value: float) -> void:
 	var e := InputEventJoypadMotion.new()
 	e.axis = JOY_AXIS_LEFT_X

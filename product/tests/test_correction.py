@@ -15,7 +15,7 @@ import pytest
 from test_auto_library import row, runs, stub_worker, tone
 from test_headless import send, start
 from test_prepare import wait_verdict
-from test_songlist import open_songs, quit_clean, songs, wait_ready, wait_screen
+from test_songlist import open_songs, prepare_focused, quit_clean, songs, wait_ready, wait_screen
 from usn import codec
 
 HEX = re.compile(rb"^#USNOVA-EXPORT:[0-9a-f]{64}$", re.M)
@@ -58,7 +58,7 @@ def prepare(p, path):
     assert send(p, cmd="search", query="")["ok"]
     while not row(p, path)["focus"]:
         assert send(p, cmd="navigate", dir="down")["ok"]
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     assert wait_verdict(p)[0]["state"] == "playable-reduced"
 
 

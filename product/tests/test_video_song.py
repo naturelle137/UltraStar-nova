@@ -14,7 +14,7 @@ import pytest
 
 from test_headless import send, start
 from test_prepare import hermetic, jobs, sung_take, tune_wav, wait_verdict  # noqa: F401 (hermetic is autouse)
-from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
+from test_songlist import open_songs, prepare_focused, quit_clean, wait_ready, wait_screen
 
 NAME = "Testers - Video Tune"
 
@@ -63,7 +63,7 @@ def test_mp4_video_is_listed_prepared_and_played_live_and_avi_shows_its_reason(t
     # the MP4 is prepared from its audio track and sung
     while not row(p, NAME)["focus"]:
         assert send(p, cmd="navigate", dir="up")["ok"]
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     r, _stages = wait_verdict(p)
     # the written `.txt` (PFS-45) may already have turned the entry into the classic song of its folder
     assert r["state"] in ("playable-reduced", "classic-valid"), r

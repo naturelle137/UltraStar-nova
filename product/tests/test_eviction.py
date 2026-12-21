@@ -16,7 +16,7 @@ import pytest
 from test_headless import PROJECT, godot, send, start
 from test_prepare import hermetic, library, sung_take, tune_wav, wait_verdict  # noqa: F401 (hermetic is autouse)
 from test_settings import TOPICS, settings
-from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
+from test_songlist import open_songs, prepare_focused, quit_clean, wait_ready, wait_screen
 
 BUDGET = "library.storage_budget"
 PROBE = PROJECT.parent / "tests" / "storage_probe.gd"
@@ -60,7 +60,7 @@ def prepare_one(p, root):
     assert send(p, cmd="folder", path=str(root))["ok"]
     open_songs(p)
     wait_ready(p)
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     r, _ = wait_verdict(p)
     assert r["state"] == "playable-reduced", r
 
@@ -134,7 +134,7 @@ def test_free_space_shows_the_plan_asks_then_removes_and_the_song_is_prepared_ag
     open_songs_again(p)
     s = wait_ready(p)
     assert s["rows"][0]["reason"] == "SONG_NOT_PREPARED" and s["readiness"]["state"] == "not-prepared"
-    assert send(p, cmd="select")["ok"]
+    prepare_focused(p)
     r, _ = wait_verdict(p)
     assert r["state"] == "playable-reduced"
     assert entries(tmp_path) == [key], "the same song gets the same entry"
@@ -161,7 +161,8 @@ def test_a_budget_evicts_after_a_preparation_but_keeps_the_song_just_prepared(tm
     assert send(p, cmd="setting", key="storage-budget", value="1")["ok"]
     prepare_one(p, root)
     assert len(entries(tmp_path)) == 1, "a result is never evicted the moment it is made"
-    assert send(p, **NAV("down"))["ok"] and send(p, cmd="select")["ok"]
+    assert send(p, **NAV("down"))["ok"]
+    prepare_focused(p)
     wait_verdict(p)
     # the second preparation made room by removing the first (the older use), never itself
     assert len(entries(tmp_path)) == 1

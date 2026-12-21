@@ -94,6 +94,8 @@ var _scan := -1  # scan the cached covers belong to
 
 
 var focused_cover: Texture2D  # for the backdrop
+const SingChoice := preload("res://ui/sing_choice.gd")
+var sing_choice := SingChoice.new()
 var filter_panel := FilterPanel.new()
 var collection_panel := CollectionPanel.new()
 var filter_label := Label.new()
@@ -134,6 +136,7 @@ func _ready() -> void:
 	add_child(group_label)
 	add_child(filter_panel)
 	add_child(collection_panel)
+	add_child(sing_choice)
 	filter_panel.group_cycled.connect(func() -> void: group_cycled.emit())
 	filter_panel.changed.connect(func(f: Dictionary) -> void: filter_changed.emit(f))
 	filter_panel.cleared.connect(func() -> void: collection_cleared.emit())
@@ -151,6 +154,11 @@ func filter_open() -> bool:
 
 func collections_open() -> bool:
 	return collection_panel.open
+
+
+# The choice between singing an unprepared song now and preparing it is on show.
+func choice_open() -> bool:
+	return sing_choice.visible
 
 
 # False while there is no list.
@@ -412,7 +420,8 @@ func show_state(d: Dictionary, error := "") -> void:
 	if prep != null:
 		chosen_label.visible = false  # the preparation notice takes its place
 	# the filter choice takes the place of the list
-	var choosing := filter_panel.open or collection_panel.open
+	sing_choice.show_state(d.get("choice"), glow)
+	var choosing := filter_panel.open or collection_panel.open or sing_choice.visible
 	rows_box.visible = not choosing
 	preview.visible = preview.visible and not choosing
 	message.visible = message.visible and not choosing

@@ -55,6 +55,14 @@ def wait_t_play(log, n=1):
         time.sleep(0.05)
 
 
+def prepare_focused(p):
+    """Confirm the focused file that is not prepared and take "prepare" in the choice (#828): queued."""
+    assert send(p, cmd="select")["ok"]
+    assert send(p, cmd="state")["state"]["songs"]["choice"]["options"] == ["sing-now", "prepare"]
+    assert send(p, cmd="navigate", dir="down")["ok"]
+    assert send(p, cmd="select")["ok"]
+
+
 def quit_clean(p):
     assert send(p, cmd="quit")["ok"] and p.wait(timeout=10) == 0
     assert "ERROR" not in p.stderr.read()
