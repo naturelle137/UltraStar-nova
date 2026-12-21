@@ -54,6 +54,7 @@ const PauseScene := preload("res://play/pause_menu.tscn")
 const HighscoreView := preload("res://ui/highscores.gd")
 const FolderPicker := preload("res://ui/folder_picker.gd")
 const UsdbAccount := preload("res://ui/usdb_account.gd")
+const LyricsQuestion := preload("res://ui/lyrics_question.gd")
 const StoragePanel := preload("res://ui/storage_panel.gd")
 const USDB_VALUE_KEYS := {"stored": "USDB_VALUE_STORED", "session": "USDB_VALUE_SESSION", "not-stored": "USDB_VALUE_NOT_STORED",
 	"no-secret-service": "USDB_VALUE_NO_SERVICE", "unavailable": "USDB_VALUE_UNAVAILABLE"}
@@ -86,6 +87,7 @@ const KEY_GLOW_REDUCED := "GLOW_REDUCED"
 const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
 const KEY_ON := "SWITCH_ON"
 const KEY_OFF := "SWITCH_OFF"
+const KEY_NOT_ASKED := "LYRICS_NOT_ASKED"
 const KEY_SONG_TITLE := "PLAY_SONG_TITLE"
 const KEY_EVENING_SKIPPED := "EVENING_SKIPPED"
 const KEY_EVENING_SKIPPED_MORE := "EVENING_SKIPPED_MORE"
@@ -103,6 +105,7 @@ const HINTS := {
 	"usdb": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"usdb-entry": [["accept", "HINTS_DONE"]],
 	"storage": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"lyrics-question": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
 	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
@@ -155,6 +158,7 @@ var scale_flag := 0  # --usn-render-scale=PERCENT wins over the stored render sc
 var calibration_view := CalibrationScene.instantiate()
 var folder_picker := FolderPicker.new()
 var usdb_account := UsdbAccount.new()
+var lyrics_question := LyricsQuestion.new()
 var storage_panel := StoragePanel.new()
 var _logo: Texture2D
 var _song := {"title": "", "artist": "", "cover": null}  # the song chosen on the list, for play and result
@@ -284,6 +288,8 @@ func _ready() -> void:
 	folder_picker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	folder_picker.chosen.connect(app.choose_folder)
 	content.add_child(folder_picker)
+	lyrics_question.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.add_child(lyrics_question)
 	usdb_account.app = app
 	usdb_account.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content.add_child(usdb_account)
@@ -357,6 +363,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
 			or Input.is_action_just_pressed("usn_players") or Input.is_action_just_pressed("usn_export")
 			or Input.is_action_just_pressed("usn_collections")):
+		return
+	# the one-time question about the online lyrics takes the directions, confirm and cancel
+	if lyrics_question.visible:
+		for pair in [["ui_up", "up"], ["ui_down", "down"], ["ui_accept", "accept"], ["ui_cancel", "cancel"]]:
+			if event.is_action_pressed(pair[0]):
+				lyrics_question.press(app, pair[1])
+				break
 		return
 	# the dialog of "Free space" takes the directions, confirm and cancel while it is open
 	if storage_panel.visible:
@@ -568,6 +581,8 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "write-files":
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.write_song_files() else KEY_OFF)
 	if id == "online-lyrics":
+		if not app.online_lyrics_asked():
+			return tr(ITEM_KEYS[id]) % tr(KEY_NOT_ASKED)
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.online_lyrics() else KEY_OFF)
 	if id == "usdb-account":
 		return tr(ITEM_KEYS[id]) % tr(USDB_VALUE_KEYS[usdb_account.current()["status"]])
@@ -697,7 +712,8 @@ func _refresh() -> void:
 		folder_picker.show_state(items_box.glow)
 	if usdb_account.visible:
 		usdb_account.show_state(items_box.glow)
-	column.visible = not paused and not folder_picker.visible and not usdb_account.visible and not storage_panel.visible
+	lyrics_question.show_state(app.lyrics_question() and screen == "settings" and not folder_picker.visible, items_box.glow)
+	column.visible = not paused and not folder_picker.visible and not usdb_account.visible and not storage_panel.visible and not lyrics_question.visible
 	var on_menu := screen == "menu"
 	menu_view.visible = on_menu
 	if on_menu:
@@ -841,6 +857,8 @@ func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 		key = "usdb-entry" if usdb_account.is_editing() else "usdb"
 	if storage_panel.visible:
 		key = "storage"
+	if lyrics_question.visible:
+		key = "lyrics-question"
 	hints.show_hints(HINTS.get(key, []))
 
 

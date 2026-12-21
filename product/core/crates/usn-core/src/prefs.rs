@@ -246,9 +246,15 @@ impl Prefs {
         !matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::WRITE_SONG_FILES), Some((_, Json::Bool(false))))
     }
 
-    /// `library.online_lyrics`: the worker may look lyrics up at LRCLIB (#612); off by default.
+    /// `library.online_lyrics`: the worker may look lyrics up at LRCLIB (#612); only after the
+    /// player said yes (PFS-53).
     pub fn online_lyrics(&self) -> bool {
         matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::ONLINE_LYRICS), Some((_, Json::Bool(true))))
+    }
+
+    /// `library.online_lyrics` holds an answer (`true`/`false`); `null` or absent: not asked yet.
+    pub fn online_lyrics_asked(&self) -> bool {
+        matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::ONLINE_LYRICS), Some((_, Json::Bool(_))))
     }
 
     /// `library.storage_budget` (DR-HW08): bytes the prepared songs may use; none (default) means no
@@ -418,7 +424,7 @@ impl Prefs {
 
     /// Persist `library.online_lyrics` if it differs from the stored one.
     pub fn set_online_lyrics(&mut self, on: bool) -> SaveCode {
-        if self.online_lyrics() == on && self.store.reasons.is_empty() {
+        if self.online_lyrics_asked() && self.online_lyrics() == on && self.store.reasons.is_empty() {
             return SaveCode::Ok;
         }
         self.set_key(usn_settings::ONLINE_LYRICS, Json::Bool(on), "online-lyrics")
@@ -692,10 +698,12 @@ mod tests {
     }
 
     #[test]
-    fn online_lyrics_is_off_by_default_persists_and_rejects_a_damaged_value() {
+    fn online_lyrics_is_not_asked_by_default_persists_and_rejects_a_damaged_value() {
         let d = scratch("online");
         let mut p = Prefs::open(&d);
-        assert!(!p.online_lyrics());
+        assert!(!p.online_lyrics() && !p.online_lyrics_asked());
+        assert_eq!(p.set_online_lyrics(false), SaveCode::Ok);
+        assert!(Prefs::open(&d).online_lyrics_asked() && !Prefs::open(&d).online_lyrics(), "an answer of no is an answer");
         assert_eq!(p.set_online_lyrics(true), SaveCode::Ok);
         assert!(Prefs::open(&d).online_lyrics());
         let text = r#"{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal","library.online_lyrics":"yes"}"#;
