@@ -10,8 +10,10 @@ const ROW := 76.0
 const PLAYER_ROW := 104.0
 const GAP := 12.0
 const MARK := 110.0  # shape and number in front of a player
-const COLOUR := 370.0
-const AVATAR := 250.0
+const COLOUR := 270.0
+const AVATAR := 150.0
+const DIFFICULTY := 230.0
+const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
 const FONT := 40
 const MIN_FONT := 28
 const KEY_MODE := "PLAYERS_MODE"
@@ -55,15 +57,17 @@ func cells() -> Array:
 	if not open_mic:
 		out.append(_cell("count", 0, "", Rect2(x, y, w, ROW), tr(KEY_COUNT) % players.size(), w - 160.0))
 		y += ROW + GAP
-		var name_w := w - MARK - COLOUR - AVATAR - 2.0 * GAP
+		var name_w := w - MARK - COLOUR - AVATAR - DIFFICULTY - 3.0 * GAP
 		for i in players.size():
 			var p: Dictionary = players[i]
 			var nx := x + MARK
 			out.append(_cell("player", i, "name", Rect2(nx, y, name_w, PLAYER_ROW), p["label"], name_w - 60.0))
 			nx += name_w + GAP
-			out.append(_cell("player", i, "colour", Rect2(nx, y, COLOUR, PLAYER_ROW), tr(COLOUR_KEYS[p["colour"]]), COLOUR - 130.0))
+			out.append(_cell("player", i, "colour", Rect2(nx, y, COLOUR, PLAYER_ROW), tr(COLOUR_KEYS[p["colour"]]), COLOUR - 100.0))
 			nx += COLOUR + GAP
 			out.append(_cell("player", i, "avatar", Rect2(nx, y, AVATAR, PLAYER_ROW), "", AVATAR))
+			nx += AVATAR + GAP
+			out.append(_cell("player", i, "difficulty", Rect2(nx, y, DIFFICULTY, PLAYER_ROW), tr(DIFFICULTY_KEYS[p.get("difficulty", "normal")]), DIFFICULTY - 30.0))
 			y += PLAYER_ROW + GAP
 	else:
 		y += ROW
@@ -100,6 +104,8 @@ func _draw() -> void:
 			Komet.draw(self, font, Vector2(r.position.x + 110.0, base), c["text"], HORIZONTAL_ALIGNMENT_LEFT, c["room"], c["size"], look[0])
 		elif c["field"] == "avatar":
 			Avatars.paint(self, p["avatar"], r.get_center(), 42.0, look[0], look[1], glow)
+		elif c["field"] == "difficulty":
+			Komet.draw(self, font, Vector2(r.position.x + 15.0, base), c["text"], HORIZONTAL_ALIGNMENT_CENTER, c["room"], c["size"], color)
 		elif c["field"] == "name":
 			# the player's mark stands in front of the name
 			var mx := r.position.x - MARK

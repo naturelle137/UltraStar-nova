@@ -57,6 +57,9 @@ def test_two_players_take_turns_with_controller_input_only(tmp_path, library):
     assert stored(tmp_path) == {"version": 1, "mode": "players", "players": want}
     assert out["panel"] == {"visible": True, "singer": "AB"} and out["changed"] == 1
     assert out["reopened"] == "players"
+    assert out["reopened_difficulties"] == ["easy", "hard"]
+    assert [s["difficulty"] for s in out["scores"]] == ["easy", "hard"]
+    assert [[e["difficulty"] for e in top] for top in out["tops"]] == [["easy"], ["hard"]]
     assert out["turns"] == ["AB", "C"] and out["entering"] is False
     assert out["on_screen"] == {"play": "AB", "result": "AB"}
     assert [[e["name"] for e in top] for top in out["tops"]] == [["AB"], ["C"]]
@@ -124,7 +127,7 @@ def test_a_damaged_players_file_gives_defaults_an_event_and_is_kept(tmp_path, da
     p, log = start(tmp_path)
     players = state(p)["players"]
     assert (players["mode"], players["players"]) == (
-        "players", [{"name": "", "label": "Spieler 1", "colour": "turquoise", "avatar": "comet"}])
+        "players", [{"name": "", "label": "Spieler 1", "colour": "turquoise", "avatar": "comet", "difficulty": "normal"}])
     for c in [{"cmd": "navigate", "dir": "down"}] * 2 + [{"cmd": "select"}]:
         assert send(p, **c)["ok"]
     assert send(p, cmd="navigate", dir="down")["ok"]  # mode row

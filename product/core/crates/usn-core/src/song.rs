@@ -229,9 +229,17 @@ impl Song {
         score::score(&self.model, &self.player, frames, self.contour.as_ref())
     }
 
+    pub fn score_difficulty(&self, frames: &[usn_pitch::Frame], difficulty: &'static str) -> Result<score::Score, String> {
+        score::score_difficulty(&self.model, &self.player, frames, self.contour.as_ref(), difficulty)
+    }
+
     /// [`Song::score`] as a run of the live score, off the calling thread.
     pub fn score_live(&self, live: &mut score::LiveScore, frames: &[usn_pitch::Frame]) {
-        live.start(&self.model, &self.player, frames, self.contour.as_ref());
+        self.score_live_difficulty(live, frames, "normal");
+    }
+
+    pub fn score_live_difficulty(&self, live: &mut score::LiveScore, frames: &[usn_pitch::Frame], difficulty: &'static str) {
+        live.start(&self.model, &self.player, frames, self.contour.as_ref(), difficulty);
     }
 
     /// Where a performance without points lost them (#565): the frames reaching the scorer, their
@@ -327,6 +335,21 @@ mod tests {
             assert!(s.frame(4.0, 4.0).unwrap().contains("\"song_end\":true"), "voice {voice}");
         }
         assert_eq!(Song::from_txt(duet.replace("P2", "P3").as_bytes()).unwrap().choices, [true, false]);
+    }
+
+    #[test]
+    fn difficulties_apply_to_the_same_performance() {
+        let txt = "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:0\n: 0 16 0 ba\nE\n";
+        let s = Song::from_txt(txt.as_bytes()).unwrap();
+        let frames: Vec<_> = (0..100).map(|i| usn_pitch::Frame {
+            t_s: f64::from(i) * 0.01, voiced: true,
+            f0_hz: Some(261.625565 * 2f64.powf(1.5 / 12.0)), confidence: 1.0, onset: false,
+        }).collect();
+        let easy = s.score_difficulty(&frames, "easy").unwrap();
+        let normal = s.score_difficulty(&frames, "normal").unwrap();
+        let hard = s.score_difficulty(&frames, "hard").unwrap();
+        assert_eq!((easy.points, normal.points, hard.points), (10_000, 0, 0));
+        assert_eq!((easy.difficulty, easy.rule()), ("easy", "1"));
     }
 
     #[test]

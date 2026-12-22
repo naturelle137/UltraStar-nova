@@ -57,7 +57,7 @@ func rows() -> Array:
 	var out: Array = state.get("top", []).duplicate(true)
 	var entry = state.get("entry")
 	if entry != null:
-		out.insert(int(entry["rank"]) - 1, {"name": entry["name"] + "_", "points": entry["points"], "new": true})
+		out.insert(int(entry["rank"]) - 1, {"name": entry["name"] + "_", "points": entry["points"], "difficulty": entry.get("difficulty"), "new": true})
 		out = out.slice(0, 10)
 		for i in out.size():
 			out[i]["rank"] = i + 1
@@ -81,7 +81,9 @@ func _rows(list: Array, y: float) -> float:
 		var base := y + ROW * 0.5 + 11.0
 		Komet.draw(self, num, Vector2(PAD + 30.0, base), str(int(row["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 48, 32,
 			Komet.ACCENT_LIGHT if row["new"] else Komet.ACCENT_SOFT)
-		Komet.draw(self, font, Vector2(PAD + 104.0, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 300.0, 30, color)
+		Komet.draw(self, font, Vector2(PAD + 104.0, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, 180.0, 26, color)
+		if row.get("difficulty") != null:
+			Komet.draw(self, font, Vector2(PAD + 290.0, base), tr("DIFFICULTY_" + str(row["difficulty"]).to_upper()), HORIZONTAL_ALIGNMENT_LEFT, 150.0, 22, Komet.TEXT_DIM)
 		Komet.draw(self, num, Vector2(size.x - PAD - 200.0, base), Fmt.integer(int(row["points"])), HORIZONTAL_ALIGNMENT_RIGHT, 190, 32, color)
 		y += ROW
 	return y

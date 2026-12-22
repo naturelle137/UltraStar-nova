@@ -95,8 +95,10 @@ func _two_players() -> void:
 	await _button(JOY_BUTTON_A, 3)  # turquoise -> violet
 	await _button(JOY_BUTTON_DPAD_RIGHT)  # avatar
 	await _button(JOY_BUTTON_A)
+	await _button(JOY_BUTTON_DPAD_RIGHT)  # difficulty
+	await _button(JOY_BUTTON_A, 2)  # normal -> hard -> easy
 	await _button(JOY_BUTTON_DPAD_DOWN)  # player 2
-	await _button(JOY_BUTTON_DPAD_LEFT, 2)  # name
+	await _button(JOY_BUTTON_DPAD_LEFT, 3)  # name
 	await _button(JOY_BUTTON_A)
 	await _button(JOY_BUTTON_DPAD_RIGHT, 2)
 	await _button(JOY_BUTTON_A)  # "C"
@@ -106,6 +108,8 @@ func _two_players() -> void:
 	await _button(JOY_BUTTON_A, 2)  # turquoise -> yellow
 	await _button(JOY_BUTTON_DPAD_RIGHT)
 	await _button(JOY_BUTTON_A, 2)
+	await _button(JOY_BUTTON_DPAD_RIGHT)  # difficulty
+	await _button(JOY_BUTTON_A)  # hard
 	await _button(JOY_BUTTON_DPAD_DOWN)  # continue
 	out.set = _players()
 	await _shot("2-setup")
@@ -118,6 +122,7 @@ func _two_players() -> void:
 	await _button(JOY_BUTTON_LEFT_STICK)
 	await _trigger()
 	out.reopened = main.app.screen()
+	out.reopened_difficulties = _players().players.map(func(p): return p.difficulty)
 	await _button(JOY_BUTTON_A)  # continue
 	await _wait_scan()
 	out.turns = []
@@ -130,6 +135,7 @@ func _two_players() -> void:
 			if not shots.is_empty():
 				await create_timer(1.5).timeout  # the points count up for 1.2 s
 			await _shot("5-result")
+		out.get_or_add("scores", []).append(main.result_view.score)
 		out.get_or_add("tops", []).append(_entry().top)
 		await _button(JOY_BUTTON_A)  # back to the list
 		await _button(JOY_BUTTON_DPAD_DOWN)  # the next song

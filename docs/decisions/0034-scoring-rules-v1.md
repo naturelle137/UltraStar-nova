@@ -24,7 +24,7 @@ Adopt rules v1 (`usn.scoring-rules/1`, version `1`): rules v0 with one change. T
 | Item | Rules v1 |
 |---|---|
 | Timing tolerance | `timing_tolerance_s` 0.04, `timing_step_s` 0.01, symmetric, per note. 40 ms = the ±35 ms calibration bound rounded up to the 10 ms frame grid; below the 50 ms of TL-K3.S Q (p95); the largest 10 ms step that keeps KPI-10 strict on DS-SYN. It does not replace latency calibration. |
-| Pitch tolerance | 1.0 semitone, octave-folded, unchanged: no measurement here argues for another value. No difficulty levels. |
+| Pitch tolerance | Per player: easy ±2, normal ±1, hard ±0.5 semitones, octave-folded; normal is the default. The chosen difficulty is recorded with each score. |
 | Other parameters, weights, line bonus | unchanged from v0 |
 | `:auto` songs: contour mode | A song the product prepared from plain audio (a store entry of the preparation worker with its persisted contour) is scored in **contour mode**; any other song, classic or a `.txt` in a song folder, in notes mode, its rules-v1 results unchanged. The mode follows the origin of the song, never a user setting. Everything of rules v1 holds (ticks, octave-folded 1.0 semitone, ±40 ms per note, weights, totals); only the target of a pitched tick changes: the reference pitch of the persisted contour of the lead-gated vocal stem at the tick centre (`usn.contour-ref/0`, SPEC.md §Contour mode) instead of the note pitch. Ticks without a voiced reference leave earned and maximum and are reported (`contour.unvoiced_reference_ticks`). Ticks in a `segments[]` interval and notes with confidence < 0.5 stay excluded from earned and maximum points and reported (DR-IF08), decided on the unshifted tick centres. |
 | Reduced-mode flag and label | The readiness verdict of such a song is `playable-reduced` with flag `SCORING_CONTOUR` (RDY-10). The song list says it in the row ("scored by contour (reduced)"), the result screen in a label with the comparability statement (result carries `mode` `contour`); texts in the catalogue, German and English. |
@@ -75,7 +75,7 @@ The replay of scoring-baseline-classic §3.4 (the product plays the take as song
 | ±50 ms | ties the 1-beat shift on 3 of 10 DS-SYN songs |
 | ±20 or ±30 ms | below the calibration bound; not evaluated on DS-REC-R because ±40 ms passed (decision rules) |
 | Tolerance proportional to the beat | smallest where v0 already has the least slack (fast songs); device latency does not scale with tempo |
-| Wider pitch tolerance, difficulty levels, onset or contour scoring | no measured need; new scoring methods are out of scope (SR-Z8) |
+| Onset scoring | no measured need; new scoring methods are out of scope (SR-Z8) |
 
 ## Consequences
 
