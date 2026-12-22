@@ -15,7 +15,8 @@ pub const MAX_PLAYERS: usize = 4;
 /// UID-C1..C4; the shape of a player is bound to the colour.
 pub const COLOURS: [&str; MAX_PLAYERS] = ["turquoise", "red", "yellow", "violet"];
 pub const AVATARS: [&str; 8] = ["comet", "planet", "rocket", "moon", "note", "robot", "cat", "ghost"];
-const FIELDS: [&str; 3] = ["name", "colour", "avatar"];
+const FIELDS: [&str; 4] = ["name", "colour", "avatar", "difficulty"];
+pub const DIFFICULTIES: [&str; 3] = ["easy", "normal", "hard"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Player {
@@ -113,6 +114,8 @@ pub struct Setup {
     pub sources: Vec<Source>,
     /// Localized fallback of an empty team name, `%d` is the team number (set by the host).
     pub default_team_name: String,
+    pub difficulties: [&'static str; MAX_PLAYERS],
+    pub difficulty_initialized: bool,
     row: usize,
     field: usize,
     wheel: Option<Wheel>,
@@ -122,6 +125,7 @@ impl Default for Setup {
     fn default() -> Self {
         let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), split: false,
             party: party::Config::default(), duell: None, resumable: false, sources: vec![Source::Evening, Source::Pick], default_team_name: "T%d".into(),
+            difficulties: ["normal"; MAX_PLAYERS], difficulty_initialized: false,
             row: 0, field: 0, wheel: None };
         s.open();
         s
@@ -254,7 +258,7 @@ impl Setup {
                 Row::Kind => return self.toggle_kind(),
                 Row::Rounds => return self.step_rounds(forward),
                 Row::Songs => return self.step_source(forward),
-                Row::Player(_) => self.field = (self.field + if forward { 1 } else { FIELDS.len() - 1 }) % FIELDS.len(),
+                Row::Player(_) => self.field = (self.field + if forward { 1 } else { self.fields() - 1 }) % self.fields(),
                 Row::Resume | Row::Continue => {}
             },
         }
@@ -289,6 +293,11 @@ impl Setup {
                     self.next_colour(i);
                     Outcome::Changed
                 }
+                "difficulty" => {
+                    let current = DIFFICULTIES.iter().position(|d| *d == self.difficulties[i]).unwrap_or(1);
+                    self.difficulties[i] = DIFFICULTIES[(current + 1) % DIFFICULTIES.len()];
+                    Outcome::Moved
+                }
                 _ => {
                     let p = &mut self.roster.profiles[i];
                     p.avatar = (p.avatar + 1) % AVATARS.len();
@@ -306,7 +315,13 @@ impl Setup {
         self.roster.open_mic = next == 1;
         self.party.selected = next == 2;
         self.turn %= self.count();
+        self.field %= self.fields();
         Outcome::Changed
+    }
+
+    /// Fields of a player row: the party setup shows name, colour and avatar (no difficulty).
+    fn fields(&self) -> usize {
+        if self.party.selected { FIELDS.len() - 1 } else { FIELDS.len() }
     }
 
     fn toggle_kind(&mut self) -> Outcome {
@@ -354,7 +369,7 @@ impl Setup {
 
     fn player_json(&self, i: usize) -> Value {
         let p = &self.roster.profiles[i];
-        json!({"name": p.name, "label": self.display_name(i), "colour": COLOURS[p.colour], "avatar": AVATARS[p.avatar]})
+        json!({"name": p.name, "label": self.display_name(i), "colour": COLOURS[p.colour], "avatar": AVATARS[p.avatar], "difficulty": self.difficulties[i]})
     }
 
     /// State of the setup, the turn order and the screen cursor for the view and the state query.
@@ -394,6 +409,40 @@ mod tests {
     fn go(s: &mut Setup, d: Dir, times: usize) {
         for _ in 0..times {
             s.navigate(d);
+        }
+    }
+
+    #[test]
+    fn each_player_can_choose_a_separate_difficulty() {
+        let mut s = Setup::default();
+        s.difficulties = ["hard"; MAX_PLAYERS];
+        s.roster.count = 2;
+        s.open();
+        s.navigate(Dir::Up);
+        for _ in 0..3 { s.navigate(Dir::Right); }
+        assert_eq!(s.view()["field"], "difficulty");
+        s.confirm().unwrap();
+        assert_eq!(s.difficulties[..2], ["hard", "easy"]);
+        assert_eq!(s.view()["players"][1]["difficulty"], "easy");
+    }
+
+    #[test]
+    fn the_party_setup_never_focuses_the_hidden_difficulty_field() {
+        let mut s = Setup::default();
+        s.roster.count = 2;
+        s.open();
+        s.navigate(Dir::Up);
+        for _ in 0..3 { s.navigate(Dir::Right); }
+        assert_eq!(s.view()["field"], "difficulty");
+        s.party.selected = true;
+        s.toggle_mode(true);
+        s.toggle_mode(false);
+        assert!(s.party.selected);
+        assert_ne!(s.view()["field"], "difficulty");
+        while s.view()["row"] != "player" { s.navigate(Dir::Down); }
+        for _ in 0..6 {
+            s.navigate(Dir::Right);
+            assert_ne!(s.view()["field"], "difficulty");
         }
     }
 

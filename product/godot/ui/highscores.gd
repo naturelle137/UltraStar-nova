@@ -6,6 +6,7 @@
 extends Control
 
 const WIDTH := 720.0
+const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
 const ROW := 50.0
 const LINE := 60.0
 const SLOT := Komet.WHEEL_SLOT
@@ -57,7 +58,7 @@ func rows() -> Array:
 	var out: Array = state.get("top", []).duplicate(true)
 	var entry = state.get("entry")
 	if entry != null:
-		out.insert(int(entry["rank"]) - 1, {"name": entry["name"] + "_", "points": entry["points"], "new": true})
+		out.insert(int(entry["rank"]) - 1, {"name": entry["name"] + "_", "points": entry["points"], "difficulty": entry.get("difficulty"), "new": true})
 		out = out.slice(0, 10)
 		for i in out.size():
 			out[i]["rank"] = i + 1
@@ -81,7 +82,9 @@ func _rows(list: Array, y: float) -> float:
 		var base := y + ROW * 0.5 + 11.0
 		Komet.draw(self, num, Vector2(PAD + 30.0, base), str(int(row["rank"])), HORIZONTAL_ALIGNMENT_RIGHT, 48, 32,
 			Komet.ACCENT_LIGHT if row["new"] else Komet.ACCENT_SOFT)
-		Komet.draw(self, font, Vector2(PAD + 104.0, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * PAD - 300.0, 30, color)
+		Komet.draw(self, font, Vector2(PAD + 104.0, base), row["name"], HORIZONTAL_ALIGNMENT_LEFT, 180.0, 26, color)
+		if row.get("difficulty") != null:
+			Komet.draw(self, font, Vector2(PAD + 290.0, base), _difficulty(row["difficulty"]), HORIZONTAL_ALIGNMENT_LEFT, 150.0, 22, Komet.TEXT_DIM)
 		Komet.draw(self, num, Vector2(size.x - PAD - 200.0, base), Fmt.integer(int(row["points"])), HORIZONTAL_ALIGNMENT_RIGHT, 190, 32, color)
 		y += ROW
 	return y
@@ -136,3 +139,6 @@ func _draw() -> void:
 	Komet.wheel(self, PackedStringArray(entry["wheel"].map(wheel_text)), size.x * 0.5, y, glow)
 	if str(entry["name"]).strip_edges().is_empty():
 		_line(y + SLOT.y - 6.0, tr(KEY_OPEN_MIC), Komet.TEXT_DIM, 26)
+
+func _difficulty(id) -> String:
+	return tr(DIFFICULTY_KEYS.get(str(id), "DIFFICULTY_NORMAL"))
