@@ -16,6 +16,7 @@ use std::io::{BufRead, Write};
 use std::net::{IpAddr, Ipv4Addr, TcpListener, UdpSocket};
 use std::sync::mpsc::channel;
 use std::sync::Arc;
+mod platform;
 use usn_wish::service::{Service, Song};
 
 const DEFAULT_PORT: u16 = 8765;
@@ -43,7 +44,7 @@ fn source_towards(to: Ipv4Addr) -> Option<Ipv4Addr> {
     }
 }
 
-/// Destinations inside the directly attached IPv4 networks of a `/proc/net/route` text (gateway 0,
+/// Destinations inside the directly attached IPv4 networks of the kernel routing table text (gateway 0,
 /// destination not 0, not loopback): the first host of each network. A local WLAN without a
 /// default route has only these.
 fn onlink_probes(route: &str) -> Vec<Ipv4Addr> {
@@ -65,7 +66,7 @@ fn onlink_probes(route: &str) -> Vec<Ipv4Addr> {
 /// internet does not start. Private addresses win over link-local ones.
 fn lan_ip() -> Option<IpAddr> {
     let found = source_towards(Ipv4Addr::new(192, 0, 2, 1)).or_else(|| {
-        let probes = onlink_probes(&std::fs::read_to_string("/proc/net/route").unwrap_or_default());
+        let probes = onlink_probes(&platform::route_table());
         let sources: Vec<Ipv4Addr> = probes.into_iter().filter_map(source_towards).collect();
         sources.iter().copied().find(|ip| ip.is_private()).or_else(|| sources.first().copied())
     });
