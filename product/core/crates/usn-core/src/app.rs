@@ -565,6 +565,7 @@ impl App {
                 let n = DIFFICULTIES.len();
                 let i = DIFFICULTIES.iter().position(|d| *d == self.difficulty).unwrap_or(1);
                 self.difficulty = DIFFICULTIES[(i + if back { n - 1 } else { 1 }) % n];
+                self.setup.difficulty_initialized = false;
                 fx.push(Effect::SetDifficulty(self.difficulty));
             }
             "write-files" => {
@@ -1151,6 +1152,10 @@ impl App {
     }
 
     fn open_players(&mut self, fx: &mut Vec<Effect>) {
+        if !self.setup.difficulty_initialized {
+            self.setup.difficulties = [self.difficulty; crate::players::MAX_PLAYERS];
+            self.setup.difficulty_initialized = true;
+        }
         self.setup.open();
         self.goto(Screen::Players, fx);
     }
@@ -1484,6 +1489,7 @@ impl App {
                 ("difficulty", _) => match DIFFICULTIES.iter().find(|d| **d == value) {
                     Some(d) => {
                         self.difficulty = d;
+                        self.setup.difficulty_initialized = false;
                         fx.push(Effect::SetDifficulty(d));
                         Reply::Ok
                     }

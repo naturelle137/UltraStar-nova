@@ -19,7 +19,7 @@ pub type Contour = Arc<usn_scoring::Track>;
 /// Highscore rule version of the contour mode: its rankings never mix with note scores (ADR-0034).
 pub const CONTOUR_RULE: &str = "1-contour";
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Score {
     pub points: u32,
     pub note_points: u32,
@@ -30,6 +30,11 @@ pub struct Score {
     pub notes: u32,
     /// Scored in contour mode (a song prepared from plain audio); else against the note pitches.
     pub contour: bool,
+    pub difficulty: &'static str,
+}
+
+impl Default for Score {
+    fn default() -> Self { Self { points: 0, note_points: 0, line_bonus: 0, pitch_percent: 0, notes: 0, contour: false, difficulty: "normal" } }
 }
 
 impl Score {
@@ -46,8 +51,13 @@ impl Score {
 
 /// Score `voice` of the song model JSON against `frames`.
 pub fn score(model: &str, voice: &str, frames: &[Frame], contour: Option<&Contour>) -> Result<Score, String> {
+    score_difficulty(model, voice, frames, contour, "normal")
+}
+
+pub fn score_difficulty(model: &str, voice: &str, frames: &[Frame], contour: Option<&Contour>, difficulty: &'static str) -> Result<Score, String> {
+    let tolerance = match difficulty { "easy" => 2.0, "normal" => 1.0, "hard" => 0.5, _ => return Err("invalid difficulty".into()) };
     let track = usn_scoring::load_track(&usn_loop::track_json(frames))?;
-    let out = json::parse(&usn_scoring::score_mode(model, &track, Some(voice), RULE_VERSION, contour.map(|c| &**c))?)?;
+    let out = json::parse(&usn_scoring::score_mode_tolerance(model, &track, Some(voice), RULE_VERSION, contour.map(|c| &**c), tolerance)?)?;
     let num = |k: &str| match out.get(k) {
         Some(Json::Num(n, _)) => Ok(*n),
         _ => Err(format!("score result without {k}")),
@@ -64,6 +74,7 @@ pub fn score(model: &str, voice: &str, frames: &[Frame], contour: Option<&Contou
         pitch_percent: if max > 0.0 { (100.0 * earned / max).round() as u32 } else { 0 },
         notes: notes as u32,
         contour: contour.is_some(),
+        difficulty,
     })
 }
 
@@ -88,12 +99,12 @@ impl LiveScore {
     }
 
     /// Score `voice` of `model` against `frames` in a thread of its own.
-    pub fn start(&mut self, model: &str, voice: &str, frames: &[Frame], contour: Option<&Contour>) {
+    pub fn start(&mut self, model: &str, voice: &str, frames: &[Frame], contour: Option<&Contour>, difficulty: &'static str) {
         if self.busy() {
             return;
         }
         let (model, voice, frames, contour) = (model.to_owned(), voice.to_owned(), frames.to_vec(), contour.cloned());
-        self.job = Some(thread::spawn(move || score(&model, &voice, &frames, contour.as_ref())));
+        self.job = Some(thread::spawn(move || score_difficulty(&model, &voice, &frames, contour.as_ref(), difficulty)));
     }
 
     /// Collect a finished run without waiting; call once per frame.
