@@ -1061,9 +1061,9 @@ impl UsnApp {
         }
         let (Some(song), Some(live)) = (self.song.as_ref(), self.capture.as_ref().and_then(|c| c.live.as_ref())) else { return };
         self.live_points_ns = now_ns;
-        song.song.score_live(&mut self.live_score, &live.scored());
+        song.song.score_live_difficulty(&mut self.live_score, &live.scored(), if self.app.setup.roster.open_mic { self.app.difficulty } else { self.app.setup.difficulties[self.app.setup.turn] });
         if let Some(live2) = self.capture.as_ref().and_then(|c| c.live2.as_ref()) {
-            song.song.score_live(&mut self.live_score2, &live2.scored());
+            song.song.score_live_difficulty(&mut self.live_score2, &live2.scored(), self.app.setup.difficulties[self.app.setup.partner().unwrap_or(self.app.setup.turn)]);
         }
     }
 
@@ -1550,7 +1550,7 @@ impl UsnApp {
 
     fn score_of(score: Option<&score::Score>) -> Option<Value> {
         score.map(|s| {
-            json!({"rules": score::RULES_ID, "rule": s.rule(), "mode": s.mode(), "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
+            json!({"rules": score::RULES_ID, "rule": s.rule(), "difficulty": s.difficulty, "mode": s.mode(), "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
         })
     }
 
@@ -2055,7 +2055,7 @@ impl UsnApp {
                 self.run_effects(fx);
                 let song = self.song.as_ref().map(|l| &l.song);
                 // a model the rules reject scores nothing (and so never enters a highscore)
-                let result = song.map(|s| s.score(&self.performance)).transpose().unwrap_or_else(|e| {
+                let result = song.map(|s| s.score_difficulty(&self.performance, if self.app.setup.roster.open_mic { self.app.difficulty } else { self.app.setup.difficulties[self.app.setup.turn] })).transpose().unwrap_or_else(|e| {
                     godot_error!("usn: score: {e}");
                     None
                 });
@@ -2075,7 +2075,7 @@ impl UsnApp {
                     }
                 }
                 // the duet partner is scored by the same rules over the second lane
-                let result2 = song.filter(|_| self.duet).and_then(|s| s.score(&self.performance2).map_err(|e| godot_error!("usn: score: {e}")).ok());
+                let result2 = song.filter(|_| self.duet).and_then(|s| s.score_difficulty(&self.performance2, self.app.setup.difficulties[self.app.setup.partner().unwrap_or(self.app.setup.turn)]).map_err(|e| godot_error!("usn: score: {e}")).ok());
                 let fx = self.app.show_duet_result(result.unwrap_or_default(), result2, song.map(|s| s.key.as_str()));
                 self.run_effects(fx);
             }

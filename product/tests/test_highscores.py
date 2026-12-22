@@ -81,11 +81,11 @@ def test_sung_song_adds_an_entry_that_survives_a_restart(tmp_path, song):
     assert turn_to(p, "N")["ok"] and turn_to(p, "O")["ok"] and turn_to(p, "done")["ok"]
     st = state(p)
     assert st["highscores"]["entry"] is None and st["focus"] == "back"
-    assert st["highscores"]["top"] == [{"rank": 1, "name": "NO", "points": points, "new": True}]
+    assert st["highscores"]["top"] == [{"rank": 1, "name": "NO", "points": points, "new": True, "difficulty": "normal"}]
     finish(p, log)
 
     p, log = run(tmp_path, *flags(song))  # restart
-    assert state(p)["highscores"]["top"] == [{"rank": 1, "name": "NO", "points": points, "new": False}]
+    assert state(p)["highscores"]["top"] == [{"rank": 1, "name": "NO", "points": points, "new": False, "difficulty": "normal"}]
     st = sing(p)  # same performance again: ranked behind the earlier equal score
     assert st["highscores"]["entry"]["rank"] == 2
     assert send(p, cmd="abort")["ok"]  # skip the entry, stay on the result
@@ -143,7 +143,7 @@ def test_stored_v0_scores_stay_listed_under_their_version(tmp_path, song):
     p, log = run(tmp_path, *flags(song))
     hs = state(p)["highscores"]
     assert hs["rule"] == "1" and hs["top"] == []
-    assert hs["older"] == [{"rule": "0", "top": [{"rank": 1, "name": "OLD", "points": 10000, "new": False}]}]
+    assert hs["older"] == [{"rule": "0", "top": [{"rank": 1, "name": "OLD", "points": 10000, "new": False, "difficulty": None}]}]
     st = sing(p)
     assert st["highscores"]["entry"]["rank"] == 1, "a version 1 score ranks only against version 1"
     assert turn_to(p, "A")["ok"] and turn_to(p, "done")["ok"]

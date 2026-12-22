@@ -101,6 +101,7 @@ impl Wheel {
 struct Pending {
     song: String,
     points: u32,
+    difficulty: &'static str,
     rank: usize,
     wheel: Wheel,
     /// Rule version of the scored song (`1`, or `1-contour` in contour mode): the list it ranks in.
@@ -179,7 +180,7 @@ impl Highscores {
         // equal scores: the earlier entry stays ahead (store order)
         let rank = 1 + list.iter().take_while(|e| e.score >= score.points).count();
         if score.points > 0 && rank <= TOP {
-            self.pending = Some(Pending { song: song.into(), points: score.points, rank, wheel: Wheel::new(""), rule: self.rule });
+            self.pending = Some(Pending { song: song.into(), points: score.points, difficulty: score.difficulty, rank, wheel: Wheel::new(""), rule: self.rule });
         }
     }
 
@@ -228,12 +229,13 @@ impl Highscores {
         self.submitted += 1;
         let id = format!("{:x}-{:x}-{}", now.as_nanos(), std::process::id(), self.submitted);
         let fields = format!(
-            "{{\"performance_id\":{},\"song_hash\":{},\"player\":{},\"score\":{},\"rule_version\":{},\"excluded_share\":0,\"timestamp\":{}}}",
+            "{{\"performance_id\":{},\"song_hash\":{},\"player\":{},\"score\":{},\"rule_version\":{},\"difficulty\":{},\"excluded_share\":0,\"timestamp\":{}}}",
             quote(&id),
             quote(&p.song),
             quote(name),
             p.points,
             quote(p.rule),
+            quote(p.difficulty),
             now.as_millis()
         );
         let fields = json::parse(&fields).map_err(|_| "highscore-invalid")?;
@@ -262,7 +264,7 @@ impl Highscores {
             .take(TOP)
             .enumerate()
             .map(|(i, e)| {
-                json!({"rank": i + 1, "name": e.player, "points": e.score, "new": self.new_id.as_deref() == Some(e.performance_id.as_str())})
+                json!({"rank": i + 1, "name": e.player, "points": e.score, "difficulty": e.difficulty, "new": self.new_id.as_deref() == Some(e.performance_id.as_str())})
             })
             .collect()
     }
@@ -283,6 +285,7 @@ impl Highscores {
             let mut v = p.wheel.view();
             v["rank"] = p.rank.into();
             v["points"] = p.points.into();
+            v["difficulty"] = p.difficulty.into();
             v
         });
         json!({
@@ -325,6 +328,21 @@ mod tests {
     }
 
     #[test]
+    fn difficulty_survives_storage_and_reload() {
+        let d = scratch("difficulty");
+        let mut h = Highscores::open(&d);
+        let s = Score { difficulty: "hard", ..score(4321) };
+        h.offer(SONG, &s);
+        assert_eq!(h.view(SONG)["entry"]["difficulty"], "hard");
+        h.submit_as("SINGER").unwrap();
+        drop(h);
+        let h = Highscores::open(&d);
+        assert_eq!(h.view(SONG)["top"][0]["difficulty"], "hard");
+        assert_eq!(h.view(SONG)["rule"], "1");
+        let _ = fs::remove_dir_all(d);
+    }
+
+    #[test]
     fn contour_scores_are_kept_apart_from_note_scores() {
         let d = scratch("contour");
         let mut h = Highscores::open(&d);
@@ -341,7 +359,7 @@ mod tests {
         h.offer(SONG, &score(50));
         let v = h.view(SONG);
         assert_eq!((v["rule"].as_str(), v["top"][0]["name"].as_str()), (Some("1"), Some("NOTES")));
-        assert_eq!(v["older"], json!([{"rule": "1-contour", "top": [{"rank": 1, "name": "AUTO", "points": 9000, "new": false}]}]));
+        assert_eq!(v["older"], json!([{"rule": "1-contour", "top": [{"rank": 1, "name": "AUTO", "points": 9000, "difficulty": "normal", "new": false}]}]));
         let stored = fs::read_to_string(d.join(FILE)).unwrap();
         assert!(stored.contains("\"rule_version\": \"1-contour\"") && stored.contains("\"rule_version\": \"1\""));
         fs::remove_dir_all(d).unwrap();
@@ -379,12 +397,12 @@ mod tests {
         assert_eq!(h.view(SONG)["entry"]["name"], "AÖ ");
         choose(&mut h, DONE).unwrap();
         let v = h.view(SONG);
-        assert_eq!(v["top"], json!([{"rank": 1, "name": "AÖ", "points": 100, "new": true}]));
+        assert_eq!(v["top"], json!([{"rank": 1, "name": "AÖ", "points": 100, "difficulty": "normal", "new": true}]));
         assert!(v["entry"].is_null());
         let v = Highscores::open(&d).view(SONG);
         assert_eq!(v["rule"], RULE, "the list names its rule version");
         assert_eq!(v["rule"], "1");
-        assert_eq!(v["top"], json!([{"rank": 1, "name": "AÖ", "points": 100, "new": false}]));
+        assert_eq!(v["top"], json!([{"rank": 1, "name": "AÖ", "points": 100, "difficulty": "normal", "new": false}]));
     }
 
     #[test]
@@ -399,7 +417,7 @@ mod tests {
         assert!(h.events.is_empty() && h.view(SONG)["notice"].is_null());
         let v = h.view(SONG);
         assert_eq!(v["top"], json!([]));
-        assert_eq!(v["older"], json!([{"rule": "0", "top": [{"rank": 1, "name": "OLD", "points": 9000, "new": false}]}]));
+        assert_eq!(v["older"], json!([{"rule": "0", "top": [{"rank": 1, "name": "OLD", "points": 9000, "difficulty": null, "new": false}]}]));
         add(&mut h, 100, "A"); // rank 1 of version 1 although 100 < 9000
         let v = h.view(SONG);
         assert_eq!(v["top"][0]["points"], 100);
@@ -471,7 +489,7 @@ mod tests {
         fs::write(d.join(FILE), legacy).unwrap();
         let h = Highscores::open(&d);
         assert!(h.events.is_empty());
-        assert_eq!(h.view(SONG)["top"], json!([{"rank": 1, "name": "OLD", "points": 50, "new": false}]));
+        assert_eq!(h.view(SONG)["top"], json!([{"rank": 1, "name": "OLD", "points": 50, "difficulty": null, "new": false}]));
         let sealed = fs::read_to_string(d.join(FILE)).unwrap();
         assert!(sealed.contains("usn.highscores/1") && sealed.contains("\"seal\""));
         let again = Highscores::open(&d);
