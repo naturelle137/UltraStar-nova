@@ -76,7 +76,7 @@ jobs:
           name: usn-nova-${{ github.ref_name }}
           path: dist
       - name: Release notes (CHANGELOG section of the version)
-        run: scripts/changelog-section.sh "$([ "$GITHUB_EVENT_NAME" = push ] && echo "$GITHUB_REF_NAME" || echo Unreleased)" CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+        run: scripts/changelog-section.sh "$([ "$GITHUB_EVENT_NAME" = push ] && echo "$GITHUB_REF_NAME" || sed -n 's/^## \[\([0-9][^]]*\)\].*/v\1/p' CHANGELOG.md | head -n1)" CHANGELOG.md > "$RUNNER_TEMP/notes.md"
       - name: "Publish the release (dry run: draft, then deleted)"
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then
