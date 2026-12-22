@@ -779,6 +779,36 @@ msgstr "Write song files into the song folder: %s"
 msgid "ITEM_ONLINE_LYRICS"
 msgstr "Look up lyrics online (LRCLIB): %s"
 
+msgid "ITEM_SONG_WISHES"
+msgstr "Song wishes from phones: %s"
+
+msgid "WISH_VALUE_ON"
+msgstr "on – %s"
+
+msgid "WISH_VALUE_STARTING"
+msgstr "starting …"
+
+msgid "WISH_FAILED_MISSING"
+msgstr "unavailable (helper missing)"
+
+msgid "WISH_FAILED_NO_LAN"
+msgstr "no Wi-Fi or home network found"
+
+msgid "WISH_FAILED_BIND"
+msgstr "port unavailable"
+
+msgid "WISH_FAILED_OTHER"
+msgstr "stopped"
+
+msgid "WISH_ADDRESS"
+msgstr "Song wishes from your phone: %s"
+
+msgid "WISH_TOAST"
+msgstr "%s wishes: %s"
+
+msgid "WISH_TOAST_ANON"
+msgstr "Song wish: %s"
+
 msgid "SWITCH_ON"
 msgstr "on"
 
@@ -870,7 +900,7 @@ msgid "SETTINGS_TOPIC_DISPLAY"
 msgstr "Display"
 
 msgid "SETTINGS_SUMMARY_GENERAL"
-msgstr "Language, difficulty"
+msgstr "Language, difficulty, song wishes"
 
 msgid "SETTINGS_SUMMARY_SONGS"
 msgstr "Song folder, song files"

@@ -33,6 +33,7 @@ def build(
         )
         (root / "target" / "debug").mkdir(parents=True)
         shutil.copy(PROJECT / "bin" / "libusn_gdext.so", root / "target" / "debug")
+        shutil.copy(PROJECT / "bin" / "usn-wishd", root / "target" / "debug")  # the song wishes helper (#833)
         shutil.copy(BUILD, root)
         shutil.copy(BUILD.with_name("bundle-prep.sh"), root)
         # FFmpeg build stubbed too: a prefix with the libraries the extension links (ADR-0038).
@@ -166,6 +167,7 @@ def test_release_bundles_the_worker_and_dev_build_does_not(tmp_path):
     assert build(tmp_path, godot()).returncode == 0 and not called.exists()
     (root / "target" / "release").mkdir()
     shutil.copy(root / "target" / "debug" / "libusn_gdext.so", root / "target" / "release")
+    shutil.copy(root / "target" / "debug" / "usn-wishd", root / "target" / "release")
     p = build(tmp_path, godot(), "--release")
     assert p.returncode == 0, p.stderr
     assert called.read_text() == "godot/bin\n"
@@ -185,6 +187,7 @@ def test_release_writes_notices_and_fails_on_an_unlisted_component(tmp_path):
     script(tmp_path / "path" / "uv", f'echo "$@" >>{calls}\nexit "${{STUB_UV_RC:-0}}"')
     (root / "target" / "release").mkdir()
     shutil.copy(root / "target" / "debug" / "libusn_gdext.so", root / "target" / "release")
+    shutil.copy(root / "target" / "debug" / "usn-wishd", root / "target" / "release")
     assert build(tmp_path, godot()).returncode == 0 and not calls.exists()
     p = build(tmp_path, godot(), "--release")
     assert p.returncode == 0, p.stderr

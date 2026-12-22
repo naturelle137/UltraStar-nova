@@ -166,13 +166,19 @@ fn os_specific_code_is_only_in_the_platform_layer() {
     assert!(bad.is_empty(), "OS-specific code outside platform layer: {bad:?}");
 }
 
-/// DR-IF10 invariant: no network listener. Static part; the runtime part (no inet socket in a
-/// running headless process) is product/tests/test_headless.py.
+/// DR-IF10 invariant: no network listener in the game. Static part; the runtime part (no inet socket in a
+/// running headless process, also while the song wishes run) is product/tests/test_headless.py and
+/// test_wishes.py. The one exception is the LAN helper of the song wishes (PFS-58, crate `wish`): a process
+/// of its own that the game starts only while its setting is on. The game's crates must not use its code.
 #[test]
 fn product_sources_contain_no_network_api() {
     let forbidden = ["std::net", "TcpListener", "UdpSocket", "TcpStream", "tokio", "hyper", "reqwest", "WebSocket", "ENetMultiplayerPeer", "HTTPRequest"];
+    let helper = repo().join("product/core/crates/wish");
     let mut bad = Vec::new();
     for p in product_sources() {
+        if p.starts_with(&helper) {
+            continue;
+        }
         let text = std::fs::read_to_string(&p).unwrap();
         for f in forbidden {
             if text.contains(f) {
@@ -181,6 +187,14 @@ fn product_sources_contain_no_network_api() {
         }
     }
     assert!(bad.is_empty(), "network API in product: {bad:?}");
+    // the helper is a program the game starts, never a library it links
+    for krate in std::fs::read_dir(repo().join("product/core/crates")).unwrap().map(|e| e.unwrap().path()) {
+        if krate == helper {
+            continue;
+        }
+        let manifest = std::fs::read_to_string(krate.join("Cargo.toml")).unwrap_or_default();
+        assert!(!manifest.contains("usn-wish"), "{} links the helper of the song wishes", krate.display());
+    }
 }
 
 fn core_src(name: &str) -> String {

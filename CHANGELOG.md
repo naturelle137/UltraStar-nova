@@ -9,6 +9,9 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Added
+- Song wishes from phones: Settings › General › "Songwünsche per Handy" (off by default). When on, the song list shows a short address; a phone on the same Wi-Fi opens it, searches the library with covers and puts songs on the evening list, which the TV shows at once with a note. The game starts a small helper program for this (`usn-wishd`); it listens only on your home network, needs the secret in the address (new every time), and is closed when the setting is off.
+
 ## [0.1.0-rc.2] - 2026-12-22
 
 Pre-release: second release candidate of the classic-play MVP (milestone M3), published before the owner acceptance on the reference NUC. Not v0.1.0; measured on the development PC in the NUC simulation profile only.

@@ -144,6 +144,13 @@ func _load() -> void:
 	view = JSON.parse_string(app.collections_json()) if app != null else {}
 
 
+# A list changed behind the panel (a song wished from a phone, #833): show it at once.
+func reload() -> void:
+	if open:
+		_load()
+		_refresh()
+
+
 func _lists() -> Array:
 	return view.get("lists", [])
 

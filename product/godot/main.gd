@@ -20,14 +20,14 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "m
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "song-wishes": "ITEM_SONG_WISHES", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"voice-level": "ITEM_VOICE_LEVEL", "voice-preset": "ITEM_VOICE_PRESET", "output-offset": "ITEM_OUTPUT_OFFSET",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-split": "mic", "mic-sensitivity": "mic", "output": "speaker", "calibration": "timer",
-	"render-scale": "display", "glow": "glow", "video": "display", "difficulty": "tone", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"render-scale": "display", "glow": "glow", "video": "display", "difficulty": "tone", "song-wishes": "mic", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
@@ -86,6 +86,7 @@ const KEY_GLOW_FULL := "GLOW_FULL"
 const KEY_GLOW_REDUCED := "GLOW_REDUCED"
 const VIDEO_KEYS := {"full": "VIDEO_FULL", "frame": "VIDEO_FRAME", "off": "VIDEO_OFF"}
 const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
+const WISH_FAILURE_KEYS := {"helper-missing": "WISH_FAILED_MISSING", "no-lan": "WISH_FAILED_NO_LAN", "bind-failed": "WISH_FAILED_BIND"}
 const KEY_ON := "SWITCH_ON"
 const KEY_OFF := "SWITCH_OFF"
 const KEY_NOT_ASKED := "LYRICS_NOT_ASKED"
@@ -142,6 +143,10 @@ var pause_menu := PauseScene.instantiate()
 var column := Control.new()
 var highscores := HighscoreView.new()
 var notice_label := Label.new()
+var wish_toast := Label.new()  # song wishes (#833): "Anna wishes: Artist - Title" for a few seconds
+var wish_toast_until := 0
+var wish_seen := 0  # wishes taken so far, as `UsnApp.wishes_json` counts them
+var wish_address := Label.new()  # song wishes (#833): the address guests type, on the song list while the helper serves
 var voice_label := Label.new()  # player voice (#760): slider and preset overlay while singing
 var voice_label_until := 0
 var voice_howl_seen := 0
@@ -177,6 +182,11 @@ func _ready() -> void:
 	if not FileAccess.file_exists(prep):
 		prep = ProjectSettings.globalize_path("res://bin/usn-prep")
 	args.append("--usn-prep-launcher=" + prep)
+	# the LAN helper of the song wishes (#833), found the same way; it only runs while the setting is on
+	var wish := OS.get_executable_path().get_base_dir().path_join("usn-wishd")
+	if not FileAccess.file_exists(wish):
+		wish = ProjectSettings.globalize_path("res://bin/usn-wishd")
+	args.append("--usn-wish-helper=" + wish)
 	app.configure(args)
 	_set_locale(app.locale())
 	RenderingServer.set_default_clear_color(Komet.BACKGROUND)
@@ -311,6 +321,27 @@ func _ready() -> void:
 	notice_label.offset_top = 24
 	notice_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(notice_label)
+	wish_toast.add_theme_stylebox_override("normal", Komet.notice_box())
+	wish_toast.add_theme_font_size_override("font_size", 30)
+	wish_toast.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
+	wish_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wish_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	wish_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	wish_toast.offset_top = 110
+	wish_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wish_toast.visible = false
+	content.add_child(wish_toast)
+	wish_address.add_theme_font_size_override("font_size", 26)
+	wish_address.add_theme_color_override("font_color", Komet.TEXT_DIM)
+	wish_address.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	wish_address.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	wish_address.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	wish_address.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	wish_address.offset_right = -40
+	wish_address.offset_bottom = -100  # above the button hints
+	wish_address.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wish_address.visible = false
+	content.add_child(wish_address)
 	voice_label.add_theme_stylebox_override("normal", Komet.notice_box())
 	voice_label.add_theme_font_size_override("font_size", 26)
 	voice_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
@@ -507,6 +538,7 @@ func _process(delta: float) -> void:
 		voice_howl_seen = 0
 	var t0 := Time.get_ticks_usec()
 	var finished: bool = app.tick()
+	_show_wishes()
 	if frame_log != null:
 		frame_log.tick_us = Time.get_ticks_usec() - t0
 	for effect in app.take_effects():
@@ -590,6 +622,8 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		return tr(ITEM_KEYS[id]) % render_scale_text(app.render_scale())
 	if id == "difficulty":
 		return tr(ITEM_KEYS[id]) % tr(DIFFICULTY_KEYS[app.difficulty()])
+	if id == "song-wishes":
+		return tr(ITEM_KEYS[id]) % _wishes_value()
 	if id == "write-files":
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.write_song_files() else KEY_OFF)
 	if id == "online-lyrics":
@@ -626,6 +660,47 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "glow":
 		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
 	return tr(ITEM_KEYS[id])
+
+
+# The value of the song wishes row: off, the address while the helper serves, or why it does not.
+func _wishes_value() -> String:
+	var w: Dictionary = JSON.parse_string(app.wishes_json())
+	match w["status"]:
+		"ready":
+			return tr("WISH_VALUE_ON") % _short_address(w["url"])
+		"starting":
+			return tr("WISH_VALUE_STARTING")
+		"failed":
+			return tr(WISH_FAILURE_KEYS.get(w["reason"], "WISH_FAILED_OTHER"))
+	return tr(KEY_OFF)
+
+
+# The address without the scheme: what a guest types.
+func _short_address(url: String) -> String:
+	return url.trim_prefix("http://")
+
+
+# Song wishes (#833): the address on the song list while the helper serves, a toast for each new wish
+# (not while a song is sung), and the evening panel follows the evening list.
+func _show_wishes() -> void:
+	var w: Dictionary = JSON.parse_string(app.wishes_json())
+	var on_songs: bool = app.screen() == "songs"
+	wish_address.visible = on_songs and w["status"] == "ready" and not song_list.collections_open()
+	if wish_address.visible:
+		wish_address.text = tr("WISH_ADDRESS") % _short_address(w["url"])
+	var count: int = w["count"]
+	if count != wish_seen:
+		wish_seen = count
+		var last = w["last"]
+		if last != null and app.screen() not in ["play", "voice"] and not song_list.collections_open():
+			var who: String = str(last["name"])
+			var what: String = tr("SONG_ROW") % [last["artist"], last["title"]] if str(last["artist"]) != "" else str(last["title"])
+			wish_toast.text = (tr("WISH_TOAST") % [who, what]) if who != "" else (tr("WISH_TOAST_ANON") % what)
+			wish_toast.visible = true
+			wish_toast_until = Time.get_ticks_msec() + 5000
+		song_list.collection_panel.reload()
+	if wish_toast.visible and (Time.get_ticks_msec() > wish_toast_until or app.screen() in ["play", "voice"] or song_list.collections_open()):
+		wish_toast.visible = false
 
 
 # "Artist – Title" of an evening entry; the file name of a plain audio file or a song without names.
