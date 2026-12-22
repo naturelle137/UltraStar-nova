@@ -33,16 +33,43 @@ fn fail(code: &str) -> ! {
     std::process::exit(1)
 }
 
-/// The address of this machine on its local network: the one the system would use towards an
-/// outside address (nothing is sent). Only private and link-local IPv4 ranges count: a helper that
-/// would face the internet does not start.
-fn lan_ip() -> Option<IpAddr> {
+/// The source address the system uses towards `to` (nothing is sent), if private or link-local.
+fn source_towards(to: Ipv4Addr) -> Option<Ipv4Addr> {
     let s = UdpSocket::bind("0.0.0.0:0").ok()?;
-    s.connect("192.0.2.1:9").ok()?;
+    s.connect((to, 9)).ok()?;
     match s.local_addr().ok()?.ip() {
-        IpAddr::V4(ip) if ip.is_private() || ip.is_link_local() => Some(IpAddr::V4(ip)),
+        IpAddr::V4(ip) if ip.is_private() || ip.is_link_local() => Some(ip),
         _ => None,
     }
+}
+
+/// Destinations inside the directly attached IPv4 networks of a `/proc/net/route` text (gateway 0,
+/// destination not 0, not loopback): the first host of each network. A local WLAN without a
+/// default route has only these.
+fn onlink_probes(route: &str) -> Vec<Ipv4Addr> {
+    let hex = |f: &str| u32::from_str_radix(f, 16).ok().map(|v| u32::from_be_bytes(v.to_ne_bytes()));
+    route
+        .lines()
+        .skip(1)
+        .filter_map(|l| {
+            let f: Vec<&str> = l.split_whitespace().collect();
+            let (dest, gw, mask) = (hex(f.get(1)?)?, hex(f.get(2)?)?, hex(f.get(7)?)?);
+            (gw == 0 && dest != 0 && mask != 0 && mask != u32::MAX && dest >> 24 != 127).then(|| Ipv4Addr::from(dest | 1))
+        })
+        .collect()
+}
+
+/// The address of this machine on its local network: the one the system would use towards an
+/// outside address, else towards a directly attached network (a WLAN without internet has no
+/// default route). Only private and link-local IPv4 ranges count: a helper that would face the
+/// internet does not start. Private addresses win over link-local ones.
+fn lan_ip() -> Option<IpAddr> {
+    let found = source_towards(Ipv4Addr::new(192, 0, 2, 1)).or_else(|| {
+        let probes = onlink_probes(&std::fs::read_to_string("/proc/net/route").unwrap_or_default());
+        let sources: Vec<Ipv4Addr> = probes.into_iter().filter_map(source_towards).collect();
+        sources.iter().copied().find(|ip| ip.is_private()).or_else(|| sources.first().copied())
+    });
+    found.map(IpAddr::V4)
 }
 
 fn parse_catalogue(line: &str) -> Option<Vec<Song>> {
@@ -102,5 +129,30 @@ fn main() {
     say(serde_json::json!({"ready": {"url": url, "port": port}}));
     for w in wishes {
         say(serde_json::json!({"wish": {"song": w.song, "name": w.name}}));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HEAD: &str = "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT\n";
+
+    #[test]
+    fn wlan_without_default_route_is_probed() {
+        // wlan0 192.168.4.0/24 and 169.254.0.0/16 on-link, no default route; docker 172.17.0.0/16 too
+        let t = format!(
+            "{HEAD}wlan0\t0004A8C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\nwlan0\t0000FEA9\t00000000\t0001\t0\t0\t1000\t0000FFFF\t0\t0\t0\n"
+        );
+        assert_eq!(onlink_probes(&t), vec![Ipv4Addr::new(192, 168, 4, 1), Ipv4Addr::new(169, 254, 0, 1)]);
+    }
+
+    #[test]
+    fn default_route_and_gateway_routes_are_no_probes() {
+        let t = format!(
+            "{HEAD}eth0\t00000000\t0100A8C0\t0003\t0\t0\t100\t00000000\t0\t0\t0\neth0\t0000A8C0\t0100A8C0\t0003\t0\t0\t100\t0000FFFF\t0\t0\t0\nlo\t0000007F\t00000000\t0001\t0\t0\t0\t000000FF\t0\t0\t0\n"
+        );
+        assert!(onlink_probes(&t).is_empty());
+        assert!(onlink_probes("garbage").is_empty());
     }
 }
