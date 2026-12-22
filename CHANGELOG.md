@@ -19,6 +19,7 @@ Pre-release: second release candidate of the classic-play MVP (milestone M3), pu
 - Collections and singing-evening lists in the song list, operable by controller, with an offer of the next song of the evening.
 - The song list can be grouped by artist, genre, language and decade; filter by artist.
 - Prepared songs are first-class entries of the song list, marked with their scoring mode; a prepared song can be exported as a classic `.txt` to correct it and imported again as a classic song; old prepared songs are evicted from the cache.
+- Difficulty per player changes the pitch tolerance and is shown in the result and the highscores.
 - English interface: every screen fits and reads in German and English.
 - Preparation without a lyrics source recognises the words offline with a larger speech model (Whisper medium).
 - An unprepared song without its own line times gets synced lyrics from LRCLIB while you confirm (only with online lyrics allowed): a short lookup, 4 s at most, then the song starts with the lines or without text; heavy preparation still waits until the song ends.
