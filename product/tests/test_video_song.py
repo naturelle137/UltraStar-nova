@@ -58,13 +58,20 @@ def test_mp4_video_is_listed_prepared_and_played_live_and_avi_shows_its_reason(t
     assert (mp4["audio_only"], mp4["valid"], mp4["reason"]) == (True, False, "SONG_NOT_PREPARED")
     assert (avi["audio_only"], avi["valid"], avi["reason"]) == (True, False, "LIB-VIDEO-UNSUPPORTED")
     # the AVI is refused with its reason: not prepared, not chosen
-    while send(p, cmd="state")["state"]["songs"]["rows"][0]["title"] != CLIP or not row(p, CLIP)["focus"]:
+    # the clip has no artist, so it sorts last in artist order (missing values last)
+    for _ in range(5):
+        if row(p, CLIP)["focus"]:
+            break
         assert send(p, cmd="navigate", dir="down")["ok"]
+    assert row(p, CLIP)["focus"]
     assert send(p, cmd="select") == {"ok": False, "error": "song-invalid"}
     assert send(p, cmd="state")["state"]["songs"]["refused"]["reason"] == "LIB-VIDEO-UNSUPPORTED"
     # the MP4 is prepared from its audio track and sung
-    while not row(p, ROW)["focus"]:
+    for _ in range(5):
+        if row(p, ROW)["focus"]:
+            break
         assert send(p, cmd="navigate", dir="up")["ok"]
+    assert row(p, ROW)["focus"]
     prepare_focused(p)
     r, _stages = wait_verdict(p)
     # the written `.txt` (PFS-45) may already have turned the entry into the classic song of its folder
