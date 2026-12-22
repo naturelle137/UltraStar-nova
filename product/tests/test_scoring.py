@@ -42,6 +42,7 @@ def reference(txt, log, voice=None):
     return {
         "rules": r["rules"]["id"],
         "rule": r["rules"]["version"],
+        "difficulty": "normal",
         "mode": r.get("mode", "notes"),
         "points": r["total"],
         "note_points": r["note_points"],

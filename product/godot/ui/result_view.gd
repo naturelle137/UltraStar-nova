@@ -6,6 +6,7 @@
 extends Control
 
 const KEY_POINTS := "RESULT_POINTS"
+const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
 const KEY_NOTES := "RESULT_NOTES"
 const KEY_LINES := "RESULT_LINES"
 const KEY_PITCH := "RESULT_PITCH"
@@ -121,7 +122,7 @@ func _draw() -> void:
 		Komet.draw(self, Komet.text_font(700), Vector2(x, at.artist_y[i]), at.artist.lines[i], HORIZONTAL_ALIGNMENT_LEFT, room, at.artist.size,
 			Komet.ACCENT_SOFT)
 	var cf := Komet.text_font(700)
-	Komet.draw(self, cf, Vector2(x, at.caption.position.y + cf.get_ascent(30)), tr(KEY_POINTS) + " · " + tr("DIFFICULTY_" + str(score.get("difficulty", "normal")).to_upper()), HORIZONTAL_ALIGNMENT_LEFT, room, 30, Komet.TEXT_DIM)
+	Komet.draw(self, cf, Vector2(x, at.caption.position.y + cf.get_ascent(30)), tr(KEY_POINTS) + " · " + _difficulty(score.get("difficulty", "normal")), HORIZONTAL_ALIGNMENT_LEFT, room, 30, Komet.TEXT_DIM)
 	var pts := Fmt.integer(int(round(_shown)))
 	Komet.glow_text(self, Komet.title_font(900), Vector2(at.points.position.x, at.points_y), pts, 132,
 		Komet.TEXT_FOCUS if singer.is_empty() else own, own, glow)
@@ -150,8 +151,11 @@ func _draw() -> void:
 	if not singer.is_empty() and not partner.is_empty():  # duet: both singers with their points
 		var half: Rect2 = at.singer
 		half.size.x = half.size.x * 0.5 - 12.0
-		Komet.singer(self, singer, half, glow, (tr("PLAY_SCORE") % int(score.get("points", 0))) + " · " + tr("DIFFICULTY_" + str(score.get("difficulty", "normal")).to_upper()))
+		Komet.singer(self, singer, half, glow, (tr("PLAY_SCORE") % int(score.get("points", 0))) + " · " + _difficulty(score.get("difficulty", "normal")))
 		half.position.x += half.size.x + 24.0
-		Komet.singer(self, partner, half, glow, (tr("PLAY_SCORE") % int(partner_score.get("points", 0))) + " · " + tr("DIFFICULTY_" + str(partner_score.get("difficulty", "normal")).to_upper()))
+		Komet.singer(self, partner, half, glow, (tr("PLAY_SCORE") % int(partner_score.get("points", 0))) + " · " + _difficulty(partner_score.get("difficulty", "normal")))
 	elif not singer.is_empty():
-		Komet.singer(self, singer, at.singer, glow, tr("DIFFICULTY_" + str(score.get("difficulty", "normal")).to_upper()))
+		Komet.singer(self, singer, at.singer, glow, _difficulty(score.get("difficulty", "normal")))
+
+func _difficulty(id) -> String:
+	return tr(DIFFICULTY_KEYS.get(str(id), "DIFFICULTY_NORMAL"))
