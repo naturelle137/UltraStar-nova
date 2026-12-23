@@ -67,7 +67,8 @@ Offline on RC-DEV; no RC-SIM claim. ML-C22 L5:en is not credited (owner acceptan
 | result-name-typed | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
 | party-setup | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
 | party-next | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
-| party-standings | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
+| party-setup-resume | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
+| party-standings | fits 22 px | fits 22 px | fits 23 px | fits 23 px |
 | party-podium | fits 23 px | fits 23 px | fits 23 px | fits 23 px |
 
 ## Defects found and fixed

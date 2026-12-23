@@ -801,7 +801,7 @@ msgid "WISH_FAILED_OTHER"
 msgstr "stopped"
 
 msgid "WISH_ADDRESS"
-msgstr "Song wishes from your phone: %s"
+msgstr "Scan with your phone or type: %s"
 
 msgid "WISH_TOAST"
 msgstr "%s wishes: %s"
@@ -1473,4 +1473,64 @@ msgid "PARTY_ERR_OTHER"
 msgstr "The song could not be loaded."
 
 msgid "PARTY_NO_SPLIT"
-msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every Duel gets no points."
+msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every round gets no points."
+
+msgid "PARTY_TYPE"
+msgstr "Round type: %s"
+
+msgid "PARTY_TYPE_DUELL"
+msgstr "Duel"
+
+msgid "PARTY_TYPE_STAFFEL"
+msgstr "Relay"
+
+msgid "PARTY_TYPE_MEDLEY"
+msgstr "Medley"
+
+msgid "PARTY_TYPE_BLIND"
+msgstr "Blind"
+
+msgid "PARTY_NEXT_STAFFEL"
+msgstr "Relay"
+
+msgid "PARTY_NEXT_MEDLEY"
+msgstr "Medley"
+
+msgid "PARTY_NEXT_BLIND"
+msgstr "Blind duel"
+
+msgid "PARTY_SING_STAFFEL"
+msgstr "Sing the relay"
+
+msgid "PARTY_SING_MEDLEY"
+msgstr "Sing the medley"
+
+msgid "PARTY_SING_BLIND"
+msgstr "Sing blind"
+
+msgid "PARTY_HINT_DUELL"
+msgstr "Both sing the same song at once."
+
+msgid "PARTY_HINT_STAFFEL"
+msgstr "The song is split into parts: the microphone passes at the line breaks, every side scores its own parts."
+
+msgid "PARTY_HINT_MEDLEY"
+msgstr "Four excerpts of four songs back to back, both sing at once."
+
+msgid "PARTY_HINT_BLIND"
+msgstr "Both sing at once; the lyrics fade out after the first line of each part."
+
+msgid "PARTY_STAFFEL_NOW"
+msgstr "%s has the microphone"
+
+msgid "PARTY_STAFFEL_NEXT"
+msgstr "Next: %s in %d"
+
+msgid "PARTY_BLIND_BANNER"
+msgstr "Blind: the lyrics fade out"
+
+msgid "PARTY_MEDLEY_BANNER"
+msgstr "Medley %d of %d"
+
+msgid "PARTY_MEDLEY_TITLE"
+msgstr "Medley"

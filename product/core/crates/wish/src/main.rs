@@ -6,6 +6,7 @@
 //!
 //! Standard input, one JSON object per line:
 //!   `{"catalogue":[{"id","artist","title","cover"}, ...]}`  the songs guests may wish (replaces the former list)
+//!   `{"queue":{"now":ENTRY|null,"next":[ENTRY...],"total"}}`  what is sung now and next (ENTRY: artist, title, ready)
 //! Standard output, one JSON object per line:
 //!   `{"ready":{"url","port"}}` once the page is served, or `{"error":CODE}` and exit 1
 //!   `{"wish":{"song","name"}}` a guest wants this song
@@ -87,6 +88,11 @@ fn parse_catalogue(line: &str) -> Option<Vec<Song>> {
     )
 }
 
+fn parse_queue(line: &str) -> Option<serde_json::Value> {
+    let v: serde_json::Value = serde_json::from_str(line).ok()?;
+    v.get("queue").cloned()
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
@@ -121,6 +127,8 @@ fn main() {
                     Ok(_) => {
                         if let Some(songs) = parse_catalogue(&line) {
                             svc.set_catalogue(songs);
+                        } else if let Some(queue) = parse_queue(&line) {
+                            svc.set_queue(&queue);
                         }
                     }
                 }

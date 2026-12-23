@@ -10,7 +10,7 @@ use crate::wishes::Wishes;
 use crate::control::{Command, Dir, GroupBy};
 use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
-use crate::party::{self, Phase as PartyPhase, Source as PartySource};
+use crate::party::{self, Phase as PartyPhase, RoundType, Source as PartySource};
 use crate::players::{Outcome, Setup};
 use crate::prefs::Display;
 use crate::score::Score;
@@ -140,6 +140,9 @@ impl Storage {
         })
     }
 }
+
+/// Entries after the one being sung that the phone page lists.
+const QUEUE_SHOWN: usize = 20;
 
 /// A wish a guest sent from a phone and the game put on the evening list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -341,6 +344,8 @@ pub struct App {
     pub party: Option<party::Run>,
     /// The song of the party round is picked in the song list.
     party_pick: bool,
+    /// The songs of a Medley round after the first one, which is `chosen` (#832).
+    pub medley_extra: Vec<Chosen>,
 }
 
 impl Default for App {
@@ -392,6 +397,7 @@ impl Default for App {
             setup: Setup::default(),
             party: None,
             party_pick: false,
+            medley_extra: Vec::new(),
         }
     }
 }
@@ -940,9 +946,15 @@ impl App {
     fn start_chosen(&mut self, c: Chosen, fx: &mut Vec<Effect>) {
         // a party round: both entrants of the Duell sing the song at once
         let round = self.screen == Screen::Party || (self.screen == Screen::Songs && self.party_pick);
+        let rest = std::mem::take(&mut self.medley_extra);
         if let Some(run) = self.party.as_mut().filter(|r| round && r.phase == PartyPhase::Next) {
             let pair = run.pair();
-            run.begin(&c.path);
+            let mut songs = vec![c.path.clone()];
+            if run.round_type == RoundType::Medley {
+                songs.extend(rest.iter().map(|r| r.path.clone()));
+                self.medley_extra = rest;
+            }
+            run.begin_all(&songs);
             self.setup.duell = Some(pair);
             self.setup.turn = pair[0];
             self.evening = None;
@@ -1084,6 +1096,36 @@ impl App {
         for w in wishes {
             self.take_wish(&w.song, &w.name);
         }
+        if self.wishes.running() {
+            let queue = self.queue_json();
+            self.wishes.send_queue(&queue);
+        }
+    }
+
+    /// The QR code of the address guests open, one `0`/`1` string per row; empty while the helper
+    /// does not serve.
+    pub fn wish_qr(&self) -> Vec<String> {
+        let crate::wishes::Status::Ready { url } = self.wishes.status() else { return Vec::new() };
+        let rows = crate::wishes::qr_modules(url).unwrap_or_default();
+        rows.iter().map(|r| r.iter().map(|d| if *d { '1' } else { '0' }).collect()).collect()
+    }
+
+    /// What the phone page shows (#834): `now` is the evening entry being sung (none outside a
+    /// singing evening), `next` the entries after it (all of them before the evening starts), at
+    /// most [`QUEUE_SHOWN`] with `total` counting every one. An entry carries artist, title and
+    /// `ready`: false while the song is not prepared yet (or cannot be sung otherwise). Entries of
+    /// songs the library does not know have no names to show and are left out.
+    pub fn queue_json(&self) -> serde_json::Value {
+        let members = self.evening_members();
+        let entry = |(id, missing): &(String, bool)| {
+            let e = self.songs.find(id)?;
+            Some(serde_json::json!({"artist": e.artist, "title": e.title, "ready": self.unplayable(id, *missing).is_none()}))
+        };
+        let pos = self.evening.as_ref().map(|r| r.pos);
+        let now = pos.and_then(|p| members.get(p)).and_then(entry);
+        let next: Vec<_> = members.iter().enumerate().filter(|(i, _)| pos.is_none_or(|p| *i > p)).filter_map(|(_, m)| entry(m)).collect();
+        let total = next.len();
+        serde_json::json!({"now": now, "next": next.into_iter().take(QUEUE_SHOWN).collect::<Vec<_>>(), "total": total})
     }
 
     /// Append a wished song to the evening list (made when there is none); a song that is on it
@@ -1364,7 +1406,8 @@ impl App {
             sources.extend(c.collections().into_iter().map(|v| PartySource::Collection(v.id)));
         }
         sources.push(PartySource::Pick);
-        if !sources.contains(&self.setup.party.source) {
+        // a Medley draws its songs itself: it has no "pick in the list"
+        if !sources.contains(&self.setup.party.source) || (self.setup.party.round_type == RoundType::Medley && self.setup.party.source == PartySource::Pick) {
             self.setup.party.source = PartySource::Evening;
         }
         self.setup.sources = sources;
@@ -1403,7 +1446,13 @@ impl App {
             PartySource::Collection(id) => self.collections.as_ref().and_then(|c| c.collections().into_iter().find(|v| v.id == *id)).map(|v| v.members).unwrap_or_default(),
             PartySource::Pick => Vec::new(),
         };
-        members.into_iter().filter(|(id, missing)| self.unplayable(id, *missing).is_none()).map(|(id, _)| id).collect()
+        // a Medley cuts excerpts from the notes of a song's own `.txt`: plain audio files are left out
+        let medley = run.round_type == RoundType::Medley;
+        members
+            .into_iter()
+            .filter(|(id, missing)| self.unplayable(id, *missing).is_none() && !(medley && self.songs.find(id).is_none_or(|e| e.audio_only)))
+            .map(|(id, _)| id)
+            .collect()
     }
 
     /// The Duell announced is sung: the song comes from the source, or the players pick it.
@@ -1416,6 +1465,18 @@ impl App {
         if run.source == PartySource::Pick {
             self.open_songs(fx);
             self.party_pick = true;
+            return Reply::Ok;
+        }
+        if run.round_type == RoundType::Medley {
+            let picks = run.choose_medley(&self.party_candidates(run));
+            let mut chosen: Vec<Chosen> = picks.iter().filter_map(|p| self.songs.choose_path(p).ok()).collect();
+            if chosen.is_empty() {
+                self.load_error = Some("nothing-to-sing".into());
+                return Reply::Err("nothing-to-sing");
+            }
+            let first = chosen.remove(0);
+            self.medley_extra = chosen;
+            self.start_chosen(first, fx);
             return Reply::Ok;
         }
         let Some(song) = run.choose_song(&self.party_candidates(run)) else {
@@ -1490,6 +1551,11 @@ impl App {
         fx.push(Effect::SetParty);
         self.goto(Screen::Menu, fx);
         Reply::Ok
+    }
+
+    /// The type of the party round being sung; none outside one.
+    pub fn party_round(&self) -> Option<RoundType> {
+        self.party.as_ref().filter(|r| r.phase == PartyPhase::Singing).map(|r| r.round_type)
     }
 
     /// The party evening for the state query and the party screens; null without one.
@@ -2017,6 +2083,30 @@ mod tests {
     }
 
     #[test]
+    fn the_round_type_of_the_setup_is_the_type_of_every_round_and_a_medley_has_no_pick() {
+        for kind in [RoundType::Staffel, RoundType::Blind] {
+            let mut a = at_menu();
+            run(&mut a, &[Command::Select, Command::Navigate(Dir::Down)]);
+            a.screen = Screen::Players;
+            a.setup.open();
+            (a.setup.party.selected, a.setup.party.round_type, a.setup.party.source) = (true, kind, PartySource::Pick);
+            a.sync_party_setup();
+            a.setup.open();
+            assert_eq!(a.dispatch(Command::Select).0, Reply::Ok);
+            assert_eq!((a.party_view()["type"].clone(), a.party_round()), (json!(kind.id()), None), "announced, not sung yet");
+            run(&mut a, &[Command::Select]);
+            a.start_chosen(chosen("s"), &mut Vec::new());
+            assert_eq!(a.party_round(), Some(kind));
+            assert!(a.setup.duet(), "two sides score");
+        }
+        let mut a = at_menu();
+        a.setup.party.round_type = RoundType::Medley;
+        a.setup.party.source = PartySource::Pick;
+        a.sync_party_setup();
+        assert_eq!(a.setup.party.source, PartySource::Evening, "a Medley draws its songs itself");
+    }
+
+    #[test]
     fn leaving_a_party_round_announces_it_again_and_the_evening_survives_a_restart() {
         let mut a = party_evening(2);
         run(&mut a, &[Command::Select]);
@@ -2326,10 +2416,23 @@ mod tests {
         let cat: serde_json::Value = serde_json::from_str(&line).unwrap();
         let titles: Vec<&str> = cat["catalogue"].as_array().unwrap().iter().map(|s| s["title"].as_str().unwrap()).collect();
         assert_eq!(titles, ["Ta", "Tb"]);
+        // #834: the QR code carries the address; the queue lists the evening, "now" only while it is sung
+        let qr = a.wish_qr();
+        assert!(qr.len() >= 21 && qr.iter().all(|r| r.len() == qr.len() && r.chars().all(|c| c == '0' || c == '1')));
+        let ready = a.songs.playable("a");
+        let q = a.queue_json();
+        assert_eq!(q["now"], serde_json::Value::Null);
+        assert_eq!(q["next"], serde_json::json!([{"artist": "Alpha", "title": "Ta", "ready": ready}, {"artist": "Beta", "title": "Tb", "ready": ready}]));
+        assert_eq!(q["total"], 2);
+        a.evening = Some(EveningRun { pos: 0, offer: None });
+        let q = a.queue_json();
+        assert_eq!((q["now"]["title"].clone(), q["next"][0]["title"].clone(), q["total"].clone()), ("Ta".into(), "Tb".into(), 1.into()));
+        a.evening = None;
         // off ends the helper at once
         assert_eq!(ask(&mut a, r#"{"cmd":"setting","key":"song-wishes","value":"off"}"#), (Reply::Ok, vec![Effect::SetSongWishes(false)]));
         assert!(!a.wishes.running());
         assert_eq!(a.wishes_json()["status"], "off");
+        assert!(a.wish_qr().is_empty(), "no address, no code");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

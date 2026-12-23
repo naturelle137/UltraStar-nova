@@ -18,6 +18,8 @@ device = ["dep:cpal", "dep:libdbus-sys"]
 serde_json.workspace = true
 libc.workspace = true
 symphonia.workspace = true
+# QR code of the address on the TV (#834): encoder only, MIT, no dependencies
+qrcodegen.workspace = true
 usn-settings = { path = "../settings" }
 usn-codec = { path = "../codec" }
 usn-corrections = { path = "../corrections" }
@@ -41,3 +43,5 @@ libdbus-sys = { workspace = true, optional = true, features = ["vendored"] }
 
 [dev-dependencies]
 usn-presenttrace = { path = "../presenttrace" }
+# decodes the QR code again in the round-trip test (#834)
+rqrr.workspace = true

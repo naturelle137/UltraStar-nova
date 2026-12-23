@@ -11,7 +11,9 @@
 //! Ported from Pascal and modified, 2026-12, UltraStar nova contributors: reads only the tags and
 //! notes these steps need from the `.txt` bytes; `FindRefrain` returns the refrain start beat and
 //! leaves the medley end out (the preview does not use it); the chosen rule is returned with the
-//! range; a song without `.txt` (a plain audio file) takes the last rule.
+//! range; a song without `.txt` (a plain audio file) takes the last rule. Modified 2026-12 (#832,
+//! UltraStar nova contributors): the series of equal lines `FindRefrain` finds is also used to cut the
+//! 30..45 s medley excerpts of the party Medley round (`Header::medley_excerpt`).
 //!
 //! This program is free software; you can redistribute it and/or modify it under the terms of the
 //! GNU General Public License as published by the Free Software Foundation; either version 2 of
@@ -62,6 +64,9 @@ struct Note {
     duration: i64,
     text: String,
     freestyle: bool,
+    /// Note type letter (`:` `*` `F` `R` `G`) and pitch, kept for the medley excerpts.
+    kind: char,
+    pitch: i64,
 }
 
 /// What the steps read from a `.txt`.
@@ -133,7 +138,7 @@ impl Header {
                     if let (Some(start), Some(duration)) = (parts.get(1).and_then(|v| int(v)), parts.get(2).and_then(|v| int(v))) {
                         let text = parts.get(4).copied().unwrap_or("").to_string();
                         if let Some(l) = h.lines.last_mut() {
-                            l.push(Note { start, duration, text, freestyle: head == "F" });
+                            l.push(Note { start, duration, text, freestyle: head == "F", kind: head.chars().next().unwrap_or(':'), pitch: parts.get(3).and_then(|v| int(v)).unwrap_or(0) });
                         }
                     }
                 }
@@ -155,8 +160,8 @@ impl Header {
                 self.preview_start = float(value).unwrap_or(0.0);
                 self.has_preview = self.preview_start > 0.0;
             }
-            "MEDLEYSTARTBEAT" => self.medley_start = int(value),
-            "MEDLEYENDBEAT" => self.medley_end = int(value),
+            "MEDLEYSTARTBEAT" | "MEDLEYSTART" => self.medley_start = int(value),
+            "MEDLEYENDBEAT" | "MEDLEYEND" => self.medley_end = int(value),
             "CALCMEDLEY" => self.calc_medley &= !value.eq_ignore_ascii_case("OFF"),
             _ => {}
         }
@@ -171,15 +176,13 @@ impl Header {
         }
     }
 
-    /// `FindRefrain`, start beat only: the start of the longest run of more than 3 identical
-    /// lines that repeats later, if a medley of [`MEDLEY_MIN_DURATION`] can end after it.
-    fn refrain(&self) -> Option<i64> {
+    /// `(first, last, length)` in lines of every series of equal sentences that repeats later.
+    fn series(&self) -> Vec<(i64, i64, i64)> {
         let lines = &self.lines;
         let n = lines.len() as i64;
         let sentences: Vec<String> =
             lines.iter().map(|l| l.iter().filter(|x| !x.freestyle).map(|x| x.text.as_str()).collect()).collect();
         let s = |i: i64| &sentences[i as usize];
-        // (start, end, len) of every series of equal sentences
         let mut series: Vec<(i64, i64, i64)> = Vec::new();
         for i in 0..n - 1 {
             for j in i + 1..n {
@@ -197,8 +200,15 @@ impl Header {
                 }
             }
         }
+        series
+    }
+
+    /// `FindRefrain`, start beat only: the start of the longest run of more than 3 identical
+    /// lines that repeats later, if a medley of [`MEDLEY_MIN_DURATION`] can end after it.
+    fn refrain(&self) -> Option<i64> {
+        let lines = &self.lines;
         // the first of the longest
-        let best = series.iter().fold(None::<&(i64, i64, i64)>, |b, x| match b {
+        let best = self.series().into_iter().fold(None::<(i64, i64, i64)>, |b, x| match b {
             Some(b) if x.2 <= b.2 => Some(b),
             _ => Some(x),
         })?;
@@ -241,6 +251,124 @@ impl Header {
             }
         }
         (at, rule)
+    }
+}
+
+/// Medley excerpt length in seconds: shortest, longest and the one taken without a better guide.
+pub const EXCERPT_MIN_S: f64 = 30.0;
+pub const EXCERPT_MAX_S: f64 = 45.0;
+pub const EXCERPT_DEFAULT_S: f64 = 40.0;
+
+/// Which rule chose a medley excerpt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExcerptRule {
+    /// `#MEDLEYSTARTBEAT` and `#MEDLEYENDBEAT` (`#MEDLEYSTART`, `#MEDLEYEND`).
+    Tags,
+    /// The longest repeated block of lines (the chorus), its own length.
+    Chorus,
+    /// The first repeated block of lines, [`EXCERPT_DEFAULT_S`] from its start.
+    Repeat,
+    /// Nothing repeats: [`EXCERPT_DEFAULT_S`] from a quarter of the lines in.
+    Quarter,
+}
+
+/// Whole lines (`first..=last`, indexes of the non-empty lines) of one song.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Excerpt {
+    pub first: usize,
+    pub last: usize,
+    pub rule: ExcerptRule,
+}
+
+/// A note of an excerpt in audio-file time.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExcerptNote {
+    pub start_s: f64,
+    pub duration_s: f64,
+    pub pitch: i64,
+    /// `:` normal, `*` golden, `F` freestyle, `R` rap, `G` golden rap.
+    pub kind: char,
+    pub text: String,
+}
+
+impl Header {
+    fn line_start(&self, i: usize) -> f64 {
+        self.time(self.lines[i][0].start)
+    }
+
+    fn line_end(&self, i: usize) -> f64 {
+        self.lines[i].last().map_or(0.0, |l| self.time(l.start + l.duration))
+    }
+
+    /// The last line from `first` on that makes the excerpt `target` seconds long, within the limits.
+    fn fit_lines(&self, first: usize, target: f64) -> usize {
+        let n = self.lines.len();
+        let mut last = first;
+        while last + 1 < n && self.line_end(last) - self.line_start(first) < target {
+            last += 1;
+        }
+        if self.line_end(last) - self.line_start(first) > EXCERPT_MAX_S && last > first {
+            last -= 1;
+        }
+        last
+    }
+
+    /// The 30..45 s of the song that stand for it in a medley, by whole lines: the medley tags, else
+    /// the longest repeated block (the chorus), else [`EXCERPT_DEFAULT_S`] from the first repeated
+    /// block, else from a quarter of the lines in. None for a song that has no usable notes
+    /// (duets, relative timing), or for one whose `#CALCMEDLEY:OFF` leaves the choice to tags it lacks.
+    pub fn medley_excerpt(&self) -> Option<Excerpt> {
+        let n = self.lines.len();
+        if self.duet || self.relative || self.bpm < MIN_BPM || n == 0 {
+            return None;
+        }
+        let clamp = |s: f64| s.clamp(EXCERPT_MIN_S, EXCERPT_MAX_S);
+        if let (Some(a), Some(b)) = match (self.medley_start, self.medley_end) { (Some(a), Some(b)) if a < b => (Some(a), Some(b)), _ => (None, None) } {
+            let (ta, tb) = (self.time(a), self.time(b));
+            let first = (0..n).find(|i| self.line_end(*i) > ta).unwrap_or(n - 1);
+            let last = (first..n).rev().find(|i| self.line_start(*i) < tb).unwrap_or(first);
+            let span = self.line_end(last) - self.line_start(first);
+            let last = if (EXCERPT_MIN_S..=EXCERPT_MAX_S).contains(&span) { last } else { self.fit_lines(first, clamp(span)) };
+            return Some(Excerpt { first, last, rule: ExcerptRule::Tags });
+        }
+        if !self.calc_medley {
+            return None;
+        }
+        let series = self.series();
+        let best = series.iter().fold(None::<&(i64, i64, i64)>, |b, x| match b {
+            Some(b) if x.2 <= b.2 => Some(b),
+            _ => Some(x),
+        });
+        if let Some(&(a, z, _)) = best.filter(|b| b.2 > 3) {
+            let first = a as usize;
+            let span = self.line_end(z as usize) - self.line_start(first);
+            return Some(Excerpt { first, last: self.fit_lines(first, clamp(span)), rule: ExcerptRule::Chorus });
+        }
+        if let Some(&(a, _, _)) = series.first() {
+            let first = a as usize;
+            return Some(Excerpt { first, last: self.fit_lines(first, EXCERPT_DEFAULT_S), rule: ExcerptRule::Repeat });
+        }
+        let first = n / 4;
+        Some(Excerpt { first, last: self.fit_lines(first, EXCERPT_DEFAULT_S), rule: ExcerptRule::Quarter })
+    }
+
+    /// Start and end (audio-file seconds) of the excerpt and its notes per line.
+    pub fn excerpt_notes(&self, e: &Excerpt) -> (f64, f64, Vec<Vec<ExcerptNote>>) {
+        let lines = (e.first..=e.last)
+            .map(|i| {
+                self.lines[i]
+                    .iter()
+                    .map(|n| ExcerptNote {
+                        start_s: self.time(n.start),
+                        duration_s: self.time(n.start + n.duration) - self.time(n.start),
+                        pitch: n.pitch,
+                        kind: n.kind,
+                        text: n.text.clone(),
+                    })
+                    .collect()
+            })
+            .collect();
+        (self.line_start(e.first), self.line_end(e.last), lines)
     }
 }
 
