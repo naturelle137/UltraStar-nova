@@ -325,17 +325,22 @@ def test_preparation_asks_lrclib_with_the_cleaned_identity():
     assert seen == [("Fixture Artist", "Fixture's Song")]
 
 
-def test_a_sung_span_the_text_lacks_repeats_the_matching_block_else_shows_recognised_words():
-    text = ["one two three four five six", "seven eight nine ten eleven twelve"]
+def test_a_sung_span_the_text_lacks_repeats_the_matching_block():
+    text = ["one two three four five six", "a b c d e f", "g h i j k l", "m n o p q r",
+            "seven eight nine ten eleven twelve"]  # fmt: skip
     rec = {"plainLyrics": "\n".join(text), "duration": 60}
     heard = [(i * 0.5, i * 0.5 + 0.4, w, 0) for i, w in enumerate(" ".join(text).split())]
-    chorus = [(20.0 + i * 0.5, 20.4 + i * 0.5, w, 1) for i, w in enumerate("seven eight nine ten eleven twelve".split())]
-    ad_lib = [(40.0 + i * 0.5, 40.4 + i * 0.5, w, 2) for i, w in enumerate("hey yeah what a night hey".split())]
+    chorus = [(20.0 + i * 0.5, 20.4 + i * 0.5, w, 1) for i, w in enumerate(text[-1].split())]
+    ad_lib = [(40.0 + i * 0.5, 40.4 + i * 0.5, w, 2) for i, w in enumerate("hey yeah what".split())]
     notes = [{"onset_s": w[0], "offset_s": w[0] + 0.4} for w in heard + chorus + ad_lib]
     match, facts = online.align(rec, 60.0, heard + chorus + ad_lib, notes=notes)
-    assert match.lines == [*text, text[1], "hey yeah what a night hey"]
-    assert match.starts == sorted(match.starts)
-    assert match.stamp["repeated_lines"] == 1 and match.stamp["recognised_lines"] == 1
+    assert match.lines == [*text, text[-1]]  # the ad-lib matches no block: nothing is made up
+    assert match.starts == sorted(match.starts) and match.starts[-1] == 20.0
+    assert match.stamp["repeated_lines"] == 1
     # the same words off our sung notes (instrumental, live crowd) add nothing
     off, _ = online.align(rec, 60.0, heard + chorus, notes=notes[: len(heard)])
     assert off.lines == text
+    # a recogniser that agrees with the text only half of the time is not trusted for spans
+    noise = [(50.0 + i, 50.4 + i, f"zz{i}", 3) for i in range(30)]
+    sure, _ = online.align(rec, 60.0, heard + chorus + noise, notes=[*notes, *({"onset_s": w[0], "offset_s": w[1]} for w in noise)])
+    assert sure.lines == text
