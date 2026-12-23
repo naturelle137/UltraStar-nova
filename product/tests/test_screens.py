@@ -40,8 +40,8 @@ STOPS = [
     "calibration-failed-out-of-range", "settings-playback", "settings-display", "players", "songs", "row-preparing", "row-queued", "row-invalid",
     "row-invalid-long", "row-auto", "row-auto-reduced", "row-auto-wordless", "sweep-row-reasons", "sweep-notices", "sweep-list-states",
     "filter-facets", "filter-values", "filter-value-on", "songs-filtered", "songs-no-match-filter", "songs-no-match-search", "play",
-    "pause", "result", "players-open-mic", "result-name-entry", "result-name-typed", "party-setup", "party-next", "party-standings",
-    "party-podium",
+    "pause", "result", "players-open-mic", "result-name-entry", "result-name-typed", "party-setup", "party-next", "party-setup-resume",
+    "party-standings", "party-podium",
 ]
 # Screens no script reaches: the owner check OA-11 looks at them (docs/evidence/reports/kpi-09-en.md).
 
@@ -123,6 +123,13 @@ def test_every_screen_fits_in_both_languages_at_both_window_sizes(runs):
                 assert s["locale"] == loc and s["res"] == res and s["texts"] > 0, s
                 assert s["fits"], (s["id"], loc, res, s["bad"])
                 assert s["min_font"] >= MIN_FONT, (s["id"], loc, res, s["min_font"])
+
+
+def test_the_party_setup_with_eight_rows_keeps_the_microphone_notice_clear_of_rows_and_hint(runs):
+    for loc in LOCALES:
+        for res in SIZES:
+            stop = next(s for s in runs[(loc, res)]["stops"] if s["id"] == "party-setup-resume")
+            assert stop["notice_clear"] is True, (loc, res)
 
 
 def test_the_fit_check_fails_at_a_broken_window_size(runs):

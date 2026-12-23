@@ -43,7 +43,7 @@ pub struct Part {
 }
 
 /// Cut the song at line breaks into parts of at least [`PART_MIN_LINES`] lines and [`PART_TARGET_S`]
-/// seconds (a short rest joins the part before it); a song of enough lines has at least two parts.
+/// seconds (a short rest joins the part before it); a song of two lines or more has at least two parts.
 /// `lines` are the note start times per line, `ends` the end of each line (see [`Song`]).
 pub fn split_parts(lines: &[Vec<f64>], ends: &[f64]) -> Vec<Part> {
     let sung: Vec<usize> = (0..lines.len()).filter(|i| !lines[*i].is_empty() && *i < ends.len()).collect();
@@ -67,7 +67,7 @@ pub fn split_parts(lines: &[Vec<f64>], ends: &[f64]) -> Vec<Part> {
             at.pop();
         }
     }
-    if at.len() == 1 && sung.len() >= 2 * PART_MIN_LINES {
+    if at.len() == 1 && sung.len() >= 2 {
         at.push(sung.len() / 2);
     }
     at.iter()
@@ -134,78 +134,108 @@ fn fade_edges(pcm: &mut [f32], rate: u32) {
     }
 }
 
-/// The medley of the excerpts of `songs` (`.txt` bytes and decoded audio, in order). A song that has
-/// no usable excerpt or another sample rate than the first one is left out; `Err` when none is left.
-pub fn build_medley(songs: Vec<(Vec<u8>, Mix)>) -> Result<Medley, String> {
-    let mut base: Vec<f32> = Vec::new();
-    let mut vocals: Vec<f32> = Vec::new();
-    let mut has_vocals = false;
-    let mut rate = 0;
-    let mut body = String::new();
-    let (mut segments, mut rules) = (Vec::new(), Vec::new());
-    let mut prev_end: i64 = 0;
-    for (bytes, mix) in songs {
-        let header = Header::parse(&bytes);
-        let Some(ex) = header.medley_excerpt() else { continue };
+/// Builds a [`Medley`] one song at a time, so only one decoded song is held at once.
+#[derive(Default)]
+pub struct MedleyBuilder {
+    base: Vec<f32>,
+    vocals: Vec<f32>,
+    has_vocals: bool,
+    rate: u32,
+    body: String,
+    segments: Vec<(f64, f64)>,
+    rules: Vec<ExcerptRule>,
+    prev_end: i64,
+}
+
+impl MedleyBuilder {
+    /// Songs added so far.
+    pub fn len(&self) -> usize {
+        self.segments.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.segments.is_empty()
+    }
+
+    /// Add the excerpt of a song (`.txt` bytes and decoded audio); false when the song has no usable
+    /// excerpt or another sample rate than the first one: it is left out.
+    pub fn add(&mut self, bytes: &[u8], mix: &Mix) -> bool {
+        let header = Header::parse(bytes);
+        let Some(ex) = header.medley_excerpt() else { return false };
         let (first_s, last_s, lines) = header.excerpt_notes(&ex);
-        if rate == 0 {
-            rate = mix.base.rate;
-        }
+        let rate = if self.rate == 0 { mix.base.rate } else { self.rate };
         if mix.base.rate != rate || rate == 0 {
-            continue;
+            return false;
         }
         let r = f64::from(rate);
         let len_s = mix.base.samples.len() as f64 / mix.base.channels.max(1) as f64 / r;
         let w0 = (first_s - LEAD_S).max(0.0);
         let w1 = (last_s + TAIL_S).min(len_s);
         if w1 - w0 < 1.0 {
-            continue;
+            return false;
         }
+        self.rate = rate;
         let (f0, f1) = ((w0 * r).round() as usize, (w1 * r).round() as usize);
-        let offset_frames = base.len() / 2;
+        let offset_frames = self.base.len() / 2;
         let mut slice = stereo(&mix.base, f0, f1);
         fade_edges(&mut slice, rate);
-        base.extend(slice);
+        self.base.extend(slice);
         let mut v = match mix.vocals.as_ref().filter(|v| v.rate == rate) {
             Some(v) => {
-                has_vocals = true;
+                self.has_vocals = true;
                 stereo(v, f0, f1)
             }
             None => vec![0.0; (f1 - f0) * 2],
         };
         fade_edges(&mut v, rate);
-        vocals.extend(v);
+        self.vocals.extend(v);
         let shift = offset_frames as f64 / r - w0;
         for line in &lines {
             let mut notes: Vec<&ExcerptNote> = line.iter().collect();
             notes.sort_by(|a, b| a.start_s.total_cmp(&b.start_s));
             let Some(head) = notes.first() else { continue };
-            let head_beat = (((head.start_s + shift) / BEAT_S).round() as i64).max(prev_end);
-            if !body.is_empty() {
+            let head_beat = (((head.start_s + shift) / BEAT_S).round() as i64).max(self.prev_end);
+            if !self.body.is_empty() {
                 // the line break lies in the gap before the first note of the line
-                let b = (head_beat - 1).clamp(prev_end, head_beat);
-                body.push_str(&format!("- {b}\n"));
+                let b = (head_beat - 1).clamp(self.prev_end, head_beat);
+                self.body.push_str(&format!("- {b}\n"));
             }
             for n in notes {
-                let start = (((n.start_s + shift) / BEAT_S).round() as i64).max(prev_end);
+                let start = (((n.start_s + shift) / BEAT_S).round() as i64).max(self.prev_end);
                 let dur = ((n.duration_s / BEAT_S).round() as i64).max(1);
                 let text = n.text.replace(['\n', '\r'], " ");
-                body.push_str(&format!("{} {start} {dur} {} {text}\n", n.kind, n.pitch));
-                prev_end = start + dur;
+                self.body.push_str(&format!("{} {start} {dur} {} {text}\n", n.kind, n.pitch));
+                self.prev_end = start + dur;
             }
         }
-        segments.push((offset_frames as f64 / r, (offset_frames as f64 / r) + (f1 - f0) as f64 / r));
-        rules.push(ex.rule);
+        let at = offset_frames as f64 / r;
+        self.segments.push((at, at + (f1 - f0) as f64 / r));
+        self.rules.push(ex.rule);
+        true
     }
-    if segments.is_empty() {
-        return Err("nothing-to-sing".into());
+
+    /// The medley of the songs added; `Err` when none was.
+    pub fn finish(self) -> Result<Medley, String> {
+        if self.segments.is_empty() {
+            return Err("nothing-to-sing".into());
+        }
+        let rate = self.rate;
+        let total_ms = (self.base.len() as f64 / 2.0 / f64::from(rate) * 1000.0).floor() as i64;
+        let txt = format!("#VERSION:1.0.0\n#TITLE:Medley\n#ARTIST:Medley\n#AUDIO:medley\n#BPM:{BPM}\n#GAP:0\n#END:{total_ms}\n{}E\n", self.body);
+        let song = Song::from_txt(txt.as_bytes())?;
+        let pcm = |samples| Arc::new(Pcm { rate, channels: 2, samples });
+        let audio = Mix { base: pcm(self.base), vocals: self.has_vocals.then(|| pcm(self.vocals)), vocals_gain: 0.0 };
+        Ok(Medley { song, audio, segments: self.segments, rules: self.rules })
     }
-    let total_ms = (base.len() as f64 / 2.0 / f64::from(rate) * 1000.0).floor() as i64;
-    let txt = format!("#VERSION:1.0.0\n#TITLE:Medley\n#ARTIST:Medley\n#AUDIO:medley\n#BPM:{BPM}\n#GAP:0\n#END:{total_ms}\n{body}E\n");
-    let song = Song::from_txt(txt.as_bytes())?;
-    let pcm = |samples| Arc::new(Pcm { rate, channels: 2, samples });
-    let audio = Mix { base: pcm(base), vocals: has_vocals.then(|| pcm(vocals)), vocals_gain: 0.0 };
-    Ok(Medley { song, audio, segments, rules })
+}
+
+/// The medley of the excerpts of `songs` (`.txt` bytes and decoded audio, in order); see [`MedleyBuilder`].
+pub fn build_medley(songs: Vec<(Vec<u8>, Mix)>) -> Result<Medley, String> {
+    let mut b = MedleyBuilder::default();
+    for (bytes, mix) in &songs {
+        b.add(bytes, mix);
+    }
+    b.finish()
 }
 
 #[cfg(test)]
@@ -234,6 +264,8 @@ mod tests {
     fn a_short_song_still_has_two_parts_and_one_line_has_one() {
         let (l, e) = lines(4);
         assert_eq!(split_parts(&l, &e).iter().map(|p| p.first_line).collect::<Vec<_>>(), vec![0, 2]);
+        let (l, e) = lines(2);
+        assert_eq!(split_parts(&l, &e).iter().map(|p| p.first_line).collect::<Vec<_>>(), vec![0, 1]);
         let (l, e) = lines(1);
         assert_eq!(split_parts(&l, &e).len(), 1);
         assert!(split_parts(&[], &[]).is_empty());

@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
 //! Party mode (issue #830, part of #816): an evening as a contest between 2..4 teams or players.
-//! Every round is a Duell: two entrants sing the same song at once (one microphone channel each),
-//! the higher score wins the round. After a round the points table is shown, after the last one
+//! Every round is between two entrants and has the evening's round type ([`RoundType`]): a Duell
+//! (both sing the same song at once, one microphone channel each), a Staffel (they take turns at
+//! the parts of a song), a Medley (a Duell over four excerpts) or Blind (a Duell whose lyrics fade
+//! out). The higher score wins the round (#832). After a round the points table is shown, after the last one
 //! the podium with the evening's best line and highest note streak. The evening state is plain
 //! data that survives a restart (`party.json`, written by the host); it is kept apart from the
 //! regular highscores. No user-facing text: only ids and entrant names (DR-IF15).
@@ -38,6 +40,42 @@ impl Kind {
 
     fn from_id(id: &str) -> Option<Kind> {
         [Kind::Players, Kind::Teams].into_iter().find(|k| k.id() == id)
+    }
+}
+
+/// How the two entrants of a round sing (#832).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RoundType {
+    /// Both sing the whole song at once.
+    Duell,
+    /// The song is split into parts; the mic passes at line breaks, each side scores its own parts.
+    Staffel,
+    /// Four excerpts of 30..45 s of four songs back to back, sung as a Duell.
+    Medley,
+    /// A Duell whose lyrics fade out after the first line of each part.
+    Blind,
+}
+
+/// The round types in the order the setup steps through them.
+pub const TYPES: [RoundType; 4] = [RoundType::Duell, RoundType::Staffel, RoundType::Medley, RoundType::Blind];
+
+impl RoundType {
+    pub fn id(self) -> &'static str {
+        match self {
+            RoundType::Duell => "duell",
+            RoundType::Staffel => "staffel",
+            RoundType::Medley => "medley",
+            RoundType::Blind => "blind",
+        }
+    }
+
+    fn from_id(id: &str) -> Option<RoundType> {
+        TYPES.into_iter().find(|t| t.id() == id)
+    }
+
+    /// Two sides sing on two microphone channels at once (the Staffel passes one microphone).
+    pub fn at_once(self) -> bool {
+        self != RoundType::Staffel
     }
 }
 
@@ -84,6 +122,8 @@ pub struct Config {
     /// Party is the mode of "Wer singt?".
     pub selected: bool,
     pub kind: Kind,
+    /// The type of every round of the evening.
+    pub round_type: RoundType,
     /// Entrants, `MIN_ENTRANTS..=MAX_ENTRANTS`.
     pub count: usize,
     /// Index into [`ROUNDS`].
@@ -93,7 +133,7 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
-        Config { selected: false, kind: Kind::Players, count: MIN_ENTRANTS, rounds: 0, source: Source::Evening }
+        Config { selected: false, kind: Kind::Players, round_type: RoundType::Duell, count: MIN_ENTRANTS, rounds: 0, source: Source::Evening }
     }
 }
 
@@ -103,7 +143,7 @@ impl Config {
     }
 
     fn to_json(&self) -> Value {
-        json!({"selected": self.selected, "kind": self.kind.id(), "count": self.count, "rounds": self.round_count(), "source": self.source.to_json()})
+        json!({"selected": self.selected, "kind": self.kind.id(), "type": self.round_type.id(), "count": self.count, "rounds": self.round_count(), "source": self.source.to_json()})
     }
 
     fn from_json(v: &Value) -> Option<Config> {
@@ -112,6 +152,8 @@ impl Config {
         Some(Config {
             selected: v.get("selected")?.as_bool()?,
             kind: Kind::from_id(v.get("kind")?.as_str()?)?,
+            // an evening stored before the round types is all Duell
+            round_type: v.get("type").map_or(Some(RoundType::Duell), |t| RoundType::from_id(t.as_str()?))?,
             count,
             rounds,
             source: Source::from_json(v.get("source")?)?,
@@ -189,6 +231,7 @@ impl Round {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Run {
     pub kind: Kind,
+    pub round_type: RoundType,
     pub entrants: Vec<Entrant>,
     pub rounds: usize,
     pub source: Source,
@@ -196,8 +239,10 @@ pub struct Run {
     pub seed: u64,
     pub done: Vec<Round>,
     pub phase: Phase,
-    /// Song ids sung so far, the one being sung last.
+    /// Song ids sung so far, those of the round being sung last.
     pub used: Vec<String>,
+    /// How many of the last `used` belong to the round being sung (a Medley has up to four).
+    pub pushed: usize,
 }
 
 /// The pairing of round `n` (0-based) for `entrants` sides: every pair meets in turn.
@@ -219,7 +264,7 @@ fn next_random(mut x: u64) -> u64 {
 
 impl Run {
     pub fn new(config: &Config, entrants: Vec<Entrant>, seed: u64) -> Run {
-        Run { kind: config.kind, entrants, rounds: config.round_count(), source: config.source.clone(), seed, done: Vec::new(), phase: Phase::Next, used: Vec::new() }
+        Run { kind: config.kind, round_type: config.round_type, entrants, rounds: config.round_count(), source: config.source.clone(), seed, done: Vec::new(), phase: Phase::Next, used: Vec::new(), pushed: 0 }
     }
 
     /// 0-based number of the round announced or sung.
@@ -251,15 +296,50 @@ impl Run {
         Some(pool[at].clone())
     }
 
+    /// The songs of a Medley from `candidates`: [`MEDLEY_SONGS`] of them, those not sung yet first (in
+    /// list order, or at random from a collection); fewer candidates are used over again.
+    pub fn choose_medley(&self, candidates: &[String]) -> Vec<String> {
+        let mut pool: Vec<&String> = candidates.iter().filter(|c| !self.used.contains(c)).collect();
+        if pool.len() < crate::rounds::MEDLEY_SONGS {
+            pool.extend(candidates.iter().filter(|c| !pool.contains(c)).collect::<Vec<_>>());
+        }
+        let all = pool.clone();
+        let mut x = self.seed.max(1) ^ (self.round() as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let mut out = Vec::new();
+        for _ in 0..crate::rounds::MEDLEY_SONGS {
+            if pool.is_empty() {
+                pool = all.clone();
+            }
+            if pool.is_empty() {
+                break;
+            }
+            let at = match self.source {
+                Source::Collection(_) => {
+                    x = next_random(x);
+                    (x % pool.len() as u64) as usize
+                }
+                _ => 0,
+            };
+            out.push(pool.remove(at).clone());
+        }
+        out
+    }
+
     /// The song of the round starts.
     pub fn begin(&mut self, song: &str) {
-        self.used.push(song.to_string());
+        self.begin_all(&[song.to_string()]);
+    }
+
+    /// The songs of the round (several in a Medley) start.
+    pub fn begin_all(&mut self, songs: &[String]) {
+        self.used.extend(songs.iter().cloned());
+        self.pushed = songs.len();
         self.phase = Phase::Singing;
     }
 
     /// The Duell was sung: its result goes into the table.
     pub fn finish(&mut self, sung: [Sung; 2]) {
-        let song = self.used.last().cloned().unwrap_or_default();
+        let song = self.used.get(self.used.len().saturating_sub(self.pushed.max(1))).cloned().unwrap_or_default();
         let pair = self.pair();
         self.done.push(Round { pair, song, sung });
         self.phase = Phase::Standings;
@@ -275,7 +355,8 @@ impl Run {
     /// The round was left before its end: it will be announced again.
     pub fn abandon(&mut self) {
         if self.phase == Phase::Singing {
-            self.used.pop();
+            self.used.truncate(self.used.len().saturating_sub(self.pushed.max(1)));
+            self.pushed = 0;
             self.phase = Phase::Next;
         }
     }
@@ -349,6 +430,7 @@ impl Run {
         json!({
             "phase": self.phase.id(),
             "kind": self.kind.id(),
+            "type": self.round_type.id(),
             "source": self.source.id(),
             "round": if over || self.phase == Phase::Standings { self.done.len() } else { self.round() + 1 },
             "rounds": self.rounds,
@@ -363,12 +445,14 @@ impl Run {
     pub fn to_json(&self) -> Value {
         json!({
             "kind": self.kind.id(),
+            "type": self.round_type.id(),
             "entrants": self.entrants.iter().map(|e| json!({"name": e.name, "colour": COLOURS[e.colour], "avatar": AVATARS[e.avatar]})).collect::<Vec<_>>(),
             "rounds": self.rounds,
             "source": self.source.to_json(),
             "seed": self.seed.to_string(),
             "phase": self.phase.id(),
             "used": self.used,
+            "pushed": self.pushed,
             "done": self.done.iter().map(|r| json!({"pair": r.pair, "song": r.song,
                 "sung": r.sung.iter().map(|s| json!({"points": s.points, "line": s.line, "streak": s.streak})).collect::<Vec<_>>()})).collect::<Vec<_>>(),
         })
@@ -407,6 +491,7 @@ impl Run {
             .collect::<Option<_>>()?;
         let mut run = Run {
             kind: Kind::from_id(v.get("kind")?.as_str()?)?,
+            round_type: v.get("type").map_or(Some(RoundType::Duell), |t| RoundType::from_id(t.as_str()?))?,
             entrants,
             rounds,
             source: Source::from_json(v.get("source")?)?,
@@ -414,6 +499,7 @@ impl Run {
             done,
             phase: Phase::from_id(v.get("phase")?.as_str()?)?,
             used: strs("used")?,
+            pushed: v.get("pushed").map_or(Some(1), |p| usize::try_from(p.as_u64()?).ok())?,
         };
         if !(MIN_ENTRANTS..=MAX_ENTRANTS).contains(&n) || run.done.len() > rounds {
             return None;
@@ -533,7 +619,7 @@ mod tests {
 
     #[test]
     fn the_evening_survives_a_restart_and_a_song_in_progress_is_announced_again() {
-        let config = Config { selected: true, kind: Kind::Teams, count: 3, rounds: 1, source: Source::Collection("x".into()) };
+        let config = Config { selected: true, kind: Kind::Teams, round_type: RoundType::Medley, count: 3, rounds: 1, source: Source::Collection("x".into()) };
         let mut run = Run::new(&config, entrants(3), u64::MAX - 3);
         run.begin("a");
         run.finish([sung(7), sung(5)]);
@@ -544,6 +630,49 @@ mod tests {
         let r = r.unwrap();
         assert_eq!((c, r.phase, r.round(), r.used.clone(), r.seed), (config.clone(), Phase::Next, 1, vec!["a".to_string()], u64::MAX - 3));
         assert_eq!(load(&store(&config, None)), Some((config, None)));
+    }
+
+    #[test]
+    fn a_medley_takes_four_songs_not_sung_yet_and_gives_them_back_when_left() {
+        let songs: Vec<String> = (0..9).map(|i| format!("s{i}")).collect();
+        let mut run = Run::new(&Config { round_type: RoundType::Medley, ..Config::default() }, entrants(2), 5);
+        let first = run.choose_medley(&songs);
+        assert_eq!(first, ["s0", "s1", "s2", "s3"]);
+        run.begin_all(&first);
+        assert_eq!(run.used.len(), 4);
+        run.abandon();
+        assert!(run.used.is_empty() && run.phase == Phase::Next);
+        run.begin_all(&first);
+        run.finish([sung(2), sung(1)]);
+        assert_eq!(run.done[0].song, "s0", "the round names its first song");
+        run.advance();
+        assert_eq!(run.choose_medley(&songs), ["s4", "s5", "s6", "s7"]);
+        // fewer songs than a Medley takes are used over again
+        let two: Vec<String> = ["a", "b"].map(String::from).to_vec();
+        assert_eq!(run.choose_medley(&two), ["a", "b", "a", "b"]);
+        assert!(run.choose_medley(&[]).is_empty());
+        // at random from a collection: four different songs, the same for the same seed and round
+        let random = Run::new(&Config { source: Source::Collection("c".into()), ..Config::default() }, entrants(2), 9);
+        let picked = random.choose_medley(&songs);
+        let mut unique = picked.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!((picked.len(), unique.len(), random.choose_medley(&songs)), (4, 4, picked));
+    }
+
+    #[test]
+    fn the_round_type_is_stored_and_an_evening_without_one_is_all_duell() {
+        let config = Config { round_type: RoundType::Blind, ..Config::default() };
+        let run = Run::new(&config, entrants(2), 1);
+        let text = store(&config, Some(&run));
+        let (c, r) = load(&text).unwrap();
+        assert_eq!((c.round_type, r.as_ref().unwrap().round_type, r.unwrap().view()["type"].clone()), (RoundType::Blind, RoundType::Blind, json!("blind")));
+        let old = text.replace("\"type\":\"blind\",", "").replace(",\"type\":\"blind\"", "");
+        assert!(!old.contains("blind"));
+        let (c, r) = load(&old).unwrap();
+        assert_eq!((c.round_type, r.unwrap().round_type), (RoundType::Duell, RoundType::Duell));
+        assert_eq!(load(&text.replace("blind", "relay")), None);
+        assert!(RoundType::Duell.at_once() && !RoundType::Staffel.at_once());
     }
 
     #[test]

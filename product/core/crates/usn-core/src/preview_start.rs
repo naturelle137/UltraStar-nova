@@ -11,7 +11,9 @@
 //! Ported from Pascal and modified, 2026-12, UltraStar nova contributors: reads only the tags and
 //! notes these steps need from the `.txt` bytes; `FindRefrain` returns the refrain start beat and
 //! leaves the medley end out (the preview does not use it); the chosen rule is returned with the
-//! range; a song without `.txt` (a plain audio file) takes the last rule.
+//! range; a song without `.txt` (a plain audio file) takes the last rule. Modified 2026-12 (#832,
+//! UltraStar nova contributors): the series of equal lines `FindRefrain` finds is also used to cut the
+//! 30..45 s medley excerpts of the party Medley round (`Header::medley_excerpt`).
 //!
 //! This program is free software; you can redistribute it and/or modify it under the terms of the
 //! GNU General Public License as published by the Free Software Foundation; either version 2 of
