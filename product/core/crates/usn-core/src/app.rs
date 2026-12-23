@@ -300,6 +300,8 @@ pub struct App {
     pub storage: Option<Storage>,
     /// How many songs have separated vocals (the `stems` row); none until the first count.
     pub stems: Option<crate::stems::Census>,
+    /// The budget changed or space was freed: the host lets the stem background try again.
+    pub stems_retry: bool,
     /// `audio.song_vocals` (PFS-44), 0..=100 %.
     pub song_vocals: u8,
     /// `audio.mic_left`, `audio.mic_right`: player (1, 2) of each microphone channel, 0 = unused.
@@ -380,6 +382,7 @@ impl Default for App {
             storage_budget: None,
             storage: None,
             stems: None,
+            stems_retry: false,
             song_vocals: 100,
             mic_channels: crate::capture::UNSPLIT,
             mic_sensitivity: crate::capture::SENSITIVITY_DEFAULT,
@@ -652,8 +655,7 @@ impl App {
                 fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
             }
             "storage-budget" => {
-                self.storage_budget = step_budget(self.storage_budget, back);
-                self.songs.set_storage_budget(self.storage_budget);
+                self.set_budget(step_budget(self.storage_budget, back));
                 fx.push(Effect::SetStorageBudget(self.storage_budget));
             }
             "free-space" => self.open_storage(),
@@ -1631,6 +1633,12 @@ impl App {
         self.chosen.as_ref().filter(|_| using).and_then(|c| self.songs.store_key(c)).into_iter().collect()
     }
 
+    fn set_budget(&mut self, budget: Option<u64>) {
+        self.storage_budget = budget;
+        self.songs.set_storage_budget(budget);
+        self.stems_retry = true;
+    }
+
     /// Open the dialog of `free-space`: the plan of the budget, nothing removed yet.
     fn open_storage(&mut self) {
         let budget = self.storage_budget;
@@ -1659,6 +1667,7 @@ impl App {
                         let ok = |a: &&evict::Applied| matches!(a.status, "deleted" | "vanished");
                         let freed = plan.evict.iter().filter(|i| applied.iter().filter(ok).any(|a| a.key == i.key)).map(|i| i.size).sum();
                         let removed = applied.iter().filter(ok).count();
+                        self.stems_retry = true;
                         if let Some(d) = self.storage.as_mut() {
                             d.done = Some((removed, freed, applied.len() - removed));
                             d.plan = None;
@@ -1987,14 +1996,12 @@ impl App {
                 },
                 ("storage-budget", _) => match (value.as_str(), value.parse::<u64>()) {
                     ("off", _) | (_, Ok(0)) => {
-                        self.storage_budget = None;
-                        self.songs.set_storage_budget(None);
+                        self.set_budget(None);
                         fx.push(Effect::SetStorageBudget(None));
                         Reply::Ok
                     }
                     (_, Ok(b)) if b <= usn_settings::MAX_BUDGET => {
-                        self.storage_budget = Some(b);
-                        self.songs.set_storage_budget(Some(b));
+                        self.set_budget(Some(b));
                         fx.push(Effect::SetStorageBudget(Some(b)));
                         Reply::Ok
                     }
@@ -2848,6 +2855,34 @@ mod tests {
         assert_eq!(a.storage.as_ref().unwrap().json()["error"], "no-store");
         assert_eq!(a.dispatch(Command::Abort).0, Reply::Ok);
         assert!(a.storage.is_none());
+    }
+
+    #[test]
+    fn a_budget_change_and_freed_space_let_the_stem_background_try_again() {
+        let mut a = at_menu();
+        for value in ["1", "off"] {
+            a.stems_retry = false;
+            a.dispatch(Command::Setting { key: "storage-budget".into(), value: value.into() });
+            assert!(a.stems_retry, "{value}");
+        }
+        at_row(&mut a, "storage-budget");
+        a.stems_retry = false;
+        run(&mut a, &[Command::Select]);
+        assert!(a.stems_retry);
+        let store = std::env::temp_dir().join(format!("usn-app-{}-retry", std::process::id()));
+        let entry = store.join("0123456789abcdef");
+        std::fs::create_dir_all(&entry).unwrap();
+        std::fs::write(entry.join("prep.json"), r#"{"schema":"usn.prep-stems/0","pipeline":"old"}"#).unwrap();
+        crate::evict::touch(&store, "0123456789abcdef", None);
+        a.songs.set_preparation(store.clone(), None);
+        a.storage_budget = Some(1);
+        at_row(&mut a, "free-space");
+        run(&mut a, &[Command::Select]);
+        a.stems_retry = false;
+        run(&mut a, &[Command::Select]);
+        assert_eq!(a.storage.as_ref().and_then(|s| s.done).map(|d| d.0), Some(1));
+        assert!(a.stems_retry);
+        std::fs::remove_dir_all(&store).unwrap();
     }
 
     #[test]

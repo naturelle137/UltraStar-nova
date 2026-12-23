@@ -284,15 +284,25 @@ impl Background {
         self.run.is_some()
     }
 
+    /// The player changed the budget or freed space: the store is not known to be full any more,
+    /// songs are looked at again (evicted ones get new stems) and counted anew.
+    pub fn retry(&mut self) {
+        self.full = false;
+        self.done.clear();
+        self.counted_at = None;
+    }
+
     /// The count of songs with stems, as of the last look; none before the first.
     pub fn census(&self) -> Option<Census> {
         *self.counted.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Call every few tens of milliseconds. `idle`: nothing plays or loads and no preparation runs.
-    /// `songs` gives `(path, song folder)` in separation order; it is only called when a run starts.
+    /// `songs` gives every song as `(path, song folder)` in separation order and how many leading ones
+    /// the player wants (see [`ordered`]); it is only called while no run is active. The count covers
+    /// all of them; with a full store only the wanted ones are worked on.
     /// Returns the path of a song whose stems were made since the last call.
-    pub fn poll(&mut self, idle: bool, sep: Option<&Separator>, songs: impl FnOnce() -> Vec<(String, PathBuf)>) -> Option<String> {
+    pub fn poll(&mut self, idle: bool, sep: Option<&Separator>, songs: impl FnOnce() -> (Vec<(String, PathBuf)>, usize)) -> Option<String> {
         let mut made = None;
         if let Some(run) = self.run.as_ref() {
             if !idle {
@@ -318,7 +328,7 @@ impl Background {
             return made;
         }
         let (true, Some(sep)) = (idle, sep) else { return made };
-        let all = songs();
+        let (all, wanted) = songs();
         // a list that is not loaded (the player has not opened it yet) says nothing about the library
         if !all.is_empty() && self.counted_at.is_none_or(|t| t.elapsed() >= CENSUS_EVERY) {
             self.counted_at = Some(Instant::now());
@@ -328,7 +338,8 @@ impl Background {
                 *counted.lock().unwrap_or_else(|e| e.into_inner()) = Some(c);
             });
         }
-        let list: Vec<(String, PathBuf)> = all.into_iter().filter(|(p, _)| !self.done.contains(p)).collect();
+        let keep = if self.full { wanted } else { all.len() };
+        let list: Vec<(String, PathBuf)> = all.into_iter().take(keep).filter(|(p, _)| !self.done.contains(p)).collect();
         if list.is_empty() {
             return made;
         }
@@ -580,10 +591,10 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
         (name.to_string(), dir)
     }
 
-    fn drive(bg: &mut Background, idle: bool, sep: &Separator, songs: &[(String, PathBuf)]) -> Option<String> {
+    fn drive(bg: &mut Background, idle: bool, sep: &Separator, songs: &[(String, PathBuf)], wanted: usize) -> Option<String> {
         let t = Instant::now();
         loop {
-            let got = bg.poll(idle, Some(sep), || songs.to_vec());
+            let got = bg.poll(idle, Some(sep), || (songs.to_vec(), wanted));
             if got.is_some() || !bg.running() || t.elapsed() > Duration::from_secs(10) {
                 return got;
             }
@@ -622,9 +633,9 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
         let songs = [song(&d, "one"), song(&d, "two")];
         let sep = worker(&d, GOOD);
         let mut bg = Background::default();
-        assert_eq!(drive(&mut bg, true, &sep, &songs), Some("one".to_string()));
-        assert_eq!(drive(&mut bg, true, &sep, &songs), Some("two".to_string()));
-        assert_eq!(drive(&mut bg, true, &sep, &songs), None);
+        assert_eq!(drive(&mut bg, true, &sep, &songs, 0), Some("one".to_string()));
+        assert_eq!(drive(&mut bg, true, &sep, &songs, 0), Some("two".to_string()));
+        assert_eq!(drive(&mut bg, true, &sep, &songs, 0), None);
         assert!(!bg.running());
         assert_eq!(bg.made, ["one", "two"]);
         // the second start of a song finds its stems (and nothing needs a worker any more)
@@ -639,16 +650,16 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
         let songs = [song(&d, "one")];
         let sep = worker(&d, r#"echo '{"event":"progress","stage":"separate","progress":0.1}'; exec sleep 30"#);
         let mut bg = Background::default();
-        assert_eq!(bg.poll(false, Some(&sep), || songs.to_vec()), None);
+        assert_eq!(bg.poll(false, Some(&sep), || (songs.to_vec(), 0)), None);
         assert!(!bg.running() && !d.join("args").exists(), "a worker ran while a song played");
-        bg.poll(true, Some(&sep), || songs.to_vec());
+        bg.poll(true, Some(&sep), || (songs.to_vec(), 0));
         let t = Instant::now();
         while !d.join("args").exists() && t.elapsed() < Duration::from_secs(10) {
             std::thread::sleep(Duration::from_millis(10));
         }
         let t = Instant::now();
         while bg.running() && t.elapsed() < Duration::from_secs(5) {
-            bg.poll(false, Some(&sep), || songs.to_vec());
+            bg.poll(false, Some(&sep), || (songs.to_vec(), 0));
             std::thread::sleep(Duration::from_millis(10));
         }
         assert!(!bg.running() && t.elapsed() < Duration::from_secs(1), "{:?}", t.elapsed());
@@ -656,7 +667,7 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
         assert_eq!(std::fs::read_dir(&sep.store).unwrap().count(), 0);
         // a cancelled song is tried again when the game is idle
         let sep = worker(&d, GOOD);
-        assert_eq!(drive(&mut bg, true, &sep, &songs), Some("one".to_string()));
+        assert_eq!(drive(&mut bg, true, &sep, &songs, 0), Some("one".to_string()));
         std::fs::remove_dir_all(&d).unwrap();
     }
     #[test]
@@ -666,12 +677,12 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
         let sep = worker(&d, GOOD);
         // a list that is not loaded says nothing: no count
         let mut idle = Background::default();
-        idle.poll(true, Some(&sep), Vec::new);
+        idle.poll(true, Some(&sep), || (Vec::new(), 0));
         std::thread::sleep(Duration::from_millis(100));
         assert_eq!(idle.census(), None);
         assert_eq!(census(&songs, &sep.store), Census { done: 0, total: 3, bytes: 0 });
         let mut bg = Background::default();
-        assert_eq!(drive(&mut bg, true, &sep, &songs), Some("one".to_string()));
+        assert_eq!(drive(&mut bg, true, &sep, &songs, 0), Some("one".to_string()));
         let c = census(&songs, &sep.store);
         assert_eq!((c.done, c.total), (1, 3));
         assert!(c.bytes > 0 && c.bytes == evict::stems_bytes(&sep.store));
@@ -690,10 +701,39 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
         // the background keeps its count: taken at the first idle poll and again after a song was made
         let t = Instant::now();
         while bg.census().is_none_or(|c| c.done != 1) && t.elapsed() < Duration::from_secs(10) {
-            bg.poll(true, Some(&sep), || songs.to_vec());
+            bg.poll(true, Some(&sep), || (songs.to_vec(), 0));
             std::thread::sleep(Duration::from_millis(10));
         }
         assert_eq!(bg.census().map(|c| (c.done, c.total)), Some((1, 3)));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_full_store_counts_the_whole_library_and_works_only_for_wanted_songs_until_a_retry() {
+        let d = tmp("full");
+        let songs = [song(&d, "one"), song(&d, "two"), song(&d, "three")];
+        let sep = worker(&d, GOOD);
+        let mut bg = Background { full: true, ..Background::default() };
+        // one wanted song: it gets its stems, the others none
+        assert_eq!(drive(&mut bg, true, &sep, &songs, 1), Some("one".to_string()));
+        assert_eq!(drive(&mut bg, true, &sep, &songs, 1), None);
+        let counted = |bg: &mut Background, done: usize, wanted: usize| {
+            let t = Instant::now();
+            while bg.census().is_none_or(|c| (c.done, c.total) != (done, 3)) {
+                assert!(t.elapsed() < Duration::from_secs(10), "count {:?}", bg.census());
+                bg.poll(true, Some(&sep), || (songs.to_vec(), wanted));
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        };
+        counted(&mut bg, 1, 1);
+        // nothing wanted: the count still covers the library
+        let mut none = Background { full: true, ..Background::default() };
+        counted(&mut none, 1, 0);
+        assert!(!none.running());
+        // after a retry the rest follows
+        bg.retry();
+        assert_eq!(drive(&mut bg, true, &sep, &songs, 1), Some("two".to_string()));
+        assert_eq!(drive(&mut bg, true, &sep, &songs, 1), Some("three".to_string()));
         std::fs::remove_dir_all(&d).unwrap();
     }
 

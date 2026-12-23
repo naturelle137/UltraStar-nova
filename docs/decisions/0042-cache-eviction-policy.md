@@ -38,7 +38,7 @@ The product takes the order, the protections and the accounting of the reference
 | D-6 | no auto-eviction | after a finished preparation with a budget set; the entry just made is kept | a budget smaller than one entry must not make a song prepare itself away |
 | D-7 | an audio file whose folder is unreachable is a missing song | a missing audio file whose folder is also missing (drive not plugged in) is not `unreferenced`; it keeps its place by use | an unplugged drive must not read as deleted songs |
 | D-8 | order: outdated, failed/unreferenced, lru | within lru: unwanted stems, unwanted songs, wanted stems, wanted songs | a stems entry is made again in the background and is the bulk of a large library; the songs the player lined up or sang stay; entries that are neither stems nor wanted order as the reference (parity fixture) |
-| D-9 | no auto-eviction | after each stems entry made, with a budget set; a store that had to evict makes stems only for wanted songs | the background pass over a large library must stay within the budget and must not make and drop the same stems in a loop |
+| D-9 | no auto-eviction | after each stems entry made, with a budget set; a store that had to evict makes stems only for wanted songs until the player changes the budget or frees space | the background pass over a large library must stay within the budget and must not make and drop the same stems in a loop |
 
 The product plan equals the plan of `usn.cachepolicy` for the same entries and budget (same order, reasons, `missing_bytes`): `tests/fixtures/cache-eviction/parity.json` holds the scenarios with the reference's plan, `tools/tests/test_cachepolicy.py` checks the reference against it and `usn-core` `evict.rs` the product.
 

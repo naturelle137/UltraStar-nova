@@ -121,3 +121,47 @@ def test_a_classic_song_without_stems_starts_at_once_and_plays_from_its_stems_th
     quit_clean(p)
     events, errors = eventlog.read(log.read_text())
     assert errors == []
+
+
+def test_a_full_store_keeps_counting_the_library_and_goes_on_when_the_budget_is_off(tmp_path, monkeypatch):
+    """#863: six songs and a budget for two and a half stem entries. The count stays "of 6" and matches the
+    store; once the budget is turned off the other songs are separated in the same run."""
+    for n in range(6):
+        folder = tmp_path / "songs" / f"s{n}"
+        folder.mkdir(parents=True)
+        (folder / "song.txt").write_text(TXT.format(stems="").replace("Stems", f"Song {n}"), encoding="utf-8")
+        tone(folder / "song.wav", 3, 3000 + n)  # the store key is the hash of the audio file
+    work = tmp_path / "work"
+    work.mkdir()
+    script = work / "worker.sh"
+    script.write_text(STUB.format(dir=work))
+    monkeypatch.setenv("USN_PREP_CMD", f"sh {script}")
+    monkeypatch.delenv("USN_SEPARATE_BACKGROUND", raising=False)
+    store = tmp_path / "cfg" / "prepared"
+    entries = lambda: len(list(store.glob("[0-9a-f]*/prep.json")))  # noqa: E731
+    p, log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(tmp_path / "songs"))["ok"]
+    open_songs(p)
+    wait_ready(p)
+    # the first worker is held back: its input gives the size of a stem
+    wait_for(lambda: (work / "ran").exists(), "the worker did not start while the game was idle")
+    stem = next(store.glob(".job-*/in.wav")).stat().st_size
+    assert send(p, cmd="setting", key="storage-budget", value=str(5 * stem))["ok"]
+    (work / "go").write_text("")
+    census = lambda: send(p, cmd="state")["state"]["settings"]["stems"] or {}  # noqa: E731
+    runs = lambda: len((work / "ran").read_text().splitlines())  # noqa: E731
+
+    def settled():
+        before = runs()
+        time.sleep(1)
+        c = census()
+        return runs() == before and before >= 3 and (c.get("done"), c.get("total")) == (entries(), 6)
+
+    wait_for(settled, "the full store did not settle on a count of the whole library", 60)
+    assert entries() == 2 and runs() < 6, (entries(), runs())
+    assert send(p, cmd="setting", key="storage-budget", value="off")["ok"]
+    wait_for(lambda: census().get("done") == 6, "separation did not go on after the budget was turned off", 60)
+    assert (census()["total"], entries()) == (6, 6)
+    quit_clean(p)
+    _, errors = eventlog.read(log.read_text())
+    assert errors == []
