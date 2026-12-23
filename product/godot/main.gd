@@ -890,9 +890,13 @@ func _refresh() -> void:
 			partner, {} if s2.is_empty() else JSON.parse_string(s2))
 	var sing_along: String = app.sing_along_json() if screen == "play" else ""
 	highway.sing_along = JSON.parse_string(sing_along) if not sing_along.is_empty() else {}
+	var round_plan: String = app.round_json() if screen == "play" else ""
+	highway.party_round = JSON.parse_string(round_plan) if not round_plan.is_empty() else {}
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	highway.song_title = tr(KEY_SONG_TITLE) % [_song["title"], _song["artist"]] if _song["title"] != "" else ""
+	if highway.party_round.get("type") == "medley":
+		highway.song_title = tr("PARTY_MEDLEY_TITLE")
 	var titled: bool = not (on_start or on_menu or highway.visible)
 	title_label.visible = titled
 	header.visible = true

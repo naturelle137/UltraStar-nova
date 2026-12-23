@@ -33,6 +33,8 @@ pub struct Song {
     pub video_gap_s: f64,
     /// Per line of the voice: start time (s) of each note, document order.
     pub lines: Vec<Vec<f64>>,
+    /// Per line of the voice: end time (s) of its last note (the start of its first note when empty).
+    pub line_ends: Vec<f64>,
     /// Reference contour of a song prepared from plain audio: scored in contour mode (ADR-0034).
     contour: Option<score::Contour>,
     /// A song sung without preparation: lyric lines only, no notes, never scored ([`Song::sing_along`]).
@@ -200,13 +202,24 @@ impl Song {
         let key = usn_loop::highscore_key(bytes, duet_voice);
         let has = |id: &str| voices.iter().any(|v| matches!(v.get("id"), Some(Json::Str(s)) if s == id));
         let choices = [has("P1"), has("P2")];
-        let lines = arr(voice.get("lines"))
+        let lines: Vec<Vec<f64>> = arr(voice.get("lines"))
             .iter()
             .map(|l| {
                 arr(l.get("notes"))
                     .iter()
                     .filter_map(|n| if let Some(Json::Num(s, _)) = n.get("start_s") { Some(*s) } else { None })
                     .collect()
+            })
+            .collect();
+        let line_ends: Vec<f64> = arr(voice.get("lines"))
+            .iter()
+            .zip(&lines)
+            .map(|(l, starts): (&Json, &Vec<f64>)| {
+                let end = arr(l.get("notes")).iter().filter_map(|n| match (n.get("start_s"), n.get("duration_s")) {
+                    (Some(Json::Num(s, _)), Some(Json::Num(d, _))) => Some(s + d),
+                    _ => None,
+                });
+                end.fold(starts.first().copied().unwrap_or(0.0), f64::max)
             })
             .collect();
         let num = |n: &Json, k: &str| match n.get(k) {
@@ -220,7 +233,7 @@ impl Song {
             .filter_map(|n| { let start = num(n, "start_s")?; Some((start, start + num(n, "duration_s")?)) })
             .collect();
         let end_s = note_spans.iter().map(|(_, end)| *end).fold(0.0, f64::max);
-        Ok(Song { sing_along: None, model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, note_spans, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines, contour: None })
+        Ok(Song { sing_along: None, model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, note_spans, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines, line_ends, contour: None })
     }
 
     /// Rules v1 score of the selected voice for the sung `frames` (song time, DR-IF07); in contour

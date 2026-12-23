@@ -17,6 +17,8 @@ const LANE_TOP := 0.135
 const LANE_HEIGHT := 0.5
 const TITLE_MIN_FONT := 22  # px, the minimum of the Settings probe (KPI-09)
 const SING_X := 0.2
+const CUE_S := 3.0  # a Staffel hand-over is announced this long before it
+const BLIND_FADE := 4.0  # a Blind line's text is gone after a quarter of the line
 var glow := Komet.Glow.FULL
 var singer := {}:  # {label, colour, avatar} of the player singing; empty: no player (Open Mic)
 	set(v):
@@ -50,6 +52,16 @@ var sing_along := {}:
 		sing_along = v
 		show_points(-1)
 		_layout()
+		queue_redraw()
+
+# The party round being sung (#832), {type, parts: [{first_line, start_s, end_s}], segments}: a Staffel
+# shows who has the mic and announces the hand-over, a Blind round fades the lyrics out after the first
+# line of each part, a Medley counts its excerpts. Empty for every other song.
+var party_round := {}:
+	set(v):
+		if v == party_round:
+			return
+		party_round = v
 		queue_redraw()
 
 var frame := {}
@@ -138,7 +150,86 @@ func show_frame(f: Dictionary) -> void:
 		filled = font.get_string_size(prefix, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		filled += font.get_string_size(str(syllable["text"]).replace("~", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * float(f.get("sung_fraction", 0.0))
 	fill_clip.size.x = clampf((size.x - total) / 2.0 + filled, 0.0, size.x) if line else 0.0
+	_blind(f)
 	queue_redraw()
+
+
+# Blind: the text of a line stays only while it is the first line of a part; the next line is shown
+# only when it starts a part (it is what the singers get to read before the text goes).
+func _blind(f: Dictionary) -> void:
+	var seen := 1.0
+	var upcoming := 1.0
+	if party_round.get("type") == "blind":
+		var line = f.get("line")
+		var nxt = f.get("next_line")
+		if line and not _part_starts(int(line["index"])):
+			seen = clampf(1.0 - float(f.get("line_progress", 0.0)) * BLIND_FADE, 0.0, 1.0)
+		if nxt and not _part_starts(int(nxt["index"])):
+			upcoming = 0.0
+	current.modulate.a = seen
+	fill_clip.modulate.a = seen
+	next_line.modulate.a = upcoming
+
+
+func _part_starts(line_index: int) -> bool:
+	for p in party_round.get("parts", []):
+		if int(p["first_line"]) == line_index:
+			return true
+	return false
+
+
+func _part_at(t: float) -> int:
+	var at := 0
+	var parts: Array = party_round.get("parts", [])
+	for i in parts.size():
+		if t >= float(parts[i]["start_s"]):
+			at = i
+	return at
+
+
+# The strip between the lane and the lyrics: Staffel: who has the microphone, and for the last
+# CUE_S seconds before a part ends who takes it next, counting down; Blind: its name; Medley: the
+# excerpt number.
+func _draw_round_banner(lane: Rect2) -> void:
+	var type := str(party_round.get("type", ""))
+	if type == "":
+		return
+	var t := float(frame.get("time_s", 0.0))
+	var colour: Color = Komet.ACCENT
+	var text := ""
+	var cue := false
+	if type == "staffel":
+		var parts: Array = party_round.get("parts", [])
+		var p := _part_at(t)
+		var who: Dictionary = singer if p % 2 == 0 else partner
+		var other: Dictionary = partner if p % 2 == 0 else singer
+		colour = Komet.player(str(who.get("colour", "turquoise")))[0]
+		text = tr("PARTY_STAFFEL_NOW") % str(who.get("label", ""))
+		if p + 1 < parts.size():
+			var left := float(parts[p + 1]["start_s"]) - t
+			if left >= 0.0 and left <= CUE_S:
+				colour = Komet.player(str(other.get("colour", "red")))[0]
+				text = tr("PARTY_STAFFEL_NEXT") % [str(other.get("label", "")), ceili(left)]
+				cue = true
+	elif type == "blind":
+		text = tr("PARTY_BLIND_BANNER")
+	elif type == "medley":
+		var segments: Array = party_round.get("segments", [])
+		var at := 0
+		for i in segments.size():
+			if t >= float(segments[i][0]):
+				at = i
+		text = tr("PARTY_MEDLEY_BANNER") % [at + 1, segments.size()]
+	if text == "":
+		return
+	var h := size.y
+	var r := Rect2(size.x * 0.25, lane.end.y + h * 0.004, size.x * 0.5, h * 0.044)
+	var pulse := 0.75 + 0.25 * sin(Time.get_ticks_msec() / 90.0) if cue else 1.0
+	Komet.box(self, r, Color(colour, pulse), r.size.y * 0.5, 3.0, glow, Color(Komet.FILL, 0.92), 14.0)
+	var font := Komet.title_font(820)
+	var fs := Komet.fit_size(font, text, r.size.x - 40.0, int(r.size.y * 0.62), 12)
+	Komet.draw(self, font, Vector2(r.position.x, r.get_center().y + fs * 0.36), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs,
+		Color.WHITE if cue else Komet.TEXT_FOCUS)
 
 
 # Live pitch (DR-IF07 frame from the Rust core): drawn on the sing line, folded by whole octaves
@@ -155,6 +246,7 @@ func show_pitch2(p: Dictionary) -> void:
 
 
 func clear() -> void:
+	_blind({})
 	frame = {}
 	pitch = {}
 	pitch2 = {}
@@ -268,6 +360,7 @@ func _draw() -> void:
 	else:  # who is singing, between the title and the lane
 		var badge := clampf(h * 0.044, 20.0, 60.0)
 		Komet.singer(self, singer, Rect2(w * 0.031, h * 0.083, w * 0.4, badge), glow)
+	_draw_round_banner(lane)
 	if frame.is_empty():
 		return
 	var notes: Array = frame.get("notes", [])

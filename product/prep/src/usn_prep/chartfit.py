@@ -427,10 +427,15 @@ def coverage(model: dict) -> list[list[int]]:
 def use(source: Path, track: Track, stems: dict | None) -> tuple[bytes | None, dict | None, dict]:
     """The first candidate chart that fits: (song file, model, stamp for `prep.json`) or, without
     one, (None, None, stamp). The stamp lists every candidate with its verdict."""
+    data = ((path.name, path.read_bytes()) for path in candidates(source))
+    return use_data(source, track, stems, data)
+
+
+def use_data(source: Path, track: Track, stems: dict | None, candidates_data):
+    """Fit in-memory chart candidates using the same checks as local charts."""
     stamp: dict = {"candidates": []}
-    for path in candidates(source):
-        data = path.read_bytes()
-        row: dict = {"file": path.name, "sha256": hashlib.sha256(data).hexdigest()}
+    for name, data in candidates_data:
+        row: dict = {"file": name, "sha256": hashlib.sha256(data).hexdigest()}
         stamp["candidates"].append(row)
         try:
             res = codec.parse(data)
@@ -452,7 +457,7 @@ def use(source: Path, track: Track, stems: dict | None) -> tuple[bytes | None, d
             continue
         except MemoryError:
             raise
-        except Exception as e:  # noqa: BLE001 - a chart that breaks the fit is a chart that is not taken
+        except Exception as e:  # noqa: BLE001 - malformed charts are rejected
             row["rejected"] = f"error:{type(e).__name__}"
             continue
         row["accepted"] = True
