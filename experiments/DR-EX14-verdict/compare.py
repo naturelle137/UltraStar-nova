@@ -307,29 +307,58 @@ def row6(chunks: list[dict]) -> dict:
     }
 
 
+def _gib(m: dict) -> str:
+    if m["peak_gib_max"] is None:
+        return "no chunk"
+    return f"{m['peak_gib_max']} GiB ({100 * m['peak_share_max']:.0f} %)"
+
+
+def _dist(k: dict) -> str:
+    return f"p50 {k.get('p50')}, p90 {k.get('p90')}, max {k.get('max')} (n {k['n']})"
+
+
 def table(doc: dict) -> str:
     a, b = doc["row5"], doc["row6"]
-    gib = lambda m: (
-        "no chunk"
-        if m["peak_gib_max"] is None
-        else f"{m['peak_gib_max']} GiB ({100 * m['peak_share_max']:.0f} %)"
-    )
-    return "\n".join(
-        [
-            "| Row | Check | Figure | Rule | Met |",
-            "|---|---|---|---|---|",
-            f"| 5 | SP-K8 | p50 {a['sp_k8'].get('p50')}, p90 {a['sp_k8'].get('p90')}, max {a['sp_k8'].get('max')} (n {a['sp_k8']['n']}) | p90 <= 15 | {a['sp_k8']['f_met']} |",
-            f"| 5 | SP-K9 / TL-K8 F | peak {gib(a['ram'])}, OOM kills {a['ram']['oom_kills']} | no OOM, peak <= MemoryMax | {a['ram']['f_met']} |",
-            f"| 5 | SP-K9 / TL-K8 Q | same peak | <= 0.85 x MemoryMax | {a['ram']['q_met']} |",
-            f"| 6 | TL-K5 F | {b['tl_k5']['all_completed']['events']} events in {b['tl_k5']['all_completed']['exposure_h']} h (all completed chunks) | <= 1/h, >= 2 h | {b['tl_k5']['f_met']} |",
-            f"| 6 | TL-K7 F | {b['tl_k7']['passes']} passes | window and drift <= 25 ms | {b['tl_k7']['f_met']} |",
-            f"| 6 | SP-K8 | p50 {b['sp_k8'].get('p50')}, p90 {b['sp_k8'].get('p90')}, max {b['sp_k8'].get('max')} (n {b['sp_k8']['n']}) | p90 <= 15 | {b['sp_k8']['f_met']} |",
-            f"| 6 | SP-K9 / TL-K8 F | peak {gib(b['ram'])}, OOM kills {b['ram']['oom_kills']} | no OOM, peak <= MemoryMax | {b['ram']['f_met']} |",
-            f"| 6 | SP-K9 / TL-K8 Q | same peak | <= 0.85 x MemoryMax | {b['ram']['q_met']} |",
-            "",
-            f"Row 5: **{a['verdict']}**. Row 6: **{b['verdict']}**.",
-        ]
-    )
+    k5 = b["tl_k5"]
+    ex = k5["all_completed"]
+    rows = [
+        ("5", "SP-K8", _dist(a["sp_k8"]), "p90 <= 15", a["sp_k8"]["f_met"]),
+        (
+            "5",
+            "SP-K9 / TL-K8 F",
+            f"peak {_gib(a['ram'])}, OOM kills {a['ram']['oom_kills']}",
+            "no OOM, peak <= MemoryMax",
+            a["ram"]["f_met"],
+        ),
+        ("5", "SP-K9 / TL-K8 Q", "same peak", "<= 0.85 x MemoryMax", a["ram"]["q_met"]),
+        (
+            "6",
+            "TL-K5 F",
+            f"{ex['events']} events in {ex['exposure_h']} h (all completed chunks)",
+            "<= 1/h, >= 2 h",
+            k5["f_met"],
+        ),
+        (
+            "6",
+            "TL-K7 F",
+            f"{b['tl_k7']['passes']} passes",
+            "window and drift <= 25 ms",
+            b["tl_k7"]["f_met"],
+        ),
+        ("6", "SP-K8", _dist(b["sp_k8"]), "p90 <= 15", b["sp_k8"]["f_met"]),
+        (
+            "6",
+            "SP-K9 / TL-K8 F",
+            f"peak {_gib(b['ram'])}, OOM kills {b['ram']['oom_kills']}",
+            "no OOM, peak <= MemoryMax",
+            b["ram"]["f_met"],
+        ),
+        ("6", "SP-K9 / TL-K8 Q", "same peak", "<= 0.85 x MemoryMax", b["ram"]["q_met"]),
+    ]
+    lines = ["| Row | Check | Figure | Rule | Met |", "|---|---|---|---|---|"]
+    lines += [f"| {r} | {c} | {f} | {rule} | {m} |" for r, c, f, rule, m in rows]
+    lines += ["", f"Row 5: **{a['verdict']}**. Row 6: **{b['verdict']}**."]
+    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
