@@ -57,6 +57,8 @@ pub enum Command {
     Players,
     /// Scan the song folder again while the list stays on screen.
     Rescan,
+    /// Song list: focus a random song within the filter and search that was not sung lately.
+    Surprise,
     /// Song list: export the focused prepared song as a classic `.txt` beside its audio file (ML-A7).
     Export,
     Start,
@@ -133,6 +135,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
             Some(id) => Some(GroupBy::By(usn_browse::Group::parse(id).ok_or(ParseError::Unknown)?)),
         }),
         "rescan" => Command::Rescan,
+        "surprise" => Command::Surprise,
         "export" => Command::Export,
         "next-singer" => Command::NextSinger,
         "players" => Command::Players,

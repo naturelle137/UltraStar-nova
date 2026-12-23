@@ -365,6 +365,10 @@ pub struct SongList {
     /// Result of the last export action (WP-M4-08): the written file name or the catalogue id of the
     /// reason; on show until the next command.
     export: Option<Result<String, &'static str>>,
+    /// The surprise pick found no song to offer; on show until the next command.
+    no_surprise: bool,
+    /// Highscore keys of songs whose file was read for them: a key follows the file's bytes.
+    keys: std::sync::Mutex<HashMap<String, Vec<String>>>,
     /// Number of scans started and lists taken: the view drops what it cached for an earlier one.
     scan: u64,
     /// Where prepared songs are stored; none: plain audio files cannot be prepared.
@@ -424,6 +428,8 @@ impl Default for SongList {
             refused: None,
             choice: None,
             export: None,
+            no_surprise: false,
+            keys: std::sync::Mutex::default(),
             scan: 0,
             store: None,
             write_song_files: true,
@@ -1099,6 +1105,7 @@ impl SongList {
             }
         }
         (self.entries, self.looks) = scanned.into_iter().map(|f| (f.entry, f.look)).unzip();
+        self.keys.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
         self.facets = Facets::of(&self.entries);
         self.rows = self.entries.iter().enumerate().map(|(i, e)| (e.path.clone(), i)).collect();
         // a shown reason goes with its song: removed, or ready now
@@ -1119,6 +1126,85 @@ impl SongList {
 
     fn cover(&self, path: &str) -> Option<&str> {
         self.looks.get(*self.rows.get(path)?)?.cover.as_deref()
+    }
+
+    /// Seconds a song lasts: the end of its chart, or the stored duration of a prepared plain audio file.
+    fn length_s(&self, e: &Entry) -> Option<u32> {
+        if e.audio_only {
+            let d = self.prepared(&e.path)?.duration_s;
+            return (d.is_finite() && d > 0.0).then(|| d.round() as u32);
+        }
+        e.meta.length_s
+    }
+
+    /// Highscore keys of the song at `path`: its file's hash, and that of each duet voice. The file
+    /// is read on the first ask only (cached until the next scan), never by the scan.
+    pub fn highscore_keys(&self, path: &str) -> Vec<String> {
+        let mut cache = self.keys.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(k) = cache.get(path) {
+            return k.clone();
+        }
+        let keys = self.read_keys(path);
+        cache.insert(path.to_string(), keys.clone());
+        keys
+    }
+
+    fn read_keys(&self, path: &str) -> Vec<String> {
+        let Some(e) = self.entry(path) else { return Vec::new() };
+        let file = if e.audio_only {
+            self.prepared(path).map(|p| p.txt.clone())
+        } else {
+            self.audio_file(path).and_then(|d| txt_in(&d))
+        };
+        let Some(bytes) = file.and_then(|f| std::fs::read(f).ok()) else { return Vec::new() };
+        let mut keys = vec![usn_loop::highscore_key(&bytes, None)];
+        if e.meta.duet {
+            keys.extend(["P1", "P2"].map(|v| usn_loop::highscore_key(&bytes, Some(v))));
+        }
+        keys
+    }
+
+    /// Whether the song at `path` is scored by its contour (the list its record is kept in).
+    pub fn contour_scored(&self, path: &str) -> bool {
+        self.contour(path).is_some()
+    }
+
+    /// Focus a random song of the list as it is shown (filter, search and collection applied) that
+    /// can be sung and that is not the focused one. `seed` picks it; `skip` tells songs by their
+    /// highscore keys that must not come up (sung lately). False, with a message on show, when no
+    /// song is left.
+    pub fn surprise(&mut self, seed: u64, skip: &dyn Fn(&[String]) -> bool) -> bool {
+        let focus = self.browse.as_ref().and_then(Browse::selected).map(str::to_string);
+        let mut pool: Vec<String> = self
+            .browse
+            .as_ref()
+            .map(|b| b.view().into_iter().map(str::to_string).collect())
+            .unwrap_or_default();
+        pool.retain(|p| Some(p) != focus.as_ref() && self.entry(p).is_some_and(|e| is_ready(&self.view(e)) || (e.audio_only && !unsupported(e))));
+        // a draw without putting back: the first candidate that is not skipped wins
+        let mut state = seed | 1;
+        while !pool.is_empty() {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let pick = pool.swap_remove((state % pool.len() as u64) as usize);
+            if !skip(&self.highscore_keys(&pick)) {
+                self.no_surprise = false;
+                self.refused = None;
+                return self.with(|b| {
+                    b.select(&pick);
+                });
+            }
+        }
+        self.no_surprise = true;
+        false
+    }
+
+    #[cfg(test)]
+    pub fn dispatch_focus_for_test(&mut self, path: &str) {
+        self.with(|b| {
+            b.select(path);
+        });
     }
 
     /// The scanned song at `path`.
@@ -1363,7 +1449,7 @@ impl SongList {
 
     /// Take the reason of a refused choice off the screen; false when none was shown.
     pub fn dismiss(&mut self) -> bool {
-        self.export.take().is_some() | self.refused.take().is_some()
+        self.export.take().is_some() | self.refused.take().is_some() | std::mem::take(&mut self.no_surprise)
     }
 
     /// Cancel one step: dismiss a shown reason, else close the keyboard, else clear the query. False
@@ -1581,6 +1667,8 @@ impl SongList {
                     "wordless": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.wordless),
                     "contour": is_ready(&v) && self.contour(&e.path).is_some(),
                     "hand_made": e.audio_only && is_ready(&v) && self.prepared(&e.path).is_some_and(|p| p.hand_made),
+                    "duet": e.meta.duet, "length_s": self.length_s(e), "decade": e.meta.year.map(|y| y.div_euclid(10) * 10),
+                    "language": e.meta.language.first(),
                     "group_start": b.section_at(i).map(|s| &b.sections()[s]).filter(|s| s.start == i).map(|s| json!({"label": s.label, "count": s.count})),
                     "collections": self.memberships.get(&e.path).map_or(&[][..], Vec::as_slice),
                     "exportable": e.audio_only && self.prepared(&e.path).is_some(),
@@ -1634,6 +1722,7 @@ impl SongList {
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
             "readiness": focused, "refused": refused, "preparation": preparation,
+            "no_surprise": self.no_surprise,
             "export": self.export.as_ref().map(|r| match r {
                 Ok(file) => json!({"ok": true, "file": file, "reason": null}),
                 Err(reason) => json!({"ok": false, "file": null, "reason": reason}),
@@ -1764,6 +1853,71 @@ mod tests {
         assert_eq!(l.to_json(None)["total"], 3);
         l.set_collections(chips, None);
         assert_eq!((l.to_json(None)["total"].clone(), l.to_json(None)["collection"].clone()), (json!(3), Value::Null));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn rows_carry_the_facts_of_the_chart_and_the_surprise_pick_keeps_to_the_list_as_shown() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-sp", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        for (d, artist, header) in [
+            ("s1", "Alpha", "#GENRE:Pop\n#YEAR:1987\n#LANGUAGE:German"),
+            ("s2", "Beta", "#GENRE:Rock\n#YEAR:1995"),
+            ("s3", "Gamma", "#GENRE:Rock"),
+            ("s4", "Delta", "#GENRE:Rock\n#YEAR:1999"),
+        ] {
+            song(&dir, d, artist, "T", true);
+            let txt = dir.join(d).join("a.txt");
+            let text = fs::read_to_string(&txt).unwrap();
+            fs::write(&txt, format!("{header}\n{text}")).unwrap();
+        }
+        // s4 is a duet of 75 s: the other voice starts at beat 0, the last note ends at beat 600
+        fs::write(dir.join("s4/a.txt"), "#TITLE:T\n#ARTIST:Delta\n#MP3:a.wav\n#BPM:120\n#GAP:0\nP1\n: 0 4 0 la\nP2\n: 596 4 0 la\nE\n").unwrap();
+        let mut l = SongList::default();
+        l.start(dir.to_str(), Duration::ZERO);
+        wait(&mut l);
+        let rows = l.to_json(None)["rows"].clone();
+        let row = |p: &str| rows.as_array().unwrap().iter().find(|r| r["path"] == p).unwrap().clone();
+        assert_eq!((row("s1")["duet"].clone(), row("s1")["length_s"].clone(), row("s1")["decade"].clone(), row("s1")["language"].clone()),
+            (json!(false), json!(1), json!(1980), json!("German"))); // 4 beats of 0.125 s = 0.5 s, rounded up
+        assert_eq!((row("s3")["decade"].clone(), row("s3")["language"].clone()), (Value::Null, Value::Null)); // missing: null, not "?"
+        assert_eq!((row("s4")["duet"].clone(), row("s4")["length_s"].clone()), (json!(true), json!(75)));
+        // no song sung lately: any other song of the list, never the focused one, and a second press moves on
+        let focus = |l: &SongList| l.to_json(None)["rows"].as_array().unwrap().iter().find(|r| r["focus"] == true).unwrap()["path"].as_str().unwrap().to_string();
+        let start = focus(&l);
+        let mut seen = std::collections::HashSet::new();
+        let mut last = start.clone();
+        for seed in 1..40u64 {
+            assert!(l.surprise(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15), &|_| false));
+            let now = focus(&l);
+            assert_ne!(now, last, "pressing again gives another song");
+            seen.insert(now.clone());
+            last = now;
+        }
+        assert_eq!(seen.len(), 4, "every song can come up: {seen:?}");
+        // the filter bounds the pick
+        assert!(l.filter(Filter { genre: vec!["pop".into()], ..Filter::default() }));
+        assert_eq!(focus(&l), "s1");
+        assert!(!l.surprise(7, &|_| false), "the focused song is the only one left");
+        assert_eq!(l.to_json(None)["no_surprise"], json!(true));
+        assert!(l.dismiss(), "the message goes with the next command");
+        assert!(l.filter(Filter { genre: vec!["rock".into()], ..Filter::default() }));
+        // songs sung lately (told by their keys) are left out; none left: a message, the focus stays
+        let keys_of = |p: &str| l.highscore_keys(p);
+        let (s2, s3, s4) = (keys_of("s2"), keys_of("s3"), keys_of("s4"));
+        assert_eq!((s2.len(), s4.len()), (1, 3), "one key per duet voice besides the file's");
+        assert_ne!(s2, s3);
+        let sung = |keys: &[String]| keys == s2.as_slice() || keys == s4.as_slice();
+        for seed in 1..20u64 {
+            assert!(l.surprise(seed, &|k| sung(k)));
+            assert_eq!(focus(&l), "s3");
+            l.with(|b| {
+                b.select("s2");
+            });
+        }
+        let before = focus(&l);
+        assert!(!l.surprise(3, &|_| true));
+        assert_eq!(focus(&l), before);
         fs::remove_dir_all(&dir).unwrap();
     }
 
