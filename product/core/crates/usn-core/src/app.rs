@@ -29,7 +29,7 @@ pub const FIXTURE_SONG: &str = "tone-440";
 /// entry here and its item id in the presentation catalogues; nothing else.
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("general", &["locale", "difficulty", "song-wishes"]),
-    ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
+    ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space", "stems"]),
     ("audio", &["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]),
     ("playback", &["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
     ("display", &["render-scale", "glow", "video"]),
@@ -39,7 +39,7 @@ const SETTINGS_TOPIC_ITEMS: [&str; 6] = ["general", "songs", "audio", "playback"
 
 /// Rows that open something instead of carrying a value to step with left and right.
 fn opens_something(id: &str) -> bool {
-    matches!(id, "folder" | "calibration" | "usdb-account" | "free-space")
+    matches!(id, "folder" | "calibration" | "usdb-account" | "free-space" | "stems")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,6 +135,8 @@ impl Storage {
             "budget": self.budget,
             "plan": self.plan.as_ref().map(evict::Plan::json),
             "names": self.names,
+            // what the free-space dialog lists: song, bytes, and whether it is only separated vocals
+            "items": self.plan.as_ref().map(|p| self.names.iter().zip(&p.evict).map(|(n, i)| serde_json::json!({"name": n, "size": i.size, "stems": i.stems})).collect::<Vec<_>>()),
             "error": self.error,
             "done": self.done.map(|(n, bytes, failed)| serde_json::json!({"removed": n, "freed_bytes": bytes, "failed": failed})),
         })
@@ -289,6 +291,8 @@ pub struct App {
     pub storage_budget: Option<u64>,
     /// The open dialog of the `free-space` row.
     pub storage: Option<Storage>,
+    /// How many songs have separated vocals (the `stems` row); none until the first count.
+    pub stems: Option<crate::stems::Census>,
     /// `audio.song_vocals` (PFS-44), 0..=100 %.
     pub song_vocals: u8,
     /// `audio.mic_left`, `audio.mic_right`: player (1, 2) of each microphone channel, 0 = unused.
@@ -368,6 +372,7 @@ impl Default for App {
             lyrics_question: false,
             storage_budget: None,
             storage: None,
+            stems: None,
             song_vocals: 100,
             mic_channels: crate::capture::UNSPLIT,
             mic_sensitivity: crate::capture::SENSITIVITY_DEFAULT,
@@ -592,6 +597,7 @@ impl App {
             "topics": SETTINGS_TOPICS.iter().map(|(t, r)| serde_json::json!({"id": t, "rows": r})).collect::<Vec<_>>(),
             "topic": self.topic,
             "column": self.column,
+            "stems": self.stems.map(|c| c.json()),
         })
     }
 
@@ -644,6 +650,8 @@ impl App {
                 fx.push(Effect::SetStorageBudget(self.storage_budget));
             }
             "free-space" => self.open_storage(),
+            // shows how far the background separation has come; there is nothing to change
+            "stems" => {}
             "song-vocals" => {
                 // steps of 10 %, after 100 % comes 0 %
                 self.song_vocals = match (back, self.song_vocals) {
@@ -1602,7 +1610,7 @@ impl App {
         let budget = self.storage_budget;
         let mut dialog = Storage { budget, plan: None, names: Vec::new(), error: None, done: None };
         if let Some(b) = budget {
-            match self.songs.storage_plan(b, &self.in_use()) {
+            match self.songs.storage_plan(b, &self.in_use(), &self.evening_ids()) {
                 Ok(plan) => {
                     dialog.names = self.songs.storage_names(&plan);
                     dialog.plan = Some(plan);
@@ -1620,7 +1628,7 @@ impl App {
             Command::State => None,
             Command::Select if dialog.done.is_none() && dialog.plan.as_ref().is_some_and(|p| !p.evict.is_empty()) => {
                 let budget = dialog.budget?;
-                let reply = match self.songs.storage_evict(budget, &self.in_use()) {
+                let reply = match self.songs.storage_evict(budget, &self.in_use(), &self.evening_ids()) {
                     Ok((plan, applied)) => {
                         let ok = |a: &&evict::Applied| matches!(a.status, "deleted" | "vanished");
                         let freed = plan.evict.iter().filter(|i| applied.iter().filter(ok).any(|a| a.key == i.key)).map(|i| i.size).sum();
@@ -1651,7 +1659,21 @@ impl App {
         let Some(budget) = self.storage_budget else { return };
         let mut keep = self.in_use();
         keep.extend(self.songs.last_stored());
-        let _ = self.songs.storage_evict(budget, &keep);
+        let _ = self.songs.storage_evict(budget, &keep, &self.evening_ids());
+    }
+
+    /// The background made the stems of the song `path`: with a budget set, the entries the player
+    /// wants least go until it holds; this song and the one in use stay. True when something had to
+    /// go (the store is full: the background then only works for wanted songs).
+    pub fn stems_made(&mut self, path: &str) -> bool {
+        let Some(budget) = self.storage_budget else { return false };
+        let mut keep = self.in_use();
+        keep.extend(self.songs.store_keys_of(&[path.to_string()]));
+        let listed = self.evening_ids();
+        match self.songs.storage_plan(budget, &keep, &listed) {
+            Ok(plan) if !plan.evict.is_empty() => self.songs.storage_evict(budget, &keep, &listed).is_ok(),
+            _ => false,
+        }
     }
 
     /// While a name is entered, up/down turn the wheel, confirm applies and cancel skips.
@@ -2720,6 +2742,18 @@ mod tests {
     }
 
     #[test]
+    fn the_stems_row_shows_the_count_and_changes_nothing() {
+        let mut a = at_menu();
+        assert!(a.settings_json()["stems"].is_null());
+        a.stems = Some(crate::stems::Census { done: 12, total: 525, bytes: 1_400_000_000 });
+        assert_eq!(a.settings_json()["stems"], serde_json::json!({"done": 12, "total": 525, "bytes": 1_400_000_000u64}));
+        at_row(&mut a, "stems");
+        assert_eq!(run(&mut a, &[Command::Select, nav(Dir::Left), nav(Dir::Right)]), vec![]);
+        // no budget, nothing to evict: the store is never "full"
+        assert!(!a.stems_made("any"));
+    }
+
+    #[test]
     fn free_space_shows_what_it_removes_and_asks_before_it_removes_anything() {
         let mut a = at_menu();
         at_row(&mut a, "free-space");
@@ -2832,7 +2866,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 22, "the song wishes switch, the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
+        assert_eq!(rows.len(), 23, "the song wishes switch, the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the separated-vocals count, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));

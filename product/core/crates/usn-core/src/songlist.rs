@@ -16,6 +16,7 @@ use crate::evict;
 use crate::folderwrite;
 use crate::prepare::{self, Prepared};
 use crate::queue::Queue;
+use crate::stems;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -486,7 +487,7 @@ impl SongList {
     /// The songs the store must not lose that the queue and the caller know: queued or preparing,
     /// and in use (`busy`, store keys). Classic songs (a song folder holding the `.txt` the game
     /// wrote keeps its contour in the store) and entries without a record are told by the store.
-    fn protection(&self, busy: &[String]) -> Result<evict::Context, &'static str> {
+    fn protection(&self, busy: &[String], listed: &[String]) -> Result<evict::Context, &'static str> {
         let mut owners = std::collections::HashMap::new();
         for audio in self.queue.songs() {
             if let (Some(key), Some(v)) = (prepare::key(audio), self.queue.view(audio)) {
@@ -496,7 +497,20 @@ impl SongList {
         for key in busy {
             owners.insert(key.clone(), evict::Owner::Preparing);
         }
-        Ok(evict::Context { owners })
+        Ok(evict::Context { owners, wanted: self.store_keys_of(listed) })
+    }
+
+    /// The store keys of the songs `ids` (song paths of the list): the key of their audio file, which
+    /// is the entry of their stems or of their preparation.
+    pub fn store_keys_of(&self, ids: &[String]) -> HashSet<String> {
+        let Some(root) = self.root.as_deref().map(Path::new) else { return HashSet::new() };
+        ids.iter()
+            .filter_map(|id| {
+                let e = self.entry(id).filter(|e| e.valid)?;
+                let audio = if e.audio_only { root.join(&e.path) } else { stems::chart(&root.join(&e.path))?.0 };
+                prepare::key(&audio)
+            })
+            .collect()
     }
 
     /// Store key of the result a song of the list was chosen with (its contour lies in the entry).
@@ -520,16 +534,16 @@ impl SongList {
     }
 
     /// What eviction down to `budget` would remove now, without removing it.
-    pub fn storage_plan(&self, budget: u64, busy: &[String]) -> Result<evict::Plan, &'static str> {
+    pub fn storage_plan(&self, budget: u64, busy: &[String], listed: &[String]) -> Result<evict::Plan, &'static str> {
         let store = self.store.as_deref().ok_or("no-store")?;
-        Ok(evict::plan_store(store, &self.protection(busy)?, budget))
+        Ok(evict::plan_store(store, &self.protection(busy, listed)?, budget))
     }
 
     /// Evict down to `budget` (a run that was interrupted is finished first). The list shows an
     /// evicted song as not prepared at once.
-    pub fn storage_evict(&mut self, budget: u64, busy: &[String]) -> Result<(evict::Plan, Vec<evict::Applied>), &'static str> {
+    pub fn storage_evict(&mut self, budget: u64, busy: &[String], listed: &[String]) -> Result<(evict::Plan, Vec<evict::Applied>), &'static str> {
         let store = self.store.clone().ok_or("no-store")?;
-        let ctx = self.protection(busy)?;
+        let ctx = self.protection(busy, listed)?;
         let (plan, applied) = evict::apply_store(&store, &ctx, budget);
         let gone: Vec<&str> = applied.iter().filter(|a| matches!(a.status, "deleted" | "vanished")).map(|a| a.key.as_str()).collect();
         for look in &mut self.looks {
@@ -2963,11 +2977,11 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
         let rec = evict::Usage::load(&dir.join("store")).get(&key).cloned().unwrap();
         assert!(rec.last_use > 1.0e9 && rec.audio.unwrap().ends_with("song/tune.wav"));
         // no budget: nothing happens by itself; a budget of 0 would remove the one result
-        let plan = l.storage_plan(0, &[]).unwrap();
+        let plan = l.storage_plan(0, &[], &[]).unwrap();
         assert_eq!((plan.evict.iter().map(|i| i.key.as_str()).collect::<Vec<_>>(), plan.attainable), (vec![key.as_str()], true));
         assert_eq!(l.storage_names(&plan), ["tune"]);
         assert_eq!(store_entries(&dir).len(), 1);
-        let (_, applied) = l.storage_evict(0, &[]).unwrap();
+        let (_, applied) = l.storage_evict(0, &[], &[]).unwrap();
         assert_eq!(applied.iter().map(|a| a.status).collect::<Vec<_>>(), ["deleted"]);
         assert!(store_entries(&dir).is_empty() && !txt.exists() && !contour.exists());
         // the list shows it as not prepared, with the offer to prepare it again
@@ -2990,14 +3004,14 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
         assert_eq!(l.rescan(Duration::ZERO), Ok(()));
         wait(&mut l);
         assert_eq!(l.to_json(None)["rows"][0]["audio_only"], false);
-        let plan = l.storage_plan(0, &[]).unwrap();
+        let plan = l.storage_plan(0, &[], &[]).unwrap();
         assert!(plan.evict.is_empty() && !plan.attainable && plan.missing_bytes > 0, "{plan:?}");
-        let (_, applied) = l.storage_evict(0, &[]).unwrap();
+        let (_, applied) = l.storage_evict(0, &[], &[]).unwrap();
         assert!(applied.is_empty());
         assert_eq!(store_entries(&dir).len(), 1);
         // the same entry named as in use is protected too, whatever else is known of it
         let key = store_entries(&dir).remove(0);
-        assert!(l.storage_plan(0, &[key]).unwrap().evict.is_empty());
+        assert!(l.storage_plan(0, &[key], &[]).unwrap().evict.is_empty());
         fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -3010,7 +3024,7 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
         let store = dir.join("store");
         // a store from before the record: the entry has none, whose it is is not known
         fs::remove_file(store.join(evict::USAGE)).unwrap();
-        let plan = l.storage_plan(0, &[]).unwrap();
+        let plan = l.storage_plan(0, &[], &[]).unwrap();
         assert!(plan.evict.is_empty() && !plan.attainable);
         // the next scan finds the result for its song and records it, with the age of the result
         assert_eq!(l.rescan(Duration::ZERO), Ok(()));
@@ -3018,9 +3032,9 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
         let key = store_entries(&dir).remove(0);
         let rec = evict::Usage::load(&store).get(&key).cloned().unwrap();
         assert!(rec.last_use > 1.0e9 && rec.audio.unwrap().ends_with("song/tune.wav"));
-        assert_eq!(l.storage_plan(0, &[]).unwrap().evict.len(), 1);
+        assert_eq!(l.storage_plan(0, &[], &[]).unwrap().evict.len(), 1);
         // no store, no plan
-        assert_eq!(SongList::default().storage_plan(0, &[]).unwrap_err(), "no-store");
+        assert_eq!(SongList::default().storage_plan(0, &[], &[]).unwrap_err(), "no-store");
         assert_eq!(l.storage_budget(), None);
         l.set_storage_budget(Some(7));
         assert_eq!(l.storage_budget(), Some(7));

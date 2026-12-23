@@ -16,6 +16,9 @@ const KEY_NO_BUDGET := "STORAGE_NO_BUDGET"
 const KEY_WITHIN := "STORAGE_WITHIN"
 const KEY_PLAN := "STORAGE_PLAN"
 const KEY_MORE := "STORAGE_MORE"
+const KEY_STEMS := "STORAGE_STEMS"
+const KEY_ITEM := "STORAGE_ITEM"
+const KEY_ITEM_STEMS := "STORAGE_ITEM_STEMS"
 const KEY_AGAIN := "STORAGE_AGAIN"
 const KEY_SHORT := "STORAGE_SHORT"
 const KEY_NOTHING := "STORAGE_NOTHING"
@@ -104,11 +107,15 @@ func message() -> String:
 			parts.append(tr(KEY_NOTHING) % [format_bytes(int(plan["total_bytes"])), format_bytes(int(state["budget"]))])
 		else:
 			parts.append(tr(KEY_PLAN) % [evict.size(), format_bytes(int(plan["freed_bytes"])), format_bytes(int(state["budget"]))])
-			var names: Array = state["names"]
-			for i in mini(names.size(), NAMES_SHOWN):
-				parts.append("• " + str(names[i]))
-			if names.size() > NAMES_SHOWN:
-				parts.append(tr(KEY_MORE) % (names.size() - NAMES_SHOWN))
+			var stems: Dictionary = plan["stems"]
+			if int(stems["count"]) > 0:
+				parts.append(tr(KEY_STEMS) % [int(stems["count"]), format_bytes(int(stems["bytes"]))])
+			var items: Array = state["items"]
+			for i in mini(items.size(), NAMES_SHOWN):
+				var it: Dictionary = items[i]
+				parts.append(tr(KEY_ITEM_STEMS if it["stems"] else KEY_ITEM) % [str(it["name"]), format_bytes(int(it["size"]))])
+			if items.size() > NAMES_SHOWN:
+				parts.append(tr(KEY_MORE) % (items.size() - NAMES_SHOWN))
 			if not plan["attainable"]:
 				parts.append(tr(KEY_SHORT) % format_bytes(int(plan["missing_bytes"])))
 			parts.append(tr(KEY_AGAIN))

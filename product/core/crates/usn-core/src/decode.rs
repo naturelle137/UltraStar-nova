@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
 //! Song audio file -> [`Pcm`] at the device rate, whole song, before playback starts (DR-AP03):
-//! MP3, FLAC, M4A (AAC-LC) and WAV through Symphonia (DR-TE04), resampled by [`Resampler`].
+//! MP3, FLAC, M4A (AAC-LC), Ogg Vorbis (the lossy stems of the store, #863) and WAV through Symphonia (DR-TE04), resampled by [`Resampler`].
 //! Call it off the frame loop: it reads the disk and takes time in proportion to the song.
 //!
 //! Alignment: encoder delay and padding are cut as FFmpeg (and with it the games the note files
@@ -11,7 +11,8 @@
 //! Memory: only the result and a small window of the source are held. The result is bounded by
 //! [`MAX_SECONDS`]; one second at 48 kHz stereo is 384,000 bytes.
 //!
-//! Truncation is found when the file states its length (WAV, FLAC, M4A, MP3 with LAME tag).
+//! Truncation is found when the file states its length (WAV, FLAC, M4A, MP3 with LAME tag); an Ogg file
+//! does not, so the writer of the stems checks their length against the song's ([`crate::stems`]).
 
 use crate::wav::{Mix, Pcm};
 use std::fs::File;
@@ -142,6 +143,7 @@ fn decode_with(path: &Path, rate: u32, max_s: u64, emit: &mut dyn FnMut(&[f32]))
     let known = mp4
         || (magic.starts_with(b"RIFF") && &magic[8..] == b"WAVE")
         || magic.starts_with(b"fLaC")
+        || magic.starts_with(b"OggS")
         || magic.starts_with(b"ID3")
         || (magic[0] == 0xff && magic[1] & 0xe0 == 0xe0 && magic[1] & 0x06 != 0); // MPEG audio sync
     let mut format = symphonia::default::get_probe()
@@ -521,6 +523,7 @@ mod tests {
         ("vbr.mp3", &["-c:a", "libmp3lame", "-q:a", "4"]),
         ("flac", &["-c:a", "flac"]),
         ("m4a", &["-c:a", "aac", "-b:a", "192k"]),
+        ("ogg", &["-c:a", "libvorbis", "-q:a", "4"]),
         ("wav", &["-c:a", "pcm_s16le"]),
         ("24.wav", &["-c:a", "pcm_s24le"]),
         ("float.wav", &["-c:a", "pcm_f32le"]),
@@ -708,8 +711,8 @@ mod tests {
         let text = d.join("notes.mp3");
         std::fs::write(&text, "not audio at all\n".repeat(200)).unwrap();
         assert_eq!(load(&text, OUT).unwrap_err(), UNSUPPORTED);
-        let ogg = fixture(&d, "t.ogg", 44_100, 2, 1, &["-c:a", "libvorbis"]);
-        assert_eq!(load(&ogg, OUT).unwrap_err(), UNSUPPORTED);
+        let opus = fixture(&d, "t.opus", 48_000, 2, 1, &["-c:a", "libopus"]);
+        assert_eq!(load(&opus, OUT).unwrap_err(), UNSUPPORTED);
         let surround = fixture(&d, "six.flac", 44_100, 6, 1, &["-c:a", "flac"]);
         assert_eq!(load(&surround, OUT).unwrap_err(), UNSUPPORTED);
         assert_eq!(load(&d.join("absent.mp3"), OUT).unwrap_err(), UNREADABLE);

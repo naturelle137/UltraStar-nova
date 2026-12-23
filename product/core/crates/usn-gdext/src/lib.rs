@@ -1595,6 +1595,7 @@ impl UsnApp {
     /// Background stems (#859): while nothing plays or loads and no preparation runs, make the stems
     /// of classic songs without them, one worker at a time; a starting song ends the worker.
     fn pump_stems(&mut self) {
+        self.app.stems = self.background.census();
         let focused = self.app.songs.focused_path().map(String::from);
         match (&self.focus_seen, &focused) {
             (Some((p, _)), Some(f)) if p == f => {}
@@ -1609,12 +1610,20 @@ impl UsnApp {
         let Some(root) = self.app.folder.clone() else { return };
         let dwelt = self.focus_seen.as_ref().filter(|(_, t)| t.elapsed() >= usn_core::stems::FOCUS_DWELL).map(|(p, _)| p.clone());
         let (songs, recent, evening) = (&self.app.songs, &self.recent, self.app.evening_ids());
-        self.background.poll(idle, sep.as_ref(), || {
+        let full = self.background.full;
+        let made = self.background.poll(idle, sep.as_ref(), || {
             let folders = songs.classic_folders(std::path::Path::new(&root));
             let all: Vec<String> = folders.iter().map(|(p, _)| p.clone()).collect();
             let by: std::collections::HashMap<_, _> = folders.into_iter().collect();
-            usn_core::stems::order(&evening, dwelt.as_deref(), recent, &all).into_iter().filter_map(|p| by.get(&p).cloned().map(|d| (p, d))).collect()
+            let (order, wanted) = usn_core::stems::ordered(&evening, dwelt.as_deref(), recent, &all);
+            // a full store only gets the stems of the songs the player wants (#863)
+            let keep = if full { wanted } else { order.len() };
+            order.into_iter().take(keep).filter_map(|p| by.get(&p).cloned().map(|d| (p, d))).collect()
         });
+        // the stems of a song were made: the store budget holds again before the next one is made
+        if let Some(path) = made {
+            self.background.full = self.app.stems_made(&path);
+        }
     }
 
     /// The song on the play screen is sung without preparation: how many lyric lines it has and

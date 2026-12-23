@@ -12,7 +12,9 @@ const LIST_WIDTH := 640.0
 const TOPIC_KEYS := {"general": "SETTINGS_TOPIC_GENERAL", "songs": "SETTINGS_TOPIC_SONGS", "audio": "SETTINGS_TOPIC_AUDIO", "playback": "SETTINGS_TOPIC_PLAYBACK", "display": "SETTINGS_TOPIC_DISPLAY"}
 const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SETTINGS_SUMMARY_SONGS", "audio": "SETTINGS_SUMMARY_AUDIO", "playback": "SETTINGS_SUMMARY_PLAYBACK", "display": "SETTINGS_SUMMARY_DISPLAY"}
 const KEY_CALIBRATION_SUBTITLE := "ITEM_CALIBRATION_SUBTITLE"
-const ROWS_WITHOUT_STEPS := ["folder", "calibration", "usdb-account", "free-space"]  # open something; no "< value >"
+const KEY_STEMS_VALUE := "ITEM_STEMS_VALUE"
+const KEY_STEMS_SIZE := "ITEM_STEMS_SIZE"
+const ROWS_WITHOUT_STEPS := ["folder", "calibration", "usdb-account", "free-space", "stems"]  # open something; no "< value >"
 const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "playback": "tone", "display": "display", "back": "back"}
 const MARGIN := 70.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "party": "SCREEN_PARTY", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
@@ -20,14 +22,14 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "m
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "song-wishes": "ITEM_SONG_WISHES", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "song-wishes": "ITEM_SONG_WISHES", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "stems": "ITEM_STEMS", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"voice-level": "ITEM_VOICE_LEVEL", "voice-preset": "ITEM_VOICE_PRESET", "output-offset": "ITEM_OUTPUT_OFFSET",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-split": "mic", "mic-sensitivity": "mic", "output": "speaker", "calibration": "timer",
-	"render-scale": "display", "glow": "glow", "video": "display", "difficulty": "tone", "song-wishes": "mic", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"render-scale": "display", "glow": "glow", "video": "display", "difficulty": "tone", "song-wishes": "mic", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "stems": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
@@ -650,6 +652,9 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "storage-budget":
 		var b: int = app.storage_budget()
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if b < 0 else StoragePanel.format_bytes(b))
+	if id == "stems":
+		var c = _settings_state().get("stems")
+		return tr(ITEM_KEYS[id]) % ("–" if c == null else tr(KEY_STEMS_VALUE) % [Fmt.integer(int(c["done"])), Fmt.integer(int(c["total"]))])
 	if id == "song-vocals":
 		return tr(ITEM_KEYS[id]) % Fmt.percent(app.song_vocals())
 	if id == "mic-sensitivity":
@@ -748,6 +753,16 @@ func _evening_notice() -> String:
 	return "\n".join(lines)
 
 
+# The second line of a row: what the calibration row does, how much room the separated vocals use.
+func _row_subtitle(id: String) -> String:
+	if id == "calibration":
+		return tr(KEY_CALIBRATION_SUBTITLE)
+	if id == "stems":
+		var c = _settings_state().get("stems")
+		return tr(KEY_STEMS_SIZE) % StoragePanel.format_bytes(int(c["bytes"])) if c != null else ""
+	return ""
+
+
 func _settings_state() -> Dictionary:
 	return JSON.parse_string(app.settings_json())
 
@@ -764,7 +779,7 @@ func _show_settings(devices: Dictionary) -> void:
 		var text := _item_text(id, devices)
 		var at := text.find(": ")
 		rows.append({"label": text.substr(0, at) if at > 0 else text, "value": text.substr(at + 2) if at > 0 else "",
-			"subtitle": tr(KEY_CALIBRATION_SUBTITLE) if id == "calibration" else "", "steps": not id in ROWS_WITHOUT_STEPS,
+			"subtitle": _row_subtitle(id), "steps": not id in ROWS_WITHOUT_STEPS,
 			"head": id == "folder"})
 	settings_view.glow = items_box.glow
 	settings_view.show_state(topics, topic, st["column"], app.focus(), topics[topic]["label"], rows)

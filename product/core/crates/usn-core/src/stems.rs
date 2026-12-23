@@ -65,12 +65,20 @@ pub fn available(own: [Option<PathBuf>; 2], audio: &Path, store: Option<&Path>) 
         return own;
     }
     let Some(store) = store else { return own };
+    note_played(store, audio);
     match stored(store, audio) {
         Some([i, v]) => {
             evict::touch(store, &prepare::key(audio).unwrap_or_default(), std::path::absolute(audio).ok().as_deref());
             [Some(i), Some(v)]
         }
         None => own,
+    }
+}
+
+/// The song of `audio` is being played: its stems, made now or later, are among the last to be evicted.
+fn note_played(store: &Path, audio: &Path) {
+    if let Some(key) = prepare::key(audio) {
+        evict::played(store, &key);
     }
 }
 
@@ -89,6 +97,7 @@ pub fn resolve(
         return (own, None);
     }
     let Some(sep) = separator else { return (own, None) };
+    note_played(&sep.store, audio);
     if let Some([i, v]) = stored(&sep.store, audio) {
         evict::touch(&sep.store, &prepare::key(audio).unwrap_or_default(), std::path::absolute(audio).ok().as_deref());
         return ([Some(i), Some(v)], None);
@@ -209,15 +218,27 @@ pub fn separate(audio: &Path, sep: &Separator, progress: &mut dyn FnMut(&str, f6
 /// the focused song once it stayed in focus for [`FOCUS_DWELL`], then the rest by recent play
 /// (`recent`, latest first) and finally in list order. Each id once, only ids of `all`.
 pub fn order(evening: &[String], focused: Option<&str>, recent: &[String], all: &[String]) -> Vec<String> {
+    ordered(evening, focused, recent, all).0
+}
+
+/// [`order`], and how many of its leading songs are the ones the player wants (evening list, focus,
+/// recent play): a store that is full still makes those (#863).
+pub fn ordered(evening: &[String], focused: Option<&str>, recent: &[String], all: &[String]) -> (Vec<String>, usize) {
     let known: std::collections::HashSet<&str> = all.iter().map(String::as_str).collect();
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
-    for id in evening.iter().map(String::as_str).chain(focused).chain(recent.iter().map(String::as_str)).chain(all.iter().map(String::as_str)) {
+    for id in evening.iter().map(String::as_str).chain(focused).chain(recent.iter().map(String::as_str)) {
         if known.contains(id) && seen.insert(id) {
             out.push(id.to_string());
         }
     }
-    out
+    let wanted = out.len();
+    for id in all.iter().map(String::as_str) {
+        if seen.insert(id) {
+            out.push(id.to_string());
+        }
+    }
+    (out, wanted)
 }
 
 /// How long a song stays in focus before its stems are made ahead of the rest.
@@ -247,12 +268,25 @@ pub struct Background {
     done: std::collections::HashSet<String>,
     /// Songs whose stems this run made, in order (for the caller's log and tests).
     pub made: Vec<String>,
+    /// The store was full at the last song made: only songs the player wants get stems now.
+    pub full: bool,
+    /// The last count of songs with stems (see [`census`]) and when it was taken.
+    counted: Arc<std::sync::Mutex<Option<Census>>>,
+    counted_at: Option<Instant>,
 }
+
+/// How often the count of songs with stems is taken again while the game is idle.
+const CENSUS_EVERY: Duration = Duration::from_secs(20);
 
 impl Background {
     /// Is a worker (or the look at the songs) running?
     pub fn running(&self) -> bool {
         self.run.is_some()
+    }
+
+    /// The count of songs with stems, as of the last look; none before the first.
+    pub fn census(&self) -> Option<Census> {
+        *self.counted.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Call every few tens of milliseconds. `idle`: nothing plays or loads and no preparation runs.
@@ -276,6 +310,7 @@ impl Background {
                         }
                     }
                     self.run = None;
+                    self.counted_at = None; // a song got its stems (or failed): count again
                 }
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => self.run = None,
                 Err(std::sync::mpsc::TryRecvError::Empty) => {}
@@ -283,7 +318,16 @@ impl Background {
             return made;
         }
         let (true, Some(sep)) = (idle, sep) else { return made };
-        let list: Vec<(String, PathBuf)> = songs().into_iter().filter(|(p, _)| !self.done.contains(p)).collect();
+        let all = songs();
+        if self.counted_at.is_none_or(|t| t.elapsed() >= CENSUS_EVERY) {
+            self.counted_at = Some(Instant::now());
+            let (counted, store, all) = (Arc::clone(&self.counted), sep.store.clone(), all.clone());
+            std::thread::spawn(move || {
+                let c = census(&all, &store);
+                *counted.lock().unwrap_or_else(|e| e.into_inner()) = Some(c);
+            });
+        }
+        let list: Vec<(String, PathBuf)> = all.into_iter().filter(|(p, _)| !self.done.contains(p)).collect();
         if list.is_empty() {
             return made;
         }
@@ -298,6 +342,44 @@ impl Background {
     }
 }
 
+/// The chart in the song folder `dir`, its audio file and the stems the chart names.
+pub fn chart(dir: &Path) -> Option<(PathBuf, [Option<PathBuf>; 2])> {
+    let txt = crate::songlist::txt_in(dir)?;
+    let song = std::fs::read(&txt).ok().and_then(|b| crate::song::Song::from_txt(&b).ok())?;
+    let base = txt.parent().unwrap_or(Path::new("."));
+    Some((dir.join(&song.audio), song.stems.map(|s| s.map(|s| base.join(s)))))
+}
+
+/// The separation at a glance (Settings › Songs): how many classic songs have stems, of how many,
+/// and the bytes the stems-only entries of the store use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Census {
+    pub done: usize,
+    pub total: usize,
+    pub bytes: u64,
+}
+
+impl Census {
+    pub fn json(&self) -> Value {
+        serde_json::json!({"done": self.done, "total": self.total, "bytes": self.bytes})
+    }
+}
+
+/// Count the songs of `songs` (`(path, song folder)`) that have both stems, own or stored. A folder
+/// without a readable chart is no song for this count.
+pub fn census(songs: &[(String, PathBuf)], store: &Path) -> Census {
+    let mut c = Census::default();
+    for (_, dir) in songs {
+        let Some((audio, own)) = chart(dir) else { continue };
+        c.total += 1;
+        if own.iter().all(|s| s.as_deref().is_some_and(Path::is_file)) || stored(store, &audio).is_some() {
+            c.done += 1;
+        }
+    }
+    c.bytes = evict::stems_bytes(store);
+    c
+}
+
 /// Look at the songs in order until one needs a worker; run it.
 fn work(list: &[(String, PathBuf)], sep: &Separator, cancel: &AtomicBool) -> Done {
     let mut done = Done::default();
@@ -305,11 +387,7 @@ fn work(list: &[(String, PathBuf)], sep: &Separator, cancel: &AtomicBool) -> Don
         if cancel.load(Ordering::SeqCst) {
             break;
         }
-        let Some(txt) = crate::songlist::txt_in(dir) else { done.visited.push(path.clone()); continue };
-        let Some(song) = std::fs::read(&txt).ok().and_then(|b| crate::song::Song::from_txt(&b).ok()) else { done.visited.push(path.clone()); continue };
-        let base = txt.parent().unwrap_or(Path::new("."));
-        let own = song.stems.clone().map(|s| s.map(|s| base.join(s)));
-        let audio = dir.join(&song.audio);
+        let Some((audio, own)) = chart(dir) else { done.visited.push(path.clone()); continue };
         let mut ran = false;
         let (_, why) = resolve(own, &audio, Some(sep), &mut |_, _| ran = true, cancel);
         if ran || why == Some(CANCELLED) {
@@ -579,5 +657,58 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
         let sep = worker(&d, GOOD);
         assert_eq!(drive(&mut bg, true, &sep, &songs), Some("one".to_string()));
         std::fs::remove_dir_all(&d).unwrap();
+    }
+    #[test]
+    fn the_census_counts_songs_with_stems_and_the_bytes_of_the_store() {
+        let d = tmp("census");
+        let songs = [song(&d, "one"), song(&d, "two"), song(&d, "three")];
+        let sep = worker(&d, GOOD);
+        assert_eq!(census(&songs, &sep.store), Census { done: 0, total: 3, bytes: 0 });
+        let mut bg = Background::default();
+        assert_eq!(drive(&mut bg, true, &sep, &songs), Some("one".to_string()));
+        let c = census(&songs, &sep.store);
+        assert_eq!((c.done, c.total), (1, 3));
+        assert!(c.bytes > 0 && c.bytes == evict::stems_bytes(&sep.store));
+        // a folder without a chart is no song; own stems count as separated
+        std::fs::create_dir_all(d.join("lib/empty")).unwrap();
+        let mut all = songs.to_vec();
+        all.push(("empty".into(), d.join("lib/empty")));
+        let own = song(&d, "own");
+        tone(&own.1.join("i.wav"));
+        tone(&own.1.join("v.wav"));
+        let txt = std::fs::read_to_string(own.1.join("song.txt")).unwrap().replace("#BPM", "#INSTRUMENTAL:i.wav\n#VOCALS:v.wav\n#BPM");
+        std::fs::write(own.1.join("song.txt"), txt).unwrap();
+        all.push(own);
+        let c = census(&all, &sep.store);
+        assert_eq!((c.done, c.total), (2, 4));
+        // the background keeps its count: taken at the first idle poll and again after a song was made
+        let t = Instant::now();
+        while bg.census().is_none_or(|c| c.done != 1) && t.elapsed() < Duration::from_secs(10) {
+            bg.poll(true, Some(&sep), || songs.to_vec());
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(bg.census().map(|c| (c.done, c.total)), Some((1, 3)));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn playing_a_song_notes_it_for_the_eviction_even_before_it_has_stems() {
+        let d = tmp("played");
+        let audio = d.join("tune.wav");
+        tone(&audio);
+        let sep = worker(&d, GOOD);
+        std::fs::create_dir_all(&sep.store).unwrap();
+        available([None, None], &audio, Some(&sep.store));
+        let key = prepare::key(&audio).unwrap();
+        assert!(evict::Usage::load(&sep.store).recently_played().contains(key.as_str()));
+        assert!(!sep.store.join(&key).exists(), "no entry is made for a song without stems");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn the_wanted_songs_lead_the_order() {
+        let all: Vec<String> = ["a", "b", "c", "d"].map(String::from).to_vec();
+        let (order, wanted) = ordered(&["c".to_string()], Some("b"), &[], &all);
+        assert_eq!((order, wanted), (["c", "b", "a", "d"].map(String::from).to_vec(), 2));
     }
 }

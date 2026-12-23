@@ -329,8 +329,25 @@ def test_separate_only_writes_the_stems_and_their_record_and_nothing_else(tmp_pa
     assert (rec["schema"], rec["pipeline"]) == ("usn.prep-stems/0", worker.PIPELINE)
     assert rec["duration_s"] == 6.0
     names = {rec["stems"]["instrumental"], rec["stems"]["vocals"]}
-    assert names == {"Nobody - Test [INSTR].flac", "Nobody - Test [VOC].flac"}
+    # the background stems are lossy (#863): Ogg Vorbis, stereo, at the rate and the length of the song
+    assert names == {"Nobody - Test [INSTR].ogg", "Nobody - Test [VOC].ogg"}
     assert {p.name for p in out.iterdir()} == names | {"prep.json"}
+    for name in names:
+        info = soundfile.info(out / name)
+        assert (info.format, info.subtype, info.channels) == ("OGG", "VORBIS", 2), name
+        assert info.samplerate == rec["stems"]["rate"] and abs(info.duration - rec["duration_s"]) < 0.01, name
+
+
+def test_a_lossy_stem_of_a_whole_song_is_written_without_a_crash_and_is_smaller_than_flac(tmp_path):
+    # libsndfile's Vorbis writer crashed on one write of several minutes of audio
+    rng = np.random.default_rng(1)
+    x = (0.3 * np.sin(2 * np.pi * 220 * np.arange(44100 * 240) / 44100))[:, None] * np.ones((1, 2))
+    x = (x + 0.02 * rng.standard_normal(x.shape)).astype("float32")
+    worker.write_stem(tmp_path / "s.ogg", x, 44100, 44100, lossy=True)
+    worker.write_stem(tmp_path / "s.flac", x, 44100, 44100)
+    ogg = soundfile.info(tmp_path / "s.ogg")
+    assert abs(ogg.duration - 240.0) < 0.01 and ogg.channels == 2
+    assert (tmp_path / "s.ogg").stat().st_size < 0.5 * (tmp_path / "s.flac").stat().st_size
 
 
 def tone(duration: float, notes: list[tuple[float, float, int, float]]) -> np.ndarray:

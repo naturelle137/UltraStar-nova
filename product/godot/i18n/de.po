@@ -1020,6 +1020,24 @@ msgstr "Speicher für vorbereitete Songs: %s"
 msgid "ITEM_FREE_SPACE"
 msgstr "Speicher freigeben"
 
+msgid "ITEM_STEMS"
+msgstr "Gesang getrennt: %s"
+
+msgid "ITEM_STEMS_VALUE"
+msgstr "%s von %s Songs"
+
+msgid "ITEM_STEMS_SIZE"
+msgstr "Getrennter Gesang im Speicher: %s"
+
+msgid "STORAGE_STEMS"
+msgstr "Davon enthalten %d nur getrennten Gesang (%s). Er wird im Hintergrund neu erzeugt."
+
+msgid "STORAGE_ITEM"
+msgstr "• %s (%s)"
+
+msgid "STORAGE_ITEM_STEMS"
+msgstr "• %s (Gesang, %s)"
+
 msgid "STORAGE_TITLE"
 msgstr "Speicher freigeben"
 
