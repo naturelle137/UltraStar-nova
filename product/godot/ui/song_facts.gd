@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # The facts line under title and artist of the focused song (#860): duet badge, length, decade, language,
 # record holder and when it was last sung. A value the song does not have is left out, never shown as "?".
-# Pure: the row of the song list and the clock go in, the texts come out (unit-tested by facts_probe.gd).
+# The row of the song list and the clock (`facts.now_ms`, else the system clock) go in, the texts come out (unit-tested by facts_probe.gd).
 class_name SongFacts
 extends RefCounted
 
@@ -50,7 +50,7 @@ static func line(row: Dictionary, tz_s: int) -> Dictionary:
 			parts.append(TranslationServer.translate(KEY_RECORD) % [record["name"], Fmt.integer(int(record["points"]))])
 		var last = facts.get("last_sung_ms")
 		if last != null:
-			var days := days_since(int(last), int(facts.get("now_ms", last)), tz_s)
+			var days := days_since(int(last), int(facts.get("now_ms", int(Time.get_unix_time_from_system() * 1000.0))), tz_s)
 			if days == 0:
 				parts.append(TranslationServer.translate(KEY_TODAY))
 			elif days == 1:

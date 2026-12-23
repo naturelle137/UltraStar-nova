@@ -1278,7 +1278,7 @@ impl App {
     pub fn song_facts(&self, path: &str) -> serde_json::Value {
         let keys = self.songs.highscore_keys(path);
         let (record, last) = self.highscores.as_ref().map_or((None, None), |h| h.facts(&keys, self.songs.contour_scored(path)));
-        serde_json::json!({"record": record.map(|(name, points)| serde_json::json!({"name": name, "points": points})), "last_sung_ms": last, "now_ms": now_ms()})
+        serde_json::json!({"record": record.map(|(name, points)| serde_json::json!({"name": name, "points": points})), "last_sung_ms": last})
     }
 
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
@@ -2602,7 +2602,7 @@ mod tests {
         let facts = a.song_facts("b");
         assert_eq!(facts["record"], serde_json::json!({"name": "A", "points": 4200}));
         let at = facts["last_sung_ms"].as_u64().unwrap();
-        assert!(facts["now_ms"].as_u64().unwrap() >= at);
+        assert!(at <= now_ms());
         a.screen = Screen::Songs;
         for seed in 1..10u64 {
             assert!(a.surprise(seed, at + 60_000), "c is left");
