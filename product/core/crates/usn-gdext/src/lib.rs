@@ -65,6 +65,8 @@ struct UsnApp {
     last_input_ms: Option<u64>,
     measure: Option<Measure>,
     song: Option<Loaded>,
+    /// The party round being sung, cut into parts or excerpts (Staffel, Blind, Medley).
+    round_plan: Option<RoundPlan>,
     song_error: Option<String>,
     loading: Option<Receiver<Result<Loaded, String>>>,
     /// The stem separation the load of the chosen song waits for: stage and progress, and its cancel.
@@ -211,6 +213,17 @@ struct Loaded {
     stem_fallback: Option<&'static str>,
     /// The song's video file and `#VIDEOGAP` (s), when it has one.
     video: Option<(PathBuf, f64)>,
+    /// A Medley: the time span (s) of each excerpt on its timeline; empty for every other song.
+    segments: Vec<(f64, f64)>,
+}
+
+/// How the party round being sung is cut up (#832).
+struct RoundPlan {
+    kind: usn_core::party::RoundType,
+    /// Staffel and Blind: the parts of the song.
+    parts: Vec<usn_core::rounds::Part>,
+    /// Medley: the excerpts.
+    segments: Vec<(f64, f64)>,
 }
 
 struct Measure {
@@ -259,6 +272,7 @@ impl INode for UsnApp {
             last_input_ms: None,
             measure: None,
             song: None,
+            round_plan: None,
             song_error: None,
             loading: None,
             separating: None,
@@ -1073,10 +1087,28 @@ impl UsnApp {
         }
         let (Some(song), Some(live)) = (self.song.as_ref(), self.capture.as_ref().and_then(|c| c.live.as_ref())) else { return };
         self.live_points_ns = now_ns;
-        song.song.score_live_difficulty(&mut self.live_score, &live.scored(), if self.app.setup.roster.open_mic { self.app.difficulty } else { self.app.setup.difficulties[self.app.setup.turn] });
-        if let Some(live2) = self.capture.as_ref().and_then(|c| c.live2.as_ref()) {
-            song.song.score_live_difficulty(&mut self.live_score2, &live2.scored(), self.app.setup.difficulties[self.app.setup.partner().unwrap_or(self.app.setup.turn)]);
+        let frames = live.scored();
+        let live2 = self.capture.as_ref().and_then(|c| c.live2.as_ref()).map(Live::scored);
+        let (f0, f1) = self.side_frames(frames, live2);
+        song.song.score_live_difficulty(&mut self.live_score, &f0, if self.app.setup.roster.open_mic { self.app.difficulty } else { self.app.setup.difficulties[self.app.setup.turn] });
+        if let Some(f1) = f1 {
+            song.song.score_live_difficulty(&mut self.live_score2, &f1, self.app.setup.difficulties[self.app.setup.partner().unwrap_or(self.app.setup.turn)]);
         }
+    }
+
+    /// The frames each side of the round is scored on: the first side's microphone channel, the second
+    /// side's (none without a second channel). A Staffel scores each side on its own parts only, and
+    /// on one microphone channel the second side takes its parts from the first one's frames (#832).
+    fn side_frames(&self, first: Vec<Frame>, second: Option<Vec<Frame>>) -> (Vec<Frame>, Option<Vec<Frame>>) {
+        let staffel = self.round_plan.as_ref().filter(|p| p.kind == usn_core::party::RoundType::Staffel);
+        let Some(plan) = staffel else { return (first, second) };
+        let second = usn_core::rounds::mask(second.as_ref().unwrap_or(&first), &plan.parts, 1);
+        (usn_core::rounds::mask(&first, &plan.parts, 0), Some(second))
+    }
+
+    /// A Staffel is on: two sides score, whether the microphone is split or not.
+    fn staffel(&self) -> bool {
+        self.round_plan.as_ref().is_some_and(|p| p.kind == usn_core::party::RoundType::Staffel)
     }
 
     /// Start screen: capture the microphone for the wave line and the first sung note.
@@ -1222,6 +1254,7 @@ impl UsnApp {
                 }
                 Effect::SongLeft => {
                     self.song = None;
+                    self.round_plan = None;
                     self.playback = None;
                 }
                 Effect::VoiceChosen(voice) => {
@@ -1398,8 +1431,16 @@ impl UsnApp {
         }
         let wait = (Arc::new(std::sync::Mutex::new(None)), Arc::new(std::sync::atomic::AtomicBool::new(false)));
         self.separating = Some(wait.clone());
+        // a Medley round: the excerpts of this song and of the others, joined into one song (#832)
+        let medley: Option<Vec<PathBuf>> = (self.app.party_round() == Some(usn_core::party::RoundType::Medley)).then(|| {
+            std::iter::once(&c.path).chain(self.app.medley_extra.iter().map(|e| &e.path)).map(|p| std::path::Path::new(root).join(p)).collect()
+        });
         let (tx, rx) = channel();
         std::thread::spawn(move || {
+            if let Some(dirs) = medley {
+                let _ = tx.send(Self::load_medley(id, &dirs));
+                return;
+            }
             let (shown, cancel) = wait;
             let mut progress = |stage: &str, p: f64| {
                 if let Ok(mut s) = shown.lock() { *s = Some((stage.to_string(), p)); }
@@ -1409,7 +1450,7 @@ impl UsnApp {
                 let loaded = usn_core::singalong::load(&audio_path, &title, &artist, RATE, lookup.as_deref()).map(|(song, audio, stem_fallback)| {
                     // a video of the file, or beside it, plays behind the lyrics as for any song (#821)
                     let video = usn_core::preview::video_of(audio_path.parent(), None, &audio_path);
-                    Loaded { id, song, audio, stem_fallback, video }
+                    Loaded { id, song, audio, stem_fallback, video, segments: Vec::new() }
                 });
                 let _ = tx.send(loaded);
                 return;
@@ -1428,6 +1469,20 @@ impl UsnApp {
         self.loading = Some(rx);
     }
 
+    /// The Medley of the songs in `dirs` (song folders): one excerpt of each, decoded and joined one
+    /// after the other. A song that cannot be read or has no excerpt is left out.
+    fn load_medley(id: String, dirs: &[PathBuf]) -> Result<Loaded, String> {
+        let mut builder = usn_core::rounds::MedleyBuilder::default();
+        for dir in dirs {
+            let Some(txt) = usn_core::songlist::txt_in(dir) else { continue };
+            let Ok(bytes) = std::fs::read(&txt) else { continue };
+            let Ok(loaded) = Self::load_song(&txt.to_string_lossy(), None, None, None) else { continue };
+            builder.add(&bytes, &loaded.audio);
+        }
+        let medley = builder.finish()?;
+        Ok(Loaded { id, song: medley.song, audio: medley.audio, stem_fallback: None, video: None, segments: medley.segments })
+    }
+
     /// A finished load of the chosen song: play it, or stay on the list with the error code.
     fn poll_loading(&mut self) {
         // the choice was left: a separation it waits for is not needed now
@@ -1441,6 +1496,15 @@ impl UsnApp {
         match res {
             Ok(l) if self.app.loading => {
                 let voices = (l.song.voice_count > 1).then_some(l.song.choices);
+                self.round_plan = self.app.party_round().map(|kind| RoundPlan {
+                    kind,
+                    parts: if matches!(kind, usn_core::party::RoundType::Staffel | usn_core::party::RoundType::Blind) {
+                        usn_core::rounds::split_parts(&l.song.lines, &l.song.line_ends)
+                    } else {
+                        Vec::new()
+                    },
+                    segments: l.segments.clone(),
+                });
                 self.song = Some(l);
                 self.song_error = None;
                 let fx = self.app.song_loaded_with_voices(voices);
@@ -1500,7 +1564,7 @@ impl UsnApp {
         // path-independent id without title or file name (event log carries no free text)
         let h = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x100000001b3));
         let video = usn_core::preview::video_of(std::path::Path::new(txt).parent(), Some(&song), &audio_path);
-        Ok(Loaded { id: format!("song-{h:016x}"), song, audio, stem_fallback, video })
+        Ok(Loaded { id: format!("song-{h:016x}"), song, audio, stem_fallback, video, segments: Vec::new() })
     }
 
     /// Worker command of song preparation: `USN_PREP_CMD` (split at spaces), else the launcher
@@ -1629,7 +1693,8 @@ impl UsnApp {
             "playing_song": self.song.as_ref().filter(|_| self.app.playing()).map(|l| l.id.as_str()),
             "score": self.score_value(),
             "live_points": self.live_score.points(),
-            "duet": self.duet.then(|| json!({"score2": Self::score_of(self.app.score2.as_ref()), "live_points2": self.live_score2.points()})),
+            "round": self.round_value(),
+            "duet": (self.duet || self.staffel()).then(|| json!({"score2": Self::score_of(self.app.score2.as_ref()), "live_points2": self.live_score2.points()})),
             "highscores": self.highscores_value(),
             "collections": self.app.collections.as_ref().map(Collections::view),
             "evening": self.app.evening_json(),
@@ -2092,7 +2157,8 @@ impl UsnApp {
                 self.run_effects(fx);
                 let song = self.song.as_ref().map(|l| &l.song);
                 // a model the rules reject scores nothing (and so never enters a highscore)
-                let result = song.map(|s| s.score_difficulty(&self.performance, if self.app.setup.roster.open_mic { self.app.difficulty } else { self.app.setup.difficulties[self.app.setup.turn] })).transpose().unwrap_or_else(|e| {
+                let (frames0, frames1) = self.side_frames(self.performance.clone(), Some(self.performance2.clone()).filter(|_| self.duet));
+                let result = song.map(|s| s.score_difficulty(&frames0, if self.app.setup.roster.open_mic { self.app.difficulty } else { self.app.setup.difficulties[self.app.setup.turn] })).transpose().unwrap_or_else(|e| {
                     godot_error!("usn: score: {e}");
                     None
                 });
@@ -2112,7 +2178,7 @@ impl UsnApp {
                     }
                 }
                 // the duet partner is scored by the same rules over the second lane
-                let result2 = song.filter(|_| self.duet).and_then(|s| s.score_difficulty(&self.performance2, self.app.setup.difficulties[self.app.setup.partner().unwrap_or(self.app.setup.turn)]).map_err(|e| godot_error!("usn: score: {e}")).ok());
+                let result2 = song.zip(frames1.as_deref()).and_then(|(s, f)| s.score_difficulty(f, self.app.setup.difficulties[self.app.setup.partner().unwrap_or(self.app.setup.turn)]).map_err(|e| godot_error!("usn: score: {e}")).ok());
                 let fx = self.app.show_duet_result(result.unwrap_or_default(), result2, song.map(|s| s.key.as_str()));
                 self.run_effects(fx);
             }
@@ -2140,7 +2206,24 @@ impl UsnApp {
     /// True while two players sing the song at once (duet).
     #[func]
     fn duet(&self) -> bool {
-        self.duet
+        self.duet || self.staffel()
+    }
+
+    /// How the party round being sung is cut up, as JSON `{type, parts: [{first_line, start_s,
+    /// end_s}], segments: [[start_s, end_s]]}`; empty outside a Staffel, Blind or Medley round.
+    #[func]
+    fn round_json(&self) -> GString {
+        match self.round_value() {
+            Value::Null => GString::new(),
+            v => v.to_string().as_str().into(),
+        }
+    }
+
+    fn round_value(&self) -> Value {
+        let Some(p) = self.round_plan.as_ref().filter(|p| p.kind != usn_core::party::RoundType::Duell) else { return Value::Null };
+        json!({"type": p.kind.id(),
+            "parts": p.parts.iter().map(|q| json!({"first_line": q.first_line, "start_s": q.start_s, "end_s": q.end_s})).collect::<Vec<_>>(),
+            "segments": p.segments.iter().map(|(a, b)| json!([a, b])).collect::<Vec<_>>()})
     }
 
     /// [`Self::pitch_json`] of the second singer of a duet; empty outside a duet.
@@ -2154,7 +2237,7 @@ impl UsnApp {
     /// [`Self::live_points`] of the second singer of a duet.
     #[func]
     fn live_points2(&self) -> i64 {
-        self.live_score2.points().filter(|_| self.duet).map_or(-1, i64::from)
+        self.live_score2.points().filter(|_| self.duet || self.staffel()).map_or(-1, i64::from)
     }
 
     /// [`Self::score_json`] of the second singer of a duet; empty without one.

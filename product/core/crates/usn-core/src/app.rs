@@ -10,7 +10,7 @@ use crate::wishes::Wishes;
 use crate::control::{Command, Dir, GroupBy};
 use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
-use crate::party::{self, Phase as PartyPhase, Source as PartySource};
+use crate::party::{self, Phase as PartyPhase, RoundType, Source as PartySource};
 use crate::players::{Outcome, Setup};
 use crate::prefs::Display;
 use crate::score::Score;
@@ -351,6 +351,8 @@ pub struct App {
     pub party: Option<party::Run>,
     /// The song of the party round is picked in the song list.
     party_pick: bool,
+    /// The songs of a Medley round after the first one, which is `chosen` (#832).
+    pub medley_extra: Vec<Chosen>,
 }
 
 impl Default for App {
@@ -402,6 +404,7 @@ impl Default for App {
             setup: Setup::default(),
             party: None,
             party_pick: false,
+            medley_extra: Vec::new(),
         }
     }
 }
@@ -950,9 +953,15 @@ impl App {
     fn start_chosen(&mut self, c: Chosen, fx: &mut Vec<Effect>) {
         // a party round: both entrants of the Duell sing the song at once
         let round = self.screen == Screen::Party || (self.screen == Screen::Songs && self.party_pick);
+        let rest = std::mem::take(&mut self.medley_extra);
         if let Some(run) = self.party.as_mut().filter(|r| round && r.phase == PartyPhase::Next) {
             let pair = run.pair();
-            run.begin(&c.path);
+            let mut songs = vec![c.path.clone()];
+            if run.round_type == RoundType::Medley {
+                songs.extend(rest.iter().map(|r| r.path.clone()));
+                self.medley_extra = rest;
+            }
+            run.begin_all(&songs);
             self.setup.duell = Some(pair);
             self.setup.turn = pair[0];
             self.evening = None;
@@ -1423,7 +1432,8 @@ impl App {
             sources.extend(c.collections().into_iter().map(|v| PartySource::Collection(v.id)));
         }
         sources.push(PartySource::Pick);
-        if !sources.contains(&self.setup.party.source) {
+        // a Medley draws its songs itself: it has no "pick in the list"
+        if !sources.contains(&self.setup.party.source) || (self.setup.party.round_type == RoundType::Medley && self.setup.party.source == PartySource::Pick) {
             self.setup.party.source = PartySource::Evening;
         }
         self.setup.sources = sources;
@@ -1462,7 +1472,13 @@ impl App {
             PartySource::Collection(id) => self.collections.as_ref().and_then(|c| c.collections().into_iter().find(|v| v.id == *id)).map(|v| v.members).unwrap_or_default(),
             PartySource::Pick => Vec::new(),
         };
-        members.into_iter().filter(|(id, missing)| self.unplayable(id, *missing).is_none()).map(|(id, _)| id).collect()
+        // a Medley cuts excerpts from the notes of a song's own `.txt`: plain audio files are left out
+        let medley = run.round_type == RoundType::Medley;
+        members
+            .into_iter()
+            .filter(|(id, missing)| self.unplayable(id, *missing).is_none() && !(medley && self.songs.find(id).is_none_or(|e| e.audio_only)))
+            .map(|(id, _)| id)
+            .collect()
     }
 
     /// The Duell announced is sung: the song comes from the source, or the players pick it.
@@ -1475,6 +1491,18 @@ impl App {
         if run.source == PartySource::Pick {
             self.open_songs(fx);
             self.party_pick = true;
+            return Reply::Ok;
+        }
+        if run.round_type == RoundType::Medley {
+            let picks = run.choose_medley(&self.party_candidates(run));
+            let mut chosen: Vec<Chosen> = picks.iter().filter_map(|p| self.songs.choose_path(p).ok()).collect();
+            if chosen.is_empty() {
+                self.load_error = Some("nothing-to-sing".into());
+                return Reply::Err("nothing-to-sing");
+            }
+            let first = chosen.remove(0);
+            self.medley_extra = chosen;
+            self.start_chosen(first, fx);
             return Reply::Ok;
         }
         let Some(song) = run.choose_song(&self.party_candidates(run)) else {
@@ -1549,6 +1577,11 @@ impl App {
         fx.push(Effect::SetParty);
         self.goto(Screen::Menu, fx);
         Reply::Ok
+    }
+
+    /// The type of the party round being sung; none outside one.
+    pub fn party_round(&self) -> Option<RoundType> {
+        self.party.as_ref().filter(|r| r.phase == PartyPhase::Singing).map(|r| r.round_type)
     }
 
     /// The party evening for the state query and the party screens; null without one.
@@ -2073,6 +2106,30 @@ mod tests {
         assert_eq!((v["best_streak"]["index"].clone(), v["best_streak"]["value"].clone()), (json!(0), json!(5)));
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetParty, Effect::ScreenChanged(Screen::Menu)]);
         assert!(a.party.is_none() && a.party_view().is_null());
+    }
+
+    #[test]
+    fn the_round_type_of_the_setup_is_the_type_of_every_round_and_a_medley_has_no_pick() {
+        for kind in [RoundType::Staffel, RoundType::Blind] {
+            let mut a = at_menu();
+            run(&mut a, &[Command::Select, Command::Navigate(Dir::Down)]);
+            a.screen = Screen::Players;
+            a.setup.open();
+            (a.setup.party.selected, a.setup.party.round_type, a.setup.party.source) = (true, kind, PartySource::Pick);
+            a.sync_party_setup();
+            a.setup.open();
+            assert_eq!(a.dispatch(Command::Select).0, Reply::Ok);
+            assert_eq!((a.party_view()["type"].clone(), a.party_round()), (json!(kind.id()), None), "announced, not sung yet");
+            run(&mut a, &[Command::Select]);
+            a.start_chosen(chosen("s"), &mut Vec::new());
+            assert_eq!(a.party_round(), Some(kind));
+            assert!(a.setup.duet(), "two sides score");
+        }
+        let mut a = at_menu();
+        a.setup.party.round_type = RoundType::Medley;
+        a.setup.party.source = PartySource::Pick;
+        a.sync_party_setup();
+        assert_eq!(a.setup.party.source, PartySource::Evening, "a Medley draws its songs itself");
     }
 
     #[test]

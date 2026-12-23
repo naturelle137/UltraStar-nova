@@ -157,11 +157,13 @@ def test_worker_takes_usdb_after_lrclib_found_nothing_and_never_records_the_pass
 def test_lrclib_wins_over_usdb(tmp_path, monkeypatch):
     monkeypatch.setenv(secrets.ENV_USER, "me")
     monkeypatch.setenv(secrets.ENV_PASSWORD, "pw")
-    monkeypatch.setattr(usdb, "Client", lambda: no_network())
+    site = Site()
+    monkeypatch.setattr(usdb, "Client", lambda: client(site))
     ok = {"duration": 10, "plainLyrics": "one two three\nfour five six", "syncedLyrics": None}
     rec, _ = run(tmp_path, monkeypatch, lambda *_a: [ok])
     assert rec["stages"]["lyrics"]["source"] == "online:lrclib"
     assert "usdb" not in rec["stages"]["lyrics"]
+    assert len(site.requests) == 3
 
 
 def test_without_account_the_fallback_is_recorded(tmp_path, monkeypatch):
@@ -258,3 +260,65 @@ def test_usdb_text_check_uses_the_same_rules_as_lrclib():
         ]
         == "duration"
     )
+
+
+def test_worker_downloads_fits_and_reuses_chart(tmp_path, monkeypatch):
+    import argparse
+
+    from test_chartfit import long_melody, parse, small_chart
+    from test_prep import write_wav
+    from usn_prep import worker
+
+    chart = small_chart()
+    model = parse(chart)
+    wav = tmp_path / "in.wav"
+    write_wav(wav, long_melody(model, 2.0))
+    source = tmp_path / "Nobody - Tune.mp3"
+    source.write_bytes(b"audio identity")
+    site = Site(text=chart.decode())
+    monkeypatch.setenv(secrets.ENV_USER, "me")
+    monkeypatch.setenv(secrets.ENV_PASSWORD, "pw")
+    monkeypatch.setenv("USN_LOOKUP_ARTIST", "Clean Artist")
+    monkeypatch.setenv("USN_LOOKUP_TITLE", "Clean Title")
+    monkeypatch.setattr(usdb, "Client", lambda: client(site))
+
+    def prepare(out, cache=None):
+        return worker.run(
+            argparse.Namespace(
+                wav=wav,
+                source=source,
+                out=out,
+                source_rate=None,
+                model_dir=tmp_path / "models",
+                threads=1,
+                online_lyrics=True,
+                usdb_cache=cache,
+            )
+        )
+
+    first = tmp_path / "first"
+    rec = prepare(first)
+    assert rec["chart"]["id"] == 7 and rec["chart"]["source"] == "usdb"
+    assert rec["stages"]["lyrics"]["source"] == "chart"
+    text = (first / "song.txt").read_text()
+    assert "#PROVIDEDBY:https://usdb.animux.de/index.php?link=detail&id=7" in text
+    assert text.count("#PROVIDEDBY:") == 1
+    assert [r[0] for r in site.requests] == ["home", "list", "gettxt"]
+    assert site.requests[1][1]["interpret"] == "Clean Artist"
+    assert site.requests[1][1]["title"] == "Clean Title"
+    second = tmp_path / "second"
+    again = prepare(second, first / "usdb-cache.json")
+    assert again["chart"]["id"] == 7
+    assert len(site.requests) == 3
+
+
+def test_chart_lookup_is_bounded_and_reuses_stored_responses(tmp_path):
+    site = Site(hits=(1, 2, 3, 4))
+    waits = []
+    c = usdb.Client(opener=site, sleep=waits.append)
+    rows, stamp = usdb.charts("Artist", "Title", ("me", "pw"), c)
+    assert not stamp and [row[0] for row in rows] == [1, 2, 3]
+    assert len(site.requests) == 5 and waits == [1.5] * 4
+    path = tmp_path / "cache.json"
+    path.write_text(json.dumps(rows))
+    assert usdb.cached_charts(path, "Artist", "Title", ("me", "pw"))[0] == [list(x) for x in rows]
