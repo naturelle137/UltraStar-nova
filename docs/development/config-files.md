@@ -236,13 +236,13 @@ The Party setup and the evening in progress (UID-S10, issue #830). Written by th
 
 | ID | Rule |
 |---|---|
-| CFG-40 | Format: object `{"version": 1, "config": {...}, "run": null or {...}}`. `config`: `selected` (bool, Party is the mode of "Wer singt?"), `kind` (`"players"`, `"teams"`), `count` (2..4), `rounds` (3, 5 or 7), `source` (`{"kind": "evening"}`, `{"kind": "pick"}` or `{"kind": "collection", "collection": "<list id>"}`; a collection that no longer exists is replaced by `evening` when the setup opens). `run` (the evening): `kind`, `entrants` (2..4 of `name`, `colour`, `avatar` as in `players.json`), `rounds`, `source`, `seed` (decimal string, the random song choice), `phase` (`next`, `singing`, `standings`, `podium`), `used` (song keys sung), `done` (per finished round: `pair` of entrant indexes, `song`, `sung` of two `{points, line, streak}`). |
+| CFG-40 | Format: object `{"version": 1, "config": {...}, "run": null or {...}}`. `config`: `selected` (bool, Party is the mode of "Wer singt?"), `kind` (`"players"`, `"teams"`), `type` (round type of every round: `"duell"`, `"staffel"`, `"medley"`, `"blind"`; absent = `duell`), `count` (2..4), `rounds` (3, 5 or 7), `source` (`{"kind": "evening"}`, `{"kind": "pick"}` or `{"kind": "collection", "collection": "<list id>"}`; a collection that no longer exists is replaced by `evening` when the setup opens). `run` (the evening): `kind`, `type` (as in `config`), `entrants` (2..4 of `name`, `colour`, `avatar` as in `players.json`), `rounds`, `source`, `seed` (decimal string, the random song choice), `phase` (`next`, `singing`, `standings`, `podium`), `used` (song keys sung; a Medley round adds up to four), `pushed` (how many of the last `used` belong to the round being sung, absent = 1), `done` (per finished round: `pair` of entrant indexes, `song`, `sung` of two `{points, line, streak}`). |
 | CFG-41 | A start finds a round in `singing` announced again (its song is not counted); a `podium` or a finished evening in `next` shows the podium. |
 | CFG-42 | Damaged or unusable file (not JSON, wrong `version`, a value out of range, an index outside the entrants, `done` longer than `rounds`): defaults, no evening, event `prefs.party-damaged`, the file is kept and never overwritten (CFG-04). |
 
 ```json
 {
-  "config": {"count": 2, "kind": "players", "rounds": 3, "selected": true, "source": {"kind": "evening"}},
+  "config": {"count": 2, "kind": "players", "rounds": 3, "selected": true, "source": {"kind": "evening"}, "type": "duell"},
   "run": null,
   "version": 1
 }
@@ -251,5 +251,5 @@ The Party setup and the evening in progress (UID-S10, issue #830). Written by th
 | Example line | Meaning |
 |---|---|
 | `selected` | the setup opens in the mode Party |
-| `count`, `rounds` | two entrants, three Duell rounds |
+| `count`, `rounds`, `type` | two entrants, three Duell rounds |
 | `run` | no evening in progress |

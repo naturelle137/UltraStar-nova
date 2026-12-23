@@ -1483,4 +1483,64 @@ msgid "PARTY_ERR_OTHER"
 msgstr "Das Lied konnte nicht geladen werden."
 
 msgid "PARTY_NO_SPLIT"
-msgstr "Das Mikrofon ist nicht geteilt (Einstellungen › Audio): Nur Kanal 1 wird gewertet, die zweite Seite jedes Duells bekommt keine Punkte."
+msgstr "Das Mikrofon ist nicht geteilt (Einstellungen › Audio): Nur Kanal 1 wird gewertet, die zweite Seite jeder Runde bekommt keine Punkte."
+
+msgid "PARTY_TYPE"
+msgstr "Rundenart: %s"
+
+msgid "PARTY_TYPE_DUELL"
+msgstr "Duell"
+
+msgid "PARTY_TYPE_STAFFEL"
+msgstr "Staffel"
+
+msgid "PARTY_TYPE_MEDLEY"
+msgstr "Medley"
+
+msgid "PARTY_TYPE_BLIND"
+msgstr "Blind"
+
+msgid "PARTY_NEXT_STAFFEL"
+msgstr "Staffel"
+
+msgid "PARTY_NEXT_MEDLEY"
+msgstr "Medley"
+
+msgid "PARTY_NEXT_BLIND"
+msgstr "Blind-Duell"
+
+msgid "PARTY_SING_STAFFEL"
+msgstr "Staffel singen"
+
+msgid "PARTY_SING_MEDLEY"
+msgstr "Medley singen"
+
+msgid "PARTY_SING_BLIND"
+msgstr "Blind singen"
+
+msgid "PARTY_HINT_DUELL"
+msgstr "Beide singen gleichzeitig dasselbe Lied."
+
+msgid "PARTY_HINT_STAFFEL"
+msgstr "Das Lied ist in Abschnitte geteilt: Das Mikrofon wechselt an den Zeilenumbrüchen, jede Seite wertet ihre eigenen Abschnitte."
+
+msgid "PARTY_HINT_MEDLEY"
+msgstr "Vier Ausschnitte aus vier Liedern hintereinander, beide singen gleichzeitig."
+
+msgid "PARTY_HINT_BLIND"
+msgstr "Beide singen gleichzeitig; der Text blendet nach der ersten Zeile jedes Abschnitts aus."
+
+msgid "PARTY_STAFFEL_NOW"
+msgstr "%s hat das Mikrofon"
+
+msgid "PARTY_STAFFEL_NEXT"
+msgstr "Gleich: %s in %d"
+
+msgid "PARTY_BLIND_BANNER"
+msgstr "Blind: der Text blendet aus"
+
+msgid "PARTY_MEDLEY_BANNER"
+msgstr "Medley %d von %d"
+
+msgid "PARTY_MEDLEY_TITLE"
+msgstr "Medley"

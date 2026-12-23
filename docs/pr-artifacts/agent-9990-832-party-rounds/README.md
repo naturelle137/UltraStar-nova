@@ -1,0 +1,1 @@
+Screenshots of the Party round types (#832), made with `product/tests/rounds_shots.py` (synthetic song, microphone and names): the setup rows with the difficulty of each entrant, the announced Staffel, the Staffel hand-over cue, a faded Blind line and the second excerpt of a Medley, German and English at 1280x800 and 1920x1080.

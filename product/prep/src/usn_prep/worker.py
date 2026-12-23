@@ -269,6 +269,44 @@ def run(a: argparse.Namespace) -> dict:
             stem.unlink(missing_ok=True)
             work.rmdir()
             return finish_chart(a, txt, model, chart_stamp, sep, duration, stems, stem_rate, t0)
+    # Fetch once per preparation; the same texts serve the lyrics fallback below.
+    artist, title = song.split_name(a.source.stem)
+    artist = os.environ.get("USN_LOOKUP_ARTIST", artist) or None
+    title = os.environ.get("USN_LOOKUP_TITLE", title)
+    downloaded, usdb_stamp = [], {}
+    if a.online_lyrics:
+        creds, _where = secrets.load()
+        cache = getattr(a, "usdb_cache", None)
+        downloaded, usdb_stamp = usdb.cached_charts(cache, artist, title, creds)
+        if downloaded:
+            (a.out / "usdb-cache.json").write_text(
+                json.dumps(downloaded, ensure_ascii=False), encoding="utf-8"
+            )
+        if downloaded:
+            env, env_hop = chartfit.onset_envelope(vocals.mean(axis=1), rate)
+            track = chartfit.Track.from_frames(
+                [f["t_s"] for f in result["frames"]], [f["f0_hz"] for f in result["frames"]],
+                duration, env, env_hop)  # fmt: skip
+            for song_id, data in downloaded:
+                # Record source and stable ID in the chart itself, including on re-export.
+                data = "\n".join(
+                    line
+                    for line in data.splitlines()
+                    if not line.upper().startswith("#PROVIDEDBY:")
+                )
+                data = (
+                    f"#PROVIDEDBY:https://usdb.animux.de/index.php?link=detail&id={song_id}\n{data}"
+                )
+                txt, model, chart_stamp = chartfit.use_data(
+                    a.source, track, stems, [(str(song_id), data.encode("utf-8"))]
+                )
+                if txt is not None:
+                    chart_stamp["chart"].update(source="usdb", id=song_id)
+                    stem.unlink(missing_ok=True)
+                    work.rmdir()
+                    return finish_chart(
+                        a, txt, model, chart_stamp, sep, duration, stems, stem_rate, t0
+                    )
     ft = lead.stem_features(result, vocals, instrumental, rate)
     del vocals, instrumental
     notes, gated = lead.select(result["notes"], ft)
@@ -296,8 +334,7 @@ def run(a: argparse.Namespace) -> dict:
             lyr = lyrics.from_lines(found.lines, found.starts, "online:lrclib")
             words = []
         else:  # PFS-53: USDB with the user's own account is the last online source
-            creds, _where = secrets.load()
-            found, stamp = usdb.find(artist, title, duration, words, creds)
+            found, stamp = usdb.from_charts(downloaded, duration, words, usdb_stamp)
             asr_stamp["usdb"] = stamp
             if found:
                 lyr = lyrics.from_lines(found.lines, found.starts, "online:usdb")
@@ -385,6 +422,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source-rate", type=int, help="rate of --source, default that of --wav")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--model-dir", type=Path)
+    ap.add_argument("--usdb-cache", type=Path, help=argparse.SUPPRESS)
     ap.add_argument("--online-lyrics", action="store_true", help="opt-in: look up lyrics at LRCLIB")
     ap.add_argument("--separate-only", action="store_true", help="stems only (own .txt)")
     ap.add_argument("--threads", type=int, default=max(1, (os.process_cpu_count() or 2) // 2))
