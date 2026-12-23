@@ -1473,35 +1473,6 @@ msgid "PARTY_ERR_OTHER"
 msgstr "The song could not be loaded."
 
 msgid "PARTY_NO_SPLIT"
-msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every Duel gets no points."
-
-msgid "FACT_DUET"
-msgstr "Duet"
-
-msgid "FACT_RECORD"
-msgstr "Record: %s %s"
-
-msgid "FACT_LAST_TODAY"
-msgstr "last sung: today"
-
-msgid "FACT_LAST_YESTERDAY"
-msgstr "last sung: yesterday"
-
-msgid "FACT_LAST_DAYS"
-msgstr "last sung: %d days ago"
-
-msgid "HINTS_SURPRISE"
-msgstr "Surprise me"
-
-msgid "KEYCAP_F9"
-msgstr "F9"
-
-msgid "KEYCAP_RS_UP"
-msgstr "RS ▲"
-
-msgid "SONGS_SURPRISE_NONE"
-msgstr "No other song fits the filter and search that was not sung in the last 2 hours."
-
 msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every round gets no points."
 
 msgid "PARTY_TYPE"
@@ -1563,3 +1534,30 @@ msgstr "Medley %d of %d"
 
 msgid "PARTY_MEDLEY_TITLE"
 msgstr "Medley"
+
+msgid "FACT_DUET"
+msgstr "Duet"
+
+msgid "FACT_RECORD"
+msgstr "Record: %s %s"
+
+msgid "FACT_LAST_TODAY"
+msgstr "last sung: today"
+
+msgid "FACT_LAST_YESTERDAY"
+msgstr "last sung: yesterday"
+
+msgid "FACT_LAST_DAYS"
+msgstr "last sung: %d days ago"
+
+msgid "HINTS_SURPRISE"
+msgstr "Surprise me"
+
+msgid "KEYCAP_F9"
+msgstr "F9"
+
+msgid "KEYCAP_RS_UP"
+msgstr "RS ▲"
+
+msgid "SONGS_SURPRISE_NONE"
+msgstr "No other song fits the filter and search that was not sung in the last 2 hours."
