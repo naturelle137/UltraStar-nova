@@ -69,8 +69,12 @@ struct UsnApp {
     round_plan: Option<RoundPlan>,
     song_error: Option<String>,
     loading: Option<Receiver<Result<Loaded, String>>>,
-    /// The stem separation the load of the chosen song waits for: stage and progress, and its cancel.
-    separating: Option<Wait>,
+    /// Stems of classic songs made in the background while nothing plays (#859).
+    background: usn_core::stems::Background,
+    /// The focused song of the list and since when (its stems are made ahead after a dwell).
+    focus_seen: Option<(String, std::time::Instant)>,
+    /// Songs chosen in this run, latest first.
+    recent: Vec<String>,
     playback: Option<Playback>,
     trace_path: Option<PathBuf>,
     period_ms: f64,
@@ -233,12 +237,6 @@ struct Measure {
     started_ns: u64,
 }
 
-/// The stage and progress of a separation a song load waits for, and its cancel.
-type Wait = (Arc<std::sync::Mutex<Option<(String, f64)>>>, Arc<std::sync::atomic::AtomicBool>);
-
-/// What a song load needs to separate stems first: the separator, the progress sink, the cancel.
-type Separate<'a> = (&'a usn_core::stems::Separator, &'a mut dyn FnMut(&str, f64), &'a std::sync::atomic::AtomicBool);
-
 fn rms(samples: &[f32]) -> f32 {
     if samples.is_empty() {
         return 0.0;
@@ -275,7 +273,9 @@ impl INode for UsnApp {
             round_plan: None,
             song_error: None,
             loading: None,
-            separating: None,
+            background: usn_core::stems::Background::default(),
+            focus_seen: None,
+            recent: Vec::new(),
             playback: None,
             trace_path: None,
             period_ms: usn_core::playback::DEFAULT_PERIOD_MS,
@@ -1424,13 +1424,10 @@ impl UsnApp {
         });
         // online lyrics allowed (answered yes): the light lookup runs while the player confirms (#829)
         let lookup = Some(self.worker.clone()).filter(|w| self.app.online_lyrics && self.app.online_lyrics_asked && !w.is_empty());
-        // a song with its own `.txt` and no stems is separated first (player voice, #760)
-        let separator = self.app.songs.separator().filter(|_| prepared.is_none() && !c.sing_along);
-        if let Some((_, cancel)) = self.separating.take() {
-            cancel.store(true, std::sync::atomic::Ordering::SeqCst);
-        }
-        let wait = (Arc::new(std::sync::Mutex::new(None)), Arc::new(std::sync::atomic::AtomicBool::new(false)));
-        self.separating = Some(wait.clone());
+        // a song without stems starts at once from its audio; the stems come later (#859)
+        let store = self.app.songs.store().map(std::path::Path::to_path_buf);
+        self.recent.retain(|p| *p != c.path);
+        self.recent.insert(0, c.path.clone());
         // a Medley round: the excerpts of this song and of the others, joined into one song (#832)
         let medley: Option<Vec<PathBuf>> = (self.app.party_round() == Some(usn_core::party::RoundType::Medley)).then(|| {
             std::iter::once(&c.path).chain(self.app.medley_extra.iter().map(|e| &e.path)).map(|p| std::path::Path::new(root).join(p)).collect()
@@ -1441,11 +1438,6 @@ impl UsnApp {
                 let _ = tx.send(Self::load_medley(id, &dirs));
                 return;
             }
-            let (shown, cancel) = wait;
-            let mut progress = |stage: &str, p: f64| {
-                if let Ok(mut s) = shown.lock() { *s = Some((stage.to_string(), p)); }
-            };
-            let sep = separator.as_ref().map(|s| (s, &mut progress as &mut dyn FnMut(&str, f64), cancel.as_ref()));
             if let Some((audio_path, title, artist)) = sing_along {
                 let loaded = usn_core::singalong::load(&audio_path, &title, &artist, RATE, lookup.as_deref()).map(|(song, audio, stem_fallback)| {
                     // a video of the file, or beside it, plays behind the lyrics as for any song (#821)
@@ -1460,10 +1452,9 @@ impl UsnApp {
                 Some(txt) => Self::load_song(&txt.to_string_lossy(), Some(&dir.to_string_lossy()), contour.as_deref(), None),
                 None => usn_core::songlist::txt_in(&dir)
                     .ok_or_else(|| "song-unreadable".to_string())
-                    .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None, contour.as_deref(), sep)),
+                    .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None, contour.as_deref(), store.as_deref())),
             }
             .map(|l| Loaded { id, ..l });
-            if let Ok(mut s) = shown.lock() { *s = None; }
             let _ = tx.send(loaded);
         });
         self.loading = Some(rx);
@@ -1485,12 +1476,6 @@ impl UsnApp {
 
     /// A finished load of the chosen song: play it, or stay on the list with the error code.
     fn poll_loading(&mut self) {
-        // the choice was left: a separation it waits for is not needed now
-        if self.loading.is_some() && !self.app.loading {
-            if let Some((_, cancel)) = self.separating.take() {
-                cancel.store(true, std::sync::atomic::Ordering::SeqCst);
-            }
-        }
         let Some(res) = self.loading.as_ref().and_then(|rx| rx.try_recv().ok()) else { return };
         self.loading = None;
         match res {
@@ -1539,10 +1524,10 @@ impl UsnApp {
 
     /// Read a song: classic .txt -> song model, then its audio into memory at the clock rate.
     /// `contour`: the reference contour of a song the game prepared (the origin selects the scoring
-    /// mode, ADR-0034); the store entry's own `song.txt` finds its contour itself. `separate`: a song
-    /// without its own stems takes the stored ones, else waits for a separation (player voice, #760);
-    /// one that fails leaves the song playing from its audio file.
-    fn load_song(txt: &str, audio: Option<&str>, contour: Option<&std::path::Path>, separate: Option<Separate>) -> Result<Loaded, String> {
+    /// mode, ADR-0034); the store entry's own `song.txt` finds its contour itself. `stems_store`: a song
+    /// without its own stems takes the ones stored there, else plays from its audio file at once (#859);
+    /// it never waits for a separation.
+    fn load_song(txt: &str, audio: Option<&str>, contour: Option<&std::path::Path>, stems_store: Option<&std::path::Path>) -> Result<Loaded, String> {
         let bytes = std::fs::read(txt).map_err(|_| "song-unreadable".to_string())?;
         let mut song = Song::from_txt(&bytes)?;
         // the origin of the song selects the scoring mode: a prepared store entry is scored by its contour
@@ -1555,10 +1540,8 @@ impl UsnApp {
         });
         // stems lie beside the `.txt` (store or song folder)
         let mut stems = song.stems.clone().map(|s| s.map(|s| std::path::Path::new(txt).parent().unwrap_or(std::path::Path::new(".")).join(s)));
-        if let Some((sep, progress, cancel)) = separate {
-            let why;
-            (stems, why) = usn_core::stems::resolve(stems, &audio_path, Some(sep), progress, cancel);
-            if let Some(why) = why { godot_warn!("usn: stems {why}"); }
+        if audio.is_none() {
+            stems = usn_core::stems::available(stems, &audio_path, stems_store);
         }
         let (audio, stem_fallback) = decode::load_song(&audio_path, stems.each_ref().map(Option::as_deref), RATE)?;
         // path-independent id without title or file name (event log carries no free text)
@@ -1604,17 +1587,34 @@ impl UsnApp {
         Some(cmd)
     }
 
-    /// The song list state; while the chosen song waits for its stems, that separation is the
-    /// preparation on show (the list's progress notice), unless the queue runs one.
+    /// The song list state for the presentation layer.
     fn songs_value(&self) -> Value {
-        let mut v = self.app.songs.to_json(self.app.chosen.as_ref());
-        let shown = self.separating.as_ref().and_then(|(s, _)| s.lock().ok().and_then(|s| s.clone()));
-        if let (Some((stage, progress)), Some(c), true) = (shown, self.app.chosen.as_ref(), v["preparation"].is_null()) {
-            let e = self.app.songs.find(&c.path);
-            v["preparation"] = json!({"path": c.path, "artist": e.map(|e| &e.artist), "title": e.map(|e| &e.title),
-                "state": "preparing", "stage": stage, "progress": progress, "waiting": 0});
+        self.app.songs.to_json(self.app.chosen.as_ref())
+    }
+
+    /// Background stems (#859): while nothing plays or loads and no preparation runs, make the stems
+    /// of classic songs without them, one worker at a time; a starting song ends the worker.
+    fn pump_stems(&mut self) {
+        let focused = self.app.songs.focused_path().map(String::from);
+        match (&self.focus_seen, &focused) {
+            (Some((p, _)), Some(f)) if p == f => {}
+            (_, Some(f)) => self.focus_seen = Some((f.clone(), std::time::Instant::now())),
+            _ => self.focus_seen = None,
         }
-        v
+        let idle = self.app.screen != Screen::Play && !self.app.loading && self.loading.is_none() && !self.app.songs.preparing();
+        let sep = self.app.songs.separator();
+        if sep.is_none() && !self.background.running() {
+            return;
+        }
+        let Some(root) = self.app.folder.clone() else { return };
+        let dwelt = self.focus_seen.as_ref().filter(|(_, t)| t.elapsed() >= usn_core::stems::FOCUS_DWELL).map(|(p, _)| p.clone());
+        let (songs, recent, evening) = (&self.app.songs, &self.recent, self.app.evening_ids());
+        self.background.poll(idle, sep.as_ref(), || {
+            let folders = songs.classic_folders(std::path::Path::new(&root));
+            let all: Vec<String> = folders.iter().map(|(p, _)| p.clone()).collect();
+            let by: std::collections::HashMap<_, _> = folders.into_iter().collect();
+            usn_core::stems::order(&evening, dwelt.as_deref(), recent, &all).into_iter().filter_map(|p| by.get(&p).cloned().map(|d| (p, d))).collect()
+        });
     }
 
     /// The song on the play screen is sung without preparation: how many lyric lines it has and
@@ -2058,6 +2058,7 @@ impl UsnApp {
         self.watch_devices();
         usn_core::prepare::set_play_active(self.app.playing());
         self.poll_loading();
+        self.pump_stems();
         self.pump_preview();
         let play_s = self.song_s();
         self.pump_stage(play_s);

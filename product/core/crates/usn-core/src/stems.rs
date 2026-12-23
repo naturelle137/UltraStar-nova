@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: EUPL-1.2
 //! Stems of a song that has its own `.txt` (PFS-44, #760): the player-voice slider fades the
 //! original vocals out, which needs the `[VOC]` stem. A song folder without stems gets them from a
-//! separation-only run of the `usn-prep` worker (`--separate-only`), before the song plays.
+//! separation-only run of the `usn-prep` worker (`--separate-only`) in the background ([`Background`]):
+//! never while a song loads or plays, so every classic song starts at once from its audio (#859).
 //!
 //! The result lies in the store like a prepared song, under the store key of the song's audio file
 //! (`<store>/<key>/`: both stems and a `prep.json` of schema [`SCHEMA`]); the song folder is never
 //! written (ADR-0032). An entry that holds a prepared song is never replaced: its own stems serve.
-//! The run is synchronous on the caller's (loader) thread; it can be cancelled and has the time
-//! budget of a preparation. Every failure leaves the song playing as before, from its audio file.
+//! A run can be cancelled and has the time budget of a preparation. Every failure leaves the song
+//! playing as before, from its audio file.
 
 use crate::prepare::{self, JobDir, PIPELINE, RATE};
 use crate::{decode, evict};
@@ -17,7 +18,8 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{channel, RecvTimeoutError};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Schema of the `prep.json` of a stems-only entry.
@@ -53,6 +55,23 @@ pub fn stored(store: &Path, audio: &Path) -> Option<[PathBuf; 2]> {
         Path::new(n).file_name().is_some_and(|f| f == n).then(|| dir.join(n)).filter(|p| p.is_file())
     };
     Some([file("instrumental")?, file("vocals")?])
+}
+
+/// The stems a song load plays from: its own (`own`, beside the `.txt`) when both are files, else the
+/// stored ones of `audio`. Never starts a worker: a song without stems plays from its audio file and
+/// gets them later from [`Background`] (#859).
+pub fn available(own: [Option<PathBuf>; 2], audio: &Path, store: Option<&Path>) -> [Option<PathBuf>; 2] {
+    if own.iter().all(|s| s.as_deref().is_some_and(Path::is_file)) {
+        return own;
+    }
+    let Some(store) = store else { return own };
+    match stored(store, audio) {
+        Some([i, v]) => {
+            evict::touch(store, &prepare::key(audio).unwrap_or_default(), std::path::absolute(audio).ok().as_deref());
+            [Some(i), Some(v)]
+        }
+        None => own,
+    }
 }
 
 /// The stems a song plays from: its own (`own`, beside the `.txt`) when both are files, else the
@@ -184,6 +203,125 @@ pub fn separate(audio: &Path, sep: &Separator, progress: &mut dyn FnMut(&str, f6
     let stems = publish(&sep.store, &key, &out, duration)?;
     evict::touch(&sep.store, &key, std::path::absolute(audio).ok().as_deref());
     Ok(stems)
+}
+
+/// Songs in the order their stems are made (#859): the evening list (guest wishes land at its end),
+/// the focused song once it stayed in focus for [`FOCUS_DWELL`], then the rest by recent play
+/// (`recent`, latest first) and finally in list order. Each id once, only ids of `all`.
+pub fn order(evening: &[String], focused: Option<&str>, recent: &[String], all: &[String]) -> Vec<String> {
+    let known: std::collections::HashSet<&str> = all.iter().map(String::as_str).collect();
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for id in evening.iter().map(String::as_str).chain(focused).chain(recent.iter().map(String::as_str)).chain(all.iter().map(String::as_str)) {
+        if known.contains(id) && seen.insert(id) {
+            out.push(id.to_string());
+        }
+    }
+    out
+}
+
+/// How long a song stays in focus before its stems are made ahead of the rest.
+pub const FOCUS_DWELL: Duration = Duration::from_secs(2);
+
+/// What a background run did: the songs it looked at and the one it separated, if any.
+#[derive(Debug, Default)]
+pub struct Done {
+    /// Songs that need nothing more (own or stored stems, failed before, no `.txt`).
+    pub visited: Vec<String>,
+    /// The song a worker ran for: its path and the result (`Err`: the failure reason or [`CANCELLED`]).
+    pub made: Option<(String, Result<(), &'static str>)>,
+}
+
+struct Run {
+    cancel: Arc<AtomicBool>,
+    rx: Receiver<Done>,
+}
+
+/// Separate-only jobs in the low-priority class (#859): one worker at a time, only while the game
+/// is idle (no song loads or plays, no preparation runs), cancelled within a poll interval when a
+/// song starts. A song is only looked at once per run; a stored result makes later starts play from
+/// the stems.
+#[derive(Default)]
+pub struct Background {
+    run: Option<Run>,
+    done: std::collections::HashSet<String>,
+    /// Songs whose stems this run made, in order (for the caller's log and tests).
+    pub made: Vec<String>,
+}
+
+impl Background {
+    /// Is a worker (or the look at the songs) running?
+    pub fn running(&self) -> bool {
+        self.run.is_some()
+    }
+
+    /// Call every few tens of milliseconds. `idle`: nothing plays or loads and no preparation runs.
+    /// `songs` gives `(path, song folder)` in separation order; it is only called when a run starts.
+    /// Returns the path of a song whose stems were made since the last call.
+    pub fn poll(&mut self, idle: bool, sep: Option<&Separator>, songs: impl FnOnce() -> Vec<(String, PathBuf)>) -> Option<String> {
+        let mut made = None;
+        if let Some(run) = self.run.as_ref() {
+            if !idle {
+                run.cancel.store(true, Ordering::SeqCst); // a song starts: the worker ends at once
+            }
+            match run.rx.try_recv() {
+                Ok(d) => {
+                    self.done.extend(d.visited);
+                    if let Some((path, Ok(()))) = d.made {
+                        self.made.push(path.clone());
+                        made = Some(path);
+                    } else if let Some((path, Err(why))) = d.made {
+                        if why != CANCELLED {
+                            self.done.insert(path);
+                        }
+                    }
+                    self.run = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.run = None,
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            }
+            return made;
+        }
+        let (true, Some(sep)) = (idle, sep) else { return made };
+        let list: Vec<(String, PathBuf)> = songs().into_iter().filter(|(p, _)| !self.done.contains(p)).collect();
+        if list.is_empty() {
+            return made;
+        }
+        let cancel = Arc::new(AtomicBool::new(false));
+        let (tx, rx) = channel();
+        let (sep, flag) = (sep.clone(), Arc::clone(&cancel));
+        std::thread::spawn(move || {
+            let _ = tx.send(work(&list, &sep, &flag));
+        });
+        self.run = Some(Run { cancel, rx });
+        made
+    }
+}
+
+/// Look at the songs in order until one needs a worker; run it.
+fn work(list: &[(String, PathBuf)], sep: &Separator, cancel: &AtomicBool) -> Done {
+    let mut done = Done::default();
+    for (path, dir) in list {
+        if cancel.load(Ordering::SeqCst) {
+            break;
+        }
+        let Some(txt) = crate::songlist::txt_in(dir) else { done.visited.push(path.clone()); continue };
+        let Some(song) = std::fs::read(&txt).ok().and_then(|b| crate::song::Song::from_txt(&b).ok()) else { done.visited.push(path.clone()); continue };
+        let base = txt.parent().unwrap_or(Path::new("."));
+        let own = song.stems.clone().map(|s| s.map(|s| base.join(s)));
+        let audio = dir.join(&song.audio);
+        let mut ran = false;
+        let (_, why) = resolve(own, &audio, Some(sep), &mut |_, _| ran = true, cancel);
+        if ran || why == Some(CANCELLED) {
+            done.made = Some((path.clone(), match why {
+                None => Ok(()),
+                Some(w) => Err(w),
+            }));
+            return done;
+        }
+        done.visited.push(path.clone());
+    }
+    done
 }
 
 /// Check the worker's output and move it into the store as the entry `key`.
@@ -351,6 +489,95 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
         assert_eq!(separate(&audio, &hung, &mut never, &AtomicBool::new(false)), Err(prepare::TIMEOUT));
         assert!(t.elapsed() < Duration::from_secs(20));
         assert_eq!(std::fs::read_dir(&sep.store).unwrap().count(), 0);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// A song folder `name` under `d` with a classic `.txt` and a short tone; `(path, folder)`.
+    fn song(d: &Path, name: &str) -> (String, PathBuf) {
+        let dir = d.join("lib").join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("song.txt"), "#TITLE:T\n#ARTIST:A\n#BPM:120\n#GAP:0\n#AUDIO:tune.wav\n: 0 4 0 la\nE\n").unwrap();
+        tone(&dir.join("tune.wav"));
+        (name.to_string(), dir)
+    }
+
+    fn drive(bg: &mut Background, idle: bool, sep: &Separator, songs: &[(String, PathBuf)]) -> Option<String> {
+        let t = Instant::now();
+        loop {
+            let got = bg.poll(idle, Some(sep), || songs.to_vec());
+            if got.is_some() || !bg.running() || t.elapsed() > Duration::from_secs(10) {
+                return got;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    #[test]
+    fn a_song_load_never_runs_a_worker_and_takes_stored_stems() {
+        let d = tmp("load");
+        let audio = d.join("tune.wav");
+        tone(&audio);
+        let sep = worker(&d, GOOD);
+        assert_eq!(available([None, None], &audio, Some(&sep.store)), [None, None]);
+        assert!(!d.join("args").exists(), "the load path started a worker");
+        separate(&audio, &sep, &mut never, &AtomicBool::new(false)).unwrap();
+        std::fs::remove_file(d.join("args")).unwrap();
+        let got = available([None, None], &audio, Some(&sep.store));
+        assert!(got.iter().all(|s| s.as_deref().is_some_and(Path::is_file)));
+        assert!(!d.join("args").exists());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn the_order_is_evening_then_focused_then_recent_then_the_rest() {
+        let all: Vec<String> = ["a", "b", "c", "d", "e", "f"].map(String::from).to_vec();
+        let ids = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let got = order(&ids(&["e", "x", "b"]), Some("d"), &ids(&["c", "e", "f"]), &all);
+        assert_eq!(got, ids(&["e", "b", "d", "c", "f", "a"]));
+        assert_eq!(order(&[], None, &[], &all), all);
+    }
+
+    #[test]
+    fn the_background_makes_stems_one_song_at_a_time_and_only_once() {
+        let d = tmp("bg");
+        let songs = [song(&d, "one"), song(&d, "two")];
+        let sep = worker(&d, GOOD);
+        let mut bg = Background::default();
+        assert_eq!(drive(&mut bg, true, &sep, &songs), Some("one".to_string()));
+        assert_eq!(drive(&mut bg, true, &sep, &songs), Some("two".to_string()));
+        assert_eq!(drive(&mut bg, true, &sep, &songs), None);
+        assert!(!bg.running());
+        assert_eq!(bg.made, ["one", "two"]);
+        // the second start of a song finds its stems (and nothing needs a worker any more)
+        let audio = songs[0].1.join("tune.wav");
+        assert!(available([None, None], &audio, Some(&sep.store)).iter().all(Option::is_some));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn the_background_waits_while_a_song_plays_and_ends_a_running_worker_within_a_second() {
+        let d = tmp("bgcancel");
+        let songs = [song(&d, "one")];
+        let sep = worker(&d, r#"echo '{"event":"progress","stage":"separate","progress":0.1}'; exec sleep 30"#);
+        let mut bg = Background::default();
+        assert_eq!(bg.poll(false, Some(&sep), || songs.to_vec()), None);
+        assert!(!bg.running() && !d.join("args").exists(), "a worker ran while a song played");
+        bg.poll(true, Some(&sep), || songs.to_vec());
+        let t = Instant::now();
+        while !d.join("args").exists() && t.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let t = Instant::now();
+        while bg.running() && t.elapsed() < Duration::from_secs(5) {
+            bg.poll(false, Some(&sep), || songs.to_vec());
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(!bg.running() && t.elapsed() < Duration::from_secs(1), "{:?}", t.elapsed());
+        assert!(bg.made.is_empty());
+        assert_eq!(std::fs::read_dir(&sep.store).unwrap().count(), 0);
+        // a cancelled song is tried again when the game is idle
+        let sep = worker(&d, GOOD);
+        assert_eq!(drive(&mut bg, true, &sep, &songs), Some("one".to_string()));
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

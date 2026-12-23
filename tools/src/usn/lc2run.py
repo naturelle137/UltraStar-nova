@@ -461,7 +461,6 @@ def inner(spec: dict) -> dict:
         tones, productrun.with_tail(productrun.tone_bursts(count, productrun.SCORE_PERIOD_S))
     )
     os.environ.pop("USN_PREP_CMD", None)
-    os.environ.pop("USN_SEPARATE_READY", None)
     os.environ.pop("USN_WORKER_PLAY_CPUS", None)
     release = work / "worker-release"
     if (arm := spec.get("worker", "shipped")) != "shipped":
@@ -473,9 +472,6 @@ def inner(spec: dict) -> dict:
                 )
             )
             os.environ["USN_PREP_CMD"] = f"sh {stub}"
-        # The gate song is not separated before it plays: a stand-in could not do it, and every
-        # arm of a comparison needs the same play (`real`: the shipped worker, no gate separation).
-        os.environ["USN_SEPARATE_READY"] = "off"
         if arm in UNCAPPED_ARMS:
             os.environ["USN_WORKER_PLAY_CPUS"] = "all"
     os.environ.pop("USN_EXPERIMENT_WORKER_POLICY", None)
@@ -580,8 +576,6 @@ def inner(spec: dict) -> dict:
             play_state["song_vocals"],
             play_state["voice_level"],
         )
-    elif os.environ.get("USN_SEPARATE_READY") != "off":
-        raise productrun.RunError("the shipped play path did not play from stems")
     res = productrun.analyse_song(
         ref, notes, *got_out, *got_mic,
         (work / "product" / "events.jsonl").read_text(),
@@ -927,8 +921,8 @@ def main(argv: list[str] | None = None) -> int:
         help="worker stand-in (#749): late = starts after the song, idle = does nothing, "
         "decode = ends at once (only the in-process decode runs); "
         "threads1 = the shipped worker with --threads 1; capped = the shipped worker with the "
-        "one-CPU limit during play (the product default), real = the shipped worker, "
-        "the gate song is not separated before play (the pair of the other arms)",
+        "one-CPU limit during play (the product default), real = the shipped worker "
+        "without the limit (the pair of the other arms)",
     )
     r.add_argument(
         "--graph-trace",

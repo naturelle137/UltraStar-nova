@@ -95,7 +95,7 @@ def inner(spec: dict) -> dict:
     for n, src in enumerate(spec["audio"], 1):
         shutil.copy(src, lib / f"bg-{n}{Path(src).suffix.lower()}")
         labels.append(f"bg-{n}")
-    for k in ("USN_PREP_CMD", "USN_SEPARATE_READY", "USN_WORKER_PLAY_CPUS",
+    for k in ("USN_PREP_CMD", "USN_WORKER_PLAY_CPUS",
               "USN_EXPERIMENT_WORKER_POLICY"):  # fmt: skip
         os.environ.pop(k, None)  # the shipped worker, nothing switched
     os.environ["USN_MODEL_DIR"] = spec["model_dir"]
