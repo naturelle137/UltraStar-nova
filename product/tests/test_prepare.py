@@ -463,7 +463,9 @@ def test_controller_only(tmp_path, locale):
     assert out["score"]["mode"] == "contour" and out["card"]["contour_label"], out
     card = out["card"]
     assert card["mode_inside"] and card["mode_below_tiles"] and card["singer_below_mode"], out
-    assert card["tile_height"] >= 110, out  # the label band takes 40 px of the card, the tiles stay legible
+    # the label band takes 40 px of the card and the artist line (#824: "Testers" from the file name) ~1 px
+    # more; the compact tiles stay legible
+    assert card["tile_height"] >= 105, out
     assert card["mode_font"] >= 16 and card["note_font"] >= 16 and card["note"], out  # real containers, readable
     assert set(out["stages"]) <= {"decode", "separate", "pitch", "lyrics", "assemble"}, out
 
