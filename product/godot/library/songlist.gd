@@ -22,6 +22,7 @@ const KEYBOARD_ROWS := 5  # list rows that stay beside the open on-screen keyboa
 const KEY_GROUP_LINE := "GROUP_LINE"
 const GROUP_MISSING := {"artist": "GROUP_MISSING_ARTIST", "genre": "GROUP_MISSING_GENRE",
 	"language": "GROUP_MISSING_LANGUAGE", "decade": "GROUP_MISSING_DECADE"}
+const KEY_SURPRISE_NONE := "SONGS_SURPRISE_NONE"
 const KEY_NO_MATCH := "SONGS_NO_MATCH"
 const KEY_NO_MATCH_FILTER := "SONGS_NO_MATCH_FILTER"
 const KEY_FILTER_ACTIVE := "FILTER_ACTIVE"
@@ -51,6 +52,7 @@ const KEY_AUTO := "SONG_AUTO"
 const KEY_AUTO_LYRICS_FREE := "SONG_AUTO_LYRICS_FREE"
 const KEY_AUTO_SIMPLE := "SONG_AUTO_SIMPLE"
 const KEY_AUTO_MONO := "SONG_AUTO_MONO"
+const KEY_GENRE_DERIVED := {"artist": "SONG_GENRE_ARTIST", "online": "SONG_GENRE_ONLINE"}  # "Genre: %s (from the artist)" (#861)
 const KEY_AUTO_SOURCE := "SONG_AUTO_SOURCE"  # "%s, words: %s" (PFS-53)
 const LYRICS_SOURCE_KEYS := {"tag": "SONG_SRC_TAG", "lrc": "SONG_SRC_LRC", "online": "SONG_SRC_ONLINE", "asr": "SONG_SRC_ASR"}
 const KEY_AUTO_CONTOUR := "SONG_AUTO_CONTOUR"
@@ -101,10 +103,12 @@ const SingChoice := preload("res://ui/sing_choice.gd")
 var sing_choice := SingChoice.new()
 var filter_panel := FilterPanel.new()
 var collection_panel := CollectionPanel.new()
+var surprise_hint := ControllerHints.new()  # header row: the key of "Überrasch mich"
 var filter_label := Label.new()
 var group_label := Label.new()
 var _listed := false  # a list is on show: the filter can be opened
 var _empty := false  # the filter leaves no song
+var _choosing := false  # the filter panel, the collections or the sing choice replace the list
 
 
 func _ready() -> void:
@@ -135,6 +139,9 @@ func _ready() -> void:
 	group_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	group_label.clip_text = true
 	group_label.visible = false
+	surprise_hint.show_hints([["surprise", "HINTS_SURPRISE"]])
+	surprise_hint.visible = false
+	add_child(surprise_hint)
 	add_child(filter_label)
 	add_child(group_label)
 	add_child(filter_panel)
@@ -230,7 +237,21 @@ func _layout() -> void:
 	position_label.clip_text = true
 	position_label.size = Vector2(room, 40)
 	position_label.position = Vector2(w - 70.0 - room, 62.0 + (30 - fs) * 0.5)
+	_place_surprise_hint(fs)
 	_place_preview()
+
+
+# The hint of the surprise pick sits in the header row between the screen title and the status line; it is
+# left out when the status is so long that the two would meet.
+func _place_surprise_hint(status_font_size: int) -> void:
+	var font := position_label.get_theme_font("font")
+	var status_w := minf(font.get_string_size(position_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, status_font_size).x, position_label.size.x)
+	var hint_w := surprise_hint._width(1.0) + 4.0
+	var x := size.x - 70.0 - status_w - 40.0 - hint_w
+	var from := maxf(header_room, 330.0) + 30.0
+	surprise_hint.size = Vector2(hint_w, ControllerHints.HEIGHT + 4.0)
+	surprise_hint.position = Vector2(x, 80.0 - surprise_hint.size.y * 0.5)
+	surprise_hint.visible = _listed and not _empty and not _choosing and not (search_box.visible and search_box.keyboard != null) and x >= from
 
 
 func _place_preview() -> void:
@@ -307,6 +328,8 @@ func show_state(d: Dictionary, error := "") -> void:
 	var titles := PackedStringArray()
 	var subtitles := PackedStringArray()
 	var chips := []
+	var facts := []
+	var tz_s := SongFacts.local_offset_s()
 	var focused := -1
 	for i in rows.size():
 		var r: Dictionary = rows[i]
@@ -355,6 +378,7 @@ func show_state(d: Dictionary, error := "") -> void:
 		titles.append(text if plain else (r["title"] if r["title"] != "" else text))
 		subtitles.append("" if plain else r["artist"])
 		chips.append(_chips(suffix, r))
+		facts.append(SongFacts.line(r, tz_s) if r["focus"] else {})
 		blocked.append(0 if r["valid"] else 1)
 		if r["focus"]:
 			focused = i
@@ -362,6 +386,7 @@ func show_state(d: Dictionary, error := "") -> void:
 	rows_box.titles = titles
 	rows_box.subtitles = subtitles
 	rows_box.chips = chips
+	rows_box.facts = facts
 	rows_box.blocked = blocked
 	_show_covers(rows, focused)
 	rows_box.suffixes = suffixes
@@ -400,6 +425,8 @@ func show_state(d: Dictionary, error := "") -> void:
 			lines.append(tr(KEY_EXPORT_FAILED) % tr(export["reason"]))
 	elif error != "":
 		lines.append(error)
+	elif d.get("no_surprise", false):
+		lines.append(tr(KEY_SURPRISE_NONE))
 	elif keyboard == null:
 		if rows.any(func(r: Dictionary) -> bool: return r["focus"] and r.get("exportable", false)):
 			lines.append(tr(KEY_EXPORT_HINT))
@@ -430,6 +457,7 @@ func show_state(d: Dictionary, error := "") -> void:
 	# the filter choice takes the place of the list
 	sing_choice.show_state(d.get("choice"), glow)
 	var choosing := filter_panel.open or collection_panel.open or sing_choice.visible
+	_choosing = choosing
 	rows_box.visible = not choosing
 	preview.visible = preview.visible and not choosing
 	message.visible = message.visible and not choosing
@@ -491,6 +519,9 @@ func _chips(suffix: String, r: Dictionary) -> Array:
 		note = note.substr(1, note.length() - 2)
 	if note != "":
 		out.append([note, r.get("preparation") != null or r.get("prepared", false)])
+	# the genre of the focused song when the library derived it (#861); the song file says nothing
+	if r.get("focus", false) and r.get("genre_derived") != null and r.get("genre") != null:
+		out.append([tr(KEY_GENRE_DERIVED[r["genre_derived"]]) % r["genre"], false])
 	var names: Array = r.get("collections", [])
 	for i in mini(names.size(), CHIPS_SHOWN):
 		out.append([tr(KEY_COLLECTION_CHIP) % names[i], false])

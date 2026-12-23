@@ -719,6 +719,15 @@ msgstr "any"
 msgid "FILTER_ON"
 msgstr "(on)"
 
+msgid "FILTER_GENRE_DERIVED"
+msgstr "(partly derived)"
+
+msgid "SONG_GENRE_ARTIST"
+msgstr "Genre: %s (from the artist's other songs)"
+
+msgid "SONG_GENRE_ONLINE"
+msgstr "Genre: %s (looked up online)"
+
 msgid "FILTER_NONE_FOUND"
 msgstr "none in the library"
 
@@ -1347,7 +1356,7 @@ msgid "LYRICS_QUESTION"
 msgstr "Look up lyrics online (lrclib.net, no account)?"
 
 msgid "LYRICS_QUESTION_INFO"
-msgstr "Only artist and title of a song go to lrclib.net. Without a yes everything stays offline."
+msgstr "Only artist and title of a song go to lrclib.net (lyrics) and only the artist name to musicbrainz.org (genre of songs without one). Without a yes everything stays offline."
 
 msgid "LYRICS_YES"
 msgstr "Yes, look them up online"
@@ -1537,3 +1546,30 @@ msgstr "Medley %d of %d"
 
 msgid "PARTY_MEDLEY_TITLE"
 msgstr "Medley"
+
+msgid "FACT_DUET"
+msgstr "Duet"
+
+msgid "FACT_RECORD"
+msgstr "Record: %s %s"
+
+msgid "FACT_LAST_TODAY"
+msgstr "last sung: today"
+
+msgid "FACT_LAST_YESTERDAY"
+msgstr "last sung: yesterday"
+
+msgid "FACT_LAST_DAYS"
+msgstr "last sung: %d days ago"
+
+msgid "HINTS_SURPRISE"
+msgstr "Surprise me"
+
+msgid "KEYCAP_F9"
+msgstr "F9"
+
+msgid "KEYCAP_RS_UP"
+msgstr "RS ▲"
+
+msgid "SONGS_SURPRISE_NONE"
+msgstr "No other song fits the filter and search that was not sung in the last 2 hours."

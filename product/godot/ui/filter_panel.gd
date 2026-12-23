@@ -23,6 +23,7 @@ const KEY_TITLE_FACET := "FILTER_TITLE_FACET"
 const KEY_CLEAR := "FILTER_CLEAR"
 const KEY_ANY := "FILTER_ANY"
 const KEY_ON := "FILTER_ON"
+const KEY_DERIVED := "FILTER_GENRE_DERIVED"
 const KEY_NONE_FOUND := "FILTER_NONE_FOUND"
 const KEY_DECADE := "FILTER_DECADE"
 const ROWS := 8  # entries shown at once
@@ -38,7 +39,7 @@ var title := Label.new()
 var glow := Komet.Glow.FULL
 var collection_shown := false  # a collection holds songs back too: "clear all" ends it
 var group := ""  # id of the grouping of the list, empty without one
-var _facets := {}  # facet id -> values present in the index
+var _facets := {}  # facet id -> values present in the index; "genre_derived": genres with derived songs
 var _filter := {}  # facet id -> wanted values
 var _level := -1  # -1: the facet list; else the index in FACETS
 var _cursor := 0
@@ -201,7 +202,9 @@ func _refresh() -> void:
 		else:
 			var facet: String = FACETS[_level][0]
 			var v = _values(facet)[i]
-			texts.append(value_text(facet, v))
+			# a genre some songs have only by derivation (#861, artist or online) says so
+			var mark: String = " " + tr(KEY_DERIVED) if facet == "genre" and _facets.get("genre_derived", []).has(v) else ""
+			texts.append(value_text(facet, v) + mark)
 			suffixes.append(" " + tr(KEY_ON) if _has(facet, v) else "")
 			blocked.append(0)
 	list.glow = glow

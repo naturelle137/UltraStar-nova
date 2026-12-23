@@ -1589,7 +1589,14 @@ impl UsnApp {
 
     /// The song list state for the presentation layer.
     fn songs_value(&self) -> Value {
-        self.app.songs.to_json(self.app.chosen.as_ref())
+        let mut v = self.app.songs.to_json(self.app.chosen.as_ref());
+        // record and last sung of the focused song: its file is read on the first look only
+        if let Some(row) = v["rows"].as_array_mut().and_then(|rows| rows.iter_mut().find(|r| r["focus"] == true)) {
+            if let Some(path) = row["path"].as_str().map(str::to_string) {
+                row["facts"] = self.app.song_facts(&path);
+            }
+        }
+        v
     }
 
     /// Background stems (#859): while nothing plays or loads and no preparation runs, make the stems
@@ -2020,6 +2027,7 @@ impl UsnApp {
             ("sort", _) => Command::Sort,
             ("group", _) => Command::Group(None),
             ("rescan", _) => Command::Rescan,
+            ("surprise", _) => Command::Surprise,
             ("export", _) => Command::Export,
             ("next-singer", _) => Command::NextSinger,
             ("players", _) => Command::Players,

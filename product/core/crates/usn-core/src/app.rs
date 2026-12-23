@@ -35,6 +35,13 @@ pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("display", &["render-scale", "glow", "video"]),
 ];
 /// Focus list of the topic column: the topics, then the way back to the main menu.
+/// The surprise pick leaves out songs sung within this time.
+pub const SURPRISE_COOLDOWN_MS: u64 = 2 * 60 * 60 * 1000;
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
 const SETTINGS_TOPIC_ITEMS: [&str; 6] = ["general", "songs", "audio", "playback", "display", "back"];
 
 /// Rows that open something instead of carrying a value to step with left and right.
@@ -1055,6 +1062,8 @@ impl App {
         } else {
             self.songs.unwatch();
         }
+        // the online genre lookup runs only while the list is on show: never during a song (#861)
+        self.songs.pump_genres(self.screen == Screen::Songs && !self.loading);
         let prepared = self.songs.poll_preparation();
         if prepared == Some("songs.prepared") {
             self.evict_after_preparation();
@@ -1273,6 +1282,21 @@ impl App {
         Ok(())
     }
 
+    /// The surprise pick: a random song of the list as shown, none sung within [`SURPRISE_COOLDOWN_MS`] of `now`.
+    pub fn surprise(&mut self, seed: u64, now: u64) -> bool {
+        let sung = self.highscores.as_ref();
+        let songs = &mut self.songs;
+        let recent = |keys: &[String]| sung.is_some_and(|h| h.facts(keys, false).1.is_some_and(|t| t.saturating_add(SURPRISE_COOLDOWN_MS) > now));
+        songs.surprise(seed, &recent)
+    }
+
+    /// Record holder and last sung time of the song at `path` for the list row, as JSON.
+    pub fn song_facts(&self, path: &str) -> serde_json::Value {
+        let keys = self.songs.highscore_keys(path);
+        let (record, last) = self.highscores.as_ref().map_or((None, None), |h| h.facts(&keys, self.songs.contour_scored(path)));
+        serde_json::json!({"record": record.map(|(name, points)| serde_json::json!({"name": name, "points": points})), "last_sung_ms": last})
+    }
+
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
         // the reason of a refused choice stays until the next command; cancel only dismisses it
         if !matches!(cmd, Command::State | Command::Abort) {
@@ -1329,6 +1353,10 @@ impl App {
             Command::Page(Dir::Up) => self.songs.page_up(),
             Command::Sort => self.songs.toggle_sort(),
             Command::Rescan => return Some(self.songs.rescan(self.scan_delay).map_or_else(Reply::Err, |()| Reply::Ok)),
+            Command::Surprise => {
+                let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64);
+                return Some(if self.surprise(seed, now_ms()) { Reply::Ok } else { Reply::Err("no-surprise") });
+            }
             Command::Export => return Some(self.songs.export().map_or_else(Reply::Err, |()| Reply::Ok)),
             Command::Select => {
                 if self.loading {
@@ -1736,7 +1764,7 @@ impl App {
                 self.leave_calibration(&mut fx);
                 Reply::Ok
             }
-            Command::Page(_) | Command::Sort | Command::Group(_) | Command::Rescan | Command::Export | Command::Search(_) | Command::Filter(_) | Command::EveningStart(_) => Reply::Err("not-on-songs-screen"),
+            Command::Page(_) | Command::Sort | Command::Group(_) | Command::Rescan | Command::Surprise | Command::Export | Command::Search(_) | Command::Filter(_) | Command::EveningStart(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")
@@ -2606,6 +2634,59 @@ mod tests {
         assert_eq!(b.dispatch(Command::EveningStart(None)).0, Reply::Err("not-on-songs-screen"));
         b.screen = Screen::Songs;
         assert_eq!(b.dispatch(Command::EveningStart(None)).0, Reply::Err("nothing-to-sing"));
+    }
+
+    #[test]
+    fn the_surprise_pick_skips_songs_sung_in_the_last_two_hours_and_the_list_shows_record_and_last_sung() {
+        let dir = std::env::temp_dir().join(format!("usn-app-surprise-{}", std::process::id()));
+        let songs = dir.join("songs");
+        let _ = std::fs::remove_dir_all(&dir);
+        for (d, artist) in [("a", "Alpha"), ("b", "Beta"), ("c", "Gamma")] {
+            std::fs::create_dir_all(songs.join(d)).unwrap();
+            std::fs::write(songs.join(d).join("s.txt"), format!("#TITLE:T{d}\n#ARTIST:{artist}\n#MP3:s.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\nE\n")).unwrap();
+            std::fs::write(songs.join(d).join("s.wav"), [0u8; 8]).unwrap();
+        }
+        let key = |d: &str| usn_loop::highscore_key(&std::fs::read(songs.join(d).join("s.txt")).unwrap(), None);
+        let mut a = App { highscores: Some(Highscores::open(&dir.join("cfg"))), screen: Screen::Songs, ..App::default() };
+        a.setup.roster.open_mic = true;
+        a.songs.start(songs.to_str(), Duration::ZERO);
+        while a.poll_songs().is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let focus = |a: &App| a.songs.to_json(None)["rows"].as_array().unwrap().iter().find(|r| r["focus"] == true).unwrap()["path"].as_str().unwrap().to_string();
+        assert_eq!(focus(&a), "a");
+        // nobody sang yet: no record, no last sung
+        let facts = a.song_facts("b");
+        assert_eq!((facts["record"].clone(), facts["last_sung_ms"].clone()), (serde_json::Value::Null, serde_json::Value::Null));
+        // "b" is sung now (the entry is stored with the time of now): only "c" can come up
+        a.show_result(Score { points: 4200, notes: 1, ..Score::default() }, Some(&key("b")));
+        assert!(a.highscores.as_ref().unwrap().entering());
+        run(&mut a, &[Command::Select]);
+        run(&mut a, &[Command::Navigate(Dir::Up), Command::Select]);
+        let facts = a.song_facts("b");
+        assert_eq!(facts["record"], serde_json::json!({"name": "A", "points": 4200}));
+        let at = facts["last_sung_ms"].as_u64().unwrap();
+        assert!(at <= now_ms());
+        a.screen = Screen::Songs;
+        for seed in 1..10u64 {
+            assert!(a.surprise(seed, at + 60_000), "c is left");
+            assert_eq!(focus(&a), "c");
+            a.songs.dispatch_focus_for_test("a");
+        }
+        // two hours later it may come up again: every other song is in the pool
+        let mut seen = std::collections::HashSet::new();
+        for seed in 1..40u64 {
+            assert!(a.surprise(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15), at + SURPRISE_COOLDOWN_MS));
+            seen.insert(focus(&a));
+            a.songs.dispatch_focus_for_test("a");
+        }
+        assert!(seen.contains("b") && seen.contains("c") && !seen.contains("a"), "{seen:?}");
+        // the command: the control interface answers, and a pick that finds nothing says so
+        assert_eq!(a.dispatch(crate::control::parse(r#"{"cmd":"surprise"}"#).unwrap()).0, Reply::Ok);
+        assert!(a.songs.filter(usn_library::filter::Filter { genre: vec!["none".into()], ..Default::default() }));
+        assert_eq!(a.dispatch(Command::Surprise).0, Reply::Err("no-surprise"));
+        assert_eq!(a.songs.to_json(None)["no_surprise"], true);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

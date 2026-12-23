@@ -6,7 +6,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 mod platform;
-use usn_library::{filter::Filter, fold::fold, index, rescan, scan, search::search, txt, Entry};
+use usn_library::{filter::Filter, fold::fold, index, rescan, scan, search::search, txt, Entry, Meta};
 
 const SONG: &str = "#VERSION:1.0.0\n#TITLE:Synthetic One\n#ARTIST:Gen Erator\n#AUDIO:a.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\n- 8\n* 8 4 2 la\nE\n";
 
@@ -237,7 +237,7 @@ fn a_damaged_or_foreign_index_is_not_used() {
     index::save(&dir, &root, &rescan(&root, None).unwrap().0).unwrap();
     let file = fs::read_dir(&dir).unwrap().next().unwrap().unwrap().path();
     let text = fs::read_to_string(&file).unwrap();
-    for bad in [String::new(), "x".into(), text.clone() + "Z\tjunk\n", text.replacen("index/4", "index/3", 1)] {
+    for bad in [String::new(), "x".into(), text.clone() + "Z\tjunk\n", text.replacen("index/5", "index/4", 1)] {
         fs::write(&file, bad).unwrap();
         assert_eq!(index::load(&dir, &root), None);
     }
@@ -286,7 +286,7 @@ fn library_tags_of_a_1_1_0_header_are_read_split_and_trimmed() {
     assert_eq!(a.year, Some(1987));
     assert_eq!(entries[1].meta.genre, ["Rock", "Électro"]);
     assert_eq!(entries[1].meta.language, ["English", "French"]);
-    assert_eq!(entries[2].meta, Default::default()); // no tags: empty, not an error
+    assert_eq!(Meta { length_s: None, ..entries[2].meta.clone() }, Default::default()); // no tags: empty, not an error
     assert!(entries.iter().all(|e| e.valid));
     // #VOCALS is a referenced file like #INSTRUMENTAL: named in the header, absent on disk
     assert!(entries[0].reasons.iter().any(|r| r == "LIB-REF-MISSING"));
@@ -344,7 +344,7 @@ fn the_index_keeps_the_metadata_and_an_older_schema_is_rebuilt() {
         .map(|(i, l)| {
             let f: Vec<&str> = l.split('\t').collect();
             let keep = match f[0] {
-                _ if i == 0 => return l.replacen("index/4", "index/3", 1) + "\n",
+                _ if i == 0 => return l.replacen("index/5", "index/4", 1) + "\n",
                 "S" => 7,
                 "P" => 8,
                 _ => f.len(),
@@ -492,4 +492,24 @@ fn a_chart_beside_a_plain_file_is_found_only_where_the_pairing_is_clear() {
     // a plain entry is not a folder song
     let plain = chart_beside(&root, &beside);
     assert!(plain.is_none());
+}
+
+#[test]
+fn a_chart_tells_its_voices_and_length_and_the_index_keeps_both() {
+    let root = scratch("facts");
+    // 4 beats of 15/120 s = 0.5 s each: GAP 2000 ms + the last note ends at beat 400 = 50 s: 52 s
+    let solo = "#TITLE:Solo\n#ARTIST:A\n#AUDIO:a.wav\n#BPM:120\n#GAP:2000\n: 0 4 0 la\n- 8\n: 396 4 0 la\nE\n";
+    let duet = "#TITLE:Duet\n#ARTIST:A\n#AUDIO:a.wav\n#BPM:120\nP1\n: 0 4 0 la\n- 8\nP2\n: 0 4 0 la\n: 596 4 0 la\nE\n";
+    let nobpm = "#TITLE:Nobpm\n#ARTIST:A\n#AUDIO:a.wav\n: 0 4 0 la\nE\n";
+    song(&root, "solo", solo, Some(b"x"));
+    song(&root, "duet", duet, Some(b"x"));
+    song(&root, "nobpm", nobpm, Some(b"x"));
+    let (library, _) = rescan(&root, None).unwrap();
+    let facts = |p: &str| library.songs.iter().find(|e| e.path == p).map(|e| (e.meta.duet, e.meta.length_s)).unwrap();
+    assert_eq!(facts("solo"), (false, Some(52)));
+    assert_eq!(facts("duet"), (true, Some(75)));
+    assert_eq!(facts("nobpm"), (false, None));
+    let dir = scratch("facts-store");
+    index::save(&dir, &root, &library).unwrap();
+    assert_eq!(index::load(&dir, &root), Some(library));
 }
