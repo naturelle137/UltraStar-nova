@@ -14,7 +14,8 @@ DIR: empty output directory; on success it holds `song.txt`, `prep.json` and the
 (reference contour of the scoring, `usn.contour-ref/0`), on failure nothing
 the product reads. Stages: separate -> pitch -> lyrics -> pair -> assemble (ADR-0032).
 `--separate-only` (a song that has its own `.txt` and no stems): only the separate stage runs; DIR
-then holds the two stems (Ogg Vorbis `[INSTR].ogg` / `[VOC].ogg`, #863) and `prep.json` (schema `usn.prep-stems/0`: pipeline, duration_s, stems,
+then holds the two stems (Ogg Vorbis `[INSTR].ogg` / `[VOC].ogg`, #863) and `prep.json`
+(schema `usn.prep-stems/0`: pipeline, duration_s, stems,
 stages.separate), and the progress of the separate stage is the overall progress.
 A hand-made chart beside SONG.mp3 (a `.txt` that names no existing file or SONG.mp3, for example
 a USDB file the player saved) that fits our vocal stem (`usn_prep.chartfit`) is the song: its
@@ -109,7 +110,7 @@ def write_mono(path: Path, x: np.ndarray, rate: int) -> None:
         w.writeframes(pcm.tobytes())
 
 
-# Ogg Vorbis quality of the background stems (#863): libsndfile's `compression_level` is 1 - quality.
+# Ogg Vorbis quality of the background stems (#863): libsndfile's compression_level is 1 - quality.
 LOSSY_COMPRESSION = 0.4
 LOSSY_BLOCK = 32768
 
@@ -125,7 +126,13 @@ def write_stem(path: Path, x: np.ndarray, rate: int, target: int, lossy: bool = 
     x = np.clip(x, -1.0, 1.0)
     if lossy:
         with soundfile.SoundFile(
-            str(path), "w", rate, 2, format="OGG", subtype="VORBIS", compression_level=LOSSY_COMPRESSION
+            str(path),
+            "w",
+            rate,
+            2,
+            format="OGG",
+            subtype="VORBIS",
+            compression_level=LOSSY_COMPRESSION,
         ) as f:
             # libsndfile's Vorbis writer crashes on one write of a whole song: short blocks
             for i in range(0, len(x), LOSSY_BLOCK):

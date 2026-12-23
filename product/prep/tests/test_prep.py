@@ -329,13 +329,16 @@ def test_separate_only_writes_the_stems_and_their_record_and_nothing_else(tmp_pa
     assert (rec["schema"], rec["pipeline"]) == ("usn.prep-stems/0", worker.PIPELINE)
     assert rec["duration_s"] == 6.0
     names = {rec["stems"]["instrumental"], rec["stems"]["vocals"]}
-    # the background stems are lossy (#863): Ogg Vorbis, stereo, at the rate and the length of the song
+    # the background stems are lossy (#863): Ogg Vorbis, stereo, the rate and length of the song
     assert names == {"Nobody - Test [INSTR].ogg", "Nobody - Test [VOC].ogg"}
     assert {p.name for p in out.iterdir()} == names | {"prep.json"}
     for name in names:
         info = soundfile.info(out / name)
         assert (info.format, info.subtype, info.channels) == ("OGG", "VORBIS", 2), name
-        assert info.samplerate == rec["stems"]["rate"] and abs(info.duration - rec["duration_s"]) < 0.01, name
+        assert (
+            info.samplerate == rec["stems"]["rate"]
+            and abs(info.duration - rec["duration_s"]) < 0.01
+        ), name
 
 
 def test_a_lossy_stem_of_a_whole_song_is_written_without_a_crash_and_is_smaller_than_flac(tmp_path):
