@@ -289,7 +289,7 @@ def run(a: argparse.Namespace) -> dict:
     if lyr.source != "none":  # the stamp of the evidence stays out of the `lyrics` stage
         words, lead_stamp, asr_stamp = [], {"asr": asr_stamp}, {}
     elif a.online_lyrics:  # opt-in; the recognised words check the text and time it
-        found, stamp = online.find(artist, title, duration, words)
+        found, stamp = online.find(artist, title, duration, words, notes=notes)
         asr_stamp["online"] = stamp
         if found:
             lyr = lyrics.from_lines(found.lines, found.starts, "online:lrclib")

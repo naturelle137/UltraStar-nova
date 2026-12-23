@@ -21,6 +21,9 @@ so external times are never taken as they are:
   a median residual above FIT_RESIDUAL_S is dropped for interpolation between the anchors.
 - O-4 Without recognised words (model missing) nothing can be checked: a candidate is taken only
   when its duration is within DURATION_TOL_S of ours; stamps are used only within STAMP_TOL_S.
+- O-5 Sung spans the text has no line for (a chorus or outro the song repeats, ad-libs; at least
+  MIN_GAP_WORDS recognised words in a row on sung notes of our audio) show the block of the text
+  those words match (repeat) or, if none matches, the recognised words: no empty sung span.
 """
 
 import difflib
@@ -46,6 +49,13 @@ TEMPO_RANGE = (0.9, 1.1)
 FIT_RESIDUAL_S = 1.5
 WORD_S = 0.35  # a word before the first matched word of a line
 MAX_CANDIDATES = 5
+MIN_GAP_WORDS = 3  # sung words the text lacks, in a row, before the span is filled (#852)
+MIN_REPEAT_SHARE = 0.6  # share of such words that a block of the text must match to be repeated
+MIN_RECOGNISED_WORDS = 5  # words in a span that shows recognised words (no repeat found)
+GAP_NOTE_SHARE = 0.5  # share of such words that must fall on a sung note of our audio
+GAP_BREAK_S = 2.0  # pause between recognised words that ends a span the text lacks
+LINE_BREAK_S = 1.0  # pause between recognised words that starts a new filled line
+LINE_MAX_WORDS = 8
 
 _STAMP = re.compile(r"\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]")
 
@@ -102,12 +112,28 @@ def _text(rec: dict) -> tuple[list[str], list[float | None]]:
     return [t for t, _ in kept], [s for _, s in kept]
 
 
-def _anchors(lines: list[str], asr: list[tuple]) -> tuple[dict[int, float], dict]:
-    """O-2/O-3: {line: start in our audio} from words matched in order, and the agreement."""
+def _anchors(lines: list[str], asr: list[tuple]) -> tuple[dict[int, float], dict, list]:
+    """O-2/O-3: {line: start in our audio} from words matched in order, the agreement, and the
+    runs of sung words the text lacks (O-5)."""
     flat = [(i, w) for i, t in enumerate(lines) for w in _words(t)]
-    sung = [(w[0], re.sub(r"[^\w]", "", w[2].lower())) for w in asr]
-    sung = [(t, w) for t, w in sung if w]
-    sm = difflib.SequenceMatcher(None, [w for _, w in sung], [w for _, w in flat], autojunk=False)
+    sung = [(w[0], re.sub(r"[^\w]", "", w[2].lower()), w) for w in asr]
+    sung = [x for x in sung if x[1]]
+    sm = difflib.SequenceMatcher(None, [x[1] for x in sung], [w for _, w in flat], autojunk=False)
+    gaps: list[tuple[list[tuple], bool, set[int]]] = []
+    line_of = [li for li, _ in flat]
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        # words only we hear, or far more of them than the text has there (a repeat the text has
+        # once, sung over text words that matched nothing)
+        if tag != "delete":
+            continue
+        run: list[tuple] = []
+        for w in [*(x[2] for x in sung[i1:i2]), None]:
+            if run and (w is None or w[0] - run[-1][1] > GAP_BREAK_S):
+                if len(run) >= MIN_GAP_WORDS:
+                    gaps.append((run, tag == "delete", set(line_of[j1:j2])))
+                run = []
+            if w is not None:
+                run.append(w)
     line_start: dict[int, int] = {}
     for k, (li, _) in enumerate(flat):
         line_start.setdefault(li, k)
@@ -125,7 +151,7 @@ def _anchors(lines: list[str], asr: list[tuple]) -> tuple[dict[int, float], dict
         "text_share": round(matched / max(1, len(flat)), 3),
         "anchors": len(first),
     }
-    return {li: t - nth * WORD_S for li, (t, nth) in first.items()}, facts
+    return {li: t - nth * WORD_S for li, (t, nth) in first.items()}, facts, gaps
 
 
 def _fit(
@@ -161,23 +187,77 @@ def _starts(lines, stamps, anchors) -> tuple[list[float], str]:
     return out, how
 
 
+def _fill(lines, starts, gaps, notes) -> tuple[list[str], list[float], dict]:
+    """O-5: a span where our audio sings but the text has no line (a chorus or outro the song
+    repeats, ad-libs) shows the block of the text that matches the sung words (the repeat), else
+    the recognised words; never an empty sung span. Spans off the sung notes are left alone."""
+    extra: list[tuple[float, str]] = []
+    facts = {"repeated_lines": 0, "recognised_lines": 0}
+    for words, pure, own in gaps:
+        if notes is not None:
+            on = sum(any(n["onset_s"] - 0.25 <= w[0] <= n["offset_s"] + 0.25 for n in notes) for w in words)
+            if on < GAP_NOTE_SHARE * len(words):
+                continue
+        sung = [re.sub(r"[^\w]", "", w[2].lower()) for w in words]
+        best = (0.0, 0, 0)
+        for a in range(len(lines)):
+            for b in range(a + 1, min(len(lines), a + 12) + 1):
+                if own & set(range(a, b)):  # the text sings those words here already
+                    break
+                flat = [w for t in lines[a:b] for w in _words(t)]
+                sm = difflib.SequenceMatcher(None, sung, flat, autojunk=False)
+                got = sum(m.size for m in sm.get_matching_blocks())
+                if got > best[0] or (got == best[0] and b - a < best[2] - best[1]):
+                    best = (got, a, b)
+        got, a, b = best
+        if got >= MIN_REPEAT_SHARE * len(words):
+            flat = [(i, w) for i in range(a, b) for w in _words(lines[i])]
+            sm = difflib.SequenceMatcher(None, [w for _, w in flat], sung, autojunk=False)
+            first: dict[int, float] = {}
+            for blk in sm.get_matching_blocks():
+                for k in range(blk.size):
+                    li = flat[blk.a + k][0]
+                    first.setdefault(li, words[blk.b + k][0])
+            for li, t in sorted(first.items(), key=lambda x: x[1]):
+                extra.append((t, lines[li]))
+                facts["repeated_lines"] += 1
+            continue
+        if not pure or len(words) < MIN_RECOGNISED_WORDS:  # a repeat is the safe addition
+            continue
+        run: list[tuple] = []
+        for w in [*words, None]:
+            if run and (w is None or w[0] - run[-1][1] > LINE_BREAK_S or len(run) >= LINE_MAX_WORDS):
+                extra.append((run[0][0], " ".join(x[2].strip() for x in run)))
+                facts["recognised_lines"] += 1
+                run = []
+            if w is not None:
+                run.append(w)
+    both = sorted([*zip(starts, lines, strict=True), *extra], key=lambda x: x[0])
+    out_starts = [t for t, _ in both]
+    for i in range(1, len(out_starts)):
+        out_starts[i] = max(out_starts[i], out_starts[i - 1] + 1e-3)
+    return [t for _, t in both], out_starts, facts
+
+
 def align(
-    rec: dict, duration: float, asr: list[tuple], source: str = "lrclib"
+    rec: dict, duration: float, asr: list[tuple], source: str = "lrclib", notes: list | None = None
 ) -> tuple[Match | None, dict]:
-    """O-2..O-4 for one record of `source` -> (match or None, facts)."""
+    """O-2..O-5 for one record of `source` -> (match or None, facts)."""
     lines, stamps = _text(rec)
     facts = {"source": source, "lines": len(lines), "duration_s": rec.get("duration")}
     if not lines:
         return None, {**facts, "rejected": "empty"}
     if asr:
-        anchors, agree = _anchors(lines, asr)
+        anchors, agree, gaps = _anchors(lines, asr)
         facts |= agree
         same = abs((rec.get("duration") or 1e9) - duration) <= DURATION_TOL_S
         floor = MIN_SUNG_SHARE_SAME_LENGTH if same else MIN_SUNG_SHARE
         if agree["sung_share"] < floor or agree["text_share"] < MIN_TEXT_SHARE:
             return None, {**facts, "rejected": "text_differs"}
         starts, how = _starts(lines, stamps, anchors)
-        return Match(lines, list(starts), {**facts, "aligned": how, "verified": True}), facts
+        lines, starts, filled = _fill(lines, list(starts), gaps, notes)
+        stamp = {**facts, "aligned": how, "verified": True, **filled}
+        return Match(lines, starts, stamp), facts
     off = abs((rec.get("duration") or 1e9) - duration)
     if off > DURATION_TOL_S:
         return None, {**facts, "rejected": "duration"}
@@ -186,10 +266,13 @@ def align(
     return Match(lines, stamps if synced else [None] * len(lines), stamp), facts
 
 
-def find(artist: str | None, title: str, duration: float, asr: list[tuple], fetcher=None):
+def find(
+    artist: str | None, title: str, duration: float, asr: list[tuple], fetcher=None, notes=None
+):
     """The first candidate that fits our audio -> (Match | None, stamp for prep.json)."""
     if not artist:
         return None, {"fallback": "no_artist"}
+    artist, title = clean_identity(artist, title)  # the names as LRCLIB lists them (#852)
     try:
         records = (fetcher or fetch)(artist, title, duration)
     except (OSError, ValueError) as e:  # URLError, timeout, HTTP error, bad JSON
@@ -198,7 +281,7 @@ def find(artist: str | None, title: str, duration: float, asr: list[tuple], fetc
         return None, {"fallback": "not_found"}
     rejected, shares = [], []
     for rec in records:
-        match, facts = align(rec, duration, asr)
+        match, facts = align(rec, duration, asr, notes=notes)
         if match:
             return match, match.stamp
         rejected.append(facts.get("rejected"))

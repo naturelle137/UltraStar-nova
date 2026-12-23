@@ -312,3 +312,30 @@ def test_fetch_also_searches_when_the_exact_hit_has_no_synced_text():
 
     got = online.fetch("A", "T", 210.0, opener)
     assert len(urls) == 2 and any(r.get("syncedLyrics") for r in got)
+
+
+def test_preparation_asks_lrclib_with_the_cleaned_identity():
+    seen = []
+
+    def fetch(artist, title, _duration):
+        seen.append((artist, title))
+        return [OTHER_MIX]
+
+    online.find("Fixture Artist feat. Guest", "Fixture\u2019s Song (Album Version)", 211, WORDS, fetch)
+    assert seen == [("Fixture Artist", "Fixture's Song")]
+
+
+def test_a_sung_span_the_text_lacks_repeats_the_matching_block_else_shows_recognised_words():
+    text = ["one two three four five six", "seven eight nine ten eleven twelve"]
+    rec = {"plainLyrics": "\n".join(text), "duration": 60}
+    heard = [(i * 0.5, i * 0.5 + 0.4, w, 0) for i, w in enumerate(" ".join(text).split())]
+    chorus = [(20.0 + i * 0.5, 20.4 + i * 0.5, w, 1) for i, w in enumerate("seven eight nine ten eleven twelve".split())]
+    ad_lib = [(40.0 + i * 0.5, 40.4 + i * 0.5, w, 2) for i, w in enumerate("hey yeah what a night hey".split())]
+    notes = [{"onset_s": w[0], "offset_s": w[0] + 0.4} for w in heard + chorus + ad_lib]
+    match, facts = online.align(rec, 60.0, heard + chorus + ad_lib, notes=notes)
+    assert match.lines == [*text, text[1], "hey yeah what a night hey"]
+    assert match.starts == sorted(match.starts)
+    assert match.stamp["repeated_lines"] == 1 and match.stamp["recognised_lines"] == 1
+    # the same words off our sung notes (instrumental, live crowd) add nothing
+    off, _ = online.align(rec, 60.0, heard + chorus, notes=notes[: len(heard)])
+    assert off.lines == text
