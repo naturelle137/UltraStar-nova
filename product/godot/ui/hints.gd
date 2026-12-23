@@ -17,7 +17,6 @@ const KEYS := {"accept": "Enter", "cancel": "Esc", "search": "X", "sort": "Tab",
 const HEIGHT := 46.0
 const GAP := 40.0
 const FONT_SIZE := 30
-const MIN_SCALE := 0.7
 
 var hints: Array = []  # [action, catalogue id]
 var pad := false:
@@ -47,6 +46,17 @@ func key_cap(action: String) -> String:
 	return (PAD if pad else KEYS).get(action, "?")
 
 
+# Width of the hints in a row, glyphs and labels with the gaps between them.
+func _width(_scale := 1.0) -> float:
+	var font := Komet.text_font(700)
+	var w := 0.0
+	for h in hints:
+		var cap := tr(key_cap(h[0]))
+		w += font.get_string_size(tr(h[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x + 14.0 + GAP \
+			+ maxf(HEIGHT, Komet.title_font(800).get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, int(HEIGHT * 0.5)).x + HEIGHT * 0.6)
+	return w - GAP
+
+
 func show_hints(h: Array) -> void:
 	if h == hints:
 		return
@@ -54,43 +64,24 @@ func show_hints(h: Array) -> void:
 	queue_redraw()
 
 
-# Width of all hints at scale `k` (glyphs, labels and the gaps between them).
-func _width(k: float) -> float:
-	var font := Komet.text_font(700)
-	var fs := int(FONT_SIZE * k)
-	var w := 0.0
-	for h in hints:
-		var cap := tr(key_cap(h[0]))
-		w += font.get_string_size(tr(h[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 14.0 * k + GAP * k \
-			+ maxf(HEIGHT * k, Komet.title_font(800).get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, int(HEIGHT * k * 0.5)).x + HEIGHT * k * 0.6)
-	return w - GAP * k
-
-
-# The scale at which the hints fit the box (1 when they do, never below MIN_SCALE): a longer row shrinks
-# instead of running into the hints on the left.
-func fit_scale() -> float:
-	var k := 1.0
-	while k > MIN_SCALE and _width(k) > size.x:
-		k -= 0.02
-	return maxf(k, MIN_SCALE)
-
-
 func _draw() -> void:
 	var font := Komet.text_font(700)
-	var k := fit_scale()
-	var fs := int(FONT_SIZE * k)
-	var height := HEIGHT * k
 	var x := size.x
 	if left:
-		x = _width(k)
+		x = 0.0
+		for h in hints:
+			var cap := tr(key_cap(h[0]))
+			x += font.get_string_size(tr(h[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x + 14.0 + GAP \
+				+ maxf(HEIGHT, Komet.title_font(800).get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, int(HEIGHT * 0.5)).x + HEIGHT * 0.6)
+		x -= GAP
 	var y := size.y * 0.5
 	for i in range(hints.size() - 1, -1, -1):
 		var label := tr(hints[i][1])
-		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 		x -= tw
-		Komet.shadow_text(self, font, Vector2(x, y + fs * 0.36), label, fs, Komet.TEXT_FOCUS)
+		Komet.shadow_text(self, font, Vector2(x, y + FONT_SIZE * 0.36), label, FONT_SIZE, Komet.TEXT_FOCUS)
 		var g: String = tr(key_cap(hints[i][0]))  # key caps that differ per locale are ids
-		var gw := Komet.title_font(800).get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, int(height * 0.5)).x
-		x -= 14.0 * k + maxf(height, gw + height * 0.6)
-		Komet.glyph(self, Vector2(x, y), g, height)
-		x -= GAP * k
+		var gw := Komet.title_font(800).get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, int(HEIGHT * 0.5)).x
+		x -= 14.0 + maxf(HEIGHT, gw + HEIGHT * 0.6)
+		Komet.glyph(self, Vector2(x, y), g, HEIGHT)
+		x -= GAP

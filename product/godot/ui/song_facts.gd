@@ -14,6 +14,11 @@ const KEY_DAYS := "FACT_LAST_DAYS"  # "last sung: %d days ago"
 const DAY_S := 86400
 
 
+# Seconds east of UTC of the local time zone: the day a song was last sung is a calendar day of the player's clock.
+static func local_offset_s() -> int:
+	return int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+
+
 # "3:42" for whole seconds.
 static func duration(seconds: int) -> String:
 	return "%d:%02d" % [seconds / 60, seconds % 60]

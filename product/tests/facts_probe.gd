@@ -191,9 +191,11 @@ func _fit() -> void:
 			res.append({"locale": loc, "res": "%dx%d" % [size.x, size.y], "text": line["text"], "layout": lay,
 				"cover_bottom": cover.end.y, "line_top": line_top, "line_bottom": line_bottom,
 				"hints_top": main.hints.position.y if main.hints.visible else float(size.y), "width": float(size.x),
-				"scale": carousel_scale, "hint_scale": main.hints.fit_scale(),
-				"hint_left": main.hints.position.x + main.hints.size.x - main.hints._width(main.hints.fit_scale()),
-				"players_right": main.players_hint.position.x + main.players_hint._width(1.0)})
+				"scale": carousel_scale, 
+				"view_w": main.song_list.size.x, "hint": {"visible": main.song_list.surprise_hint.visible, "rect": [main.song_list.surprise_hint.position.x, main.song_list.surprise_hint.position.y,
+					main.song_list.surprise_hint.position.x + main.song_list.surprise_hint.size.x, main.song_list.surprise_hint.position.y + main.song_list.surprise_hint.size.y],
+					"status": [main.song_list.position_label.position.x, main.song_list.position_label.position.x + main.song_list.position_label.size.x],
+					"text": main.song_list.position_label.text, "header_room": main.song_list.header_room}})
 	out.fit = res
 	# the check must fail when the room is too small: the same line in a caption of 200 px
 	var narrow := CoverCarousel.new()

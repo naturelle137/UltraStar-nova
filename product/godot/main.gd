@@ -113,7 +113,7 @@ const HINTS := {
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"party": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
-	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["surprise", "HINTS_SURPRISE"], ["cancel", "HINTS_BACK"]],
+	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
 	"filter": [["accept", "HINTS_TOGGLE"], ["cancel", "HINTS_BACK"]],
 	"choice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"collections": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
@@ -942,6 +942,7 @@ func _show_singer(screen: String, players: Dictionary) -> void:
 	song_list.header_room = singer_panel.position.x + singer_panel.size.x if turns else 0.0
 	players_hint.visible = screen == "songs" and not app.keyboard_open() and not song_list.filter_open() and not song_list.collections_open()
 	players_hint.pad = hints.pad
+	song_list.surprise_hint.pad = hints.pad
 	players_hint.show_hints([["players", "HINTS_PLAYERS"]])
 
 

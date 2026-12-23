@@ -135,6 +135,8 @@ def test_the_longest_facts_line_fits_the_caption_and_stays_under_the_cover_at_bo
         assert lay["fits"] and lay["total"] <= lay["room"] and lay["fs"] >= 18, r
         assert r["line_top"] >= r["cover_bottom"], r  # the cover stays whole
         assert r["line_bottom"] <= r["hints_top"] and r["scale"] <= 1.0, r  # above the button hints
-        assert r["hint_left"] >= r["players_right"] + 20 and r["hint_scale"] >= 0.7, r  # the hints do not run into each other
+        hint = r["hint"]
+        assert hint["visible"] and hint["rect"][0] >= 330 and hint["rect"][3] <= 140, r  # beside the title, above the covers
+        assert hint["rect"][2] <= r["view_w"] - 70, r
         assert "Mazedonisch" in r["text"] and ("Rekord" in r["text"] if r["locale"] == "de" else "Record" in r["text"])
     assert fit["narrow"]["fits"] is False, "the fit check must fail at a broken width"
