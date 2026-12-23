@@ -5,7 +5,7 @@
     use std::os::unix::fs::symlink;
 
     fn entry(key: &str, size: u64, last_use: f64, owner: Option<Owner>) -> Entry {
-        Entry { key: key.into(), size, last_use, outdated: false, owner, pinned: false }
+        Entry { key: key.into(), size, last_use, outdated: false, owner, pinned: false, stems: false, wanted: false }
     }
 
     /// A store of synthetic entries `<key>/prep.json` + `song.txt` of `size` bytes.
@@ -49,7 +49,7 @@
     }
 
     fn ctx(owners: &[(&str, Owner)]) -> Context {
-        Context { owners: owners.iter().map(|(k, o)| ((*k).to_string(), *o)).collect() }
+        Context { owners: owners.iter().map(|(k, o)| ((*k).to_string(), *o)).collect(), ..Context::default() }
     }
 
     const A: &str = "000000000000000a";
@@ -240,6 +240,8 @@
                     outdated: e["stage_version"].as_str().unwrap() != current,
                     owner: e["song"].as_str().and(e["song_state"].as_str()).map(Owner::from_state),
                     pinned: e["pinned"].as_bool().unwrap(),
+                    stems: false,
+                    wanted: false,
                 })
                 .collect();
             let p = plan(&entries, case["budget"].as_u64().unwrap());
@@ -250,3 +252,84 @@
             }
         }
     }
+
+fn stem(key: &str, size: u64, last_use: f64, wanted: bool) -> Entry {
+    Entry { stems: true, wanted, ..entry(key, size, last_use, Some(Owner::Ready)) }
+}
+
+#[test]
+fn stems_go_before_prepared_songs_and_wanted_songs_go_last() {
+    let song = |k, t, wanted| Entry { wanted, ..entry(k, 10, t, Some(Owner::Ready)) };
+    // oldest first within a tier: the tiers are unwanted stems, unwanted songs, wanted stems, wanted songs
+    let e = [song("a", 1.0, true), stem("b", 10, 2.0, true), song("c", 3.0, false), stem("d", 10, 4.0, false), stem("e", 10, 0.5, true), song("f", 0.1, false)];
+    let p = plan(&e, 0);
+    assert_eq!(p.evict.iter().map(|i| i.key.as_str()).collect::<Vec<_>>(), ["d", "f", "c", "e", "b", "a"]);
+    assert_eq!(p.stems(), (3, 30));
+    // eviction stops as soon as the budget holds: the wanted ones stay
+    assert_eq!(plan(&e, 40).evict.iter().map(|i| i.key.as_str()).collect::<Vec<_>>(), ["d", "f"]);
+    // the entries tell their kind in the dialog and the reference fields stay as they were
+    assert_eq!(p.json()["stems"], json!({"count": 3, "bytes": 30}));
+    assert_eq!(p.json()["evict"][0], json!({"key": "d", "size": 10, "reason": "lru"}));
+}
+
+#[test]
+fn a_full_background_pass_over_525_songs_stays_within_the_budget_and_keeps_the_wanted_ones() {
+    // 525 songs of 11.3 MB of lossy stems (one 6:31 song measured), a 2 GB budget that cannot hold them all
+    const BUDGET: u64 = 2_000_000_000;
+    let wanted: Vec<String> = (0..20).map(|i| format!("{i:016x}")).collect();
+    let mut store: Vec<Entry> = Vec::new();
+    for i in 0..525u64 {
+        let key = format!("{i:016x}");
+        // the pass makes the evening list first, then the rest in list order
+        let mut new = stem(&key, 11_300_000, i as f64, wanted.contains(&key));
+        new.owner = Some(Owner::Preparing); // the song just made stays
+        store.push(new);
+        let p = plan(&store, BUDGET);
+        store.retain(|e| !p.evict.iter().any(|x| x.key == e.key));
+        for e in &mut store {
+            e.owner = Some(Owner::Ready);
+        }
+        assert!(store.iter().map(|e| e.size).sum::<u64>() <= BUDGET, "over the budget after song {i}");
+        assert!(p.attainable);
+    }
+    assert!(wanted.iter().all(|k| store.iter().any(|e| &e.key == k)), "a wanted song lost its stems");
+    assert_eq!(store.len(), (BUDGET / 11_300_000) as usize);
+    // the same pass under a budget that holds the whole library evicts nothing: 525 songs of 11.3 MB
+    let all: Vec<Entry> = (0..525u64).map(|i| stem(&format!("{i:016x}"), 11_300_000, i as f64, false)).collect();
+    assert!(plan(&all, 6_000_000_000).evict.is_empty());
+}
+
+#[test]
+fn the_entries_of_evening_and_recently_played_songs_are_kept_by_the_store() {
+    let env = Env::new("wanted");
+    let stems_entry = |key: &str, last_use: f64| {
+        env.add(key, 100, prepare::PIPELINE, last_use);
+        let rec = json!({"pipeline": prepare::PIPELINE, "schema": crate::stems::SCHEMA}).to_string();
+        std::fs::write(env.store().join(key).join("prep.json"), &rec).unwrap();
+        std::fs::write(env.store().join(key).join("song.txt"), vec![b'x'; 100 - rec.len()]).unwrap();
+    };
+    let e = "000000000000000e";
+    for (k, t) in [(A, 1.0), (B, 2.0), (C, 3.0), (D, 4.0), (e, 5.0)] {
+        stems_entry(k, t);
+    }
+    // A is on the evening list, B was played; C, D and E were not
+    played_at(&env.store(), B, 100.0);
+    let c = Context { owners: [A, B, C, D, e].iter().map(|k| ((*k).to_string(), Owner::Ready)).collect(), wanted: [A.to_string()].into() };
+    let es = entries(&env.store(), &c);
+    assert_eq!(es.iter().map(|x| (x.key.as_str(), x.stems, x.wanted)).collect::<Vec<_>>(), [(A, true, true), (B, true, true), (C, true, false), (D, true, false), (e, true, false)]);
+    let (plan, applied) = apply_store(&env.store(), &c, 200);
+    // the oldest of the others go first although A is the oldest of all; the dialog sees stems
+    assert_eq!(plan.evict.iter().map(|i| i.key.as_str()).collect::<Vec<_>>(), [C, D, e]);
+    assert_eq!(plan.stems(), (3, 300));
+    assert!(applied.iter().all(|a| a.status == "deleted"));
+    assert_eq!(env.keys(), [A, B]);
+    assert_eq!(stems_bytes(&env.store()), 200);
+    // the record of what was played keeps the latest only and survives a reload
+    for i in 0..(RECENT_PLAYED + 20) {
+        played_at(&env.store(), &format!("{i:016x}"), 200.0 + i as f64);
+    }
+    let usage = Usage::load(&env.store());
+    let recent = usage.recently_played();
+    assert_eq!(recent.len(), RECENT_PLAYED);
+    assert!(recent.contains(format!("{:016x}", RECENT_PLAYED + 19).as_str()) && !recent.contains(B));
+}

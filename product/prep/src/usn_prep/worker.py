@@ -14,7 +14,8 @@ DIR: empty output directory; on success it holds `song.txt`, `prep.json` and the
 (reference contour of the scoring, `usn.contour-ref/0`), on failure nothing
 the product reads. Stages: separate -> pitch -> lyrics -> pair -> assemble (ADR-0032).
 `--separate-only` (a song that has its own `.txt` and no stems): only the separate stage runs; DIR
-then holds the two stems and `prep.json` (schema `usn.prep-stems/0`: pipeline, duration_s, stems,
+then holds the two stems (Ogg Vorbis `[INSTR].ogg` / `[VOC].ogg`, #863) and `prep.json`
+(schema `usn.prep-stems/0`: pipeline, duration_s, stems,
 stages.separate), and the progress of the separate stage is the overall progress.
 A hand-made chart beside SONG.mp3 (a `.txt` that names no existing file or SONG.mp3, for example
 a USDB file the player saved) that fits our vocal stem (`usn_prep.chartfit`) is the song: its
@@ -109,14 +110,35 @@ def write_mono(path: Path, x: np.ndarray, rate: int) -> None:
         w.writeframes(pcm.tobytes())
 
 
-def write_stem(path: Path, x: np.ndarray, rate: int, target: int) -> None:
-    """Stereo FLAC (16 bit) at `target`; x is float [samples, 2] at `rate`."""
+# Ogg Vorbis quality of the background stems (#863): libsndfile's compression_level is 1 - quality.
+LOSSY_COMPRESSION = 0.4
+LOSSY_BLOCK = 32768
+
+
+def write_stem(path: Path, x: np.ndarray, rate: int, target: int, lossy: bool = False) -> None:
+    """Stereo stem at `target`; x is float [samples, 2] at `rate`. FLAC (16 bit), or with `lossy`
+    Ogg Vorbis (the product decodes both)."""
     if target != rate:
         import librosa
 
         x = librosa.resample(x.T, orig_sr=rate, target_sr=target).T
         rate = target
-    soundfile.write(str(path), np.clip(x, -1.0, 1.0), rate, format="FLAC", subtype="PCM_16")
+    x = np.clip(x, -1.0, 1.0)
+    if lossy:
+        with soundfile.SoundFile(
+            str(path),
+            "w",
+            rate,
+            2,
+            format="OGG",
+            subtype="VORBIS",
+            compression_level=LOSSY_COMPRESSION,
+        ) as f:
+            # libsndfile's Vorbis writer crashes on one write of a whole song: short blocks
+            for i in range(0, len(x), LOSSY_BLOCK):
+                f.write(x[i : i + LOSSY_BLOCK])
+    else:
+        soundfile.write(str(path), x, rate, format="FLAC", subtype="PCM_16")
 
 
 def separate(
@@ -183,16 +205,19 @@ def separate_stems(a: argparse.Namespace, model_dir: Path):
     # no side signal: the stereo-width evidence of the lead gate is absent (#589)
     sep = {**sep, "mono_source": True} if mono_source else sep
     del x
-    # the stems are kept with the song (PFS-43): `<source name> [INSTR].flac` / `[VOC].flac`
+    # the stems are kept with the song (PFS-43): `<source name> [INSTR].flac` / `[VOC].flac`; the
+    # background stems of a song that has its own `.txt` are lossy `.ogg` (#863)
+    lossy = bool(getattr(a, "separate_only", False))
+    ext = "ogg" if lossy else "flac"
     stems = {
-        "instrumental": f"{a.source.stem} [INSTR].flac",
-        "vocals": f"{a.source.stem} [VOC].flac",
+        "instrumental": f"{a.source.stem} [INSTR].{ext}",
+        "vocals": f"{a.source.stem} [VOC].{ext}",
     }
     # at the rate of the source, not of the job WAV
     stem_rate = a.source_rate or rate
     a.out.mkdir(parents=True, exist_ok=True)
-    write_stem(a.out / stems["instrumental"], instrumental, rate, stem_rate)
-    write_stem(a.out / stems["vocals"], vocals, rate, stem_rate)
+    write_stem(a.out / stems["instrumental"], instrumental, rate, stem_rate, lossy)
+    write_stem(a.out / stems["vocals"], vocals, rate, stem_rate, lossy)
     return vocals, instrumental, rate, duration, stems, stem_rate, sep
 
 

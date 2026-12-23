@@ -11,7 +11,11 @@ extends SceneTree
 const WORST := {
 	"budget": 4500379, "error": null, "done": null,
 	"names": ["A very long artist name - and a very long song title (live in Berlin)", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+	"items": [{"name": "A very long artist name - and a very long song title (live in Berlin)", "size": 99999999999, "stems": true}, {"name": "b", "size": 1, "stems": true},
+		{"name": "c", "size": 1, "stems": false}, {"name": "d", "size": 1, "stems": false}, {"name": "e", "size": 1, "stems": false}, {"name": "f", "size": 1, "stems": false},
+		{"name": "g", "size": 1, "stems": false}, {"name": "h", "size": 1, "stems": false}, {"name": "i", "size": 1, "stems": false}, {"name": "j", "size": 1, "stems": false}],
 	"plan": {"budget": 4500379, "total_bytes": 99999999999, "after_bytes": 4500379, "freed_bytes": 95499619620, "attainable": false, "missing_bytes": 1234567890,
+		"stems": {"count": 2, "bytes": 99999999999},
 		"evict": [{"key": "0", "size": 1, "reason": "lru"}, {"key": "1", "size": 1, "reason": "lru"}, {"key": "2", "size": 1, "reason": "lru"}, {"key": "3", "size": 1, "reason": "lru"},
 			{"key": "4", "size": 1, "reason": "lru"}, {"key": "5", "size": 1, "reason": "lru"}, {"key": "6", "size": 1, "reason": "lru"}, {"key": "7", "size": 1, "reason": "lru"},
 			{"key": "8", "size": 1, "reason": "lru"}, {"key": "9", "size": 1, "reason": "lru"}]},

@@ -1019,6 +1019,24 @@ msgstr "Storage for prepared songs: %s"
 msgid "ITEM_FREE_SPACE"
 msgstr "Free up space"
 
+msgid "ITEM_STEMS"
+msgstr "Vocals separated: %s"
+
+msgid "ITEM_STEMS_VALUE"
+msgstr "%s of %s songs"
+
+msgid "ITEM_STEMS_SIZE"
+msgstr "Separated vocals in the store: %s"
+
+msgid "STORAGE_STEMS"
+msgstr "Of these, only separated vocals: %d (%s), made again in the background."
+
+msgid "STORAGE_ITEM"
+msgstr "• %s (%s)"
+
+msgid "STORAGE_ITEM_STEMS"
+msgstr "• %s (vocals, %s)"
+
 msgid "STORAGE_TITLE"
 msgstr "Free up space"
 
