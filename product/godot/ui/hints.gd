@@ -8,11 +8,11 @@ extends Control
 
 const PAD := {"accept": "A", "cancel": "B", "search": "X", "sort": "Y", "page": "LB RB", "pause": "Start",
 	"rescan": "Select", "dequeue": "Start", "filter": "KEYCAP_R3", "collections": "KEYCAP_GUIDE",
-	"next-singer": "KEYCAP_L3", "players": "KEYCAP_LT", "key": "Share",
+	"next-singer": "KEYCAP_L3", "players": "KEYCAP_LT", "surprise": "KEYCAP_RS_UP", "key": "Share",
 	"vertical": "▲▼", "sideways": "◀▶", "open": "▶ / A", "change": "◀▶ / A", "back-column": "B / ◀"}
 const KEYS := {"accept": "Enter", "cancel": "Esc", "search": "X", "sort": "Tab", "page": "PgUp PgDn", "pause": "Esc",
 	"rescan": "KEYCAP_F5", "dequeue": "KEYCAP_DELETE", "filter": "KEYCAP_F6", "collections": "KEYCAP_F8",
-	"next-singer": "KEYCAP_F2", "players": "KEYCAP_F3", "key": "KEYCAP_F9",
+	"next-singer": "KEYCAP_F2", "players": "KEYCAP_F3", "surprise": "KEYCAP_F9", "key": "KEYCAP_F10",
 	"vertical": "▲▼", "sideways": "◀▶", "open": "▶ / Enter", "change": "◀▶ / Enter", "back-column": "Esc / ◀"}
 const HEIGHT := 46.0
 const GAP := 40.0
@@ -44,6 +44,17 @@ func _input(event: InputEvent) -> void:
 # Catalogue id or glyph of an action for the last used input.
 func key_cap(action: String) -> String:
 	return (PAD if pad else KEYS).get(action, "?")
+
+
+# Width of the hints in a row, glyphs and labels with the gaps between them.
+func _width(_scale := 1.0) -> float:
+	var font := Komet.text_font(700)
+	var w := 0.0
+	for h in hints:
+		var cap := tr(key_cap(h[0]))
+		w += font.get_string_size(tr(h[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x + 14.0 + GAP \
+			+ maxf(HEIGHT, Komet.title_font(800).get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, int(HEIGHT * 0.5)).x + HEIGHT * 0.6)
+	return w - GAP
 
 
 func show_hints(h: Array) -> void:

@@ -1485,9 +1485,6 @@ msgstr "Das Lied ist nicht spielbereit."
 msgid "PARTY_ERR_OTHER"
 msgstr "Das Lied konnte nicht geladen werden."
 
-msgid "KEYCAP_F9"
-msgstr "F9"
-
 msgid "HINTS_KEY"
 msgstr "Tonart"
 
@@ -1568,6 +1565,36 @@ msgstr "Medley %d von %d"
 
 msgid "PARTY_MEDLEY_TITLE"
 msgstr "Medley"
+
+msgid "FACT_DUET"
+msgstr "Duett"
+
+msgid "FACT_RECORD"
+msgstr "Rekord: %s %s"
+
+msgid "FACT_LAST_TODAY"
+msgstr "zuletzt gesungen: heute"
+
+msgid "FACT_LAST_YESTERDAY"
+msgstr "zuletzt gesungen: gestern"
+
+msgid "FACT_LAST_DAYS"
+msgstr "zuletzt gesungen: vor %d Tagen"
+
+msgid "HINTS_SURPRISE"
+msgstr "Überrasch mich"
+
+msgid "KEYCAP_F9"
+msgstr "F9"
+
+msgid "KEYCAP_F10"
+msgstr "F10"
+
+msgid "KEYCAP_RS_UP"
+msgstr "RS ▲"
+
+msgid "SONGS_SURPRISE_NONE"
+msgstr "Kein weiteres Lied passt zu Filter und Suche, das nicht in den letzten 2 Stunden gesungen wurde."
 
 msgid "KEY_PICK_ARROWS"
 msgstr "◀  %s  ▶"

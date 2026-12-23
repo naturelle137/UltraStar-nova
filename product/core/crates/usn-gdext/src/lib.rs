@@ -1612,6 +1612,12 @@ impl UsnApp {
                 r["key"] = json!(key);
             }
         }
+        // record and last sung of the focused song: its file is read on the first look only
+        if let Some(row) = v["rows"].as_array_mut().and_then(|rows| rows.iter_mut().find(|r| r["focus"] == true)) {
+            if let Some(path) = row["path"].as_str().map(str::to_string) {
+                row["facts"] = self.app.song_facts(&path);
+            }
+        }
         v
     }
 
@@ -2044,6 +2050,7 @@ impl UsnApp {
             ("sort", _) => Command::Sort,
             ("group", _) => Command::Group(None),
             ("rescan", _) => Command::Rescan,
+            ("surprise", _) => Command::Surprise,
             ("export", _) => Command::Export,
             ("key", _) => Command::Key(None),
             ("next-singer", _) => Command::NextSinger,

@@ -112,7 +112,7 @@ With `device` audio the output and capture callback threads (`pw_out`, `pw_in`) 
 ```
 godot --path product/godot                       # window; keyboard/controller: up/down, accept, cancel
                                                  # singing: cancel or controller Start pauses; in the pause overlay cancel resumes
-                                                 # song list: F9 or Share (left stick click when nobody takes turns) opens the key picker (Tonart -6..+6, left/right, accept sings in that key), PageUp/Down or LB/RB page, Tab or Y sort, typing or X (on-screen keyboard) search, F5 or Select rescan, Del or Start take the focused song out of the preparation queue
+                                                 # song list: F10 or Share (left stick click when nobody takes turns) opens the key picker (Tonart -6..+6, left/right, accept sings in that key), PageUp/Down or LB/RB page, Tab or Y sort, typing or X (on-screen keyboard) search, F5 or Select rescan, Del or Start take the focused song out of the preparation queue
 godot --headless --path product/godot -- --usn-audio=null --usn-event-log=/tmp/e.jsonl --usn-control
 ```
 Flags after `--` (no flag, no extra behaviour; nothing listens on a socket):
