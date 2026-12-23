@@ -10,7 +10,10 @@ class_name CoverCarousel
 extends FocusList
 
 const BAND := 480.0  # height of the cover band
-const CONTENT_HEIGHT := BAND + 226.0  # down to the state chips under the caption
+const CONTENT_HEIGHT := BAND + 262.0  # down to the state chips under the caption (and the facts line)
+const FACTS_SIZE := 26
+const FACTS_MIN := 18
+const FACTS_GAP := 14.0
 const FOCUS_SIDE := 440.0
 const SLOTS := [[0.0, 440.0, 1.0], [420.0, 270.0, 0.92], [690.0, 220.0, 0.8], [920.0, 186.0, 0.66], [1110.0, 160.0, 0.5]]
 const TITLE_MAX := 92
@@ -20,6 +23,7 @@ var rows: Array = []  # the song rows of the page (artist, title, path, ...)
 var titles := PackedStringArray()  # main line per entry (title, or the file for plain audio)
 var subtitles := PackedStringArray()  # artist line per entry
 var chips: Array = []  # per entry: [[text, highlighted], ...]
+var facts: Array = []  # per entry: {"duet": bool, "text": String} (SongFacts.line), empty for a song that is not focused
 var _slide := 0.0
 var _focus_path := ""
 
@@ -146,6 +150,7 @@ func _caption() -> void:
 		var ss := Komet.fit_size(sf, sub, text_room(i), 40, 22)
 		Komet.shadow_text(self, sf, Vector2(0, y), sub, ss, Komet.ACCENT_SOFT, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 		y += 26.0
+	y = _facts_line(i, y)
 	var list: Array = chips[i] if i < chips.size() else []
 	if list.is_empty():
 		return
@@ -164,3 +169,50 @@ func _caption() -> void:
 		Komet.draw(self, cf, Vector2(r.position.x, r.position.y + 32.0), list[j][0], HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26,
 			Color("#04282C") if hi else Komet.TEXT_FOCUS)
 		x += widths[j] + 16.0
+
+
+# Size of the facts line of entry `i`: shrinks from FACTS_SIZE until badge and text fit the caption width.
+# {"fs", "badge_w", "text_w", "total", "room", "fits"}; all zero without facts.
+func facts_layout(i: int) -> Dictionary:
+	var f: Dictionary = facts[i] if i < facts.size() else {}
+	var text: String = f.get("text", "")
+	var duet: bool = f.get("duet", false)
+	var out := {"fs": FACTS_SIZE, "badge_w": 0.0, "text_w": 0.0, "total": 0.0, "room": text_room(i), "fits": true}
+	if text == "" and not duet:
+		return out
+	var font := Komet.text_font(700)
+	var badge := tr(SongFacts.KEY_DUET) if duet else ""
+	var fs := FACTS_SIZE
+	while true:
+		out["badge_w"] = font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0 if duet else 0.0
+		out["text_w"] = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		out["total"] = out["badge_w"] + (FACTS_GAP if duet and text != "" else 0.0) + out["text_w"]
+		if out["total"] <= out["room"] or fs <= FACTS_MIN:
+			break
+		fs -= 1
+	out["fs"] = fs
+	out["fits"] = out["total"] <= out["room"]
+	return out
+
+
+# The facts line under the artist: the duet badge, then length, decade, language, record, last sung.
+# Returns the y below it (unchanged without facts).
+func _facts_line(i: int, y: float) -> float:
+	var f: Dictionary = facts[i] if i < facts.size() else {}
+	var text: String = f.get("text", "")
+	var duet: bool = f.get("duet", false)
+	if text == "" and not duet:
+		return y
+	var font := Komet.text_font(700)
+	var lay := facts_layout(i)
+	var fs: int = lay["fs"]
+	var x := (size.x - float(lay["total"])) * 0.5
+	var base := y + 24.0
+	if duet:
+		var r := Rect2(x, base - fs - 6.0, lay["badge_w"], fs + 14.0)
+		Komet.pill(self, r, Komet.ACCENT, glow, Komet.ACCENT)
+		Komet.draw(self, font, Vector2(r.position.x, base), tr(SongFacts.KEY_DUET), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color("#04282C"))
+		x += float(lay["badge_w"]) + FACTS_GAP
+	if text != "":
+		Komet.shadow_text(self, font, Vector2(x, base), text, fs, Komet.TEXT_DIM, HORIZONTAL_ALIGNMENT_LEFT, float(lay["text_w"]) + 4.0)
+	return y + 36.0

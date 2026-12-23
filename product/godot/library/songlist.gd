@@ -22,6 +22,7 @@ const KEYBOARD_ROWS := 5  # list rows that stay beside the open on-screen keyboa
 const KEY_GROUP_LINE := "GROUP_LINE"
 const GROUP_MISSING := {"artist": "GROUP_MISSING_ARTIST", "genre": "GROUP_MISSING_GENRE",
 	"language": "GROUP_MISSING_LANGUAGE", "decade": "GROUP_MISSING_DECADE"}
+const KEY_SURPRISE_NONE := "SONGS_SURPRISE_NONE"
 const KEY_NO_MATCH := "SONGS_NO_MATCH"
 const KEY_NO_MATCH_FILTER := "SONGS_NO_MATCH_FILTER"
 const KEY_FILTER_ACTIVE := "FILTER_ACTIVE"
@@ -307,6 +308,8 @@ func show_state(d: Dictionary, error := "") -> void:
 	var titles := PackedStringArray()
 	var subtitles := PackedStringArray()
 	var chips := []
+	var facts := []
+	var tz_s := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	var focused := -1
 	for i in rows.size():
 		var r: Dictionary = rows[i]
@@ -355,6 +358,7 @@ func show_state(d: Dictionary, error := "") -> void:
 		titles.append(text if plain else (r["title"] if r["title"] != "" else text))
 		subtitles.append("" if plain else r["artist"])
 		chips.append(_chips(suffix, r))
+		facts.append(SongFacts.line(r, tz_s) if r["focus"] else {})
 		blocked.append(0 if r["valid"] else 1)
 		if r["focus"]:
 			focused = i
@@ -362,6 +366,7 @@ func show_state(d: Dictionary, error := "") -> void:
 	rows_box.titles = titles
 	rows_box.subtitles = subtitles
 	rows_box.chips = chips
+	rows_box.facts = facts
 	rows_box.blocked = blocked
 	_show_covers(rows, focused)
 	rows_box.suffixes = suffixes
@@ -400,6 +405,8 @@ func show_state(d: Dictionary, error := "") -> void:
 			lines.append(tr(KEY_EXPORT_FAILED) % tr(export["reason"]))
 	elif error != "":
 		lines.append(error)
+	elif d.get("no_surprise", false):
+		lines.append(tr(KEY_SURPRISE_NONE))
 	elif keyboard == null:
 		if rows.any(func(r: Dictionary) -> bool: return r["focus"] and r.get("exportable", false)):
 			lines.append(tr(KEY_EXPORT_HINT))

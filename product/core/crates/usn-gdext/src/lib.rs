@@ -1544,6 +1544,12 @@ impl UsnApp {
     /// preparation on show (the list's progress notice), unless the queue runs one.
     fn songs_value(&self) -> Value {
         let mut v = self.app.songs.to_json(self.app.chosen.as_ref());
+        // record and last sung of the focused song: its file is read on the first look only
+        if let Some(row) = v["rows"].as_array_mut().and_then(|rows| rows.iter_mut().find(|r| r["focus"] == true)) {
+            if let Some(path) = row["path"].as_str().map(str::to_string) {
+                row["facts"] = self.app.song_facts(&path);
+            }
+        }
         let shown = self.separating.as_ref().and_then(|(s, _)| s.lock().ok().and_then(|s| s.clone()));
         if let (Some((stage, progress)), Some(c), true) = (shown, self.app.chosen.as_ref(), v["preparation"].is_null()) {
             let e = self.app.songs.find(&c.path);
@@ -1955,6 +1961,7 @@ impl UsnApp {
             ("sort", _) => Command::Sort,
             ("group", _) => Command::Group(None),
             ("rescan", _) => Command::Rescan,
+            ("surprise", _) => Command::Surprise,
             ("export", _) => Command::Export,
             ("next-singer", _) => Command::NextSinger,
             ("players", _) => Command::Players,

@@ -113,7 +113,7 @@ const HINTS := {
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"party": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
-	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
+	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["surprise", "HINTS_SURPRISE"], ["cancel", "HINTS_BACK"]],
 	"filter": [["accept", "HINTS_TOGGLE"], ["cancel", "HINTS_BACK"]],
 	"choice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"collections": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
@@ -253,6 +253,16 @@ func _ready() -> void:
 	var f8 := InputEventKey.new()
 	f8.keycode = KEY_F8
 	InputMap.action_add_event("usn_collections", f8)
+	# F9 or the right stick up: focus a random song of the list (#860)
+	InputMap.add_action("usn_surprise", 0.6)
+	var surprise_stick := InputEventJoypadMotion.new()
+	surprise_stick.axis = JOY_AXIS_RIGHT_Y
+	surprise_stick.axis_value = -1.0
+	surprise_stick.device = -1
+	InputMap.action_add_event("usn_surprise", surprise_stick)
+	var f9 := InputEventKey.new()
+	f9.keycode = KEY_F9
+	InputMap.action_add_event("usn_surprise", f9)
 	_logo = load(LOGO_COMPACT) as Texture2D
 	content.set_anchors_preset(Control.PRESET_FULL_RECT)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -406,7 +416,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
 			or Input.is_action_just_pressed("usn_players") or Input.is_action_just_pressed("usn_export")
-			or Input.is_action_just_pressed("usn_collections")):
+			or Input.is_action_just_pressed("usn_collections") or Input.is_action_just_pressed("usn_surprise")):
 		return
 	# the one-time question about the online lyrics takes the directions, confirm and cancel
 	if lyrics_question.visible:
@@ -524,6 +534,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("keyboard", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_rescan"):
 		app.input("rescan", "")
+	elif app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_surprise"):
+		app.input("surprise", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_export"):
 		app.input("export", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_dequeue"):
