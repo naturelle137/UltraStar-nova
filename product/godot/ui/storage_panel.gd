@@ -7,7 +7,7 @@
 extends Control
 
 const WIDTH := 1240.0
-const NAMES_SHOWN := 5
+const NAMES_SHOWN := 3
 const KEY_TITLE := "STORAGE_TITLE"
 const KEY_FREE := "STORAGE_FREE"
 const KEY_CANCEL := "STORAGE_CANCEL"

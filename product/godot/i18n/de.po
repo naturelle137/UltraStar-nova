@@ -1030,7 +1030,7 @@ msgid "ITEM_STEMS_SIZE"
 msgstr "Getrennter Gesang im Speicher: %s"
 
 msgid "STORAGE_STEMS"
-msgstr "Davon enthalten %d nur getrennten Gesang (%s). Er wird im Hintergrund neu erzeugt."
+msgstr "Davon nur getrennter Gesang: %d (%s), wird im Hintergrund neu erzeugt."
 
 msgid "STORAGE_ITEM"
 msgstr "• %s (%s)"

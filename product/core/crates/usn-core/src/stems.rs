@@ -319,7 +319,8 @@ impl Background {
         }
         let (true, Some(sep)) = (idle, sep) else { return made };
         let all = songs();
-        if self.counted_at.is_none_or(|t| t.elapsed() >= CENSUS_EVERY) {
+        // a list that is not loaded (the player has not opened it yet) says nothing about the library
+        if !all.is_empty() && self.counted_at.is_none_or(|t| t.elapsed() >= CENSUS_EVERY) {
             self.counted_at = Some(Instant::now());
             let (counted, store, all) = (Arc::clone(&self.counted), sep.store.clone(), all.clone());
             std::thread::spawn(move || {
@@ -663,6 +664,11 @@ echo '{"event":"done","flags":[],"reason":null}'"#;
         let d = tmp("census");
         let songs = [song(&d, "one"), song(&d, "two"), song(&d, "three")];
         let sep = worker(&d, GOOD);
+        // a list that is not loaded says nothing: no count
+        let mut idle = Background::default();
+        idle.poll(true, Some(&sep), Vec::new);
+        std::thread::sleep(Duration::from_millis(100));
+        assert_eq!(idle.census(), None);
         assert_eq!(census(&songs, &sep.store), Census { done: 0, total: 3, bytes: 0 });
         let mut bg = Background::default();
         assert_eq!(drive(&mut bg, true, &sep, &songs), Some("one".to_string()));

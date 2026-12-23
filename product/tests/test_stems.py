@@ -110,6 +110,10 @@ def test_a_classic_song_without_stems_starts_at_once_and_plays_from_its_stems_th
     wait_screen(p, "songs")
     (work / "go").write_text("")
     wait_for(lambda: list((tmp_path / "cfg" / "prepared").glob("*/prep.json")), "no stems were made in the background")
+    # Settings › Songs counts the song as separated and the stems' bytes (#863)
+    census = lambda: send(p, cmd="state")["state"]["settings"]["stems"]  # noqa: E731
+    wait_for(lambda: (census() or {}).get("done") == 1, "the count of separated songs did not follow")
+    assert census()["total"] == 1 and census()["bytes"] > 0, census()
     assert send(p, cmd="select")["ok"]
     st = wait_screen(p, "play")
     assert (st["song"]["stems"], st["song"]["audio_frames"]) == (True, 3 * RATE), st["song"]

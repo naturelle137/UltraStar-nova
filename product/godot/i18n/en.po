@@ -1029,7 +1029,7 @@ msgid "ITEM_STEMS_SIZE"
 msgstr "Separated vocals in the store: %s"
 
 msgid "STORAGE_STEMS"
-msgstr "Of these, %d only hold separated vocals (%s). They are made again in the background."
+msgstr "Of these, only separated vocals: %d (%s), made again in the background."
 
 msgid "STORAGE_ITEM"
 msgstr "• %s (%s)"
