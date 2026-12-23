@@ -8,6 +8,7 @@
 
 use crate::control::Dir;
 use crate::highscore::Wheel;
+use crate::party::{self, Kind, Source};
 use serde_json::{json, Value};
 
 pub const MAX_PLAYERS: usize = 4;
@@ -69,8 +70,16 @@ impl Roster {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Row {
     Mode,
+    /// Party: teams or players.
+    Kind,
     Count,
+    /// Party: number of rounds.
+    Rounds,
+    /// Party: where the songs come from.
+    Songs,
     Player(usize),
+    /// Party: go on with the evening in progress.
+    Resume,
     Continue,
 }
 
@@ -80,8 +89,10 @@ pub enum Outcome {
     Moved,
     /// The persisted values changed.
     Changed,
-    /// Continue to the song selection.
+    /// Continue to the song selection (Party: start a new evening).
     Continue,
+    /// Party: go on with the evening in progress.
+    Resume,
 }
 
 #[derive(Debug, Clone)]
@@ -93,6 +104,16 @@ pub struct Setup {
     pub default_name: String,
     /// The microphone channels are split between two players (settings): two can sing at once.
     pub split: bool,
+    /// Party mode: what the setup chose.
+    pub party: party::Config,
+    /// Party: the Duell being sung (entrant indexes of the two channels); both sing at once.
+    pub duell: Option<[usize; 2]>,
+    /// Party: an evening is in progress and can be resumed.
+    pub resumable: bool,
+    /// Party: the song sources the setup steps through (the evening list, collections, pick).
+    pub sources: Vec<Source>,
+    /// Localized fallback of an empty team name, `%d` is the team number (set by the host).
+    pub default_team_name: String,
     pub difficulties: [&'static str; MAX_PLAYERS],
     pub difficulty_initialized: bool,
     row: usize,
@@ -102,7 +123,10 @@ pub struct Setup {
 
 impl Default for Setup {
     fn default() -> Self {
-        let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), split: false, difficulties: ["normal"; MAX_PLAYERS], difficulty_initialized: false, row: 0, field: 0, wheel: None };
+        let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), split: false,
+            party: party::Config::default(), duell: None, resumable: false, sources: vec![Source::Evening, Source::Pick], default_team_name: "T%d".into(),
+            difficulties: ["normal"; MAX_PLAYERS], difficulty_initialized: false,
+            row: 0, field: 0, wheel: None };
         s.open();
         s
     }
@@ -111,12 +135,23 @@ impl Default for Setup {
 impl Setup {
     fn rows(&self) -> Vec<Row> {
         let mut rows = vec![Row::Mode];
-        if !self.roster.open_mic {
+        if self.party.selected {
+            rows.extend([Row::Kind, Row::Count, Row::Rounds, Row::Songs]);
+            rows.extend((0..self.count()).map(Row::Player));
+            if self.resumable {
+                rows.push(Row::Resume);
+            }
+        } else if !self.roster.open_mic {
             rows.push(Row::Count);
             rows.extend((0..self.roster.count).map(Row::Player));
         }
         rows.push(Row::Continue);
         rows
+    }
+
+    /// Players or entrants of the mode.
+    pub fn count(&self) -> usize {
+        if self.party.selected { self.party.count } else { self.roster.count }
     }
 
     fn at(&self) -> Row {
@@ -135,7 +170,8 @@ impl Setup {
         self.wheel = None;
         self.field = 0;
         self.row = self.rows().len() - 1;
-        self.turn %= self.roster.count;
+        self.turn %= self.count();
+        self.duell = None;
         self.next_turn_if_stale();
     }
 
@@ -150,7 +186,8 @@ impl Setup {
 
     pub fn display_name(&self, i: usize) -> String {
         let name = self.roster.profiles[i].name.trim();
-        if name.is_empty() { self.default_name.replace("%d", &(i + 1).to_string()) } else { name.to_string() }
+        let fallback = if self.party.selected && self.party.kind == Kind::Teams { &self.default_team_name } else { &self.default_name };
+        if name.is_empty() { fallback.replace("%d", &(i + 1).to_string()) } else { name.to_string() }
     }
 
     /// The name of the current singer; none in Open Mic.
@@ -160,12 +197,15 @@ impl Setup {
 
     /// Two players sing at once: there are two and the microphone channels are split.
     pub fn duet(&self) -> bool {
-        !self.roster.open_mic && self.roster.count > 1 && self.split
+        self.duell.is_some() || (!self.roster.open_mic && !self.party.selected && self.roster.count > 1 && self.split)
     }
 
     /// Index of the second singer of a duet.
     pub fn partner(&self) -> Option<usize> {
-        self.duet().then(|| (self.turn + 1) % self.roster.count)
+        match self.duell {
+            Some(d) => Some(d[1]),
+            None => self.duet().then(|| (self.turn + 1) % self.roster.count),
+        }
     }
 
     /// The name of the second singer of a duet.
@@ -175,18 +215,21 @@ impl Setup {
 
     /// There is somebody else to choose: more players than sing at once.
     pub fn takes_turns(&self) -> bool {
-        !self.roster.open_mic && self.roster.count > if self.duet() { 2 } else { 1 }
+        !self.roster.open_mic && !self.party.selected && self.roster.count > if self.duet() { 2 } else { 1 }
     }
 
     /// Two in a duet are player 1 and 2 (a turn left over from a larger round is reset).
     pub fn next_turn_if_stale(&mut self) {
-        if self.duet() && !self.takes_turns() {
+        if self.duell.is_none() && self.duet() && !self.takes_turns() {
             self.turn = 0;
         }
     }
 
     /// The next singer, or the next pair in a duet; two in a duet are always player 1 and 2.
     pub fn next_turn(&mut self) {
+        if self.party.selected {
+            return;
+        }
         let step = if self.duet() { 2 } else { 1 };
         if self.takes_turns() {
             self.turn = (self.turn + step) % self.roster.count;
@@ -206,13 +249,17 @@ impl Setup {
             Dir::Up => self.row = (self.row + n - 1) % n,
             Dir::Down => self.row = (self.row + 1) % n,
             Dir::Left | Dir::Right => match self.at() {
-                Row::Mode => return self.toggle_mode(),
+                Row::Mode => return self.toggle_mode(!forward),
                 Row::Count => {
-                    let c = self.roster.count;
-                    return self.set_count(if forward { (c + 1).min(MAX_PLAYERS) } else { (c - 1).max(1) });
+                    let c = self.count();
+                    let min = if self.party.selected { party::MIN_ENTRANTS } else { 1 };
+                    return self.set_count(if forward { (c + 1).min(MAX_PLAYERS) } else { (c - 1).max(min) });
                 }
-                Row::Player(_) => self.field = (self.field + if forward { 1 } else { FIELDS.len() - 1 }) % FIELDS.len(),
-                Row::Continue => {}
+                Row::Kind => return self.toggle_kind(),
+                Row::Rounds => return self.step_rounds(forward),
+                Row::Songs => return self.step_source(forward),
+                Row::Player(_) => self.field = (self.field + if forward { 1 } else { self.fields() - 1 }) % self.fields(),
+                Row::Resume | Row::Continue => {}
             },
         }
         Outcome::Moved
@@ -230,8 +277,13 @@ impl Setup {
             return Ok(Outcome::Changed);
         }
         Ok(match row {
-            Row::Mode => self.toggle_mode(),
+            Row::Mode => self.toggle_mode(false),
+            Row::Count if self.party.selected => self.set_count(if self.party.count >= MAX_PLAYERS { party::MIN_ENTRANTS } else { self.party.count + 1 }),
             Row::Count => self.set_count(self.roster.count % MAX_PLAYERS + 1),
+            Row::Kind => self.toggle_kind(),
+            Row::Rounds => self.step_rounds(true),
+            Row::Songs => self.step_source(true),
+            Row::Resume => Outcome::Resume,
             Row::Player(i) => match FIELDS[self.field] {
                 "name" => {
                     self.wheel = Some(Wheel::new(&self.roster.profiles[i].name));
@@ -256,16 +308,49 @@ impl Setup {
         })
     }
 
-    fn toggle_mode(&mut self) -> Outcome {
-        self.roster.open_mic = !self.roster.open_mic;
+    /// Players, then Open Mic, then Party, then Players again (`back` steps the other way).
+    fn toggle_mode(&mut self, back: bool) -> Outcome {
+        let now = if self.party.selected { 2 } else { usize::from(self.roster.open_mic) };
+        let next = (now + if back { 2 } else { 1 }) % 3;
+        self.roster.open_mic = next == 1;
+        self.party.selected = next == 2;
+        self.turn %= self.count();
+        self.field %= self.fields();
+        Outcome::Changed
+    }
+
+    /// Fields of a player row: the party setup shows name, colour and avatar (no difficulty).
+    fn fields(&self) -> usize {
+        if self.party.selected { FIELDS.len() - 1 } else { FIELDS.len() }
+    }
+
+    fn toggle_kind(&mut self) -> Outcome {
+        self.party.kind = if self.party.kind == Kind::Players { Kind::Teams } else { Kind::Players };
+        Outcome::Changed
+    }
+
+    fn step_rounds(&mut self, forward: bool) -> Outcome {
+        let n = party::ROUNDS.len();
+        self.party.rounds = (self.party.rounds + if forward { 1 } else { n - 1 }) % n;
+        Outcome::Changed
+    }
+
+    fn step_source(&mut self, forward: bool) -> Outcome {
+        let n = self.sources.len();
+        let at = self.sources.iter().position(|s| *s == self.party.source).unwrap_or(0);
+        self.party.source = self.sources[(at + if forward { 1 } else { n - 1 }) % n].clone();
         Outcome::Changed
     }
 
     fn set_count(&mut self, count: usize) -> Outcome {
-        if count == self.roster.count {
+        if count == self.count() {
             return Outcome::Moved;
         }
-        self.roster.count = count;
+        if self.party.selected {
+            self.party.count = count;
+        } else {
+            self.roster.count = count;
+        }
         self.turn %= count;
         Outcome::Changed
     }
@@ -291,13 +376,19 @@ impl Setup {
     pub fn view(&self) -> Value {
         let (row, index) = match self.at() {
             Row::Mode => ("mode", 0),
+            Row::Kind => ("kind", 0),
             Row::Count => ("count", 0),
+            Row::Rounds => ("rounds", 0),
+            Row::Songs => ("songs", 0),
             Row::Player(i) => ("player", i),
+            Row::Resume => ("resume", 0),
             Row::Continue => ("continue", 0),
         };
         json!({
-            "mode": if self.roster.open_mic { "open-mic" } else { "players" },
-            "players": (0..self.roster.count).map(|i| self.player_json(i)).collect::<Vec<_>>(),
+            "mode": if self.party.selected { "party" } else if self.roster.open_mic { "open-mic" } else { "players" },
+            "party": {"split": self.split, "kind": self.party.kind.id(), "rounds": self.party.round_count(), "source": self.party.source.id(),
+                "collection": match &self.party.source { Source::Collection(c) => Some(c.as_str()), _ => None }, "resumable": self.resumable},
+            "players": (0..self.count()).map(|i| self.player_json(i)).collect::<Vec<_>>(),
             "turn": self.turn,
             "singer": (!self.roster.open_mic).then(|| self.player_json(self.turn)),
             "partner": self.partner().map(|i| self.player_json(i)),
@@ -313,6 +404,7 @@ impl Setup {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn go(s: &mut Setup, d: Dir, times: usize) {
         for _ in 0..times {
@@ -332,6 +424,26 @@ mod tests {
         s.confirm().unwrap();
         assert_eq!(s.difficulties[..2], ["hard", "easy"]);
         assert_eq!(s.view()["players"][1]["difficulty"], "easy");
+    }
+
+    #[test]
+    fn the_party_setup_never_focuses_the_hidden_difficulty_field() {
+        let mut s = Setup::default();
+        s.roster.count = 2;
+        s.open();
+        s.navigate(Dir::Up);
+        for _ in 0..3 { s.navigate(Dir::Right); }
+        assert_eq!(s.view()["field"], "difficulty");
+        s.party.selected = true;
+        s.toggle_mode(true);
+        s.toggle_mode(false);
+        assert!(s.party.selected);
+        assert_ne!(s.view()["field"], "difficulty");
+        while s.view()["row"] != "player" { s.navigate(Dir::Down); }
+        for _ in 0..6 {
+            s.navigate(Dir::Right);
+            assert_ne!(s.view()["field"], "difficulty");
+        }
     }
 
     #[test]
@@ -403,6 +515,70 @@ mod tests {
         assert_eq!((s.turn, s.partner()), (1, Some(2)));
         s.roster.open_mic = true;
         assert_eq!((s.takes_turns(), s.singer_name(), s.partner()), (false, None, None));
+    }
+
+    #[test]
+    fn the_mode_steps_through_players_open_mic_and_party_and_party_has_its_own_rows() {
+        let mut s = Setup::default();
+        go(&mut s, Dir::Down, 1); // continue wraps to the mode row
+        assert_eq!(s.view()["mode"], "players");
+        go(&mut s, Dir::Right, 2);
+        assert_eq!((s.view()["mode"].clone(), s.party.selected, s.roster.open_mic), (json!("party"), true, false));
+        go(&mut s, Dir::Right, 1);
+        assert_eq!((s.view()["mode"].clone(), s.party.selected), (json!("players"), false));
+        go(&mut s, Dir::Left, 1);
+        assert_eq!(s.view()["mode"], "party");
+        // rows: mode, kind, count, rounds, songs, two entrants, continue
+        let rows: Vec<_> = (0..8).map(|_| { let r = s.view()["row"].clone(); s.navigate(Dir::Down); r }).collect();
+        assert_eq!(rows, ["mode", "kind", "count", "rounds", "songs", "player", "player", "continue"].map(|r| json!(r)));
+        assert_eq!(s.view()["players"].as_array().unwrap().len(), 2, "an evening has 2..4 entrants");
+        s.resumable = true;
+        assert!(s.view()["party"]["resumable"].as_bool().unwrap());
+        go(&mut s, Dir::Up, 2); // from the mode row: continue, then resume
+        assert_eq!((s.view()["row"].clone(), s.confirm()), (json!("resume"), Ok(Outcome::Resume)));
+    }
+
+    #[test]
+    fn party_kind_count_rounds_and_songs_are_stepped_within_their_range() {
+        let mut s = Setup::default();
+        s.party.selected = true;
+        s.sources = vec![Source::Evening, Source::Collection("L0001".into()), Source::Pick];
+        s.open();
+        go(&mut s, Dir::Down, 2); // kind
+        assert_eq!(s.confirm(), Ok(Outcome::Changed));
+        assert_eq!((s.party.kind, s.display_name(0)), (Kind::Teams, "T1".to_string()));
+        go(&mut s, Dir::Down, 1); // count: 2 .. 4, the left end stays at 2
+        go(&mut s, Dir::Left, 3);
+        assert_eq!(s.party.count, 2);
+        go(&mut s, Dir::Right, 9);
+        assert_eq!((s.party.count, s.roster.count), (4, 1), "the players of the other mode keep their count");
+        go(&mut s, Dir::Down, 1); // rounds 3 -> 5 -> 7 -> 3
+        go(&mut s, Dir::Right, 2);
+        assert_eq!(s.party.round_count(), 7);
+        go(&mut s, Dir::Right, 1);
+        assert_eq!(s.party.round_count(), 3);
+        go(&mut s, Dir::Down, 1); // songs: evening -> collection -> pick -> evening, and back
+        go(&mut s, Dir::Right, 1);
+        assert_eq!(s.party.source, Source::Collection("L0001".into()));
+        go(&mut s, Dir::Right, 2);
+        assert_eq!(s.party.source, Source::Evening);
+        go(&mut s, Dir::Left, 1);
+        assert_eq!(s.party.source, Source::Pick);
+    }
+
+    #[test]
+    fn a_duell_makes_two_sing_at_once_whatever_the_microphone_and_ends_with_the_round() {
+        let mut s = Setup::default();
+        s.party.selected = true;
+        s.party.count = 4;
+        assert_eq!((s.duet(), s.takes_turns()), (false, false));
+        s.duell = Some([2, 3]);
+        s.turn = 2;
+        assert_eq!((s.duet(), s.partner(), s.singer_name().as_deref(), s.partner_name().as_deref()), (true, Some(3), Some("P3"), Some("P4")));
+        s.next_turn();
+        assert_eq!(s.turn, 2, "the party passes no turn");
+        s.open();
+        assert_eq!((s.duell, s.duet()), (None, false));
     }
 
     #[test]

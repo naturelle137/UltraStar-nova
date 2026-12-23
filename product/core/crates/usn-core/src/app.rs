@@ -10,6 +10,7 @@ use crate::wishes::Wishes;
 use crate::control::{Command, Dir, GroupBy};
 use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
+use crate::party::{self, Phase as PartyPhase, Source as PartySource};
 use crate::players::{Outcome, Setup};
 use crate::prefs::Display;
 use crate::score::Score;
@@ -50,6 +51,8 @@ pub enum Screen {
     Calibration,
     /// Player setup between the menu and the song selection (UID-S5).
     Players,
+    /// Party mode (#830): the next Duell, the points table after a round, the podium.
+    Party,
     Songs,
     Voice,
     Play,
@@ -64,6 +67,7 @@ impl Screen {
             Screen::Settings => "settings",
             Screen::Calibration => "calibration",
             Screen::Players => "players",
+            Screen::Party => "party",
             Screen::Songs => "songs",
             Screen::Voice => "voice",
             Screen::Play => "play",
@@ -78,7 +82,7 @@ impl Screen {
             Screen::Settings => &SETTINGS_TOPIC_ITEMS,
             Screen::Result => &["back"],
             // the voice items depend on the loaded song (`App::items`)
-            Screen::Start | Screen::Players | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
+            Screen::Start | Screen::Players | Screen::Party | Screen::Songs | Screen::Play | Screen::Calibration | Screen::Voice => &[],
         }
     }
 }
@@ -219,6 +223,8 @@ pub enum Effect {
     SetStorageBudget(Option<u64>),
     /// The player setup changed (persisted by the host).
     SetPlayers,
+    /// The party evening or its setup changed (persisted by the host as `party.json`).
+    SetParty,
     /// The folder changed to this valid path (persisted by the host).
     SetFolder(String),
     /// The player chose this microphone or output (persisted by the host).
@@ -331,6 +337,10 @@ pub struct App {
     pub display: Display,
     /// Mode, players and whose turn it is.
     pub setup: Setup,
+    /// The party evening in progress (#830); kept apart from the highscores.
+    pub party: Option<party::Run>,
+    /// The song of the party round is picked in the song list.
+    party_pick: bool,
 }
 
 impl Default for App {
@@ -380,6 +390,8 @@ impl Default for App {
             devices: Devices::default(),
             display: Display::default(),
             setup: Setup::default(),
+            party: None,
+            party_pick: false,
         }
     }
 }
@@ -457,6 +469,14 @@ impl App {
         if self.screen == Screen::Play && self.paused() {
             return &["resume", "restart", "abort"];
         }
+        if self.screen == Screen::Party {
+            return match self.party.as_ref().map(|r| r.phase) {
+                Some(PartyPhase::Next) => &["party-sing", "party-end"],
+                Some(PartyPhase::Standings) => &["party-next", "party-end"],
+                Some(PartyPhase::Podium) => &["party-done"],
+                _ => &[],
+            };
+        }
         if self.screen == Screen::Voice {
             return match self.voices {
                 [true, true] => &["voice-p1", "voice-p2"],
@@ -532,6 +552,12 @@ impl App {
                 self.score = None;
                 self.score2 = None;
             }
+        }
+        if !matches!(s, Screen::Songs | Screen::Voice | Screen::Play) {
+            self.party_pick = false;
+        }
+        if s == Screen::Party {
+            self.setup.duell = None;
         }
         // the evening ends where the song list, the menu or any other screen takes over
         if !matches!(s, Screen::Voice | Screen::Play | Screen::Result) {
@@ -725,7 +751,22 @@ impl App {
     fn leave_song(&mut self, fx: &mut Vec<Effect>) {
         self.from_list = false;
         fx.push(Effect::SongLeft);
+        // a party round that was left is announced again
+        if self.party.as_ref().is_some_and(|r| r.phase == PartyPhase::Singing) {
+            self.party_abandon(fx);
+            self.goto(Screen::Party, fx);
+            return;
+        }
         self.goto(Screen::Songs, fx);
+    }
+
+    /// The round of the party was left before its end.
+    fn party_abandon(&mut self, fx: &mut Vec<Effect>) {
+        if let Some(run) = self.party.as_mut() {
+            run.abandon();
+        }
+        self.setup.duell = None;
+        fx.push(Effect::SetParty);
     }
 
     /// The song reached its end: stop the audio. The host scores it and calls [`App::show_result`].
@@ -801,6 +842,12 @@ impl App {
         if self.loading {
             self.loading = false;
             self.chosen = None;
+            if self.party.as_ref().is_some_and(|r| r.phase == PartyPhase::Singing) {
+                self.setup.duell = None;
+                if let Some(run) = self.party.as_mut() {
+                    run.abandon();
+                }
+            }
             // an entry of the evening that cannot be loaded is skipped: the next one is offered
             if let (Screen::Result, Some(run)) = (self.screen, self.evening.clone()) {
                 let mut skipped = run.offer.map(|o| o.skipped).unwrap_or_default();
@@ -891,6 +938,18 @@ impl App {
 
     /// A song is chosen: the host loads it off the frame loop.
     fn start_chosen(&mut self, c: Chosen, fx: &mut Vec<Effect>) {
+        // a party round: both entrants of the Duell sing the song at once
+        let round = self.screen == Screen::Party || (self.screen == Screen::Songs && self.party_pick);
+        if let Some(run) = self.party.as_mut().filter(|r| round && r.phase == PartyPhase::Next) {
+            let pair = run.pair();
+            run.begin(&c.path);
+            self.setup.duell = Some(pair);
+            self.setup.turn = pair[0];
+            self.evening = None;
+            self.score = None;
+            self.score2 = None;
+            fx.push(Effect::SetParty);
+        }
         self.rep += 1;
         self.loading = true;
         self.load_error = None;
@@ -927,6 +986,9 @@ impl App {
     /// [`App::show_result`] with the score of the duet partner (stored under the partner's name).
     pub fn show_duet_result(&mut self, score: Score, score2: Option<Score>, song: Option<&str>) -> Vec<Effect> {
         let mut fx = Vec::new();
+        if self.party.as_ref().is_some_and(|r| r.phase == PartyPhase::Singing) {
+            return self.party_round_sung(score, score2);
+        }
         self.goto(Screen::Result, &mut fx);
         if let (Some(h), Some(song)) = (self.highscores.as_mut(), song) {
             h.offer(song, &score);
@@ -1259,6 +1321,7 @@ impl App {
     }
 
     fn open_players(&mut self, fx: &mut Vec<Effect>) {
+        self.sync_party_setup();
         if !self.setup.difficulty_initialized {
             self.setup.difficulties = [self.difficulty; crate::players::MAX_PLAYERS];
             self.setup.difficulty_initialized = true;
@@ -1281,12 +1344,178 @@ impl App {
                 fx.push(Effect::SetPlayers);
                 Reply::Ok
             }
+            Ok(Outcome::Continue) if self.setup.party.selected => self.party_start(fx),
+            Ok(Outcome::Resume) => {
+                self.goto(Screen::Party, fx);
+                Reply::Ok
+            }
             Ok(Outcome::Continue) => {
                 self.open_songs(fx);
                 Reply::Ok
             }
             Err(code) => Reply::Err(code),
         })
+    }
+
+    /// The song sources the setup offers: the evening list, every collection, the song list.
+    fn sync_party_setup(&mut self) {
+        let mut sources = vec![PartySource::Evening];
+        if let Some(c) = self.collections.as_ref() {
+            sources.extend(c.collections().into_iter().map(|v| PartySource::Collection(v.id)));
+        }
+        sources.push(PartySource::Pick);
+        if !sources.contains(&self.setup.party.source) {
+            self.setup.party.source = PartySource::Evening;
+        }
+        self.setup.sources = sources;
+        self.setup.resumable = self.party.is_some();
+    }
+
+    /// The setup as the state query and the setup screen show it: the name of the chosen collection too.
+    pub fn players_view(&self) -> serde_json::Value {
+        let mut v = self.setup.view();
+        if let (PartySource::Collection(id), Some(c)) = (&self.setup.party.source, self.collections.as_ref()) {
+            v["party"]["collection_name"] = c.collections().into_iter().find(|l| l.id == *id).map(|l| l.name).into();
+        }
+        v
+    }
+
+    /// A new evening with the entrants of the setup.
+    fn party_start(&mut self, fx: &mut Vec<Effect>) -> Reply {
+        let entrants = (0..self.setup.count())
+            .map(|i| {
+                let p = &self.setup.roster.profiles[i];
+                party::Entrant { name: self.setup.display_name(i), colour: p.colour, avatar: p.avatar }
+            })
+            .collect();
+        let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_nanos() as u64);
+        self.party = Some(party::Run::new(&self.setup.party, entrants, seed));
+        self.load_error = None;
+        fx.push(Effect::SetParty);
+        self.goto(Screen::Party, fx);
+        Reply::Ok
+    }
+
+    /// The songs the round may take: the evening list or the collection, playable ones only.
+    fn party_candidates(&self, run: &party::Run) -> Vec<String> {
+        let members = match &run.source {
+            PartySource::Evening => self.evening_members(),
+            PartySource::Collection(id) => self.collections.as_ref().and_then(|c| c.collections().into_iter().find(|v| v.id == *id)).map(|v| v.members).unwrap_or_default(),
+            PartySource::Pick => Vec::new(),
+        };
+        members.into_iter().filter(|(id, missing)| self.unplayable(id, *missing).is_none()).map(|(id, _)| id).collect()
+    }
+
+    /// The Duell announced is sung: the song comes from the source, or the players pick it.
+    fn party_sing(&mut self, fx: &mut Vec<Effect>) -> Reply {
+        if self.loading {
+            return Reply::Err("song-loading");
+        }
+        let Some(run) = self.party.as_ref().filter(|r| r.phase == PartyPhase::Next) else { return Reply::Err("nothing-to-select") };
+        self.load_error = None;
+        if run.source == PartySource::Pick {
+            self.open_songs(fx);
+            self.party_pick = true;
+            return Reply::Ok;
+        }
+        let Some(song) = run.choose_song(&self.party_candidates(run)) else {
+            self.load_error = Some("nothing-to-sing".into());
+            return Reply::Err("nothing-to-sing");
+        };
+        match self.songs.choose_path(&song) {
+            Ok(c) => {
+                self.start_chosen(c, fx);
+                Reply::Ok
+            }
+            Err(code) => {
+                self.load_error = Some(code.into());
+                Reply::Err(code)
+            }
+        }
+    }
+
+    /// The Duell ended: the table is updated and shown.
+    fn party_round_sung(&mut self, score: Score, score2: Option<Score>) -> Vec<Effect> {
+        let mut fx = vec![Effect::SetParty];
+        let sung = |s: &Score| party::Sung { points: s.points, line: s.best_line, streak: s.streak };
+        // a missing channel scores nothing
+        let second = score2.as_ref().map(sung).unwrap_or_default();
+        if let Some(run) = self.party.as_mut() {
+            run.finish([sung(&score), second]);
+        }
+        self.score = Some(score);
+        self.score2 = score2;
+        self.goto(Screen::Party, &mut fx);
+        fx
+    }
+
+    /// The party screens: confirm sings, goes on or ends the evening, cancel goes back to the setup.
+    fn party_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
+        let phase = self.party.as_ref()?.phase;
+        match cmd {
+            Command::Select => match self.items().get(self.focus).copied() {
+                Some("party-sing") => Some(self.party_sing(fx)),
+                Some("party-next") => {
+                    if let Some(run) = self.party.as_mut() {
+                        run.advance();
+                    }
+                    self.focus = 0;
+                    fx.push(Effect::SetParty);
+                    Some(Reply::Ok)
+                }
+                Some("party-end" | "party-done") => Some(self.party_end(fx)),
+                _ => Some(Reply::Err("nothing-to-select")),
+            },
+            Command::Abort => {
+                if self.loading {
+                    self.loading = false;
+                    self.chosen = None;
+                    self.party_abandon(fx);
+                    return Some(Reply::Ok);
+                }
+                if phase == PartyPhase::Podium {
+                    return Some(self.party_end(fx));
+                }
+                self.open_players(fx);
+                Some(Reply::Ok)
+            }
+            _ => None,
+        }
+    }
+
+    /// The evening is over (or given up): it is dropped and the menu shows.
+    fn party_end(&mut self, fx: &mut Vec<Effect>) -> Reply {
+        self.party = None;
+        self.load_error = None;
+        fx.push(Effect::SetParty);
+        self.goto(Screen::Menu, fx);
+        Reply::Ok
+    }
+
+    /// The party evening for the state query and the party screens; null without one.
+    pub fn party_view(&self) -> serde_json::Value {
+        let Some(run) = self.party.as_ref() else { return serde_json::Value::Null };
+        let mut v = run.view();
+        v["error"] = self.load_error.clone().into();
+        v
+    }
+
+    /// What the host stores as `party.json`: the setup of the party and the evening in progress.
+    pub fn party_store(&self) -> String {
+        party::store(&self.setup.party, self.party.as_ref())
+    }
+
+    /// Take what `party.json` holds; false (nothing taken) when it is damaged.
+    pub fn load_party(&mut self, text: &str) -> bool {
+        let Some((config, run)) = party::load(text) else { return false };
+        self.setup.party = config;
+        self.setup.resumable = run.is_some();
+        self.party = run;
+        if self.setup.party.selected {
+            self.setup.roster.open_mic = false;
+        }
+        self.setup.open();
+        true
     }
 
     /// The store key of the song in use (loading, being sung or its result on show).
@@ -1385,6 +1614,11 @@ impl App {
         let items = self.items();
         if self.screen == Screen::Players {
             if let Some(reply) = self.players_command(&cmd, &mut fx) {
+                return (reply, fx);
+            }
+        }
+        if self.screen == Screen::Party {
+            if let Some(reply) = self.party_command(&cmd, &mut fx) {
                 return (reply, fx);
             }
         }
@@ -1547,6 +1781,9 @@ impl App {
                     self.leave_calibration(&mut fx);
                     Reply::Ok
                 } else if matches!(self.screen, Screen::Start | Screen::Menu) {
+                    Reply::Ok
+                } else if self.screen == Screen::Songs && self.party_pick && self.party.is_some() {
+                    self.goto(Screen::Party, &mut fx);
                     Reply::Ok
                 } else {
                     self.goto(Screen::Menu, &mut fx);
@@ -1711,6 +1948,7 @@ impl App {
 mod tests {
     use super::*;
     use crate::control::Search;
+    use serde_json::json;
 
     fn at_menu() -> App {
         let mut a = App::default();
@@ -1720,6 +1958,111 @@ mod tests {
 
     fn run(app: &mut App, cmds: &[Command]) -> Vec<Effect> {
         cmds.iter().flat_map(|c| app.dispatch(c.clone()).1).collect()
+    }
+
+    fn chosen(path: &str) -> Chosen {
+        Chosen { id: path.into(), path: path.into(), txt: None, contour: None, sing_along: false }
+    }
+
+    /// Setup of the Duell evening with `n` entrants and Pick as the song source, evening started.
+    fn party_evening(n: usize) -> App {
+        let mut a = at_menu();
+        run(&mut a, &[Command::Select, Command::Navigate(Dir::Down)]); // "songs" -> setup
+        a.screen = Screen::Players;
+        a.setup.open();
+        a.setup.party.selected = true;
+        a.setup.party.count = n;
+        a.setup.party.source = PartySource::Pick;
+        a.sync_party_setup();
+        a.setup.open();
+        assert_eq!(a.dispatch(Command::Select).0, Reply::Ok, "one confirm starts the evening");
+        a
+    }
+
+    fn sing_round(a: &mut App, p1: u32, p2: Option<u32>) {
+        let score = |points| Score { points, best_line: (points / 100).min(100), streak: points / 1000, ..Score::default() };
+        assert_eq!(a.dispatch(Command::Select).0, Reply::Ok); // sing -> the song list
+        assert_eq!(a.screen, Screen::Songs);
+        a.songs.start(None, Duration::ZERO);
+        a.start_chosen(chosen(&format!("song{}", a.party.as_ref().unwrap().round())), &mut Vec::new());
+        assert_eq!(a.party.as_ref().unwrap().phase, PartyPhase::Singing);
+        assert!(a.setup.duet() && a.setup.partner().is_some(), "both entrants sing at once");
+        a.loading = false;
+        a.screen = Screen::Play;
+        a.song_ended();
+        let fx = a.show_duet_result(score(p1), p2.map(score), Some("key"));
+        assert!(fx.contains(&Effect::SetParty) && fx.contains(&Effect::ScreenChanged(Screen::Party)));
+        assert_eq!(a.screen, Screen::Party);
+    }
+
+    #[test]
+    fn a_party_evening_runs_from_setup_through_three_duell_rounds_to_the_podium() {
+        let mut a = party_evening(3);
+        assert_eq!((a.screen, a.items()), (Screen::Party, &["party-sing", "party-end"][..]));
+        sing_round(&mut a, 5000, Some(4000)); // E0 beats E1
+        assert_eq!(a.items(), &["party-next", "party-end"]);
+        assert!(a.highscores.is_none() && a.score.is_some());
+        run(&mut a, &[Command::Select]);
+        sing_round(&mut a, 3000, None); // a missing channel scores nothing: E0 beats E2
+        run(&mut a, &[Command::Select]);
+        sing_round(&mut a, 1000, Some(2000)); // E2 beats E1
+        run(&mut a, &[Command::Select]);
+        assert_eq!(a.items(), &["party-done"]);
+        let v = a.party_view();
+        let top: Vec<_> = v["standings"].as_array().unwrap().iter().map(|r| (r["index"].as_u64().unwrap(), r["points"].as_u64().unwrap())).collect();
+        assert_eq!((v["phase"].clone(), top), (json!("podium"), vec![(0, 4), (2, 2), (1, 0)]));
+        assert_eq!((v["best_streak"]["index"].clone(), v["best_streak"]["value"].clone()), (json!(0), json!(5)));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetParty, Effect::ScreenChanged(Screen::Menu)]);
+        assert!(a.party.is_none() && a.party_view().is_null());
+    }
+
+    #[test]
+    fn leaving_a_party_round_announces_it_again_and_the_evening_survives_a_restart() {
+        let mut a = party_evening(2);
+        run(&mut a, &[Command::Select]);
+        a.start_chosen(chosen("s"), &mut Vec::new());
+        a.loading = false;
+        a.screen = Screen::Play;
+        a.from_list = true;
+        a.session = Some(SessionState::Playing);
+        let fx = run(&mut a, &[Command::Abort]);
+        assert_eq!((a.screen, a.party.as_ref().unwrap().phase, a.setup.duell), (Screen::Party, PartyPhase::Next, None));
+        assert!(fx.contains(&Effect::SetParty));
+        sing_round(&mut a, 10, Some(20));
+        let stored = a.party_store();
+        let mut b = App::default();
+        assert!(b.load_party(&stored));
+        assert_eq!((b.party.clone(), b.setup.party.selected, b.setup.resumable), (a.party.clone(), true, true));
+        b.skip_start();
+        b.open_players(&mut Vec::new());
+        assert_eq!(b.setup.view()["row"], "continue");
+        run(&mut b, &[Command::Navigate(Dir::Up), Command::Select]); // the row before Continue: resume
+        assert_eq!((b.screen, b.party_view()["phase"].clone()), (Screen::Party, json!("standings")));
+        assert!(!b.load_party("{"));
+    }
+
+    #[test]
+    fn the_party_cancel_key_goes_back_to_the_setup_and_the_evening_can_be_resumed() {
+        let mut a = party_evening(2);
+        run(&mut a, &[Command::Abort]);
+        assert_eq!(a.screen, Screen::Players);
+        assert!(a.setup.resumable && a.party.is_some());
+        run(&mut a, &[Command::Navigate(Dir::Up), Command::Select]);
+        assert_eq!(a.screen, Screen::Party);
+        run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]); // end the evening
+        assert_eq!((a.screen, a.party.is_none()), (Screen::Menu, true));
+    }
+
+    #[test]
+    fn a_regular_song_chosen_beside_a_party_evening_is_no_round() {
+        let mut a = party_evening(2);
+        run(&mut a, &[Command::Abort]);
+        a.setup.party.selected = false;
+        a.setup.open();
+        run(&mut a, &[Command::Select]); // continue to the song list as Players
+        assert_eq!(a.screen, Screen::Songs);
+        a.start_chosen(chosen("regular"), &mut Vec::new());
+        assert_eq!((a.party.as_ref().unwrap().phase, a.setup.duell), (PartyPhase::Next, None));
     }
 
     #[test]

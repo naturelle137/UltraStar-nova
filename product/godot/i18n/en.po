@@ -1357,3 +1357,120 @@ msgstr "Decide later"
 
 msgid "LYRICS_NOT_ASKED"
 msgstr "not asked yet"
+
+msgid "SCREEN_PARTY"
+msgstr "Party"
+
+msgid "MODE_PARTY"
+msgstr "Party"
+
+msgid "PARTY_KIND"
+msgstr "Play as: %s"
+
+msgid "PARTY_KIND_PLAYERS"
+msgstr "Players"
+
+msgid "PARTY_KIND_TEAMS"
+msgstr "Teams"
+
+msgid "PARTY_COUNT_PLAYERS"
+msgstr "Number of players: %d"
+
+msgid "PARTY_COUNT_TEAMS"
+msgstr "Number of teams: %d"
+
+msgid "PARTY_ROUNDS"
+msgstr "Rounds: %d"
+
+msgid "PARTY_SONGS"
+msgstr "Songs: %s"
+
+msgid "PARTY_SOURCE_EVENING"
+msgstr "Evening list"
+
+msgid "PARTY_SOURCE_COLLECTION"
+msgstr "Random: %s"
+
+msgid "PARTY_SOURCE_PICK"
+msgstr "picked"
+
+msgid "PARTY_RESUME"
+msgstr "Resume the evening"
+
+msgid "PARTY_START"
+msgstr "Start a new evening"
+
+msgid "PLAYER_DEFAULT_TEAM_NAME"
+msgstr "Team %d"
+
+msgid "PARTY_ROUND"
+msgstr "Round %d of %d"
+
+msgid "PARTY_NEXT_DUELL"
+msgstr "Duel"
+
+msgid "PARTY_RESULT"
+msgstr "Result"
+
+msgid "PARTY_PODIUM"
+msgstr "Podium"
+
+msgid "PARTY_VS"
+msgstr "vs"
+
+msgid "PARTY_WINNER"
+msgstr "Round winner: %s"
+
+msgid "PARTY_DRAW"
+msgstr "Draw"
+
+msgid "PARTY_SIDE_POINTS"
+msgstr "%s points · streak %d · best line %d %%"
+
+msgid "PARTY_COL_NAME"
+msgstr "Name"
+
+msgid "PARTY_COL_POINTS"
+msgstr "Points"
+
+msgid "PARTY_COL_WINS"
+msgstr "Wins"
+
+msgid "PARTY_COL_SCORE"
+msgstr "Singing"
+
+msgid "PARTY_BEST_LINE"
+msgstr "Best line: %s with %d %% (round %d)"
+
+msgid "PARTY_BEST_STREAK"
+msgstr "Longest note streak: %s with %d notes (round %d)"
+
+msgid "PARTY_AWARD_NONE"
+msgstr "not awarded yet"
+
+msgid "PARTY_SING"
+msgstr "Sing the duel"
+
+msgid "PARTY_NEXT"
+msgstr "Continue"
+
+msgid "PARTY_NEXT_PODIUM"
+msgstr "To the podium"
+
+msgid "PARTY_END"
+msgstr "End the evening"
+
+msgid "PARTY_DONE"
+msgstr "Done"
+
+msgid "PARTY_ERR_NOTHING"
+msgstr "The source has no playable song."
+
+msgid "PARTY_ERR_INVALID"
+msgstr "The song is not ready to sing."
+
+msgid "PARTY_ERR_OTHER"
+msgstr "The song could not be loaded."
+
+msgid "PARTY_NO_SPLIT"
+msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every Duel gets no points."

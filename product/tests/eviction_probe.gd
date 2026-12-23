@@ -18,6 +18,15 @@ func _dialog() -> Dictionary:
 	return JSON.parse_string(j) if j != "" else {}
 
 
+# Moves the focus to a row with a bounded number of presses; the test names the row it missed (#849).
+func _focus_row(row: int) -> void:
+	for _i in 64:
+		if main.app.focus() == row:
+			return
+		await _button(JOY_BUTTON_DPAD_UP if main.app.focus() > row else JOY_BUTTON_DPAD_DOWN)
+	assert(main.app.focus() == row, "focus row %d not reached; focus on %d" % [row, main.app.focus()])
+
+
 func _run() -> void:
 	var library := ""
 	for a in OS.get_cmdline_user_args():
@@ -39,8 +48,7 @@ func _run() -> void:
 	out.before = _songs().rows.map(func(r): return r.state)
 	await _button(JOY_BUTTON_B, 2)
 	# Settings, topic Songs, the budget row
-	while main.app.focus() != 1:
-		await _button(JOY_BUTTON_DPAD_UP if main.app.focus() > 1 else JOY_BUTTON_DPAD_DOWN)
+	await _focus_row(1)
 	await _button(JOY_BUTTON_A)
 	await _button(JOY_BUTTON_DPAD_DOWN)
 	await _button(JOY_BUTTON_A)
@@ -63,8 +71,7 @@ func _run() -> void:
 	out.closed = _dialog().is_empty()
 	# the song list: the evicted songs are not prepared and offer it
 	await _button(JOY_BUTTON_B, 2)
-	while main.app.focus() != 2:
-		await _button(JOY_BUTTON_DPAD_DOWN if main.app.focus() < 2 else JOY_BUTTON_DPAD_UP)
+	await _focus_row(2)
 	await _button(JOY_BUTTON_A)
 	await _button(JOY_BUTTON_A)
 	while _songs().status == "scanning" and Time.get_ticks_msec() < deadline:

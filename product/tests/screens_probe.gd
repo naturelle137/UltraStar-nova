@@ -212,8 +212,11 @@ func _settings() -> void:
 	var st: Dictionary = main._settings_state()
 	var names := ["general", "songs", "audio", "playback", "display"]
 	for t in st["topics"].size():
-		while main.app.focus() != t:
+		for _i in 64:
+			if main.app.focus() == t:
+				break
 			await _button(JOY_BUTTON_DPAD_DOWN)
+		assert(main.app.focus() == t, "topic %d not reached; focus on %d" % [t, main.app.focus()])
 		await _button(JOY_BUTTON_A)
 		await _stop("settings-" + names[t])
 		if names[t] == "songs":
@@ -362,6 +365,44 @@ func _play_and_result() -> void:
 	out.entry = JSON.parse_string(main.app.highscores_json())
 	await _button(JOY_BUTTON_A)  # a letter
 	await _stop("result-name-typed")
+	await _party_walk()
+
+
+# Party (#830): the setup with four entrants, the announced Duell, the table after a round (a draw: the
+# test microphone is one channel) and the podium after three rounds.
+func _party_walk() -> void:
+	await _button(JOY_BUTTON_B)  # skip the name entry
+	await _button(JOY_BUTTON_A)  # back to the song list
+	await _trigger()  # the player setup
+	await _to_row("mode", JOY_BUTTON_DPAD_UP)
+	await _button(JOY_BUTTON_DPAD_RIGHT)  # mode: Party
+	await _to_row("songs", JOY_BUTTON_DPAD_DOWN)
+	await _button(JOY_BUTTON_DPAD_RIGHT)  # the songs are picked in the list
+	await _to_row("count", JOY_BUTTON_DPAD_UP)
+	await _button(JOY_BUTTON_DPAD_RIGHT, 2)  # four entrants
+	await _stop("party-setup")
+	await _to_row("continue", JOY_BUTTON_DPAD_DOWN)
+	await _button(JOY_BUTTON_A)
+	await _wait_for("party")
+	await _stop("party-next")
+	for round in 3:
+		await _button(JOY_BUTTON_A)  # sing the Duell: the song list
+		await _wait_for("songs")
+		await _button(JOY_BUTTON_A)
+		await _wait_for("play")
+		await _wait_for("party")
+		await _settle()
+		if round == 0:
+			await _stop("party-standings")
+		await _button(JOY_BUTTON_A)
+	await _stop("party-podium")
+
+
+func _to_row(row: String, button: JoyButton) -> void:
+	for i in 12:
+		if JSON.parse_string(main.app.players_json())["row"] == row:
+			break
+		await _button(button)
 
 
 func _trigger() -> void:
