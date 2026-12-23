@@ -30,7 +30,7 @@
     },
     {
      "id": "M4",
-     "artist": "Abba",
+     "artist": "Gloria",
      "genre": null,
      "language": "English"
     }
@@ -43,7 +43,12 @@
     {
      "key": "abba",
      "ids": [
-      "M1",
+      "M1"
+     ]
+    },
+    {
+     "key": "gloria",
+     "ids": [
       "M4"
      ]
     },

@@ -1041,6 +1041,8 @@ impl App {
         } else {
             self.songs.unwatch();
         }
+        // the online genre lookup runs only while the list is on show: never during a song (#861)
+        self.songs.pump_genres(self.screen == Screen::Songs && !self.loading);
         let prepared = self.songs.poll_preparation();
         if prepared == Some("songs.prepared") {
             self.evict_after_preparation();

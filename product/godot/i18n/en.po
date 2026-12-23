@@ -719,6 +719,15 @@ msgstr "any"
 msgid "FILTER_ON"
 msgstr "(on)"
 
+msgid "FILTER_GENRE_DERIVED"
+msgstr "(partly derived)"
+
+msgid "SONG_GENRE_ARTIST"
+msgstr "Genre: %s (from the artist's other songs)"
+
+msgid "SONG_GENRE_ONLINE"
+msgstr "Genre: %s (looked up online)"
+
 msgid "FILTER_NONE_FOUND"
 msgstr "none in the library"
 
@@ -1344,7 +1353,7 @@ msgid "LYRICS_QUESTION"
 msgstr "Look up lyrics online (lrclib.net, no account)?"
 
 msgid "LYRICS_QUESTION_INFO"
-msgstr "Only artist and title of a song go to lrclib.net. Without a yes everything stays offline."
+msgstr "Only artist and title of a song go to lrclib.net (lyrics) and only the artist name to musicbrainz.org (genre of songs without one). Without a yes everything stays offline."
 
 msgid "LYRICS_YES"
 msgstr "Yes, look them up online"

@@ -6,6 +6,7 @@
 
 pub mod filter;
 pub mod fold;
+pub mod genre;
 mod platform;
 mod foldtab;
 pub mod index;

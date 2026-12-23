@@ -115,7 +115,7 @@ SHARED_WORDS = {
     "libusn", "lrclib", "mic", "models", "mono", "name", "normal", "note", "nova", "online", "open", "prep", "secret",
     "select", "service", "sing", "song", "songs", "start", "status", "system", "tab", "tag", "tempo", "text", "trigger",
     "txt", "ultra", "ultrastar", "usdb", "usn", "version", "guide", "delay", "stereo", "original", "studio", "doubler",
-    "radio", "lead", "live", "video", "net", "lrc", "chart", "party", "team", "teams",
+    "radio", "lead", "live", "video", "net", "org", "musicbrainz", "lrc", "chart", "party", "team", "teams",
 }
 IDENTICAL = {
     "APP_TITLE", "SONG_ROW", "SONG_PATH", "SCREEN_START", "SONGS_STATUS", "VOICE_P1", "VOICE_P2", "PREP_PROGRESS",

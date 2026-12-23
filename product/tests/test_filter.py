@@ -56,6 +56,49 @@ def test_facet_values_come_from_the_index_and_the_filter_equals_the_oracle(tmp_p
     quit_clean(p)
 
 
+def test_a_song_without_genre_is_found_by_the_genre_of_its_artist_and_the_file_stays_as_it_is(tmp_path):
+    """#861 on the real path: derived genres are marked, the filter covers them, the song file is not written."""
+    root, entries = lib(tmp_path, 40, SEED)
+    by_artist = {}
+    for e in entries:
+        by_artist.setdefault(libscale.fold(e["artist"]), []).append(e)
+    stripped = {}
+    for group in by_artist.values():
+        if len(group) >= 2:  # keep one song with its own genre; the others lose it
+            for e in group[1:]:
+                txt = next((root / e["id"]).glob("*.txt"))
+                lines = txt.read_text(encoding="utf-8").splitlines(keepends=True)
+                txt.write_text("".join(x for x in lines if not x.startswith("#GENRE:")), encoding="utf-8")
+                stripped[e["id"]] = txt.read_bytes()
+    assert stripped, "the fixture needs artists with several songs"
+    p, _ = open_library(tmp_path, root)
+    s = songs(p)
+    rows = {r["path"]: r for r in paths_rows(p)}
+    own = {e["id"]: e for e in entries if e["id"] not in stripped}
+    for sid in stripped:
+        r = rows[sid]
+        mates = [own[e["id"]]["genre"] for e in by_artist[libscale.fold(next(x for x in entries if x["id"] == sid)["artist"])] if e["id"] in own]
+        assert r["genre_derived"] == "artist" and libscale.fold(r["genre"]) in {libscale.fold(g) for g in mates}, r
+    assert all(rows[sid]["genre_derived"] is None for sid in own)
+    assert set(s["facets"]["genre_derived"]) <= set(s["facets"]["genre"]) and s["facets"]["genre_derived"]
+    genre = rows[next(iter(stripped))]["genre"]
+    assert send(p, cmd="filter", genre=[genre])["ok"]
+    assert set(stripped) & {r["path"] for r in paths_rows(p)} >= {sid for sid in stripped if libscale.fold(rows[sid]["genre"]) == libscale.fold(genre)}
+    assert all((root / sid).glob("*.txt") and next((root / sid).glob("*.txt")).read_bytes() == b for sid, b in stripped.items())
+    quit_clean(p)
+
+
+def paths_rows(p):
+    """All rows of the list shown (page by page)."""
+    out = []
+    while True:
+        s = songs(p)
+        out += s["rows"]
+        if len(out) >= s["total"]:
+            return out
+        send(p, cmd="page", dir="down")
+
+
 def test_search_and_sort_work_inside_a_filter(tmp_path):
     root, entries = lib(tmp_path, SIZE, SEED)
     p, _ = open_library(tmp_path, root)
