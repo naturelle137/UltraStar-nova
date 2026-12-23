@@ -217,7 +217,9 @@ def test_worker_uses_passed_identity_for_both_online_sources(tmp_path, monkeypat
     monkeypatch.setenv("USN_LOOKUP_TITLE", "Fixture Song")
     monkeypatch.setattr(worker.secrets, "load", lambda: (None, None))
     monkeypatch.setattr(
-        worker.usdb, "find", lambda artist, title, *_: (seen.append((artist, title)) or None, {})
+        worker.usdb,
+        "cached_charts",
+        lambda _cache, artist, title, *_: (seen.append((artist, title)) or [], {}),
     )
 
     def fetch(artist, title, _duration):
