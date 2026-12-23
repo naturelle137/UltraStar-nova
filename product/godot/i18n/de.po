@@ -780,6 +780,36 @@ msgstr "Songdateien in den Songordner schreiben: %s"
 msgid "ITEM_ONLINE_LYRICS"
 msgstr "Liedtexte online suchen (LRCLIB): %s"
 
+msgid "ITEM_SONG_WISHES"
+msgstr "Songwünsche per Handy: %s"
+
+msgid "WISH_VALUE_ON"
+msgstr "an – %s"
+
+msgid "WISH_VALUE_STARTING"
+msgstr "startet …"
+
+msgid "WISH_FAILED_MISSING"
+msgstr "nicht verfügbar (Hilfsprogramm fehlt)"
+
+msgid "WISH_FAILED_NO_LAN"
+msgstr "kein WLAN oder Heimnetz gefunden"
+
+msgid "WISH_FAILED_BIND"
+msgstr "Anschluss nicht verfügbar"
+
+msgid "WISH_FAILED_OTHER"
+msgstr "gestoppt"
+
+msgid "WISH_ADDRESS"
+msgstr "Songwünsche mit dem Handy: %s"
+
+msgid "WISH_TOAST"
+msgstr "%s wünscht sich: %s"
+
+msgid "WISH_TOAST_ANON"
+msgstr "Songwunsch: %s"
+
 msgid "SWITCH_ON"
 msgstr "an"
 
@@ -871,7 +901,7 @@ msgid "SETTINGS_TOPIC_DISPLAY"
 msgstr "Anzeige"
 
 msgid "SETTINGS_SUMMARY_GENERAL"
-msgstr "Sprache, Schwierigkeit"
+msgstr "Sprache, Schwierigkeit, Songwünsche"
 
 msgid "SETTINGS_SUMMARY_SONGS"
 msgstr "Songordner, Songdateien"

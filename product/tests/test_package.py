@@ -89,7 +89,7 @@ def test_the_engine_is_the_export_template_and_the_tree_is_complete(artefact):
     assert exe.read_bytes()[:4] == b"\x7fELF"
     editor = Path(godot())
     assert exe.stat().st_size < editor.stat().st_size  # the editor binary is the larger one
-    for rel in ("usn-nova", "game/usn-nova.pck", "game/libusn_gdext.so", "game/usn-prep", "game/usn-prep-env/python/bin/python3"):
+    for rel in ("usn-nova", "game/usn-nova.pck", "game/libusn_gdext.so", "game/usn-prep", "game/usn-wishd", "game/usn-prep-env/python/bin/python3"):
         assert (artefact / rel).exists(), rel
     for lib in ("libavformat", "libavcodec", "libavutil", "libswscale"):  # LGPL: shared, soname files kept
         assert list((artefact / "game").glob(f"{lib}.so.*")), lib

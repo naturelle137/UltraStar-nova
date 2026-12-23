@@ -237,7 +237,7 @@ Contracts state inputs, outputs and invariants only; data types, encodings and t
 | DR-AP10 | i18n from the first UI string (DR-IF15). | ADR-0002 | [SOURCE] |
 | DR-AP11 | Shared logic between tooling and product (classic codec, scoring rules, metrics oracles) is pinned by language-neutral conformance suites; reuse the same implementation where the stack allows. | SR-05 a, R-27 | [DECISION ADR-0020] |
 | DR-AP12 | Reuse-first and licence gate first: no component enters product or evidence chain without the third-party checklist. | ADR-0011, docs/legal/third-party.md, R-02 | [SOURCE] |
-| DR-AP13 | Simplicity: one local single-user application (+ optional worker process); no plugin framework, no network service, no cloud, no telemetry; no generic abstraction before a second concrete implementation exists. | CEO-55, ANA-117, BZ-24 | [DERIVED] |
+| DR-AP13 | Simplicity: one local single-user application (+ optional worker process); no plugin framework, no network service in the game process (the one exception is the opt-in LAN helper process of the song wishes, off by default, [PFS-58](plain-file-songs.md)), no cloud, no telemetry; no generic abstraction before a second concrete implementation exists. | CEO-55, ANA-117, BZ-24 | [DERIVED] |
 | DR-AP14 | Preparation artefacts are content-addressed and version-stamped (DR-IF04); results are reproducible and regressions detectable (ML-R3). | KPI-G42, ML-R3 | [PROPOSAL] |
 | DR-AP15 | No audio, lyrics or per-song outputs leave the machine or enter the repository; evidence is aggregated and lyric-free. | ADR-0006, VIS-43 | [SOURCE ADR-0006] |
 

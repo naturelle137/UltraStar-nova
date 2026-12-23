@@ -323,6 +323,11 @@ impl Prefs {
         }
     }
 
+    /// `general.song_wishes`: the LAN helper of the song wishes runs (#833); off unless the file says true.
+    pub fn song_wishes(&self) -> bool {
+        matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::SONG_WISHES), Some((_, Json::Bool(true))))
+    }
+
     /// `library.write_song_files`: a prepared song's `.txt` also goes into its song folder (PFS-45).
     pub fn write_song_files(&self) -> bool {
         !matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::WRITE_SONG_FILES), Some((_, Json::Bool(false))))
@@ -494,6 +499,14 @@ impl Prefs {
             return SaveCode::Ok;
         }
         self.set_key("difficulty", Json::Str(difficulty.into()), "difficulty")
+    }
+
+    /// Persist `general.song_wishes` if it differs from the stored one.
+    pub fn set_song_wishes(&mut self, on: bool) -> SaveCode {
+        if self.song_wishes() == on && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key(usn_settings::SONG_WISHES, Json::Bool(on), "song-wishes")
     }
 
     /// Persist `library.write_song_files` if it differs from the stored one.
@@ -722,6 +735,23 @@ mod tests {
         let p = Prefs::open(&d);
         assert_eq!((p.write_song_files(), p.events.as_slice()), (true, &["prefs.settings-damaged".to_string()][..]));
         assert_eq!(fs::read_to_string(&file).unwrap(), bad);
+    }
+
+    #[test]
+    fn song_wishes_are_off_by_default_persist_and_an_invalid_value_keeps_the_file() {
+        let d = scratch("wishes");
+        let mut p = Prefs::open(&d);
+        assert!(!p.song_wishes(), "off: no open port");
+        assert_eq!(p.set_song_wishes(true), SaveCode::Ok);
+        assert!(Prefs::open(&d).song_wishes());
+        assert_eq!(p.set_song_wishes(false), SaveCode::Ok);
+        assert!(!Prefs::open(&d).song_wishes());
+        let bad = r#"{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal","general.song_wishes":"on"}"#;
+        fs::write(d.join(SETTINGS_FILE), bad).unwrap();
+        let mut p = Prefs::open(&d);
+        assert_eq!((p.song_wishes(), p.events.as_slice()), (false, &["prefs.settings-damaged".to_string()][..]));
+        assert_eq!(p.set_song_wishes(true), SaveCode::SourcePreserved);
+        assert_eq!(fs::read_to_string(d.join(SETTINGS_FILE)).unwrap(), bad);
     }
 
     #[test]

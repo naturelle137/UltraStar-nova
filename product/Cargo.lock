@@ -1501,6 +1501,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "usn-wish"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "venial"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
