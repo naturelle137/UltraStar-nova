@@ -14,7 +14,7 @@ SPDX-License-Identifier: EUPL-1.2
 
 # Hand-editable config files
 
-Reference for a player who edits the game's config files by hand (PVR-40, PFS-47). Source of truth is the code: `product/core/crates/settings/src/{lib,json}.rs` (settings.json), `product/core/crates/usn-core/src/prefs.rs` (the other files), `product/core/crates/collections/src/store.rs` and `usn-core/src/collections.rs` (collections.json). Tests: `product/tests/test_prefs.py`, `test_devices.py`, `test_settings.py`, `test_players.py`, `test_collections.py`.
+Reference for a player who edits the game's config files by hand (PVR-40, PFS-47). Source of truth is the code: `product/core/crates/settings/src/{lib,json}.rs` (settings.json), `product/core/crates/usn-core/src/prefs.rs` (the other files), `product/core/crates/collections/src/store.rs` and `usn-core/src/collections.rs` (collections.json), `usn-core/src/keys.rs` (song-keys.json). Tests: `product/tests/test_prefs.py`, `test_devices.py`, `test_settings.py`, `test_players.py`, `test_collections.py`, `test_key.py`.
 
 ## 1. Common rules
 
@@ -253,3 +253,20 @@ The Party setup and the evening in progress (UID-S10, issue #830). Written by th
 | `selected` | the setup opens in the mode Party |
 | `count`, `rounds`, `type` | two entrants, three Duell rounds |
 | `run` | no evening in progress |
+
+## 10. song-keys.json
+
+The key each song is sung in (#862, "Tonart"): the player picks it on the song list before the song starts (F10 or right stick down; left/right change it by one semitone). The song's `.txt` and folder are never changed.
+
+| ID | Rule |
+|---|---|
+| CFG-50 | Format `{"schema": "usn.song-keys/0", "keys": {"<song key>": <semitones>}}`, semitones an integer -6..=6. Song key = library entry key as in CFG-31. A song without an entry is sung in its original key; key 0 is never stored (setting it removes the entry). Written atomically on every change; no file exists before the first non-zero key. |
+| CFG-51 | Damaged or unusable file (not JSON, wrong `schema`, a key that is not an integer in -6..=6): no key is read, the file is kept byte-identical and never replaced, event `song-keys.damaged`; setting a key fails with `store-damaged`, songs play in their original key. A write that fails keeps the old key and raises `song-keys.write-failed`. |
+
+```json
+{"keys": {"Abba - Waterloo": -3, "Nena - 99 Luftballons": 2}, "schema": "usn.song-keys/0"}
+```
+
+| Example line | Meaning |
+|---|---|
+| `"Abba - Waterloo": -3` | sung three semitones lower: music, notes on the highway and the scored target pitches are all three semitones lower |

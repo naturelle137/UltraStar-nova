@@ -113,9 +113,10 @@ const HINTS := {
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"party": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
-	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
+	"songs": [["accept", "HINTS_SING"], ["key", "HINTS_KEY"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
 	"filter": [["accept", "HINTS_TOGGLE"], ["cancel", "HINTS_BACK"]],
 	"choice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"key": [["sideways", "HINTS_KEY"], ["accept", "HINTS_SING"], ["cancel", "HINTS_BACK"]],
 	"collections": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"collections-members": [["accept", "HINTS_REMOVE"], ["cancel", "HINTS_BACK"]],
 	"collections-name": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_BACK"]],
@@ -231,6 +232,16 @@ func _ready() -> void:
 	var f7 := InputEventKey.new()
 	f7.keycode = KEY_F7
 	InputMap.action_add_event("usn_export", f7)
+	# F10 or the right stick down: the key (Tonart) of the focused song; every standard pad has the stick
+	InputMap.add_action("usn_key", 0.6)
+	var f10 := InputEventKey.new()
+	f10.keycode = KEY_F10
+	InputMap.action_add_event("usn_key", f10)
+	var key_stick := InputEventJoypadMotion.new()
+	key_stick.axis = JOY_AXIS_RIGHT_Y
+	key_stick.axis_value = 1.0
+	key_stick.device = -1
+	InputMap.action_add_event("usn_key", key_stick)
 	var f2 := InputEventKey.new()
 	f2.keycode = KEY_F2
 	InputMap.action_add_event("usn_next_singer", f2)
@@ -416,7 +427,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
 			or Input.is_action_just_pressed("usn_players") or Input.is_action_just_pressed("usn_export")
-			or Input.is_action_just_pressed("usn_collections") or Input.is_action_just_pressed("usn_surprise")):
+			or Input.is_action_just_pressed("usn_collections") or Input.is_action_just_pressed("usn_surprise")
+			or Input.is_action_just_pressed("usn_key")):
 		return
 	# the one-time question about the online lyrics takes the directions, confirm and cancel
 	if lyrics_question.visible:
@@ -511,7 +523,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("resume" if app.paused() else "pause", "")
 		return
 	# the character wheel is horizontal and the on-screen keyboard a grid: both take left/right
-	var sideways: bool = app.entering_name() or app.screen() in ["players", "settings"] or (app.screen() == "songs" and app.keyboard_open())
+	var sideways: bool = app.entering_name() or app.screen() in ["players", "settings"] or (app.screen() == "songs" and (app.keyboard_open() or song_list.key_pick_open()))
 	# the carousel runs left to right: left and right move the focus like up and down
 	var carousel: bool = app.screen() == "songs" and not app.keyboard_open()
 	if sideways and event.is_action_pressed("ui_left"):
@@ -530,6 +542,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("sort", "")
 	elif app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_group"):
 		app.input("group", "")
+	elif app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_key"):
+		app.input("key", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_next_singer"):
 		app.input("next-singer", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_players"):
@@ -909,6 +923,8 @@ func _refresh() -> void:
 	highway.song_title = tr(KEY_SONG_TITLE) % [_song["title"], _song["artist"]] if _song["title"] != "" else ""
 	if highway.party_round.get("type") == "medley":
 		highway.song_title = tr("PARTY_MEDLEY_TITLE")
+	elif highway.song_title != "" and app.song_key() != 0:
+		highway.song_title += " · " + tr("PLAY_KEY") % KeyPicker.key_text(app.song_key())
 	var titled: bool = not (on_start or on_menu or highway.visible)
 	title_label.visible = titled
 	header.visible = true
@@ -974,6 +990,8 @@ func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 		key = "paused"
 	elif screen == "songs" and app.keyboard_open():
 		key = "keyboard"
+	elif screen == "songs" and song_list.key_pick_open():
+		key = "key"
 	elif screen == "songs" and song_list.choice_open():
 		key = "choice"
 	elif screen == "songs" and song_list.filter_open():

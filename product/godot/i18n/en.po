@@ -1484,6 +1484,24 @@ msgstr "The song is not ready to sing."
 msgid "PARTY_ERR_OTHER"
 msgstr "The song could not be loaded."
 
+msgid "HINTS_KEY"
+msgstr "Key"
+
+msgid "KEY_PICK_TITLE"
+msgstr "Key"
+
+msgid "KEY_PICK_ORIGINAL"
+msgstr "The song is sung in its original key."
+
+msgid "KEY_PICK_VALUE"
+msgstr "The song is sung %s semitones from the original."
+
+msgid "KEY_PICK_BODY"
+msgstr "Left and right change the key by one semitone, up to six either way. Music, notes and score move together; the song remembers its key."
+
+msgid "PLAY_KEY"
+msgstr "Key %s"
+
 msgid "PARTY_NO_SPLIT"
 msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every round gets no points."
 
@@ -1568,8 +1586,17 @@ msgstr "Surprise me"
 msgid "KEYCAP_F9"
 msgstr "F9"
 
+msgid "KEYCAP_F10"
+msgstr "F10"
+
 msgid "KEYCAP_RS_UP"
 msgstr "RS ▲"
 
+msgid "KEYCAP_RS_DOWN"
+msgstr "RS ▼"
+
 msgid "SONGS_SURPRISE_NONE"
 msgstr "No other song fits the filter and search that was not sung in the last 2 hours."
+
+msgid "KEY_PICK_ARROWS"
+msgstr "◀  %s  ▶"
