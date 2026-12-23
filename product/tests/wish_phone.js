@@ -29,10 +29,32 @@ const { chromium } = require(pkg);
     await page.screenshot({ path: path.join(out, `phone-${tag}-2-search.png`) });
     if (wish) {
       await page.click("#results li:first-child button");
-      await page.waitForSelector("#status.ok");
+      await page.waitForSelector("#status.ok", { timeout: 8000 }).catch(async (e) => { console.error("status:", await page.textContent("#status"), await page.getAttribute("#status", "class")); throw e; });
       await page.waitForTimeout(200);
       await page.screenshot({ path: path.join(out, `phone-${tag}-3-added.png`) });
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "the page is wider than the phone");
+    }
+    if (wish) {
+      // the queue with something sung and a song that is not prepared yet (synthetic, as the game would send it)
+      const queue = {
+        now: { a: "ABBA", t: "Dancing Queen", ready: true },
+        next: [
+          { a: "Queen", t: "Bohemian Rhapsody", ready: true },
+          { a: "Nena", t: "99 Luftballons", ready: false },
+          { a: "Falco", t: "Rock Me Amadeus", ready: true },
+        ],
+        total: 5,
+      };
+      await page.route("**/api/queue*", (route) => route.fulfill({ json: queue }));
+      await page.fill("#q", "");
+      await page.waitForSelector("#now .title");
+      await page.waitForFunction(() => document.querySelectorAll("#next .badge").length === 1);
+      assert.strictEqual(await page.textContent("#now .title"), "Dancing Queen");
+      assert.strictEqual(await page.locator("#next li").count(), 4, "three entries and the 'and 2 more' line");
+      assert((await page.textContent("#next li:nth-child(2)")).includes("noch nicht vorbereitet"));
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: path.join(out, `phone-${tag}-4-queue.png`) });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "the queue is wider than the phone");
     }
     assert.deepStrictEqual(errors, []);
     await context.close();

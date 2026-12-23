@@ -3,7 +3,7 @@
 # Screenshot probe for wish_shots.py (#833): the real main scene with song wishes on (the setting is in
 # the configuration directory). Writes the address to --usn-handshake=FILE once the helper serves,
 # waits for the guest's wish (made by the script over HTTP), then saves the TV: song list with the
-# address, the toast, and the evening panel with the wished song. Needs a window and --usn-shots=DIR
+# address and its QR code, the toast, and the evening panel with the wished song. Needs a window and --usn-shots=DIR
 # --usn-lib=DIR. Prints "WISH {json}".
 extends "evening_probe.gd"
 
@@ -40,6 +40,9 @@ func _run() -> void:
 	await _frames(10)
 	out.status = _wishes().status
 	out.address = main.wish_address.text if main.wish_address.visible else ""
+	out.qr = main.wish_qr.visible and main.wish_qr.modules() > 0 and main.wish_qr.size.x >= 200.0
+	out.qr_rect = [main.wish_qr.global_position.x, main.wish_qr.global_position.y, main.wish_qr.size.x, main.wish_qr.size.y]
+	out.qr_inside = Rect2(Vector2.ZERO, main.content.size).encloses(main.wish_qr.get_global_rect())
 	await _shot("tv-1-song-list-address")
 	var f := FileAccess.open(handshake, FileAccess.WRITE)
 	f.store_string(_wishes().url)
@@ -51,6 +54,7 @@ func _run() -> void:
 	out.toast = main.wish_toast.text if main.wish_toast.visible else ""
 	await _shot("tv-2-toast")
 	await _open_evening()
+	out.qr_in_panel = main.wish_qr.visible
 	out.queue = _queue().map(func(m): return m["id"])
 	await _shot("tv-3-evening-list")
 	print("WISH " + JSON.stringify(out))

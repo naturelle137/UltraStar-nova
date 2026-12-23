@@ -99,6 +99,8 @@ struct State {
     limiter: Limiter,
     wished: HashMap<String, Instant>,
     wishes: usize,
+    /// What is sung now and next, as the game sent it (`{"now": entry|null, "next": [entry]}`).
+    queue: Value,
 }
 
 pub struct Service {
@@ -115,7 +117,7 @@ enum Route {
 
 impl Service {
     pub fn new(token: String, sink: Sender<Wish>) -> Service {
-        let state = State { generation: 0, songs: Vec::new(), keys: Vec::new(), limiter: Limiter::default(), wished: HashMap::new(), wishes: 0 };
+        let state = State { generation: 0, songs: Vec::new(), keys: Vec::new(), limiter: Limiter::default(), wished: HashMap::new(), wishes: 0, queue: empty_queue() };
         Service { token, state: Mutex::new(state), sink: Mutex::new(sink) }
     }
 
@@ -127,6 +129,12 @@ impl Service {
         s.generation += 1;
     }
 
+    /// The game's evening queue replaces the shown one. Only the fields the page shows are kept:
+    /// whatever else a line carries never reaches a guest.
+    pub fn set_queue(&self, queue: &Value) {
+        self.lock().queue = clean_queue(queue);
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
@@ -136,6 +144,7 @@ impl Service {
             "/api/search" => Class::Search,
             "/api/cover" => Class::Cover,
             "/api/add" => Class::Add,
+            "/api/queue" => Class::Queue,
             _ => Class::Page,
         };
         let route = {
@@ -178,6 +187,7 @@ impl Service {
                 }
                 done(Response::json(200, search(s, q)))
             }
+            ("/api/queue", true) => done(Response::json(200, s.queue.clone())),
             ("/api/cover", true) => {
                 let found = param("g").and_then(|g| g.parse::<u64>().ok()).filter(|g| *g == s.generation).and_then(|_| {
                     let i = param("i")?.parse::<usize>().ok()?;
@@ -189,7 +199,7 @@ impl Service {
                 }
             }
             ("/api/add", false) if req.method == "POST" => done(self.add(s, req, now)),
-            ("/", false) | ("/p.js", false) | ("/p.css", false) | ("/api/search", false) | ("/api/cover", false) | ("/api/add", _) => {
+            ("/", false) | ("/p.js", false) | ("/p.css", false) | ("/api/search", false) | ("/api/queue", false) | ("/api/cover", false) | ("/api/add", _) => {
                 done(Response::error(405, "method"))
             }
             _ => done(Response::error(404, "not-found")),
@@ -223,6 +233,31 @@ impl Service {
         s.wishes += 1;
         Response::json(200, json!({"ok": true, "dup": false}))
     }
+}
+
+/// Entries of the queue the page lists after "Jetzt dran".
+pub const QUEUE_NEXT: usize = 20;
+
+fn empty_queue() -> Value {
+    json!({"now": null, "next": []})
+}
+
+/// One entry as a guest sees it: names and whether the song is ready to sing (`ready`: false for
+/// a song that is not prepared yet or whose file is gone).
+fn clean_entry(v: &Value) -> Option<Value> {
+    let text = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").chars().filter(|c| !c.is_control()).take(120).collect::<String>();
+    let (artist, title) = (text("artist"), text("title"));
+    if artist.is_empty() && title.is_empty() {
+        return None;
+    }
+    Some(json!({"a": artist, "t": title, "ready": v.get("ready").and_then(Value::as_bool).unwrap_or(false)}))
+}
+
+fn clean_queue(q: &Value) -> Value {
+    let now = q.get("now").and_then(clean_entry);
+    let next: Vec<Value> = q.get("next").and_then(Value::as_array).map(|a| a.iter().filter_map(clean_entry).take(QUEUE_NEXT).collect()).unwrap_or_default();
+    let total = q.get("total").and_then(Value::as_u64).unwrap_or(next.len() as u64);
+    json!({"now": now, "next": next, "total": total})
 }
 
 fn search(s: &State, q: &str) -> Value {
@@ -479,6 +514,37 @@ mod tests {
         assert_eq!(get(&svc, &format!("/api/cover?k={TOKEN}&i=0&g=2"), 5, t).status, 404, "stale");
         assert_eq!(get(&svc, &format!("/api/cover?k={TOKEN}&i=../../etc/passwd&g=1"), 5, t).status, 404);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_queue_needs_the_token_and_shows_only_names_and_readiness() {
+        let (svc, _rx) = service();
+        let t = Instant::now();
+        let url = format!("/api/queue?k={TOKEN}");
+        assert_eq!(get(&svc, "/api/queue", 5, t).status, 403);
+        assert_eq!(body(&get(&svc, &url, 5, t)), json!({"now": null, "next": []}), "nothing sung before the game says so");
+        svc.set_queue(&json!({
+            "now": {"artist": "ABBA", "title": "Dancing Queen", "ready": true, "path": "/home/x/secret", "id": "a/one"},
+            "next": [{"artist": "Nena", "title": "99 Luftballons\u{7}", "ready": false}, {"artist": "", "title": ""}, {"artist": "Queen", "title": "Bohemian Rhapsody"}],
+            "total": 3
+        }));
+        let v = body(&get(&svc, &url, 5, t));
+        assert_eq!(v["now"], json!({"a": "ABBA", "t": "Dancing Queen", "ready": true}));
+        assert_eq!(v["next"], json!([{"a": "Nena", "t": "99 Luftballons", "ready": false}, {"a": "Queen", "t": "Bohemian Rhapsody", "ready": false}]));
+        assert_eq!(v["total"], 3);
+        svc.set_queue(&json!({"next": (0..50).map(|i| json!({"artist": "A", "title": format!("T{i}"), "ready": true})).collect::<Vec<_>>()}));
+        assert_eq!(body(&get(&svc, &url, 5, t))["next"].as_array().map(Vec::len), Some(QUEUE_NEXT));
+        assert_eq!(post(&svc, &url, "", 5, t).status, 405);
+    }
+
+    #[test]
+    fn a_page_polling_the_queue_every_three_seconds_is_never_slowed() {
+        let (svc, _rx) = service();
+        let t = Instant::now();
+        let url = format!("/api/queue?k={TOKEN}");
+        for i in 0..200 {
+            assert_eq!(get(&svc, &url, 5, t + Duration::from_secs(3 * i)).status, 200);
+        }
     }
 
     #[test]

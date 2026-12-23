@@ -1587,6 +1587,8 @@ impl UsnApp {
             "write_song_files": self.app.write_song_files,
             "song_wishes": self.app.song_wishes,
             "wishes": self.app.wishes_json(),
+            "wish_qr": self.app.wish_qr(),
+            "wish_queue": self.app.queue_json(),
             "online_lyrics": self.app.online_lyrics,
             "online_lyrics_asked": self.app.online_lyrics_asked,
             "lyrics_question": self.app.lyrics_question,
@@ -2291,6 +2293,19 @@ impl UsnApp {
     #[func]
     fn wishes_json(&self) -> GString {
         self.app.wishes_json().to_string().as_str().into()
+    }
+
+    /// The QR code of the wish address (#834) as one string of `0`/`1` per row, top to bottom; empty
+    /// while the helper does not serve.
+    #[func]
+    fn wish_qr(&self) -> PackedStringArray {
+        self.app.wish_qr().iter().map(|r| GString::from(r.as_str())).collect()
+    }
+
+    /// The queue the phone page shows, as JSON (see `usn_core::app::App::queue_json`).
+    #[func]
+    fn queue_json(&self) -> GString {
+        self.app.queue_json().to_string().as_str().into()
     }
 
     /// `library.write_song_files`: prepared songs are also written into the song folder.
