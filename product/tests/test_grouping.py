@@ -26,16 +26,19 @@ NO_VALUE = 6  # songs whose header lacks genre, language and year
 
 
 def with_gaps(root, entries, n=NO_VALUE):
-    """The last `n` songs lose genre, language and year in their `.txt`; the entries say so."""
+    """The last `n` songs lose genre, language and year in their `.txt`; the entries say so. Each gets an
+    artist of its own: a song without genre takes the genre of its artist's other songs (#861)."""
     out = []
     for i, e in enumerate(entries):
         if i < len(entries) - n:
             out.append(e)
             continue
         txt = root / e["id"] / "song.txt"
+        alone = f"Nobody Else {i}"
         keep = [ln for ln in txt.read_text().splitlines() if not re.match(r"#(GENRE|LANGUAGE|YEAR):", ln)]
+        keep = [f"#ARTIST:{alone}" if ln.startswith("#ARTIST:") else ln for ln in keep]
         txt.write_text("\n".join(keep) + "\n")
-        out.append({**e, "genre": None, "language": None, "year": None})
+        out.append({**e, "artist": alone, "genre": None, "language": None, "year": None})
     return out
 
 
