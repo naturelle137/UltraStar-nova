@@ -52,6 +52,7 @@ const KEY_AUTO := "SONG_AUTO"
 const KEY_AUTO_LYRICS_FREE := "SONG_AUTO_LYRICS_FREE"
 const KEY_AUTO_SIMPLE := "SONG_AUTO_SIMPLE"
 const KEY_AUTO_MONO := "SONG_AUTO_MONO"
+const KEY_GENRE_DERIVED := {"artist": "SONG_GENRE_ARTIST", "online": "SONG_GENRE_ONLINE"}  # "Genre: %s (from the artist)" (#861)
 const KEY_AUTO_SOURCE := "SONG_AUTO_SOURCE"  # "%s, words: %s" (PFS-53)
 const LYRICS_SOURCE_KEYS := {"tag": "SONG_SRC_TAG", "lrc": "SONG_SRC_LRC", "online": "SONG_SRC_ONLINE", "asr": "SONG_SRC_ASR"}
 const KEY_AUTO_CONTOUR := "SONG_AUTO_CONTOUR"
@@ -518,6 +519,9 @@ func _chips(suffix: String, r: Dictionary) -> Array:
 		note = note.substr(1, note.length() - 2)
 	if note != "":
 		out.append([note, r.get("preparation") != null or r.get("prepared", false)])
+	# the genre of the focused song when the library derived it (#861); the song file says nothing
+	if r.get("focus", false) and r.get("genre_derived") != null and r.get("genre") != null:
+		out.append([tr(KEY_GENRE_DERIVED[r["genre_derived"]]) % r["genre"], false])
 	var names: Array = r.get("collections", [])
 	for i in mini(names.size(), CHIPS_SHOWN):
 		out.append([tr(KEY_COLLECTION_CHIP) % names[i], false])

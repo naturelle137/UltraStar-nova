@@ -68,6 +68,32 @@ def distance(a: list[str], b: list[str]) -> int:
     return prev[-1]
 
 
+def errors(ref: list[str], hyp: list[str]) -> dict:
+    """Edit operations of the cheapest path: words of the chart missing in the shown text,
+    words wrong (replaced), words shown that the chart does not have."""
+    n, m = len(ref), len(hyp)
+    d = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        d[i][0] = i
+    for j in range(m + 1):
+        d[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]))
+    i, j, out = n, m, {"missing": 0, "wrong": 0, "extra": 0}
+    while i or j:
+        if i and j and d[i][j] == d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]):
+            out["wrong"] += ref[i - 1] != hyp[j - 1]
+            i, j = i - 1, j - 1
+        elif i and d[i][j] == d[i - 1][j] + 1:
+            out["missing"] += 1
+            i -= 1
+        else:
+            out["extra"] += 1
+            j -= 1
+    return out
+
+
 def wer(ref: list[str], hyp: list[str]) -> float:
     return distance(ref, hyp) / max(len(ref), 1)
 
@@ -87,6 +113,8 @@ def score(reference: Path, generated: Path, encoding: str) -> dict:
     return {
         "wer_all": round(wer(all_words, hyp), 3),
         "wer_lead": round(wer(lead_words, hyp), 3),
+        "lead_errors": errors(lead_words, hyp),
+        "empty_sung_lines": sum(1 for t, _s, _e in gen if not words(t)),
         "ref_words": len(all_words),
         "hyp_words": len(hyp),
         "lead_lines": f"{len(lead)}/{len(ref)}",

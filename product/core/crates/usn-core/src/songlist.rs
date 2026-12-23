@@ -23,6 +23,7 @@ use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use usn_browse::{Browse, Field, Group};
 use usn_library::filter::{Facets, Filter};
+use usn_library::genre::Source as GenreSource;
 use usn_library::{index, Entry, Library};
 use usn_readiness::{Readiness, State, View};
 
@@ -179,6 +180,8 @@ struct Look {
     /// The `.txt` of the folder is an export of a prepared song (WP-M4-08): a correction of its
     /// prepared model, or a classic import of a file that does not match its export identity.
     exported: Option<correction::Origin>,
+    /// The genre of the song is derived (#861), not the song's own `#GENRE`; the song file is untouched.
+    genre_derived: Option<GenreSource>,
 }
 
 /// A video file in a container the product cannot decode: listed, never prepared (PFS-30).
@@ -211,7 +214,7 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
             }
             let mut entry = entry.clone();
             let tagged = entry.audio_only && !unsupported(&entry) && { let file = root.join(&entry.path); identify(&mut entry, &file, prepared.as_ref()) };
-            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, tagged, contour, exported }, entry }
+            Found { look: Look { added: added(&root.join(&entry.path)), cover, cover_state, prepared, corrupt, wordless, tagged, contour, exported, genre_derived: None }, entry }
         })
         .collect();
     if let Some(s) = store.filter(|_| !adopt.is_empty()) {
@@ -373,6 +376,13 @@ pub struct SongList {
     write_song_files: bool,
     /// `library.online_lyrics` (#612): the worker looks lyrics up at LRCLIB.
     online_lyrics: bool,
+    /// Online genre answers per folded artist (#861), kept beside the index.
+    genre_cache: crate::genres::Cache,
+    /// The running online genre lookup, and the earliest start of the next one.
+    genre_lookup: Option<crate::genres::Lookup>,
+    genre_retry: Option<Instant>,
+    /// Artists still without any genre after the last derivation: (name, folded).
+    genre_open: Vec<(String, String)>,
     /// `library.storage_budget` (DR-HW08, ADR-0042): bytes the store may hold; none: no eviction.
     storage_budget: Option<u64>,
     /// Store key of the result stored last.
@@ -423,6 +433,10 @@ impl Default for SongList {
             store: None,
             write_song_files: true,
             online_lyrics: false,
+            genre_cache: Default::default(),
+            genre_lookup: None,
+            genre_retry: None,
+            genre_open: Vec::new(),
             storage_budget: None,
             last_stored: None,
             queue: Queue::default(),
@@ -452,6 +466,7 @@ impl SongList {
 
     /// Keep the library index in `dir`.
     pub fn set_index_dir(&mut self, dir: PathBuf) {
+        self.genre_cache = crate::genres::Cache::load(&dir);
         self.index_dir = Some(dir);
     }
 
@@ -546,6 +561,59 @@ impl SongList {
     pub fn set_online_lyrics(&mut self, on: bool) {
         self.online_lyrics = on;
         self.queue.set_online_lyrics(on);
+        // the same consent covers the genre lookup (#861): without it nothing is asked any more
+        if !on {
+            self.genre_lookup = None;
+        }
+    }
+
+    /// Per frame (#861): take the answers of the online genre lookup, and start it when it is allowed:
+    /// the player agreed, the songs are on show (`idle`, never during a song) and a helper exists.
+    /// A song whose artist has no genre in the library gets the one MusicBrainz lists for the artist.
+    pub fn pump_genres(&mut self, idle: bool) {
+        let mut changed = false;
+        if let Some(job) = &self.genre_lookup {
+            if !idle {
+                job.pause();
+            }
+            loop {
+                match job.rx.try_recv() {
+                    Ok((key, Some(genres))) => {
+                        self.genre_cache.put(key, genres);
+                        changed = true;
+                    }
+                    Ok((_, None)) => self.genre_retry = Some(Instant::now() + crate::genres::OFFLINE_PAUSE),
+                    Err(TryRecvError::Empty) => break,
+                    Err(TryRecvError::Disconnected) => {
+                        self.genre_lookup = None;
+                        break;
+                    }
+                }
+            }
+        }
+        if changed {
+            if let Some(d) = &self.index_dir {
+                self.genre_cache.save(d);
+            }
+            self.rederive();
+        }
+        if !idle || !self.online_lyrics || self.genre_lookup.is_some() || self.genre_retry.is_some_and(|t| Instant::now() < t) {
+            return;
+        }
+        let todo: Vec<(String, String)> = self.genre_open.iter().filter(|(_, k)| !self.genre_cache.fresh(k)).cloned().collect();
+        let cmd = self.queue.cmd().map(crate::genres::helper).filter(|c| !c.is_empty());
+        if let (false, Some(cmd)) = (todo.is_empty(), cmd) {
+            self.genre_lookup = Some(crate::genres::Lookup::start(cmd, todo));
+        }
+    }
+
+    /// Apply the genres of the online answers to the songs still without one.
+    fn rederive(&mut self) {
+        if self.entries.is_empty() {
+            return;
+        }
+        let found = std::mem::take(&mut self.entries).into_iter().zip(std::mem::take(&mut self.looks)).map(|(entry, look)| Found { entry, look }).collect();
+        self.show(found);
     }
 
     /// `library.write_song_files` (PFS-45): off keeps every prepared song in the store only.
@@ -664,7 +732,8 @@ impl SongList {
         let (words_model, renewed) = (self.words_model.take(), std::mem::take(&mut self.renewed));
         let words_model_missing = self.words_model_missing;
         let (write_song_files, online_lyrics, storage_budget) = (self.write_song_files, self.online_lyrics, self.storage_budget);
-        *self = Self { field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, online_lyrics, storage_budget, ..Self::default() };
+        let genre_cache = std::mem::take(&mut self.genre_cache);
+        *self = Self { genre_cache, field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, online_lyrics, storage_budget, ..Self::default() };
     }
 
     /// The audio file of a listed path, as the queue knows it.
@@ -967,7 +1036,28 @@ impl SongList {
         self.refused = None;
     }
 
-    fn show(&mut self, scanned: Vec<Found>) {
+    /// Fill the genre of songs without `#GENRE` (#861): from the artist's other songs, then from the
+    /// online answers on file. A derived genre is marked in the song's look; the file is not touched.
+    fn derive_genres(&mut self, scanned: &mut [Found]) {
+        let mut entries: Vec<Entry> = scanned
+            .iter_mut()
+            .map(|f| {
+                // a genre derived earlier is derived again from scratch
+                if f.look.genre_derived.take().is_some() {
+                    f.entry.meta.genre.clear();
+                }
+                f.entry.clone()
+            })
+            .collect();
+        let derived = usn_library::genre::derive(&mut entries, &self.genre_cache.found());
+        self.genre_open = derived.unresolved.into_iter().map(|a| { let k = usn_library::fold::fold(&a); (a, k) }).collect();
+        for ((f, e), source) in scanned.iter_mut().zip(entries).zip(derived.source) {
+            (f.entry, f.look.genre_derived) = (e, source);
+        }
+    }
+
+    fn show(&mut self, mut scanned: Vec<Found>) {
+        self.derive_genres(&mut scanned);
         // Browse sorts stably by one field: feed it in title order so equal keys fall back to title.
         let mut by_title: Vec<&Found> = scanned.iter().collect();
         by_title.sort_by_cached_key(|f| usn_browse::fold::fold(&f.entry.title));
@@ -1512,6 +1602,17 @@ impl SongList {
         }
     }
 
+    /// How the genre of a listed song was derived (#861); `None`: its own `#GENRE`, or none.
+    fn genre_source(&self, path: &str) -> Option<GenreSource> {
+        self.looks.get(*self.rows.get(path)?)?.genre_derived
+    }
+
+    /// The facet values of the genre filter that list at least one derived song (#861), in facet spelling.
+    fn derived_genres(&self) -> Vec<&str> {
+        let derived: HashSet<String> = self.entries.iter().zip(&self.looks).filter(|(_, l)| l.genre_derived.is_some()).flat_map(|(e, _)| &e.meta.genre).map(|g| usn_library::fold::fold(g.trim())).collect();
+        self.facets.genre.iter().filter(|g| derived.contains(&usn_library::fold::fold(g))).map(String::as_str).collect()
+    }
+
     /// The grouping on show: what by, the group of the focused song with its position and size, and the
     /// number of groups; null without a grouping.
     fn group_json(&self, b: &Browse, focus: Option<usize>) -> Option<Value> {
@@ -1544,6 +1645,7 @@ impl SongList {
                     "valid": is_ready(&v), "reason": self.reason(e, &v), "focus": Some(i) == focus,
                     "reasons": e.reasons, "audio_only": e.audio_only,
                     "tagged": self.rows.get(&e.path).and_then(|i| self.looks.get(*i)).is_some_and(|l| l.tagged),
+                    "genre": e.meta.genre.first(), "genre_derived": self.genre_source(&e.path).map(GenreSource::id),
                     "state": v.state.as_str(), "offers": v.offers,
                     "prepared": e.audio_only && is_ready(&v), "flags": v.flags, "preparation": self.progress(e),
                     "queued": self.queued(e), "simple_separation": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.fallback_separation), "mono_source": e.audio_only && self.prepared(&e.path).is_some_and(|p| p.mono_source),
@@ -1601,6 +1703,7 @@ impl SongList {
             "facets": {
                 "artist": facets.artist, "genre": facets.genre, "edition": facets.edition, "tag": facets.tag,
                 "language": facets.language, "decade": facets.decade,
+                "genre_derived": self.derived_genres(),
             },
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),
             "total": total, "focus": focus, "first": first, "rows": rows,
@@ -1842,6 +1945,74 @@ mod tests {
         assert_eq!(paths(&l), ["s2", "s3"]);
         assert_eq!(by(&mut l, Filter::default()).len(), 3);
         assert!(l.to_json(None)["filter"].is_null());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_song_without_genre_gets_one_from_its_artist_then_online_only_with_consent_and_never_in_the_file() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-gd", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let songs = dir.join("songs");
+        for (d, artist, header) in [("s1", "Beta", "#GENRE:Pop"), ("s2", "BETA", ""), ("s3", "Gamma", ""), ("s4", "Delta", "#GENRE:Rock")] {
+            song(&songs, d, artist, "T", true);
+            let txt = songs.join(d).join("a.txt");
+            let text = fs::read_to_string(&txt).unwrap();
+            fs::write(&txt, format!("{header}\n{text}")).unwrap();
+        }
+        let before = fs::read(songs.join("s2/a.txt")).unwrap();
+        let asked = dir.join("asked");
+        let script = dir.join("helper.sh");
+        fs::write(&script, format!("echo \"$@\" >> '{}'\necho '{{\"genres\":[\"Country\"],\"stamp\":{{\"source\":\"online:musicbrainz\"}}}}'\n", asked.display())).unwrap();
+        let mut l = SongList::default();
+        l.set_index_dir(dir.join("index"));
+        l.set_preparation(dir.join("store"), Some(vec!["sh".into(), script.to_string_lossy().into_owned(), "--model-dir".into(), "m".into()]));
+        l.start(songs.to_str(), Duration::ZERO);
+        wait(&mut l);
+        let row = |l: &SongList, p: &str| {
+            let j = l.to_json(None);
+            let r = row(&j, p);
+            (r["genre"].clone(), r["genre_derived"].clone())
+        };
+        // from the artist, folded; the own genre wins; nothing asked without consent
+        assert_eq!(row(&l, "s2"), (json!("Pop"), json!("artist")));
+        assert_eq!(row(&l, "s1"), (json!("Pop"), json!(null)));
+        assert_eq!(row(&l, "s3"), (json!(null), json!(null)));
+        for _ in 0..5 {
+            l.pump_genres(true);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!asked.exists(), "no consent, no lookup");
+        assert_eq!(l.to_json(None)["facets"]["genre_derived"], json!(["Pop"]));
+        assert!(l.filter(Filter { genre: vec!["pop".into()], ..Filter::default() }));
+        assert_eq!(paths(&l), ["s1", "s2"], "the derived song is found by the genre filter");
+        assert!(l.filter(Filter::default()));
+        // consent, but a song is being sung: still nothing
+        l.set_online_lyrics(true);
+        l.pump_genres(false);
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(!asked.exists(), "never during play");
+        let t = Instant::now();
+        while row(&l, "s3").0.is_null() {
+            l.pump_genres(true);
+            assert!(t.elapsed() < Duration::from_secs(20), "no online genre");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(row(&l, "s3"), (json!("Country"), json!("online")));
+        assert_eq!(row(&l, "s2"), (json!("Pop"), json!("artist")));
+        let asked_text = fs::read_to_string(&asked).unwrap();
+        assert_eq!(asked_text.trim(), "genre-lookup --artist Gamma --timeout 10.0", "only the artist name, once");
+        assert!(dir.join("index/genres.json").exists());
+        assert_eq!(fs::read(songs.join("s2/a.txt")).unwrap(), before, "the song file is never written");
+        // the answer is kept: a new list asks nobody
+        let mut again = SongList::default();
+        again.set_index_dir(dir.join("index"));
+        again.set_preparation(dir.join("store"), Some(vec!["sh".into(), script.to_string_lossy().into_owned()]));
+        again.set_online_lyrics(true);
+        again.start(songs.to_str(), Duration::ZERO);
+        wait(&mut again);
+        again.pump_genres(true);
+        assert_eq!(row(&again, "s3"), (json!("Country"), json!("online")));
+        assert!(again.genre_lookup.is_none());
         fs::remove_dir_all(&dir).unwrap();
     }
 

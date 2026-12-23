@@ -30,7 +30,7 @@
     },
     {
      "id": "M4",
-     "artist": "Abba",
+     "artist": "Gloria",
      "genre": null,
      "language": "English"
     }
@@ -78,7 +78,7 @@
   {
    "op": "filter",
    "facets": {
-    "artist": "Abba",
+    "artist": "Gloria",
     "genre": null
    },
    "expect": [
@@ -108,7 +108,7 @@
   {
    "op": "filter",
    "facets": {
-    "artist": "Abba",
+    "artist": "Gloria",
     "decade": null
    },
    "expect": [

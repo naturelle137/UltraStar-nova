@@ -50,6 +50,7 @@ from usn_prep import (
     asr,
     chartfit,
     clean,
+    genre,
     lead,
     lyrics,
     models,
@@ -327,7 +328,7 @@ def run(a: argparse.Namespace) -> dict:
     if lyr.source != "none":  # the stamp of the evidence stays out of the `lyrics` stage
         words, lead_stamp, asr_stamp = [], {"asr": asr_stamp}, {}
     elif a.online_lyrics:  # opt-in; the recognised words check the text and time it
-        found, stamp = online.find(artist, title, duration, words)
+        found, stamp = online.find(artist, title, duration, words, notes=notes)
         asr_stamp["online"] = stamp
         if found:
             lyr = lyrics.from_lines(found.lines, found.starts, "online:lrclib")
@@ -395,6 +396,16 @@ def lookup_main(argv: list[str]) -> int:
     return 0
 
 
+def genre_main(argv: list[str]) -> int:
+    """`genre-lookup`: MusicBrainz genre of an artist, JSON on stdout (#861). Always exits 0."""
+    ap = argparse.ArgumentParser(prog="usn-prep genre-lookup")
+    ap.add_argument("--artist", required=True)
+    ap.add_argument("--timeout", type=float, default=genre.TIMEOUT_S)
+    a = ap.parse_args(argv)
+    print(json.dumps(genre.lookup(a.artist, a.timeout), ensure_ascii=False), flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["install-models"]:
@@ -403,6 +414,8 @@ def main(argv: list[str] | None = None) -> int:
         return secrets.main(argv[1:])
     if argv[:1] == ["lyrics-lookup"]:
         return lookup_main(argv[1:])
+    if argv[:1] == ["genre-lookup"]:
+        return genre_main(argv[1:])
     ap = argparse.ArgumentParser(prog="usn-prep", description=__doc__.splitlines()[0])
     ap.add_argument("--wav", type=Path, required=True)
     ap.add_argument("--source", type=Path, required=True)
