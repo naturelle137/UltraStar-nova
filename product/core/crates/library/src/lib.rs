@@ -9,6 +9,7 @@ pub mod fold;
 mod platform;
 mod foldtab;
 pub mod index;
+pub mod identity;
 pub mod json;
 mod legacy;
 pub mod lyrics;

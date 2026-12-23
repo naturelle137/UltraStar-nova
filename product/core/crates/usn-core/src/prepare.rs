@@ -503,7 +503,10 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
     };
     let out = job.0.join("out");
     let log = std::fs::File::create(job.0.join("worker.log")).ok();
+    let tags = crate::tags::read(audio);
+    let (artist, title) = usn_library::identity::resolve(audio, tags.artist.as_deref(), tags.title.as_deref());
     let mut command = Command::new(&cmd[0]);
+    command.env("USN_LOOKUP_ARTIST", artist).env("USN_LOOKUP_TITLE", title);
     command
         .args(&cmd[1..])
         .arg("--wav")
@@ -822,6 +825,20 @@ echo '{"event":"done","flags":["lyrics-free"],"reason":"MISSING_LYRICS"}'"#;
             assert!(t.elapsed() < Duration::from_secs(20), "job did not finish");
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[test]
+    fn worker_receives_clean_plain_file_identity() {
+        let d = tmp("lookup-identity");
+        let folder = d.join("Fixture Artist - Fixture Song");
+        std::fs::create_dir_all(&folder).unwrap();
+        let audio = folder.join("track.wav");
+        tone(&audio);
+        let script = format!("test \"$USN_LOOKUP_ARTIST\" = 'Fixture Artist' && test \"$USN_LOOKUP_TITLE\" = 'Fixture Song' || exit 1\n{GOOD}");
+        let mut job = Job::start(audio, d.join("store"), Some(fake_worker(&d, &script)), machine(None), TIMEOUT_FLOOR).unwrap();
+        wait(&mut job);
+        assert!(job.prepared.is_some());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

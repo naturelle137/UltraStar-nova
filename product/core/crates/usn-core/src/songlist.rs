@@ -221,18 +221,13 @@ fn found(root: &Path, library: &Library, store: Option<&Path>, index_dir: Option
 }
 
 /// Give a plain audio file the identity of a library item (WP-M4-07): title and artist from its
-/// tags where present (the file name stays the title otherwise), and the filter metadata (genre,
+/// tags or a cleaned file/folder name, and the filter metadata (genre,
 /// language, year, ...) of its stored preparation once there is one, read like a classic `.txt`.
 /// Nothing here changes the path or the store key. True if a tag named the song.
 fn identify(entry: &mut Entry, file: &Path, prepared: Option<&Prepared>) -> bool {
     let tags = crate::tags::read(file);
     let named = tags.title.is_some() || tags.artist.is_some();
-    if let Some(t) = tags.title {
-        entry.title = t;
-    }
-    if let Some(a) = tags.artist {
-        entry.artist = a;
-    }
+    (entry.artist, entry.title) = usn_library::identity::resolve(file, tags.artist.as_deref(), tags.title.as_deref());
     if let Some(bytes) = prepared.and_then(|p| std::fs::read(&p.txt).ok()) {
         entry.meta = usn_library::txt::check(&bytes).meta;
     }
@@ -2598,6 +2593,28 @@ echo '{{"event":"done","flags":{flags},"reason":null}}'"#,
         l.start(root.to_str(), Duration::ZERO);
         wait(&mut l);
         l
+    }
+
+    #[test]
+    fn plain_junk_identity_is_searchable_and_classic_headers_are_untouched() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-identity", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let root = dir.join("songs");
+        let folder = root.join("Fixture Artist - Fixture Song");
+        fs::create_dir_all(&folder).unwrap();
+        tagged_flac(&folder, "track.flac", "Fixture Artist - Fixture Song (Official Video)", "Uploader | Label");
+        song(&root, "classic", "Uploader | Label", "Song (Official Video)", true);
+        let before = fs::read(folder.join("track.flac")).unwrap();
+        let mut list = auto_list(&dir, &root, None);
+        let j = list.to_json(None);
+        let plain = row(&j, "Fixture Artist - Fixture Song/track.flac");
+        assert_eq!((plain["artist"].as_str(), plain["title"].as_str()), (Some("Fixture Artist"), Some("Fixture Song")));
+        let classic = row(&j, "classic");
+        assert_eq!((classic["artist"].as_str(), classic["title"].as_str()), (Some("Uploader | Label"), Some("Song (Official Video)")));
+        assert!(list.search(&Search::Query("fixture artist song".into())));
+        assert_eq!(paths(&list), ["Fixture Artist - Fixture Song/track.flac"]);
+        assert_eq!(fs::read(folder.join("track.flac")).unwrap(), before);
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]

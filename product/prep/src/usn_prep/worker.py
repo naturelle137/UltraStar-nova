@@ -275,6 +275,8 @@ def run(a: argparse.Namespace) -> dict:
     progress("lyrics")
     lyr = lyrics.load(a.source)
     artist, title = song.split_name(a.source.stem)
+    artist = os.environ.get("USN_LOOKUP_ARTIST", artist) or None
+    title = os.environ.get("USN_LOOKUP_TITLE", title)
     asr_stamp = {}
     words: list = []
     # W-1: the words say where the lead voice sings, also for a song with lyrics (they are then

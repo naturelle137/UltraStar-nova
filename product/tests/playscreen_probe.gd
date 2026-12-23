@@ -11,7 +11,7 @@ func probe() -> void:
 	var results := []
 	for locale in ["de", "en"]:
 		TranslationServer.set_locale(locale)
-		var words := ["Synthetische Silbenzeile", "Nächste künstliche Zeile", "Synthetische ", "Silbenzeile"] if locale == "de" else ["Synthetic syllable line", "Next synthetic line", "Synthetic ", "syllable"]
+		var words := ["Synthetische Sil~benzeile", "Nächste künstliche~ Zeile", "Synthetische Sil~", "benzeile"] if locale == "de" else ["Synthetic syl~lable line", "Next synthetic~ line", "Synthetic syl~", "lable"]
 		for res in [Vector2(1280, 800), Vector2(1920, 1080)]:
 			for level in [Komet.Glow.FULL, Komet.Glow.REDUCED]:
 				var h = Highway.new()
@@ -27,12 +27,28 @@ func probe() -> void:
 				var font = h.current.get_theme_font("font")
 				var width = font.get_string_size(h.current.text, HORIZONTAL_ALIGNMENT_LEFT, -1, h.current.get_theme_font_size("font_size")).x
 				results.append({"locale": locale, "resolution": res.x, "glow": level,
-					"fits": width <= h.size.x and h.next_line.position.y + h.next_line.size.y <= h.size.y
+					"fits": not "~" in h.current.text and not "~" in h.next_line.text and width <= h.size.x and h.next_line.position.y + h.next_line.size.y <= h.size.y
 						and not h.score.get_rect().intersects(h.next_line.get_rect()) and not h.score.get_rect().intersects(h.current.get_rect()),
 					"fill": h.fill_clip.size.x, "pitch": h.pitch.voiced})
 				h.queue_free()
 	print("PLAY_PROBE " + JSON.stringify(results))
 	await octaves()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--usn-shot="):
+			var background := ColorRect.new()
+			background.color = Color("#07161a")
+			background.size = Vector2(1920, 1080)
+			root.add_child(background)
+			var h = Highway.new()
+			root.add_child(h)
+			h.size = Vector2(1920, 1080)
+			h.show_frame({"voice": 0, "time_s": 1.0, "song_duration_s": 10.0,
+				"line": {"text": "Syn~thetic held~ syllable"}, "next_line": {"text": "Next~ line"},
+				"syllable": {"text": "thetic", "prefix": "Syn~"}, "sung_fraction": 0.5,
+				"notes": [{"x": 0.0, "width": 0.3, "row": 0, "kind": "normal", "active": true}]})
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(arg.trim_prefix("--usn-shot="))
 	quit()
 
 
@@ -64,3 +80,4 @@ func octaves() -> void:
 	for midi in [65.8, 66.3, 65.8, 66.3, 67.5]:
 		held.append(await sing.call([-0.05, 0], 0, midi))
 	print("OCTAVE_PROBE " + JSON.stringify({"hits": hits, "held": held}))
+	h.queue_free()
