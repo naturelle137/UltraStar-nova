@@ -10,6 +10,13 @@
 </head>
 <body>
 <main>
+  <section id="queue" aria-live="polite">
+    <h2>Jetzt dran</h2>
+    <p id="now" class="now"></p>
+    <h2>Als Nächstes</h2>
+    <ol id="next"></ol>
+    <p id="queue-empty" class="dim" hidden>Noch nichts auf der Liste.</p>
+  </section>
   <h1>Songwünsche</h1>
   <label class="field">Dein Name
     <input id="name" type="text" maxlength="24" autocomplete="nickname" placeholder="z. B. Anna">

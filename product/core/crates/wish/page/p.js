@@ -91,6 +91,62 @@
     }).catch(function () { say("Keine Verbindung zum Fernseher.", "bad"); button.disabled = false; });
   }
 
+  // "Jetzt dran / Als Nächstes": the evening list as the TV sings it, polled every few seconds
+  var nowEl = $("now"), nextEl = $("next"), emptyEl = $("queue-empty");
+
+  function entryNode(e, tag) {
+    var box = document.createElement(tag);
+    var title = document.createElement("span");
+    title.className = "title";
+    title.textContent = e.t || e.a;
+    box.appendChild(title);
+    if (e.t && e.a) {
+      var artist = document.createElement("span");
+      artist.className = "artist";
+      artist.textContent = e.a;
+      box.appendChild(artist);
+    }
+    return box;
+  }
+
+  function showQueue(qu) {
+    nowEl.textContent = "";
+    if (qu.now) {
+      nowEl.appendChild(entryNode(qu.now, "span"));
+    }
+    nextEl.textContent = "";
+    qu.next.forEach(function (e) {
+      var li = document.createElement("li");
+      var box = entryNode(e, "div");
+      box.className = "entry";
+      li.appendChild(box);
+      if (!e.ready) {
+        var badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = "noch nicht vorbereitet";
+        li.appendChild(badge);
+      }
+      nextEl.appendChild(li);
+    });
+    var more = qu.total - qu.next.length;
+    if (more > 0) {
+      var li2 = document.createElement("li");
+      li2.className = "dim";
+      li2.textContent = "… und " + more + " weitere";
+      nextEl.appendChild(li2);
+    }
+    emptyEl.hidden = !!qu.now || qu.next.length > 0;
+  }
+
+  function pollQueue() {
+    api("/api/queue").then(function (r) {
+      if (r.status === 200) { showQueue(r.body); }
+    }).catch(function () {});
+  }
+
+  pollQueue();
+  setInterval(function () { if (!document.hidden) { pollQueue(); } }, 3000);
+
   q.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(search, 200); });
   q.focus();
 })();

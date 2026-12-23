@@ -57,6 +57,15 @@ impl Status {
     }
 }
 
+/// The QR code of an address as rows of dark modules (error correction medium, smallest version
+/// that holds it); none when the text is too long for any version. Drawn by the host with a quiet
+/// zone of four modules (#834).
+pub fn qr_modules(text: &str) -> Option<Vec<Vec<bool>>> {
+    use qrcodegen::{QrCode, QrCodeEcc};
+    let code = QrCode::encode_text(text, QrCodeEcc::Medium).ok()?;
+    Some((0..code.size()).map(|y| (0..code.size()).map(|x| code.get_module(x, y)).collect()).collect())
+}
+
 enum Event {
     Ready(String),
     Error(String),
@@ -72,11 +81,13 @@ pub struct Wishes {
     lines: Option<Sender<String>>,
     events: Option<Receiver<Event>>,
     status: Status,
+    /// The last queue line handed to the helper: an unchanged queue is not sent again.
+    last_queue: Option<String>,
 }
 
 impl Default for Wishes {
     fn default() -> Self {
-        Wishes { command: Vec::new(), child: None, lines: None, events: None, status: Status::Off }
+        Wishes { command: Vec::new(), child: None, lines: None, events: None, status: Status::Off, last_queue: None }
     }
 }
 
@@ -171,6 +182,7 @@ impl Wishes {
     pub fn stop(&mut self) {
         self.lines = None;
         self.events = None;
+        self.last_queue = None;
         if let Some(mut c) = self.child.take() {
             let _ = c.kill();
             let _ = c.wait();
@@ -185,6 +197,17 @@ impl Wishes {
         }
     }
 
+    /// Hand the helper what is sung now and next (`{"now","next","total"}`); the same queue twice
+    /// is sent once, and a helper that became ready gets it again.
+    pub fn send_queue(&mut self, queue: &Value) {
+        let line = json!({"queue": queue}).to_string();
+        if let (Some(tx), true) = (&self.lines, self.last_queue.as_deref() != Some(line.as_str())) {
+            if tx.send(line.clone()).is_ok() {
+                self.last_queue = Some(line);
+            }
+        }
+    }
+
     /// Take what the helper reported since the last call: the wishes, and whether it became ready
     /// now (the game then sends the catalogue).
     pub fn poll(&mut self) -> (Vec<Wish>, bool) {
@@ -195,6 +218,7 @@ impl Wishes {
                 match ev {
                     Event::Ready(url) => {
                         became_ready = true;
+                        self.last_queue = None;
                         self.status = Status::Ready { url };
                     }
                     Event::Error(code) => ended = Some(code),
@@ -258,6 +282,62 @@ mod tests {
         let v: Value = serde_json::from_str(&line).unwrap();
         assert_eq!(v["catalogue"][0], json!({"id": "a/b", "artist": "A", "title": "T", "cover": "/x/c.jpg"}));
         assert_eq!(v["catalogue"][1]["cover"], Value::Null);
+    }
+
+    #[test]
+    fn the_qr_code_of_the_address_decodes_to_the_address() {
+        let url = "http://192.168.178.23:8765/?k=abcdefghjkmn";
+        let modules = qr_modules(url).unwrap();
+        let n = modules.len();
+        assert!((21..=45).contains(&n) && modules.iter().all(|r| r.len() == n), "a square of version 1 to 6: {n}");
+        // the picture a phone sees: four modules of quiet zone, 6 pixels per module, dark on light
+        let (quiet, scale) = (4, 6);
+        let side = (n + 2 * quiet) * scale;
+        let img = |x: usize, y: usize| {
+            let (mx, my) = (x / scale, y / scale);
+            let dark = mx >= quiet && my >= quiet && mx < n + quiet && my < n + quiet && modules[my - quiet][mx - quiet];
+            if dark { 0u8 } else { 255 }
+        };
+        let mut prepared = rqrr::PreparedImage::prepare_from_greyscale(side, side, img);
+        let grids = prepared.detect_grids();
+        assert_eq!(grids.len(), 1);
+        let (_, content) = grids[0].decode().unwrap();
+        assert_eq!(content, url);
+    }
+
+    #[test]
+    fn a_text_no_code_can_hold_has_no_picture() {
+        assert!(qr_modules(&"x".repeat(4000)).is_none());
+        assert!(qr_modules("").is_some_and(|m| !m.is_empty()));
+    }
+
+    #[test]
+    fn the_queue_goes_to_the_helper_once_and_again_after_it_became_ready() {
+        let d = scratch("queue");
+        let got = d.join("got.txt");
+        let cmd = script(&d, &format!("echo '{{\"ready\":{{\"url\":\"http://10.0.0.2:1/?k=t\",\"port\":1}}}}'\ncat >> '{}'", got.display()));
+        let mut w = Wishes::default();
+        w.set_command(cmd);
+        w.send_queue(&json!({"now": null, "next": []}));
+        assert!(w.last_queue.is_none(), "nothing is sent while no helper runs");
+        w.start();
+        wait_for(&mut w, |w, _| matches!(w.status(), Status::Ready { .. }));
+        let q = json!({"now": {"artist": "A", "title": "T", "ready": true}, "next": [], "total": 0});
+        w.send_queue(&q);
+        w.send_queue(&q);
+        w.send_queue(&json!({"now": null, "next": [], "total": 0}));
+        let t = Instant::now();
+        let text = loop {
+            let text = std::fs::read_to_string(&got).unwrap_or_default();
+            if text.lines().count() >= 2 || t.elapsed() > Duration::from_secs(5) {
+                break text;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        assert_eq!(text.lines().count(), 2, "the repeated queue was sent once: {text}");
+        assert!(text.lines().next().unwrap().contains(r#""queue""#));
+        w.stop();
+        std::fs::remove_dir_all(d).unwrap();
     }
 
     #[test]

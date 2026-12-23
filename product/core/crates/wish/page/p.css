@@ -20,3 +20,18 @@ li { display: flex; align-items: center; gap: 12px; padding: 8px; margin-bottom:
 .artist { color: var(--dim); font-size: .9rem; }
 button { flex: none; min-height: 44px; padding: 0 14px; font: inherit; font-weight: 600; color: #08121a; background: var(--accent); border: 0; border-radius: 10px; }
 button:disabled { background: #2c2f55; color: var(--dim); }
+h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 12px 0 6px; }
+#queue { margin-bottom: 20px; padding-bottom: 8px; border-bottom: 1px solid #2c2f55; }
+.now { margin: 0 0 4px; padding: 12px; background: var(--card); border-left: 4px solid var(--accent); border-radius: 12px; font-weight: 600; }
+.now:empty { display: none; }
+ol { list-style: none; margin: 0; padding: 0; counter-reset: q; }
+ol li { counter-increment: q; }
+ol li::before { content: counter(q); flex: none; width: 1.6em; color: var(--dim); text-align: right; }
+.entry { flex: 1; min-width: 0; }
+.entry .artist { display: block; }
+.badge { flex: none; font-size: .75rem; font-weight: 600; color: #ffd479; border: 1px solid #ffd479; border-radius: 999px; padding: 2px 8px; }
+.dim { color: var(--dim); }
+[hidden] { display: none !important; }
+.now span { display: block; }
+.now .artist { font-weight: 400; }
+ol li.dim::before { content: none; }
