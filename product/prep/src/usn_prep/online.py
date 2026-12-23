@@ -194,7 +194,10 @@ def _fill(lines, starts, gaps, notes) -> tuple[list[str], list[float], dict]:
     facts = {"repeated_lines": 0}
     for words, own in gaps:
         if notes is not None:
-            on = sum(any(n["onset_s"] - 0.25 <= w[0] <= n["offset_s"] + 0.25 for n in notes) for w in words)
+            on = sum(
+                any(n["onset_s"] - 0.25 <= w[0] <= n["offset_s"] + 0.25 for n in notes)
+                for w in words
+            )
             if on < GAP_NOTE_SHARE * len(words):
                 continue
         sung = [re.sub(r"[^\w]", "", w[2].lower()) for w in words]

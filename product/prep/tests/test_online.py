@@ -321,7 +321,9 @@ def test_preparation_asks_lrclib_with_the_cleaned_identity():
         seen.append((artist, title))
         return [OTHER_MIX]
 
-    online.find("Fixture Artist feat. Guest", "Fixture\u2019s Song (Album Version)", 211, WORDS, fetch)
+    online.find(
+        "Fixture Artist feat. Guest", "Fixture\u2019s Song (Album Version)", 211, WORDS, fetch
+    )
     assert seen == [("Fixture Artist", "Fixture's Song")]
 
 
@@ -331,7 +333,7 @@ def test_a_sung_span_the_text_lacks_repeats_the_matching_block():
     rec = {"plainLyrics": "\n".join(text), "duration": 60}
     heard = [(i * 0.5, i * 0.5 + 0.4, w, 0) for i, w in enumerate(" ".join(text).split())]
     chorus = [(20.0 + i * 0.5, 20.4 + i * 0.5, w, 1) for i, w in enumerate(text[-1].split())]
-    ad_lib = [(40.0 + i * 0.5, 40.4 + i * 0.5, w, 2) for i, w in enumerate("hey yeah what".split())]
+    ad_lib = [(40.0 + i * 0.5, 40.4 + i * 0.5, w, 2) for i, w in enumerate(["hey", "yeah", "what"])]
     notes = [{"onset_s": w[0], "offset_s": w[0] + 0.4} for w in heard + chorus + ad_lib]
     match, facts = online.align(rec, 60.0, heard + chorus + ad_lib, notes=notes)
     assert match.lines == [*text, text[-1]]  # the ad-lib matches no block: nothing is made up
@@ -342,5 +344,10 @@ def test_a_sung_span_the_text_lacks_repeats_the_matching_block():
     assert off.lines == text
     # a recogniser that agrees with the text only half of the time is not trusted for spans
     noise = [(50.0 + i, 50.4 + i, f"zz{i}", 3) for i in range(30)]
-    sure, _ = online.align(rec, 60.0, heard + chorus + noise, notes=[*notes, *({"onset_s": w[0], "offset_s": w[1]} for w in noise)])
+    sure, _ = online.align(
+        rec,
+        60.0,
+        heard + chorus + noise,
+        notes=[*notes, *({"onset_s": w[0], "offset_s": w[1]} for w in noise)],
+    )
     assert sure.lines == text
