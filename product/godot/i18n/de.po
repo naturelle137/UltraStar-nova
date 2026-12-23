@@ -1358,3 +1358,120 @@ msgstr "Später entscheiden"
 
 msgid "LYRICS_NOT_ASKED"
 msgstr "noch nicht gefragt"
+
+msgid "SCREEN_PARTY"
+msgstr "Party"
+
+msgid "MODE_PARTY"
+msgstr "Party"
+
+msgid "PARTY_KIND"
+msgstr "Antreten als: %s"
+
+msgid "PARTY_KIND_PLAYERS"
+msgstr "Spieler"
+
+msgid "PARTY_KIND_TEAMS"
+msgstr "Teams"
+
+msgid "PARTY_COUNT_PLAYERS"
+msgstr "Anzahl Spieler: %d"
+
+msgid "PARTY_COUNT_TEAMS"
+msgstr "Anzahl Teams: %d"
+
+msgid "PARTY_ROUNDS"
+msgstr "Runden: %d"
+
+msgid "PARTY_SONGS"
+msgstr "Lieder: %s"
+
+msgid "PARTY_SOURCE_EVENING"
+msgstr "Abendliste"
+
+msgid "PARTY_SOURCE_COLLECTION"
+msgstr "Zufall: %s"
+
+msgid "PARTY_SOURCE_PICK"
+msgstr "selbst gewählt"
+
+msgid "PARTY_RESUME"
+msgstr "Abend fortsetzen"
+
+msgid "PARTY_START"
+msgstr "Neuen Abend starten"
+
+msgid "PLAYER_DEFAULT_TEAM_NAME"
+msgstr "Team %d"
+
+msgid "PARTY_ROUND"
+msgstr "Runde %d von %d"
+
+msgid "PARTY_NEXT_DUELL"
+msgstr "Duell"
+
+msgid "PARTY_RESULT"
+msgstr "Ergebnis"
+
+msgid "PARTY_PODIUM"
+msgstr "Siegerehrung"
+
+msgid "PARTY_VS"
+msgstr "gegen"
+
+msgid "PARTY_WINNER"
+msgstr "Rundensieger: %s"
+
+msgid "PARTY_DRAW"
+msgstr "Unentschieden"
+
+msgid "PARTY_SIDE_POINTS"
+msgstr "%s Punkte · Serie %d · Beste Zeile %d %%"
+
+msgid "PARTY_COL_NAME"
+msgstr "Name"
+
+msgid "PARTY_COL_POINTS"
+msgstr "Punkte"
+
+msgid "PARTY_COL_WINS"
+msgstr "Siege"
+
+msgid "PARTY_COL_SCORE"
+msgstr "Gesang"
+
+msgid "PARTY_BEST_LINE"
+msgstr "Beste Zeile: %s mit %d %% (Runde %d)"
+
+msgid "PARTY_BEST_STREAK"
+msgstr "Längste Notenserie: %s mit %d Noten (Runde %d)"
+
+msgid "PARTY_AWARD_NONE"
+msgstr "noch nicht vergeben"
+
+msgid "PARTY_SING"
+msgstr "Duell singen"
+
+msgid "PARTY_NEXT"
+msgstr "Weiter"
+
+msgid "PARTY_NEXT_PODIUM"
+msgstr "Zur Siegerehrung"
+
+msgid "PARTY_END"
+msgstr "Abend beenden"
+
+msgid "PARTY_DONE"
+msgstr "Fertig"
+
+msgid "PARTY_ERR_NOTHING"
+msgstr "Die Quelle hat kein spielbares Lied."
+
+msgid "PARTY_ERR_INVALID"
+msgstr "Das Lied ist nicht spielbereit."
+
+msgid "PARTY_ERR_OTHER"
+msgstr "Das Lied konnte nicht geladen werden."
+
+msgid "PARTY_NO_SPLIT"
+msgstr "Das Mikrofon ist nicht geteilt (Einstellungen › Audio): Nur Kanal 1 wird gewertet, die zweite Seite jedes Duells bekommt keine Punkte."

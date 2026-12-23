@@ -14,12 +14,27 @@ const COLOUR := 270.0
 const AVATAR := 150.0
 const DIFFICULTY := 230.0
 const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
+const AVATAR_PARTY := 130.0
 const FONT := 40
 const MIN_FONT := 28
 const KEY_MODE := "PLAYERS_MODE"
 const KEY_MODE_PLAYERS := "MODE_PLAYERS"
 const KEY_MODE_OPEN_MIC := "MODE_OPEN_MIC"
+const KEY_MODE_PARTY := "MODE_PARTY"
 const KEY_COUNT := "PLAYERS_COUNT"
+const KEY_PARTY_KIND := "PARTY_KIND"
+const KEY_PARTY_COUNT := {"players": "PARTY_COUNT_PLAYERS", "teams": "PARTY_COUNT_TEAMS"}
+const KEY_PARTY_KINDS := {"players": "PARTY_KIND_PLAYERS", "teams": "PARTY_KIND_TEAMS"}
+const KEY_PARTY_ROUNDS := "PARTY_ROUNDS"
+const KEY_PARTY_SONGS := "PARTY_SONGS"
+const KEY_PARTY_SOURCES := {"evening": "PARTY_SOURCE_EVENING", "collection": "PARTY_SOURCE_COLLECTION", "pick": "PARTY_SOURCE_PICK"}
+const KEY_PARTY_RESUME := "PARTY_RESUME"
+const KEY_PARTY_START := "PARTY_START"
+const KEY_PARTY_NO_SPLIT := "PARTY_NO_SPLIT"
+const COLLECTION_NAME_MAX := 14
+# Party: the evening's rows stand in a column on the left, the entrants in one on the right.
+const P_COLOUR := 130.0
+const P_Y := 170.0
 const KEY_CONTINUE := "PLAYERS_CONTINUE"
 const KEY_OPEN_MIC_TEXT := "PLAYERS_OPEN_MIC_TEXT"
 const KEY_PROMPT := "PLAYERS_NAME_PROMPT"
@@ -47,6 +62,8 @@ func cells() -> Array:
 	var out: Array = []
 	if state.is_empty():
 		return out
+	if state["mode"] == "party":
+		return _party_cells()
 	var w := minf(PANEL_WIDTH, size.x - 140.0)
 	var x := (size.x - w) * 0.5
 	var y := 170.0
@@ -75,6 +92,50 @@ func cells() -> Array:
 	return out
 
 
+func _party_text(party: Dictionary) -> Dictionary:
+	var source: String = party["source"]
+	var songs := tr(KEY_PARTY_SOURCES[source])
+	if source == "collection":
+		var name := str(party.get("collection_name", ""))
+		songs = songs % (name if name.length() <= COLLECTION_NAME_MAX else name.left(COLLECTION_NAME_MAX - 1) + "…")
+	return {"kind": tr(KEY_PARTY_KIND) % tr(KEY_PARTY_KINDS[party["kind"]]), "rounds": tr(KEY_PARTY_ROUNDS) % int(party["rounds"]), "songs": tr(KEY_PARTY_SONGS) % songs}
+
+
+# Party setup (#830): mode, kind, number, rounds, songs, [resume] and start on the left; the
+# entrants with name, colour and avatar on the right.
+func _party_cells() -> Array:
+	var out: Array = []
+	var party: Dictionary = state["party"]
+	var w := minf(PANEL_WIDTH + 160.0, size.x - 100.0)
+	var x := (size.x - w) * 0.5
+	var left_w := w * 0.42
+	var y := P_Y
+	var players: Array = state["players"]
+	var texts := _party_text(party)
+	var room := left_w - 160.0
+	var rows := [["mode", tr(KEY_MODE) % tr(KEY_MODE_PARTY)], ["kind", texts["kind"]],
+		["count", tr(KEY_PARTY_COUNT[party["kind"]]) % players.size()], ["rounds", texts["rounds"]], ["songs", texts["songs"]]]
+	if party["resumable"]:
+		rows.append(["resume", tr(KEY_PARTY_RESUME)])
+	rows.append(["continue", tr(KEY_PARTY_START)])
+	for r in rows:
+		out.append(_cell(r[0], 0, "", Rect2(x, y, left_w, ROW), r[1], room))
+		y += ROW + GAP
+	var rx := x + left_w + 30.0 + MARK
+	var name_w := w - left_w - 30.0 - MARK - P_COLOUR - AVATAR_PARTY - 2.0 * GAP
+	y = P_Y
+	for i in players.size():
+		var p: Dictionary = players[i]
+		var nx := rx
+		out.append(_cell("player", i, "name", Rect2(nx, y, name_w, PLAYER_ROW), p["label"], name_w - 50.0))
+		nx += name_w + GAP
+		out.append(_cell("player", i, "colour", Rect2(nx, y, P_COLOUR, PLAYER_ROW), "", P_COLOUR))
+		nx += P_COLOUR + GAP
+		out.append(_cell("player", i, "avatar", Rect2(nx, y, AVATAR_PARTY, PLAYER_ROW), "", AVATAR_PARTY))
+		y += PLAYER_ROW + GAP
+	return out
+
+
 func _cell(row: String, index: int, field: String, rect: Rect2, text: String, room: float) -> Dictionary:
 	var font := Komet.title_font(820)
 	var s := Komet.fit_size(font, text, room, FONT, MIN_FONT)
@@ -100,8 +161,11 @@ func _draw() -> void:
 		var color := Komet.TEXT_FOCUS if focused else Komet.TEXT
 		var base: float = r.get_center().y + c["size"] * 0.36
 		if c["field"] == "colour":
-			Komet.player_shape(self, look[2], Vector2(r.position.x + 60.0, r.get_center().y), 30.0, look[0], look[1])
-			Komet.draw(self, font, Vector2(r.position.x + 110.0, base), c["text"], HORIZONTAL_ALIGNMENT_LEFT, c["room"], c["size"], look[0])
+			if c["text"] == "":  # the party setup shows the shape alone
+				Komet.player_shape(self, look[2], r.get_center(), 30.0, look[0], look[1])
+			else:
+				Komet.player_shape(self, look[2], Vector2(r.position.x + 60.0, r.get_center().y), 30.0, look[0], look[1])
+				Komet.draw(self, font, Vector2(r.position.x + 110.0, base), c["text"], HORIZONTAL_ALIGNMENT_LEFT, c["room"], c["size"], look[0])
 		elif c["field"] == "avatar":
 			Avatars.paint(self, p["avatar"], r.get_center(), 42.0, look[0], look[1], glow)
 		elif c["field"] == "difficulty":
@@ -115,7 +179,7 @@ func _draw() -> void:
 				color if str(p["name"]) != "" else Komet.TEXT_MUTED)
 		else:
 			Komet.draw(self, font, Vector2(r.position.x + 80.0, base), c["text"], HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 160.0, c["size"], color)
-			if c["row"] != "continue":  # left and right change the value
+			if c["row"] != "continue" and c["row"] != "resume":  # left and right change the value
 				for side in [[r.position.x + 44.0, "‹"], [r.end.x - 60.0, "›"]]:
 					Komet.draw(self, font, Vector2(side[0], base), side[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Komet.ACCENT)
 	if state.get("mode") == "open-mic":
@@ -123,6 +187,15 @@ func _draw() -> void:
 		var text := tr(KEY_OPEN_MIC_TEXT)
 		Komet.draw(self, tf, Vector2(70.0, 170.0 + ROW + GAP + 40.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 140.0,
 			Komet.fit_size(tf, text, size.x - 140.0, 32, 18), Komet.TEXT_DIM)
+	if state.get("mode") == "party" and not state["party"]["split"] and state.get("wheel") == null:
+		# one microphone channel for both: the second side of every Duell scores nothing
+		var nf := Komet.text_font(700)
+		var left_w := minf(PANEL_WIDTH + 160.0, size.x - 100.0) * 0.42
+		var lines := Komet.fit_lines(nf, tr(KEY_PARTY_NO_SPLIT), left_w, 30, 24, 4)
+		var ny := P_Y + (cells().filter(func(c: Dictionary) -> bool: return c["field"] == "").size()) * (ROW + GAP) + 20.0
+		for k in lines["lines"].size():
+			Komet.draw(self, nf, Vector2((size.x - minf(PANEL_WIDTH + 160.0, size.x - 100.0)) * 0.5, ny + 30.0 + k * lines["size"] * 1.35), lines["lines"][k],
+				HORIZONTAL_ALIGNMENT_LEFT, left_w, lines["size"], Komet.TEXT_DIM)
 	if state.get("wheel") != null:
 		_draw_wheel(state["wheel"])
 

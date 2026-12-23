@@ -229,3 +229,27 @@ The player's collections and singing-evening lists (ML-C8, FLD-34, FLD-36). Writ
 | `Abba - Waterloo` | the key is the song folder name under the song folder |
 | `"missing": true` | the folder of this song was not found by the last scan; it stays in the list |
 | `next` | the next new list gets `L0002` |
+
+## 9. party.json
+
+The Party setup and the evening in progress (UID-S10, issue #830). Written by the game on every setup change in the mode Party and on every step of the evening; the `players.json` mode stays as it was. The rest of `players.json` (names, colours, avatars of the entrants) is read when an evening starts and copied into the evening.
+
+| ID | Rule |
+|---|---|
+| CFG-40 | Format: object `{"version": 1, "config": {...}, "run": null or {...}}`. `config`: `selected` (bool, Party is the mode of "Wer singt?"), `kind` (`"players"`, `"teams"`), `count` (2..4), `rounds` (3, 5 or 7), `source` (`{"kind": "evening"}`, `{"kind": "pick"}` or `{"kind": "collection", "collection": "<list id>"}`; a collection that no longer exists is replaced by `evening` when the setup opens). `run` (the evening): `kind`, `entrants` (2..4 of `name`, `colour`, `avatar` as in `players.json`), `rounds`, `source`, `seed` (decimal string, the random song choice), `phase` (`next`, `singing`, `standings`, `podium`), `used` (song keys sung), `done` (per finished round: `pair` of entrant indexes, `song`, `sung` of two `{points, line, streak}`). |
+| CFG-41 | A start finds a round in `singing` announced again (its song is not counted); a `podium` or a finished evening in `next` shows the podium. |
+| CFG-42 | Damaged or unusable file (not JSON, wrong `version`, a value out of range, an index outside the entrants, `done` longer than `rounds`): defaults, no evening, event `prefs.party-damaged`, the file is kept and never overwritten (CFG-04). |
+
+```json
+{
+  "config": {"count": 2, "kind": "players", "rounds": 3, "selected": true, "source": {"kind": "evening"}},
+  "run": null,
+  "version": 1
+}
+```
+
+| Example line | Meaning |
+|---|---|
+| `selected` | the setup opens in the mode Party |
+| `count`, `rounds` | two entrants, three Duell rounds |
+| `run` | no evening in progress |
