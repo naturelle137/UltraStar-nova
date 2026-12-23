@@ -150,6 +150,7 @@ var notice_label := Label.new()
 var wish_toast := Label.new()  # song wishes (#833): "Anna wishes: Artist - Title" for a few seconds
 var wish_toast_until := 0
 var wish_seen := 0  # wishes taken so far, as `UsnApp.wishes_json` counts them
+var wish_qr := QrCode.new()  # the same address as a QR code (#834)
 var wish_address := Label.new()  # song wishes (#833): the address guests type, on the song list while the helper serves
 var voice_label := Label.new()  # player voice (#760): slider and preset overlay while singing
 var voice_label_until := 0
@@ -346,6 +347,11 @@ func _ready() -> void:
 	wish_address.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wish_address.visible = false
 	content.add_child(wish_address)
+	wish_qr.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	wish_qr.offset_right = -40
+	wish_qr.offset_bottom = -150  # above the address
+	wish_qr.visible = false
+	content.add_child(wish_qr)
 	voice_label.add_theme_stylebox_override("normal", Komet.notice_box())
 	voice_label.add_theme_font_size_override("font_size", 26)
 	voice_label.add_theme_color_override("font_color", Komet.TEXT_FOCUS)
@@ -690,9 +696,13 @@ func _short_address(url: String) -> String:
 func _show_wishes() -> void:
 	var w: Dictionary = JSON.parse_string(app.wishes_json())
 	var on_songs: bool = app.screen() == "songs"
-	wish_address.visible = on_songs and w["status"] == "ready" and not song_list.collections_open()
+	# the address and its QR code stay while the evening panel is open: that is where guests' wishes land
+	wish_address.visible = on_songs and w["status"] == "ready"
 	if wish_address.visible:
 		wish_address.text = tr("WISH_ADDRESS") % _short_address(w["url"])
+	wish_qr.visible = wish_address.visible
+	if wish_qr.visible:
+		wish_qr.show_rows(app.wish_qr())
 	var count: int = w["count"]
 	if count != wish_seen:
 		wish_seen = count

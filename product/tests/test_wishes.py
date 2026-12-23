@@ -144,6 +144,20 @@ def test_a_guest_wishes_a_song_from_the_phone_and_the_tv_has_it_within_two_secon
         time.sleep(0.02)
     last = send(p, cmd="state")["state"]["wishes"]["last"]
     assert last == {"seq": 1, "name": "Eva", "artist": "ABBA", "title": "Dancing Queen"}
+    # #834: the QR code is the address, the phone page lists the evening (here: the wished song, nothing sung yet)
+    st = send(p, cmd="state")["state"]
+    rows = st["wish_qr"]
+    assert len(rows) >= 21 and all(len(r) == len(rows) and set(r) <= {"0", "1"} for r in rows)
+    assert all(r[:7] == "1111111" for r in rows[:1]), "the finder pattern is in the top left corner"
+    assert st["wish_queue"]["now"] is None and [(e["artist"], e["title"]) for e in st["wish_queue"]["next"]] == [("ABBA", "Dancing Queen")]
+    assert http(f"{base}/api/queue")[0] == 403
+    deadline = time.time() + 5
+    while not (queue := json.loads(http(f"{base}/api/queue?k={token}")[1]))["next"]:
+        assert time.time() < deadline, queue
+        time.sleep(0.05)
+    assert queue["now"] is None and queue["total"] == 1
+    assert (queue["next"][0]["a"], queue["next"][0]["t"], isinstance(queue["next"][0]["ready"], bool)) == ("ABBA", "Dancing Queen", True)
+    assert set(queue["next"][0]) == {"a", "t", "ready"}, "no path, no song id"
     # only a wish writes: the song folder and the library are untouched, other methods and routes do not exist
     assert http(f"{base}/api/add?k={token}", b"{}", {"Content-Type": "text/plain"})[0] == 400
     assert http(f"{base}/nothing?k={token}")[0] == 404
