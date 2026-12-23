@@ -9,19 +9,11 @@
 //! prints title or lyrics.
 
 use usn_core::capture::Live;
-use usn_core::shift::shift_pcm;
+use usn_core::shift::{cpu_ns_of_channel, shift_pcm};
 use usn_core::song::Song;
 use usn_core::wav::Pcm;
 
 const RATE: u32 = 48_000;
-
-/// CPU seconds the process has used so far (all threads).
-fn cpu_s() -> f64 {
-    let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
-    // SAFETY: `t` is a valid out pointer for the call.
-    unsafe { libc::clock_gettime(libc::CLOCK_PROCESS_CPUTIME_ID, &mut t) };
-    t.tv_sec as f64 + t.tv_nsec as f64 * 1e-9
-}
 
 fn sing(pcm: &Pcm) -> Vec<usn_pitch::Frame> {
     let ch = pcm.channels.max(1);
@@ -50,9 +42,12 @@ fn main() {
     let base = Song::from_txt(&bytes).expect("song").score(&sing(&pcm)).expect("score").points;
     println!("key 0: {base} points ({minutes:.1} min of audio)");
     for (k, audio_only) in keys {
-        let (t, c) = (std::time::Instant::now(), cpu_s());
+        // CPU time of one channel on this thread; a stereo stem takes twice that
+        let first: Vec<f32> = pcm.samples.iter().step_by(pcm.channels.max(1)).copied().collect();
+        let cpu = 2.0 * cpu_ns_of_channel(&first, k) as f64 * 1e-9;
+        let t = std::time::Instant::now();
         let shifted = shift_pcm(&pcm, k);
-        let (wall, cpu) = (t.elapsed().as_secs_f64(), cpu_s() - c);
+        let wall = t.elapsed().as_secs_f64();
         let mut song = Song::from_txt(&bytes).expect("song");
         if !audio_only {
             song.transpose(k).expect("key");

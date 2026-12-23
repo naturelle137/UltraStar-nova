@@ -193,6 +193,14 @@ fn shift_channel(x: &[f32], ratio: f64) -> Vec<f32> {
         .collect()
 }
 
+/// CPU nanoseconds the calling thread needs to shift one channel `x` by `semitones` (cost
+/// measurement; the shifted samples are dropped).
+pub fn cpu_ns_of_channel(x: &[f32], semitones: i8) -> u64 {
+    let start = crate::platform::thread_cpu_ns();
+    std::hint::black_box(shift_channel(x, ratio(semitones)));
+    crate::platform::thread_cpu_ns() - start
+}
+
 /// `pcm` shifted by `semitones` (channels in parallel); the same length, rate and channels.
 pub fn shift_pcm(pcm: &Pcm, semitones: i8) -> Pcm {
     if semitones == 0 || pcm.channels == 0 {
