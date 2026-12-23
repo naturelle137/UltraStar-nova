@@ -1635,7 +1635,7 @@ impl UsnApp {
             "playing": self.app.playing(),
             "session": self.app.session.map(|s| s.name()),
             "song": self.song.as_ref().map(|l| json!({"id": l.id, "lines": l.song.lines.len(), "notes": l.song.note_count(),
-                "audio_frames": l.audio.base.frames(),
+                "audio_frames": l.audio.base.frames(), "key": l.song.semitones(),
                 "audio_bytes": std::iter::once(&l.audio.base).chain(&l.audio.vocals).map(|p| std::mem::size_of_val(p.samples.as_slice())).sum::<usize>(),
                 "stems": l.audio.vocals.is_some()})),
             "voice": self.song.as_ref().map(|l| l.song.player.as_str()),

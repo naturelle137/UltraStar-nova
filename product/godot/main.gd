@@ -113,9 +113,10 @@ const HINTS := {
 	"players": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"party": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"wheel": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_CLOSE"]],
-	"songs": [["accept", "HINTS_SING"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
+	"songs": [["accept", "HINTS_SING"], ["key", "HINTS_KEY"], ["search", "HINTS_SEARCH"], ["sort", "HINTS_SORT"], ["filter", "HINTS_FILTER"], ["collections", "HINTS_COLLECTIONS"], ["cancel", "HINTS_BACK"]],
 	"filter": [["accept", "HINTS_TOGGLE"], ["cancel", "HINTS_BACK"]],
 	"choice": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
+	"key": [["sideways", "HINTS_KEY"], ["accept", "HINTS_SING"], ["cancel", "HINTS_BACK"]],
 	"collections": [["accept", "HINTS_SELECT"], ["cancel", "HINTS_BACK"]],
 	"collections-members": [["accept", "HINTS_REMOVE"], ["cancel", "HINTS_BACK"]],
 	"collections-name": [["accept", "HINTS_TYPE"], ["cancel", "HINTS_BACK"]],
@@ -231,6 +232,16 @@ func _ready() -> void:
 	var f7 := InputEventKey.new()
 	f7.keycode = KEY_F7
 	InputMap.action_add_event("usn_export", f7)
+	# F9: the key (Tonart) of the focused song; on the controller the Share button, and the left
+	# stick click when nobody takes turns
+	InputMap.add_action("usn_key")
+	var f9 := InputEventKey.new()
+	f9.keycode = KEY_F9
+	InputMap.action_add_event("usn_key", f9)
+	var share := InputEventJoypadButton.new()
+	share.button_index = JOY_BUTTON_MISC1
+	share.device = -1
+	InputMap.action_add_event("usn_key", share)
 	var f2 := InputEventKey.new()
 	f2.keycode = KEY_F2
 	InputMap.action_add_event("usn_next_singer", f2)
@@ -497,7 +508,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("resume" if app.paused() else "pause", "")
 		return
 	# the character wheel is horizontal and the on-screen keyboard a grid: both take left/right
-	var sideways: bool = app.entering_name() or app.screen() in ["players", "settings"] or (app.screen() == "songs" and app.keyboard_open())
+	var sideways: bool = app.entering_name() or app.screen() in ["players", "settings"] or (app.screen() == "songs" and (app.keyboard_open() or song_list.key_pick_open()))
 	# the carousel runs left to right: left and right move the focus like up and down
 	var carousel: bool = app.screen() == "songs" and not app.keyboard_open()
 	if sideways and event.is_action_pressed("ui_left"):
@@ -516,8 +527,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		app.input("sort", "")
 	elif app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_group"):
 		app.input("group", "")
+	elif app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_key"):
+		app.input("key", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_next_singer"):
-		app.input("next-singer", "")
+		# nobody takes turns: the stick click opens the key picker instead
+		if JSON.parse_string(app.players_json())["takes_turns"] or song_list.key_pick_open():
+			app.input("next-singer", "")
+		else:
+			app.input("key", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_players"):
 		app.input("players", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_search"):
@@ -889,6 +906,8 @@ func _refresh() -> void:
 	# on the play screen with a song the menu column gives way to the highway
 	highway.visible = screen == "play" and app.song_loaded()
 	highway.song_title = tr(KEY_SONG_TITLE) % [_song["title"], _song["artist"]] if _song["title"] != "" else ""
+	if highway.song_title != "" and app.song_key() != 0:
+		highway.song_title += " · " + tr("PLAY_KEY") % KeyPicker.key_text(app.song_key())
 	var titled: bool = not (on_start or on_menu or highway.visible)
 	title_label.visible = titled
 	header.visible = true
@@ -953,6 +972,8 @@ func _show_hints(screen: String, paused: bool, players: Dictionary) -> void:
 		key = "paused"
 	elif screen == "songs" and app.keyboard_open():
 		key = "keyboard"
+	elif screen == "songs" and song_list.key_pick_open():
+		key = "key"
 	elif screen == "songs" and song_list.choice_open():
 		key = "choice"
 	elif screen == "songs" and song_list.filter_open():

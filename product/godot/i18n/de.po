@@ -1475,3 +1475,24 @@ msgstr "Das Lied konnte nicht geladen werden."
 
 msgid "PARTY_NO_SPLIT"
 msgstr "Das Mikrofon ist nicht geteilt (Einstellungen › Audio): Nur Kanal 1 wird gewertet, die zweite Seite jedes Duells bekommt keine Punkte."
+
+msgid "KEYCAP_F9"
+msgstr "F9"
+
+msgid "HINTS_KEY"
+msgstr "Tonart"
+
+msgid "KEY_PICK_TITLE"
+msgstr "Tonart"
+
+msgid "KEY_PICK_ORIGINAL"
+msgstr "Der Song wird in seiner ursprünglichen Tonart gesungen."
+
+msgid "KEY_PICK_VALUE"
+msgstr "Der Song wird %s Halbtöne von der ursprünglichen Tonart entfernt gesungen."
+
+msgid "KEY_PICK_BODY"
+msgstr "Links und rechts ändern die Tonart um einen Halbton, bis zu sechs in jede Richtung. Musik, Noten und Wertung ziehen gemeinsam mit; der Song merkt sich seine Tonart."
+
+msgid "PLAY_KEY"
+msgstr "Tonart %s"
