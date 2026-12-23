@@ -27,6 +27,7 @@ FORMATS = [
     ("B flac", "a.flac", ["-c:a", "flac"], 96_000),
     ("C m4a", "a.m4a", ["-c:a", "aac"], 44_100),
     ("D wav", "a.wav", ["-c:a", "pcm_s24le"], 22_050),
+    ("E ogg", "a.ogg", ["-c:a", "libvorbis"], 44_100),  # the lossy stems of the store (#863)
 ]
 # the last note ends at 2.5 s, #END is the end of the audio
 TXT = (
@@ -83,7 +84,7 @@ def test_damaged_and_unsupported_audio_stay_on_the_list_with_a_reason(tmp_path):
     root = tmp_path / "songs"
     cut(song(root, "A cut mp3", "a.mp3", ["-c:a", "libmp3lame"], 44_100))
     cut(song(root, "B cut m4a", "a.m4a", ["-c:a", "aac"], 44_100))
-    song(root, "C ogg", "a.ogg", ["-c:a", "libvorbis"], 44_100)
+    song(root, "C opus", "a.opus", ["-c:a", "libopus"], 48_000)  # Ogg Vorbis plays since #863, Opus does not
     long = root / "D-long"
     long.mkdir()
     (long / "song.txt").write_text(TXT.format(title="D long", audio="a.flac"))
