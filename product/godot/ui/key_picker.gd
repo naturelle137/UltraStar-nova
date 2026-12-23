@@ -10,6 +10,7 @@ const WIDTH := 1240.0
 const KEY_TITLE := "KEY_PICK_TITLE"
 const KEY_BODY := "KEY_PICK_BODY"
 const KEY_VALUE := "KEY_PICK_VALUE"
+const KEY_ARROWS := "KEY_PICK_ARROWS"
 const KEY_ORIGINAL := "KEY_PICK_ORIGINAL"
 const KEY_PATH := "SONG_PATH"
 const KEY_ROW := "SONG_ROW"
@@ -63,7 +64,7 @@ func show_state(pick) -> void:
 	var key := int(pick["key"])
 	title.text = tr(KEY_TITLE)
 	song.text = name
-	value.text = "◀  " + key_text(key) + "  ▶"
+	value.text = tr(KEY_ARROWS) % key_text(key)
 	body.text = tr(KEY_ORIGINAL) if key == 0 else tr(KEY_VALUE) % key_text(key)
 	body.text += "\n" + tr(KEY_BODY)
 	var x := (size.x - WIDTH) * 0.5

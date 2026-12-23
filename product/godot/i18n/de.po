@@ -1559,3 +1559,6 @@ msgstr "Medley %d von %d"
 
 msgid "PARTY_MEDLEY_TITLE"
 msgstr "Medley"
+
+msgid "KEY_PICK_ARROWS"
+msgstr "◀  %s  ▶"
