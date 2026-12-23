@@ -502,6 +502,7 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
         Err(code) => return Msg::Failed(if code == CRASH { CRASH } else { UNDECODABLE }.into()),
     };
     let out = job.0.join("out");
+    let cached_charts = store.join(&key).join("usdb-cache.json");
     let log = std::fs::File::create(job.0.join("worker.log")).ok();
     let tags = crate::tags::read(audio);
     let (artist, title) = usn_library::identity::resolve(audio, tags.artist.as_deref(), tags.title.as_deref());
@@ -520,6 +521,7 @@ fn run(audio: &Path, store: &Path, cmd: &[String], tx: &Sender<Msg>, shared: &Sh
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(log.map_or_else(Stdio::null, Stdio::from));
+    if cached_charts.is_file() { command.arg("--usdb-cache").arg(cached_charts); }
     // spawned under the lock `stop` takes: once `stop` returns, no worker is left to run
     let stdout = {
         let mut slot = child.lock().unwrap_or_else(|e| e.into_inner());

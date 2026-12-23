@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: EUPL-1.2
 """USDB (usdb.animux.de) as the last online lyrics source (issue #612, PFS-53, PFS-51).
 
-Runs only with `--online-lyrics` and an account of the user (`usn_prep.secrets`), after LRCLIB
-found nothing that fits. The site offers text files only, no audio. Terms (OQ-31): registration
+Runs only with `--online-lyrics` and an account of the user (`usn_prep.secrets`). Downloaded
+charts are fitted first; their text is the last online lyrics source if no chart fits. The site
+offers text files only, no audio. Terms (OQ-31): registration
 accepts that data is stored and checked; no rate limit or robots.txt is published. We stay
 polite: HTTPS, own User-Agent, one request per REQUEST_GAP_S, at most 2 + MAX_TEXTS requests
 per song, nothing sent but the account (login), artist and title (search) and a song id.
@@ -20,6 +21,7 @@ The page markers are those of the public site; this job had no account to check 
 
 import html
 import http.cookiejar
+import json
 import re
 import time
 import urllib.error
@@ -131,6 +133,67 @@ def to_record(txt: str) -> dict | None:
 
     synced = None if relative else "\n".join(stamp(b) + t.strip() for t, b in lines)
     return {"plainLyrics": "\n".join(t.strip() for t, _ in lines), "syncedLyrics": synced}
+
+
+def charts(artist, title, creds, client=None):
+    """Fetch bounded candidates once; callers reuse these for chart and lyrics checks."""
+    if not artist:
+        return [], {"fallback": "no_artist"}
+    if not creds:
+        return [], {"fallback": "no_credentials"}
+    try:
+        c = client or Client()
+        login(c, *creds)
+        ids = search(c, artist, title)
+        if not ids:
+            return [], {"fallback": "not_found"}
+        return [(i, fetch_text(c, i)) for i in ids], {}
+    except Fallback as e:
+        return [], {"fallback": e.reason}
+    except (OSError, ValueError) as e:
+        return [], {"fallback": "unreachable", "detail": type(e).__name__}
+
+
+def cached_charts(cache, artist, title, creds):
+    """Use charts kept in the source-keyed game store before opening a session."""
+    if creds and cache:
+        try:
+            rows = json.loads(cache.read_text(encoding="utf-8"))
+            if (
+                isinstance(rows, list)
+                and 0 < len(rows) <= MAX_TEXTS
+                and all(
+                    isinstance(row, list)
+                    and len(row) == 2
+                    and type(row[0]) is int
+                    and row[0] > 0
+                    and isinstance(row[1], str)
+                    for row in rows
+                )
+            ):
+                return rows, {}
+        except (OSError, ValueError):
+            pass
+    return charts(artist, title, creds)
+
+
+def from_charts(charts, duration, asr, stamp):
+    """Apply the existing lyrics check to the already fetched charts."""
+    if not asr:
+        return None, stamp or {"fallback": "needs_recognised_words"}
+    if stamp:
+        return None, stamp
+    rejected = []
+    for i, txt in charts:
+        rec = to_record(txt)
+        if not rec:
+            rejected.append("unreadable")
+            continue
+        match, facts = online.align(rec, duration, asr, "usdb")
+        if match:
+            return match, {**match.stamp, "id": i}
+        rejected.append(facts.get("rejected"))
+    return None, {"fallback": "rejected", "reasons": rejected}
 
 
 def find(artist, title, duration, asr, creds, client=None):
