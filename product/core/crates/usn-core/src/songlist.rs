@@ -895,6 +895,16 @@ impl SongList {
         &self.entries
     }
 
+    /// The songs a guest may wish from a phone (#833): every song that can be sung or prepared,
+    /// with its cover file. Not the unreadable songs and not a video the game cannot decode.
+    pub fn wish_catalogue(&self) -> Vec<crate::wishes::WishSong> {
+        self.entries
+            .iter()
+            .filter(|e| e.valid || (e.audio_only && e.reasons.is_empty()))
+            .map(|e| crate::wishes::WishSong { id: e.path.clone(), artist: e.artist.clone(), title: e.title.clone(), cover: self.cover(&e.path).map(String::from) })
+            .collect()
+    }
+
     /// The running scan has ended: schedule the next automatic one. True if this one was automatic.
     fn finish(&mut self, took: Duration) -> bool {
         self.rx = None;

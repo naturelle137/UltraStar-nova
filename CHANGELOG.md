@@ -10,6 +10,21 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 ## [Unreleased]
 
 ### Added
+- Song wishes from phones: Settings › General › "Songwünsche per Handy" (off by default). When on, the song list shows a short address; a phone on the same Wi-Fi opens it, searches the library with covers and puts songs on the evening list, which the TV shows at once with a note. The game starts a small helper program for this (`usn-wishd`); it listens only on your home network, needs the secret in the address (new every time), and is closed when the setting is off.
+
+## [0.1.0-rc.2] - 2026-12-22
+
+Pre-release: second release candidate of the classic-play MVP (milestone M3), published before the owner acceptance on the reference NUC. Not v0.1.0; measured on the development PC in the NUC simulation profile only.
+
+### Added
+- The song's music video plays full screen behind the notes and lyrics, in step with the song, with a dark veil for readability and a setting for its placement; a prepared song made from a video file keeps its video, and a video the game cannot decode falls back step by step instead of a black screen.
+- Online lyrics are asked once when a song folder is set up, and the song list shows where each song's lyrics came from.
+- Collections and singing-evening lists in the song list, operable by controller, with an offer of the next song of the evening.
+- The song list can be grouped by artist, genre, language and decade; filter by artist.
+- Prepared songs are first-class entries of the song list, marked with their scoring mode; a prepared song can be exported as a classic `.txt` to correct it and imported again as a classic song; old prepared songs are evicted from the cache.
+- Difficulty per player changes the pitch tolerance and is shown in the result and the highscores.
+- English interface: every screen fits and reads in German and English.
+- Preparation without a lyrics source recognises the words offline with a larger speech model (Whisper medium).
 - An unprepared song without its own line times gets synced lyrics from LRCLIB while you confirm (only with online lyrics allowed): a short lookup, 4 s at most, then the song starts with the lines or without text; heavy preparation still waits until the song ends.
 - A song that is not prepared yet can be sung at once: the song list offers "Jetzt singen (ohne Wertung)" or "Aufbereiten". Singing starts with the original audio and the lyrics line by line when the file has line times (embedded `SYLT` tag or a sidecar `.lrc`), otherwise with the hint that the text follows; there are no notes and no score. The song is prepared when it has ended, so the next play is scored.
 - DS-REC-I: owner takes can be recorded in the game window (`usn-dsreci session --gui`) with lyrics and note lanes shown; the game writes the dry microphone take (`--usn-record-wav`).
@@ -23,7 +38,6 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 - Singing with loudspeakers: the song that comes out of the speakers, including the original vocals, no longer scores.
 - A hand-made chart saved beside a plain audio or video file (for example a USDB `.txt`) is checked against the file's own audio when the file is prepared: a chart that fits is refitted to it (offset and tempo) and played as a classic song labelled "Handgemachter Chart", scored in full note mode; a chart of another song or version is ignored and the song is generated as before.
 - Songs with their own UltraStar `.txt` and no stems are separated into instrumental and vocals when started (progress shown in the song list), so the player voice can fade the original vocals out; the stems are kept in the game's store, never in the song folder, and a song still plays from its audio file when separation is unavailable or fails.
-
 - Settings: "Own voice" and "Voice sound" (what a song starts with; the live slider and Home/End now save them) and "Output offset" (0–500 ms for a Bluetooth speaker or headphone that plays late: notes and scoring move with it).
 - Player voice: the presence level and the "Tina match" sound follow the song's own vocal stem; a held high female vowel no longer counts as feedback.
 - Microphone restoration: the harsh crackle of a microphone that overloads when you sing loud or close (such as the SingStar microphones) is repaired before your voice reaches the speakers; "p"/"b" pops and handling thumps are cut, the boomy bass of singing right at the microphone is reduced and breaths are turned down. Scoring gets the same overload repair and ignores rumble below the singing range; it still measures only what you sing.
@@ -33,7 +47,9 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 - Shorter audio buffers (256 frames) and notes and lyrics shown when they are audible: the reported output latency is taken into account.
 
 ### Fixed
-
+- The preparation worker no longer stalls the game: no fork at its start, no huge pages, one CPU while a song plays, background decoding at lowest priority.
+- No dropouts at the start of an audio stream.
+- Clipped microphone peaks longer than a few milliseconds are repaired too.
 - A song sung into a microphone starts once the microphone stream runs steadily (at most half a second of silence before it): opening it could disturb the audio in the first moment of the song.
 
 ## [0.1.0-rc.1] - 2026-12-14

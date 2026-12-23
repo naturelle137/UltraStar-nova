@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 """scripts/changelog-section.sh: release notes of one version (ADR-0037)."""
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -61,6 +62,8 @@ def test_missing_or_empty_section_fails(tmp_path):
     assert run(tmp_path, "v0.1.0", "## [0.1.0]\n\n## [0.0.9]\n- x\n").returncode != 0
 
 
-def test_repo_changelog_has_unreleased_notes():
-    r = subprocess.run([str(SCRIPT), "Unreleased"], capture_output=True, text=True)
+def test_repo_changelog_newest_release_has_notes():
+    # the dry run of the release job (workflow_dispatch) takes the newest versioned section
+    heading = re.search(r"^## \[(\d[^\]]*)\]", (ROOT / "CHANGELOG.md").read_text(), re.M)
+    r = subprocess.run([str(SCRIPT), "v" + heading.group(1)], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.strip()

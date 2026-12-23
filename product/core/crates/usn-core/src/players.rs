@@ -14,7 +14,8 @@ pub const MAX_PLAYERS: usize = 4;
 /// UID-C1..C4; the shape of a player is bound to the colour.
 pub const COLOURS: [&str; MAX_PLAYERS] = ["turquoise", "red", "yellow", "violet"];
 pub const AVATARS: [&str; 8] = ["comet", "planet", "rocket", "moon", "note", "robot", "cat", "ghost"];
-const FIELDS: [&str; 3] = ["name", "colour", "avatar"];
+const FIELDS: [&str; 4] = ["name", "colour", "avatar", "difficulty"];
+pub const DIFFICULTIES: [&str; 3] = ["easy", "normal", "hard"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Player {
@@ -92,6 +93,8 @@ pub struct Setup {
     pub default_name: String,
     /// The microphone channels are split between two players (settings): two can sing at once.
     pub split: bool,
+    pub difficulties: [&'static str; MAX_PLAYERS],
+    pub difficulty_initialized: bool,
     row: usize,
     field: usize,
     wheel: Option<Wheel>,
@@ -99,7 +102,7 @@ pub struct Setup {
 
 impl Default for Setup {
     fn default() -> Self {
-        let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), split: false, row: 0, field: 0, wheel: None };
+        let mut s = Setup { roster: Roster::default(), turn: 0, default_name: "P%d".into(), split: false, difficulties: ["normal"; MAX_PLAYERS], difficulty_initialized: false, row: 0, field: 0, wheel: None };
         s.open();
         s
     }
@@ -238,6 +241,11 @@ impl Setup {
                     self.next_colour(i);
                     Outcome::Changed
                 }
+                "difficulty" => {
+                    let current = DIFFICULTIES.iter().position(|d| *d == self.difficulties[i]).unwrap_or(1);
+                    self.difficulties[i] = DIFFICULTIES[(current + 1) % DIFFICULTIES.len()];
+                    Outcome::Moved
+                }
                 _ => {
                     let p = &mut self.roster.profiles[i];
                     p.avatar = (p.avatar + 1) % AVATARS.len();
@@ -276,7 +284,7 @@ impl Setup {
 
     fn player_json(&self, i: usize) -> Value {
         let p = &self.roster.profiles[i];
-        json!({"name": p.name, "label": self.display_name(i), "colour": COLOURS[p.colour], "avatar": AVATARS[p.avatar]})
+        json!({"name": p.name, "label": self.display_name(i), "colour": COLOURS[p.colour], "avatar": AVATARS[p.avatar], "difficulty": self.difficulties[i]})
     }
 
     /// State of the setup, the turn order and the screen cursor for the view and the state query.
@@ -310,6 +318,20 @@ mod tests {
         for _ in 0..times {
             s.navigate(d);
         }
+    }
+
+    #[test]
+    fn each_player_can_choose_a_separate_difficulty() {
+        let mut s = Setup::default();
+        s.difficulties = ["hard"; MAX_PLAYERS];
+        s.roster.count = 2;
+        s.open();
+        s.navigate(Dir::Up);
+        for _ in 0..3 { s.navigate(Dir::Right); }
+        assert_eq!(s.view()["field"], "difficulty");
+        s.confirm().unwrap();
+        assert_eq!(s.difficulties[..2], ["hard", "easy"]);
+        assert_eq!(s.view()["players"][1]["difficulty"], "easy");
     }
 
     #[test]

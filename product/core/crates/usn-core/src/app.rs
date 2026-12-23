@@ -5,7 +5,8 @@
 //! the translation catalogues (DR-IF15).
 
 use crate::calibration::Phase;
-use crate::collections::Collections;
+use crate::collections::{Cmd as ListCmd, Collections};
+use crate::wishes::Wishes;
 use crate::control::{Command, Dir, GroupBy};
 use crate::devices::{Devices, Kind};
 use crate::highscore::Highscores;
@@ -26,7 +27,7 @@ pub const FIXTURE_SONG: &str = "tone-440";
 /// Settings topics and their rows (items, in display order). A new topic or setting needs an
 /// entry here and its item id in the presentation catalogues; nothing else.
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
-    ("general", &["locale", "difficulty"]),
+    ("general", &["locale", "difficulty", "song-wishes"]),
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space"]),
     ("audio", &["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]),
     ("playback", &["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
@@ -136,6 +137,16 @@ impl Storage {
     }
 }
 
+/// A wish a guest sent from a phone and the game put on the evening list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WishNotice {
+    /// Running number (1, 2, ...): the view shows a toast when it changes.
+    pub seq: u64,
+    pub name: String,
+    pub artist: String,
+    pub title: String,
+}
+
 /// An entry of the evening list that was passed over: `missing` (the song file is gone) or
 /// `unplayable` (not ready to sing, or it could not be loaded).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -186,6 +197,9 @@ pub enum Effect {
     /// Prepared songs are written into the song folder or not (persisted and applied by the host).
     SetWriteSongFiles(bool),
     SetOnlineLyrics(bool),
+    /// Song wishes from phones on or off (#833; persisted by the host; the helper is already
+    /// started or ended).
+    SetSongWishes(bool),
     /// Level of the vocals stem in % (persisted by the host, applied at the next song start).
     SetSongVocals(u8),
     /// Which player each microphone channel (left, right) belongs to (persisted by the host,
@@ -248,6 +262,13 @@ pub struct App {
     pub difficulty: &'static str,
     /// `library.write_song_files` (PFS-45).
     pub write_song_files: bool,
+    /// `general.song_wishes` (#833): the LAN helper runs and guests wish songs from their phones.
+    pub song_wishes: bool,
+    /// The helper process of the song wishes; the game process itself opens no port (PFS-53).
+    pub wishes: Wishes,
+    /// Wishes taken onto the evening list since the start, and the last one (for the toast).
+    wish_count: u64,
+    wish_last: Option<WishNotice>,
     /// `library.online_lyrics` (#612).
     pub online_lyrics: bool,
     /// `library.online_lyrics` holds an answer (PFS-53); without one the lookup is never on.
@@ -323,6 +344,10 @@ impl Default for App {
             locale: LOCALES[0],
             difficulty: DIFFICULTIES[1],
             write_song_files: true,
+            song_wishes: false,
+            wishes: Wishes::default(),
+            wish_count: 0,
+            wish_last: None,
             online_lyrics: false,
             online_lyrics_asked: false,
             lyrics_question: false,
@@ -565,7 +590,12 @@ impl App {
                 let n = DIFFICULTIES.len();
                 let i = DIFFICULTIES.iter().position(|d| *d == self.difficulty).unwrap_or(1);
                 self.difficulty = DIFFICULTIES[(i + if back { n - 1 } else { 1 }) % n];
+                self.setup.difficulty_initialized = false;
                 fx.push(Effect::SetDifficulty(self.difficulty));
+            }
+            "song-wishes" => {
+                let on = !self.song_wishes;
+                self.set_song_wishes(on, fx);
             }
             "write-files" => {
                 self.write_song_files = !self.write_song_files;
@@ -952,11 +982,89 @@ impl App {
         }
         let polled = self.songs.poll();
         // every finished scan tells the lists which songs are present (missing ones stay members)
-        if let (true, Some(c)) = (self.songs.take_scanned(), self.collections.as_mut()) {
+        let scanned = self.songs.take_scanned();
+        if let (true, Some(c)) = (scanned, self.collections.as_mut()) {
             c.rescan(self.songs.entries());
             self.sync_collections();
         }
+        self.poll_wishes(scanned || polled.is_some());
         polled.or(prepared)
+    }
+
+    /// Song wishes on or off (#833): the helper starts or ends at once, so "off" means no open port
+    /// when the row is changed. The host persists the setting.
+    fn set_song_wishes(&mut self, on: bool, fx: &mut Vec<Effect>) {
+        self.song_wishes = on;
+        self.apply_song_wishes();
+        fx.push(Effect::SetSongWishes(on));
+    }
+
+    /// Bring the helper in line with `song_wishes` (also at the start of the game, after the
+    /// setting was read).
+    pub fn apply_song_wishes(&mut self) {
+        if self.song_wishes {
+            self.wishes.start();
+            self.wishes.send_catalogue(&self.songs.wish_catalogue());
+        } else {
+            self.wishes.stop();
+        }
+    }
+
+    /// Take the wishes of the helper onto the evening list; `songs_changed` hands it the songs again.
+    fn poll_wishes(&mut self, songs_changed: bool) {
+        if !self.wishes.running() {
+            return;
+        }
+        let (wishes, ready) = self.wishes.poll();
+        if ready || (songs_changed && self.wishes.running()) {
+            self.wishes.send_catalogue(&self.songs.wish_catalogue());
+        }
+        for w in wishes {
+            self.take_wish(&w.song, &w.name);
+        }
+    }
+
+    /// Append a wished song to the evening list (made when there is none); a song that is on it
+    /// already, or one the library does not know, is not added.
+    fn take_wish(&mut self, song: &str, name: &str) {
+        let Some(c) = self.collections.as_mut() else { return };
+        if self.songs.find(song).is_none() {
+            return;
+        }
+        let list = match c.evening() {
+            Some(v) if v.members.iter().any(|(id, _)| id == song) => return,
+            Some(v) => v.id,
+            None => match c.run(&ListCmd::Create { kind: Some("evening".into()), name: "evening".into() }) {
+                Ok(v) => v["id"].as_str().unwrap_or_default().to_string(),
+                Err(_) => return,
+            },
+        };
+        if c.run(&ListCmd::Add { list: Some(list), song: song.into(), pos: None, has_pos: false }).is_err() {
+            return;
+        }
+        self.sync_collections();
+        let e = self.songs.find(song);
+        self.wish_count += 1;
+        self.wish_last = Some(WishNotice {
+            seq: self.wish_count,
+            name: name.into(),
+            artist: e.map(|e| e.artist.clone()).unwrap_or_default(),
+            title: e.map(|e| e.title.clone()).unwrap_or_default(),
+        });
+    }
+
+    /// The song wishes for the views and the state query: the setting, the helper's state
+    /// (`off`, `starting`, `ready`, `failed`), the address while it is ready, the reason while it
+    /// failed, and the last wish taken (`seq` counts them).
+    pub fn wishes_json(&self) -> serde_json::Value {
+        use crate::wishes::Status;
+        let (url, reason) = match self.wishes.status() {
+            Status::Ready { url } => (Some(url.as_str()), None),
+            Status::Failed(r) => (None, Some(r.as_str())),
+            _ => (None, None),
+        };
+        let last = self.wish_last.as_ref().map(|w| serde_json::json!({"seq": w.seq, "name": w.name, "artist": w.artist, "title": w.title}));
+        serde_json::json!({"enabled": self.song_wishes, "status": self.wishes.status().id(), "url": url, "reason": reason, "count": self.wish_count, "last": last})
     }
 
     /// The collection panel as JSON: `status` (`ok`, `damaged`, `unavailable`), the focused song
@@ -1151,6 +1259,10 @@ impl App {
     }
 
     fn open_players(&mut self, fx: &mut Vec<Effect>) {
+        if !self.setup.difficulty_initialized {
+            self.setup.difficulties = [self.difficulty; crate::players::MAX_PLAYERS];
+            self.setup.difficulty_initialized = true;
+        }
         self.setup.open();
         self.goto(Screen::Players, fx);
     }
@@ -1484,10 +1596,18 @@ impl App {
                 ("difficulty", _) => match DIFFICULTIES.iter().find(|d| **d == value) {
                     Some(d) => {
                         self.difficulty = d;
+                        self.setup.difficulty_initialized = false;
                         fx.push(Effect::SetDifficulty(d));
                         Reply::Ok
                     }
                     None => Reply::Err("unsupported-difficulty"),
+                },
+                ("song-wishes", _) => match value.as_str() {
+                    "on" | "off" => {
+                        self.set_song_wishes(value == "on", &mut fx);
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
                 },
                 ("write-song-files", _) => match value.as_str() {
                     "on" | "off" => {
@@ -1804,6 +1924,83 @@ mod tests {
         // the scan hand-over: only a finished scan reaches the store, once
         assert!(!a.songs.take_scanned());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn song_wishes_start_the_helper_only_when_on_and_a_wish_lands_on_the_evening_list() {
+        use crate::control::parse;
+        let dir = std::env::temp_dir().join(format!("usn-app-wish-{}", std::process::id()));
+        let songs = dir.join("songs");
+        let _ = std::fs::remove_dir_all(&dir);
+        for (d, artist) in [("a", "Alpha"), ("b", "Beta")] {
+            std::fs::create_dir_all(songs.join(d)).unwrap();
+            std::fs::write(songs.join(d).join("s.txt"), format!("#TITLE:T{d}\n#ARTIST:{artist}\n#MP3:s.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\nE\n")).unwrap();
+            std::fs::write(songs.join(d).join("s.wav"), [0u8; 8]).unwrap();
+        }
+        // a stand-in helper: ready at once; once it has the catalogue it wishes song a twice (the second
+        // is on the list already), a song the library does not know, and song b
+        let got = dir.join("catalogue.txt");
+        let script = dir.join("helper.sh");
+        std::fs::write(
+            &script,
+            format!(
+                "#!/bin/sh\necho '{{\"ready\":{{\"url\":\"http://192.168.1.7:8765/?k=abc\",\"port\":8765}}}}'\nread line\necho \"$line\" > '{}'\n\
+                 echo '{{\"wish\":{{\"song\":\"a\",\"name\":\"Eva\"}}}}'\necho '{{\"wish\":{{\"song\":\"a\",\"name\":\"Bo\"}}}}'\n\
+                 echo '{{\"wish\":{{\"song\":\"zz\",\"name\":\"X\"}}}}'\necho '{{\"wish\":{{\"song\":\"b\",\"name\":\"Cy\"}}}}'\ncat >/dev/null\n",
+                got.display()
+            ),
+        )
+        .unwrap();
+        let mut a = App::default();
+        a.collections = Some(Collections::open(&dir.join("cfg")));
+        a.wishes.set_command(vec!["/bin/sh".into(), script.to_string_lossy().into_owned()]);
+        a.songs.start(songs.to_str(), Duration::ZERO);
+        while a.poll_songs().is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        // off by default: no helper, no port
+        assert!(!a.song_wishes && !a.wishes.running());
+        assert_eq!((a.wishes_json()["enabled"].clone(), a.wishes_json()["status"].clone()), (false.into(), "off".into()));
+        let ask = |a: &mut App, line: &str| a.dispatch(parse(line).unwrap());
+        assert_eq!(ask(&mut a, r#"{"cmd":"setting","key":"song-wishes","value":"maybe"}"#).0, Reply::Err("unsupported-value"));
+        assert!(!a.wishes.running());
+        assert_eq!(ask(&mut a, r#"{"cmd":"setting","key":"song-wishes","value":"on"}"#), (Reply::Ok, vec![Effect::SetSongWishes(true)]));
+        let t = std::time::Instant::now();
+        while a.wishes_json()["count"] != 2 && t.elapsed() < Duration::from_secs(5) {
+            a.poll_songs();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let w = a.wishes_json();
+        assert_eq!((w["status"].clone(), w["url"].clone(), w["count"].clone()), ("ready".into(), "http://192.168.1.7:8765/?k=abc".into(), 2.into()));
+        assert_eq!(w["last"], serde_json::json!({"seq": 2, "name": "Cy", "artist": "Beta", "title": "Tb"}));
+        // the evening list got a and b once each, in the order of the wishes
+        let view = a.collections_view();
+        let ids: Vec<&str> = view["evening"]["members"].as_array().unwrap().iter().map(|m| m["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, ["a", "b"]);
+        assert_eq!(view["evening"]["members"][0]["artist"], "Alpha");
+        // the helper got both songs with their names
+        let line = std::fs::read_to_string(&got).unwrap();
+        let cat: serde_json::Value = serde_json::from_str(&line).unwrap();
+        let titles: Vec<&str> = cat["catalogue"].as_array().unwrap().iter().map(|s| s["title"].as_str().unwrap()).collect();
+        assert_eq!(titles, ["Ta", "Tb"]);
+        // off ends the helper at once
+        assert_eq!(ask(&mut a, r#"{"cmd":"setting","key":"song-wishes","value":"off"}"#), (Reply::Ok, vec![Effect::SetSongWishes(false)]));
+        assert!(!a.wishes.running());
+        assert_eq!(a.wishes_json()["status"], "off");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_settings_row_toggles_song_wishes_and_a_helper_that_is_missing_says_so() {
+        let mut a = at_menu();
+        run(&mut a, &[nav(Dir::Down), Command::Select, nav(Dir::Right)]);
+        assert_eq!((a.topic, a.items()), (0, ["locale", "difficulty", "song-wishes"].as_slice()));
+        run(&mut a, &[nav(Dir::Down), nav(Dir::Down)]);
+        assert_eq!(a.items()[a.focus], "song-wishes");
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetSongWishes(true)]);
+        assert_eq!((a.song_wishes, a.wishes_json()["status"].clone(), a.wishes_json()["reason"].clone()), (true, "failed".into(), "helper-missing".into()));
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetSongWishes(false)]);
+        assert_eq!((a.song_wishes, a.wishes_json()["status"].clone()), (false, "off".into()));
     }
 
     #[test]
@@ -2182,7 +2379,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 21, "the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
+        assert_eq!(rows.len(), 22, "the song wishes switch, the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));

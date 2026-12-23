@@ -127,6 +127,18 @@ pub fn score_rules(song: &str, track: &Track, voice: Option<&str>, rules: &str) 
 /// audio: the target of a tick is the reference pitch at its nominal centre, a tick without a
 /// voiced reference leaves earned and maximum, and the result carries `mode` (SPEC.md).
 pub fn score_mode(song: &str, track: &Track, voice: Option<&str>, rules: &str, contour: Option<&Track>) -> R<String> {
+    score_impl(song, track, voice, rules, contour, TOLERANCE)
+}
+
+/// Score with a caller-selected pitch tolerance under rules v1.
+pub fn score_mode_tolerance(song: &str, track: &Track, voice: Option<&str>, rules: &str, contour: Option<&Track>, tolerance: f64) -> R<String> {
+    if rules != "1" || ![0.5, 1.0, 2.0].contains(&tolerance) {
+        return Err("unsupported pitch tolerance".into());
+    }
+    score_impl(song, track, voice, rules, contour, tolerance)
+}
+
+fn score_impl(song: &str, track: &Track, voice: Option<&str>, rules: &str, contour: Option<&Track>, tolerance: f64) -> R<String> {
     let (rules_id, offsets): (&str, Vec<f64>) = match rules {
         "0" => ("usn.scoring-rules/0", vec![0.0]),
         "1" => {
@@ -224,7 +236,7 @@ pub fn score_mode(song: &str, track: &Track, voice: Option<&str>, rules: &str, c
                 voiced_midi(t).is_some_and(|midi| {
                     let d = midi - target;
                     let d = d - 12.0 * (d / 12.0).round_ties_even();
-                    note.kind.starts_with("rap") || d.abs() <= TOLERANCE
+                    note.kind.starts_with("rap") || d.abs() <= tolerance
                 })
             };
             let hits = offsets.iter().map(|&o| targets.iter().filter(|&&(t, m)| hit(t + o, m)).count()).max().unwrap_or(0);
@@ -282,7 +294,7 @@ pub fn score_mode(song: &str, track: &Track, voice: Option<&str>, rules: &str, c
         "{{{mode}\"rules\":{{\"id\":{},\"version\":{}}},\"params\":{{\"tolerance_semitones\":{},\"min_confidence\":{},\"max_frame_age_s\":{},\"fallback_tick_s\":{},\"max_points\":10000,\"note_points\":9000,\"line_bonus_points\":1000{}}},\"voice\":{},\"scorable\":{},\"total\":{},\"max_total\":10000,\"note_points\":{note_pts},\"line_bonus\":{bonus},\"earned_weight\":{total_e},\"max_weight\":{total_m},\"excluded\":{{\"notes\":{ex_notes},\"ticks\":{ex_ticks}}},\"unscored_notes\":{unscored},\"lines\":[{}],\"notes\":[{}]}}",
         quote(rules_id),
         quote(rules),
-        float(TOLERANCE),
+        float(tolerance),
         float(MIN_CONFIDENCE),
         float(MAX_FRAME_AGE_S),
         float(FALLBACK_TICK_S),

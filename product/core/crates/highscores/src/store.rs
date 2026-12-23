@@ -24,6 +24,7 @@ pub struct Entry {
     pub player: String,
     pub score: u32,
     pub rule_version: String,
+    pub difficulty: Option<String>,
     pub excluded_share: f64,
     pub timestamp: u64,
 }
@@ -31,7 +32,7 @@ pub struct Entry {
 impl Entry {
     /// Canonical field text the seal covers: all seven fields in fixed order, strings quoted.
     fn canonical(&self) -> String {
-        format!(
+        let base = format!(
             "{},{},{},{},{},{},{}",
             json::quote(&self.performance_id),
             json::quote(&self.song_hash),
@@ -40,7 +41,8 @@ impl Entry {
             json::quote(&self.rule_version),
             self.excluded_share,
             self.timestamp
-        )
+        );
+        match &self.difficulty { Some(d) => format!("{},{}", base, json::quote(d)), None => base }
     }
 
     fn seal(&self) -> String {
@@ -156,6 +158,7 @@ fn validate(raw: &Json, known: Option<&[String]>) -> Result<Entry, SubmitCode> {
         player: player.into(),
         score,
         rule_version: rule.clone(),
+        difficulty: match raw.get("difficulty") { None => None, Some(Json::Str(s)) if ["easy", "normal", "hard"].contains(&s.as_str()) => Some(s.clone()), _ => return Err(InvalidField) },
         excluded_share: share,
         timestamp: ts,
     })
@@ -199,8 +202,9 @@ fn serialize(entries: &[Entry]) -> String {
     let items: Vec<String> = entries
         .iter()
         .map(|e| {
+            let difficulty = e.difficulty.as_ref().map(|d| format!("\"difficulty\": {}, ", json::quote(d))).unwrap_or_default();
             format!(
-                "{{\"excluded_share\": {}, \"performance_id\": {}, \"player\": {}, \"rule_version\": {}, \"score\": {}, \"seal\": \"{}\", \"song_hash\": {}, \"timestamp\": {}}}",
+                "{{{difficulty}\"excluded_share\": {}, \"performance_id\": {}, \"player\": {}, \"rule_version\": {}, \"score\": {}, \"seal\": \"{}\", \"song_hash\": {}, \"timestamp\": {}}}",
                 e.excluded_share,
                 json::quote(&e.performance_id),
                 json::quote(&e.player),

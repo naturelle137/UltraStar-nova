@@ -1061,9 +1061,9 @@ impl UsnApp {
         }
         let (Some(song), Some(live)) = (self.song.as_ref(), self.capture.as_ref().and_then(|c| c.live.as_ref())) else { return };
         self.live_points_ns = now_ns;
-        song.song.score_live(&mut self.live_score, &live.scored());
+        song.song.score_live_difficulty(&mut self.live_score, &live.scored(), if self.app.setup.roster.open_mic { self.app.difficulty } else { self.app.setup.difficulties[self.app.setup.turn] });
         if let Some(live2) = self.capture.as_ref().and_then(|c| c.live2.as_ref()) {
-            song.song.score_live(&mut self.live_score2, &live2.scored());
+            song.song.score_live_difficulty(&mut self.live_score2, &live2.scored(), self.app.setup.difficulties[self.app.setup.partner().unwrap_or(self.app.setup.turn)]);
         }
     }
 
@@ -1249,6 +1249,11 @@ impl UsnApp {
                 Effect::SetDifficulty(d) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_difficulty(d);
+                    }
+                }
+                Effect::SetSongWishes(on) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_song_wishes(on);
                     }
                 }
                 Effect::SetWriteSongFiles(on) => {
@@ -1491,6 +1496,25 @@ impl UsnApp {
         (!cmd.is_empty()).then_some(cmd)
     }
 
+    /// Command of the song wishes helper `usn-wishd` (#833): `USN_WISH_CMD` (split at spaces), else the
+    /// program the scene found beside the game; `USN_WISH_BIND` and `USN_WISH_PORT` (test hooks)
+    /// pass the address and port to it.
+    fn wish_cmd(helper: Option<&str>) -> Option<Vec<String>> {
+        let mut cmd: Vec<String> = match std::env::var("USN_WISH_CMD") {
+            Ok(c) => c.split_whitespace().map(String::from).collect(),
+            Err(_) => vec![helper.filter(|h| std::path::Path::new(h).is_file())?.to_string()],
+        };
+        if cmd.is_empty() {
+            return None;
+        }
+        for (var, flag) in [("USN_WISH_BIND", "--bind"), ("USN_WISH_PORT", "--port")] {
+            if let Ok(v) = std::env::var(var) {
+                cmd.extend([flag.to_string(), v]);
+            }
+        }
+        Some(cmd)
+    }
+
     /// [`Self::worker_cmd`] with the model folder.
     fn prep_cmd(models: &std::path::Path, launcher: Option<&str>) -> Option<Vec<String>> {
         let mut cmd = Self::worker_cmd(launcher)?;
@@ -1526,7 +1550,7 @@ impl UsnApp {
 
     fn score_of(score: Option<&score::Score>) -> Option<Value> {
         score.map(|s| {
-            json!({"rules": score::RULES_ID, "rule": s.rule(), "mode": s.mode(), "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
+            json!({"rules": score::RULES_ID, "rule": s.rule(), "difficulty": s.difficulty, "mode": s.mode(), "points": s.points, "note_points": s.note_points, "line_bonus": s.line_bonus, "pitch_percent": s.pitch_percent, "notes": s.notes})
         })
     }
 
@@ -1542,6 +1566,8 @@ impl UsnApp {
             "players": self.app.setup.view(),
             "difficulty": self.app.difficulty,
             "write_song_files": self.app.write_song_files,
+            "song_wishes": self.app.song_wishes,
+            "wishes": self.app.wishes_json(),
             "online_lyrics": self.app.online_lyrics,
             "online_lyrics_asked": self.app.online_lyrics_asked,
             "lyrics_question": self.app.lyrics_question,
@@ -1629,7 +1655,8 @@ impl UsnApp {
     /// `--usn-capture-log=PATH`, `--usn-record-wav=PATH` (dry 48 kHz mono take of the song plus `PATH.json`, DS-REC-I), `--usn-devices=FILE` (test hook: an injected device list instead of the audio system),
     /// `--usn-skip-start` (begin at the menu), `--usn-scan-delay-ms=N` (test hook: the library scan starts N ms late),
     /// `--usn-data-dir=PATH` (prepared songs and models; default the config dir when given, else the per-user data dir),
-    /// `--usn-prep-launcher=PATH` (set by the scene: the installed song preparation worker).
+    /// `--usn-prep-launcher=PATH` (set by the scene: the installed song preparation worker),
+    /// `--usn-wish-helper=PATH` (set by the scene: the song wishes helper `usn-wishd`, started only while the setting is on).
     #[func]
     fn configure(&mut self, args: PackedStringArray) {
         let args: Vec<String> = args.as_slice().iter().map(|s| s.to_string()).collect();
@@ -1699,6 +1726,7 @@ impl UsnApp {
         self.app.setup.load(prefs.players().clone());
         self.app.difficulty = usn_core::app::DIFFICULTIES.iter().find(|d| **d == prefs.difficulty()).copied().unwrap_or("normal");
         self.app.write_song_files = prefs.write_song_files();
+        self.app.song_wishes = prefs.song_wishes();
         self.app.online_lyrics = prefs.online_lyrics();
         self.app.online_lyrics_asked = prefs.online_lyrics_asked();
         self.app.storage_budget = prefs.storage_budget();
@@ -1719,6 +1747,9 @@ impl UsnApp {
             .or_else(|| arg(&args, "--usn-config-dir").map(PathBuf::from))
             .unwrap_or_else(platform::data_dir);
         self.worker = Self::worker_cmd(arg(&args, "--usn-prep-launcher")).unwrap_or_default();
+        // song wishes (#833): the helper process only runs while the setting is on (default off)
+        self.app.wishes.set_command(Self::wish_cmd(arg(&args, "--usn-wish-helper")).unwrap_or_default());
+        self.app.apply_song_wishes();
         // a measurement run prepares nothing: a resumed queue would load the machine
         if arg(&args, "--usn-measure").is_none() {
             let models = std::env::var_os("USN_MODEL_DIR").filter(|d| !d.is_empty()).map(PathBuf::from).unwrap_or_else(|| data.join("models"));
@@ -2024,7 +2055,7 @@ impl UsnApp {
                 self.run_effects(fx);
                 let song = self.song.as_ref().map(|l| &l.song);
                 // a model the rules reject scores nothing (and so never enters a highscore)
-                let result = song.map(|s| s.score(&self.performance)).transpose().unwrap_or_else(|e| {
+                let result = song.map(|s| s.score_difficulty(&self.performance, if self.app.setup.roster.open_mic { self.app.difficulty } else { self.app.setup.difficulties[self.app.setup.turn] })).transpose().unwrap_or_else(|e| {
                     godot_error!("usn: score: {e}");
                     None
                 });
@@ -2044,7 +2075,7 @@ impl UsnApp {
                     }
                 }
                 // the duet partner is scored by the same rules over the second lane
-                let result2 = song.filter(|_| self.duet).and_then(|s| s.score(&self.performance2).map_err(|e| godot_error!("usn: score: {e}")).ok());
+                let result2 = song.filter(|_| self.duet).and_then(|s| s.score_difficulty(&self.performance2, self.app.setup.difficulties[self.app.setup.partner().unwrap_or(self.app.setup.turn)]).map_err(|e| godot_error!("usn: score: {e}")).ok());
                 let fx = self.app.show_duet_result(result.unwrap_or_default(), result2, song.map(|s| s.key.as_str()));
                 self.run_effects(fx);
             }
@@ -2213,6 +2244,12 @@ impl UsnApp {
     #[func]
     fn difficulty(&self) -> GString {
         self.app.difficulty.into()
+    }
+
+    /// The song wishes as JSON (see `usn_core::app::App::wishes_json`).
+    #[func]
+    fn wishes_json(&self) -> GString {
+        self.app.wishes_json().to_string().as_str().into()
     }
 
     /// `library.write_song_files`: prepared songs are also written into the song folder.
