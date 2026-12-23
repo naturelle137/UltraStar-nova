@@ -385,6 +385,18 @@ func _party_walk() -> void:
 	await _button(JOY_BUTTON_A)
 	await _wait_for("party")
 	await _stop("party-next")
+	# with the evening in progress the setup has its eighth row: the microphone notice stays clear of the rows and the hint
+	await _button(JOY_BUTTON_B)
+	await _to_row("type", JOY_BUTTON_DPAD_UP)
+	await _stop("party-setup-resume")
+	var notice: Rect2 = main.setup_view.notice_rect().abs()
+	var clear: bool = notice.size != Vector2.ZERO and not (main.hint_label.visible and notice.intersects(main.hint_label.get_global_rect()))
+	for c in main.setup_view.cells():
+		clear = clear and not notice.intersects(c["rect"].abs())
+	stops[-1]["notice_clear"] = clear
+	await _to_row("resume", JOY_BUTTON_DPAD_DOWN)
+	await _button(JOY_BUTTON_A)
+	await _wait_for("party")
 	for round in 3:
 		await _button(JOY_BUTTON_A)  # sing the Duell: the song list
 		await _wait_for("songs")

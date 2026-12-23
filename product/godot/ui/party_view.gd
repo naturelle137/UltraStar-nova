@@ -11,7 +11,9 @@ const MIN_FONT := 28
 const ROW := 52.0  # one line of the table
 const BUTTON := 72.0
 const KEY_ROUND := "PARTY_ROUND"
-const KEY_NEXT_DUELL := "PARTY_NEXT_DUELL"
+const NEXT_KEYS := {"duell": "PARTY_NEXT_DUELL", "staffel": "PARTY_NEXT_STAFFEL", "medley": "PARTY_NEXT_MEDLEY", "blind": "PARTY_NEXT_BLIND"}
+const SING_KEYS := {"duell": "PARTY_SING", "staffel": "PARTY_SING_STAFFEL", "medley": "PARTY_SING_MEDLEY", "blind": "PARTY_SING_BLIND"}
+const HINT_KEYS := {"duell": "PARTY_HINT_DUELL", "staffel": "PARTY_HINT_STAFFEL", "medley": "PARTY_HINT_MEDLEY", "blind": "PARTY_HINT_BLIND"}
 const KEY_RESULT := "PARTY_RESULT"
 const KEY_PODIUM := "PARTY_PODIUM"
 const KEY_VS := "PARTY_VS"
@@ -61,7 +63,7 @@ func cells() -> Array:
 		out.append(_text(Rect2(x, y, w, 70.0), tr(KEY_PODIUM), "title", 66, 36, HORIZONTAL_ALIGNMENT_CENTER, Komet.ACCENT_LIGHT))
 	else:
 		var head := tr(KEY_ROUND) % [int(state["round"]), int(state["rounds"])]
-		head += " · " + tr(KEY_NEXT_DUELL if phase == "next" else KEY_RESULT)
+		head += " · " + tr(NEXT_KEYS[state.get("type", "duell")] if phase == "next" else KEY_RESULT)
 		out.append(_text(Rect2(x, y, w, 70.0), head, "title", 62, 34, HORIZONTAL_ALIGNMENT_CENTER, Komet.ACCENT_LIGHT))
 	y += 100.0
 	if phase == "podium":
@@ -123,6 +125,9 @@ func _duell(out: Array, x: float, y: float, w: float, phase: String) -> float:
 		var text := tr(KEY_DRAW) if win == null else tr(KEY_WINNER) % win["name"]
 		out.append(_text(Rect2(x, y, w, 56.0), text, "title", 46, 28, HORIZONTAL_ALIGNMENT_CENTER, Komet.GOLD))
 		y += 66.0
+	elif phase == "next":  # how this round is sung
+		out.append(_text(Rect2(x, y, w, 48.0), tr(HINT_KEYS[state.get("type", "duell")]), "text", 32, 20, HORIZONTAL_ALIGNMENT_CENTER, Komet.TEXT_DIM))
+		y += 56.0
 	return y + 4.0
 
 
@@ -198,7 +203,7 @@ func _buttons(out: Array, x: float, y: float, w: float) -> void:
 	for i in n:
 		var r := Rect2(bx + i * (bw + 40.0), y, bw, BUTTON)
 		var id := items[i]
-		var key: String = BUTTON_KEYS[id]
+		var key: String = SING_KEYS[state.get("type", "duell")] if id == "party-sing" else BUTTON_KEYS[id]
 		var label := tr(key)
 		if id == "party-next" and int(state["round"]) >= int(state["rounds"]):
 			label = tr("PARTY_NEXT_PODIUM")
