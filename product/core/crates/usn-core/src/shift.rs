@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 //! Key change of a song (#862): the song audio is shifted by whole semitones at constant tempo
 //! before the song starts. Own code, no library: a phase vocoder (Hann window, 2048 samples,
-//! hop 512, Laroche-Dolson identity phase locking) stretches the signal by the pitch ratio, then a
+//! hop 256, Laroche-Dolson identity phase locking) stretches the signal by the pitch ratio, then a
 //! resampler reads it back at that ratio, so the result has the length of the input and every
 //! sample position keeps its song time. The shifted audio sits in memory like the original: the
 //! output callback reads it unchanged, so it needs no shifter, no extra latency and no latency
@@ -16,7 +16,7 @@ use std::sync::Arc;
 pub const MAX_KEY: i8 = 6;
 
 const N: usize = 2048;
-const HOP: usize = 512;
+const HOP: usize = 256;
 const BINS: usize = N / 2 + 1;
 
 /// Frequency ratio of a key change of `semitones`.
@@ -88,9 +88,12 @@ fn shift_channel(x: &[f32], ratio: f64) -> Vec<f32> {
     let mut stretched = vec![0.0f32; out_len + N];
     let mut wsum = vec![0.0f32; out_len + N];
     let (mut re, mut im) = (vec![0.0f32; N], vec![0.0f32; N]);
-    let (mut prev_phase, mut synth_phase) = (vec![0.0f32; BINS], vec![0.0f32; BINS]);
-    let (mut mag, mut phase) = (vec![0.0f32; BINS], vec![0.0f32; BINS]);
+    // spectrum of the previous analysis frame and of the previous synthesis frame (bins 0..BINS)
+    let (mut xp_re, mut xp_im) = (vec![0.0f32; BINS], vec![0.0f32; BINS]);
+    let (mut y_re, mut y_im) = (vec![0.0f32; BINS], vec![0.0f32; BINS]);
+    let mut power = vec![0.0f32; BINS];
     let mut peaks: Vec<usize> = Vec::new();
+    let mut rots: Vec<(f32, f32)> = Vec::new();
     let mut last_pos = 0usize;
     // bins above this carry nothing the shifted result may keep (they would fold back when read faster)
     let cutoff = if ratio > 1.0 { ((BINS - 1) as f64 / ratio) as usize } else { BINS - 1 };
@@ -103,48 +106,59 @@ fn shift_channel(x: &[f32], ratio: f64) -> Vec<f32> {
         }
         fft.run(&mut re, &mut im);
         for k in 0..BINS {
-            mag[k] = (re[k] * re[k] + im[k] * im[k]).sqrt();
-            phase[k] = im[k].atan2(re[k]);
+            power[k] = re[k] * re[k] + im[k] * im[k];
         }
         let pos = (m as f64 * HOP as f64 * ratio).round() as usize;
         let hs = (pos - last_pos) as f32;
         if m == 0 {
-            synth_phase.copy_from_slice(&phase);
+            y_re[..BINS].copy_from_slice(&re[..BINS]);
+            y_im[..BINS].copy_from_slice(&im[..BINS]);
         } else {
             peaks.clear();
             for k in 0..BINS {
                 let lo = k.saturating_sub(2);
                 let hi = (k + 2).min(BINS - 1);
-                if mag[k] > 0.0 && (lo..=hi).all(|j| mag[j] <= mag[k]) && peaks.last().is_none_or(|&p| k - p > 2) {
+                if power[k] > 0.0 && (lo..=hi).all(|j| power[j] <= power[k]) && peaks.last().is_none_or(|&p| k - p > 2) {
                     peaks.push(k);
                 }
             }
+            // Peaks: the synthesis phase advances by the instantaneous frequency over the synthesis
+            // hop. Every other bin keeps its phase relation to the peak of its region (identity
+            // phase locking): one rotation per region, the peak's synthesis over its analysis phase.
+            rots.clear();
             for &p in &peaks {
                 let w = TAU * p as f32 / N as f32;
-                let d = wrap(phase[p] - prev_phase[p] - w * HOP as f32);
-                synth_phase[p] = wrap(synth_phase[p] + (w + d / HOP as f32) * hs);
+                // phase change of the analysis between the frames, less the expected one
+                let cross_re = re[p] * xp_re[p] + im[p] * xp_im[p];
+                let cross_im = im[p] * xp_re[p] - re[p] * xp_im[p];
+                let d = wrap(cross_im.atan2(cross_re) - w * HOP as f32);
+                let synth = y_im[p].atan2(y_re[p]) + (w + d / HOP as f32) * hs;
+                let (sn, cs) = synth.sin_cos();
+                let inv = 1.0 / power[p].sqrt().max(1e-30);
+                let (ur, ui) = (re[p] * inv, im[p] * inv); // e^{i analysis phase}
+                rots.push((cs * ur + sn * ui, sn * ur - cs * ui)); // e^{i (synthesis - analysis phase)}
             }
-            // every other bin keeps its phase relation to the peak of its region
             let mut at = 0;
             for k in 0..BINS {
                 while at + 1 < peaks.len() && k.abs_diff(peaks[at + 1]) < k.abs_diff(peaks[at]) {
                     at += 1;
                 }
-                if let Some(&p) = peaks.get(at) {
-                    if k != p {
-                        synth_phase[k] = wrap(synth_phase[p] + phase[k] - phase[p]);
-                    }
-                }
+                let Some(&(rr, ri)) = rots.get(at) else {
+                    (y_re[k], y_im[k]) = (0.0, 0.0);
+                    continue;
+                };
+                (y_re[k], y_im[k]) = (re[k] * rr - im[k] * ri, re[k] * ri + im[k] * rr);
             }
         }
-        prev_phase.copy_from_slice(&phase);
+        xp_re.copy_from_slice(&re[..BINS]);
+        xp_im.copy_from_slice(&im[..BINS]);
         for k in 0..BINS {
-            let m = if k <= cutoff { mag[k] } else { 0.0 };
-            re[k] = m * synth_phase[k].cos();
-            im[k] = -(m * synth_phase[k].sin()); // conjugate: the forward transform inverts it
+            let (yr, yi) = if k <= cutoff { (y_re[k], y_im[k]) } else { (0.0, 0.0) };
+            re[k] = yr;
+            im[k] = -yi; // conjugate: the forward transform inverts it
             if k > 0 && k < N / 2 {
-                re[N - k] = re[k];
-                im[N - k] = -im[k];
+                re[N - k] = yr;
+                im[N - k] = yi;
             }
         }
         fft.run(&mut re, &mut im);
