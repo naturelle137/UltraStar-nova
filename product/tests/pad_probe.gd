@@ -62,10 +62,10 @@ func _shot(name: String) -> void:
 
 func _wait_for(screen: String) -> bool:
 	var deadline := Time.get_ticks_msec() + 60000
-	while main.app.screen() != screen:
-		if Time.get_ticks_msec() > deadline:
-			return false
+	while main.app.screen() != screen and Time.get_ticks_msec() < deadline:
 		await process_frame
+	if main.app.screen() != screen:
+		return false
 	await _frames(2)
 	return true
 

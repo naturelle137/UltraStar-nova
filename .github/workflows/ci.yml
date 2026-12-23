@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   checks:
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +20,7 @@ jobs:
           USN_SKIP_PRODUCT: "1" # the job "product" runs the product gate with its toolchain
 
   tools:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +33,7 @@ jobs:
           uv run --project tools --locked usn-licence-check
 
   product:
+    timeout-minutes: 90
     runs-on: ubuntu-latest
     env:
       GODOT_VERSION: 4.7.2-stable
@@ -69,6 +72,7 @@ jobs:
 
   ci-ok:
     name: ci-ok
+    timeout-minutes: 5
     needs: [checks, tools, product]
     if: always()
     runs-on: ubuntu-latest

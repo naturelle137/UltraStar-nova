@@ -42,8 +42,11 @@ func _run() -> void:
 			var f := Komet.text_font(800)
 			for t in st["topics"].size():
 				# the focus goes to topic t, state 1; then the column opens, state 2
-				while main.app.focus() != t:
+				for _i in 64:
+					if main.app.focus() == t:
+						break
 					main.app.input("navigate", "down")
+				assert(main.app.focus() == t, "topic %d not reached; focus on %d" % [t, main.app.focus()])
 				for i in 3:
 					await process_frame
 				topic_hints = main.hints.hints.duplicate(true)
@@ -69,8 +72,11 @@ func _run() -> void:
 					for i in 30:
 						await process_frame
 					await _shot(main, "%s/settings-own-voice-%s.png" % [shots, loc])
-					while main.app.items()[main.app.focus()] != "preview-volume":
+					for _i in 64:
+						if main.app.items()[main.app.focus()] == "preview-volume":
+							break
 						main.app.input("navigate", "down")
+					assert(main.app.items()[main.app.focus()] == "preview-volume", "row preview-volume not reached")
 					for i in 30:
 						await process_frame
 					await _shot(main, "%s/settings-column-%s.png" % [shots, loc])
@@ -89,8 +95,11 @@ func _run() -> void:
 				"bottom": view.position.y + view.list_height(), "hints_top": main.hints.position.y, "narrow_fits": narrow_fits,
 				"topic_hints": topic_hints, "column_hints": column_hints})
 	# a click on a previewed row while the focus is on Back opens that topic, it does not leave the settings
-	while main.app.focus() != view.topics.size() - 1:
+	for _i in 64:
+		if main.app.focus() == view.topics.size() - 1:
+			break
 		main.app.input("navigate", "down")
+	assert(main.app.focus() == view.topics.size() - 1, "last topic not reached; focus on %d" % main.app.focus())
 	main._settings_picked(true, 0)
 	var click_st: Dictionary = main._settings_state()
 	var click_back := {"screen": main.app.screen(), "column": click_st["column"], "topic": click_st["topic"]}

@@ -105,8 +105,11 @@ func _run() -> void:
 			out.dismissed = _view()
 		if i < total - 1:
 			await _button(JOY_BUTTON_DPAD_DOWN)
-	while int(_songs()["focus"]) > ready:
+	for _i in 256:
+		if int(_songs()["focus"]) <= ready:
+			break
 		await _button(JOY_BUTTON_DPAD_UP)
+	assert(int(_songs()["focus"]) <= ready, "focus did not reach row %d; on %d" % [ready, int(_songs()["focus"])])
 	await _button(JOY_BUTTON_A)
 	deadline = Time.get_ticks_msec() + 30000
 	while main.app.screen() != "play" and Time.get_ticks_msec() < deadline:
@@ -119,8 +122,11 @@ func _run() -> void:
 	# the tightest layout: a full page, the search field and the reason of a refused song
 	main.app.input("type", "q")
 	await _frames(3)
-	while _focused()["valid"]:
+	for _i in 256:
+		if not _focused()["valid"]:
+			break
 		await _button(JOY_BUTTON_DPAD_DOWN)
+	assert(not _focused()["valid"], "focus never reached a row that is not a valid song")
 	await _button(JOY_BUTTON_A)
 	out.searched = _view()
 	await _shot("4_refused_while_searching")

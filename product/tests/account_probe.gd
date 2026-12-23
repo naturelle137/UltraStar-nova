@@ -74,8 +74,11 @@ func _row_value() -> String:
 func _to_dialog() -> void:
 	main.app.input("navigate", "down")  # topic Songs
 	main.app.input("select", "")  # its column
-	while main.app.items()[main.app.focus()] != "usdb-account":  # the column remembers its row
+	for _i in 64:  # bounded: a row that never shows must fail below, not hang the CI job (#849)
+		if main.app.items()[main.app.focus()] == "usdb-account":
+			break
 		main.app.input("navigate", "down")
+	assert(main.app.items()[main.app.focus()] == "usdb-account", "row usdb-account not reached; focus on " + str(main.app.items()[main.app.focus()]))
 	await _frames(3)
 
 

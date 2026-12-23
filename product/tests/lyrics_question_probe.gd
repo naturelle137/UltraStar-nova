@@ -26,8 +26,11 @@ func _row_value() -> String:
 func _to_row() -> void:
 	main.app.input("navigate", "down")  # topic Songs
 	main.app.input("select", "")
-	while main.app.items()[main.app.focus()] != "online-lyrics":
+	for _i in 64:  # bounded: a row that never shows must fail below, not hang the CI job (#849)
+		if main.app.items()[main.app.focus()] == "online-lyrics":
+			break
 		main.app.input("navigate", "down")
+	assert(main.app.items()[main.app.focus()] == "online-lyrics", "row online-lyrics not reached; focus on " + str(main.app.items()[main.app.focus()]))
 	await _frames(3)
 
 
