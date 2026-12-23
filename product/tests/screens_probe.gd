@@ -212,8 +212,11 @@ func _settings() -> void:
 	var st: Dictionary = main._settings_state()
 	var names := ["general", "songs", "audio", "playback", "display"]
 	for t in st["topics"].size():
-		while main.app.focus() != t:
+		for _i in 64:
+			if main.app.focus() == t:
+				break
 			await _button(JOY_BUTTON_DPAD_DOWN)
+		assert(main.app.focus() == t, "topic %d not reached; focus on %d" % [t, main.app.focus()])
 		await _button(JOY_BUTTON_A)
 		await _stop("settings-" + names[t])
 		if names[t] == "songs":

@@ -74,9 +74,9 @@ func _paths(rows: Array) -> Array:
 func _settle() -> void:
 	var deadline := Time.get_ticks_msec() + 30000
 	await _frames(2)
-	while not _paths(_songs()["rows"]).all(main.song_list.cover_cache.settled):
-		assert(Time.get_ticks_msec() < deadline)
+	while not _paths(_songs()["rows"]).all(main.song_list.cover_cache.settled) and Time.get_ticks_msec() < deadline:
 		await process_frame
+	assert(_paths(_songs()["rows"]).all(main.song_list.cover_cache.settled), "covers not settled within 30 s")
 	await _frames(2)
 
 
