@@ -24,8 +24,9 @@ from usn_prep import genre
 REPO = Path(__file__).resolve().parents[2]
 
 
-def coverage(binary: str) -> str:
-    run = subprocess.run([binary, "--ignored", "--nocapture"], capture_output=True, text=True)
+def coverage(binary: str, answers: str) -> str:
+    env = {**os.environ, "USN_GENRE_ONLINE": answers}
+    run = subprocess.run([binary, "--ignored", "--nocapture"], capture_output=True, text=True, env=env)
     if run.returncode:
         sys.exit(run.stdout + run.stderr)
     return "\n".join(
@@ -42,16 +43,17 @@ def main() -> int:
     a = ap.parse_args()
     work = Path(os.environ["USN_WORK_DIR"])
     online = work / "genre-online.json"
-    kept = json.loads(online.read_text()) if a.resume and online.exists() else {}
-    online.unlink(missing_ok=True)
-    print("== library only\n" + coverage(a.binary))
+    kept = json.loads(online.read_text()) if online.exists() and a.resume else {}
+    print("== library only\n" + coverage(a.binary, "none.json"))
     if a.no_online:
         return 0
     artists = json.loads((work / "genre-open.json").read_text())
-    answers, unreachable = {}, 0
+    answers, unreachable = dict(kept), 0
     outcomes: dict[str, int] = {}
     sys.stdout.reconfigure(line_buffering=True)
     for name in artists:
+        if name in kept:
+            continue
         for attempt in range(4):
             got = genre.lookup(name)
             if got["stamp"].get("fallback") != "unreachable":
@@ -66,8 +68,8 @@ def main() -> int:
             online.write_text(json.dumps(answers))  # kept at once: the host throttles, runs get cut
         time.sleep(1.1)
     online.write_text(json.dumps(answers))
-    print(f"== online lookup\nartists asked {len(artists)}, answered with a genre {len(answers)}, unreachable {unreachable}; outcomes {outcomes}")
-    print(coverage(a.binary))
+    print(f"== online lookup\nartists asked {len(artists) - len(kept)}, answered with a genre {len(answers)}, unreachable {unreachable}; outcomes {outcomes}")
+    print(coverage(a.binary, online.name))
     return 0
 
 

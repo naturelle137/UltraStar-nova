@@ -3,7 +3,7 @@
 //! Genre coverage of a real library (issue #861), aggregate numbers only. Ignored: run by
 //! `product/tests/measure_genre.py` under with-corpus. Reads `USN_CORPUS_DIR`; writes the artists
 //! without any genre to `$USN_WORK_DIR/genre-open.json` (outside the repo) and reads the online
-//! answers from `$USN_WORK_DIR/genre-online.json` (artist -> "Genre|Genre") when the file exists.
+//! answers from `$USN_WORK_DIR/$USN_GENRE_ONLINE` (default `genre-online.json`) (artist -> "Genre|Genre") when the file exists.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -24,7 +24,7 @@ fn genre_coverage_of_the_corpus() {
     let mut by_artist = entries.clone();
     let d = genre::derive(&mut by_artist, &BTreeMap::new());
     let artist_only = covered(&by_artist);
-    let online: BTreeMap<String, Vec<String>> = std::fs::read_to_string(work.join("genre-online.json"))
+    let online: BTreeMap<String, Vec<String>> = std::fs::read_to_string(work.join(std::env::var("USN_GENRE_ONLINE").unwrap_or("genre-online.json".into())))
         .ok()
         .and_then(|t| serde_json_lite(&t))
         .unwrap_or_default();
