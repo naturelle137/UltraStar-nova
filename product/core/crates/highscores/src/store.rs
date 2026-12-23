@@ -317,6 +317,25 @@ impl Store {
         Some(group)
     }
 
+    /// Newest timestamp (ms) of any entry of the songs `song_hashes` (every rule version, every player).
+    pub fn last_sung(&self, song_hashes: &[String]) -> Option<u64> {
+        if self.damaged {
+            return None;
+        }
+        self.entries.iter().filter(|e| song_hashes.contains(&e.song_hash)).map(|e| e.timestamp).max()
+    }
+
+    /// Best entry of the songs `song_hashes` in one rule version (H-3 order: score, then earlier first).
+    pub fn record(&self, song_hashes: &[String], rule_version: &str) -> Option<&Entry> {
+        if self.damaged {
+            return None;
+        }
+        self.entries
+            .iter()
+            .filter(|e| e.rule_version == rule_version && song_hashes.contains(&e.song_hash))
+            .min_by(|a, b| b.score.cmp(&a.score).then(a.timestamp.cmp(&b.timestamp)).then(a.performance_id.cmp(&b.performance_id)))
+    }
+
     /// Outer None: damaged; inner None: the player has no entry in the group.
     pub fn personal_best(&self, song_hash: &str, player: &str, rule_version: &str) -> Option<Option<&Entry>> {
         let group = self.ranking(song_hash, rule_version)?;
@@ -334,6 +353,33 @@ mod tests {
             "a".repeat(64)
         );
         json::parse(&base).unwrap()
+    }
+
+    #[test]
+    fn newest_and_best_entry_of_a_song_across_its_voice_keys() {
+        let dir = std::env::temp_dir().join(format!("usn-hs-facts-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut s = Store::open(&dir.join("h.json"), &["1".to_string()]);
+        let (a, b) = ("a".repeat(64), "b".repeat(64));
+        let put = |s: &mut Store, id: &str, hash: &str, player: &str, score: u32, ts: u64| {
+            let f = json::parse(&format!(
+                r#"{{"performance_id":"{id}","song_hash":"{hash}","player":"{player}","score":{score},"rule_version":"1","excluded_share":0,"timestamp":{ts}}}"#
+            ))
+            .unwrap();
+            assert!(s.submit(&f, false).ok());
+        };
+        put(&mut s, "p1", &a, "Ann", 5000, 100);
+        put(&mut s, "p2", &b, "Bob", 7000, 300);
+        put(&mut s, "p3", &a, "Cy", 7000, 200);
+        let both = [a.clone(), b.clone()];
+        assert_eq!(s.last_sung(&both), Some(300));
+        assert_eq!(s.last_sung(&[a.clone()]), Some(200));
+        assert_eq!(s.last_sung(&["c".repeat(64)]), None);
+        let r = s.record(&both, "1").unwrap();
+        assert_eq!((r.player.as_str(), r.score), ("Cy", 7000)); // equal score: the earlier entry
+        assert!(s.record(&both, "0").is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

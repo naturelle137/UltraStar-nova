@@ -8,7 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-const MAGIC: &str = "usn-library-index/4";
+const MAGIC: &str = "usn-library-index/5";
 
 fn fnv(parts: &[&str]) -> u64 {
     parts.iter().flat_map(|p| p.bytes()).fold(0xcbf29ce484222325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3))
@@ -78,16 +78,16 @@ pub fn save(dir: &Path, root: &Path, library: &Library) -> Result<(), String> {
     let mut text = line(MAGIC, &[&root.to_string_lossy(), &rules()]);
     for e in &library.songs {
         let valid = if e.valid { "1" } else { "0" };
-        let [g, ed, t, l, y] = meta_fields(&e.meta);
-        text += &line("S", &[&e.path, valid, &e.reasons.join(","), &e.artist, &e.title, &e.cover, &g, &ed, &t, &l, &y]);
+        let [g, ed, t, l, y, d, n] = meta_fields(&e.meta);
+        text += &line("S", &[&e.path, valid, &e.reasons.join(","), &e.artist, &e.title, &e.cover, &g, &ed, &t, &l, &y, &d, &n]);
     }
     for e in &library.audio {
         text += &line("A", &[&e.path]);
     }
     for (folder, p) in &library.parsed {
-        let [g, ed, t, l, y] = meta_fields(&p.meta);
+        let [g, ed, t, l, y, d, n] = meta_fields(&p.meta);
         let head = [folder.as_str(), &p.stamp, &p.reasons.join(","), &p.audio, &p.title, &p.artist, &p.cover];
-        text += &line("P", &[&head[..], &[&g, &ed, &t, &l, &y]].concat());
+        text += &line("P", &[&head[..], &[&g, &ed, &t, &l, &y, &d, &n]].concat());
         for r in &p.optional_refs {
             text += &line("O", &[r]);
         }
@@ -110,12 +110,13 @@ fn join(l: &[String]) -> String {
 }
 
 /// `genre, edition, tags, language, year` of an entry as index fields.
-fn meta_fields(m: &Meta) -> [String; 5] {
-    [join(&m.genre), m.edition.clone(), join(&m.tags), join(&m.language), m.year.map(|y| y.to_string()).unwrap_or_default()]
+fn meta_fields(m: &Meta) -> [String; 7] {
+    [join(&m.genre), m.edition.clone(), join(&m.tags), join(&m.language), m.year.map(|y| y.to_string()).unwrap_or_default(),
+        if m.duet { "1" } else { "0" }.to_string(), m.length_s.map(|l| l.to_string()).unwrap_or_default()]
 }
 
 fn meta_of(f: &[&str]) -> Meta {
-    Meta { genre: list(f[0]), edition: f[1].to_string(), tags: list(f[2]), language: list(f[3]), year: f[4].parse().ok() }
+    Meta { genre: list(f[0]), edition: f[1].to_string(), tags: list(f[2]), language: list(f[3]), year: f[4].parse().ok(), duet: f[5] == "1", length_s: f[6].parse().ok() }
 }
 
 fn list(s: &str) -> Vec<String> {
@@ -134,7 +135,7 @@ pub fn load(dir: &Path, root: &Path) -> Option<Library> {
     for f in lines {
         let f: Vec<&str> = f.iter().map(String::as_str).collect();
         match f.as_slice() {
-            ["S", path, valid, reasons, artist, title, cover, meta @ ..] if meta.len() == 5 => out.songs.push(Entry {
+            ["S", path, valid, reasons, artist, title, cover, meta @ ..] if meta.len() == 7 => out.songs.push(Entry {
                 path: path.to_string(),
                 valid: *valid == "1",
                 reasons: list(reasons),
@@ -145,7 +146,7 @@ pub fn load(dir: &Path, root: &Path) -> Option<Library> {
                 audio_only: false,
             }),
             ["A", path] => out.audio.push(Entry::audio(path.to_string())),
-            ["P", name, stamp, reasons, audio, title, artist, cover, meta @ ..] if meta.len() == 5 => {
+            ["P", name, stamp, reasons, audio, title, artist, cover, meta @ ..] if meta.len() == 7 => {
                 folder = name.to_string();
                 let p = Parsed {
                     stamp: stamp.to_string(),

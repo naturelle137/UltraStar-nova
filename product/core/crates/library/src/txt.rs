@@ -26,6 +26,11 @@ pub struct Meta {
     pub tags: Vec<String>,
     pub language: Vec<String>,
     pub year: Option<i32>,
+    /// The chart has two voices (`P1`/`P2`).
+    pub duet: bool,
+    /// Length of the sung part in whole seconds (GAP plus the end of the last note); `None` when the
+    /// header gives no usable BPM or the chart no notes. Read from the chart, never from the audio.
+    pub length_s: Option<u32>,
 }
 
 /// `a, b ,,c` -> `[a, b, c]`.
@@ -40,6 +45,8 @@ fn meta_of<'a>(tag: impl Fn(&str) -> &'a str) -> Meta {
         tags: items(tag("TAGS")),
         language: items(tag("LANGUAGE")),
         year: int(tag("YEAR")).and_then(|y| i32::try_from(y).ok()),
+        duet: false,
+        length_s: None,
     }
 }
 
@@ -337,6 +344,13 @@ fn refs_of<'a>(tag: impl Fn(&str) -> &'a str, info: &mut Info) {
     }
 }
 
+/// Seconds of the sung part: a file beat lasts 15/BPM s (as in the codec), the sung part starts at GAP ms.
+fn length_of(bpm: Option<f64>, gap_ms: Option<f64>, last_beat: Option<i64>) -> Option<u32> {
+    let (bpm, last) = (bpm.filter(|b| *b > 0.0)?, last_beat.filter(|b| *b > 0)?);
+    let s = gap_ms.unwrap_or(0.0).max(0.0) / 1000.0 + last as f64 * 15.0 / bpm;
+    (s.is_finite() && s < f64::from(u32::MAX)).then(|| s.round() as u32)
+}
+
 /// Check one `.txt`; never panics on arbitrary bytes.
 pub fn check(data: &[u8]) -> Info {
     let mut info = Info::default();
@@ -413,6 +427,8 @@ fn inspect(data: &[u8], reasons: &mut Vec<&'static str>, info: &mut Info) {
     }
 
     let (voices, end_seen) = parse_body(&rows[split..], relative, reasons);
+    let duet = voices.len() > 1;
+    let last_beat = voices.iter().flatten().map(|n| n.start.saturating_add(n.duration)).max();
     let usable: usize = voices.into_iter().map(|n| repair_voice(n, reasons)).sum();
     if usable == 0 {
         reasons.push("RC-TXT-BODY-NO-NOTES");
@@ -424,5 +440,7 @@ fn inspect(data: &[u8], reasons: &mut Vec<&'static str>, info: &mut Info) {
     info.title = title.to_string();
     info.artist = tag("ARTIST").unwrap_or("").to_string();
     info.meta = meta_of(|k| tag(k).unwrap_or(""));
+    info.meta.duet = duet;
+    info.meta.length_s = length_of(tag("BPM").and_then(number), tag("GAP").and_then(number), last_beat);
     refs_of(|k| tag(k).unwrap_or(""), info);
 }

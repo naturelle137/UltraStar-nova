@@ -269,6 +269,14 @@ impl Highscores {
             .collect()
     }
 
+    /// Record holder and points (the list of the song's scoring mode) and the last time any of the
+    /// song's keys was sung (ms since the epoch); `keys` are the song's highscore keys (one per duet voice).
+    pub fn facts(&self, keys: &[String], contour: bool) -> (Option<(String, u32)>, Option<u64>) {
+        let rule = if contour { crate::score::CONTOUR_RULE } else { RULE };
+        let record = self.store.record(keys, rule).map(|e| (e.player.clone(), e.score));
+        (record, self.store.last_sung(keys))
+    }
+
     /// Top list of `song` and the open name entry, as reported by `state`. `older`: the lists
     /// stored under earlier rule versions, each labelled with its version, never ranked
     /// against the current one.
