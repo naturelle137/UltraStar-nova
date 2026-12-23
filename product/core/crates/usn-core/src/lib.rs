@@ -33,6 +33,7 @@ pub mod preview;
 pub mod preview_start;
 pub mod queue;
 pub mod record;
+pub mod rounds;
 pub mod playback;
 pub mod score;
 pub mod shift;

@@ -14,7 +14,7 @@ const COLOUR := 270.0
 const AVATAR := 150.0
 const DIFFICULTY := 230.0
 const DIFFICULTY_KEYS := {"easy": "DIFFICULTY_EASY", "normal": "DIFFICULTY_NORMAL", "hard": "DIFFICULTY_HARD"}
-const AVATAR_PARTY := 130.0
+const AVATAR_PARTY := 100.0
 const FONT := 40
 const MIN_FONT := 28
 const KEY_MODE := "PLAYERS_MODE"
@@ -26,6 +26,8 @@ const KEY_PARTY_KIND := "PARTY_KIND"
 const KEY_PARTY_COUNT := {"players": "PARTY_COUNT_PLAYERS", "teams": "PARTY_COUNT_TEAMS"}
 const KEY_PARTY_KINDS := {"players": "PARTY_KIND_PLAYERS", "teams": "PARTY_KIND_TEAMS"}
 const KEY_PARTY_ROUNDS := "PARTY_ROUNDS"
+const KEY_PARTY_TYPE := "PARTY_TYPE"
+const KEY_PARTY_TYPES := {"duell": "PARTY_TYPE_DUELL", "staffel": "PARTY_TYPE_STAFFEL", "medley": "PARTY_TYPE_MEDLEY", "blind": "PARTY_TYPE_BLIND"}
 const KEY_PARTY_SONGS := "PARTY_SONGS"
 const KEY_PARTY_SOURCES := {"evening": "PARTY_SOURCE_EVENING", "collection": "PARTY_SOURCE_COLLECTION", "pick": "PARTY_SOURCE_PICK"}
 const KEY_PARTY_RESUME := "PARTY_RESUME"
@@ -33,7 +35,8 @@ const KEY_PARTY_START := "PARTY_START"
 const KEY_PARTY_NO_SPLIT := "PARTY_NO_SPLIT"
 const COLLECTION_NAME_MAX := 14
 # Party: the evening's rows stand in a column on the left, the entrants in one on the right.
-const P_COLOUR := 130.0
+const P_COLOUR := 100.0
+const P_DIFFICULTY := 190.0
 const P_Y := 170.0
 const KEY_CONTINUE := "PLAYERS_CONTINUE"
 const KEY_OPEN_MIC_TEXT := "PLAYERS_OPEN_MIC_TEXT"
@@ -98,7 +101,7 @@ func _party_text(party: Dictionary) -> Dictionary:
 	if source == "collection":
 		var name := str(party.get("collection_name", ""))
 		songs = songs % (name if name.length() <= COLLECTION_NAME_MAX else name.left(COLLECTION_NAME_MAX - 1) + "…")
-	return {"kind": tr(KEY_PARTY_KIND) % tr(KEY_PARTY_KINDS[party["kind"]]), "rounds": tr(KEY_PARTY_ROUNDS) % int(party["rounds"]), "songs": tr(KEY_PARTY_SONGS) % songs}
+	return {"kind": tr(KEY_PARTY_KIND) % tr(KEY_PARTY_KINDS[party["kind"]]), "rounds": tr(KEY_PARTY_ROUNDS) % int(party["rounds"]), "type": tr(KEY_PARTY_TYPE) % tr(KEY_PARTY_TYPES[party["type"]]), "songs": tr(KEY_PARTY_SONGS) % songs}
 
 
 # Party setup (#830): mode, kind, number, rounds, songs, [resume] and start on the left; the
@@ -114,7 +117,7 @@ func _party_cells() -> Array:
 	var texts := _party_text(party)
 	var room := left_w - 160.0
 	var rows := [["mode", tr(KEY_MODE) % tr(KEY_MODE_PARTY)], ["kind", texts["kind"]],
-		["count", tr(KEY_PARTY_COUNT[party["kind"]]) % players.size()], ["rounds", texts["rounds"]], ["songs", texts["songs"]]]
+		["count", tr(KEY_PARTY_COUNT[party["kind"]]) % players.size()], ["rounds", texts["rounds"]], ["type", texts["type"]], ["songs", texts["songs"]]]
 	if party["resumable"]:
 		rows.append(["resume", tr(KEY_PARTY_RESUME)])
 	rows.append(["continue", tr(KEY_PARTY_START)])
@@ -122,7 +125,7 @@ func _party_cells() -> Array:
 		out.append(_cell(r[0], 0, "", Rect2(x, y, left_w, ROW), r[1], room))
 		y += ROW + GAP
 	var rx := x + left_w + 30.0 + MARK
-	var name_w := w - left_w - 30.0 - MARK - P_COLOUR - AVATAR_PARTY - 2.0 * GAP
+	var name_w := w - left_w - 30.0 - MARK - P_COLOUR - AVATAR_PARTY - P_DIFFICULTY - 3.0 * GAP
 	y = P_Y
 	for i in players.size():
 		var p: Dictionary = players[i]
@@ -132,6 +135,8 @@ func _party_cells() -> Array:
 		out.append(_cell("player", i, "colour", Rect2(nx, y, P_COLOUR, PLAYER_ROW), "", P_COLOUR))
 		nx += P_COLOUR + GAP
 		out.append(_cell("player", i, "avatar", Rect2(nx, y, AVATAR_PARTY, PLAYER_ROW), "", AVATAR_PARTY))
+		nx += AVATAR_PARTY + GAP
+		out.append(_cell("player", i, "difficulty", Rect2(nx, y, P_DIFFICULTY, PLAYER_ROW), tr(DIFFICULTY_KEYS[p.get("difficulty", "normal")]), P_DIFFICULTY - 30.0))
 		y += PLAYER_ROW + GAP
 	return out
 
@@ -187,17 +192,35 @@ func _draw() -> void:
 		var text := tr(KEY_OPEN_MIC_TEXT)
 		Komet.draw(self, tf, Vector2(70.0, 170.0 + ROW + GAP + 40.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 140.0,
 			Komet.fit_size(tf, text, size.x - 140.0, 32, 18), Komet.TEXT_DIM)
-	if state.get("mode") == "party" and not state["party"]["split"] and state.get("wheel") == null:
-		# one microphone channel for both: the second side of every Duell scores nothing
+	var notice := _notice()
+	if not notice.is_empty():
 		var nf := Komet.text_font(700)
-		var left_w := minf(PANEL_WIDTH + 160.0, size.x - 100.0) * 0.42
-		var lines := Komet.fit_lines(nf, tr(KEY_PARTY_NO_SPLIT), left_w, 30, 24, 4)
-		var ny := P_Y + (cells().filter(func(c: Dictionary) -> bool: return c["field"] == "").size()) * (ROW + GAP) + 20.0
-		for k in lines["lines"].size():
-			Komet.draw(self, nf, Vector2((size.x - minf(PANEL_WIDTH + 160.0, size.x - 100.0)) * 0.5, ny + 30.0 + k * lines["size"] * 1.35), lines["lines"][k],
-				HORIZONTAL_ALIGNMENT_LEFT, left_w, lines["size"], Komet.TEXT_DIM)
+		for k in notice["lines"].size():
+			Komet.draw(self, nf, Vector2(notice["rect"].position.x, notice["rect"].position.y + 30.0 + k * notice["size"] * 1.35), notice["lines"][k],
+				HORIZONTAL_ALIGNMENT_LEFT, notice["rect"].size.x, notice["size"], Komet.TEXT_DIM)
 	if state.get("wheel") != null:
 		_draw_wheel(state["wheel"])
+
+
+# One microphone channel for both: the second side of every round scores nothing (a Staffel passes one
+# microphone). The notice stands in the entrants' column under the last entrant: the evening's rows on
+# the left can be eight. {lines, size, rect}, empty when it is not shown.
+func _notice() -> Dictionary:
+	if state.get("mode") != "party" or state["party"]["split"] or state["party"]["type"] == "staffel" or state.get("wheel") != null:
+		return {}
+	var pw := minf(PANEL_WIDTH + 160.0, size.x - 100.0)
+	var left_w := pw * 0.42
+	var nx := (size.x - pw) * 0.5 + left_w + 30.0 + MARK
+	var room := pw - left_w - 30.0 - MARK
+	var fit := Komet.fit_lines(Komet.text_font(700), tr(KEY_PARTY_NO_SPLIT), room, 30, 24, 4)
+	var ny: float = P_Y + state["players"].size() * (PLAYER_ROW + GAP) + 24.0
+	return {"lines": fit["lines"], "size": fit["size"], "rect": Rect2(nx, ny, room, 30.0 + fit["lines"].size() * fit["size"] * 1.35)}
+
+
+# The rect of the microphone notice (empty when it is not shown); the screen probes check it stays clear.
+func notice_rect() -> Rect2:
+	var n := _notice()
+	return n["rect"] if not n.is_empty() else Rect2()
 
 
 func _draw_wheel(entry: Dictionary) -> void:

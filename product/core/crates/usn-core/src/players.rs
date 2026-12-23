@@ -8,7 +8,7 @@
 
 use crate::control::Dir;
 use crate::highscore::Wheel;
-use crate::party::{self, Kind, Source};
+use crate::party::{self, Kind, RoundType, Source};
 use serde_json::{json, Value};
 
 pub const MAX_PLAYERS: usize = 4;
@@ -75,6 +75,8 @@ enum Row {
     Count,
     /// Party: number of rounds.
     Rounds,
+    /// Party: the type of every round.
+    Type,
     /// Party: where the songs come from.
     Songs,
     Player(usize),
@@ -136,7 +138,7 @@ impl Setup {
     fn rows(&self) -> Vec<Row> {
         let mut rows = vec![Row::Mode];
         if self.party.selected {
-            rows.extend([Row::Kind, Row::Count, Row::Rounds, Row::Songs]);
+            rows.extend([Row::Kind, Row::Count, Row::Rounds, Row::Type, Row::Songs]);
             rows.extend((0..self.count()).map(Row::Player));
             if self.resumable {
                 rows.push(Row::Resume);
@@ -257,6 +259,7 @@ impl Setup {
                 }
                 Row::Kind => return self.toggle_kind(),
                 Row::Rounds => return self.step_rounds(forward),
+                Row::Type => return self.step_type(forward),
                 Row::Songs => return self.step_source(forward),
                 Row::Player(_) => self.field = (self.field + if forward { 1 } else { self.fields() - 1 }) % self.fields(),
                 Row::Resume | Row::Continue => {}
@@ -282,6 +285,7 @@ impl Setup {
             Row::Count => self.set_count(self.roster.count % MAX_PLAYERS + 1),
             Row::Kind => self.toggle_kind(),
             Row::Rounds => self.step_rounds(true),
+            Row::Type => self.step_type(true),
             Row::Songs => self.step_source(true),
             Row::Resume => Outcome::Resume,
             Row::Player(i) => match FIELDS[self.field] {
@@ -319,9 +323,9 @@ impl Setup {
         Outcome::Changed
     }
 
-    /// Fields of a player row: the party setup shows name, colour and avatar (no difficulty).
+    /// Fields of a player row: name, colour, avatar and difficulty, in every mode.
     fn fields(&self) -> usize {
-        if self.party.selected { FIELDS.len() - 1 } else { FIELDS.len() }
+        FIELDS.len()
     }
 
     fn toggle_kind(&mut self) -> Outcome {
@@ -335,10 +339,23 @@ impl Setup {
         Outcome::Changed
     }
 
+    /// Round types in order; a Medley draws its songs itself, so it leaves "pick in the list" out.
+    fn step_type(&mut self, forward: bool) -> Outcome {
+        let n = party::TYPES.len();
+        let at = party::TYPES.iter().position(|t| *t == self.party.round_type).unwrap_or(0);
+        self.party.round_type = party::TYPES[(at + if forward { 1 } else { n - 1 }) % n];
+        if self.party.round_type == RoundType::Medley && self.party.source == Source::Pick {
+            self.party.source = Source::Evening;
+        }
+        Outcome::Changed
+    }
+
     fn step_source(&mut self, forward: bool) -> Outcome {
-        let n = self.sources.len();
-        let at = self.sources.iter().position(|s| *s == self.party.source).unwrap_or(0);
-        self.party.source = self.sources[(at + if forward { 1 } else { n - 1 }) % n].clone();
+        let medley = self.party.round_type == RoundType::Medley;
+        let sources: Vec<&Source> = self.sources.iter().filter(|s| !(medley && **s == Source::Pick)).collect();
+        let n = sources.len();
+        let at = sources.iter().position(|s| **s == self.party.source).unwrap_or(0);
+        self.party.source = sources[(at + if forward { 1 } else { n - 1 }) % n].clone();
         Outcome::Changed
     }
 
@@ -379,6 +396,7 @@ impl Setup {
             Row::Kind => ("kind", 0),
             Row::Count => ("count", 0),
             Row::Rounds => ("rounds", 0),
+            Row::Type => ("type", 0),
             Row::Songs => ("songs", 0),
             Row::Player(i) => ("player", i),
             Row::Resume => ("resume", 0),
@@ -386,7 +404,7 @@ impl Setup {
         };
         json!({
             "mode": if self.party.selected { "party" } else if self.roster.open_mic { "open-mic" } else { "players" },
-            "party": {"split": self.split, "kind": self.party.kind.id(), "rounds": self.party.round_count(), "source": self.party.source.id(),
+            "party": {"split": self.split, "kind": self.party.kind.id(), "rounds": self.party.round_count(), "type": self.party.round_type.id(), "source": self.party.source.id(),
                 "collection": match &self.party.source { Source::Collection(c) => Some(c.as_str()), _ => None }, "resumable": self.resumable},
             "players": (0..self.count()).map(|i| self.player_json(i)).collect::<Vec<_>>(),
             "turn": self.turn,
@@ -427,23 +445,23 @@ mod tests {
     }
 
     #[test]
-    fn the_party_setup_never_focuses_the_hidden_difficulty_field() {
+    fn the_party_rows_show_and_change_the_difficulty_of_each_entrant() {
         let mut s = Setup::default();
-        s.roster.count = 2;
+        s.party.selected = true;
         s.open();
-        s.navigate(Dir::Up);
+        while s.view()["row"] != "player" { s.navigate(Dir::Down); }
         for _ in 0..3 { s.navigate(Dir::Right); }
         assert_eq!(s.view()["field"], "difficulty");
-        s.party.selected = true;
-        s.toggle_mode(true);
-        s.toggle_mode(false);
-        assert!(s.party.selected);
-        assert_ne!(s.view()["field"], "difficulty");
-        while s.view()["row"] != "player" { s.navigate(Dir::Down); }
-        for _ in 0..6 {
-            s.navigate(Dir::Right);
-            assert_ne!(s.view()["field"], "difficulty");
-        }
+        assert_eq!((s.view()["players"][0]["difficulty"].clone(), s.confirm()), (json!("normal"), Ok(Outcome::Moved)));
+        assert_eq!(s.view()["players"][0]["difficulty"], "hard");
+        go(&mut s, Dir::Down, 1);
+        assert_eq!((s.view()["field"].clone(), s.view()["players"][1]["difficulty"].clone()), (json!("difficulty"), json!("normal")));
+        s.confirm().unwrap();
+        s.confirm().unwrap();
+        s.confirm().unwrap();
+        assert_eq!(s.difficulties[..2], ["hard", "normal"], "each entrant has a value of its own");
+        s.navigate(Dir::Right);
+        assert_eq!(s.view()["field"], "name", "the fields wrap around: name, colour, avatar, difficulty");
     }
 
     #[test]
@@ -528,9 +546,9 @@ mod tests {
         assert_eq!((s.view()["mode"].clone(), s.party.selected), (json!("players"), false));
         go(&mut s, Dir::Left, 1);
         assert_eq!(s.view()["mode"], "party");
-        // rows: mode, kind, count, rounds, songs, two entrants, continue
-        let rows: Vec<_> = (0..8).map(|_| { let r = s.view()["row"].clone(); s.navigate(Dir::Down); r }).collect();
-        assert_eq!(rows, ["mode", "kind", "count", "rounds", "songs", "player", "player", "continue"].map(|r| json!(r)));
+        // rows: mode, kind, count, rounds, type, songs, two entrants, continue
+        let rows: Vec<_> = (0..9).map(|_| { let r = s.view()["row"].clone(); s.navigate(Dir::Down); r }).collect();
+        assert_eq!(rows, ["mode", "kind", "count", "rounds", "type", "songs", "player", "player", "continue"].map(|r| json!(r)));
         assert_eq!(s.view()["players"].as_array().unwrap().len(), 2, "an evening has 2..4 entrants");
         s.resumable = true;
         assert!(s.view()["party"]["resumable"].as_bool().unwrap());
@@ -557,6 +575,17 @@ mod tests {
         assert_eq!(s.party.round_count(), 7);
         go(&mut s, Dir::Right, 1);
         assert_eq!(s.party.round_count(), 3);
+        go(&mut s, Dir::Down, 1); // type: Duell -> Staffel -> Medley -> Blind -> Duell, and back
+        assert_eq!(s.view()["party"]["type"], "duell");
+        go(&mut s, Dir::Right, 3);
+        assert_eq!(s.view()["party"]["type"], "blind");
+        go(&mut s, Dir::Right, 1);
+        assert_eq!(s.party.round_type, RoundType::Duell);
+        go(&mut s, Dir::Left, 1);
+        assert_eq!(s.party.round_type, RoundType::Blind);
+        go(&mut s, Dir::Left, 1);
+        assert_eq!(s.party.round_type, RoundType::Medley);
+        s.party.round_type = RoundType::Duell;
         go(&mut s, Dir::Down, 1); // songs: evening -> collection -> pick -> evening, and back
         go(&mut s, Dir::Right, 1);
         assert_eq!(s.party.source, Source::Collection("L0001".into()));
@@ -589,5 +618,26 @@ mod tests {
         assert!(Roster::new(false, vec![p(1), p(1)]).is_none());
         let r = Roster::new(true, vec![p(2)]).unwrap();
         assert_eq!(r.profiles.map(|p| p.colour), [2, 0, 1, 3]);
+    }
+}
+
+#[cfg(test)]
+mod type_tests {
+    use super::*;
+
+    #[test]
+    fn a_medley_draws_its_songs_itself_and_leaves_pick_out() {
+        let mut s = Setup::default();
+        s.party.selected = true;
+        s.sources = vec![Source::Evening, Source::Collection("L1".into()), Source::Pick];
+        s.party.source = Source::Pick;
+        s.step_type(true); // Staffel keeps pick
+        assert_eq!((s.party.round_type, s.party.source.clone()), (RoundType::Staffel, Source::Pick));
+        s.step_type(true);
+        assert_eq!((s.party.round_type, s.party.source.clone()), (RoundType::Medley, Source::Evening));
+        s.step_source(false);
+        assert_eq!(s.party.source, Source::Collection("L1".into()), "stepping back from the first source skips pick");
+        s.step_source(true);
+        assert_eq!(s.party.source, Source::Evening, "and so does stepping forward from the last collection");
     }
 }
