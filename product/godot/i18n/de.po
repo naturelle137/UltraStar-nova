@@ -720,6 +720,15 @@ msgstr "alle"
 msgid "FILTER_ON"
 msgstr "(an)"
 
+msgid "FILTER_GENRE_DERIVED"
+msgstr "(teils abgeleitet)"
+
+msgid "SONG_GENRE_ARTIST"
+msgstr "Genre: %s (von anderen Liedern des Interpreten)"
+
+msgid "SONG_GENRE_ONLINE"
+msgstr "Genre: %s (online gefunden)"
+
 msgid "FILTER_NONE_FOUND"
 msgstr "keine in der Bibliothek"
 
@@ -1348,7 +1357,7 @@ msgid "LYRICS_QUESTION"
 msgstr "Liedtexte online suchen (lrclib.net, ohne Konto)?"
 
 msgid "LYRICS_QUESTION_INFO"
-msgstr "Pro Lied geht nur Interpret und Titel an lrclib.net. Ohne Ja geht nichts ins Internet."
+msgstr "Pro Lied geht nur Interpret und Titel an lrclib.net (Liedtexte), und nur der Name des Interpreten an musicbrainz.org (Genre für Lieder ohne Genre). Ohne Ja geht nichts ins Internet."
 
 msgid "LYRICS_YES"
 msgstr "Ja, online suchen"

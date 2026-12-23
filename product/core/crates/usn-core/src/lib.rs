@@ -21,6 +21,7 @@ pub mod devices;
 pub mod eventlog;
 pub mod evict;
 pub mod folderwrite;
+pub mod genres;
 pub mod highscore;
 pub mod keys;
 pub mod measure;
