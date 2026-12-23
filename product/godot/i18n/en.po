@@ -1592,6 +1592,9 @@ msgstr "F10"
 msgid "KEYCAP_RS_UP"
 msgstr "RS ▲"
 
+msgid "KEYCAP_RS_DOWN"
+msgstr "RS ▼"
+
 msgid "SONGS_SURPRISE_NONE"
 msgstr "No other song fits the filter and search that was not sung in the last 2 hours."
 

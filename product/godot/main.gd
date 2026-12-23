@@ -232,16 +232,16 @@ func _ready() -> void:
 	var f7 := InputEventKey.new()
 	f7.keycode = KEY_F7
 	InputMap.action_add_event("usn_export", f7)
-	# F10: the key (Tonart) of the focused song; on the controller the Share button, and the left
-	# stick click when nobody takes turns
-	InputMap.add_action("usn_key")
+	# F10 or the right stick down: the key (Tonart) of the focused song; every standard pad has the stick
+	InputMap.add_action("usn_key", 0.6)
 	var f10 := InputEventKey.new()
 	f10.keycode = KEY_F10
 	InputMap.action_add_event("usn_key", f10)
-	var share := InputEventJoypadButton.new()
-	share.button_index = JOY_BUTTON_MISC1
-	share.device = -1
-	InputMap.action_add_event("usn_key", share)
+	var key_stick := InputEventJoypadMotion.new()
+	key_stick.axis = JOY_AXIS_RIGHT_Y
+	key_stick.axis_value = 1.0
+	key_stick.device = -1
+	InputMap.action_add_event("usn_key", key_stick)
 	var f2 := InputEventKey.new()
 	f2.keycode = KEY_F2
 	InputMap.action_add_event("usn_next_singer", f2)
@@ -427,7 +427,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadMotion and not (Input.is_action_just_pressed("ui_up") or Input.is_action_just_pressed("ui_down")
 			or Input.is_action_just_pressed("ui_left") or Input.is_action_just_pressed("ui_right")
 			or Input.is_action_just_pressed("usn_players") or Input.is_action_just_pressed("usn_export")
-			or Input.is_action_just_pressed("usn_collections") or Input.is_action_just_pressed("usn_surprise")):
+			or Input.is_action_just_pressed("usn_collections") or Input.is_action_just_pressed("usn_surprise")
+			or Input.is_action_just_pressed("usn_key")):
 		return
 	# the one-time question about the online lyrics takes the directions, confirm and cancel
 	if lyrics_question.visible:
@@ -544,11 +545,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif app.screen() == "songs" and not app.keyboard_open() and event.is_action_pressed("usn_key"):
 		app.input("key", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_next_singer"):
-		# nobody takes turns: the stick click opens the key picker instead
-		if JSON.parse_string(app.players_json())["takes_turns"] or song_list.key_pick_open():
-			app.input("next-singer", "")
-		else:
-			app.input("key", "")
+		app.input("next-singer", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_players"):
 		app.input("players", "")
 	elif app.screen() == "songs" and event.is_action_pressed("usn_search"):

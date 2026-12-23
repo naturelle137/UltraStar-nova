@@ -8,7 +8,7 @@ extends Control
 
 const PAD := {"accept": "A", "cancel": "B", "search": "X", "sort": "Y", "page": "LB RB", "pause": "Start",
 	"rescan": "Select", "dequeue": "Start", "filter": "KEYCAP_R3", "collections": "KEYCAP_GUIDE",
-	"next-singer": "KEYCAP_L3", "players": "KEYCAP_LT", "surprise": "KEYCAP_RS_UP", "key": "Share",
+	"next-singer": "KEYCAP_L3", "players": "KEYCAP_LT", "surprise": "KEYCAP_RS_UP", "key": "KEYCAP_RS_DOWN",
 	"vertical": "▲▼", "sideways": "◀▶", "open": "▶ / A", "change": "◀▶ / A", "back-column": "B / ◀"}
 const KEYS := {"accept": "Enter", "cancel": "Esc", "search": "X", "sort": "Tab", "page": "PgUp PgDn", "pause": "Esc",
 	"rescan": "KEYCAP_F5", "dequeue": "KEYCAP_DELETE", "filter": "KEYCAP_F6", "collections": "KEYCAP_F8",

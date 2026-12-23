@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-# Screenshot probe for key_shots.py (#862): the real song list on a one-song library, the key picker
-# opened from the keyboard action, moved with the controller (left/right), confirmed into the play
-# screen, whose title names the key. Prints one "KEY {json}" line.
-# Needs a window and --usn-shots=DIR --usn-lib=DIR.
+# Controller probe for test_key.py and key_shots.py (#862): the real song list on a one-song library,
+# the key picker opened with the right stick, moved with left/right, confirmed into the play screen,
+# whose title names the key. Prints one "KEY {json}" line. Needs --usn-lib=DIR; --usn-shots=DIR
+# (needs a window) saves screenshots.
 # Run: godot --path product/godot --script <this> -- <app flags>
 extends "pad_probe.gd"
 
@@ -31,9 +31,16 @@ func _run() -> void:
 		await process_frame
 	await _frames(5)
 	await _shot("0-list")
-	await _button(JOY_BUTTON_MISC1)
+	out["hint"] = [["key", "HINTS_KEY"] in main.hints.hints, main.hints.pad, tr(main.hints.key_cap("key"))]
+	out["takes_turns"] = JSON.parse_string(main.app.players_json())["takes_turns"]
+	await _button(JOY_BUTTON_LEFT_STICK)  # the next singer, never the key
+	out["opened_by_l3"] = _songs().key_pick != null
+	for v in [0.4, 1.0, 0.9, 0.0]:  # a held stick reports many motion events: one press
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_RIGHT_Y
+		e.axis_value = v
+		await _feed(e)
 	out["opened"] = _songs().key_pick != null
-	out["hints"] = main.hints.hints.duplicate(true)
 	await _shot("1-picker-original")
 	await _button(JOY_BUTTON_DPAD_RIGHT, 3)
 	out["key_after_right"] = _songs().key_pick.key

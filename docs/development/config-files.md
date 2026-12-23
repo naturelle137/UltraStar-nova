@@ -256,7 +256,7 @@ The Party setup and the evening in progress (UID-S10, issue #830). Written by th
 
 ## 10. song-keys.json
 
-The key each song is sung in (#862, "Tonart"): the player picks it on the song list before the song starts (F10, controller Share button or left stick click when nobody takes turns; left/right change it by one semitone). The song's `.txt` and folder are never changed.
+The key each song is sung in (#862, "Tonart"): the player picks it on the song list before the song starts (F10 or right stick down; left/right change it by one semitone). The song's `.txt` and folder are never changed.
 
 | ID | Rule |
 |---|---|

@@ -8,9 +8,10 @@ FFmpeg; no corpus, no committed media."""
 import hashlib
 import json
 import subprocess
-import time
 
-from test_headless import send, start
+import pytest
+from test_headless import PROJECT, godot, send, start
+from test_players import write_players
 from test_songlist import open_songs, quit_clean, wait_ready, wait_screen
 
 TXT = "#VERSION:1.0.0\n#TITLE:Tune\n#ARTIST:Fixture\n#AUDIO:a.wav\n#BPM:240\n#GAP:0\n: 0 8 0 la\n: 8 8 4 la\n- 16\n: 20 8 7 la\nE\n"
@@ -85,6 +86,26 @@ def test_the_key_is_chosen_remembered_and_sung_and_the_song_folder_stays_as_it_w
     assert wait_screen(p, "play")["song"]["key"] == 0
     quit_clean(p)
     assert digest(d) == before
+
+
+@pytest.mark.parametrize("names", [["Ana"], ["Ana", "Ben"]])
+def test_the_right_stick_opens_the_picker_with_and_without_turns_and_the_hint_names_it(tmp_path, names):
+    """Every standard pad has the right stick: no Share button needed, alone or taking turns."""
+    root = tmp_path / "songs"
+    song(root)
+    write_players(tmp_path, names)
+    r = subprocess.run(
+        [godot(), "--headless", "--path", str(PROJECT), "--script", str(PROJECT.parent / "tests" / "key_probe.gd"), "--",
+         "--usn-audio=null", "--usn-skip-start", "--usn-lang=de", f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={root}"],
+        capture_output=True, text=True, timeout=300)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("KEY ")), None)
+    assert line and "SCRIPT ERROR" not in r.stderr, r.stdout + r.stderr
+    out = json.loads(line[4:])
+    assert out["takes_turns"] == (len(names) > 1)
+    assert out["hint"] == [True, True, "RS \u25bc"]
+    assert (out["opened_by_l3"], out["opened"]) == (False, True)
+    assert (out["key_after_right"], out["key_after_left"]) == (3, -5)
+    assert out["playing"] and out["song_key"] == -3 and out["title"].endswith("Tonart \u22123")
 
 
 def test_a_damaged_key_store_is_kept_and_the_song_plays_in_its_own_key(tmp_path):
