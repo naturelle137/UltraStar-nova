@@ -1358,7 +1358,8 @@ impl UsnApp {
 
     /// Collection store problems become readiness events (`collections.*`).
     fn flush_collection_events(&mut self) {
-        let events = self.app.collections.as_mut().map(|c| std::mem::take(&mut c.events)).unwrap_or_default();
+        let mut events = self.app.collections.as_mut().map(|c| std::mem::take(&mut c.events)).unwrap_or_default();
+        events.extend(self.app.keys.as_mut().map(|k| std::mem::take(&mut k.events)).unwrap_or_default());
         for state in events {
             self.emit(Event::Readiness { state });
         }
@@ -1384,6 +1385,8 @@ impl UsnApp {
         let dir = std::path::Path::new(root).join(&c.path);
         let prepared = c.txt.clone();
         let contour = c.contour.clone();
+        // the key the song is sung in (#862): its notes, contour and audio move by it
+        let semitones = self.app.song_key(&c.path);
         // an unprepared song sung along: its own audio and the lyric lines it has, no notes
         let sing_along = c.sing_along.then(|| {
             let e = self.app.songs.find(&c.path);
@@ -1411,7 +1414,7 @@ impl UsnApp {
                     let video = usn_core::preview::video_of(audio_path.parent(), None, &audio_path);
                     Loaded { id, song, audio, stem_fallback, video }
                 });
-                let _ = tx.send(loaded);
+                let _ = tx.send(loaded.and_then(|l| Self::in_key(l, semitones)));
                 return;
             }
             // a prepared song: its .txt from the store, the audio file from the library (ADR-0032)
@@ -1421,11 +1424,23 @@ impl UsnApp {
                     .ok_or_else(|| "song-unreadable".to_string())
                     .and_then(|txt| Self::load_song(&txt.to_string_lossy(), None, contour.as_deref(), sep)),
             }
-            .map(|l| Loaded { id, ..l });
+            .map(|l| Loaded { id, ..l })
+            .and_then(|l| Self::in_key(l, semitones));
             if let Ok(mut s) = shown.lock() { *s = None; }
             let _ = tx.send(loaded);
         });
         self.loading = Some(rx);
+    }
+
+    /// The loaded song in the key `semitones` away from the original (#862): notes and contour
+    /// move in the model, the audio is shifted once here, so the output callback plays it as it
+    /// plays any song. Key 0 changes nothing: the original samples and model.
+    fn in_key(mut l: Loaded, semitones: i8) -> Result<Loaded, String> {
+        if semitones != 0 {
+            l.song.transpose(semitones)?;
+            l.audio = usn_core::shift::shift_mix(&l.audio, semitones);
+        }
+        Ok(l)
     }
 
     /// A finished load of the chosen song: play it, or stay on the list with the error code.
@@ -1544,6 +1559,13 @@ impl UsnApp {
     /// preparation on show (the list's progress notice), unless the queue runs one.
     fn songs_value(&self) -> Value {
         let mut v = self.app.songs.to_json(self.app.chosen.as_ref());
+        v["key_pick"] = self.app.key_pick_json();
+        if let Some(rows) = v["rows"].as_array_mut() {
+            for r in rows {
+                let key = r["path"].as_str().map_or(0, |p| self.app.song_key(p));
+                r["key"] = json!(key);
+            }
+        }
         let shown = self.separating.as_ref().and_then(|(s, _)| s.lock().ok().and_then(|s| s.clone()));
         if let (Some((stage, progress)), Some(c), true) = (shown, self.app.chosen.as_ref(), v["preparation"].is_null()) {
             let e = self.app.songs.find(&c.path);
@@ -1817,6 +1839,7 @@ impl UsnApp {
         self.use_mic_key(key);
         self.app.highscores = Some(Highscores::open(&dir));
         self.app.collections = Some(Collections::open(&dir));
+        self.app.keys = Some(usn_core::keys::SongKeys::open(&dir));
         self.flush_prefs_events();
         self.flush_highscore_events();
         self.flush_collection_events();
@@ -1956,6 +1979,7 @@ impl UsnApp {
             ("group", _) => Command::Group(None),
             ("rescan", _) => Command::Rescan,
             ("export", _) => Command::Export,
+            ("key", _) => Command::Key(None),
             ("next-singer", _) => Command::NextSinger,
             ("players", _) => Command::Players,
             ("cancel", _) => Command::Cancel,
@@ -2509,6 +2533,12 @@ impl UsnApp {
     #[func]
     fn clock_ms(&self) -> i64 {
         Reading::ms(self.clock.read(monotonic_ns()).interpolated_frames, RATE) as i64
+    }
+
+    /// The key (-6..=6 semitones) the loaded song is sung in; 0 without a song or in its original key.
+    #[func]
+    fn song_key(&self) -> i64 {
+        self.song.as_ref().map_or(0, |l| i64::from(l.song.semitones()))
     }
 
     /// `{lines, source, synced}` when the song on the play screen is sung without preparation, else empty.

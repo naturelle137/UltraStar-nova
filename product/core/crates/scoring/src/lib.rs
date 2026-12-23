@@ -32,6 +32,14 @@ pub struct Track {
     conf: Vec<f64>,
 }
 
+impl Track {
+    /// The track `semitones` higher (lower when negative): every f0 scaled by the frequency ratio.
+    pub fn shifted(&self, semitones: f64) -> Track {
+        let r = (semitones / 12.0).exp2();
+        Track { t: self.t.clone(), f0: self.f0.iter().map(|f| f.map(|f| f * r)).collect(), conf: self.conf.clone() }
+    }
+}
+
 fn num(v: &Json) -> Option<f64> {
     match v {
         Json::Num(n, _) if n.is_finite() => Some(*n),

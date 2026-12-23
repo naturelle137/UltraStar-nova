@@ -332,6 +332,10 @@ pub struct App {
     pub highscores: Option<Highscores>,
     /// Collections and singing-evening lists; none without a settings data directory.
     pub collections: Option<Collections>,
+    /// The key each song is sung in (#862); none without a settings data directory.
+    pub keys: Option<crate::keys::SongKeys>,
+    /// The key picker (Tonart) of the focused song is on show: `(song path, key)`.
+    key_pick: Option<(String, i8)>,
     /// Delay before a library scan starts (test hook for slow disks).
     pub scan_delay: Duration,
     /// Microphone and output: lists, choice, fallback.
@@ -389,6 +393,8 @@ impl Default for App {
             score2: None,
             highscores: None,
             collections: None,
+            keys: None,
+            key_pick: None,
             scan_delay: Duration::ZERO,
             devices: Devices::default(),
             display: Display::default(),
@@ -1259,7 +1265,82 @@ impl App {
         Ok(())
     }
 
+    /// The key the song at `path` is sung in (#862); 0 for a song without one.
+    pub fn song_key(&self, path: &str) -> i8 {
+        self.keys.as_ref().map_or(0, |k| k.get(path))
+    }
+
+    /// The key picker is on show.
+    pub fn key_picking(&self) -> bool {
+        self.key_pick.is_some()
+    }
+
+    /// State of the key picker for the view: song path, the key; null while closed.
+    pub fn key_pick_json(&self) -> serde_json::Value {
+        match &self.key_pick {
+            Some((path, key)) => {
+                let e = self.songs.find(path);
+                serde_json::json!({"path": path, "artist": e.map(|e| &e.artist), "title": e.map(|e| &e.title), "key": key,
+                    "min": -crate::shift::MAX_KEY, "max": crate::shift::MAX_KEY})
+            }
+            None => serde_json::Value::Null,
+        }
+    }
+
+    fn set_pick_key(&mut self, key: i8) -> Reply {
+        let Some((path, now)) = self.key_pick.as_mut() else { return Reply::Err("no-key-picker") };
+        if key.unsigned_abs() > crate::shift::MAX_KEY as u8 {
+            return Reply::Err("key-out-of-range");
+        }
+        if key == *now {
+            return Reply::Err("key-limit");
+        }
+        if let Some(keys) = self.keys.as_mut() {
+            if let Err(code) = keys.set(path, key) {
+                return Reply::Err(code);
+            }
+        }
+        *now = key;
+        Reply::Ok
+    }
+
+    /// The key picker takes the directions, confirm (sing the song in that key) and cancel.
+    fn key_pick_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
+        let (_, now) = self.key_pick.clone()?;
+        Some(match cmd {
+            Command::State => return None,
+            Command::Navigate(Dir::Left) => self.set_pick_key((now - 1).max(-crate::shift::MAX_KEY)),
+            Command::Navigate(Dir::Right) => self.set_pick_key((now + 1).min(crate::shift::MAX_KEY)),
+            Command::Key(Some(k)) => self.set_pick_key(*k),
+            Command::Key(None) => Reply::Ok,
+            Command::Abort => {
+                self.key_pick = None;
+                Reply::Ok
+            }
+            Command::Select => {
+                self.key_pick = None;
+                return self.songs_command(&Command::Select, fx);
+            }
+            _ => Reply::Err("choice-open"),
+        })
+    }
+
     fn songs_command(&mut self, cmd: &Command, fx: &mut Vec<Effect>) -> Option<Reply> {
+        if let Some(r) = self.key_pick_command(cmd, fx) {
+            return Some(r);
+        }
+        // Tonart: the key picker of the focused song opens (a key given is set at once)
+        if let Command::Key(k) = cmd {
+            if self.loading || self.songs.choosing() || self.songs.keyboard_open() {
+                return Some(Reply::Err("not-available"));
+            }
+            let path = self.songs.focused_path()?.to_string();
+            self.key_pick = Some((path.clone(), self.song_key(&path)));
+            return Some(match k {
+                Some(k) => self.set_pick_key(*k),
+                None => Reply::Ok,
+            });
+        }
         // the reason of a refused choice stays until the next command; cancel only dismisses it
         if !matches!(cmd, Command::State | Command::Abort) {
             self.songs.dismiss();
@@ -1655,7 +1736,7 @@ impl App {
                 return (reply, fx);
             }
         }
-        if self.screen == Screen::Songs && !self.loading && !self.songs.choosing() {
+        if self.screen == Screen::Songs && !self.loading && !self.songs.choosing() && self.key_pick.is_none() {
             match cmd {
                 Command::Players => {
                     self.open_players(&mut fx);
@@ -1698,7 +1779,7 @@ impl App {
                 self.leave_calibration(&mut fx);
                 Reply::Ok
             }
-            Command::Page(_) | Command::Sort | Command::Group(_) | Command::Rescan | Command::Export | Command::Search(_) | Command::Filter(_) | Command::EveningStart(_) => Reply::Err("not-on-songs-screen"),
+            Command::Page(_) | Command::Sort | Command::Group(_) | Command::Rescan | Command::Export | Command::Key(_) | Command::Search(_) | Command::Filter(_) | Command::EveningStart(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")
@@ -2972,6 +3053,50 @@ mod tests {
         assert!(!c.songs.choosing() && c.chosen.is_none() && !c.loading);
         assert_eq!(c.songs.to_json(None)["rows"][0]["state"], "preparing");
         c.songs.cancel();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_key_picker_sets_a_key_per_song_remembers_it_and_sings_the_song_on_confirm() {
+        let dir = std::env::temp_dir().join(format!("usn-app-keys-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let d = dir.join("s1");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("a.txt"), "#TITLE:T\n#ARTIST:A\n#MP3:a.wav\n#BPM:120\n#GAP:0\n: 0 4 0 la\nE\n").unwrap();
+        std::fs::write(d.join("a.wav"), [0u8; 8]).unwrap();
+        let (cfg, mut a) = (dir.join("cfg"), App::with_prefs("en", dir.to_str()));
+        std::fs::create_dir_all(&cfg).unwrap();
+        a.keys = Some(crate::keys::SongKeys::open(&cfg));
+        a.screen = Screen::Songs;
+        a.songs.start(dir.to_str(), Duration::ZERO);
+        while a.poll_songs().is_none() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        // no picker: no key to set
+        assert_eq!(a.dispatch(Command::Key(None)).0, Reply::Ok);
+        assert!(a.key_picking() && a.key_pick_json()["key"] == 0 && a.key_pick_json()["max"] == 6);
+        // left and right step by one semitone and stop at six either way
+        for _ in 0..9 {
+            a.dispatch(nav(Dir::Right));
+        }
+        assert_eq!((a.key_pick_json()["key"].as_i64(), a.dispatch(nav(Dir::Right)).0), (Some(6), Reply::Err("key-limit")));
+        a.dispatch(Command::Key(Some(-2)));
+        assert_eq!(a.song_key("s1"), -2);
+        assert_eq!(a.dispatch(Command::Key(Some(9))).0, Reply::Err("key-out-of-range"));
+        // the song list is not moved by the picker; cancel closes it and the key stays
+        assert_eq!(a.dispatch(Command::Page(Dir::Down)).0, Reply::Err("choice-open"));
+        assert_eq!(a.dispatch(Command::Abort).0, Reply::Ok);
+        assert!(!a.key_picking() && a.song_key("s1") == -2);
+        // remembered beside the settings, and read again by a new session
+        assert_eq!(crate::keys::SongKeys::open(&cfg).get("s1"), -2);
+        // confirm in the picker starts the song; the host reads the key of the chosen song
+        a.dispatch(Command::Key(None));
+        let (r, fx) = a.dispatch(Command::Select);
+        assert_eq!(r, Reply::Ok);
+        assert!(matches!(fx.as_slice(), [Effect::SongPicked { .. }]) && !a.key_picking());
+        assert_eq!(a.chosen.as_ref().map(|c| a.song_key(&c.path)), Some(-2));
+        // not while a song loads
+        assert_eq!(a.dispatch(Command::Key(None)).0, Reply::Err("not-available"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -37,6 +37,8 @@ pub struct Song {
     contour: Option<score::Contour>,
     /// A song sung without preparation: lyric lines only, no notes, never scored ([`Song::sing_along`]).
     pub sing_along: Option<SingAlong>,
+    /// Key change in semitones (#862): the notes of the model and the contour are moved by it.
+    semitones: i8,
 }
 
 /// What a sing-along song has to show.
@@ -119,14 +121,52 @@ impl Song {
         let id = match voice { 0 => "P1", 1 => "P2", _ => return Err("model-invalid".into()) };
         let index = arr(parsed.get("voices")).iter().position(|v| matches!(v.get("id"), Some(Json::Str(s)) if s == id)).ok_or("model-invalid")?;
         let contour = self.contour.take();
+        let semitones = self.semitones;
         *self = Self::from_txt_voice(&self.source, index)?;
         self.contour = contour;
+        self.semitones = 0;
+        self.transpose(semitones)
+    }
+
+    /// Key change in semitones the song is in (0: the original).
+    pub fn semitones(&self) -> i8 {
+        self.semitones
+    }
+
+    /// Put the song in the key `semitones` (-6..=6) away from the original: every note pitch of
+    /// the model and the reference contour of a prepared song move by it, so the highway shows the
+    /// notes and the score judges the singing against the same shifted targets (#862). Absolute,
+    /// not cumulative; 0 leaves the original model text untouched.
+    pub fn transpose(&mut self, semitones: i8) -> Result<(), String> {
+        if semitones.unsigned_abs() > crate::shift::MAX_KEY as u8 {
+            return Err("key-out-of-range".into());
+        }
+        let delta = semitones - self.semitones;
+        if delta == 0 {
+            return Ok(());
+        }
+        let mut model: serde_json::Value = serde_json::from_str(&self.model).map_err(|_| "model-invalid".to_string())?;
+        for voice in model.get_mut("voices").and_then(|v| v.as_array_mut()).into_iter().flatten() {
+            for line in voice.get_mut("lines").and_then(|l| l.as_array_mut()).into_iter().flatten() {
+                for note in line.get_mut("notes").and_then(|n| n.as_array_mut()).into_iter().flatten() {
+                    if let Some(p) = note.get("pitch").and_then(serde_json::Value::as_f64) {
+                        note["pitch"] = serde_json::json!(p + f64::from(delta));
+                    }
+                }
+            }
+        }
+        self.model = serde_json::to_string(&model).map_err(|_| "model-invalid".to_string())?;
+        if let Some(c) = self.contour.take() {
+            self.contour = Some(score::Contour::new(c.shifted(f64::from(delta))));
+        }
+        self.semitones = semitones;
         Ok(())
     }
 
     /// Score this song in contour mode against the reference contour `text` (`usn.contour-ref/0`).
     pub fn set_contour(&mut self, text: &str) -> Result<(), String> {
-        self.contour = Some(score::Contour::new(usn_scoring::load_contour(text)?));
+        let track = usn_scoring::load_contour(text)?;
+        self.contour = Some(score::Contour::new(if self.semitones == 0 { track } else { track.shifted(f64::from(self.semitones)) }));
         Ok(())
     }
 
@@ -220,7 +260,7 @@ impl Song {
             .filter_map(|n| { let start = num(n, "start_s")?; Some((start, start + num(n, "duration_s")?)) })
             .collect();
         let end_s = note_spans.iter().map(|(_, end)| *end).fold(0.0, f64::max);
-        Ok(Song { sing_along: None, model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, note_spans, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines, contour: None })
+        Ok(Song { sing_along: None, model, voice: voice_index, voice_count: voices.len(), player, choices, end_s, note_spans, source: bytes.to_vec(), key, audio, stems, video, video_gap_s, lines, contour: None, semitones: 0 })
     }
 
     /// Rules v1 score of the selected voice for the sung `frames` (song time, DR-IF07); in contour
@@ -440,5 +480,39 @@ mod tests {
     fn defect_input_is_rejected_with_a_reason_code() {
         assert_eq!(Song::from_txt(b"").unwrap_err(), "RC-TXT-FILE-EMPTY");
         assert!(Song::from_txt(b"#BPM:240\n").unwrap_err().starts_with("RC-"));
+    }
+
+    #[test]
+    fn a_key_change_moves_the_notes_the_targets_and_the_contour_together() {
+        let txt = "#VERSION:1.0.0\n#TITLE:T\n#ARTIST:A\n#AUDIO:x.wav\n#BPM:240\n#GAP:0\n: 0 16 0 ba\nE\n";
+        let sung = |hz: f64| -> Vec<usn_pitch::Frame> {
+            (0..60).map(|i| usn_pitch::Frame { t_s: f64::from(i) * 0.02, voiced: true, f0_hz: Some(hz), confidence: 1.0, onset: false }).collect()
+        };
+        let c4 = 261.626;
+        let up = |st: f64| c4 * (st / 12.0).exp2();
+        let mut s = Song::from_txt(txt.as_bytes()).unwrap();
+        let original = s.score(&sung(c4)).unwrap().points;
+        assert_eq!(original, 10_000);
+        assert!(s.transpose(7).is_err() && s.transpose(-7).is_err());
+        s.transpose(3).unwrap();
+        assert_eq!(s.semitones(), 3);
+        // the song is now sung 3 semitones up; the original pitch no longer scores
+        assert_eq!(s.score(&sung(up(3.0))).unwrap().points, 10_000);
+        assert_eq!(s.score(&sung(c4)).unwrap().points, 0);
+        // the highway shows the shifted pitch
+        assert!(s.frame(0.1, 4.0).unwrap().contains("\"pitch\":63"), "{}", s.frame(0.1, 4.0).unwrap());
+        // absolute, not cumulative; a voice choice and a later contour keep the key
+        s.transpose(-2).unwrap();
+        s.select_voice(0).unwrap();
+        assert_eq!((s.semitones(), s.score(&sung(up(-2.0))).unwrap().points), (-2, 10_000));
+        s.set_contour(r#"{"schema":"usn.contour-ref/0","frames":[[0.0,391.995,null],[1.2,null,null]]}"#).unwrap();
+        assert_eq!(s.score(&sung(391.995 * (-2.0f64 / 12.0).exp2())).unwrap().points, 10_000);
+        s.transpose(2).unwrap();
+        assert_eq!(s.score(&sung(391.995 * (2.0f64 / 12.0).exp2())).unwrap().points, 10_000);
+        // back to 0: the original model
+        let mut o = Song::from_txt(txt.as_bytes()).unwrap();
+        o.transpose(4).unwrap();
+        o.transpose(0).unwrap();
+        assert_eq!(o.score(&sung(c4)).unwrap().points, 10_000);
     }
 }

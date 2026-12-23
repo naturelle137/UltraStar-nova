@@ -59,6 +59,8 @@ pub enum Command {
     Rescan,
     /// Song list: export the focused prepared song as a classic `.txt` beside its audio file (ML-A7).
     Export,
+    /// Song list: the key picker (Tonart) of the focused song; with a key (-6..=6) it is set too.
+    Key(Option<i8>),
     Start,
     /// Sing session (ML-C4): pause, continue at the same song time, start again from 0.
     Pause,
@@ -134,6 +136,10 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
         }),
         "rescan" => Command::Rescan,
         "export" => Command::Export,
+        "key" => Command::Key(match v.get("value") {
+            None => None,
+            Some(n) => Some(n.as_i64().and_then(|n| i8::try_from(n).ok()).ok_or(ParseError::Unknown)?),
+        }),
         "next-singer" => Command::NextSinger,
         "players" => Command::Players,
         "search" => Command::Search(match v.get("op").and_then(Value::as_str) {
@@ -232,6 +238,9 @@ mod tests {
         assert_eq!(parse(r#"{"cmd":"search"}"#), Err(ParseError::Missing("query")));
         assert_eq!(parse(r#"{"cmd":"rescan"}"#), Ok(Command::Rescan));
         assert_eq!(parse(r#"{"cmd":"export"}"#), Ok(Command::Export));
+        assert_eq!(parse(r#"{"cmd":"key"}"#), Ok(Command::Key(None)));
+        assert_eq!(parse(r#"{"cmd":"key","value":-3}"#), Ok(Command::Key(Some(-3))));
+        assert!(parse(r#"{"cmd":"key","value":"x"}"#).is_err() && parse(r#"{"cmd":"key","value":300}"#).is_err());
         assert_eq!(parse(r#"{"cmd":"next-singer"}"#), Ok(Command::NextSinger));
         assert_eq!(parse(r#"{"cmd":"players"}"#), Ok(Command::Players));
         assert_eq!(parse(r#"{"cmd":"start"}"#), Ok(Command::Start));
