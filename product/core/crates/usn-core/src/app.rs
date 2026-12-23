@@ -141,6 +141,9 @@ impl Storage {
     }
 }
 
+/// Entries after the one being sung that the phone page lists.
+const QUEUE_SHOWN: usize = 20;
+
 /// A wish a guest sent from a phone and the game put on the evening list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WishNotice {
@@ -1093,6 +1096,36 @@ impl App {
         for w in wishes {
             self.take_wish(&w.song, &w.name);
         }
+        if self.wishes.running() {
+            let queue = self.queue_json();
+            self.wishes.send_queue(&queue);
+        }
+    }
+
+    /// The QR code of the address guests open, one `0`/`1` string per row; empty while the helper
+    /// does not serve.
+    pub fn wish_qr(&self) -> Vec<String> {
+        let crate::wishes::Status::Ready { url } = self.wishes.status() else { return Vec::new() };
+        let rows = crate::wishes::qr_modules(url).unwrap_or_default();
+        rows.iter().map(|r| r.iter().map(|d| if *d { '1' } else { '0' }).collect()).collect()
+    }
+
+    /// What the phone page shows (#834): `now` is the evening entry being sung (none outside a
+    /// singing evening), `next` the entries after it (all of them before the evening starts), at
+    /// most [`QUEUE_SHOWN`] with `total` counting every one. An entry carries artist, title and
+    /// `ready`: false while the song is not prepared yet (or cannot be sung otherwise). Entries of
+    /// songs the library does not know have no names to show and are left out.
+    pub fn queue_json(&self) -> serde_json::Value {
+        let members = self.evening_members();
+        let entry = |(id, missing): &(String, bool)| {
+            let e = self.songs.find(id)?;
+            Some(serde_json::json!({"artist": e.artist, "title": e.title, "ready": self.unplayable(id, *missing).is_none()}))
+        };
+        let pos = self.evening.as_ref().map(|r| r.pos);
+        let now = pos.and_then(|p| members.get(p)).and_then(entry);
+        let next: Vec<_> = members.iter().enumerate().filter(|(i, _)| pos.is_none_or(|p| *i > p)).filter_map(|(_, m)| entry(m)).collect();
+        let total = next.len();
+        serde_json::json!({"now": now, "next": next.into_iter().take(QUEUE_SHOWN).collect::<Vec<_>>(), "total": total})
     }
 
     /// Append a wished song to the evening list (made when there is none); a song that is on it
@@ -2383,10 +2416,23 @@ mod tests {
         let cat: serde_json::Value = serde_json::from_str(&line).unwrap();
         let titles: Vec<&str> = cat["catalogue"].as_array().unwrap().iter().map(|s| s["title"].as_str().unwrap()).collect();
         assert_eq!(titles, ["Ta", "Tb"]);
+        // #834: the QR code carries the address; the queue lists the evening, "now" only while it is sung
+        let qr = a.wish_qr();
+        assert!(qr.len() >= 21 && qr.iter().all(|r| r.len() == qr.len() && r.chars().all(|c| c == '0' || c == '1')));
+        let ready = a.songs.playable("a");
+        let q = a.queue_json();
+        assert_eq!(q["now"], serde_json::Value::Null);
+        assert_eq!(q["next"], serde_json::json!([{"artist": "Alpha", "title": "Ta", "ready": ready}, {"artist": "Beta", "title": "Tb", "ready": ready}]));
+        assert_eq!(q["total"], 2);
+        a.evening = Some(EveningRun { pos: 0, offer: None });
+        let q = a.queue_json();
+        assert_eq!((q["now"]["title"].clone(), q["next"][0]["title"].clone(), q["total"].clone()), ("Ta".into(), "Tb".into(), 1.into()));
+        a.evening = None;
         // off ends the helper at once
         assert_eq!(ask(&mut a, r#"{"cmd":"setting","key":"song-wishes","value":"off"}"#), (Reply::Ok, vec![Effect::SetSongWishes(false)]));
         assert!(!a.wishes.running());
         assert_eq!(a.wishes_json()["status"], "off");
+        assert!(a.wish_qr().is_empty(), "no address, no code");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

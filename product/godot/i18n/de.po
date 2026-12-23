@@ -802,7 +802,7 @@ msgid "WISH_FAILED_OTHER"
 msgstr "gestoppt"
 
 msgid "WISH_ADDRESS"
-msgstr "Songwünsche mit dem Handy: %s"
+msgstr "Mit dem Handy scannen oder tippen: %s"
 
 msgid "WISH_TOAST"
 msgstr "%s wünscht sich: %s"

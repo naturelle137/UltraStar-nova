@@ -801,7 +801,7 @@ msgid "WISH_FAILED_OTHER"
 msgstr "stopped"
 
 msgid "WISH_ADDRESS"
-msgstr "Song wishes from your phone: %s"
+msgstr "Scan with your phone or type: %s"
 
 msgid "WISH_TOAST"
 msgstr "%s wishes: %s"

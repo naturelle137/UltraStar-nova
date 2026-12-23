@@ -18,10 +18,12 @@ pub enum Class {
     Cover,
     /// A wish: ten a minute after a burst of five.
     Add,
+    /// The queue the page polls every few seconds (several tabs and phones behind one address are fine).
+    Queue,
 }
 
 impl Class {
-    const ALL: [Class; 4] = [Class::Page, Class::Search, Class::Cover, Class::Add];
+    const ALL: [Class; 5] = [Class::Page, Class::Search, Class::Cover, Class::Add, Class::Queue];
 
     /// (burst, refill per second)
     fn budget(self) -> (f64, f64) {
@@ -30,6 +32,7 @@ impl Class {
             Class::Search => (20.0, 5.0),
             Class::Cover => (80.0, 40.0),
             Class::Add => (5.0, 1.0 / 6.0),
+            Class::Queue => (10.0, 1.0),
         }
     }
 
@@ -48,7 +51,7 @@ pub const LOCKOUT: Duration = Duration::from_secs(120);
 const MAX_PEERS: usize = 1024;
 
 struct Peer {
-    buckets: [(f64, Instant); 4],
+    buckets: [(f64, Instant); 5],
     bad: VecDeque<Instant>,
     locked_until: Option<Instant>,
     last: Instant,
@@ -56,7 +59,7 @@ struct Peer {
 
 impl Peer {
     fn new(now: Instant) -> Peer {
-        let mut buckets = [(0.0, now); 4];
+        let mut buckets = [(0.0, now); 5];
         for c in Class::ALL {
             buckets[c.slot()].0 = c.budget().0;
         }
