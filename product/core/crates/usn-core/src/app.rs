@@ -869,6 +869,11 @@ impl App {
         self.collections.as_ref().and_then(Collections::evening).map(|v| v.members).unwrap_or_default()
     }
 
+    /// The song ids of the evening list, in order (guest wishes land at its end).
+    pub fn evening_ids(&self) -> Vec<String> {
+        self.evening_members().into_iter().map(|(id, _)| id).collect()
+    }
+
     /// Why the entry cannot be sung now; none when it can.
     fn unplayable(&self, id: &str, missing: bool) -> Option<&'static str> {
         if missing || self.songs.find(id).is_none() {
