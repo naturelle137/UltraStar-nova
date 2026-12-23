@@ -558,19 +558,19 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         assert!(fast.current().is_some(), "first frame: {:?}", fast.state());
-        let (start, mut at, mut speed, mut small) = (std::time::Instant::now(), 0.0, 8.0, false);
-        let mut last = start;
-        while !small && start.elapsed().as_secs() < 20 {
-            // the clock runs fast until the first step, then at the speed of the song
-            let now = std::time::Instant::now();
-            at += now.duration_since(last).as_secs_f64() * speed;
-            last = now;
+        // The clock follows the frames shown, not wall time, so no machine speed changes the
+        // verdict. Until the first step it leads the frame on show by 1.5 s (a clock the decoder
+        // cannot follow: the next 44 frames are all late); after it, by 1.1 frame intervals (the
+        // next frame is due, never the one after it: a steady clock).
+        let step = 1.0 / 30.0;
+        let (start, mut stepped, mut small, mut at) = (std::time::Instant::now(), false, false, 0.0_f64);
+        while !small && start.elapsed().as_secs() < 120 {
             fast.set_time(at);
-            if speed > 1.0 && !fast.decode(1280, 720).1.is_empty() {
-                speed = 1.0;
-                at = 0.5;
+            stepped |= !fast.decode(1280, 720).1.is_empty();
+            if let Some(f) = fast.take_new() {
+                small |= f.width < 1280;
+                at = at.max(f.pts + if stepped { 1.1 * step } else { 1.5 });
             }
-            small |= fast.take_new().is_some_and(|f| f.width < 1280);
             std::thread::sleep(Duration::from_millis(2));
         }
         let (label, steps) = fast.decode(1280, 720);
@@ -579,7 +579,16 @@ mod tests {
         assert!(small, "frames of the smaller size arrive after the step: {label}");
         drop(fast);
         let mut steady = Player::open_laddered(path.clone(), 1280, 720);
-        run_clock(&mut steady, 0.0, 3.0);
+        // the same steady clock on the whole 1280x720 stream: no step
+        let (mut at, deadline) = (0.0, std::time::Instant::now() + Duration::from_secs(120));
+        while steady.stats().shown < 75 && std::time::Instant::now() < deadline {
+            steady.set_time(at);
+            if let Some(f) = steady.take_new() {
+                at = f.pts + 1.1 * step;
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        assert!(steady.stats().shown >= 75, "frames shown: {}", steady.stats().shown);
         assert_eq!(steady.decode(1280, 720), ("1280x720@1/1".to_string(), vec![]), "real time: no step");
         drop(steady);
         let _ = std::fs::remove_file(path);
