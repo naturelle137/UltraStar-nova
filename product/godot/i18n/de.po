@@ -1275,6 +1275,9 @@ msgstr "Klang %d/%d: %s (Pos1/Ende)"
 msgid "VOICE_NOT_SEPARATED"
 msgstr "nicht getrennt"
 
+msgid "VOICE_FOLLOWS_SEPARATION"
+msgstr "Gesang-Regler folgt, sobald der Song getrennt ist"
+
 msgid "VOICE_OFF"
 msgstr "aus"
 

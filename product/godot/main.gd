@@ -488,6 +488,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if app.screen() == "play" and (app.playing() or app.paused()):
 		var moved := false
 		if event.is_action_pressed("ui_page_up") or event.is_action_pressed("ui_page_down"):
+			# a song without stems (not separated yet, #859): the slider changes nothing, the note says why
+			if JSON.parse_string(app.voice_info())["orig_pct"] == null:
+				_show_voice(tr("VOICE_FOLLOWS_SEPARATION"))
+				return
 			app.voice_step(1 if event.is_action_pressed("ui_page_up") else -1)
 			moved = true
 		elif event is InputEventKey and (event.keycode == KEY_HOME or event.keycode == KEY_END):

@@ -553,15 +553,30 @@ impl SongList {
         self.write_song_files = on;
     }
 
-    /// The store and worker that separate the stems of a song with its own `.txt` before it
-    /// plays ([`crate::stems`]); none without a store or a worker.
-    /// None when `USN_SEPARATE_READY=off` (headless product tests whose songs are test tones).
+    /// The store and worker that make the stems of a song with its own `.txt` in the background
+    /// ([`crate::stems::Background`], #859); none without a store or a worker, and none when
+    /// `USN_SEPARATE_BACKGROUND=off` (headless product tests whose songs are test tones).
     pub fn separator(&self) -> Option<crate::stems::Separator> {
-        if std::env::var("USN_SEPARATE_READY").is_ok_and(|v| v == "off") {
+        if std::env::var("USN_SEPARATE_BACKGROUND").is_ok_and(|v| v == "off") {
             return None;
         }
         let cmd = self.queue.cmd()?.to_vec();
         Some(crate::stems::Separator { store: self.store.clone()?, cmd, floor: prepare::TIMEOUT_FLOOR })
+    }
+
+    /// The store of prepared songs and stems.
+    pub fn store(&self) -> Option<&Path> {
+        self.store.as_deref()
+    }
+
+    /// A preparation of the queue is running (the one CPU rule: no background separation then).
+    pub fn preparing(&self) -> bool {
+        self.queue.running().is_some()
+    }
+
+    /// The classic songs (own `.txt` in their folder) as `(path, folder)` under `root`, in list order.
+    pub fn classic_folders(&self, root: &Path) -> Vec<(String, PathBuf)> {
+        self.entries.iter().filter(|e| e.valid && !e.audio_only).map(|e| (e.path.clone(), root.join(&e.path))).collect()
     }
 
     /// Where the worker looks for its models: the list says when one is missing.

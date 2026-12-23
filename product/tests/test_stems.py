@@ -6,6 +6,7 @@ has known-answer tests in usn-core (`wav.rs`), as the null output driver renders
 """
 
 import math
+import time
 import struct
 import wave
 
@@ -63,3 +64,56 @@ def test_a_song_from_the_list_plays_from_its_stems_or_names_the_fallback(tmp_pat
     events, errors = eventlog.read(log.read_text())
     assert errors == []
     assert [e["state"] for e in events if e["kind"] == "readiness" and e["state"].startswith("audio.stems")] == ([event] if event else [])
+
+
+STUB = """while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift;; --wav) wav="$2"; shift;; esac; shift; done
+echo started >> '{dir}/ran'
+while [ ! -f '{dir}/go' ]; do sleep 0.1; done
+mkdir -p "$out"; cp "$wav" "$out/s [INSTR].wav"; cp "$wav" "$out/s [VOC].wav"
+echo '{{"schema":"usn.prep-stems/0","pipeline":"usn-prep/8-contour","duration_s":3,"stems":{{"instrumental":"s [INSTR].wav","vocals":"s [VOC].wav"}}}}' > "$out/prep.json"
+echo '{{"event":"done","flags":[],"reason":null}}'
+"""
+
+
+def wait_for(cond, what, timeout=30):
+    end = time.time() + timeout
+    while not cond():
+        assert time.time() < end, what
+        time.sleep(0.1)
+
+
+def test_a_classic_song_without_stems_starts_at_once_and_plays_from_its_stems_the_second_time(tmp_path, monkeypatch):
+    """#859: the first start plays from `#AUDIO` while the background worker (a stub) is held back; it ends
+    when the song starts; the stems are made once nothing plays and the second start plays from them."""
+    folder = tmp_path / "songs" / "one"
+    folder.mkdir(parents=True)
+    (folder / "song.txt").write_text(TXT.format(stems=""), encoding="utf-8")
+    tone(folder / "song.wav", 3)
+    work = tmp_path / "work"
+    work.mkdir()
+    script = work / "worker.sh"
+    script.write_text(STUB.format(dir=work))
+    monkeypatch.setenv("USN_PREP_CMD", f"sh {script}")
+    monkeypatch.delenv("USN_SEPARATE_BACKGROUND", raising=False)
+    p, log = start(tmp_path)
+    assert send(p, cmd="folder", path=str(tmp_path / "songs"))["ok"]
+    assert send(p, cmd="setting", key="song-vocals", value="0")["ok"]
+    open_songs(p)
+    wait_ready(p)
+    wait_for(lambda: (work / "ran").exists(), "the worker did not start while the game was idle")
+    assert send(p, cmd="select")["ok"]
+    st = wait_screen(p, "play")
+    assert st["playing"] and st["load_error"] is None, st
+    assert (st["song"]["stems"], st["song"]["audio_frames"]) == (False, 3 * RATE), st["song"]
+    assert not list((tmp_path / "cfg" / "prepared").glob("*/prep.json")), "stems were made while the song played"
+    assert send(p, cmd="abort")["ok"]
+    wait_screen(p, "songs")
+    (work / "go").write_text("")
+    wait_for(lambda: list((tmp_path / "cfg" / "prepared").glob("*/prep.json")), "no stems were made in the background")
+    assert send(p, cmd="select")["ok"]
+    st = wait_screen(p, "play")
+    assert (st["song"]["stems"], st["song"]["audio_frames"]) == (True, 3 * RATE), st["song"]
+    assert send(p, cmd="abort")["ok"]
+    quit_clean(p)
+    events, errors = eventlog.read(log.read_text())
+    assert errors == []

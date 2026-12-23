@@ -1274,6 +1274,9 @@ msgstr "Sound %d/%d: %s (Home/End)"
 msgid "VOICE_NOT_SEPARATED"
 msgstr "not separated"
 
+msgid "VOICE_FOLLOWS_SEPARATION"
+msgstr "Voice slider follows as soon as the song is separated"
+
 msgid "VOICE_OFF"
 msgstr "off"
 
