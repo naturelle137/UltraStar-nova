@@ -1472,9 +1472,6 @@ msgstr "The song is not ready to sing."
 msgid "PARTY_ERR_OTHER"
 msgstr "The song could not be loaded."
 
-msgid "PARTY_NO_SPLIT"
-msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every Duel gets no points."
-
 msgid "KEYCAP_F9"
 msgstr "F9"
 
@@ -1496,6 +1493,7 @@ msgstr "Left and right change the key by one semitone, up to six either way. Mus
 msgid "PLAY_KEY"
 msgstr "Key %s"
 
+msgid "PARTY_NO_SPLIT"
 msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every round gets no points."
 
 msgid "PARTY_TYPE"
