@@ -59,12 +59,18 @@ def read_stat() -> dict[str, int]:
     return rcsim.cpu_ticks(Path("/proc/stat").read_text())
 
 
+def _pct(busy_s: float, capacity_s: float) -> float:
+    return min(100.0, max(0.0, busy_s) / capacity_s * 100)
+
+
 def sample(
     start: dict, end: dict, t0: float, t1: float, scope_cpu_s: float, own_cpu_s: float,
     group: list[int], hz: int,
 ) -> dict:  # fmt: skip
     """Non-scope CPU use of the interval [t0, t1] (monotonic s) in percent of the whole host and
-    of the group CPUs. Scope and own CPU time are each subtracted once."""
+    of the group CPUs. Scope and own CPU time are each subtracted once. Both are clamped to
+    0..100: the tick counters and the clock are not read at the same instant (and ticks are
+    10 ms steps), so a busy host can show slightly more busy time than the interval holds."""
     dt = max(t1 - t0, 1e-9)
     cpus = [k for k in end if k != "cpu"]
     total = (end["cpu"] - start["cpu"]) / hz
@@ -72,8 +78,8 @@ def sample(
     return {
         "start_monotonic_s": t0,
         "end_monotonic_s": t1,
-        "host_pct": max(0.0, total - scope_cpu_s - own_cpu_s) / (len(cpus) * dt) * 100,
-        "group_pct": max(0.0, grp - scope_cpu_s) / (len(group) * dt) * 100,
+        "host_pct": _pct(total - scope_cpu_s - own_cpu_s, len(cpus) * dt),
+        "group_pct": _pct(grp - scope_cpu_s, len(group) * dt),
     }
 
 
