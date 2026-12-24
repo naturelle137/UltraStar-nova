@@ -9,6 +9,21 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.1.0-rc.4] - 2026-12-24
+
+Pre-release: fourth release candidate of the classic-play MVP (milestone M3), published before the owner acceptance on the reference NUC. Not v0.1.0; measured on the development PC in the NUC simulation profile only.
+
+### Added
+- "Tonart" −6 … +6 before a song starts: F10 or right stick down in the song list opens it for the focused song, left/right change it by one semitone. Music, notes and scoring move together, the key shows beside the title while you sing and is remembered for that song. Song files are never changed. A song in another key takes a few seconds longer to load; medley rounds play in the original key.
+- Song list: the focused song shows a facts line under title and artist (duet badge, length, decade, language, record holder, when it was last sung; missing values are left out). "Überrasch mich" (F9 or right stick up) focuses a random song of the current filter and search that was not sung in the last 2 hours.
+- Every song can be found by genre: a song without a genre takes the most common genre of the same artist's other songs in the library, and, only if you said yes to the online question (now also naming MusicBrainz, artist name only), the genre MusicBrainz lists for the artist. The song list and the genre filter mark derived genres; song files are never changed.
+- Settings › Songs shows how many songs have their vocals separated ("Gesang getrennt: N von M Songs") and how much space that takes.
+
+### Changed
+- Every song starts at once, also the first time: the game no longer makes you wait while it separates the vocals. It does that in the background while no song loads or plays, starting with your evening list and the focused song. Until a song is separated it plays from its own audio, and the vocals control says that it follows later.
+- Separated vocals and instrumentals made in the background take much less disk space. With a storage budget set, those of songs on the evening list and of the songs played last are removed last; the "Free space" dialog names what goes.
+- Preparing a song with online lyrics on finds the text at LRCLIB more often, also when title or artist in the file carry extras such as "(Album Version)" or "feat.".
+
 ## [0.1.0-rc.3] - 2026-12-23
 
 Pre-release: third release candidate of the classic-play MVP (milestone M3), published before the owner acceptance on the reference NUC. Not v0.1.0; measured on the development PC in the NUC simulation profile only.
@@ -17,8 +32,6 @@ Pre-release: third release candidate of the classic-play MVP (milestone M3), pub
 - Song wishes from phones: Settings › General › "Songwünsche per Handy" (off by default). When on, the song list shows a short address; a phone on the same Wi-Fi opens it, searches the library with covers and puts songs on the evening list, which the TV shows at once with a note. The game starts a small helper program for this (`usn-wishd`); it listens only on your home network, needs the secret in the address (new every time), and is closed when the setting is off.
 - Song wishes: the TV shows the address as a QR code (song list and evening panel) that a phone camera opens, and the phone page lists what is sung now and next ("Jetzt dran", "Als Nächstes"), marking songs that are not prepared yet.
 - Party mode: "Wer singt?" offers Party next to Players and Open Mic. A group sets up 2–4 teams or players and 3, 5 or 7 rounds; every round is a Duell in which two sing the same song at once on the split microphone (a silent or missing channel scores nothing) and the higher score wins. The songs come from the singing evening list, at random from a collection or picked in the song list. After every round a points table shows the round winner, at the end a podium with the evening's best line and longest note streak. The evening survives a restart and stays apart from the highscores.
-- Song list: the focused song shows a facts line under title and artist (duet badge, length, decade, language, record holder, when it was last sung; missing values are left out). "Überrasch mich" (F9 or right stick up) focuses a random song of the current filter and search that was not sung in the last 2 hours.
-- Every song can be found by genre: a song without a genre takes the most common genre of the same artist's other songs in the library, and, only if you said yes to the online question (now also naming MusicBrainz, artist name only), the genre MusicBrainz lists for the artist. The song list and the genre filter mark derived genres; song files are never changed.
 - Party round types: besides the Duell an evening can be sung as Staffel (the song is split into parts, the microphone passes at line breaks with an on-screen cue and a count-down, each side's parts sum up), Medley (30–45 s excerpts of four songs back to back: the medley tags where a song has them, else the longest repeated block of lines, else 40 s from the first repeat) or Blind (the lyrics fade out after the first line of each part). The round type is chosen in the Party setup, standings and podium work as for the Duell. The Party setup rows now show and change the difficulty of each entrant, which applies to every round type.
 - With online lookup on and a USDB account stored, a plain audio or video file gets a matching USDB chart searched and fitted to your own audio (offset and tempo), like a hand-made chart beside it; a chart that does not fit your audio is not used.
 
