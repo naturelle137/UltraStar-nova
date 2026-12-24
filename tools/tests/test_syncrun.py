@@ -80,34 +80,43 @@ def test_busy_host_fails_hygiene_and_reports_peak():
     assert not h["ok"] and h["peak_host_pct"] > h["mean_host_pct"] > 10.0
 
 
+def test_share_of_a_saturated_host_is_at_most_100():
+    """Issue #882: the counters hold more ticks than the clock interval (read skew, 10 ms steps)."""
+    a, b = stat(0, [0] * 4), stat(81, [21, 20, 20, 20])  # 0.81 CPU-s in 4 CPUs x 0.2 s
+    s = syncrun.sample(a, b, 0.0, 0.2, 0.0, 0.0, GROUP, 100)
+    assert s["host_pct"] == 100.0 and s["group_pct"] == 100.0
+
+
 def test_real_child_cpu_is_counted_in_one_source_only():
-    """A real child burns CPU: it is the 'scope'; this process's own time excludes it."""
-    child = subprocess.Popen([sys.executable, "-c", "import time\nt=time.process_time()\n"
-                              "while time.process_time()-t<1.2: pass"])  # fmt: skip
+    """A real child burns CPU: it is the 'scope'; this process's own time excludes it. The host
+    counter is built from both plus a known foreign load, so other load on the machine does not
+    reach the result, and CPU time subtracted twice shows as missing foreign time. One interval
+    over the whole run, so that the floor at 0 cannot hide it."""
+    foreign = 2.0  # CPUs kept busy by others, more than the child's one
+    child, child_s, marks = None, 0.0, []
 
     def scope():
-        try:
+        nonlocal child_s
+        if child is not None and child.returncode is None:
             f = Path(f"/proc/{child.pid}/stat").read_text().rsplit(")", 1)[1].split()
-        except OSError:
-            return scope.last
-        scope.last = (int(f[11]) + int(f[12])) / HZ
-        return scope.last
+            child_s = (int(f[11]) + int(f[12])) / HZ
+        return child_s
 
-    scope.last = 0.0
-    own0 = time.process_time()
-    sm = syncrun.Sampler(list(range(os.cpu_count())), scope, 0.2)
-    sm.start()
+    def host():
+        marks.append(time.monotonic())
+        busy = scope() + time.process_time() + foreign * marks[-1]
+        return stat(round(busy * HZ), [0] * 4)
+
+    sm = syncrun.Sampler([0], scope, stat=host)  # not started: finish() takes the one interval
+    child = subprocess.Popen([sys.executable, "-c", "import time\nt=time.process_time()\n"
+                              "while time.process_time()-t<1.2: pass"])  # fmt: skip
+    os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOWAIT)
+    scope()  # the child's final CPU time, readable until it is reaped
     child.wait()
-    time.sleep(0.3)
-    samples = sm.finish()
-    own = sm._last[2] - own0
-    scope_s = sm._last[3]
-    assert scope_s >= 1.0
-    assert own < scope_s / 2  # the child's CPU time is not in this process's own time
-    # busy host time covers scope + own; what is left over for others is not negative nor larger
-    # than the whole host
-    for s in samples:
-        assert 0.0 <= s["host_pct"] <= 100.0
+    (x,) = sm.finish()
+    assert child_s >= 1.1
+    others = x["host_pct"] / 100 * 4 * (x["end_monotonic_s"] - x["start_monotonic_s"])
+    assert abs(others - foreign * (marks[-1] - marks[0])) < 0.2
 
 
 def report(done=True, sync=True):
