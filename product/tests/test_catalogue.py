@@ -114,7 +114,7 @@ SHARED_WORDS = {
     "audio", "budget", "edition", "export", "filter", "fsr", "gdext", "genre", "glibc", "hand", "highscore", "install",
     "libusn", "lrclib", "mic", "models", "mono", "name", "normal", "note", "nova", "online", "open", "prep", "secret",
     "select", "service", "sing", "song", "songs", "start", "status", "system", "tab", "tag", "tempo", "text", "trigger",
-    "txt", "ultra", "ultrastar", "usdb", "usn", "version", "guide", "delay", "stereo", "original", "studio", "doubler",
+    "txt", "ultra", "ultrastar", "usdb", "usn", "version", "guide", "delay", "original", "studio", "doubler",
     "radio", "lead", "live", "video", "net", "org", "musicbrainz", "lrc", "chart", "party", "team", "teams", "medley",
     "blind",
 }

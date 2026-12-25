@@ -33,11 +33,10 @@ func _button(index: JoyButton, times := 1) -> void:
 
 func _wait(what: Callable, name: String) -> void:
 	var deadline := Time.get_ticks_msec() + 20000
-	while not what.call():
-		if Time.get_ticks_msec() > deadline:
-			push_error("timeout: " + name)
-			return
+	while Time.get_ticks_msec() < deadline and not what.call():
 		await process_frame
+	if not what.call():
+		push_error("timeout: " + name)
 
 
 func _mics() -> Array:
