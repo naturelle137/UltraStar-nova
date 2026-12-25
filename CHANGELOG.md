@@ -9,6 +9,9 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Added
+- Two separate microphones are two singers. Settings › Audio gives each of the two a microphone (a device, or one channel of a stereo device) with a live level bar and the name; "Ins Mikrofon singen" assigns them by voice. Each has its own input delay, and unplugging one pauses and names whose it is.
+
 ## [0.1.0-rc.4] - 2026-12-24
 
 Pre-release: fourth release candidate of the classic-play MVP (milestone M3), published before the owner acceptance on the reference NUC. Not v0.1.0; measured on the development PC in the NUC simulation profile only.
