@@ -100,7 +100,7 @@ def check(condition, message):
 
 
 SETTINGS_TOPICS = [("general", ["locale", "difficulty", "song-wishes"]), ("songs", ["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space", "stems"]),
-                   ("audio", ["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]), ("playback", ["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
+                   ("audio", ["microphone", "microphone-2", "mic-sing", "output", "calibration", "mic-sensitivity", "output-offset"]), ("playback", ["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
                    ("display", ["render-scale", "glow", "video"])]  # as product/tests/test_settings.py TOPICS (#628)
 
 

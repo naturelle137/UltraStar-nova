@@ -14,21 +14,21 @@ const TOPIC_SUMMARY_KEYS := {"general": "SETTINGS_SUMMARY_GENERAL", "songs": "SE
 const KEY_CALIBRATION_SUBTITLE := "ITEM_CALIBRATION_SUBTITLE"
 const KEY_STEMS_VALUE := "ITEM_STEMS_VALUE"
 const KEY_STEMS_SIZE := "ITEM_STEMS_SIZE"
-const ROWS_WITHOUT_STEPS := ["folder", "calibration", "usdb-account", "free-space", "stems"]  # open something; no "< value >"
+const ROWS_WITHOUT_STEPS := ["folder", "calibration", "calibration-2", "mic-sing", "usdb-account", "free-space", "stems"]  # open something; no "< value >"
 const TOPIC_ICONS := {"general": "gear", "songs": "songs", "audio": "speaker", "playback": "tone", "display": "display", "back": "back"}
 const MARGIN := 70.0
 const SCREEN_KEYS := {"start": "SCREEN_START", "menu": "SCREEN_MENU", "settings": "SCREEN_SETTINGS", "calibration": "SCREEN_CALIBRATION", "players": "SCREEN_PLAYERS", "party": "SCREEN_PARTY", "songs": "SCREEN_SONGS", "voice": "VOICE_TITLE", "play": "SCREEN_PLAY", "result": "SCREEN_RESULT"}
 const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "mic", "party": "trophy", "songs": "mic", "voice": "mic", "play": "tone", "result": "trophy"}
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
-	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MICROPHONE", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "song-wishes": "ITEM_SONG_WISHES", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "stems": "ITEM_STEMS", "song-vocals": "ITEM_SONG_VOCALS", "mic-split": "ITEM_MIC_SPLIT", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MIC_SINGER", "microphone-2": "ITEM_MIC_SINGER", "mic-sing": "ITEM_MIC_SING", "calibration-2": "ITEM_CALIBRATION_SINGER", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "song-wishes": "ITEM_SONG_WISHES", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "stems": "ITEM_STEMS", "song-vocals": "ITEM_SONG_VOCALS", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"voice-level": "ITEM_VOICE_LEVEL", "voice-preset": "ITEM_VOICE_PRESET", "output-offset": "ITEM_OUTPUT_OFFSET",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
-const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "mic-split": "mic", "mic-sensitivity": "mic", "output": "speaker", "calibration": "timer",
+const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "microphone-2": "mic", "mic-sing": "mic", "calibration-2": "timer", "mic-sensitivity": "mic", "output": "speaker", "calibration": "timer",
 	"render-scale": "display", "glow": "glow", "video": "display", "difficulty": "tone", "song-wishes": "mic", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "stems": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
@@ -67,7 +67,10 @@ const PAD_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B, "ui_
 	"usn_pause": JOY_BUTTON_START, "usn_rescan": JOY_BUTTON_BACK, "usn_filter": JOY_BUTTON_RIGHT_STICK,
 	"usn_dequeue": JOY_BUTTON_START,  # on the song list Start takes a song out of the preparation queue
 	"usn_next_singer": JOY_BUTTON_LEFT_STICK}  # song list: the next player sings
-const DEVICE_KINDS := {"microphone": "input", "output": "output"}
+const DEVICE_KINDS := {"output": "output"}
+const MIC_ROWS := {"microphone": 0, "microphone-2": 1}
+const KEY_MIC_NONE := "MIC_NONE"
+const KEY_MIC_CHANNEL := {1: "MIC_CHANNEL_LEFT", 2: "MIC_CHANNEL_RIGHT"}
 const KEY_DEVICE_DEFAULT := "DEVICE_DEFAULT"
 const KEY_DEVICE_FIXED := "DEVICE_FIXED"
 const KEY_DEVICE_MISSING := "DEVICE_MISSING"
@@ -653,9 +656,16 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "evening-next":
 		var next: Dictionary = evening["offer"]["next"]
 		return tr(ITEM_KEYS[id]) % [int(next["pos"]) + 1, int(evening["count"]), _entry_text(next)]
+	if id == "calibration" and app.two_devices():
+		var c: Dictionary = JSON.parse_string(app.calibration_json())
+		return tr("ITEM_CALIBRATION_SINGER") % [app.singer_name(0), Fmt.integer(roundi(c["offset_ms"]))]
 	if id == "calibration":
 		var c: Dictionary = JSON.parse_string(app.calibration_json())
 		return tr(ITEM_KEYS[id]) % Fmt.integer(roundi(c["offset_ms"]))
+	if id == "calibration-2":
+		return tr(ITEM_KEYS[id]) % [app.singer_name(1), Fmt.integer(roundi(app.offset2_ms()))]
+	if id in MIC_ROWS:
+		return tr(ITEM_KEYS[id]) % [app.singer_name(MIC_ROWS[id]), _mic_text(MIC_ROWS[id], devices)]
 	if id in DEVICE_KINDS:
 		return tr(ITEM_KEYS[id]) % _device_text(devices[DEVICE_KINDS[id]])
 	if id == "folder":
@@ -686,11 +696,6 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "mic-sensitivity":
 		var step: int = app.mic_sensitivity()
 		return tr(ITEM_KEYS[id]) % (tr("MIC_SENSITIVITY_AUTO") if step == 0 else "%d / 10" % step)
-	if id == "mic-split":  # which player sings into which channel of a stereo microphone
-		var left: int = app.mic_channel(0)
-		var right: int = app.mic_channel(1)
-		var split := "MIC_SPLIT_OFF" if left == right else ("MIC_SPLIT_LEFT_P1" if left == 1 else "MIC_SPLIT_LEFT_P2")
-		return tr(ITEM_KEYS[id]) % tr(split)
 	if id == "preview-volume":
 		var v: int = app.preview_volume()
 		return tr(ITEM_KEYS[id]) % (tr(KEY_OFF) if v == 0 else Fmt.percent(v))
@@ -706,6 +711,33 @@ func _item_text(id: String, devices: Dictionary) -> String:
 	if id == "glow":
 		return tr(ITEM_KEYS[id]) % tr(KEY_GLOW_REDUCED if app.glow() == "reduced" else KEY_GLOW_FULL)
 	return tr(ITEM_KEYS[id])
+
+
+# The assignment of one singer (0, 1): from the core; empty when none.
+func _mic_of(singer: int) -> Dictionary:
+	for m in JSON.parse_string(app.mics_json()):
+		if int(m["singer"]) == singer:
+			return m
+	return {}
+
+
+# A singer's microphone: the device and, of a stereo device, the channel.
+func _mic_text(singer: int, devices: Dictionary) -> String:
+	var d: Dictionary = devices["input"]
+	if d["fixed"]:
+		return tr(KEY_DEVICE_FIXED)
+	var m := _mic_of(singer)
+	if m.is_empty():
+		return tr(KEY_MIC_NONE)
+	var text: String
+	if singer == 0 and d["fallback"]:
+		text = tr(KEY_DEVICE_MISSING) % d["chosen_name"]
+	elif m["device"] == null:
+		text = tr(KEY_DEVICE_DEFAULT)
+	else:
+		text = str(m["device"]) if m["present"] else tr(KEY_DEVICE_MISSING) % m["device"]
+	var channel := int(m["channel"])
+	return text if channel == 0 else "%s · %s" % [text, tr(KEY_MIC_CHANNEL[channel])]
 
 
 # The value of the song wishes row: off, the address while the helper serves, or why it does not.
@@ -783,6 +815,8 @@ func _evening_notice() -> String:
 func _row_subtitle(id: String) -> String:
 	if id == "calibration":
 		return tr(KEY_CALIBRATION_SUBTITLE)
+	if id == "mic-sing":
+		return tr("ITEM_MIC_SING_CANCEL" if app.mic_assign() >= 0 else "ITEM_MIC_SING_SUBTITLE")
 	if id == "stems":
 		var c = _settings_state().get("stems")
 		return tr(KEY_STEMS_SIZE) % StoragePanel.format_bytes(int(c["bytes"])) if c != null else ""
@@ -804,11 +838,14 @@ func _show_settings(devices: Dictionary) -> void:
 	for id in st["topics"][topic]["rows"]:
 		var text := _item_text(id, devices)
 		var at := text.find(": ")
+		var mic := _mic_of(MIC_ROWS[id]) if id in MIC_ROWS else {}
 		rows.append({"label": text.substr(0, at) if at > 0 else text, "value": text.substr(at + 2) if at > 0 else "",
 			"subtitle": _row_subtitle(id), "steps": not id in ROWS_WITHOUT_STEPS,
-			"head": id == "folder"})
+			"head": id == "folder", "level": float(mic["level"]) if not mic.is_empty() else -1.0})
 	settings_view.glow = items_box.glow
-	settings_view.show_state(topics, topic, st["column"], app.focus(), topics[topic]["label"], rows)
+	var asked: int = app.mic_assign()
+	var title: String = topics[topic]["label"] if asked < 0 else tr("MIC_ASK") % app.singer_name(asked)
+	settings_view.show_state(topics, topic, st["column"], app.focus(), title, rows)
 
 
 # A click on a topic or row: the same commands as the controller (leave the column, move the focus,
@@ -903,7 +940,9 @@ func _refresh() -> void:
 	var on_calibration := screen == "calibration"
 	calibration_view.visible = on_calibration
 	if on_calibration:
-		calibration_view.show_state(JSON.parse_string(app.calibration_json()))
+		var calibration: Dictionary = JSON.parse_string(app.calibration_json())
+		calibration["singer"] = app.calib_singer_name()
+		calibration_view.show_state(calibration)
 	var has_song: bool = app.song_loaded() or app.song_error() != ""
 	var state := "playing" if app.playing() else "idle"
 	if app.song_error() != "":
@@ -1133,6 +1172,9 @@ func _show_notices(devices: Dictionary) -> void:
 			lines.append(tr(NONE_KEYS[kind]))
 		elif d["fallback"]:
 			lines.append(tr(FALLBACK_KEYS[kind]) % d["chosen_name"])
+	for m in JSON.parse_string(app.mics_json()):
+		if not m["present"]:
+			lines.append(tr("NOTICE_SINGER_MIC") % m["name"])
 	var joined := "\n".join(lines)
 	if joined != notice_label.text:
 		notice_label.text = joined

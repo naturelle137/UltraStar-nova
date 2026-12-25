@@ -513,26 +513,93 @@ impl Live {
     }
 }
 
+/// Buffer of an emulated device (samples), as the product asks of real ones.
+const EMULATED_BUFFER: usize = 256;
+
 /// A WAV standing in for the microphone: samples become due as song time advances.
 pub struct Replay {
     mono: Vec<f32>,
     pub rate: u32,
     pos: usize,
+    /// An injected device with a clock of its own.
+    drift: Option<Box<Drift>>,
+}
+
+/// The capture side of an emulated device whose sample clock runs `ppm` fast: the room sound (the
+/// WAV, on the song clock) is sampled at the device's instants and delivered like a real capture,
+/// buffer by buffer with its capture stamp, through [`Shared::deliver_stamped`].
+struct Drift {
+    ppm: f64,
+    shared: Shared,
+    sync: Resync,
+    /// Samples the device has captured, and the drain position of the ring.
+    captured: u64,
+    tail: u64,
+    out: Vec<f32>,
 }
 
 impl Replay {
     pub fn new(pcm: &Pcm) -> Self {
+        Self::channels(pcm, u32::MAX)
+    }
+
+    /// Only the channels of `mask` (a mono WAV is its one channel; a mask outside is silence).
+    pub fn channels(pcm: &Pcm, mask: u32) -> Self {
         let ch = pcm.channels.max(1);
-        let mono = pcm.samples.chunks(ch).map(|f| f.iter().sum::<f32>() / ch as f32).collect();
-        Self { mono, rate: pcm.rate, pos: 0 }
+        let mut mono = Vec::new();
+        if mask != u32::MAX && (0..ch.min(32)).all(|c| mask & (1 << c) == 0) {
+            mono = vec![0.0; pcm.samples.len() / ch];
+        } else {
+            downmix_mask(&pcm.samples, ch, mask, &mut mono);
+        }
+        Self { mono, rate: pcm.rate, pos: 0, drift: None }
+    }
+
+    /// An emulated device clock that runs `ppm` parts per million fast; 0 is a plain replay.
+    pub fn drifting(mut self, ppm: f64) -> Self {
+        self.drift = (ppm != 0.0).then(|| {
+            Box::new(Drift { ppm, shared: Shared::new(self.rate), sync: Resync::default(), captured: 0, tail: 0, out: Vec::new() })
+        });
+        self
     }
 
     /// Samples whose capture time (from song time 0) is not after `song_s`.
     pub fn due(&mut self, song_s: f64) -> &[f32] {
-        let end = ((song_s.max(0.0) * f64::from(self.rate)) as usize).min(self.mono.len()).max(self.pos);
-        let from = self.pos;
-        self.pos = end;
-        &self.mono[from..end]
+        let Some(d) = self.drift.as_mut() else {
+            let end = ((song_s.max(0.0) * f64::from(self.rate)) as usize).min(self.mono.len()).max(self.pos);
+            let from = self.pos;
+            self.pos = end;
+            return &self.mono[from..end];
+        };
+        let rate = f64::from(self.rate);
+        let device_rate = rate * (1.0 + d.ppm * 1e-6);
+        let wav_end_s = self.mono.len() as f64 / rate;
+        d.out.clear();
+        let mut buf = [0.0f32; EMULATED_BUFFER];
+        loop {
+            let first_s = d.captured as f64 / device_rate;
+            let done_s = (d.captured + EMULATED_BUFFER as u64) as f64 / device_rate;
+            if done_s > song_s || first_s >= wav_end_s {
+                break;
+            }
+            for (i, x) in buf.iter_mut().enumerate() {
+                let at = (d.captured + i as u64) as f64 / device_rate * rate;
+                let k = at as usize;
+                let (a, b) = (self.mono.get(k).copied().unwrap_or(0.0), self.mono.get(k + 1).copied().unwrap_or(0.0));
+                *x = a + (b - a) * (at - k as f64) as f32;
+            }
+            d.captured += EMULATED_BUFFER as u64;
+            // the stamp of the first sample on the monotonic clock (any origin but 0)
+            let stamp_ns = 1_000_000_000 + (first_s * 1e9).round() as u64;
+            d.shared.deliver_stamped(&mut d.sync, &buf, stamp_ns, stamp_ns);
+            d.shared.ring.drain(&mut d.tail, &mut d.out);
+        }
+        &d.out
+    }
+
+    /// Corrections of an emulated device's timeline so far (tests).
+    pub fn corrections(&self) -> u64 {
+        self.drift.as_ref().map_or(0, |d| d.shared.xruns())
     }
 }
 
@@ -753,9 +820,24 @@ pub struct Input {
 /// their monitor) are no microphones and are left out.
 #[cfg(feature = "device")]
 pub fn input_devices() -> Vec<crate::devices::Device> {
-    use cpal::traits::HostTrait;
-    let Ok(all) = cpal::default_host().input_devices() else { return Vec::new() };
-    all.filter(|d| !format!("{d:?}").contains("role: Sink")).filter_map(|d| crate::devices::system::listable(&d)).collect()
+    input_devices_detailed().into_iter().map(|(d, ..)| d).collect()
+}
+
+/// [`input_devices`] with each device's channel count and whether it is the system default.
+#[cfg(feature = "device")]
+pub fn input_devices_detailed() -> Vec<(crate::devices::Device, u16, bool)> {
+    use cpal::traits::{DeviceTrait, HostTrait};
+    let host = cpal::default_host();
+    let default = host.default_input_device().map(|d| crate::devices::system::describe(&d).id);
+    let Ok(all) = host.input_devices() else { return Vec::new() };
+    all.filter(|d| !format!("{d:?}").contains("role: Sink"))
+        .filter_map(|d| {
+            let listed = crate::devices::system::listable(&d)?;
+            let channels = d.default_input_config().map_or(1, |c| c.channels());
+            let is_default = default.as_deref() == Some(listed.id.as_str());
+            Some((listed, channels, is_default))
+        })
+        .collect()
 }
 
 /// Open a capture device (feature `device`). Mono mix of the device channels per player (`map`);
@@ -928,6 +1010,56 @@ mod tests {
                 assert!((same.f0_hz.unwrap_or(0.0) - f.f0_hz.unwrap_or(0.0)).abs() < 0.05, "{cycles} cycles, t {}", f.t_s);
             }
         }
+    }
+
+    /// Six minutes of two emulated devices, 44.1 kHz and 48 kHz, their clocks 100 ppm apart, hearing
+    /// the same bursts: the pitch frames of both stay within 10 ms of each other (issue #903).
+    #[test]
+    fn two_devices_with_their_own_clocks_stay_in_time_over_six_minutes() {
+        const SECS: usize = 360;
+        let burst = |rate: u32| {
+            // a 0.5 s tone every 10 s, starting at x.25 s
+            let n = SECS * rate as usize;
+            let samples = (0..n)
+                .map(|i| {
+                    let t = i as f64 / f64::from(rate);
+                    if (0.25..0.75).contains(&(t % 10.0)) { (0.3 * (std::f64::consts::TAU * 330.0 * t).sin()) as f32 } else { 0.0 }
+                })
+                .collect();
+            Pcm { rate, channels: 1, samples }
+        };
+        let onsets = |rate: u32, ppm: f64| {
+            let mut mic = Replay::new(&burst(rate)).drifting(ppm);
+            let mut live = Live::new(rate, 0.0, 0.0).unwrap();
+            // the render loop at 60 Hz
+            let (mut onsets, mut voiced) = (Vec::new(), false);
+            for frame in 1..=(SECS * 60 + 60) {
+                let due = mic.due(frame as f64 / 60.0).to_vec();
+                for f in live.push(&due) {
+                    if f.voiced && !voiced && onsets.last().is_none_or(|t| f.t_s - t > 5.0) {
+                        onsets.push(f.t_s);
+                    }
+                    voiced = f.voiced;
+                }
+            }
+            (onsets, mic.corrections())
+        };
+        let (fast, corrections) = onsets(44_100, 100.0);
+        let (slow, _) = onsets(48_000, 0.0);
+        assert!(corrections >= 5, "100 ppm over 6 min is 36 ms: the timeline was corrected, got {corrections}");
+        assert_eq!((fast.len(), slow.len()), (36, 36));
+        let worst = fast.iter().zip(&slow).map(|(a, b)| (a - b).abs()).fold(0.0, f64::max);
+        assert!(worst <= 0.010, "offset between the singers {worst} s");
+    }
+
+    #[test]
+    fn a_replay_hears_only_the_asked_channel() {
+        let stereo = Pcm { rate: 48_000, channels: 2, samples: [0.5, -0.25].repeat(480) };
+        assert_eq!(Replay::channels(&stereo, 1).due(1.0)[0], 0.5);
+        assert_eq!(Replay::channels(&stereo, 2).due(1.0)[0], -0.25);
+        assert_eq!(Replay::new(&stereo).due(1.0)[0], 0.125);
+        let mono = Pcm { rate: 48_000, channels: 1, samples: vec![0.5; 480] };
+        assert_eq!(Replay::channels(&mono, 2).due(1.0).iter().filter(|x| **x != 0.0).count(), 0, "a missing channel is silent");
     }
 
     #[test]

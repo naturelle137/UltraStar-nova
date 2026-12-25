@@ -135,23 +135,65 @@ fn valid_text(s: &str) -> bool {
     !s.is_empty() && s.chars().count() <= MAX_DEVICE_CHARS && !s.chars().any(|c| (c as u32) < 32 || c as u32 == 127)
 }
 
-/// `{"version":1,"input":{"id","name"}|null,"output":...}`; none when anything is off.
-fn parse_devices(text: &str) -> Option<[Option<Device>; 2]> {
+/// What `audio-devices.json` holds.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct DeviceFile {
+    /// Input and output (index: [`Kind`]); `input` is the first singer's microphone.
+    devices: [Option<Device>; 2],
+    /// The second singer's own device.
+    second: Option<Device>,
+    /// Channel of each singer's device (0 = whole, 1 left, 2 right).
+    channels: [u8; 2],
+    /// Input delay in ms of the calibrated microphones other than the last one, by their label.
+    delays: Vec<(String, f64)>,
+}
+
+/// `{"version":1,"input":{"id","name"}|null,"output":...,"input2"?:{..}|null,"channels"?:[c,c],
+/// "delays"?:{label:ms}}`; none when anything is off.
+fn parse_devices(text: &str) -> Option<DeviceFile> {
     let rec = json::parse(text).ok()?;
     if !matches!(rec.get("version"), Some(Json::Int(v)) if v == DEVICES_VERSION) {
         return None;
     }
-    let mut out: [Option<Device>; 2] = Default::default();
+    let device = |v: &Json| -> Option<Option<Device>> {
+        if *v == Json::Null {
+            return Some(None);
+        }
+        match (v.get("id"), v.get("name")) {
+            (Some(Json::Str(id)), Some(Json::Str(name))) if valid_text(id) && valid_text(name) => {
+                Some(Some(Device { id: id.clone(), name: name.clone() }))
+            }
+            _ => None,
+        }
+    };
+    let mut out = DeviceFile::default();
     for kind in Kind::ALL {
-        let v = rec.get(kind.id())?;
-        if *v != Json::Null {
-            match (v.get("id"), v.get("name")) {
-                (Some(Json::Str(id)), Some(Json::Str(name))) if valid_text(id) && valid_text(name) => {
-                    out[kind as usize] = Some(Device { id: id.clone(), name: name.clone() });
-                }
-                _ => return None,
+        out.devices[kind as usize] = device(rec.get(kind.id())?)?;
+    }
+    if let Some(v) = rec.get("input2") {
+        out.second = device(v)?;
+    }
+    match rec.get("channels") {
+        None => {}
+        Some(Json::Arr(a)) if a.len() == 2 => {
+            for (c, v) in out.channels.iter_mut().zip(a) {
+                *c = match v {
+                    Json::Int(i) => i.parse::<u8>().ok().filter(|i| *i <= 2)?,
+                    _ => return None,
+                };
             }
         }
+        _ => return None,
+    }
+    match rec.get("delays") {
+        None => {}
+        Some(Json::Obj(o)) => {
+            for (label, v) in o {
+                let ms = v.as_f64().filter(|ms| ms.is_finite() && (-1000.0..=1000.0).contains(ms))?;
+                out.delays.push((label.clone(), ms));
+            }
+        }
+        _ => return None,
     }
     Some(out)
 }
@@ -189,8 +231,8 @@ pub struct Prefs {
     folder: Option<String>,
     /// The folder file exists but cannot be used: it is kept and never overwritten.
     folder_preserved: bool,
-    /// Chosen input and output device (index: [`Kind`]); none follows the system default.
-    devices: [Option<Device>; 2],
+    /// Chosen devices and what belongs to each microphone; none follows the system default.
+    devices: DeviceFile,
     devices_preserved: bool,
     display: Display,
     display_preserved: bool,
@@ -540,7 +582,24 @@ impl Prefs {
 
     /// The stored device choice; none follows the system default.
     pub fn device(&self, kind: Kind) -> Option<&Device> {
-        self.devices[kind as usize].as_ref()
+        self.devices.devices[kind as usize].as_ref()
+    }
+
+    /// The second singer's own device and both singers' channels.
+    pub fn singers(&self) -> (Option<&Device>, [u8; 2]) {
+        (self.devices.second.as_ref(), self.devices.channels)
+    }
+
+    /// Persist the second singer's device and the channels if they differ.
+    pub fn set_singers(&mut self, second: Option<&Device>, channels: [u8; 2]) -> bool {
+        if second.is_some_and(|d| !valid_text(&d.id) || !valid_text(&d.name)) || channels.iter().any(|c| *c > 2) {
+            return false;
+        }
+        if self.singers() == (second, channels) {
+            return true;
+        }
+        (self.devices.second, self.devices.channels) = (second.cloned(), channels);
+        self.write_devices()
     }
 
     /// Persist the device choice if it differs. Returns false when the value is invalid (nothing
@@ -552,7 +611,11 @@ impl Prefs {
         if self.device(kind) == device {
             return true;
         }
-        self.devices[kind as usize] = device.cloned();
+        self.devices.devices[kind as usize] = device.cloned();
+        self.write_devices()
+    }
+
+    fn write_devices(&mut self) -> bool {
         if self.devices_preserved {
             self.events.push("prefs.devices-source-preserved".into());
             return false;
@@ -561,8 +624,19 @@ impl Prefs {
             None => Json::Null,
             Some(d) => Json::Obj(vec![("id".into(), Json::Str(d.id.clone())), ("name".into(), Json::Str(d.name.clone()))]),
         };
+        let f = &self.devices;
         let mut rec = vec![("version".into(), Json::Int(DEVICES_VERSION.into()))];
-        rec.extend(Kind::ALL.map(|k| (k.id().to_string(), one(&self.devices[k as usize]))));
+        rec.extend(Kind::ALL.map(|k| (k.id().to_string(), one(&f.devices[k as usize]))));
+        // a setup with one microphone writes the file as it always was
+        if f.second.is_some() {
+            rec.push(("input2".into(), one(&f.second)));
+        }
+        if f.channels != [0, 0] {
+            rec.push(("channels".into(), Json::Arr(f.channels.iter().map(|c| Json::Int(c.to_string())).collect())));
+        }
+        if !f.delays.is_empty() {
+            rec.push(("delays".into(), Json::Obj(f.delays.iter().map(|(l, ms)| (l.clone(), Json::Float(*ms))).collect())));
+        }
         if commit(&self.dir.join(DEVICES_FILE), &json::dump(&Json::Obj(rec))).is_err() {
             self.events.push("prefs.devices-write-failed".into());
             return false;
@@ -573,16 +647,26 @@ impl Prefs {
     /// Stored calibration offset in ms for this microphone (`device` label); `None` when none is
     /// stored or it belongs to another microphone.
     pub fn offset_ms(&self, device: &str) -> Option<f64> {
+        match self.calibration() {
+            Some((d, ms)) if d == device => Some(ms),
+            _ => self.devices.delays.iter().find(|(l, _)| l == device).map(|(_, ms)| *ms),
+        }
+    }
+
+    /// The last calibration: microphone and delay (`calibration` of the settings).
+    fn calibration(&self) -> Option<(String, f64)> {
         let (_, cal) = self.store.values.iter().find(|(k, _)| k == "calibration")?;
         match (cal.get("device"), cal.get("offset_ms").and_then(Json::as_f64)) {
-            (Some(Json::Str(d)), Some(o)) if d == device => Some(o),
+            (Some(Json::Str(d)), Some(o)) => Some((d.clone(), o)),
             _ => None,
         }
     }
 
     /// Persist the calibration offset of the microphone `device` (settings keys `device` and
-    /// `calibration`, one write). Invalid values are never written.
+    /// `calibration`, one write). Invalid values are never written. The delay of the microphone
+    /// calibrated before moves to `audio-devices.json`: every device keeps its own.
     pub fn set_offset_ms(&mut self, device: &str, offset_ms: f64) -> SaveCode {
+        let former = self.calibration().filter(|(d, _)| d != device);
         let changes = Json::Obj(vec![
             ("device".into(), Json::Str(device.into())),
             (
@@ -596,6 +680,13 @@ impl Prefs {
         let code = self.store.save(&changes);
         if code != SaveCode::Ok {
             self.events.push(format!("prefs.offset-{}", code.as_str().to_lowercase().replace('_', "-")));
+            return code;
+        }
+        let listed = self.devices.delays.iter().any(|(l, _)| l == device);
+        if former.is_some() || listed {
+            self.devices.delays.retain(|(l, _)| l != device && former.as_ref().is_none_or(|(d, _)| l != d));
+            self.devices.delays.extend(former);
+            self.write_devices();
         }
         code
     }
@@ -882,6 +973,16 @@ mod tests {
         let mut p = Prefs::open(&d);
         assert_eq!(p.set_offset_ms("mic", 5000.0), SaveCode::InvalidValue);
         assert_eq!(p.offset_ms("mic"), Some(123.5));
+        assert!(!d.join(DEVICES_FILE).exists(), "one microphone writes no devices file");
+        // a second microphone keeps the first one's delay, also after a restart
+        assert_eq!(p.set_offset_ms("second", 80.0), SaveCode::Ok);
+        let second = Device { id: "second".into(), name: "Second".into() };
+        assert!(p.set_singers(Some(&second), [0, 1]));
+        let q = Prefs::open(&d);
+        assert_eq!((q.offset_ms("mic"), q.offset_ms("second"), q.events.len()), (Some(123.5), Some(80.0), 0));
+        assert_eq!(q.singers(), (Some(&second), [0, 1]));
+        assert_eq!(p.set_offset_ms("mic", 100.0), SaveCode::Ok);
+        assert_eq!((p.offset_ms("mic"), p.offset_ms("second")), (Some(100.0), Some(80.0)));
     }
 
     #[test]

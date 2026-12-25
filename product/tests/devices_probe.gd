@@ -102,7 +102,7 @@ func _run() -> void:
 	await _button(JOY_BUTTON_A)
 	await _open_audio()
 	await _button(JOY_BUTTON_A, 2)  # microphone: default -> first -> second
-	await _button(JOY_BUTTON_DPAD_DOWN)  # output
+	await _button(JOY_BUTTON_DPAD_DOWN, 3)  # output (after the second microphone and the listening)
 	await _button(JOY_BUTTON_A, 2)
 	out.chosen = [_devices().input.chosen, _devices().output.chosen]
 	out.entries = _rows()
@@ -122,7 +122,7 @@ func _run() -> void:
 	out.missing_entries = _rows()
 	await _shot("2_settings_unplugged")
 	await _button(JOY_BUTTON_A)  # a missing choice steps back to the default
-	await _button(JOY_BUTTON_DPAD_DOWN)
+	await _button(JOY_BUTTON_DPAD_DOWN, 3)
 	await _button(JOY_BUTTON_A)
 	out.cleared = [_devices().input.chosen, _devices().output.chosen]
 	out.notice_after = main.notice_label.visible

@@ -240,8 +240,8 @@ def test_devices_are_chosen_with_the_controller_only(tmp_path):
     assert "ERROR" not in r.stderr, r.stderr
     out = json.loads(line[4:])
     assert out["chosen"] == ["usb", "headset"] and out["fits"], out
-    assert "Mikrofon: USB Karaoke Microphone" in out["entries"], out
+    assert "Mikrofon Spieler 1: USB Karaoke Microphone" in out["entries"], out
     assert "Tonausgabe: Wireless Headset" in out["entries"], out
     assert "USB Karaoke Microphone" in out["notice"] and "Wireless Headset" in out["notice"], out
-    assert "Mikrofon: USB Karaoke Microphone (nicht verfügbar)" in out["missing_entries"], out
+    assert "Mikrofon Spieler 1: USB Karaoke Microphone (nicht verfügbar)" in out["missing_entries"], out
     assert out["cleared"] == [None, None] and not out["notice_after"] and out["left"] == "menu", out

@@ -4,6 +4,7 @@
 //! comes from, what the player chose, and the fallback to the default when the chosen device is
 //! missing or cannot be opened. No user-facing text: device names come from the audio system.
 
+use crate::capture::{lane_masks, ChannelMap, UNSPLIT};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
@@ -36,12 +37,55 @@ pub struct Device {
 
 /// A listed device; `default` and `wav` are set by injected lists only (the audio system has
 /// its own default).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     pub device: Device,
     pub default: bool,
     /// Injected input: the WAV this microphone hears; none is silence.
     pub wav: Option<PathBuf>,
+    /// Channels of an input (2 or more: each side is a microphone of its own).
+    pub channels: u16,
+    /// Injected input: how much faster (ppm) than the song clock its sample clock runs.
+    pub ppm: f64,
+}
+
+/// A singer's microphone as chosen: a device (none: the system default) and its channel
+/// (0 = the whole device, 1 = left, 2 = right).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SingerMic {
+    pub device: Option<Device>,
+    pub channel: u8,
+}
+
+/// One capture stream to open for a song and the singers it feeds, in ring order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MicPlan {
+    pub pick: Pick,
+    pub map: ChannelMap,
+    pub singers: Vec<usize>,
+}
+
+/// The channel map that hears only `channel` as player 1.
+pub fn channel_map(channel: u8) -> ChannelMap {
+    match channel {
+        1 => [1, 0],
+        2 => [0, 1],
+        _ => UNSPLIT,
+    }
+}
+
+/// The channel of `player` in a map that splits the channels.
+fn mapped_channel(map: ChannelMap, player: u8) -> u8 {
+    match map.map(|p| p == player) {
+        [true, false] => 1,
+        [false, true] => 2,
+        _ => 0,
+    }
+}
+
+/// The map splits a stereo device between the two singers.
+pub fn map_splits(map: ChannelMap) -> bool {
+    lane_masks(map, 2).is_some()
 }
 
 /// Where devices come from.
@@ -97,6 +141,8 @@ fn parse_list(text: &str) -> [Vec<Entry>; 2] {
                     device: Device { id: e["id"].as_str()?.into(), name: e["name"].as_str()?.into() },
                     default: e["default"].as_bool().unwrap_or(false),
                     wav: e["wav"].as_str().map(PathBuf::from),
+                    channels: e["channels"].as_u64().unwrap_or(1).clamp(1, 32) as u16,
+                    ppm: e["ppm"].as_f64().filter(|p| p.abs() <= 10_000.0).unwrap_or(0.0),
                 })
             })
             .collect()
@@ -133,6 +179,11 @@ struct Slot {
 pub struct Devices {
     pub source: Source,
     slots: [Slot; 2],
+    /// The second singer's own device; none: the second singer shares the first one's (split
+    /// channels) or has no microphone.
+    second: Option<Device>,
+    /// Channel of each singer's device when the two have separate devices (or singer 1 alone).
+    channels: [u8; 2],
 }
 
 impl Devices {
@@ -181,6 +232,11 @@ impl Devices {
         self.slot(kind).list.iter().map(|e| &e.device)
     }
 
+    /// The listed inputs with what is known about them.
+    pub fn inputs(&self) -> impl Iterator<Item = &Entry> {
+        self.slot(Kind::Input).list.iter()
+    }
+
     pub fn chosen(&self, kind: Kind) -> Option<&Device> {
         self.slot(kind).chosen.as_ref()
     }
@@ -192,6 +248,10 @@ impl Devices {
     /// The chosen device that is replaced by the default: missing or not openable.
     pub fn fallback(&self, kind: Kind) -> Option<&Device> {
         let s = self.slot(kind);
+        // with a device per singer a missing one is named for its singer, not replaced
+        if kind == Kind::Input && self.separate() {
+            return None;
+        }
         let c = s.chosen.as_ref().filter(|_| !s.fixed && self.source != Source::None)?;
         (s.failed || !s.list.iter().any(|e| e.device.id == c.id)).then_some(c)
     }
@@ -236,6 +296,199 @@ impl Devices {
         Ok(())
     }
 
+    pub fn second(&self) -> Option<&Device> {
+        self.second.as_ref()
+    }
+
+    pub fn singer_channels(&self) -> [u8; 2] {
+        self.channels
+    }
+
+    /// The stored second device and channels.
+    pub fn restore_second(&mut self, second: Option<Device>, channels: [u8; 2]) {
+        self.second = second;
+        self.channels = channels.map(|c| if c <= 2 { c } else { 0 });
+    }
+
+    /// The listed device that "follow the default" stands for.
+    fn default_entry(&self) -> Option<&Entry> {
+        self.slot(Kind::Input).list.iter().find(|e| e.default)
+    }
+
+    fn entry(&self, id: &str) -> Option<&Entry> {
+        self.slot(Kind::Input).list.iter().find(|e| e.device.id == id)
+    }
+
+    /// The device id a choice stands for; none when it is the default and no list says which.
+    fn effective<'a>(&'a self, d: &'a Option<Device>) -> Option<&'a str> {
+        match d {
+            Some(d) => Some(&d.id),
+            None => self.default_entry().map(|e| e.device.id.as_str()),
+        }
+    }
+
+    fn same(&self, a: &Option<Device>, b: &Option<Device>) -> bool {
+        a == b || self.effective(a).is_some_and(|x| self.effective(b) == Some(x))
+    }
+
+    /// The two singers have a device each.
+    pub fn separate(&self) -> bool {
+        self.second.is_some() && !self.same(&self.slot(Kind::Input).chosen, &self.second)
+    }
+
+    /// The microphone of each singer under the channel map `map` (`audio.mic_left`/`mic_right`).
+    pub fn singers(&self, map: ChannelMap) -> [Option<SingerMic>; 2] {
+        let first = self.slot(Kind::Input).chosen.clone();
+        let mic = |device: &Option<Device>, channel| Some(SingerMic { device: device.clone(), channel });
+        if self.separate() {
+            [mic(&first, self.channels[0]), mic(&self.second, self.channels[1])]
+        } else if map_splits(map) {
+            [mic(&first, mapped_channel(map, 1)), mic(&first, mapped_channel(map, 2))]
+        } else {
+            [mic(&first, self.channels[0]), None]
+        }
+    }
+
+    /// Two singers have a microphone.
+    pub fn two_singers(&self, map: ChannelMap) -> bool {
+        self.singers(map)[1].is_some()
+    }
+
+    /// Give `singer` (0 or 1) the microphone `mic` (none: singer 2 has none). The other singer
+    /// keeps theirs; on the same device they get the other channel, and without one they lose it
+    /// (singer 1 then follows the default). Returns the new channel map.
+    pub fn assign(&mut self, singer: usize, mic: Option<SingerMic>, map: ChannelMap) -> ChannelMap {
+        let was = self.singers(map);
+        let was_shared = !self.separate() && map_splits(map);
+        let [mut a, mut b] = was.clone();
+        if singer == 0 {
+            a = mic;
+        } else {
+            b = mic;
+        }
+        let mut a = a.unwrap_or(SingerMic { device: None, channel: 0 });
+        if let Some(other) = b.clone() {
+            if self.same(&a.device, &other.device) {
+                let new = if singer == 0 { &a } else { &other };
+                if new.channel == 0 {
+                    // one whole device for both is no assignment: the other singer gives way
+                    match singer {
+                        0 => b = None,
+                        _ => a = SingerMic { device: None, channel: 0 },
+                    }
+                } else {
+                    let free = 3 - new.channel;
+                    if singer == 0 {
+                        b = Some(SingerMic { device: a.device.clone(), channel: free });
+                    } else {
+                        a = SingerMic { device: other.device.clone(), channel: free };
+                        b = Some(other);
+                    }
+                }
+            } else if singer == 1 && was_shared {
+                a.channel = 0; // alone on the device again: all of it
+            }
+        } else if singer == 1 && was_shared {
+            a.channel = 0;
+        }
+        match b {
+            Some(b) if self.same(&a.device, &b.device) && a.channel > 0 && b.channel > 0 => {
+                (self.second, self.channels) = (None, [0, 0]);
+                self.set_first(a.device);
+                if a.channel == 1 { [1, 2] } else { [2, 1] }
+            }
+            Some(b) if !self.same(&a.device, &b.device) => {
+                // a fixed device for singer 1: another default must not hand them singer 2's
+                let first = a.device.or_else(|| self.default_entry().map(|e| e.device.clone()));
+                self.set_first(first);
+                (self.second, self.channels) = (b.device, [a.channel, b.channel]);
+                UNSPLIT
+            }
+            _ => {
+                (self.second, self.channels) = (None, [a.channel, 0]);
+                self.set_first(a.device);
+                UNSPLIT
+            }
+        }
+    }
+
+    fn set_first(&mut self, d: Option<Device>) {
+        let s = self.slot_mut(Kind::Input);
+        if s.chosen != d {
+            (s.chosen, s.failed, s.unavailable) = (d, false, false);
+        }
+    }
+
+    /// The microphones `singer` can take, in the order the settings row steps through them.
+    fn choices(&self, singer: usize, map: ChannelMap) -> Vec<Option<SingerMic>> {
+        let other = self.singers(map)[1 - singer].clone();
+        let mut out = vec![if singer == 0 { Some(SingerMic { device: None, channel: 0 }) } else { None }];
+        for e in &self.slot(Kind::Input).list {
+            let stereo = if e.channels >= 2 { &[0, 1, 2][..] } else { &[0][..] };
+            out.extend(stereo.iter().map(|&channel| Some(SingerMic { device: Some(e.device.clone()), channel })));
+        }
+        // a whole device the other singer is on is not free
+        out.retain(|c| match (c, &other) {
+            (Some(c), Some(o)) if c.channel == 0 => !self.same(&c.device, &o.device),
+            _ => true,
+        });
+        out
+    }
+
+    /// Settings row of a singer: the next (or former) free microphone. Returns the new map.
+    pub fn step_singer(&mut self, singer: usize, back: bool, map: ChannelMap) -> Result<ChannelMap, &'static str> {
+        if self.fixed(Kind::Input) {
+            return Err("device-fixed");
+        }
+        self.refresh();
+        if self.slot(Kind::Input).list.is_empty() && self.chosen(Kind::Input).is_none() && self.second.is_none() {
+            return Err("no-devices");
+        }
+        let choices = self.choices(singer, map);
+        let now = self.singers(map)[singer].clone();
+        let key = |c: &Option<SingerMic>| c.as_ref().map(|c| (c.device.as_ref().map(|d| d.id.clone()), c.channel));
+        let at = choices.iter().position(|c| key(c) == key(&now));
+        let n = choices.len();
+        // from a missing device the first step goes back to the start of the row
+        let next = match (at, back) {
+            (Some(i), false) => (i + 1) % n,
+            (Some(i), true) => (i + n - 1) % n,
+            (None, _) => 0,
+        };
+        Ok(self.assign(singer, choices[next].clone(), map))
+    }
+
+    /// The capture streams a song opens under `map`: one, or one per singer with two devices.
+    pub fn plan(&self, map: ChannelMap) -> Vec<MicPlan> {
+        let [a, b] = self.singers(map);
+        if self.separate() {
+            [a, b]
+                .into_iter()
+                .enumerate()
+                .filter_map(|(singer, m)| {
+                    let m = m?;
+                    let pick = match self.effective(&m.device) {
+                        Some(id) => Pick::Id(id.to_string()),
+                        None => Pick::Default,
+                    };
+                    Some(MicPlan { pick, map: channel_map(m.channel), singers: vec![singer] })
+                })
+                .collect()
+        } else if map_splits(map) {
+            vec![MicPlan { pick: self.pick(Kind::Input), map, singers: vec![0, 1] }]
+        } else {
+            vec![MicPlan { pick: self.pick(Kind::Input), map: channel_map(self.channels[0]), singers: vec![0] }]
+        }
+    }
+
+    /// Name of the device a plan entry stands for, and whether it is plugged in now.
+    pub fn present(&self, pick: &Pick) -> bool {
+        match pick {
+            Pick::Id(id) => self.entry(id).is_some(),
+            _ => true,
+        }
+    }
+
     /// Settings entry: step from the default through the listed devices and back.
     pub fn cycle(&mut self, kind: Kind) -> Result<(), &'static str> {
         self.step(kind, false)
@@ -277,19 +530,21 @@ impl Devices {
                 "available": s.list.iter().map(|e| json!({"id": e.device.id, "name": e.device.name})).collect::<Vec<_>>(),
             })
         };
+        let second = self.second.as_ref().map(|d| json!({"id": d.id, "name": self.entry(&d.id).map_or(&d.name, |e| &e.device.name)}));
         let source = match self.source {
             Source::None => "none",
             Source::Injected(_) => "injected",
             Source::System => "system",
         };
-        json!({"source": source, "input": one(Kind::Input), "output": one(Kind::Output)})
+        json!({"source": source, "input": one(Kind::Input), "output": one(Kind::Output), "second": second, "singer_channels": self.channels})
     }
 }
 
 #[cfg(feature = "device")]
 fn system_lists() -> [Vec<Entry>; 2] {
-    let entry = |device| Entry { device, default: false, wav: None };
-    [crate::capture::input_devices(), crate::audio::output_devices()].map(|l| l.into_iter().map(entry).collect())
+    let entry = |(device, channels, default)| Entry { device, default, wav: None, channels, ppm: 0.0 };
+    let outputs = crate::audio::output_devices().into_iter().map(|d| (d, 2, false));
+    [crate::capture::input_devices_detailed().into_iter().map(entry).collect(), outputs.map(entry).collect()]
 }
 
 #[cfg(not(feature = "device"))]
@@ -412,6 +667,22 @@ mod tests {
         assert_eq!((d.pick(Kind::Input), d.choose(Kind::Input, "a")), (Pick::Default, Err("device-fixed")));
         d.override_with(Kind::Input, false, Some(String::new()));
         assert!(!d.fixed(Kind::Input), "an empty variable is unset");
+    }
+
+    #[test]
+    fn the_capture_plan_follows_the_singers() {
+        let p = scratch("plan", r#"{"inputs":[{"id":"a","name":"A","default":true},{"id":"b","name":"B","channels":2}]}"#);
+        let mut d = Devices::new(Source::Injected(p));
+        d.refresh();
+        let plan = |d: &Devices, map| d.plan(map).into_iter().map(|p| (p.pick, p.map, p.singers)).collect::<Vec<_>>();
+        assert_eq!(plan(&d, UNSPLIT), [(Pick::Default, UNSPLIT, vec![0])]);
+        // old settings with a split stereo microphone: one stream, two singers
+        assert_eq!(plan(&d, [2, 1]), [(Pick::Default, [2, 1], vec![0, 1])]);
+        d.restore_second(Some(Device { id: "b".into(), name: "B".into() }), [0, 2]);
+        assert_eq!(plan(&d, UNSPLIT), [(Pick::Id("a".into()), UNSPLIT, vec![0]), (Pick::Id("b".into()), [0, 1], vec![1])]);
+        // the stored second device that is the default itself is no second device
+        d.restore_second(Some(Device { id: "a".into(), name: "A".into() }), [0, 0]);
+        assert_eq!(plan(&d, UNSPLIT), [(Pick::Default, UNSPLIT, vec![0])]);
     }
 
     #[test]

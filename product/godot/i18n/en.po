@@ -386,9 +386,6 @@ msgstr "Abort song"
 msgid "PAUSE_HINT"
 msgstr "Up/down chooses, confirm applies, back resumes."
 
-msgid "ITEM_MICROPHONE"
-msgstr "Microphone: %s"
-
 msgid "ITEM_OUTPUT"
 msgstr "Sound output: %s"
 
@@ -757,18 +754,6 @@ msgstr "Automatic"
 
 msgid "MIC_SENSITIVITY_LIVE"
 msgstr "Microphone sensitivity %d / 10 (scores from %d dB)  ·  Insert more, Delete less"
-
-msgid "ITEM_MIC_SPLIT"
-msgstr "Stereo microphone: %s"
-
-msgid "MIC_SPLIT_OFF"
-msgstr "not split"
-
-msgid "MIC_SPLIT_LEFT_P1"
-msgstr "left player 1, right player 2"
-
-msgid "MIC_SPLIT_LEFT_P2"
-msgstr "left player 2, right player 1"
 
 msgid "ITEM_VOICE_LEVEL"
 msgstr "Own voice: %s"
@@ -1527,7 +1512,7 @@ msgid "PLAY_KEY"
 msgstr "Key %s"
 
 msgid "PARTY_NO_SPLIT"
-msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every round gets no points."
+msgstr "There is no second microphone (Settings › Audio): only the first one scores, the second side of every round gets no points."
 
 msgid "PARTY_TYPE"
 msgstr "Round type: %s"
@@ -1624,3 +1609,36 @@ msgstr "No other song fits the filter and search that was not sung in the last 2
 
 msgid "KEY_PICK_ARROWS"
 msgstr "◀  %s  ▶"
+
+msgid "ITEM_MIC_SINGER"
+msgstr "Microphone %s: %s"
+
+msgid "ITEM_MIC_SING"
+msgstr "Sing into your microphone"
+
+msgid "ITEM_MIC_SING_SUBTITLE"
+msgstr "Whoever sings gets that microphone"
+
+msgid "ITEM_MIC_SING_CANCEL"
+msgstr "Confirm or back to stop"
+
+msgid "ITEM_CALIBRATION_SINGER"
+msgstr "Delay %s: %s ms"
+
+msgid "MIC_ASK"
+msgstr "%s, sing into your microphone!"
+
+msgid "MIC_NONE"
+msgstr "None"
+
+msgid "MIC_CHANNEL_LEFT"
+msgstr "left"
+
+msgid "MIC_CHANNEL_RIGHT"
+msgstr "right"
+
+msgid "NOTICE_SINGER_MIC"
+msgstr "%s's microphone is missing. Please plug it back in."
+
+msgid "CAL_SINGER"
+msgstr "%s's microphone"

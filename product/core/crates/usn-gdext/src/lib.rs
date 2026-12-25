@@ -35,6 +35,9 @@ use usn_core::song::Song;
 use usn_core::wav::{Mix, Pcm};
 use usn_video::{Background, Stage};
 
+mod mics;
+use mics::{Capture, Listening};
+
 
 struct UsnExt;
 
@@ -106,13 +109,21 @@ struct UsnApp {
     live_score: LiveScore,
     live_points_ns: u64,
     mic_latency_s: f64,
+    /// Input delay of the second singer's microphone.
+    mic2_latency_s: f64,
     /// `--usn-mic-latency-ms` was given: it wins over the stored calibration.
     latency_flag: bool,
     /// The worker without arguments: the USDB account dialog calls `usdb-account` on it (#612).
     worker: Vec<String>,
     calib: Option<CalRun>,
-    /// Key of the microphone in use: the calibration offset is stored under it.
-    mic_key: Option<String>,
+    /// Key of each singer's microphone: the calibration offset is stored under it.
+    mic_keys: [Option<String>; 2],
+    /// The capture runs for the settings' level bars: the assignment it was opened for.
+    monitor: Option<String>,
+    /// "Sing into your microphone" is listening.
+    listening: Option<Listening>,
+    /// The song was paused because a singer's microphone was unplugged.
+    mic_paused: bool,
     /// When the input and output were last replaced (index: [`Kind`]; monotonic ns).
     replaced_ns: [Option<u64>; 2],
     /// Next look at the injected device list for unplugged devices (monotonic ns).
@@ -148,32 +159,6 @@ enum MicConfig {
     Chosen,
 }
 
-enum Input {
-    Replay(Replay),
-    #[cfg(feature = "device")]
-    Device { input: usn_core::capture::Input, tail: u64, tail2: u64, stamp_tail: u64, stamps: Vec<usn_core::capture::Stamp>, stamps_lost: u64 },
-}
-
-impl Capture {
-    /// A device stream that will report itself settled; a replayed file never will.
-    fn settles(&self) -> bool {
-        #[cfg(feature = "device")]
-        if matches!(self.input, Input::Device { .. }) {
-            return true;
-        }
-        false
-    }
-
-    /// The device stream is past its opening.
-    fn settled(&self) -> bool {
-        #[cfg(feature = "device")]
-        if let Input::Device { input, .. } = &self.input {
-            return input.shared.settled();
-        }
-        false
-    }
-}
-
 /// Play goes on this long after the song end, beyond the microphone latency: half an analysis
 /// window and the capture buffering (see [`Playback::drained`]).
 const CAPTURE_TAIL_MS: f64 = 100.0;
@@ -186,27 +171,6 @@ const REPLACE_AGAIN_NS: u64 = 2_000_000_000;
 
 /// How often the injected device list is read for unplugged devices.
 const UNPLUG_CHECK_NS: u64 = 200_000_000;
-
-/// A running capture: its source and the pitch pipeline (created once the song time of capture
-/// sample 0 is known).
-struct Capture {
-    input: Input,
-    live: Option<Live>,
-    /// The pitch pipeline of the second singer (duet), on capture lane 2.
-    live2: Option<Live>,
-    /// The WAV of the second singer, when a test gives one.
-    replay2: Option<Replay>,
-    /// Level gates (microphone sensitivity) of the scoring path, per lane.
-    gates: [usn_core::capture::LevelGate; 2],
-    /// The injected device this capture reads (unplug watch).
-    injected: Option<String>,
-    /// `live` belongs to the replaced capture and has to switch over to this one.
-    takeover: bool,
-    xruns_logged: u64,
-    /// Paused time of the audio clock already left out of this capture.
-    #[cfg(feature = "device")]
-    paused_ns: u64,
-}
 
 /// A song read from disk at startup, before any playback: the audio callback never does I/O.
 struct Loaded {
@@ -299,10 +263,14 @@ impl INode for UsnApp {
             live_score: LiveScore::default(),
             live_points_ns: 0,
             mic_latency_s: 0.0,
+            mic2_latency_s: 0.0,
             latency_flag: false,
             worker: Vec::new(),
             calib: None,
-            mic_key: None,
+            mic_keys: [None, None],
+            monitor: None,
+            listening: None,
+            mic_paused: false,
             replaced_ns: [None; 2],
             unplug_check_ns: 0,
             frames: 0,
@@ -573,121 +541,6 @@ impl UsnApp {
         })
     }
 
-    /// Follow a change of the selected microphone: its stored calibration offset applies
-    /// (`--usn-mic-latency-ms` wins).
-    fn use_mic_key(&mut self, key: Option<String>) {
-        if self.mic_key == key {
-            return;
-        }
-        if !self.latency_flag {
-            let stored = key.as_deref().and_then(|k| self.prefs.as_ref()?.offset_ms(k));
-            self.mic_latency_s = stored.unwrap_or(0.0) / 1000.0;
-        }
-        self.mic_key = key;
-        self.app.offset_ms = self.mic_latency_s * 1000.0;
-    }
-
-    /// Key of the microphone that would be opened now.
-    fn selected_mic_key(&self) -> Option<String> {
-        Some(match self.mic.as_ref()? {
-            MicConfig::Wav(_) => "replay".into(),
-            MicConfig::Device(None) => "default".into(),
-            MicConfig::Device(Some(n)) => n.clone(),
-            MicConfig::Chosen => self.app.devices.pick(Kind::Input).label().into(),
-        })
-    }
-
-    /// Open the configured microphone; a chosen one that is missing or fails gives way to the
-    /// default.
-    fn open_input(&mut self) -> Option<Result<(Input, Option<String>), String>> {
-        let opened = match self.mic.as_ref()? {
-            MicConfig::Wav(pcm) => Ok((Input::Replay(Replay::new(pcm)), None)),
-            MicConfig::Device(name) => {
-                let name = name.clone().or_else(|| std::env::var("USN_MIC_DEVICE").ok()).filter(|n| !n.is_empty());
-                self.app.devices.refresh();
-                self.input_for(&name.map_or(Pick::Default, Pick::NamePart))
-            }
-            MicConfig::Chosen => {
-                self.app.devices.refresh();
-                let pick = self.app.devices.pick(Kind::Input);
-                // PipeWire offers its "default input" even when there is no microphone at all
-                let none = self.app.devices.source == DeviceSource::System
-                    && self.app.devices.available(Kind::Input).next().is_none();
-                let opened = if none { Err("no input device".to_string()) } else { self.input_for(&pick) };
-                let opened = opened.or_else(|e| {
-                    if !matches!(pick, Pick::Id(_)) {
-                        return Err(e);
-                    }
-                    godot_warn!("usn: chosen microphone failed ({e}); using the default");
-                    self.app.devices.open_failed(Kind::Input);
-                    self.input_for(&Pick::Default)
-                });
-                self.app.devices.set_unavailable(Kind::Input, opened.is_err());
-                opened
-            }
-        };
-        let key = self.selected_mic_key();
-        self.use_mic_key(key);
-        Some(opened)
-    }
-
-    /// The input `pick` names, and its id when it is an injected device.
-    fn input_for(&self, pick: &Pick) -> Result<(Input, Option<String>), String> {
-        if matches!(self.app.devices.source, DeviceSource::Injected(_)) {
-            let e = self.app.devices.injected(Kind::Input, pick).ok_or_else(|| format!("no input device {:?}", pick.label()))?;
-            let pcm = match &e.wav {
-                Some(p) => Pcm::parse(&std::fs::read(p).map_err(|_| "audio-unreadable".to_string())?)?,
-                None => Pcm { rate: RATE, channels: 1, samples: Vec::new() },
-            };
-            return Ok((Input::Replay(Replay::new(&pcm)), Some(e.device.id.clone())));
-        }
-        #[cfg(feature = "device")]
-        return usn_core::capture::start_device(pick, self.app.mic_channels)
-            .map(|input| (Input::Device { input, tail: 0, tail2: 0, stamp_tail: 0, stamps: Vec::new(), stamps_lost: 0 }, None));
-        #[cfg(not(feature = "device"))]
-        Err("built without feature device".to_string())
-    }
-
-    /// A device in use was unplugged: continue on the default and show the notice.
-    fn watch_devices(&mut self) {
-        #[cfg(feature = "device")]
-        let mut mic_lost = matches!(self.capture.as_ref().map(|c| &c.input), Some(Input::Device { input, .. }) if input.shared.lost());
-        #[cfg(not(feature = "device"))]
-        let mut mic_lost = false;
-        let mut out_lost = self.driver.as_ref().is_some_and(Driver::lost);
-        let now = monotonic_ns();
-        let in_id = self.capture.as_ref().and_then(|c| c.injected.clone());
-        if (in_id.is_some() || self.injected_out.is_some()) && now >= self.unplug_check_ns {
-            self.unplug_check_ns = now + UNPLUG_CHECK_NS;
-            self.app.devices.refresh();
-            let gone = |kind, id: &String| !self.app.devices.available(kind).any(|d| d.id == *id);
-            mic_lost |= in_id.as_ref().is_some_and(|id| gone(Kind::Input, id));
-            out_lost |= self.driver.is_some() && self.injected_out.as_ref().is_some_and(|id| gone(Kind::Output, id));
-        }
-        if (mic_lost || out_lost) && self.calib.is_some() {
-            // a run across two devices measures nothing
-            self.stop_calibration();
-            self.app.calibration_finished(Phase::Failed(if mic_lost { "no-microphone" } else { "no-audio" }));
-            self.app.devices.refresh();
-            return;
-        }
-        if out_lost {
-            if self.replaced_just_now(Kind::Output, now) {
-                self.drop_output();
-            } else {
-                self.replace_output();
-            }
-        }
-        if mic_lost {
-            if self.replaced_just_now(Kind::Input, now) {
-                self.stop_capture(); // what was sung still counts
-                self.app.devices.set_unavailable(Kind::Input, true);
-            } else {
-                self.replace_input();
-            }
-        }
-    }
-
     fn replaced_just_now(&mut self, kind: Kind, now: u64) -> bool {
         self.replaced_ns[kind as usize].replace(now).is_some_and(|t| now - t < REPLACE_AGAIN_NS)
     }
@@ -712,24 +565,6 @@ impl UsnApp {
             Err(e) => godot_error!("usn: audio restart failed: {e}"),
         }
         self.emit(Event::Readiness { state: "audio.output-replaced".into() });
-    }
-
-    fn replace_input(&mut self) {
-        self.emit(Event::Readiness { state: "audio.input-replaced".into() });
-        if self.start_ns.is_some() {
-            self.stop_capture();
-            return self.start_idle_capture();
-        }
-        // the capture log covers one capture: stamps of the replaced one count as lost (never clean)
-        #[cfg(feature = "device")]
-        if let Some(Input::Device { stamps, stamps_lost, .. }) = self.capture.as_ref().map(|c| &c.input) {
-            self.stamps_replaced += (stamps.len() as u64 + stamps_lost).max(1);
-        }
-        if let Some(rec) = self.recorder.as_mut() {
-            rec.flag("mic-replaced");
-        }
-        let (old, old2) = self.capture.take().map_or((None, None), |c| (c.live, c.live2));
-        self.start_capture_keeping(old, old2);
     }
 
     /// Calibration run: cue track out, capture in with no correction; ends in `poll_calibration`.
@@ -771,310 +606,6 @@ impl UsnApp {
         }
     }
 
-    /// Render thread: feed the captured samples of a calibration run to the onset detector.
-    fn pump_calibration(&mut self, song_s: f64) {
-        let (Some(run), Some(c)) = (self.calib.as_mut(), self.capture.as_mut()) else { return };
-        match &mut c.input {
-            Input::Replay(r) => {
-                let o = run.onsets.get_or_insert_with(|| Onsets::new(r.rate, 0.0));
-                o.push(r.due(song_s));
-            }
-            #[cfg(feature = "device")]
-            Input::Device { input, tail, .. } => {
-                if run.onsets.is_none() {
-                    if let (Some(co), Some(oo)) = (input.shared.origin_ns(), self.clock.origin_ns()) {
-                        run.onsets = Some(Onsets::new(input.shared.rate, (co as f64 - oo as f64) / 1e9));
-                    }
-                }
-                if let Some(o) = run.onsets.as_mut() {
-                    let mut buf = Vec::new();
-                    o.skip(input.shared.ring.drain(tail, &mut buf));
-                    o.push(&buf);
-                }
-            }
-        }
-    }
-
-    /// Duplex: the capture starts with the output.
-    fn start_capture(&mut self) {
-        self.latest_pitch = None;
-        self.performance.clear();
-        self.live_score = LiveScore::default();
-        // a song sung by two players at once; the start screen and the calibration hear one
-        self.duet = self.app.setup.duet() && self.start_ns.is_none() && self.calib.is_none() && self.song.is_some();
-        self.latest_pitch2 = None;
-        self.performance2.clear();
-        self.live_score2 = LiveScore::default();
-        #[cfg(feature = "device")]
-        {
-            self.stamps_replaced = 0;
-        }
-        self.diag = Diag::default();
-        self.recorder = None;
-        self.start_capture_keeping(None, None);
-    }
-
-    /// `live`, `live2`: the frames of a replaced capture, continued by the new one.
-    fn start_capture_keeping(&mut self, live: Option<Live>, live2: Option<Live>) {
-        let Some(opened) = self.open_input() else { return };
-        match opened {
-            Ok((input, injected)) => {
-                let (rate, source) = match &input {
-                    Input::Replay(r) => (r.rate, format!("WAV {} Hz", r.rate)),
-                    #[cfg(feature = "device")]
-                    Input::Device { input, .. } => {
-                        let rate = input.shared.rate;
-                        let split = if input.split { " split" } else { "" };
-                        (rate, format!("{:?} {rate} Hz {} ch {}{split}", input.device, input.channels, input.format))
-                    }
-                };
-                self.diag.rate = rate;
-                self.diag.sources.push(source);
-                #[cfg(feature = "device")]
-                if let Input::Device { input, .. } = &input {
-                    self.voice_ctl.set_mic(Some(Arc::clone(&input.shared)));
-                    self.duet &= input.split;
-                }
-                let replay2 = self.mic2.as_ref().filter(|_| self.duet && matches!(input, Input::Replay(_))).map(|p| Replay::new(p));
-                self.capture = Some(Capture {
-                    replay2,
-                    input,
-                    takeover: live.is_some(),
-                    live,
-                    live2,
-                    gates: Default::default(),
-                    injected,
-                    xruns_logged: 0,
-                    #[cfg(feature = "device")]
-                    paused_ns: 0,
-                })
-            }
-            Err(e) => {
-                // what was sung before the microphone vanished still counts
-                if let Some(mut l) = live {
-                    self.keep_frames(&mut l);
-                }
-                if let Some(mut l) = live2 {
-                    self.performance2 = l.finish();
-                }
-                self.diag.sources.push(format!("failed to open: {e}"));
-                godot_warn!("usn: microphone start failed: {e}")
-            }
-        }
-    }
-
-    /// Render thread: move captured samples through the pitch detector. Frames are stamped in
-    /// song time; onsets and capture xruns go to the event log, all frames to the pitch log.
-    fn pump_capture(&mut self, song_s: f64) {
-        if self.calib.is_some() {
-            return self.pump_calibration(song_s);
-        }
-        let Some(c) = self.capture.as_mut() else { return };
-        // sound heard late (Bluetooth codec delay, #767) is sung late: the manual output offset
-        // shifts scoring time like it shifts the display
-        let lat = self.mic_latency_s + f64::from(self.app.output_offset_ms) / 1000.0;
-        let duet = self.duet;
-        // the song as the speakers play it now: what of it reaches the microphone scores nothing
-        let vocals_gain = f32::from(self.app.song_vocals) / 100.0 * usn_core::voice::mix_at(self.voice_ctl.step()).0;
-        let song = self.song.as_ref().filter(|_| self.start_ns.is_none()).map(|l| Mix { vocals_gain, ..l.audio.clone() });
-        let judge = |live: Option<&mut Live>| {
-            if let (Some(l), Some(mix)) = (live, song.as_ref()) {
-                l.against(Some(usn_core::bleed::Judge::new(mix.clone())));
-            }
-        };
-        // two singers: the automatic gate would let in the other one's voice, so it stays at step 5
-        let level_step = match self.app.mic_sensitivity {
-            usn_core::capture::SENSITIVITY_AUTO if duet => 5,
-            step => step,
-        };
-        for g in &mut c.gates {
-            g.set_level(level_step);
-        }
-        let mut new: Vec<Frame> = Vec::new();
-        let mut new2: Vec<Frame> = Vec::new();
-        let mut xruns = 0;
-        let mut level = 0.0;
-        let start = self.start_ns.is_some();
-        match &mut c.input {
-            Input::Replay(r) => {
-                if c.live.is_none() {
-                    c.live = Live::new(r.rate, 0.0, lat).ok();
-                    judge(c.live.as_mut());
-                    if duet {
-                        c.live2 = Live::new(r.rate, 0.0, lat).ok();
-                        judge(c.live2.as_mut());
-                    }
-                    if self.record_wav.is_some() && !start {
-                        self.recorder = Some(usn_core::record::Recorder::new(r.rate, 0.0));
-                    }
-                }
-                if std::mem::take(&mut c.takeover) && song_s < f64::MAX {
-                    r.due(song_s); // the new microphone hears from now on
-                    if c.live.as_mut().is_some_and(|l| l.switch(r.rate, song_s, lat).is_err()) {
-                        godot_warn!("usn: microphone rate unsupported");
-                    }
-                    if let Some(l2) = c.live2.as_mut() {
-                        let _ = l2.switch(r.rate, song_s, lat);
-                    }
-                }
-                if let Some(l) = c.live.as_mut() {
-                    let rate = r.rate;
-                    let due = r.due(song_s);
-                    level = rms(due);
-                    if let Some(rec) = self.recorder.as_mut() {
-                        rec.push(due);
-                    }
-                    self.diag.samples += due.len() as u64;
-                    let mut gated = due.to_vec();
-                    l.hear(due, vocals_gain);
-                    c.gates[0].apply(rate, &mut gated);
-                    new.extend_from_slice(l.push(&gated));
-                    // a WAV microphone has one lane: the second singer hears the same, unless a
-                    // test gives the second singer a WAV of their own
-                    if let Some(l2) = c.live2.as_mut() {
-                        let due2 = match c.replay2.as_mut() {
-                            Some(r2) => r2.due(song_s).to_vec(),
-                            None => due.to_vec(),
-                        };
-                        let mut gated = due2.clone();
-                        l2.hear(&due2, vocals_gain);
-                        c.gates[1].apply(rate, &mut gated);
-                        new2.extend_from_slice(l2.push(&gated));
-                    }
-                }
-            }
-            #[cfg(feature = "device")]
-            Input::Device { input, tail, tail2, stamp_tail, stamps, stamps_lost } => {
-                if self.capture_log.is_some() && !start {
-                    *stamps_lost += input.shared.stamps.drain(stamp_tail, stamps);
-                }
-                if c.takeover {
-                    if let (Some(co), Some(oo)) = (input.shared.origin_ns(), self.clock.origin_ns()) {
-                        let paused = self.clock.paused_ns();
-                        let origin = (co as f64 - oo as f64 - paused as f64) / 1e9;
-                        let stalled_at = (!start && self.clock.stalled()).then_some(song_s);
-                        if c.live.as_mut().is_some_and(|l| l.take_over(input.shared.rate, origin, lat, stalled_at).is_err()) {
-                            godot_warn!("usn: microphone rate unsupported");
-                        }
-                        if let Some(l2) = c.live2.as_mut() {
-                            let _ = l2.take_over(input.shared.rate, origin, lat, stalled_at);
-                        }
-                        (c.takeover, c.paused_ns) = (false, paused);
-                    } else {
-                        return; // no samples yet
-                    }
-                }
-                if c.live.is_none() {
-                    let oo = if start { Some(0) } else { self.clock.origin_ns() };
-                    if let (Some(co), Some(oo)) = (input.shared.origin_ns(), oo) {
-                        let origin = if start { 0.0 } else { (co as f64 - oo as f64) / 1e9 };
-                        c.live = Live::new(input.shared.rate, origin, lat).ok();
-                        judge(c.live.as_mut());
-                        if duet {
-                            c.live2 = Live::new(input.shared.rate, origin, lat).ok();
-                            judge(c.live2.as_mut());
-                        }
-                        if self.record_wav.is_some() && !start {
-                            self.recorder = Some(usn_core::record::Recorder::new(input.shared.rate, origin));
-                        }
-                    }
-                }
-                // the second singer's lane: the same timeline steps as the first one
-                if let Some(l2) = c.live2.as_mut().filter(|_| c.live.is_some()) {
-                    let mut buf = Vec::new();
-                    let lost = input.shared.ring2.drain(tail2, &mut buf);
-                    if lost > 0 {
-                        new2.extend_from_slice(l2.gap(lost));
-                    }
-                    if !start && self.clock.stalled() {
-                        l2.discard(buf.len() as u64);
-                    } else {
-                        let paused = self.clock.paused_ns();
-                        if !start && paused > c.paused_ns {
-                            new2.extend_from_slice(l2.resume((paused - c.paused_ns) as f64 / 1e9));
-                        }
-                        l2.hear(&buf, vocals_gain);
-                        c.gates[1].apply(input.shared.rate, &mut buf);
-                        new2.extend_from_slice(l2.push(&buf));
-                    }
-                }
-                if let Some(l) = c.live.as_mut() {
-                    let mut buf = Vec::new();
-                    let lost = input.shared.ring.drain(tail, &mut buf);
-                    if lost > 0 {
-                        if let Some(rec) = self.recorder.as_mut() {
-                            rec.flag("overrun");
-                        }
-                        input.shared.report_xrun();
-                        new.extend_from_slice(l.gap(lost));
-                    }
-                    level = rms(&buf);
-                    self.diag.samples += buf.len() as u64;
-                    self.diag.lost += lost;
-                    if !start && self.clock.stalled() {
-                        l.discard(buf.len() as u64);
-                        if let Some(rec) = self.recorder.as_mut() {
-                            rec.flag("stalled");
-                        }
-                        self.diag.discarded += buf.len() as u64;
-                    } else {
-                        let paused = self.clock.paused_ns();
-                        if !start && paused > c.paused_ns {
-                            if let Some(rec) = self.recorder.as_mut() {
-                                rec.flag("paused");
-                            }
-                            new.extend_from_slice(l.resume((paused - c.paused_ns) as f64 / 1e9));
-                            c.paused_ns = paused;
-                        }
-                        if let Some(rec) = self.recorder.as_mut() {
-                            rec.push(&buf);
-                        }
-                        l.hear(&buf, vocals_gain);
-                        c.gates[0].apply(input.shared.rate, &mut buf);
-                        new.extend_from_slice(l.push(&buf));
-                    }
-                }
-                xruns = input.shared.xruns();
-            }
-        }
-        // shown pitch: what is already known to be speaker sound is not drawn either
-        let shown = |live: Option<&Live>, f: &Frame| match live.is_some_and(|l| l.is_bleed(f)) {
-            true => Frame { voiced: false, f0_hz: None, onset: false, ..*f },
-            false => *f,
-        };
-        let latest = new.last().map(|f| shown(c.live.as_ref(), f));
-        let latest2 = new2.last().map(|f| shown(c.live2.as_ref(), f));
-        let pending = xruns.saturating_sub(c.xruns_logged);
-        self.diag.xruns += pending;
-        self.diag.peak = self.diag.peak.max(level);
-        c.xruns_logged = xruns;
-        let settled = c.settled();
-        self.flush_t_play();
-        for _ in 0..pending {
-            self.log.emit(monotonic_ms(), &Event::Xrun { source: Source::Capture });
-        }
-        // after the xruns of its opening are logged, so that they stay before `t_play`
-        if settled && self.clock.awaits_input() {
-            self.clock.input_ready();
-        }
-        for f in &new {
-            if f.onset {
-                self.log.emit(monotonic_ms(), &Event::OnsetDetected { pos_ms: (f.t_s * 1000.0).round().max(0.0) as u64 });
-            }
-        }
-        self.level = level;
-        if let Some(f) = latest {
-            self.latest_pitch = Some(f);
-        }
-        if let Some(f) = latest2 {
-            self.latest_pitch2 = Some(f);
-        }
-        if start && new.iter().any(|f| f.voiced) {
-            let fx = self.app.voiced();
-            self.run_effects(fx);
-        }
-    }
-
     /// Live score: the rules over the frames captured so far, at most every `LIVE_SCORE_NS` while
     /// the song runs. The final score of the result screen is the same computation over all frames.
     fn update_live_points(&mut self, now_ns: u64) {
@@ -1085,10 +616,10 @@ impl UsnApp {
             || !self.app.playing() || self.start_ns.is_some() || now_ns.saturating_sub(self.live_points_ns) < LIVE_SCORE_NS {
             return;
         }
-        let (Some(song), Some(live)) = (self.song.as_ref(), self.capture.as_ref().and_then(|c| c.live.as_ref())) else { return };
+        let (Some(song), Some(live)) = (self.song.as_ref(), self.capture.as_ref().and_then(|c| c.live[0].as_ref())) else { return };
         self.live_points_ns = now_ns;
         let frames = live.scored();
-        let live2 = self.capture.as_ref().and_then(|c| c.live2.as_ref()).map(Live::scored);
+        let live2 = self.capture.as_ref().and_then(|c| c.live[1].as_ref()).map(Live::scored);
         let (f0, f1) = self.side_frames(frames, live2);
         song.song.score_live_difficulty(&mut self.live_score, &f0, if self.app.setup.roster.open_mic { self.app.difficulty } else { self.app.setup.difficulties[self.app.setup.turn] });
         if let Some(f1) = f1 {
@@ -1117,34 +648,6 @@ impl UsnApp {
         self.start_capture();
         if self.capture.is_none() {
             self.start_ns = None;
-        }
-    }
-
-    /// Stop the capture and write the frame log (`--usn-pitch-log`).
-    fn stop_capture(&mut self) {
-        if self.start_ns.take().is_some() {
-            self.capture = None; // the start screen's capture writes no frame log
-            self.level = 0.0;
-            return;
-        }
-        // replay mode logs the whole WAV, so the log does not depend on when the song stopped
-        let replay = matches!(self.capture.as_ref().map(|c| &c.input), Some(Input::Replay(_)));
-        let song_s = if replay { f64::MAX } else { self.song_s() };
-        self.pump_capture(song_s);
-        let Some(c) = self.capture.take() else { return };
-        self.write_take();
-        #[cfg(feature = "device")]
-        if let (Some(path), Input::Device { input, stamps, stamps_lost, .. }) = (self.capture_log.as_ref(), &c.input) {
-            let text = usn_core::capture::capture_log(input.shared.rate, stamps, *stamps_lost + self.stamps_replaced);
-            if let Err(e) = std::fs::write(path, text) {
-                godot_error!("usn: cannot write capture log {}: {e}", path.display());
-            }
-        }
-        if let Some(mut l) = c.live {
-            self.keep_frames(&mut l);
-        }
-        if let Some(mut l) = c.live2 {
-            self.performance2 = l.finish();
         }
     }
 
@@ -1214,9 +717,8 @@ impl UsnApp {
                     if s != Screen::Start && self.start_ns.is_some() {
                         self.stop_capture();
                     }
-                    if s == Screen::Settings {
-                        let key = self.selected_mic_key();
-                        self.use_mic_key(key);
+                    if matches!(s, Screen::Settings | Screen::Calibration) {
+                        self.use_mic_keys();
                     }
                     self.emit(Event::Readiness { state: format!("screen.{}", s.id()) })
                 }
@@ -1234,11 +736,13 @@ impl UsnApp {
                 Effect::SetDevice(kind) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_device(kind, self.app.devices.chosen(kind));
+                        if kind == Kind::Input {
+                            p.set_singers(self.app.devices.second(), self.app.devices.singer_channels());
+                        }
                     }
                     if kind == Kind::Input {
-                        let key = self.selected_mic_key();
-                        self.use_mic_key(key);
-                        if self.start_ns.is_some() {
+                        self.use_mic_keys();
+                        if self.start_ns.is_some() && self.monitor.is_none() {
                             self.stop_capture();
                             self.start_idle_capture();
                         }
@@ -1273,6 +777,7 @@ impl UsnApp {
                     self.emit(Event::Readiness { state: "session.pause".into() });
                 }
                 Effect::ResumeAudio => {
+                    self.mic_paused = false;
                     self.clock.set_paused(false);
                     self.emit(Event::Readiness { state: "session.resume".into() });
                 }
@@ -1339,6 +844,7 @@ impl UsnApp {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_mic_channels(map);
                     }
+                    self.use_mic_keys();
                 }
                 Effect::SetVoiceLevel(v) => {
                     if let Some(p) = self.prefs.as_mut() {
@@ -1373,12 +879,7 @@ impl UsnApp {
                 }
                 Effect::StartCalibration => self.start_calibration(),
                 Effect::StopCalibration => self.stop_calibration(),
-                Effect::SetOffset(ms) => {
-                    self.mic_latency_s = ms / 1000.0;
-                    if let (Some(p), Some(label)) = (self.prefs.as_mut(), self.mic_key.clone()) {
-                        p.set_offset_ms(&label, ms);
-                    }
-                }
+                Effect::SetOffset(ms) => self.set_delay(ms),
                 Effect::PickFolder => self.effects.push_back("pick-folder".into()),
                 Effect::OpenUsdbAccount => self.effects.push_back("usdb-account".into()),
                 Effect::Quit => self.effects.push_back("quit".into()),
@@ -1739,16 +1240,20 @@ impl UsnApp {
             "audio_backend": self.driver.as_ref().map(|d| d.backend),
             "clock_ms": Reading::ms(r.interpolated_frames, RATE),
             "xruns": self.clock.xruns(),
-            "mic": self.capture.as_ref().map(|c| json!({
-                "source": match c.input {
-                    Input::Replay(_) if c.injected.is_some() => "injected",
-                    Input::Replay(_) => "replay",
+            "mic": self.capture.as_ref().filter(|_| self.monitor.is_none()).map(|c| json!({
+                "source": match c.mics.first().and_then(|m| m.input.as_ref().map(|i| (i, m.injected.is_some()))) {
+                    Some((mics::Input::Replay { .. }, true)) => "injected",
                     #[cfg(feature = "device")]
-                    Input::Device { .. } => "device",
+                    Some((mics::Input::Device { .. }, _)) => "device",
+                    _ => "replay",
                 },
-                "device": self.mic_key,
-                "frames": c.live.as_ref().map_or(0, |l| l.frames().len()),
+                "device": self.mic_keys[0],
+                "frames": c.live[0].as_ref().map_or(0, |l| l.frames().len()),
+                "frames2": c.live[1].as_ref().map_or(0, |l| l.frames().len()),
             })),
+            "mics": self.mic_bars(),
+            "mic_assign": self.app.mic_assign,
+            "delays_ms": [self.mic_latency_s * 1000.0, self.mic2_latency_s * 1000.0],
             "events": self.log.count(),
         })
     }
@@ -1807,6 +1312,7 @@ impl UsnApp {
         self.capture_log = arg(&args, "--usn-capture-log").map(PathBuf::from);
         self.record_wav = arg(&args, "--usn-record-wav").map(PathBuf::from);
         self.mic_latency_s = arg(&args, "--usn-mic-latency-ms").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 1000.0;
+        self.mic2_latency_s = self.mic_latency_s;
         let mic_flag = arg(&args, "--usn-mic");
         match mic_flag {
             None | Some("off") => {}
@@ -1913,13 +1419,15 @@ impl UsnApp {
         for kind in Kind::ALL {
             self.app.devices.restore(kind, prefs.device(kind).cloned());
         }
+        let (second, channels) = prefs.singers();
+        self.app.devices.restore_second(second.cloned(), channels);
         self.app.devices.refresh();
+        self.app.sync_split();
         if let Some(ms) = arg(&args, "--usn-scan-delay-ms").and_then(|v| v.parse().ok()) {
             self.app.scan_delay = std::time::Duration::from_millis(ms);
         }
         self.prefs = Some(prefs);
-        let key = self.selected_mic_key();
-        self.use_mic_key(key);
+        self.use_mic_keys();
         self.app.highscores = Some(Highscores::open(&dir));
         self.app.collections = Some(Collections::open(&dir));
         self.app.keys = Some(usn_core::keys::SongKeys::open(&dir));
@@ -2099,6 +1607,7 @@ impl UsnApp {
         }
         self.frames += 1;
         self.watch_devices();
+        self.sync_mics();
         usn_core::prepare::set_play_active(self.app.playing());
         self.poll_loading();
         self.pump_stems();
@@ -2182,7 +1691,7 @@ impl UsnApp {
             }
             // a microphone delivers the sound of a song time only its latency later
             let tail_ms = match self.capture {
-                Some(_) => self.mic_latency_s * 1000.0 + f64::from(self.app.output_offset_ms) + CAPTURE_TAIL_MS,
+                Some(_) => self.mic_latency_s.max(self.mic2_latency_s) * 1000.0 + f64::from(self.app.output_offset_ms) + CAPTURE_TAIL_MS,
                 None => 0.0,
             };
             if pb.drained(now_ms, tail_ms) && self.app.playing() && self.app.sing_along() {
@@ -2203,7 +1712,7 @@ impl UsnApp {
                 });
                 if let (Some(s), Some(r)) = (song, result.as_ref()) {
                     if r.points == 0 {
-                        let takeover = self.capture.as_ref().is_some_and(|c| c.takeover);
+                        let takeover = self.capture.as_ref().and_then(|c| c.mics.first()).is_some_and(|m| m.takeover);
                         let line = format!(
                             "usn {}: song ended without points: {}; {}",
                             env!("CARGO_PKG_VERSION"),
@@ -2568,6 +2077,45 @@ impl UsnApp {
         i64::from(self.app.preview_volume)
     }
 
+    /// The singers' microphones: `[{singer, name, device, channel, level, present}]`.
+    #[func]
+    fn mics_json(&self) -> GString {
+        self.mic_bars().to_string().as_str().into()
+    }
+
+    /// The two singers have a microphone device each (and an input delay each).
+    #[func]
+    fn two_devices(&self) -> bool {
+        self.app.devices.separate()
+    }
+
+    /// The name of singer 0 or 1 of the settings' microphones.
+    #[func]
+    fn singer_name(&self, singer: i64) -> GString {
+        self.app.setup.display_name(usize::from(singer == 1)).as_str().into()
+    }
+
+    /// The singer (0, 1) "Sing into your microphone" asks now; -1 when it is not listening.
+    #[func]
+    fn mic_assign(&self) -> i64 {
+        self.app.mic_assign.map_or(-1, i64::from)
+    }
+
+    /// Input delay of the second singer's microphone in ms.
+    #[func]
+    fn offset2_ms(&self) -> f64 {
+        self.app.offset2_ms
+    }
+
+    /// Name of the singer whose microphone the calibration measures; empty with one device.
+    #[func]
+    fn calib_singer_name(&self) -> GString {
+        if !self.app.devices.separate() {
+            return GString::new();
+        }
+        self.app.setup.display_name(usize::from(self.app.calib_singer)).as_str().into()
+    }
+
     /// `audio.mic_sensitivity` (1..=10).
     #[func]
     fn mic_sensitivity(&self) -> i64 {
@@ -2588,11 +2136,6 @@ impl UsnApp {
         i64::from(self.app.mic_sensitivity)
     }
 
-    /// `audio.mic_left` (0) / `audio.mic_right` (1): player of that microphone channel, 0 = unused.
-    #[func]
-    fn mic_channel(&self, index: i64) -> i64 {
-        i64::from(self.app.mic_channels[usize::from(index == 1)])
-    }
 
     /// `audio.voice_level` (#767): player voice slider step at song start, 0..=10.
     #[func]

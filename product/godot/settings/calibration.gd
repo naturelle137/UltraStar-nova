@@ -21,7 +21,8 @@ const REASON_KEYS := {
 
 
 func show_state(d: Dictionary) -> void:
-	instructions.text = tr(KEY_INSTRUCTIONS)
+	var who: String = d.get("singer", "")
+	instructions.text = tr(KEY_INSTRUCTIONS) if who == "" else "%s\n%s" % [tr("CAL_SINGER") % who, tr(KEY_INSTRUCTIONS)]
 	current.text = tr(KEY_CURRENT) % Fmt.integer(roundi(d["offset_ms"]))
 	match d["phase"]:
 		"running":

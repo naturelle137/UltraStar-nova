@@ -762,8 +762,7 @@ TO_CALIBRATION = [  # menu -> settings -> calibration, as the keyboard does it
     {"cmd": "navigate", "dir": "down"},  # topics: Audio
     {"cmd": "navigate", "dir": "down"},
     {"cmd": "select"},  # opens its column
-    {"cmd": "navigate", "dir": "down"},  # rows: microphone, output, input delay
-    {"cmd": "navigate", "dir": "down"},
+    *[{"cmd": "navigate", "dir": "down"}] * 4,  # rows: microphones, listening, output, input delay
     {"cmd": "select"},
 ]
 
