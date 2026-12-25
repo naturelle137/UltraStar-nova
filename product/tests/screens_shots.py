@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from test_headless import PROJECT, godot  # noqa: E402
-from test_screens import PROBE, library  # noqa: E402
+from test_screens import PROBE, dialog_library, library  # noqa: E402
 
 
 def shoot(out: Path, tmp: Path, lib: Path, wav: Path, locale: str, res: str, extra: list[str]) -> None:
@@ -45,9 +45,12 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as t:
         tmp = Path(t)
         lib, wav = library(tmp)
+        dialogs = dialog_library(tmp)[0]
+        os.environ["USN_PREP_CMD"] = "false"  # offers the sing choice for the plain file; it never runs
         for res in a.res or ["1280x800", "1920x1080"]:
             shoot(a.out, tmp, lib, wav, a.locale, res, ["--usn-flow=start"])
             shoot(a.out, tmp, lib, wav, a.locale, res, [f"--usn-mic={wav}"])
+            shoot(a.out, tmp, dialogs, wav, a.locale, res, [f"--usn-mic={wav}", "--usn-flow=dialogs"])
     print(len(list(a.out.glob("*.png"))), "screenshots in", a.out)
 
 

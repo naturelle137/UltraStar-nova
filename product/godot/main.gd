@@ -1077,7 +1077,8 @@ func _layout(screen: String) -> void:
 			settings_view.position = Vector2(MARGIN + 30.0, 190.0)
 			settings_view.size = Vector2(w - 2.0 * (MARGIN + 30.0), settings_view.list_height())
 		"result":
-			var panel_h := minf(h - 330.0, 590.0 if result_view.singer.is_empty() else 672.0)  # ends below tiles or singer
+			var card_h := 590.0 if result_view.singer.is_empty() else 672.0 + (ResultView.DUET_ROW if result_view.duet() else 0.0)
+			var panel_h := minf(h - 330.0, card_h)  # ends below tiles or singers
 			result_view.position = Vector2(MARGIN + 30.0, 170.0)
 			result_view.size = Vector2(w * 0.5 - MARGIN, panel_h)
 			highscores.size = highscores.custom_minimum_size

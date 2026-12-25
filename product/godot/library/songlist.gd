@@ -471,6 +471,12 @@ func show_state(d: Dictionary, error := "") -> void:
 	message.visible = message.visible and not choosing
 	chosen_label.visible = chosen_label.visible and not choosing
 	notice_label.visible = notice_label.visible and not choosing
+	# what sits above the list goes with it: the panels and dialogs start where the search field is (#893),
+	# and the dialog titles also where the filter and grouping lines are
+	search_box.visible = search_box.visible and not choosing
+	var dialog := sing_choice.visible or key_picker.visible
+	filter_label.visible = filter_label.visible and not dialog
+	group_label.visible = group_label.visible and not dialog
 	_layout()
 
 

@@ -5,10 +5,12 @@
 The real main scene runs in German and in English at 1280x800 and 1920x1080 (real containers, no
 size override) and `screens_probe.gd` walks every screen a script can reach: start, menu, settings
 topics with folder choice, USDB account and calibration, who sings, the song list in every row state
-with the filter, play, pause, result and highscores with the name entry. At each stop it reports
+with the filter, play, pause, result (alone and as a duet) and highscores with the name entry. At each stop it reports
 whether every drawn text and every label fits (not cut off by its width or height, inside the
 window) and the smallest font size; the minimum is the one of the Settings probe (22 px). A fit
-check is shown to fail at a broken window size. The numbers the screens show equal the i18n-format
+check is shown to fail at a broken window size. The key picker and the sing choice are
+also opened over a searched, grouped and filtered list: nothing above the list may lie under them.
+The numbers the screens show equal the i18n-format
 reference (`usn.i18nconf`) in both languages. Synthetic songs, no corpus.
 
 `USN_SCREENS_TABLE=PATH` writes the table of screens x languages x sizes as Markdown.
@@ -19,6 +21,7 @@ import json
 import os
 import re
 import subprocess
+from pathlib import Path
 
 import pytest
 from usn import i18nconf
@@ -40,7 +43,7 @@ STOPS = [
     "calibration-failed-out-of-range", "settings-playback", "settings-display", "players", "songs", "row-preparing", "row-queued", "row-invalid",
     "row-invalid-long", "row-auto", "row-auto-reduced", "row-auto-wordless", "sweep-row-reasons", "sweep-notices", "sweep-list-states",
     "filter-facets", "filter-values", "filter-value-on", "songs-filtered", "songs-no-match-filter", "songs-no-match-search", "play",
-    "pause", "result", "players-open-mic", "result-name-entry", "result-name-typed", "party-setup", "party-next", "party-setup-resume",
+    "play-duet", "pause", "result", "result-duet", "players-open-mic", "result-name-entry", "result-name-typed", "party-setup", "party-next", "party-setup-resume",
     "party-standings", "party-podium",
 ]
 # Screens no script reaches: the owner check OA-11 looks at them (docs/evidence/reports/kpi-09-en.md).
@@ -132,6 +135,35 @@ def test_the_party_setup_with_eight_rows_keeps_the_microphone_notice_clear_of_ro
             assert stop["notice_clear"] is True, (loc, res)
 
 
+def dialog_library(root):
+    """One classic and one plain song the search finds; the language filter keeps only the classic one."""
+    base = root / "dialogs"
+    classic = base / "Fixture Band - Aurora Tune"
+    classic.mkdir(parents=True)
+    (classic / "song.txt").write_text(
+        "#VERSION:1.0.0\n#TITLE:Aurora Tune\n#ARTIST:Fixture Band\n#LANGUAGE:English\n#AUDIO:a.wav\n#BPM:240\n#GAP:0\n: 0 8 0 la\nE\n"
+    )
+    wav = make_library(root / "tone")[1]
+    (classic / "a.wav").write_bytes(Path(wav).read_bytes())
+    (base / "Fixture Band - Aurora Plain.wav").write_bytes(Path(wav).read_bytes())
+    return base, wav
+
+
+@pytest.mark.parametrize("locale", LOCALES)
+@pytest.mark.parametrize("res", SIZES)
+def test_the_key_picker_and_the_sing_choice_cover_nothing_of_a_searched_list(tmp_path, monkeypatch, locale, res):
+    monkeypatch.setenv("USN_PREP_CMD", "false")  # a worker makes the plain file offer the choice; it never runs
+    lib, wav = dialog_library(tmp_path)
+    out = run_probe(tmp_path, lib, wav, locale, res, "--usn-flow=dialogs")
+    stops = {s["id"]: s for s in out["stops"]}
+    assert "search_box" in out["above"]["list"] and "group_label" in out["above"]["list"], out["above"]
+    for stop in ("key-picker-search", "sing-choice-search"):
+        s = stops[stop]
+        assert s["open"] and s["fits"] and s["min_font"] >= MIN_FONT, s
+        assert s["covered"] == [] and s["above"] == [], s
+    assert out["above"]["closed"] == ["search_box", "group_label"], out["above"]  # the filter was lifted for the plain file
+
+
 def test_the_fit_check_fails_at_a_broken_window_size(runs):
     broken = runs[("en", BROKEN)]["stops"]
     assert any(not s["fits"] for s in broken), "the 1920 px layout in 640x400 real pixels must cut something off"
@@ -189,6 +221,17 @@ def test_scores_and_percentages_on_the_screens_equal_the_reference_in_both_langu
             assert percent(loc, 100) in audio and percent(loc, 30) in audio, (loc, audio)  # song vocals, preview volume
             native = [x for x in strings(run, "settings-display") if "(nativ" in x or "(native" in x]
             assert native and native[0].startswith(percent(loc, 100)), (loc, native)
+
+
+def test_the_second_singer_s_points_are_grouped_like_the_first_one_s(runs):
+    for loc in LOCALES:
+        for res in SIZES:
+            run = runs[(loc, res)]
+            label = "Punkte: " if loc == "de" else "Score: "
+            assert label + whole(loc, 2034) in strings(run, "play-duet"), (loc, strings(run, "play-duet"))
+            for points in (2034, int(run["score"]["points"])):  # both lines of the duet's result card
+                line = label + whole(loc, points) + " · "
+                assert any(x.startswith(line) for x in strings(run, "result-duet")), (loc, line, strings(run, "result-duet"))
 
 
 def test_the_screens_show_no_date_and_no_duration():
