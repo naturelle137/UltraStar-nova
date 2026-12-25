@@ -176,6 +176,13 @@ func _run() -> void:
 		quit()
 		return
 	await _wait_for("menu")  # the sung note of the microphone file leads from the start to the menu
+	if flow == "dialogs":  # --usn-lib holds one classic song and one plain audio file
+		await _dialogs(library)
+		out.stops = stops
+		print("SCREENS " + JSON.stringify(out))
+		main.app.shutdown()
+		quit()
+		return
 	await _stop("menu")
 	await _settings()
 	main.app.choose_folder(library)
@@ -288,6 +295,73 @@ func _songlist() -> void:
 	await _key(KEY_ESCAPE)
 
 
+# The two dialogs over a narrowed list (#893): search typed, grouping and filter on. Each dialog must
+# fit, and none of the lines above the list may lie under it; after cancel they are back.
+func _dialogs(library: String) -> void:
+	main.app.choose_folder(library)
+	await _button(JOY_BUTTON_DPAD_DOWN, 2)  # menu: songs
+	await _button(JOY_BUTTON_A)
+	await _button(JOY_BUTTON_A)  # player setup: continue
+	var deadline := Time.get_ticks_msec() + 60000
+	while _songs().status == "scanning" and Time.get_ticks_msec() < deadline:
+		await process_frame
+	await _frames(5)
+	await _button(JOY_BUTTON_RIGHT_STICK)  # filter choice: confirm on the first row groups the list
+	await _button(JOY_BUTTON_A)
+	await _button(JOY_BUTTON_B)
+	for c in "aurora":
+		await _key(KEY_A, c.unicode_at(0))
+	main.app.set_filter(JSON.stringify({"language": ["English"]}))
+	await _stop("dialogs-list")
+	out.above = {"list": _above()}
+	await _focus_row("Aurora Tune")
+	for v in [1.0, 0.0]:  # right stick down: the key picker
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_RIGHT_Y
+		e.axis_value = v
+		await _feed(e)
+	await _dialog("key-picker-search", main.song_list.key_picker)
+	await _button(JOY_BUTTON_B)
+	main.app.set_filter("{}")  # the plain file has no language: the filter would leave it out
+	await _frames(3)
+	await _focus_row(".wav")
+	await _button(JOY_BUTTON_A)
+	await _dialog("sing-choice-search", main.song_list.sing_choice)
+	await _button(JOY_BUTTON_B)
+	await _frames(3)
+	out.above["closed"] = _above()  # search and grouping are back
+
+
+func _focus_row(suffix: String) -> void:
+	for i in 4:
+		var s := _songs()
+		var row: Dictionary = s.rows[int(s.focus) - int(s.first)]
+		if str(row.path).ends_with(suffix):
+			return
+		await _button(JOY_BUTTON_DPAD_DOWN if i < 2 else JOY_BUTTON_DPAD_UP)
+	assert(false, "no %s row in reach" % suffix)
+
+
+# The names of the shown lines above the list.
+func _above() -> Array:
+	var view = main.song_list
+	return ["search_box", "filter_label", "group_label"].filter(func(n): return view.get(n).is_visible_in_tree())
+
+
+func _dialog(id: String, dialog: Control) -> void:
+	await _stop(id)
+	var stop: Dictionary = stops[-1]
+	stop["open"] = dialog.visible
+	stop["above"] = _above()
+	var covered := []
+	for n in _above():
+		var line: Rect2 = main.song_list.get(n).get_global_rect()
+		for c in dialog.get_children():
+			if c.is_visible_in_tree() and c.get_global_rect().intersects(line):
+				covered.append([n, str(c.get("text"))])
+	stop["covered"] = covered
+
+
 # The count-up of the result points has ended.
 func _sweeps() -> void:
 	var reasons := ["RC-TXT-FILE-EMPTY", "RC-TXT-ENC-INVALID-UTF8", "RC-TXT-ENC-UNSUPPORTED", "RC-TXT-VERSION-UNSUPPORTED", "RC-TXT-HDR-BPM-MISSING",
@@ -336,6 +410,7 @@ func _play_and_result() -> void:
 	while main.app.live_points() <= 0 and Time.get_ticks_msec() < deadline:
 		await process_frame
 	await _stop("play")
+	await _duet_play()
 	await _button(JOY_BUTTON_START)
 	await _stop("pause")
 	await _button(JOY_BUTTON_B)
@@ -343,6 +418,7 @@ func _play_and_result() -> void:
 	await _settle()
 	await _stop("result")
 	out.score = main.result_view.score
+	await _duet_result()
 	await _button(JOY_BUTTON_A)  # back to the song list
 	await _trigger()  # the player setup
 	for i in 8:
@@ -366,6 +442,34 @@ func _play_and_result() -> void:
 	await _button(JOY_BUTTON_A)  # a letter
 	await _stop("result-name-typed")
 	await _party_walk()
+
+
+# A second singer with a four-digit score (#893): the screens the walk sang alone, redrawn as a duet by
+# the views themselves; the next refresh shows the real state again.
+const DUET := [{"label": "Ana", "colour": "red", "avatar": "cat"}, {"label": "Ben", "colour": "blue", "avatar": "robot"}]
+
+
+func _duet_play() -> void:
+	main.set_process(false)
+	main.highway.partner = DUET[1]
+	main.highway.show_points2(2034)
+	await _frames(3)
+	await _measure("play-duet")
+	main.highway.partner = {}
+	main.set_process(true)
+
+
+func _duet_result() -> void:
+	main.set_process(false)
+	var view = main.result_view
+	var second: Dictionary = view.score.duplicate(true)
+	second["points"] = 2034
+	view.show_state(view.score, view.title, view.artist, view.cover, view.glow, DUET[0], DUET[1], second)
+	main._layout("result")  # the card grows by the second row
+	await _frames(3)
+	await _measure("result-duet")
+	main.set_process(true)
+	main._refresh()
 
 
 # Party (#830): the setup with four entrants, the announced Duell, the table after a round (a draw: the

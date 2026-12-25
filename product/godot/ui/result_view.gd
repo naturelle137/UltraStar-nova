@@ -15,6 +15,7 @@ const MODE_MIN_FONT := 14
 const TEXT_MIN_FONT := 22  # px, the minimum of the Settings probe (KPI-09)
 const MODE_BAND := 40.0  # the reduced-mode label under the tiles (ADR-0034): 32 px and a gap
 
+const DUET_ROW := 68.0  # a duet has one row per singer: the second makes the card this much taller
 var score := {}
 var title := ""
 var artist := ""
@@ -61,6 +62,10 @@ func contour() -> bool:
 	return str(score.get("mode", "notes")) == "contour"
 
 
+func duet() -> bool:
+	return not singer.is_empty() and not partner.is_empty()
+
+
 # Where the caption, the large score (line boxes of the fonts) and the tiles go: stacked, so the
 # score never covers its caption (#580). `points_y` is the baseline of the score.
 func card_layout() -> Dictionary:
@@ -96,7 +101,8 @@ func card_layout() -> Dictionary:
 	var points := Rect2(x - 6.0, points_y - pf.get_ascent(132), room, pf.get_ascent(132) + pf.get_descent(132))
 	var ty := maxf(cr.end.y + 56.0, points.end.y + 12.0)
 	var band := MODE_BAND if contour() else 0.0
-	var th := minf(150.0, size.y - ty - band - (44.0 if singer.is_empty() else 126.0))  # the singer follows
+	var below := 44.0 if singer.is_empty() else 126.0 + (DUET_ROW if duet() else 0.0)
+	var th := minf(150.0, size.y - ty - band - below)  # the singers follow
 	return {"cover": cr, "caption": caption, "points": points, "points_y": points_y, "title": tfit, "title_y": title_y,
 		"artist": afit, "artist_y": artist_y,
 		"tiles": Rect2(44, ty, size.x - 88.0, th), "mode": Rect2(44, ty + th + 8.0, size.x - 88.0, MODE_BAND - 8.0),
@@ -148,12 +154,12 @@ func _draw() -> void:
 		var room_m := mr.size.x - 40.0
 		Komet.draw(self, mf, Vector2(mr.position.x + 20, mr.position.y + mr.size.y * 0.5 + 8.0), tr(KEY_MODE), HORIZONTAL_ALIGNMENT_CENTER,
 			room_m, mode_font_size(), Komet.ACCENT_LIGHT)
-	if not singer.is_empty() and not partner.is_empty():  # duet: both singers with their points
-		var half: Rect2 = at.singer
-		half.size.x = half.size.x * 0.5 - 12.0
-		Komet.singer(self, singer, half, glow, (tr("PLAY_SCORE") % int(score.get("points", 0))) + " · " + _difficulty(score.get("difficulty", "normal")))
-		half.position.x += half.size.x + 24.0
-		Komet.singer(self, partner, half, glow, (tr("PLAY_SCORE") % int(partner_score.get("points", 0))) + " · " + _difficulty(partner_score.get("difficulty", "normal")))
+	if duet():  # both singers with their points, one row each: half a row has no room for the name (#893)
+		var row: Rect2 = at.singer
+		for who in [[singer, score], [partner, partner_score]]:
+			Komet.singer(self, who[0], row, glow,
+				(tr("PLAY_SCORE") % Fmt.integer(int(who[1].get("points", 0)))) + " · " + _difficulty(who[1].get("difficulty", "normal")))
+			row.position.y += DUET_ROW
 	elif not singer.is_empty():
 		Komet.singer(self, singer, at.singer, glow, _difficulty(score.get("difficulty", "normal")))
 

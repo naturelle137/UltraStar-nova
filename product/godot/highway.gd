@@ -269,7 +269,7 @@ func show_points(points: int) -> void:
 
 # Points of the duet partner so far; shown under the first singer's points.
 func show_points2(points: int) -> void:
-	score2.text = tr("PLAY_SCORE") % points if points >= 0 else tr("PLAY_SCORE_UNAVAILABLE")
+	score2.text = tr("PLAY_SCORE") % Fmt.integer(points) if points >= 0 else tr("PLAY_SCORE_UNAVAILABLE")
 
 
 func _layout() -> void:
