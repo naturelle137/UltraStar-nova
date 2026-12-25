@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Screenshots of the Party flow (#830): setup, the announced Duell, the table after round 1 and the
-podium, per locale and window size. Synthetic songs, microphones and player names, no corpus.
+"""Screenshots of the Party flow (#830): setup, the announced Duell, the table after round 1, the
+podium and a round waiting for the library, per locale and window size. Synthetic songs, microphones and player names, no corpus.
 Channel 1 sings the song perfectly, channel 2 detuned.
 
 Usage: uv run --project tools python product/tests/party_shots.py OUTDIR [--locale de --locale en]
@@ -38,12 +38,14 @@ def shoot(out: Path, tmp: Path, lib: Path, wav: Path, wav2: Path, locale: str, r
     data.mkdir(parents=True, exist_ok=True)
     cmd = ["gamescope", "--backend", "headless", "-W", w, "-H", h, "-w", w, "-h", h, "--",
            godot(), "--path", str(PROJECT), "--resolution", res, "--script", str(PROBE), "--",
-           "--usn-audio=null", "--usn-skip-start", f"--usn-config-dir={cfg}", f"--usn-event-log={cfg}.events.jsonl", f"--usn-lib={lib}",
+           "--usn-audio=null", "--usn-skip-start", "--usn-scan-delay-ms=4000", f"--usn-config-dir={cfg}", f"--usn-event-log={cfg}.events.jsonl", f"--usn-lib={lib}",
            f"--usn-mic={wav}", f"--usn-mic2={wav2}", f"--usn-locale={locale}", f"--usn-res={res}", f"--usn-shots={out}"]  # fmt: skip
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=900, check=False, env={**os.environ, "XDG_DATA_HOME": str(data)})
     line = next((x for x in r.stdout.splitlines() if x.startswith("PARTY ")), None)
     assert line and "SCRIPT ERROR" not in r.stderr, r.stdout[-800:] + r.stderr[-800:]
-    return json.loads(line[6:])
+    out = json.loads(line[6:])
+    assert out["loading"]["loading_songs"] and out["cold_screen"] == "play", out["loading"]
+    return out
 
 
 def main() -> None:

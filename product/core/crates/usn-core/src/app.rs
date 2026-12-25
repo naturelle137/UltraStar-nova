@@ -361,6 +361,8 @@ pub struct App {
     pub party: Option<party::Run>,
     /// The song of the party round is picked in the song list.
     party_pick: bool,
+    /// The round was asked for while the library was loading: it starts when the scan has ended.
+    party_wait: bool,
     /// The songs of a Medley round after the first one, which is `chosen` (#832).
     pub medley_extra: Vec<Chosen>,
 }
@@ -418,6 +420,7 @@ impl Default for App {
             setup: Setup::default(),
             party: None,
             party_pick: false,
+            party_wait: false,
             medley_extra: Vec::new(),
         }
     }
@@ -585,6 +588,8 @@ impl App {
         }
         if s == Screen::Party {
             self.setup.duell = None;
+        } else {
+            self.party_wait = false;
         }
         // the evening ends where the song list, the menu or any other screen takes over
         if !matches!(s, Screen::Voice | Screen::Play | Screen::Result) {
@@ -1579,17 +1584,48 @@ impl App {
             .collect()
     }
 
-    /// The Duell announced is sung: the song comes from the source, or the players pick it.
+    /// The round announced is asked for. A song drawn from a source needs the library, which only
+    /// the song list keeps loaded: else it is scanned first and the round starts after it.
     fn party_sing(&mut self, fx: &mut Vec<Effect>) -> Reply {
         if self.loading {
             return Reply::Err("song-loading");
         }
         let Some(run) = self.party.as_ref().filter(|r| r.phase == PartyPhase::Next) else { return Reply::Err("nothing-to-select") };
         self.load_error = None;
+        if run.source != PartySource::Pick && !self.songs.complete() {
+            if !self.songs.scanning() {
+                self.songs.start(self.folder.as_deref(), self.scan_delay);
+            }
+            if self.songs.scanning() {
+                self.party_wait = true;
+                return Reply::Ok;
+            }
+        }
+        self.party_launch(fx)
+    }
+
+    /// Per-frame poll after [`App::poll_songs`]: the round waiting for the library starts.
+    pub fn poll_party(&mut self) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        if self.party_wait && !self.songs.scanning() {
+            self.party_wait = false;
+            self.party_launch(&mut fx);
+        }
+        fx
+    }
+
+    /// The Duell announced is sung: the song comes from the source, or the players pick it.
+    fn party_launch(&mut self, fx: &mut Vec<Effect>) -> Reply {
+        let Some(run) = self.party.as_ref().filter(|r| r.phase == PartyPhase::Next) else { return Reply::Err("nothing-to-select") };
         if run.source == PartySource::Pick {
             self.open_songs(fx);
             self.party_pick = true;
             return Reply::Ok;
+        }
+        // without a library no source can be judged empty
+        if !self.songs.complete() {
+            self.load_error = Some("songs-failed".into());
+            return Reply::Err("songs-failed");
         }
         if run.round_type == RoundType::Medley {
             let picks = run.choose_medley(&self.party_candidates(run));
@@ -1630,6 +1666,8 @@ impl App {
         }
         self.score = Some(score);
         self.score2 = score2;
+        // the round did not come from the song list: cancel later leads to the menu, not there
+        self.from_list = false;
         self.goto(Screen::Party, &mut fx);
         fx
     }
@@ -1687,6 +1725,7 @@ impl App {
         let Some(run) = self.party.as_ref() else { return serde_json::Value::Null };
         let mut v = run.view();
         v["error"] = self.load_error.clone().into();
+        v["loading_songs"] = self.party_wait.into();
         v
     }
 

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: EUPL-1.2
 # Screenshot probe for party_shots.py (#830): the real main scene on a generated library walks the
 # Party flow with the same commands as the keys (app.input): setup with four entrants, the announced
-# Duell, the table after round 1, the podium after three rounds. Prints one "PARTY {json}" line.
+# Duell, the table after round 1, the podium after three rounds, then a new evening from the menu while
+# the library is loading. Prints one "PARTY {json}" line.
 # With --usn-shots=DIR (a rendering display is needed, e.g. gamescope --backend headless) it saves
 # the screenshots. Run: godot --path product/godot --script <this> -- --usn-lib=DIR --usn-mic=WAV
 #   --usn-mic2=WAV --usn-locale=de|en --usn-res=1280x800 --usn-config-dir=DIR
@@ -30,6 +31,14 @@ func _shot(name: String) -> void:
 func _to_row(row: String) -> void:
 	for i in 12:
 		if JSON.parse_string(main.app.players_json())["row"] == row:
+			return
+		await _input_cmd("navigate", "down")
+
+
+# The menu keeps its focus: move until the entry is the focused one.
+func _to_item(id: String) -> void:
+	for i in 6:
+		if main.app.focus() < main.app.items().size() and main.app.items()[main.app.focus()] == id:
 			return
 		await _input_cmd("navigate", "down")
 
@@ -88,6 +97,21 @@ func _run() -> void:
 		await _input_cmd("select")
 	out.podium = _party()
 	await _shot("party-4-podium")
+	# #892: the menu drops the library; a new evening loads it again when the round is asked for
+	await _input_cmd("select")  # done: the menu
+	await _to_item("songs")
+	await _input_cmd("select")  # "Wer singt?"
+	await _input_cmd("abort")  # leaving for the menu forgets the song list
+	await _to_item("songs")
+	await _input_cmd("select")
+	await _to_row("continue")
+	await _input_cmd("select")
+	await _wait_for("party")
+	await _input_cmd("select")  # sing the Duell
+	out.loading = _party()
+	await _shot("party-5-loading")
+	await _wait_for("play")
+	out.cold_screen = main.app.screen()
 	print("PARTY " + JSON.stringify(out))
 	main.app.shutdown()
 	quit()

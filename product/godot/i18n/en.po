@@ -1499,6 +1499,12 @@ msgstr "The source has no playable song."
 msgid "PARTY_ERR_INVALID"
 msgstr "The song is not ready to sing."
 
+msgid "PARTY_ERR_SONGS"
+msgstr "The songs could not be loaded."
+
+msgid "PARTY_LOADING"
+msgstr "Loading the songs … The round starts after that."
+
 msgid "PARTY_ERR_OTHER"
 msgstr "The song could not be loaded."
 

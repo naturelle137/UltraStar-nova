@@ -2108,6 +2108,8 @@ impl UsnApp {
         if let Some(state) = self.app.poll_songs() {
             self.emit(Event::Readiness { state: state.into() });
         }
+        let fx = self.app.poll_party();
+        self.run_effects(fx);
         self.flush_collection_events();
         let now = monotonic_ns();
         let r = self.clock.read(now);

@@ -28,8 +28,9 @@ const KEY_BEST_LINE := "PARTY_BEST_LINE"
 const KEY_BEST_STREAK := "PARTY_BEST_STREAK"
 const KEY_AWARD_NONE := "PARTY_AWARD_NONE"
 const BUTTON_KEYS := {"party-sing": "PARTY_SING", "party-next": "PARTY_NEXT", "party-end": "PARTY_END", "party-done": "PARTY_DONE"}
-const ERROR_KEYS := {"nothing-to-sing": "PARTY_ERR_NOTHING", "song-invalid": "PARTY_ERR_INVALID"}
+const ERROR_KEYS := {"nothing-to-sing": "PARTY_ERR_NOTHING", "song-invalid": "PARTY_ERR_INVALID", "songs-failed": "PARTY_ERR_SONGS"}
 const KEY_ERROR_OTHER := "PARTY_ERR_OTHER"
+const KEY_LOADING := "PARTY_LOADING"
 
 var state := {}
 var items := PackedStringArray()
@@ -71,14 +72,17 @@ func cells() -> Array:
 	else:
 		y = _duell(out, x, y, w, phase)
 		y = _table(out, x, y, w)
-	var error := _error_text()
-	if error != "":
-		out.append(_text(Rect2(x, y, w, 40.0), error, "text", 30, 22, HORIZONTAL_ALIGNMENT_CENTER, Komet.TEXT_DIM))
+	var notice := _notice_text()
+	if notice != "":
+		out.append(_text(Rect2(x, y, w, 40.0), notice, "text", 30, 22, HORIZONTAL_ALIGNMENT_CENTER, Komet.TEXT_DIM))
 	_buttons(out, x, size.y - 92.0 - 16.0 - BUTTON, w)
 	return out
 
 
-func _error_text() -> String:
+# The one notice line above the buttons: the library is loading, or why nothing started.
+func _notice_text() -> String:
+	if state.get("loading_songs", false):
+		return tr(KEY_LOADING)
 	var code = state.get("error")
 	if code == null:
 		return ""
