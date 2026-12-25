@@ -1500,6 +1500,12 @@ msgstr "Die Quelle hat kein spielbares Lied."
 msgid "PARTY_ERR_INVALID"
 msgstr "Das Lied ist nicht spielbereit."
 
+msgid "PARTY_ERR_SONGS"
+msgstr "Die Lieder konnten nicht geladen werden."
+
+msgid "PARTY_LOADING"
+msgstr "Die Lieder werden geladen … Die Runde startet danach."
+
 msgid "PARTY_ERR_OTHER"
 msgstr "Das Lied konnte nicht geladen werden."
 

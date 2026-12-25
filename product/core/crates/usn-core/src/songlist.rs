@@ -738,6 +738,17 @@ impl SongList {
         self.rx = Some(rx);
     }
 
+    /// A scan that the list still waits for runs (a silent automatic rescan does not count).
+    pub fn scanning(&self) -> bool {
+        self.rx.is_some() && !self.automatic
+    }
+
+    /// The list holds what the last finished scan of the song folder found: not for a cancelled or
+    /// failed scan, not for the cached index while the scan behind it still runs.
+    pub fn complete(&self) -> bool {
+        matches!(self.status, Status::Ready | Status::Empty) && !self.scanning()
+    }
+
     /// Abandon a running scan and forget the list; the preparation queue goes on.
     pub fn cancel(&mut self) {
         let (field, scan, watch_every) = (self.field, self.scan, self.watch_every);
