@@ -6,6 +6,7 @@
 //! OS-specific code lives only in [`platform`] (DR-IF16, DR-AP07).
 
 pub mod app;
+pub mod assign;
 pub mod audio;
 pub mod bleed;
 pub mod calibration;

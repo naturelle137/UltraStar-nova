@@ -257,6 +257,9 @@ msgstr "Microphone calibration"
 msgid "ITEM_CALIBRATION"
 msgstr "Microphone delay: %s ms"
 
+msgid "ITEM_CALIBRATION_SINGER"
+msgstr "Delay %s: %s ms"
+
 msgid "ITEM_CALIBRATE"
 msgstr "Start calibration"
 
@@ -277,6 +280,9 @@ msgstr "Current delay: %s ms"
 
 msgid "CAL_RUNNING"
 msgstr "Listening … please keep the microphone in place."
+
+msgid "CAL_SINGER"
+msgstr "%s's microphone"
 
 msgid "CAL_PROPOSED"
 msgstr "Measured delay: %s ms (spread %s ms). Accept it to use it for scoring."
@@ -386,9 +392,6 @@ msgstr "Abort song"
 msgid "PAUSE_HINT"
 msgstr "Up/down chooses, confirm applies, back resumes."
 
-msgid "ITEM_MICROPHONE"
-msgstr "Microphone: %s"
-
 msgid "ITEM_OUTPUT"
 msgstr "Sound output: %s"
 
@@ -412,6 +415,9 @@ msgstr "No microphone is available."
 
 msgid "NOTICE_OUTPUT_NONE"
 msgstr "No sound output is available."
+
+msgid "NOTICE_SINGER_MIC"
+msgstr "%s's microphone is missing. Please plug it back in."
 
 msgid "VOICE_TITLE"
 msgstr "Choose voice"
@@ -547,6 +553,18 @@ msgstr "Language, song folder, microphone, display"
 
 msgid "MENU_SUB_SONGS"
 msgstr "Pick a song and go"
+
+msgid "MIC_ASK"
+msgstr "%s, sing into your microphone!"
+
+msgid "MIC_CHANNEL_LEFT"
+msgstr "left"
+
+msgid "MIC_CHANNEL_RIGHT"
+msgstr "right"
+
+msgid "MIC_NONE"
+msgstr "None"
 
 msgid "MENU_SUB_QUIT"
 msgstr "See you next time"
@@ -752,23 +770,23 @@ msgstr "Song preview: %s"
 msgid "ITEM_MIC_SENSITIVITY"
 msgstr "Microphone sensitivity: %s"
 
+msgid "ITEM_MIC_SING"
+msgstr "Sing into your microphone"
+
+msgid "ITEM_MIC_SINGER"
+msgstr "Microphone %s: %s"
+
+msgid "ITEM_MIC_SING_CANCEL"
+msgstr "Confirm or back to stop"
+
+msgid "ITEM_MIC_SING_SUBTITLE"
+msgstr "Whoever sings gets that microphone"
+
 msgid "MIC_SENSITIVITY_AUTO"
 msgstr "Automatic"
 
 msgid "MIC_SENSITIVITY_LIVE"
 msgstr "Microphone sensitivity %d / 10 (scores from %d dB)  ·  Insert more, Delete less"
-
-msgid "ITEM_MIC_SPLIT"
-msgstr "Stereo microphone: %s"
-
-msgid "MIC_SPLIT_OFF"
-msgstr "not split"
-
-msgid "MIC_SPLIT_LEFT_P1"
-msgstr "left player 1, right player 2"
-
-msgid "MIC_SPLIT_LEFT_P2"
-msgstr "left player 2, right player 1"
 
 msgid "ITEM_VOICE_LEVEL"
 msgstr "Own voice: %s"
@@ -1527,7 +1545,7 @@ msgid "PLAY_KEY"
 msgstr "Key %s"
 
 msgid "PARTY_NO_SPLIT"
-msgstr "The microphone is not split (Settings › Audio): only channel 1 scores, the second side of every round gets no points."
+msgstr "There is no second microphone (Settings › Audio): only the first one scores, the second side of every round gets no points."
 
 msgid "PARTY_TYPE"
 msgstr "Round type: %s"

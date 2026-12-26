@@ -47,13 +47,13 @@ Keys: `version`, `device`, `calibration`, `language`, `difficulty`, `general.son
 | `audio.voice_level` | integer | `0`..`10` (player voice slider step a song starts with; `0` = own voice off, original vocals 100 %; PFS-44) | `0` (the same in every mode: a song starts as the original until the player moves the slider; the live slider writes the step) | as `library.write_song_files` |
 | `audio.voice_preset` | integer | `0`..`7` (index of the player voice effect preset, `natural` … `live-lean`; the live Home/End writes it) | `0` | as `library.write_song_files` |
 | `audio.output_offset_ms` | integer | `0`..`500` (ms added to the output latency the backend reports; for a Bluetooth sink whose codec delay the backend does not report) | `0` | as `library.write_song_files` |
-| `audio.mic_left`, `audio.mic_right` | integer | `0`..`2`: player (1, 2) who sings into the left / right channel of the microphone, `0` = channel unused; equal values (or a mono microphone) are no split, a player without a channel hears all of them | `1` (both channels player 1: no split) | as `library.write_song_files` |
+| `audio.mic_left`, `audio.mic_right` | integer | `0`..`2`: player (1, 2) who sings into the left / right channel of the microphone, `0` = channel unused; equal values (or a mono microphone) are no split, a player without a channel hears all of them. Applies while both players share one device; with a device per player (`audio-devices.json` `input2`, §4) it is not used. The Settings rows "Microphone <name>" write it when both take a channel of the same stereo device | `1` (both channels player 1: no split) | as `library.write_song_files` |
 | `audio.mic_sensitivity` | integer | `0`..`10`: level a sound must reach to be scored (10 ms RMS): `10` = -50 dBFS … `5` = -30 dBFS … `1` = -14 dBFS; `0` = automatic, 18 dB above the noise floor within -44 … -30 dBFS (-30 dBFS with two singers). Quieter sound (room, the other singer's microphone, an empty channel) scores nothing; the song on the speakers scores nothing at any level ([ADR-0044](../decisions/0044-speaker-bleed-and-automatic-sensitivity.md)). While singing Insert raises, Delete lowers it | `0` | as `library.write_song_files` |
 
 - A key that is absent counts as `MISSING`: its default is used and the file is preserved like for an invalid value (CFG-04). Write `device`, `calibration`, `language` and `difficulty`; `library.write_song_files`, `library.online_lyrics`, `audio.song_vocals`, `audio.preview_volume`, `audio.mic_left`, `audio.mic_right`, `audio.mic_sensitivity`, `audio.voice_level`, `audio.voice_preset`, `audio.output_offset_ms` and `library.storage_budget` may be left out.
 - The output offset shifts what the singing screen shows (notes and lyrics when they are audible) and the scoring time by the same amount, on top of the reported output latency; set it until the notes line up with what is heard. A microphone calibration measured over the same Bluetooth output already contains the delay: then leave the offset at `0`.
-- `calibration.device` must equal `device`. If not, the calibration is ignored (`DEVICE_MISMATCH`); this does not block saving, and the next calibration of the active microphone replaces it.
-- `offset_ms` accepts integers and decimals. The Settings screen (UID-S7) groups its items by topic (General: locale, difficulty, song wishes from phones; Songs: song folder, song-file writes, online lyrics, USDB account, storage budget, free space, separated vocals (count and store bytes, read only, #863); Audio: devices, input delay, stereo microphone split (not split / left player 1, right player 2 / swapped), microphone sensitivity, output offset; Playback: song vocals, own voice, voice sound, song preview; Display: render scale, glow, video) and offers locale, song folder, the item "Write song files into the song folder" (`library.write_song_files`), the item "Look up lyrics online (LRCLIB)" (`library.online_lyrics`, off by default; applies from the next prepared song), the item "Difficulty" (`difficulty`), the item "Song wishes from phones" (`general.song_wishes`, off by default), the item "Song vocals" (`audio.song_vocals`, steps of 10, after 100 comes 0), the items "Own voice" (`audio.voice_level`, 0..10), "Voice sound" (`audio.voice_preset`) and "Output offset" (`audio.output_offset_ms`, steps of 10 ms up to 500, then 0), the item "Song preview" (`audio.preview_volume`, steps Off, 3, 5, 10, 20 … 100 %, then Off; applies at once), the item "Storage for prepared songs" (`library.storage_budget`, steps Off, 1, 2, 5, 10, 20, 50 GB; Off is the default and evicts nothing) and the action "Free space" (shows the songs and bytes that the budget removes and asks first; ADR-0042), devices, display and calibration; these items cycle with the select action or right/left (keyboard, controller) and save at once. Editing the file stays possible.
+- `calibration.device` must equal `device`. If not, the calibration is ignored (`DEVICE_MISMATCH`); this does not block saving, and the next calibration replaces it. Every microphone keeps its own input delay: `calibration` holds the one calibrated last, the delays of other microphones are in `audio-devices.json` `delays` (§4). Delays are matched by microphone name: two devices with the same name share one.
+- `offset_ms` accepts integers and decimals. The Settings screen (UID-S7) groups its items by topic (General: locale, difficulty, song wishes from phones; Songs: song folder, song-file writes, online lyrics, USDB account, storage budget, free space, separated vocals (count and store bytes, read only, #863); Audio: microphone of player 1 and of player 2 (a device or one channel of a stereo device, each with a live level bar), "Sing into your microphone" (assigns both by voice), sound output, input delay (one row per player while each has an own device), microphone sensitivity, output offset; Playback: song vocals, own voice, voice sound, song preview; Display: render scale, glow, video) and offers locale, song folder, the item "Write song files into the song folder" (`library.write_song_files`), the item "Look up lyrics online (LRCLIB)" (`library.online_lyrics`, off by default; applies from the next prepared song), the item "Difficulty" (`difficulty`), the item "Song wishes from phones" (`general.song_wishes`, off by default), the item "Song vocals" (`audio.song_vocals`, steps of 10, after 100 comes 0), the items "Own voice" (`audio.voice_level`, 0..10), "Voice sound" (`audio.voice_preset`) and "Output offset" (`audio.output_offset_ms`, steps of 10 ms up to 500, then 0), the item "Song preview" (`audio.preview_volume`, steps Off, 3, 5, 10, 20 … 100 %, then Off; applies at once), the item "Storage for prepared songs" (`library.storage_budget`, steps Off, 1, 2, 5, 10, 20, 50 GB; Off is the default and evicts nothing) and the action "Free space" (shows the songs and bytes that the budget removes and asks first; ADR-0042), devices, display and calibration; these items cycle with the select action or right/left (keyboard, controller) and save at once. Editing the file stays possible.
 - A song with its own `.txt` and without both stems gets them from a background separation after it was first seen idle (stored in `<data dir>/prepared/`, [plain-file-songs](plain-file-songs.md) PFS-13).
 - Song vocals has an effect only when both stem files of the song can be read and the instrumental is not silent (mono source prepared without the separation model). Otherwise the song plays from its `#AUDIO` file and the event log names the reason (`audio.stems-none`, `-no-instrumental`, `-no-vocals`, `-unreadable`, `-silent-instrumental`). The new level applies from the next song start.
 
@@ -98,22 +98,29 @@ Keys: `version`, `device`, `calibration`, `language`, `difficulty`, `general.son
 
 ## 4. audio-devices.json
 
-Keys `version`, `input` (microphone), `output` (playback). Both device keys are required; a missing one makes the file unusable.
+Keys `version`, `input` (microphone of player 1), `output` (playback); optional `input2`, `channels`, `delays`. `input` and `output` are required; a missing one makes the file unusable. The optional keys are written only when they say something: a setup with one microphone has none.
 
 | Key | Type | Allowed | Default (no file) | Invalid or missing |
 |---|---|---|---|---|
 | `version` | integer | `1` | - | file unusable (CFG-04), `prefs.devices-damaged` |
 | `input` | object or `null` | `{"id": string, "name": string}`; `null` = system default | `null` | file unusable |
 | `output` | object or `null` | as `input` | `null` | file unusable |
+| `input2` | object or `null` | as `input`: own microphone of player 2; the same `id` as `input` is no second device | none | file unusable |
+| `channels` | array of two integers | channel of its device that player 1 and player 2 hear: `0` = all, `1` = left, `2` = right | `[0, 0]` | file unusable |
+| `delays` | object | microphone `name` to input delay in ms (`-1000`..`1000`), for microphones other than the one in `settings.json` `calibration` | `{}` | file unusable |
 | `id`, `name` | string | 1..256 characters each, no control characters | - | file unusable |
 
 - Unusable file: both devices follow the system default for the run; the file is kept.
 - A chosen device that is not plugged in at start: the game uses the system default for that run (`fallback`) and uses the chosen device again once it is present. The file is not changed.
+- With a device per player there is no fallback (the default device may be the other player's): the missing one is named with its player, singing pauses if it is unplugged, and it continues when the device is back. The other microphone keeps running.
+- A player 2 with an own device fixes player 1 to one too: the device that is the system default then (PipeWire metadata `default.audio.source`; if that names no listed device, the first other one), and its input delay goes with it. The row of player 1 offers no default meanwhile. With no other device, player 2 gets none.
 - `id` is what the game matches; `name` is the label shown. Take both from a file the game wrote.
 
 ```json
 {
+  "delays": {"Headset Microphone": 80.0},
   "input": {"id": "pipewire:usb-mic", "name": "USB Karaoke Microphone"},
+  "input2": {"id": "pipewire:headset", "name": "Headset Microphone"},
   "output": null,
   "version": 1
 }
@@ -121,7 +128,9 @@ Keys `version`, `input` (microphone), `output` (playback). Both device keys are 
 
 | Example line | Meaning |
 |---|---|
-| `input` | microphone fixed to this device |
+| `delays` | input delay of the second microphone |
+| `input` | microphone of player 1, fixed to this device |
+| `input2` | microphone of player 2 |
 | `output` | `null`: playback follows the system default |
 | `version` | schema version, always `1` |
 

@@ -258,6 +258,9 @@ msgstr "Mikrofon-Kalibrierung"
 msgid "ITEM_CALIBRATION"
 msgstr "Mikrofonverzögerung: %s ms"
 
+msgid "ITEM_CALIBRATION_SINGER"
+msgstr "Verzögerung %s: %s ms"
+
 msgid "ITEM_CALIBRATE"
 msgstr "Kalibrierung starten"
 
@@ -278,6 +281,9 @@ msgstr "Aktuelle Verzögerung: %s ms"
 
 msgid "CAL_RUNNING"
 msgstr "Hört zu … bitte das Mikrofon nicht bewegen."
+
+msgid "CAL_SINGER"
+msgstr "Mikrofon von %s"
 
 msgid "CAL_PROPOSED"
 msgstr "Gemessene Verzögerung: %s ms (Streuung %s ms). Übernimm sie, damit die Wertung sie nutzt."
@@ -387,9 +393,6 @@ msgstr "Song abbrechen"
 msgid "PAUSE_HINT"
 msgstr "Auf/Ab wählt, Bestätigen übernimmt, Zurück singt weiter."
 
-msgid "ITEM_MICROPHONE"
-msgstr "Mikrofon: %s"
-
 msgid "ITEM_OUTPUT"
 msgstr "Tonausgabe: %s"
 
@@ -413,6 +416,9 @@ msgstr "Kein Mikrofon verfügbar."
 
 msgid "NOTICE_OUTPUT_NONE"
 msgstr "Keine Tonausgabe verfügbar."
+
+msgid "NOTICE_SINGER_MIC"
+msgstr "Das Mikrofon von %s fehlt. Bitte wieder einstecken."
 
 msgid "VOICE_TITLE"
 msgstr "Stimme wählen"
@@ -548,6 +554,18 @@ msgstr "Sprache, Songordner, Mikrofon, Anzeige"
 
 msgid "MENU_SUB_SONGS"
 msgstr "Song aussuchen und los"
+
+msgid "MIC_ASK"
+msgstr "%s, sing in dein Mikrofon!"
+
+msgid "MIC_CHANNEL_LEFT"
+msgstr "links"
+
+msgid "MIC_CHANNEL_RIGHT"
+msgstr "rechts"
+
+msgid "MIC_NONE"
+msgstr "Keines"
 
 msgid "MENU_SUB_QUIT"
 msgstr "Bis zum nächsten Mal"
@@ -753,23 +771,23 @@ msgstr "Song-Vorschau: %s"
 msgid "ITEM_MIC_SENSITIVITY"
 msgstr "Mikrofon-Empfindlichkeit: %s"
 
+msgid "ITEM_MIC_SING"
+msgstr "Ins Mikrofon singen"
+
+msgid "ITEM_MIC_SINGER"
+msgstr "Mikrofon %s: %s"
+
+msgid "ITEM_MIC_SING_CANCEL"
+msgstr "Bestätigen oder Zurück bricht ab"
+
+msgid "ITEM_MIC_SING_SUBTITLE"
+msgstr "Wer singt, bekommt sein Mikrofon"
+
 msgid "MIC_SENSITIVITY_AUTO"
 msgstr "Automatisch"
 
 msgid "MIC_SENSITIVITY_LIVE"
 msgstr "Mikrofon-Empfindlichkeit %d / 10 (zählt ab %d dB)  ·  Einfg mehr, Entf weniger"
-
-msgid "ITEM_MIC_SPLIT"
-msgstr "Stereo-Mikrofon: %s"
-
-msgid "MIC_SPLIT_OFF"
-msgstr "nicht geteilt"
-
-msgid "MIC_SPLIT_LEFT_P1"
-msgstr "links Spieler 1, rechts Spieler 2"
-
-msgid "MIC_SPLIT_LEFT_P2"
-msgstr "links Spieler 2, rechts Spieler 1"
 
 msgid "ITEM_VOICE_LEVEL"
 msgstr "Eigene Stimme: %s"
@@ -1528,7 +1546,7 @@ msgid "PLAY_KEY"
 msgstr "Tonart %s"
 
 msgid "PARTY_NO_SPLIT"
-msgstr "Das Mikrofon ist nicht geteilt (Einstellungen › Audio): Nur Kanal 1 wird gewertet, die zweite Seite jeder Runde bekommt keine Punkte."
+msgstr "Es gibt kein zweites Mikrofon (Einstellungen › Audio): Nur das erste wird gewertet, die zweite Seite jeder Runde bekommt keine Punkte."
 
 msgid "PARTY_TYPE"
 msgstr "Rundenart: %s"

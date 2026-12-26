@@ -69,6 +69,7 @@ pub struct VoiceCtl {
     /// Howl hits of the running song (the overlay shows a notice when it grows).
     pub howl_hits: AtomicU32,
     mic: Mutex<Option<Arc<Shared>>>,
+    second_mic: Mutex<Option<Arc<Shared>>>,
 }
 
 impl VoiceCtl {
@@ -99,6 +100,13 @@ impl VoiceCtl {
     }
     pub fn set_mic(&self, mic: Option<Arc<Shared>>) {
         *self.mic.lock().unwrap_or_else(|e| e.into_inner()) = mic;
+    }
+    /// The second singer's own stream (two devices); none: they share the first one's lanes.
+    pub fn set_second_mic(&self, mic: Option<Arc<Shared>>) {
+        *self.second_mic.lock().unwrap_or_else(|e| e.into_inner()) = mic;
+    }
+    fn second_mic(&self) -> Option<Arc<Shared>> {
+        self.second_mic.try_lock().ok().and_then(|m| m.clone())
     }
     fn mic(&self) -> Option<Arc<Shared>> {
         // never blocks the callback: a busy slot is the same as no microphone for this buffer
@@ -406,14 +414,16 @@ impl Voice {
 
     /// Add the processed voice to `out` (interleaved, `channels`), song time `song_s` at its start.
     pub fn process(&mut self, song_s: f64, out: &mut [f32], channels: usize) {
-        let Some(mic) = self.ctl.mic() else {
+        let own = if self.lane > 0 { self.ctl.second_mic() } else { None };
+        let second_device = own.is_some();
+        let Some(mic) = own.or_else(|| self.ctl.mic()) else {
             self.tail = None;
             return;
         };
-        if self.lane > 0 && !mic.split.load(Ordering::Relaxed) {
+        if self.lane > 0 && !second_device && !mic.split.load(Ordering::Relaxed) {
             return; // an unsplit microphone is one voice: the second would double it
         }
-        let ring = mic.lane(self.lane);
+        let ring = mic.lane(if second_device { 0 } else { self.lane });
         let tail = self.tail.get_or_insert_with(|| ring.written());
         self.mic_rate = mic.rate as f32;
         // pull everything new into the fifo

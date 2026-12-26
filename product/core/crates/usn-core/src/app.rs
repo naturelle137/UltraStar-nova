@@ -30,10 +30,12 @@ pub const FIXTURE_SONG: &str = "tone-440";
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("general", &["locale", "difficulty", "song-wishes"]),
     ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space", "stems"]),
-    ("audio", &["microphone", "output", "calibration", "mic-split", "mic-sensitivity", "output-offset"]),
+    ("audio", &["microphone", "microphone-2", "mic-sing", "output", "calibration", "mic-sensitivity", "output-offset"]),
     ("playback", &["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
     ("display", &["render-scale", "glow", "video"]),
 ];
+/// The audio rows while the two singers have a device each: each device has its input delay.
+const AUDIO_ROWS_TWO_DEVICES: &[&str] = &["microphone", "microphone-2", "mic-sing", "output", "calibration", "calibration-2", "mic-sensitivity", "output-offset"];
 /// Focus list of the topic column: the topics, then the way back to the main menu.
 /// The surprise pick leaves out songs sung within this time.
 pub const SURPRISE_COOLDOWN_MS: u64 = 2 * 60 * 60 * 1000;
@@ -46,7 +48,7 @@ const SETTINGS_TOPIC_ITEMS: [&str; 6] = ["general", "songs", "audio", "playback"
 
 /// Rows that open something instead of carrying a value to step with left and right.
 fn opens_something(id: &str) -> bool {
-    matches!(id, "folder" | "calibration" | "usdb-account" | "free-space" | "stems")
+    matches!(id, "folder" | "calibration" | "calibration-2" | "mic-sing" | "usdb-account" | "free-space" | "stems")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -239,7 +241,8 @@ pub enum Effect {
     SetParty,
     /// The folder changed to this valid path (persisted by the host).
     SetFolder(String),
-    /// The player chose this microphone or output (persisted by the host).
+    /// The player chose this microphone or output (persisted by the host; for the input also the
+    /// second singer's device and the channels).
     SetDevice(Kind),
     /// The scene should let the user choose a song folder.
     PickFolder,
@@ -353,6 +356,12 @@ pub struct App {
     pub scan_delay: Duration,
     /// Microphone and output: lists, choice, fallback.
     pub devices: Devices,
+    /// "Sing into your microphone" is on: the singer (0, 1) who is asked to sing.
+    pub mic_assign: Option<u8>,
+    /// The singer whose microphone the calibration screen measures.
+    pub calib_singer: u8,
+    /// Input delay of the second singer's microphone in ms.
+    pub offset2_ms: f64,
     /// Render scale and glow level of the scene (UID-F2, UID-F5).
     pub display: Display,
     /// Mode, players and whose turn it is.
@@ -416,6 +425,9 @@ impl Default for App {
             key_pick: None,
             scan_delay: Duration::ZERO,
             devices: Devices::default(),
+            mic_assign: None,
+            calib_singer: 0,
+            offset2_ms: 0.0,
             display: Display::default(),
             setup: Setup::default(),
             party: None,
@@ -516,7 +528,7 @@ impl App {
             };
         }
         if self.screen == Screen::Settings && self.column {
-            return SETTINGS_TOPICS[self.topic].1;
+            return self.settings_rows(self.topic);
         }
         if self.screen == Screen::Result && self.evening.as_ref().and_then(|r| r.offer.as_ref()).is_some_and(|o| o.next.is_some()) {
             return &["evening-next", "back"];
@@ -527,6 +539,14 @@ impl App {
             (Screen::Calibration, Phase::Proposed { .. }) => &["accept", "retry", "cancel"],
             (Screen::Calibration, Phase::Failed(_)) => &["retry", "cancel"],
             (s, _) => s.items(),
+        }
+    }
+
+    /// The rows of a settings topic as they are now.
+    pub fn settings_rows(&self, topic: usize) -> &'static [&'static str] {
+        match SETTINGS_TOPICS[topic] {
+            ("audio", _) if self.devices.separate() => AUDIO_ROWS_TWO_DEVICES,
+            (_, rows) => rows,
         }
     }
 
@@ -600,6 +620,9 @@ impl App {
             self.devices.refresh();
         }
         let from_calibration = self.screen == Screen::Calibration;
+        if s != Screen::Settings {
+            self.mic_assign = None;
+        }
         self.screen = s;
         self.focus = 0;
         if s == Screen::Settings {
@@ -615,9 +638,10 @@ impl App {
     /// Settings topics with their rows, the lit topic and whether the focus is in its column.
     pub fn settings_json(&self) -> serde_json::Value {
         serde_json::json!({
-            "topics": SETTINGS_TOPICS.iter().map(|(t, r)| serde_json::json!({"id": t, "rows": r})).collect::<Vec<_>>(),
+            "topics": (0..SETTINGS_TOPICS.len()).map(|i| serde_json::json!({"id": SETTINGS_TOPICS[i].0, "rows": self.settings_rows(i)})).collect::<Vec<_>>(),
             "topic": self.topic,
             "column": self.column,
+            "mic_assign": self.mic_assign,
             "stems": self.stems.map(|c| c.json()),
         })
     }
@@ -688,13 +712,6 @@ impl App {
                 self.mic_sensitivity = (self.mic_sensitivity + if back { n - 1 } else { 1 }) % n;
                 fx.push(Effect::SetMicSensitivity(self.mic_sensitivity));
             }
-            "mic-split" => {
-                // stereo microphone (UltraStar Deluxe style): not split, left P1 + right P2, swapped
-                const SPLITS: [[u8; 2]; 3] = [crate::capture::UNSPLIT, [1, 2], [2, 1]];
-                let i = SPLITS.iter().position(|m| *m == self.mic_channels).map_or(0, |i| i + if back { 2 } else { 1 });
-                self.set_mic_channels(SPLITS[i % 3]);
-                fx.push(Effect::SetMicChannels(self.mic_channels));
-            }
             "preview-volume" => {
                 // the upstream steps: Off, 3, 5, 10, 20 .. 100 %, then Off again
                 self.preview_volume = if back { crate::preview::prev_volume(self.preview_volume) } else { crate::preview::next_volume(self.preview_volume) };
@@ -726,17 +743,87 @@ impl App {
             }
             "folder" => fx.push(Effect::PickFolder),
             "usdb-account" => fx.push(Effect::OpenUsdbAccount),
-            "microphone" | "output" => {
-                let kind = if id == "microphone" { Kind::Input } else { Kind::Output };
-                let r = if back { self.devices.cycle_back(kind) } else { self.devices.cycle(kind) };
-                return Self::device_chosen(kind, r, fx);
+            "output" => {
+                let r = if back { self.devices.cycle_back(Kind::Output) } else { self.devices.cycle(Kind::Output) };
+                return Self::device_chosen(Kind::Output, r, fx);
             }
-            "calibration" => {
+            "microphone" | "microphone-2" => {
+                let singer = usize::from(id == "microphone-2");
+                return match self.devices.step_singer(singer, back, self.mic_channels) {
+                    Ok(map) => {
+                        self.mics_changed(map, fx);
+                        Reply::Ok
+                    }
+                    Err(code) => Reply::Err(code),
+                };
+            }
+            "mic-sing" => {
+                if self.devices.fixed(Kind::Input) {
+                    return Reply::Err("device-fixed");
+                }
+                self.devices.refresh();
+                if self.devices.available(Kind::Input).next().is_none() {
+                    return Reply::Err("no-devices");
+                }
+                self.mic_assign = Some(0);
+            }
+            "calibration" | "calibration-2" => {
+                self.calib_singer = u8::from(id == "calibration-2");
                 self.calibration = Phase::Idle;
                 self.goto(Screen::Calibration, fx);
             }
             _ => return Reply::Err("nothing-to-select"),
         }
+        Reply::Ok
+    }
+
+    /// The singers' microphones changed (settings, listening): persist and apply.
+    fn mics_changed(&mut self, map: [u8; 2], fx: &mut Vec<Effect>) {
+        let changed = map != self.mic_channels;
+        self.set_mic_channels(map);
+        fx.push(Effect::SetDevice(Kind::Input));
+        if changed {
+            fx.push(Effect::SetMicChannels(map));
+        }
+    }
+
+    /// "Sing into your microphone": the asked singer was heard on channel `channel` (0 = the whole
+    /// device) of the input `id`. The next singer is asked, after the second the listening ends.
+    pub fn mic_heard(&mut self, id: &str, channel: u8) -> Vec<Effect> {
+        let mut fx = Vec::new();
+        let Some(singer) = self.mic_assign else { return fx };
+        let Some(device) = self.devices.available(Kind::Input).find(|d| d.id == id).cloned() else { return fx };
+        let mic = crate::devices::SingerMic { device: Some(device), channel };
+        let map = self.devices.assign(usize::from(singer), Some(mic), self.mic_channels);
+        self.mics_changed(map, &mut fx);
+        self.mic_assign = (singer == 0).then_some(1);
+        fx
+    }
+
+    /// Choose a singer's microphone by value: `default` (singer 1), `none` (singer 2) or a device
+    /// id, with `|left` or `|right` for one channel.
+    fn choose_mic(&mut self, singer: usize, value: &str, fx: &mut Vec<Effect>) -> Reply {
+        if self.devices.fixed(Kind::Input) {
+            return Reply::Err("device-fixed");
+        }
+        self.devices.refresh();
+        let (id, channel) = match value.rsplit_once('|') {
+            Some((id, "left")) => (id, 1),
+            Some((id, "right")) => (id, 2),
+            _ => (value, 0),
+        };
+        let mic = match id {
+            crate::devices::DEFAULT if singer == 0 => Some(crate::devices::SingerMic { device: None, channel }),
+            "none" if singer == 1 => None,
+            _ => {
+                let Some(device) = self.devices.available(Kind::Input).find(|d| d.id == id).cloned() else {
+                    return Reply::Err("unknown-device");
+                };
+                Some(crate::devices::SingerMic { device: Some(device), channel })
+            }
+        };
+        let map = self.devices.assign(singer, mic, self.mic_channels);
+        self.mics_changed(map, fx);
         Reply::Ok
     }
 
@@ -1018,7 +1105,12 @@ impl App {
     /// Which player each microphone channel belongs to; split channels let two sing at once.
     pub fn set_mic_channels(&mut self, map: [u8; 2]) {
         self.mic_channels = map;
-        self.setup.split = map[0] != map[1];
+        self.sync_split();
+    }
+
+    /// Two can sing at once: the channels are split or each has a device of their own.
+    pub fn sync_split(&mut self) {
+        self.setup.split = self.mic_channels[0] != self.mic_channels[1] || self.devices.separate();
         self.setup.next_turn_if_stale();
     }
 
@@ -1861,6 +1953,17 @@ impl App {
         if let Command::ShowCollection(id) = &cmd {
             return (self.push_collections(id.clone()).map_or_else(Reply::Err, |()| Reply::Ok), fx);
         }
+        // while the game listens for a voice, confirm or cancel ends it and the focus stays
+        if self.screen == Screen::Settings && self.mic_assign.is_some() {
+            match cmd {
+                Command::Select | Command::Abort => {
+                    self.mic_assign = None;
+                    return (Reply::Ok, fx);
+                }
+                Command::Navigate(_) => return (Reply::Ok, fx),
+                _ => {}
+            }
+        }
         let items = self.items();
         if self.screen == Screen::Players {
             if let Some(reply) = self.players_command(&cmd, &mut fx) {
@@ -2068,10 +2171,12 @@ impl App {
                 fx.push(Effect::SetOnlineLyrics(on));
                 Reply::Ok
             }
-            Command::Setting { key, value } if key == "microphone" || key == "output" => {
-                let kind = if key == "microphone" { Kind::Input } else { Kind::Output };
-                let r = self.devices.choose(kind, &value);
-                Self::device_chosen(kind, r, &mut fx)
+            Command::Setting { key, value } if key == "output" => {
+                let r = self.devices.choose(Kind::Output, &value);
+                Self::device_chosen(Kind::Output, r, &mut fx)
+            }
+            Command::Setting { key, value } if key == "microphone" || key == "microphone-2" => {
+                self.choose_mic(usize::from(key == "microphone-2"), &value, &mut fx)
             }
             Command::Setting { key, value } => match (key.as_str(), LOCALES.iter().find(|l| **l == value)) {
                 ("locale", Some(l)) => {
@@ -3059,6 +3164,57 @@ mod tests {
     }
 
     #[test]
+    fn two_microphones_are_assigned_by_the_rows_by_setting_and_by_voice() {
+        let list = std::env::temp_dir().join(format!("usn-app-mics-{}.json", std::process::id()));
+        let all = r#"{"inputs":[{"id":"a","name":"A","default":true},{"id":"b","name":"B"},{"id":"s","name":"Stereo","channels":2}]}"#;
+        std::fs::write(&list, all).unwrap();
+        let mut a = App { devices: Devices::new(crate::devices::Source::Injected(list)), ..App::default() };
+        a.devices.refresh();
+        a.skip_start();
+        let set = |key: &str, value: &str| Command::Setting { key: key.into(), value: value.into() };
+        let shown = |a: &App| {
+            a.devices.singers(a.mic_channels).map(|m| m.map(|m| format!("{}{}", m.device.map_or("default".into(), |d| d.id), ["", "|left", "|right"][usize::from(m.channel)])))
+        };
+        let pair = |a: &str, b: &str| [Some(a.to_string()), Some(b.to_string())];
+        assert_eq!(shown(&a), [Some("default".into()), None]);
+        assert!(!a.setup.split);
+        // a second device: singer 1 is pinned to the device that was the default
+        assert_eq!(a.dispatch(set("microphone-2", "b")).0, Reply::Ok);
+        assert_eq!(shown(&a), pair("a", "b"));
+        assert!(a.setup.split && a.devices.separate());
+        assert_eq!(a.settings_rows(2), AUDIO_ROWS_TWO_DEVICES);
+        // singer 1 takes singer 2's device: singer 2 has none
+        assert_eq!(a.dispatch(set("microphone", "b")).0, Reply::Ok);
+        assert_eq!(shown(&a), [Some("b".into()), None]);
+        assert!(!a.setup.split);
+        // one channel each of a stereo device is the split of old settings
+        assert_eq!(a.dispatch(set("microphone", "s")).0, Reply::Ok);
+        assert_eq!(a.dispatch(set("microphone-2", "s|right")).0, Reply::Ok);
+        assert_eq!((shown(&a), a.mic_channels), (pair("s|left", "s|right"), [1, 2]));
+        assert_eq!(a.dispatch(set("microphone", "s|right")).0, Reply::Ok);
+        assert_eq!((shown(&a), a.mic_channels), (pair("s|right", "s|left"), [2, 1]));
+        // singer 2 moves to a device of their own: singer 1 has the whole stereo device again
+        assert_eq!(a.dispatch(set("microphone-2", "a")).0, Reply::Ok);
+        assert_eq!((shown(&a), a.mic_channels), (pair("s", "a"), [1, 1]));
+        assert_eq!(a.dispatch(set("microphone-2", "none")).0, Reply::Ok);
+        assert_eq!(shown(&a), [Some("s".into()), None]);
+        assert_eq!(a.dispatch(set("microphone-2", "zz")).0, Reply::Err("unknown-device"));
+
+        // "Sing into your microphone": both singers in turn
+        a.screen = Screen::Settings;
+        a.mic_assign = Some(0);
+        assert_eq!(a.dispatch(Command::Navigate(Dir::Down)).0, Reply::Ok);
+        assert!(!a.mic_heard("b", 0).is_empty());
+        assert_eq!(a.mic_assign, Some(1));
+        assert!(!a.mic_heard("s", 2).is_empty());
+        assert_eq!((a.mic_assign, shown(&a)), (None, pair("b", "s|right")));
+        a.mic_assign = Some(0);
+        assert_eq!(a.dispatch(Command::Abort).0, Reply::Ok);
+        assert_eq!((a.mic_assign, a.screen), (None, Screen::Settings), "cancel ends the listening only");
+        assert!(a.mic_heard("a", 0).is_empty());
+    }
+
+    #[test]
     fn devices_are_chosen_in_the_settings_and_by_setting() {
         let list = std::env::temp_dir().join(format!("usn-app-devices-{}.json", std::process::id()));
         std::fs::write(&list, r#"{"inputs":[{"id":"m","name":"Mic"}],"outputs":[{"id":"o","name":"Out"}]}"#).unwrap();
@@ -3067,13 +3223,16 @@ mod tests {
         run(&mut a, &[Command::Navigate(Dir::Down), Command::Select]);
         let fx = run(&mut a, &[nav(Dir::Down), nav(Dir::Down), Command::Select, Command::Select]);
         assert_eq!(fx, vec![Effect::SetDevice(Kind::Input)]);
+        // singer 2 has no free microphone while singer 1 has the only one whole
         let fx = run(&mut a, &[nav(Dir::Down), Command::Select]);
-        assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
-        // the stereo split row (after the delay): not split, left P1 + right P2, swapped (UltraStar Deluxe style)
+        assert_eq!(fx, vec![Effect::SetDevice(Kind::Input)]);
+        assert!(!a.devices.two_singers(a.mic_channels));
         let fx = run(&mut a, &[nav(Dir::Down), nav(Dir::Down), Command::Select]);
-        assert_eq!(fx, vec![Effect::SetMicChannels([1, 2])]);
-        assert_eq!(run(&mut a, &[Command::Select, Command::Navigate(Dir::Left)]), vec![Effect::SetMicChannels([2, 1]), Effect::SetMicChannels([1, 2])]);
-        let fx = run(&mut a, &[Command::Navigate(Dir::Down), Command::Select, Command::Navigate(Dir::Left), Command::Navigate(Dir::Left)]);
+        assert_eq!(fx, vec![Effect::SetDevice(Kind::Output)]);
+        // calibration is row 4, then the sensitivity
+        let fx = run(&mut a, &[nav(Dir::Down)]);
+        assert_eq!(fx, vec![]);
+        let fx = run(&mut a, &[nav(Dir::Down), Command::Select, Command::Navigate(Dir::Left), Command::Navigate(Dir::Left)]);
         // from automatic: forward to 1, back to automatic, back again to 10
         assert_eq!(fx, vec![Effect::SetMicSensitivity(1), Effect::SetMicSensitivity(0), Effect::SetMicSensitivity(10)]);
         a.mic_sensitivity = 0;
@@ -3084,7 +3243,7 @@ mod tests {
         let set = |key: &str, value: &str| Command::Setting { key: key.into(), value: value.into() };
         assert_eq!(a.dispatch(set("microphone", "default")), (Reply::Ok, vec![Effect::SetDevice(Kind::Input)]));
         assert_eq!(a.dispatch(set("output", "zz")), (Reply::Err("unknown-device"), vec![]));
-        assert_eq!(a.dispatch(set("mic-left", "2")), (Reply::Ok, vec![Effect::SetMicChannels([2, 2])]));
+        assert_eq!(a.dispatch(set("mic-left", "2")), (Reply::Ok, vec![Effect::SetMicChannels([2, 1])]));
         assert_eq!(a.dispatch(set("mic-right", "3")).0, Reply::Err("unsupported-value"));
         std::fs::remove_file(list).unwrap();
     }
@@ -3100,7 +3259,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 23, "the song wishes switch, the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the separated-vocals count, the stereo microphone split, the microphone sensitivity, the output offset and the two player voice rows");
+        assert_eq!(rows.len(), 24, "the song wishes switch, the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the separated-vocals count, the second microphone, the listening for voices, the microphone sensitivity, the output offset and the two player voice rows");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -3123,7 +3282,7 @@ mod tests {
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::ScreenChanged(Screen::Menu)]);
         // right opens the column of the lit topic, A does too
         run(&mut a, &[nav(Dir::Down), Command::Select, nav(Dir::Down), nav(Dir::Down), nav(Dir::Right)]);
-        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 6, 0));
+        assert_eq!((a.column, a.topic, a.items().len(), a.focus), (true, 2, 7, 0));
         // B leaves the column (topic still lit), B again goes to the menu
         assert_eq!(run(&mut a, &[nav(Dir::Down), Command::Abort]), vec![]);
         assert_eq!((a.column, a.topic, a.focus), (false, 2, 2));

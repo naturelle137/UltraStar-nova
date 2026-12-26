@@ -20,12 +20,14 @@ const ROW_H := 76.0
 const PANEL_PAD := 34.0
 const TITLE_H := 96.0
 const ARROW_ROOM := 36.0
+const BAR_W := 260.0
+const BAR_H := 9.0
 const TEXT_SIZE := 30
 const SMALL_SIZE := 22
 
 var topics: Array = []  # [{label, summary, icon}]; the last one is the way back (no summary)
 var topic := 0  # lit topic (a topic index, not the way back)
-var rows: Array = []  # of the lit topic: [{label, value, subtitle, steps, head}]
+var rows: Array = []  # of the lit topic: [{label, value, subtitle, steps, head, level}]
 var column := false
 var focus := 0  # topic focus (state 1) or row focus (state 2)
 var panel_title := ""
@@ -99,6 +101,15 @@ static func fit_text(font: Font, text: String, size_px: int, width: float, head 
 		if font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x <= width:
 			return t
 	return "…"
+
+
+# The live level bar of a microphone row (under the singer's name); empty without one.
+func bar_rect(i: int) -> Rect2:
+	if float(rows[i].get("level", -1.0)) < 0.0:
+		return Rect2()
+	var m := row_metrics(i)
+	var r := row_rect(i)
+	return Rect2(m["label_x"], r.end.y - BAR_H - 9.0, minf(BAR_W, m["label_room"]), BAR_H)
 
 
 # Where a row puts its texts: label from the left, value (ellipsised to its room) from the right,
@@ -182,13 +193,19 @@ func _draw() -> void:
 		var label_room: float = m["label_room"]
 		var y_mid := r.position.y + r.size.y * 0.5
 		var sub: String = row.get("subtitle", "")
-		var label_y := y_mid + 10.0 if sub == "" else y_mid - 2.0
+		var bar := bar_rect(i)
+		var label_y := y_mid + 10.0 if sub == "" and bar.size.x <= 0.0 else y_mid - 2.0
 		var lc := (Komet.TEXT_FOCUS if focused else Komet.TEXT).darkened(0.0 if dim == 1.0 else 0.35)
 		Komet.draw(self, f, Vector2(inner_l, label_y), fit_text(f, label, TEXT_SIZE, label_room), HORIZONTAL_ALIGNMENT_LEFT, label_room, TEXT_SIZE, lc)
 		if sub != "":
 			var sf := Komet.text_font(600)
 			Komet.draw(self, sf, Vector2(inner_l, y_mid + 26.0), fit_text(sf, sub, SMALL_SIZE, label_room), HORIZONTAL_ALIGNMENT_LEFT,
 				label_room, SMALL_SIZE, Color(Komet.TEXT_MUTED, dim))
+		if bar.size.x > 0.0:
+			Komet.pill(self, bar, Color(Komet.ACCENT, 0.18 * dim))
+			var level: float = row["level"]
+			if level > 0.0:
+				Komet.pill(self, Rect2(bar.position, Vector2(maxf(BAR_H, bar.size.x * level), bar.size.y)), Color(Komet.ACCENT, 0.5 + 0.5 * dim))
 		if has_value:
 			var vc := (Komet.ACCENT_LIGHT if focused else Komet.ACCENT_SOFT)
 			vc = Color(vc, dim if column else 0.55)

@@ -26,7 +26,7 @@ TOLERANCE_MS = 0.1
 TO_CALIBRATION = [  # menu -> settings -> calibration, the way the keyboard does it
     {"cmd": "navigate", "dir": "down"}, {"cmd": "select"},
     {"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"},  # topic Audio, open it
-    {"cmd": "navigate", "dir": "down"}, {"cmd": "navigate", "dir": "down"}, {"cmd": "select"},  # row microphone delay
+    *[{"cmd": "navigate", "dir": "down"}] * 4, {"cmd": "select"},  # row microphone delay
 ]
 
 

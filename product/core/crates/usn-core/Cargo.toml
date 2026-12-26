@@ -12,7 +12,7 @@ rust-version.workspace = true
 [features]
 default = []
 # Real output device through cpal (needs system audio libraries); without it only the null driver exists.
-device = ["dep:cpal", "dep:libdbus-sys"]
+device = ["dep:cpal", "dep:libdbus-sys", "dep:pipewire"]
 
 [dependencies]
 serde_json.workspace = true
@@ -40,6 +40,10 @@ usn-latcal = { path = "../latcal" }
 cpal = { workspace = true, optional = true, features = ["pipewire", "realtime-dbus"] }
 # Not called here: builds libdbus (used by realtime-dbus) from source, so no D-Bus headers are needed.
 libdbus-sys = { workspace = true, optional = true, features = ["vendored"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# reads which node is the default source: cpal only offers a "default" stand-in (#903)
+pipewire = { workspace = true, optional = true }
 
 [dev-dependencies]
 usn-presenttrace = { path = "../presenttrace" }

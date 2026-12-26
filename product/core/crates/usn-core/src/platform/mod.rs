@@ -11,10 +11,19 @@ use std::path::PathBuf;
 mod linux;
 #[cfg(target_os = "linux")]
 use linux as imp;
+#[cfg(all(target_os = "linux", feature = "device"))]
+mod pw_default;
 #[cfg(not(target_os = "linux"))]
 mod fallback;
 #[cfg(not(target_os = "linux"))]
 use fallback as imp;
+
+/// Node name of the default source of the audio system (PipeWire); none where it cannot be asked.
+/// The caller keeps a cpal PipeWire host alive.
+#[cfg(feature = "device")]
+pub(crate) fn default_source_node() -> Option<String> {
+    imp::default_source_node()
+}
 
 /// Monotonic nanoseconds. On Linux the system's `CLOCK_MONOTONIC`: the clock of PipeWire's
 /// stream timestamps and of external measurement tooling (`usn-productrun`), so product times

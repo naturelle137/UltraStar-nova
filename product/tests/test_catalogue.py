@@ -191,7 +191,6 @@ SHARED_WORDS = {
     "songs",
     "start",
     "status",
-    "stereo",
     "studio",
     "system",
     "tab",
