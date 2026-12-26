@@ -153,7 +153,8 @@ def test_release_moves_unreleased_and_fragments_into_one_section(repo):
         check=True,
     ).stdout
     assert notes.strip() == (
-        "### Added\n- already there\n- add 99\n- add 100\n\n### Changed\n- change 99\n\n### Fixed\n- fix 100"
+        "### Added\n- already there\n- add 99\n- add 100\n\n"
+        "### Changed\n- change 99\n\n### Fixed\n- fix 100"
     )
     log = (repo / "CHANGELOG.md").read_text()
     assert "## [Unreleased]\n\n## [0.2.0-rc.1] - 2027-01-02\n" in log and log.endswith(
