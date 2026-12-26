@@ -10,7 +10,7 @@ SPDX-License-Identifier = "EUPL-1.2"
 
 # Documentation, brand assets and human/agent-facing docs.
 [[annotations]]
-path = ["docs/**", "assets/brand/**", "README.md", "CONTRIBUTING.md", "AGENTS.md", "CLAUDE.md", "SECURITY.md", "docs/sources/2026-11-projektvision-und-strategie.pdf"]
+path = ["docs/**", "changelog.d/**", "assets/brand/**", "README.md", "CONTRIBUTING.md", "AGENTS.md", "CLAUDE.md", "SECURITY.md", "docs/sources/2026-11-projektvision-und-strategie.pdf"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 naturelle137 and UltraStar nova contributors"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
