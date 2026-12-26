@@ -61,7 +61,10 @@ for f in LICENSES/*; do
   fi
 done
 
-echo "== (f) Tools and product/prep: lint, tests, licence check"
+echo "== (f) Guard: shared lists merge without conflicts (conflict markers, changelog fragments, translation keys)"
+python3 -I scripts/check_shared.py || fail=1
+
+echo "== (g) Tools and product/prep: lint, tests, licence check"
 if command -v uv >/dev/null 2>&1; then
   uv sync --project tools --locked || fail=1
   uv run --project tools --locked ruff check tools || fail=1
@@ -81,7 +84,7 @@ else
   fail=1
 fi
 
-echo "== (g) Product: build, Rust tests, headless tests"
+echo "== (h) Product: build, Rust tests, headless tests"
 if [ "${USN_SKIP_PRODUCT:-}" = "1" ]; then
   # Only the CI job "checks" sets this: the CI job "product" runs scripts/product-check.sh itself.
   echo "SKIPPED (USN_SKIP_PRODUCT=1): covered by the CI job 'product'"

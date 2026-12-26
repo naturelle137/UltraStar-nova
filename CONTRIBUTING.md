@@ -24,6 +24,11 @@ Thanks for your interest! This file is the single source of truth for contributi
 
 - Small and focused; review your own diff first.
 - Describe what and why; reference issues and IDs.
+- Lists that parallel branches share (the gate enforces the first two):
+  - User-visible changes go into `changelog.d/<issue>.md` ([format](changelog.d/README.md)), never under `[Unreleased]` in `CHANGELOG.md`.
+  - A new translation key goes into `de.po` and `en.po` directly after the existing `msgid` that precedes it alphabetically (before it if that is the last entry); existing entries are not re-sorted.
+  - Lists in `product/tests/test_catalogue.py` hold one item per line, sorted.
+  - New `PFS-`, `CFG-` and ADR IDs: [docs/README.md](docs/README.md) §New IDs.
 - Run `scripts/check.sh` locally; it must pass (REUSE licence lint, Markdown link check, media/model-weight guard, UltraStar song-file guard, AGPL-compatible-licence guard). CI runs the same gate (`ci-ok`). Its test files (about 3 GB at the peak) go to a directory on disk (`scripts/dev/with-disk-tmp.sh`), removed after a passing run.
 - Decisions are documented as ADRs in `docs/decisions/`; change an existing decision in its ADR, never in a second one. Docs contain only the currently valid state: update affected docs and remove what is no longer valid in the same PR (git is the history).
 

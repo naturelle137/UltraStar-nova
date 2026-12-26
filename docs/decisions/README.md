@@ -7,7 +7,7 @@ status: living
 
 Rules:
 - Every `[DECISION]` in a project document has exactly one ADR here. The ADR is the SSOT for that decision; other documents reference `ADR-NNNN`.
-- File name `NNNN-kebab-title.md`, numbers are never reused. Template: `0000-template.md`.
+- File name `NNNN-kebab-title.md`, numbers are never reused; a new number follows docs/README.md §New IDs. Template: `0000-template.md`.
 - Status: `proposed` | `accepted`. One decision = one ADR. A changed decision is edited in place in its ADR (authority per docs/governance/governance.md; a CEO ADR only by the CEO), and all referencing docs are updated in the same PR. An ADR that no longer applies is deleted together with its references. ADRs describe only the valid state: no superseded/rejected ADRs, no history (git is the history). The PR names every changed ADR (CEO-58).
 - `authority`: `CEO` (owner decided) | `agent` (decided within delegated authority, see docs/governance/governance.md).
 - `reversibility`: `high` (cheap to change) | `medium` | `low` (costly/irreversible).

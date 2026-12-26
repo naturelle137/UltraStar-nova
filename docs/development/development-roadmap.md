@@ -2,8 +2,8 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.14
-date: 2026-12-07
+version: 0.15
+date: 2026-12-26
 depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0030, ADR-0031, ADR-0032]
 traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12]
 prefix: DR-
@@ -527,7 +527,7 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 
 | ID | Release engineering rule | Marker |
 |---|---|---|
-| DR-REL-R1 | Versions per SR-R4..SR-R6 (v0.1.0 = MVP); release artefacts built by CI from a tag and published as a GitHub release with the CHANGELOG.md section as notes (no author credits); CHANGELOG.md from Conventional Commits; release candidate per SR-R0 / docs/governance/process.md GOV-RG1; gate package per VM-06. | [PROPOSAL] |
+| DR-REL-R1 | Versions per SR-R4..SR-R6 (v0.1.0 = MVP); release artefacts built by CI from a tag and published as a GitHub release with the CHANGELOG.md section as notes (no author credits); CHANGELOG.md sections from `changelog.d/` fragments (GOV-RG4); release candidate per SR-R0 / docs/governance/process.md GOV-RG1; gate package per VM-06. | [PROPOSAL] |
 | DR-REL-R2 | Channel is the GitHub release (ADR-0037); a further channel (store, Flathub) and any version ≥ 1.0.0 need a CEO decision. | [DERIVED SR-DP06] |
 | DR-REL-R3 | Every release lists third-party notices from the register (checklist item 5). It is marked AGPL-3.0-or-later (AGPL-3.0-only with a v3-bound component) and meets the distribution duties of docs/legal/licensing.md §Product as a whole (corresponding source, notices, §13 source offer if networked). | [SOURCE docs/legal/third-party.md]; [DECISION ADR-0001] |
 
