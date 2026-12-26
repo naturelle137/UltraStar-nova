@@ -55,3 +55,8 @@ pub fn process_stats() -> Option<ProcessStats> {
 pub fn thread_sched() -> super::ThreadSched {
     super::ThreadSched::default()
 }
+
+#[cfg(feature = "device")]
+pub fn default_source_node() -> Option<String> {
+    None
+}

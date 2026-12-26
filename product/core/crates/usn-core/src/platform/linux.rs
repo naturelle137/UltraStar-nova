@@ -169,6 +169,9 @@ pub fn lower_thread_priority() {
 }
 
 /// Nice value of the calling thread (tests).
+#[cfg(feature = "device")]
+pub(crate) use super::pw_default::source as default_source_node;
+
 #[cfg(test)]
 pub fn thread_nice() -> i32 {
     unsafe {

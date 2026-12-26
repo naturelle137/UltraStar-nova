@@ -829,13 +829,11 @@ pub fn input_devices_detailed() -> Vec<(crate::devices::Device, u16, bool)> {
     use cpal::traits::{DeviceTrait, HostTrait};
     let host = cpal::default_host();
     let cpal_default = host.default_input_device().map(|d| crate::devices::system::describe(&d).id);
-    #[cfg(target_os = "linux")]
-    let source = (host.id() == cpal::HostId::PipeWire)
-        .then(crate::pw_default::source)
-        .flatten()
-        .map(|name| cpal::DeviceId::new(cpal::HostId::PipeWire, name).to_string());
-    #[cfg(not(target_os = "linux"))]
-    let source: Option<String> = None;
+    // asked only of a PipeWire host: it keeps the library initialised, and its node names mean
+    // nothing to another one
+    let source = Some(host.id())
+        .filter(|id| id.to_string() == "pipewire")
+        .and_then(|id| crate::platform::default_source_node().map(|name| cpal::DeviceId::new(id, name).to_string()));
     let Ok(all) = host.input_devices() else { return Vec::new() };
     let listed = all
         .filter(|d| !format!("{d:?}").contains("role: Sink"))
