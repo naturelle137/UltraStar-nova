@@ -12,6 +12,44 @@ CORE = ROOT / "product/core/crates"
 KEY = re.compile(r'(?<!get_environment\()"([A-Z][A-Z0-9_]*(?:[_-][A-Z0-9]+)+)"')
 LITERAL = re.compile(r"""\b(?:text|tooltip_text|placeholder_text|title)\s*(?:\+?=|:=)\s*((?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'))""")
 
+# Upper-case names in usn-core that are no catalogue keys: environment variables, markers and reason codes
+# that never reach tr(). The USN_VOICE_*, USN_FB_* and USN_LOOKUP_* names belong to manual (ignored) tests.
+# This list, SHARED_WORDS and IDENTICAL hold one item per line, sorted, so parallel branches merge.
+NOT_KEYS = {
+    "ALREADY_PAUSED",
+    "DEVICE_MISMATCH",
+    "INVALID_CLASSIC",
+    "NOT_PAUSED",
+    "PC-NOTE-MISSING",
+    "SCHED_BATCH",
+    "SCHED_OTHER",
+    "SCORING_CONTOUR",
+    "USNOVA-EXPORT",
+    "USNOVA-GENERATED",
+    "USN_AUDIO_BUFFER",
+    "USN_AUDIO_DEVICE",
+    "USN_AUDIO_TRACE",
+    "USN_EXPERIMENT_WORKER_CGROUP",
+    "USN_EXPERIMENT_WORKER_POLICY",
+    "USN_FB_GAIN",
+    "USN_FB_HZ",
+    "USN_LOOKUP_ARTIST",
+    "USN_LOOKUP_TITLE",
+    "USN_MIC_DEVICE",
+    "USN_PARENT_PID",
+    "USN_SEPARATE_BACKGROUND",
+    "USN_VOICE_LATENCY",
+    "USN_VOICE_OUT",
+    "USN_VOICE_PRESET",
+    "USN_VOICE_START",
+    "USN_VOICE_TXT",
+    "USN_VOICE_WAV",
+    "USN_WORKER_PLAY_CPUS",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME",
+    "XDG_STATE_HOME",
+}
+
 
 def catalogue(path):
     entries = {}
@@ -64,12 +102,7 @@ def source_keys(paths=None):
         for path in (CORE / crate / "src").rglob("*.rs"):
             found = set(KEY.findall(path.read_text(encoding="utf-8")))
             if crate == "usn-core":
-                found -= {"ALREADY_PAUSED", "NOT_PAUSED", "USN_AUDIO_DEVICE", "USN_MIC_DEVICE", "USN_AUDIO_BUFFER", "USN_VOICE_LATENCY", "USN_AUDIO_TRACE", "USN_PARENT_PID",
-                          "PC-NOTE-MISSING", "SCORING_CONTOUR", "USNOVA-GENERATED", "USNOVA-EXPORT", "DEVICE_MISMATCH", "INVALID_CLASSIC",
-                          "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME",
-                          "USN_EXPERIMENT_WORKER_POLICY", "USN_EXPERIMENT_WORKER_CGROUP", "USN_SEPARATE_BACKGROUND", "USN_WORKER_PLAY_CPUS", "SCHED_OTHER", "SCHED_BATCH",
-                          # environment of the manual player-voice runs (voice.rs, ignored tests)
-                          "USN_VOICE_WAV", "USN_VOICE_TXT", "USN_VOICE_OUT", "USN_VOICE_START", "USN_VOICE_PRESET", "USN_FB_GAIN", "USN_FB_HZ", "USN_LOOKUP_ARTIST", "USN_LOOKUP_TITLE"}
+                found -= NOT_KEYS
                 keys.update(found)
             else:
                 keys.update(k for k in found if k.startswith(("LIB-", "RC-TXT-")))
@@ -111,21 +144,121 @@ def test_source_checks(tmp_path):
 # same in both languages (names, key caps, formats of arguments).
 WORD = re.compile(r"[A-Za-zÄÖÜäöüß]{3,}")
 SHARED_WORDS = {
-    "audio", "budget", "edition", "export", "filter", "fsr", "gdext", "genre", "glibc", "hand", "highscore", "install",
-    "libusn", "lrclib", "mic", "models", "mono", "name", "normal", "note", "nova", "online", "open", "prep", "secret",
-    "select", "service", "sing", "song", "songs", "start", "status", "system", "tab", "tag", "tempo", "text", "trigger",
-    "txt", "ultra", "ultrastar", "usdb", "usn", "version", "guide", "delay", "original", "studio", "doubler",
-    "radio", "lead", "live", "video", "net", "org", "musicbrainz", "lrc", "chart", "party", "team", "teams", "medley",
+    "audio",
     "blind",
+    "budget",
+    "chart",
+    "delay",
+    "doubler",
+    "edition",
+    "export",
+    "filter",
+    "fsr",
+    "gdext",
+    "genre",
+    "glibc",
+    "guide",
+    "hand",
+    "highscore",
+    "install",
+    "lead",
+    "libusn",
+    "live",
+    "lrc",
+    "lrclib",
+    "medley",
+    "mic",
+    "models",
+    "mono",
+    "musicbrainz",
+    "name",
+    "net",
+    "normal",
+    "note",
+    "nova",
+    "online",
+    "open",
+    "org",
+    "original",
+    "party",
+    "prep",
+    "radio",
+    "secret",
+    "select",
+    "service",
+    "sing",
+    "song",
+    "songs",
+    "start",
+    "status",
+    "studio",
+    "system",
+    "tab",
+    "tag",
+    "team",
+    "teams",
+    "tempo",
+    "text",
+    "trigger",
+    "txt",
+    "ultra",
+    "ultrastar",
+    "usdb",
+    "usn",
+    "version",
+    "video",
 }
 IDENTICAL = {
-    "APP_TITLE", "SONG_ROW", "SONG_PATH", "SCREEN_START", "SONGS_STATUS", "VOICE_P1", "VOICE_P2", "PREP_PROGRESS",
-    "SONG_ROW_NOTE", "RENDER_FSR", "PLAY_SONG_TITLE", "KEYCAP_F5", "KEYCAP_F6", "FILTER_ACTIVE", "FILTER_GENRE",
-    "FILTER_EDITION", "FILTER_TAG", "KEYCAP_R3", "DIFFICULTY_NORMAL", "MODE_OPEN_MIC", "KEYCAP_L3", "KEYCAP_LT",
-    "KEYCAP_F2", "KEYCAP_F3", "KEYCAP_F9", "KEYCAP_F10", "KEYCAP_RS_UP", "KEYCAP_RS_DOWN", "SETTINGS_TOPIC_SONGS", "SETTINGS_TOPIC_AUDIO", "KEYCAP_GUIDE", "KEYCAP_F8", "KEY_PICK_ARROWS",
-    "ITEM_VIDEO", "SONG_SRC_LRC", "SONG_SRC_ONLINE", "COLLECTION_TITLE_POS", "COLLECTION_ROW", "COLLECTION_CHIP_MORE", "EVENING_ENTRY", "VOICE_PRESET_DOUBLER",
-    "SCREEN_PARTY", "MODE_PARTY", "PARTY_KIND_TEAMS", "PLAYER_DEFAULT_TEAM_NAME", "PARTY_COL_NAME", "PARTY_TYPE_MEDLEY", "PARTY_TYPE_BLIND",
-    "PARTY_NEXT_MEDLEY", "PARTY_MEDLEY_TITLE",
+    "APP_TITLE",
+    "COLLECTION_CHIP_MORE",
+    "COLLECTION_ROW",
+    "COLLECTION_TITLE_POS",
+    "DIFFICULTY_NORMAL",
+    "EVENING_ENTRY",
+    "FILTER_ACTIVE",
+    "FILTER_EDITION",
+    "FILTER_GENRE",
+    "FILTER_TAG",
+    "ITEM_VIDEO",
+    "KEYCAP_F10",
+    "KEYCAP_F2",
+    "KEYCAP_F3",
+    "KEYCAP_F5",
+    "KEYCAP_F6",
+    "KEYCAP_F8",
+    "KEYCAP_F9",
+    "KEYCAP_GUIDE",
+    "KEYCAP_L3",
+    "KEYCAP_LT",
+    "KEYCAP_R3",
+    "KEYCAP_RS_DOWN",
+    "KEYCAP_RS_UP",
+    "KEY_PICK_ARROWS",
+    "MODE_OPEN_MIC",
+    "MODE_PARTY",
+    "PARTY_COL_NAME",
+    "PARTY_KIND_TEAMS",
+    "PARTY_MEDLEY_TITLE",
+    "PARTY_NEXT_MEDLEY",
+    "PARTY_TYPE_BLIND",
+    "PARTY_TYPE_MEDLEY",
+    "PLAYER_DEFAULT_TEAM_NAME",
+    "PLAY_SONG_TITLE",
+    "PREP_PROGRESS",
+    "RENDER_FSR",
+    "SCREEN_PARTY",
+    "SCREEN_START",
+    "SETTINGS_TOPIC_AUDIO",
+    "SETTINGS_TOPIC_SONGS",
+    "SONGS_STATUS",
+    "SONG_PATH",
+    "SONG_ROW",
+    "SONG_ROW_NOTE",
+    "SONG_SRC_LRC",
+    "SONG_SRC_ONLINE",
+    "VOICE_P1",
+    "VOICE_P2",
+    "VOICE_PRESET_DOUBLER",
 }
 
 
@@ -158,3 +291,11 @@ def test_the_leftover_check_finds_a_german_word_and_an_untranslated_key():
     found = english_leftovers(de, en)
     assert ("A", "zum") in found and ("B", "Auswählen") in found and ("B", "<same as German>") in found
     assert ("B", "<umlaut>") in found and all(k != "C" or w == "<same as German>" for k, w in found)
+
+
+def test_shared_lists_hold_one_item_per_line_sorted():
+    source = Path(__file__).read_text(encoding="utf-8")
+    for name in ("NOT_KEYS", "SHARED_WORDS", "IDENTICAL"):
+        lines = re.search(rf"^{name} = \{{\n(.*?)^\}}$", source, re.M | re.S).group(1).splitlines()
+        assert all(re.fullmatch(r'    "[^"]+",', line) for line in lines), name
+        assert lines == sorted(lines, key=lambda line: line.split('"')[1]), name

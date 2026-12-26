@@ -21,6 +21,9 @@ Project docs (everything except README.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, 
 ## Measurement rule
 Measure performance autonomously on the development PC using the NUC simulation profile (limited cores/RAM/clock, iGPU if available). Real NUC hardware is never a blocker; use it only for checks that cannot be simulated, bundled as manual owner acceptance at release gates. Measured runs execute on the host inside the RC-SIM scope wrapper (ADR-0018), never via `distrobox enter` (ADR-0021).
 
+## Shared lists
+Changelog, translation keys, catalogue test lists and new IDs: CONTRIBUTING.md §Pull requests.
+
 ## Third-party and GPL/AGPL code
 GPL/AGPL libraries and predecessor code (e.g. UltraStar Deluxe) may be used (ADR-0001). Own code is always EUPL-1.2, the product as a whole AGPL-3.0-or-later. Code you copy, adapt, port or translate keeps the upstream licence, also in another programming language: never label it as own code. Follow docs/legal/licensing.md §Third-party code in the same PR.
 

@@ -64,6 +64,11 @@ audience: autonomous agents (human readability not a criterion, ADR-0008)
 ## ID scheme
 Sources: CEO-, VIS-, ANA-, SYS-, FLD-, BZ-, HKS-, PRV-, PVR- (see sources/README.md). Labels: F1–F4, BZ1, BZ2. Decisions: ADR-NNNN. Registers: OQ-, R-, TD-. Contradictions: C-NN.
 
+### New IDs (PFS-, CFG-, ADR-)
+Parallel branches must not take the same ID or edit the same line (#909):
+- A new `PFS-` or `CFG-` row or ADR takes the number of the GitHub issue it delivers, never the next free number: `PFS-909`, `CFG-909`, `ADR-0909` (four digits, file `0909-kebab-title.md`). Further ones of the same issue and prefix append a letter: `PFS-909b`. Existing IDs stay.
+- Its table row (ADR: the index row) stands directly after the existing row it extends or cites most closely, never after the last row of the table.
+
 ### ID prefix → defining file
 
 | Prefix | Defining file |
