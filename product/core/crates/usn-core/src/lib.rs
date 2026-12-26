@@ -11,6 +11,8 @@ pub mod audio;
 pub mod bleed;
 pub mod calibration;
 pub mod capture;
+#[cfg(all(feature = "device", target_os = "linux"))]
+mod pw_default;
 pub mod cbtrace;
 pub mod clock;
 pub mod collections;

@@ -828,14 +828,40 @@ pub fn input_devices() -> Vec<crate::devices::Device> {
 pub fn input_devices_detailed() -> Vec<(crate::devices::Device, u16, bool)> {
     use cpal::traits::{DeviceTrait, HostTrait};
     let host = cpal::default_host();
-    let default = host.default_input_device().map(|d| crate::devices::system::describe(&d).id);
+    let cpal_default = host.default_input_device().map(|d| crate::devices::system::describe(&d).id);
+    #[cfg(target_os = "linux")]
+    let source = (host.id() == cpal::HostId::PipeWire)
+        .then(crate::pw_default::source)
+        .flatten()
+        .map(|name| cpal::DeviceId::new(cpal::HostId::PipeWire, name).to_string());
+    #[cfg(not(target_os = "linux"))]
+    let source: Option<String> = None;
     let Ok(all) = host.input_devices() else { return Vec::new() };
-    all.filter(|d| !format!("{d:?}").contains("role: Sink"))
+    let listed = all
+        .filter(|d| !format!("{d:?}").contains("role: Sink"))
         .filter_map(|d| {
             let listed = crate::devices::system::listable(&d)?;
-            let channels = d.default_input_config().map_or(1, |c| c.channels());
-            let is_default = default.as_deref() == Some(listed.id.as_str());
-            Some((listed, channels, is_default))
+            Some((listed, d.default_input_config().map_or(1, |c| c.channels())))
+        })
+        .collect();
+    mark_default(listed, cpal_default.as_deref(), source.as_deref())
+}
+
+/// Marks the listed device that "follow the default" records from: the node the audio system
+/// names (`source`), else cpal's default device where that is a listed one (not under PipeWire,
+/// where it is a stand-in that is not listed).
+#[cfg(any(test, feature = "device"))]
+fn mark_default(
+    listed: Vec<(crate::devices::Device, u16)>,
+    cpal_default: Option<&str>,
+    source: Option<&str>,
+) -> Vec<(crate::devices::Device, u16, bool)> {
+    let default = source.or(cpal_default);
+    listed
+        .into_iter()
+        .map(|(d, channels)| {
+            let is_default = default == Some(d.id.as_str());
+            (d, channels, is_default)
         })
         .collect()
 }
@@ -928,6 +954,21 @@ pub fn start_device(pick: &crate::devices::Pick, map: ChannelMap) -> Result<Inpu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_node_the_audio_system_names_is_the_default_though_cpal_offers_a_stand_in() {
+        let dev = |id: &str| (crate::devices::Device { id: id.into(), name: id.into() }, 1);
+        let marked = |cpal: &str, source| {
+            let list = vec![dev("pipewire:webcam"), dev("pipewire:usb")];
+            let out = mark_default(list, Some(cpal), source);
+            out.into_iter().filter(|(.., default)| *default).map(|(d, ..)| d.id).collect::<Vec<_>>()
+        };
+        // PipeWire: the stand-in is not in the list
+        assert_eq!(marked("pipewire:input_default", Some("pipewire:usb")), ["pipewire:usb"]);
+        assert_eq!(marked("pipewire:input_default", None), Vec::<String>::new());
+        // other hosts: cpal's default is a listed device
+        assert_eq!(marked("pipewire:webcam", None), ["pipewire:webcam"]);
+    }
 
     #[test]
     fn a_stream_is_settled_after_a_run_of_callbacks_in_time() {

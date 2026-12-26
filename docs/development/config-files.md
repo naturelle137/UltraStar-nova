@@ -113,6 +113,7 @@ Keys `version`, `input` (microphone of player 1), `output` (playback); optional 
 - Unusable file: both devices follow the system default for the run; the file is kept.
 - A chosen device that is not plugged in at start: the game uses the system default for that run (`fallback`) and uses the chosen device again once it is present. The file is not changed.
 - With a device per player there is no fallback (the default device may be the other player's): the missing one is named with its player, singing pauses if it is unplugged, and it continues when the device is back. The other microphone keeps running.
+- A player 2 with an own device fixes player 1 to one too: the device that is the system default then (PipeWire metadata `default.audio.source`; if that names no listed device, the first other one), and its input delay goes with it. The row of player 1 offers no default meanwhile. With no other device, player 2 gets none.
 - `id` is what the game matches; `name` is the label shown. Take both from a file the game wrote.
 
 ```json

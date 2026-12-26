@@ -315,6 +315,11 @@ impl Devices {
         self.slot(Kind::Input).list.iter().find(|e| e.default)
     }
 
+    /// `d` is the device "follow the default" records from.
+    pub fn is_default_input(&self, d: &Device) -> bool {
+        self.default_entry().is_some_and(|e| e.device.id == d.id)
+    }
+
     fn entry(&self, id: &str) -> Option<&Entry> {
         self.slot(Kind::Input).list.iter().find(|e| e.device.id == id)
     }
@@ -398,10 +403,20 @@ impl Devices {
                 if a.channel == 1 { [1, 2] } else { [2, 1] }
             }
             Some(b) if !self.same(&a.device, &b.device) => {
-                // a fixed device for singer 1: another default must not hand them singer 2's
-                let first = a.device.or_else(|| self.default_entry().map(|e| e.device.clone()));
+                // a fixed device for singer 1: neither "default" nor another default later may
+                // hand them singer 2's, and its unplugging is noticed
+                let first = a.device.or_else(|| {
+                    let free = |e: &&Entry| Some(&e.device.id) != b.device.as_ref().map(|d| &d.id);
+                    let e = self.default_entry().or_else(|| self.slot(Kind::Input).list.iter().find(free));
+                    e.map(|e| e.device.clone())
+                });
+                // no list says which the default is and there is no other: it is singer 2's
+                if first.is_some() {
+                    (self.second, self.channels) = (b.device, [a.channel, b.channel]);
+                } else {
+                    (self.second, self.channels) = (None, [a.channel, 0]);
+                }
                 self.set_first(first);
-                (self.second, self.channels) = (b.device, [a.channel, b.channel]);
                 UNSPLIT
             }
             _ => {
@@ -422,7 +437,9 @@ impl Devices {
     /// The microphones `singer` can take, in the order the settings row steps through them.
     fn choices(&self, singer: usize, map: ChannelMap) -> Vec<Option<SingerMic>> {
         let other = self.singers(map)[1 - singer].clone();
-        let mut out = vec![if singer == 0 { Some(SingerMic { device: None, channel: 0 }) } else { None }];
+        // next to a second device singer 1 has a fixed one: "default" would only pin it again
+        let first = (!self.separate()).then_some(Some(SingerMic { device: None, channel: 0 }));
+        let mut out: Vec<_> = if singer == 0 { first.into_iter().collect() } else { vec![None] };
         for e in &self.slot(Kind::Input).list {
             let stereo = if e.channels >= 2 { &[0, 1, 2][..] } else { &[0][..] };
             out.extend(stereo.iter().map(|&channel| Some(SingerMic { device: Some(e.device.clone()), channel })));
@@ -683,6 +700,73 @@ mod tests {
         // the stored second device that is the default itself is no second device
         d.restore_second(Some(Device { id: "a".into(), name: "A".into() }), [0, 0]);
         assert_eq!(plan(&d, UNSPLIT), [(Pick::Default, UNSPLIT, vec![0])]);
+    }
+
+    /// Inputs as the audio system lists them: no entry says it is the default.
+    fn unmarked(tag: &str, ids: &[&str]) -> Devices {
+        let list: Vec<_> = ids.iter().map(|i| json!({"id": i, "name": i})).collect();
+        let mut d = Devices::new(Source::Injected(scratch(tag, &json!({"inputs": list}).to_string())));
+        d.refresh();
+        d
+    }
+
+    fn picks(d: &Devices) -> Vec<Pick> {
+        d.plan(UNSPLIT).into_iter().map(|p| p.pick).collect()
+    }
+
+    #[test]
+    fn with_the_default_unknown_singer_one_still_gets_a_device_of_their_own() {
+        let mut d = unmarked("unknown", &["a", "b"]);
+        d.step_singer(1, false, UNSPLIT).unwrap(); // the row takes "a"
+        assert_eq!(picks(&d), [Pick::Id("b".into()), Pick::Id("a".into())]);
+        // singer 1's row does not offer "default" any more, so it reaches every free device
+        assert!(d.choices(0, UNSPLIT).iter().all(|c| c.as_ref().is_some_and(|c| c.device.is_some())));
+        // the only device cannot be two singers' microphone
+        let mut d = unmarked("only", &["a"]);
+        d.step_singer(1, false, UNSPLIT).unwrap();
+        assert_eq!((d.separate(), picks(&d)), (false, vec![Pick::Default]));
+    }
+
+    #[test]
+    fn singer_one_steps_through_every_free_device_next_to_a_default() {
+        let p = scratch("row", r#"{"inputs":[{"id":"a","name":"A"},{"id":"b","name":"B","default":true},{"id":"c","name":"C"}]}"#);
+        let mut d = Devices::new(Source::Injected(p));
+        d.refresh();
+        let c = d.available(Kind::Input).last().cloned().unwrap();
+        d.assign(1, Some(SingerMic { device: Some(c), channel: 0 }), UNSPLIT);
+        let seen: Vec<_> = (0..3)
+            .map(|_| {
+                d.step_singer(0, false, UNSPLIT).unwrap();
+                d.chosen(Kind::Input).unwrap().id.clone()
+            })
+            .collect();
+        assert_eq!(seen, ["a", "b", "a"]);
+    }
+
+    /// The device list of this machine, nothing is opened:
+    /// `cargo test -p usn-core --features device -- --ignored real_device_list --nocapture`.
+    #[cfg(feature = "device")]
+    #[test]
+    #[ignore = "needs the audio system and two microphones"]
+    fn real_device_list_never_gives_singer_two_the_default_microphone() {
+        let mut d = Devices::new(Source::System);
+        d.refresh();
+        for e in d.inputs() {
+            println!("{}{}", if e.default { "* " } else { "  " }, e.device.id);
+        }
+        let default: Vec<String> = d.inputs().filter(|e| e.default).map(|e| e.device.id.clone()).collect();
+        assert_eq!(default.len(), 1, "one listed device is the system default");
+        let n = d.available(Kind::Input).count();
+        assert!(n >= 2, "needs two microphones");
+        for _ in 0..2 * n + 3 {
+            d.step_singer(1, false, UNSPLIT).unwrap();
+            let p = picks(&d);
+            if d.separate() {
+                assert_eq!(p[0], Pick::Id(default[0].clone()));
+                assert_ne!(p[0], p[1]);
+            }
+            println!("singer 2 row -> {:?}", p.iter().map(Pick::label).collect::<Vec<_>>());
+        }
     }
 
     #[test]

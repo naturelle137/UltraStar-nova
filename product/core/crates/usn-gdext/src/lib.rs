@@ -735,6 +735,9 @@ impl UsnApp {
                 }
                 Effect::SetDevice(kind) => {
                     if let Some(p) = self.prefs.as_mut() {
+                        if kind == Kind::Input {
+                            p.follow_pinned_default(&self.app.devices);
+                        }
                         p.set_device(kind, self.app.devices.chosen(kind));
                         if kind == Kind::Input {
                             p.set_singers(self.app.devices.second(), self.app.devices.singer_channels());

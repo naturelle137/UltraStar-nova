@@ -615,6 +615,19 @@ impl Prefs {
         self.write_devices()
     }
 
+    /// Call before storing the input choice: a singer on "default" who is now fixed to the very
+    /// device that was the default keeps the input delay calibrated under "default".
+    pub fn follow_pinned_default(&mut self, devices: &crate::devices::Devices) {
+        let Some(d) = devices.chosen(Kind::Input).filter(|d| devices.is_default_input(d)) else { return };
+        if self.device(Kind::Input).is_some() || self.offset_ms(&d.id).is_some() {
+            return;
+        }
+        if let Some(ms) = self.offset_ms(crate::devices::DEFAULT) {
+            self.devices.delays.push((d.id.clone(), ms));
+            self.write_devices();
+        }
+    }
+
     fn write_devices(&mut self) -> bool {
         if self.devices_preserved {
             self.events.push("prefs.devices-source-preserved".into());
@@ -983,6 +996,25 @@ mod tests {
         assert_eq!(q.singers(), (Some(&second), [0, 1]));
         assert_eq!(p.set_offset_ms("mic", 100.0), SaveCode::Ok);
         assert_eq!((p.offset_ms("mic"), p.offset_ms("second")), (Some(100.0), Some(80.0)));
+    }
+
+    #[test]
+    fn pinning_singer_one_to_the_default_device_keeps_the_calibrated_delay() {
+        let d = scratch("pin");
+        let list = d.join("list.json");
+        fs::write(&list, r#"{"inputs":[{"id":"a","name":"A","default":true},{"id":"b","name":"B"}]}"#).unwrap();
+        let mut devices = crate::devices::Devices::new(crate::devices::Source::Injected(list));
+        devices.refresh();
+        let mut p = Prefs::open(&d);
+        assert_eq!(p.set_offset_ms(crate::devices::DEFAULT, 70.0), SaveCode::Ok);
+        // another device than the default has no delay yet
+        devices.choose(Kind::Input, "b").unwrap();
+        p.follow_pinned_default(&devices);
+        assert_eq!(p.offset_ms("b"), None);
+        devices.choose(Kind::Input, "a").unwrap();
+        p.follow_pinned_default(&devices);
+        assert_eq!(p.offset_ms("a"), Some(70.0));
+        assert_eq!(Prefs::open(&d).offset_ms("a"), Some(70.0));
     }
 
     #[test]

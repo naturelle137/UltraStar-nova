@@ -105,6 +105,22 @@ def test_each_voice_alone_moves_only_its_own_bar_and_scores_only_its_singer(tmp_
     finish(p, log)
 
 
+def test_a_list_that_names_no_default_never_puts_both_singers_on_one_microphone(tmp_path):
+    two_players(tmp_path)
+    sung, rate = voice(tmp_path)
+    wav = write(tmp_path / "v.wav", [sung], rate)
+    quiet = write(tmp_path / "q.wav", [[0.0] * len(sung)], rate)
+    plug(tmp_path, [device("usb", wav), {**device("builtin", quiet), "default": False}])
+    p, log = launch(tmp_path, f"--usn-song={tmp_path / 'song.txt'}")
+    # only the second singer is chosen: the first one is fixed to the other device
+    assert send(p, cmd="setting", key="microphone-2", value="usb") == {"ok": True}
+    assert [m["device"] for m in state(p)["mics"]] == [NAMES["builtin"], NAMES["usb"]]
+    bars, st = sing_to_the_end(p)
+    points = [st["score"]["points"], st["duet"]["score2"]["points"]]
+    assert bars[0] == 0.0 and points[0] == 0 and points[1] > 3000, (bars, points)
+    finish(p, log)
+
+
 def test_each_device_has_its_own_input_delay(tmp_path):
     two_players(tmp_path)
     wav = write(tmp_path / "quiet.wav", [[0.0] * 4800])
@@ -121,6 +137,24 @@ def test_each_device_has_its_own_input_delay(tmp_path):
     assert state(p)["delays_ms"] == [25.0, 40.0]
     assert send(p, cmd="setting", key="microphone-2", value="none") == {"ok": True}
     assert state(p)["delays_ms"][0] == 25.0
+    finish(p, log)
+
+
+def test_unplugging_singer_one_who_was_never_chosen_pauses_and_names_them(tmp_path):
+    two_players(tmp_path)
+    (tmp_path / "song.txt").write_text(LONG_SONG)
+    fixtures.write_audio_set(tmp_path)
+    anna = device("builtin", write(tmp_path / "a.wav", [tone(30, 220.0)]))
+    ben = device("usb", write(tmp_path / "b.wav", [tone(30, 440.0)]))
+    plug(tmp_path, [anna, ben])
+    p, log = launch(tmp_path, f"--usn-song={tmp_path / 'song.txt'}")
+    assert send(p, cmd="setting", key="microphone-2", value="usb")["ok"]
+    assert send(p, cmd="select")["ok"] and send(p, cmd="start")["ok"]
+    wait(p, lambda s: s["mic"] and min(s["mic"]["frames"], s["mic"]["frames2"]) >= 100)
+    plug(tmp_path, [{**ben, "default": True}])  # the system's default moves on to Ben's
+    st = wait(p, lambda s: s["session"] == "PAUSED")
+    assert [(m["name"], m["present"]) for m in st["mics"]] == [("Anna", False), ("Ben", True)]
+    assert send(p, cmd="abort")["ok"]
     finish(p, log)
 
 
