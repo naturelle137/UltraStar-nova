@@ -9,6 +9,21 @@ All notable changes per release. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.1.0-rc.5] - 2026-12-26
+
+Pre-release: fifth release candidate of the classic-play MVP (milestone M3), published before the owner acceptance on the reference NUC. Not v0.1.0; measured on the development PC in the NUC simulation profile only.
+
+### Added
+- Two separate microphones are two singers. Settings › Audio gives each of the two a microphone (a device, or one channel of a stereo device) with a live level bar and the name; "Ins Mikrofon singen" assigns them by voice. Each has its own input delay, and unplugging one pauses and names whose it is.
+
+### Changed
+- Settings › Audio: the row "Stereo microphone" is gone. Each of the two singers has a row of their own, where a channel of a stereo microphone is picked too; what you had set before still applies.
+
+### Fixed
+- Party mode: a round with the singing evening list or a collection starts right from the main menu again. The game loads the song library first and says so; before, it reported that the source had no playable song. After a sung round, cancel in "Wer singt?" leads back to the main menu, not to the song list.
+- The "Tonart" picker, the choice before singing a song that is not prepared yet and the song list's other dialogs and panels no longer overlap the search field.
+- Two singers at once: the second singer's points are grouped like the first's, and the result shows one row per singer, so both names can be read.
+
 ## [0.1.0-rc.4] - 2026-12-24
 
 Pre-release: fourth release candidate of the classic-play MVP (milestone M3), published before the owner acceptance on the reference NUC. Not v0.1.0; measured on the development PC in the NUC simulation profile only.
