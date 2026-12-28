@@ -85,6 +85,7 @@ def test_partial_and_newer_preserved_with_valid_values(tmp_path):
         "audio.song_vocals": 100,
         "audio.preview_volume": 30,
         "library.online_lyrics": None,
+        "library.online_genre": None,
         "library.storage_budget": None,
         "audio.voice_level": 0,
         "audio.voice_preset": 0,

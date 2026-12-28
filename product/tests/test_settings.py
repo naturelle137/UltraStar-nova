@@ -20,7 +20,7 @@ VOCALS = "audio.song_vocals"
 PREVIEW = "audio.preview_volume"
 
 
-TOPICS = [("general", ["locale", "difficulty", "song-wishes"]), ("songs", ["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space", "stems"]),
+TOPICS = [("general", ["locale", "difficulty", "song-wishes"]), ("songs", ["folder", "write-files", "online-lyrics", "online-genre", "usdb-account", "storage-budget", "free-space", "stems"]),
           ("audio", ["microphone", "microphone-2", "mic-sing", "output", "calibration", "mic-sensitivity", "output-offset"]), ("playback", ["song-vocals", "voice-level", "voice-preset", "preview-volume"]), ("display", ["render-scale", "glow", "video"])]
 
 

@@ -22,14 +22,14 @@ const SCREEN_ICONS := {"settings": "gear", "calibration": "timer", "players": "m
 const ITEM_KEYS := {
 	"play": "ITEM_PLAY", "settings": "ITEM_SETTINGS", "songs": "ITEM_SONGS", "quit": "ITEM_QUIT",
 	"locale": "ITEM_LOCALE", "folder": "ITEM_FOLDER", "microphone": "ITEM_MIC_SINGER", "microphone-2": "ITEM_MIC_SINGER", "mic-sing": "ITEM_MIC_SING", "calibration-2": "ITEM_CALIBRATION_SINGER", "output": "ITEM_OUTPUT", "back": "ITEM_BACK", "calibration": "ITEM_CALIBRATION",
-	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "song-wishes": "ITEM_SONG_WISHES", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "stems": "ITEM_STEMS", "song-vocals": "ITEM_SONG_VOCALS", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
+	"render-scale": "ITEM_RENDER_SCALE", "glow": "ITEM_GLOW", "video": "ITEM_VIDEO", "difficulty": "ITEM_DIFFICULTY", "song-wishes": "ITEM_SONG_WISHES", "write-files": "ITEM_WRITE_FILES", "online-lyrics": "ITEM_ONLINE_LYRICS", "online-genre": "ITEM_ONLINE_GENRE", "usdb-account": "ITEM_USDB_ACCOUNT", "storage-budget": "ITEM_STORAGE_BUDGET", "free-space": "ITEM_FREE_SPACE", "stems": "ITEM_STEMS", "song-vocals": "ITEM_SONG_VOCALS", "mic-sensitivity": "ITEM_MIC_SENSITIVITY", "preview-volume": "ITEM_PREVIEW_VOLUME",
 	"voice-level": "ITEM_VOICE_LEVEL", "voice-preset": "ITEM_VOICE_PRESET", "output-offset": "ITEM_OUTPUT_OFFSET",
 	"calibrate": "ITEM_CALIBRATE", "retry": "ITEM_RETRY", "accept": "ITEM_ACCEPT", "cancel": "ITEM_CANCEL",
 	"voice-p1": "VOICE_P1", "voice-p2": "VOICE_P2",
 	"resume": "ITEM_RESUME", "restart": "ITEM_RESTART", "abort": "ITEM_ABORT", "evening-next": "ITEM_EVENING_NEXT",
 }
 const ITEM_ICONS := {"locale": "language", "folder": "folder", "microphone": "mic", "microphone-2": "mic", "mic-sing": "mic", "calibration-2": "timer", "mic-sensitivity": "mic", "output": "speaker", "calibration": "timer",
-	"render-scale": "display", "glow": "glow", "video": "display", "difficulty": "tone", "song-wishes": "mic", "write-files": "folder", "online-lyrics": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "stems": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
+	"render-scale": "display", "glow": "glow", "video": "display", "difficulty": "tone", "song-wishes": "mic", "write-files": "folder", "online-lyrics": "folder", "online-genre": "folder", "usdb-account": "mic", "storage-budget": "folder", "free-space": "folder", "stems": "folder", "song-vocals": "speaker", "preview-volume": "speaker", "back": "back", "calibrate": "timer", "retry": "timer", "accept": "glow",
 	"cancel": "back", "voice-p1": "mic", "voice-p2": "mic", "evening-next": "tone"}
 const LOCALE_KEYS := {"de": "LOCALE_DE", "en": "LOCALE_EN"}
 const FSR_KEYS := {77: "FSR_ULTRA", 67: "FSR_QUALITY", 59: "FSR_BALANCED", 50: "FSR_PERFORMANCE"}
@@ -683,6 +683,10 @@ func _item_text(id: String, devices: Dictionary) -> String:
 		if not app.online_lyrics_asked():
 			return tr(ITEM_KEYS[id]) % tr(KEY_NOT_ASKED)
 		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.online_lyrics() else KEY_OFF)
+	if id == "online-genre":
+		if not app.online_genre_asked() and (not app.online_lyrics_asked() or app.genre_question()):
+			return tr(ITEM_KEYS[id]) % tr(KEY_NOT_ASKED)
+		return tr(ITEM_KEYS[id]) % tr(KEY_ON if app.online_genre() else KEY_OFF)
 	if id == "usdb-account":
 		return tr(ITEM_KEYS[id]) % tr(USDB_VALUE_KEYS[usdb_account.current()["status"]])
 	if id == "storage-budget":
@@ -898,7 +902,8 @@ func _refresh() -> void:
 		folder_picker.show_state(items_box.glow)
 	if usdb_account.visible:
 		usdb_account.show_state(items_box.glow)
-	lyrics_question.show_state(app.lyrics_question() and screen == "settings" and not folder_picker.visible, items_box.glow)
+	# the genre question also comes up over the song list, before the first genre lookup (PFS-59)
+	lyrics_question.show_state(app.lyrics_question() and screen in ["settings", "songs"] and not folder_picker.visible, items_box.glow, app.genre_question())
 	column.visible = not paused and not folder_picker.visible and not usdb_account.visible and not storage_panel.visible and not lyrics_question.visible
 	var on_menu := screen == "menu"
 	menu_view.visible = on_menu

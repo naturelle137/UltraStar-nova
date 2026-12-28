@@ -827,6 +827,12 @@ impl UsnApp {
                     }
                     self.app.songs.set_online_lyrics(on);
                 }
+                Effect::SetOnlineGenre(on) => {
+                    if let Some(p) = self.prefs.as_mut() {
+                        p.set_online_genre(on);
+                    }
+                    self.app.songs.set_online_genre(on);
+                }
                 Effect::SetStorageBudget(b) => {
                     if let Some(p) = self.prefs.as_mut() {
                         p.set_storage_budget(b);
@@ -1199,6 +1205,8 @@ impl UsnApp {
             "wish_queue": self.app.queue_json(),
             "online_lyrics": self.app.online_lyrics,
             "online_lyrics_asked": self.app.online_lyrics_asked,
+            "online_genre": self.app.online_genre,
+            "online_genre_asked": self.app.online_genre_asked,
             "lyrics_question": self.app.lyrics_question,
             "storage_budget": self.app.storage_budget,
             "storage": self.app.storage.as_ref().map(usn_core::app::Storage::json),
@@ -1373,6 +1381,8 @@ impl UsnApp {
         self.app.song_wishes = prefs.song_wishes();
         self.app.online_lyrics = prefs.online_lyrics();
         self.app.online_lyrics_asked = prefs.online_lyrics_asked();
+        self.app.online_genre = prefs.online_genre();
+        self.app.online_genre_asked = prefs.online_genre_asked();
         self.app.storage_budget = prefs.storage_budget();
         self.app.songs.set_storage_budget(prefs.storage_budget());
         self.app.song_vocals = prefs.song_vocals();
@@ -1385,6 +1395,7 @@ impl UsnApp {
         self.app.songs.set_index_dir(dir.join("library-index"));
         self.app.songs.set_write_song_files(prefs.write_song_files());
         self.app.songs.set_online_lyrics(prefs.online_lyrics());
+        self.app.songs.set_online_genre(prefs.online_genre());
         // an isolated configuration (test runs) keeps its prepared songs beside it
         let data = arg(&args, "--usn-data-dir")
             .map(PathBuf::from)
@@ -1959,6 +1970,24 @@ impl UsnApp {
     #[func]
     fn online_lyrics(&self) -> bool {
         self.app.online_lyrics
+    }
+
+    /// `library.online_genre`: the genre of artists without one may be asked at MusicBrainz.
+    #[func]
+    fn online_genre(&self) -> bool {
+        self.app.online_genre
+    }
+
+    /// `library.online_genre` holds an answer.
+    #[func]
+    fn online_genre_asked(&self) -> bool {
+        self.app.online_genre_asked
+    }
+
+    /// The open question is about the genre lookup alone (PFS-59).
+    #[func]
+    fn genre_question(&self) -> bool {
+        self.app.genre_question()
     }
 
     /// The one-time question about the online lyrics lookup is on show (PFS-53).

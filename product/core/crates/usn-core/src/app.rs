@@ -29,7 +29,7 @@ pub const FIXTURE_SONG: &str = "tone-440";
 /// entry here and its item id in the presentation catalogues; nothing else.
 pub const SETTINGS_TOPICS: [(&str, &[&str]); 5] = [
     ("general", &["locale", "difficulty", "song-wishes"]),
-    ("songs", &["folder", "write-files", "online-lyrics", "usdb-account", "storage-budget", "free-space", "stems"]),
+    ("songs", &["folder", "write-files", "online-lyrics", "online-genre", "usdb-account", "storage-budget", "free-space", "stems"]),
     ("audio", &["microphone", "microphone-2", "mic-sing", "output", "calibration", "mic-sensitivity", "output-offset"]),
     ("playback", &["song-vocals", "voice-level", "voice-preset", "preview-volume"]),
     ("display", &["render-scale", "glow", "video"]),
@@ -215,6 +215,7 @@ pub enum Effect {
     /// Prepared songs are written into the song folder or not (persisted and applied by the host).
     SetWriteSongFiles(bool),
     SetOnlineLyrics(bool),
+    SetOnlineGenre(bool),
     /// Song wishes from phones on or off (#833; persisted by the host; the helper is already
     /// started or ended).
     SetSongWishes(bool),
@@ -294,6 +295,13 @@ pub struct App {
     pub online_lyrics: bool,
     /// `library.online_lyrics` holds an answer (PFS-53); without one the lookup is never on.
     pub online_lyrics_asked: bool,
+    /// `library.online_genre` (PFS-59): the genre lookup may ask musicbrainz.org.
+    pub online_genre: bool,
+    /// `library.online_genre` holds an answer. A yes to the lyrics question of an older settings
+    /// file is none: the genre question is asked once more.
+    pub online_genre_asked: bool,
+    /// The genre question was put off; it returns at the next start or folder choice.
+    genre_deferred: bool,
     /// The one-time question "look lyrics up online?" is on show (after the folder choice or from
     /// the Settings row while it is not answered).
     pub lyrics_question: bool,
@@ -393,6 +401,9 @@ impl Default for App {
             wish_last: None,
             online_lyrics: false,
             online_lyrics_asked: false,
+            online_genre: false,
+            online_genre_asked: false,
+            genre_deferred: false,
             lyrics_question: false,
             storage_budget: None,
             storage: None,
@@ -625,6 +636,8 @@ impl App {
         }
         self.screen = s;
         self.focus = 0;
+        // before the first genre lookup, which runs while the song list is on show (PFS-59)
+        self.lyrics_question = s == Screen::Songs && self.genre_question() && !self.genre_deferred;
         if s == Screen::Settings {
             // back from the calibration: Audio > the delay row stays lit; else the first topic
             if !from_calibration {
@@ -661,6 +674,18 @@ impl App {
         self.focus = if open { self.rows[self.topic] } else { self.topic };
     }
 
+    /// The player said yes to the lyrics lookup only, to a question that did not name the genre
+    /// lookup: the open question is about the genre alone.
+    pub fn genre_question(&self) -> bool {
+        self.online_lyrics_asked && self.online_lyrics && !self.online_genre_asked
+    }
+
+    fn set_online_genre(&mut self, on: bool, fx: &mut Vec<Effect>) {
+        self.online_genre = on;
+        self.online_genre_asked = true;
+        fx.push(Effect::SetOnlineGenre(on));
+    }
+
     /// Settings: change the value of a row (`back` steps the other way) or open what it opens.
     fn change(&mut self, id: &str, back: bool, fx: &mut Vec<Effect>) -> Reply {
         match id {
@@ -689,6 +714,9 @@ impl App {
                 self.online_lyrics = !self.online_lyrics;
                 fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
             }
+            // never asked, or asked before the question named musicbrainz.org: the question, not a switch
+            "online-genre" if !self.online_lyrics_asked || self.genre_question() => self.lyrics_question = true,
+            "online-genre" => self.set_online_genre(!self.online_genre, fx),
             "storage-budget" => {
                 self.set_budget(step_budget(self.storage_budget, back));
                 fx.push(Effect::SetStorageBudget(self.storage_budget));
@@ -2157,18 +2185,24 @@ impl App {
             Command::Folder(p) => {
                 self.folder = Some(p.clone());
                 fx.push(Effect::SetFolder(p));
-                self.lyrics_question = !self.online_lyrics_asked;
+                self.lyrics_question = !self.online_lyrics_asked || self.genre_question();
                 Reply::Ok
             }
             Command::LyricsAnswer(None) => {
+                self.genre_deferred |= self.genre_question();
                 self.lyrics_question = false;
                 Reply::Ok
             }
             Command::LyricsAnswer(Some(on)) => {
-                self.online_lyrics = on;
-                self.online_lyrics_asked = true;
+                // the genre question alone leaves the lyrics lookup as it is; the first question
+                // covers both
+                if !self.genre_question() {
+                    self.online_lyrics = on;
+                    self.online_lyrics_asked = true;
+                    fx.push(Effect::SetOnlineLyrics(on));
+                }
+                self.set_online_genre(on, &mut fx);
                 self.lyrics_question = false;
-                fx.push(Effect::SetOnlineLyrics(on));
                 Reply::Ok
             }
             Command::Setting { key, value } if key == "output" => {
@@ -2215,6 +2249,14 @@ impl App {
                         self.online_lyrics_asked = true;
                         self.lyrics_question = false;
                         fx.push(Effect::SetOnlineLyrics(self.online_lyrics));
+                        Reply::Ok
+                    }
+                    _ => Reply::Err("unsupported-value"),
+                },
+                ("online-genre", _) => match value.as_str() {
+                    "on" | "off" => {
+                        self.set_online_genre(value == "on", &mut fx);
+                        self.lyrics_question = false;
                         Reply::Ok
                     }
                     _ => Reply::Err("unsupported-value"),
@@ -3008,12 +3050,18 @@ mod tests {
         // not answered yet: the row asks the question instead of switching, never silently on
         assert_eq!(run(&mut a, &[Command::Select]), vec![]);
         assert!(a.lyrics_question && !a.online_lyrics);
-        assert_eq!(a.dispatch(Command::LyricsAnswer(Some(true))), (Reply::Ok, vec![Effect::SetOnlineLyrics(true)]));
+        assert_eq!(a.dispatch(Command::LyricsAnswer(Some(true))), (Reply::Ok, vec![Effect::SetOnlineLyrics(true), Effect::SetOnlineGenre(true)]));
         assert!(!a.lyrics_question && a.online_lyrics && a.online_lyrics_asked);
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetOnlineLyrics(false)], "answered: the row switches");
         assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetOnlineLyrics(true)]);
         assert_eq!(a.dispatch(set("online-lyrics", "off")), (Reply::Ok, vec![Effect::SetOnlineLyrics(false)]));
         assert_eq!(a.dispatch(set("online-lyrics", "x")).0, Reply::Err("unsupported-value"));
+        // the genre lookup has its own row and switches without touching the lyrics lookup
+        at(&mut a, "online-genre");
+        assert_eq!(run(&mut a, &[Command::Select]), vec![Effect::SetOnlineGenre(false)]);
+        assert_eq!(a.dispatch(set("online-genre", "on")), (Reply::Ok, vec![Effect::SetOnlineGenre(true)]));
+        assert!(!a.online_lyrics && a.online_genre);
+        assert_eq!(a.dispatch(set("online-genre", "x")).0, Reply::Err("unsupported-value"));
     }
 
     #[test]
@@ -3259,7 +3307,7 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(sorted.len(), rows.len(), "no row twice");
-        assert_eq!(rows.len(), 24, "the song wishes switch, the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the separated-vocals count, the second microphone, the listening for voices, the microphone sensitivity, the output offset and the two player voice rows");
+        assert_eq!(rows.len(), 25, "the genre switch, the song wishes switch, the eleven settings of the former flat list, the video placement, the online lyrics switch, the USDB account, the storage budget, the free-space action, the separated-vocals count, the second microphone, the listening for voices, the microphone sensitivity, the output offset and the two player voice rows");
         let ids: Vec<&str> = SETTINGS_TOPICS.iter().map(|(t, _)| *t).collect();
         assert_eq!(&SETTINGS_TOPIC_ITEMS[..ids.len()], &ids[..]);
         assert_eq!(SETTINGS_TOPIC_ITEMS.last(), Some(&"back"));
@@ -3364,6 +3412,38 @@ mod tests {
     }
 
     #[test]
+    fn an_old_yes_is_asked_about_the_genre_before_the_song_list_looks_it_up() {
+        let old = || App { screen: Screen::Menu, online_lyrics: true, online_lyrics_asked: true, ..App::default() };
+        let to_songs = |a: &mut App| {
+            let mut fx = Vec::new();
+            a.goto(Screen::Songs, &mut fx);
+        };
+        let mut a = old();
+        to_songs(&mut a);
+        assert!(a.lyrics_question && a.genre_question() && !a.online_genre);
+        let (_, fx) = a.dispatch(Command::LyricsAnswer(Some(false)));
+        assert_eq!(fx, vec![Effect::SetOnlineGenre(false)], "no keeps the lyrics lookup on");
+        assert!(a.online_lyrics && !a.online_genre && a.online_genre_asked && !a.lyrics_question);
+        to_songs(&mut a);
+        assert!(!a.lyrics_question, "answered once");
+        // later: nothing saved, not asked again in this run
+        let mut b = old();
+        to_songs(&mut b);
+        assert_eq!(b.dispatch(Command::LyricsAnswer(None)).1, vec![]);
+        to_songs(&mut b);
+        assert!(!b.lyrics_question && !b.online_genre && !b.online_genre_asked);
+        let mut c = old();
+        to_songs(&mut c);
+        assert_eq!(c.dispatch(Command::LyricsAnswer(Some(true))).1, vec![Effect::SetOnlineGenre(true)]);
+        // a player who said no, and a fresh install, are not asked over the song list
+        for (on, asked) in [(false, true), (false, false)] {
+            let mut d = App { online_lyrics: on, online_lyrics_asked: asked, ..old() };
+            to_songs(&mut d);
+            assert!(!d.lyrics_question);
+        }
+    }
+
+    #[test]
     fn the_folder_choice_asks_the_lyrics_question_once() {
         let mut a = App::default();
         assert!(!a.lyrics_question);
@@ -3374,7 +3454,7 @@ mod tests {
         assert!(!a.lyrics_question && !a.online_lyrics_asked);
         a.dispatch(Command::Folder("/more".into()));
         assert!(a.lyrics_question);
-        assert_eq!(a.dispatch(Command::LyricsAnswer(Some(false))), (Reply::Ok, vec![Effect::SetOnlineLyrics(false)]));
+        assert_eq!(a.dispatch(Command::LyricsAnswer(Some(false))), (Reply::Ok, vec![Effect::SetOnlineLyrics(false), Effect::SetOnlineGenre(false)]), "one question, both answers");
         assert!(a.online_lyrics_asked && !a.online_lyrics);
         a.dispatch(Command::Folder("/third".into()));
         assert!(!a.lyrics_question, "answered once: not asked again");

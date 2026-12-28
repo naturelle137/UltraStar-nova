@@ -34,6 +34,8 @@ SONG_VOCALS = "audio.song_vocals"  # optional like WRITE_SONG_FILES, integer 0..
 PREVIEW_VOLUME = "audio.preview_volume"  # optional, integer 0..100 (0 = off), song preview
 # optional bool or null: LRCLIB lookup (#612); null = not asked yet, never on (PFS-53)
 ONLINE_LYRICS = "library.online_lyrics"
+# optional bool or null: genre lookup at musicbrainz.org (PFS-59), asked like ONLINE_LYRICS
+ONLINE_GENRE = "library.online_genre"
 STORAGE_BUDGET = "library.storage_budget"  # optional, null (no budget) or integer bytes (DR-HW08)
 VOICE_LEVEL = "audio.voice_level"  # optional, integer 0..10: player voice slider step (#767)
 VOICE_PRESET = "audio.voice_preset"  # optional, integer 0..7: player voice effect preset (#767)
@@ -48,6 +50,7 @@ OPTIONAL = (
     SONG_VOCALS,
     PREVIEW_VOLUME,
     ONLINE_LYRICS,
+    ONLINE_GENRE,
     STORAGE_BUDGET,
     VOICE_LEVEL,
     VOICE_PRESET,
@@ -66,6 +69,7 @@ DEFAULTS = {
     SONG_VOCALS: 100,
     PREVIEW_VOLUME: 30,
     ONLINE_LYRICS: None,
+    ONLINE_GENRE: None,
     STORAGE_BUDGET: None,
     VOICE_LEVEL: 0,
     VOICE_PRESET: 0,
@@ -98,7 +102,7 @@ def _valid(key, value):
         return isinstance(value, str) and value in ("de", "en")
     if key in (WRITE_SONG_FILES, SONG_WISHES):
         return type(value) is bool
-    if key == ONLINE_LYRICS:
+    if key in (ONLINE_LYRICS, ONLINE_GENRE):
         return value is None or type(value) is bool
     if key == STORAGE_BUDGET:
         return value is None or (type(value) is int and 0 <= value <= MAX_BUDGET)

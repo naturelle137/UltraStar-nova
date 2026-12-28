@@ -12,6 +12,19 @@ Everything lives under $USN_WORK_DIR/runs/RUN (never committed). The printed tab
 aggregates only: a short song id, the language, the source of the words, the WER over all lines and
 over the lead lines (the lines of the chart where the generated song has a sung note), and why the
 online text was not taken.
+
+Raw WER compares lower-case words. Normalised WER (#879) applies the same rules to chart and shown
+text, so that notation a singer does not notice is no error:
+- N-1 case (casefold) and punctuation;
+- N-2 contractions written out (`should've` = `should have`, `can't` = `can not`, `gonna` =
+  `going to`, `lovin'` = `loving`; German `gibt's` = `gibt es`, `hab'` = `habe`, `'ne` = `eine`);
+  `'s` is `is` only after a pronoun or question word, elsewhere the apostrophe is just dropped;
+- N-3 number words: digits 0..100 are written out (`21` = `twenty one` / `einundzwanzig`);
+- N-4 hyphens and split syllables: up to MAX_JOIN words in a row equal the words of the other side
+  that spell the same letters (`um brel la` = `umbrella`, `e-mail` = `email`), at no cost.
+Also counted (#879 acceptance 5): lines and words shown where nobody sings, i.e. that overlap no
+line of the chart (any voice) within SILENT_PAD_S.
+`--extra ID...` adds songs (id prefixes) that are only counted for that, online only.
 """
 
 import argparse
@@ -28,6 +41,72 @@ from usn.paths import REPO_ROOT, resolve
 
 SPLIT = REPO_ROOT / "docs/evidence/splits/split-v2.json"
 WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)*", re.UNICODE)
+TOKEN = re.compile(r"'?[^\W_]+(?:'[^\W_]+)*'?", re.UNICODE)
+MAX_JOIN = 6
+SILENT_PAD_S = 0.5
+
+EN_WORDS = {
+    "won't": "will not", "can't": "can not", "cannot": "can not", "shan't": "shall not",
+    "gonna": "going to", "wanna": "want to", "gotta": "got to", "gimme": "give me",
+    "lemme": "let me", "kinda": "kind of", "sorta": "sort of", "outta": "out of",
+    "y'all": "you all", "let's": "let us", "'cause": "because", "cuz": "because",
+    "'til": "until", "till": "until", "'em": "them",
+}  # fmt: skip
+EN_SUFFIXES = {"n't": "not", "'ve": "have", "'re": "are", "'ll": "will", "'m": "am", "'d": "would"}
+EN_IS = {"it", "that", "he", "she", "what", "there", "here", "where", "who", "how"}
+DE_WORDS = {"'ne": "eine", "'nen": "einen", "'nem": "einem", "'n": "ein", "'s": "es"}
+
+
+def _numbers(language: str) -> list[str]:
+    """Number words 0..100."""
+    if language == "de":
+        ones = "null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf".split()
+        ones += "dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn".split()
+        tens = "zwanzig dreißig vierzig fünfzig sechzig siebzig achtzig neunzig".split()
+        unit = ["", "ein", *ones[2:10]]
+        rest = [t if not u else f"{unit[u]}und{t}" for t in tens for u in range(10)]
+        return [w.casefold() for w in [*ones, *rest, "hundert"]]
+    ones = "zero one two three four five six seven eight nine ten eleven twelve".split()
+    ones += "thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+    tens = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+    rest = [f"{t} {ones[u]}" if u else t for t in tens for u in range(10)]
+    return [*ones, *rest, "one hundred"]
+
+
+def _expand(token: str, language: str) -> str:
+    """N-2/N-3 for one casefolded token that may carry a leading or trailing apostrophe."""
+    german = language == "de"
+    table = DE_WORDS if german else EN_WORDS
+    if token in table:
+        return table[token]
+    if token.strip("'") in table and token.strip("'") != "s":
+        return table[token.strip("'")]
+    lead, core = token.startswith("'"), token.strip("'")
+    if token.endswith("'"):
+        if german and not lead:
+            return core + "e"
+        if not german and core.endswith("in"):
+            return core + "g"
+    if core.isdecimal() and int(core) <= 100:
+        return _numbers(language)[int(core)]
+    if german:
+        if core.endswith("'s"):
+            return f"{core[:-2]} es"
+    else:
+        for suffix, full in EN_SUFFIXES.items():
+            if core.endswith(suffix) and len(core) > len(suffix):
+                return f"{_expand(core[: -len(suffix)], language)} {full}"
+        if core.endswith("'s") and core[:-2] in EN_IS:
+            return f"{core[:-2]} is"
+    return core.replace("'", "")
+
+
+def normal(text: str, language: str) -> list[str]:
+    """N-1..N-3: the words of `text` in their normal form (`language`: "de" or "en")."""
+    text = unicodedata.normalize("NFC", text)
+    for mark in "’‘´`":
+        text = text.replace(mark, "'")
+    return [w for t in TOKEN.findall(text.casefold()) for w in _expand(t, language).split()]
 
 
 def chart(path: Path, encoding: str):
@@ -58,62 +137,82 @@ def words(text: str) -> list[str]:
     return WORD.findall(unicodedata.normalize("NFC", text).lower().replace("’", "'"))
 
 
-def distance(a: list[str], b: list[str]) -> int:
-    prev = list(range(len(b) + 1))
-    for i, x in enumerate(a, 1):
-        cur = [i]
-        for j, y in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
-        prev = cur
-    return prev[-1]
-
-
-def errors(ref: list[str], hyp: list[str]) -> dict:
+def errors(ref: list[str], hyp: list[str], join: int = 1) -> dict:
     """Edit operations of the cheapest path: words of the chart missing in the shown text,
-    words wrong (replaced), words shown that the chart does not have."""
+    words wrong (replaced), words shown that the chart does not have. With `join` > 1 up to that
+    many words of one side equal words of the other side that spell the same letters (N-4)."""
     n, m = len(ref), len(hyp)
     d = [[0] * (m + 1) for _ in range(n + 1)]
+    back = [[(1, 1)] * (m + 1) for _ in range(n + 1)]
     for i in range(n + 1):
-        d[i][0] = i
-    for j in range(m + 1):
-        d[0][j] = j
-    for i in range(1, n + 1):
-        for j in range(1, m + 1):
-            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]))
+        for j in range(m + 1):
+            if not i or not j:
+                d[i][j], back[i][j] = i + j, (int(i > 0), int(j > 0))
+                continue
+            best = (d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]), (1, 1))
+            for cost, step in ((d[i - 1][j] + 1, (1, 0)), (d[i][j - 1] + 1, (0, 1))):
+                if cost < best[0]:
+                    best = (cost, step)
+            if join > 1:
+                longest = max(len(ref[i - 1]), len(hyp[j - 1]))
+                a = ""
+                for k in range(1, min(join, i) + 1):
+                    a = ref[i - k] + a
+                    b = ""
+                    for h in range(1, min(join, j) + 1):
+                        b = hyp[j - h] + b
+                        if (k, h) != (1, 1) and len(a) >= longest and a == b and d[i - k][j - h] < best[0]:
+                            best = (d[i - k][j - h], (k, h))
+            d[i][j], back[i][j] = best
     i, j, out = n, m, {"missing": 0, "wrong": 0, "extra": 0}
     while i or j:
-        if i and j and d[i][j] == d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]):
-            out["wrong"] += ref[i - 1] != hyp[j - 1]
-            i, j = i - 1, j - 1
-        elif i and d[i][j] == d[i - 1][j] + 1:
+        k, h = back[i][j]
+        if not h:
             out["missing"] += 1
-            i -= 1
-        else:
+        elif not k:
             out["extra"] += 1
-            j -= 1
+        elif k == h == 1:
+            out["wrong"] += ref[i - 1] != hyp[j - 1]
+        i, j = i - k, j - h
     return out
 
 
-def wer(ref: list[str], hyp: list[str]) -> float:
-    return distance(ref, hyp) / max(len(ref), 1)
+def wer(ref: list[str], hyp: list[str], join: int = 1) -> float:
+    return sum(errors(ref, hyp, join).values()) / max(len(ref), 1)
 
 
-def score(reference: Path, generated: Path, encoding: str) -> dict:
+def silent(sung: list[tuple[float, float]], shown: list[tuple[float, float]]) -> int:
+    """How many of the `shown` spans overlap nothing that is sung."""
+    return sum(
+        not any(a - SILENT_PAD_S < y and x < b + SILENT_PAD_S for a, b in sung) for x, y in shown
+    )
+
+
+def score(reference: Path, generated: Path, encoding: str, language: str = "en") -> dict:
     ref, bpm, gap = chart(reference, encoding)
     gen, gbpm, ggap = chart(generated, "utf-8")
     spans = [(ggap + s * 60 / (gbpm * 4), ggap + e * 60 / (gbpm * 4)) for _t, s, e in gen]
     hyp = [w for t, _s, _e in gen for w in words(t)]
+    sung = [(gap + s * 60 / (bpm * 4), gap + e * 60 / (bpm * 4)) for _t, s, e in ref]
     lead = []
-    for text, s, e in ref:
-        a, b = gap + s * 60 / (bpm * 4), gap + e * 60 / (bpm * 4)
+    for (text, _s, _e), (a, b) in zip(ref, sung, strict=True):
         if any(x < b and a < y for x, y in spans):
             lead.append(text)
     all_words = [w for t, _s, _e in ref for w in words(t)]
     lead_words = [w for t in lead for w in words(t)]
+    shown = [w for t, _s, _e in gen for w in normal(t, language)]
+    lead_normal = [w for t in lead for w in normal(t, language)]
+    all_normal = [w for t, _s, _e in ref for w in normal(t, language)]
+    quiet = [(span, len(words(t))) for span, (t, _s, _e) in zip(spans, gen, strict=True) if silent(sung, [span])]
     return {
         "wer_all": round(wer(all_words, hyp), 3),
         "wer_lead": round(wer(lead_words, hyp), 3),
         "lead_errors": errors(lead_words, hyp),
+        "norm_wer_all": round(wer(all_normal, shown, MAX_JOIN), 3),
+        "norm_wer_lead": round(wer(lead_normal, shown, MAX_JOIN), 3),
+        "norm_lead_errors": errors(lead_normal, shown, MAX_JOIN),
+        "silent_lines": f"{len(quiet)}/{len(gen)}",
+        "silent_words": sum(n for _span, n in quiet),
         "empty_sung_lines": sum(1 for t, _s, _e in gen if not words(t)),
         "ref_words": len(all_words),
         "hyp_words": len(hyp),
@@ -121,7 +220,7 @@ def score(reference: Path, generated: Path, encoding: str) -> dict:
     }
 
 
-def sample(english: int, german: int):
+def sample(english: int, german: int, extra: tuple[str, ...] = ()):
     split = json.loads(SPLIT.read_text())
     records, digest = corpus.load_manifest(resolve("USN_WORK_DIR") / "manifests/corpus-v2.jsonl")
     if digest != split["manifest_sha256"]:
@@ -134,6 +233,11 @@ def sample(english: int, german: int):
             key=lambda r: r["id"],
         )
         out.extend(eligible[:n])
+    for prefix in extra:
+        hit = [r for r in records if r["id"].startswith(prefix) and r["id"] in dev and r["voices"] == 1]
+        if len(hit) != 1:
+            raise ValueError(f"--extra {prefix}: not exactly one single-voice DS-DEV song")
+        out.append({**hit[0], "extra": True})
     return out
 
 
@@ -173,24 +277,28 @@ def main() -> int:
     ap.add_argument("--english", type=int, default=4)
     ap.add_argument("--german", type=int, default=3)
     ap.add_argument("--only", help="song id prefix")
+    ap.add_argument("--extra", nargs="*", default=[], help="id prefixes, counted for silent lines only")
     a = ap.parse_args()
     root = resolve("USN_WORK_DIR") / "runs" / a.run
     model_dir = resolve("USN_MODEL_DIR")
     corpus_dir = resolve("USN_CORPUS_DIR")
     rows = []
-    for rec in sample(a.english, a.german):
+    for rec in sample(a.english, a.german, tuple(a.extra)):
         if a.only and not rec["id"].startswith(a.only):
             continue
         folder = root / rec["id"][:12]
         row = {"id": rec["id"][:8], "language": rec["language"][:2].lower()}
-        for online in (True, False):
+        if rec.get("extra"):
+            row["extra"] = True
+        for online in (True,) if rec.get("extra") else (True, False):
             key = "online" if online else "offline"
             done = folder / key / "prep.json"
             if not done.exists():
                 prepare(rec, folder, online, model_dir)
             prep = json.loads(done.read_text())
             lyrics = prep["stages"]["lyrics"]
-            s = score(corpus_dir / rec["txt"], folder / key / "song.txt", rec["encoding"])
+            language = "de" if rec["language"] == "German" else "en"
+            s = score(corpus_dir / rec["txt"], folder / key / "song.txt", rec["encoding"], language)
             note = lyrics.get("online", {}) if online else {}
             row[key] = {"source": lyrics["source"], **s, "online": (note.get("fallback") or "taken") if online else None}
         rows.append(row)

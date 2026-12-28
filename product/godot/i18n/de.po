@@ -807,6 +807,9 @@ msgstr "Songdateien in den Songordner schreiben: %s"
 msgid "ITEM_ONLINE_LYRICS"
 msgstr "Liedtexte online suchen (LRCLIB): %s"
 
+msgid "ITEM_ONLINE_GENRE"
+msgstr "Genre online nachschlagen (MusicBrainz): %s"
+
 msgid "ITEM_SONG_WISHES"
 msgstr "Songwünsche per Handy: %s"
 
@@ -1394,6 +1397,18 @@ msgstr "Liedtexte online suchen (lrclib.net, ohne Konto)?"
 
 msgid "LYRICS_QUESTION_INFO"
 msgstr "Pro Lied geht nur Interpret und Titel an lrclib.net (Liedtexte), und nur der Name des Interpreten an musicbrainz.org (Genre für Lieder ohne Genre). Ohne Ja geht nichts ins Internet."
+
+msgid "GENRE_QUESTION"
+msgstr "Auch das Genre online nachschlagen (musicbrainz.org, ohne Konto)?"
+
+msgid "GENRE_QUESTION_INFO"
+msgstr "Für Lieder ohne Genre geht nur der Name des Interpreten an musicbrainz.org. Die Liedtextsuche bleibt bei jeder Antwort an. Ohne Ja wird dort nichts gefragt."
+
+msgid "GENRE_YES"
+msgstr "Ja, Genre nachschlagen"
+
+msgid "GENRE_NO"
+msgstr "Nein, nur Liedtexte"
 
 msgid "LYRICS_YES"
 msgstr "Ja, online suchen"

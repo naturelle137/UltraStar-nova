@@ -386,6 +386,25 @@ impl Prefs {
         matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::ONLINE_LYRICS), Some((_, Json::Bool(_))))
     }
 
+    /// `library.online_genre` (PFS-59): the genre lookup may ask musicbrainz.org; only after a yes
+    /// to a question that named it.
+    pub fn online_genre(&self) -> bool {
+        matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::ONLINE_GENRE), Some((_, Json::Bool(true))))
+    }
+
+    /// `library.online_genre` holds an answer; `null` or absent: not asked yet.
+    pub fn online_genre_asked(&self) -> bool {
+        matches!(self.store.values.iter().find(|(k, _)| k == usn_settings::ONLINE_GENRE), Some((_, Json::Bool(_))))
+    }
+
+    /// Persist `library.online_genre` if it differs from the stored one.
+    pub fn set_online_genre(&mut self, on: bool) -> SaveCode {
+        if self.online_genre_asked() && self.online_genre() == on && self.store.reasons.is_empty() {
+            return SaveCode::Ok;
+        }
+        self.set_key(usn_settings::ONLINE_GENRE, Json::Bool(on), "online-genre")
+    }
+
     /// `library.storage_budget` (DR-HW08): bytes the prepared songs may use; none (default) means no
     /// eviction.
     pub fn storage_budget(&self) -> Option<u64> {
@@ -912,6 +931,18 @@ mod tests {
         assert_eq!(p.set_preview_volume(40), SaveCode::SourcePreserved);
         assert_eq!(fs::read_to_string(d.join(SETTINGS_FILE)).unwrap(), text);
         fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn a_yes_to_the_old_lyrics_question_leaves_the_genre_lookup_unanswered() {
+        let d = scratch("genre-consent");
+        let old = r#"{"version":1,"device":null,"calibration":null,"language":"de","difficulty":"normal","library.online_lyrics":true}"#;
+        std::fs::write(d.join("settings.json"), old).unwrap();
+        let mut p = Prefs::open(&d);
+        assert!(p.online_lyrics() && !p.online_genre() && !p.online_genre_asked());
+        assert_eq!(p.set_online_genre(false), SaveCode::Ok);
+        let again = Prefs::open(&d);
+        assert!(again.online_lyrics() && again.online_genre_asked() && !again.online_genre());
     }
 
     #[test]

@@ -30,6 +30,10 @@ pub const MIC_RIGHT: &str = "audio.mic_right";
 /// Microphone sensitivity 1..=10 (level gate of the scoring path), 0 = automatic. Default 0. Optional.
 pub const MIC_SENSITIVITY: &str = "audio.mic_sensitivity";
 pub const ONLINE_LYRICS: &str = "library.online_lyrics";
+/// Consent for the genre lookup at musicbrainz.org (PFS-59), asked with the same question. `null`
+/// (default) = not asked, never on: a yes to the lyrics question of an older file does not cover
+/// it. Optional.
+pub const ONLINE_GENRE: &str = "library.online_genre";
 /// Byte budget of the prepared songs in the store (DR-HW08, ADR-0042): `null` (default) = no
 /// budget, nothing is evicted; else an integer >= 0. Optional.
 pub const STORAGE_BUDGET: &str = "library.storage_budget";
@@ -44,8 +48,8 @@ pub const OUTPUT_OFFSET: &str = "audio.output_offset_ms";
 /// Boolean, default false: off means no open port. Optional.
 pub const SONG_WISHES: &str = "general.song_wishes";
 
-const OPTIONAL: [&str; 12] = [SONG_WISHES, WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT, MIC_SENSITIVITY, VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET];
-const KEYS: [&str; 16] = ["device", "calibration", "language", "difficulty", SONG_WISHES, WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT, MIC_SENSITIVITY, VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET];
+const OPTIONAL: [&str; 13] = [ONLINE_GENRE, SONG_WISHES, WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT, MIC_SENSITIVITY, VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET];
+const KEYS: [&str; 17] = ["device", "calibration", "language", "difficulty", SONG_WISHES, WRITE_SONG_FILES, SONG_VOCALS, PREVIEW_VOLUME, ONLINE_LYRICS, ONLINE_GENRE, STORAGE_BUDGET, MIC_LEFT, MIC_RIGHT, MIC_SENSITIVITY, VOICE_LEVEL, VOICE_PRESET, OUTPUT_OFFSET];
 
 /// Largest budget: 2^53 - 1 bytes, so that every reader of the file holds it exactly.
 pub const MAX_BUDGET: u64 = (1 << 53) - 1;
@@ -90,7 +94,7 @@ fn valid(key: &str, v: &Json) -> bool {
         },
         "language" => matches!(v, Json::Str(s) if s == "de" || s == "en"),
         WRITE_SONG_FILES | SONG_WISHES => matches!(v, Json::Bool(_)),
-        ONLINE_LYRICS => matches!(v, Json::Null | Json::Bool(_)),
+        ONLINE_LYRICS | ONLINE_GENRE => matches!(v, Json::Null | Json::Bool(_)),
         SONG_VOCALS | PREVIEW_VOLUME => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 100)),
         MIC_LEFT | MIC_RIGHT => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 2)),
         MIC_SENSITIVITY => matches!(v, Json::Int(i) if i.parse::<u8>().is_ok_and(|i| i <= 10)),
@@ -313,7 +317,7 @@ mod tests {
         let p = d.join("sub").join("settings.json");
         assert_eq!(
             req("load", &p, "null"),
-            r#"{"reasons": {}, "values": {"audio.mic_left": 1, "audio.mic_right": 1, "audio.mic_sensitivity": 0, "audio.output_offset_ms": 0, "audio.preview_volume": 30, "audio.song_vocals": 100, "audio.voice_level": 0, "audio.voice_preset": 0, "calibration": null, "device": null, "difficulty": "normal", "general.song_wishes": false, "language": "de", "library.online_lyrics": null, "library.storage_budget": null, "library.write_song_files": true}}"#
+            r#"{"reasons": {}, "values": {"audio.mic_left": 1, "audio.mic_right": 1, "audio.mic_sensitivity": 0, "audio.output_offset_ms": 0, "audio.preview_volume": 30, "audio.song_vocals": 100, "audio.voice_level": 0, "audio.voice_preset": 0, "calibration": null, "device": null, "difficulty": "normal", "general.song_wishes": false, "language": "de", "library.online_genre": null, "library.online_lyrics": null, "library.storage_budget": null, "library.write_song_files": true}}"#
         );
         assert!(req("save", &p, r#"{"language":"en","device":"mic","calibration":{"device":"mic","offset_ms":23}}"#)
             .starts_with(r#"{"code": "OK""#));

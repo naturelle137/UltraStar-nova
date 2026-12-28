@@ -377,6 +377,8 @@ pub struct SongList {
     write_song_files: bool,
     /// `library.online_lyrics` (#612): the worker looks lyrics up at LRCLIB.
     online_lyrics: bool,
+    /// `library.online_genre` (PFS-59): the genre of artists without one is asked at MusicBrainz.
+    online_genre: bool,
     /// Online genre answers per folded artist (#861), kept beside the index.
     genre_cache: crate::genres::Cache,
     /// The running online genre lookup, and the earliest start of the next one.
@@ -434,6 +436,7 @@ impl Default for SongList {
             store: None,
             write_song_files: true,
             online_lyrics: false,
+            online_genre: false,
             genre_cache: Default::default(),
             genre_lookup: None,
             genre_retry: None,
@@ -571,6 +574,11 @@ impl SongList {
         }
     }
 
+    /// `library.online_genre` (PFS-59): without it no `genre-lookup` helper is started.
+    pub fn set_online_genre(&mut self, on: bool) {
+        self.online_genre = on;
+    }
+
     /// `library.online_lyrics` (#612, PFS-53): from the next song on the worker may use LRCLIB.
     pub fn set_online_lyrics(&mut self, on: bool) {
         self.online_lyrics = on;
@@ -611,7 +619,7 @@ impl SongList {
             }
             self.rederive();
         }
-        if !idle || !self.online_lyrics || self.genre_lookup.is_some() || self.genre_retry.is_some_and(|t| Instant::now() < t) {
+        if !idle || !self.online_genre || self.genre_lookup.is_some() || self.genre_retry.is_some_and(|t| Instant::now() < t) {
             return;
         }
         let todo: Vec<(String, String)> = self.genre_open.iter().filter(|(_, k)| !self.genre_cache.fresh(k)).cloned().collect();
@@ -756,9 +764,9 @@ impl SongList {
         let (model, model_missing) = (self.model.take(), self.model_missing);
         let (words_model, renewed) = (self.words_model.take(), std::mem::take(&mut self.renewed));
         let words_model_missing = self.words_model_missing;
-        let (write_song_files, online_lyrics, storage_budget) = (self.write_song_files, self.online_lyrics, self.storage_budget);
+        let (write_song_files, online_lyrics, online_genre, storage_budget) = (self.write_song_files, self.online_lyrics, self.online_genre, self.storage_budget);
         let genre_cache = std::mem::take(&mut self.genre_cache);
-        *self = Self { genre_cache, field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, online_lyrics, storage_budget, ..Self::default() };
+        *self = Self { genre_cache, field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, online_lyrics, online_genre, storage_budget, ..Self::default() };
     }
 
     /// The audio file of a listed path, as the queue knows it.
@@ -2013,6 +2021,10 @@ mod tests {
         assert!(l.filter(Filter::default()));
         // consent, but a song is being sung: still nothing
         l.set_online_lyrics(true);
+        l.pump_genres(true);
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(!asked.exists(), "a yes to the lyrics lookup alone does not allow the genre lookup");
+        l.set_online_genre(true);
         l.pump_genres(false);
         std::thread::sleep(Duration::from_millis(200));
         assert!(!asked.exists(), "never during play");
@@ -2032,7 +2044,7 @@ mod tests {
         let mut again = SongList::default();
         again.set_index_dir(dir.join("index"));
         again.set_preparation(dir.join("store"), Some(vec!["sh".into(), script.to_string_lossy().into_owned()]));
-        again.set_online_lyrics(true);
+        again.set_online_genre(true);
         again.start(songs.to_str(), Duration::ZERO);
         wait(&mut again);
         again.pump_genres(true);
