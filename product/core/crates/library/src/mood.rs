@@ -26,25 +26,25 @@ pub struct Features {
 /// The measured values the rules weigh, in the order of [`RULES`]: each with the middle and the
 /// spread of the tuning sample (ADR-0046), so that 0 is an ordinary song and 1 clearly above.
 const SCALE: [(f64, f64); 8] = [
-    (-16.376, 3.417),   // loudness, dB
-    (11.892, 3.984),    // dynamics, dB
-    (2255.576, 445.508), // spectral centre of mass, Hz (brightness)
-    (0.1, 0.051),       // share of the energy above 2 kHz
-    (3.805, 0.667),     // onsets per second
-    (0.295, 0.025),     // spectral flux
-    (0.032, 0.145),     // major (positive) against minor
-    (130.919, 23.656),  // tempo, BPM
+    (-16.092, 3.645),    // loudness, dB
+    (12.404, 4.504),     // dynamics, dB
+    (2261.692, 438.778), // spectral centre of mass, Hz (brightness)
+    (0.099, 0.049),      // share of the energy above 2 kHz
+    (3.804, 0.674),      // onsets per second
+    (0.293, 0.027),      // spectral flux
+    (0.032, 0.141),      // major (positive) against minor
+    (131.893, 23.911),   // tempo, BPM
 ];
 
-/// Per mood: the weight of each value of [`SCALE`], then the bias. Fitted on the tuning sample of
-/// ADR-0046; the test sample was never seen.
+/// Per mood: the weight of each value of [`SCALE`], then the bias. Fitted on 150 labelled songs of
+/// ADR-0046 (rare moods weighted up); the test sample was never seen.
 const RULES: [[f64; 9]; 5] = [
     // loud  dyn    bright high   onsets flux   major  bpm    bias
-    [-0.14, -0.15, 0.05, 0.19, 0.03, -0.01, 0.14, 0.03, 0.37],  // energetic
-    [-0.02, 0.29, -0.40, -0.36, -0.12, -0.19, -0.01, -0.05, 0.39], // calm
-    [0.12, 0.14, 0.21, -0.12, -0.08, -0.04, 0.08, -0.04, -0.34], // romantic
-    [0.15, -0.12, 0.07, 0.28, -0.21, -0.04, -0.29, 0.30, -1.26], // rebellious
-    [-0.13, -0.15, 0.06, 0.01, 0.38, 0.27, 0.08, -0.24, 0.85],  // happy
+    [-0.03, -0.10, 0.04, 0.09, 0.11, 0.04, 0.23, 0.00, 0.20],    // energetic
+    [-0.04, 0.17, -0.42, -0.27, -0.12, -0.18, 0.01, -0.09, 0.00], // calm
+    [0.11, 0.20, 0.17, -0.28, -0.17, -0.12, 0.00, -0.04, 0.07],   // romantic
+    [0.17, -0.11, 0.15, 0.47, -0.15, -0.05, -0.30, 0.15, -0.60],  // rebellious
+    [-0.20, -0.16, 0.05, -0.00, 0.33, 0.31, 0.06, -0.01, 0.34],   // happy
 ];
 
 /// A second mood counts when its score is this close to the first.
