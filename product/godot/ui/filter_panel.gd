@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
 # Filter choice of the song list (PFS-48, UID-S3, Komet UID-L2): first the grouping (WP-M5-04: confirm
-# takes the next one), the facets (artist, genre, edition, tag, language, decade) and "clear all",
+# takes the next one), the facets (artist, genre, edition, tag, language, decade, mood) and "clear all",
 # then the values present in the index for one facet. Confirm toggles a value, cancel steps back and closes. Presentation only: the active filter and
 # the facet values come from the Rust core (state "filter" and "facets"); a change goes out as the
 # `changed` signal with the full new filter, which main.gd hands to the core command `filter`.
@@ -14,7 +14,9 @@ signal cleared  # "clear all" was chosen: the facets and the collection go
 signal group_cycled  # the grouping row was confirmed: the core takes the next grouping
 
 const FACETS := [["artist", "FILTER_ARTIST"], ["genre", "FILTER_GENRE"], ["edition", "FILTER_EDITION"], ["tag", "FILTER_TAG"],
-	["language", "FILTER_LANGUAGE"], ["decade", "FILTER_DECADE_FACET"]]
+	["language", "FILTER_LANGUAGE"], ["decade", "FILTER_DECADE_FACET"], ["mood", "FILTER_MOOD"]]
+const MOOD_KEYS := {"energetic": "MOOD_ENERGETIC", "calm": "MOOD_CALM", "romantic": "MOOD_ROMANTIC",
+	"rebellious": "MOOD_REBELLIOUS", "happy": "MOOD_HAPPY"}
 const GROUP_KEYS := {"": "GROUP_NONE", "artist": "FILTER_ARTIST", "genre": "FILTER_GENRE", "language": "FILTER_LANGUAGE",
 	"decade": "FILTER_DECADE_FACET"}
 const KEY_GROUP := "GROUP_ROW"
@@ -26,7 +28,7 @@ const KEY_ON := "FILTER_ON"
 const KEY_DERIVED := "FILTER_GENRE_DERIVED"
 const KEY_NONE_FOUND := "FILTER_NONE_FOUND"
 const KEY_DECADE := "FILTER_DECADE"
-const ROWS := 8  # entries shown at once
+const ROWS := 9  # entries shown at once: the grouping, seven facets and "clear all"
 const WIDTH := 1000.0
 const ROW_HEIGHT := 60.0
 const GAP := 8.0
@@ -76,9 +78,16 @@ func _clear_row() -> int:
 	return FACETS.size() + 1
 
 
-# Display form of a value: decades are numbers in the core.
+# Display form of a value: decades are numbers and moods are ids in the core.
 static func value_text(facet: String, v) -> String:
+	if facet == "mood":
+		return TranslationServer.translate(MOOD_KEYS.get(str(v), str(v)))
 	return TranslationServer.translate(KEY_DECADE) % int(v) if facet == "decade" else str(v)
+
+
+# "calm, romantic" in the language shown.
+static func moods_text(moods: Array) -> String:
+	return ", ".join(PackedStringArray(moods.map(func(m) -> String: return value_text("mood", m))))
 
 
 func _values(facet: String) -> Array:

@@ -1139,6 +1139,8 @@ impl UsnApp {
             _ => self.focus_seen = None,
         }
         let idle = self.app.screen != Screen::Play && !self.app.loading && self.loading.is_none() && !self.app.songs.preparing();
+        // the moods are cheap and come first (#865): one background worker at a time
+        let idle = idle && !self.app.songs.moods_pending();
         let sep = self.app.songs.separator();
         if sep.is_none() && !self.background.running() {
             return;
@@ -1509,12 +1511,12 @@ impl UsnApp {
     }
 
     /// A command on collections from the collection panel: the JSON of the control commands
-    /// `list-*`, `show-collection` and `evening-start`; the reply is the control reply (`{"ok": ...}`) as JSON.
+    /// `list-*`, `show-collection`, `evening-start` and `mood`; the reply is the control reply (`{"ok": ...}`) as JSON.
     #[func]
     fn collection_command(&mut self, json: GString) -> GString {
         self.last_input_ms = Some(monotonic_ms());
         let reply = match control::parse(&json.to_string()) {
-            Ok(c @ (Command::List(_) | Command::ShowCollection(_) | Command::EveningStart(_))) => self.apply(c),
+            Ok(c @ (Command::List(_) | Command::ShowCollection(_) | Command::EveningStart(_) | Command::Mood { .. })) => self.apply(c),
             _ => json!({"ok": false, "error": "invalid-command"}),
         };
         reply.to_string().as_str().into()

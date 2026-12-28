@@ -34,6 +34,9 @@ static func days_since(then_ms: int, now_ms: int, tz_s: int) -> int:
 # `{"duet": bool, "text": String}` for a row of the song list; `text` is the rest of the line after the badge.
 static func line(row: Dictionary, tz_s: int) -> Dictionary:
 	var parts := PackedStringArray()
+	var moods: Array = row.get("mood", [])
+	if not moods.is_empty():
+		parts.append(FilterPanel.moods_text(moods))
 	var length = row.get("length_s")
 	if length != null and int(length) > 0:
 		parts.append(duration(int(length)))

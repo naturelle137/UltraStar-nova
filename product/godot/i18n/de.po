@@ -723,6 +723,9 @@ msgstr "Tag"
 msgid "FILTER_LANGUAGE"
 msgstr "Sprache"
 
+msgid "FILTER_MOOD"
+msgstr "Stimmung"
+
 msgid "FILTER_DECADE_FACET"
 msgstr "Jahrzehnt"
 
@@ -851,6 +854,33 @@ msgstr "Modus: %s"
 
 msgid "MODE_PLAYERS"
 msgstr "Spieler"
+
+msgid "MOOD_AUTO"
+msgstr "Automatisch erkennen"
+
+msgid "MOOD_CALM"
+msgstr "ruhig"
+
+msgid "MOOD_ENERGETIC"
+msgstr "energetisch"
+
+msgid "MOOD_HAPPY"
+msgstr "gute Laune"
+
+msgid "MOOD_REBELLIOUS"
+msgstr "rebellisch"
+
+msgid "MOOD_ROMANTIC"
+msgstr "romantisch"
+
+msgid "MOOD_ROW"
+msgstr "Stimmung dieses Songs: %s"
+
+msgid "MOOD_TITLE"
+msgstr "Stimmung (eine oder zwei)"
+
+msgid "MOOD_UNKNOWN"
+msgstr "noch nicht erkannt"
 
 msgid "MODE_OPEN_MIC"
 msgstr "Open Mic"

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Filters of the song list by artist, genre, edition, tag, language and decade (PFS-32, WP-M5-04). Values are
+//! Filters of the song list by artist, genre, edition, tag, language, decade and mood (PFS-32, WP-M5-04, #865). Values are
 //! compared case- and accent-folded and whole (not as parts). A song has several genres,
 //! tags and languages; a filter lists several wanted values per facet. Within a facet one
 //! match is enough, a song must pass every facet that lists values. No filter keeps all songs.
@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::fold::fold;
+use crate::mood::MOODS;
 use crate::Entry;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -19,6 +20,8 @@ pub struct Filter {
     pub language: Vec<String>,
     /// First year of each wanted decade (1980 for 1980..=1989).
     pub decade: Vec<i32>,
+    /// Mood ids ([`crate::mood::MOODS`]).
+    pub mood: Vec<String>,
 }
 
 fn any(wanted: &[String], have: &[String]) -> bool {
@@ -43,6 +46,8 @@ pub struct Facets {
     pub tag: Vec<String>,
     pub language: Vec<String>,
     pub decade: Vec<i32>,
+    /// The mood ids present, in the order of [`crate::mood::MOODS`].
+    pub mood: Vec<String>,
 }
 
 impl Facets {
@@ -65,7 +70,8 @@ impl Facets {
             decades.extend(m.year.map(decade));
         }
         let [genre, edition, tag, language, artist] = maps.map(|m| m.into_values().collect());
-        Facets { artist, genre, edition, tag, language, decade: decades.into_iter().collect() }
+        let mood = MOODS.iter().filter(|m| entries.iter().any(|e| e.meta.mood.iter().any(|x| x == *m))).map(|m| m.to_string()).collect();
+        Facets { artist, genre, edition, tag, language, decade: decades.into_iter().collect(), mood }
     }
 }
 
@@ -81,6 +87,7 @@ impl Filter {
             && any(&self.edition, std::slice::from_ref(&m.edition))
             && any(&self.tag, &m.tags)
             && any(&self.language, &m.language)
+            && any(&self.mood, &m.mood)
             && (self.decade.is_empty() || m.year.is_some_and(|y| self.decade.contains(&decade(y))))
     }
 

@@ -14,6 +14,7 @@ use crate::control::{Dir, Search};
 use crate::correction;
 use crate::evict;
 use crate::folderwrite;
+use crate::moods;
 use crate::prepare::{self, Prepared};
 use crate::queue::Queue;
 use crate::stems;
@@ -384,6 +385,11 @@ pub struct SongList {
     genre_retry: Option<Instant>,
     /// Artists still without any genre after the last derivation: (name, folded).
     genre_open: Vec<(String, String)>,
+    /// Audio features and chosen moods (#865), and the background pass that fills them.
+    moods: moods::Store,
+    mood_run: moods::Background,
+    /// Changes when the songs of the list change: the mood pass looks at them again.
+    revision: u64,
     /// `library.storage_budget` (DR-HW08, ADR-0042): bytes the store may hold; none: no eviction.
     storage_budget: Option<u64>,
     /// Store key of the result stored last.
@@ -438,6 +444,9 @@ impl Default for SongList {
             genre_lookup: None,
             genre_retry: None,
             genre_open: Vec::new(),
+            moods: moods::Store::default(),
+            mood_run: moods::Background::default(),
+            revision: 0,
             storage_budget: None,
             last_stored: None,
             queue: Queue::default(),
@@ -468,6 +477,7 @@ impl SongList {
     /// Keep the library index in `dir`.
     pub fn set_index_dir(&mut self, dir: PathBuf) {
         self.genre_cache = crate::genres::Cache::load(&dir);
+        self.moods = moods::Store::load(&dir, dir.parent().unwrap_or(&dir));
         self.index_dir = Some(dir);
     }
 
@@ -559,6 +569,8 @@ impl SongList {
                 look.wordless = false;
             }
         }
+        let evicted: Vec<String> = self.entries.iter().zip(&self.looks).filter(|(e, l)| e.audio_only && l.prepared.is_none() && !e.meta.mood.is_empty()).map(|(e, _)| e.path.clone()).collect();
+        self.retag(&evicted);
         self.scan += 1;
         Ok((plan, applied))
     }
@@ -619,6 +631,84 @@ impl SongList {
         if let (false, Some(cmd)) = (todo.is_empty(), cmd) {
             self.genre_lookup = Some(crate::genres::Lookup::start(cmd, todo));
         }
+    }
+
+    /// Set the moods of the songs that can be sung: classic ones and prepared plain files (#865).
+    fn tag_moods(&self, scanned: &mut [Found]) {
+        for f in scanned {
+            let sung = if f.entry.audio_only { f.look.prepared.is_some() } else { f.entry.valid };
+            f.entry.meta.mood = if sung { self.moods.of(&f.entry.path) } else { Vec::new() };
+        }
+    }
+
+    /// The moods of the songs `paths` changed: entries, facet values and a mood filter follow.
+    fn retag(&mut self, paths: &[String]) {
+        if paths.is_empty() {
+            return;
+        }
+        for p in paths {
+            let Some(&i) = self.rows.get(p) else { continue };
+            let sung = if self.entries[i].audio_only { self.looks[i].prepared.is_some() } else { self.entries[i].valid };
+            self.entries[i].meta.mood = if sung { self.moods.of(p) } else { Vec::new() };
+        }
+        self.facets = Facets::of(&self.entries);
+        if !self.filter.mood.is_empty() && self.browse.is_some() {
+            let hits = self.visible(&self.query);
+            self.with(|b| b.narrow(hits));
+            self.unranked_without_query();
+        }
+    }
+
+    /// The background pass may run: there is a worker and it is not switched off.
+    fn mood_cmd(&self) -> Option<Vec<String>> {
+        // `USN_MOOD_BACKGROUND=off`: headless product tests whose songs are test tones
+        if std::env::var("USN_MOOD_BACKGROUND").is_ok_and(|v| v == "off") {
+            return None;
+        }
+        Some(crate::genres::helper(self.queue.cmd()?)).filter(|c| !c.is_empty())
+    }
+
+    /// Per frame (#865): measure the songs without features, one at a time, only while `idle`.
+    /// Returns how many songs got their result since the last call.
+    pub fn pump_moods(&mut self, idle: bool) -> usize {
+        let cmd = self.mood_cmd();
+        let root = self.root.as_deref().map(Path::new);
+        let (entries, looks) = (&self.entries, &self.looks);
+        let new = self.mood_run.poll(idle, cmd.as_deref(), self.revision, &mut self.moods, || {
+            let Some(root) = root else { return Vec::new() };
+            entries
+                .iter()
+                .zip(looks)
+                .filter(|(e, l)| if e.audio_only { l.prepared.is_some() } else { e.valid })
+                .map(|(e, _)| moods::Candidate { path: e.path.clone(), file: root.join(&e.path), plain: e.audio_only })
+                .collect()
+        });
+        self.retag(&new);
+        if new.is_empty() && !self.mood_run.pending(self.revision) {
+            self.moods.save();
+        }
+        new.len()
+    }
+
+    /// Songs still wait to be measured: other background work (stems) holds back.
+    pub fn moods_pending(&self) -> bool {
+        self.mood_cmd().is_some() && !self.entries.is_empty() && self.mood_run.pending(self.revision)
+    }
+
+    /// The player's moods of the song `path`; `None` goes back to the automatic ones.
+    pub fn choose_mood(&mut self, path: &str, moods: Option<&[String]>) -> Result<(), &'static str> {
+        if self.entry(path).is_none() {
+            return Err("unknown-song");
+        }
+        self.moods.choose(path, moods)?;
+        self.retag(&[path.to_string()]);
+        self.scan += 1;
+        Ok(())
+    }
+
+    /// The moods of the song `path` and whether the player chose them.
+    pub fn mood_of(&self, path: &str) -> (Vec<String>, bool) {
+        (self.entry(path).map(|e| e.meta.mood.clone()).unwrap_or_default(), self.moods.is_chosen(path))
     }
 
     /// Apply the genres of the online answers to the songs still without one.
@@ -758,7 +848,9 @@ impl SongList {
         let words_model_missing = self.words_model_missing;
         let (write_song_files, online_lyrics, storage_budget) = (self.write_song_files, self.online_lyrics, self.storage_budget);
         let genre_cache = std::mem::take(&mut self.genre_cache);
-        *self = Self { genre_cache, field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, online_lyrics, storage_budget, ..Self::default() };
+        self.moods.save();
+        let (moods, revision) = (std::mem::take(&mut self.moods), self.revision);
+        *self = Self { moods, revision, genre_cache, field, scan, watch_every, index_dir, store, queue, model, model_missing, words_model, words_model_missing, renewed, write_song_files, online_lyrics, storage_budget, ..Self::default() };
     }
 
     /// The audio file of a listed path, as the queue knows it.
@@ -932,8 +1024,10 @@ impl SongList {
             }
             self.looks[i].contour = p.contour.clone();
             self.looks[i].prepared = Some(p);
+            self.retag(&[self.entries[i].path.clone()]);
         }
         self.scan += 1;
+        self.revision += 1;
     }
 
     /// Take the focused song out of the preparation queue; false when it is not in it.
@@ -973,7 +1067,10 @@ impl SongList {
                 self.take(found);
                 Some("songs.cached")
             }
-            Message::Scanned(Ok(r)) => {
+            Message::Scanned(Ok(mut r)) => {
+                // as they will be shown: derived values alone are no change
+                self.derive_genres(&mut r.found);
+                self.tag_moods(&mut r.found);
                 let automatic = self.finish(r.took);
                 self.scanned = true;
                 if automatic && self.shows(&r) {
@@ -1083,6 +1180,8 @@ impl SongList {
 
     fn show(&mut self, mut scanned: Vec<Found>) {
         self.derive_genres(&mut scanned);
+        self.tag_moods(&mut scanned);
+        self.revision += 1;
         // Browse sorts stably by one field: feed it in title order so equal keys fall back to title.
         let mut by_title: Vec<&Found> = scanned.iter().collect();
         by_title.sort_by_cached_key(|f| usn_browse::fold::fold(&f.entry.title));
@@ -1679,7 +1778,7 @@ impl SongList {
                     "contour": is_ready(&v) && self.contour(&e.path).is_some(),
                     "hand_made": e.audio_only && is_ready(&v) && self.prepared(&e.path).is_some_and(|p| p.hand_made),
                     "duet": e.meta.duet, "length_s": self.length_s(e), "decade": e.meta.year.map(|y| y.div_euclid(10) * 10),
-                    "language": e.meta.language.first(),
+                    "language": e.meta.language.first(), "mood": e.meta.mood,
                     "group_start": b.section_at(i).map(|s| &b.sections()[s]).filter(|s| s.start == i).map(|s| json!({"label": s.label, "count": s.count})),
                     "collections": self.memberships.get(&e.path).map_or(&[][..], Vec::as_slice),
                     "exportable": e.audio_only && self.prepared(&e.path).is_some(),
@@ -1721,13 +1820,13 @@ impl SongList {
             "query": self.query,
             "filter": (!self.filter.is_empty()).then(|| json!({
                 "artist": self.filter.artist, "genre": self.filter.genre, "edition": self.filter.edition, "tag": self.filter.tag,
-                "language": self.filter.language, "decade": self.filter.decade,
+                "language": self.filter.language, "decade": self.filter.decade, "mood": self.filter.mood,
             })),
             "collection": self.collection.as_ref().map(|c| json!({"id": c.id, "name": c.name, "missing": c.missing})),
             "group": self.browse.as_ref().and_then(|b| self.group_json(b, focus)),
             "facets": {
                 "artist": facets.artist, "genre": facets.genre, "edition": facets.edition, "tag": facets.tag,
-                "language": facets.language, "decade": facets.decade,
+                "language": facets.language, "decade": facets.decade, "mood": facets.mood,
                 "genre_derived": self.derived_genres(),
             },
             "keyboard": self.keyboard.map(|cursor| json!({"keys": KEYS.as_slice(), "columns": KEY_COLUMNS, "cursor": cursor})),

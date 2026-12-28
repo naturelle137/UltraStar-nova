@@ -116,7 +116,7 @@ fn meta_fields(m: &Meta) -> [String; 7] {
 }
 
 fn meta_of(f: &[&str]) -> Meta {
-    Meta { genre: list(f[0]), edition: f[1].to_string(), tags: list(f[2]), language: list(f[3]), year: f[4].parse().ok(), duet: f[5] == "1", length_s: f[6].parse().ok() }
+    Meta { genre: list(f[0]), edition: f[1].to_string(), tags: list(f[2]), language: list(f[3]), year: f[4].parse().ok(), duet: f[5] == "1", length_s: f[6].parse().ok(), mood: Vec::new() }
 }
 
 fn list(s: &str) -> Vec<String> {

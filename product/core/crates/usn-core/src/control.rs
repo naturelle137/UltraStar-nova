@@ -51,6 +51,8 @@ pub enum Command {
     Search(Search),
     /// Filter the song list by artist, genre, edition, tag, language and decade; an empty filter shows all.
     Filter(Filter),
+    /// The player's moods of a song (#865); none: back to the automatic ones.
+    Mood { song: String, moods: Option<Vec<String>> },
     /// Song list: the next player sings (turns).
     NextSinger,
     /// Song list: back to the player setup.
@@ -165,6 +167,7 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
                 edition: strings("edition"),
                 tag: strings("tag"),
                 language: strings("language"),
+                mood: strings("mood"),
                 decade,
             })
         }
@@ -175,6 +178,13 @@ pub fn parse(line: &str) -> Result<Command, ParseError> {
         "abort" => Command::Abort,
         "quit" => Command::Quit,
         "folder" => Command::Folder(field(&v, "path")?),
+        "mood" => Command::Mood {
+            song: field(&v, "song")?,
+            moods: match v.get("moods") {
+                None | Some(Value::Null) => None,
+                Some(m) => Some(m.as_array().ok_or(ParseError::Unknown)?.iter().map(|x| x.as_str().map(String::from).ok_or(ParseError::Unknown)).collect::<Result<_, _>>()?),
+            },
+        },
         "setting" => Command::Setting { key: field(&v, "key")?, value: field(&v, "value")? },
         "calibrate" => Command::Calibrate,
         "accept" => Command::Accept,
