@@ -95,7 +95,8 @@ fn features_json(f: &Features) -> Value {
 impl Store {
     /// `features_dir`: beside the library index; `choices_dir`: where the settings are.
     pub fn load(features_dir: &Path, choices_dir: &Path) -> Store {
-        let mut s = Store { features_dir: Some(features_dir.to_path_buf()), choices_dir: Some(choices_dir.to_path_buf()), ..Store::default() };
+        let mut s = Store::default();
+        (s.features_dir, s.choices_dir) = (Some(features_dir.to_path_buf()), Some(choices_dir.to_path_buf()));
         let cached = read_json(features_dir.join(FEATURES_FILE));
         if cached["version"] == VERSION {
             for (path, v) in cached["songs"].as_object().into_iter().flatten() {
