@@ -181,6 +181,13 @@ impl Store {
     }
 }
 
+impl Drop for Store {
+    /// Results of a pass that the game ends before it was done are kept.
+    fn drop(&mut self) {
+        self.save();
+    }
+}
+
 /// The known mood ids of `list`, each once, in the order given.
 fn known<'a>(list: impl Iterator<Item = &'a str>) -> Vec<String> {
     let mut seen = HashSet::new();

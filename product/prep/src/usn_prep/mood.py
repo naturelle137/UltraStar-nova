@@ -117,12 +117,14 @@ def features(x: np.ndarray, rate: int = RATE) -> dict | None:
         if flux[i] >= flux[i - 1] and flux[i] >= flux[i + 1] and i - last_peak > gap:
             peaks, last_peak = peaks + 1, i
     tempo, pulse = _tempo(np.maximum(above, 0.0), frame_rate)
+    at = np.flatnonzero(heard)
+    sounding_s = (at[-1] - at[0] + 1) / frame_rate  # pauses between beats count, the lead-in not
     values = {
         "loudness_db": 10 * np.log10(np.mean(rms[heard] ** 2)),
         "dynamics_db": np.percentile(db[heard], 95) - np.percentile(db[heard], 10),
         "centroid_hz": np.mean(centroid[heard]),
         "high_share": np.mean(high[heard]),
-        "onset_rate": peaks / (heard.sum() / frame_rate),
+        "onset_rate": peaks / sounding_s,
         "flux": np.mean(flux[heard]),
         "mode": _mode(chroma),
         "tempo_bpm": tempo,
