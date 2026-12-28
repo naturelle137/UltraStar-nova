@@ -5,10 +5,11 @@ LC-1 comparison on recorded-shape fixtures (WP-M5-07). The measured run (host lo
 corpus) is not run here; the one step that needs no host, the private library, is built for real."""
 
 import json
+import os
 
 import pytest
 
-from usn import lc2report, lc2run, syncrun
+from usn import lc2report, lc2run, productrun, syncrun
 
 IDS = [f"{i:02d}" + "a" * 62 for i in range(6)]
 
@@ -463,3 +464,117 @@ def test_the_capped_arm_is_the_shipped_worker_and_real_is_its_uncapped_pair():
     assert "capped" in lc2run.WORKER_ARMS and "capped" not in lc2run.WORKER_STUBS
     assert {"real", "threads1"} == lc2run.UNCAPPED_ARMS
     assert "capped" not in lc2run.NO_WORK_ARMS
+
+
+def test_the_shipped_defaults_drop_every_bypass_switch(monkeypatch):
+    for name in productrun.BYPASS_ENV:
+        monkeypatch.setenv(name, "off")
+    productrun.shipped_defaults()
+    assert not set(productrun.BYPASS_ENV) & set(os.environ)
+    assert {"USN_SEPARATE_BACKGROUND", "USN_SEPARATE_READY"} <= set(productrun.BYPASS_ENV)
+
+
+def test_a_separation_is_a_worker_process_with_separate_only(tmp_path):
+    for pid, argv in (
+        (1, ["python", "-m", "usn_prep", "--separate-only", "--wav", "x"]),
+        (2, ["python", "-m", "usn_prep", "--wav", "x"]),  # a preparation
+        (3, ["other", "--separate-only"]),
+    ):
+        (tmp_path / str(pid)).mkdir()
+        (tmp_path / str(pid) / "cmdline").write_bytes("\0".join(argv).encode() + b"\0")
+    assert lc2run.separating([2, 3, 9, 1], tmp_path)
+    assert not lc2run.separating([2, 3, 9], tmp_path)
+
+
+def test_stem_entries_counts_stems_only_entries(tmp_path):
+    for key, schema in (("aa", productrun.STEMS_SCHEMA), ("bb", "usn.prep/0")):
+        (tmp_path / key).mkdir()
+        (tmp_path / key / "prep.json").write_text(json.dumps({"schema": schema}))
+    assert lc2run.stem_entries(tmp_path) == 1
+    assert lc2run.stem_entries(tmp_path / "missing") == 0
+
+
+def sep(t, on, stems=0):
+    return {"t": t, "unix_s": 1000.0 + t, "separating": on, "stems": stems}
+
+
+def test_separation_summary_states_what_ran_at_the_choice_and_during_play():
+    got = lc2run.separation_summary(
+        [sep(0, False), sep(1, True), sep(2, True, 1), sep(3, True), sep(4, False)], 2.5, 4.0
+    )
+    assert got == {
+        "running_at_choose": True,
+        "running_share_before": round(2 / 3, 4),
+        "during_play_samples": 1,
+        "play_samples": 2,
+        "stems_at_choose": 1,
+    }
+    assert lc2run.separation_summary([sep(0, False)], 1.0, 2.0)["running_at_choose"] is False
+
+
+def test_menu_frames_are_split_by_a_running_separation():
+    log = {
+        "songs": {
+            "epoch_unix_s": 1000,
+            "t_ms": [100, 1100, 2100, 9000],
+            "interval_ms": [16.0, 40.0, 17.0, 99.0],
+            "tick_ms": [1.0, 2.0, 1.0, 9.0],
+            "gpu_ms": [3.0, 4.0, 3.0, 9.0],
+            "cpu_ms": [1.0, 1.0, 1.0, 9.0],
+        }
+    }
+    got = lc2run.menu_frames(log, [sep(0, True), sep(1, True), sep(2, False)])
+    assert got["separating"]["interval_ms"]["n"] == 2 and got["separating"]["late"] == 1
+    assert got["separating"]["interval_ms"]["max"] == 40.0
+    assert got["idle"]["interval_ms"]["n"] == 1  # the frame far from any sample is left out
+    assert lc2run.menu_frames({}, [sep(0, True)]) == {"separating": None, "idle": None}
+
+
+def separation_result(running=True, play_path="file"):
+    return inner_result(covered=0.0) | {
+        "load": "separation",
+        "play_path": play_path,
+        "separation": {"running_at_choose": running},
+    }
+
+
+def test_a_separation_chunk_counts_when_it_ran_at_the_choice_and_the_song_had_no_stems():
+    def got(res):
+        return lc2run.credit(IDS[0], ["a", "b", "c"], rcsim_record(), res, QUIET, CFG)
+
+    good = got(separation_result())
+    assert good["eligible"] and good["eligible_k5_lc2"]  # no preparation covers anything here
+    assert not got(separation_result(running=False))["eligible"]
+    assert not got(separation_result(play_path="stems"))["eligible"]
+    doc = lc2report.separation_doc(
+        [good | {"song_id": IDS[0], "load": "separation", "commit": "c"}]
+    )
+    assert doc["chunks_counted"] == 1 and doc["per_chunk"][0]["play_path"] == "file"
+
+
+def test_the_separation_library_has_no_stem_tags_and_lists_the_gate_song_last(tmp_path):
+    src = tmp_path / "src"
+    for name in ("g", "b"):
+        (src / name).mkdir(parents=True)
+        (src / name / "a.wav").write_bytes(b"audio")
+        (src / name / "s.txt").write_bytes(
+            b"#TITLE:T\r\n#ARTIST:Alpha\r\n#BPM:120\r\n#AUDIO:a.wav\r\n"
+            b"#vocals:v.wav\r\n#INSTRUMENTAL:i.wav\r\n: 0 4 0 la\r\nE\r\n"
+        )
+    (tmp_path / "marked.wav").write_bytes(b"marked")
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    labels = lc2run.build_separation_library(
+        lib, src / "g" / "s.txt", [src / "b" / "s.txt"], tmp_path / "marked.wav"
+    )
+    assert labels == ["bg-1"]
+    bg = (lib / "bg-1" / "s.txt").read_bytes()
+    assert b"ocals" not in bg.lower() and b"INSTRUMENTAL" not in bg and b"#ARTIST:Alpha" in bg
+    assert sorted(f.name for f in (lib / "bg-1").iterdir()) == ["a.wav", "s.txt"]
+    assert b"#ARTIST:zzzz" in (lib / lc2run.GATE_NAME / "s.txt").read_bytes()
+
+
+def test_a_separation_run_takes_the_shipped_worker_only(capsys):
+    for extra in (["--worker", "idle"], ["--policy", "batch"], ["--background", "1"]):
+        with pytest.raises(SystemExit):
+            lc2run.main(["run", "--run", "x", "--load", "separation", *extra])

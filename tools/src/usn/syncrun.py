@@ -257,7 +257,7 @@ def display_state() -> dict:
 
 def command(txt: Path) -> list[str]:
     return [
-        "bwrap", "--dev-bind", "/", "/", "--tmpfs", "/tmp/.X11-unix", "--",
+        "bwrap", "--dev-bind", "/", "/", "--tmpfs", "/tmp/.X11-unix", "--tmpfs", "/dev/input", "--",
         sys.executable, "-m", "usn.productrun", "--song", str(txt),
         "--skip", "rtl", "--skip", "fb",
     ]  # fmt: skip

@@ -263,13 +263,52 @@ def report_doc(chunks: list[dict], ids: list[str], lc1: dict[str, dict]) -> dict
     }
 
 
+def separation_doc(chunks: list[dict]) -> dict:
+    """`--load separation` chunks (#864): TL-K5 of the counted chunks, and per chunk what the
+    separation and the song list did. No difference to LC-1 is formed here."""
+    k5 = [c for c in chunks if c["eligible_k5_lc2"]]
+    return {
+        "schema": SCHEMA,
+        "lc": "LC-2/MD2",
+        "load": "separation",
+        "profile": sorted({c["profile"] for c in chunks}),
+        "commits": sorted({c["commit"] for c in chunks if c.get("commit")}),
+        "chunks": len(chunks),
+        "chunks_counted": sum(c["eligible"] for c in chunks),
+        "tl_k5": {
+            "chunks": len(k5),
+            "exposure_h": sum(c["exposure_h"] for c in k5),
+            "events": sum(c["events"] for c in k5),
+        },
+        "per_chunk": [
+            {
+                "song": c["song_id"][:8],
+                "eligible": c["eligible"],
+                "hygiene_ok": c["hygiene_ok"],
+                "events": c["events"],
+                "play_path": (c["lc2"] or {}).get("play_path"),
+                "separation": (c["lc2"] or {}).get("separation"),
+                "menu_frames": (c["lc2"] or {}).get("menu_frames"),
+            }
+            for c in chunks
+        ],
+    }
+
+
 def main_report(a) -> int:
     work = resolve("USN_WORK_DIR")
     chunks: list[dict] = []
     for run in a.run:
         chunks += syncrun.load_chunks(work / "runs" / run)
-    lc1 = lc1_reference(json.loads((a.lc1 or LC1_REPORT).read_text(encoding="utf-8")))
-    doc = report_doc(chunks, syncrun.gate_ids(), lc1)
+    loads = {c.get("load", "prepare") for c in chunks}
+    if len(loads) > 1:
+        print(json.dumps({"stopped": "runs of different --load are not reported together"}))
+        return 2
+    if loads == {"separation"}:
+        doc = separation_doc(chunks)
+    else:
+        lc1 = lc1_reference(json.loads((a.lc1 or LC1_REPORT).read_text(encoding="utf-8")))
+        doc = report_doc(chunks, syncrun.gate_ids(), lc1)
     text = json.dumps(doc, indent=1, sort_keys=True) + "\n"
     if a.out:
         a.out.write_text(text, encoding="utf-8")

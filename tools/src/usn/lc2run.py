@@ -27,6 +27,14 @@ LC-1 run of WP-M3-02); the background songs of gate song i are the next `BG_COUN
 in that order (wrapping).
 
 Run (one chunk per blocking `flock` on the host lock, see the memory of the host queue):
+`--load separation` (#864): the private library holds the gate song, listed last, and N classic
+songs without stems instead of plain files; nothing is queued by the harness, the product starts
+its own background separation on the song list (#859). `queue_ok` then means: it ran when the
+gate song was chosen and that song had no stems (played from its file). `--menu-frames` records
+the frame cost on the song list while the separation runs (a diagnosis option). Every chunk runs
+the shipped defaults (`productrun.BYPASS_ENV` removed; a `--worker` or `--policy` arm is
+diagnostic).
+
 `with-corpus bwrap --dev-bind / / --tmpfs /tmp/.X11-unix --tmpfs /dev/input --die-with-parent --
 usn-lc2run run --run NAME [--songs ID,...] [--max-chunks N]`; `usn-lc2run report --run NAME`
 (lyric-free JSON). Traceability: WP-M5-07, DR-EX14, DR-AD11, DR-HW04, SP-K8, SP-K9, TL-K5, TL-K7,
@@ -89,6 +97,7 @@ WORKER_STUBS = {
 # shipped worker with it (the product default) and the pair of `real`
 UNCAPPED_ARMS = frozenset({"real", "threads1"})
 NO_WORK_ARMS = frozenset(WORKER_STUBS) - {"threads1"}
+LOADS = ("prepare", "separation")
 WORKER_WEIGHT = 10  # cpu.weight of the worker cgroup (default 100: ~9 % of a contended CPU)
 
 
@@ -306,14 +315,7 @@ class Pauser(threading.Thread):
         self.scope, self.halt, self.stopped = scope, threading.Event(), set()
 
     def workers(self) -> list[int]:
-        out = []
-        for name in ("product", "worker", "."):
-            try:
-                pids = [int(p) for p in (self.scope / name / "cgroup.procs").read_text().split()]
-            except OSError:
-                continue
-            out += [p for p in pids if (ScopeSampler.role(p) or ("",))[0] == "worker"]
-        return out
+        return [p for p in scope_pids(self.scope) if (ScopeSampler.role(p) or ("",))[0] == "worker"]
 
     def run(self) -> None:
         while not self.halt.is_set():
@@ -432,12 +434,110 @@ def focus(p: productrun.Product, label_or_gate: str) -> None:
     for _ in range(40):
         s = songs_state(p)
         names = [queue_label(r["path"]) or r["path"] for r in s["rows"]]
+        if label_or_gate not in names:
+            raise productrun.RunError("the song is not listed")
         idx = names.index(label_or_gate)
         cur = next(i for i, r in enumerate(s["rows"]) if r["focus"])
         if idx == cur:
             return
         p.do(cmd="navigate", dir="down" if idx > cur else "up")
     raise productrun.RunError("cannot focus the song")
+
+
+def queue_songs(p: productrun.Product, labels: list[str]) -> None:
+    """Put the plain audio files into the product's preparation queue through the song list:
+    confirm opens the choice "sing now / prepare" (#828), "prepare" queues the file."""
+    for lab in labels:
+        focus(p, lab)
+        p.do(cmd="select")
+        choice = songs_state(p)["choice"]
+        if not choice or choice["options"][-1] != "prepare":
+            raise productrun.RunError("no prepare choice for a background song")
+        p.do(cmd="navigate", dir="down")
+        p.do(cmd="select")
+
+
+def scope_pids(scope: Path) -> list[int]:
+    out = []
+    for name in ("product", "worker", "."):  # the worker cgroup only in the cgroup arm
+        try:
+            out += [int(p) for p in (scope / name / "cgroup.procs").read_text().split()]
+        except OSError:
+            continue
+    return out
+
+
+def separating(pids: list[int], proc: Path = Path("/proc")) -> bool:
+    """A background separation of a classic song runs: a worker process with `--separate-only`
+    (usn-core `stems.rs`)."""
+    for pid in pids:
+        try:
+            argv = (proc / str(pid) / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if b"--separate-only" in argv and any(b"usn_prep" in a or b"usn-prep" in a for a in argv):
+            return True
+    return False
+
+
+def stem_entries(store: Path) -> int:
+    """Songs whose stems the product's store holds (stems-only entries)."""
+    n = 0
+    for f in store.glob("[0-9a-f]*/prep.json"):
+        try:
+            n += json.loads(f.read_text()).get("schema") == productrun.STEMS_SCHEMA
+        except (OSError, ValueError):
+            continue
+    return n
+
+
+def separation_summary(samples: list[dict], t_play: float, t_end: float) -> dict:
+    """What the background separation did, from samples {t, separating, stems}: whether it ran
+    when the song was chosen, its share of the time at the song list before, how long it still
+    ran during play (it must not) and how many songs got stems before the choice."""
+    before = [s for s in samples if s["t"] < t_play]
+    during = [s for s in samples if t_play <= s["t"] <= t_end]
+    return {
+        "running_at_choose": bool(before and before[-1]["separating"]),
+        "running_share_before": round(sum(s["separating"] for s in before) / len(before), 4)
+        if before
+        else 0.0,
+        "during_play_samples": sum(s["separating"] for s in during),
+        "play_samples": len(during),
+        "stems_at_choose": before[-1]["stems"] if before else None,
+    }
+
+
+def _stats(values: list[float]) -> dict:
+    v = sorted(values)
+    at = lambda q: round(v[min(len(v) - 1, int(q * len(v)))], 2)  # noqa: E731
+    return {"n": len(v), "p50": at(0.5), "p95": at(0.95), "p99": at(0.99), "max": round(v[-1], 2)}
+
+
+def menu_frames(log: dict, samples: list[dict]) -> dict:
+    """Frame cost on the song list (`--usn-frame-log`), split by whether a background separation
+    ran at the frame's time (`samples`: {unix_s, separating}, one per second; a frame takes the
+    nearest one, frames further than 2 s from any sample are left out)."""
+    songs = log.get("songs") or {}
+    groups: dict[bool, list[int]] = {True: [], False: []}
+    for i, t_ms in enumerate(songs.get("t_ms", [])):
+        t = songs["epoch_unix_s"] + t_ms / 1000
+        near = min(samples, key=lambda s: abs(s["unix_s"] - t), default=None)
+        if near is not None and abs(near["unix_s"] - t) <= 2.0:
+            groups[bool(near["separating"])].append(i)
+    out = {}
+    for name, key in (("separating", True), ("idle", False)):
+        idx = groups[key]
+        out[name] = (
+            {
+                k: _stats([songs[k][i] for i in idx])
+                for k in ("interval_ms", "tick_ms", "gpu_ms", "cpu_ms")
+            }
+            | {"late": sum(songs["interval_ms"][i] > 1.5 * 1000 / 60 for i in idx)}
+            if idx
+            else None
+        )
+    return out
 
 
 def inner(spec: dict) -> dict:
@@ -454,14 +554,17 @@ def inner(spec: dict) -> dict:
     ref, _ = dropouts.read_mono(marked)
     duration = len(ref) / productrun.RATE
     lib = work / "lib"
-    labels = build_library(lib, txt, [Path(p) for p in spec["bg_audio"]], marked)
+    load = spec.get("load", "prepare")
+    if load == "separation":
+        labels = build_separation_library(lib, txt, [Path(p) for p in spec["bg_txts"]], marked)
+    else:
+        labels = build_library(lib, txt, [Path(p) for p in spec["bg_audio"]], marked)
     count = max(1, int((duration - productrun.LEAD_S) / productrun.SCORE_PERIOD_S))
     tones = work / "tones.wav"
     productrun.write_wav(
         tones, productrun.with_tail(productrun.tone_bursts(count, productrun.SCORE_PERIOD_S))
     )
-    os.environ.pop("USN_PREP_CMD", None)
-    os.environ.pop("USN_WORKER_PLAY_CPUS", None)
+    productrun.shipped_defaults()
     release = work / "worker-release"
     if (arm := spec.get("worker", "shipped")) != "shipped":
         if arm in WORKER_STUBS:
@@ -474,7 +577,6 @@ def inner(spec: dict) -> dict:
             os.environ["USN_PREP_CMD"] = f"sh {stub}"
         if arm in UNCAPPED_ARMS:
             os.environ["USN_WORKER_PLAY_CPUS"] = "all"
-    os.environ.pop("USN_EXPERIMENT_WORKER_POLICY", None)
     if spec.get("policy", "nice19") != "nice19":
         os.environ["USN_EXPERIMENT_WORKER_POLICY"] = spec["policy"]
     os.environ["USN_MODEL_DIR"] = spec["model_dir"]
@@ -483,6 +585,16 @@ def inner(spec: dict) -> dict:
     scope = scope_path(spec["unit"])
     sampler = ScopeSampler(scope)
     samples: list[dict] = []
+    sep: list[dict] = []  # separation load: {t, unix_s, separating, stems}, 1 Hz
+    store = work / "product" / "cfg" / "prepared"
+    frames_path = work / "frames.json"
+
+    def sample_separation() -> bool:
+        on = separating(scope_pids(scope))
+        sep.append({"t": time.monotonic(), "unix_s": time.time(), "separating": on,
+                    "stems": stem_entries(store)})  # fmt: skip
+        return on
+
     rec_out = rec_mic = injector = None
     t_play = t_end = None
     pauser: Pauser | None = None
@@ -494,15 +606,31 @@ def inner(spec: dict) -> dict:
                 f"--usn-present-trace={work / 'product-trace.jsonl'}",
                 f"--usn-capture-log={work / 'capture.jsonl'}",
             ]
+            if spec.get("menu_frames"):
+                flags.append(f"--usn-frame-log={frames_path}")
             with productrun.Product(work / "product", "gamescope", out.name, flags) as p:
-                open_songs(p, lib)
+                listed = open_songs(p, lib)
                 sampler.start()
-                for lab in labels:  # the queue: the first is prepared at once, the rest wait
-                    focus(p, lab)
-                    p.do(cmd="select")
+                if load == "separation":
+                    # the product queues the separations itself once the list is on show (#859)
+                    if listed["separation_model_missing"]:
+                        raise productrun.RunError("the separation model is missing")
+                    deadline = time.monotonic() + 120
+                    while not sample_separation():
+                        if time.monotonic() > deadline:
+                            raise productrun.RunError("the background separation did not start")
+                        time.sleep(0.2)
+                else:
+                    # the queue: the first is prepared at once, the rest wait
+                    queue_songs(p, labels)
                 deadline = time.monotonic() + 120
                 # no background song (control chunk, #749): nothing to wait for, same settle time
-                while labels and arm != "decode" and not songs_state(p).get("preparation"):
+                while (
+                    load == "prepare"
+                    and labels
+                    and arm != "decode"
+                    and not songs_state(p).get("preparation")
+                ):
                     if time.monotonic() > deadline:
                         raise productrun.RunError("the queue did not start working")
                     time.sleep(0.2)
@@ -511,6 +639,8 @@ def inner(spec: dict) -> dict:
                 while time.monotonic() - t_work < spec["settle_s"]:  # the worker settles
                     time.sleep(POLL_S)
                     samples.append(queue_sample(songs_state(p), time.monotonic()))
+                    sample_separation()
+                sample_separation()
                 focus(p, GATE_NAME)
                 t_sel = time.monotonic()
                 p.do(cmd="select")
@@ -534,6 +664,7 @@ def inner(spec: dict) -> dict:
                         injector = audio.inject(tones, mic.name)
                     if t_play is not None:
                         samples.append(queue_sample(st["songs"], now))
+                        sample_separation()
                     if t_play is not None and not st["playing"]:
                         t_end = now
                         if pauser is not None:
@@ -552,7 +683,12 @@ def inner(spec: dict) -> dict:
                     final = queue_sample(songs_state(p), time.monotonic())
                     samples.append(final)
                     # arms with a stand-in worker prepare nothing: no wait for a result
-                    done = not labels or arm in NO_WORK_ARMS or labels[0] in final["prepared"]
+                    done = (
+                        load == "separation"  # nothing is queued to wait for
+                        or not labels
+                        or arm in NO_WORK_ARMS
+                        or labels[0] in final["prepared"]
+                    )
                     if done or time.monotonic() - t_end > TAIL_MAX_S:
                         break
                     time.sleep(POLL_S)
@@ -586,7 +722,17 @@ def inner(spec: dict) -> dict:
     res |= {"sync_song": False, "recorder_realtime": rec_out.realtime and rec_mic.realtime}
     summary = queue_summary(samples, t_play, t_end)
     audio_s = {lab: spec["bg_audio_s"][i] for i, lab in enumerate(labels)}
-    return {
+    extra = {}
+    if load == "separation":
+        extra["separation"] = separation_summary(sep, t_play, t_end) | {
+            "stems_at_end": stem_entries(store)
+        }
+    if spec.get("menu_frames"):
+        if not frames_path.exists():
+            raise productrun.RunError("the product wrote no frame log")
+        extra["menu_frames"] = menu_frames(json.loads(frames_path.read_text()), sep)
+    return extra | {
+        "load": load,
         "pass": res,
         "play_s": round(t_end - t_play, 2),
         "gate_audio_s": round(duration, 2),
@@ -602,6 +748,40 @@ def inner(spec: dict) -> dict:
         "worker": arm,
         "settle_s": spec["settle_s"],
     }
+
+
+def classic_only(txt_bytes: bytes) -> bytes:
+    """The song file without its own stem tags: the product has to make the stems itself."""
+    return b"".join(
+        ln
+        for ln in txt_bytes.splitlines(keepends=True)
+        if not re.match(rb"#(VOCALS|INSTRUMENTAL):", ln, re.IGNORECASE)
+    )
+
+
+def build_separation_library(
+    lib: Path, gate_txt: Path, bg_txts: list[Path], marked: Path
+) -> list[str]:
+    """Private library of the separation load: the gate song as `build_library` makes it, but
+    listed last (artist `zzzz`, so no separation takes it first), and classic songs `bg-N/`
+    without stems (chart and audio only)."""
+    build_library(lib, gate_txt, [], marked)
+    gate = lib / GATE_NAME / gate_txt.name
+    lines = [
+        b"#ARTIST:zzzz\n" if ln.upper().startswith(b"#ARTIST:") else ln
+        for ln in gate.read_bytes().splitlines(keepends=True)
+    ]
+    gate.write_bytes(b"".join(lines))
+    labels = []
+    for n, txt in enumerate(bg_txts, 1):
+        folder = lib / f"bg-{n}"
+        folder.mkdir()
+        (folder / txt.name).write_bytes(classic_only(txt.read_bytes()))
+        audio_name = productrun.fixtures.load_model(txt)["media"]["audio"]
+        (folder / audio_name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(txt.parent / audio_name, folder / audio_name)
+        labels.append(f"bg-{n}")
+    return labels
 
 
 def prepared_records(root: Path) -> list[dict]:
@@ -648,6 +828,9 @@ def credit(
     worker = (arm or {}).get("worker", "shipped")
     stand_in = worker in NO_WORK_ARMS  # no worker covers the play (by design)
     queue_ok = bool(lc2) and (stand_in or covered >= COVERED_MIN) and lc2["bg_count"] >= BG_MIN
+    if lc2 and lc2.get("load") == "separation":
+        # queued and running when the song was chosen, and the song itself had no stems
+        queue_ok = lc2["separation"]["running_at_choose"] and lc2["play_path"] == "file"
     eligible = bool(base["eligible_k7"]) and queue_ok
     nice = (lc2 or {}).get("scope_sampler", {}).get("worker_nice", [])
     return (
@@ -822,6 +1005,9 @@ def run_main(a: argparse.Namespace) -> int:
     started = 0
     while time.monotonic() < deadline and (a.max_chunks is None or started < a.max_chunks):
         chunks = syncrun.load_chunks(rdir)
+        if any(c.get("load", "prepare") != a.load for c in chunks):
+            print(json.dumps({"stopped": "this run holds chunks of the other --load"}))
+            return 2
         # a control chunk never has queue credit: its tries are the counted passes, not eligibility
         song_id = next_song(ids, chunks, CONTROL_ATTEMPTS if a.background == 0 else ATTEMPTS)
         if song_id is None:
@@ -836,11 +1022,14 @@ def run_main(a: argparse.Namespace) -> int:
             "bg_ids": [b[:8] for b in bg],
             "bg_audio": [str(root / rows[b]["audio"]) for b in bg],
             "bg_audio_s": [rows[b]["audio_duration_s"] for b in bg],
+            "bg_txts": [str(root / rows[b]["txt"]) for b in bg],
+            "load": a.load,
+            "menu_frames": a.menu_frames,
             "model_dir": str(models),
             "settle_s": a.settle_s,
         }
         try:
-            arm = {"policy": a.policy, "ballast": a.ballast, "worker": a.worker}
+            arm = {"policy": a.policy, "ballast": a.ballast, "worker": a.worker, "load": a.load}
             rec = one_chunk(
                 work,
                 rdir,
@@ -930,6 +1119,18 @@ def main(argv: list[str] | None = None) -> int:
         help="record the PipeWire graph of each chunk (pw-profiler, outside the scope; #749) "
         "as traces/graph.jsonl; needs --keep-traces",
     )
+    r.add_argument(
+        "--load",
+        choices=LOADS,
+        default="prepare",
+        help="what runs in the background: prepare = the queued plain files; separation = the "
+        "product's own stem separation of classic songs without stems (#864)",
+    )
+    r.add_argument(
+        "--menu-frames",
+        action="store_true",
+        help="record the frame cost on the song list (--usn-frame-log: diagnosis run)",
+    )
     r.add_argument("--wait-lock", type=float, default=3600.0)
     r.add_argument(
         "--min-quiet", type=float, default=10.0, help="s of host sampling before a chunk (0: off)"
@@ -955,6 +1156,11 @@ def main(argv: list[str] | None = None) -> int:
     rep.add_argument("--lc1", type=Path, help="ac-p2-sync.json (default: the file of the repo)")
     rep.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
+    if a.cmd == "run" and a.load == "separation":
+        if a.worker != "shipped" or a.policy != "nice19":
+            ap.error("--load separation runs the shipped worker (--worker, --policy not allowed)")
+        if a.background < BG_MIN:
+            ap.error(f"--load separation needs --background {BG_MIN} or more")
     try:
         if a.cmd == "inner":
             return inner_main(a)

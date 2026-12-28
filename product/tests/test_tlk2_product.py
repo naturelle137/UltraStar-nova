@@ -114,3 +114,13 @@ def test_no_valid_rcsim_run_is_an_error(tmp_path, monkeypatch):
 
 def test_without_rcsim_the_body_runs_once(tmp_path):
     assert t.measured(t.Run(tmp_path, {}, [], []), tmp_path, "round1", 3, lambda: 7) == (7, None)
+
+
+def test_drop_stems_removes_the_stems_only_entries_and_keeps_prepared_songs(tmp_path):
+    for key, schema in (("aa", "usn.prep-stems/0"), ("bb", "usn.prep/0")):
+        (tmp_path / key).mkdir()
+        (tmp_path / key / "prep.json").write_text(json.dumps({"schema": schema}))
+    assert t.drop_stems(tmp_path) == 1
+    assert [p.name for p in tmp_path.iterdir()] == ["bb"]
+    with pytest.raises(RuntimeError, match="separation model"):
+        t.require_separation({"separation_model_missing": True})

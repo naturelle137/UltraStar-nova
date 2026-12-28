@@ -17,6 +17,11 @@ answers).
    awaited, then chosen again at once with warm files (P-warm, diagnostic).
 3. TL-K2 and TL-K2.raw per session with `usn.eventlog`, aggregated per KPI-G09.
 
+The product runs with the shipped defaults: its background separation makes stems while the list
+is on show. They are removed right before every choice, so every classic song starts with its stems
+absent; a session that still played stems (the song folder has its own) has no TL-K2 value
+(`stems-present`).
+
 Everything with paths stays under USN_WORK_DIR/runs/ID; summary.json holds counts, ids and
 numbers only (M1-R1). Per-session records go to sessions.jsonl; an interrupted run continues
 with the same --run-id.
@@ -33,6 +38,7 @@ import json
 import math
 import os
 import random
+import shutil
 import struct
 import subprocess
 import sys
@@ -45,7 +51,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from corpus_smoke import Dead, Product  # noqa: E402
-from usn import eventlog, rcsim  # noqa: E402
+from usn import eventlog, productrun, rcsim  # noqa: E402
 from usn.corpus import load_manifest  # noqa: E402
 from usn.paths import REPO_ROOT, resolve  # noqa: E402
 
@@ -198,17 +204,45 @@ class Run:
         return path
 
 
+def stem_store(p: Product) -> Path:
+    """The product's store of prepared songs and stems (below its private config dir)."""
+    return p.log.parent / "cfg" / "prepared"
+
+
+def drop_stems(store: Path) -> int:
+    """Remove the stems the product made in the background (stems-only entries; prepared songs
+    stay), so the next start has none: the shipped separation stays on (#864). Returns the count."""
+    n = 0
+    for f in store.glob("[0-9a-f]*/prep.json"):
+        try:
+            stems = json.loads(f.read_text()).get("schema") == productrun.STEMS_SCHEMA
+        except (OSError, ValueError):
+            continue
+        if stems:
+            shutil.rmtree(f.parent, ignore_errors=True)  # the worker may be replacing it
+            n += 1
+    return n
+
+
+def require_separation(s: dict) -> None:
+    """Without the model no stems would ever be made: not the shipped defaults."""
+    if s["separation_model_missing"]:
+        raise RuntimeError("the separation model is missing (USN_MODEL_DIR)")
+
+
 def session(p: Product, index: int, path: str, offset: int, voices: bool = True) -> tuple[dict, int, bool]:
     """Choose the focused song and wait for line 1; return (TL-K2 record, new offset, duet)."""
     row = p.focus(index)
     if row["path"] != path:
         raise RuntimeError("list order changed")
+    drop_stems(stem_store(p))  # right before the choice: the separation ran while the list was on show
     p.ok(cmd="select")
-    duet, events, deadline = False, [], time.monotonic() + LINE1_TIMEOUT_S
+    duet, events, deadline, stems = False, [], time.monotonic() + LINE1_TIMEOUT_S, False
     while True:
         st = p.state()
         if st["load_error"]:
             return {"reason": f"load-error:{st['load_error']}"}, offset, duet
+        stems = stems or bool(st["song"] and st["song"]["stems"])
         if st["screen"] == "voice" and not duet:
             p.ok(cmd="voice", voice="P1" if st["focus"] == "voice-p1" else "P2")
             duet = True
@@ -216,6 +250,8 @@ def session(p: Product, index: int, path: str, offset: int, voices: bool = True)
         events += new
         # t_play follows line 1 within a frame or two; leaving earlier would drop it from the log
         if any(e["kind"] == "line_shown" and e["line"] == 1 for e in events) and any(e["kind"] == "t_play" for e in events):
+            st = p.state()
+            stems = stems or bool(st["song"] and st["song"]["stems"])
             break
         if time.monotonic() > deadline:
             p.send(cmd="abort")
@@ -235,6 +271,8 @@ def session(p: Product, index: int, path: str, offset: int, voices: bool = True)
         return {"reason": f"t_sel-count-{len(sel)}"}, offset, duet
     rec = eventlog.tl_k2(eventlog.sessions(events)[0])
     rec["xruns"] = sum(e["kind"] == "xrun" for e in events)
+    if stems:  # own stems beside the chart, or a separation finished between drop and choice
+        rec = {"reason": "stems-present", "xruns": rec["xruns"]}
     return rec, offset, duet
 
 
@@ -254,7 +292,7 @@ def validate_t_play(run: Run, n: int, rec: Recorder) -> dict:
         w.writeframes(b"".join(struct.pack("<hh", v, v) for v in frames))
     p = run.product("validate")
     try:
-        p.open_songs(library)
+        require_separation(p.open_songs(library))
         deltas, invalid = [], []
         offset = p.log.stat().st_size if p.log.exists() else 0  # a repeated run appends to the log
         for k in range(n):
@@ -337,7 +375,7 @@ def run_round(run: Run, rep: int, order: list[dict], root: Path) -> list[dict]:
     out = []
     p = run.product(f"round{rep}")
     try:
-        p.open_songs(root)
+        require_separation(p.open_songs(root))
         rows = p.rows()
         index = {r["path"]: i for i, r in enumerate(rows)}
         time.sleep(2.0)  # settle: scan finished, list on show
@@ -381,6 +419,7 @@ def main() -> int:
     ap.add_argument("--attempts", type=int, default=6, help="RC-SIM runs per round until one is valid")
     ap.add_argument("--manifest", type=Path, help="default $USN_WORK_DIR/manifests/corpus-v2.jsonl")
     a = ap.parse_args()
+    productrun.shipped_defaults()
     if a.rc_sim and a.display not in (None, "gamescope"):
         ap.error("--rc-sim runs the product in nested gamescope")
     a.display = a.display or ("gamescope" if a.rc_sim else "wayland")

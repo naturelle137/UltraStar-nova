@@ -95,9 +95,7 @@ def inner(spec: dict) -> dict:
     for n, src in enumerate(spec["audio"], 1):
         shutil.copy(src, lib / f"bg-{n}{Path(src).suffix.lower()}")
         labels.append(f"bg-{n}")
-    for k in ("USN_PREP_CMD", "USN_WORKER_PLAY_CPUS",
-              "USN_EXPERIMENT_WORKER_POLICY"):  # fmt: skip
-        os.environ.pop(k, None)  # the shipped worker, nothing switched
+    productrun.shipped_defaults()  # the shipped worker, nothing switched
     os.environ["USN_MODEL_DIR"] = spec["model_dir"]
     scope = lc2run.scope_path(spec["unit"])
     sampler = lc2run.ScopeSampler(scope)
@@ -109,9 +107,7 @@ def inner(spec: dict) -> dict:
             lc2run.open_songs(p, lib)
             sampler.start()
             try:
-                for lab in labels:  # the queue: the first is prepared at once, the rest wait
-                    lc2run.focus(p, lab)
-                    p.do(cmd="select")
+                lc2run.queue_songs(p, labels)  # the first is prepared at once, the rest wait
                 deadline = time.monotonic() + 120
                 while not lc2run.songs_state(p).get("preparation"):
                     if time.monotonic() > deadline:

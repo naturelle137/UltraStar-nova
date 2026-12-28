@@ -407,6 +407,22 @@ def godot() -> str:
     return str(found[-1])
 
 
+# switches that change what the product does by default; the harness removes them from its
+# environment, an arm that wants one sets it again and names itself diagnostic
+BYPASS_ENV = (
+    "USN_SEPARATE_BACKGROUND",
+    "USN_SEPARATE_READY",
+    "USN_PREP_CMD",
+    "USN_WORKER_PLAY_CPUS",
+    "USN_EXPERIMENT_WORKER_POLICY",
+)
+
+
+def shipped_defaults() -> None:
+    for name in BYPASS_ENV:
+        os.environ.pop(name, None)
+
+
 def command(display: str, user: list[str], size: tuple[int, int] = (1280, 720)) -> list[str]:
     engine = [godot(), "--path", str(PROJECT), "--audio-driver", "Dummy"]
     if display == "headless":
@@ -446,10 +462,11 @@ class Product:
         flags: list[str],
         size: tuple[int, int] = (1280, 720),
         skip_start: bool = True,
+        audio_backend: str = "device",
     ):
         run_dir.mkdir(parents=True)
         self.log = run_dir / "events.jsonl"
-        user = ["--usn-audio=device", "--usn-control"] + (
+        user = [f"--usn-audio={audio_backend}", "--usn-control"] + (
             ["--usn-skip-start"] if skip_start else []
         )
         user += [f"--usn-event-log={self.log}", f"--usn-config-dir={run_dir / 'cfg'}", *flags]
@@ -876,6 +893,7 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--passes, --sessions and --stimuli must be positive")
     # a terminated run still unloads its sinks and stops its processes
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    shipped_defaults()
     try:
         report = run(a, resolve("USN_WORK_DIR"))
     except PathError as e:
