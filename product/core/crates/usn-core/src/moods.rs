@@ -200,8 +200,10 @@ fn source(c: &Candidate) -> Option<(PathBuf, Option<f64>)> {
     if c.plain {
         return Some((c.file.clone(), None));
     }
-    let (audio, _) = crate::stems::chart(&c.file)?;
+    // the audio as the library reads it: a chart the game cannot sing still has a mood
     let txt = crate::songlist::txt_in(&c.file).and_then(|t| std::fs::read(t).ok())?;
+    let name = usn_library::txt::check(&txt).audio;
+    let audio = Some(c.file.join(name)).filter(|a| a.is_file())?;
     // a generated chart has the fixed beat of its model, not the tempo of the song
     let bpm = (!crate::folderwrite::ours(&txt)).then(|| crate::folderwrite::header_value(&txt, "BPM")).flatten();
     Some((audio, bpm.and_then(|b| b.trim().replace(',', ".").parse().ok()).filter(|b: &f64| b.is_finite() && *b > 0.0)))
@@ -386,5 +388,51 @@ impl Drop for Background {
         if let Some(run) = &self.run {
             run.cancel.store(true, Ordering::SeqCst);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dir(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("usn-moods-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn the_audio_of_a_chart_with_disordered_notes_is_still_found() {
+        let d = dir("order");
+        std::fs::write(d.join("a.txt"), "#TITLE:T\n#ARTIST:A\n#MP3:a.wav\n#BPM:200,5\n#GAP:0\n: 8 4 0 la\n: 0 4 0 la\nE\n").unwrap();
+        std::fs::write(d.join("a.wav"), b"x").unwrap();
+        let c = Candidate { path: "s".into(), file: d.clone(), plain: false };
+        assert_eq!(source(&c), Some((d.join("a.wav"), Some(200.5))));
+        std::fs::remove_file(d.join("a.wav")).unwrap();
+        assert_eq!(source(&c), None);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn choices_and_features_survive_a_reload_and_bad_choices_change_nothing() {
+        let d = dir("store");
+        let (features, choices) = (d.join("index"), d.join("cfg"));
+        let found = Features { loudness_db: -16.0, dynamics_db: 12.0, centroid_hz: 2200.0, high_share: 0.1, onset_rate: 3.8, flux: 0.3, mode: 0.0, tempo_bpm: 120.0, pulse: 0.5 };
+        {
+            let mut s = Store::load(&features, &choices);
+            s.put("a".into(), Analysis { key: "k".into(), bpm: None, features: Some(found) });
+            s.put("silent".into(), Analysis { key: "k2".into(), bpm: None, features: None });
+            s.choose("b", Some(&["calm".to_string()])).unwrap();
+            for bad in [vec![], vec!["sad".to_string()], vec!["calm".to_string(), "calm".to_string()]] {
+                assert_eq!(s.choose("b", Some(&bad)), Err("invalid-mood"), "{bad:?}");
+            }
+        } // dropped: what was not saved yet is written
+        let mut s = Store::load(&features, &choices);
+        assert_eq!((s.of("a").len() >= 1, s.of("silent").len(), s.of("b")), (true, 0, vec!["calm".to_string()]));
+        assert_eq!(s.keys().len(), 2);
+        s.choose("b", None).unwrap();
+        assert!(!Store::load(&features, &choices).is_chosen("b"));
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }

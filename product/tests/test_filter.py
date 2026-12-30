@@ -174,7 +174,7 @@ def test_controller_and_keyboard_operate_the_filter(tmp_path):
     genre = facets["genre"][0]
     assert out["genre_values"]["panel"] == facets["genre"][:8] and "(1 " in out["genre_values"]["title"]
     # confirm toggles the first genre; the list is the core filter result
-    assert out["genre"]["filter"] == {"artist": [], "genre": [genre], "edition": [], "tag": [], "language": [], "decade": []}
+    assert out["genre"]["filter"] == {"artist": [], "genre": [genre], "edition": [], "tag": [], "language": [], "decade": [], "mood": []}
     want = {e["id"] for e in entries if libscale.fold(e["genre"]) == libscale.fold(genre)}
     assert out["genre"]["total"] == len(want)
     dec = facets["decade"][0]
@@ -194,6 +194,6 @@ def test_controller_and_keyboard_operate_the_filter(tmp_path):
     # nothing left: the message names the filter, the panel opens on "clear all", confirm clears
     empty = out["empty"]
     assert (empty["total"], empty["message_visible"]) == (0, True) and empty["message"] != start["message"]
-    assert out["empty_open"]["open"] and out["empty_open"]["cursor"] == 7  # on "clear all"
+    assert out["empty_open"]["open"] and out["empty_open"]["cursor"] == 7  # on "clear all", the last shown row
     assert (out["cleared"]["total"], out["cleared"]["filter"], out["cleared"]["line_visible"]) == (SIZE, None, False)
     assert out["end"]["open"] is False and out["end"]["screen"] == "songs" and out["fits"]

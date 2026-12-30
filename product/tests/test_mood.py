@@ -118,8 +118,12 @@ def test_every_song_with_audio_gets_one_or_two_moods_and_the_filter_finds_it(tmp
         assert set(rows(p)) == {n for n in HEARD if m in r[n]["mood"]}, m
         assert songs(p)["filter"]["mood"] == [m]
     assert send(p, cmd="filter")["ok"]
-    cache = json.loads((tmp_path / "cfg" / "library-index" / "mood-features.json").read_text())
-    assert set(cache["songs"]) == set(NAMES) and cache["songs"]["Dora - Stumm"]["features"] is None
+    cache_file = tmp_path / "cfg" / "library-index" / "mood-features.json"
+    end = time.time() + 30
+    while not cache_file.exists() or set(json.loads(cache_file.read_text())["songs"]) != set(NAMES):
+        assert time.time() < end, "the finished pass was not saved"
+        time.sleep(0.05)
+    assert json.loads(cache_file.read_text())["songs"]["Dora - Stumm"]["features"] is None
     assert tree(root) == before, "the song folder is never written"
     quit_clean(p)
     # a second start reads the cache: no song is measured again
@@ -174,6 +178,7 @@ def test_nothing_is_measured_while_a_song_is_sung(tmp_path, library, monkeypatch
     assert alive(pid)
     assert send(p, cmd="select")["ok"]  # the focused song is sung
     wait_screen(p, "play")
+    assert send(p, cmd="pause")["ok"]  # the short test song must not end while we watch
     end = time.time() + 10
     while alive(pid):
         assert time.time() < end, "the analysis went on during the song"
