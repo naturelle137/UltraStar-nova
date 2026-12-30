@@ -158,6 +158,16 @@ def test_the_player_changes_a_songs_mood_and_it_stays_beside_the_settings(tmp_pa
     quit_clean(p)
 
 
+def test_quitting_in_the_middle_of_a_pass_keeps_what_was_measured(tmp_path, library, monkeypatch):
+    root, calls = library
+    monkeypatch.setenv("MOOD_SLEEP", "0.3")
+    p = open_list(tmp_path, root)
+    wait_moods(p, HEARD[:1])
+    quit_clean(p)
+    cache = json.loads((tmp_path / "cfg" / "library-index" / "mood-features.json").read_text())
+    assert HEARD[0] in cache["songs"]
+
+
 def alive(pid: int) -> bool:
     try:
         return Path(f"/proc/{pid}/stat").read_text().split(") ")[-1][0] != "Z"

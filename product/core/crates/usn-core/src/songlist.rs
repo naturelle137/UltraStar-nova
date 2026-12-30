@@ -690,6 +690,11 @@ impl SongList {
         new.len()
     }
 
+    /// Write the mood features not saved yet (the game ends).
+    pub fn save_moods(&mut self) {
+        self.moods.save();
+    }
+
     /// Songs still wait to be measured: other background work (stems) holds back.
     pub fn moods_pending(&self) -> bool {
         self.mood_cmd().is_some() && !self.entries.is_empty() && self.mood_run.pending(self.revision)

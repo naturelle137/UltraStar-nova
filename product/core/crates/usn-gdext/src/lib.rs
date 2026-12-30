@@ -2235,6 +2235,8 @@ impl UsnApp {
     fn shutdown(&mut self) {
         self.write_measure();
         self.write_trace();
+        // the game object may live on until the process ends: nothing would save the mood pass
+        self.app.songs.save_moods();
         self.stop_calibration();
         self.stop_capture();
         self.preview = None;
