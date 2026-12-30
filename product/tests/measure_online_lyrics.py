@@ -17,7 +17,9 @@ Raw WER compares lower-case words. Normalised WER (#879) applies the same rules 
 text, so that notation a singer does not notice is no error:
 - N-1 case (casefold) and punctuation;
 - N-2 contractions written out (`should've` = `should have`, `can't` = `can not`, `gonna` =
-  `going to`, `lovin'` = `loving`; German `gibt's` = `gibt es`, `hab'` = `habe`, `'ne` = `eine`);
+  `going to`; German `gibt's` = `gibt es`, `'ne` = `eine`). A word that ends in an apostrophe marks an
+  elision and equals the word without it or with the letter put back: `lovin'` = `lovin` = `loving`,
+  German `heut'` = `heut` = `heute`;
   `'s` is `is` only after a pronoun or question word, elsewhere the apostrophe is just dropped;
 - N-3 number words: digits 0..100 are written out (`21` = `twenty one` / `einundzwanzig`);
 - N-4 hyphens and split syllables: up to MAX_JOIN words in a row equal the words of the other side
@@ -82,11 +84,9 @@ def _expand(token: str, language: str) -> str:
     if token.strip("'") in table and token.strip("'") != "s":
         return table[token.strip("'")]
     lead, core = token.startswith("'"), token.strip("'")
-    if token.endswith("'"):
-        if german and not lead:
-            return core + "e"
-        if not german and core.endswith("in"):
-            return core + "g"
+    # the apostrophe at the end marks an elision; `same` accepts both ways of writing it
+    if token.endswith("'") and not lead and (german or core.endswith("in")):
+        return core.replace("'", "") + "'"
     if core.isdecimal() and int(core) <= 100:
         return _numbers(language)[int(core)]
     if german:
@@ -137,6 +137,16 @@ def words(text: str) -> list[str]:
     return WORD.findall(unicodedata.normalize("NFC", text).lower().replace("’", "'"))
 
 
+def same(a: str, b: str) -> bool:
+    """Equal words; an elided word (N-2, ends in an apostrophe) also equals its long form."""
+    if a.endswith("'"):
+        a, b = b, a
+    if b.endswith("'"):
+        short = b[:-1]
+        return a in (short, b, short + ("g" if short.endswith("in") else "e"))
+    return a == b
+
+
 def errors(ref: list[str], hyp: list[str], join: int = 1) -> dict:
     """Edit operations of the cheapest path: words of the chart missing in the shown text,
     words wrong (replaced), words shown that the chart does not have. With `join` > 1 up to that
@@ -149,7 +159,7 @@ def errors(ref: list[str], hyp: list[str], join: int = 1) -> dict:
             if not i or not j:
                 d[i][j], back[i][j] = i + j, (int(i > 0), int(j > 0))
                 continue
-            best = (d[i - 1][j - 1] + (ref[i - 1] != hyp[j - 1]), (1, 1))
+            best = (d[i - 1][j - 1] + (not same(ref[i - 1], hyp[j - 1])), (1, 1))
             for cost, step in ((d[i - 1][j] + 1, (1, 0)), (d[i][j - 1] + 1, (0, 1))):
                 if cost < best[0]:
                     best = (cost, step)
@@ -157,10 +167,10 @@ def errors(ref: list[str], hyp: list[str], join: int = 1) -> dict:
                 longest = max(len(ref[i - 1]), len(hyp[j - 1]))
                 a = ""
                 for k in range(1, min(join, i) + 1):
-                    a = ref[i - k] + a
+                    a = ref[i - k].rstrip("'") + a
                     b = ""
                     for h in range(1, min(join, j) + 1):
-                        b = hyp[j - h] + b
+                        b = hyp[j - h].rstrip("'") + b
                         if (k, h) != (1, 1) and len(a) >= longest and a == b and d[i - k][j - h] < best[0]:
                             best = (d[i - k][j - h], (k, h))
             d[i][j], back[i][j] = best
@@ -172,7 +182,7 @@ def errors(ref: list[str], hyp: list[str], join: int = 1) -> dict:
         elif not k:
             out["extra"] += 1
         elif k == h == 1:
-            out["wrong"] += ref[i - 1] != hyp[j - 1]
+            out["wrong"] += not same(ref[i - 1], hyp[j - 1])
         i, j = i - k, j - h
     return out
 

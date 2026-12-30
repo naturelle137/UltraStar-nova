@@ -5,11 +5,15 @@
 answer the lookup is never on; Settings changes it afterwards. Real main scene, controller actions."""
 
 import json
+import os
 import subprocess
+import wave
 
+import pytest
 from test_headless import PROJECT, built, godot  # noqa: F401  (built = fixture)
 
 PROBE = PROJECT.parent / "tests" / "lyrics_question_probe.gd"
+GENRE_PROBE = PROJECT.parent / "tests" / "genre_consent_probe.gd"
 
 
 def probe(tmp_path, *extra, window=False):
@@ -25,6 +29,52 @@ def probe(tmp_path, *extra, window=False):
     assert line, r.stdout + r.stderr
     assert "SCRIPT ERROR" not in r.stderr, r.stderr
     return json.loads(line[7:])
+
+
+def old_yes(tmp_path, answer, window=False, shots=()):
+    """A settings file from before #861: yes to lrclib.net only; one song without a genre."""
+    song = tmp_path / "songs" / "one"
+    song.mkdir(parents=True)
+    (song / "a.txt").write_text("#TITLE:One\n#ARTIST:Delta\n#MP3:a.wav\n#BPM:120\n: 0 4 0 la\nE\n")
+    with wave.open(str(song / "a.wav"), "wb") as w:
+        w.setparams((1, 2, 8000, 8000, "NONE", "none"))
+        w.writeframes(bytes(16000))
+    (tmp_path / "cfg").mkdir()
+    (tmp_path / "cfg" / "settings.json").write_text(json.dumps({
+        "version": 1, "device": None, "calibration": None, "language": "en", "difficulty": "normal",
+        "library.online_lyrics": True}))
+    asked = tmp_path / "asked"
+    helper = tmp_path / "helper.sh"
+    helper.write_text(f"echo \"$@\" >> '{asked}'\necho '{{\"genres\":[\"Country\"]}}'\n")
+    args = [godot(), "--path", str(PROJECT), "--script", str(GENRE_PROBE), "--", "--usn-audio=null",
+            "--usn-skip-start", f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-data-dir={tmp_path / 'data'}",
+            f"--usn-event-log={tmp_path / 'events.jsonl'}", f"--usn-lib={tmp_path / 'songs'}",
+            f"--usn-answer={answer}", f"--usn-asked={asked}", *shots]
+    if not window:
+        args.insert(1, "--headless")
+    r = subprocess.run(args, capture_output=True, text=True, timeout=180,
+                       env={**os.environ, "USN_PREP_CMD": f"sh {helper}"})
+    line = next((x for x in r.stdout.splitlines() if x.startswith("GENRE ")), None)
+    assert line, r.stdout + r.stderr
+    assert "SCRIPT ERROR" not in r.stderr, r.stderr
+    saved = json.loads((tmp_path / "cfg" / "settings.json").read_text())
+    return json.loads(line[6:]), saved, asked
+
+
+@pytest.mark.parametrize("answer", ["yes", "no"])
+def test_an_old_yes_starts_no_genre_lookup_until_the_question_is_answered(tmp_path, answer):
+    out, saved, asked = old_yes(tmp_path, answer)
+    q = out["asked"]
+    assert (q["screen"], q["visible"], q["looked_up"], q["genre"], q["genre_asked"]) == ("songs", True, False, False, False)
+    assert q["title"] == "Look up the genre online too (musicbrainz.org, no account)?"
+    assert q["rows"] == ["Yes, look up the genre", "No, lyrics only", "Decide later"]
+    assert q["bottom"] <= q["window"] and "musicbrainz.org" in out["asked_de"]["title"]
+    done = out["answered"]
+    yes = answer == "yes"
+    assert (done["visible"], done["on"], done["genre"], done["looked_up"]) == (False, True, yes, yes)
+    assert (saved["library.online_lyrics"], saved["library.online_genre"]) == (True, yes)
+    if yes:
+        assert asked.read_text().startswith("genre-lookup --artist Delta ")
 
 
 def test_the_folder_choice_asks_once_and_the_answer_is_saved(tmp_path):

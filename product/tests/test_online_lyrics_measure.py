@@ -17,6 +17,9 @@ import measure_online_lyrics as m
         ("en", "21 guns", "twenty-one guns"),
         ("de", "Gibt's das? Ich hab' 'ne Idee", "gibt es das ich habe eine idee"),
         ("de", "21 Grad", "einundzwanzig grad"),
+        ("de", "heut' Nacht schlaf' ich", "heut Nacht schlaf ich"),
+        ("de", "heut' Nacht schlaf' ich", "heute nacht schlafe ich"),
+        ("en", "lovin' you", "lovin you"),
     ],
 )
 def test_notation_is_no_error_in_either_direction(language, one, other):
@@ -31,6 +34,8 @@ def test_other_words_stay_errors():
         "wrong": 1,
         "extra": 1,
     }
+    # without the apostrophe nothing marks an elision: a different word
+    assert m.wer(m.normal("heut", "de"), m.normal("heute", "de"), m.MAX_JOIN) == 1.0
     assert m.wer(["ab", "cd"], ["abc"], m.MAX_JOIN) == 1.0  # other letters: no join
     assert m.errors(["a", "b"], [], m.MAX_JOIN) == {"missing": 2, "wrong": 0, "extra": 0}
 
