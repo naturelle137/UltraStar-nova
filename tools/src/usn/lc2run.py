@@ -467,17 +467,10 @@ def scope_pids(scope: Path) -> list[int]:
     return out
 
 
-def separating(pids: list[int], proc: Path = Path("/proc")) -> bool:
-    """A background separation of a classic song runs: a worker process with `--separate-only`
-    (usn-core `stems.rs`)."""
-    for pid in pids:
-        try:
-            argv = (proc / str(pid) / "cmdline").read_bytes().split(b"\0")
-        except OSError:
-            continue
-        if b"--separate-only" in argv and any(b"usn_prep" in a or b"usn-prep" in a for a in argv):
-            return True
-    return False
+def separating(store: Path) -> bool:
+    """A background separation of a classic song is under way: its job directory is in the store,
+    from the decode in the game to the published stems (usn-core `stems.rs`)."""
+    return any(store.glob(".job-*-stems-*"))
 
 
 def stem_entries(store: Path) -> int:
@@ -590,7 +583,7 @@ def inner(spec: dict) -> dict:
     frames_path = work / "frames.json"
 
     def sample_separation() -> bool:
-        on = separating(scope_pids(scope))
+        on = separating(store)
         sep.append({"t": time.monotonic(), "unix_s": time.time(), "separating": on,
                     "stems": stem_entries(store)})  # fmt: skip
         return on

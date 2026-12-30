@@ -474,16 +474,12 @@ def test_the_shipped_defaults_drop_every_bypass_switch(monkeypatch):
     assert {"USN_SEPARATE_BACKGROUND", "USN_SEPARATE_READY"} <= set(productrun.BYPASS_ENV)
 
 
-def test_a_separation_is_a_worker_process_with_separate_only(tmp_path):
-    for pid, argv in (
-        (1, ["python", "-m", "usn_prep", "--separate-only", "--wav", "x"]),
-        (2, ["python", "-m", "usn_prep", "--wav", "x"]),  # a preparation
-        (3, ["other", "--separate-only"]),
-    ):
-        (tmp_path / str(pid)).mkdir()
-        (tmp_path / str(pid) / "cmdline").write_bytes("\0".join(argv).encode() + b"\0")
-    assert lc2run.separating([2, 3, 9, 1], tmp_path)
-    assert not lc2run.separating([2, 3, 9], tmp_path)
+def test_a_separation_is_under_way_while_its_job_directory_is_in_the_store(tmp_path):
+    (tmp_path / ".job-ab12-7-0").mkdir()  # a preparation
+    assert not lc2run.separating(tmp_path)
+    (tmp_path / ".job-ab12-stems-7-0").mkdir()
+    assert lc2run.separating(tmp_path)
+    assert not lc2run.separating(tmp_path / "missing")
 
 
 def test_stem_entries_counts_stems_only_entries(tmp_path):

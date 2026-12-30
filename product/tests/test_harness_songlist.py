@@ -85,6 +85,7 @@ def test_separation_load_lists_the_gate_song_last_and_plays_it_without_stems(tmp
         assert rows == [*labels, lc2run.GATE_NAME]
         wait_for(ran.exists, "the product did not start its background separation")
         assert "--separate-only" in ran.read_text().split()
+        assert lc2run.separating(tmp_path / "product" / "cfg" / "prepared")  # as the arm samples it
         st = play_gate(p)
         assert st["song"]["stems"] is False
     assert lc2run.stem_entries(tmp_path / "product" / "cfg" / "prepared") == 0
