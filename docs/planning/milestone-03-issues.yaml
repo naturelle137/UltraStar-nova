@@ -600,7 +600,7 @@ work_packages:
 
     ### Acceptance criteria
     - The release build writes NOTICES and an SBOM covering product core, engine, fonts and the preparation environment; the AGPL-3.0-or-later mark and the corresponding-source pointer are included
-    - A test with an injected unlisted component fails the build; R-36 (AAC) is named in the notices review and stays open for the public-build decision
+    - A test with an injected unlisted component fails the build; R-36 (AAC) is named in the notices review and stays open (R-36)
 
     ### Test command
     scripts/check.sh

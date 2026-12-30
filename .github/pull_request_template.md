@@ -3,7 +3,7 @@
 ## Traceability IDs
 
 ## Scope declaration
-<!-- none | credit (GOV-RV2) | exit (GOV-RV3) | release-candidate (GOV-RV4); see docs/governance/process.md §5.1 -->
+<!-- none | credit (GOV-RV2) | exit (GOV-RV3) | gate (GOV-RV4); see docs/governance/process.md §5.1 -->
 
 ## Evidence
 <!-- report links, KPI-G42 stamps, held-out ledger entry; or "none" -->
