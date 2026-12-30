@@ -10,6 +10,7 @@ import hashlib
 import json
 import math
 import struct
+import subprocess
 import sys
 import time
 import wave
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from test_headless import send, start
+from test_headless import PROJECT, godot, send, start
 from test_songlist import open_songs, quit_clean, songs, wait_ready, wait_screen
 
 MOODS = ["energetic", "calm", "romantic", "rebellious", "happy"]
@@ -197,3 +198,34 @@ def test_nothing_is_measured_while_a_song_is_sung(tmp_path, library, monkeypatch
     time.sleep(1.5)
     assert calls.read_text() == started, "an analysis started during the song"
     quit_clean(p)
+
+
+def test_the_mood_picker_stays_with_its_song_when_the_filter_drops_it(tmp_path, library):
+    """#865: unticking the filtered mood takes the song off the list; the picker keeps editing it."""
+    root, _ = library
+    with wave.open(str(root / "Plain - Tune.wav"), "wb") as w:  # not prepared: has no moods
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(8000)
+        w.writeframes(bytes(16000))
+    p, _ = start(tmp_path)
+    assert send(p, cmd="setting", key="online-lyrics", value="off")["ok"]
+    quit_clean(p)
+    r = subprocess.run(
+        [godot(), "--headless", "--path", str(PROJECT), "--script",
+         str(PROJECT.parent / "tests" / "mood_bind_probe.gd"), "--", "--usn-audio=null", "--usn-skip-start",
+         f"--usn-config-dir={tmp_path / 'cfg'}", f"--usn-lib={root}"], capture_output=True, text=True, timeout=300)
+    line = next((x for x in r.stdout.splitlines() if x.startswith("MOOD ")), None)
+    assert line and "SCRIPT ERROR" not in r.stderr, r.stdout + r.stderr
+    out = json.loads(line[5:])
+    assert out["plain_listed"] and out["plain_picker"] is None, "no mood row for a song without moods"
+    song = out["filtered"]["focused"]
+    title = song.split(" - ")[1]
+    assert title in out["opened"]["title"], out["opened"]
+    for step in ("unticked", "again"):
+        v = out[step]
+        assert v["open"] and v["level"] == out["opened"]["level"] and title in v["title"], (step, v)
+    assert song not in out["unticked"]["rows"] and out["unticked"]["focused"] != song, "the list moved on"
+    assert out["want"] in out["moods"], "the second confirm ticked the same song again"
+    assert list(json.loads((tmp_path / "cfg" / "moods.json").read_text())["songs"]) == [song]
+    assert out["back"]["open"] and out["back"]["level"] != out["opened"]["level"]

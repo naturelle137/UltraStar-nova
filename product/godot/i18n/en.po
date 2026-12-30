@@ -879,7 +879,7 @@ msgid "MOOD_ROW"
 msgstr "Mood of this song: %s"
 
 msgid "MOOD_TITLE"
-msgstr "Mood (one or two)"
+msgstr "Mood (1–2): %s"
 
 msgid "MOOD_UNKNOWN"
 msgstr "not detected yet"

@@ -186,6 +186,11 @@ struct Look {
     genre_derived: Option<GenreSource>,
 }
 
+/// Classic songs and prepared plain files: the songs that have moods (#865).
+fn can_sing(entry: &Entry, look: &Look) -> bool {
+    if entry.audio_only { look.prepared.is_some() } else { entry.valid }
+}
+
 /// A video file in a container the product cannot decode: listed, never prepared (PFS-30).
 fn unsupported(e: &Entry) -> bool {
     e.audio_only && e.reasons.iter().any(|r| r == usn_library::VIDEO_UNSUPPORTED)
@@ -636,8 +641,7 @@ impl SongList {
     /// Set the moods of the songs that can be sung: classic ones and prepared plain files (#865).
     fn tag_moods(&self, scanned: &mut [Found]) {
         for f in scanned {
-            let sung = if f.entry.audio_only { f.look.prepared.is_some() } else { f.entry.valid };
-            f.entry.meta.mood = if sung { self.moods.of(&f.entry.path) } else { Vec::new() };
+            f.entry.meta.mood = if can_sing(&f.entry, &f.look) { self.moods.of(&f.entry.path) } else { Vec::new() };
         }
     }
 
@@ -648,8 +652,7 @@ impl SongList {
         }
         for p in paths {
             let Some(&i) = self.rows.get(p) else { continue };
-            let sung = if self.entries[i].audio_only { self.looks[i].prepared.is_some() } else { self.entries[i].valid };
-            self.entries[i].meta.mood = if sung { self.moods.of(p) } else { Vec::new() };
+            self.entries[i].meta.mood = if can_sing(&self.entries[i], &self.looks[i]) { self.moods.of(p) } else { Vec::new() };
         }
         self.facets = Facets::of(&self.entries);
         if !self.filter.mood.is_empty() && self.browse.is_some() {
@@ -679,7 +682,7 @@ impl SongList {
             entries
                 .iter()
                 .zip(looks)
-                .filter(|(e, l)| if e.audio_only { l.prepared.is_some() } else { e.valid })
+                .filter(|(e, l)| can_sing(e, l))
                 .map(|(e, _)| moods::Candidate { path: e.path.clone(), file: root.join(&e.path), plain: e.audio_only })
                 .collect()
         });
@@ -711,9 +714,12 @@ impl SongList {
         Ok(())
     }
 
-    /// The moods of the song `path` and whether the player chose them.
-    pub fn mood_of(&self, path: &str) -> (Vec<String>, bool) {
-        (self.entry(path).map(|e| e.meta.mood.clone()).unwrap_or_default(), self.moods.is_chosen(path))
+    /// The song `path`, its moods and whether the player chose them; none for a song that is not
+    /// in the library or cannot be sung (it shows no moods).
+    pub fn mood_of(&self, path: &str) -> Option<(&Entry, bool)> {
+        let i = *self.rows.get(path)?;
+        let e = self.entries.get(i)?;
+        can_sing(e, self.looks.get(i)?).then(|| (e, self.moods.is_chosen(path)))
     }
 
     /// Apply the genres of the online answers to the songs still without one.

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Moods of the songs (#865, ADR-0046): the background pass that measures the audio features, their
+//! Moods of the songs (#865, ADR-0865): the background pass that measures the audio features, their
 //! cache and the player's own choice. The product decodes a song and pipes it to
 //! `usn-prep mood-features`; the rules that turn features into moods are [`usn_library::mood`]. One
 //! song at a time, at the lowest priority, and only while the game is idle: a starting song ends the

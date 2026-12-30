@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Moods of a song from cheap audio features (#865, ADR-0046): five moods, one or two per song.
+//! Moods of a song from cheap audio features (#865, ADR-0865): five moods, one or two per song.
 //! The features come from `usn-prep mood-features`; the rules here are the whole mapping.
 
 /// The five moods, in the order the filter lists them.
@@ -24,7 +24,7 @@ pub struct Features {
 }
 
 /// The measured values the rules weigh, in the order of [`RULES`]: each with the middle and the
-/// spread of the tuning sample (ADR-0046), so that 0 is an ordinary song and 1 clearly above.
+/// spread of the tuning sample (ADR-0865), so that 0 is an ordinary song and 1 clearly above.
 const SCALE: [(f64, f64); 8] = [
     (-16.092, 3.645),    // loudness, dB
     (12.404, 4.504),     // dynamics, dB
@@ -37,7 +37,7 @@ const SCALE: [(f64, f64); 8] = [
 ];
 
 /// Per mood: the weight of each value of [`SCALE`], then the bias. Fitted on 150 labelled songs of
-/// ADR-0046 (rare moods weighted up); the test sample was never seen.
+/// ADR-0865 (rare moods weighted up); the test sample was never seen.
 const RULES: [[f64; 9]; 5] = [
     // loud  dyn    bright high   onsets flux   major  bpm    bias
     [-0.03, -0.10, 0.04, 0.09, 0.11, 0.04, 0.23, 0.00, 0.20],    // energetic

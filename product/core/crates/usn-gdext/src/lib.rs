@@ -1522,6 +1522,12 @@ impl UsnApp {
         reply.to_string().as_str().into()
     }
 
+    /// The mood picker of the song `path` as JSON (see `usn_core::app::App::mood_view`).
+    #[func]
+    fn mood_json(&self, path: GString) -> GString {
+        self.app.mood_view(&path.to_string()).to_string().as_str().into()
+    }
+
     /// The collection panel as JSON (see `usn_core::app::App::collections_view`).
     #[func]
     fn collections_json(&self) -> GString {

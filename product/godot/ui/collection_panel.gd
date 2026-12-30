@@ -84,6 +84,7 @@ var name_text := ""  # the name on the wheel
 var choice := 0  # the wheel position
 var renaming := false
 var entry_pos := 0  # the queue entry of the level ENTRY (0-based)
+var mood_song := ""  # the song of the level MOOD: it stays when a mood filter takes it off the list
 var error := ""  # catalogue id of the last refusal; gone with the next key
 
 
@@ -147,6 +148,8 @@ func hint_key() -> String:
 
 func _load() -> void:
 	view = JSON.parse_string(app.collections_json()) if app != null else {}
+	if app != null and level == Level.MOOD:
+		view["mood"] = JSON.parse_string(app.mood_json(mood_song))
 
 
 # A list changed behind the panel (a song wished from a phone, #833): show it at once.
@@ -263,7 +266,8 @@ func _unplayable_suffix(m: Dictionary) -> String:
 	return " " + tr(KEY_MISSING if m["unplayable"] == "missing" else KEY_UNPLAYABLE)
 
 
-# The moods of the focused song: {moods, chosen, all}; empty without a focused song.
+# The song of the mood row (the focused one) or of the open picker (`mood_song`):
+# {id, artist, title, audio_only, moods, chosen, all}; empty without a song that has moods.
 func _mood() -> Dictionary:
 	var m = view.get("mood")
 	return m if m != null else {}
@@ -326,6 +330,7 @@ func _back() -> void:
 		Level.MOOD:
 			level = Level.LISTS
 			cursor = _evening_index() + 1
+			_load()  # the mood row is the focused song's again
 
 
 func _index_of(id: String) -> int:
@@ -363,6 +368,7 @@ func _accept() -> void:
 				level = Level.EVENING
 				cursor = 0
 			elif cursor == _evening_index() + 1:
+				mood_song = view["focused"]
 				level = Level.MOOD
 				cursor = 0
 			else:  # show all songs
@@ -399,7 +405,7 @@ func _accept() -> void:
 
 func _accept_mood() -> void:
 	var all: Array = _mood()["all"]
-	var cmd := {"cmd": "mood", "song": view["focused"]}
+	var cmd := {"cmd": "mood", "song": mood_song}
 	if cursor < all.size():
 		var moods: Array = _mood()["moods"].duplicate()
 		if moods.has(all[cursor]):
@@ -554,7 +560,7 @@ func _refresh() -> void:
 		Level.CLEAR:
 			title.text = tr(KEY_EVENING_CLEAR_TITLE)
 		Level.MOOD:
-			title.text = tr(KEY_MOOD_TITLE)
+			title.text = tr(KEY_MOOD_TITLE) % _song_text(_mood())
 	var damaged: bool = view.get("status") == "damaged"
 	notice.text = tr(error) if error != "" else (tr(KEY_DAMAGED) if damaged else "")
 	notice.visible = notice.text != ""

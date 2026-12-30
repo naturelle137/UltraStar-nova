@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Cheap audio features of a song for its mood (#865, ADR-0046).
+"""Cheap audio features of a song for its mood (#865, ADR-0865).
 
     python -m usn_prep mood-features [--rate HZ] < s16le-mono
 

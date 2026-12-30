@@ -1331,11 +1331,17 @@ impl App {
             json!({"id": v.id, "members": members})
         });
         // the moods of the focused song (#865): the panel shows and changes them
-        let mood = focused.map(|f| {
-            let (moods, chosen) = self.songs.mood_of(f);
-            json!({"moods": moods, "chosen": chosen, "all": usn_library::mood::MOODS})
-        });
+        let mood = focused.map(|f| self.mood_view(f));
         json!({"status": status, "focused": focused, "mood": mood, "shown": self.songs.collection_id(), "lists": lists, "evening": evening})
+    }
+
+    /// The mood picker of the song `path` (#865): its names, moods, whether the player chose them
+    /// and all moods; null for a song without moods (not in the library, cannot be sung).
+    pub fn mood_view(&self, path: &str) -> serde_json::Value {
+        self.songs.mood_of(path).map_or(serde_json::Value::Null, |(e, chosen)| {
+            serde_json::json!({"id": path, "artist": e.artist, "title": e.title, "audio_only": e.audio_only,
+                "moods": e.meta.mood, "chosen": chosen, "all": usn_library::mood::MOODS})
+        })
     }
 
     /// One entry of the evening list for the views: the song's names (empty for a song that is not

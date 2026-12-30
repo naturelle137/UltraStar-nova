@@ -880,7 +880,7 @@ msgid "MOOD_ROW"
 msgstr "Stimmung dieses Songs: %s"
 
 msgid "MOOD_TITLE"
-msgstr "Stimmung (eine oder zwei)"
+msgstr "Stimmung (1–2): %s"
 
 msgid "MOOD_UNKNOWN"
 msgstr "noch nicht erkannt"
