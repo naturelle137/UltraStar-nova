@@ -35,7 +35,7 @@ SSOT for M3 scope and cut. Format, field meanings, rules M1-R1..R6 and gating fo
 | M3-D1 | Name / target | M3 – classic play on the reference platform: gate candidate for ML-V1 per GOV-RG1 and the ML-P2 gate package handed to the CEO. ML-P2 is credited after the owner gate (GOV-RG2); the gate decision stays with the CEO (GOV-DR2). Releases do not wait for it (SR-R4, GOV-RG4). | [DERIVED ML-P2, SR-R0, GOV-RG1] |
 | M3-D2 | Scope (DR rows) | DR-M10..M15 (ML-P2); DR-M05 debt (TD-004) as F3 lookahead. Cut: §3. Coarse: §5. | [DERIVED DR §13] |
 | M3-D3 | Critical path | F4: packaging decision → artefact → KPI-14; frame cost → TL-K5/K7 Q (≥ 10 h exposure); controller operation (KPI-08) → gate package → owner session. | [HYPOTHESIS exit-M2 §8, SR-SY-P2] |
-| M3-D4 | Owner inputs | [owner-bundle-03.md](owner-bundle-03.md): nothing blocks an agent; the owner session blocks the release only. | [DERIVED GOV-OB1, GOV-HQ4] |
+| M3-D4 | Owner inputs | [owner-bundle-03.md](owner-bundle-03.md): nothing blocks an agent; the owner session blocks the ML-P2 credit only. | [DERIVED GOV-OB1, GOV-HQ4] |
 | M3-D5 | Player-visible increments | Player setup and Open Mic (#588), controller-only full-screen play (WP-M3-08), install and start from gaming mode (WP-M3-10), view defaults that stay smooth on the iGPU (WP-M3-01). | [DERIVED ML-P2] |
 
 ### 1.2 ML-P2 levels and carriers
@@ -73,7 +73,7 @@ Current levels: [exit-M2](../evidence/reports/exit-M2.md) §4 and maturity-level
 | M3-X1 | Gate candidate per GOV-RG1: AC-P2 rows 1–8 and 10 pass in RC-SIM, required levels except those needing ML-E6 credited, no open blocker/critical issue, CI build by the Artefact workflow. | WP-M3-01..11, 14, M3-C02 | [SOURCE GOV-RG1] |
 | M3-X2 | Gate package (VM-06) and gate decision bundle (KPI-G31, SR-DP06) handed to the CEO (GOV-RG2 steps 1, 2). | M3-C01 | [SOURCE GOV-RG2, DR-M14] |
 | M3-X3 | All P0 WPs merged or superseded by a recorded re-plan; open P1/P2 WPs carried over with reason; registers, TD rows and ADR triggers reviewed (GOV-RK1, GOV-TD3, GOV-AD2). | M3-C02 | [DERIVED GOV-AC4] |
-| M3-X4 | Gate exit PR (GOV-V3 with GOV-RV4) with `docs/evidence/reports/exit-M3.md`. The owner gate (GOV-RG2 steps 3–5) follows and does not hold other work (GOV-RG3). | M3-C02 | [DERIVED PL-4] |
+| M3-X4 | Gate exit PR (GOV-V3 with GOV-RV4) with `docs/evidence/reports/exit-M3.md`. The owner gate (GOV-RG2 steps 3–6) follows and does not hold other work (GOV-RG3). | M3-C02 | [DERIVED PL-4] |
 
 ## 3. Work packages (cut in full)
 
@@ -374,7 +374,7 @@ files:
 - 'product/build.sh --release; docs/legal/licensing.md, third-party.md'
 acceptance:
 - 'The release build writes NOTICES and an SBOM covering product core, engine, fonts and the preparation environment; the AGPL-3.0-or-later mark and the corresponding-source pointer are included'
-- 'A test with an injected unlisted component fails the build; R-36 (AAC) is named in the notices review and stays open for the public-build decision'
+- 'A test with an injected unlisted component fails the build; R-36 (AAC) is named in the notices review and stays open (R-36)'
 validation: 'GOV-RV1; scripts/check.sh.'
 ```
 

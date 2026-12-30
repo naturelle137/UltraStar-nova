@@ -51,7 +51,7 @@ Items of strategic-roadmap.md §6.1 whose sync point is the ML-P2 gate (GOV-OB1 
 - Impact: every GitHub release is a public download.
 - Alternatives: (a) accept the exposure. (b) drop AAC now (7 corpus songs stop playing).
 - Recommendation: (a).
-- Accepted default: (a): AAC stays; releases continue.
+- Default while open: AAC stays, the exposure is not accepted; releases continue.
 - Reversibility: easy.
 - Deadline / delay / effort: none; no delay. Effort: minutes.
 - Affected: R-36, DR-REL-R2, DR-REL-R3, SR-R5.
