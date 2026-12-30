@@ -2,8 +2,8 @@
 id: development-roadmap
 title: Development roadmap – subsystems, interfaces, technology evaluation, experiments, architecture sequence, dev environment, integration, validation, releases, near-term initiatives
 status: approved
-version: 0.15
-date: 2026-12-26
+version: 0.16
+date: 2026-12-30
 depends_on: [src-00, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, ADR-0001, ADR-0002, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0030, ADR-0031, ADR-0032]
 traces: [CEO-14, CEO-16, CEO-20, CEO-50, CEO-51, CEO-52, CEO-53, CEO-54, CEO-55, CEO-56, CEO-60, CEO-61, ANA-36, ANA-37, ANA-111, ANA-112, ANA-113, SYS-15..SYS-27, SYS-32, FLD-70..FLD-72, FLD-97, FLD-98, HKS-16..HKS-20, HKS-39, C-12]
 prefix: DR-
@@ -306,7 +306,7 @@ Rule: an ADR in this table is taken only after its preceding evidence exists, an
 | DR-AD07 | Song-data representation (DR-TE17): [ADR-0039](../decisions/0039-pipeline-composition.md) | DR-EX05, DR-EX12, ML-C15 L1 | ML-C15 L2 | cto | medium | [DECISION ADR-0039]: in-memory model; classic .txt as only on-disk import/export |
 | DR-AD08 | Pipeline composition (stem vs mix input, sequential vs joint, note-informed alignment): [ADR-0039](../decisions/0039-pipeline-composition.md) | DR-EX12 (ML-F10) | ML-C15 L2 | cto | high | [DECISION ADR-0039]: simplest sequential pipeline on the vocal stem (ML-F10 fallback) |
 | DR-AD09 | Readiness contract v1: [ADR-0041](../decisions/0041-readiness-contract-v1.md) (state-transition part); the SP-K7 part (false-ready rate) closes OQ-12 | DR-EX13 (kpi-07-product), ML-C15 L2 (SP-K7 part) | ML-C9 L2:auto | cto; CEO sees UX at ML-P4 gate (OA-15) | high | [DECISION ADR-0041]: states, reasons, flags and offers the product supports; offers `CLASSIC`, `RETRY`, ML-F15 fallback for the rest |
-| DR-AD10 | Packaging format: [ADR-0037](../decisions/0037-packaging-format.md); build pipeline (WP-M3-10); distribution channel (GitHub releases, ADR-0037) | DR-EX18 | Before ML-C21 L3 (CI artefact), i.e. before ML-P2 release-candidate preparation | cto (format); CEO (channel beyond GitHub releases) | medium (re-packaging is mechanical if DR-IF17 holds) | Tarball published as GitHub release |
+| DR-AD10 | Packaging format: [ADR-0037](../decisions/0037-packaging-format.md); build pipeline (WP-M3-10); distribution channel (GitHub releases, ADR-0037) | DR-EX18 | Before ML-C21 L3 (CI artefact), i.e. before ML-P2 gate preparation | cto (format); CEO (channel beyond GitHub releases) | medium (re-packaging is mechanical if DR-IF17 holds) | Tarball published as GitHub release |
 | DR-AD11 | Preparation/playback decoupling and process model (C-12; DR-ARC-A vs B) | DR-EX12, DR-EX14 (ML-F11) | Before the first ML-C16 L4@MD2 evidence (ML-F11, start of ML-P4 work) | cto | medium (IPC seam DR-IF03/IF04 limits cost) | ML-P3 MD1 via subprocess invocation of the pipeline (reversible); M2: on-demand worker process ([ADR-0032](../decisions/0032-song-preparation-architecture.md)); decided for MD2: [ADR-0045](../decisions/0045-preparation-process-model.md) |
 | DR-AD12 | Performance-class split (ML-A6) / permanent offline-only (ML-A5) | DR-EX14, DR-EX15; KPI-G33 guard (RC-SIM-CAL or explicit CEO decision) | SR-DP09 | cto temporary; CEO permanent | low (product promise) | ML-A5 temporary (SR-DP09 default) |
 | DR-AD13 | Progressive (MD3) architecture: incremental stage contract, scheduling | DR-EX15 positive (ML-F12) | Any MD3 investment beyond the spike (SR-PR6) | cto | medium | No MD3 work beyond the spike |
@@ -473,7 +473,7 @@ All experiments run as HQ research/qa jobs under ADR-0013 (served capability, hy
 | DR-INT04 | Classic deepening | Audio engine (latency, xruns), full codec conformance, presentation timing, pitch method per DR-AD02, scoring rules v1 → L2/L3; end-to-end on DS-FIX in CI | DR-INT03 | ML-C18 L2; ML-C5/C1/C2/C3 L2 → L3 | [PROPOSAL] basis ML-D05..D08 |
 | DR-INT05 | Library slice | Scan → index → select → play; audio-only entries carry readiness (R-15); search follows in DR-M15 (needed at ML-P2, not ML-P1) | DR-INT03 (song model) | ML-C6 L3:classic, ML-C4 L3:loop | [PROPOSAL] |
 | DR-INT06 | ML-P1 closure | Baseline measurements, demo, AC-P1 pack | DR-INT04/05 | ML-P1 | [PROPOSAL] |
-| DR-INT07 | Reference-platform hardening | RC-SIM LC-1 runs, search/selection (DR-M15), Gamescope/controller, packaging, latency calibration UI, highscores persistence | DR-INT06, DR-AD10 | ML-P2 release candidate (SR-R0) | [PROPOSAL] |
+| DR-INT07 | Reference-platform hardening | RC-SIM LC-1 runs, search/selection (DR-M15), Gamescope/controller, packaging, latency calibration UI, highscores persistence | DR-INT06, DR-AD10 | ML-P2 gate candidate (SR-R0) | [PROPOSAL] |
 | DR-INT08 | F3 evidence chain (parallel from DR-INT01) | Strand L1 → L2 in harness; assembly + export prototype (ML-C15 L1) using the reference codec | DR-N05/N06 | ML-T1, ML-T2 | [PROPOSAL] |
 | DR-INT09 | Join at ML-P3 | Pipeline behind DR-IF04 invoked MD1 from the product (subprocess default), readiness in library, scoring :auto | ML-P1, ML-T2, DR-AD06..AD09 | ML-P3 | [PROPOSAL] basis ML-D17 |
 | DR-INT10 | Background preparation in budget | MD2 queue, cache, worker priority; LC-2/MD2 measurements | ML-P3, DR-AD11 | ML-P4 | [PROPOSAL] |
@@ -527,7 +527,7 @@ Acceptance mapping (checklist rows → producing items; SSOT of rows: metrics.md
 
 | ID | Release engineering rule | Marker |
 |---|---|---|
-| DR-REL-R1 | Versions per SR-R4..SR-R6 (v0.1.0 = MVP); release artefacts built by CI from a tag and published as a GitHub release with the CHANGELOG.md section as notes (no author credits); CHANGELOG.md sections from `changelog.d/` fragments (GOV-RG4); release candidate per SR-R0 / docs/governance/process.md GOV-RG1; gate package per VM-06. | [PROPOSAL] |
+| DR-REL-R1 | Versions per SR-R4..SR-R6; release artefacts built by CI from a tag and published as a GitHub release with the CHANGELOG.md section as notes (no author credits); CHANGELOG.md sections from `changelog.d/` fragments (GOV-RG4); release-milestone gate per SR-R0 / docs/governance/process.md GOV-RG1; gate package per VM-06. | [PROPOSAL] |
 | DR-REL-R2 | Channel is the GitHub release (ADR-0037); a further channel (store, Flathub) and any version ≥ 1.0.0 need a CEO decision. | [DERIVED SR-DP06] |
 | DR-REL-R3 | Every release lists third-party notices from the register (checklist item 5). It is marked AGPL-3.0-or-later (AGPL-3.0-only with a v3-bound component) and meets the distribution duties of docs/legal/licensing.md §Product as a whole (corresponding source, notices, §13 source offer if networked). | [SOURCE docs/legal/third-party.md]; [DECISION ADR-0001] |
 

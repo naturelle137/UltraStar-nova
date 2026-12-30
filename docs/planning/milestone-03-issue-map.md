@@ -27,4 +27,4 @@ All WP issues carry `work-package`, none `hq:hold` (M3-R2). Blocked-by links fol
 | WP-M3-14 | [#610](https://github.com/naturelle137/UltraStar-nova/issues/610) | 6919816022 | implement | Product: generate third-party notices and SBOM for the whole release build | — |
 | WP-M3-15 | [#672](https://github.com/naturelle137/UltraStar-nova/issues/672) | 6971153562 | implement | Gate package for the ML-P2 owner session: checklist file, install guide, songs, CI build | — |
 | WP-M3-16 | [#673](https://github.com/naturelle137/UltraStar-nova/issues/673) | 6971156608 | docs | Gate decision bundle for ML-P2 in plain German | #598, #671 |
-| WP-M3-17 | [#674](https://github.com/naturelle137/UltraStar-nova/issues/674) | 6971156883 | qa | RC exit pack and exit-M3 report | #598, #671, #672, #673 |
+| WP-M3-17 | [#674](https://github.com/naturelle137/UltraStar-nova/issues/674) | 6971156883 | qa | Gate exit pack and exit-M3 report | #598, #671, #672, #673 |
