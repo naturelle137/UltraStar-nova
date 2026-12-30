@@ -191,8 +191,9 @@ def run_flow(tmp_path, library, input, lang):
 def test_a_player_builds_reorders_and_sings_the_evening_with_a_controller_or_the_keyboard_alone(tmp_path, library, input, lang):
     out = run_flow(tmp_path, library, input, lang)
     en = lang == "en"
-    # the evening is the last entry of the collection panel; it starts empty
-    assert out["opened"]["level"] == LISTS and out["opened"]["panel"] == ["New collection \u2026" if en else "Neue Sammlung \u2026", "Singing evening (0)" if en else "Singabend (0)"]
+    # the evening follows the collections (before the mood of the song, #865); it starts empty
+    assert out["opened"]["level"] == LISTS and out["opened"]["panel"] == ["New collection \u2026" if en else "Neue Sammlung \u2026", "Singing evening (0)" if en else "Singabend (0)",
+                                                                      "Mood of this song: not detected yet" if en else "Stimmung dieses Songs: noch nicht erkannt"]
     assert out["evening_empty"]["level"] == EVENING and out["evening_empty"]["blocked"][:3] == [0, 1, 1], "add is possible; sing and clear need songs"
     # three songs added in list order, each the focused one at the time
     songs = out["songs"]
