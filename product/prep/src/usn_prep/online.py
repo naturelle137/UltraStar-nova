@@ -9,13 +9,18 @@ locally for the user's own song.
 
 Text and stamps may belong to another release (radio edit, live, remaster, video with an intro),
 so external times are never taken as they are:
-- O-1 Candidates: `/get` (artist, title, duration), then `/search`; closest duration first.
+- O-1 Candidates: `/get` (artist, title, duration) and `/search`; closest duration first, each
+  text once (the preparation; the light lookup searches only without synced text from `/get`).
 - O-2 With recognised words of our vocal stem the text must agree with what is sung: at least
   MIN_SUNG_SHARE of the recognised words and MIN_TEXT_SHARE of the text words match in order
   (`difflib`), else the candidate is rejected and the next source (recognised words) is used.
   When the candidate's duration is within DURATION_TOL_S of ours the same release is likely and
   the recogniser's ad-libs and misses may lower the sung share down to MIN_SUNG_SHARE_SAME_LENGTH
   (live check, DS-DEV "Pompeii": same length, 0.49 sung share, 0.41 text share).
+- O-6 Of several candidates that pass O-2 the one that agrees best with our audio is taken:
+  F-measure of the recognised words on our sung notes against the text words, less a small
+  penalty for another duration (never a comparison with a chart). The choice and its score are
+  logged.
 - O-3 Line starts come from our audio: the first matched word of a line gives its start. Synced
   stamps give an offset and tempo (robust line fit, tempo within TEMPO_RANGE); a fit that leaves
   a median residual above FIT_RESIDUAL_S is dropped for interpolation between the anchors.
@@ -50,7 +55,8 @@ STAMP_TOL_S = 1.5
 TEMPO_RANGE = (0.9, 1.1)
 FIT_RESIDUAL_S = 1.5
 WORD_S = 0.35  # a word before the first matched word of a line
-MAX_CANDIDATES = 5
+MAX_CANDIDATES = 8
+DURATION_PENALTY = 0.02  # O-6: score lost by a candidate whose duration is off by 10 s or more
 MIN_GAP_WORDS = 3  # sung words the text lacks, in a row, before the span is filled (#852)
 MIN_REPEAT_SHARE = 0.6  # share of such words that a block of the text must match to be repeated
 FILL_MIN_SUNG_SHARE = 0.75  # the recognised words are trusted this far (else they are noise)
@@ -79,8 +85,12 @@ def fetch(
     duration: float,
     opener=urllib.request.urlopen,
     timeout: float = TIMEOUT_S,
+    every: bool = True,
 ) -> list[dict]:
-    """O-1: LRCLIB records {plainLyrics, syncedLyrics, duration}; raises OSError/ValueError."""
+    """O-1: LRCLIB records {plainLyrics, syncedLyrics, duration}; raises OSError/ValueError.
+
+    `every` also searches when `/get` already has synced text; a failed `/search` then keeps the
+    `/get` record."""
     q = urllib.parse.urlencode({"artist_name": artist, "track_name": title})
     found: list[dict] = []
     try:
@@ -89,14 +99,26 @@ def fetch(
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
-    if not any(r.get("syncedLyrics") for r in found if isinstance(r, dict)):
-        found += list(_get(f"{API}/search?{q}", opener, timeout))
+    synced = any(r.get("syncedLyrics") for r in found if isinstance(r, dict))
+    if every or not synced:
+        try:
+            found += list(_get(f"{API}/search?{q}", opener, timeout))
+        except (OSError, ValueError):
+            if not synced:
+                raise
     found = [r for r in found if isinstance(r, dict) and not r.get("instrumental")]
     found = [r for r in found if r.get("syncedLyrics") or r.get("plainLyrics")]
     found.sort(
         key=lambda r: (abs((r.get("duration") or 1e9) - duration), not r.get("syncedLyrics"))
     )
-    return found[:MAX_CANDIDATES]
+    texts: set = set()
+    once = []
+    for r in found:  # the same text of another album adds nothing to choose from
+        key = (tuple(_words(r.get("syncedLyrics") or r.get("plainLyrics"))), bool(r.get("syncedLyrics")))
+        if key not in texts:
+            texts.add(key)
+            once.append(r)
+    return once[:MAX_CANDIDATES]
 
 
 def _words(line: str) -> list[str]:
@@ -273,16 +295,43 @@ def find(
         return None, {"fallback": "unreachable", "detail": type(e).__name__}
     if not records:
         return None, {"fallback": "not_found"}
-    rejected, shares = [], []
+    heard = _on_notes(asr, notes)
+    rejected, shares, fitting = [], [], []
     for rec in records:
         match, facts = align(rec, duration, asr, notes=notes)
         if match:
-            return match, match.stamp
+            fitting.append((_score(rec, duration, heard), match, facts))
         rejected.append(facts.get("rejected"))
         shares.append(
             {k: facts[k] for k in ("duration_s", "sung_share", "text_share") if k in facts}
         )
+    if fitting:  # O-6; equal scores keep the order of O-1
+        score, match, facts = max(fitting, key=lambda x: x[0])
+        if asr:
+            match.stamp |= {"score": round(score, 3), "of_candidates": len(fitting)}
+        return match, match.stamp
     return None, {"fallback": "rejected", "reasons": rejected, "candidates": shares}
+
+
+def _on_notes(asr: list[tuple], notes: list | None) -> list[tuple]:
+    """The recognised words that fall on a sung note of our audio (all without notes)."""
+    if not notes:
+        return asr
+    on = [w for w in asr if any(n["onset_s"] - 0.25 <= w[0] <= n["offset_s"] + 0.25 for n in notes)]
+    return on or asr
+
+
+def _score(rec: dict, duration: float, heard: list[tuple]) -> float:
+    """O-6: how well the text of `rec` agrees with the words we hear (F-measure), less a small
+    penalty for another duration. Without recognised words only the duration counts."""
+    off = min(abs((rec.get("duration") or 1e9) - duration), 10.0) / 10.0
+    if not heard:
+        return -off * DURATION_PENALTY
+    text = [w for t in _text(rec)[0] for w in _words(t)]
+    sung = [x for x in (re.sub(r"[^\w]", "", w[2].lower()) for w in heard) if x]
+    sm = difflib.SequenceMatcher(None, sung, text, autojunk=False)
+    matched = sum(b.size for b in sm.get_matching_blocks())
+    return 2 * matched / max(1, len(sung) + len(text)) - off * DURATION_PENALTY
 
 
 _BRACKETS = re.compile(r"\s*[(\[][^()\[\]]*[)\]]\s*$")
@@ -321,7 +370,9 @@ def lookup_synced(
     artist, title = clean_identity(artist, title)
     try:
         # two requests at most (`/get`, `/search`): each gets half the budget
-        get = fetcher or (lambda a, t, d: fetch(a, t, d, timeout=timeout / 2))
+        get = fetcher or (
+            lambda a, t, d: fetch(a, t, d, timeout=timeout / 2, every=False)
+        )
         records = get(artist, title, duration)
     except (OSError, ValueError) as e:
         return [], {"fallback": "unreachable", "detail": type(e).__name__}

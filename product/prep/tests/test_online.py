@@ -122,6 +122,53 @@ def test_song_not_found_online_uses_recognised_words(tmp_path, monkeypatch):
     assert rec["stages"]["lyrics"]["online"] == {"fallback": "not_found"}
 
 
+def test_of_several_fitting_texts_the_one_we_hear_best_is_taken(tmp_path, monkeypatch):
+    short = {"duration": 210, "plainLyrics": "one two three\nfour five other"}
+    full = {"duration": 250, "plainLyrics": "one two three\nfour five six"}
+    rec, sung = run(tmp_path, monkeypatch, lambda *_a: [short, full])
+    online_stamp = rec["stages"]["lyrics"]["online"]
+    assert sung == ["one", "two", "three", "four", "five", "six"]
+    assert online_stamp["duration_s"] == 250 and online_stamp["of_candidates"] == 2
+    assert 0.9 < online_stamp["score"] <= 1.0
+
+
+def test_equal_texts_are_told_apart_by_duration():
+    near = {"duration": 211, "plainLyrics": "one two three\nfour five six"}
+    far = {**near, "duration": 260}
+    match, stamp = online.find("A", "T", 210.0, WORDS, fetcher=lambda *_a: [far, near])
+    assert match and stamp["duration_s"] == 211
+
+
+def test_search_fails_after_a_synced_get_hit_keeps_that_hit_and_one_text_counts_once():
+    urls = []
+
+    def opener(req, timeout):
+        urls.append(req.full_url)
+        if "/search?" in req.full_url and len(urls) == 2:
+            raise TimeoutError
+
+        class R:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+            def read(self):
+                hit = {"duration": 210, "syncedLyrics": SYNCED}
+                body = hit if "/get?" in req.full_url else [hit, {**hit, "duration": 212}]
+                return json.dumps(body).encode()
+
+        return R()
+
+    assert [r["duration"] for r in online.fetch("A", "T", 210.0, opener)] == [210]
+    assert len(urls) == 2
+    assert [r["duration"] for r in online.fetch("A", "T", 210.0, opener)] == [210]
+    urls.clear()
+    online.fetch("A", "T", 210.0, opener, every=False)
+    assert len(urls) == 1  # the light lookup has its synced text already
+
+
 def test_without_recogniser_only_a_fitting_duration_is_taken(tmp_path, monkeypatch):
     fits = {
         **OTHER_MIX,
