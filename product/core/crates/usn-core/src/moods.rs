@@ -355,7 +355,10 @@ impl Background {
         let (true, false, Some(cmd)) = (idle, self.unavailable || self.seen == Some(revision), cmd) else { return new };
         let list: Vec<Candidate> = candidates().into_iter().filter(|c| !self.failed.contains(&c.path)).collect();
         if list.is_empty() {
-            return new; // the list is not loaded yet: it says nothing
+            // nothing to do (no list yet, or every song left failed): a later change of the list
+            // brings a new revision, and other background work must not wait for this one
+            self.seen = Some(revision);
+            return new;
         }
         let (cancel, (tx, rx)) = (Arc::new(AtomicBool::new(false)), channel());
         let (cmd, flag, keys) = (cmd.to_vec(), Arc::clone(&cancel), store.keys());
@@ -418,6 +421,21 @@ mod tests {
         assert_eq!(source(&c), Some((d.join("a.wav"), Some(200.5))));
         std::fs::remove_file(d.join("a.wav")).unwrap();
         assert_eq!(source(&c), None);
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_pass_with_nothing_left_to_do_is_not_pending() {
+        let d = dir("pending");
+        let mut store = Store::load(&d.join("index"), &d.join("cfg"));
+        let cmd = ["/nonexistent/usn-prep".to_string()];
+        let mut b = Background::default();
+        assert!(b.pending(1));
+        b.failed.insert("s".into());
+        let only_failed = || vec![Candidate { path: "s".into(), file: d.clone(), plain: true }];
+        assert!(b.poll(true, Some(&cmd), 1, &mut store, only_failed).is_empty());
+        assert!(!b.pending(1), "the stems would wait for ever");
+        assert!(b.pending(2), "a changed list is looked at again");
         std::fs::remove_dir_all(&d).unwrap();
     }
 
