@@ -56,6 +56,8 @@ pub struct Store {
     choices_dir: Option<PathBuf>,
     analysed: BTreeMap<String, Analysis>,
     chosen: BTreeMap<String, Vec<String>>,
+    /// The choices file is there but unusable: it is kept as it is.
+    damaged: bool,
     unsaved: usize,
 }
 
@@ -105,7 +107,9 @@ impl Store {
                 }
             }
         }
-        for (path, v) in read_json(choices_dir.join(CHOICES_FILE))["songs"].as_object().into_iter().flatten() {
+        let choices = read_json(choices_dir.join(CHOICES_FILE));
+        s.damaged = choices_dir.join(CHOICES_FILE).exists() && !(choices["version"] == 1 && choices["songs"].is_object());
+        for (path, v) in choices["songs"].as_object().filter(|_| !s.damaged).into_iter().flatten() {
             let moods = known(v.as_array().into_iter().flatten().filter_map(Value::as_str));
             if !moods.is_empty() {
                 s.chosen.insert(path.clone(), moods);
@@ -140,6 +144,9 @@ impl Store {
                 Some(k)
             }
         };
+        if self.damaged {
+            return Err("mood-damaged");
+        }
         let mut chosen = self.chosen.clone();
         match next {
             Some(m) => chosen.insert(path.to_string(), m),
@@ -200,7 +207,7 @@ fn source(c: &Candidate) -> Option<(PathBuf, Option<f64>)> {
     if c.plain {
         return Some((c.file.clone(), None));
     }
-    // the audio as the library reads it: a chart the game cannot sing still has a mood
+    // the audio and the header as the library reads them: the notes do not matter here
     let txt = crate::songlist::txt_in(&c.file).and_then(|t| std::fs::read(t).ok())?;
     let name = usn_library::txt::check(&txt).audio;
     let audio = Some(c.file.join(name)).filter(|a| a.is_file())?;
@@ -403,7 +410,7 @@ mod tests {
     }
 
     #[test]
-    fn the_audio_of_a_chart_with_disordered_notes_is_still_found() {
+    fn the_audio_and_tempo_come_from_the_header_not_from_the_notes() {
         let d = dir("order");
         std::fs::write(d.join("a.txt"), "#TITLE:T\n#ARTIST:A\n#MP3:a.wav\n#BPM:200,5\n#GAP:0\n: 8 4 0 la\n: 0 4 0 la\nE\n").unwrap();
         std::fs::write(d.join("a.wav"), b"x").unwrap();
@@ -433,6 +440,13 @@ mod tests {
         assert_eq!(s.keys().len(), 2);
         s.choose("b", None).unwrap();
         assert!(!Store::load(&features, &choices).is_chosen("b"));
+        // a file the game cannot read is never replaced
+        for bad in ["{", r#"{"version":2,"songs":{}}"#] {
+            std::fs::write(choices.join(CHOICES_FILE), bad).unwrap();
+            let mut s = Store::load(&features, &choices);
+            assert_eq!(s.choose("b", Some(&["calm".to_string()])), Err("mood-damaged"), "{bad}");
+            assert_eq!(std::fs::read_to_string(choices.join(CHOICES_FILE)).unwrap(), bad);
+        }
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

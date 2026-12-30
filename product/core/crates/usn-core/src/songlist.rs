@@ -2365,6 +2365,28 @@ mod tests {
     }
 
     #[test]
+    fn an_automatic_scan_with_derived_genres_and_moods_changes_nothing() {
+        let dir = std::env::temp_dir().join(format!("usn-songlist-{}-derived", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let root = dir.join("songs");
+        song(&root, "s1", "Alpha", "One", true);
+        song(&root, "s2", "Alpha", "Two", true);
+        let txt = fs::read_to_string(root.join("s1/a.txt")).unwrap();
+        fs::write(root.join("s1/a.txt"), format!("#GENRE:Pop\n{txt}")).unwrap();
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("moods.json"), r#"{"version":1,"songs":{"s2":["calm"]}}"#).unwrap();
+        let mut l = SongList { watch_every: Duration::from_millis(20), ..SongList::default() };
+        l.set_index_dir(dir.join("index"));
+        l.start(root.to_str(), Duration::ZERO);
+        assert_eq!(wait(&mut l), "songs.ready");
+        let scan = l.scan;
+        watch_unchanged(&mut l);
+        let j = l.to_json(None);
+        assert_eq!((l.scan, j["rows"][1]["genre_derived"].as_str(), j["rows"][1]["mood"][0].as_str()), (scan, Some("artist"), Some("calm")));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn watching_lists_added_songs_without_a_request_and_is_silent_otherwise() {
         let dir = std::env::temp_dir().join(format!("usn-songlist-{}-i", std::process::id()));
         let _ = fs::remove_dir_all(&dir);

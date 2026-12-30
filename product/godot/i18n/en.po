@@ -860,6 +860,9 @@ msgstr "Detect automatically"
 msgid "MOOD_CALM"
 msgstr "calm"
 
+msgid "MOOD_DAMAGED"
+msgstr "moods.json is damaged and stays as it is"
+
 msgid "MOOD_ENERGETIC"
 msgstr "energetic"
 

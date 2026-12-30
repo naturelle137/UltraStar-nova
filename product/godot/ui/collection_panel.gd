@@ -58,7 +58,7 @@ const KEY_SONG_PATH := "SONG_PATH"
 const ERRORS := {"name-taken": "COLLECTION_ERR_NAME_TAKEN", "name-empty": "COLLECTION_NAME_EMPTY",
 	"store-damaged": "COLLECTION_DAMAGED", "write-failed": "COLLECTION_ERR_WRITE",
 	"name-full": "COLLECTION_ERR_NAME_FULL", "nothing-to-sing": "EVENING_ERR_NOTHING",
-	"entry-unplayable": "EVENING_ERR_UNPLAYABLE"}
+	"entry-unplayable": "EVENING_ERR_UNPLAYABLE", "mood-damaged": "MOOD_DAMAGED"}
 const WHEEL_IDS := {"del": "NAME_DEL", "done": "NAME_DONE", " ": "NAME_SPACE"}
 const NAME_MAX := 20  # characters of a collection name on the wheel
 const ROWS := 8  # entries shown at once
