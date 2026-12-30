@@ -2,8 +2,8 @@
 id: process
 title: Process – planning cadence, DoR/DoD, acceptance, quality and validation, release gates, risk/change/ADR/debt, knowledge and handover, reports, feedback loop
 status: approved
-version: 0.7
-date: 2026-12-26
+version: 0.8
+date: 2026-12-30
 depends_on: [governance, src-00, hoshin-top-level, hoshin-song-processing, maturity-levels, metrics, strategic-roadmap, development-roadmap, ADR-0002, ADR-0006, ADR-0009, ADR-0012, ADR-0013, ADR-0014, ADR-0016, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025]
 traces: [CEO-15, CEO-16, CEO-50, CEO-54, CEO-57, CEO-58, CEO-61, ML-01, ML-07, ML-R1..ML-R9, ML-E1..ML-E7, ML-90, ML-91, KPI-G05..G13, KPI-G31, KPI-G40..G44, KPI-G90, VM-06, VM-10, SR-R0, SR-U1..SR-U6, SR-PR3, SR-PR10, DR-U1..DR-U3, DR-REL-R1..R3, TL-11, TL-12, SP-R1..SP-R6, SP-90, SP-91]
 prefix: GOV-
@@ -78,7 +78,7 @@ Roles, decision classes (GOV-DR*), escalation (GOV-ES*) and HQ mapping (GOV-HQ*)
 | GOV-RV1 | Every PR | DoD GOV-DOD1..DOD8; scope matches the issue; IDs resolve; no restated KPI values; no silent change of [SOURCE] or accepted ADR (CEO-58); no CEO-class decision taken (GOV-DR1..DR8); legal (DOD2, DOD3); i18n (DOD4). Style, naming, optional refactors: note only. | [DERIVED HQ §11, CEO-58] |
 | GOV-RV2 | Credit / evidence PR (L1..L5 proposal or evidence report) | Evidence type meets the level's minimum (maturity-levels.md §2.1); ML-R1 lower levels current; ML-R3 no invalidating change since the evidence; GOV-Q3 rules; for L2 the ML-E7 ADR with admission; ADR-0013 record for F3 work. L2/L4/L5 judged evidence: the threshold was on `main` before the run (the KPI-G42 metrics/KPI-block version stamp points to a `main` commit older than the run record); recompute the judged statistic from the stored run outputs (`USN_WORK_DIR`) with the harness report command (DR-N05) and compare with the report. Preconditions: DR-N05 report command exists and the review job can read `USN_WORK_DIR`; otherwise the reviewer checks the stored aggregate and output hashes, and the recomputation is a deliverable of the producing qa job (recorded in the report). | [DERIVED ML-R8, KPI-G42]; [DECISION ADR-0025] |
 | GOV-RV3 | Exit PR (ML milestone exit and/or plan close) | Every AC-* row passes with evidence link; required levels credited (ML-R9); batch check of L1/L3 credits since the last exit; registers reviewed (GOV-RK1); critical-path re-assessment (SR-U1); KPI-G44 flagged credits listed; defaulted decisions listed; exit report complete (GOV-RP2). | [SOURCE ML-R8 batch check, SR-U1]; [DECISION ADR-0025] |
-| GOV-RV4 | Release-candidate / gate PR | GOV-RG1 conditions; gate package complete (VM-06); decision bundle drafted (KPI-G31, SR-DP06); third-party notices (DR-REL-R3); public-release preconditions (DR-REL-R2). | [DECISION ADR-0025] |
+| GOV-RV4 | Gate PR | GOV-RG1 conditions; gate package complete (VM-06); decision bundle drafted (KPI-G31, SR-DP06). | [DECISION ADR-0025] |
 
 ## 6. Independent validation points (beyond the one PR review)
 
@@ -89,17 +89,17 @@ Principle: validation happens inside the one review of the PR that carries the c
 | GOV-V1 | L2, L4, L5 credit | PR with evidence report + maturity-levels.md §4 "Current level" update (any producing role) | GOV-RV2 incl. recomputation | Merge = credit | ML-R8 "reviewer check before the cto updates" |
 | GOV-V2 | L1, L3 credit | PR with evidence link + level update | GOV-RV1 + evidence link present | Merge = credit; batch-checked at the next exit (GOV-RV3) | ML-R8 "cto credits with evidence link" |
 | GOV-V3 | ML milestone exit; plan close | Exit PR (qa job; DR-N29 pattern) with exit report, §7.1 state update, register review | GOV-RV3 | Merge = milestone reached (ML-R9) | — |
-| GOV-V4 | Release | GOV-RG sequence | GOV-RV4 + ML-E6 + CEO go | Release only after CEO go | SR-R0 |
+| GOV-V4 | Release-milestone gate | GOV-RG1..RG3 sequence | GOV-RV4 + ML-E6 + CEO gate decision | Credits ML-P*/L5 only; holds no release (GOV-RG4) | SR-R0 |
 | GOV-V5 | 3rd held-out evaluation in a milestone (KPI-G41) | Ledger note PR (reason, changes since the last run) before the run | GOV-RV1; reviewer approval = merge | Run allowed after merge | — |
 
-## 7. Release gates (adopts and replaces SR-R0)
+## 7. Release-milestone gates and releases (adopts and replaces SR-R0)
 
 | ID | Rule | Marker |
 |---|---|---|
-| GOV-RG1 | Release candidate: a release milestone (ML-P2, ML-P4, ML-V3 content, ML-P5, ML-P6) is a release candidate when (a) every AC row except the ML-E6 row passes in RC-SIM, (b) all required levels are credited except those needing ML-E6, (c) no open `severity: blocker`/`critical` issue, (d) no credit flagged under an outdated RC-SIM version (KPI-G44), (e) a CI build from a candidate tag exists (DR-REL-R1). | [SOURCE SR-R0 (a)(b)]; (c)–(e) [DECISION ADR-0025] |
-| GOV-RG2 | Sequence: (1) RC exit PR (GOV-V3 with GOV-RV4) incl. gate package (VM-06, DR-M14); (2) cto sends the gate bundle (GOV-OB1c) as one decision issue + escalation, recommendation "no release; continue other work"; checklist file via `hq send-file`; (3) owner runs the OA items of the gate on the real NUC (target effort per VM-06) and fills the checklist; (4) a qa job commits the filled checklist as the lyric-free ML-E6 record under `docs/evidence/reports/` and files findings as issues with severity; (5) required item failed → fix, then only the failed items are re-gated in the next bundle, or the CEO records an accepted deviation (KPI-G31); (6) CEO go recorded (GOV-ES6) → release job: CHANGELOG section (GOV-RG4), tag, GitHub release with the CI artefact, notices (DR-REL-R1, DR-REL-R3); milestone state updated in the same PR. | [SOURCE VM-06, KPI-G31, SR-DP06]; sequence [DECISION ADR-0025] |
-| GOV-RG3 | ML-E6 is collected only at release gates and never blocks L1–L4, ML-T* or ML-P1/ML-P3 (ML-R7). Non-release milestones have no owner gate. | [SOURCE ML-R7, ADR-0009] |
-| GOV-RG4 | The release is published as a GitHub release by the artefact workflow on the tag (DR-REL-R1, version per SR-R5). After the RC exit PR (GOV-RG2 (1)) and before the CEO go, a release job may publish the candidate as a public pre-release `v0.MINOR.0-rc.N` (CHANGELOG section of that name, GitHub pre-release); the version itself (`v0.MINOR.0`) follows only after the go (GOV-RG2 (6)). Release notes: each change writes `changelog.d/<issue>.md` ([format](../../changelog.d/README.md)), never `[Unreleased]`; the release job runs `scripts/changelog-release.py <version>` for the CHANGELOG section. Any further channel (store, Flathub) and any version ≥ 1.0.0 need a CEO decision (DR-REL-R2; GOV-DR4/DR6). | [SOURCE DR-REL-R2]; pre-release [DECISION ADR-0037] |
+| GOV-RG1 | Gate candidate: a release milestone (ML-P2, ML-P4, ML-V3 content, ML-P5, ML-P6) is a gate candidate when (a) every AC row except the ML-E6 row passes in RC-SIM, (b) all required levels are credited except those needing ML-E6, (c) no open `severity: blocker`/`critical` issue, (d) no credit flagged under an outdated RC-SIM version (KPI-G44), (e) a CI build of the assessed commit by the Artefact workflow exists (DR-REL-R1; `workflow_dispatch`, no tag). | [SOURCE SR-R0 (a)(b)]; (c)–(e) [DECISION ADR-0025] |
+| GOV-RG2 | Sequence: (1) gate exit PR (GOV-V3 with GOV-RV4) incl. gate package (VM-06, DR-M14); (2) cto sends the gate bundle (GOV-OB1c) as one decision issue + escalation; checklist file via `hq send-file`; (3) owner runs the OA items of the gate on the real NUC (target effort per VM-06) and fills the checklist; (4) a qa job commits the filled checklist as the lyric-free ML-E6 record under `docs/evidence/reports/` and files findings as issues with severity; (5) required item failed → fix, then only the failed items are re-gated in the next bundle, or the CEO records an accepted deviation (KPI-G31); (6) CEO gate decision recorded (GOV-ES6) → credits and milestone state updated in the same PR. No step holds a version number or a release (GOV-RG4). | [SOURCE VM-06, KPI-G31, SR-DP06]; sequence [DECISION ADR-0025] |
+| GOV-RG3 | ML-E6 is collected only at release gates and never blocks L1–L4, ML-T* or ML-P1/ML-P3 (ML-R7). Non-release milestones have no owner gate. "Release milestone" and "release gate" name these maturity milestones and their gates; they hold no release (GOV-RG4). | [SOURCE ML-R7, ADR-0009] |
+| GOV-RG4 | Release: independent of the gate; agent authority, no CEO go, no release candidate or other pre-release tag. When `main` holds a change its user notices (SR-R4), a release job (1) runs `scripts/changelog-release.py <version>` (version per SR-R5) for the CHANGELOG section; (2) after merge and green `main` CI, with no open `severity: blocker`/`critical` issue, tags `v<version>` on the checked commit; the Artefact workflow publishes the GitHub release with the artefact, the section as notes and the third-party notices (DR-REL-R1, DR-REL-R3). Each change writes `changelog.d/<issue>.md` ([format](../../changelog.d/README.md)), never `[Unreleased]`. Any further channel (store, Flathub) and any version ≥ 1.0.0 need a CEO decision (DR-REL-R2; GOV-DR4). | [SOURCE DR-REL-R2]; [DECISION ADR-0037] |
 
 ## 8. Risk, change, decision records, technical debt
 
@@ -120,7 +120,7 @@ Principle: validation happens inside the one review of the PR that carries the c
 | GOV-KM1 | SSOT: docs/README.md map; each fact in one place, referenced by ID (ADR-0008). Reading path per job: AGENTS.md → docs/README.md → current milestone plan and the WP → only the IDs the WP references. | [SOURCE ADR-0008, CEO-41] |
 | GOV-KM2 | Placement: project facts, decisions, plans → repo docs and ADRs; evidence → `docs/evidence/` (ADR-0022), raw per-song outputs → `USN_WORK_DIR` (ADR-0021); operational state (jobs, escalations, claims) → HQ DB and GitHub; agent-behaviour lessons → HQ lessons (`project:ultrastar-nova`); nothing that is needed later only in `$HQ_JOB_DIR` (pruned). | [DERIVED ADR-0021, ADR-0022, governance GOV-HQ8] |
 | GOV-KM3 | Context handover between milestones = exit report (GOV-RP2) + next milestone plan; between jobs = PR handover block (GOV-HO1) + `result.json` `next`. | [DECISION ADR-0024] |
-| GOV-HO1 | PR handover block (PR template): Summary · Traceability IDs · Scope declaration (none / credit / exit / release-candidate → GOV-RV2..RV4) · Evidence (links, stamps) · Credits proposed · Decisions (ADRs) and assumptions · Registers touched · Follow-up (≤ 1 issue) or remaining scope · DoD checklist · `Erstellt von:` line. | [DECISION ADR-0024] basis HQ §11 |
+| GOV-HO1 | PR handover block (PR template): Summary · Traceability IDs · Scope declaration (none / credit / exit / gate → GOV-RV2..RV4) · Evidence (links, stamps) · Credits proposed · Decisions (ADRs) and assumptions · Registers touched · Follow-up (≤ 1 issue) or remaining scope · DoD checklist · `Erstellt von:` line. | [DECISION ADR-0024] basis HQ §11 |
 
 ## 10. Progress reports
 
@@ -128,7 +128,7 @@ Principle: validation happens inside the one review of the PR that carries the c
 |---|---|---|---|---|
 | GOV-RP1 | Daily | Project line in the HQ daily briefing (shipped, in progress, blockers, decisions taken, open escalations); no project-specific daily or weekly report | Telegram via HQ `briefing` | [SOURCE HQ playbooks/briefing.md, HQ §15] |
 | GOV-RP2 | Milestone exit report | Front matter (id `exit-<ML or plan ID>`, date, commit) · AC rows with pass/fail and evidence links · credits changed (incl. ML-R3 losses) · agent decisions taken (ADR list) and defaulted escalations (GOV-ES6) · accepted deviations · risks/OQ/TD changes · feedback-loop updates made (GOV-FB) · critical path and next milestone · owner input needed next (bundle link) | `docs/evidence/reports/exit-<ID>.md` in the exit PR; CEO notice = `notification` (kind result, German ≤ 5 lines + link) in the exit job's `result.json` | [DECISION ADR-0024] basis HQ roles/_protocol.md |
-| GOV-RP3 | Release gate package | Checklist file, install guide, gate bundle | `hq send-file` + decision issue (GOV-RG2) | [SOURCE VM-06] |
+| GOV-RP3 | Gate package | Checklist file, install guide, gate bundle | `hq send-file` + decision issue (GOV-RG2) | [SOURCE VM-06] |
 
 ## 11. Feedback loop (experimental findings → roadmaps → Hoshin)
 

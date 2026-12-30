@@ -2,8 +2,8 @@
 id: milestone-03
 title: Operational plan M3 – classic play on the reference platform (toward ML-P2, MVP candidate ML-V1); partial cut
 status: approved
-version: 0.4
-date: 2026-12-14
+version: 0.5
+date: 2026-12-30
 depends_on: [milestone-02, exit-M2, maturity-levels, metrics, development-roadmap, strategic-roadmap, governance, process, ADR-0013, ADR-0015, ADR-0018, ADR-0021, ADR-0026, ADR-0027, ADR-0029, ADR-0034, ADR-0035]
 traces: [CEO-55, ML-P2, ML-V1, AC-P2, SR-H1, SR-R0, SR-R1, SR-DP06, DR-M10..DR-M16, DR-REL1, DR-AD10, DR-EX18, DR-M05, GOV-P2, GOV-P5, GOV-HQ9, GOV-RG1, GOV-RG2, GOV-OB1, GOV-DOR1..5]
 prefix: WP-M3-
@@ -11,7 +11,7 @@ prefix: WP-M3-
 
 # Operational plan M3
 
-State: closed by the exit PR (WP-M3-17) as release candidate: AC-P2 rows 1–8 and 10 pass, exit conditions §2 in [exit-M3](../evidence/reports/exit-M3.md). ML-P2 is credited after the owner gate (GOV-RG2 steps 3–5), which holds no other work; GOV-RG1 (e) (candidate tag) is a decision request of that report. No WP carried over.
+State: closed by the exit PR (WP-M3-17) as gate candidate: AC-P2 rows 1–8 and 10 pass, exit conditions §2 in [exit-M3](../evidence/reports/exit-M3.md). ML-P2 is credited after the owner gate (GOV-RG2 steps 3–6), which holds no other work and no release. No WP carried over.
 
 SSOT for M3 scope and cut. Format, field meanings, rules M1-R1..R6 and gating follow [milestone-01.md](milestone-01.md) (PL-1, ADR-0026) and are not restated; WP size per GOV-P5 (an M/L WP lists its milestone PRs; one HQ kind per job). `milestone-03-issues.yaml` = one-time issue-creation input; GitHub issues are the operational copy; [milestone-03-issue-map.md](milestone-03-issue-map.md) = WP → issue mapping.
 
@@ -22,9 +22,9 @@ SSOT for M3 scope and cut. Format, field meanings, rules M1-R1..R6 and gating fo
 | M3-00 | Partial cut: consumes [exit-M2](../evidence/reports/exit-M2.md) §8, §9 and the DR rows DR-M10..M15. DR-M16 is delivered ([dr-ex17](../evidence/reports/dr-ex17.md): local job path); its use is WP-M3-08. Highscores, search and browse, latency calibration UI (DR-M12, DR-M15) are in the product from M2; M3 evidences them. | [DERIVED GOV-P2, GOV-DR15] |
 | M3-R1 | Cut rule M2-R1 applies: a row or separable part is cut only when every input exists or is a WP or open issue linked as blocked-by; an open gate keeps it coarse (§5) with the gate named. | [DECISION ADR-0026 cut rules, applied] |
 | M3-R2 | M1-R1..R6 apply to every WP. WPs carry no `hq:hold` (GOV-HQ9) and are sequenced by blocked-by links. Backlog `issue_kind`: qa for qa WPs, research for research WPs. | [DERIVED GOV-HQ9, M1-R4] |
-| M3-R3 | `priority`: P0 = output needed by an M3 exit condition; P1 = needed by the release candidate but not on the critical path; P2 = optional, carried over without blocking exit. | [DECISION ADR-0026, adapted] |
+| M3-R3 | `priority`: P0 = output needed by an M3 exit condition; P1 = needed by the gate candidate but not on the critical path; P2 = optional, carried over without blocking exit. | [DECISION ADR-0026, adapted] |
 | M3-R4 | Open product issues [#588](https://github.com/naturelle137/UltraStar-nova/issues/588) (player setup, MVP scope, ADR-0015), [#585](https://github.com/naturelle137/UltraStar-nova/issues/585) and [#589](https://github.com/naturelle137/UltraStar-nova/issues/589) (prepared-song quality) run outside the cut. WPs that touch or measure the screens of #588 are blocked by it. | [DERIVED M3-R1] |
-| M3-R5 | Evidence names its commit. A later change of the measured path re-measures only the affected rows (ML-R3); the release-candidate check of M3-C02 verifies this per row. | [DERIVED ML-R3, GOV-RG1] |
+| M3-R5 | Evidence names its commit. A later change of the measured path re-measures only the affected rows (ML-R3); the gate-candidate check of M3-C02 verifies this per row. | [DERIVED ML-R3, GOV-RG1] |
 
 ## 1. Milestone definition
 
@@ -32,10 +32,10 @@ SSOT for M3 scope and cut. Format, field meanings, rules M1-R1..R6 and gating fo
 
 | ID | Item | Content | Marker |
 |---|---|---|---|
-| M3-D1 | Name / target | M3 – classic play on the reference platform: release candidate for ML-V1 per GOV-RG1 and the ML-P2 gate package handed to the CEO. ML-P2 is credited after the owner gate (GOV-RG2); release go stays a CEO decision (GOV-DR2/DR6). The release v0.1.0 (SR-R5) is published as a GitHub release by the artefact workflow after the CEO go (GOV-RG2 (6)), not by M3 planning. | [DERIVED ML-P2, SR-R0, GOV-RG1] |
+| M3-D1 | Name / target | M3 – classic play on the reference platform: gate candidate for ML-V1 per GOV-RG1 and the ML-P2 gate package handed to the CEO. ML-P2 is credited after the owner gate (GOV-RG2); the gate decision stays with the CEO (GOV-DR2). Releases do not wait for it (SR-R4, GOV-RG4). | [DERIVED ML-P2, SR-R0, GOV-RG1] |
 | M3-D2 | Scope (DR rows) | DR-M10..M15 (ML-P2); DR-M05 debt (TD-004) as F3 lookahead. Cut: §3. Coarse: §5. | [DERIVED DR §13] |
 | M3-D3 | Critical path | F4: packaging decision → artefact → KPI-14; frame cost → TL-K5/K7 Q (≥ 10 h exposure); controller operation (KPI-08) → gate package → owner session. | [HYPOTHESIS exit-M2 §8, SR-SY-P2] |
-| M3-D4 | Owner inputs | [owner-bundle-03.md](owner-bundle-03.md): nothing blocks an agent; the owner session blocks the release only. | [DERIVED GOV-OB1, GOV-HQ4] |
+| M3-D4 | Owner inputs | [owner-bundle-03.md](owner-bundle-03.md): nothing blocks an agent; the owner session blocks the ML-P2 credit only. | [DERIVED GOV-OB1, GOV-HQ4] |
 | M3-D5 | Player-visible increments | Player setup and Open Mic (#588), controller-only full-screen play (WP-M3-08), install and start from gaming mode (WP-M3-10), view defaults that stay smooth on the iGPU (WP-M3-01). | [DERIVED ML-P2] |
 
 ### 1.2 ML-P2 levels and carriers
@@ -62,7 +62,7 @@ Current levels: [exit-M2](../evidence/reports/exit-M2.md) §4 and maturity-level
 
 | ID | Statement | Marker |
 |---|---|---|
-| M3-S1 | ML-P2 is not reachable with the WPs of §3 alone: AC-P2 row 9 is the owner's run on the NUC, and the gate package and release-candidate PR stay coarse (§5) until rows 1–8 are evidenced. | [DERIVED GOV-RG1, ML-R7] |
+| M3-S1 | ML-P2 is not reachable with the WPs of §3 alone: AC-P2 row 9 is the owner's run on the NUC, and the gate package and gate-candidate PR stay coarse (§5) until rows 1–8 are evidenced. | [DERIVED GOV-RG1, ML-R7] |
 | M3-S2 | Device latency is not measured: no electrical loopback (OQ-18). The registered fallback AT-02 applies, marked as such; the owner judges latency feel in OA-05/OA-06. | [SOURCE metrics.md AT-02, AT-03] |
 | M3-S3 | The F3 lane gets one debt WP. MS2/MS3 of WP-M2-34 stay stopped (M2-RP8); ML-C11 L2 is rejected (ADR-0035, [st1-downstream-l2](../evidence/reports/st1-downstream-l2.md)), so DR-M02/M03 L2 stay coarse (M2-RP10 outcome); OQ-13 gates DR-M04 L2. ML-T2 is not a goal of M3. Prepared-song quality is carried by #585 and #589, not by a WP. | [DERIVED ADR-0013, ML-D12, ML-D13] |
 
@@ -70,10 +70,10 @@ Current levels: [exit-M2](../evidence/reports/exit-M2.md) §4 and maturity-level
 
 | ID | Condition | Carrier | Marker |
 |---|---|---|---|
-| M3-X1 | Release candidate per GOV-RG1: AC-P2 rows 1–8 and 10 pass in RC-SIM, required levels except those needing ML-E6 credited, no open blocker/critical issue, CI build from a candidate tag. | WP-M3-01..11, 14, M3-C02 | [SOURCE GOV-RG1] |
+| M3-X1 | Gate candidate per GOV-RG1: AC-P2 rows 1–8 and 10 pass in RC-SIM, required levels except those needing ML-E6 credited, no open blocker/critical issue, CI build by the Artefact workflow. | WP-M3-01..11, 14, M3-C02 | [SOURCE GOV-RG1] |
 | M3-X2 | Gate package (VM-06) and gate decision bundle (KPI-G31, SR-DP06) handed to the CEO (GOV-RG2 steps 1, 2). | M3-C01 | [SOURCE GOV-RG2, DR-M14] |
 | M3-X3 | All P0 WPs merged or superseded by a recorded re-plan; open P1/P2 WPs carried over with reason; registers, TD rows and ADR triggers reviewed (GOV-RK1, GOV-TD3, GOV-AD2). | M3-C02 | [DERIVED GOV-AC4] |
-| M3-X4 | RC exit PR (GOV-V3 with GOV-RV4) with `docs/evidence/reports/exit-M3.md`. The owner gate (GOV-RG2 steps 3–5) follows and does not hold other work (GOV-RG3). | M3-C02 | [DERIVED PL-4] |
+| M3-X4 | Gate exit PR (GOV-V3 with GOV-RV4) with `docs/evidence/reports/exit-M3.md`. The owner gate (GOV-RG2 steps 3–6) follows and does not hold other work (GOV-RG3). | M3-C02 | [DERIVED PL-4] |
 
 ## 3. Work packages (cut in full)
 
@@ -99,7 +99,7 @@ Current levels: [exit-M2](../evidence/reports/exit-M2.md) §4 and maturity-level
 | WP-M3-14 | Product: generate third-party notices and SBOM for the whole release build | S | implement | P0 | yes | F4 | DR-M13, DR-REL-R3 | — |
 | WP-M3-15 | Gate package for the ML-P2 owner session: checklist file, install guide, songs, CI build | S | implement | P0 | yes | F4 | DR-M14 (M3-C01) | — |
 | WP-M3-16 | Gate decision bundle for ML-P2 in plain German | S | docs | P0 | yes | F4 | DR-M14 (M3-C01) | WP-M3-02, #671 |
-| WP-M3-17 | RC exit pack and exit-M3 report | M | qa | P0 | yes | all | M3-C02 | WP-M3-02, #671, WP-M3-15, WP-M3-16 |
+| WP-M3-17 | Gate exit pack and exit-M3 report | M | qa | P0 | yes | all | M3-C02 | WP-M3-02, #671, WP-M3-15, WP-M3-16 |
 
 ### 3.2 WP details
 
@@ -374,7 +374,7 @@ files:
 - 'product/build.sh --release; docs/legal/licensing.md, third-party.md'
 acceptance:
 - 'The release build writes NOTICES and an SBOM covering product core, engine, fonts and the preparation environment; the AGPL-3.0-or-later mark and the corresponding-source pointer are included'
-- 'A test with an injected unlisted component fails the build; R-36 (AAC) is named in the notices review and stays open for the public-build decision'
+- 'A test with an injected unlisted component fails the build; R-36 (AAC) is named in the notices review and stays open (R-36)'
 validation: 'GOV-RV1; scripts/check.sh.'
 ```
 
@@ -384,7 +384,7 @@ Issue [#672](https://github.com/naturelle137/UltraStar-nova/issues/672) carries 
 #### WP-M3-16 Gate decision bundle for ML-P2 in plain German
 Issue [#673](https://github.com/naturelle137/UltraStar-nova/issues/673) (GOV-OB1 (c), GOV-RG2 (2), KPI-G31, SR-DP06, OQ-10, OQ-19, ML-A9). Every AC-P2 Q miss is fixed or a deviation request.
 
-#### WP-M3-17 RC exit pack and exit-M3 report
+#### WP-M3-17 Gate exit pack and exit-M3 report
 Issue [#674](https://github.com/naturelle137/UltraStar-nova/issues/674) (GOV-RG1 (a)–(e), GOV-RV4, M3-R5 re-measurement, credit batch, register review; PL-4).
 
 ## 4. Dependency graph
@@ -397,8 +397,8 @@ No WP, no issue, no named files; cut by plan PR (GOV-DR15) when the gate opens, 
 
 | ID | DR row: content | Gate |
 |---|---|---|
-| M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9; recommendation "no release; continue other work", GOV-RG2) | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-15, WP-M3-16; the gate bundle is drafted in [owner-bundle-03](owner-bundle-03.md) §5 (sent by the cto, GOV-RG2 (2)) |
-| M3-C02 | RC exit pack and exit report `exit-M3.md` (qa; GOV-RG1 (a)–(e), GOV-RV4), re-measurement of rows affected by later changes (M3-R5), credit batch | delivered: WP-M3-17 ([exit-M3](../evidence/reports/exit-M3.md)) |
+| M3-C01 | DR-M14: gate package (CI build, install guide, checklist file, songs; VM-06, ML-E6) and the one gate bundle (GOV-OB1 (c): CEO-marked Q values and accepted deviations KPI-G31, latency status OQ-19, desktop-mode fallback ML-A9; recommendation "gate stays open; continue other work", GOV-RG2) | cut (M3-RP1, M3-R1 with blocked-by links): WP-M3-15, WP-M3-16; the gate bundle is drafted in [owner-bundle-03](owner-bundle-03.md) §5 (sent by the cto, GOV-RG2 (2)) |
+| M3-C02 | Gate exit pack and exit report `exit-M3.md` (qa; GOV-RG1 (a)–(e), GOV-RV4), re-measurement of rows affected by later changes (M3-R5), credit batch | delivered: WP-M3-17 ([exit-M3](../evidence/reports/exit-M3.md)) |
 | M3-C03 | carried by [M4-C01](milestone-04.md) (AT-03 device-level evidence) | gate there |
 | M3-C04 | carried by [M4-C02](milestone-04.md) (DR-M02, DR-M03) | gate there |
 | M3-C05 | carried by [M4-C03](milestone-04.md) (DR-M04 L2) | gate there |

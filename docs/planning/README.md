@@ -10,7 +10,7 @@ Current milestone: **M4** – [milestone-04.md](milestone-04.md) (status approve
 
 Parallel milestone: **M5** – [milestone-05.md](milestone-05.md) (status approved, partial cut; WP prefix WP-M5-; DR-M23, DR-HW08, DR-EX14 prerequisites). Cut in parallel to M4 per PL-3 (M4 exit not met); it does not become current before the M4 exit PR moves this pointer (PL-4). `milestone-05-issues.yaml` = one-time issue-creation input; [milestone-05-issue-map.md](milestone-05-issue-map.md) = WP → issue mapping.
 
-Closed: **M3** – [milestone-03.md](milestone-03.md), release candidate for ML-P2 ([exit report](../evidence/reports/exit-M3.md)); the owner gate (GOV-RG2 steps 3–5) follows and holds no other work.
+Closed: **M3** – [milestone-03.md](milestone-03.md), gate candidate for ML-P2 ([exit report](../evidence/reports/exit-M3.md)); the owner gate (GOV-RG2 steps 3–6) follows and holds no other work and no release.
 
 | ID | Rule | Ref |
 |---|---|---|
@@ -29,7 +29,7 @@ Closed: **M3** – [milestone-03.md](milestone-03.md), release candidate for ML-
 | [milestone-02.md](milestone-02.md) | M2 – classic play loop (ML-P1), F3 lane | closed ([exit report](../evidence/reports/exit-M2.md)) |
 | `milestone-02-issues.yaml` | M2 issue-creation input (17 WPs) | consumed |
 | [milestone-02-issue-map.md](milestone-02-issue-map.md) | M2 WP → issue mapping | created |
-| [milestone-03.md](milestone-03.md) | M3 – classic play on the reference platform (toward ML-P2) | closed as release candidate ([exit report](../evidence/reports/exit-M3.md)) |
+| [milestone-03.md](milestone-03.md) | M3 – classic play on the reference platform (toward ML-P2) | closed as gate candidate ([exit report](../evidence/reports/exit-M3.md)) |
 | `milestone-03-issues.yaml` | M3 issue-creation input (14 WPs; WP-M3-15..17 cut later, issues only) | consumed |
 | [milestone-03-issue-map.md](milestone-03-issue-map.md) | M3 WP → issue mapping | created |
 | [owner-bundle-03.md](owner-bundle-03.md) | M3 owner items (sync point ML-P2 gate) | draft |

@@ -31,8 +31,8 @@ SHIPPED_GLOBS = ("godot/**/*.ttf", "godot/**/*.otf", "godot/**/*.png", "godot/**
                  "godot/**/*.ogg", "godot/**/*.wav", "godot/bin/*.so*")  # fmt: skip
 R36 = (
     "R-36 (open): the product decodes AAC-LC (M4A) with Symphonia; its MPL-2.0 licence grants no "
-    "clearance of third-party AAC patents. Decision before a public build (accept, drop M4A/AAC, "
-    "or screen): docs/registers/risks.md, docs/planning/owner-bundle-03.md."
+    "clearance of third-party AAC patents. No patent screening has been done; builds are "
+    "distributed unscreened: docs/registers/risks.md, docs/planning/owner-bundle-03.md."
 )
 
 

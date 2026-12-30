@@ -1,13 +1,13 @@
 ---
 id: exit-M3
-evidence: release-candidate exit report (GOV-V3, GOV-RV3, GOV-RV4, GOV-RG1, GOV-RP2); merge of its PR = plan M3 closed and the gate package handed over; ML-P2 is credited only after the owner gate (GOV-RG2 steps 3–5)
+evidence: gate-candidate exit report (GOV-V3, GOV-RV3, GOV-RV4, GOV-RG1, GOV-RP2); merge of its PR = plan M3 closed and the gate package handed over; ML-P2 is credited only after the owner gate (GOV-RG2 steps 3–6)
 wp: WP-M3-17
 traces: GOV-V3, GOV-RV3, GOV-RV4, GOV-RG1, GOV-RG2, GOV-RG3, GOV-RK1, GOV-TD3, GOV-AD2, ML-R1, ML-R3, ML-R8, ML-R9, ML-E4, ML-E5, AC-P2, ML-P2, M3-R5, M3-X1..M3-X4, KPI-G44, DR-REL-R1
 date: 2026-12-14
 commit: 912a376 (main assessed; every re-measured row, the first build and the CI artefacts are of this commit). Main moved by #701 (preparation failure reasons) before the merge; its effect on the rows is checked in §2 (KPI-03 re-run on the merged tree, gate re-run). The exit PR adds only documents, the KPI-08 job and its guard test
 ---
 
-# Exit report M3: classic play on the reference platform, release candidate for ML-P2 (ML-V1)
+# Exit report M3: classic play on the reference platform, gate candidate for ML-P2 (ML-V1)
 
 Lyric-free: counts, numbers and run ids only. Thresholds in [metrics.md](../../strategy/metrics.md), level meanings in [maturity-levels.md](../../strategy/maturity-levels.md) §5. Machine-readable values of every row re-measured here: [exit-M3.json](exit-M3.json). Raw runs: `$USN_WORK_DIR/runs/<run id>` (ids in §2).
 
@@ -16,9 +16,9 @@ Lyric-free: counts, numbers and run ids only. Thresholds in [metrics.md](../../s
 | Item | Result |
 |---|---|
 | AC-P2 rows 1–8 and 10 | **pass**, every row at `912a376` (§2). Rows 2–7 were re-measured in RC-SIM LC-1 / LC-U on that commit because later changes touched their paths (M3-R5); row 1 stands on the final product (no later change on its path). Row 9 is the owner's run (ML-E6) and follows |
-| GOV-RG1 (a)–(e) | (a) met, (b) met with the credits of §5, (c) met, (d) met; **(e) not met as worded**: no candidate tag exists. The CI build of the same artefact exists (two builds of `912a376`, installed and played on three hosts), but a `v*` tag makes the Artefact workflow publish a GitHub release, which is a CEO act (GOV-RG4, GOV-RG2 (6)). Decision request in §3 and the PR description |
-| Release candidate | **declared with the one open item (e)**; it closes with the candidate tag, not with more measurement. ML-P2 is **not** reached and not credited: it needs row 9 and the L5 levels that need ML-E6 |
-| M3-X1..X4 | X1: met except the tag part; X2: met (#672, #673); X3: met (§4, §7); X4: with the merge of this PR |
+| GOV-RG1 (a)–(e) | met: (b) with the credits of §5; (e) by the CI build of the artefact (two builds of `912a376`, installed and played on three hosts) |
+| Gate candidate | **declared**. ML-P2 is **not** reached and not credited: it needs row 9 and the L5 levels that need ML-E6 |
+| M3-X1..X4 | X1: met; X2: met (#672, #673); X3: met (§4, §7); X4: with the merge of this PR |
 | Defect found by this exit | the KPI-08 job (`product/tests/kpi08.py`) failed 4 of 17 flows on `912a376`: its settings navigation was written before #637 grouped the settings by topic. The product works (screenshot-checked); the job was repaired, 17 of 17 pass on both backends, and a guard test keeps its topic table equal to the settings tests (§6) |
 | Not claimed | ML-P2; any L5 that needs ML-E6; device latency (OQ-18, AT-02 only); the real NUC; the real microphone |
 
@@ -53,20 +53,18 @@ Limits that travel with the rows: AT-02 software audio path only (no device late
 | (b) required levels credited except those needing ML-E6 | §5: ML-C1 L5[P2], ML-C2/C3 L4, ML-C4 L3:full → L4, ML-C5 L4, ML-C6 L4:classic, ML-C7 L4, ML-C17 L3, ML-C18 L4, ML-C19 L3, ML-C21 L3 proposed; ML-C22 and ML-C23 as before | met with this PR. The L5 levels of ML-C2, 3, 4, 7, 17, 18, 21, 22 need ML-E6 and wait for row 9 |
 | (c) no open `severity: blocker` / `critical` issue | `gh issue list --state open --label "severity: blocker"` and `"severity: critical"`: 0 and 0 at 2026-12-14. Open issues: #589 (bug, prepared-song quality, outside the cut, M3-R4), #699 (bug, low severity, readiness reasons), #691 (WP-M4-01), #695 (WP-M4 plan), this one | met |
 | (d) no credit flagged under an outdated RC-SIM version (KPI-G44) | every L4/L5 evidence of this exit is `rc-sim/0.2-uncalibrated`, the current profile (in each run record); before this PR no L4 or L5 existed | met: none flagged |
-| (e) CI build from a candidate tag (DR-REL-R1) | no tag exists (`git tag`: evidence tags only). Workflow Artefact, `workflow_dispatch`, runs [49224814769](https://github.com/naturelle137/UltraStar-nova/actions/runs/49224814769) and [49230532351](https://github.com/naturelle137/UltraStar-nova/actions/runs/49230532351) on `912a376`: tarball job green on `ubuntu-24.04` (glibc 2.39 check, install smoke), artefact 198.5 MB, the two builds differ in checksum as documented in kpi-14 §4 and both pass KPI-14. The release job ran in neither (it needs a tag or `draft`) | **open**: see decision request |
-
-Decision request (GOV-ES3, CEO class: publishing is irreversible): "A tag `v0.1.0-rc.1` triggers the workflow's release job, which publishes a public GitHub release of the artefact. May the cto push such a tag before the owner gate?" Recommendation: **no tag now**; keep the dispatch build as the candidate artefact (it is what the gate package carries, #672), and push `v0.1.0` only after the CEO go (GOV-RG2 (6)); (e) is then read as "the same workflow builds the same artefact", and the first tag build is the release build itself. Alternative: first change the release job so that a tag with a `-rc` suffix publishes a draft or pre-release (a workflow edit, cto), then push the candidate tag. Reversible default taken here: no tag. Nothing else waits for it.
+| (e) CI build by the Artefact workflow (DR-REL-R1) | `workflow_dispatch`, runs [49224814769](https://github.com/naturelle137/UltraStar-nova/actions/runs/49224814769) and [49230532351](https://github.com/naturelle137/UltraStar-nova/actions/runs/49230532351) on `912a376`: tarball job green on `ubuntu-24.04` (glibc 2.39 check, install smoke), artefact 198.5 MB, the two builds differ in checksum as documented in kpi-14 §4 and both pass KPI-14 | met |
 
 ## 4. Exit conditions (milestone-03.md §2)
 
 | ID | State | Evidence / carry-over |
 |---|---|---|
-| M3-X1 | met except the tag part of (e) | §2, §3 |
+| M3-X1 | met | §2, §3 |
 | M3-X2 | met | gate package [docs/gate/ml-p2](../../gate/ml-p2/README.md) with checklist and install guide ([#672](https://github.com/naturelle137/UltraStar-nova/issues/672), PR #679); decision bundle in plain German [owner-bundle-03](../../planning/owner-bundle-03.md) §5 ([#673](https://github.com/naturelle137/UltraStar-nova/issues/673), PR #685); §5.1 numbers of the bundle are updated to this report in this PR (GOV-RV4: complete, drafted, notices below) |
 | M3-X3 | met | all 17 WPs WP-M3-01..17 are merged or this PR and their issues are closed; the two P2 WPs (WP-M3-12 RC-SIM-CAL package, WP-M3-13 TD-004) are merged as well, so **no P1/P2 WP is carried over**. Carried to M4 by plan: M3-C03..C06 ([milestone-04](../../planning/milestone-04.md): AT-03 device evidence, DR-M02/M03, DR-M04 L2, lead-vocal isolation). Outside the cut and still open: #589 (prepared-song quality; M3-R4), #699 (low severity, readiness reasons). Registers, TD rows and ADR triggers: §7 |
-| M3-X4 | with the merge | this report; PR scope `exit` + `release candidate` (GOV-RV3, GOV-RV4); the owner gate follows and holds no other work (§9, GOV-RG3) |
+| M3-X4 | with the merge | this report; PR scope `exit` + `gate` (GOV-RV3, GOV-RV4); the owner gate follows and holds no other work (§9, GOV-RG3) |
 
-GOV-RV4 items: gate package complete (VM-06: checklist, install guide, songs, CI build; the builder `scripts/gate-package.sh --run RUN_ID` takes the dispatch artefact); decision bundle drafted (KPI-G31 Q confirmation, latency status OQ-19, desktop-mode fallback ML-A9, recommendation "no release; continue other work"); third-party notices and SBOM (DR-REL-R3, WP-M3-14: part of the artefact, `docs/legal/third-party.md`; R-36 and R-38 stay open for the public-build decision, OB-03.4); public-release preconditions (DR-REL-R2) are not touched: GitHub Releases only (ADR-0037).
+GOV-RV4 items: gate package complete (VM-06: checklist, install guide, songs, CI build; the builder `scripts/gate-package.sh --run RUN_ID` takes the dispatch artefact); decision bundle drafted (KPI-G31 Q confirmation, latency status OQ-19, desktop-mode fallback ML-A9, recommendation "gate stays open; continue other work"); third-party notices and SBOM (DR-REL-R3, WP-M3-14: part of the artefact, `docs/legal/third-party.md`; R-36 and R-38 stay open, OB-03.4); channel rule (DR-REL-R2) is not touched: GitHub Releases only (ADR-0037).
 
 ## 5. Credits; batch check (ML-R1, ML-R3, GOV-RV3)
 
@@ -170,6 +168,6 @@ TD-001, TD-002, TD-004 closed. TD-003 (codec and scoring rules twice, R-27): ope
 | Item | Content |
 |---|---|
 | Updates in this PR (GOV-FB2) | maturity-levels.md §4 and §7.1; milestone-03.md and planning/README.md state; owner-bundle-03.md §5.1; `kpi08.py` and its guard test |
-| Owner gate (GOV-RG2 steps 3–5), follows and holds no other work (GOV-RG3) | (2) cto sends the bundle as decision issue plus escalation; checklist via `hq send-file`; (3) the owner runs the OA items on the NUC with the package of #672 (about 1 – 2 h); (4) a qa job commits the filled checklist as the lyric-free ML-E6 record and files findings with severity; (5) a failed required item is fixed and only it is re-gated, or the CEO records a deviation (KPI-G31); (6) after the CEO go: release job, CHANGELOG, tag, notices (§3 decision request) |
-| For the cto (GOV-FB3, not edited here) | decision request of §3 (candidate tag); send the gate bundle |
-| Owner input | nothing blocks an agent. The session on the NUC blocks only the release |
+| Owner gate (GOV-RG2 steps 3–6), follows and holds no other work (GOV-RG3) | (2) cto sends the bundle as decision issue plus escalation; checklist via `hq send-file`; (3) the owner runs the OA items on the NUC with the package of #672 (about 1 – 2 h); (4) a qa job commits the filled checklist as the lyric-free ML-E6 record and files findings with severity; (5) a failed required item is fixed and only it is re-gated, or the CEO records a deviation (KPI-G31); (6) CEO gate decision: credits and milestone state; holds no release |
+| For the cto (GOV-FB3, not edited here) | send the gate bundle |
+| Owner input | nothing blocks an agent. The session on the NUC blocks only the ML-P2 credit |

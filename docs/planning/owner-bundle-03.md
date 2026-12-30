@@ -34,31 +34,31 @@ Items of strategic-roadmap.md §6.1 whose sync point is the ML-P2 gate (GOV-OB1 
 
 ## 3. OB-03.3 – Owner session on the NUC (early notice)
 
-- Decision needed: none now. The release needs one session of about 1–2 h on the NUC with the usual karaoke microphone (VM-06). Optional before that: one calibration command (OA-19, WP-M3-12), which also gives the NUC storage size.
+- Decision needed: none now. The ML-P2 gate needs one session of about 1–2 h on the NUC with the usual karaoke microphone (VM-06). Optional before that: one calibration command (OA-19, WP-M3-12), which also gives the NUC storage size.
 - Decision class: CEO task (GOV-HQ4).
-- Impact: without the session there is no release; all other work continues. Without calibration RC-SIM stays uncalibrated (R-19, R-20).
+- Impact: without the session ML-P2 is not credited; all other work and releases continue. Without calibration RC-SIM stays uncalibrated (R-19, R-20).
 - Alternatives: (a) session at the gate, calibration with it. (b) calibration earlier.
 - Recommendation: (a).
 - Accepted default: (a).
 - Reversibility: easy.
-- Deadline / delay / effort: at the gate; delays the release only. Effort: 1–2 h.
+- Deadline / delay / effort: at the gate; delays the ML-P2 credit only. Effort: 1–2 h.
 - Affected: AC-P2 row 9, DR-DEP17, OA-19.
 
-## 4. OB-03.4 – AAC patents before a public build (early notice)
+## 4. OB-03.4 – AAC patents in the public builds
 
-- Decision needed: before the first GitHub release (v0.1.0 tag), accept the unscreened AAC patent exposure, drop M4A/AAC playback, or have it checked (R-36).
+- Decision needed: for the public GitHub releases (builds with AAC are published), accept the unscreened AAC patent exposure, drop M4A/AAC playback, or have it checked (R-36).
 - Decision class: GOV-DR4 (legal).
-- Impact: every GitHub release is a public download; the tag v0.1.0 waits for this decision.
-- Alternatives: (a) decide before the v0.1.0 tag. (b) drop AAC now (7 corpus songs stop playing).
+- Impact: every GitHub release is a public download.
+- Alternatives: (a) accept the exposure. (b) drop AAC now (7 corpus songs stop playing).
 - Recommendation: (a).
-- Accepted default: (a); no tag before the decision.
+- Default while open: AAC stays, the exposure is not accepted; releases continue.
 - Reversibility: easy.
-- Deadline / delay / effort: before the v0.1.0 tag; no delay. Effort: minutes.
+- Deadline / delay / effort: none; no delay. Effort: minutes.
 - Affected: R-36, DR-REL-R2, DR-REL-R3, SR-R5.
 
 ## 5. Gate-Entscheidung ML-P2 (GOV-OB1 (c), GOV-RG2 Schritt 2)
 
-Das ist das eine Gate-Bündel (WP-M3-16). Der cto sendet es als Entscheidungs-Issue plus Eskalation; die Empfehlung ist „keine Veröffentlichung; andere Arbeit weiterführen". Stand der Messungen: alle Zeilen am Commit 912a376 neu gemessen oder auf dem finalen Produkt bestätigt ([exit-M3](../evidence/reports/exit-M3.md) §2, M3-R5). RC-SIM ist unkalibriert (R-19, R-20): kein Anspruch über die Referenzmaschine hinaus.
+Das ist das eine Gate-Bündel (WP-M3-16). Der cto sendet es als Entscheidungs-Issue plus Eskalation; die Empfehlung ist „Abnahme später; andere Arbeit weiterführen". Veröffentlichungen warten nicht auf diese Abnahme (GOV-RG4). Stand der Messungen: alle Zeilen am Commit 912a376 neu gemessen oder auf dem finalen Produkt bestätigt ([exit-M3](../evidence/reports/exit-M3.md) §2, M3-R5). RC-SIM ist unkalibriert (R-19, R-20): kein Anspruch über die Referenzmaschine hinaus.
 
 ### 5.1 Stand der Prüfpunkte (AC-P2, metrics.md)
 
@@ -95,13 +95,13 @@ Das ist das eine Gate-Bündel (WP-M3-16). Der cto sendet es als Entscheidungs-Is
 
 - Latenz: Entscheidung ist, ob ein Latenzwert verbindlich wird. Stand: Die Latenz am Gerät ist nicht gemessen (kein Loopback-Kabel, OQ-18); gemessen ist nur der Softwarepfad (42,7 ms, stabil). Alternativen: (a) gemessen und nach Gefühl in deiner Sitzung beurteilt (OA-05, OA-06). (b) verbindlicher Wert. Empfehlung und Standard: (a). Umkehrbarkeit: leicht; Aufwand: Minuten.
 - Desktop-Modus (ML-A9): nicht ausgelöst. Controller-Bedienung im verschachtelten Gamescope besteht (Zeile 8). Ob der Start aus dem Gaming-Modus des NUC klappt, prüfst du in der Sitzung (OA-02, OA-03). Fällt das durch, läuft das Spiel zunächst im Desktop-Modus (ML-A9), und Gamescope folgt später; das entscheidest du dann im nächsten Bündel (M3-RP3).
-- Vertriebsweg: GitHub Releases ist entschieden (ADR-0037). Vor dem ersten Tag v0.1.0 steht die AAC-Entscheidung (OB-03.4) aus.
+- Vertriebsweg: GitHub Releases ist entschieden (ADR-0037). Die AAC-Frage (OB-03.4) ist offen und hält keine Veröffentlichung auf.
 
 ### 5.5 Empfehlung und deine Sitzung (VM-06)
 
-- Entscheidung: Keine Veröffentlichung jetzt; andere Arbeit weiterführen (GOV-RG2). Zeile 9 wartet auf deine Sitzung am NUC.
-- Alternativen: (a) keine Veröffentlichung, Sitzung später, wenn du Zeit hast. (b) Sitzung jetzt mit dem Abnahme-Paket.
+- Entscheidung: ML-P2 bleibt offen; andere Arbeit und Veröffentlichungen laufen weiter (GOV-RG2). Zeile 9 wartet auf deine Sitzung am NUC.
+- Alternativen: (a) Sitzung später, wenn du Zeit hast. (b) Sitzung jetzt mit dem Abnahme-Paket.
 - Empfehlung: (a). Das Paket ([README](../gate/ml-p2/README.md), [Bogen](../gate/ml-p2/checklist.md)) ist fertig; ein späterer Termin ändert daran nichts, vorbehaltlich der Prüfung des aktuellen Gate-Stands.
 - Aufwand für dich: etwa 1 bis 2 Stunden am NUC mit deinem Controller und Karaoke-Mikrofon (VM-06); optional ein Kalibrierbefehl (OA-19). Keine technische Aufgabe außerhalb des Pakets.
-- Deadline: keine; es verzögert nur eine Veröffentlichung.
+- Deadline: keine; es verzögert nur die Gutschrift von ML-P2.
 - Betrifft: AC-P2 Zeile 9, SR-DP06, ML-E6, DR-M14.

@@ -2,8 +2,8 @@
 id: maturity-levels
 title: Maturity levels – capability ladder, capability inventory, dependencies, product milestones, feasibility proofs, alternative paths
 status: approved
-version: 0.19
-date: 2026-12-10
+version: 0.20
+date: 2026-12-30
 depends_on: [src-00, src-01, src-02, src-03, src-04, src-05, src-06, hoshin-top-level, hoshin-song-processing, ADR-0002, ADR-0005, ADR-0006, ADR-0009, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015]
 traces: [CEO-11, CEO-12, CEO-20, CEO-51, CEO-52, CEO-53, CEO-55, CEO-56, CEO-60, CEO-61, BZ-08..BZ-19, BZ-22, BZ-27, BZ-29, BZ-30, HKS-16..HKS-20, FLD-15..FLD-98, SYS-21..SYS-32, VIS-33, VIS-36, VIS-37, VIS-53]
 prefix: ML-
@@ -304,7 +304,7 @@ Work in all tracks may start at any time (ML-R2). Credits depend across tracks o
 | ID | Name | Kind | Refines | Release role [PROPOSAL] | State |
 |---|---|---|---|---|---|
 | ML-P1 | Classic play loop on dev PC | product, internal | TL-M1 (part) | none (internal) | reached ([exit report](../evidence/reports/exit-M2.md)) |
-| ML-P2 | Classic play on the reference platform | product, release | TL-M1 (part), TL-M4 (classic part) | MVP candidate (ML-V1) | not reached; release candidate ([exit report](../evidence/reports/exit-M3.md): GOV-RG1 (a)–(d) met, (e) open); owner gate (GOV-RG2 steps 3–5) pending |
+| ML-P2 | Classic play on the reference platform | product, release | TL-M1 (part), TL-M4 (classic part) | MVP candidate (ML-V1) | not reached; gate candidate ([exit report](../evidence/reports/exit-M3.md): GOV-RG1 (a)–(e) met); owner gate (GOV-RG2 steps 3–6) pending |
 | ML-T1 | Evidence baseline | technology | TL-M2 (part), SP-M1 | none | reached ([exit report](../evidence/reports/exit-M1.md)) |
 | ML-T2 | Offline feasibility proven | technology | TL-M2 (part), SP-M2 | none | not reached |
 | ML-P3 | Auto-prepared offline play on dev PC | product, internal | TL-M3, SP-M3 | none (internal) | not reached |
@@ -493,13 +493,13 @@ Return from an alternative: when the failed proof passes on re-assessment at a l
 
 Final release definition: development-roadmap.md §10; MVP = ML-P2 [DECISION ADR-0015]. [SOURCE CEO-14, CEO-16]
 
-Rule: the first release after the MVP is the first regular release and must include ML-C22 L5:en. ML-V2 = ML-P4 only if no earlier post-MVP release ships; otherwise that earlier release (minimum content ML-V3) is the first regular release and ML-P4 a later regular release. [DERIVED CEO-20]; release content [PROPOSAL]
+ML-V* are product content stages, not version numbers; releases between stages are normal (strategic-roadmap.md SR-R4, SR-R5). Rule: the first stage after the MVP is the first regular release and must include ML-C22 L5:en. ML-V2 = ML-P4 only if no earlier post-MVP stage is chosen; otherwise that earlier stage (minimum content ML-V3) is the first regular release and ML-P4 a later regular release. [DERIVED CEO-20]; release content [PROPOSAL]
 
 | ID | Release | Milestone | Language | Rationale | Marker |
 |---|---|---|---|---|---|
 | ML-V1 | MVP | ML-P2 | German UI; i18n in place (ML-C22 L5[P2]:de) | First release with real user value on the reference platform, independent of F3 (ML-X5); validates BZ2 game quality | [PROPOSAL] basis CEO-20, ADR-0002 |
-| ML-V2 | First regular release (if no earlier post-MVP release ships) | ML-P4 | German + English (ML-C22 L5[P4]:en) | First release that delivers BZ1 on the reference platform and BZ2 under concurrent model processing | [PROPOSAL] basis CEO-20 |
-| ML-V3 | First regular release (alternative) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | German + English | Used when ML-A1 applies, or when any release ships between ML-P2 and ML-P4 (cto proposes, CEO decides). L5 credits evidenced under the ML-P2 load condition (LC-1; LC-U for library KPIs); checklist metrics.md AC-V3 | [PROPOSAL] |
+| ML-V2 | First regular release (if no earlier post-MVP stage is chosen) | ML-P4 | German + English (ML-C22 L5[P4]:en) | First release that delivers BZ1 on the reference platform and BZ2 under concurrent model processing | [PROPOSAL] basis CEO-20 |
+| ML-V3 | First regular release (alternative) | ML-P2 + ML-C22 L5:en + ML-C8 L5 | German + English | Used when ML-A1 applies, or when this stage is chosen between ML-P2 and ML-P4 (cto proposes, CEO decides). L5 credits evidenced under the ML-P2 load condition (LC-1; LC-U for library KPIs); checklist metrics.md AC-V3 | [PROPOSAL] |
 | ML-V4 | Later releases | ML-P5, ML-P6 | de + en | Live steps; long-term | [PROPOSAL] |
 
 ML-P1 and ML-P3 are internal milestones, not releases. English localisation (ML-C22:en) is independent of F3. [PROPOSAL]

@@ -31,7 +31,7 @@ traces: [DR-TE04, UID-S3, UID-V1, PFS-12, PFS-30, PFS-42, VID-00, VID-02, VID-05
 | dav1d as a shared library | One more library to bundle; static linking of a BSD-2-Clause library into an LGPL one keeps relinking of FFmpeg possible |
 
 ## Consequences
-- Register: rows FFmpeg (LGPL-2.1-or-later) and dav1d (BSD-2-Clause) in [third-party](../legal/third-party.md); patent status of H.264 and AV1 decoding: R-38. Distribution is not started; a release stays a CEO decision.
+- Register: rows FFmpeg (LGPL-2.1-or-later) and dav1d (BSD-2-Clause) in [third-party](../legal/third-party.md); patent status of H.264 and AV1 decoding: R-38. The decoders ship in the public GitHub releases, unscreened; R-38 stays open and holds no release (GOV-RG4).
 - Distribution duties once distributed (#606 packaging, #610 notices): bundle the four `lib*.so.<major>` from `godot/bin/`, `COPYING.LGPLv2.1`, FFmpeg `LICENSE.md`, `COPYING.dav1d` and `BUILDINFO` from the build prefix; offer the corresponding source (the two pinned tarballs plus `build-ffmpeg.sh`); keep the libraries replaceable (no static FFmpeg, no stripped soname links). The debug runpath to the build prefix is not in release builds.
 - Play screen video (PFS-42, issue #821): `usn_video::Stage` wraps `usn_video::Player` with the song clock.
 - Measured: song selection with the preview video on the dev PC (evidence in the #614 PR); NUC behaviour and hardware decoding stay unmeasured (VID-07).
