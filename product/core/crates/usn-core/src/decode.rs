@@ -31,6 +31,8 @@ pub const MAX_SECONDS: u64 = 900;
 const RATES: std::ops::RangeInclusive<u32> = 8_000..=192_000;
 const UNSUPPORTED: &str = "audio-format-unsupported";
 const TRUNCATED: &str = "audio-truncated";
+/// Reason of a decode that [`load_each_while`] gave up.
+pub const STOPPED: &str = "audio.decode-stopped";
 const TOO_LONG: &str = "audio-too-long";
 const UNREADABLE: &str = "audio-unreadable";
 /// Peak of a stem that counts as silent: rounding noise of a 16-bit file.
@@ -84,7 +86,7 @@ fn code(e: &Error) -> &'static str {
 
 fn decode(path: &Path, rate: u32, max_s: u64) -> Result<(Pcm, u32), &'static str> {
     let mut samples = Vec::new();
-    let (src, channels) = decode_with(path, rate, max_s, &mut |out| samples.extend_from_slice(out))?;
+    let (src, channels) = decode_with(path, rate, max_s, &|| true, &mut |out| samples.extend_from_slice(out))?;
     samples.shrink_to_fit();
     Ok((Pcm { rate, channels, samples }, src))
 }
@@ -92,7 +94,13 @@ fn decode(path: &Path, rate: u32, max_s: u64) -> Result<(Pcm, u32), &'static str
 /// [`load`] that hands the output on piece by piece (interleaved, in order, never empty) instead
 /// of keeping it; returns the rate of the file and its channel count.
 pub fn load_each(path: &Path, rate: u32, emit: &mut dyn FnMut(&[f32])) -> Result<(u32, usize), &'static str> {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| decode_with(path, rate, MAX_SECONDS, emit))).unwrap_or(Err(TRUNCATED))
+    load_each_while(path, rate, &|| true, emit)
+}
+
+/// [`load_each`] that gives up with [`STOPPED`] as soon as `keep_going` turns false (looked at once
+/// per packet): background work ends when a song starts.
+pub fn load_each_while(path: &Path, rate: u32, keep_going: &dyn Fn() -> bool, emit: &mut dyn FnMut(&[f32])) -> Result<(u32, usize), &'static str> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| decode_with(path, rate, MAX_SECONDS, keep_going, emit))).unwrap_or(Err(TRUNCATED))
 }
 
 /// What [`probe`] reports of a decodable file.
@@ -122,7 +130,7 @@ fn drain(r: &mut Resampler, emit: &mut dyn FnMut(&[f32]), emitted: &mut u64) {
 
 /// Decode `path`, resample it to `rate` and hand the interleaved output to `emit` piece by piece
 /// (every piece non-empty, in order). Returns the rate of the file and its channel count.
-fn decode_with(path: &Path, rate: u32, max_s: u64, emit: &mut dyn FnMut(&[f32])) -> Result<(u32, usize), &'static str> {
+fn decode_with(path: &Path, rate: u32, max_s: u64, keep_going: &dyn Fn() -> bool, emit: &mut dyn FnMut(&[f32])) -> Result<(u32, usize), &'static str> {
     let mut file = File::open(path).map_err(|_| UNREADABLE)?;
     if !file.metadata().is_ok_and(|m| m.is_file()) {
         return Err(UNREADABLE);
@@ -166,6 +174,9 @@ fn decode_with(path: &Path, rate: u32, max_s: u64, emit: &mut dyn FnMut(&[f32]))
 
     let mut lead = 0u64; // frames of bad packets before the first good one
     loop {
+        if !keep_going() {
+            return Err(STOPPED);
+        }
         let packet = match format.next_packet() {
             Ok(Some(p)) => p,
             Ok(None) => break,

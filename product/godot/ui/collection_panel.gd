@@ -4,14 +4,15 @@
 # panel lists the collections with their song count and offers new, show, add or remove the focused
 # song, the members, rename and delete. The last entry is the singing evening (FLD-36), the second
 # kind of list: the songs in the order they are sung, add the focused song, sing the evening, move
-# a song up or down, remove it, clear the list. A name is entered with the character wheel of the player
+# a song up or down, remove it, clear the list. Below the evening, with a focused song, its mood (#865):
+# one or two of five, or back to the automatic ones. A name is entered with the character wheel of the player
 # screen. Presentation only: the lists live in the Rust core (`UsnApp.collections_json`); every
 # change goes out as one control command (`UsnApp.collection_command`). Operated by the directions,
 # confirm and cancel only, so keyboard and controller work alike (KPI-08).
 class_name CollectionPanel
 extends Control
 
-enum Level { LISTS, ACTIONS, MEMBERS, NAME, DELETE, EVENING, ENTRY, CLEAR }
+enum Level { LISTS, ACTIONS, MEMBERS, NAME, DELETE, EVENING, ENTRY, CLEAR, MOOD }
 
 const KEY_TITLE := "COLLECTION_TITLE"
 const KEY_TITLE_POS := "COLLECTION_TITLE_POS"
@@ -48,12 +49,16 @@ const KEY_EVENING_FROM := "EVENING_SING_FROM"
 const KEY_EVENING_REMOVE := "EVENING_REMOVE"
 const KEY_UNPLAYABLE := "EVENING_UNPLAYABLE"
 const EVENING_ACTIONS := 3  # entries before the queue: add, sing, clear
+const KEY_MOOD_ROW := "MOOD_ROW"
+const KEY_MOOD_UNKNOWN := "MOOD_UNKNOWN"
+const KEY_MOOD_AUTO := "MOOD_AUTO"
+const KEY_MOOD_TITLE := "MOOD_TITLE"
 const KEY_SONG_ROW := "SONG_ROW"
 const KEY_SONG_PATH := "SONG_PATH"
 const ERRORS := {"name-taken": "COLLECTION_ERR_NAME_TAKEN", "name-empty": "COLLECTION_NAME_EMPTY",
 	"store-damaged": "COLLECTION_DAMAGED", "write-failed": "COLLECTION_ERR_WRITE",
 	"name-full": "COLLECTION_ERR_NAME_FULL", "nothing-to-sing": "EVENING_ERR_NOTHING",
-	"entry-unplayable": "EVENING_ERR_UNPLAYABLE"}
+	"entry-unplayable": "EVENING_ERR_UNPLAYABLE", "mood-damaged": "MOOD_DAMAGED"}
 const WHEEL_IDS := {"del": "NAME_DEL", "done": "NAME_DONE", " ": "NAME_SPACE"}
 const NAME_MAX := 20  # characters of a collection name on the wheel
 const ROWS := 8  # entries shown at once
@@ -79,6 +84,7 @@ var name_text := ""  # the name on the wheel
 var choice := 0  # the wheel position
 var renaming := false
 var entry_pos := 0  # the queue entry of the level ENTRY (0-based)
+var mood_song := ""  # the song of the level MOOD: it stays when a mood filter takes it off the list
 var error := ""  # catalogue id of the last refusal; gone with the next key
 
 
@@ -142,6 +148,8 @@ func hint_key() -> String:
 
 func _load() -> void:
 	view = JSON.parse_string(app.collections_json()) if app != null else {}
+	if app != null and level == Level.MOOD:
+		view["mood"] = JSON.parse_string(app.mood_json(mood_song))
 
 
 # A list changed behind the panel (a song wished from a phone, #833): show it at once.
@@ -197,6 +205,9 @@ func _entries() -> Array:
 			if _shown():
 				out.append([tr(KEY_ALL), "", false])
 			out.append([tr(KEY_EVENING) % _queue().size(), "", false])
+			if not _mood().is_empty():
+				var moods: Array = _mood()["moods"]
+				out.append([tr(KEY_MOOD_ROW) % (tr(KEY_MOOD_UNKNOWN) if moods.is_empty() else FilterPanel.moods_text(moods)), "", false])
 		Level.ACTIONS:
 			var l := _current()
 			var has: bool = l.get("has_focused", false)
@@ -238,6 +249,14 @@ func _entries() -> Array:
 		Level.CLEAR:
 			out.append([tr(KEY_EVENING_CLEAR), "", false])
 			out.append([tr(KEY_KEEP), "", false])
+		Level.MOOD:
+			var moods: Array = _mood().get("moods", [])
+			for id in _mood().get("all", []):
+				var on: bool = moods.has(id)
+				# one or two: the last one stays, and a third needs one taken away first
+				out.append([FilterPanel.value_text("mood", id), " " + tr(FilterPanel.KEY_ON) if on else "",
+					moods.size() == 1 if on else moods.size() >= 2])
+			out.append([tr(KEY_MOOD_AUTO), "", not _mood().get("chosen", false)])
 	return out
 
 
@@ -245,6 +264,13 @@ func _unplayable_suffix(m: Dictionary) -> String:
 	if m["unplayable"] == null:
 		return ""
 	return " " + tr(KEY_MISSING if m["unplayable"] == "missing" else KEY_UNPLAYABLE)
+
+
+# The song of the mood row (the focused one) or of the open picker (`mood_song`):
+# {id, artist, title, audio_only, moods, chosen, all}; empty without a song that has moods.
+func _mood() -> Dictionary:
+	var m = view.get("mood")
+	return m if m != null else {}
 
 
 func _count() -> int:
@@ -301,6 +327,10 @@ func _back() -> void:
 		Level.CLEAR:
 			level = Level.EVENING
 			cursor = 2
+		Level.MOOD:
+			level = Level.LISTS
+			cursor = _evening_index() + 1
+			_load()  # the mood row is the focused song's again
 
 
 func _index_of(id: String) -> int:
@@ -337,6 +367,10 @@ func _accept() -> void:
 			elif cursor == _evening_index():
 				level = Level.EVENING
 				cursor = 0
+			elif cursor == _evening_index() + 1:
+				mood_song = view["focused"]
+				level = Level.MOOD
+				cursor = 0
 			else:  # show all songs
 				_run({"cmd": "show-collection"})
 				close_panel()
@@ -358,6 +392,8 @@ func _accept() -> void:
 			_accept_evening()
 		Level.ENTRY:
 			_accept_entry()
+		Level.MOOD:
+			_accept_mood()
 		Level.CLEAR:
 			if cursor == 0:
 				if _run({"cmd": "list-delete", "list": _evening()["id"]}).get("ok", false):
@@ -365,6 +401,19 @@ func _accept() -> void:
 					cursor = 0
 			else:
 				_back()
+
+
+func _accept_mood() -> void:
+	var all: Array = _mood()["all"]
+	var cmd := {"cmd": "mood", "song": mood_song}
+	if cursor < all.size():
+		var moods: Array = _mood()["moods"].duplicate()
+		if moods.has(all[cursor]):
+			moods.erase(all[cursor])
+		else:
+			moods.append(all[cursor])
+		cmd["moods"] = moods
+	_run(cmd)
 
 
 func _accept_evening() -> void:
@@ -470,6 +519,9 @@ func _refresh() -> void:
 	if level == Level.ENTRY and entry_pos >= _queue().size():  # the queue changed meanwhile
 		level = Level.EVENING
 		cursor = 0
+	if level == Level.MOOD and _mood().is_empty():
+		level = Level.LISTS
+		cursor = 0
 	if level == Level.CLEAR and _evening()["id"] == null:
 		level = Level.EVENING
 		cursor = 0
@@ -507,6 +559,8 @@ func _refresh() -> void:
 			title.text = tr(KEY_EVENING_ENTRY) % [entry_pos + 1, _song_text(_queue()[entry_pos])]
 		Level.CLEAR:
 			title.text = tr(KEY_EVENING_CLEAR_TITLE)
+		Level.MOOD:
+			title.text = tr(KEY_MOOD_TITLE) % _song_text(_mood())
 	var damaged: bool = view.get("status") == "damaged"
 	notice.text = tr(error) if error != "" else (tr(KEY_DAMAGED) if damaged else "")
 	notice.visible = notice.text != ""

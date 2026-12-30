@@ -26,6 +26,7 @@ pub mod genres;
 pub mod highscore;
 pub mod keys;
 pub mod measure;
+pub mod moods;
 pub mod platform;
 pub mod party;
 pub mod players;

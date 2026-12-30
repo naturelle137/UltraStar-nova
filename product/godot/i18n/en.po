@@ -722,6 +722,9 @@ msgstr "Tag"
 msgid "FILTER_LANGUAGE"
 msgstr "Language"
 
+msgid "FILTER_MOOD"
+msgstr "Mood"
+
 msgid "FILTER_DECADE_FACET"
 msgstr "Decade"
 
@@ -850,6 +853,36 @@ msgstr "Mode: %s"
 
 msgid "MODE_PLAYERS"
 msgstr "Players"
+
+msgid "MOOD_AUTO"
+msgstr "Detect automatically"
+
+msgid "MOOD_CALM"
+msgstr "calm"
+
+msgid "MOOD_DAMAGED"
+msgstr "moods.json is damaged and stays as it is"
+
+msgid "MOOD_ENERGETIC"
+msgstr "energetic"
+
+msgid "MOOD_HAPPY"
+msgstr "feel-good"
+
+msgid "MOOD_REBELLIOUS"
+msgstr "rebellious"
+
+msgid "MOOD_ROMANTIC"
+msgstr "romantic"
+
+msgid "MOOD_ROW"
+msgstr "Mood of this song: %s"
+
+msgid "MOOD_TITLE"
+msgstr "Mood (1–2): %s"
+
+msgid "MOOD_UNKNOWN"
+msgstr "not detected yet"
 
 msgid "MODE_OPEN_MIC"
 msgstr "Open Mic"

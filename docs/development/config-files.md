@@ -279,3 +279,12 @@ The key each song is sung in (#862, "Tonart"): the player picks it on the song l
 | Example line | Meaning |
 |---|---|
 | `"Abba - Waterloo": -3` | sung three semitones lower: music, notes on the highway and the scored target pitches are all three semitones lower |
+
+## 11. moods.json
+
+The moods the player gave songs (#865), changed in the song list under Guide or F8 › "Stimmung dieses Songs". Songs without an entry show the moods the game detected (cached in `library-index/mood-features.json`, rebuilt when missing). The song folder is never changed.
+
+| ID | Rule |
+|---|---|
+| CFG-865 | Format `{"version": 1, "songs": {"<song key>": ["<mood>", …]}}`: song key as in CFG-31, one or two different moods of `energetic`, `calm`, `romantic`, `rebellious`, `happy`. Unknown moods of an entry are ignored. Written atomically on every choice; "Automatisch erkennen" removes the entry. A file that is not JSON or has another `version` is never replaced: no choice is read, choosing fails with `mood-damaged`. |
+

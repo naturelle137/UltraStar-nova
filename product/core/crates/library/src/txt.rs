@@ -31,6 +31,9 @@ pub struct Meta {
     /// Length of the sung part in whole seconds (GAP plus the end of the last note); `None` when the
     /// header gives no usable BPM or the chart no notes. Read from the chart, never from the audio.
     pub length_s: Option<u32>,
+    /// Moods of the song ([`crate::mood`], #865). Not in the file and not in the index: the product
+    /// sets them.
+    pub mood: Vec<String>,
 }
 
 /// `a, b ,,c` -> `[a, b, c]`.
@@ -47,6 +50,7 @@ fn meta_of<'a>(tag: impl Fn(&str) -> &'a str) -> Meta {
         year: int(tag("YEAR")).and_then(|y| i32::try_from(y).ok()),
         duet: false,
         length_s: None,
+        mood: Vec::new(),
     }
 }
 

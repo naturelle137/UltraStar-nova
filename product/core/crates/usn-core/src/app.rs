@@ -1177,6 +1177,9 @@ impl App {
         }
         // the online genre lookup runs only while the list is on show: never during a song (#861)
         self.songs.pump_genres(self.screen == Screen::Songs && !self.loading);
+        // moods are measured while nothing plays, records or loads and no song is being prepared (#865)
+        let idle = !matches!(self.screen, Screen::Play | Screen::Voice | Screen::Calibration) && !self.loading && !self.songs.preparing();
+        self.songs.pump_moods(idle);
         let prepared = self.songs.poll_preparation();
         if prepared == Some("songs.prepared") {
             self.evict_after_preparation();
@@ -1327,7 +1330,18 @@ impl App {
             let members: Vec<_> = v.members.iter().map(|(id, missing)| self.evening_entry(id, *missing)).collect();
             json!({"id": v.id, "members": members})
         });
-        json!({"status": status, "focused": focused, "shown": self.songs.collection_id(), "lists": lists, "evening": evening})
+        // the moods of the focused song (#865): the panel shows and changes them
+        let mood = focused.map(|f| self.mood_view(f));
+        json!({"status": status, "focused": focused, "mood": mood, "shown": self.songs.collection_id(), "lists": lists, "evening": evening})
+    }
+
+    /// The mood picker of the song `path` (#865): its names, moods, whether the player chose them
+    /// and all moods; null for a song without moods (not in the library, cannot be sung).
+    pub fn mood_view(&self, path: &str) -> serde_json::Value {
+        self.songs.mood_of(path).map_or(serde_json::Value::Null, |(e, chosen)| {
+            serde_json::json!({"id": path, "artist": e.artist, "title": e.title, "audio_only": e.audio_only,
+                "moods": e.meta.mood, "chosen": chosen, "all": usn_library::mood::MOODS})
+        })
     }
 
     /// One entry of the evening list for the views: the song's names (empty for a song that is not
@@ -1523,6 +1537,7 @@ impl App {
             }
             Command::Search(s) => return Some(if self.songs.search(s) { Reply::Ok } else { Reply::Err("nothing-to-search") }),
             Command::Filter(f) => return Some(if self.songs.filter(f.clone()) { Reply::Ok } else { Reply::Err("nothing-to-search") }),
+            Command::Mood { song, moods } => return Some(self.songs.choose_mood(song, moods.as_deref()).map_or_else(Reply::Err, |()| Reply::Ok)),
             Command::Group(by) => {
                 return Some(if match by {
                     None => self.songs.toggle_group(),
@@ -2018,7 +2033,7 @@ impl App {
                 self.leave_calibration(&mut fx);
                 Reply::Ok
             }
-            Command::Page(_) | Command::Sort | Command::Group(_) | Command::Rescan | Command::Surprise | Command::Export | Command::Key(_) | Command::Search(_) | Command::Filter(_) | Command::EveningStart(_) => Reply::Err("not-on-songs-screen"),
+            Command::Page(_) | Command::Sort | Command::Group(_) | Command::Rescan | Command::Surprise | Command::Export | Command::Key(_) | Command::Search(_) | Command::Filter(_) | Command::Mood { .. } | Command::EveningStart(_) => Reply::Err("not-on-songs-screen"),
             Command::Navigate(d) => {
                 if items.is_empty() {
                     Reply::Err("no-focus")
