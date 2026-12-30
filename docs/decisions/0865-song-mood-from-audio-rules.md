@@ -27,17 +27,19 @@ Labels: one mood per song, given from knowledge of the recording by the deliveri
 
 Shipped rules, per label (found / songs): happy 12/17, energetic 7/11, calm 6/11, romantic 4/15, rebellious 1/6. One song of this sample cannot be sung (`classic-invalid`) and counts as a miss. Cross-validation over the first 150 songs reaches about 65 %; the best constant pair of moods, chosen in hindsight, would score 32/60 on the second sample.
 
-**The 70 % target is not met.** These features do not separate romantic or rebellious songs; more rule tuning is not expected to close the gap.
+**The 70 % target is not met** (#914 holds it). These features do not separate romantic or rebellious songs; more rule tuning is not expected to close the gap.
+
+Cost: the pass over the 525 classic songs of the owner corpus takes about 37 min (RC-SIM LC-0 on a shared host, load 40 to 75; extrapolated from 406 songs in 29 min). 523 songs got features.
 
 ## Alternatives considered
 
 | Option | Why not |
 |---|---|
-| Admit an audio tagging model now | needs a licence-clean candidate, admission (ADR-0033) and RC-SIM cost; the follow-up of this decision |
+| Admit an audio tagging model now | needs a licence-clean candidate, admission (ADR-0033) and RC-SIM cost; the follow-up of this decision (#914) |
 | Genre → mood map | repeats the genre filter and gives no mood across genres |
 | `#TAGS` and user tags only | the owner library has no mood tags |
 | Lyrics-based classification | prepared songs often lack reliable words; needs a language model |
 
 ## Consequences
 
-The facet ships with limited accuracy and a manual override. Revisit: admit a tagging model (follow-up issue) and score it on a new blind sample.
+The facet ships with limited accuracy and a manual override. Revisit with #914: better moods (existing signals first, a model last), scored on a new blind sample.
