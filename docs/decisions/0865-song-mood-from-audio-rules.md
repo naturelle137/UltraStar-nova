@@ -29,7 +29,7 @@ Shipped rules, per label (found / songs): happy 12/17, energetic 7/11, calm 6/11
 
 **The 70 % target is not met** (#914 holds it). These features do not separate romantic or rebellious songs; more rule tuning is not expected to close the gap.
 
-Cost: the pass over the 525 classic songs of the owner corpus takes about 37 min (RC-SIM LC-0 on a shared host, load 40 to 75; extrapolated from 406 songs in 29 min). 523 songs got features.
+Cost: the pass over the 525 classic songs of the owner corpus takes about 37 min (RC-SIM LC-0 on a shared host, load 40 to 75; extrapolated from 406 songs in 29 min). 523 songs are valid and got features. KPI-04.LIST is unchanged: 10 songs added one at a time to the running 525-song library are listed with p90 5.8 s while the pass runs and 5.2 s with it off (median 4.0 s in both; one outlier per arm, 17.9 s and 38.1 s).
 
 ## Alternatives considered
 
