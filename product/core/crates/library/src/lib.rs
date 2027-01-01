@@ -15,6 +15,7 @@ pub mod json;
 mod legacy;
 pub mod lyrics;
 pub mod mood;
+pub mod mood_weights;
 pub mod search;
 pub mod txt;
 

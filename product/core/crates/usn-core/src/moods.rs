@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Moods of the songs (#865, ADR-0865): the background pass that measures the audio features, their
+//! Moods of the songs (#865, #914, ADR-0865): the background pass that measures the audio, their
 //! cache and the player's own choice. The product decodes a song and pipes it to
 //! `usn-prep mood-features`; the rules that turn features into moods are [`usn_library::mood`]. One
 //! song at a time, at the lowest priority, and only while the game is idle: a starting song ends the
@@ -18,12 +18,14 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use usn_library::mood::{self, Features};
 
-/// Version of the feature set: another one is analysed again.
-const VERSION: u64 = 1;
+/// Version of the cached analysis: another one is analysed again.
+const VERSION: u64 = 2;
+/// The version of #865, without embedding and words: shown until the song is analysed again.
+const OLD_VERSION: u64 = 1;
 /// Sample rate of the PCM the analysis gets (`usn_prep.mood.RATE`).
 const RATE: u32 = 22050;
 /// Longest wait for one analysis after the audio is handed over.
-const TIMEOUT: Duration = Duration::from_secs(120);
+const TIMEOUT: Duration = Duration::from_secs(300);
 /// The cache is written after this many new results (and when the pass ends).
 const SAVE_EVERY: usize = 20;
 const FEATURES_FILE: &str = "mood-features.json";
@@ -47,6 +49,12 @@ pub struct Analysis {
     /// `#BPM` of the song's chart, when a person made it.
     pub bpm: Option<f64>,
     pub features: Option<Features>,
+    /// [`mood::words`] of the song's chart.
+    pub words: Option<[f64; mood::WORDS_LEN]>,
+    /// The encoder embedding; none when the model was missing or did not run.
+    pub embedding: Option<Vec<f32>>,
+    /// The embedding model was there at the analysis: the song is not analysed again for it.
+    pub with_model: bool,
 }
 
 /// Features per song (beside the library index) and the player's choices (beside the settings).
@@ -72,6 +80,11 @@ fn write_json(dir: &Path, name: &str, value: &Value) -> bool {
         let _ = std::fs::remove_file(&tmp);
     }
     done
+}
+
+/// A JSON array of finite numbers.
+fn numbers(v: &Value) -> Option<Vec<f64>> {
+    v.as_array()?.iter().map(|x| x.as_f64().filter(|x| x.is_finite())).collect()
 }
 
 fn features_of(v: &Value) -> Option<Features> {
@@ -100,10 +113,22 @@ impl Store {
         let mut s = Store::default();
         (s.features_dir, s.choices_dir) = (Some(features_dir.to_path_buf()), Some(choices_dir.to_path_buf()));
         let cached = read_json(features_dir.join(FEATURES_FILE));
-        if cached["version"] == VERSION {
+        let old = cached["version"] == OLD_VERSION;
+        if old || cached["version"] == VERSION {
             for (path, v) in cached["songs"].as_object().into_iter().flatten() {
                 if let Some(key) = v["key"].as_str() {
-                    s.analysed.insert(path.clone(), Analysis { key: key.to_string(), bpm: v["bpm"].as_f64(), features: features_of(&v["features"]) });
+                    s.analysed.insert(
+                        path.clone(),
+                        Analysis {
+                            // an old entry has no usable key: the pass takes the song again
+                            key: if old { String::new() } else { key.to_string() },
+                            bpm: v["bpm"].as_f64(),
+                            features: features_of(&v["features"]),
+                            words: numbers(&v["words"]).and_then(|w| w.try_into().ok()),
+                            embedding: numbers(&v["embedding"]).map(|e| e.into_iter().map(|x| x as f32).collect()),
+                            with_model: v["model"] == true,
+                        },
+                    );
                 }
             }
         }
@@ -118,12 +143,16 @@ impl Store {
         s
     }
 
-    /// The moods of a song: the player's choice, else what the rules say about its features.
-    pub fn of(&self, path: &str) -> Vec<String> {
+    /// The moods of a song with the genres `genre`: the player's choice, else the detected ones.
+    pub fn of(&self, path: &str, genre: &[String]) -> Vec<String> {
         if let Some(m) = self.chosen.get(path) {
             return m.clone();
         }
-        self.analysed.get(path).and_then(|a| a.features.as_ref().map(|f| mood::moods(f, a.bpm))).unwrap_or_default().into_iter().map(String::from).collect()
+        let found = self.analysed.get(path).and_then(|a| {
+            let features = a.features.as_ref()?;
+            Some(mood::moods(&mood::Song { features, chart_bpm: a.bpm, genre, words: a.words.as_ref(), embedding: a.embedding.as_deref() }))
+        });
+        found.unwrap_or_default().into_iter().map(String::from).collect()
     }
 
     /// The player chose the moods of this song.
@@ -162,9 +191,10 @@ impl Store {
         Ok(())
     }
 
-    /// Paths and audio keys of what is analysed: the pass skips them.
-    pub fn keys(&self) -> HashMap<String, String> {
-        self.analysed.iter().map(|(p, a)| (p.clone(), a.key.clone())).collect()
+    /// Paths and audio keys of what is analysed: the pass skips them. With `model`, songs analysed
+    /// without the embedding model are not among them.
+    pub fn keys(&self, model: bool) -> HashMap<String, String> {
+        self.analysed.iter().filter(|(_, a)| !model || a.with_model || a.features.is_none()).map(|(p, a)| (p.clone(), a.key.clone())).collect()
     }
 
     pub fn put(&mut self, path: String, analysis: Analysis) {
@@ -181,7 +211,11 @@ impl Store {
         let songs: Map<String, Value> = self
             .analysed
             .iter()
-            .map(|(p, a)| (p.clone(), json!({"key": a.key, "bpm": a.bpm, "features": a.features.as_ref().map(features_json)})))
+            .map(|(p, a)| {
+                let v = json!({"key": a.key, "bpm": a.bpm, "features": a.features.as_ref().map(features_json),
+                    "words": a.words, "embedding": a.embedding, "model": a.with_model});
+                (p.clone(), v)
+            })
             .collect();
         if write_json(dir, FEATURES_FILE, &json!({"version": VERSION, "songs": songs})) {
             self.unsaved = 0;
@@ -202,18 +236,29 @@ fn known<'a>(list: impl Iterator<Item = &'a str>) -> Vec<String> {
     list.filter(|m| mood::MOODS.contains(m) && seen.insert(m.to_string())).map(String::from).collect()
 }
 
-/// The audio file of a candidate and the `#BPM` of a chart a person made.
-fn source(c: &Candidate) -> Option<(PathBuf, Option<f64>)> {
+/// What the song's files say, before anything is decoded.
+#[derive(Debug, PartialEq)]
+struct Source {
+    audio: PathBuf,
+    /// `#BPM` of a chart a person made.
+    bpm: Option<f64>,
+    words: Option<[f64; mood::WORDS_LEN]>,
+}
+
+fn source(c: &Candidate) -> Option<Source> {
     if c.plain {
-        return Some((c.file.clone(), None));
+        return Some(Source { audio: c.file.clone(), bpm: None, words: None });
     }
-    // the audio and the header as the library reads them: the notes do not matter here
+    // the audio, header and words as the library reads them: the notes do not matter here
     let txt = crate::songlist::txt_in(&c.file).and_then(|t| std::fs::read(t).ok())?;
     let name = usn_library::txt::check(&txt).audio;
     let audio = Some(c.file.join(name)).filter(|a| a.is_file())?;
     // a generated chart has the fixed beat of its model, not the tempo of the song
     let bpm = (!crate::folderwrite::ours(&txt)).then(|| crate::folderwrite::header_value(&txt, "BPM")).flatten();
-    Some((audio, bpm.and_then(|b| b.trim().replace(',', ".").parse().ok()).filter(|b: &f64| b.is_finite() && *b > 0.0)))
+    let bpm = bpm.and_then(|b| b.trim().replace(',', ".").parse().ok()).filter(|b: &f64| b.is_finite() && *b > 0.0);
+    // old charts are Windows-1252: its letters are the Unicode ones of the same byte
+    let text = std::str::from_utf8(&txt).map(str::to_string).unwrap_or_else(|_| txt.iter().map(|&b| char::from(b)).collect());
+    Some(Source { audio, bpm, words: mood::words(&text) })
 }
 
 /// Why an analysis gave nothing.
@@ -227,9 +272,12 @@ enum Fail {
     Song,
 }
 
-/// Decode `audio` to mono PCM into `usn-prep mood-features` and read its answer. `Ok(None)`: nothing
+/// Features and embedding of one song.
+type Measured = (Option<Features>, Option<Vec<f32>>);
+
+/// Decode `audio` to mono PCM into `usn-prep mood-features` and read its answer. No features: nothing
 /// to measure.
-fn analyse(cmd: &[String], audio: &Path, cancel: &AtomicBool) -> Result<Option<Features>, Fail> {
+fn analyse(cmd: &[String], audio: &Path, model_dir: Option<&Path>, cancel: &AtomicBool) -> Result<Measured, Fail> {
     let program = cmd.first().ok_or(Fail::Unavailable)?;
     // the channel count is known after the decode: keep the interleaved samples, then mix
     let mut pcm = Vec::<i16>::new();
@@ -239,7 +287,7 @@ fn analyse(cmd: &[String], audio: &Path, cancel: &AtomicBool) -> Result<Option<F
         Ok((_, channels)) => channels.max(1),
         Err(crate::decode::STOPPED) => return Err(Fail::Cancelled),
         // not decodable: until the file changes there is nothing to measure
-        Err(_) => return Ok(None),
+        Err(_) => return Ok((None, None)),
     };
     let mono: Vec<u8> = pcm
         .chunks(channels)
@@ -248,14 +296,17 @@ fn analyse(cmd: &[String], audio: &Path, cancel: &AtomicBool) -> Result<Option<F
     drop(pcm);
     let mut command = Command::new(program);
     command.args(&cmd[1..]).args(["mood-features", "--rate", &RATE.to_string()]);
-    // one core: the numeric libraries must not fan out
+    if let Some(dir) = model_dir {
+        command.arg("--model-dir").arg(dir);
+    }
+    // one core for the numeric libraries; the encoder sets its own two
     command.env("OMP_NUM_THREADS", "1").env("OPENBLAS_NUM_THREADS", "1").env("MKL_NUM_THREADS", "1");
     command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = crate::platform::spawn_background(&mut command).map_err(|_| Fail::Unavailable)?;
     let (Some(mut stdin), Some(mut stdout)) = (child.stdin.take(), child.stdout.take()) else { return Err(Fail::Unavailable) };
     let reader = std::thread::spawn(move || {
         let mut out = String::new();
-        let _ = stdout.by_ref().take(1 << 16).read_to_string(&mut out);
+        let _ = stdout.by_ref().take(1 << 18).read_to_string(&mut out);
         out
     });
     let broken = mono.chunks(1 << 16).any(|block| cancel.load(Ordering::SeqCst) || stdin.write_all(block).is_err());
@@ -286,9 +337,10 @@ fn analyse(cmd: &[String], audio: &Path, cancel: &AtomicBool) -> Result<Option<F
         return Err(Fail::Song);
     }
     if answer["features"].is_null() {
-        return Ok(None);
+        return Ok((None, None));
     }
-    features_of(&answer["features"]).map(Some).ok_or(Fail::Song)
+    let embedding = numbers(&answer["embedding"]).filter(|e| e.len() == mood::EMBEDDING_LEN).map(|e| e.into_iter().map(|x| x as f32).collect());
+    features_of(&answer["features"]).map(|f| (Some(f), embedding)).ok_or(Fail::Song)
 }
 
 enum Message {
@@ -324,8 +376,9 @@ impl Background {
 
     /// `idle`: nothing plays or loads and no preparation runs. `revision` changes when the songs of
     /// the list change; `candidates` is only called to start a pass. Results go into `store`; the
-    /// paths that got one since the last call come back.
-    pub fn poll(&mut self, idle: bool, cmd: Option<&[String]>, revision: u64, store: &mut Store, candidates: impl FnOnce() -> Vec<Candidate>) -> Vec<String> {
+    /// paths that got one since the last call come back. `model_dir`: where the embedding model
+    /// is, when it is installed.
+    pub fn poll(&mut self, idle: bool, cmd: Option<&[String]>, model_dir: Option<&Path>, revision: u64, store: &mut Store, candidates: impl FnOnce() -> Vec<Candidate>) -> Vec<String> {
         let mut new = Vec::new();
         if let Some(run) = &self.run {
             if !idle {
@@ -361,20 +414,23 @@ impl Background {
             return new;
         }
         let (cancel, (tx, rx)) = (Arc::new(AtomicBool::new(false)), channel());
-        let (cmd, flag, keys) = (cmd.to_vec(), Arc::clone(&cancel), store.keys());
+        let model_dir = model_dir.map(Path::to_path_buf);
+        let (cmd, flag, keys) = (cmd.to_vec(), Arc::clone(&cancel), store.keys(model_dir.is_some()));
         std::thread::spawn(move || {
             crate::platform::lower_thread_priority();
             for c in list {
                 if flag.load(Ordering::SeqCst) {
                     return;
                 }
-                let Some((audio, bpm)) = source(&c) else { continue };
+                let Some(Source { audio, bpm, words }) = source(&c) else { continue };
                 let Some(key) = crate::prepare::key(&audio) else { continue };
                 if keys.get(&c.path) == Some(&key) {
                     continue;
                 }
-                let sent = match analyse(&cmd, &audio, &flag) {
-                    Ok(features) => tx.send(Message::Done(c.path, Analysis { key, bpm, features })),
+                let sent = match analyse(&cmd, &audio, model_dir.as_deref(), &flag) {
+                    Ok((features, embedding)) => {
+                        tx.send(Message::Done(c.path, Analysis { key, bpm, features, words, embedding, with_model: model_dir.is_some() }))
+                    }
                     Err(Fail::Song) => tx.send(Message::Failed(c.path)),
                     Err(Fail::Cancelled) => return,
                     Err(Fail::Unavailable) => {
@@ -412,13 +468,22 @@ mod tests {
         d
     }
 
+    fn measured(key: &str, features: Option<Features>) -> Analysis {
+        Analysis { key: key.into(), bpm: None, features, words: None, embedding: None, with_model: false }
+    }
+
     #[test]
-    fn the_audio_and_tempo_come_from_the_header_not_from_the_notes() {
+    fn audio_and_tempo_come_from_the_header_and_the_words_from_the_notes() {
         let d = dir("order");
         std::fs::write(d.join("a.txt"), "#TITLE:T\n#ARTIST:A\n#MP3:a.wav\n#BPM:200,5\n#GAP:0\n: 8 4 0 la\n: 0 4 0 la\nE\n").unwrap();
         std::fs::write(d.join("a.wav"), b"x").unwrap();
         let c = Candidate { path: "s".into(), file: d.clone(), plain: false };
-        assert_eq!(source(&c), Some((d.join("a.wav"), Some(200.5))));
+        let words = mood::words("la\n");
+        assert!(words.is_none(), "text outside the notes counts for nothing");
+        assert_eq!(source(&c), Some(Source { audio: d.join("a.wav"), bpm: Some(200.5), words: mood::words(": 0 4 0 lala\n") }));
+        // an old Windows-1252 chart: its umlauts are read
+        std::fs::write(d.join("a.txt"), b"#TITLE:T\n#ARTIST:A\n#MP3:a.wav\n#BPM:100\n#GAP:0\n: 0 4 0 K\xfcsse\nE\n").unwrap();
+        assert_eq!(source(&c).unwrap().words, mood::words(": 0 4 0 Küsse\n"));
         std::fs::remove_file(d.join("a.wav")).unwrap();
         assert_eq!(source(&c), None);
         std::fs::remove_dir_all(&d).unwrap();
@@ -433,9 +498,26 @@ mod tests {
         assert!(b.pending(1));
         b.failed.insert("s".into());
         let only_failed = || vec![Candidate { path: "s".into(), file: d.clone(), plain: true }];
-        assert!(b.poll(true, Some(&cmd), 1, &mut store, only_failed).is_empty());
+        assert!(b.poll(true, Some(&cmd), None, 1, &mut store, only_failed).is_empty());
         assert!(!b.pending(1), "the stems would wait for ever");
         assert!(b.pending(2), "a changed list is looked at again");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn songs_without_the_model_and_of_the_old_cache_are_measured_again_and_keep_their_moods() {
+        let d = dir("upgrade");
+        let (features, choices) = (d.join("index"), d.join("cfg"));
+        std::fs::create_dir_all(&features).unwrap();
+        let v1 = r#"{"version":1,"songs":{"old":{"key":"k","bpm":null,"features":{"loudness_db":-16,"dynamics_db":12,"centroid_hz":2200,
+            "high_share":0.1,"onset_rate":3.8,"flux":0.3,"mode":0,"tempo_bpm":120,"pulse":0.5}}}}"#;
+        std::fs::write(features.join(FEATURES_FILE), v1).unwrap();
+        let mut s = Store::load(&features, &choices);
+        assert!(!s.of("old", &[]).is_empty(), "shown until the new analysis");
+        assert_ne!(s.keys(false).get("old").map(String::as_str), Some("k"), "taken again");
+        s.put("plain".into(), measured("k", s.analysed["old"].features));
+        assert_eq!(s.keys(false).get("plain").map(String::as_str), Some("k"));
+        assert!(!s.keys(true).contains_key("plain"), "the model was installed since");
         std::fs::remove_dir_all(&d).unwrap();
     }
 
@@ -444,18 +526,20 @@ mod tests {
         let d = dir("store");
         let (features, choices) = (d.join("index"), d.join("cfg"));
         let found = Features { loudness_db: -16.0, dynamics_db: 12.0, centroid_hz: 2200.0, high_share: 0.1, onset_rate: 3.8, flux: 0.3, mode: 0.0, tempo_bpm: 120.0, pulse: 0.5 };
+        let full = Analysis { bpm: Some(96.0), words: Some([0.25; mood::WORDS_LEN]), embedding: Some(vec![0.5; mood::EMBEDDING_LEN]), with_model: true, ..measured("k", Some(found)) };
         {
             let mut s = Store::load(&features, &choices);
-            s.put("a".into(), Analysis { key: "k".into(), bpm: None, features: Some(found) });
-            s.put("silent".into(), Analysis { key: "k2".into(), bpm: None, features: None });
+            s.put("a".into(), full.clone());
+            s.put("silent".into(), measured("k2", None));
             s.choose("b", Some(&["calm".to_string()])).unwrap();
             for bad in [vec![], vec!["sad".to_string()], vec!["calm".to_string(), "calm".to_string()]] {
                 assert_eq!(s.choose("b", Some(&bad)), Err("invalid-mood"), "{bad:?}");
             }
         } // dropped: what was not saved yet is written
         let mut s = Store::load(&features, &choices);
-        assert_eq!((s.of("a").len() >= 1, s.of("silent").len(), s.of("b")), (true, 0, vec!["calm".to_string()]));
-        assert_eq!(s.keys().len(), 2);
+        assert_eq!((s.of("a", &[]).len() >= 1, s.of("silent", &[]).len(), s.of("b", &[])), (true, 0, vec!["calm".to_string()]));
+        assert_eq!(s.analysed["a"], full);
+        assert_eq!(s.keys(true).len(), 2, "silent audio is not taken again for the model");
         s.choose("b", None).unwrap();
         assert!(!Store::load(&features, &choices).is_chosen("b"));
         // a file the game cannot read is never replaced

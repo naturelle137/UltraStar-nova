@@ -39,7 +39,10 @@ with open(os.environ["MOOD_CALLS"], "a") as f:
 time.sleep(float(os.environ.get("MOOD_SLEEP", "0")))
 peak = max(map(abs, struct.unpack("<%dh" % (len(data) // 2), data[: len(data) // 2 * 2])), default=0)
 found = {LOUD!r} if peak > 8000 else {QUIET!r}
-print(json.dumps({{"schema": "usn.mood-features/1", "features": found if peak else None}}))
+answer = {{"schema": "usn.mood-features/1", "features": found if peak else None}}
+if "--model-dir" in args:
+    answer["embedding"] = [0.25] * 512
+print(json.dumps(answer))
 """
 
 NAMES = {"Anna - Laut": 0.8, "Bert - Leise": 0.05, "Cora - Auch Laut": 0.7, "Dora - Stumm": 0.0}
@@ -134,6 +137,39 @@ def test_every_song_with_audio_gets_one_or_two_moods_and_the_filter_finds_it(tmp
     time.sleep(1.0)
     assert calls.read_text() == ""
     quit_clean(p)
+
+
+def test_songs_are_measured_again_once_the_embedding_model_is_installed(tmp_path, library, monkeypatch):
+    """#914: the embedding comes without a click as soon as the Whisper base model is there."""
+    root, calls = library
+    models = tmp_path / "models"
+    monkeypatch.setenv("USN_MODEL_DIR", str(models))
+    cache_file = tmp_path / "cfg" / "library-index" / "mood-features.json"
+
+    def measured(with_model: bool) -> dict:
+        p = open_list(tmp_path, root)
+        end = time.time() + 60
+        # saved when the pass ends: every song, measured as asked (silence is not taken again)
+        while not (cache_file.exists() and (songs := json.loads(cache_file.read_text())["songs"]).keys() == NAMES.keys()
+                   and all(songs[n]["model"] is with_model for n in HEARD)):
+            rows(p)  # the game runs on
+            assert time.time() < end
+            time.sleep(0.05)
+        time.sleep(1.0)
+        quit_clean(p)
+        return json.loads(cache_file.read_text())["songs"]
+
+    assert all(v["embedding"] is None and v["model"] is False for v in measured(False).values())
+    model = models / "whisper-base-ct2" / "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66" / "model.bin"
+    model.parent.mkdir(parents=True)
+    model.write_bytes(b"stand-in")
+    calls.write_text("")
+    cache = measured(True)
+    assert len(calls.read_text().splitlines()) == len(HEARD)
+    assert all(cache[n]["model"] and len(cache[n]["embedding"]) == 512 for n in HEARD)
+    calls.write_text("")
+    measured(True)
+    assert calls.read_text() == "", "measured once with the model"
 
 
 def test_the_player_changes_a_songs_mood_and_it_stays_beside_the_settings(tmp_path, library):
