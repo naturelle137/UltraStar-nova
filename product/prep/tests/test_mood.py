@@ -9,7 +9,7 @@ import sys
 import numpy as np
 import pytest
 
-from usn_prep import mood
+from usn_prep import models, mood
 
 RATE = mood.RATE
 
@@ -78,3 +78,33 @@ def test_command_reads_pcm_on_stdin_and_answers_one_json_line():
     assert answer["schema"] == mood.SCHEMA
     assert answer["features"]["loudness_db"] < 0
     assert set(answer["features"]) == set(mood.features(tone([330.0], 3)))
+
+
+def test_the_encoder_hears_three_windows_of_30_seconds():
+    x = np.linspace(-0.5, 0.5, RATE * 100, dtype=np.float32)
+    parts = mood.windows(x, RATE)
+    assert [len(p) for p in parts] == [mood.EMBEDDING_RATE * 30] * 3
+    assert [float(p[8000]) for p in parts] == pytest.approx([-0.295, -0.045, 0.205], abs=0.002)
+    # a short song is heard whole and padded
+    short = mood.windows(x[: RATE * 5], RATE)
+    assert all(len(p) == mood.EMBEDDING_RATE * 30 and not p[-1000:].any() for p in short)
+
+
+def test_without_the_model_there_is_no_embedding(tmp_path):
+    assert mood.embedding(tone([330.0], 3), RATE, tmp_path) is None
+    pcm = (tone([330.0], 3) * 32767).astype("<i2").tobytes()
+    run = subprocess.run(
+        [sys.executable, "-I", "-m", "usn_prep", "mood-features", "--model-dir", str(tmp_path)],
+        input=pcm,
+        capture_output=True,
+        check=True,
+    )
+    assert json.loads(run.stdout)["embedding"] is None
+
+
+def test_a_changed_model_file_is_not_loaded(tmp_path):
+    for name, _ in models.files(mood.MODEL):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(b"not the pinned model")
+    assert not mood.installed(tmp_path)
+    assert mood.embedding(tone([330.0], 3), RATE, tmp_path) is None

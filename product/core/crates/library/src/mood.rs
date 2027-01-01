@@ -168,3 +168,85 @@ pub fn moods(song: &Song) -> Vec<&'static str> {
     let second = (ranked[1].0 / ranked[0].0 >= w.second).then_some(ranked[1].1);
     std::iter::once(ranked[0].1).chain(second).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An ordinary song: every value in the middle of the labelled songs.
+    fn ordinary() -> Features {
+        Features { loudness_db: -16.4, dynamics_db: 11.9, centroid_hz: 2256.0, high_share: 0.1, onset_rate: 3.8, flux: 0.295, mode: 0.03, tempo_bpm: 131.0, pulse: 0.5 }
+    }
+
+    fn song<'a>(features: &'a Features, genre: &'a [String], embedding: Option<&'a [f32]>) -> Song<'a> {
+        Song { features, chart_bpm: None, genre, words: None, embedding }
+    }
+
+    #[test]
+    fn a_song_has_one_or_two_different_moods_the_stronger_first() {
+        let pop = ["Pop".to_string()];
+        for onset in [0.5, 2.0, 3.8, 5.0, 9.0] {
+            for centre in [500.0, 1800.0, 2300.0, 4000.0] {
+                let f = Features { onset_rate: onset, centroid_hz: centre, ..ordinary() };
+                for genre in [&[][..], &pop[..]] {
+                    let embedding = [0.1f32; EMBEDDING_LEN];
+                    for e in [None, Some(&embedding[..])] {
+                        let m = moods(&song(&f, genre, e));
+                        assert!((1..=MAX_PER_SONG).contains(&m.len()) && m.iter().all(|x| MOODS.contains(x)), "{m:?}");
+                        assert!(m.len() == 1 || m[0] != m[1], "{m:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn sound_genre_and_embedding_move_the_mood() {
+        let quiet = Features { loudness_db: -26.0, dynamics_db: 20.0, centroid_hz: 1300.0, high_share: 0.02, onset_rate: 2.5, flux: 0.25, ..ordinary() };
+        assert_eq!(moods(&song(&quiet, &[], None))[0], "calm");
+        let metal = ["Heavy Metal".to_string()];
+        let harsh = Features { loudness_db: -9.0, dynamics_db: 7.0, high_share: 0.25, mode: -0.3, ..ordinary() };
+        assert_eq!(moods(&song(&harsh, &metal, None))[0], "rebellious");
+        // an embedding along a mood's weights brings that mood to the front
+        let f = ordinary();
+        for (m, mood) in MOODS.iter().enumerate() {
+            let e: Vec<f32> = EMBEDDING[m].iter().map(|w| w * 2000.0).collect();
+            assert_eq!(moods(&song(&f, &[], Some(&e)))[0], *mood);
+        }
+        // one of another length is none at all
+        assert_eq!(moods(&song(&f, &[], Some(&[1.0; 3]))), moods(&song(&f, &[], None)));
+    }
+
+    #[test]
+    fn the_words_are_the_sung_syllables_of_the_chart() {
+        let chart = "#TITLE:Love love\n: 0 2 0 Lie\n: 2 2 0 be\n: 4 2 0 ~\n: 6 2 0  dich\n- 9\n* 10 2 0 tanz\nF 12 2 0  la~ \nE\n";
+        assert_eq!(sung_words(chart), "Liebe dich tanz la ");
+        let w = words(chart).unwrap();
+        // "liebe" and "dich" of the love list, "tanz" of the party list, four different words
+        assert_eq!((w[0], w[3], w[6], w[7]), (0.5, 0.25, 1.0, 4f64.ln()));
+        assert_eq!(words("#TITLE:Love\nE\n"), None);
+    }
+
+    #[test]
+    fn a_song_is_in_every_genre_family_its_genre_names() {
+        let columns = |g: &[&str]| {
+            let c = genre_columns(&g.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+            (0..GENRE_LEN).filter(|i| c[*i] == 1.0).collect::<Vec<_>>()
+        };
+        assert_eq!(columns(&["Pop-Punk"]), [0, 2]);
+        assert_eq!(columns(&["Deutscher Schlager", "Disco"]), [3, 5]);
+        assert_eq!(columns(&[]), [GENRE_LEN - 1]);
+        assert!(columns(&["Polka"]).is_empty());
+    }
+
+    #[test]
+    fn the_chart_tempo_counts_before_the_measured_one_and_is_folded() {
+        let f = ordinary();
+        assert_eq!(tempo(&f, None), 131.0);
+        assert_eq!(tempo(&f, Some(96.0)), 96.0);
+        assert_eq!(tempo(&f, Some(384.0)), 96.0);
+        assert_eq!(tempo(&f, Some(48.0)), 96.0);
+        assert_eq!(tempo(&f, Some(0.0)), 131.0);
+        assert_eq!(tempo(&Features { tempo_bpm: 0.0, ..f }, None), 132.0);
+    }
+}

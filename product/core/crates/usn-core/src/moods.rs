@@ -468,13 +468,22 @@ mod tests {
         d
     }
 
+    fn measured(key: &str, features: Option<Features>) -> Analysis {
+        Analysis { key: key.into(), bpm: None, features, words: None, embedding: None, with_model: false }
+    }
+
     #[test]
-    fn the_audio_and_tempo_come_from_the_header_not_from_the_notes() {
+    fn audio_and_tempo_come_from_the_header_and_the_words_from_the_notes() {
         let d = dir("order");
         std::fs::write(d.join("a.txt"), "#TITLE:T\n#ARTIST:A\n#MP3:a.wav\n#BPM:200,5\n#GAP:0\n: 8 4 0 la\n: 0 4 0 la\nE\n").unwrap();
         std::fs::write(d.join("a.wav"), b"x").unwrap();
         let c = Candidate { path: "s".into(), file: d.clone(), plain: false };
-        assert_eq!(source(&c), Some((d.join("a.wav"), Some(200.5))));
+        let words = mood::words("la\n");
+        assert!(words.is_none(), "text outside the notes counts for nothing");
+        assert_eq!(source(&c), Some(Source { audio: d.join("a.wav"), bpm: Some(200.5), words: mood::words(": 0 4 0 lala\n") }));
+        // an old Windows-1252 chart: its umlauts are read
+        std::fs::write(d.join("a.txt"), b"#TITLE:T\n#ARTIST:A\n#MP3:a.wav\n#BPM:100\n#GAP:0\n: 0 4 0 K\xfcsse\nE\n").unwrap();
+        assert_eq!(source(&c).unwrap().words, mood::words(": 0 4 0 Küsse\n"));
         std::fs::remove_file(d.join("a.wav")).unwrap();
         assert_eq!(source(&c), None);
         std::fs::remove_dir_all(&d).unwrap();
@@ -489,9 +498,26 @@ mod tests {
         assert!(b.pending(1));
         b.failed.insert("s".into());
         let only_failed = || vec![Candidate { path: "s".into(), file: d.clone(), plain: true }];
-        assert!(b.poll(true, Some(&cmd), 1, &mut store, only_failed).is_empty());
+        assert!(b.poll(true, Some(&cmd), None, 1, &mut store, only_failed).is_empty());
         assert!(!b.pending(1), "the stems would wait for ever");
         assert!(b.pending(2), "a changed list is looked at again");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn songs_without_the_model_and_of_the_old_cache_are_measured_again_and_keep_their_moods() {
+        let d = dir("upgrade");
+        let (features, choices) = (d.join("index"), d.join("cfg"));
+        std::fs::create_dir_all(&features).unwrap();
+        let v1 = r#"{"version":1,"songs":{"old":{"key":"k","bpm":null,"features":{"loudness_db":-16,"dynamics_db":12,"centroid_hz":2200,
+            "high_share":0.1,"onset_rate":3.8,"flux":0.3,"mode":0,"tempo_bpm":120,"pulse":0.5}}}}"#;
+        std::fs::write(features.join(FEATURES_FILE), v1).unwrap();
+        let mut s = Store::load(&features, &choices);
+        assert!(!s.of("old", &[]).is_empty(), "shown until the new analysis");
+        assert_ne!(s.keys(false).get("old").map(String::as_str), Some("k"), "taken again");
+        s.put("plain".into(), measured("k", s.analysed["old"].features));
+        assert_eq!(s.keys(false).get("plain").map(String::as_str), Some("k"));
+        assert!(!s.keys(true).contains_key("plain"), "the model was installed since");
         std::fs::remove_dir_all(&d).unwrap();
     }
 
@@ -500,18 +526,20 @@ mod tests {
         let d = dir("store");
         let (features, choices) = (d.join("index"), d.join("cfg"));
         let found = Features { loudness_db: -16.0, dynamics_db: 12.0, centroid_hz: 2200.0, high_share: 0.1, onset_rate: 3.8, flux: 0.3, mode: 0.0, tempo_bpm: 120.0, pulse: 0.5 };
+        let full = Analysis { bpm: Some(96.0), words: Some([0.25; mood::WORDS_LEN]), embedding: Some(vec![0.5; mood::EMBEDDING_LEN]), with_model: true, ..measured("k", Some(found)) };
         {
             let mut s = Store::load(&features, &choices);
-            s.put("a".into(), Analysis { key: "k".into(), bpm: None, features: Some(found) });
-            s.put("silent".into(), Analysis { key: "k2".into(), bpm: None, features: None });
+            s.put("a".into(), full.clone());
+            s.put("silent".into(), measured("k2", None));
             s.choose("b", Some(&["calm".to_string()])).unwrap();
             for bad in [vec![], vec!["sad".to_string()], vec!["calm".to_string(), "calm".to_string()]] {
                 assert_eq!(s.choose("b", Some(&bad)), Err("invalid-mood"), "{bad:?}");
             }
         } // dropped: what was not saved yet is written
         let mut s = Store::load(&features, &choices);
-        assert_eq!((s.of("a").len() >= 1, s.of("silent").len(), s.of("b")), (true, 0, vec!["calm".to_string()]));
-        assert_eq!(s.keys().len(), 2);
+        assert_eq!((s.of("a", &[]).len() >= 1, s.of("silent", &[]).len(), s.of("b", &[])), (true, 0, vec!["calm".to_string()]));
+        assert_eq!(s.analysed["a"], full);
+        assert_eq!(s.keys(true).len(), 2, "silent audio is not taken again for the model");
         s.choose("b", None).unwrap();
         assert!(!Store::load(&features, &choices).is_chosen("b"));
         // a file the game cannot read is never replaced
