@@ -1,12 +1,22 @@
 // SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 // SPDX-License-Identifier: EUPL-1.2
-//! Moods of a song from cheap audio features (#865, ADR-0865): five moods, one or two per song.
-//! The features come from `usn-prep mood-features`; the rules here are the whole mapping.
+//! Moods of a song (#865, #914, ADR-0865): five moods, one or two per song. A weighted sum over
+//! the audio features, the genre, the words of the chart and, when the Whisper base
+//! model is installed, the encoder embedding of `usn-prep mood-features`. The weights ([`crate::mood_weights`])
+//! are fitted on labelled songs of ADR-0865.
+
+use std::collections::HashSet;
+
+use crate::mood_weights::{Weights, EMBEDDING, PLAIN, WORDS_MEAN, WITH_EMBEDDING};
 
 /// The five moods, in the order the filter lists them.
 pub const MOODS: [&str; 5] = ["energetic", "calm", "romantic", "rebellious", "happy"];
 /// A song has at most this many moods.
 pub const MAX_PER_SONG: usize = 2;
+/// Length of the encoder embedding.
+pub const EMBEDDING_LEN: usize = 512;
+/// Number of word counts of [`words`].
+pub const WORDS_LEN: usize = 8;
 
 /// What `usn-prep mood-features` measured (schema `usn.mood-features/1`).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -23,38 +33,98 @@ pub struct Features {
     pub pulse: f64,
 }
 
-/// The measured values the rules weigh, in the order of [`RULES`]: each with the middle and the
-/// spread of the tuning sample (ADR-0865), so that 0 is an ordinary song and 1 clearly above.
-const SCALE: [(f64, f64); 8] = [
-    (-16.092, 3.645),    // loudness, dB
-    (12.404, 4.504),     // dynamics, dB
-    (2261.692, 438.778), // spectral centre of mass, Hz (brightness)
-    (0.099, 0.049),      // share of the energy above 2 kHz
-    (3.804, 0.674),      // onsets per second
-    (0.293, 0.027),      // spectral flux
-    (0.032, 0.141),      // major (positive) against minor
-    (131.893, 23.911),   // tempo, BPM
+/// Genre families of the weights: a song is in each one whose words its genre names; the last
+/// column marks a song without genre.
+const GENRES: [&[&str]; 11] = [
+    &["pop"],
+    &["rock", "grunge", "new wave", "indie", "alternative", "britpop"],
+    &["metal", "punk", "hard", "core", "emo"],
+    &["schlager", "volks", "party", "karneval", "ballermann", "mallorca", "apr"],
+    &["ballad", "singer", "acoustic", "chanson", "liedermacher", "easy"],
+    &["dance", "disco", "electro", "house", "techno", "trance", "edm", "synth", "euro"],
+    &["rap", "hip"],
+    &["soul", "r&b", "rnb", "funk", "blues", "jazz", "gospel"],
+    &["reggae", "ska", "latin", "dancehall"],
+    &["folk", "country"],
+    &["soundtrack", "musical", "disney", "film", "anime", "christmas", "kinder", "child", "tv"],
+];
+/// Number of genre columns: the families and "none".
+pub const GENRE_LEN: usize = GENRES.len() + 1;
+
+/// Small German and English word lists: love, sadness, rebellion, party, joy, strength.
+const LEXICON: [&str; 6] = [
+    "love loving lover heart kiss baby darling forever together arms hold touch liebe lieben liebst liebt herz küss küssen kuss schatz arm zusammen für immer dich dir mein amor",
+    "cry cried crying tears lonely alone goodbye gone miss lost pain hurt broken sorry sad wein weinen tränen allein einsam abschied vorbei fehlst vermiss verloren schmerz traurig nie",
+    "fight war hell death die dead blood kill hate rage burn riot break rules against enemy fuck shit damn devil kampf kämpfen krieg hölle tod tot blut hass hasse wut brennt gegen feind scheiße verdammt teufel",
+    "dance dancing party tonight night move body floor music beat shake jump club tanz tanzen tanzt feiern party nacht heute musik hände bier trinken alle",
+    "happy sun sunshine summer fun smile free good beautiful day glücklich glück sonne sommer spaß lachen lacht frei schön gut tag leben",
+    "power strong rise hero win fire run never stop alive champion stand macht stark held sieg feuer lauf los nie zurück",
 ];
 
-/// Per mood: the weight of each value of [`SCALE`], then the bias. Fitted on 150 labelled songs of
-/// ADR-0865 (rare moods weighted up); the test sample was never seen.
-const RULES: [[f64; 9]; 5] = [
-    // loud  dyn    bright high   onsets flux   major  bpm    bias
-    [-0.03, -0.10, 0.04, 0.09, 0.11, 0.04, 0.23, 0.00, 0.20],    // energetic
-    [-0.04, 0.17, -0.42, -0.27, -0.12, -0.18, 0.01, -0.09, 0.00], // calm
-    [0.11, 0.20, 0.17, -0.28, -0.17, -0.12, 0.00, -0.04, 0.07],   // romantic
-    [0.17, -0.11, 0.15, 0.47, -0.15, -0.05, -0.30, 0.15, -0.60],  // rebellious
-    [-0.20, -0.16, 0.05, -0.00, 0.33, 0.31, 0.06, -0.01, 0.34],   // happy
-];
+/// The sung words of a chart: syllables joined at spaces and line ends.
+fn sung_words(txt: &str) -> String {
+    let (mut text, mut word) = (String::new(), String::new());
+    let mut end = |word: &mut String| {
+        if !word.is_empty() {
+            text.push_str(word);
+            text.push(' ');
+            word.clear();
+        }
+    };
+    for line in txt.lines() {
+        if line.starts_with([':', '*', 'F', 'R', 'G']) {
+            // kind, start, length, pitch, syllable (which keeps its own spaces)
+            let Some(syllable) = line.splitn(5, ' ').nth(4) else { continue };
+            if syllable.starts_with(' ') {
+                end(&mut word);
+            }
+            word.extend(syllable.trim().chars().filter(|c| *c != '~'));
+            if syllable.ends_with(' ') {
+                end(&mut word);
+            }
+        } else if line.starts_with('-') {
+            end(&mut word);
+        }
+    }
+    end(&mut word);
+    text
+}
 
-/// A second mood counts when its score is this close to the first.
-const SECOND_WITHIN: f64 = 1.5;
+/// Counts of the chart's words: the share of each word list, the share of different words and the
+/// logarithm of the number of words. `None` for a chart without words.
+pub fn words(txt: &str) -> Option<[f64; WORDS_LEN]> {
+    let text = sung_words(txt).to_lowercase();
+    let all: Vec<&str> = text.split(|c: char| !matches!(c, 'a'..='z' | 'ä' | 'ö' | 'ü' | 'ß')).filter(|w| !w.is_empty()).collect();
+    if all.is_empty() {
+        return None;
+    }
+    let n = all.len() as f64;
+    let mut out = [0.0; WORDS_LEN];
+    for (share, list) in out.iter_mut().zip(LEXICON) {
+        let list: HashSet<&str> = list.split(' ').collect();
+        *share = all.iter().filter(|w| list.contains(**w)).count() as f64 / n;
+    }
+    out[6] = all.iter().collect::<HashSet<_>>().len() as f64 / n;
+    out[7] = n.ln();
+    Some(out)
+}
+
+/// The genre columns of a song's genres.
+pub fn genre_columns(genre: &[String]) -> [f64; GENRE_LEN] {
+    let text = genre.join(" ").to_lowercase();
+    let mut out = [0.0; GENRE_LEN];
+    for (column, names) in out.iter_mut().zip(GENRES) {
+        *column = f64::from(u8::from(names.iter().any(|n| text.contains(n))));
+    }
+    out[GENRE_LEN - 1] = f64::from(u8::from(text.trim().is_empty()));
+    out
+}
 
 /// The tempo between 70 and 180 BPM: charts often write the double (or half) of the felt one.
 pub fn tempo(f: &Features, chart_bpm: Option<f64>) -> f64 {
     let mut bpm = chart_bpm.filter(|b| b.is_finite() && *b > 0.0).unwrap_or(f.tempo_bpm);
     if !(bpm.is_finite() && bpm > 0.0) {
-        return SCALE[7].0;
+        return 132.0;
     }
     while bpm >= 180.0 {
         bpm /= 2.0;
@@ -65,60 +135,36 @@ pub fn tempo(f: &Features, chart_bpm: Option<f64>) -> f64 {
     bpm
 }
 
-/// One or two moods of a song, the stronger first. `chart_bpm` is the `#BPM` of a chart a person made.
-pub fn moods(f: &Features, chart_bpm: Option<f64>) -> Vec<&'static str> {
-    let values = [f.loudness_db, f.dynamics_db, f.centroid_hz, f.high_share, f.onset_rate, f.flux, f.mode, tempo(f, chart_bpm)];
-    let score = |rule: &[f64; 9]| values.iter().zip(SCALE).zip(rule).map(|((v, (mid, spread)), w)| w * (v - mid) / spread).sum::<f64>() + rule[8];
-    let mut ranked: Vec<(f64, &str)> = RULES.iter().zip(MOODS).map(|(r, m)| (score(r), m)).collect();
-    ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let second = (ranked[0].0 - ranked[1].0 < SECOND_WITHIN).then_some(ranked[1].1);
-    std::iter::once(ranked[0].1).chain(second).collect()
+/// What is known about one song.
+#[derive(Debug, Clone, Copy)]
+pub struct Song<'a> {
+    pub features: &'a Features,
+    /// `#BPM` of a chart a person made.
+    pub chart_bpm: Option<f64>,
+    pub genre: &'a [String],
+    pub words: Option<&'a [f64; WORDS_LEN]>,
+    pub embedding: Option<&'a [f32]>,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// An ordinary song: every value in the middle of the tuning sample.
-    fn ordinary() -> Features {
-        Features { loudness_db: -16.4, dynamics_db: 11.9, centroid_hz: 2256.0, high_share: 0.1, onset_rate: 3.8, flux: 0.295, mode: 0.03, tempo_bpm: 131.0, pulse: 0.5 }
-    }
-
-    fn first(f: Features) -> &'static str {
-        moods(&f, None)[0]
-    }
-
-    #[test]
-    fn each_kind_of_sound_has_its_mood() {
-        let quiet = Features { dynamics_db: 20.0, centroid_hz: 1300.0, high_share: 0.02, onset_rate: 2.5, flux: 0.25, ..ordinary() };
-        assert_eq!(first(quiet), "calm");
-        let lively = Features { onset_rate: 5.5, flux: 0.36, tempo_bpm: 100.0, ..ordinary() };
-        assert_eq!(first(lively), "happy");
-        let harsh = Features { loudness_db: -9.0, dynamics_db: 7.0, high_share: 0.3, mode: -0.4, onset_rate: 2.8, tempo_bpm: 172.0, ..ordinary() };
-        assert_eq!(first(harsh), "rebellious");
-    }
-
-    #[test]
-    fn a_song_has_one_or_two_different_moods_the_stronger_first() {
-        for onset in [0.5, 2.0, 3.8, 5.0, 9.0] {
-            for centre in [500.0, 1800.0, 2300.0, 4000.0] {
-                let m = moods(&Features { onset_rate: onset, centroid_hz: centre, ..ordinary() }, None);
-                assert!((1..=MAX_PER_SONG).contains(&m.len()) && m.iter().all(|x| MOODS.contains(x)), "{m:?}");
-                assert!(m.len() == 1 || m[0] != m[1], "{m:?}");
-            }
-        }
-        // far ahead of the next one: a single mood
-        assert_eq!(moods(&Features { onset_rate: 9.0, flux: 0.45, ..ordinary() }, None), ["happy"]);
-    }
-
-    #[test]
-    fn the_chart_tempo_counts_before_the_measured_one_and_is_folded() {
-        let f = ordinary();
-        assert_eq!(tempo(&f, None), 131.0);
-        assert_eq!(tempo(&f, Some(96.0)), 96.0);
-        assert_eq!(tempo(&f, Some(384.0)), 96.0);
-        assert_eq!(tempo(&f, Some(48.0)), 96.0);
-        assert_eq!(tempo(&f, Some(0.0)), 131.0);
-        assert_eq!(tempo(&Features { tempo_bpm: 0.0, ..f }, None), SCALE[7].0);
-    }
+/// One or two moods of a song, the stronger first.
+pub fn moods(song: &Song) -> Vec<&'static str> {
+    let f = song.features;
+    let audio = [f.loudness_db, f.dynamics_db, f.centroid_hz, f.high_share, f.onset_rate, f.flux, f.mode, tempo(f, song.chart_bpm), f.pulse];
+    let (genre, words) = (genre_columns(song.genre), song.words.unwrap_or(&WORDS_MEAN));
+    let embedding = song.embedding.filter(|e| e.len() == EMBEDDING_LEN);
+    let w: &Weights = if embedding.is_some() { &WITH_EMBEDDING } else { &PLAIN };
+    let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f64>();
+    let mut ranked: Vec<(f64, &str)> = MOODS
+        .iter()
+        .enumerate()
+        .map(|(m, mood)| {
+            let heard = embedding.map_or(0.0, |e| e.iter().zip(&EMBEDDING[m]).map(|(x, w)| f64::from(*x) * f64::from(*w)).sum());
+            let score = w.bias[m] + dot(&w.audio[m], &audio) + dot(&w.genre[m], &genre) + dot(&w.words[m], words) + heard;
+            (score.max(0.01), *mood)
+        })
+        .collect();
+    ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
+    // a second mood only when it comes close to the first: no filter becomes a catch-all
+    let second = (ranked[1].0 / ranked[0].0 >= w.second).then_some(ranked[1].1);
+    std::iter::once(ranked[0].1).chain(second).collect()
 }

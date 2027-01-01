@@ -29,3 +29,18 @@ training_data = "not itemised by the publisher; use admitted by ADR-0033"
 "config.json" = "3622a2ddc41ec0e0fd4e68c13c6830f03b90c38d89aaad184de02c8c642cf807"
 "tokenizer.json" = "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
 "vocabulary.txt" = "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+
+[whisper-base]
+path = "whisper-base-ct2/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/model.bin"
+sha256 = "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9"
+licence = "MIT"
+# REUSE-IgnoreStart
+copyright = "Copyright (c) 2022 OpenAI; CTranslate2 conversion by SYSTRAN."
+# REUSE-IgnoreEnd
+origin = "Systran/faster-whisper-base, revision ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66 (https://huggingface.co/Systran/faster-whisper-base), not retrained"
+training_data = "not itemised by the publisher; use admitted by ADR-0033"
+
+[whisper-base.files]
+"config.json" = "56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a"
+"tokenizer.json" = "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+"vocabulary.txt" = "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"

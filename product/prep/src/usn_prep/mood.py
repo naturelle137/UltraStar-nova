@@ -1,20 +1,28 @@
 # SPDX-FileCopyrightText: 2026 naturelle137 and UltraStar nova contributors
 # SPDX-License-Identifier: EUPL-1.2
-"""Cheap audio features of a song for its mood (#865, ADR-0865).
+"""Audio features of a song for its mood (#865, #914, ADR-0865).
 
-    python -m usn_prep mood-features [--rate HZ] < s16le-mono
+    python -m usn_prep mood-features [--rate HZ] [--model-dir DIR] < s16le-mono
 
 The product decodes the song and pipes it in (mono 16-bit little-endian PCM), so this reads any
 format the game plays and writes nothing. Out: one JSON object (`usn.mood-features/1`) on stdout.
 The rules that turn the features into moods are in the product core (`usn_library::mood`), so they
-change without analysing a song again. numpy only: a run costs about a second of one core.
+change without analysing a song again. The features are numpy only (about a second of one core).
+When the Whisper base model (ADR-0033) is installed, the answer also has the `embedding` of its
+encoder over three 30 s windows; without it, or when it does not load, there is none
+and the rules do without it.
 """
 
 import argparse
 import json
+import os
 import sys
+import types
+from pathlib import Path
 
 import numpy as np
+
+from usn_prep import models
 
 SCHEMA = "usn.mood-features/1"
 RATE = 22050
@@ -133,12 +141,77 @@ def features(x: np.ndarray, rate: int = RATE) -> dict | None:
     return {k: round(float(v), 4) for k, v in values.items()}
 
 
+# The windows the encoder hears: 30 s (one Whisper window) from these shares of the song on.
+WINDOWS_AT = (0.2, 0.45, 0.7)
+WINDOW_S = 30
+EMBEDDING_RATE = 16000
+THREADS = 2
+MODEL = models.MANIFEST["whisper-base"]
+
+
+def windows(x: np.ndarray, rate: int) -> list[np.ndarray]:
+    """The 30 s stretches of `x` the encoder hears, at 16 kHz; a shorter song is padded with
+    silence."""
+    import librosa
+
+    n = rate * WINDOW_S
+    parts = []
+    for at in WINDOWS_AT:
+        start = max(0, min(int(at * len(x)), len(x) - n))
+        part = librosa.resample(x[start : start + n], orig_sr=rate, target_sr=EMBEDDING_RATE)
+        parts.append(np.pad(part, (0, max(0, EMBEDDING_RATE * WINDOW_S - len(part)))))
+    return parts
+
+
+def installed(model_dir: Path) -> bool:
+    """Every file of the model is there with its pinned hash."""
+    return all(
+        (model_dir / name).is_file() and models.digest(model_dir / name) == sha
+        for name, sha in models.files(MODEL)
+    )
+
+
+def embedding(x: np.ndarray, rate: int, model_dir: Path) -> list[float] | None:
+    """The mean over time and `windows(x)` of the Whisper base encoder output; None without the
+    installed model (SHA-256 checked, nothing is downloaded)."""
+    if not installed(model_dir):
+        return None
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    sys.modules.setdefault("av", types.ModuleType("av"))  # PyAV is not installed (usn_prep.asr)
+    try:
+        import ctranslate2
+        from faster_whisper import WhisperModel
+
+        model = WhisperModel(
+            str((model_dir / MODEL["path"]).parent),
+            device="cpu",
+            compute_type="int8",
+            cpu_threads=THREADS,
+            num_workers=1,
+            local_files_only=True,
+        )
+        frames = model.feature_extractor.nb_max_frames
+        means = []
+        for part in windows(x, rate):
+            mel = model.feature_extractor(part)[:, :frames][None].astype(np.float32)
+            out = model.model.encode(ctranslate2.StorageView.from_array(np.ascontiguousarray(mel)))
+            means.append(np.array(out)[0].mean(axis=0))
+        return [round(float(v), 4) for v in np.mean(means, axis=0)]
+    except Exception as e:  # the song keeps its audio features
+        print(f"mood embedding failed: {type(e).__name__}", file=sys.stderr)
+        return None
+
+
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="usn-prep mood-features")
     p.add_argument("--rate", type=int, default=RATE)
+    p.add_argument("--model-dir", type=Path)
     a = p.parse_args(argv)
     raw = sys.stdin.buffer.read()
     x = np.frombuffer(raw[: len(raw) // 2 * 2], dtype="<i2").astype(np.float32) / 32768.0
     found = features(x, a.rate)
-    sys.stdout.write(json.dumps({"schema": SCHEMA, "features": found}) + "\n")
+    answer = {"schema": SCHEMA, "features": found}
+    if found is not None:
+        answer["embedding"] = embedding(x, a.rate, models.model_dir(a.model_dir))
+    sys.stdout.write(json.dumps(answer) + "\n")
     return 0

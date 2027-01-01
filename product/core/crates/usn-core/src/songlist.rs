@@ -45,6 +45,8 @@ pub const QUEUED: &str = "SONG_QUEUED";
 pub const SEPARATION_MODEL: &str = "spleeter-2stems-onnx/spleeter-2stems.onnx";
 /// The lyrics recognition model's file below the model directory (same manifest).
 pub const WORDS_MODEL: &str = "whisper-medium-ct2/08e178d48790749d25932bbc082711ddcfdfbc4f/model.bin";
+/// The model of the mood embedding (same manifest).
+pub const MOOD_MODEL: &str = "whisper-base-ct2/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66/model.bin";
 /// Longest search query in characters.
 pub const QUERY_MAX: usize = 40;
 /// Pause between the end of a scan and the next automatic one. Together with the scan itself it
@@ -641,7 +643,7 @@ impl SongList {
     /// Set the moods of the songs that can be sung: classic ones and prepared plain files (#865).
     fn tag_moods(&self, scanned: &mut [Found]) {
         for f in scanned {
-            f.entry.meta.mood = if can_sing(&f.entry, &f.look) { self.moods.of(&f.entry.path) } else { Vec::new() };
+            f.entry.meta.mood = if can_sing(&f.entry, &f.look) { self.moods.of(&f.entry.path, &f.entry.meta.genre) } else { Vec::new() };
         }
     }
 
@@ -652,7 +654,7 @@ impl SongList {
         }
         for p in paths {
             let Some(&i) = self.rows.get(p) else { continue };
-            self.entries[i].meta.mood = if can_sing(&self.entries[i], &self.looks[i]) { self.moods.of(p) } else { Vec::new() };
+            self.entries[i].meta.mood = if can_sing(&self.entries[i], &self.looks[i]) { self.moods.of(p, &self.entries[i].meta.genre) } else { Vec::new() };
         }
         self.facets = Facets::of(&self.entries);
         if !self.filter.mood.is_empty() && self.browse.is_some() {
@@ -675,9 +677,12 @@ impl SongList {
     /// Returns how many songs got their result since the last call.
     pub fn pump_moods(&mut self, idle: bool) -> usize {
         let cmd = self.mood_cmd();
+        // the embedding of the Whisper base model, when it is installed (#914)
+        let models = self.queue.cmd().and_then(|c| c.iter().position(|a| a == "--model-dir").and_then(|i| c.get(i + 1))).map(PathBuf::from);
+        let models = models.filter(|d| d.join(MOOD_MODEL).is_file());
         let root = self.root.as_deref().map(Path::new);
         let (entries, looks) = (&self.entries, &self.looks);
-        let new = self.mood_run.poll(idle, cmd.as_deref(), self.revision, &mut self.moods, || {
+        let new = self.mood_run.poll(idle, cmd.as_deref(), models.as_deref(), self.revision, &mut self.moods, || {
             let Some(root) = root else { return Vec::new() };
             entries
                 .iter()
