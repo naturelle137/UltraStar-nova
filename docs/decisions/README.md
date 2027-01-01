@@ -59,4 +59,4 @@ Rules:
 | [0043](0043-microphone-input-restoration.md) | Microphone input restoration: chart-blind score front (declipper, DC blocker, 60 Hz high-pass), monitor front (declipper, low-band guard, breath dip) | accepted | cto | high |
 | [0044](0044-speaker-bleed-and-automatic-sensitivity.md) | Scoring honesty: speaker sound, recognised by a linear echo canceller against the played song, scores nothing; microphone sensitivity automatic by default from the noise floor | accepted | cto | high |
 | [0045](0045-preparation-process-model.md) | Process model of background preparation next to play (DR-AD11): worker process on one CPU while a song plays; no pause, no two-CPU limit | accepted | cto | high |
-| [0865](0865-song-mood-from-audio-rules.md) | Mood of a song (OQ-32): rules over cheap audio features now, an admitted tagging model later | accepted | agent | high |
+| [0865](0865-song-mood-from-audio-rules.md) | Mood of a song (OQ-32): fitted weights over the Whisper base embedding, audio features, genre and words; no dedicated tagging model | accepted | agent | high |
